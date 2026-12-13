@@ -14,9 +14,20 @@ vi.mock(import('@/lib/api/client/personal-evals'), () => ({
 }))
 
 const options = {
+  runs: [
+    {
+      id: 'previous',
+      set_id: 'suite-aaaaaaaaaaaa',
+      model: 'gemini-3.5-flash',
+      status: 'completed',
+      passed: 2,
+      failed: 1,
+      errors: 0,
+    },
+  ],
   keys: [{ provider: 'gemini', id: 'credential', last_four: '1234' }],
   models: { gemini: 'gemini-3.5-flash' },
-  sets: [{ id: 'suite-aaaaaaaaaaaa', production: 'gpt-6-luna' }],
+  sets: [{ id: 'suite-aaaaaaaaaaaa', preview: 'Mentions dogs · A cat', production: 'gpt-6-luna' }],
   next_cursor: 'cursor',
 }
 async function click(name: string) {
@@ -27,6 +38,7 @@ async function click(name: string) {
 describe('Personal evals', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    post.mockResolvedValue({ id: 'job-id' })
     get.mockResolvedValue(options)
   })
   it('warns about a different model and keeps suite identity after paging', async () => {
@@ -63,15 +75,36 @@ describe('Personal evals', () => {
     await click('Remove key')
     await waitFor(() => expect(remove).toHaveBeenCalledWith('credential'))
   })
+  it('keeps the queued confirmation when refreshing results fails', async () => {
+    render(<PersonalEvals slug='books' />)
+    await click('Personal eval keys')
+    expect(await screen.findByText('Mentions dogs · A cat')).toBeVisible()
+    expect(screen.getByText(/2 passed/)).toBeVisible()
+    get.mockRejectedValueOnce(new Error('offline'))
+    await click('Run suite aaaaaaaaaaaa')
+    expect(await screen.findByText('Eval queued.')).toBeVisible()
+    expect(screen.getByText('Run job-id')).toBeVisible()
+    expect(screen.getByRole('alert')).toBeVisible()
+    expect(post).toHaveBeenCalledTimes(1)
+  })
+  it('reports a failed write without confirming or reloading', async () => {
+    post.mockRejectedValueOnce(new Error('sensitive'))
+    render(<PersonalEvals slug='books' />)
+    await click('Personal eval keys')
+    await click('Run suite aaaaaaaaaaaa')
+    expect(await screen.findByText(/Couldn’t complete/)).toBeVisible()
+    expect(screen.queryByText('Eval queued.')).toBeNull()
+    expect(get).toHaveBeenCalledTimes(1)
+  })
   it('never displays raw credential or page errors', async () => {
     get.mockRejectedValueOnce(new Error('sensitive'))
     render(<PersonalEvals slug='books' />)
     await click('Personal eval keys')
-    expect(await screen.findByText(/Couldn’t complete/)).toBeVisible()
+    expect(await screen.findByText(/Couldn’t refresh/)).toBeVisible()
     await click('Personal eval keys')
     get.mockRejectedValueOnce(new Error('sensitive'))
-    await click('Latest suites')
-    expect(await screen.findByText(/Couldn’t complete/)).toBeVisible()
+    await click('Refresh suites and results')
+    expect(await screen.findByText(/Couldn’t refresh/)).toBeVisible()
     expect(screen.queryByText('sensitive')).toBeNull()
   })
 })

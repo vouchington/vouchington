@@ -6,17 +6,43 @@ export type PersonalOptions = {
   next_cursor: string | null
   keys: { id: string; provider: string; last_four: string }[]
   models: Record<string, string>
-  sets: { id: string; production: string }[]
+  runs: {
+    id: string
+    set_id: string
+    model: string
+    status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
+    passed: number
+    failed: number
+    errors: number
+  }[]
+  sets: { preview: string | null; id: string; production: string }[]
 }
 export function personalEvals(slug: string) {
-  const path = `/api/v1/communities/${encodeURIComponent(slug)}/personal-evals`
   return {
     create: (rule: string, text: string, matches: boolean) =>
-      clientApi.post(`${path}/suites`, { rule, text, matches }),
+      clientApi.post(`/api/v1/communities/${encodeURIComponent(slug)}/personal-evals/suites`, {
+        rule,
+        text,
+        matches,
+      }),
     load: (before?: string) =>
-      clientApi.get<PersonalOptions>(path, { searchParams: before ? { before } : {} }),
-    save: (provider: string, key: string) => clientApi.put(path, { provider, api_key: key }),
-    remove: (id: string) => clientApi.delete(`${path}/${encodeURIComponent(id)}`),
-    run: (set: string, key: string) => clientApi.post(path, { set_id: set, key_id: key }),
+      clientApi.get<PersonalOptions>(
+        `/api/v1/communities/${encodeURIComponent(slug)}/personal-evals`,
+        { searchParams: before ? { before } : {} },
+      ),
+    save: (provider: string, key: string) =>
+      clientApi.put(`/api/v1/communities/${encodeURIComponent(slug)}/personal-evals`, {
+        provider,
+        api_key: key,
+      }),
+    remove: (id: string) =>
+      clientApi.delete(
+        `/api/v1/communities/${encodeURIComponent(slug)}/personal-evals/${encodeURIComponent(id)}`,
+      ),
+    run: (set: string, key: string) =>
+      clientApi.post<{ id: string }>(
+        `/api/v1/communities/${encodeURIComponent(slug)}/personal-evals`,
+        { set_id: set, key_id: key },
+      ),
   }
 }

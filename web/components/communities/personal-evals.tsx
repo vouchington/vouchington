@@ -1,5 +1,7 @@
 'use client'
 
+import { PersonalEvalResults } from './personal-eval-results'
+import onError, { onSuccess } from '@/lib/on-error'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -20,27 +22,38 @@ export function PersonalEvals({ slug }: { slug: string }) {
   const [options, setOptions] = useState<PersonalOptions>()
   const [notice, setNotice] = useState('')
   const [busy, start] = useTransition()
-  function showPage(before?: string) {
-    start(async () => {
-      setNotice('')
-      try {
-        setOptions(await api.load(before))
-      } catch {
-        setNotice(t('extracted.communities.personalEvals.failed'))
-      }
-    })
+  const [readError, setReadError] = useState('')
+  const [runId, setRunId] = useState('')
+  async function reload(before?: string) {
+    setReadError('')
+    try {
+      setOptions(await api.load(before))
+    } catch (err) {
+      setReadError(
+        onError(err, { fallback: t('extracted.communities.personalEvals.refreshFailed') }),
+      )
+    }
   }
-  function perform(action?: () => Promise<unknown>, message = '') {
+  function perform(action: () => Promise<unknown>, message: string) {
     if (busy) return
     start(async () => {
       setNotice('')
+      setRunId('')
+      setReadError('')
       try {
-        if (action) await action()
-        setOptions(await api.load())
-        setNotice(message)
-      } catch {
-        setNotice(t('extracted.communities.personalEvals.failed'))
+        await action()
+      } catch (err) {
+        setNotice(
+          onError(err, {
+            fallback: t('extracted.communities.personalEvals.failed'),
+            skipSentry: true,
+          }),
+        )
+        return
       }
+      setNotice(message)
+      onSuccess(message)
+      await reload()
     })
   }
   return (
@@ -48,7 +61,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
       {!options ? (
         <Button
           disabled={busy}
-          onClick={() => perform()}
+          onClick={() => start(() => reload())}
         >
           {t('extracted.communities.personalEvals.title')}
         </Button>
@@ -121,12 +134,18 @@ export function PersonalEvals({ slug }: { slug: string }) {
                 <Button
                   disabled={busy}
                   variant='outline'
-                  onClick={() => perform(() => api.remove(key.id))}
+                  onClick={() =>
+                    perform(
+                      () => api.remove(key.id),
+                      t('extracted.communities.personalEvals.removed'),
+                    )
+                  }
                 >
                   {t('extracted.communities.personalEvals.remove')}
                 </Button>
                 {options.sets.map(set => (
                   <div key={set.id}>
+                    <p className='whitespace-pre-wrap wrap-anywhere'>{set.preview}</p>
                     {model !== set.production && (
                       <p>
                         {t('extracted.communities.personalEvals.warning', {
@@ -139,7 +158,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
                       disabled={busy}
                       onClick={() =>
                         perform(
-                          () => api.run(set.id, key.id),
+                          async () => setRunId((await api.run(set.id, key.id)).id),
                           t('extracted.communities.personalEvals.queued'),
                         )
                       }
@@ -157,7 +176,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
               <Button
                 disabled={busy}
                 variant='outline'
-                onClick={() => showPage(options.next_cursor ?? undefined)}
+                onClick={() => start(() => reload(options.next_cursor ?? undefined))}
               >
                 {t('extracted.communities.personalEvals.older')}
               </Button>
@@ -165,7 +184,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
             <Button
               disabled={busy}
               variant='outline'
-              onClick={() => showPage()}
+              onClick={() => start(() => reload())}
             >
               {t('extracted.communities.personalEvals.newest')}
             </Button>
@@ -173,6 +192,9 @@ export function PersonalEvals({ slug }: { slug: string }) {
         </>
       )}
       <output>{notice}</output>
+      {runId && <p>{t('extracted.communities.personalEvals.runId', { id: runId })}</p>}
+      {readError && <p role='alert'>{readError}</p>}
+      {options && <PersonalEvalResults runs={options.runs} />}
     </section>
   )
 }
