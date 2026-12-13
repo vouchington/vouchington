@@ -53,24 +53,28 @@ export async function hardDeleteRssFeedSourcePage(
       return { removed: 0, hasMore: false, keys: [] }
     }
     const candidateIds = sourcePage.rows.map(row => row.rss_feed_item_id)
-    // lock-reason: prevents: overlapping deletion pages reconciling and publishing the same source associations; writer: hardDeleteRssFeedSourcePage
+    // Recheck the pending deletion before marking surviving associations for reconciliation.
     const sourceRows = await query<{ rss_feed_item_id: string }>(
       `/* hardDeleteRssFeedSourcePage:lockSources */
     SELECT rss_feed_item_id FROM rss_feed_item_sources
     WHERE rss_feed_id = $1::uuid AND rss_feed_item_id = ANY($2::uuid[])
-    ORDER BY rss_feed_item_id FOR UPDATE`,
+    AND EXISTS (SELECT 1 FROM rss_feeds WHERE id = $1::uuid AND hard_delete_requested_at IS NOT NULL)
+    ORDER BY rss_feed_item_id`,
       [rssFeedId, candidateIds],
     )
-    const itemIds = sourceRows.rows.map(row => row.rss_feed_item_id)
+    const survivingIds = sourceRows.rows.map(row => row.rss_feed_item_id)
     // The item-owned categories remain until their existing reconciler compares all surviving
     // sources. It captures old topic/alias keys if that later removes a global category.
-    await markRssFeedItemCategorySnapshotsForReconciliation(query, itemIds)
-    await query(
+    await markRssFeedItemCategorySnapshotsForReconciliation(query, survivingIds)
+    const deleted = await query<{ rss_feed_item_id: string }>(
       `/* hardDeleteRssFeedSourcePage:deleteSources */
     DELETE FROM rss_feed_item_sources
-    WHERE rss_feed_id = $1::uuid AND rss_feed_item_id = ANY($2::uuid[])`,
-      [rssFeedId, itemIds],
+    WHERE rss_feed_id = $1::uuid AND rss_feed_item_id = ANY($2::uuid[])
+    RETURNING rss_feed_item_id`,
+      [rssFeedId, survivingIds],
     )
+    const itemIds = deleted.rows.map(row => row.rss_feed_item_id).toSorted()
+    if (itemIds.length === 0) return { removed: 0, hasMore: false, keys: [] }
     const linkedPosts = await query<{ post_id: string }>(
       `/* hardDeleteRssFeedSourcePage:storyPosts */
       SELECT story_post.post_id

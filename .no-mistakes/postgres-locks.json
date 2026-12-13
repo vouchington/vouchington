@@ -157,11 +157,6 @@
       "category": "for-update"
     },
     {
-      "key": "18402efa395f18d7f5a426c4eb44858a#1",
-      "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
-      "category": "for-update"
-    },
-    {
       "key": "187a895738ae6fd592af219115cefeb9#1",
       "file": "backend/services/data-retention/archive-user-owned-communities.mts",
       "category": "for-no-key-update"
@@ -202,11 +197,6 @@
       "category": "for-update"
     },
     {
-      "key": "1ea7b07b44179c8a7469ba6241545cca#1",
-      "file": "backend/services/rss-feed-items/categories-chunks.mts",
-      "category": "for-update"
-    },
-    {
       "key": "1ec0fdfda0f3dade7daa5e281ce5df47#1",
       "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
       "category": "nowait"
@@ -244,11 +234,6 @@
     {
       "key": "2548aff5ad440ae0a7c2d2d7bd9ab898#1",
       "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/target-ledger.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "25dabb7895e0047ade278307ea1f39ed#1",
-      "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
       "category": "for-update"
     },
     {
@@ -672,11 +657,6 @@
       "category": "for-update"
     },
     {
-      "key": "740c86fd85a4bcb4680a18a8dd064318#1",
-      "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
-      "category": "for-update"
-    },
-    {
       "key": "75c5e0f77bc54876fbafb05dde702d23#1",
       "file": "backend/services/mfa/account-change.mts",
       "category": "for-no-key-update"
@@ -722,28 +702,13 @@
       "category": "for-update"
     },
     {
-      "key": "7c935e9bb1530f238e04251243822208#1",
-      "file": "backend/services/rss-feeds/category-upsert-chunk.mts",
-      "category": "for-update"
-    },
-    {
       "key": "7ca717b31d8f6853c78881c01b1b8ad6#1",
       "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
       "category": "skip-locked"
     },
     {
-      "key": "7cfffb99ba168f02f0193774b6027a06#1",
-      "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
-      "category": "for-update"
-    },
-    {
       "key": "7d706c296afa109e586a2c3ee6305ee6#1",
       "file": "backend/services/copyright-notices/form-screening-executions.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "7e9d1f140d4263b2aab75d1c0fe04cd6#1",
-      "file": "backend/services/rss-feeds/hard-delete-source-page.mts",
       "category": "for-update"
     },
     {
@@ -832,11 +797,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "926c0fa994f88a6399b496dff3931c72#1",
-      "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
-      "category": "for-update"
-    },
-    {
       "key": "9317144039a59ac6227a689c815c567f#1",
       "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
       "category": "nowait"
@@ -855,11 +815,6 @@
       "key": "95772b8126e313de3a53c870bc720b83#1",
       "file": "backend/services/data-retention/cleanup-auth-session-candidates.mts",
       "category": "skip-locked"
-    },
-    {
-      "key": "95d3662ec0af813b3a8d79f7614820a4#1",
-      "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
-      "category": "for-update"
     },
     {
       "key": "960d8ee442135bc25fa3e2e3796bf92a#1",
@@ -1042,11 +997,6 @@
       "category": "for-update"
     },
     {
-      "key": "b54e2552cbbbc29f05a3183dbd619eb0#1",
-      "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
-      "category": "for-update"
-    },
-    {
       "key": "b6505581e6742b05fc8a23f7a5b533a6#1",
       "file": "backend/services/copyright-notices/form-screening-executions.mts",
       "category": "for-key-share"
@@ -1109,11 +1059,6 @@
     {
       "key": "bf677ea8539a189f47e1e287758ae39f#1",
       "file": "backend/services/copyright-notices/operational-retention.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "c002ce09c3472efa23ae59894014dd9c#1",
-      "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
       "category": "for-update"
     },
     {

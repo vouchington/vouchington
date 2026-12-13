@@ -38,7 +38,7 @@ async function recomputeLockedRssHackerNewsFlags(
   query: TransactionQuery,
   ids: string[],
 ): Promise<void> {
-  // lock-reason: prevents: recomputing Hacker News flags from URLs changed by a concurrent upsert; writer: upsertRssFeedItems
+  // lock-reason: prevents: a newer refresh skipping a matching flag while an older refresh writes the opposite value; writer: recomputeRssFeedItemHackerNewsFlags and upsertRssFeedItems
   await query(
     `/* lockRssHackerNewsFlagItems */ SELECT id FROM rss_feed_items WHERE id = ANY($1::uuid[]) ORDER BY id FOR NO KEY UPDATE`,
     [ids],
