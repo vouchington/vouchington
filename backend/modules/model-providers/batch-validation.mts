@@ -19,7 +19,10 @@ export function assertBatchSubmission<T>(
   if (!items.length || items.length > 50_000) throw new RangeError('Invalid batch size')
   const ids = new Set<string>()
   for (const { id, request } of items) {
-    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id) || ids.has(id)) throw new Error('Invalid batch item id')
+    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id) || ids.has(id))
+      throw new ModelProviderError('invalid-request', 'Invalid batch item id', {
+        retryClass: 'permanent',
+      })
     ids.add(id)
     assertSupportedRequest(selection, request)
   }
