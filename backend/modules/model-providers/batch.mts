@@ -1,3 +1,4 @@
+import { BatchDownload } from './batch-download.mts'
 import { computeOutputText } from '@vouchington/ai/openai'
 import {
   type BilledModelResponse,
@@ -101,8 +102,6 @@ export async function pollJsonBatch<T>(
   apiKey?: string,
 ): Promise<Map<string, JsonBatchResult<T>> | null> {
   assertBatchProvider(selection)
-  // SDK timeouts can end at response headers. Bound the result stream as well.
-  const streamOptions = { ...options, signal: AbortSignal.timeout(options.timeout) }
   const requests = new Map(items.map(item => [item.id, item.request]))
   const results = new Map<string, JsonBatchResult<T>>()
   let missing: 'provider' | 'timeout' | 'cancelled' = 'provider'
@@ -112,12 +111,10 @@ export async function pollJsonBatch<T>(
     const batches = getAnthropicClient(apiKey).messages.batches
     const batch = await batches.retrieve(batchId, {}, options)
     if (batch.processing_status !== 'ended') return null
+    using download = new BatchDownload()
+    const stream = await batches.results(batchId, {}, { ...options, signal: download.signal })
     let count = 0
-    for await (const { custom_id: id, result } of await batches.results(
-      batchId,
-      {},
-      streamOptions,
-    )) {
+    for await (const { custom_id: id, result } of download.rows(stream)) {
       if (++count > items.length) throw new Error('Unexpected batch result count')
       const request = requests.get(id)
       if (!request || results.has(id)) continue
@@ -142,13 +139,14 @@ export async function pollJsonBatch<T>(
     // Batch-level details repeat on missing items. Bound the sample to avoid quadratic history.
     for (const reason of batch.errors?.data?.slice(0, 8) ?? [])
       causes.push(describeBatchError(reason))
+    using download = new BatchDownload()
     let malformed = false
     for (const fileId of [batch.output_file_id, batch.error_file_id]) {
       if (!fileId) continue
       // oxlint-disable-next-line no-await-in-loop -- only one result file is buffered at a time
-      const file = await client.files.content(fileId, streamOptions)
+      const file = await client.files.content(fileId, { ...options, signal: download.signal })
       // oxlint-disable-next-line no-await-in-loop -- stream each of the two terminal files independently
-      for await (const row of openAIBatchRows(file, items.length)) {
+      for await (const row of download.rows(openAIBatchRows(file, items.length))) {
         if (!row) {
           malformed = true
           continue
