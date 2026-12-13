@@ -24,7 +24,7 @@ export function searchRecoverableCopyrightDeliveryIntentIds(
     'Invalid copyright delivery intent cursor',
     'searchRecoverableCopyrightDeliveryIntentIds',
     'rowId',
-    sql`/* searchRecoverableCopyrightDeliveryIntentIds */
+    sql`
       SELECT id
       FROM copyright_notice_delivery_work_items
       WHERE channel = ${options.channel}
@@ -32,7 +32,10 @@ export function searchRecoverableCopyrightDeliveryIntentIds(
           (state = 'pending' AND available_at <= CURRENT_TIMESTAMP)
           OR (state = 'claimed' AND lease_expires_at <= clock_timestamp())
         ) AND `.append(COPYRIGHT_DELIVERY_HAS_LIVE_SOURCE),
-    statement => read(statement, options),
+    body => {
+      const statement = sql`/* searchRecoverableCopyrightDeliveryIntentIds */`.append(body)
+      return read(statement, options)
+    },
   )
 }
 

@@ -19,7 +19,7 @@ export function startCommunityCandidates(
   // so a common term stops at the page in both plan-cache modes.
   const textFromMembers = Boolean(search) && Boolean(memberUserId) && !listedVirtual
   const textFromCounts = Boolean(search) && !memberUserId && sort !== 'name' && !listedVirtual
-  const query = sql`/* searchCommunities */ WITH `
+  const query = sql` WITH `
   if (memberUserId)
     query.append(sql`member_matches AS (
       SELECT community_id AS id FROM community_members

@@ -40,7 +40,7 @@ async function captureOnCopy(names: readonly string[]): Promise<void> {
   const database = `voucha_tmp_6909_${randomUUID().replaceAll('-', '')}`
   try {
     await admin.query(
-      `CREATE DATABASE ${quoteIdentifier(database)} TEMPLATE ${quoteIdentifier(sourceName)} STRATEGY FILE_COPY`,
+      `/* createIsolatedFixtureDatabase */ CREATE DATABASE ${quoteIdentifier(database)} TEMPLATE ${quoteIdentifier(sourceName)} STRATEGY FILE_COPY`,
     )
     const url = new URL(source)
     url.pathname = `/${database}`
@@ -51,7 +51,9 @@ async function captureOnCopy(names: readonly string[]): Promise<void> {
     }
   } finally {
     try {
-      await admin.query(`DROP DATABASE IF EXISTS ${quoteIdentifier(database)} WITH (FORCE)`)
+      await admin.query(
+        `/* dropIsolatedFixtureDatabase */ DROP DATABASE IF EXISTS ${quoteIdentifier(database)} WITH (FORCE)`,
+      )
     } finally {
       await admin.end()
     }

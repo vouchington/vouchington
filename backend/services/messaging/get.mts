@@ -53,9 +53,7 @@ export async function getConversationMessages(
 
   // Both paths return newest `limit` rows in chronological order via a subquery.
   // With a cursor, load older messages (id < cursor); without, load the most recent page.
-  let query
-  if (options?.after) {
-    query = sql`/* getConversationMessages */
+  const query = sql`/* getConversationMessages */
       SELECT m.id, m.conversation_id, m.body_text, m.created_by_id, u.username AS sender_username,
              m.created_at, m.updated_at, m.deleted_at
       FROM (
@@ -63,27 +61,15 @@ export async function getConversationMessages(
         FROM conversation_messages
         WHERE conversation_id = ${conversationId}
           AND kind = 'message'
-          AND deleted_at IS NULL
-          AND id < ${options.after.id}
+          AND deleted_at IS NULL`
+  if (options?.after)
+    query.append(sql`
+          AND id < ${options.after.id}`)
+  query.append(sql`
         ORDER BY id DESC LIMIT ${limit + 1}
       ) m
       LEFT JOIN users u ON u.id = m.created_by_id
-      ORDER BY m.id ASC`
-  } else {
-    query = sql`/* getConversationMessages */
-      SELECT m.id, m.conversation_id, m.body_text, m.created_by_id, u.username AS sender_username,
-             m.created_at, m.updated_at, m.deleted_at
-      FROM (
-        SELECT id, conversation_id, body_text, created_by_id, created_at, updated_at, deleted_at
-        FROM conversation_messages
-        WHERE conversation_id = ${conversationId}
-          AND kind = 'message'
-          AND deleted_at IS NULL
-        ORDER BY id DESC LIMIT ${limit + 1}
-      ) m
-      LEFT JOIN users u ON u.id = m.created_by_id
-      ORDER BY m.id ASC`
-  }
+      ORDER BY m.id ASC`)
 
   const { rows } = await read<DirectMessage>(query, options)
   return rows

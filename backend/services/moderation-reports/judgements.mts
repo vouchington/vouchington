@@ -80,22 +80,27 @@ export async function insertReportJudgement(
   const context =
     input.context ??
     (await getReportJudgementContextForEntity(input.entityType, input.entityId, options))
-  const fkColumn = reportEntityFkColumn(input.entityType)
-  const query = sql`/* insertReportJudgement */ INSERT INTO moderation_report_judgements (`
-  query.append(fkColumn)
-  query.append(
-    sql`, case_id, triggering_report_id, rerun_by_id, run_id, recommended_action, public_response, internal_response, model, context_hash, context_report_count, is_context_report_count_capped, context_note_hash, context_max_reason_rank) VALUES (${input.entityId}::uuid, ${resolvedCaseId}, ${input.triggeringReportId ?? null}, ${input.rerunById ?? null}, ${input.runId ?? null}::uuid, ${input.recommendedAction}, ${input.publicResponse}, ${input.internalResponse}, ${input.model}, ${context.contextHash}, ${context.reportCount}, ${context.reportCountCapped}, ${context.noteHash}, ${context.maxReasonRank}) RETURNING id, case_id, triggering_report_id, rerun_by_id, recommended_action, public_response, internal_response, model, context_hash, context_report_count, is_context_report_count_capped, context_note_hash, context_max_reason_rank, created_at, `,
-  )
-  query.append(fkColumn)
-  query.append(
-    sql` AS entity_id, ${input.entityType}::moderation_report_entity_types AS entity_type`,
-  )
+  function buildInsertBody() {
+    const fkColumn = reportEntityFkColumn(input.entityType)
+    const body = sql` INSERT INTO moderation_report_judgements (`
+    body.append(fkColumn)
+    body.append(
+      sql`, case_id, triggering_report_id, rerun_by_id, run_id, recommended_action, public_response, internal_response, model, context_hash, context_report_count, is_context_report_count_capped, context_note_hash, context_max_reason_rank) VALUES (${input.entityId}::uuid, ${resolvedCaseId}, ${input.triggeringReportId ?? null}, ${input.rerunById ?? null}, ${input.runId ?? null}::uuid, ${input.recommendedAction}, ${input.publicResponse}, ${input.internalResponse}, ${input.model}, ${context.contextHash}, ${context.reportCount}, ${context.reportCountCapped}, ${context.noteHash}, ${context.maxReasonRank}) RETURNING id, case_id, triggering_report_id, rerun_by_id, recommended_action, public_response, internal_response, model, context_hash, context_report_count, is_context_report_count_capped, context_note_hash, context_max_reason_rank, created_at, `,
+    )
+    body.append(fkColumn)
+    body.append(
+      sql` AS entity_id, ${input.entityType}::moderation_report_entity_types AS entity_type`,
+    )
+    return body
+  }
 
   if (!input.runId) {
+    const query = sql`/* insertReportJudgement */`.append(buildInsertBody())
     const { rows } = await write<ModerationReportJudgement>(query, options)
     return rows[0]
   }
 
+  const query = buildInsertBody()
   // The saved judgement and its run outcome become visible in one commit.
   if (options.query) return insertCompletedReportJudgement(options.query, query, input)
   await using transaction = await beginTransaction()
@@ -106,9 +111,10 @@ export async function insertReportJudgement(
 
 async function insertCompletedReportJudgement(
   transaction: TransactionQuery,
-  statement: SQLStatement,
+  body: SQLStatement,
   input: InsertReportJudgementInput,
 ): Promise<ModerationReportJudgement> {
+  const statement = sql`/* insertReportJudgement */`.append(body)
   const { rows } = await transaction<ModerationReportJudgement>(statement)
   const completion = await transaction(sql`/* insertReportJudgement:completeRun */
     UPDATE moderation_report_judgement_runs

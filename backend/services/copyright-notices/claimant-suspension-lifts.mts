@@ -31,7 +31,7 @@ export function searchSuspendedClaimantAutomaticRestrictionNoticeIds(
     'searchSuspendedClaimantAutomaticRestrictionNoticeIds',
     'rowId',
     // Keep the probes correlated so each can stop at its first match without building a join.
-    sql`/* searchSuspendedClaimantAutomaticRestrictionNoticeIds */
+    sql`
       SELECT notice.id FROM copyright_notices notice
       WHERE EXISTS (SELECT 1 FROM user_suspensions suspension WHERE `
       .append(activeIdentifiedSuspension)
@@ -46,7 +46,10 @@ export function searchSuspendedClaimantAutomaticRestrictionNoticeIds(
             SELECT 1 FROM copyright_notice_submission_assessment_identities assessment WHERE `)
       .append(assessmentBelongsToNotice)
       .append(' OFFSET 0) OFFSET 0) OFFSET 0)'),
-    statement => read(statement, { query: options.query }),
+    body => {
+      const statement = sql`/* searchSuspendedClaimantAutomaticRestrictionNoticeIds */`.append(body)
+      return read(statement, { query: options.query })
+    },
   )
 }
 

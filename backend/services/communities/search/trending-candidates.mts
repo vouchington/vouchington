@@ -11,7 +11,7 @@ export function startTrendingCommunityCandidates(
   search?: string,
   memberUserId?: string,
 ): SQLStatement {
-  const query = sql`/* searchCommunities */ WITH `
+  const query = sql` WITH `
   if (memberUserId)
     query.append(sql`member_matches AS (
       SELECT community_id AS id FROM community_members

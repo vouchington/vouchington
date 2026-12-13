@@ -23,8 +23,13 @@ export async function searchPendingCopyrightEnforcementAssessmentIds(
     'Invalid copyright enforcement cursor',
     'searchPendingCopyrightEnforcementAssessmentIds',
     'enforcementAssessment',
-    sql`/* searchPendingCopyrightEnforcementAssessmentIds */
+    sql`
       `.append(pendingCopyrightEnforcementSql('DISTINCT assessment.id AS id', automaticSince)),
-    options.query ?? (statement => write(statement)),
+    body => {
+      if (options.query)
+        return options.query(sql`/* searchPendingCopyrightEnforcementAssessmentIds */`.append(body))
+      const statement = sql`/* searchPendingCopyrightEnforcementAssessmentIds */`.append(body)
+      return write(statement)
+    },
   )
 }

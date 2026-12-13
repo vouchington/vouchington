@@ -131,7 +131,7 @@ export function searchRecoverableDsaStatementSubmissionIds(
     'Invalid DSA submission cursor',
     'searchRecoverableDsaStatementSubmissionIds',
     'rowId',
-    sql`/* searchRecoverableDsaStatementSubmissionIds */
+    sql`
       SELECT id FROM (
         SELECT submission.id AS id
         FROM copyright_dsa_statement_submissions submission
@@ -144,6 +144,9 @@ export function searchRecoverableDsaStatementSubmissionIds(
           AND (submission.lease_token IS NULL OR submission.lease_expires_at <= CURRENT_TIMESTAMP)
           AND restriction.imposed_at >= ${options.from}
       ) due WHERE TRUE`,
-    statement => read(statement, options),
+    body => {
+      const statement = sql`/* searchRecoverableDsaStatementSubmissionIds */`.append(body)
+      return read(statement, options)
+    },
   )
 }
