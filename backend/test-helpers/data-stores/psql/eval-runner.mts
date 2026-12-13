@@ -7,9 +7,13 @@ export async function createEvalPrompt(
   const { rows } = await write<{ id: string }>(
     `/* createEvalPrompt */
      INSERT INTO classifier_prompt_versions
-       (classifier_id,prompt,model_name,model_provider,default_lower_threshold,default_upper_threshold)
+       (classifier_id,prompt,model_class,model_version,default_lower_threshold,default_upper_threshold)
      VALUES ($1,'Select matching topics.',$2,$3,0.25,0.75) RETURNING id`,
-    [classifierId, provider === 'openai' ? 'gpt-6-luna' : 'claude-haiku-5-5', provider],
+    [
+      classifierId,
+      provider === 'openai' ? 'openai/luna' : 'claude/haiku',
+      provider === 'openai' ? '6' : null,
+    ],
   )
   return rows[0]!.id
 }

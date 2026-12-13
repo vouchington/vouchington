@@ -1,3 +1,4 @@
+import { resolveDecisionModel } from '@modules/model-providers/prompt-model'
 import { toClassifierQuestions } from '@agents/classifiers/bindings'
 import { prepareEvalDecision } from './decisions.mts'
 import { prepareEvalRequest } from './execution.mts'
@@ -5,8 +6,6 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
   POST_CLASSIFIER_ACTION_POLICY_REVISION,
-  POST_CLASSIFIER_MODEL_NAME,
-  POST_CLASSIFIER_MODEL_PROVIDER,
   POST_CLASSIFIER_POLICY_PROMPT,
   POST_CLASSIFIER_PROMPT,
   POST_CLASSIFIER_REMOTE_QUESTIONS,
@@ -25,8 +24,7 @@ function configuration(): Parameters<typeof buildPostClassifierInput>[1] {
       classifierId: randomUUID(),
       promptVersionId: randomUUID(),
       prompt: POST_CLASSIFIER_PROMPT,
-      modelName: POST_CLASSIFIER_MODEL_NAME,
-      modelProvider: POST_CLASSIFIER_MODEL_PROVIDER,
+      ...resolveDecisionModel('openai/luna', null),
       questions: POST_CLASSIFIER_REMOTE_QUESTIONS.filter(q => q.logicalSlug === 'marketplace').map(
         question => ({
           ...question,

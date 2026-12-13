@@ -1,5 +1,6 @@
 import { write } from '@data-stores/psql'
-import { isPricedModel, type ModelSelection } from '@modules/model-providers'
+import type { ModelSelection } from '@modules/model-providers'
+import { resolvePromptModel } from '@modules/model-providers/prompt-model'
 import { authorizeEvalSet } from '@services/evals/authorization'
 import { getEvalConfig } from '@services/evals/config'
 import { saveEvalJob } from '@services/evals/job-store'
@@ -25,23 +26,28 @@ export type Prompt = ModelSelection & {
 }
 
 export async function loadPrompts(classifierId: string, ids: string[]) {
-  const { rows } = await write<Prompt>(
+  const { rows } = await write<
+    Omit<Prompt, keyof ModelSelection> & { model_class: string; model_version: string | null }
+  >(
     `/* evalRunnerPrompts */
-     SELECT id, prompt, model_provider AS provider, model_name AS model,
+     SELECT id, prompt, model_class, model_version,
        default_upper_threshold::float8 AS threshold,
        EXISTS(SELECT 1 FROM classifiers WHERE id = $1 AND candidate_kind = 'community_prompt') AS community_prompt
      FROM classifier_prompt_versions
      WHERE classifier_id = $1 AND id = ANY($2::uuid[]) AND deleted_at IS NULL
-       AND model_provider IN ('openai', 'anthropic')
      ORDER BY id LIMIT $3`,
     [classifierId, ids, ids.length],
   )
-  assert(
-    rows.length === ids.length && rows.every(row => isPricedModel(row.provider, row.model)),
-    400,
-    'Unsupported eval prompt',
-  )
-  return rows
+  assert(rows.length === ids.length, 400, 'Unsupported eval prompt')
+  return rows.map(({ model_class, model_version, ...prompt }) => {
+    const selection = resolvePromptModel(model_class, model_version)
+    assert(
+      selection.provider === 'openai' || selection.provider === 'anthropic',
+      400,
+      'Unsupported eval prompt',
+    )
+    return { ...prompt, ...selection }
+  })
 }
 
 export async function requestEvalRun(actor: string, request: Request) {
