@@ -18,23 +18,33 @@ import {
 // The paired captures share one database, so they cannot show that a sequential scan is a coin
 // flip across databases. Price the same statement without sequential scans, plan only, so the
 // gate can tell a near-tie from a missing index (see seq-scan-ties.mts).
-export async function probeSeqScanAlternative(
+export async function withScanProbes(
   input: Capture,
   result: ExplainResult,
   baseline: SeqScanBaseline,
 ) {
   const scannedRelations = getLargeTableSeqScanRelations(result, PLAN_ANALYSIS_OPTIONS)
-  await probeBaselinedScans(input, result, scannedRelations, baseline)
+  const forced = await probeBaselinedScans(input, result, scannedRelations, baseline)
   const probedRelations = [...new Set([...scannedRelations, ...getSelectiveScanRelations(result)])]
+  const alternative = await probeWithoutSeqScan(input, probedRelations)
+  if (!forced && !alternative) return result
+  return {
+    ...result,
+    probes: {
+      ...result.probes,
+      ...(forced && { force_seq_scan: forced }),
+      ...(alternative && { no_seq_scan: alternative }),
+    },
+  }
+}
+
+async function probeWithoutSeqScan(input: Capture, probedRelations: readonly string[]) {
   if (probedRelations.length === 0) return
   const { plan, ...probe } = await explainProbe({
     ...input,
     localSettings: { ...input.localSettings, enable_seqscan: 'off' },
   })
-  result.probes = {
-    ...result.probes,
-    no_seq_scan: alternativeProbe(probe, costWithoutSeqScan(plan, probedRelations) !== undefined),
-  }
+  return alternativeProbe(probe, costWithoutSeqScan(plan, probedRelations) !== undefined)
 }
 
 // The mirror image: a baselined scan the planner skipped this run may only have lost a coin flip.
@@ -65,5 +75,5 @@ async function probeBaselinedScans(
       return scan ? [[relation, scan.scan_cost]] : []
     }),
   )
-  result.probes = { ...result.probes, force_seq_scan: forcedProbe(forced, scans) }
+  return forcedProbe(forced, scans)
 }

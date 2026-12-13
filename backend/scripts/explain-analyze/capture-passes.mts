@@ -11,7 +11,7 @@ import {
   SEQ_SCAN_BASELINE,
   type SeqScanBaseline,
 } from './seq-scan-baseline.mts'
-import { probeSeqScanAlternative } from './capture-scan-probes.mts'
+import { withScanProbes } from './capture-scan-probes.mts'
 import type { Capture } from './capture-input.mts'
 import { repeatedResults } from './capture-results.mts'
 
@@ -81,8 +81,7 @@ export async function capturePlan(
     if (!(err instanceof MissingStatisticsError)) throw err
     console.error(`EXPLAIN advisory: ${err.message}`)
   }
-  await probeSeqScanAlternative(input, result, baseline)
-  return result
+  return withScanProbes(input, result, baseline)
 }
 
 export async function captureScenarioTwice(

@@ -11,6 +11,7 @@ import {
   clearCapturedQueries,
   extractQueryName,
 } from '@voucha/test-helpers/explain-analyze'
+import { selectCapturedQueries } from './select-captured-queries.mts'
 import { captureNamedRawPoolQueries, selectCapturedSetupSql } from './raw-pool-query-capture.mts'
 import type { PrivateUser } from '@services/users/types'
 import { mkdirSync } from 'node:fs'
@@ -68,15 +69,6 @@ function collectPlan(result: ExplainResult): void {
 
 export function getResults(): readonly ExplainResult[] {
   return results
-}
-
-function assertCapturedQueries(
-  label: string,
-  captured: readonly { text: string; values: readonly unknown[] }[],
-): void {
-  if (captured.length === 0) {
-    throw new Error(`${label} captured no queries`)
-  }
 }
 
 export function getCompletedScenarioIds(): readonly string[] {
@@ -139,14 +131,7 @@ async function captureScenario(
   )
     throw new Error(`${label} did not capture exactly the expected operation statements`)
   await explainOptions.afterCapture?.()
-  const selectedNames = typeof captureQueryName === 'string' ? [captureQueryName] : captureQueryName
-  const captured = selectedNames
-    ? allCaptured.filter(query => selectedNames.includes(extractQueryName(query.text) ?? ''))
-    : allCaptured
-  console.log(
-    `  Captured ${captured.length}${captureQueryName ? `/${allCaptured.length} ${selectedNames?.join(',') ?? ''} queries` : ' queries'}`,
-  )
-  assertCapturedQueries(label, captured)
+  const captured = selectCapturedQueries(label, allCaptured, captureQueryName)
   const setupSql = selectCapturedSetupSql(
     label,
     allCaptured,
