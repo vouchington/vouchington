@@ -110,7 +110,10 @@ describe('Google OIDC JWKS cache', () => {
       const now = new Date(instant)
       vi.useFakeTimers({ toFake: ['Date'], now })
       try {
-        const store = makeTrustStore(makeCachedKeys())
+        const store = {
+          load: vi.fn<GoogleOidcTrustStore['load']>().mockResolvedValue(makeCachedKeys()),
+          save: vi.fn<GoogleOidcTrustStore['save']>(),
+        }
         const options = {
           store,
           issuer: 'https://accounts.google.com',
@@ -125,11 +128,11 @@ describe('Google OIDC JWKS cache', () => {
           keysById: { 'synthetic-key': makeJwk() },
         })
 
-        store.value = null
+        store.load.mockResolvedValue(null)
         await expect(getCachedGoogleOidcTrustMaterial(options)).resolves.toBeNull()
 
-        store.value = { ...makeCachedKeys(), expiresAt: now }
-        const expiresAt = store.value.expiresAt.getTime()
+        store.load.mockResolvedValue({ ...makeCachedKeys(), expiresAt: now })
+        const expiresAt = now.getTime()
         vi.setSystemTime(new Date(expiresAt - 1))
         await expect(getCachedGoogleOidcTrustMaterial(options)).resolves.toMatchObject({
           issuer: options.issuer,
@@ -156,22 +159,5 @@ function makeCachedKeys(): GoogleOidcCachedKeys {
   return {
     keysById: { 'synthetic-key': makeJwk() },
     expiresAt: new Date(Date.now() + 60_000),
-  }
-}
-
-function makeTrustStore(value: GoogleOidcCachedKeys | null = null): GoogleOidcTrustStore & {
-  saved: GoogleOidcCachedKeys | null
-  value: GoogleOidcCachedKeys | null
-} {
-  return {
-    value,
-    saved: null,
-    async load() {
-      return this.value
-    },
-    async save(next) {
-      this.saved = next
-      this.value = next
-    },
   }
 }

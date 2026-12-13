@@ -51,22 +51,31 @@ describe('ineligible Stripe purchase refund cap', () => {
   )
 })
 
-async function createCaseInput() {
+async function createCaseInput(
+  overrides: {
+    customer?: string
+    price?: string
+    currency?: string
+    total?: number
+    duplicateLine?: boolean
+    period?: { start: number; end: number }
+  } = {},
+) {
   const user = await createTestUser()
   const subscriptionId = `sub_invalid_reversal_${randomUUID()}`
   const customerId = `cus_invalid_reversal_${randomUUID()}`
   const priceId = `price_invalid_reversal_${randomUUID()}`
   const line = {
-    currency: 'usd',
-    period: { start: 1_740_000_000, end: 1_740_000_100 },
-    pricing: { price_details: { price: priceId } },
+    currency: overrides.currency ?? 'usd',
+    period: overrides.period ?? { start: 1_740_000_000, end: 1_740_000_100 },
+    pricing: { price_details: { price: overrides.price ?? priceId } },
   }
   const invoice = {
     id: `in_invalid_reversal_${randomUUID()}`,
-    customer: customerId,
+    customer: overrides.customer ?? customerId,
     currency: 'usd',
-    total: 100,
-    lines: { data: [line] },
+    total: overrides.total ?? 100,
+    lines: { data: overrides.duplicateLine ? [line, { ...line }] : [line] },
   }
   const input: IneligibleStripePurchaseCaseInput = {
     userId: user.id,
@@ -82,7 +91,7 @@ async function createCaseInput() {
     winningSourceKind: 'family',
     collisionAt: new Date(1_740_000_050_000),
   }
-  return { input, invoice, line, subscriptionId }
+  return { input, subscriptionId }
 }
 
 describe('ineligible Stripe purchase case validation', () => {
@@ -90,8 +99,9 @@ describe('ineligible Stripe purchase case validation', () => {
     ['ended service period', 1_740_000_000, 1_740_000_025],
     ['zero-length service point before the winner', 1_740_000_025, 1_740_000_025],
   ])('skips a nonoverlapping %s', async (_label, startedAt, endedAt) => {
-    const { input, line, subscriptionId } = await createCaseInput()
-    line.period = { start: startedAt, end: endedAt }
+    const { input, subscriptionId } = await createCaseInput({
+      period: { start: startedAt, end: endedAt },
+    })
     await using transaction = await beginTransaction()
     await expect(
       recordIneligibleStripePurchaseCasesForCollision([input], transaction),
@@ -122,42 +132,31 @@ describe('ineligible Stripe purchase case validation', () => {
   it.each([
     {
       label: 'invoice customer mismatch',
-      mutate: ({ invoice }: Awaited<ReturnType<typeof createCaseInput>>) => {
-        invoice.customer = `cus_other_${randomUUID()}`
-      },
+      overrides: { customer: `cus_other_${randomUUID()}` },
       error: /customer does not match its subscription/,
     },
     {
       label: 'multiple purchase lines',
-      mutate: ({ invoice, line }: Awaited<ReturnType<typeof createCaseInput>>) => {
-        invoice.lines.data.push({ ...line })
-      },
+      overrides: { duplicateLine: true },
       error: /must have exactly one membership purchase line/,
     },
     {
       label: 'price mismatch',
-      mutate: ({ line }: Awaited<ReturnType<typeof createCaseInput>>) => {
-        line.pricing.price_details.price = `price_other_${randomUUID()}`
-      },
+      overrides: { price: `price_other_${randomUUID()}` },
       error: /does not match the membership purchase price/,
     },
     {
       label: 'currency mismatch',
-      mutate: ({ line }: Awaited<ReturnType<typeof createCaseInput>>) => {
-        line.currency = 'eur'
-      },
+      overrides: { currency: 'eur' },
       error: /does not match the membership purchase price/,
     },
     {
       label: 'invalid qualifying amount',
-      mutate: ({ invoice }: Awaited<ReturnType<typeof createCaseInput>>) => {
-        invoice.total = Number.MAX_SAFE_INTEGER + 1
-      },
+      overrides: { total: Number.MAX_SAFE_INTEGER + 1 },
       error: /has an invalid qualifying amount/,
     },
-  ])('does not persist a case for $label', async ({ mutate, error }) => {
-    const fixture = await createCaseInput()
-    mutate(fixture)
+  ])('does not persist a case for $label', async ({ overrides, error }) => {
+    const fixture = await createCaseInput(overrides)
     await using transaction = await beginTransaction()
     await expect(
       recordIneligibleStripePurchaseCasesForCollision([fixture.input], transaction),

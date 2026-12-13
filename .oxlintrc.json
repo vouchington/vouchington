@@ -1424,6 +1424,93 @@
       }
     },
     {
+      "files": ["**/backend/services/memberships/**/*.{mts,ts,js,mjs,cjs,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["**/backend/services/memberships/apple/{history,subscription-status}.test.mts"],
+      "rules": {
+        // Apple request history. The test client records transaction lookups in order to verify request arguments and pagination.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["calls"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/memberships/apple/reconcile-notification*.test.mts"],
+      "rules": {
+        // Apple notification history. Track the transaction IDs fetched during reconciliation to verify lineage selection.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["historyCalls"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/memberships/google/active-source-*.test.mts"],
+      "rules": {
+        // Google recovery history. Record which purchase tokens the client looked up to verify source recovery.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["fetchedTokens"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/memberships/google/configured-*.test.mts"],
+      "rules": {
+        // Google HTTP history. Keep the ordered requests so the test can inspect the token exchange and subscription calls.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["requests"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/memberships/google/{lineage,process-preflight}.test.mts"],
+      "rules": {
+        // Google token history. Record the lookup sequence to check predecessor traversal and stopping conditions.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["calls"] }]
+      }
+    },
+    {
+      "files": [
+        "**/backend/services/memberships/grants/__tests__/delayed-terminal-family-*.test.mts"
+      ],
+      "rules": {
+        // Job tracking. Collect child removal promises so the test can wait for the queued work before asserting retention.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["pendingChildRemoval"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/memberships/paid-tier-*.test.mts"],
+      "rules": {
+        // Job tracking. Record child removal jobs so downgrade tests can await them or verify that none were queued.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["pending"] }]
+      }
+    },
+    {
+      "files": [
+        "**/backend/services/memberships/ineligible-stripe-purchase-reversal/refund-scan*.test.mts"
+      ],
+      "rules": {
+        // Stripe request history. Record charge IDs or cursors to verify scan order and call limits.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["calls"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/memberships/microsoft/service-*.test.mts"],
+      "rules": {
+        // Microsoft ticket history. Record requested scopes so the test can check resource isolation and return distinct tickets.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["resources"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/memberships/refund-reconciliation/dispatcher*.test.mts"],
+      "rules": {
+        // Fixture cleanup. Track operation IDs for a single batched cleanup after each dispatcher test.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["ownedOperationIds"] }]
+      }
+    },
+    {
+      "files": [
+        "**/backend/services/memberships/refund-reconciliation/refund-reconciliation*.test.mts"
+      ],
+      "rules": {
+        // Refund pagination history. Record the cursors before and after resumption to verify the persisted checkpoint.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["cursors", "resumedCursors"] }]
+      }
+    },
+    {
       "files": ["**/lambdas/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

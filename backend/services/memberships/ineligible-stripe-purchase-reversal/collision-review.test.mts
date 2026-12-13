@@ -16,13 +16,11 @@ describe('Stripe collision review evidence', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('records the earliest qualifying collision even when later work runs first', async () => {
-    const fixture = await setupStripeCollisionProducer('plus', true)
-    fixture.oldLines.forEach((line, index) => {
-      line.id = `${fixture.oldInvoice.id}_${index}`
-      line.period = {
+    const fixture = await setupStripeCollisionProducer('plus', true, {
+      ambiguousPeriod: {
         start: Math.floor(laterAt.getTime() / 1_000) - 20 * 86_400,
         end: Math.floor(laterAt.getTime() / 1_000) - 5 * 86_400,
-      }
+      },
     })
     fixture.invoicesList.mockResolvedValue({ data: [fixture.oldInvoice], has_more: false })
     const earlierWorkId = await recordWork(fixture, 'family', 'pro', earlierAt)

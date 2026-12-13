@@ -68,8 +68,7 @@ describe('durable ineligible Stripe purchase case producer', () => {
   )
 
   it('reconciles valid siblings and records ambiguous invoices once for staff review', async () => {
-    const fixture = await setupProducer('plus', true)
-    makeOldInvoiceAmbiguous(fixture)
+    const fixture = await setupProducer('plus', true, { ambiguousPeriod: { start, end } })
     const workId = await recordWork(fixture, 'direct', start)
     const jobId = `stripe-purchase-collision__${workId}`
     onTestFinished(async () => (await memberships.getJob(jobId))?.remove())
@@ -105,8 +104,7 @@ describe('durable ineligible Stripe purchase case producer', () => {
   })
 
   it('completes ambiguous-only work with one invoice listing across two calls', async () => {
-    const fixture = await setupProducer('plus', true)
-    makeOldInvoiceAmbiguous(fixture)
+    const fixture = await setupProducer('plus', true, { ambiguousPeriod: { start, end } })
     fixture.invoicesList.mockResolvedValue({ data: [fixture.oldInvoice], has_more: false })
     const workId = await recordWork(fixture, 'direct', start)
     const jobId = `stripe-purchase-collision__${workId}`
@@ -211,13 +209,10 @@ describe('durable ineligible Stripe purchase case producer', () => {
     const workId = await recordWork(fixture, 'direct', start)
     expect(await recordWork(fixture, 'direct', start)).toBe(workId)
     const taskId = `stripe-purchase-collision__${workId}`
-    const pages: string[] = []
     // A predecessor confines the recovery page to this test-owned immutable UUID.
     const hex = (BigInt(`0x${workId.replaceAll('-', '')}`) - 1n).toString(16).padStart(32, '0')
     const after = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
-    onTestFinished(async () => {
-      for (const id of [...pages, taskId]) await (await memberships.getJob(id))?.remove()
-    })
+    onTestFinished(async () => (await memberships.getJob(taskId))?.remove())
     const upperPage = await enqueueRecoverStripePurchaseCollisions(
       { after: HIGHEST_POST_ID },
       {
@@ -226,7 +221,7 @@ describe('durable ineligible Stripe purchase case producer', () => {
       },
     )
     if (!upperPage) throw new Error('Expected bounded recovery task')
-    pages.push(upperPage.id)
+    onTestFinished(async () => (await memberships.getJob(upperPage.id))?.remove())
     await processMembershipJob(upperPage)
     await expect(memberships.getJob(upperPage.id)).resolves.toMatchObject({
       data: { through: expect.any(String), dispatchReceipt: { result: { enqueued: 0 } } },
@@ -240,7 +235,7 @@ describe('durable ineligible Stripe purchase case producer', () => {
         },
       )
       if (!job) throw new Error('Expected recovery job')
-      pages.push(job.id)
+      onTestFinished(async () => (await memberships.getJob(job.id))?.remove())
       return recoverStripePurchaseCollisions(job as Job<RecoverStripePurchaseCollisionsData>)
     }
     await (await memberships.getJob(taskId))?.remove()
@@ -258,10 +253,3 @@ describe('durable ineligible Stripe purchase case producer', () => {
     expect(fixture.createRefund).toHaveBeenCalledTimes(1)
   })
 })
-
-function makeOldInvoiceAmbiguous(fixture: Awaited<ReturnType<typeof setupProducer>>): void {
-  fixture.oldLines.forEach((line, index) => {
-    line.id = `${fixture.oldInvoice.id}_${index}`
-    line.period = { start, end }
-  })
-}
