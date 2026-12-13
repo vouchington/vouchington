@@ -18,6 +18,7 @@ export const EXTRA_UNBOUNDED_TABLES_CONTINUED = [
   'autotagger_agent_run_topics',
   'classifier_run_community_prompts',
   // The number of sets can grow even though each has a case limit.
+  'eval_provider_keys',
   'eval_sets',
   'eval_cases',
   // Bounded per case and community, with no bound on the number of communities.

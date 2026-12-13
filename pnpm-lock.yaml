@@ -7352,9 +7352,6 @@ importers:
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
-      '@modules/token-secrets':
-        specifier: workspace:^
-        version: link:../../modules/token-secrets
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils

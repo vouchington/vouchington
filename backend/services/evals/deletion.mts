@@ -26,6 +26,10 @@ export async function hideDeletedEvalSource(query: TransactionQuery, postId: str
 }
 
 export async function anonymizeEvalActor(query: TransactionQuery, userId: string) {
+  // The owner and provider constraint limits each account to three rows.
+  await query('/* deletePersonalEvalKeys */ DELETE FROM eval_provider_keys WHERE user_id = $1', [
+    userId,
+  ])
   // no-mistakes-disable-next-line query-reached-per-item: each bounded page removes its own matches
   await scrubMatches(limit =>
     query(

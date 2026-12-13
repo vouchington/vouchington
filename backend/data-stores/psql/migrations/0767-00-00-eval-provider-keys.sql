@@ -1,5 +1,6 @@
 CREATE TABLE eval_provider_keys (
   id UUID DEFAULT uuidv7() CONSTRAINT pk_eval_provider_keys PRIMARY KEY,
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   user_id UUID NOT NULL,
   provider eval_model_providers NOT NULL CHECK (provider IN ('anthropic','openai','gemini')),
   ciphertext BYTEA NOT NULL CHECK (octet_length(ciphertext) > 32),
@@ -17,3 +18,4 @@ COMMENT ON COLUMN eval_provider_keys.provider IS 'Provider authenticated with th
 COMMENT ON COLUMN eval_provider_keys.ciphertext IS 'AES-256-GCM nonce, authentication tag and encrypted credential.';
 COMMENT ON COLUMN eval_provider_keys.kek_id IS 'Identifier of the platform encryption key.';
 COMMENT ON COLUMN eval_provider_keys.last_four IS 'Display suffix only.';
+COMMENT ON COLUMN eval_provider_keys.created_at IS 'Time this provider credential was registered.';
