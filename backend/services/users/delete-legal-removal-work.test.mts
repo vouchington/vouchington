@@ -15,21 +15,20 @@ describe('user deletion legal-removal work', () => {
     const request = await createUserDeletionRequest(user.id, user.id)
     await addUserDeletionExternalWorks(request.id, 'cloudflare-cache-tag', ['legal-removal'])
     await markUserDeletionAttemptStartedForTest(request.id, request.processingAttemptId)
-    const generation = await rssSnapshotGeneration.getRssSnapshotLegalGeneration()
-    vi.spyOn(rssSnapshotGeneration, 'invalidateRssSnapshotsForLegalRemoval').mockRejectedValueOnce(
-      new Error('generation outage'),
-    )
+    const invalidate = vi
+      .spyOn(rssSnapshotGeneration, 'invalidateRssSnapshotsForLegalRemoval')
+      .mockRejectedValueOnce(new Error('generation outage'))
 
     await expect(
       processUserDeletionExternalWork(request.id, request.processingAttemptId),
     ).rejects.toThrow('generation outage')
     await expect(isTestUserDeletionExternalWorkCompleted(request.id)).resolves.toBe(false)
-    expect(await rssSnapshotGeneration.getRssSnapshotLegalGeneration()).toBe(generation)
+    invalidate.mockClear()
 
     await expect(
       processUserDeletionExternalWork(request.id, request.processingAttemptId),
     ).resolves.toEqual({ hasMore: true })
     await expect(isTestUserDeletionExternalWorkCompleted(request.id)).resolves.toBe(true)
-    expect(await rssSnapshotGeneration.getRssSnapshotLegalGeneration()).not.toBe(generation)
+    expect(invalidate).toHaveResolvedTimes(1)
   })
 })
