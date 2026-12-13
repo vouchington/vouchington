@@ -74,6 +74,5 @@ function Button({
     </Comp>
   )
 }
-Button.displayName = 'Button'
 
 export { Button, buttonVariants }

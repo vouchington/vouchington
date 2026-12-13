@@ -30,7 +30,6 @@ function SheetOverlay({
     />
   )
 }
-SheetOverlay.displayName = SheetPrimitive.Overlay.displayName
 
 const sheetVariants = cva(
   'fixed z-50 gap-4 bg-background p-4 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500 data-[state=open]:animate-in data-[state=closed]:animate-out',
@@ -88,7 +87,6 @@ function SheetContent({
     </SheetPortal>
   )
 }
-SheetContent.displayName = SheetPrimitive.Content.displayName
 
 const SheetHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
@@ -96,7 +94,6 @@ const SheetHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
     {...props}
   />
 )
-SheetHeader.displayName = 'SheetHeader'
 
 function SheetTitle({
   className,
@@ -113,7 +110,6 @@ function SheetTitle({
     />
   )
 }
-SheetTitle.displayName = SheetPrimitive.Title.displayName
 
 function SheetDescription({
   className,
@@ -130,6 +126,5 @@ function SheetDescription({
     />
   )
 }
-SheetDescription.displayName = SheetPrimitive.Description.displayName
 
 export { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription }

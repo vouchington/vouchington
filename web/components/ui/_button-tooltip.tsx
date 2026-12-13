@@ -38,4 +38,3 @@ export function TooltipButton({ tooltip, ref, ...props }: TooltipButtonProps) {
     </ButtonTooltip>
   )
 }
-TooltipButton.displayName = 'TooltipButton'

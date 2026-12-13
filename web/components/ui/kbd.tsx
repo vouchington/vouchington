@@ -17,7 +17,6 @@ function Kbd({ className, ...props }: React.ComponentProps<'kbd'>) {
     />
   )
 }
-Kbd.displayName = 'Kbd'
 
 function KbdGroup({ className, ...props }: React.ComponentProps<'div'>) {
   return (
@@ -29,6 +28,5 @@ function KbdGroup({ className, ...props }: React.ComponentProps<'div'>) {
     />
   )
 }
-KbdGroup.displayName = 'KbdGroup'
 
 export { Kbd, KbdGroup }

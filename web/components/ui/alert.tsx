@@ -36,7 +36,6 @@ function Alert({
     />
   )
 }
-Alert.displayName = 'Alert'
 
 function AlertTitle({
   className,
@@ -55,7 +54,6 @@ function AlertTitle({
     </h5>
   )
 }
-AlertTitle.displayName = 'AlertTitle'
 
 function AlertDescription({
   className,
@@ -71,6 +69,5 @@ function AlertDescription({
     />
   )
 }
-AlertDescription.displayName = 'AlertDescription'
 
 export { Alert, AlertTitle, AlertDescription }

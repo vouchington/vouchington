@@ -32,7 +32,6 @@ function Breadcrumb({
     />
   )
 }
-Breadcrumb.displayName = 'Breadcrumb'
 
 function BreadcrumbList({
   className,
@@ -50,7 +49,6 @@ function BreadcrumbList({
     />
   )
 }
-BreadcrumbList.displayName = 'BreadcrumbList'
 
 function BreadcrumbItem({
   className,
@@ -65,7 +63,6 @@ function BreadcrumbItem({
     />
   )
 }
-BreadcrumbItem.displayName = 'BreadcrumbItem'
 
 function BreadcrumbLink({
   asChild,
@@ -89,7 +86,6 @@ function BreadcrumbLink({
     />
   )
 }
-BreadcrumbLink.displayName = 'BreadcrumbLink'
 
 function BreadcrumbPage({
   className,
@@ -105,7 +101,6 @@ function BreadcrumbPage({
     />
   )
 }
-BreadcrumbPage.displayName = 'BreadcrumbPage'
 
 const BreadcrumbSeparator = ({ children, className, ...props }: React.ComponentProps<'li'>) => (
   <li
@@ -117,7 +112,6 @@ const BreadcrumbSeparator = ({ children, className, ...props }: React.ComponentP
     {children ?? <ChevronRight />}
   </li>
 )
-BreadcrumbSeparator.displayName = 'BreadcrumbSeparator'
 
 interface BreadcrumbsProps {
   items: BreadcrumbNavItem[]

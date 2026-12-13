@@ -28,7 +28,6 @@ function Menubar({
     />
   )
 }
-Menubar.displayName = MenubarPrimitive.Root.displayName
 
 function MenubarTrigger({
   className,
@@ -49,7 +48,6 @@ function MenubarTrigger({
     />
   )
 }
-MenubarTrigger.displayName = MenubarPrimitive.Trigger.displayName
 
 function MenubarContent({
   className,
@@ -77,7 +75,6 @@ function MenubarContent({
     </MenubarPrimitive.Portal>
   )
 }
-MenubarContent.displayName = MenubarPrimitive.Content.displayName
 
 function MenubarItem({
   className,
@@ -100,6 +97,5 @@ function MenubarItem({
     />
   )
 }
-MenubarItem.displayName = MenubarPrimitive.Item.displayName
 
 export { Menubar, MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem }

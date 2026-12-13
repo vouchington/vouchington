@@ -154,6 +154,5 @@ function SidebarProvider({
     </SidebarContext.Provider>
   )
 }
-SidebarProvider.displayName = 'SidebarProvider'
 
 export { SIDEBAR_WIDTH_MOBILE, SidebarProvider, useSidebar }

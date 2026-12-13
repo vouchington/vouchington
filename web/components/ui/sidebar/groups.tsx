@@ -19,7 +19,6 @@ function SidebarGroup({
     />
   )
 }
-SidebarGroup.displayName = 'SidebarGroup'
 
 function SidebarGroupLabel({
   className,
@@ -42,7 +41,6 @@ function SidebarGroupLabel({
     />
   )
 }
-SidebarGroupLabel.displayName = 'SidebarGroupLabel'
 
 function SidebarGroupContent({
   className,
@@ -58,6 +56,5 @@ function SidebarGroupContent({
     />
   )
 }
-SidebarGroupContent.displayName = 'SidebarGroupContent'
 
 export { SidebarGroup, SidebarGroupContent, SidebarGroupLabel }

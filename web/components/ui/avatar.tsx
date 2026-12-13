@@ -21,7 +21,6 @@ function Avatar({
     />
   )
 }
-Avatar.displayName = AvatarPrimitive.Root.displayName
 
 function AvatarImage({
   className,
@@ -39,7 +38,6 @@ function AvatarImage({
     />
   )
 }
-AvatarImage.displayName = AvatarPrimitive.Image.displayName
 
 function AvatarFallback({
   className,
@@ -60,6 +58,5 @@ function AvatarFallback({
     />
   )
 }
-AvatarFallback.displayName = AvatarPrimitive.Fallback.displayName
 
 export { Avatar, AvatarImage, AvatarFallback }

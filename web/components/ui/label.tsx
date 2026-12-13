@@ -30,6 +30,5 @@ function Label({ className, htmlFor, id, ref, ...props }: LabelProps) {
     />
   )
 }
-Label.displayName = LabelPrimitive.Root.displayName
 
 export { Label }

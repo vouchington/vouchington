@@ -2,11 +2,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Sidebar, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 
-const pathnameMock = vi.hoisted(() => ({ value: '/posts' }))
+const pathnameMock = vi.hoisted(() => vi.fn<() => string>())
 
 vi.mock<typeof import('next/navigation')>(import('next/navigation'), async importOriginal => ({
   ...(await importOriginal()),
-  usePathname: () => pathnameMock.value,
+  usePathname: pathnameMock,
 }))
 
 function setMobileViewport() {
@@ -36,7 +36,7 @@ function SidebarTree() {
 
 describe('Sidebar mobile sheet navigation', () => {
   beforeEach(() => {
-    pathnameMock.value = '/posts'
+    pathnameMock.mockReturnValue('/posts')
     setMobileViewport()
   })
 
@@ -48,7 +48,7 @@ describe('Sidebar mobile sheet navigation', () => {
       expect(screen.getAllByText('Sidebar item')).toHaveLength(1)
     })
 
-    pathnameMock.value = '/discussions'
+    pathnameMock.mockReturnValue('/discussions')
     rerender(<SidebarTree />)
 
     await waitFor(() => {

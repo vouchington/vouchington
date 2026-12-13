@@ -40,7 +40,6 @@ function SelectTrigger({
     </SelectPrimitive.Trigger>
   )
 }
-SelectTrigger.displayName = SelectPrimitive.Trigger.displayName
 
 function SelectScrollUpButton({
   className,
@@ -59,7 +58,6 @@ function SelectScrollUpButton({
     </SelectPrimitive.ScrollUpButton>
   )
 }
-SelectScrollUpButton.displayName = SelectPrimitive.ScrollUpButton.displayName
 
 function SelectScrollDownButton({
   className,
@@ -78,7 +76,6 @@ function SelectScrollDownButton({
     </SelectPrimitive.ScrollDownButton>
   )
 }
-SelectScrollDownButton.displayName = SelectPrimitive.ScrollDownButton.displayName
 
 function SelectContent({
   className,
@@ -117,7 +114,6 @@ function SelectContent({
     </SelectPrimitive.Portal>
   )
 }
-SelectContent.displayName = SelectPrimitive.Content.displayName
 
 function SelectItem({
   className,
@@ -145,7 +141,6 @@ function SelectItem({
     </SelectPrimitive.Item>
   )
 }
-SelectItem.displayName = SelectPrimitive.Item.displayName
 
 export { Select, SelectValue, SelectTrigger, SelectContent, SelectItem }
 

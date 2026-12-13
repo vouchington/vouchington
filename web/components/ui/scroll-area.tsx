@@ -30,7 +30,6 @@ function ScrollBar({
     </ScrollAreaPrimitive.ScrollAreaScrollbar>
   )
 }
-ScrollBar.displayName = ScrollAreaPrimitive.ScrollAreaScrollbar.displayName
 
 function ScrollArea({
   className,
@@ -57,6 +56,5 @@ function ScrollArea({
     </ScrollAreaPrimitive.Root>
   )
 }
-ScrollArea.displayName = ScrollAreaPrimitive.Root.displayName
 
 export { ScrollArea }

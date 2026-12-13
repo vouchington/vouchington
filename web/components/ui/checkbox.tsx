@@ -34,6 +34,5 @@ function Checkbox({
     </CheckboxPrimitive.Root>
   )
 }
-Checkbox.displayName = CheckboxPrimitive.Root.displayName
 
 export { Checkbox }

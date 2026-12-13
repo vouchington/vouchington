@@ -39,7 +39,6 @@ function CarouselPrevious({
     </Button>
   )
 }
-CarouselPrevious.displayName = 'CarouselPrevious'
 
 function CarouselNext({
   className,
@@ -73,6 +72,5 @@ function CarouselNext({
     </Button>
   )
 }
-CarouselNext.displayName = 'CarouselNext'
 
 export { CarouselPrevious as InternalCarouselPrevious, CarouselNext as InternalCarouselNext }

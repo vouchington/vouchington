@@ -30,7 +30,6 @@ function AlertDialogOverlay({
     />
   )
 }
-AlertDialogOverlay.displayName = AlertDialogPrimitive.Overlay.displayName
 
 function AlertDialogContent({
   className,
@@ -53,7 +52,6 @@ function AlertDialogContent({
     </AlertDialogPortal>
   )
 }
-AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName
 
 const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
@@ -61,7 +59,6 @@ const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDiv
     {...props}
   />
 )
-AlertDialogHeader.displayName = 'AlertDialogHeader'
 
 const AlertDialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
@@ -69,7 +66,6 @@ const AlertDialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDiv
     {...props}
   />
 )
-AlertDialogFooter.displayName = 'AlertDialogFooter'
 
 function AlertDialogTitle({
   className,
@@ -86,7 +82,6 @@ function AlertDialogTitle({
     />
   )
 }
-AlertDialogTitle.displayName = AlertDialogPrimitive.Title.displayName
 
 function AlertDialogDescription({
   className,
@@ -103,7 +98,6 @@ function AlertDialogDescription({
     />
   )
 }
-AlertDialogDescription.displayName = AlertDialogPrimitive.Description.displayName
 
 function AlertDialogAction({
   className,
@@ -120,7 +114,6 @@ function AlertDialogAction({
     />
   )
 }
-AlertDialogAction.displayName = AlertDialogPrimitive.Action.displayName
 
 function AlertDialogCancel({
   className,
@@ -137,7 +130,6 @@ function AlertDialogCancel({
     />
   )
 }
-AlertDialogCancel.displayName = AlertDialogPrimitive.Cancel.displayName
 
 export {
   AlertDialog,
