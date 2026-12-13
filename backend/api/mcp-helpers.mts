@@ -131,7 +131,7 @@ export async function dispatchMcpRequest(
       usage.recordPlannedEvents(events)
       const messages = Array.isArray(parsedBody) ? parsedBody : [parsedBody]
       usage.toolCalls.recordCalls(events, messages, stepUpScopes === null)
-      await audit?.record(events)
+      await audit.record(events)
       if (stepUpScopes) {
         ctx.set(
           'WWW-Authenticate',
@@ -156,12 +156,12 @@ export async function dispatchMcpRequest(
         copyrightDecisionToolsEnabled,
         clientIp: ctx.ip,
         rateLimitedCalls,
-        ...(audit ? { onToolError: audit.recordToolError } : {}),
+        onToolError: audit.recordToolError,
         onToolCallSettled: (messageIndex, settlement) =>
           usage.toolCalls.settleDispatchedCall(messageIndex, settlement),
         onToolRateLimited: async (toolName, messageIndex, option) => {
           usage.markRateLimited(messageIndex)
-          await audit?.recordToolRateLimit(toolName, option)
+          await audit.recordToolRateLimit(toolName, option)
         },
       })
     },
@@ -190,7 +190,7 @@ function recordRejectedCall(
 ): Promise<void> {
   const events = [unreadMcpCall(outcome)]
   toolCalls.recordCalls(events, [], false)
-  return audit?.record(events) ?? Promise.resolve()
+  return audit.record(events)
 }
 
 export function rejectMcpMethod(ctx: Context): never {
