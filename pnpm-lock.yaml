@@ -7318,6 +7318,9 @@ importers:
       '@services/classifiers':
         specifier: workspace:^
         version: link:../classifiers
+      '@services/embeddings-batch':
+        specifier: workspace:^
+        version: link:../embeddings-batch
       '@services/evals':
         specifier: workspace:^
         version: link:../evals

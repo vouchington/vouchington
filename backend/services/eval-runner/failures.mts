@@ -1,6 +1,6 @@
 import onError from '@modules/on-error'
 import type { pollJsonBatch } from '@modules/model-providers/batch'
-import { createJsonProvider } from '@modules/model-providers'
+import { evalProvider } from './provider.mts'
 import { checkpointEvalJob, hasPendingReceipts, type EvalJob } from '@services/evals/job-store'
 import { isModelProviderError } from '@vouchington/ai/providers'
 import { finishEvalAttempt, prepareEvalRequest } from './execution.mts'
@@ -65,8 +65,7 @@ export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch
     return true
   }
   if (!arm || p.keyId !== null) return true
-  if (arm.provider !== 'openai' && arm.provider !== 'anthropic')
-    throw new TypeError('Invalid eval provider')
+  if (arm.provider === 'typesafe') throw new TypeError('Invalid eval provider')
   const selection = { provider: arm.provider, model: arm.model }
   const batch = arm.provider_batch_ids.at(-1)!
   const entries = pending[arm.prompt_version_id]!
@@ -79,7 +78,7 @@ export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch
   const request = await prepareEvalRequest('Reconcile usage', snapshot)
   const items = entries.map(({ id }) => ({ id, request }))
   const results = await (
-    poll ? poll(selection, batch, items) : createJsonProvider(selection).poll(batch, items)
+    poll ? poll(selection, batch, items) : evalProvider(job, arm, selection).poll(batch, items)
   ).catch(unavailableReceipt)
   if (results !== null) {
     for (const { id, caseId, ordinal } of entries) {

@@ -54,11 +54,6 @@ export async function loadPrompts(
   assert(rows.length === ids.length, 400, 'Unsupported eval prompt')
   return rows.map(({ model_class, model_version, ...prompt }) => {
     const selection = resolvePromptModel(model_class, model_version)
-    assert(
-      selection.provider === 'openai' || selection.provider === 'anthropic',
-      400,
-      'Unsupported eval prompt',
-    )
     return { ...prompt, ...selection }
   })
 }

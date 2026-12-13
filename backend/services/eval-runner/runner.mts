@@ -1,3 +1,5 @@
+import { evalProvider } from './provider.mts'
+import { assertGeminiEnabled } from '@services/ai-usage/gemini-rollout'
 import { personalModels } from '@services/evals/provider-keys'
 import { getEvalConfig } from '@services/evals/config'
 import {
@@ -8,11 +10,7 @@ import {
   publish,
 } from './history.mts'
 import type { submitJsonBatch, pollJsonBatch } from '@modules/model-providers/batch'
-import {
-  createJsonProvider,
-  type generateJson,
-  type JsonBatchResult,
-} from '@modules/model-providers'
+import type { generateJson, JsonBatchResult } from '@modules/model-providers'
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { authorizeEvalSet } from '@services/evals/authorization'
 import { claimEvalJob, checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
@@ -59,7 +57,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
     return
   }
   const { requests, items } = await prepareBatchItems(prompt, actor, cases, planned)
-  const provider = createJsonProvider(selection)
+  const provider = evalProvider(job, arm, selection)
   let results = new Map<string, JsonBatchResult<unknown>>()
   let failure: ReturnType<typeof reportFailure> | undefined
   if (p.phase === 'polling') {
@@ -109,6 +107,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
         )
         p.phase = 'polling'
       } else {
+        if (selection.provider === 'gemini') await assertGeminiEnabled()
         const item = items[0]!
         results.set(item.id, {
           result: await (deps.pilot

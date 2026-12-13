@@ -35,7 +35,10 @@ export function hasConfiguredVertexEnvironment(env: NodeJS.ProcessEnv = process.
  * Answers online and batch Vertex embedding traffic in-process; every other route is untouched.
  * Throws in deployed environments (`staging` or `production`).
  */
-export function installFakeVertex(env: NodeJS.ProcessEnv = process.env): () => void {
+export function installFakeVertex(
+  env: NodeJS.ProcessEnv = process.env,
+  textResponse?: (key?: string) => unknown,
+): () => void {
   if (isFakeVertexForbidden(env)) {
     throw new Error('Fake Vertex must not activate in a deployed environment')
   }
@@ -49,7 +52,10 @@ export function installFakeVertex(env: NodeJS.ProcessEnv = process.env): () => v
     secretAccessKey: 'local-fake-federation-secret-access-key',
   })
 
-  const handleFake = createFakeGoogleHandler(FAKE_VERTEX_ENVIRONMENT.VERTEX_PROJECT_ID)
+  const handleFake = createFakeGoogleHandler(
+    FAKE_VERTEX_ENVIRONMENT.VERTEX_PROJECT_ID,
+    textResponse,
+  )
   const originalGetRoutedFetch = apiEgressProxyTransport.getRoutedFetch
   apiEgressProxyTransport.getRoutedFetch = (route, profile) => {
     const routed = originalGetRoutedFetch(route, profile)

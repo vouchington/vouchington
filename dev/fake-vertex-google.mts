@@ -36,7 +36,7 @@ function ensureTrailingSlash(prefix: string): string {
   return prefix.endsWith('/') ? prefix : `${prefix}/`
 }
 
-export function createFakeGoogleHandler(project: string) {
+export function createFakeGoogleHandler(project: string, textResponse?: (key?: string) => unknown) {
   const gcs = createFakeGcsStore()
   const jobs = new Map<string, StoredJob>()
   let nextJobId = 1
@@ -68,6 +68,10 @@ export function createFakeGoogleHandler(project: string) {
     }
     if (url.origin !== 'https://aiplatform.us.rep.googleapis.com') return undefined
 
+    if (textResponse && method === 'POST' && url.pathname.endsWith(':generateContent')) {
+      await drainRequestBody(body)
+      return Response.json(textResponse())
+    }
     if (method === 'POST' && url.pathname.endsWith(':embedContent')) {
       const text = (await readRequestBytes(body)).toString('utf8')
       return Response.json({
@@ -95,7 +99,7 @@ export function createFakeGoogleHandler(project: string) {
           outputLines.push(
             JSON.stringify({
               key: record.key,
-              response: {
+              response: textResponse?.(record.key) ?? {
                 candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '1' }] } }],
                 usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1 },
               },
