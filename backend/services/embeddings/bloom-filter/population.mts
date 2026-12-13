@@ -1,7 +1,6 @@
 import { getEmbeddingBloomPopulationBatchSize } from '../batch/config.mts'
 import { createAsyncGeneratorFromCursor, read } from '@data-stores/psql'
 import { bloomValkeyClient } from '@data-stores/valkey'
-import { EMBEDDINGS_TABLE } from '../config.mts'
 import { EMBEDDING_BLOOM_READY_KEY, embeddingBloomFilter } from './bloom-filter.mts'
 
 type ContentRow = { content_sha256: string }
@@ -11,7 +10,7 @@ async function* hashBatchesFromDb(): AsyncGenerator<string[]> {
   const batch: string[] = []
 
   for await (const row of createAsyncGeneratorFromCursor<ContentRow>(
-    `/* hashBatchesFromDb */ SELECT encode(content_sha256, 'hex') as content_sha256 FROM ${EMBEDDINGS_TABLE}`,
+    `/* hashBatchesFromDb */ SELECT encode(content_sha256, 'hex') as content_sha256 FROM gemini_embedding_2_embeddings`,
     { batchSize: BATCH_SIZE },
   )) {
     batch.push(row.content_sha256)
@@ -34,7 +33,7 @@ async function* hashBatchesFromDb(): AsyncGenerator<string[]> {
  */
 export async function rebuildEmbeddingBloomFilter(): Promise<void> {
   const { rows } = await read<{ count: number }>(
-    `/* rebuildEmbeddingBloomFilter */ SELECT COUNT(*)::int AS count FROM ${EMBEDDINGS_TABLE}`,
+    `/* rebuildEmbeddingBloomFilter */ SELECT COUNT(*)::int AS count FROM gemini_embedding_2_embeddings`,
     [],
   )
   const count: number = rows[0]?.count ?? 0

@@ -3756,18 +3756,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/embeddings/centralized-table.mts",
-      "key": "a86036f1153dffc2ba4c799d6a885fbb#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/embeddings/centralized-table.mts",
-      "key": "ab87eb9d4a6be607be0fe6515d737b4d#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/engagement-emails/engagement-email-recipients.mts",
       "key": "fcfbacb60e6f815d0f7f21da446f07ae#1",
       "reason": "executor SQL could not be resolved",
