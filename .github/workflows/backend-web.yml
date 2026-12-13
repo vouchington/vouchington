@@ -137,12 +137,11 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-  # Pull requests only: the expensive suites wait for the repository-wide static analysis, which
-  # fails on about 16% of pull request runs, so a failing push stops before it spends a runner-hour.
-  # Cheap jobs (changes, plan, prepare-postgres, static-backend, static-web, modules) start at
-  # once. Merge groups and main keep the Static workflow and the current graph. A job cannot
-  # `needs:` another workflow, so this run calls the analysis itself and Static has no pull request
-  # trigger. See docs/development/ci.md.
+  # On pull requests, wait for static analysis before starting expensive suites. Cheap jobs
+  # (changes, plan, prepare-postgres, static-backend, static-web, modules) start immediately.
+  # Jobs cannot depend on another workflow through `needs`, so this workflow calls the analysis
+  # directly. Static declares a pull_request trigger that matches no base branch.
+  # See docs/development/ci.md.
   static-analysis:
     if: github.event_name == 'pull_request'
     uses: ./.github/workflows/static-code-analysis.yml
