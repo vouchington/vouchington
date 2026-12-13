@@ -22,14 +22,22 @@ export async function processTopicMergeClassifierPage(
   const candidateId = rows[0]!.id
   const table = children[phase]
   if (table) {
-    // lock-reason: prevents: a concurrent threshold update invalidating the selected tuple before deletion; writer: replaceActiveClassifierThreshold
-    const { rowCount } = await query(
-      `/* processTopicMergeClassifierPage children */ WITH page AS MATERIALIZED (
-      SELECT tableoid,ctid FROM ${table} WHERE candidate_id = $1::uuid LIMIT $2 FOR UPDATE
-    ) DELETE FROM ${table} target USING page WHERE target.tableoid=page.tableoid AND target.ctid=page.ctid`,
+    // A concurrent update can replace every selected tuple. Advance only after an empty read.
+    const {
+      rows: [page],
+    } = await query<{ selected: boolean }>(
+      `/* processTopicMergeClassifierPage children */
+      WITH page AS MATERIALIZED (
+        SELECT tableoid, ctid FROM ${table} WHERE candidate_id = $1::uuid LIMIT $2
+      ), removed AS (
+        DELETE FROM ${table} target USING page
+        WHERE target.tableoid = page.tableoid AND target.ctid = page.ctid
+          AND target.candidate_id = $1::uuid
+      )
+      SELECT EXISTS (SELECT 1 FROM page) AS selected`,
       [candidateId, limit],
     )
-    return { phase: rowCount ? phase : phase + 1, hasMore: true }
+    return { phase: page!.selected ? phase : phase + 1, hasMore: true }
   }
   await query(
     `/* processTopicMergeClassifierPage delete */ DELETE FROM classifier_candidates WHERE id = $1::uuid AND topic_id = $2::uuid`,
