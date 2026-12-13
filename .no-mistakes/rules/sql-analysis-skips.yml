@@ -224,6 +224,17 @@
     schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
     include: ['backend/**/*.{ts,mts,js}']
     exclude: ['**/*.test.*', '**/__tests__/**', '**/test-helpers/**', 'backend/scripts/**']
+    completeSetWrites:
+      # A daily rebuild clears groups that disappeared since the last calculation.
+      growth_metric_daily_post_authors: growth_metric_daily_total_id
+      moderator_workload_daily_totals: day
+      # Revoking a family must invalidate every live refresh and access token.
+      oauth_refresh_tokens: family_id
+      oauth_access_tokens: refresh_family_id
+      # Editing a post removes all superseded hashtag sources.
+      post_topic_alias_sources: post_id
+      # Deleting a review dismisses all pending disputes on that post.
+      review_disputes: post_id
     allow:
       - object: table:countries
         reason: 'ISO 3166-1 alpha-2 catalogue; code is UNIQUE with CHECK ^[A-Z]{2}$ (0000-00-00-core-functions-sites.sql), so at most 676 rows'

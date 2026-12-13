@@ -44,7 +44,6 @@ async function replaceDayAuthors(
   query: TransactionQuery,
 ) {
   await query(sql`/* replaceGrowthDayAuthors */
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- The primary-key prefix selects one daily total. A recompute removes all prior authors before rebuilding because deleted posts can remove a user's last contribution for that day.
     DELETE FROM growth_metric_daily_post_authors WHERE growth_metric_daily_total_id = ${totalId}
   `)
   await query(sql`/* insertGrowthDayAuthors */

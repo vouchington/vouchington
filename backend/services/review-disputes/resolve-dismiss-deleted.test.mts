@@ -66,7 +66,8 @@ describe('dismissPendingDisputesForDeletedReview', () => {
     const { dispute: d2 } = await createReviewDispute(claimant2, input2)
 
     const count = await dismissPendingDisputesForDeletedReview(postId)
-    expect(count).toBeGreaterThanOrEqual(2)
+    expect(count).toBe(2)
+    expect(await dismissPendingDisputesForDeletedReview(postId)).toBe(0)
 
     const after1 = await getReviewDisputeById(d1.id)
     const after2 = await getReviewDisputeById(d2.id)

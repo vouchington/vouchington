@@ -53,7 +53,6 @@ export async function replacePostHashtagSources(
     contributor_user_id: string
   }>(
     `/* syncPostHashtagCategoriesInTransaction.clearSources */
-      -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by post_topic_alias_sources_post_id_topic_alias_id_source_key; a LIMIT would leave stale rows. MAX_MANUAL_TAGS = 20 and the three unique source kinds give up to 60 rows per post.
       DELETE FROM post_topic_alias_sources previous
       WHERE previous.post_id = $1
         AND NOT EXISTS (
