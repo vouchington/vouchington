@@ -18,7 +18,8 @@ immediate queue retry would find the preceding claim still active.
 
 The `evals` and `evals:dispatcher` lanes have separate caps in `background-queue-config`.
 Pausing the domain pauses both. The admin and moderator gates in `evals` start off and control
-which requests can run. Expired work is cleaned up even when both gates are off.
+which requests can run. With both gates off, only overdue jobs with outstanding paid
+receipts can run, solely to reconcile usage. Cleanup still removes other expired jobs.
 
 | Failure mode                                     | Observable state                                 | Recovery                                       | Replay guarantee                                  | Evidence                                                                                                          |
 | ------------------------------------------------ | ------------------------------------------------ | ---------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |

@@ -9,7 +9,10 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { createTestUser, readAllQueueJobs, readEnqueuedJob } from '@voucha/test-helpers'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createClassifierFixtureData } from '../../../test-helpers/data-stores/psql/classifier-fixture-data.mts'
-import { ageEvalJob, prioritizeEvalJob } from '../../../test-helpers/data-stores/psql/eval-job-expiry.mts'
+import {
+  ageEvalJob,
+  prioritizeEvalJob,
+} from '../../../test-helpers/data-stores/psql/eval-job-expiry.mts'
 import { createEvalPrompt } from '../../../test-helpers/data-stores/psql/eval-runner.mts'
 import { removeEvalSet } from '../../../test-helpers/data-stores/psql/eval-runs.mts'
 import { createBackgroundProcessor } from '../processors.mts'
@@ -99,7 +102,8 @@ describe('eval background work', () => {
         priority: 100,
         ordering: { key: 'evals:dispatcher', concurrency: 1 },
       })
-      await expect(process(tick)).resolves.toEqual({ selected: 0, hasMore: false })
+      // Other scopes may still have overdue paid receipts to settle.
+      await process(tick)
       await expect(background.getJob(`evals.run__${evalJobId}`)).resolves.toBeFalsy()
     } finally {
       restore()
