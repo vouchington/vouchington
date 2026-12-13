@@ -1,5 +1,6 @@
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { copyrightSesMessageId } from './email-thread-references.mts'
 
 type OutboundCopyrightEmailThreadMatch = {
   noticeId: string
@@ -22,6 +23,7 @@ async function readOutboundCopyrightEmailThreadMatch(
   references: string[],
   transaction: TransactionQuery,
 ): Promise<OutboundCopyrightEmailThreadMatch | null> {
+  const messageIds = references.map(copyrightSesMessageId)
   const { rows } = await transaction<{
     noticeId: string
     matchedReference: string
@@ -31,7 +33,7 @@ async function readOutboundCopyrightEmailThreadMatch(
     FROM copyright_notice_delivery_work_items
     WHERE channel = 'email' AND state = 'sent' AND amazon_ses_message_id IS NOT NULL
       AND copyright_notice_id IS NOT NULL
-      AND trim(BOTH '<>' FROM amazon_ses_message_id) = ANY(${references})
+      AND trim(BOTH '<>' FROM amazon_ses_message_id) = ANY(${messageIds})
     GROUP BY copyright_notice_id, trim(BOTH '<>' FROM amazon_ses_message_id)
     ORDER BY copyright_notice_id, "matchedReference"
     LIMIT 2
@@ -39,5 +41,7 @@ async function readOutboundCopyrightEmailThreadMatch(
   if (rows.length !== 1) return null
   const row = rows[0]
   if (!row?.matchedReference) return null
-  return { ...row, matchedIntakeId: null }
+  const matchedReference = references[messageIds.indexOf(row.matchedReference)]
+  if (!matchedReference) return null
+  return { noticeId: row.noticeId, matchedReference, matchedIntakeId: null }
 }

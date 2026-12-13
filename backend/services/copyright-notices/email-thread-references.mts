@@ -83,6 +83,15 @@ export function normalizedCopyrightEmailReplyValues(headers: CopyrightEmailReply
   return values
 }
 
+/** Only outbound SES lookups use bare ids. Thread tokens retain the full reference. */
+export function copyrightSesMessageId(reference: string): string {
+  const at = reference.indexOf('@')
+  if (at <= 0 || !/^(?:[a-z0-9-]+\.)+amazonses\.com$/i.test(reference.slice(at + 1))) {
+    return reference
+  }
+  return reference.slice(0, at)
+}
+
 function normalizeCopyrightEmailReference(reference: string): string {
   const normalized = reference.trim().replace(/\s+/g, ' ')
   return normalized.startsWith('<') && normalized.endsWith('>')

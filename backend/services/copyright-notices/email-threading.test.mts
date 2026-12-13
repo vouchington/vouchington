@@ -1,4 +1,6 @@
 import { PASSING_COPYRIGHT_EMAIL_SES_VERDICTS } from '@voucha/test-helpers/services/copyright-notices/email-ses-verdicts'
+import { findOutboundCopyrightEmailThreadMatch } from './email-threading-outbound.mts'
+import { normalizedCopyrightEmailReplyValues } from './email-thread-references.mts'
 import { describe, expect, it } from 'vitest'
 import {
   createTestUser,
@@ -76,6 +78,22 @@ describe('copyright email threading', () => {
         sesMessageId: outboundMessageId,
       }),
     ).toBe(true)
+    const matchReply = (inReplyTo: string) =>
+      findOutboundCopyrightEmailThreadMatch(
+        normalizedCopyrightEmailReplyValues({ inReplyTo: [inReplyTo], references: [] }),
+      )
+    const directMatch = { noticeId: notice.id, matchedIntakeId: null }
+    expect(await matchReply(outboundMessageId)).toEqual({
+      ...directMatch,
+      matchedReference: outboundMessageId,
+    })
+    expect(await matchReply(`<${outboundMessageId}@email.amazonses.com.example.test>`)).toBeNull()
+    const sesReference = `${outboundMessageId}@email.amazonses.com`
+    expect(await matchReply(`<${sesReference}>`)).toEqual({
+      ...directMatch,
+      matchedReference: sesReference,
+    })
+
     const sesMessageId = `ses-inbound-${crypto.randomUUID()}`
     const inboundMessageId = `<${crypto.randomUUID()}@example.test>`
     const { intake } = await createCopyrightEmailIntake({
@@ -94,14 +112,14 @@ describe('copyright email threading', () => {
       subject: 'Re: Copyright notice',
       bodyText: 'Please provide more details.',
       messageId: inboundMessageId,
-      replyReferences: [`<${outboundMessageId}>`],
+      replyReferences: [`<${outboundMessageId}@us-west-2.amazonses.com>`],
       attachments: [],
     })
     if (first.conflict) return
     expect(first.match).toEqual({
       noticeId: notice.id,
       matchedIntakeId: null,
-      matchedReference: outboundMessageId,
+      matchedReference: `${outboundMessageId}@us-west-2.amazonses.com`,
     })
     await expect(
       rejectCopyrightEmailIntake({
