@@ -9,7 +9,7 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { response } from '@voucha/test-helpers/entities/eval-worker'
 import { evalConfig } from '@services/evals/config'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
-import { addEvalCase, createEvalSet, listEvalRuns } from '@services/evals'
+import { addEvalCase, createEvalSet, listEvalCases, listEvalRuns } from '@services/evals'
 import { claimCommunityClassifierSlot } from '../classifiers/community-slots.mts'
 import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
 import { createEvalPrompt, makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts'
@@ -49,6 +49,15 @@ describe('community eval quota', () => {
     const claim = () => claimCommunityClassifierSlot(id, communityId)
     return { id, claim, add, enqueue, request }
   }
+
+  it('rolls back moderator case creation when the slot gate is disabled', async () => {
+    const { id, claim, add, enqueue, request } = await setup()
+    expect(await claim()).toBe('ok')
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: false }))
+    await expect(add()).rejects.toMatchObject({ status: 403, code: 'EVAL_SLOT_REQUIRED' })
+    expect((await listEvalCases(id, request.evalSetId)).results).toEqual([])
+    expect(enqueue).not.toHaveBeenCalled()
+  })
 
   it('reserves a pilot with each new case and refuses a second pilot on the same case', async () => {
     const { id, claim, add, enqueue, request } = await setup()

@@ -1,7 +1,6 @@
 import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
 import { firstVisibleRssTextField } from '@modules/utils'
 import { admitCasePilot } from './admission.mts'
-import { moderatorEvalsEnabled } from './moderator-evals-config.mts'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import { enqueueEvalJob } from '@queues/background/enqueues/evals'
 import { beginTransaction, write } from '@data-stores/psql'
@@ -140,7 +139,7 @@ export async function addEvalCase(
   assert(rows[0], 409, 'Source unavailable for this set or case limit reached')
   const caseId = rows[0].id
   const jobId =
-    community_id && !set.administrator && moderatorEvalsEnabled()
+    community_id && !set.administrator
       ? await admitCasePilot({ query, currentUserId, input, set, caseId })
       : undefined
   await query.commit()
