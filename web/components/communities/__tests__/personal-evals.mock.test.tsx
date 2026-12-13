@@ -12,7 +12,8 @@ const { get, put, post, remove, create } = vi.hoisted(() => ({
   post: vi.fn<VitestLooseMock>(),
   remove: vi.fn<VitestLooseMock>(),
 }))
-vi.mock(import('@/lib/api/client/personal-evals'), () => ({
+vi.mock(import('@/lib/api/client/personal-evals'), async original => ({
+  ...(await original()),
   personalEvals: () => ({ load: get, save: put, create, remove, run: post }),
 }))
 
@@ -30,7 +31,14 @@ const options = {
   ],
   keys: [{ provider: 'gemini', id: 'credential', last_four: '1234' }],
   models: { gemini: 'gemini-3.5-flash' },
-  sets: [{ id: 'suite-aaaaaaaaaaaa', preview: 'Mentions dogs · A cat', production: 'gpt-6-luna' }],
+  sets: [
+    {
+      source_visibilities: ['custom'],
+      id: 'suite-aaaaaaaaaaaa',
+      preview: 'Mentions dogs · A cat',
+      production: 'gpt-6-luna',
+    },
+  ],
   next_cursor: 'cursor',
 }
 async function click(name: string) {
@@ -44,10 +52,30 @@ describe('Personal evals', () => {
     post.mockResolvedValue({ id: 'job-id' })
     get.mockResolvedValue(options)
   })
+  it.each(['private', 'restricted'])(
+    'hides Run when a public preview masks a %s case',
+    async visibility => {
+      get.mockResolvedValueOnce({
+        ...options,
+        sets: [{ ...options.sets[0], source_visibilities: ['public', visibility] }],
+      })
+      render(<PersonalEvals slug='books' />)
+      await click('Personal eval keys')
+      expect(await screen.findByText('No active eval suites yet.')).toBeVisible()
+      expect(screen.queryByRole('button', { name: /Run suite/ })).toBeNull()
+      expect(post).not.toHaveBeenCalled()
+    },
+  )
   it('warns about a different model and keeps suite identity after paging', async () => {
     get.mockResolvedValueOnce(options).mockResolvedValueOnce({
       ...options,
-      sets: [{ id: 'suite-bbbbbbbbbbbb', production: 'gpt-6-luna' }],
+      sets: [
+        {
+          source_visibilities: ['public', 'custom'],
+          id: 'suite-bbbbbbbbbbbb',
+          production: 'gpt-6-luna',
+        },
+      ],
       next_cursor: null,
     })
     render(<PersonalEvals slug='books' />)

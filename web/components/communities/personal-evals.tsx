@@ -15,7 +15,7 @@ import {
 import { CustomEvalSuite } from './custom-eval-suite'
 import { Input } from '@/components/ui/input'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { personalEvals, type PersonalOptions } from '@/lib/api/client/personal-evals'
+import { eligibleSets, personalEvals, type PersonalOptions } from '@/lib/api/client/personal-evals'
 
 export function PersonalEvals({ slug }: { slug: string }) {
   const t = useTranslations()
@@ -28,11 +28,11 @@ export function PersonalEvals({ slug }: { slug: string }) {
   async function reload(before?: string) {
     setReadError('')
     try {
-      setOptions(await api.load(before))
+      const page = await api.load(before)
+      setOptions({ ...page, sets: eligibleSets(page.sets) })
     } catch (err) {
-      setReadError(
-        onError(err, { fallback: t('extracted.communities.personalEvals.refreshFailed') }),
-      )
+      const fallback = t('extracted.communities.personalEvals.refreshFailed')
+      setReadError(onError(err, { fallback }))
     }
   }
   function perform(action: () => Promise<unknown>, message: string) {

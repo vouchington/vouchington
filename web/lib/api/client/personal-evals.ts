@@ -15,8 +15,16 @@ export type PersonalOptions = {
     failed: number
     errors: number
   }[]
-  sets: { preview: string | null; id: string; production: string }[]
+  sets: { source_visibilities: string[]; preview: string | null; id: string; production: string }[]
 }
+export function eligibleSets(sets: PersonalOptions['sets']) {
+  return sets.filter(
+    ({ source_visibilities }) =>
+      source_visibilities.length > 0 &&
+      source_visibilities.every(source => source === 'public' || source === 'custom'),
+  )
+}
+
 export function personalEvals(slug: string) {
   return {
     create: (rule: string, text: string, matches: boolean) =>
