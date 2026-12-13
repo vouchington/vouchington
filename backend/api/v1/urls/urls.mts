@@ -1,3 +1,4 @@
+import { setPrivateNoStoreCacheHeaders } from '../../cache-headers.mts'
 import { parseStringArray } from '@ts-shared/utils/query'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import app from '../../app.mts'
@@ -7,7 +8,8 @@ import { apiQuery } from '../../api-query-contract.mts'
 import { defineQueryContract, queryCsvArray, queryString, queryUuid } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
-import { getUrlsByIdBatch, searchUrls } from '@services/urls'
+import { getUrlSummariesByIdCachedBatch } from '@services/entity-fetch/get'
+import { searchUrls } from '@services/urls'
 import {
   currentUserCanFilterHostnameModeration,
   stripHostnameElectionFields,
@@ -85,10 +87,7 @@ app.route('/api/v1/url-summaries').get(async ctx => {
   validateRequestContract(ctx, 'GET:/api/v1/url-summaries', { query })
   const ids = parseStringArray(query.ids)
   const canSeeModeration = currentUserCanFilterHostnameModeration(currentUser)
-  const urls = await getUrlsByIdBatch(ids)
-  ctx.json({
-    results: urls.flatMap(url =>
-      !url || (url.hostname?.is_blocked && !canSeeModeration) ? [] : [{ id: url.id, url: url.url }],
-    ),
-  })
+  const results = await getUrlSummariesByIdCachedBatch(ids, canSeeModeration)
+  setPrivateNoStoreCacheHeaders(ctx)
+  ctx.json({ results })
 })
