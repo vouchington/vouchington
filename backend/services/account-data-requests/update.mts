@@ -141,9 +141,7 @@ async function claimDataRequestProcessing(
 
 /**
  * Claims a bounded page and clears its keys so the next scheduled run can advance.
- * lock-reason: prevents: returning an S3 key already claimed by account erasure.
- * Writer: processUserDeletionAccountDataBatch records the key in user_deletion_external_works
- * and clears user_data_requests.s3_key in the same transaction.
+ * Recheck the key on the write so account erasure and expiry cannot both claim it.
  */
 export async function expireDataRequests(
   batchSize = getDataRequestLimits().batchSize,
@@ -161,12 +159,15 @@ export async function expireDataRequests(
         AND s3_key IS NOT NULL
         AND expires_at IS NOT NULL
         AND expires_at < NOW()
-      ORDER BY expires_at, id LIMIT ${batchSize} FOR UPDATE SKIP LOCKED
+      ORDER BY expires_at, id LIMIT ${batchSize}
     )
     UPDATE user_data_requests
     SET s3_key = NULL
     FROM reclaimable
-    WHERE user_data_requests.id = reclaimable.id
+    WHERE (user_data_requests.id, user_data_requests.s3_key) = (reclaimable.id, reclaimable.s3_key)
+      AND user_data_requests.completed_at IS NOT NULL
+      AND user_data_requests.failed_at IS NULL
+      AND user_data_requests.expires_at < NOW()
     RETURNING reclaimable.s3_key
   `,
     options,

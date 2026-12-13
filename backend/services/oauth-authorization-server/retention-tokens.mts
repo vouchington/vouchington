@@ -43,41 +43,23 @@ export async function deleteExpiredOAuthRetentionTokens(
       ? { rowCount: 0 }
       : await query(
           `/* deleteOAuthRetentionFamilyTokens */
-     /* lock-reason: prevents: a family drain from waiting on an access-token revocation; writer: user-deletion OAuth credential revocation. */
-     /* deadlock-safe: the indexed page bounds child locks before deletion. */
      WITH page AS MATERIALIZED (
        SELECT artifact.id FROM oauth_access_tokens AS artifact
        WHERE artifact.refresh_family_id = ANY($1::uuid[])
        ORDER BY artifact.refresh_family_id, artifact.id LIMIT $2
-     ), candidates AS MATERIALIZED (
-       SELECT locked.id FROM page
-       CROSS JOIN LATERAL (
-         SELECT artifact.id FROM oauth_access_tokens AS artifact
-         WHERE artifact.id = page.id
-         FOR UPDATE OF artifact SKIP LOCKED
-       ) AS locked
-     ) DELETE FROM oauth_access_tokens AS target USING candidates WHERE target.id = candidates.id`,
+     ) DELETE FROM oauth_access_tokens AS target USING page WHERE target.id = page.id`,
           [familyIds, limit],
         )
   const deleted = fromFamilies.rowCount ?? 0
   if (!includeOwnExpiry || deleted === limit) return deleted
   const independentlyExpired = await query(
     `/* deleteOAuthRetentionExpiredTokens */
-     /* lock-reason: prevents: an expiry page from waiting on an access-token revocation; writer: user-deletion OAuth credential revocation. */
-     /* deadlock-safe: the expiry-index page bounds child locks before deletion. */
      WITH page AS MATERIALIZED (
        SELECT artifact.id FROM oauth_access_tokens AS artifact
        WHERE artifact.expires_at <= $1
          AND ($2::timestamptz IS NULL OR artifact.expires_at >= $2)
        ORDER BY artifact.expires_at, artifact.id LIMIT $3
-     ), candidates AS MATERIALIZED (
-       SELECT locked.id FROM page
-       CROSS JOIN LATERAL (
-         SELECT artifact.id FROM oauth_access_tokens AS artifact
-         WHERE artifact.id = page.id
-         FOR UPDATE OF artifact SKIP LOCKED
-       ) AS locked
-     ) DELETE FROM oauth_access_tokens AS target USING candidates WHERE target.id = candidates.id`,
+     ) DELETE FROM oauth_access_tokens AS target USING page WHERE target.id = page.id`,
     [window.now, window.lowerBoundDate ?? null, limit - deleted],
   )
   return deleted + (independentlyExpired.rowCount ?? 0)

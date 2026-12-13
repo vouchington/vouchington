@@ -28,6 +28,7 @@ async function advanceUserDeletionAttemptOnce(
     return successor
   }
 
+  // lock-reason: prevents: a superseded attempt purging audit rows during finalization; writer: deletion recovery.
   const { rowCount } = await query(sql`/* advanceUserDeletionAttempt:lock */
       SELECT id
       FROM user_deletion_requests

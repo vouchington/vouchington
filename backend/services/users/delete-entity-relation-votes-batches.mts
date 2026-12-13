@@ -106,6 +106,7 @@ async function getRelationImpactBatch(
   requestId: string,
   batchSize: number,
 ): Promise<RelationImpactBatch> {
+  // lock-reason: prevents: duplicate recomputation and publication of one impact page; writer: concurrent deletion attempts.
   const { rows } = await query<{
     id: string
     subject_id: string

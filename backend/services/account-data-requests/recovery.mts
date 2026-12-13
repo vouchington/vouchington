@@ -61,19 +61,11 @@ async function claimRecoverableDataRequestsOn(
   const deletedUserIds = candidateUserIds.filter(userId => !activeUsers.has(userId))
   const { rowCount: deletedCount } =
     await transaction(sql`/* claimRecoverableDataRequests:deletedUsers */
-    WITH candidates AS (
-      SELECT request.id FROM user_data_requests request
-      WHERE request.id = ANY(${requestPageIds}::uuid[])
-        AND request.completed_at IS NULL AND request.failed_at IS NULL
-        AND (
-          request.user_id IS NULL
-          OR request.user_id = ANY(${deletedUserIds}::uuid[])
-        )
-      ORDER BY request.id LIMIT ${batchSize} FOR UPDATE SKIP LOCKED
-    )
     UPDATE user_data_requests SET failed_at = CURRENT_TIMESTAMP,
       last_error_message = 'User was deleted before the export completed'
-    WHERE id IN (SELECT id FROM candidates)
+    WHERE id = ANY(${requestPageIds}::uuid[])
+      AND completed_at IS NULL AND failed_at IS NULL
+      AND (user_id IS NULL OR user_id = ANY(${deletedUserIds}::uuid[]))
   `)
   if (activeUserIds.length === 0) {
     return {
