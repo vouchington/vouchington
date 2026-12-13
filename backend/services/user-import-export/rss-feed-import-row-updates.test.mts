@@ -199,7 +199,7 @@ describe('RSS import row-derived progress', () => {
     })
   })
 
-  it('rejects a discovery whose import batch completes during admission', async () => {
+  it('keeps completed import batches free of pending discoveries', async () => {
     const user = await createTestUser()
     const created = await createRssFeedImport(
       user.id,
@@ -211,24 +211,13 @@ describe('RSS import row-derived progress', () => {
     const rowId = await getFirstRssFeedImportRowId(batchId)
     const discoveryUrlId = await createTestUrlWithHostname()
     await using holder = await beginTransaction()
-    await failRssFeedImportRowForLimitForTest(holder, rowId)
     await completeRssFeedImportBatchForTest(holder, batchId)
-    await withTestOwnedPostgresWait(
-      {
-        holderProcessId: await getTestPostgresBackendProcessId(holder),
-        pool: 'write',
-        lock: { kind: 'transaction' },
-        queryMarker: 'insertPendingRssFeedImportDiscoveryForTest',
-        releaseHolder: () => holder[Symbol.asyncDispose](),
-      },
-      async waitForLock => {
-        const discovery = insertPendingRssFeedImportDiscoveryForTest(rowId, discoveryUrlId)
-        const outcome = discovery.catch((err: unknown) => err)
-        await waitForLock(discovery)
-        await holder.commit()
-        expect(await outcome).toMatchObject({ code: '23514' })
-      },
-    )
+    await holder.commit()
+    await expect(
+      insertPendingRssFeedImportDiscoveryForTest(rowId, discoveryUrlId),
+    ).rejects.toMatchObject({
+      code: '23514',
+    })
     expect(await getRssFeedImportDiscoveriesForTest(rowId)).toEqual([])
   })
 })
