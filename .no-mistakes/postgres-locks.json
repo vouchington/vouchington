@@ -362,11 +362,6 @@
       "category": "for-update"
     },
     {
-      "key": "513377f9800902cb26fc9d588e3ababa#1",
-      "file": "backend/services/copyright-notices/restoration.mts",
-      "category": "for-update"
-    },
-    {
       "key": "52ecc52da32159cccb22e75b63467fdb#1",
       "file": "backend/services/copyright-notices/trusted-flaggers.mts",
       "category": "for-no-key-update"
@@ -459,6 +454,11 @@
     {
       "key": "6146699c3aa23d535e77bb5b22053e4d#1",
       "file": "backend/services/rss-feeds/update-current-user.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "64b744840a1c0a41f5de8aeb9494935d#1",
+      "file": "backend/services/copyright-notices/restoration.mts",
       "category": "for-update"
     },
     {
@@ -692,6 +692,11 @@
       "category": "for-update"
     },
     {
+      "key": "8964e45167b3e69ca7222ad91cf8a838#1",
+      "file": "backend/services/copyright-notices/repeat-infringer-outcomes.mts",
+      "category": "for-update"
+    },
+    {
       "key": "897beefc56c581472b1158b10e42734f#1",
       "file": "backend/services/data-retention/cleanup-auth-session-candidates.mts",
       "category": "skip-locked"
@@ -902,6 +907,11 @@
       "category": "for-update"
     },
     {
+      "key": "af0e67fe21ec6cca00c3fd98dfdbf521#1",
+      "file": "backend/services/copyright-notices/retention-caseless-history.mts",
+      "category": "for-share"
+    },
+    {
       "key": "b069593cfa993c4e5fa4c8363c3e9ffc#1",
       "file": "backend/services/contribution-gating/admission-reservations.mts",
       "category": "for-update"
@@ -1054,11 +1064,6 @@
     {
       "key": "cc920fb8dc52aaaea67c8d9300d8da3a#1",
       "file": "backend/services/memberships/ineligible-stripe-purchase-reversal/refund-scan-cycle-ledger.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "cccfcc189967dfd0331a145f843e15e6#1",
-      "file": "backend/services/copyright-notices/repeat-infringer-outcomes.mts",
       "category": "for-update"
     },
     {
@@ -1229,6 +1234,11 @@
     {
       "key": "ea3b5f49354fc81344121232191a1297#1",
       "file": "backend/services/copyright-notices/submissions.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "ebad73b7b7f5360071534067a01843ea#1",
+      "file": "backend/services/copyright-notices/retention-caseless-history.mts",
       "category": "for-update"
     },
     {

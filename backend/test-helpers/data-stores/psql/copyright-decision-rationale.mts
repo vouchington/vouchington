@@ -1,3 +1,4 @@
+import { upsertMediaTypes } from '@services/urls/media-types'
 import { v7 as uuidv7 } from 'uuid'
 import { write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -52,6 +53,7 @@ export async function seedTestLinkedCopyrightRationaleIntake(
 ): Promise<string> {
   const intakeId = uuidv7()
   const storageKey = `rationale-retention/${intakeId}`
+  const rawMediaTypeId = await upsertMediaTypes('message/rfc822', { query })
   await query(sql`/* rationaleRetentionLinkedIntake */
     WITH storage AS (
       INSERT INTO copyright_notice_storage_objects (storage_key)
@@ -64,7 +66,7 @@ export async function seedTestLinkedCopyrightRationaleIntake(
        copyright_notice_id, link_kind, review_decision, reviewed_at, reviewed_by_id,
        review_rationale_ciphertext)
     SELECT ${intakeId}, ${intakeId}, ${oldAt}, id, sha256('fixture'::bytea),
-      sha256(convert_to(${storageKey}, 'UTF8')), (SELECT id FROM media_types ORDER BY id LIMIT 1),
+      sha256(convert_to(${storageKey}, 'UTF8')), ${rawMediaTypeId},
       1, 'pass', 'pass', 'pass', 'pass', 'pass', ${noticeId}, 'initial',
       'approved', ${oldAt}, ${actorId}, 'v1:fixture'
     FROM storage`)

@@ -12,7 +12,6 @@ export const RSS_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
   monthlyPartitionTable('rss_feed_crawls', { retentionDays: 30, futureMonths: 2 }),
 ]
 
-
 /**
  * Crawl tables - partitioned by UUIDv7 timestamp
  * Monthly partitions for 30-day retention via partition drop
