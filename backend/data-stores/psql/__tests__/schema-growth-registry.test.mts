@@ -13,7 +13,6 @@ import {
 const temporaryMonthlyAllowances = {
   7480: [
     'copyright_notice_email_correspondence_reviews',
-    'copyright_notice_email_intake_recommendations',
     'copyright_notice_email_intake_reviews',
     'copyright_notice_lifecycle_changes',
     'copyright_notice_submission_assessments',
