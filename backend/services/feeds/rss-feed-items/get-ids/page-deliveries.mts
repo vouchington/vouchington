@@ -1,3 +1,4 @@
+import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { RssFeedItemFeedOptions, RssFeedItemFeedType } from '../../types.mts'
 import { buildFollowedItemLinks } from './followed-item-links.mts'
@@ -31,16 +32,40 @@ export function appendFollowWalkStrategy(
     options.includeDirectItems && Boolean(options.currentUserId) && !options.communityId
   if (canUseFollowLinks) {
     const probeLimit = FOLLOW_WALK_LINK_THRESHOLD + 1
-    // The probe chooses a walk without dropping links from the keyed path.
+    const includesTopics = options.feedType !== 'follow_rss_feeds'
+    if (includesTopics) {
+      const aliasCap = getRssFeedItemsWorkLimit('feed_alias_key_cap')
+      const aliasProbeLimit = aliasCap + 1
+      // A topic normally contributes at least its slug alias. Bound the input array
+      // independently too, so topics without aliases cannot make it unbounded.
+      query.append(sql`, followed_topics AS (
+        SELECT follow.object_id
+        FROM relation__user__follow__topic follow
+        WHERE follow.subject_id = (SELECT user_id FROM viewer_scope) AND follow.deleted_at IS NULL
+        LIMIT ${aliasProbeLimit}
+      ), followed_aliases AS (
+        SELECT alias.id FROM followed_topics follow
+        CROSS JOIN LATERAL (
+          SELECT id FROM topic_aliases WHERE topic_id = follow.object_id LIMIT ${aliasProbeLimit}
+        ) alias
+        LIMIT ${aliasProbeLimit}
+      ), alias_budget AS (
+        SELECT (SELECT count(*) FROM followed_topics) <= ${aliasCap}
+          AND (SELECT count(*) FROM followed_aliases) <= ${aliasCap} AS within_cap
+      )`)
+    }
+    // Below the overflow row the probe contains every link, so reuse it for keyed delivery.
     query
-      .append(sql`, follow_walk AS (
-      SELECT CASE WHEN has_proxy_follow THEN FALSE ELSE (
-        SELECT count(*) <= ${FOLLOW_WALK_LINK_THRESHOLD}
-        FROM (`)
-      .append(buildFollowedItemLinks(options.feedType, itemCutoffId, probeLimit)).append(sql`
-          LIMIT ${probeLimit}
-        ) recent_links
-      ) END AS use_follow_links
+      .append(sql`, recent_links AS (`)
+      .append(buildFollowedItemLinks(options.feedType, itemCutoffId, probeLimit))
+      .append(sql`
+        LIMIT ${probeLimit}
+      ), follow_walk AS (
+      SELECT CASE WHEN has_proxy_follow THEN FALSE
+        WHEN (SELECT count(*) FROM recent_links) > ${FOLLOW_WALK_LINK_THRESHOLD} THEN FALSE
+        ELSE `)
+      .append(includesTopics ? sql`(SELECT within_cap FROM alias_budget)` : sql`TRUE`).append(sql`
+      END AS use_follow_links
       FROM viewer_scope
     )`)
   }
@@ -106,10 +131,7 @@ function appendFollowedDirectDeliveries(
       linked_item.published_at AS sort_at, 'direct'::text AS delivery_type,
       NULL::uuid AS shared_by_id, NULL::timestamptz AS shared_at
     FROM (
-      SELECT DISTINCT item_id
-      FROM (`)
-  query.append(buildFollowedItemLinks(options.feedType, options.itemCutoffId)).append(sql`
-      ) links
+      SELECT DISTINCT item_id FROM recent_links
       WHERE (SELECT use_follow_links FROM follow_walk)
     ) followed
     CROSS JOIN LATERAL (

@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import {
   FEED_URL_COUNT,
   ITEM_URL_POOL,
@@ -91,4 +91,27 @@ export async function seedRssFeedSparseFollows(): Promise<void> {
     [RSS_FEED_SPARSE_VOTED_ITEM_GUID, followedTopicId, RSS_FEED_SPARSE_VIEWER_ID],
   )
   await transaction.commit()
+}
+
+export async function seedUnmatchedRssAliases(transaction: TransactionQuery): Promise<void> {
+  await transaction(
+    `/* seedUnmatchedRssAliases */
+     INSERT INTO topic_aliases (topic_id, alias)
+     SELECT $1, 'rss-unmatched-' || n FROM generate_series(1, 1001) n`,
+    [followedTopicId],
+  )
+}
+
+export const QUIET_TOPIC_VIEWER_ID = seedUuid(19_990, '01')
+export const QUIET_TOPIC_COUNT = 120
+
+export async function seedQuietTopicFollows(transaction: TransactionQuery): Promise<void> {
+  // Each topic has a seeded alias. These IDs sit outside the weekly and sparse matches.
+  const topicIds = Array.from({ length: QUIET_TOPIC_COUNT }, (_, i) => seedUuid(2_200 + i, '04'))
+  await transaction(
+    `/* seedQuietTopicFollows */
+     INSERT INTO relation__user__follow__topic (subject_id, object_id, created_by_id)
+     SELECT $1, topic_id, $1 FROM unnest($2::uuid[]) AS topics(topic_id)`,
+    [QUIET_TOPIC_VIEWER_ID, topicIds],
+  )
 }

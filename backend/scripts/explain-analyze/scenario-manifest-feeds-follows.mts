@@ -39,6 +39,8 @@ export const FEEDS_FOLLOWS_SCENARIO_IDS: readonly string[] = [
   'rss-feed-item-feed-sparse-follows-any',
   'rss-feed-item-feed-sparse-follows-first',
   'rss-feed-item-feed-sparse-follows-after',
+  'rss-feed-item-feed-many-quiet-topics',
+  'rss-feed-item-feed-many-unmatched-aliases',
   'rss-feed-item-feed-heavy-follows-after',
   'rss-feed-item-feed-share-backlog',
   'rss-feed-item-feed-share-backlog-after',

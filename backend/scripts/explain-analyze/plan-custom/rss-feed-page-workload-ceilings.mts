@@ -1,4 +1,5 @@
-import type { PlanNode } from '@vouchington/explain-plan'
+import { collectPlanNodes, type ExplainResult, type PlanNode } from '@vouchington/explain-plan'
+import { baseRelationName } from '../plan-nodes.mts'
 
 import { rssFeedItemsWorkMaxValues } from '@services/rss-feed-items/work-limits'
 
@@ -68,5 +69,22 @@ export function assertRssFeedPageBlocks(
   if (pageBlocks > maxSharedBlocks)
     throw new Error(
       `${scenarioId} used ${pageBlocks} shared blocks after the follow-walk probe; expected at most ${maxSharedBlocks}`,
+    )
+}
+
+/** Both modes used 378 shared blocks with the alias cap set to 100 and no reverse lookups across two passes. */
+export function assertRssUnmatchedAliasWork(result: ExplainResult): void {
+  const nodes = collectPlanNodes(result.plan)
+  const blocks =
+    Number(nodes[0]?.['Shared Hit Blocks'] ?? 0) + Number(nodes[0]?.['Shared Read Blocks'] ?? 0)
+  // Forward eligibility probes bind subject_id to the item. Count reverse lookups
+  // even on misses, including bitmap heap rechecks and whole-relation scans.
+  const reverseLoops = nodes
+    .filter(node => baseRelationName(node) === 'relation__rss_feed_item__category__topic_alias')
+    .filter(node => !/\bsubject_id\s*=/.test(String(node['Index Cond'] ?? node['Recheck Cond'])))
+    .reduce((sum, node) => sum + Number(node['Actual Loops'] ?? 0), 0)
+  if (reverseLoops > 0 || blocks > 450)
+    throw new Error(
+      `${result.name} used ${reverseLoops} reverse alias loops and ${blocks} shared blocks; expected zero reverse loops and at most 450 blocks`,
     )
 }
