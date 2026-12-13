@@ -204,10 +204,13 @@ describe('personal eval controls', () => {
         throw new Error('unavailable')
       },
     }
+    // Ungraded provider errors leave round two undecided, so each job needs both steps.
+    await processEvalJob(newer.body.id, deps)
     await processEvalJob(newer.body.id, deps)
     await processEvalJob(run.body.id, deps)
+    await processEvalJob(run.body.id, deps)
     const finished = await request.get(path).expect(200)
-    expect(finished.body.runs).toMatchObject([{ id: run.body.id, status: 'failed', errors: 2 }])
+    expect(finished.body.runs).toMatchObject([{ id: run.body.id, status: 'failed', errors: 3 }])
     await request.delete(`/api/v1/my/eval-provider-keys/${saved.body.key.id}`).expect(200)
     expect((await request.get(path).expect(200)).body.keys).toEqual([])
   })
