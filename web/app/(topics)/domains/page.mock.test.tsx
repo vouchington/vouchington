@@ -128,6 +128,20 @@ describe('DomainsPage', () => {
     })
   })
 
+  it.each([true, false])('fetches domains once with authorized filters (admin %s)', async admin => {
+    if (admin) mockGetCurrentUser.mockResolvedValue({ roles: ['administrator'] })
+    await DomainsPage({
+      searchParams: Promise.resolve({ q: 'news', blocked: 'false', crawlable: 'true' }),
+    })
+    expect(mockGetHostnames).toHaveBeenCalledExactlyOnceWith({
+      searchParams: {
+        query: 'news',
+        is_blocked: admin ? 'false' : undefined,
+        is_crawlable: admin ? 'true' : undefined,
+      },
+    })
+  })
+
   it('renders the list page heading through the shared PageHeader', async () => {
     const ui = await DomainsPage({ searchParams: Promise.resolve({}) })
 
