@@ -1101,6 +1101,9 @@ The options response includes a suite `preview` and the requester’s ten latest
 POST returns the same ID used in published history. The preview and run summaries are pending
 for Swift and .NET (`pending: true`).
 
+POST `/api/v1/communities/:idOrSlug/personal-evals/suites` takes a `rule` string, sample
+`text` string and expected `matches` boolean. Swift and .NET adoption is pending (`pending: true`).
+
 Web moderators use GET, PUT and POST on `/api/v1/communities/:idOrSlug/personal-evals`
 and DELETE on its `/:keyId` resource. Only the provider, identifier and last four characters
 identify a saved key. The model warning, key controls and public or custom case restriction

@@ -1,3 +1,9 @@
+import { createPersonalSuite } from '@services/eval-runner/personal'
+import { softDeleteTestUserAndWaitBeforeCommit } from '@voucha/test-helpers/entities/users-lifecycle'
+import { isTestPostgresQueryWaitingForLock } from '@voucha/test-helpers/sql-posts'
+import { addEvalCase } from '@services/evals'
+import { restrictEvalSource } from '../../../test-helpers/data-stores/psql/eval-runner.mts'
+import { createClassifierFixture } from '../../../test-helpers/data-stores/psql/classifiers.mts'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { processEvalJob } from '@services/eval-runner'
 import { randomBytes } from 'node:crypto'
@@ -35,6 +41,55 @@ async function setupModerator(enabled: boolean) {
 }
 
 describe('personal eval controls', () => {
+  it('waits for concurrent account deletion and refuses to restore the suite creator', async () => {
+    const { moderator, community } = await setupModerator(true)
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
+    const release = Promise.withResolvers<void>()
+    const ready = Promise.withResolvers<void>()
+    const deleting = softDeleteTestUserAndWaitBeforeCommit(
+      moderator.id,
+      release.promise,
+      ready.resolve,
+    )
+    try {
+      await ready.promise
+      const creating = createPersonalSuite(moderator.id, community.id, {
+        rule: 'Mentions dogs',
+        text: 'A cat',
+        matches: false,
+      })
+      const result = Promise.allSettled([creating])
+      await vi.waitFor(async () =>
+        expect(await isTestPostgresQueryWaitingForLock('/* createPersonalSuite */')).toBe(true),
+      )
+      release.resolve()
+      expect(await result).toMatchObject([{ status: 'rejected', reason: { code: '23514' } }])
+    } finally {
+      release.resolve()
+      await deleting
+    }
+  })
+  it('omits a mixed suite even when the first sample is custom', async () => {
+    const { moderator, request, path, community } = await setupModerator(true)
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
+    const { id } = await createPersonalSuite(moderator.id, community.id, {
+      rule: 'Mentions dogs',
+      text: 'A cat',
+      matches: false,
+    })
+    const { postId } = await createClassifierFixture()
+    const caseId = await addEvalCase(moderator.id, {
+      evalSetId: id,
+      source: { kind: 'custom', title: 'Example', body: 'A dog' },
+      priority: 'medium',
+      required: true,
+      expectedLabels: ['a'],
+      candidates: [{ key: 'a', title: 'Rule', body: 'Mentions dogs' }],
+    })
+    expect((await request.get(path).expect(200)).body.sets).toHaveLength(1)
+    await restrictEvalSource(caseId, postId, 'restricted')
+    expect((await request.get(path).expect(200)).body.sets).toEqual([])
+  })
   it('denies reads and saves when the moderator rollout is disabled', async () => {
     const { request, path } = await setupModerator(false)
     await request.get(path).expect(404)

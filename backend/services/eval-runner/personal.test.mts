@@ -1,3 +1,4 @@
+import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 import { claimEvalJob } from '@services/evals/job-store'
 import { moderatorEvalsConfig } from '@services/classifiers/moderator-evals-config'
 import { randomBytes } from 'node:crypto'
@@ -98,16 +99,20 @@ describe('personal eval admission', () => {
     const progress = await personalProgress(job)
     expect(JSON.stringify(progress)).not.toContain(key)
     const checkCap = vi.fn<() => Promise<null>>(async () => null)
-    const logged = vi.spyOn(console, 'error')
-    onTestFinished(() => {
-      logged.mockRestore()
-    })
+    sentryCaptureExceptionMock.mockClear()
     const generate = vi.fn<() => Promise<never>>(async () => {
       throw new Error(key)
     })
     await processEvalJob(job, { personalGenerate: generate, checkCap })
     expect(generate).toHaveBeenCalledTimes(1)
-    expect(logged.mock.calls.flat().map(String).join(' ')).not.toContain(key)
+    expect(sentryCaptureExceptionMock).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Eval personal failed (unknown)' }),
+      expect.objectContaining({
+        extra: expect.objectContaining({ stage: 'personal', jobId: job }),
+      }),
+    )
+    expect(JSON.stringify(sentryCaptureExceptionMock.mock.calls)).not.toContain(key)
+    expect(sentryCaptureExceptionMock.mock.calls.flat().map(String).join(' ')).not.toContain(key)
     expect(checkCap).not.toHaveBeenCalled()
     const results = await history()
     expect(JSON.stringify(results)).not.toContain(key)

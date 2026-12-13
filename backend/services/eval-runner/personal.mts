@@ -1,3 +1,4 @@
+import { getEvalConfig } from '@services/evals/config'
 import { evalPage, evalPageSize } from '@services/evals/pagination'
 import { getActiveClassifierConfigurationBySlugFromPrimary } from '@services/classifiers'
 import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/community-moderation-classifier'
@@ -43,8 +44,17 @@ export async function personalOptions(currentUserId: string, communityId: string
  FROM eval_sets s JOIN classifier_prompt_versions p ON p.classifier_id=s.classifier_id
  WHERE s.community_id=$1 AND s.grader_kind='classifier' AND s.id<$2
  AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
+ AND (SELECT count(*) BETWEEN 1 AND $4
+      AND bool_and(c.source_visibility IN ('public','custom')
+        AND (strpos(p.prompt,'{{candidate}}')=0 OR jsonb_array_length(c.candidate_snapshot)>0))
+      FROM eval_cases c WHERE c.eval_set_id=s.id)
  ORDER BY s.id DESC LIMIT $3`,
-    [communityId, before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff', limit + 1],
+    [
+      communityId,
+      before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff',
+      limit + 1,
+      getEvalConfig().maxCases,
+    ],
   )
   const page = evalPage(rows, limit)
   return {
