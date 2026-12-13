@@ -62,7 +62,7 @@ describe('imports domain on a real shared queue', () => {
     )
     const large = await submitImport(6)
     const small = await submitImport(1)
-    const started: string[] = []
+    const started = vi.fn<(id: string) => void>()
     const allRowsRan = Promise.withResolvers<void>()
 
     // The production dispatcher pages the rows onto the production `background` queue, which this
@@ -76,8 +76,8 @@ describe('imports domain on a real shared queue', () => {
         [IMPORTS_DISPATCH_USER_RSS_FEED_IMPORT_JOB.name]: job =>
           dispatchUserRssFeedImport(job.data as { importId: string; cursor?: number }),
         [IMPORTS_PROCESS_USER_RSS_FEED_IMPORT_ROW_JOB.name]: job => {
-          started.push((job.data as UserRssFeedImportRowData).rowId)
-          if (started.length === 7) allRowsRan.resolve()
+          started((job.data as UserRssFeedImportRowData).rowId)
+          if (started.mock.calls.length === 7) allRowsRan.resolve()
         },
       },
     })
@@ -87,10 +87,11 @@ describe('imports domain on a real shared queue', () => {
     await allRowsRan.promise
 
     // The large import's last page only reaches the queue after the small import's row did.
+    const startedIds = started.mock.calls.map(([id]) => id)
     const lastPage = large.rowIds.slice(4)
     for (const rowId of lastPage) {
-      expect(started.indexOf(small.rowIds[0]!)).toBeLessThan(started.indexOf(rowId))
+      expect(startedIds.indexOf(small.rowIds[0]!)).toBeLessThan(startedIds.indexOf(rowId))
     }
-    expect(started.toSorted()).toEqual([...large.rowIds, ...small.rowIds].toSorted())
+    expect(startedIds.toSorted()).toEqual([...large.rowIds, ...small.rowIds].toSorted())
   })
 })

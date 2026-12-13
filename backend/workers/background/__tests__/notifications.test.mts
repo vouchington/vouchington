@@ -1,6 +1,6 @@
 import type { Job } from 'glide-mq'
 import { randomUUID } from 'node:crypto'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { closeAndUnregisterGlideMQInstance } from '@data-stores/valkey-glide-mq'
 import { NOTIFICATIONS_RECONCILE_POST_JOB } from '@queues/background/enqueues/notifications-jobs'
 import { enqueueReconcilePostNotifications } from '@queues/notifications/enqueues'
@@ -51,13 +51,13 @@ describe('notifications background handler', () => {
         markdown: `Chained pages body ${random}`,
         createdAt: postCreatedAt,
       })
-      const completedPages: Array<string | undefined> = []
+      const completedPages = vi.fn<(cursor: string | undefined) => void>()
       const finished = Promise.withResolvers<void>()
       worker.on('completed', job => {
         if (job.name !== NOTIFICATIONS_RECONCILE_POST_JOB.name || job.data.postId !== postId) return
-        completedPages.push(job.data.afterUserId)
+        completedPages(job.data.afterUserId)
         // Three recipients at two per page: the root page and one continuation.
-        if (completedPages.length === 2) finished.resolve()
+        if (completedPages.mock.calls.length === 2) finished.resolve()
       })
       worker.on('failed', (job, error) => {
         if (job?.data?.postId === postId) finished.reject(error)
@@ -68,7 +68,7 @@ describe('notifications background handler', () => {
       await finished.promise
 
       const sortedIds = subscribers.map(subscriber => subscriber.id).toSorted()
-      expect(completedPages).toEqual([undefined, sortedIds[1]])
+      expect(completedPages.mock.calls.map(([value]) => value)).toEqual([undefined, sortedIds[1]])
       await Promise.all(
         subscribers.map(async subscriber =>
           expect((await listNotifications(subscriber.id)).results).toHaveLength(1),

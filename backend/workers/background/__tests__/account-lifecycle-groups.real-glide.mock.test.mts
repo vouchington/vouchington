@@ -28,12 +28,12 @@ describe('account-lifecycle and article-sync groups through real GlideMQ', () =>
   it('runs at most two account-lifecycle jobs of any name at once across workers', async () => {
     let active = 0
     let maxActive = 0
-    const started: string[] = []
+    const started = vi.fn<(id: string) => void>()
     const twoStarted = Promise.withResolvers<void>()
     const release = Promise.withResolvers<void>()
     const otherDomainRan = Promise.withResolvers<void>()
     const track = async (job: { id: string }): Promise<void> => {
-      started.push(job.id)
+      started(job.id)
       active += 1
       maxActive = Math.max(maxActive, active)
       if (active === 2) twoStarted.resolve()
@@ -73,12 +73,12 @@ describe('account-lifecycle and article-sync groups through real GlideMQ', () =>
 
       // Both workers have free slots; the group parked every account job past the second.
       await otherDomainRan.promise
-      expect(started).toHaveLength(2)
+      expect(started).toHaveBeenCalledTimes(2)
       expect(maxActive).toBe(2)
 
       release.resolve()
       await Promise.all([...flood, other].map(job => harness!.settled(job)))
-      expect(started).toHaveLength(flood.length)
+      expect(started).toHaveBeenCalledTimes(flood.length)
       expect(maxActive).toBe(2)
     } finally {
       release.resolve()
@@ -88,7 +88,7 @@ describe('account-lifecycle and article-sync groups through real GlideMQ', () =>
   it('runs article syncs one at a time across workers', async () => {
     let active = 0
     let maxActive = 0
-    const started: string[] = []
+    const started = vi.fn<(id: string) => void>()
     const firstStarted = Promise.withResolvers<void>()
     const release = Promise.withResolvers<void>()
     const otherDomainRan = Promise.withResolvers<void>()
@@ -98,7 +98,7 @@ describe('account-lifecycle and article-sync groups through real GlideMQ', () =>
       workers: 2,
       bodies: {
         [ARTICLE_SYNC_PROCESS_JOB.name]: async job => {
-          started.push(job.id)
+          started(job.id)
           active += 1
           maxActive = Math.max(maxActive, active)
           firstStarted.resolve()
@@ -119,12 +119,12 @@ describe('account-lifecycle and article-sync groups through real GlideMQ', () =>
       const other = await harness.add(OPENAI_MODERATION_POST_JOB, { versionId: randomUUID() })
 
       await otherDomainRan.promise
-      expect(started).toHaveLength(1)
+      expect(started).toHaveBeenCalledTimes(1)
       expect(maxActive).toBe(1)
 
       release.resolve()
       await Promise.all([...flood, other].map(job => harness!.settled(job)))
-      expect(started).toHaveLength(flood.length)
+      expect(started).toHaveBeenCalledTimes(flood.length)
       expect(maxActive).toBe(1)
     } finally {
       release.resolve()

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { afterAll, describe, expect, it, onTestFinished } from 'vitest'
+import { afterAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { closeAndUnregisterGlideMQInstance } from '@data-stores/valkey-glide-mq'
 import {
   RSS_FEEDS_DISPATCH_JOB,
@@ -18,7 +18,7 @@ import { processRssFeedsDispatcher } from '../../rss-feeds/processors.mts'
 import { BACKGROUND_HANDLERS } from '../processors/handlers.mts'
 import { createBackgroundWorker } from '../workers/create-worker.mts'
 
-const fetched: string[] = []
+const fetched = vi.fn<(id: string) => void>()
 
 // No-op handlers, never the real rss-feeds handlers: the real fetch would call the network.
 const worker = createBackgroundWorker({
@@ -28,7 +28,7 @@ const worker = createBackgroundWorker({
       job,
       handle: queued => {
         const rssFeedId = (queued.data as { rssFeedId?: string }).rssFeedId
-        if (rssFeedId) fetched.push(rssFeedId)
+        if (rssFeedId) fetched(rssFeedId)
       },
     })),
   ],
@@ -50,7 +50,7 @@ describe('rss-feeds background domain', () => {
       name: RSS_FEEDS_FETCH_JOB.name,
       data: { rssFeedId },
     })
-    expect(fetched.filter(id => id === rssFeedId)).toHaveLength(2)
+    expect(fetched.mock.calls.filter(([id]) => id === rssFeedId)).toHaveLength(2)
     expect(new Set(jobs.map(job => job.id)).size).toBe(2)
     for (const job of jobs) expect(await job.getState()).toBe('completed')
   })

@@ -67,19 +67,20 @@ describe('follower distribution chunks through the background queue with real Gl
   })
 
   async function runDistribution(distributionId: string) {
-    const runJobIds: string[] = []
+    const runJobIds = vi.fn<(id: string) => void>()
     harness = await startBackgroundHarness({
       connection,
       createProcessor: createBackgroundProcessor,
       bodies: {
         [FOLLOWER_DISTRIBUTIONS_PROCESS_JOB.name]: (job: Job) => {
-          runJobIds.push(job.id)
+          runJobIds(job.id)
           return processFollowerDistribution(job as Job<{ distributionId: string }>)
         },
       },
     })
     const job = await harness.add(FOLLOWER_DISTRIBUTIONS_PROCESS_JOB, { distributionId })
-    return { runJobIds, job, state: await harness.settled(job) }
+    const state = await harness.settled(job)
+    return { runJobIds: runJobIds.mock.calls.map(([id]) => id), job, state }
   }
 })
 

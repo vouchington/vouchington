@@ -32,13 +32,13 @@ import { BACKGROUND_HANDLERS } from '../processors/handlers.mts'
 import { createBackgroundWorker } from '../workers/create-worker.mts'
 
 // Only the dispatchers are real; a row job records its id instead of fetching a feed.
-const userRows: string[] = []
-const adminRows: string[] = []
+const userRows = vi.fn<(id: string) => void>()
+const adminRows = vi.fn<(id: string) => void>()
 let rowSeen: (() => void) | undefined
 
-function recordRow(into: string[]) {
+function recordRow(into: (id: string) => void) {
   return (queued: { data: { rowId: string } }) => {
-    into.push(queued.data.rowId)
+    into(queued.data.rowId)
     rowSeen?.()
   }
 }
@@ -71,10 +71,10 @@ const worker = createBackgroundWorker({
 })
 
 /** Resolves once `rows` holds `count` entries; each row job's own event wakes it. */
-function untilRows(rows: string[], count: number): Promise<void> {
+function untilRows(rows: typeof userRows, count: number): Promise<void> {
   const reached = Promise.withResolvers<void>()
   const check = () => {
-    if (rows.length >= count) reached.resolve()
+    if (rows.mock.calls.length >= count) reached.resolve()
   }
   rowSeen = check
   check()
@@ -83,8 +83,8 @@ function untilRows(rows: string[], count: number): Promise<void> {
 
 describe('imports background domain', () => {
   afterEach(() => {
-    userRows.length = 0
-    adminRows.length = 0
+    userRows.mockClear()
+    adminRows.mockClear()
     rowSeen = undefined
     deleteDynamicConfigFieldsForTest(userImportExportConfig, ['import_dispatch_page_size'])
     deleteDynamicConfigFieldsForTest(adminImportsWorkConfig, ['dispatch_page_size'])
@@ -111,9 +111,9 @@ describe('imports background domain', () => {
     await enqueueUserRssFeedImportDispatch(submitted.import.id)
     await done
 
-    expect(userRows.toSorted()).toEqual(rowIds.toSorted())
+    expect(userRows.mock.calls.map(([id]) => id).toSorted()).toEqual(rowIds.toSorted())
     // Five rows at two per page took three dispatcher pages; each row was enqueued exactly once.
-    expect(userRows).toHaveLength(rowIds.length)
+    expect(userRows).toHaveBeenCalledTimes(rowIds.length)
 
     // Once every row has finished nothing is pending, so a repeated run adds no row job.
     await Promise.all(
@@ -156,7 +156,9 @@ describe('imports background domain', () => {
     await enqueueAdminTopicImportDispatch(batch.id)
     await done
 
-    expect(adminRows.toSorted()).toEqual(rows.map(row => row.id).toSorted())
+    expect(adminRows.mock.calls.map(([id]) => id).toSorted()).toEqual(
+      rows.map(row => row.id).toSorted(),
+    )
     expect(
       enqueuedOwnedRowIds().toSorted(
         (a, b) => Number(String(a) > String(b)) - Number(String(a) < String(b)),
