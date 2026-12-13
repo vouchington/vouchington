@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { onTestFinished, describe, expect, it, vi } from 'vitest'
 import { readNoMistakesCatalog, writeNoMistakesCatalog } from './no-mistakes-catalog.mts'
 import type { PostgresCatalog, PostgresCatalogOptions } from 'no-mistakes'
 
@@ -20,17 +20,11 @@ const catalog: PostgresCatalog = {
 }
 
 describe('no-mistakes catalog', () => {
-  const roots: string[] = []
-
   async function tempRoot(): Promise<string> {
     const root = await mkdtemp(join(tmpdir(), 'no-mistakes-catalog-'))
-    roots.push(root)
+    onTestFinished(() => rm(root, { force: true, recursive: true }))
     return root
   }
-
-  afterEach(async () => {
-    await Promise.all(roots.splice(0).map(root => rm(root, { force: true, recursive: true })))
-  })
 
   it('asks for the complete public-schema catalog under the fixed application database name', async () => {
     const generate = vi.fn<(options: PostgresCatalogOptions) => Promise<PostgresCatalog>>(() =>

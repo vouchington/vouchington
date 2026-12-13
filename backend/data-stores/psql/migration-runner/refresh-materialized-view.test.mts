@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { withPostgresQueryFailureForTest } from '@voucha/test-helpers/postgres-query-failure'
 import {
   insertLocalTestRssFeed,
@@ -70,27 +70,31 @@ describe('refreshMaterializedView', () => {
   )
 
   it('runs crawl_tier sync inside the view transaction only when mv_rss_feed_crawl_tiers is created', async () => {
-    const executed: string[] = []
+    const executed = vi.fn<(value: string) => void>()
     const runner = createCrawlTiersSyncTransactionRunner(async handler => {
-      executed.push('BEGIN')
+      executed('BEGIN')
       const result = await handler(async input => {
-        executed.push(typeof input === 'string' ? input : input.text)
+        executed(typeof input === 'string' ? input : input.text)
         return { rows: [], rowCount: 0 } as never
       })
-      executed.push('COMMIT')
+      executed('COMMIT')
       return result
     })
 
     await runner(async target => {
       await target('other-view-ddl')
     })
-    expect(executed).toEqual(['BEGIN', 'other-view-ddl', 'COMMIT'])
+    expect(executed.mock.calls.map(([value]) => value)).toEqual([
+      'BEGIN',
+      'other-view-ddl',
+      'COMMIT',
+    ])
 
-    executed.length = 0
+    executed.mockClear()
     await runner(async target => {
       await target(CRAWL_TIERS_VIEW_CREATE_MARKER)
     })
-    expect(executed).toEqual([
+    expect(executed.mock.calls.map(([value]) => value)).toEqual([
       'BEGIN',
       CRAWL_TIERS_VIEW_CREATE_MARKER,
       SYNC_RSS_FEED_FETCH_STATE_TIERS_SQL,

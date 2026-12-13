@@ -9,12 +9,12 @@ describe('emitPoolStats', () => {
 
   it('emits one pg_pool_stats record per pool stamped with the sample time', async () => {
     const sampledAt = new Date('2026-11-22T12:34:56.000Z')
-    const records: Parameters<typeof analytics.emit>[1][] = []
+    const recordStats = vi.fn<(record: Parameters<typeof analytics.emit>[1]) => void>()
     const emitted = Promise.withResolvers<void>()
     vi.spyOn(analytics, 'emit').mockImplementation((table, record) => {
       if (table !== 'pg_pool_stats') return
-      records.push(record)
-      if (records.length === 2) emitted.resolve()
+      recordStats(record)
+      if (recordStats.mock.calls.length === 2) emitted.resolve()
     })
 
     emitPoolStats(
@@ -26,7 +26,7 @@ describe('emitPoolStats', () => {
     )
     await emitted.promise
 
-    expect(records).toMatchObject([
+    expect(recordStats.mock.calls.map(([record]) => record)).toMatchObject([
       {
         pool: 'write',
         total: 5,

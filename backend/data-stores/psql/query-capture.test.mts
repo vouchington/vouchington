@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { QueryCompletion } from '@vouchington/postgres/query-telemetry'
 import type { QueryExecutor } from './types.mts'
 import { stopTestQueryCapture, withCapturedTestQueries } from '../../test-helpers/query-capture.mts'
@@ -136,24 +136,21 @@ describe('scoped transaction diagnostics', () => {
     }
     const commit = () => Promise.resolve()
     const query = captureTransactionQuery(Object.assign(execute, { commit }))
-    const events: QueryCompletion[] = []
-    const values = ['owned']
+    const observe = vi.fn<(event: QueryCompletion) => undefined>()
+    const callerValues = ['owned']
     const diagnostics = await runWithCapturedQueries(async context => {
-      context.subscribe(event => {
-        events.push(event)
-        return undefined
-      })
-      const original = captureTransactionQuery(query)('SELECT $1', values)
+      context.subscribe(observe)
+      const original = captureTransactionQuery(query)('SELECT $1', callerValues)
       expect(original).toBe(gate.promise)
       expect(query.commit).toBe(commit)
       expect(calls).toBe(1)
-      expect(events).toEqual([])
-      values[0] = 'changed'
+      expect(observe).not.toHaveBeenCalled()
+      callerValues[0] = 'changed'
       gate.resolve(result)
       expect(await original).toBe(result)
       return result
     })
-    expect(events).toEqual([
+    expect(observe.mock.calls.map(([event]) => event)).toEqual([
       {
         text: 'SELECT $1',
         values: ['owned'],
@@ -171,17 +168,14 @@ describe('scoped transaction diagnostics', () => {
     const reason = new Error('real executor rejection')
     const original = Promise.reject(reason)
     const execute: QueryExecutor = () => original
-    const events: QueryCompletion[] = []
+    const observe = vi.fn<(event: QueryCompletion) => undefined>()
     const diagnostics = await runWithCapturedQueries(async context => {
-      context.subscribe(event => {
-        events.push(event)
-        return undefined
-      })
+      context.subscribe(observe)
       const observed = captureTransactionQuery(execute)('SELECT 1')
       expect(observed).toBe(original)
       await expect(observed).rejects.toBe(reason)
     })
-    expect(events).toEqual([
+    expect(observe.mock.calls.map(([event]) => event)).toEqual([
       expect.objectContaining({ status: 'rejected', reason, promise: original }),
     ])
     expect(JSON.parse(JSON.stringify(diagnostics.completedTransactions))).toEqual([
@@ -194,30 +188,24 @@ describe('scoped transaction diagnostics', () => {
     ])
   })
   it('unsubscribes synchronously without disabling normal diagnostic snapshots', async () => {
-    const events: QueryCompletion[] = []
+    const observe = vi.fn<(event: QueryCompletion) => undefined>()
     const execute: QueryExecutor = () => Promise.resolve(result)
     const diagnostics = await runWithCapturedQueries(async context => {
-      const unsubscribe = context.subscribe(event => {
-        events.push(event)
-        return undefined
-      })
+      const unsubscribe = context.subscribe(observe)
       unsubscribe()
       unsubscribe()
       await captureTransactionQuery(execute)('SELECT 1')
     })
-    expect(events).toEqual([])
+    expect(observe).not.toHaveBeenCalled()
     expect(diagnostics.completedTransactions).toHaveLength(1)
   })
   it('returns before unfinished queries and explicitly drains them without late notifications', async () => {
     const gate = Promise.withResolvers<typeof result>()
-    const events: QueryCompletion[] = []
+    const observe = vi.fn<(event: QueryCompletion) => undefined>()
     const execute: QueryExecutor = () => gate.promise
     let pending: ReturnType<QueryExecutor> | undefined
     const diagnostics = await runWithCapturedQueries(async context => {
-      context.subscribe(event => {
-        events.push(event)
-        return undefined
-      })
+      context.subscribe(observe)
       pending = captureTransactionQuery(execute)('SELECT 1')
       return 'handler finished'
     })
@@ -225,26 +213,23 @@ describe('scoped transaction diagnostics', () => {
     gate.resolve(result)
     expect(await pending).toBe(result)
     expect(await diagnostics.completionDrain).toEqual([])
-    expect(events).toEqual([])
+    expect(observe).not.toHaveBeenCalled()
   })
   it('retains a rejected handler error while safely closing unfinished rejected work', async () => {
     const gate = Promise.withResolvers<typeof result>()
     const reason = new Error('handler rejected')
-    const events: QueryCompletion[] = []
+    const observe = vi.fn<(event: QueryCompletion) => undefined>()
     const execute: QueryExecutor = () => gate.promise
     await expect(
       runWithCapturedQueries(async context => {
-        context.subscribe(event => {
-          events.push(event)
-          return undefined
-        })
+        context.subscribe(observe)
         void captureTransactionQuery(execute)('SELECT 1')
         throw reason
       }),
     ).rejects.toBe(reason)
     gate.reject(new Error('unfinished query rejected'))
     await expect(gate.promise).rejects.toThrow('unfinished query rejected')
-    expect(events).toEqual([])
+    expect(observe).not.toHaveBeenCalled()
   })
   it.each(['throw', 'reject'])(
     'isolates observer %s without changing executor results',

@@ -57,7 +57,6 @@ describe('PostgreSQL schema growth registry', () => {
   it('classifies every logical table and matches its partition strategy', async () => {
     const rows = await getSchemaGrowthRegistryCatalog()
 
-    const unknownIdPolicies: string[] = []
     const tables = new Map(
       rows.map(row => {
         let idPolicy: SchemaIdPolicy = 'no-id'
@@ -72,17 +71,18 @@ describe('PostgreSQL schema growth registry', () => {
           const exception = NON_DEFAULT_ID_EXCEPTIONS.get(row.table_name)!
           idPolicy = exception.policy
           idPolicyRationale = exception.rationale
-        } else if (row.id_type !== null) {
-          unknownIdPolicies.push(
-            `${row.table_name}.id: type=${row.id_type}, default=${row.id_default ?? '<none>'}`,
-          )
         }
         return [row.table_name, { idPolicy, idPolicyRationale }] as const
       }),
     )
+    const unknownIdPolicies = rows
+      .filter(row => row.id_type !== null && tables.get(row.table_name)?.idPolicy === 'no-id')
+      .map(
+        row => `${row.table_name}.id: type=${row.id_type}, default=${row.id_default ?? '<none>'}`,
+      )
+    expect(unknownIdPolicies).toEqual([])
     const registry = buildSchemaGrowthRegistry(tables)
 
-    expect(unknownIdPolicies).toEqual([])
     expect(registry.map(({ table }) => table)).toEqual(rows.map(({ table_name }) => table_name))
     expect([...PARTITION_POLICIES.keys()].filter(table => !tables.has(table))).toEqual([])
     expect([...UNBOUNDED_UNPARTITIONED_TABLES.keys()].filter(table => !tables.has(table))).toEqual(

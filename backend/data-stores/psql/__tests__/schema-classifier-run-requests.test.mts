@@ -1,4 +1,4 @@
-import { afterAll, afterEach, describe, expect, it } from 'vitest'
+import { afterAll, onTestFinished, describe, expect, it } from 'vitest'
 import { createClassifierFixture } from '../../../test-helpers/data-stores/psql/classifiers.mts'
 import { createTestTopic } from '../../../test-helpers/entities/create-test-entities.mts'
 import { createClassifierRunSchemaFixture } from '../../../test-helpers/data-stores/psql/classifier-runs/schema-fixture.mts'
@@ -19,17 +19,13 @@ import { getPostClassifierLocalOutcomeFacts } from '../../../test-helpers/data-s
 import { onGracefulShutdown } from '../index.mts'
 
 describe('classifier run request, candidate set and local outcome schema', () => {
-  const fixtures: { dispose: () => Promise<unknown> }[] = []
-
   async function createFixture(...options: Parameters<typeof createClassifierRunSchemaFixture>) {
     const fixture = await createClassifierRunSchemaFixture(...options)
-    fixtures.push(fixture)
+    onTestFinished(async () => {
+      await fixture.dispose()
+    })
     return fixture
   }
-
-  afterEach(async () => {
-    await Promise.all(fixtures.splice(0).map(fixture => fixture.dispose()))
-  })
 
   afterAll(async () => {
     await onGracefulShutdown()

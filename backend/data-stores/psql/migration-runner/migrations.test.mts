@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import type pg from 'pg'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { QueryExecutor, QueryInput } from '../types.mts'
 import { readCanonicalConfigDrivenGenerator } from './config-driven-generators.mts'
@@ -21,16 +21,14 @@ describe('runConfigDriven', () => {
     const rootDir = fileURLToPath(new URL('..', import.meta.url))
     const folder = join(rootDir, 'config-driven')
     const files = getFilesFromFolder(folder)
-    const writes: string[] = []
-    const logs: unknown[][] = []
+    const onWrite = vi.fn<(sql: string) => void>()
+    const log = vi.fn<(...args: unknown[]) => void>()
 
     await runConfigDriven(rootDir, {
-      writer: makeWriter(writes),
+      writer: makeWriter(onWrite),
       logger: {
         error: () => {},
-        log: (...args: unknown[]) => {
-          logs.push(args)
-        },
+        log,
       },
     })
 
@@ -39,19 +37,21 @@ describe('runConfigDriven', () => {
       expectedStatements.push(...splitSqlStatements(await readMigrationFile(folder, file)))
     }
     const statementPrefix = '/* runConfigDrivenStatements */ '
-    const statements = writes
+    const statements = onWrite.mock.calls
+      .map(([sql]) => sql)
       .filter(write => write.startsWith(statementPrefix))
       .map(write => write.slice(statementPrefix.length))
 
-    expect(logs).toEqual(files.map(file => ['Config-driven migration %s complete!', file]))
+    expect(log.mock.calls).toEqual(
+      files.map(file => ['Config-driven migration %s complete!', file]),
+    )
     expect(statements).toEqual(expectedStatements)
   })
 })
 
-function makeWriter(writes: string[], onWrite: (sql: string) => void = () => {}): QueryExecutor {
+function makeWriter(onWrite: (sql: string) => void): QueryExecutor {
   return (input: QueryInput): Promise<pg.QueryResult> => {
     const sql = stringFromUnknown(input)
-    writes.push(sql)
     onWrite(sql)
     return Promise.resolve({
       command: '',
