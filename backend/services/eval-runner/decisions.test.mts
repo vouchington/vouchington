@@ -1,0 +1,155 @@
+import type { StructuredDecisionFetch } from '@modules/structured-decisions'
+import {
+  makeOpenAIStructuredDecisionBody,
+  makeStructuredDecisionResponse,
+} from '@voucha/test-helpers/structured-decisions-fixtures'
+import { describe, expect, it, vi } from 'vitest'
+import { prepareEvalRequest } from './execution.mts'
+import { prepareEvalDecision, runEvalDecision } from './decisions.mts'
+
+function frozenCase() {
+  return {
+    id: 'case',
+    input_snapshot: { title: 'Frozen subject', body: 'Bread and butter.' },
+    candidate_snapshot: [
+      { key: 'bread', title: 'Bread', body: 'Does it mention bread?' },
+      { key: 'jam', title: 'Jam', body: 'Does it mention jam?' },
+    ],
+    expected_labels: ['answer-must-stay-private'],
+  }
+}
+
+describe('classifier Decisions evals', () => {
+  it('submits the frozen subject and versioned predicates and uses Decisions billing', async () => {
+    const request = await prepareEvalDecision('Does it discuss {{candidate}}?', frozenCase())
+    const fetch = vi.fn<StructuredDecisionFetch>().mockResolvedValue(
+      makeStructuredDecisionResponse(
+        makeOpenAIStructuredDecisionBody({
+          id: 'decision-test',
+          answers: [
+            { type: 'predicate', name: 'jam', probability: 0.04 },
+            { type: 'predicate', name: 'bread', probability: 0.96 },
+          ],
+        }),
+      ),
+    )
+    const result = await runEvalDecision('gpt-6-luna', request, { apiKey: 'test-key', fetch })
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('https://api.openai.com/v1/decisions')
+    expect(init?.signal).toBeInstanceOf(AbortSignal)
+    expect(init?.body).not.toContain('answer-must-stay-private')
+    expect(JSON.parse(init?.body as string)).toMatchObject({
+      input: expect.stringContaining('Bread and butter.'),
+      questions: [
+        { name: 'bread', type: 'predicate', instructions: 'Does it discuss Bread?' },
+        { name: 'jam', type: 'predicate', instructions: 'Does it discuss Jam?' },
+      ],
+    })
+    expect(result).toMatchObject({
+      result: {
+        responseId: 'decision-test',
+        transport: 'direct',
+        serviceTier: 'default',
+        usage: { inputTokens: 40, outputTokens: 0 },
+        output: {
+          scores: [
+            { key: 'bread', probability: 0.96 },
+            { key: 'jam', probability: 0.04 },
+          ],
+        },
+      },
+    })
+  })
+
+  it('reserves caption and structured moderation text for moderation predicates', async () => {
+    const original = frozenCase()
+    const snapshot = {
+      ...original,
+      input_snapshot: {
+        ...original.input_snapshot,
+        moderation_texts: ['Bonus requirements', 'Image 1 caption: sunset'],
+      },
+    }
+    const tagging = await prepareEvalDecision('Discusses {{candidate}}?', snapshot)
+    const moderation = await prepareEvalDecision('Violates {{candidate}}?', snapshot, true)
+    expect(tagging.state).not.toContain('Bonus requirements')
+    expect(tagging.state).not.toContain('sunset')
+    expect(moderation.state).toContain('Bonus requirements')
+    expect(moderation.state).toContain('Image 1 caption: sunset')
+    expect(moderation.questions[0]?.question).toContain('Does it mention bread?')
+    const json = await prepareEvalRequest('Violates {{candidate}}?', snapshot, undefined, true)
+    expect(json.input).toBe(moderation.state)
+    expect(json.instructions).toContain('Candidate bread: Violates Does it mention bread??')
+    expect(json.instructions).not.toContain('sunset')
+  })
+
+  it('applies the RSS sanitizer to a frozen feed body without reading the source', async () => {
+    const snapshot = frozenCase()
+    snapshot.input_snapshot.body = '<p>Frozen feed body</p>'
+    const rss = {
+      ...snapshot,
+      input_snapshot: { ...snapshot.input_snapshot, rss_media_type: 'video' },
+    }
+    const request = await prepareEvalDecision('Discusses {{candidate}}?', rss)
+    const json = await prepareEvalRequest('Discusses {{candidate}}?', rss)
+    expect(json.input).toBe(request.state)
+    expect(json.instructions).toContain('Candidate bread: Discusses Bread?')
+    expect(request.state).toContain('Frozen feed body')
+    expect(request.state).not.toContain('<p>')
+    expect(request.state).toContain('rss_feed')
+    expect(request.state).toContain('video')
+  })
+
+  it('keeps a fixed policy outside the sanitized subject and asks only frozen questions', async () => {
+    const request = await prepareEvalDecision('Apply this policy', frozenCase())
+    expect(request.state).toContain('Apply this policy')
+    expect(request.state).toContain('Title: Frozen subject')
+    expect(request.questions).toMatchObject([
+      { id: 'bread', type: 'noul', question: 'Does it mention bread?' },
+      { id: 'jam', type: 'noul', question: 'Does it mention jam?' },
+    ])
+    expect(JSON.stringify(request)).not.toContain('answer-must-stay-private')
+  })
+
+  it('rejects missing questions, malformed keys and ambiguous templates before dispatch', async () => {
+    const snapshot = frozenCase()
+    await expect(
+      prepareEvalDecision('Policy', { ...snapshot, candidate_snapshot: [] }),
+    ).rejects.toThrow(TypeError)
+    await expect(prepareEvalDecision('{{candidate}} or {{candidate}}', snapshot)).rejects.toThrow(
+      TypeError,
+    )
+    snapshot.candidate_snapshot[0]!.key = 'two words'
+    await expect(prepareEvalDecision('Policy', snapshot)).rejects.toThrow(TypeError)
+  })
+
+  it('retains billed usage on invalid answers even when Decisions omits an id', async () => {
+    const request = await prepareEvalDecision('Policy', frozenCase())
+    const fetch = vi
+      .fn<StructuredDecisionFetch>()
+      .mockResolvedValue(
+        makeStructuredDecisionResponse(makeOpenAIStructuredDecisionBody({ answers: [] })),
+      )
+    const result = await runEvalDecision('gpt-6-luna', request, { apiKey: 'test-key', fetch })
+    expect(result).toMatchObject({
+      error: 'invalid_output',
+      billed: { responseId: expect.any(String), usage: { inputTokens: 40, outputTokens: 0 } },
+    })
+  })
+
+  it('does not dispatch when the final admission check refuses the call', async () => {
+    const request = await prepareEvalDecision('Policy', frozenCase())
+    const fetch = vi.fn<StructuredDecisionFetch>()
+    const refusal = new Error('admission refused')
+    await expect(
+      runEvalDecision('gpt-6-luna', request, {
+        apiKey: 'test-key',
+        fetch,
+        beforeAttempt: async () => {
+          throw refusal
+        },
+      }),
+    ).rejects.toBe(refusal)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+})

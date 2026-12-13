@@ -55,6 +55,7 @@ CREATE TABLE eval_run_arms (
   provider eval_model_providers NOT NULL,
   model TEXT NOT NULL CONSTRAINT chk_eval_run_arms__model CHECK (btrim(model) <> ''),
   provider_batch_ids TEXT[] NOT NULL,
+  is_production_equivalent BOOLEAN NOT NULL,
   CONSTRAINT fk_eval_run_arms__run FOREIGN KEY (eval_run_id, eval_set_id, classifier_id)
     REFERENCES eval_runs (id, eval_set_id, classifier_id) ON DELETE CASCADE,
   CONSTRAINT uq_eval_run_arms__version UNIQUE (eval_run_id, prompt_version_id),
@@ -74,6 +75,7 @@ COMMENT ON COLUMN eval_run_arms.classifier_id IS 'Ensures prompt and run target 
 COMMENT ON COLUMN eval_run_arms.prompt_version_id IS 'Write-once prompt used by this arm.';
 COMMENT ON COLUMN eval_run_arms.provider IS 'Provider that actually served the arm.';
 COMMENT ON COLUMN eval_run_arms.model IS 'Concrete resolved model at execution time.';
+COMMENT ON COLUMN eval_run_arms.is_production_equivalent IS 'Whether scores came from the production classifier path and can calibrate its thresholds.';
 COMMENT ON COLUMN eval_run_arms.provider_batch_ids IS 'Remote batch receipts, empty for synchronous work.';
 
 CREATE TABLE eval_attempts (

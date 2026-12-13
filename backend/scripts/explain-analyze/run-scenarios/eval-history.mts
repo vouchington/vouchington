@@ -108,6 +108,7 @@ async function captureDueEvalJobs(
         prompt_version_id: promptVersionId,
         provider: 'openai',
         model: 'gpt-6-luna',
+        is_production_equivalent: true,
         provider_batch_ids: [],
       },
     ],
@@ -167,8 +168,8 @@ async function seedEvalHistory(setIds: string[], rowsPerSet: number) {
        RETURNING id, eval_set_id, classifier_id
      ), arms AS (
        INSERT INTO eval_run_arms (eval_run_id, eval_set_id, classifier_id, prompt_version_id,
-         provider, model, provider_batch_ids)
-       SELECT id, eval_set_id, classifier_id, $3, 'openai', 'gpt-6-luna', '{}' FROM runs
+         provider, model, provider_batch_ids, is_production_equivalent)
+       SELECT id, eval_set_id, classifier_id, $3, 'openai', 'gpt-6-luna', '{}',true FROM runs
        RETURNING id, eval_set_id
      )
      INSERT INTO eval_attempts (eval_run_arm_id, eval_set_id, eval_case_id, attempt_number,

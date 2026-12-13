@@ -3,6 +3,7 @@ type Arm = {
   provider: 'typesafe' | 'openai' | 'anthropic' | 'gemini'
   model: string
   provider_batch_ids: string[]
+  is_production_equivalent: boolean
 }
 
 export type Attempt = {
@@ -29,4 +30,13 @@ export type Run = {
   agent_cost_microunits: number
   judge_cost_microunits: number
   arms: Arm[]
+}
+
+export type HistoryRow = Omit<Run, 'agent_cost_microunits' | 'judge_cost_microunits'> & {
+  id: string
+  created_at: Date
+  community_id: string | null
+  requested_by_id: string | null
+  agent_cost_microunits: string
+  judge_cost_microunits: string
 }

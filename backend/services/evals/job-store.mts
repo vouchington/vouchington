@@ -1,3 +1,4 @@
+import type { BilledModelResponse } from '@vouchington/ai/providers'
 import { write } from '@data-stores/psql'
 import { getEvalConfig } from './config.mts'
 import type { Attempt, Run } from './run-types.mts'
@@ -5,13 +6,15 @@ import type { Attempt, Run } from './run-types.mts'
 export type Progress = {
   arms: Run['arms']
   caseIds: string[]
-  verdictPromptId?: string
   planned: number
   pilot: boolean
   keyId: string | null
   armIndex: number
   round: number
   attempts: Attempt[]
+  pendingUsage?: BilledModelResponse & { receivedAt: string }
+  pending?: Record<string, { id: string; caseId: string; ordinal: number }[]>
+  refusal?: string
   phase: 'ready' | 'submitting' | 'polling'
 }
 
@@ -20,39 +23,58 @@ export type EvalJob = {
   requested_by_id: string
   eval_set_id: string
   revision: number
+  community_id: string | null
+  timed_out: boolean
+  receipts_expired: boolean
   progress: Progress
+}
+
+export function hasPendingReceipts(progress: Progress) {
+  return (
+    Boolean(progress.pendingUsage) ||
+    Object.values(progress.pending ?? {}).some(entries => entries.length > 0)
+  )
 }
 
 export async function saveEvalJob(actor: string, setId: string, progress: Progress) {
   // lock-reason: prevents: restoring requester identity after deletion; writer: deleteUser.
   const { rows } = await write<{ id: string }>(
     `/* saveEvalJob */
-     INSERT INTO eval_jobs (requested_by_id, eval_set_id, progress)
-     SELECT $1, $2, $3 FROM fn_lock_active_user_for_mutation($1)
+     INSERT INTO eval_jobs (requested_by_id, eval_set_id, progress, has_pending_receipts)
+     SELECT $1, $2, $3, $4 FROM fn_lock_active_user_for_mutation($1)
      RETURNING id`,
-    [actor, setId, JSON.stringify(progress)],
+    [actor, setId, JSON.stringify(progress), hasPendingReceipts(progress)],
   )
   return rows[0]!.id
 }
 
+// Leave one day for timeout publication, or half a day for a one-day retention window.
+function executionHours(retentionDays: number) {
+  return Math.max(12, (retentionDays - 1) * 24)
+}
+
 export async function listDueEvalJobs(pageSize: number) {
   const { adminEnabled, moderatorEnabled, jobRetentionDays } = getEvalConfig()
+  // A paid receipt outlives the execution window. Recheck after any concurrent checkpoint.
   await write(
     `/* expireEvalJobs */
      DELETE FROM eval_jobs WHERE id IN (
        SELECT id FROM eval_jobs WHERE id < fn_min_uuidv7(now() - $2::integer * interval '1 day')
+         AND NOT has_pending_receipts
        ORDER BY id LIMIT $1
-     )`,
+     ) AND NOT has_pending_receipts`,
     [pageSize, jobRetentionDays],
   )
-  if (!adminEnabled && !moderatorEnabled) return []
+  // Disabled scopes can only settle existing receipts after the execution deadline.
   const { rows } = await write<{ id: string }>(
     `/* listDueEvalJobs */
      SELECT j.id FROM eval_jobs j JOIN eval_sets s ON j.eval_set_id = s.id
      WHERE j.due_at <= now()
-       AND CASE WHEN s.community_id IS NULL THEN $1::boolean ELSE $2::boolean END
+       AND (CASE WHEN s.community_id IS NULL THEN $1::boolean ELSE $2::boolean END
+         OR (j.id < fn_min_uuidv7(now() - make_interval(hours => $4))
+           AND j.has_pending_receipts))
      ORDER BY j.due_at, j.id LIMIT $3`,
-    [adminEnabled, moderatorEnabled, pageSize],
+    [adminEnabled, moderatorEnabled, pageSize, executionHours(jobRetentionDays)],
   )
   return rows.map(row => row.id)
 }
@@ -60,14 +82,18 @@ export async function listDueEvalJobs(pageSize: number) {
 // Reclaiming a lost delivery fences the old worker. Only the current revision can
 // advance the state or consume the job in the publication transaction.
 export async function claimEvalJob(id: string) {
-  const { adminEnabled, moderatorEnabled } = getEvalConfig()
+  const { adminEnabled, moderatorEnabled, jobRetentionDays, receiptRetentionDays } = getEvalConfig()
   const { rows } = await write<EvalJob>(
     `/* claimEvalJob */
      UPDATE eval_jobs j SET revision = revision + 1, due_at = now() + interval '10 minutes'
      FROM eval_sets s WHERE j.id = $1 AND j.eval_set_id = s.id AND j.due_at <= now()
-       AND CASE WHEN s.community_id IS NULL THEN $2::boolean ELSE $3::boolean END
-     RETURNING j.id, j.eval_set_id, j.requested_by_id, j.revision, j.progress`,
-    [id, adminEnabled, moderatorEnabled],
+       AND (CASE WHEN s.community_id IS NULL THEN $2::boolean ELSE $3::boolean END
+         OR (j.id < fn_min_uuidv7(now() - make_interval(hours => $4))
+           AND j.has_pending_receipts))
+     RETURNING j.id, j.eval_set_id, j.requested_by_id, j.revision, j.progress, s.community_id,
+       j.id < fn_min_uuidv7(now() - make_interval(hours => $4)) AS timed_out,
+       j.has_pending_receipts AND j.id < fn_min_uuidv7(now() - make_interval(days => $5)) AS receipts_expired`,
+    [id, adminEnabled, moderatorEnabled, executionHours(jobRetentionDays), receiptRetentionDays],
   )
   return rows[0]
 }
@@ -75,9 +101,15 @@ export async function claimEvalJob(id: string) {
 export async function checkpointEvalJob(job: EvalJob, delaySeconds: number) {
   const { rowCount } = await write(
     `/* checkpointEvalJob */
-     UPDATE eval_jobs SET progress = $3, due_at = now() + make_interval(secs => $4)
+     UPDATE eval_jobs SET progress = $3, has_pending_receipts = $5, due_at = now() + make_interval(secs => $4)
      WHERE id = $1 AND revision = $2`,
-    [job.id, job.revision, JSON.stringify(job.progress), delaySeconds],
+    [
+      job.id,
+      job.revision,
+      JSON.stringify(job.progress),
+      delaySeconds,
+      hasPendingReceipts(job.progress),
+    ],
   )
   return rowCount === 1
 }

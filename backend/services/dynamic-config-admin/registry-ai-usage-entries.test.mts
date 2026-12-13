@@ -21,3 +21,25 @@ describe('registered AI spend-cap field rules', () => {
     }
   })
 })
+
+describe('eval worker settings', () => {
+  it('rejects receipt ages, pilot timeouts and Decisions pages outside their integer bounds', () => {
+    const entry = dynamicConfigRegistry.get('evals')!
+    const current = normalizeFields(entry, entry.config.defaultFields)
+    for (const days of [6, 9.5, 15]) {
+      expect(() =>
+        validateDynamicConfigUpdate(entry, current, { receipt_retention_days: days }),
+      ).toThrow('receipt_retention_days')
+    }
+    for (const seconds of [0, 1.5, 121]) {
+      expect(() =>
+        validateDynamicConfigUpdate(entry, current, { pilot_timeout_seconds: seconds }),
+      ).toThrow('pilot_timeout_seconds')
+    }
+    for (const size of [0, 1.5, 9]) {
+      expect(() =>
+        validateDynamicConfigUpdate(entry, current, { decisions_page_size: size }),
+      ).toThrow('decisions_page_size')
+    }
+  })
+})

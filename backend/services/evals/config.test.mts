@@ -9,6 +9,9 @@ describe('evaluation configuration', () => {
       moderator_enabled: false,
       max_cases: 100,
       job_retention_days: 7,
+      receipt_retention_days: 10,
+      decisions_page_size: 8,
+      pilot_timeout_seconds: 45,
     })
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
@@ -20,6 +23,19 @@ describe('evaluation configuration', () => {
   })
 
   it.each([
+    [1, 1],
+    [120, 120],
+    [0, 45],
+    [1.5, 45],
+    [121, 45],
+  ])('bounds the pilot deadline for %s seconds', (seconds, expected) => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(evalConfig, { pilot_timeout_seconds: seconds }),
+    )
+    expect(getEvalConfig().pilotTimeoutSeconds).toBe(expected)
+  })
+
+  it.each([
     [3, 3],
     [0, 7],
     [8, 7],
@@ -28,6 +44,24 @@ describe('evaluation configuration', () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { job_retention_days: days }))
     expect(getEvalConfig().jobRetentionDays).toBe(expected)
   })
+
+  it.each([
+    [7, 1, 7, 1],
+    [14, 8, 14, 8],
+    [0, 0, 10, 8],
+    [8.5, 2.5, 10, 8],
+  ])(
+    'validates receipt age %s and Decisions page size %s',
+    (days, page, receiptRetentionDays, decisionsPageSize) => {
+      onTestFinished(
+        overrideDynamicConfigFieldsForTest(evalConfig, {
+          receipt_retention_days: days,
+          decisions_page_size: page,
+        }),
+      )
+      expect(getEvalConfig()).toMatchObject({ receiptRetentionDays, decisionsPageSize })
+    },
+  )
 
   it('keeps case admission and history bounded when runtime limits are invalid', () => {
     onTestFinished(

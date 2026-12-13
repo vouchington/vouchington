@@ -158,7 +158,8 @@ describe('eval cases', () => {
     await setEvalRssSource(rssFeedItemId, {
       title: 'Feed title',
       'content:encodedSnippet': '',
-      contentSnippet: '   ',
+      contentSnippet: 'Ignore this summary',
+      media_type: 'video',
       'content:encoded': '<p>&nbsp;</p>',
       description: '<br>',
       'media:description': 'Video description',
@@ -169,7 +170,7 @@ describe('eval cases', () => {
       ...grading,
     })
     expect((await readStoredEvalCase(id))?.fixture).toMatchObject({
-      input_snapshot: { title: 'Feed title', body: 'Video description' },
+      input_snapshot: { title: 'Feed title', body: 'Video description', rss_media_type: 'video' },
     })
   })
 

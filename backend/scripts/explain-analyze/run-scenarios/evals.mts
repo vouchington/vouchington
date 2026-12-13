@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { requestEvalRun, processEvalJob } from '@services/eval-runner'
 import { write } from '@data-stores/psql'
 import { addEvalCase, createEvalSet, getEvalCaseForRun, listEvalCases } from '@services/evals'
 import { captureEvalHistory } from './eval-history.mts'
@@ -7,6 +8,7 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import {
+  classifierComparisonPromptVersions,
   classifierComparisonClassifiers,
   classifierComparisonCommunityId,
   loadClassifierComparisonRssFeedItemId,
@@ -35,12 +37,36 @@ export async function runEvalScenarios(): Promise<void> {
       evalSetId,
       source: { kind: 'rss', id: await loadClassifierComparisonRssFeedItemId() },
       expectedLabels: ['technology'],
+      candidates: [
+        { key: 'technology', title: 'Technology', body: 'Does the article discuss technology?' },
+      ],
       priority: 'high',
       required: true,
     })
     await write('/* analyzeEvalCases */ ANALYZE eval_sets, eval_cases')
     await captureEvalCases(evalSetId, caseId)
     await captureEvalHistory(setIds, evalSetId, caseId, ROWS_PER_SET)
+    const jobId = await requestEvalRun(seedUser.id, {
+      evalSetId,
+      promptVersionIds: [classifierComparisonPromptVersions.community],
+      pilotCaseId: caseId,
+    })
+    registerScenarioContract('eval-frozen-input', {
+      seededRows: { eval_cases: SET_COUNT * ROWS_PER_SET + 1 },
+      expectations: [{ kind: 'maxProcessedRows', relation: 'eval_cases', max: 1 }],
+    })
+    await runAndCapture(
+      'eval-frozen-input',
+      () =>
+        processEvalJob(jobId, {
+          checkCap: async () => null,
+          decide: async () => {
+            throw new Error('Offline plan capture')
+          },
+        }),
+      undefined,
+      'loadFrozenEvalCases',
+    )
   } finally {
     restore()
     await write('/* clearEvalScenarios */ DELETE FROM eval_sets WHERE id = ANY($1::uuid[])', [

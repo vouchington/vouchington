@@ -64,11 +64,43 @@ export const aiUsageDynamicConfigRegistryEntries = [
         minValue: 1,
         maxValue: evalLimits.max_cases.maxValue,
       },
+      receipt_retention_days: {
+        description:
+          'Maximum job age in days before unresolved receipts close as unavailable with cancelled history.',
+        integer: true,
+        minValue: evalLimits.job_retention_days.maxValue,
+        maxValue: evalLimits.receipt_retention_days.maxValue,
+      },
+      pilot_timeout_seconds: {
+        description: 'Deadline in seconds for one synchronous Anthropic eval pilot.',
+        integer: true,
+        minValue: 1,
+        maxValue: evalLimits.pilot_timeout_seconds.maxValue,
+      },
+      decisions_page_size: {
+        description: 'Maximum synchronous Decisions calls per eval worker claim.',
+        integer: true,
+        minValue: 1,
+        maxValue: evalLimits.decisions_page_size.maxValue,
+      },
       job_retention_days: {
-        description: 'Days to keep unfinished eval jobs and partial observations before cleanup.',
+        description:
+          'Days before cleanup of unfinished eval jobs. Outstanding paid receipts must reconcile first.',
         integer: true,
         minValue: 1,
         maxValue: evalLimits.job_retention_days.maxValue,
+      },
+      max_arms: {
+        description: 'Maximum prompt versions per admin comparison.',
+        integer: true,
+        minValue: 1,
+        maxValue: evalLimits.max_arms.maxValue,
+      },
+      max_attempts: {
+        description: 'Maximum repetitions per case and arm.',
+        integer: true,
+        minValue: 3,
+        maxValue: evalLimits.max_attempts.maxValue,
       },
       runs_per_set: {
         description:

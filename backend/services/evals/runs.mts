@@ -4,7 +4,7 @@ import { authorizeEvalSet } from './authorization.mts'
 import { evalLimits, getEvalConfig } from './config.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 
-import type { Run, Attempt } from './run-types.mts'
+import type { Run, Attempt, HistoryRow } from './run-types.mts'
 
 // Publish one immutable terminal record, including partial results after early stopping.
 // The runner owns work in progress. No provider calls happen inside this transaction.
@@ -14,7 +14,18 @@ export async function recordEvalRun(
   attempts: Attempt[],
   claim?: { id: string; revision: number },
 ) {
-  const set = await authorizeEvalSet(currentUserId, run.eval_set_id)
+  // A fenced worker can close a refused job after role loss. The transaction must
+  // consume the matching requester/set/revision before writing any history.
+  const set =
+    claim && run.status === 'cancelled'
+      ? (
+          await write<{ classifier_id: string; community_id: string | null }>(
+            '/* cancelledEvalScope */ SELECT classifier_id, community_id FROM eval_sets WHERE id = $1',
+            [run.eval_set_id],
+          )
+        ).rows[0]
+      : await authorizeEvalSet(currentUserId, run.eval_set_id)
+  assert(set, 404, 'Eval set unavailable')
   assert(run.arms.length > 0, 400, 'Missing eval arms')
   assert(
     attempts.every(a => a.attempt_number <= run.attempts_per_arm),
@@ -59,10 +70,10 @@ export async function recordEvalRun(
     `/* recordEvalObservations */
        WITH arms AS (
          INSERT INTO eval_run_arms (eval_run_id, eval_set_id, classifier_id, prompt_version_id,
-           provider, model, provider_batch_ids)
-         SELECT $1, $2, $3, prompt_version_id, provider, model, provider_batch_ids
+           provider, model, provider_batch_ids, is_production_equivalent)
+         SELECT $1, $2, $3, prompt_version_id, provider, model, provider_batch_ids, is_production_equivalent
          FROM jsonb_to_recordset($4) AS input(prompt_version_id uuid, provider eval_model_providers,
-           model text, provider_batch_ids text[])
+           model text, provider_batch_ids text[], is_production_equivalent boolean)
          RETURNING id, prompt_version_id
        )
        INSERT INTO eval_attempts (eval_run_arm_id, eval_set_id, eval_case_id, attempt_number,
@@ -101,15 +112,6 @@ export async function recordEvalRun(
   return saved.id
 }
 
-type HistoryRow = Omit<Run, 'agent_cost_microunits' | 'judge_cost_microunits'> & {
-  id: string
-  created_at: Date
-  community_id: string | null
-  requested_by_id: string | null
-  agent_cost_microunits: string
-  judge_cost_microunits: string
-}
-
 export async function listEvalRuns(
   currentUserId: string,
   evalSetId: string,
@@ -123,6 +125,7 @@ export async function listEvalRuns(
        r.status, r.attempts_per_arm, r.byo_key_id, r.agent_cost_microunits::text,
        r.judge_cost_microunits::text, (
          SELECT jsonb_agg(jsonb_build_object('prompt_version_id', a.prompt_version_id,
+           'is_production_equivalent', a.is_production_equivalent,
            'provider', a.provider, 'model', a.model, 'provider_batch_ids', a.provider_batch_ids)
            ORDER BY a.id)
          FROM eval_run_arms a WHERE a.eval_run_id = r.id
@@ -131,7 +134,13 @@ export async function listEvalRuns(
      ORDER BY r.id DESC LIMIT $3`,
     [evalSetId, options.before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff', limit + 1],
   )
-  return evalPage(rows, limit)
+  return evalPage(
+    rows.map(row => ({
+      ...row,
+      is_production_equivalent: row.arms.every(arm => arm.is_production_equivalent),
+    })),
+    limit,
+  )
 }
 
 // Read one case at a time. Raw responses and explanations may quote the source, so
@@ -149,9 +158,15 @@ export async function listEvalAttempts(
 ) {
   await authorizeEvalSet(currentUserId, input.evalSetId)
   const limit = evalPageSize(input.limit)
-  const { rows } = await write<Omit<Attempt, 'cost_microunits'> & { cost_microunits: string }>(
+  const { rows } = await write<
+    Omit<Attempt, 'cost_microunits'> & {
+      cost_microunits: string
+      is_production_equivalent: boolean
+    }
+  >(
     `/* listEvalAttempts */
      SELECT arm.prompt_version_id, a.eval_case_id, a.attempt_number, a.candidate_scores,
+       arm.is_production_equivalent,
        a.has_passed AS passed, a.cost_microunits::text, a.error_kind,
        CASE WHEN COALESCE(c.source_deleted_at, p.deleted_at, i.deleted_at) IS NULL
          THEN a.raw_output ELSE to_jsonb('[source deleted]'::text) END AS raw_output,

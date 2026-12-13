@@ -39,6 +39,7 @@ async function comparison() {
     provider: 'openai' as const,
     model: 'resolved-model',
     provider_batch_ids: ['batch'],
+    is_production_equivalent: false,
   }
   const run = {
     eval_set_id: evalSetId,
@@ -85,10 +86,10 @@ describe('eval run history', () => {
     expect(await checkpointEvalJob(first, 0)).toBe(true)
     const next = (await claimEvalJob(jobId))!
     expect(await checkpointEvalJob(first, 0)).toBe(false)
-    await expect(recordEvalRun(id, run, [attempt], first)).rejects.toThrow('claim expired')
+    await expect(recordEvalRun(id, run, [attempt], first)).rejects.toMatchObject({ status: 409 })
     await recordEvalRun(id, run, [attempt], next)
     expect(await claimEvalJob(jobId)).toBeUndefined()
-    await expect(recordEvalRun(id, run, [attempt], next)).rejects.toThrow('claim expired')
+    await expect(recordEvalRun(id, run, [attempt], next)).rejects.toMatchObject({ status: 409 })
     expect((await listEvalRuns(id, evalSetId)).results).toHaveLength(1)
   })
 
@@ -162,7 +163,31 @@ describe('eval run history', () => {
     const { admin, evalSetId, run, attempt } = await comparison()
     const reader = await createTestUser({ administrator: true })
     const runId = await recordEvalRun(admin.id, run, [attempt])
+    const pending = await saveEvalJob(admin.id, evalSetId, {
+      arms: run.arms,
+      caseIds: [attempt.eval_case_id],
+      planned: 3,
+      pilot: false,
+      keyId: null,
+      armIndex: 0,
+      round: 1,
+      attempts: [],
+      phase: 'ready',
+    })
+    const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
+      admin_enabled: false,
+      moderator_enabled: false,
+    })
+    try {
+      expect(await claimEvalJob(pending)).toBeUndefined()
+    } finally {
+      restore()
+    }
+    const claimed = (await claimEvalJob(pending))!
+    expect(claimed).toMatchObject({ id: pending, revision: 1, timed_out: false })
+    expect(await checkpointEvalJob(claimed, 0)).toBe(true)
     await deleteUser(admin, admin)
+    expect(await claimEvalJob(pending)).toBeUndefined()
     const history = await listEvalRuns(reader.id, evalSetId)
     expect(history.results).toMatchObject([{ id: runId, requested_by_id: null }])
     expect(JSON.stringify(history)).not.toContain(admin.id)

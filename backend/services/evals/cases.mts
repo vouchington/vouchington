@@ -24,7 +24,7 @@ type CaseInput = {
 }
 type EvalCase = {
   id: string
-  input_snapshot: Snapshot
+  input_snapshot: Snapshot & { rss_media_type?: string; moderation_texts?: string[] }
   candidate_snapshot: NonNullable<CaseInput['candidates']>
   expected_labels: string[]
   priority: CaseInput['priority']
@@ -47,8 +47,7 @@ export async function createEvalSet(currentUserId: string, input: SetInput) {
 
 async function loadRssInput(id: string) {
   const { rows } = await write<{ fields: unknown[]; revision: string }>(sql`/* evalRssBody */
-      SELECT jsonb_build_array(data->'content:encodedSnippet', data->'contentSnippet',
-        data->'content:encoded', data->'content', data->'description', data->'summary',
+      SELECT jsonb_build_array(data->'content:encoded', data->'content', data->'description', data->'summary',
         data->'media:description') AS fields, xmin::text AS revision
       FROM rss_feed_items WHERE id = ${id} AND deleted_at IS NULL`)
   const item = rows[0]
@@ -66,12 +65,13 @@ async function loadRssInput(id: string) {
 function caseSource(source: DirectSource | Awaited<ReturnType<typeof loadRssInput>>) {
   if (source.kind === 'custom') {
     return sql`SELECT ${source.title}::text, ${source.body}::text, 'custom'::eval_source_visibilities,
-      NULL::uuid, NULL::uuid, NULL::uuid`
+      NULL::uuid, NULL::uuid, NULL::uuid, '{}'::jsonb`
   }
   if (source.kind === 'rss') {
     // Keep the title and body from the same revision if a feed refresh overlaps capture.
     return sql`SELECT COALESCE(data->>'title', ''), ${source.body}::text,
-      'public'::eval_source_visibilities, NULL::uuid, id, NULL::uuid
+      'public'::eval_source_visibilities, NULL::uuid, id, NULL::uuid,
+      jsonb_build_object('rss_media_type',COALESCE(data->>'media_type','article'))
       FROM rss_feed_items WHERE id = ${source.id} AND deleted_at IS NULL
         AND xmin::text = ${source.revision}`
   }
@@ -86,8 +86,19 @@ function caseSource(source: DirectSource | Awaited<ReturnType<typeof loadRssInpu
     }),
   ).append(sql`
          THEN 'restricted' ELSE 'public' END::eval_source_visibilities,
-    p.id, NULL::uuid, c.id
+    p.id, NULL::uuid, c.id,
+    CASE WHEN cardinality(extra.texts)>0 THEN jsonb_build_object('moderation_texts',extra.texts)
+      ELSE '{}'::jsonb END
     FROM posts p JOIN posts root ON root.id = COALESCE(p.root_post_id, p.id)
+    JOIN view_posts v ON v.id=p.id
+    CROSS JOIN LATERAL (
+      SELECT array_remove(ARRAY[NULLIF(concat_ws(chr(10),v.experience_bonus_requirements,
+        v.experience_outcome_text),'')],NULL) || ARRAY(
+          SELECT 'Image ' || n || ' caption: ' || btrim(image->>'caption')
+          FROM json_array_elements(v.images) WITH ORDINALITY AS images(image,n)
+          WHERE btrim(image->>'caption') <> '' ORDER BY n
+        ) AS texts
+    ) extra
     LEFT JOIN communities c ON c.id = COALESCE(p.community_id, root.community_id)
     WHERE p.id = ${source.id} AND p.deleted_at IS NULL AND root.deleted_at IS NULL
       AND c.deleted_at IS NULL`)
@@ -101,12 +112,12 @@ export async function addEvalCase(currentUserId: string, input: CaseInput) {
   // Best-effort admission. Concurrent additions can each see room under the same limit.
   // lock-reason: prevents: restoring curator identity after deletion; writer: deleteUser.
   const statement = sql`/* addEvalCase */
-    WITH source(title, body, visibility, post_id, item_id, community_id) AS (`
+    WITH source(title, body, visibility, post_id, item_id, community_id, context) AS (`
   statement.append(caseSource(source))
   statement.append(sql`)
     INSERT INTO eval_cases (eval_set_id, input_snapshot, source_visibility, source_post_id,
       source_rss_feed_item_id, expected_labels, priority, is_required, added_by_id, candidate_snapshot)
-    SELECT ${input.evalSetId}, jsonb_build_object('title', title, 'body', body),
+    SELECT ${input.evalSetId}, jsonb_build_object('title', title, 'body', body) || context,
       visibility, post_id, item_id, ${input.expectedLabels}, ${input.priority}, ${input.required},
       ${currentUserId}, ${JSON.stringify(candidates)}::jsonb
     FROM source CROSS JOIN fn_lock_active_user_for_mutation(${currentUserId})
