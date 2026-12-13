@@ -42,6 +42,37 @@ async function publishedPost() {
   return { author, communityId: community.id, postId, contentSha256 }
 }
 
+describe('stale moderation verdicts', () => {
+  it.each([
+    ['flag', false],
+    ['unpublish', 'already-removed'],
+  ] as const)(
+    'preserves the review and publication for a stale %s verdict',
+    async (action, expected) => {
+      const post = await publishedPost()
+      const review = await getCommunityPostReviewAutomodState(post.postId)
+      const status = await getCommunityPostReviewStatus(post.communityId, post.postId)
+      await setPostLLMModerationContentSha256(post.postId, randomBytes(32))
+
+      await using query = await beginTransaction()
+      const result =
+        action === 'flag'
+          ? await flagPostForAutomodReview(query, post)
+          : await unpublishPostForAutomodFlag(query, {
+              ...post,
+              moderationSystemUserId: await getModerationSystemUserId(),
+            })
+      expect(result).toBe(expected)
+      await query.commit()
+
+      expect(await getCommunityPostReviewAutomodState(post.postId)).toEqual(review)
+      expect(await getCommunityPostReviewStatus(post.communityId, post.postId)).toEqual(status)
+      expect(await readTestCommunityPostReviewHistory(post.postId)).toEqual([])
+      expect(await countTestRemoveModeratorActions(post.postId)).toBe(0)
+    },
+  )
+})
+
 describe('flagPostForAutomodReview', () => {
   async function flag(post: Awaited<ReturnType<typeof publishedPost>>) {
     await using query = await beginTransaction()

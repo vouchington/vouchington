@@ -1,3 +1,7 @@
+import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import { callRejectedMcpTool, optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
+import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
+import { getPinnedPostIds } from '@services/communities/publications/pinned'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -10,6 +14,10 @@ import {
 import { createCommunityPostFixture } from '@voucha/test-helpers/services/posts/test-support'
 import { approvePublication } from '@services/communities/publications/moderate'
 import type { PrivateUser } from '@services/users/types'
+
+function assertPinConflict(text: string) {
+  expect(JSON.parse(text)).toMatchObject({ error: { status: 409, code: 'CONFLICT' } })
+}
 
 describe('Community Pinned Posts Routes', () => {
   let owner: PrivateUser
@@ -78,6 +86,54 @@ describe('Community Pinned Posts Routes', () => {
   })
 
   describe('PUT /api/v1/communities/:slug/pinned-posts', () => {
+    it.each(['REST', 'MCP'])(
+      'reports a conflict to the losing %s replacement from empty',
+      async surface => {
+        const { community, postIds } = await setupCommunityWithPosts(3)
+        const request = createRequest()
+        await request.authenticateAs(owner)
+        const winner = createRequest()
+        await winner.authenticateAs(owner)
+        const path = `/api/v1/communities/${community.slug}/pinned-posts`
+        // Cover a position collision and a duplicate post in the first slot.
+        const post_ids = surface === 'REST' ? postIds.slice(1) : postIds.slice(0, 2)
+        // Both replacements see an empty list. Commit the other request after
+        // our DELETE so position zero is occupied when this request inserts.
+        const restore = afterPostgresTransactionQueryForTest(
+          'setPinnedPosts:delete',
+          values => values[0] === community.id,
+          async () => {
+            await winner
+              .put(path)
+              .send({ post_ids: [postIds[0]] })
+              .expect(200)
+          },
+        )
+        try {
+          if (surface === 'REST') {
+            await request.put(path).send({ post_ids }).expect(409)
+          } else {
+            const moderator = await createTestPlusMcpCaller()
+            await insertTestCommunityMember({
+              communityId: community.id,
+              userId: moderator.id,
+              role: 'moderator',
+            })
+            const text = await callRejectedMcpTool(
+              moderator,
+              'update_community_moderation',
+              optionArgs('set_pinned_posts', { community: community.slug, post_ids }),
+              ['community-moderation:read', 'community-moderation:write'],
+            )
+            assertPinConflict(text)
+          }
+        } finally {
+          restore()
+        }
+        expect(await getPinnedPostIds(community.id, owner)).toEqual([postIds[0]])
+      },
+    )
+
     it('returns 403 for regular member', async () => {
       const { community } = await setupCommunityWithPosts(0)
       await insertTestCommunityMember({

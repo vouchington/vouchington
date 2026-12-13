@@ -1,3 +1,4 @@
+import { beforePostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { describe, it, expect, beforeAll } from 'vitest'
 import {
   archiveTestCommunity,
@@ -88,6 +89,29 @@ describe('pinned posts service', () => {
   })
 
   describe('setPinnedPosts', () => {
+    it('rolls back the delete and preserves unrelated insert failures', async () => {
+      const { community, postIds } = await setupCommunityWithPosts(2)
+      const previous = [postIds[0]!]
+      await setPinnedPosts(owner, community.id, previous)
+      const failure = Object.assign(new Error('Unrelated uniqueness failure'), {
+        code: '23505',
+        constraint: 'another_unique_index',
+      })
+      const restore = beforePostgresTransactionQueryForTest(
+        'setPinnedPosts:insert',
+        values => values[0] === community.id,
+        async () => {
+          throw failure
+        },
+      )
+      try {
+        await expect(setPinnedPosts(owner, community.id, [postIds[1]!])).rejects.toBe(failure)
+      } finally {
+        restore()
+      }
+      expect(await getPinnedPostIds(community.id, owner)).toEqual(previous)
+    })
+
     it('pins a single post', async () => {
       const { community, postIds } = await setupCommunityWithPosts(1)
       const pins = await setPinnedPosts(owner!, community.id, [postIds[0]!])

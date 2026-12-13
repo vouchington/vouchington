@@ -34,13 +34,12 @@ export type PreparedClassifierCandidates = {
   captured: CapturedCandidates | null
 }
 
-/** Asks for another preparation: the locked subject no longer matches what was prepared. */
+/** Repeat the search if preparation is missing or either digest has changed. */
 export const PREPARE_AGAIN = 'prepare-again'
 
 /**
- * Runs `attempt` with candidates prepared before its lock, again with fresh candidates each time it
- * asks to prepare again, and returns `exhausted` once the bounded attempts are spent. Each attempt
- * ends its transaction before the next preparation starts, so no lock spans a search.
+ * Prepares candidates before each attempt. The transaction ends before the next search.
+ * Returns `exhausted` when the attempt limit is reached.
  */
 export async function attemptWithPreparedCandidates<C, L, E, R>(
   adapter: ClassifierRunAdapter<C, L, E>,
@@ -56,12 +55,9 @@ export async function attemptWithPreparedCandidates<C, L, E, R>(
 }
 
 /**
- * Chooses a new receipt's candidates (topics, or stories for story clustering) before the
- * reservation takes the subject lock, so the vector search and every lookup behind it run with no
- * lock held. Null when there is nothing to prepare: the subject is not live, is not ready, pins its
- * candidates, or already has its receipt. The locked reservation re-reads the subject and uses
- * these candidates only if the content and configuration digests they were chosen for are still
- * the ones it locked.
+ * Searches outside the reservation transaction. Returns null for an ineligible or unready
+ * subject, a plan with pinned candidates, or an existing receipt. Reservation reads eligibility
+ * again and uses the search result only if the content and configuration digests still match.
  */
 async function prepareClassifierRunCandidates<C, L, E>(
   adapter: ClassifierRunAdapter<C, L, E>,
@@ -83,11 +79,9 @@ async function prepareClassifierRunCandidates<C, L, E>(
 }
 
 /**
- * The candidates a new receipt captures, or null when the classifier finds none. An identity that
- * already has a receipt keeps the set it captured, so the search never runs a second time and a
- * changed result can never change what the run asks. Pinned-candidate runs capture nothing. Runs
- * under the subject lock and never searches: it takes the prepared candidates, or asks to prepare
- * again when none were prepared for the content and configuration it locked.
+ * Existing receipts keep their candidates. Pinned plans need no search. For a new receipt,
+ * compare both prepared digests with the reservation reads and request another search on
+ * mismatch. A matching search with no candidates returns null.
  */
 export async function captureRunCandidates<C, L, E>(
   adapter: ClassifierRunAdapter<C, L, E>,
@@ -151,7 +145,7 @@ function dedupeStoryCandidates(candidates: readonly StoryRunCandidate[]): StoryR
   })
 }
 
-/** The subject's current input, read under its lock in a transaction that ends immediately. */
+/** Reads eligibility and input in a short transaction that ends before the candidate search. */
 async function readCurrentInput<C, L, E>(
   adapter: ClassifierRunAdapter<C, L, E>,
   subject: ClassifierRunSubject,

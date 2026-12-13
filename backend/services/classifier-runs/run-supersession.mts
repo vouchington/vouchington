@@ -34,9 +34,8 @@ async function markSuperseded(
  * transaction, so a crash can neither strand the subject on the obsolete fingerprint nor lose the
  * request. The replacement, when there is current work, is returned so the caller can dispatch it.
  *
- * The replacement's candidates are chosen before the transaction, so no lock is held across the
- * search; the locked transaction prepares them again, a bounded number of times, when the subject
- * changed meanwhile. A subject that never settles leaves the stale run for the next sweep.
+ * Search for replacement candidates outside the transaction. If the digests change, repeat
+ * preparation up to the attempt limit, then leave the stale run for the next sweep.
  */
 export async function supersedeStaleClassifierRun<C, L, E>(
   adapter: ClassifierRunAdapter<C, L, E>,

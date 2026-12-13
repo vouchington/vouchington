@@ -1,3 +1,6 @@
+import { randomBytes } from 'node:crypto'
+import { createCommunityModerationRunAdapter } from '../../community-agent-prompts/moderation-run-adapter.mts'
+import { requestClassifierRuns } from '@services/classifier-runs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { PrivateUser } from '@services/users/types'
 import {
@@ -7,6 +10,7 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestPost,
+  setPostLLMModerationContentSha256,
 } from '@voucha/test-helpers'
 import { readClassifierRunDispatcherJobsForTest } from '@voucha/test-helpers/classifier-run-queue-jobs'
 import { getClassifierRunRequestFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
@@ -92,6 +96,30 @@ describe('community moderation requests are written with the publication change'
   })
 
   describe('requestCommunityModerationRun', () => {
+    it('preserves the newer request when an adapter read races a post edit', async () => {
+      const postId = await insertPublishedPost()
+      const subject = { postId, rssFeedItemId: null }
+      await using reader = await beginTransaction()
+      const previous = await createCommunityModerationRunAdapter().lockCurrent(reader, subject)
+      expect(previous).not.toBeNull()
+
+      await setPostLLMModerationContentSha256(postId, randomBytes(32))
+      {
+        await using writer = await beginTransaction()
+        expect(await requestCommunityModerationRun(writer, postId)).toBe(true)
+        await writer.commit()
+      }
+      const current = await requestsOf(postId)
+      expect(current).toMatchObject([{ stale_at: null }])
+      await requestClassifierRuns(reader, {
+        subject,
+        inputSha256: previous!.inputSha256,
+        classifierSlugs: [COMMUNITY_MODERATION_CLASSIFIER_SLUG],
+      })
+      await reader.commit()
+      expect(await requestsOf(postId)).toEqual(current)
+    })
+
     it('writes nothing, and queues nothing, when the owning transaction rolls back', async () => {
       const postId = await insertPublishedPost()
       {

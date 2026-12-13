@@ -30,10 +30,9 @@ export type ReserveClassifierRunResult =
  * transaction. The receipt snapshot is the only configuration a later worker may claim, so a
  * changed candidate set, retry or replay can never create a second receipt for the same identity.
  *
- * A new receipt's candidates are chosen before the subject lock is taken, so the vector search and
- * its lookups never hold the lock. The locked transaction keeps only what correctness needs: the
- * current content and configuration are re-read, and the prepared candidates are used only when
- * both still match. When the subject changed meanwhile it prepares again, a bounded number of times.
+ * Search for candidates before opening the reservation transaction. Reservation checks
+ * eligibility again and compares the content and configuration digests with the prepared
+ * values. A mismatch triggers another search up to the attempt limit.
  */
 export async function reserveClassifierRun<C, L, E>(
   adapter: ClassifierRunAdapter<C, L, E>,
@@ -68,7 +67,7 @@ async function lockAndReserve<C, L, E>(
   return reserveLockedClassifierRun(adapter, query, subject, current, prepared)
 }
 
-/** The locked reservation, or a request to prepare again because the subject changed under it. */
+/** Reserve using the observed input or request fresh candidates if the digests differ. */
 export async function reserveLockedClassifierRun<C, L, E>(
   adapter: ClassifierRunAdapter<C, L, E>,
   query: OwnedTransaction,

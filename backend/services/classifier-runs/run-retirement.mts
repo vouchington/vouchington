@@ -9,16 +9,12 @@ export type IneligibleClassifierRunRequest = {
 }
 
 /**
- * Settles as stale the requests whose subject can no longer be classified at the content they
- * asked for, so the sweep stops selecting them. The adapter's own `lockCurrent` is the judge: a
- * subject it no longer returns (deleted, or not eligible for this classifier) or returns at other
- * content has left that content version for good. A subject it still returns at the requested
- * content is only waiting on something else (an embedding), so its request stays pending.
+ * Check each request in its own transaction. Mark it stale if the adapter finds the subject
+ * ineligible or observes a different content digest. A matching request may still be waiting
+ * for a prerequisite such as an embedding and stays pending.
  *
- * Producers revive a retired request: re-approval and a same-content feed-item re-upsert re-arm
- * it, and a content change writes a new request. Each request is judged under the subject's lock
- * in its own transaction, the same order every producer takes, so a retirement never overwrites a
- * request a producer just re-armed.
+ * The eligibility read need not lock the subject. Re-approval or a same-content feed update
+ * can re-arm a retired request. A content change produces a new request.
  */
 export async function retireIneligibleClassifierRunRequests<C, L, E>(
   adapter: ClassifierRunAdapter<C, L, E>,
