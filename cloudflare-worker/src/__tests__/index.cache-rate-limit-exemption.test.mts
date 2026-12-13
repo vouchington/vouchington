@@ -1,3 +1,4 @@
+import { createRateLimitProbe } from '../../test-helpers/src/rate-limit-probe.mts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import worker from '../index.mts'
 import {
@@ -139,20 +140,10 @@ describe('worker cache-aware rate-limit exemption', () => {
   })
 
   it('does not classify an API next-action header as a Server Action', async () => {
-    const keys: string[] = []
+    const probe = createRateLimitProbe()
     const env = makeEnv({
-      RATE_LIMITER_MUTATING: {
-        limit: async ({ key }) => {
-          keys.push(key)
-          return { success: true }
-        },
-      },
-      RATE_LIMITER_SERVER_ACTION: {
-        limit: async ({ key }) => {
-          keys.push(key)
-          return { success: false }
-        },
-      },
+      RATE_LIMITER_MUTATING: probe.binding(true),
+      RATE_LIMITER_SERVER_ACTION: probe.binding(false),
     })
 
     const response = await worker.fetch(
@@ -165,6 +156,6 @@ describe('worker cache-aware rate-limit exemption', () => {
     )
 
     expect(response.status).toBe(200)
-    expect(keys).toEqual(['anon:api:MUTATING:1.1.1.1'])
+    expect(probe.keys()).toEqual(['anon:api:MUTATING:1.1.1.1'])
   })
 })

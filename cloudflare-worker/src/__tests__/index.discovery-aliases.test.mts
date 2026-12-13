@@ -95,11 +95,10 @@ describe('worker fetch handler - discovery headers and aliases', () => {
   })
 
   it('rewrites markdown alias families to backend markdown routes', async () => {
-    const capturedRequests: Request[] = []
-    globalThis.fetch = vi.fn<VitestLooseMock>((request: Request) => {
-      capturedRequests.push(request)
-      return Promise.resolve(new Response('markdown'))
-    }) as unknown as typeof fetch
+    const fetchOrigin = vi.fn<(request: Request) => Promise<Response>>(() =>
+      Promise.resolve(new Response('markdown')),
+    )
+    globalThis.fetch = fetchOrigin as unknown as typeof fetch
 
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
@@ -129,6 +128,7 @@ describe('worker fetch handler - discovery headers and aliases', () => {
       await worker.fetch(new Request(`https://voucha.ai${path}`), env, createContext(env))
     }
 
+    const capturedRequests = fetchOrigin.mock.calls.map(([request]) => request)
     expect(capturedRequests).toHaveLength(cases.length)
     cases.forEach(([, expectedPath, expectedSearch], index) => {
       const capturedUrl = new URL(capturedRequests[index]?.url ?? '')

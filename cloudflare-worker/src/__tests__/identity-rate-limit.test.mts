@@ -1,3 +1,4 @@
+import { createRateLimitProbe } from '../../test-helpers/src/rate-limit-probe.mts'
 import { describe, expect, it } from 'vitest'
 import { checkEdgeBuckets } from '@vouchington/rate-limit/edge'
 import { getIdentityRateLimitBuckets } from '../identity-rate-limit.mts'
@@ -39,16 +40,11 @@ describe('checkConfiguredIdentityBuckets', () => {
   })
 
   it('applies anonymous pre-cache limiting to unknown bot POST requests', async () => {
-    const keys: string[] = []
+    const probe = createRateLimitProbe()
 
     const result = await checkConfiguredIdentityBuckets({
       env: {
-        RATE_LIMITER_MUTATING: {
-          limit: async ({ key }) => {
-            keys.push(key)
-            return { success: false }
-          },
-        },
+        RATE_LIMITER_MUTATING: probe.binding(false),
       },
       ...baseInput,
       method: 'POST',
@@ -56,7 +52,7 @@ describe('checkConfiguredIdentityBuckets', () => {
     })
 
     expect(result).toBe(false)
-    expect(keys).toEqual(['anon:api:MUTATING:1.2.3.4'])
+    expect(probe.keys()).toEqual(['anon:api:MUTATING:1.2.3.4'])
   })
 
   it('returns true when no bindings are configured', async () => {
@@ -69,79 +65,59 @@ describe('checkConfiguredIdentityBuckets', () => {
   })
 
   it('uses anon binding for unauthenticated request', async () => {
-    const keys: string[] = []
+    const probe = createRateLimitProbe()
 
     const result = await checkConfiguredIdentityBuckets({
       env: {
-        RATE_LIMITER_GET_HEAD: {
-          limit: async ({ key }) => {
-            keys.push(key)
-            return { success: true }
-          },
-        },
+        RATE_LIMITER_GET_HEAD: probe.binding(true),
       },
       ...baseInput,
     })
 
     expect(result).toBe(true)
-    expect(keys).toEqual(['anon:api:GET:1.2.3.4'])
+    expect(probe.keys()).toEqual(['anon:api:GET:1.2.3.4'])
   })
 
   it('falls back to shared GET/HEAD binding when tier-specific binding is absent', async () => {
-    const keys: string[] = []
+    const probe = createRateLimitProbe()
 
     const result = await checkConfiguredIdentityBuckets({
       env: {
-        RATE_LIMITER_GET_HEAD: {
-          limit: async ({ key }) => {
-            keys.push(key)
-            return { success: true }
-          },
-        },
+        RATE_LIMITER_GET_HEAD: probe.binding(true),
       },
       ...baseInput,
     })
 
     expect(result).toBe(true)
     // Key is still prefixed with tier even when using the shared binding
-    expect(keys).toEqual(['anon:api:GET:1.2.3.4'])
+    expect(probe.keys()).toEqual(['anon:api:GET:1.2.3.4'])
   })
 
   it('falls back to shared mutating binding for POST when tier-specific binding is absent', async () => {
-    const keys: string[] = []
+    const probe = createRateLimitProbe()
 
     const result = await checkConfiguredIdentityBuckets({
       env: {
-        RATE_LIMITER_MUTATING: {
-          limit: async ({ key }) => {
-            keys.push(key)
-            return { success: true }
-          },
-        },
+        RATE_LIMITER_MUTATING: probe.binding(true),
       },
       ...baseInput,
       method: 'POST',
     })
 
     expect(result).toBe(true)
-    expect(keys).toEqual(['anon:api:MUTATING:1.2.3.4'])
+    expect(probe.keys()).toEqual(['anon:api:MUTATING:1.2.3.4'])
   })
 
   it('shares one mutating key across POST, PUT, PATCH, and DELETE', async () => {
-    const keys: string[] = []
+    const probe = createRateLimitProbe()
     const env = {
-      RATE_LIMITER_MUTATING: {
-        limit: async ({ key }: { key: string }) => {
-          keys.push(key)
-          return { success: true }
-        },
-      },
+      RATE_LIMITER_MUTATING: probe.binding(true),
     }
 
     for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
       await checkConfiguredIdentityBuckets({ ...baseInput, env, method })
     }
 
-    expect(keys).toEqual(Array(4).fill('anon:api:MUTATING:1.2.3.4'))
+    expect(probe.keys()).toEqual(Array(4).fill('anon:api:MUTATING:1.2.3.4'))
   })
 })
