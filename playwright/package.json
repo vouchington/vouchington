@@ -14,8 +14,8 @@
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
     "@voucha/test-helpers": "workspace:^",
-    "@vouchington/postgres": "^0.6.3",
-    "@vouchington/server-utils": "^0.1.0",
+    "@vouchington/postgres": "^0.6.4",
+    "@vouchington/server-utils": "^0.1.1",
     "@vouchington/utils": "^0.15.0",
     "vitest": "^5.1.2",
     "vouchington-tooling": "^5.0.3"

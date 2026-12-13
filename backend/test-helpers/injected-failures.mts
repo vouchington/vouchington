@@ -1,4 +1,11 @@
 import { vi } from 'vitest'
+import {
+  rejectQuery as rejectTargetQuery,
+  withRejectedPostgresQueryForTest as withRejectedTargetPostgresQuery,
+  type CallableSqlQueryExecutor,
+  type ManagedSqlTransaction,
+  type TransactionBeginTarget,
+} from '@vouchington/postgres/testing'
 import * as psql from '@data-stores/psql'
 import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
 import {
@@ -8,13 +15,8 @@ import {
   rejectNextPostgresTransactionForTest as rejectNextTargetTransaction,
   rejectPostgresReadForTest as rejectTargetPostgresRead,
   rejectPostgresWriteForTest as rejectTargetPostgresWrite,
-  rejectQuery as rejectTargetQuery,
   runAfterPostgresWriteForTest as runAfterTargetPostgresWrite,
-  withRejectedPostgresQueryForTest as withRejectedTargetPostgresQuery,
-  type CallableSqlQueryExecutor,
-  type ManagedSqlTransaction,
   type ReadQueryTarget,
-  type TransactionBeginTarget,
   type WriteQueryTarget,
 } from 'vouchington-tooling/postgres-test-faults'
 import { backgroundQueue } from './shared-background-queue.mts'

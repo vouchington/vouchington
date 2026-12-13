@@ -29,7 +29,7 @@
     "@services/entity-cache": "workspace:^",
     "@services/urls-domains-blacklist": "workspace:^",
     "@vouchington/queue-errors": "^0.2.1",
-    "@vouchington/server-utils": "^0.1.0",
+    "@vouchington/server-utils": "^0.1.1",
     "pg-copy-streams": "^7.0.0",
     "undici": "^8.14.0"
   },

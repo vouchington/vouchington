@@ -1,8 +1,9 @@
+import { onTestFinished } from 'vitest'
 import { advisoryLockPool, jobSerializationPool, readPool, writePool } from '@data-stores/psql'
 import {
   withTestOwnedPostgresWait as withPoolsOwnedPostgresWait,
   type TestOwnedPostgresWaitOptions as PoolsOwnedPostgresWaitOptions,
-} from 'vouchington-tooling/postgres-test-faults'
+} from '@vouchington/postgres/testing'
 import { getOptionalRequestClientInfo } from '../modules/request-client-info/index.mts'
 import { testLockNoticeOptions } from './postgres-lock-notice-options.mts'
 
@@ -37,5 +38,8 @@ export function withTestOwnedPostgresWait<Result>(
   options: TestOwnedPostgresWaitOptions,
   action: (waitForLock: (operation: Promise<unknown>) => Promise<void>) => Promise<Result>,
 ): Promise<Result> {
-  return withPoolsOwnedPostgresWait(bindTestOwnedPostgresWait(options), action)
+  return withPoolsOwnedPostgresWait(
+    { ...bindTestOwnedPostgresWait(options), registerCleanup: onTestFinished },
+    action,
+  )
 }

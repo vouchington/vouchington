@@ -1,5 +1,5 @@
 import { createStripeRefund } from '../modules/stripe/refunds.mts'
-import { createProviderReplay } from 'vouchington-tooling/provider-replay'
+import { createProviderReplay } from '@vouchington/server-utils/provider-replay'
 import { createReplayStripeClient, loadStripeFixture } from './stripe-replay.mts'
 
 class StripeReplayConnectionClosedError extends Error {

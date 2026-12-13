@@ -7,13 +7,13 @@ import { generateToolTurn } from './tool-turn.mts'
 // Anthropic's documented format. The live counterpart is the non-gating smoke check in
 // generate.anthropic.test.mts.
 const replay = await vi.hoisted(async () => {
-  const { createProviderReplay } = await import('vouchington-tooling/provider-replay')
+  const { createProviderReplay } = await import('@vouchington/server-utils/provider-replay')
   return createProviderReplay()
 })
 
 vi.mock<typeof import('@anthropic-ai/sdk')>(import('@anthropic-ai/sdk'), async importOriginal => {
   const actual = await importOriginal()
-  const { replayClient } = await import('vouchington-tooling/provider-replay')
+  const { replayClient } = await import('@vouchington/server-utils/provider-replay')
   return { ...actual, default: replayClient(actual.default, replay) }
 })
 

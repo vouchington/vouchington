@@ -4,7 +4,7 @@ import type {
   ProviderReplay,
   RecordedResponse,
   ReplayedRequest,
-} from 'vouchington-tooling/provider-replay'
+} from '@vouchington/server-utils/provider-replay'
 import { loadRecordedResponse } from './recorded-response.mts'
 
 // Stripe adapter for the shared provider replay (see docs/development/testing/backend/helpers.md).

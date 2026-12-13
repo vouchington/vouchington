@@ -3,7 +3,7 @@ import { writePool } from '@data-stores/psql'
 import { appendCopyrightEmailIntakeRecommendation } from '../services/copyright-notices/email-recommendations.mts'
 import { linkCopyrightEmailIntakeToNotice } from './copyright-email-intake-link.mts'
 import { markTestCopyrightNoticeErasedAndCommit } from './copyright-email-manual-association.mts'
-import { runPoolObservationExclusively } from 'vouchington-tooling/postgres-test-faults'
+import { runPoolObservationExclusively } from '@vouchington/postgres/testing'
 
 /** Commit a real link after the writer reads its absent link, before it takes the intake lock. */
 export async function appendCopyrightEmailAfterConcurrentLink(

@@ -1,5 +1,5 @@
 import { read, readPool, withPrimaryReads, writePool } from '@data-stores/psql'
-import { observePostgresReadRoutingForTest as observePoolsReadRouting } from 'vouchington-tooling/postgres-test-faults'
+import { observePostgresReadRoutingForTest as observePoolsReadRouting } from '@vouchington/postgres/testing'
 
 /**
  * Count successful checkouts requested inside `run`, even when another caller releases their

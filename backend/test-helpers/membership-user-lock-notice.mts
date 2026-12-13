@@ -5,7 +5,7 @@ import {
   observeTestPostgresLockQuery,
   observeTestTransactionLockNotice,
   runPoolObservationExclusively,
-} from 'vouchington-tooling/postgres-test-faults'
+} from '@vouchington/postgres/testing'
 import { testLockNoticeOptions } from './postgres-lock-notice-options.mts'
 
 const leaseScope = new AsyncLocalStorage<object>()

@@ -8,7 +8,7 @@ import {
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { backgroundQueue } from '@voucha/test-helpers/shared-background-queue'
-import { createProviderReplay } from 'vouchington-tooling/provider-replay'
+import { createProviderReplay } from '@vouchington/server-utils/provider-replay'
 import { loadRecordedResponse } from '@voucha/test-helpers/recorded-response'
 import { disconnectAcceptedBlueskyAccountAndCleanupFollows } from './disconnect.mts'
 import { requestBlueskyDisconnect } from './disconnect-request.mts'

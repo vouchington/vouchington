@@ -1,4 +1,4 @@
-import { loadRecordedResponse as loadFixture } from 'vouchington-tooling/provider-replay'
+import { loadRecordedResponse as loadFixture } from '@vouchington/server-utils/provider-replay'
 
 const FIXTURE_ROOT = new URL('./provider-fixtures/', import.meta.url)
 

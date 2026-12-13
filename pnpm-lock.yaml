@@ -77,8 +77,11 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
+      '@vouchington/server-utils':
+        specifier: ^0.1.1
+        version: 0.1.1
       '@vouchington/session-jwt':
         specifier: ^0.0.3
         version: 0.0.3
@@ -153,7 +156,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       vouchington-tooling:
         specifier: ^5.0.3
-        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.3)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.4)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1299,8 +1302,8 @@ importers:
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.23.0)(@sentry/core@11.23.0)(@sentry/node@11.23.0(rollup@4.63.4))
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
       '@vouchington/session-jwt':
         specifier: ^0.0.3
         version: 0.0.3
@@ -1405,8 +1408,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(@aws-sdk/client-cloudwatch@3.1185.0)(@aws-sdk/client-firehose@3.1185.0)(@aws-sdk/client-iam@3.1185.0)(@aws-sdk/client-s3@3.1185.0)(@aws-sdk/client-ses@3.1185.0)(@aws-sdk/client-sqs@3.1185.0)(@smithy/node-http-handler@4.14.2)
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
 
   backend/data-stores/graceful-shutdown:
     dependencies:
@@ -1417,8 +1420,8 @@ importers:
         specifier: workspace:^
         version: link:../../config
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
     devDependencies:
       vitest:
         specifier: ^5.1.2
@@ -1451,8 +1454,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       '@vouchington/sentry':
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.23.0)(@sentry/core@11.23.0)(@sentry/node@11.23.0(rollup@4.63.4))
@@ -1474,7 +1477,7 @@ importers:
         version: 0.81.0
       vouchington-tooling:
         specifier: ^5.0.3
-        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.3)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.4)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
 
   backend/data-stores/valkey:
     dependencies:
@@ -2404,8 +2407,8 @@ importers:
   backend/modules/http-signatures:
     dependencies:
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
 
   backend/modules/markdown-extraction:
     dependencies:
@@ -2562,8 +2565,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
 
   backend/modules/rss-unreliable-status-codes:
     dependencies:
@@ -2644,8 +2647,8 @@ importers:
   backend/modules/token-secrets:
     dependencies:
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
 
   backend/modules/topic-labels: {}
 
@@ -2685,8 +2688,8 @@ importers:
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.23.0)(@sentry/core@11.23.0)(@sentry/node@11.23.0(rollup@4.63.4))
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
       '@vouchington/utils':
         specifier: ^0.15.0
         version: 0.15.0
@@ -3981,8 +3984,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       '@vouchington/rss-parser':
         specifier: ^0.1.0
         version: 0.1.0
@@ -4043,7 +4046,7 @@ importers:
         version: 9.1.7
       vouchington-tooling:
         specifier: ^5.0.3
-        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.3)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.4)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
 
   backend/service-registrations:
     dependencies:
@@ -4307,8 +4310,8 @@ importers:
         specifier: ^0.5.0
         version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@4.6.7))
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       '@vouchington/utils':
         specifier: ^0.15.0
         version: 0.15.0
@@ -5059,8 +5062,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -5542,8 +5545,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       '@vouchington/sentry':
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.23.0)(@sentry/core@11.23.0)(@sentry/node@11.23.0(rollup@4.63.4))
@@ -6109,8 +6112,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -7222,8 +7225,8 @@ importers:
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.23.0)(@sentry/core@11.23.0)(@sentry/node@11.23.0(rollup@4.63.4))
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -7356,8 +7359,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -7751,8 +7754,8 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -8075,8 +8078,8 @@ importers:
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -8224,8 +8227,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       '@vouchington/sentry':
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.23.0)(@sentry/core@11.23.0)(@sentry/node@11.23.0(rollup@4.63.4))
@@ -8989,8 +8992,8 @@ importers:
         specifier: workspace:^
         version: link:../users
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       '@vouchington/sentry':
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.23.0)(@sentry/core@11.23.0)(@sentry/node@11.23.0(rollup@4.63.4))
@@ -9053,8 +9056,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       '@vouchington/sentry':
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.23.0)(@sentry/core@11.23.0)(@sentry/node@11.23.0(rollup@4.63.4))
@@ -9099,8 +9102,8 @@ importers:
         specifier: workspace:^
         version: link:../notifications
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       p-map:
         specifier: ^7.1.1
         version: 7.1.1
@@ -9181,8 +9184,8 @@ importers:
         specifier: ^0.10.0
         version: 0.10.0
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -9310,8 +9313,8 @@ importers:
         specifier: ^0.10.0
         version: 0.10.0
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       '@vouchington/sentry':
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.23.0)(@sentry/core@11.23.0)(@sentry/node@11.23.0(rollup@4.63.4))
@@ -10165,8 +10168,8 @@ importers:
         specifier: ^0.0.5
         version: 0.0.5
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       '@vouchington/sentry':
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.23.0)(@sentry/core@11.23.0)(@sentry/node@11.23.0(rollup@4.63.4))
@@ -10266,8 +10269,8 @@ importers:
         specifier: workspace:^
         version: link:../users
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
 
   backend/services/queue-domain-controls:
     dependencies:
@@ -11075,8 +11078,8 @@ importers:
         specifier: workspace:^
         version: link:../../test-helpers
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
 
   backend/services/rss-feeds:
     dependencies:
@@ -11198,8 +11201,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -11453,8 +11456,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       p-map:
         specifier: ^7.1.1
         version: 7.1.1
@@ -12207,8 +12210,8 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
       pg-copy-streams:
         specifier: ^7.0.0
         version: 7.0.0
@@ -12748,8 +12751,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       '@vouchington/sentry':
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.23.0)(@sentry/core@11.23.0)(@sentry/node@11.23.0(rollup@4.63.4))
@@ -13110,11 +13113,14 @@ importers:
         specifier: ^0.2.1
         version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       '@vouchington/rate-limit':
         specifier: ^0.4.0
         version: 0.4.0(@jongleberry/api-server@3.1.0)(valkyries@0.16.0)
+      '@vouchington/server-utils':
+        specifier: ^0.1.1
+        version: 0.1.1
       '@vouchington/stripe':
         specifier: ^0.2.1
         version: 0.2.1(stripe@23.2.0(@types/node@26.6.11))
@@ -13165,7 +13171,7 @@ importers:
         version: 0.16.0
       vouchington-tooling:
         specifier: ^5.0.3
-        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.3)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.4)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
     devDependencies:
       '@apple/app-store-server-library':
         specifier: ^3.1.0
@@ -13252,8 +13258,8 @@ importers:
         specifier: workspace:^
         version: link:../../ts-shared/deploy-environment
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
       '@vouchington/utils':
         specifier: ^0.15.0
         version: 0.15.0
@@ -15346,8 +15352,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       coverage-check:
         specifier: ^0.18.2
         version: 0.18.2(@vitest/coverage-v8@5.1.2)(vitest@5.1.2)
@@ -15377,7 +15383,7 @@ importers:
         version: 11.0.5
       vouchington-tooling:
         specifier: ^5.0.3
-        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.3)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.4)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
     devDependencies:
       '@types/picomatch':
         specifier: ^4.0.3
@@ -15532,8 +15538,8 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
       satori:
         specifier: ^0.64.3
         version: 0.64.3
@@ -15607,11 +15613,11 @@ importers:
         specifier: workspace:^
         version: link:../backend/test-helpers
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
       '@vouchington/utils':
         specifier: ^0.15.0
         version: 0.15.0
@@ -15620,7 +15626,7 @@ importers:
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       vouchington-tooling:
         specifier: ^5.0.3
-        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.3)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.4)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
 
   static-code-analysis:
     dependencies:
@@ -15631,8 +15637,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1(react@19.3.1)
       '@vouchington/postgres':
-        specifier: ^0.6.3
-        version: 0.6.3
+        specifier: ^0.6.4
+        version: 0.6.4
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
@@ -15644,7 +15650,7 @@ importers:
         version: 0.81.0
       vouchington-tooling:
         specifier: ^5.0.3
-        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.3)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.4)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -15756,8 +15762,8 @@ importers:
   ts-shared/url-signing:
     dependencies:
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
 
   ts-shared/user-profile-collections:
     dependencies:
@@ -15915,8 +15921,8 @@ importers:
         specifier: ^0.8.0
         version: 0.8.0(@sentry/browser@11.23.0)(@sentry/core@11.23.0)(@sentry/node@11.23.0(rollup@4.63.4))
       '@vouchington/server-utils':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
       '@vouchington/utils':
         specifier: ^0.15.0
         version: 0.15.0
@@ -16031,7 +16037,7 @@ importers:
         version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
       vouchington-tooling:
         specifier: ^5.0.3
-        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.3)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        version: 5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.4)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
 
 packages:
 
@@ -21263,8 +21269,8 @@ packages:
     resolution: {integrity: sha512-0RvW2h4T+tl+u0xeAzCm11/WtaLkf/1r9PnitsnKtSuH/z6zyAcGjTZYQQTvoxgjvqRPSoDEyeU/6ESjNi575Q==}
     engines: {node: '>=24.0.0'}
 
-  '@vouchington/postgres@0.6.3':
-    resolution: {integrity: sha512-P++WDKPKKZv3O7y+P0Rrb8cWx7RpO2eB0DLc9fSVpQfokxVoF4leeX4yrmA+L8erkwOkAunCWInIVSjr2CQ2Eg==}
+  '@vouchington/postgres@0.6.4':
+    resolution: {integrity: sha512-8sBKE3ovGvb8HmQvvtAYPjGDKKG/acYkxhZPBEtPRO3AXMWDYa5bQImFlIkedXb6kjZb8SvgEEkMPxcXxmrr1w==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/queue-errors@0.2.1':
@@ -21315,8 +21321,8 @@ packages:
       '@sentry/node':
         optional: true
 
-  '@vouchington/server-utils@0.1.0':
-    resolution: {integrity: sha512-BmRv8osxxZcIMQ8LpxEK/DY0e4l+9CNSfMIL57k29z4Z41kR63V9xXR7x7tXnhbX2BqFycpuAbo3M6Wz5eZtwA==}
+  '@vouchington/server-utils@0.1.1':
+    resolution: {integrity: sha512-IfERooaKAahYP3B8oAXS6HWidkfC9YXKQpq/9kA4H74GjoN503p8NF7rz6PWEwttZmhDzI6pv7P+EOirgaZXlA==}
     engines: {node: '>=24.0.0'}
 
   '@vouchington/session-jwt@0.0.3':
@@ -30051,7 +30057,7 @@ snapshots:
     dependencies:
       phone: 3.1.71
 
-  '@vouchington/postgres@0.6.3':
+  '@vouchington/postgres@0.6.4':
     dependencies:
       '@libpg-query/parser': 18.0.0
       pg: 8.23.1
@@ -30105,7 +30111,7 @@ snapshots:
       '@sentry/browser': 11.23.0
       '@sentry/node': 11.23.0(rollup@4.63.4)
 
-  '@vouchington/server-utils@0.1.0': {}
+  '@vouchington/server-utils@0.1.1': {}
 
   '@vouchington/session-jwt@0.0.3':
     dependencies:
@@ -34027,7 +34033,7 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vouchington-tooling@5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.3)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2):
+  vouchington-tooling@5.0.3(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.6.4)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.136(vitest@5.1.2))(pg@8.23.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2):
     dependencies:
       '@types/mdast': 4.0.4
       '@types/unist': 3.0.3
@@ -34044,7 +34050,7 @@ snapshots:
       '@libpg-query/parser': 18.0.0
       '@playwright/test': 1.65.2
       '@typescript/typescript6': 6.0.2
-      '@vouchington/postgres': 0.6.3
+      '@vouchington/postgres': 0.6.4
       '@vouchington/worker-runtime': 0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       next: 16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       no-mistakes: 0.109.136(vitest@5.1.2)

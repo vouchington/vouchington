@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { write, writePool } from '@data-stores/psql'
-import { runPoolObservationExclusively } from 'vouchington-tooling/postgres-test-faults'
+import { runPoolObservationExclusively } from '@vouchington/postgres/testing'
 
 /** Probe or fail a checkout requested by this operation, before the pool can hand out a client. */
 export async function beforeWritePoolCheckout<T>(

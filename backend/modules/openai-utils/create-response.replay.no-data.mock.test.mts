@@ -11,13 +11,13 @@ import { OpenAIResponseStreamIterationError } from '@vouchington/ai/openai'
 // actual status lines, headers and SSE bytes (delivered in 41-byte pieces that ignore event
 // boundaries).
 const replay = await vi.hoisted(async () => {
-  const { createProviderReplay } = await import('vouchington-tooling/provider-replay')
+  const { createProviderReplay } = await import('@vouchington/server-utils/provider-replay')
   return createProviderReplay({ chunkBytes: 41 })
 })
 
 vi.mock<typeof import('openai')>(import('openai'), async importOriginal => {
   const actual = await importOriginal()
-  const { replayClient } = await import('vouchington-tooling/provider-replay')
+  const { replayClient } = await import('@vouchington/server-utils/provider-replay')
   return { ...actual, default: replayClient(actual.default, replay) }
 })
 

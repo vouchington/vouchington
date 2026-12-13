@@ -3,7 +3,7 @@ import {
   observeTestPostgresClientQueries as observePoolsClientQueries,
   observeTestPostgresQueryPools as observePoolsQueryPools,
   type ObservedClientQuery as GenericObservedClientQuery,
-} from 'vouchington-tooling/postgres-test-faults'
+} from '@vouchington/postgres/testing'
 
 export type ObservedPostgresQueryPool = 'read' | 'write'
 export type ObservedClientQuery = GenericObservedClientQuery<ObservedPostgresQueryPool>

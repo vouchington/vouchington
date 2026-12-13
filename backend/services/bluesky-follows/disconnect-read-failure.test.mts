@@ -9,7 +9,7 @@ import {
   insertTestBlueskyLinkedAccount,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { createProviderReplay } from 'vouchington-tooling/provider-replay'
+import { createProviderReplay } from '@vouchington/server-utils/provider-replay'
 import { loadRecordedResponse } from '@voucha/test-helpers/recorded-response'
 import { withPostgresPoolQueryFailureForTest } from '@voucha/test-helpers/postgres-pool-query-failure'
 import { disconnectAcceptedBlueskyAccountAndCleanupFollows } from './disconnect.mts'

@@ -3,7 +3,7 @@ import {
   acquireTestPostgresAdvisoryLock as acquirePoolAdvisoryLock,
   type AcquireTestPostgresAdvisoryLockOptions,
   type TestPostgresAdvisoryLock,
-} from 'vouchington-tooling/postgres-test-faults'
+} from '@vouchington/postgres/testing'
 
 export type { TestPostgresAdvisoryLock }
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createProviderReplay } from 'vouchington-tooling/provider-replay'
+import { createProviderReplay } from '@vouchington/server-utils/provider-replay'
 import {
   STRIPE_REPLAY_SECRET_KEY,
   loadStripeFixture,

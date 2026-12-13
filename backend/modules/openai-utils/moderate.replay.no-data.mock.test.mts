@@ -6,13 +6,13 @@ import { requestOpenAIModeration } from './moderate.mts'
 // the SDK parses actual wire bytes. The live counterpart is the non-gating smoke check in
 // backend/services/openai-moderation/__tests__/posts.openai.test.mts.
 const replay = await vi.hoisted(async () => {
-  const { createProviderReplay } = await import('vouchington-tooling/provider-replay')
+  const { createProviderReplay } = await import('@vouchington/server-utils/provider-replay')
   return createProviderReplay()
 })
 
 vi.mock<typeof import('openai')>(import('openai'), async importOriginal => {
   const actual = await importOriginal()
-  const { replayClient } = await import('vouchington-tooling/provider-replay')
+  const { replayClient } = await import('@vouchington/server-utils/provider-replay')
   return { ...actual, default: replayClient(actual.default, replay) }
 })
 
