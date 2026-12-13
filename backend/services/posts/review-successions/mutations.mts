@@ -62,7 +62,7 @@ async function restoreAutomaticPredecessors(
       SET archived_at = NULL, archived_by_id = NULL
       FROM terminalized
       WHERE posts.id = terminalized.predecessor_post_id
-        AND posts.archived_at IS NOT NULL
+        AND posts.archived_at = terminalized.predecessor_archived_at
       RETURNING posts.id
     ), revised AS (
       INSERT INTO post_revisions (post_id, revision_type, revised_by_id, changes)
@@ -103,7 +103,18 @@ async function archiveAutomaticPredecessors(
       SET archived_at = CURRENT_TIMESTAMP, archived_by_id = NULL
       FROM requested
       WHERE posts.id = requested.predecessor_post_id
-        AND posts.archived_at IS NULL
+        AND posts.archived_at IS NULL AND posts.deleted_at IS NULL
+        AND posts.created_by_id = requested.author_user_id
+        AND EXISTS (
+          SELECT 1 FROM posts successor
+          WHERE successor.id = requested.successor_post_id
+            AND successor.created_by_id = requested.author_user_id
+            AND successor.deleted_at IS NULL AND successor.archived_at IS NULL
+            AND successor.approved_at IS NOT NULL
+            AND (SELECT array_agg(rating.topic_id ORDER BY rating.topic_id)
+                 FROM post_review_topic_ratings rating
+                 WHERE rating.post_id = successor.id) = requested.topic_ids
+        )
       RETURNING posts.id, posts.archived_at, requested.successor_post_id,
         requested.author_user_id, requested.topic_ids
     ), inserted AS (

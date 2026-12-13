@@ -3,8 +3,9 @@ import { beginTransaction, withTransactionOptions } from '@data-stores/psql'
 import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import { isUUID } from '@modules/utils'
 import {
-  listLockedReviewSuccessionCandidates,
-  lockReviewSuccessionCandidates,
+  listReviewSuccessionCandidates,
+  listReviewSuccessionCandidateIds,
+  lockReviewSuccessionChanges,
 } from './candidates.mts'
 import { listReviewSuccessionGroupPage } from './groups.mts'
 import { applyReviewSuccessionMutations } from './mutations.mts'
@@ -14,8 +15,7 @@ import type { ReviewSuccessionReconciliationResult } from './types.mts'
 type ReviewSuccessionReconciliationOptions = QueryOptions
 
 /**
- * Converges one post's bounded exact-topic group page. Candidate rows are locked in ID order
- * before the fresh read that drives handoff mutations in the same transaction.
+ * Converges one post's bounded exact-topic group page.
  */
 export async function reconcileReviewSuccessionsForPostPage(
   postId: string,
@@ -36,18 +36,18 @@ export async function reconcileReviewSuccessionsForPostPage(
       limit,
     )
     if (groups.length === 0) return { changedPostIds: [], nextCursor }
-    const lockedIds = await lockReviewSuccessionCandidates(transaction, groups, limit)
-    if (lockedIds.length === 0) return { changedPostIds: [], nextCursor }
-    const candidates = await listLockedReviewSuccessionCandidates(
+    const candidateIds = await listReviewSuccessionCandidateIds(transaction, groups, limit)
+    if (candidateIds.length === 0) return { changedPostIds: [], nextCursor }
+    const candidates = await listReviewSuccessionCandidates(
       transaction,
       groups,
       limit,
-      lockedIds,
+      candidateIds,
     )
-    const changedPostIds = await applyReviewSuccessionMutations(
-      transaction,
-      planReviewSuccessionMutations(candidates),
-    )
+    const plan = planReviewSuccessionMutations(candidates)
+    if (!(await lockReviewSuccessionChanges(transaction, candidateIds, plan)))
+      return { changedPostIds: [], nextCursor }
+    const changedPostIds = await applyReviewSuccessionMutations(transaction, plan)
     return { changedPostIds, nextCursor }
   }
   if (query || client) return withTransactionOptions(options, run)
