@@ -67,7 +67,7 @@ test('calibrate an active classifier from a post pilot', async ({ page }) => {
       await route.fulfill({ json: { id: job } })
     })
     await navigateTo(page, '/admin/evals')
-    await page.getByRole('button', { name: new RegExp(id.slice(-8)) }).click()
+    await page.getByRole('button', { name: fixture.classifierSlug }).click()
     await page.getByLabel('Source ID or text').fill(fixture.postId)
     await page.getByLabel('Classifier question').fill('Does this post discuss the topic?')
     await page.getByLabel('Expected match', { exact: true }).check()
