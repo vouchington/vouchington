@@ -56,6 +56,7 @@ describe('semantic RSS plan gate', () => {
   it.each([
     "((gemini_embedding_2_embedding <=> '[1,0]'::halfvec) < '0.4'::double precision)",
     `(${cutoff} AND (deleted_at IS NULL))`,
+    `(${cutoff} AND (SubPlan 2))`,
     `(${cutoff} AND ((deleted_at IS NULL) OR (story_id IS NOT NULL)))`,
     `((${cutoff} AND (deleted_at IS NULL)) OR (${cutoff} AND (story_id IS NOT NULL)))`,
   ])('allows a required cutoff in %s', Filter => {
@@ -66,6 +67,7 @@ describe('semantic RSS plan gate', () => {
 
   it.each([
     `(${cutoff} OR (story_id IS NOT NULL))`,
+    `(${cutoff} OR (SubPlan 2))`,
     `((deleted_at IS NULL) AND (${cutoff} OR (story_id IS NOT NULL)))`,
     `(NOT ${cutoff})`,
     `(${cutoff} OR)`,

@@ -8,7 +8,9 @@ type SqlNode = NonNullable<NonNullable<ReturnType<typeof parseSql>['stmts']>[num
 
 function requiresDistanceCutoff(filter: string): boolean {
   try {
-    const statements = parseSql(`SELECT WHERE ${filter}`).stmts
+    // EXPLAIN prints subquery predicates as non-SQL labels. Keep them as opaque boolean terms.
+    const predicate = filter.replaceAll(/\((?:hashed )?SubPlan \d+\)/g, '(subplan_predicate)')
+    const statements = parseSql(`SELECT WHERE ${predicate}`).stmts
     const stmt = statements?.[0]?.stmt
     return (
       statements?.length === 1 &&
