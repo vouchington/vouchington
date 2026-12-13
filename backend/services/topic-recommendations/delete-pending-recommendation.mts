@@ -1,3 +1,5 @@
+import { runSequentially } from '@modules/utils/run-sequentially'
+import { hideDeletedEvalSource } from '@services/evals/deletion'
 import { assertDelegatedPostActorActive } from '@services/posts/authorization'
 import assert from 'http-assert'
 import { beginTransaction } from '@data-stores/psql'
@@ -45,18 +47,22 @@ export async function deletePendingRecommendation(
   `)
   assert(deleted.rowCount === 1, 403, 'Forbidden')
 
-  await recordPostPublicationChange(query, {
-    scope: { type: 'post', postId: recommendation.id },
-    reason: 'post_deleted',
-  })
-
-  await createPostRevision(
-    recommendation.id,
-    'delete',
-    { deleted_at: { before: null, after: 'now' } },
-    currentUser.id,
-    { query },
-  )
+  await runSequentially([
+    () => hideDeletedEvalSource(query, recommendation.id),
+    () =>
+      recordPostPublicationChange(query, {
+        scope: { type: 'post', postId: recommendation.id },
+        reason: 'post_deleted',
+      }),
+    () =>
+      createPostRevision(
+        recommendation.id,
+        'delete',
+        { deleted_at: { before: null, after: 'now' } },
+        currentUser.id,
+        { query },
+      ),
+  ])
   await query.commit()
 
   await invalidate.posts(recommendation.id)

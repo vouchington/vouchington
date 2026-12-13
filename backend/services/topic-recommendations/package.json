@@ -31,6 +31,7 @@
     "@services/entity-cache": "workspace:^",
     "@services/entity-fetch": "workspace:^",
     "@services/entity-relations": "workspace:^",
+    "@services/evals": "workspace:^",
     "@services/post-clearance": "workspace:^",
     "@services/post-publication": "workspace:^",
     "@services/post-revisions": "workspace:^",

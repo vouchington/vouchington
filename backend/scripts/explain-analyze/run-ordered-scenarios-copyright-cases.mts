@@ -1,3 +1,4 @@
+import { runEvalScenarios } from './run-scenarios/evals.mts'
 import { runClassifierHumanVoteComparisonScenarios } from './run-scenarios/classifier-human-vote-comparison.mts'
 import { runClassifierRangeRetirementScenario } from './run-scenarios/classifier-range-retirement.mts'
 import { runCopyrightStatementFactsScenarios } from './run-scenarios/copyright-statement-facts.mts'
@@ -11,6 +12,7 @@ import { runCopyrightAgentDispatchCapacityScenarios } from './run-scenarios/copy
 
 export const COPYRIGHT_CASES_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runClassifierHumanVoteComparisonScenarios,
+  runEvalScenarios,
   runClassifierRangeRetirementScenario,
   runCopyrightStatementFactsScenarios,
   runCopyrightDeliveryBatchScenarios,

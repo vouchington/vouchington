@@ -16,6 +16,10 @@ satisfies GDPR "Right to Data Portability" and CCPA "Right to Know" requirements
 - When the user switches accounts or requests or leaves the page, pending refreshes and retries
   from the old stream cannot change the displayed request or error; an active stream still reconnects
   after a temporary connection failure.
+- Classifier evaluation sets retain anonymized input snapshots until the set is removed.
+  These snapshots have no author link and are excluded from the author’s account archive.
+  After source post deletion, every export that includes the case must show `[source deleted]`
+  in place of its text. The evaluation runner can still use the snapshot.
 - The download is a ZIP file containing CSV files for each data category:
   - `profile.csv` – username, display preferences, bio, privacy/processing settings, marketing consent, created date
   - `posts.csv` – all non-deleted posts created by the user
