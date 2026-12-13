@@ -5,6 +5,7 @@ CREATE TABLE eval_jobs (
   requested_by_id UUID NOT NULL,
   due_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   revision INTEGER NOT NULL DEFAULT 0,
+  has_pending_receipts BOOLEAN NOT NULL DEFAULT FALSE,
   progress JSONB NOT NULL,
   CONSTRAINT fk_eval_jobs__set FOREIGN KEY (eval_set_id) REFERENCES eval_sets ON DELETE CASCADE,
   CONSTRAINT fk_eval_jobs__requester FOREIGN KEY (requested_by_id) REFERENCES users ON DELETE CASCADE
@@ -21,3 +22,4 @@ COMMENT ON COLUMN eval_jobs.requested_by_id IS 'Actor reauthorized before provid
 COMMENT ON COLUMN eval_jobs.due_at IS 'Next reconciliation time or expiry of the active worker claim.';
 COMMENT ON COLUMN eval_jobs.revision IS 'Fences stale workers after a new claim.';
 COMMENT ON COLUMN eval_jobs.progress IS 'Case and prompt references, remote receipts and partial observations. Never contains credentials.';
+COMMENT ON COLUMN eval_jobs.has_pending_receipts IS 'Outstanding batch requests at the last progress checkpoint. Protects receipts from expiry.';

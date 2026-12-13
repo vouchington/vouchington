@@ -26,14 +26,18 @@ export type EvalJob = {
   progress: Progress
 }
 
+export function hasPendingReceipts(progress: Progress) {
+  return Object.values(progress.pending ?? {}).some(entries => entries.length > 0)
+}
+
 export async function saveEvalJob(actor: string, setId: string, progress: Progress) {
   // lock-reason: prevents: restoring requester identity after deletion; writer: deleteUser.
   const { rows } = await write<{ id: string }>(
     `/* saveEvalJob */
-     INSERT INTO eval_jobs (requested_by_id, eval_set_id, progress)
-     SELECT $1, $2, $3 FROM fn_lock_active_user_for_mutation($1)
+     INSERT INTO eval_jobs (requested_by_id, eval_set_id, progress, has_pending_receipts)
+     SELECT $1, $2, $3, $4 FROM fn_lock_active_user_for_mutation($1)
      RETURNING id`,
-    [actor, setId, JSON.stringify(progress)],
+    [actor, setId, JSON.stringify(progress), hasPendingReceipts(progress)],
   )
   return rows[0]!.id
 }
@@ -50,9 +54,9 @@ export async function listDueEvalJobs(pageSize: number) {
     `/* expireEvalJobs */
      DELETE FROM eval_jobs WHERE id IN (
        SELECT id FROM eval_jobs WHERE id < fn_min_uuidv7(now() - $2::integer * interval '1 day')
-         AND NOT jsonb_path_exists(progress, '$.pending.*[*]')
+         AND NOT has_pending_receipts
        ORDER BY id LIMIT $1
-     ) AND NOT jsonb_path_exists(progress, '$.pending.*[*]')`,
+     ) AND NOT has_pending_receipts`,
     [pageSize, jobRetentionDays],
   )
   // Disabled scopes can only settle existing receipts after the execution deadline.
@@ -62,7 +66,7 @@ export async function listDueEvalJobs(pageSize: number) {
      WHERE j.due_at <= now()
        AND (CASE WHEN s.community_id IS NULL THEN $1::boolean ELSE $2::boolean END
          OR (j.id < fn_min_uuidv7(now() - make_interval(hours => $4))
-           AND jsonb_path_exists(j.progress, '$.pending.*[*]')))
+           AND j.has_pending_receipts))
      ORDER BY j.due_at, j.id LIMIT $3`,
     [adminEnabled, moderatorEnabled, pageSize, executionHours(jobRetentionDays)],
   )
@@ -79,7 +83,7 @@ export async function claimEvalJob(id: string) {
      FROM eval_sets s WHERE j.id = $1 AND j.eval_set_id = s.id AND j.due_at <= now()
        AND (CASE WHEN s.community_id IS NULL THEN $2::boolean ELSE $3::boolean END
          OR (j.id < fn_min_uuidv7(now() - make_interval(hours => $4))
-           AND jsonb_path_exists(j.progress, '$.pending.*[*]')))
+           AND j.has_pending_receipts))
      RETURNING j.id, j.eval_set_id, j.requested_by_id, j.revision, j.progress, s.community_id,
        j.id < fn_min_uuidv7(now() - make_interval(hours => $4)) AS timed_out`,
     [id, adminEnabled, moderatorEnabled, executionHours(jobRetentionDays)],
@@ -90,9 +94,15 @@ export async function claimEvalJob(id: string) {
 export async function checkpointEvalJob(job: EvalJob, delaySeconds: number) {
   const { rowCount } = await write(
     `/* checkpointEvalJob */
-     UPDATE eval_jobs SET progress = $3, due_at = now() + make_interval(secs => $4)
+     UPDATE eval_jobs SET progress = $3, has_pending_receipts = $5, due_at = now() + make_interval(secs => $4)
      WHERE id = $1 AND revision = $2`,
-    [job.id, job.revision, JSON.stringify(job.progress), delaySeconds],
+    [
+      job.id,
+      job.revision,
+      JSON.stringify(job.progress),
+      delaySeconds,
+      hasPendingReceipts(job.progress),
+    ],
   )
   return rowCount === 1
 }

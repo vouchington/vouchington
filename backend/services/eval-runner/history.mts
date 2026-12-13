@@ -1,5 +1,5 @@
 import { nextStep } from './rounds.mts'
-import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
+import { hasPendingReceipts, checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import assert from 'http-assert'
 import { write } from '@data-stores/psql'
 import type { getEvalCaseForRun } from '@services/evals/cases'
@@ -73,6 +73,10 @@ export async function closeRefusedJob(job: EvalJob) {
 
 export async function advanceRound(job: EvalJob, cases: Awaited<ReturnType<typeof loadCases>>) {
   const p = job.progress
+  if (p.refusal) {
+    if (hasPendingReceipts(p)) return checkpointEvalJob(job, 0)
+    return closeRefusedJob(job)
+  }
   if (nextStep(p, cases)) {
     await checkpointEvalJob(job, 0)
     return

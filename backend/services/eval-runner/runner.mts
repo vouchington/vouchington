@@ -9,7 +9,7 @@ import {
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { authorizeEvalSet } from '@services/evals/authorization'
 import { claimEvalJob, checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
-import { reportFailure, reconcileRefusal } from './failures.mts'
+import { reportFailure, reconcileRefusal, unavailableReceipt } from './failures.mts'
 import assert from 'http-assert'
 import { nextStep, planRequests } from './rounds.mts'
 import { loadPrompts } from './admission.mts'
@@ -76,14 +76,15 @@ async function advance(job: EvalJob, deps: Dependencies) {
   let failure: ReturnType<typeof reportFailure> | undefined
   if (p.phase === 'polling') {
     const receipt = arm.provider_batch_ids.at(-1)!
-    const polled = await (deps.poll
-      ? deps.poll(selection, receipt, items, key)
-      : provider.poll(receipt, items))
-    if (!polled) {
+    const polled = await (
+      deps.poll ? deps.poll(selection, receipt, items, key) : provider.poll(receipt, items)
+    ).catch(unavailableReceipt)
+    if (polled === null) {
       await checkpointEvalJob(job, 60)
       return
     }
-    results = polled
+    if (polled === undefined) p.refusal = 'receipt_unavailable'
+    else results = polled
     if (p.pending) p.pending[arm.prompt_version_id] = []
   } else if (p.phase === 'ready' && items.length) {
     if (!key && (await (deps.checkCap ?? assertDailySpendCapNotBreached)('eval'))) {
@@ -146,7 +147,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
       communityId: set.community_id,
       byo: key !== undefined,
       threshold: prompt.threshold,
-      detail: requests.has(snapshot.id) ? failure : undefined,
+      detail: p.refusal ? { reason: p.refusal } : requests.has(snapshot.id) ? failure : undefined,
       result: results.get(id) ?? {
         error: requests.has(snapshot.id) ? 'provider' : 'invalid_output',
       },

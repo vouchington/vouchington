@@ -42,4 +42,42 @@ describe('eval receipt reconciliation', () => {
     expect(attempts).toHaveLength(2)
     expect(attempts.every(a => a.raw_output === null && a.error_kind === 'cancelled')).toBe(true)
   })
+
+  it.each([false, true])(
+    'closes an unavailable receipt after retry (expired=%s)',
+    async expired => {
+      const { id, request, history } = await setup(true)
+      const job = await requestEvalRun(id, { ...request, attempts: 5 })
+      const submit = vi.fn<() => Promise<string>>(async () => 'missing')
+      await processEvalJob(job, { checkCap: async () => null, submit })
+      const active = expired ? await ageEvalJob(job) : job
+      await makeEvalDue(active)
+      const retry = Object.assign(new Error('busy'), { status: 429 })
+      await expect(
+        processEvalJob(active, {
+          poll: async () => {
+            throw retry
+          },
+        }),
+      ).rejects.toBe(retry)
+      await makeEvalDue(active)
+      await listDueEvalJobs(25)
+      await processEvalJob(active, {
+        submit,
+        poll: async () => {
+          throw Object.assign(new Error('private provider detail'), { status: 404 })
+        },
+      })
+      expect(submit).toHaveBeenCalledOnce()
+      const { run, attempts } = await history()
+      expect(run.status).toBe('cancelled')
+      expect(Number(run.agent_cost_microunits)).toBe(0)
+      expect(attempts).toHaveLength(2)
+      for (const attempt of attempts) {
+        expect(attempt.error_kind).toBe('provider')
+        expect(attempt.grader_detail).toEqual({ reason: 'receipt_unavailable' })
+        expect(attempt.raw_output).toBeNull()
+      }
+    },
+  )
 })

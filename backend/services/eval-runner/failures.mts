@@ -1,7 +1,7 @@
 import onError from '@modules/on-error'
 import type { pollJsonBatch } from '@modules/model-providers/batch'
 import { createJsonProvider } from '@modules/model-providers'
-import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
+import { checkpointEvalJob, hasPendingReceipts, type EvalJob } from '@services/evals/job-store'
 import { isModelProviderError } from '@vouchington/ai/providers'
 import { finishEvalAttempt, prepareEvalRequest } from './execution.mts'
 
@@ -28,6 +28,18 @@ export function reportFailure(job: EvalJob, stage: string, error: unknown) {
   return detail
 }
 
+// Keep transient and unclassified failures retryable. Only handle errors from
+// receipt retrieval here, never failures writing usage or publishing history.
+export function unavailableReceipt(error: unknown): undefined {
+  if (isModelProviderError(error)) {
+    if (error.retryClass === 'permanent') return undefined
+  } else if (error instanceof Error && 'status' in error && typeof error.status === 'number') {
+    const status = error.status
+    if (status >= 400 && status < 500 && ![408, 409, 425, 429].includes(status)) return undefined
+  }
+  throw error
+}
+
 // After refusal no more content may leave the service. Poll one existing receipt
 // per claim using only its original request ids and discard all returned content.
 export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch<unknown>) {
@@ -48,12 +60,12 @@ export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch
   }
   const request = await prepareEvalRequest('Reconcile usage', snapshot)
   const items = entries.map(({ id }) => ({ id, request }))
-  const results = await (poll
-    ? poll(selection, batch, items)
-    : createJsonProvider(selection).poll(batch, items))
-  if (results) {
+  const results = await (
+    poll ? poll(selection, batch, items) : createJsonProvider(selection).poll(batch, items)
+  ).catch(unavailableReceipt)
+  if (results !== null) {
     for (const { id, caseId, ordinal } of entries) {
-      const row = results.get(id)
+      const row = results?.get(id)
       const billed = row && ('result' in row ? row.result : row.billed)
       /* oxlint-disable no-await-in-loop -- bound ledger writes to one connection */
       // no-mistakes-disable-next-line query-reached-per-item: serialize the idempotent ledger claim for each paid response
@@ -63,16 +75,16 @@ export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch
         attemptNumber: ordinal,
         communityId: job.community_id,
         byo: false,
-        result: { error: 'cancelled', billed },
+        result: { error: results ? 'cancelled' : 'provider', billed },
         threshold: 0,
-        detail: { reason: p.refusal },
+        detail: { reason: results ? p.refusal : 'receipt_unavailable' },
       })
       /* oxlint-enable no-await-in-loop */
       p.attempts.push(attempt)
     }
     pending[arm.prompt_version_id] = []
-    if (!Object.values(pending).some(group => group.length)) return true
+    if (!hasPendingReceipts(p)) return true
   }
-  await checkpointEvalJob(job, results ? 0 : 60)
+  await checkpointEvalJob(job, results === null ? 60 : 0)
   return false
 }
