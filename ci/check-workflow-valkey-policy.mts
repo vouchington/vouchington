@@ -1,24 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { parse } from 'yaml'
-
-import { trackedFiles } from './tracked-files.mts'
-import type { OpsWorkflowStep } from './workflow-ops-policy.mts'
-
-type ValkeyWorkflow = {
-  jobs?: Record<
-    string,
-    {
-      services?: Record<string, { image?: unknown; options?: string; ports?: unknown[] }>
-      steps?: OpsWorkflowStep[]
-    }
-  >
-}
+import type { WorkflowInventory } from './workflow-inventory.mts'
 
 export function checkWorkflowValkeyPolicy(
   root: string,
-  paths = trackedFiles(root, ['.github/workflows']),
+  { paths, documents }: WorkflowInventory,
 ): string[] {
   const violations: string[] = []
   const localSetup = readFileSync(join(root, 'dev/initialize'), 'utf8')
@@ -40,9 +27,7 @@ export function checkWorkflowValkeyPolicy(
   const serviceWorkflows = new Set<string>()
   let serviceJobs = 0
   for (const path of paths) {
-    if (!/^\.github\/workflows\/[^/]+\.ya?ml$/u.test(path)) continue
-    const source = readFileSync(join(root, path), 'utf8')
-    const { jobs } = parse(source) as ValkeyWorkflow
+    const { jobs } = documents[path]!
     for (const [id, job] of Object.entries(jobs ?? {})) {
       const steps = job.steps ?? []
       const label = `${path}#${id}`

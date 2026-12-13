@@ -12,6 +12,8 @@ const backendUnitPostgresInitdbArgs =
 const requiredDockerInitdbArgs = `POSTGRES_INITDB_ARGS="${requiredPostgresInitdbArgs}"`
 
 export type OpsWorkflowStep = {
+  'continue-on-error'?: boolean
+  'timeout-minutes'?: number
   name?: string
   id?: string
   if?: string | boolean
@@ -30,10 +32,14 @@ export type OpsWorkflowJob = {
   steps?: OpsWorkflowStep[]
   secrets?: string | Record<string, unknown>
   with?: Record<string, unknown>
-  services?: Record<string, { env?: Record<string, string> }>
+  services?: Record<
+    string,
+    { env?: Record<string, string>; image?: unknown; options?: string; ports?: unknown[] }
+  >
 }
 
 export type OpsWorkflow = {
+  runs?: { steps?: OpsWorkflowStep[] }
   name?: string
   on?: unknown
   permissions?: Record<string, string>

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 
 import { describe, expect, it, onTestFinished } from 'vitest'
 
+import { loadWorkflowInventory } from './workflow-inventory.mts'
 import { checkWorkflowCheckoutPolicy } from './check-workflow-checkout-policy.mts'
 import { checkWorkflowValkeyPolicy } from './check-workflow-valkey-policy.mts'
 
@@ -59,10 +60,49 @@ ${steps}`,
   steps:
 ${`    - uses: ${checkoutAction}\n`.repeat(31)}`,
   })
-  return checkWorkflowCheckoutPolicy(root, paths)
+  return checkWorkflowCheckoutPolicy(
+    root,
+    loadWorkflowInventory(root, paths),
+    paths.filter(path => path.startsWith('.github/actions/')),
+  )
 }
 
 describe('checkout workflow policy', () => {
+  it('reuses tracked workflows and checks nested YAML and actions only for checkout', async () => {
+    const action = '.github/actions/example/action.yaml'
+    const nested = '.github/workflows/example/helper.yml'
+    const source = `jobs:
+  test:
+    steps:
+      - uses: ${checkoutAction}
+        with: { fetch-depth: 0 }
+`
+    const { root } = await writeFixture({
+      [checkoutPath]: source,
+      [nested]: source,
+      [action]: `runs:
+  using: composite
+  steps:
+    - uses: ${checkoutAction}
+      with: { fetch-depth: 0 }
+`,
+      '.github/workflows/untracked.yml': '[',
+    })
+    const inventory = loadWorkflowInventory(root, [checkoutPath, nested])
+    expect(inventory.paths).toEqual([checkoutPath])
+    expect(inventory.sources).toEqual({ [checkoutPath]: source })
+    await writeFile(join(root, checkoutPath), '[')
+    expect(checkWorkflowCheckoutPolicy(root, inventory, [action])).toEqual([
+      `${action} must use a shallow checkout`,
+      `${checkoutPath} must use a shallow checkout`,
+      `${checkoutPath}#test must retry checkout step 1 once on failure`,
+      `${nested} must use a shallow checkout`,
+      `${nested}#test must retry checkout step 1 once on failure`,
+      'Expected more than 30 tracked checkout steps',
+      '.github/workflows/ghcr-cleanup.yml must check out the full main history',
+    ])
+  })
+
   it('accepts a matching retry and a checkout in an exempt workflow', async () => {
     expect(await checkoutViolations(initialCheckout + retryCheckout)).toEqual([])
   })
@@ -106,7 +146,7 @@ async function valkeyViolations(candidate: string) {
     [candidatePath]: candidate,
     'dev/initialize': `local image_ref=${sharedImage}\n`,
   })
-  return checkWorkflowValkeyPolicy(root, paths)
+  return checkWorkflowValkeyPolicy(root, loadWorkflowInventory(root, paths))
 }
 
 describe('Valkey workflow policy', () => {

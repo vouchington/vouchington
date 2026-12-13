@@ -4,18 +4,8 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { parse } from 'yaml'
 
-import { trackedFiles } from './tracked-files.mts'
-import type { OpsWorkflowStep } from './workflow-ops-policy.mts'
-
-type CheckoutStep = OpsWorkflowStep & {
-  'continue-on-error'?: boolean
-  'timeout-minutes'?: number
-}
-
-type CheckoutDocument = {
-  jobs?: Record<string, { steps?: CheckoutStep[] }>
-  runs?: { steps?: CheckoutStep[] }
-}
+import type { WorkflowInventory } from './workflow-inventory.mts'
+import type { OpsWorkflow, OpsWorkflowStep } from './workflow-ops-policy.mts'
 
 // The cleanup job reads main history to decide which images are still reachable.
 const fullHistoryPath = '.github/workflows/ghcr-cleanup.yml'
@@ -26,20 +16,24 @@ const unretried = new Set([
   '.github/workflows/tests-playwright-credentialed.yml',
 ])
 
-function isCheckout(step: CheckoutStep): boolean {
+function isCheckout(step: OpsWorkflowStep): boolean {
   return step.uses?.startsWith('actions/checkout@') === true
 }
 
 export function checkWorkflowCheckoutPolicy(
   root: string,
-  paths = trackedFiles(root, ['.github/workflows', '.github/actions']),
+  { trackedWorkflowPaths, documents }: WorkflowInventory,
+  actionPaths: readonly string[],
 ): string[] {
   const violations: string[] = []
   let checkoutCount = 0
   let fullHistoryFound = false
-  for (const path of paths) {
+  for (const path of [...actionPaths, ...trackedWorkflowPaths]) {
     if (!/\.ya?ml$/u.test(path)) continue
-    const doc = parse(readFileSync(join(root, path), 'utf8')) as CheckoutDocument
+    // Checkout also covers composite actions and YAML nested below the workflow directory.
+    const doc = Object.hasOwn(documents, path)
+      ? documents[path]!
+      : (parse(readFileSync(join(root, path), 'utf8')) as OpsWorkflow)
     const jobs = Object.entries(doc.jobs ?? {})
     const checkouts = [
       ...jobs.flatMap(([, job]) => job.steps ?? []),
