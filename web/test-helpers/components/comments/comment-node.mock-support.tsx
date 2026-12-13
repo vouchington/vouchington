@@ -6,7 +6,7 @@ import { trackDynamicLoader } from '@/test-helpers/components/topics/next-link-d
 
 configure({ testIdAttribute: 'data-pw' })
 
-const scoreVoteProps = vi.hoisted(() => [] as Array<{ existingVoteChoice?: string }>)
+const recordScoreVote = vi.hoisted(() => vi.fn<(props: { existingVoteChoice?: string }) => void>())
 
 vi.mock(
   import('next/link'),
@@ -132,7 +132,7 @@ vi.mock(
   () =>
     ({
       ScoreVote: (props: { existingVoteChoice?: string }) => {
-        scoreVoteProps.push(props)
+        recordScoreVote(props)
         return <div data-pw='score-vote'>votes</div>
       },
     }) as unknown as typeof import('@/components/votes/score-vote'),
@@ -143,4 +143,4 @@ vi.mock(import('@/lib/api/client/elections'), () => ({
   clearPostVote: vi.fn<VitestLooseMock>(),
 }))
 
-export { scoreVoteProps }
+export { recordScoreVote }

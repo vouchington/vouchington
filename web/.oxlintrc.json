@@ -54,6 +54,17 @@
   },
   "overrides": [
     {
+      "files": ["components/comments/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["components/comments/use-comment-collapse*.ts"],
+      "rules": {
+        // Comment collapse coordination. Overlapping toggles share one record per comment so the pending save sees the latest intent and rolls back only its own revision.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["mutation"] }]
+      }
+    },
+    {
       "files": ["storybook/mocks/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

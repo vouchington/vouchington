@@ -1,4 +1,4 @@
-import { scoreVoteProps } from '@/test-helpers/components/comments/comment-node.mock-support'
+import { recordScoreVote } from '@/test-helpers/components/comments/comment-node.mock-support'
 import {
   createCommentNodeProps,
   makeCommentNode,
@@ -31,7 +31,7 @@ vi.mock(
 
 describe('CommentNode', () => {
   beforeEach(() => {
-    scoreVoteProps.length = 0
+    recordScoreVote.mockClear()
   })
 
   it('passes only the node-local election vote choice to ScoreVote', () => {
@@ -60,8 +60,8 @@ describe('CommentNode', () => {
       />,
     )
 
-    expect(scoreVoteProps).toHaveLength(1)
-    expect(scoreVoteProps[0]?.existingVoteChoice).toBe('vouch')
+    expect(recordScoreVote).toHaveBeenCalledTimes(1)
+    expect(recordScoreVote.mock.calls[0]?.[0].existingVoteChoice).toBe('vouch')
   })
 
   it('hides the negative vote label in a collapsed comment for restricted viewers', () => {

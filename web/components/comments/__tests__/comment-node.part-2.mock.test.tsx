@@ -1,4 +1,4 @@
-import { scoreVoteProps } from '@/test-helpers/components/comments/comment-node.mock-support'
+import { recordScoreVote } from '@/test-helpers/components/comments/comment-node.mock-support'
 import {
   createCommentNodeProps,
   makeCommentNode,
@@ -29,7 +29,7 @@ vi.mock(
 
 describe('CommentNode', () => {
   beforeEach(() => {
-    scoreVoteProps.length = 0
+    recordScoreVote.mockClear()
   })
 
   it('clicking the chevron button calls onToggleCollapse exactly once (no double-fire)', () => {

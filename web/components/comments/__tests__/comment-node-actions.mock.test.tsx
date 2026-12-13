@@ -39,15 +39,17 @@ vi.mock(import('@/lib/api/client/elections'), () => ({
   submitPostVote: vi.fn<VitestLooseMock>(),
 }))
 
-const mockAuthState = vi.hoisted(() => ({
-  currentUser: null as { id: string } | null,
-  isAuthenticated: false,
-}))
+const mockUseAuth = vi.hoisted(() =>
+  vi.fn<() => { currentUser: { id: string } | null; isAuthenticated: boolean }>(() => ({
+    currentUser: null,
+    isAuthenticated: false,
+  })),
+)
 vi.mock(
   import('@/lib/auth/context'),
   () =>
     ({
-      useAuth: () => mockAuthState,
+      useAuth: mockUseAuth,
     }) as unknown as typeof import('@/lib/auth/context'),
 )
 
@@ -129,8 +131,7 @@ const defaultProps = {
 
 describe('CommentNodeActions', () => {
   afterEach(() => {
-    mockAuthState.currentUser = null
-    mockAuthState.isAuthenticated = false
+    mockUseAuth.mockReset()
   })
 
   it('isAuthenticated=false: no Save button', () => {
@@ -145,8 +146,7 @@ describe('CommentNodeActions', () => {
   })
 
   it('isAuthenticated=true: Save button (data-pw="comment-save-button") visible', () => {
-    mockAuthState.currentUser = { id: 'user-1' }
-    mockAuthState.isAuthenticated = true
+    mockUseAuth.mockReturnValue({ currentUser: { id: 'user-1' }, isAuthenticated: true })
     const post = makePost()
     render(
       <CommentNodeActions
@@ -160,8 +160,7 @@ describe('CommentNodeActions', () => {
   })
 
   it('isAuthenticated=true, isOwner=true, can_edit_content=true: Edit button visible', () => {
-    mockAuthState.currentUser = { id: 'user-1' }
-    mockAuthState.isAuthenticated = true
+    mockUseAuth.mockReturnValue({ currentUser: { id: 'user-1' }, isAuthenticated: true })
     const post = makePost({ can_edit_content: true })
     render(
       <CommentNodeActions
@@ -175,8 +174,7 @@ describe('CommentNodeActions', () => {
   })
 
   it('isAuthenticated=true, isOwner=true, can_edit_content=false: no Edit button', () => {
-    mockAuthState.currentUser = { id: 'user-1' }
-    mockAuthState.isAuthenticated = true
+    mockUseAuth.mockReturnValue({ currentUser: { id: 'user-1' }, isAuthenticated: true })
     const post = makePost({ can_edit_content: false })
     render(
       <CommentNodeActions
@@ -188,7 +186,7 @@ describe('CommentNodeActions', () => {
   })
 
   it('isAuthenticated=true, can_delete=true: Delete button visible', () => {
-    mockAuthState.isAuthenticated = true
+    mockUseAuth.mockReturnValue({ currentUser: null, isAuthenticated: true })
     const post = makePost({ can_delete: true })
     render(
       <CommentNodeActions
@@ -200,8 +198,7 @@ describe('CommentNodeActions', () => {
   })
 
   it('isAuthenticated=true, isOwner=false, can_delete=false: no Edit or Delete', () => {
-    mockAuthState.currentUser = { id: 'user-2' }
-    mockAuthState.isAuthenticated = true
+    mockUseAuth.mockReturnValue({ currentUser: { id: 'user-2' }, isAuthenticated: true })
     const post = makePost({ can_edit_content: false, can_delete: false })
     render(
       <CommentNodeActions
