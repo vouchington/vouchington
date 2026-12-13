@@ -59,7 +59,7 @@ describe('Bluesky followee receipt cleanup concurrency', () => {
         const cleanup = (async () => {
           await using query = await beginTransaction()
           cleanupProcessId = await getTestPostgresBackendProcessId(query)
-          await deleteBlueskyFollowReceiptsForFolloweeFromOtherFollowersPage(
+          const page = await deleteBlueskyFollowReceiptsForFolloweeFromOtherFollowersPage(
             followee.id,
             {
               blueskyDid: followeeAccount.bluesky_did,
@@ -71,6 +71,7 @@ describe('Bluesky followee receipt cleanup concurrency', () => {
             },
           )
           await query.commit()
+          return page
         })()
         void cleanup.catch(() => {})
         await waitForLock(cleanup)
@@ -90,7 +91,16 @@ describe('Bluesky followee receipt cleanup concurrency', () => {
           { query: holder },
         )
         await holder.commit()
-        await cleanup
+        const page = await cleanup
+        expect(page).toEqual({ hasMore: true, lastFollowerUserId: selectedFollowerId })
+        await deleteBlueskyFollowReceiptsForFolloweeFromOtherFollowersPage(
+          followee.id,
+          {
+            blueskyDid: followeeAccount.bluesky_did,
+            linkAuthorizationId: followeeAccount.link_authorization_id,
+          },
+          page.lastFollowerUserId!,
+        )
       },
     )
     for (const { follower, account } of records) {
