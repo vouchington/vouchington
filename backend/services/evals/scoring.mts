@@ -37,8 +37,11 @@ function wilson(passes: number, attempts: number) {
 
 type Result = Pick<Attempt, 'eval_case_id' | 'prompt_version_id' | 'passed' | 'attempt_number'>
 
-function scoreCase(row: PlannedCase, results: Result[], planned: number) {
+function scoreCase(row: PlannedCase, results: Result[], planned: number, synchronous: boolean) {
   const { priority, weight, needed } = caseTarget(row, planned)
+  // A split can yield a full sample only because of the opening grades.
+  // Batches decide once after two attempts. Decisions checks before every extra call.
+  const outcomeDependent = planned > 2 && (synchronous || needed <= 2 || planned - needed < 2)
   const attempts = results.filter(result => result.passed !== null).length
   const passes = results.filter(result => result.passed).length
   const verdict =
@@ -55,13 +58,16 @@ function scoreCase(row: PlannedCase, results: Result[], planned: number) {
     passes,
     attempts,
     verdict,
-    measurement: attempts === planned ? wilson(passes, attempts) : null,
+    outcomeDependent,
+    measurement: !outcomeDependent && attempts === planned ? wilson(passes, attempts) : null,
   }
 }
 
 /** Supply the full planned roster, with the arm under test first. Rates are fractions. */
 export async function scoreEvalRun(
-  run: Pick<Run, 'status' | 'attempts_per_arm'>,
+  run: Pick<Run, 'status' | 'attempts_per_arm'> & {
+    arms: readonly Pick<Run['arms'][number], 'prompt_version_id' | 'provider'>[]
+  },
   promptVersionIds: readonly string[],
   cases: readonly PlannedCase[],
   results: readonly Result[],
@@ -77,6 +83,8 @@ export async function scoreEvalRun(
   }
   const roster = cases.toSorted((a, b) => a.id.localeCompare(b.id))
   const arms = promptVersionIds.map((promptVersionId, index) => {
+    const arm = run.arms.find(a => a.prompt_version_id === promptVersionId)
+    if (!arm) throw new Error('Unknown eval arm')
     const observations = Map.groupBy(
       results.filter(r => r.prompt_version_id === promptVersionId),
       r => r.eval_case_id,
@@ -89,28 +97,29 @@ export async function scoreEvalRun(
       ) {
         throw new Error('Invalid eval attempt ordinal')
       }
-      const score = scoreCase(row, rows, planned)
+      const score = scoreCase(row, rows, planned, arm.provider === 'openai')
       return index === 0 ? score : { ...score, verdict: null, needed: null }
     })
     return { promptVersionId, cases: scores }
   })
+  // Keep the same case mix across arms, including for the paired resampling.
+  const excluded = new Set(
+    arms.flatMap(arm => arm.cases.flatMap(row => (row.outcomeDependent ? [row.id] : []))),
+  )
+  const measured = arms.map(arm => arm.cases.filter(row => !excluded.has(row.id)))
   const complete =
     run.status === 'completed' &&
-    roster.length > 0 &&
-    arms.length > 0 &&
-    arms.every(arm => arm.cases.every(row => row.measurement !== null))
-  const summary = complete
-    ? await bootstrap(
-        arms.map(arm => arm.cases),
-        planned,
-      )
-    : null
+    measured.length > 0 &&
+    roster.length > excluded.size &&
+    measured.every(rows => rows.every(row => row.measurement !== null))
+  const summary = complete ? await bootstrap(measured, planned) : null
   const test = arms[0]?.cases ?? []
   const targets = Object.keys(priorities).map(priority => {
     const group = test.filter(row => row.priority === priority)
     return { priority, total: group.length, met: group.filter(row => row.verdict === 'met').length }
   })
   return {
+    outcomeDependentCaseCount: excluded.size,
     pilot: planned === 1,
     verdict: test.some(row => row.verdict === 'missed')
       ? 'missed'
