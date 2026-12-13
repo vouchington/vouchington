@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import { recordModeratorAction } from '@services/moderator-actions'
 import {
   registerPostCommitAction,
@@ -72,7 +73,7 @@ export async function revokeReportAbusePenalty(
     // Concurrent revocations can each see another active penalty. Refresh the
     // claim after every commit so the last revocation always invalidates it.
     registerPostCommitAction(query, async () => {
-      await markJwtStale(penalty.user_id)
+      await Promise.all([markJwtStale(penalty.user_id), invalidate.users(penalty.user_id)])
     })
 
     return penalty

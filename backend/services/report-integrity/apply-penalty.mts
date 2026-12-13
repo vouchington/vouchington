@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import { recordModeratorAction } from '@services/moderator-actions'
 import {
   registerPostCommitAction,
@@ -77,7 +78,8 @@ async function applyAndRecordPenalty(
   // Invalidate the JWT trust-tier claim for each penalized user after commit.
   if (result.penalties.length > 0) {
     registerPostCommitAction(query, async () => {
-      await markJwtStaleBatch(result.penalties.map(p => p.user_id))
+      const ids = result.penalties.map(p => p.user_id)
+      await Promise.all([markJwtStaleBatch(ids), invalidate.users(...ids)])
     })
   }
 
