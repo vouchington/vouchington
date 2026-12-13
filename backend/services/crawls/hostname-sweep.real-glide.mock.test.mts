@@ -69,18 +69,12 @@ describe('hostname sweep selection and completion', () => {
       hostname_batch_size: 1,
       hostname_max_rows_per_run: 1,
     })
-    const saved: CrawlHostnameDispatchCursor[] = []
-    expect(
-      await dispatchCrawlHostnames(
-        undefined,
-        async cursor => {
-          saved.push(cursor)
-        },
-        500,
-      ),
-    ).toEqual({ count: 0, hasMore: true })
-    expect(saved.at(-1)?.bucketDays).toBeDefined()
-    expect(saved.at(-1)?.afterId).toBeUndefined()
+    const save = vi
+      .fn<(cursor: CrawlHostnameDispatchCursor) => Promise<void>>()
+      .mockResolvedValue(undefined)
+    expect(await dispatchCrawlHostnames(undefined, save, 500)).toEqual({ count: 0, hasMore: true })
+    expect(save.mock.lastCall?.[0]?.bucketDays).toBeDefined()
+    expect(save.mock.lastCall?.[0]?.afterId).toBeUndefined()
   })
 
   it('caps both due ranges, excludes recent completion, and resumes beyond queued hosts', async () => {
@@ -116,46 +110,29 @@ describe('hostname sweep selection and completion', () => {
     }
     // Use a cutoff within the bucket's full 32700-day interval.
     await setTestHostnameCrawlSweep(hosts[4]!, bucketDays, '2000-01-01T00:00:00Z')
-    const saved: CrawlHostnameDispatchCursor[] = []
-    expect(
-      await dispatchCrawlHostnames(start, async cursor => {
-        saved.push(cursor)
-      }),
-    ).toEqual({ count: 1, hasMore: true })
+    const save = vi
+      .fn<(cursor: CrawlHostnameDispatchCursor) => Promise<void>>()
+      .mockResolvedValue(undefined)
+    expect(await dispatchCrawlHostnames(start, save)).toEqual({ count: 1, hasMore: true })
     overrideDynamicConfigFieldsForTest(crawlDispatchConfig, {
       hostname_batch_size: 2,
       hostname_max_rows_per_run: 2,
     })
-    expect(
-      await dispatchCrawlHostnames(saved.at(-1), async cursor => {
-        saved.push(cursor)
-      }),
-    ).toEqual({ count: 2, hasMore: true })
-    expect(saved.at(-1)?.afterId).toBe(hosts[3])
+    expect(await dispatchCrawlHostnames(save.mock.lastCall?.[0], save)).toEqual({
+      count: 2,
+      hasMore: true,
+    })
+    expect(save.mock.lastCall?.[0]?.afterId).toBe(hosts[3])
     overrideDynamicConfigFieldsForTest(crawlDispatchConfig, {
       hostname_batch_size: 1,
       hostname_max_rows_per_run: 1,
     })
-    const tail = await dispatchCrawlHostnames(saved.at(-1), async cursor => {
-      saved.push(cursor)
-    })
+    const tail = await dispatchCrawlHostnames(save.mock.lastCall?.[0], save)
     expect(tail.count).toBe(1)
-    expect(
-      (
-        await dispatchCrawlHostnames(saved.at(-1), async cursor => {
-          saved.push(cursor)
-        })
-      ).count,
-    ).toBe(0)
+    expect((await dispatchCrawlHostnames(save.mock.lastCall?.[0], save)).count).toBe(0)
     // The recent host is still an immutable-id candidate; one more bounded page exhausts it.
-    expect(
-      (
-        await dispatchCrawlHostnames(saved.at(-1), async cursor => {
-          saved.push(cursor)
-        })
-      ).count,
-    ).toBe(0)
-    expect(saved.at(-1)?.afterBucketDays).toBe(bucketDays)
+    expect((await dispatchCrawlHostnames(save.mock.lastCall?.[0], save)).count).toBe(0)
+    expect(save.mock.lastCall?.[0]?.afterBucketDays).toBe(bucketDays)
     const queued = await backgroundCpu.searchJobs({
       name: 'crawl.crawl_urls_per_hostname_dispatcher',
       data: { hostname_id: hosts[4]! },
@@ -255,24 +232,21 @@ describe('hostname sweep selection and completion', () => {
       afterBucketDays: bucketDays - 1,
       bucketDays,
     }
-    const saved: CrawlHostnameDispatchCursor[] = []
-    expect(
-      await dispatchCrawlHostnames(start, async cursor => {
-        saved.push(cursor)
-      }),
-    ).toEqual({ count: 0, hasMore: true })
-    expect(saved.at(-1)?.afterId).toBe(bare)
+    const save = vi
+      .fn<(cursor: CrawlHostnameDispatchCursor) => Promise<void>>()
+      .mockResolvedValue(undefined)
+    expect(await dispatchCrawlHostnames(start, save)).toEqual({ count: 0, hasMore: true })
+    expect(save.mock.lastCall?.[0]?.afterId).toBe(bare)
     expect(
       await backgroundCpu.searchJobs({
         name: 'crawl.crawl_urls_per_hostname_dispatcher',
         data: { hostname_id: bare },
       }),
     ).toHaveLength(0)
-    expect(
-      await dispatchCrawlHostnames(saved.at(-1), async cursor => {
-        saved.push(cursor)
-      }),
-    ).toEqual({ count: 1, hasMore: true })
+    expect(await dispatchCrawlHostnames(save.mock.lastCall?.[0], save)).toEqual({
+      count: 1,
+      hasMore: true,
+    })
     expect(
       await backgroundCpu.searchJobs({
         name: 'crawl.crawl_urls_per_hostname_dispatcher',

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import type { TierCrawlDispatchCursor } from '@queues/crawl-dispatch/types'
 import { backgroundCpu as crawlUrls } from '@queues/background-cpu/queues'
 import { createCrawler } from '@services/crawlers'
 import { fetchRetryConfig } from '@services/crawlers/fetch-retry-config'
@@ -165,16 +166,15 @@ describe('dispatch-tier-urls two-lane scheduling', () => {
 
     // batchSize=2, maxRows=4 reads all 4 visible rows in one query (rawLimit=4), consumes only 2,
     // and sets the cursor to urls[1] (last consumed), not urls[3] (last read).
-    const cursors: Array<{ lane?: string; afterId?: string }> = []
-    const first = await dispatchTier1CrawlUrls(
-      { ...window.cursor, lane: 'healthy' },
-      async next => {
-        cursors.push(next)
-      },
-      { batchSize: 2, maxRows: 4 },
-    )
+    const saveCursor = vi
+      .fn<(cursor: TierCrawlDispatchCursor) => Promise<void>>()
+      .mockResolvedValue(undefined)
+    const first = await dispatchTier1CrawlUrls({ ...window.cursor, lane: 'healthy' }, saveCursor, {
+      batchSize: 2,
+      maxRows: 4,
+    })
     expect(first).toEqual({ count: 2, hasMore: true })
-    expect(cursors.at(-1)?.afterId).toBe(urls[1]!.id)
+    expect(saveCursor.mock.lastCall?.[0]?.afterId).toBe(urls[1]!.id)
     expect(await countJobs(urls[0]!.id)).toBe(1)
     expect(await countJobs(urls[1]!.id)).toBe(1)
     expect(await countJobs(urls[2]!.id)).toBe(0)
@@ -185,7 +185,7 @@ describe('dispatch-tier-urls two-lane scheduling', () => {
       {
         sweepStartedAt: window.cursor.sweepStartedAt,
         lane: 'healthy',
-        afterId: cursors.at(-1)!.afterId,
+        afterId: saveCursor.mock.lastCall![0].afterId,
       },
       undefined,
       { batchSize: 2, maxRows: 2 },
@@ -214,16 +214,15 @@ describe('dispatch-tier-urls two-lane scheduling', () => {
       ),
     )
 
-    const cursors: Array<{ lane?: string; afterId?: string }> = []
-    const result = await dispatchTier1CrawlUrls(
-      { ...window.cursor, lane: 'healthy' },
-      async next => {
-        cursors.push(next)
-      },
-      { batchSize: 2, maxRows: 2 },
-    )
+    const saveCursor = vi
+      .fn<(cursor: TierCrawlDispatchCursor) => Promise<void>>()
+      .mockResolvedValue(undefined)
+    const result = await dispatchTier1CrawlUrls({ ...window.cursor, lane: 'healthy' }, saveCursor, {
+      batchSize: 2,
+      maxRows: 2,
+    })
     expect(result).toEqual({ count: 2, hasMore: false })
-    expect(cursors.at(-1)?.lane).toBe('healthy')
+    expect(saveCursor.mock.lastCall?.[0]?.lane).toBe('healthy')
   })
 
   it('advances past a rate-limited host holding more due rows than the read cap within a few runs', async () => {

@@ -37,18 +37,18 @@ describe('hostname sweep retry eligibility', () => {
     const rateLimitEndsAt = Date.now() + 60_000
     await setTestHostnameRateLimitedUntil(hostnameId, new Date(rateLimitEndsAt))
     const sweepStartedAt = new Date(rateLimitEndsAt).toISOString()
-    const cursors: CrawlDispatchCursor[] = []
+    const saveCursor = vi
+      .fn<(cursor: CrawlDispatchCursor) => Promise<void>>()
+      .mockResolvedValue(undefined)
     const clock = vi.spyOn(Date, 'now').mockReturnValue(rateLimitEndsAt + 60_000)
     const result = await dispatchCrawlUrlsPerHostname(
       hostnameId,
       { sweepStartedAt },
-      async cursor => {
-        cursors.push(cursor)
-      },
+      saveCursor,
     ).finally(() => clock.mockRestore())
 
     expect(result).toEqual({ count: 0, hasMore: false })
-    expect(cursors).toEqual([{ sweepStartedAt }])
+    expect(saveCursor.mock.calls.map(([cursor]) => cursor)).toEqual([{ sweepStartedAt }])
     expect(await getTestHostnameCrawlSweep(hostnameId)).toBeNull()
   })
 
