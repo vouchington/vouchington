@@ -13,7 +13,7 @@ export async function lockCopyrightFormReview(
   `)
   if (!intakes[0]) return null
   const noticeId = intakes[0].copyright_notice_id
-  // lock-reason: serialize form screening and staff decisions with case evidence erasure.
+  // lock-reason: prevents: screening or deciding a form after erasure; writer: case evidence erasure.
   const { rows } = await query(sql`/* lockCopyrightFormReview */
     SELECT id FROM copyright_notices WHERE id = ${noticeId} AND evidence_erased_at IS NULL FOR UPDATE
   `)

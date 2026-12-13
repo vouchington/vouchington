@@ -39,7 +39,7 @@ export async function lockCopyrightCaseForSubmission(
   submissionId: string,
   query: TransactionQuery,
 ): Promise<LockedCopyrightCase> {
-  // lock-reason: serialize assessment writes with case purge on the owning case row.
+  // lock-reason: prevents: assessment writes during case deletion; writer: case purge.
   const { rows } = await query<{ copyright_notice_id: string }>(sql`
     /* lockCopyrightCaseForSubmission */
     SELECT notice.id AS copyright_notice_id
