@@ -472,11 +472,6 @@
       "category": "for-update"
     },
     {
-      "key": "546e3dd043b1cdacf46110c01e87cd19#1",
-      "file": "backend/services/communities/publications/pinned.mts",
-      "category": "for-update"
-    },
-    {
       "key": "576d0425dc94e6bafddd4551b5ae8281#1",
       "file": "backend/services/identity-verification/start.mts",
       "category": "for-update"
@@ -857,11 +852,6 @@
       "category": "for-update"
     },
     {
-      "key": "a1d5a55138abc8b335f9e67393d81abd#1",
-      "file": "backend/services/communities/bans/lift.mts",
-      "category": "for-update"
-    },
-    {
       "key": "a1eae7b941b4998311c35abad2bbe159#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-recovery-scan.mts",
       "category": "for-update"
@@ -945,11 +935,6 @@
       "key": "ae50969317d93dd7fabcb9b38cab0014#1",
       "file": "backend/services/copyright-notices/submission-reviews.mts",
       "category": "for-update"
-    },
-    {
-      "key": "af909f04e57fa203d314978355bbc2d5#1",
-      "file": "backend/services/entity-relations/assert-publisher-type-relation.mts",
-      "category": "for-key-share"
     },
     {
       "key": "b069593cfa993c4e5fa4c8363c3e9ffc#1",
@@ -1044,11 +1029,6 @@
     {
       "key": "c002ce09c3472efa23ae59894014dd9c#1",
       "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "c05893391e8b772b6e86dd02f1dd1cfc#1",
-      "file": "backend/services/communities/publications/moderation-run.mts",
       "category": "for-update"
     },
     {
@@ -1274,11 +1254,6 @@
     {
       "key": "df37759efabd94f49ddd1fa4bbf1c1d0#1",
       "file": "backend/services/data-retention/cleanup-agent-moderation-hash-work.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "e363a59b829f3540d4d666463cd6f7b5#1",
-      "file": "backend/services/communities/bans/lift.mts",
       "category": "for-update"
     },
     {

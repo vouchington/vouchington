@@ -49,20 +49,14 @@ describe('buildInsertQuery', () => {
     ])
   })
 
-  it('locks the prior row before upsert so newly_active reflects the version it updates', () => {
+  it('reports inserts and reactivations from the version the upsert replaced', () => {
     const query = buildInsertQuery(relation, creator, [
       { subject: { id: creator.id }, object: { id: creator.id } },
     ])
 
-    expect(query.text).toContain('existing AS MATERIALIZED')
-    expect(query.text).toContain('ORDER BY subject_id, object_id')
-    expect(query.text).toContain('FOR UPDATE')
-    expect(query.text).toContain('LIMIT 1')
-    expect(query.text).toContain('LEFT JOIN existing')
     expect(query.text).toContain(
-      '(existing.subject_id IS NULL OR existing.deleted_at IS NOT NULL) AS newly_active',
+      '(OLD.subject_id IS NULL OR OLD.deleted_at IS NOT NULL) AS newly_active',
     )
-    expect(query.text).toContain('FROM input\n      LEFT JOIN existing')
   })
 
   it('preserves an active Follow identity and rotates it only on resurrection', () => {

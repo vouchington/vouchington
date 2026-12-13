@@ -99,18 +99,12 @@ export async function setPinnedPosts(
 
   await using query = await beginTransaction()
 
-  // Read and lock old pins inside the transaction so the diff is consistent
-  const { rows: prevPinRows } = await query(sql`/* setPinnedPosts:lockOldPins */
-      SELECT post_id FROM community_pinned_posts
-      WHERE community_id = ${communityId}
-      FOR UPDATE
-    `)
-  const prevPins = (prevPinRows as { post_id: string }[]).map(r => r.post_id)
-
-  await query(sql`/* setPinnedPosts:delete */
+  const { rows: prevPinRows } = await query<{ post_id: string }>(sql`/* setPinnedPosts:delete */
       DELETE FROM community_pinned_posts
       WHERE community_id = ${communityId}
+      RETURNING post_id
     `)
+  const prevPins = prevPinRows.map(r => r.post_id)
 
   let pins: CommunityPinnedPost[] = []
   if (postIds.length > 0) {

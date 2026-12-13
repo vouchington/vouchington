@@ -53,7 +53,6 @@ async function liftSelectedCommunityBans(
   const candidateScope = liftAll ? sql`AND user_id = ${targetId}` : sql`AND id = ${targetId}`
 
   await using transaction = await beginTransaction()
-  // Gate before write-target locks; then lock selected ban rows by id for consistent lock order.
   // Scalar-array key probes prevent generic plans from scanning unselected ban history.
   // A concurrent insertion is outside this statement's snapshot and remains active.
   const { rows } = await write<LiftStatementResult>(
@@ -104,23 +103,15 @@ async function liftSelectedCommunityBans(
               AND actor.role = 'moderator'
           ) AND EXISTS (SELECT 1 FROM protected_issuers)) AS protected_issuer
       ),
-      locked AS MATERIALIZED (
-        SELECT ban.id
-        FROM community_bans ban
-        CROSS JOIN gate
+      lifted AS (
+        UPDATE community_bans ban
+        SET lifted_at = CURRENT_TIMESTAMP, lifted_by_id = ${currentUser.id}
+        FROM gate
         WHERE gate.candidate_count BETWEEN 1 AND ${cap}
           AND gate.actor_allowed AND NOT gate.protected_issuer
           AND ban.id = ANY(ARRAY(SELECT candidate.id FROM candidates candidate))
           AND ban.lifted_at IS NULL
           AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
-        ORDER BY ban.id
-        FOR UPDATE OF ban
-      ),
-      lifted AS (
-        UPDATE community_bans ban
-        SET lifted_at = CURRENT_TIMESTAMP, lifted_by_id = ${currentUser.id}
-        FROM locked
-        WHERE ban.id = locked.id
         RETURNING ban.id
       )
       SELECT gate.candidate_count, gate.actor_allowed, gate.protected_issuer,

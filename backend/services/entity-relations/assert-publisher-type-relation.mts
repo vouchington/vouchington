@@ -48,7 +48,7 @@ export async function assertPublisherTypeObjectsAreValid(
   }
 }
 
-/** Rechecks publisher-type relation validity under topic key-share locks in the mutation transaction. */
+/** Rechecks publisher-type relation validity in the mutation transaction. */
 export async function assertPublisherTypeObjectsAreValidInTransaction(
   query: TransactionQuery,
   relation: EntityRelationMetadata,
@@ -74,11 +74,9 @@ export async function assertPublisherTypeObjectsAreValidInTransaction(
     merged_into_topic_id: string | null
   }>(sql`/* assertPublisherTypeObjectsAreValidInTransaction:topics */
     SELECT id, topic_type, slug, deleted_at, merged_into_topic_id
-    -- no-mistakes-disable-next-line postgres-required-predicates: transaction validation locks inactive rows so lifecycle changes are rejected
     FROM topics
     WHERE id = ANY(${topicIds}::uuid[])
-    ORDER BY id
-    FOR KEY SHARE
+      AND deleted_at IS NULL AND merged_into_topic_id IS NULL
   `)
   const topicsById = new Map(rows.map(row => [row.id, row]))
   const subjectTopic = topicsById.get(subjectId)

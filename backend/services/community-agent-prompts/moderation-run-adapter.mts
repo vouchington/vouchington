@@ -2,7 +2,7 @@ import { isCommunityClassifierEnabled } from '@services/classifiers/community-sl
 import type { ClassifierRunAdapter } from '@services/classifier-runs'
 import {
   communityModerationRequestEligibility,
-  lockCommunityModerationInput,
+  readCommunityModerationInput,
 } from '@services/communities/publications/moderation-run'
 import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/community-moderation-classifier'
 import {
@@ -35,7 +35,7 @@ export type CommunityModerationRunAdapter = ClassifierRunAdapter<
 export function createCommunityModerationRunAdapter(): CommunityModerationRunAdapter {
   return {
     slug: COMMUNITY_MODERATION_CLASSIFIER_SLUG,
-    lockCurrent: lockCommunityModerationInput,
+    lockCurrent: readCommunityModerationInput,
     canStartProviderWork: async (query, current) =>
       current.communityId !== null && isCommunityClassifierEnabled(current.communityId, query),
     ready: (query, subject, current) =>
