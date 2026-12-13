@@ -1,3 +1,4 @@
+import { ModelProviderError } from '@vouchington/ai/providers'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { describe, expect, it, vi } from 'vitest'
@@ -52,20 +53,26 @@ describe('eval receipt reconciliation', () => {
       await processEvalJob(job, { checkCap: async () => null, submit })
       const active = expired ? await ageEvalJob(job) : job
       await makeEvalDue(active)
-      const retry = Object.assign(new Error('busy'), { status: 429 })
-      await expect(
-        processEvalJob(active, {
-          poll: async () => {
-            throw retry
-          },
-        }),
-      ).rejects.toBe(retry)
-      await makeEvalDue(active)
+      async function retryPoll(error: Error) {
+        await expect(
+          processEvalJob(active, {
+            poll: async () => {
+              throw error
+            },
+          }),
+        ).rejects.toBe(error)
+        await makeEvalDue(active)
+      }
+      await retryPoll(Object.assign(new Error('busy'), { status: 429 }))
+      await retryPoll(Object.assign(new Error('unauthorized'), { status: 401 }))
+      await retryPoll(
+        new ModelProviderError('client-unavailable', 'missing key', { retryClass: 'permanent' }),
+      )
       await listDueEvalJobs(25)
       await processEvalJob(active, {
         submit,
         poll: async () => {
-          throw Object.assign(new Error('private provider detail'), { status: 404 })
+          throw Object.assign(new Error('private provider detail'), { status: expired ? 410 : 404 })
         },
       })
       expect(submit).toHaveBeenCalledOnce()

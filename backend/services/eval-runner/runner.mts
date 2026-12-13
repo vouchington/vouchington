@@ -9,7 +9,12 @@ import {
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { authorizeEvalSet } from '@services/evals/authorization'
 import { claimEvalJob, checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
-import { reportFailure, reconcileRefusal, unavailableReceipt } from './failures.mts'
+import {
+  reportFailure,
+  reconcileRefusal,
+  unavailableReceipt,
+  isAdmissionFailure,
+} from './failures.mts'
 import assert from 'http-assert'
 import { nextStep, planRequests } from './rounds.mts'
 import { loadPrompts } from './admission.mts'
@@ -169,15 +174,7 @@ export async function processEvalJob(id: string, deps: Dependencies = {}) {
     } catch (err) {
       // Only local admission failures are permanent. SDK and database errors
       // remain retryable and must not be mistaken for an authorization refusal.
-      if (!(
-        err instanceof Error &&
-        'expose' in err &&
-        'status' in err &&
-        typeof err.status === 'number' &&
-        err.status >= 400 &&
-        err.status < 500
-      ))
-        throw err
+      if (!isAdmissionFailure(err)) throw err
       p.refusal = err.message
     }
   }

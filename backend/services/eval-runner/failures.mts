@@ -31,12 +31,9 @@ export function reportFailure(job: EvalJob, stage: string, error: unknown) {
 // Keep transient and unclassified failures retryable. Only handle errors from
 // receipt retrieval here, never failures writing usage or publishing history.
 export function unavailableReceipt(error: unknown): undefined {
-  if (isModelProviderError(error)) {
-    if (error.retryClass === 'permanent') return undefined
-  } else if (error instanceof Error && 'status' in error && typeof error.status === 'number') {
-    const status = error.status
-    if (status >= 400 && status < 500 && ![408, 409, 425, 429].includes(status)) return undefined
-  }
+  // A permanent client or credential error says nothing about receipt lifetime.
+  if (error instanceof Error && 'status' in error && (error.status === 404 || error.status === 410))
+    return undefined
   throw error
 }
 
@@ -87,4 +84,17 @@ export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch
   }
   await checkpointEvalJob(job, results === null ? 60 : 0)
   return false
+}
+
+export function isAdmissionFailure(
+  err: unknown,
+): err is Error & { expose: unknown; status: number } {
+  return (
+    err instanceof Error &&
+    'expose' in err &&
+    'status' in err &&
+    typeof err.status === 'number' &&
+    err.status >= 400 &&
+    err.status < 500
+  )
 }
