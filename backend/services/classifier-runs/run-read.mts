@@ -33,20 +33,6 @@ function matchesLease<C>(row: OutcomeRow, lease: ClassifierRunLease<C>): boolean
   )
 }
 
-async function readRemoteDecision<C>(
-  query: QueryExecutor,
-  callerQuery: QueryExecutor | undefined,
-  lease: ClassifierRunLease<C>,
-  batchId: string,
-) {
-  const candidateKind = remoteCandidateKind(lease)
-  if (!isClassifierBatchWithinRetention(batchId)) {
-    return readCompleteClassifierDecisionForActiveRun(query, lease.runId, batchId, candidateKind)
-  }
-  if (callerQuery) return readCompleteClassifierDecision(callerQuery, batchId, candidateKind)
-  return readCompleteClassifierDecisionIfExistsFromPrimary(batchId, candidateKind)
-}
-
 /**
  * Reads the durable outcomes of a run whose outcomes are already persisted, or null when they are
  * not. Without a query the committed decision is read from the primary so a replay sees the
@@ -74,13 +60,20 @@ export async function readClassifierRunOutcomes<C, L, E>(
   if (row.decision_batch_id === null || hasNoCapturedCandidates(lease)) {
     return { local, remoteDecision: null }
   }
-  // no-mistakes-disable-next-line query-reached-per-item: one read per leased run, not per item; no-mistakes 0.109.137 misreports this call as a per-item callback.
-  const remoteDecision = await readRemoteDecision(
-    query,
-    options.query,
-    lease,
-    row.decision_batch_id,
-  )
+  const candidateKind = remoteCandidateKind(lease)
+  const remoteDecision = !isClassifierBatchWithinRetention(row.decision_batch_id)
+    ? await readCompleteClassifierDecisionForActiveRun(
+        query,
+        lease.runId,
+        row.decision_batch_id,
+        candidateKind,
+      )
+    : options.query
+      ? await readCompleteClassifierDecision(options.query, row.decision_batch_id, candidateKind)
+      : await readCompleteClassifierDecisionIfExistsFromPrimary(
+          row.decision_batch_id,
+          candidateKind,
+        )
   if (!remoteDecision) throw new Error('classifier run lost its committed remote decision')
   assertPersistedDecisionMatchesRun(
     lease,
