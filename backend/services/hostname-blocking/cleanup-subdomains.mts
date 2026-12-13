@@ -11,9 +11,9 @@ import {
   type HostnameBlockCleanupOperation,
 } from './cleanup-operation.mts'
 import { advanceHostnameBlockCleanupProgress } from './cleanup-operation-progress.mts'
-import { getPendingDescendantCleanupRootHostnames } from './cleanup-operation-ancestor.mts'
 import {
   lockHostnameBlockSubdomainCandidatePage,
+  projectionHostnameIds,
   type LockedSubdomainCandidatePage,
 } from './lock-subdomain-candidate-page.mts'
 import { getHostnameBlockingWorkLimit } from './work-limits.mts'
@@ -49,11 +49,8 @@ export async function projectNextHostnameBlockSubdomainPage(
     page.pageSize < limit
       ? { stage: 'relations' }
       : { stage: 'subdomains', afterReversedHostname: page.pageAfter! }
-  const pendingDescendantRoots = await getPendingDescendantCleanupRootHostnames(
-    query,
-    blockId,
-    candidates.map(candidate => candidate.reversed_hostname),
-  )
+  // A descendant cleanup may have started while we waited for its hostname.
+  const hostnameIds = await projectionHostnameIds(query, blockId, candidates)
   const operation = await lockHostnameBlockCleanupOperation(query, blockId)
   if (!operation || operation.completedAt || operation.progress !== expectedProgress) {
     return {
@@ -62,14 +59,6 @@ export async function projectNextHostnameBlockSubdomainPage(
       projected: 0,
     }
   }
-  const hostnameIds = candidates.flatMap(candidate =>
-    candidate.reversed_hostname
-      .split('.')
-      .some((_, index, labels) => pendingDescendantRoots.has(labels.slice(0, index + 1).join('.')))
-      ? []
-      : [candidate.id],
-  )
-
   if (hostnameIds.length > 0) {
     await query(sql`/* projectNextHostnameBlockSubdomainPage:introduce */
       UPDATE url_hostnames SET publicly_introduced_at = CURRENT_TIMESTAMP

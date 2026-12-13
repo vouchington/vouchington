@@ -872,11 +872,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "98218f31d5484b5b364d18e2346a2ed8#1",
-      "file": "backend/services/hostname-blocking/lock-subdomain-candidate-page.mts",
-      "category": "for-no-key-update"
-    },
-    {
       "key": "98b41277aefce97389de2ab53b041404#1",
       "file": "backend/services/stripe/recovery.mts",
       "category": "for-update"
@@ -980,11 +975,6 @@
       "key": "aabecd89bd33ec69ab7b300ef1c609af#1",
       "file": "backend/services/memberships/apple/process-verification-context.mts",
       "category": "for-update"
-    },
-    {
-      "key": "aba6edb5096853fb7551f00b5fa17a7c#1",
-      "file": "backend/services/hostname-blocking/lock-subdomain-candidate-page.mts",
-      "category": "for-no-key-update"
     },
     {
       "key": "ac38aaf3ef1950d268de2b6e5161dddf#1",
@@ -1105,6 +1095,11 @@
       "key": "bd92abf52bcf449d84b99559cbf4fe87#1",
       "file": "backend/services/data-retention/cleanup-moderation-candidates.mts",
       "category": "skip-locked"
+    },
+    {
+      "key": "be19ebe2995a86e962feab53f4e9a50e#1",
+      "file": "backend/services/hostname-blocking/lock-subdomain-candidate-page.mts",
+      "category": "for-no-key-update"
     },
     {
       "key": "bf4ce4df5d4e91948b7892be8d729eab#1",
