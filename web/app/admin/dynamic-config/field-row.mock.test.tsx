@@ -6,7 +6,7 @@ import { DynamicConfigNamespacePanel } from './namespace-panel'
 
 vi.mock(import('@/lib/api/client/dynamic-config'), () => {
   const config = {
-    story_post_model_override: 'openai/luna@6',
+    story_post_model_override: 'openai/luna:6',
     report_judgement_provider: 'anthropic',
   }
   const namespace = {
@@ -42,7 +42,7 @@ function RoutingPanel() {
 }
 
 describe('versioned model routing', () => {
-  it.each(['', 'openai/luna', 'claude/haiku@5.5'])(
+  it.each(['', 'openai/luna', 'claude/haiku:5.5'])(
     'saves the entire explicit override "%s"',
     async value => {
       render(<RoutingPanel />)

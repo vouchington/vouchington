@@ -46,9 +46,9 @@ export function resolvePromptOverride(slug: PromptServiceSlug, fields: Record<st
   const value = fields[promptOverrideFieldName(slug)]
   if (value === '') return null
   if (typeof value !== 'string') throw new RangeError('Expected a model class and optional version')
-  const [family, version, extra] = value.split('@')
+  const [family, version, extra] = value.split(':')
   if (!family || extra !== undefined || (version !== undefined && !version.trim()))
-    throw new RangeError('Expected a model class or class@version')
+    throw new RangeError('Expected a model class or class:version')
   return resolvePromptModel(family, version ?? null)
 }
 

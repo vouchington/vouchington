@@ -103,7 +103,7 @@ detector performs no provider call. Each prompt revision owns a model class and 
 version. A blank version selects the newest priced release in that family at dispatch. Publish a
 revision to change prompt text or its default model. During an outage a developer can set
 `autotagger_agent_model_override` or `story_post_model_override` in `ai-model-routing` to
-`openai/luna` for the newest priced release or `openai/luna@6` for a specific version.
+`openai/luna` for the newest priced release or `openai/luna:6` for a specific version.
 Clear the override to restore the revision default. Each new run resolves its own model.
 An autotagger lease keeps the same model through all turns.
 

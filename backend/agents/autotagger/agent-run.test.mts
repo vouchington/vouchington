@@ -105,7 +105,7 @@ describe.each([
     await modelRoutingConfig.waitForInitialization()
     onTestFinished(
       overrideDynamicConfigFieldsForTest(modelRoutingConfig, {
-        autotagger_agent_model_override: 'openai/luna@6',
+        autotagger_agent_model_override: 'openai/luna:6',
       }),
     )
     const { applied, accepted, rejected, lease } = await leasedAgentRun(create)

@@ -25,11 +25,11 @@ describe('ai-model-routing registry entry', () => {
     const field = `${prefix}_model_override`
     it('inherits by default and accepts a priced class with or without a pin', () => {
       expect(defaults()[field]).toBe('')
-      for (const value of ['openai/luna', 'openai/luna@6']) {
+      for (const value of ['openai/luna', 'openai/luna:6']) {
         expect(() => entry().validate?.({ ...defaults(), [field]: value })).not.toThrow()
       }
     })
-    it.each(['@6', 'unknown', 'openai/luna@5.5', 'openai/luna@', 'openai/luna@6@7'])(
+    it.each([':6', 'unknown', 'openai/luna:5.5', 'openai/luna:', 'openai/luna:6:7'])(
       'rejects %s',
       value => {
         expect(() => entry().validate?.({ ...defaults(), [field]: value })).toThrow(

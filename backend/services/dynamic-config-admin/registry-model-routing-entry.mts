@@ -28,7 +28,7 @@ const serviceFields = Object.fromEntries([
   ...PROMPT_SERVICE_SLUGS.map(slug => [
     promptOverrideFieldName(slug),
     {
-      description: `Override ${slug} with a model class (openai/luna for the latest priced release) or a pinned version (openai/luna@6). Clear to use the active prompt revision.`,
+      description: `Override ${slug} with a model class (openai/luna for the latest priced release) or a pinned version (openai/luna:6). Clear to use the active prompt revision.`,
     },
   ]),
 ])
