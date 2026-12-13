@@ -127,6 +127,11 @@
       "category": "for-update"
     },
     {
+      "key": "13254c8681ad4d90c8be21e5380cb4dc#1",
+      "file": "backend/services/notifications-push/push-intents.mts",
+      "category": "for-update"
+    },
+    {
       "key": "1352255cfdb0f1fb69e66ca01fc1a3eb#1",
       "file": "backend/services/data-retention/cleanup-hostname-block-references.mts",
       "category": "skip-locked"

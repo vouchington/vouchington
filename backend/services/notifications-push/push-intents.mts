@@ -106,16 +106,24 @@ export async function markNotificationPushIntentDelivered(
   intent: NotificationPushIntent,
 ): Promise<boolean> {
   const { rows } = await write<{ completed: boolean }>(sql`/* markNotificationPushIntentDelivered */
-    WITH completed AS (
+    WITH notification_lock AS MATERIALIZED (
+      SELECT 1
+      FROM notifications notification
+      JOIN notification_push_intents push_intent
+        ON push_intent.user_id = notification.user_id
+        AND push_intent.notification_id = notification.id
+      WHERE push_intent.user_id = ${intent.user_id}
+        AND push_intent.notification_id = ${intent.notification_id}
+        AND push_intent.lease_token = ${intent.lease_token}
+        AND push_intent.lease_expires_at > CURRENT_TIMESTAMP
+      FOR UPDATE OF notification
+    ), completed AS (
       UPDATE notification_push_intents
       SET delivered_at = CURRENT_TIMESTAMP,
           lease_token = NULL, leased_at = NULL, lease_expires_at = NULL
+      FROM notification_lock
       WHERE user_id = ${intent.user_id} AND notification_id = ${intent.notification_id}
         AND lease_token = ${intent.lease_token} AND lease_expires_at > CURRENT_TIMESTAMP
-        AND EXISTS (
-          SELECT 1 FROM notifications notification
-          WHERE notification.user_id = ${intent.user_id} AND notification.id = ${intent.notification_id}
-        )
       RETURNING user_id, notification_id
     ), pushed AS (
       UPDATE notifications notification
