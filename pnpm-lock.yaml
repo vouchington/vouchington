@@ -12996,8 +12996,8 @@ importers:
         specifier: workspace:^
         version: link:../data-stores/valkey-rate-limiter
       '@jongleberry/vurst-ai':
-        specifier: ^0.4.4
-        version: 0.4.4
+        specifier: ^0.5.0
+        version: 0.5.0
       '@jongleberry/vurst-markdown':
         specifier: ^0.4.4
         version: 0.4.4
@@ -13423,8 +13423,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey-glide-mq
       '@jongleberry/vurst-ai':
-        specifier: ^0.4.4
-        version: 0.4.4
+        specifier: ^0.5.0
+        version: 0.5.0
       '@modules/model-providers':
         specifier: workspace:^
         version: link:../../modules/model-providers
@@ -14502,8 +14502,8 @@ importers:
         specifier: workspace:^
         version: link:../../data-stores/valkey
       '@jongleberry/vurst-ai':
-        specifier: ^0.4.4
-        version: 0.4.4
+        specifier: ^0.5.0
+        version: 0.5.0
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
@@ -17310,34 +17310,34 @@ packages:
     resolution: {integrity: sha512-19sc3Fj1XUDR8WISg7Pn1EfDgIBCUWqJSRm+0eXc4m1EOuZYv70bI0Jbca9i+42LUZD5IBmfUfc2XNQPH+vTxQ==}
     engines: {node: '>=24.0.0'}
 
-  '@jongleberry/vurst-ai-darwin-arm64@0.4.4':
-    resolution: {integrity: sha512-V0lZa+dmbT6Cxk91ItqsP0xJCKb02loNS3aXQfkgeOJL5cS99b5hIrsgP33C8HM3deOMwAyWUu/atpe3Pj7c6w==}
+  '@jongleberry/vurst-ai-darwin-arm64@0.5.0':
+    resolution: {integrity: sha512-yapBNCjkHXRHfkfYvSA21Ul4QbYrU4GiT0BqEn+VVDfYTiOaZAJls/z5rf/WP4u9sqes7dZTHTQLgJsnF8+1VQ==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [darwin]
 
-  '@jongleberry/vurst-ai-darwin-x64@0.4.4':
-    resolution: {integrity: sha512-+2jqUejYioXRH5GpDiBx2irCHZVKz5R3SFUVPez8sqfV+GUh+si5ysVEjdE78EhZPhWeHNtFBr/LVZimc10DSw==}
+  '@jongleberry/vurst-ai-darwin-x64@0.5.0':
+    resolution: {integrity: sha512-ELMMB9IEhnd8ywH1XStl77GYA0gZtjKFMrtNNDZLWGqkqbr9J3ebBELFRBcIiqipKmBQYc/mvGnEtC8lDqA/MA==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [darwin]
 
-  '@jongleberry/vurst-ai-linux-arm64-gnu@0.4.4':
-    resolution: {integrity: sha512-pnPMTboXg/Q6QyfY1wf5G3ZTnubWzkA0rjOywlGUovu/GYoASoGB+t1z35+m2l9AeEZGiwboKD8vREMRzEuvzA==}
+  '@jongleberry/vurst-ai-linux-arm64-gnu@0.5.0':
+    resolution: {integrity: sha512-7936ERVNZmbvd5LmoiZ9oqel6DcNMOgVY5scTx3NrF0od6O+B4O/0DBkipBtwrhMY4aT0ptlKnuKy11XrPjX4Q==}
     engines: {node: '>= 18'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-ai-linux-x64-gnu@0.4.4':
-    resolution: {integrity: sha512-bmyW1xLqiNv/59njjeYfTT2EflDTRSfAN+AL+pAkCBepM8J0PVD4MiYu+sSGbCQVjvDFVBIw6B1wSdmHpFQDrg==}
+  '@jongleberry/vurst-ai-linux-x64-gnu@0.5.0':
+    resolution: {integrity: sha512-ySjbJKDExTLNgZmRItZkf/4rvZ/2PkKPC8Vh4CqGIsMxRD+TFoxG4GT0Pgqt044Hmk0SzbSmfSalgoVFTC/P3g==}
     engines: {node: '>= 18'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@jongleberry/vurst-ai@0.4.4':
-    resolution: {integrity: sha512-0Djmj1f/gDf2dLxToufVxMmBT7Vb4vY4YL+XfFBWHE3ZH8OUwJdiqmssmlXQI9wv2VYvlIMzHwifSrBw6zD1wQ==}
+  '@jongleberry/vurst-ai@0.5.0':
+    resolution: {integrity: sha512-in/mrl32XKcW8X65aVtCn2+jp7NO+oWpFhVN1T2Wu0zUuyS/CkgKUVP4ZtnMfRb6Bc+yPtRYBOehTy5OlcLPzg==}
     engines: {node: '>= 18'}
 
   '@jongleberry/vurst-html-darwin-arm64@0.4.4':
@@ -26517,24 +26517,24 @@ snapshots:
       negotiator: 1.1.0
       type-is: 3.0.0
 
-  '@jongleberry/vurst-ai-darwin-arm64@0.4.4':
+  '@jongleberry/vurst-ai-darwin-arm64@0.5.0':
     optional: true
 
-  '@jongleberry/vurst-ai-darwin-x64@0.4.4':
+  '@jongleberry/vurst-ai-darwin-x64@0.5.0':
     optional: true
 
-  '@jongleberry/vurst-ai-linux-arm64-gnu@0.4.4':
+  '@jongleberry/vurst-ai-linux-arm64-gnu@0.5.0':
     optional: true
 
-  '@jongleberry/vurst-ai-linux-x64-gnu@0.4.4':
+  '@jongleberry/vurst-ai-linux-x64-gnu@0.5.0':
     optional: true
 
-  '@jongleberry/vurst-ai@0.4.4':
+  '@jongleberry/vurst-ai@0.5.0':
     optionalDependencies:
-      '@jongleberry/vurst-ai-darwin-arm64': 0.4.4
-      '@jongleberry/vurst-ai-darwin-x64': 0.4.4
-      '@jongleberry/vurst-ai-linux-arm64-gnu': 0.4.4
-      '@jongleberry/vurst-ai-linux-x64-gnu': 0.4.4
+      '@jongleberry/vurst-ai-darwin-arm64': 0.5.0
+      '@jongleberry/vurst-ai-darwin-x64': 0.5.0
+      '@jongleberry/vurst-ai-linux-arm64-gnu': 0.5.0
+      '@jongleberry/vurst-ai-linux-x64-gnu': 0.5.0
 
   '@jongleberry/vurst-html-darwin-arm64@0.4.4':
     optional: true
