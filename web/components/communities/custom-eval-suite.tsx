@@ -1,4 +1,5 @@
 'use client'
+import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -25,7 +26,7 @@ export function CustomEvalSuite({
         create(rule, sample, data.has('matches'), form)
       }}
     >
-      <label>
+      <Label>
         {t('extracted.communities.personalEvals.rule')}
         <Textarea
           name='rule'
@@ -33,8 +34,8 @@ export function CustomEvalSuite({
           maxLength={10000}
           disabled={busy}
         />
-      </label>
-      <label>
+      </Label>
+      <Label>
         {t('extracted.communities.personalEvals.sample')}
         <Textarea
           name='sample'
@@ -42,14 +43,14 @@ export function CustomEvalSuite({
           maxLength={10000}
           disabled={busy}
         />
-      </label>
-      <label className='flex items-center gap-2'>
+      </Label>
+      <Label className='flex items-center gap-2'>
         <Checkbox
           name='matches'
           disabled={busy}
         />
         {t('extracted.communities.personalEvals.matches')}
-      </label>
+      </Label>
       <Button
         type='submit'
         disabled={busy}
