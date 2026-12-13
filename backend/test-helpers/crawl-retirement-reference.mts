@@ -42,6 +42,7 @@ export async function withTestScopedCrawlRetirementReference(
     if (typeof statement !== 'string') throw new TypeError('Retirement hook must use string SQL')
     const target = `SELECT id FROM ${partitionName}`
     if (!statement.includes(target)) throw new Error('Retirement hook lost partition scoping')
+    // Scope the retirement hook's own partition SQL to this fixture's crawl.
     return transaction(statement.replace(target, `${target} WHERE id = $1::uuid`), [crawlId])
   }
   await run(scopedQuery, partition)

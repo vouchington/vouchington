@@ -59,6 +59,7 @@ export async function captureQueryErrorContext(
     input: QueryInput,
     values?: QueryValues,
   ) =>
+    // Forward the probe SQL on the same client to capture the original driver error.
     write<Row>(input, values, { client }).catch((err: unknown) => {
       original = err
       throw err

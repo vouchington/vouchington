@@ -19,6 +19,7 @@ export function createPlaywrightSeedQuery(query: TransactionQuery): TransactionQ
     if (typeof input !== 'string') {
       throw new TypeError('Playwright seed queries must be SQL strings')
     }
+    // Annotate each caller's seed SQL without changing its placeholders or bindings.
     return query<Row>(`/* seedPlaywrightTestData */ ${input}`, values)
   }
 

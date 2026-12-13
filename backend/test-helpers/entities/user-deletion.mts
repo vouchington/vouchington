@@ -71,6 +71,7 @@ export async function countTestUserDeletionEntityRelationVotes(userId: string): 
     const statement = sql`/* countTestUserDeletionEntityRelationVotes */ SELECT COUNT(*)::int AS count FROM `
     statement.append(getEntityRelationVoteTableIdentifier(metadata.table_name))
     statement.append(sql` WHERE user_id = ${userId}`)
+    // Each election has its own vote table and PostgreSQL cannot bind table names.
     const { rows } = await read<{ count: number }>(statement)
     count += rows[0]?.count ?? 0
   }
@@ -86,6 +87,7 @@ export async function withTestDeletionCandidateCascade<T>(
   let cascaded = false
   const query = Object.assign(
     async (sqlInput: Parameters<TransactionQuery>[0], values?: Parameters<TransactionQuery>[1]) => {
+      // Run the deletion worker's query unchanged before simulating a cascade on its results.
       const result = await transaction(sqlInput, values)
       if (
         !cascaded &&

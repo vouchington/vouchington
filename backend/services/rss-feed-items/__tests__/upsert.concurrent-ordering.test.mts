@@ -210,6 +210,7 @@ function createBarrieredQuery(
     async (input: string, values?: unknown[]) => {
       dispatching.resolve()
       await peerDispatching.promise
+      // The race depends on dispatching the actual feed-item writes after both peers arrive.
       return query(input, values)
     },
     { client: query.client },

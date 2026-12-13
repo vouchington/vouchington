@@ -22,6 +22,7 @@ export async function runMembershipGrantsAfterActivationDecisionForTest<Result>(
             if (arrivals === 2) arrived.resolve()
             await arrived.promise
           }
+          // Both writers resume their own grant statements at the activation barrier.
           return transaction(input, values)
         },
         { client: transaction.client },

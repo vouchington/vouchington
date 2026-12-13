@@ -34,6 +34,7 @@ export async function getTopicMergeLiveSourceReferences(
     for (const row of rows) {
       if (row.table_name === table) predicates.push(`"${row.column_name}" IS NULL`)
     }
+    // The inventory selects the identifiers and the catalog determines which lifecycle filters apply.
     const { rows: matches } = await write<{ present: boolean }>(
       `/* getTopicMergeLiveSourceReferences */ SELECT TRUE AS present FROM public."${table}"
        WHERE "${column}" = $1::uuid ${predicates.map(predicate => `AND ${predicate}`).join(' ')} LIMIT 1`,

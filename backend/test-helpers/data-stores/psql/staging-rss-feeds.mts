@@ -61,6 +61,7 @@ export async function beginRolledBackSeedTransaction(): Promise<OwnedTransaction
   return beginTransaction()
 }
 export async function applySeedSql(tx: OwnedTransaction, seedSql: string): Promise<void> {
+  // Execute each statement from the seed file under test so the test tracks changes to that file.
   for (const statement of splitSqlStatements(seedSql))
     await tx(`/* applySeedSql */
 ${statement}`)

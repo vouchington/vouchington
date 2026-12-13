@@ -27,6 +27,7 @@ export async function runTwoTransactionsAfterEmptyReadForTest<Result>(
       let sawRead = false
       const query = Object.assign(
         async (input: QueryInput, values?: QueryValues) => {
+          // Forward the operation's SQL unchanged so the barrier sees the real read result.
           const result = await transaction(input, values)
           const text = typeof input === 'string' ? input : input.text
           if (!text.trimStart().startsWith(queryMarker)) return result

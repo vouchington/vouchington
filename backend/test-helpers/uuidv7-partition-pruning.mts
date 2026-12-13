@@ -110,7 +110,7 @@ export async function withCanonicalUuidv7Pruning(
 }
 
 async function removeOwnedStatements(client: PoolClient, names: string[]): Promise<void> {
-  // Also catches PREPARE admitted before a transport failure; never DEALLOCATE ALL.
+  // Find even PREPAREs preceding transport failure. DEALLOCATE needs each owned name as an identifier.
   const result = await client.query<{ name: string }>(
     '/* readOwnedUuidv7Statements */ SELECT name FROM pg_prepared_statements WHERE name = ANY($1::text[])',
     [names],
