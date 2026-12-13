@@ -1,13 +1,11 @@
-'use client'
-
-import type { MessageKey } from '@ts-shared/ui-messages'
+import type { MessageKey, Translator } from '@ts-shared/ui-messages'
 import { BookOpen, Globe, Database, MessageSquare } from 'lucide-react'
 import { formatCompactNumber } from '@ts-shared/utils'
-import { useTranslations } from '@/lib/i18n/use-translations'
-import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import type { PlatformStatsViewModel } from '@/lib/view-models/homepage-view-models'
 
 interface PlatformStatsBarProps {
+  t: Translator
+  uiLocale: string
   data: PlatformStatsViewModel | null
 }
 
@@ -19,20 +17,7 @@ interface StatItemProps {
   value: number
 }
 
-function StatItem({ icon, label, value }: StatItemProps) {
-  const uiLocale = useUiLocale()
-  const t = useTranslations()
-  if (value < VISIBILITY_THRESHOLD) return null
-  return (
-    <div className='flex items-center gap-2 text-sm text-muted-foreground'>
-      {icon}
-      <span className='font-semibold text-foreground'>{formatCompactNumber(value, uiLocale)}</span>
-      <span>{t(label)}</span>
-    </div>
-  )
-}
-
-export function PlatformStatsBar({ data }: PlatformStatsBarProps) {
+export function PlatformStatsBar({ data, t, uiLocale }: PlatformStatsBarProps) {
   if (!data) return null
 
   const stats: StatItemProps[] = [
@@ -64,12 +49,16 @@ export function PlatformStatsBar({ data }: PlatformStatsBarProps) {
   return (
     <div className='flex flex-wrap gap-x-6 gap-y-2 rounded-lg border bg-muted/50 p-4'>
       {visibleStats.map(stat => (
-        <StatItem
+        <div
           key={stat.label}
-          icon={stat.icon}
-          label={stat.label}
-          value={stat.value}
-        />
+          className='flex items-center gap-2 text-sm text-muted-foreground'
+        >
+          {stat.icon}
+          <span className='font-semibold text-foreground'>
+            {formatCompactNumber(stat.value, uiLocale)}
+          </span>
+          <span>{t(stat.label)}</span>
+        </div>
       ))}
     </div>
   )

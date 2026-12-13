@@ -1,7 +1,17 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { getRssFeeds } from '@/lib/api/server/rss-feeds'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { redirect } from 'next/navigation'
 import Home from './page'
+
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  redirect: vi.fn<typeof redirect>(() => {
+    throw new Error('redirected')
+  }),
+}))
 
 vi.mock(import('@/lib/auth/get-current-user'), () => ({
   getCurrentUser: vi.fn<VitestLooseMock>().mockResolvedValue(null),
@@ -46,26 +56,6 @@ vi.mock(import('@/components/home/social-mechanics'), () => ({
   SocialMechanics: () => <div data-testid='social-mechanics' />,
 }))
 
-vi.mock(import('@/components/home/top-communities'), () => ({
-  TopCommunities: () => <div data-testid='top-communities' />,
-}))
-
-vi.mock(import('@/components/home/top-referral-programs'), () => ({
-  TopReferralPrograms: () => <div data-testid='top-referral-programs' />,
-}))
-
-vi.mock(import('@/components/home/top-communities-streaming'), () => ({
-  TopCommunitiesStreaming: () => <div data-testid='top-communities-streaming' />,
-}))
-
-vi.mock(import('@/components/home/top-referral-programs-streaming'), () => ({
-  TopReferralProgramsStreaming: () => <div data-testid='top-referral-programs-streaming' />,
-}))
-
-vi.mock(import('@/components/shared/follow-button'), () => ({
-  FollowButton: () => <span hidden />,
-}))
-
 vi.mock(
   import('@/components/seo/anonymous-structured-data-script'),
   () =>
@@ -108,6 +98,19 @@ describe('Home', () => {
     vi.clearAllMocks()
   })
 
+  it('redirects a signed-in visitor before loading public previews', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValueOnce({
+      account_type: null,
+      id: 'user-1',
+      username: 'user',
+      email_address: 'viewer@example.com',
+      roles: ['user'],
+    })
+    await expect(Home()).rejects.toThrow('redirected')
+    expect(redirect).toHaveBeenCalledWith('/feed/news')
+    expect(getRssFeeds).not.toHaveBeenCalled()
+  })
+
   it('renders a primary heading', async () => {
     await renderHome()
     expect(
@@ -130,6 +133,13 @@ describe('Home', () => {
   it('renders Trending Sources section heading', async () => {
     await renderHome()
     expect(screen.getByRole('heading', { level: 2, name: /trending sources/i })).toBeInTheDocument()
+  })
+
+  it('keeps the rest of the page when the trending feeds request fails', async () => {
+    vi.mocked(getRssFeeds).mockRejectedValueOnce(new Error('unavailable'))
+    await renderHome()
+    expect(screen.getByText(/unable to load trending feeds/i)).toBeInTheDocument()
+    expect(screen.getByText('467')).toBeInTheDocument()
   })
 
   it('renders Trending Topics section heading', async () => {

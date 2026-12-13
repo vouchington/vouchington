@@ -1,15 +1,14 @@
+import { createTranslator } from '@ts-shared/ui-messages'
+import { enMessages, esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { configure, render, screen } from '@testing-library/react'
 import { TopCommunities } from '../top-communities'
-import { esMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import {
   makeCommunitiesSearchResponse,
   makeCommunity,
   makeCommunityMetrics,
 } from '@/test-helpers/api-responses'
-import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
-import { mergeMessages } from '@/lib/i18n/use-translations'
 import { projectTopCommunities } from '@/lib/view-models/homepage-view-models'
 
 configure({ testIdAttribute: 'data-pw' })
@@ -43,9 +42,16 @@ vi.mock(import('@/lib/links/entity-href'), () => ({
   communityHref: (community: { slug: string }) => `/communities/${community.slug}`,
 }))
 
+const t = createTranslator('en', enMessages)
+
 describe('TopCommunities', () => {
   it('renders error fallback when data is null', () => {
-    render(<TopCommunities data={null} />)
+    render(
+      <TopCommunities
+        t={t}
+        data={null}
+      />,
+    )
 
     expect(screen.getByText('Unable to load communities.')).toBeInTheDocument()
     expect(screen.queryByTestId('top-communities')).toBeNull()
@@ -55,7 +61,12 @@ describe('TopCommunities', () => {
   it('renders empty fallback when results are empty', () => {
     const data = makeCommunitiesSearchResponse({ communities: [] })
 
-    render(<TopCommunities data={projectTopCommunities(data)} />)
+    render(
+      <TopCommunities
+        t={t}
+        data={projectTopCommunities(data)}
+      />,
+    )
 
     expect(screen.getByTestId('top-communities-empty')).toBeInTheDocument()
     expect(screen.queryByTestId('top-communities')).toBeNull()
@@ -65,7 +76,12 @@ describe('TopCommunities', () => {
     const community = makeCommunity({ name: 'Credit Card Fans', slug: 'credit-card-fans' })
     const data = makeCommunitiesSearchResponse({ communities: [community] })
 
-    render(<TopCommunities data={projectTopCommunities(data)} />)
+    render(
+      <TopCommunities
+        t={t}
+        data={projectTopCommunities(data)}
+      />,
+    )
 
     expect(screen.getByTestId('top-communities')).toBeInTheDocument()
     expect(screen.queryByTestId('top-communities-empty')).toBeNull()
@@ -85,7 +101,12 @@ describe('TopCommunities', () => {
       },
     })
 
-    render(<TopCommunities data={projectTopCommunities(data)} />)
+    render(
+      <TopCommunities
+        t={t}
+        data={projectTopCommunities(data)}
+      />,
+    )
 
     expect(screen.getByRole('link', { name: /Solo Club/ }).textContent).toBe('Solo Club1 member')
     expect(screen.getByRole('link', { name: /Crowd Club/ }).textContent).toBe(
@@ -102,12 +123,11 @@ describe('TopCommunities', () => {
       },
     })
 
-    mergeMessages('es', esMessages)
-
     render(
-      <UiLocaleProvider uiLocale='es'>
-        <TopCommunities data={projectTopCommunities(data)} />
-      </UiLocaleProvider>,
+      <TopCommunities
+        data={projectTopCommunities(data)}
+        t={createTranslator('es', esMessages)}
+      />,
     )
 
     expect(screen.getByRole('link', { name: /Cafe Fans/ }).textContent).toBe('Cafe Fans1 miembro')

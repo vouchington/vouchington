@@ -4,7 +4,7 @@
 export const WEB_CHROME_SELECTOR = 'web.chrome.d85008d63b80e4a5'
 // oxfmt-ignore
 export const ROUTE_SELECTORS = [
-  { pattern: "/", selectorId: "web.route.af63a24c860189fe.63dcb04d4df4f009", hasMembership: true },
+  { pattern: "/", selectorId: "web.route.af63a24c860189fe.4d848fc95e17f3ce", hasMembership: true },
   { pattern: "/admin", selectorId: "web.route.727d6cc1bcbaaddd.fd15d2405c912b1a", hasMembership: true },
   { pattern: "/admin/ai-costs", selectorId: "web.route.12d7c8b69ee59f83.2d4904245b471e62", hasMembership: true },
   { pattern: "/admin/dashboard", selectorId: "web.route.5be0b67514a182e6.fd15d2405c912b1a", hasMembership: true },

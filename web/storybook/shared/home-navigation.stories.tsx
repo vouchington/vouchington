@@ -1,3 +1,5 @@
+import { createTranslator } from '@ts-shared/ui-messages'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
 import { type ReactNode, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { KeyboardShortcutsDialog } from '@/components/keyboard-shortcuts-dialog'
@@ -16,6 +18,8 @@ import {
   projectTopCommunities,
   projectTopReferralPrograms,
 } from '@/lib/view-models/homepage-view-models'
+
+const t = createTranslator('en', await loadJsonMessages('en'))
 
 const meta = {
   title: 'Shared/HomeNavigation',
@@ -87,7 +91,10 @@ function KeyboardShortcutsStory() {
 export const TopCommunitiesCard: Story = {
   render: () => (
     <Frame>
-      <TopCommunities data={projectTopCommunities(topCommunitiesData)} />
+      <TopCommunities
+        t={t}
+        data={projectTopCommunities(topCommunitiesData)}
+      />
     </Frame>
   ),
 }
@@ -95,7 +102,10 @@ export const TopCommunitiesCard: Story = {
 export const TopReferralProgramsCard: Story = {
   render: () => (
     <Frame>
-      <TopReferralPrograms data={projectTopReferralPrograms(topReferralProgramsData)} />
+      <TopReferralPrograms
+        t={t}
+        data={projectTopReferralPrograms(topReferralProgramsData)}
+      />
     </Frame>
   ),
 }

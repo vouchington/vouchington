@@ -1,21 +1,14 @@
-'use client'
-
-import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import type { TrendingFeedsViewModel } from '@/lib/view-models/homepage-view-models'
-import { useTranslations } from '@/lib/i18n/use-translations'
-import type { FollowButton as FollowButtonComponent } from '@/components/shared/follow-button'
-
-const FollowButton = dynamic<Parameters<typeof FollowButtonComponent>[0]>(() =>
-  import('@/components/shared/follow-button').then(mod => mod.FollowButton),
-)
+import type { Translator } from '@ts-shared/ui-messages'
+import { SignedOutFollowLink } from '@/components/shared/signed-out-follow-link'
 
 interface TrendingFeedsProps {
+  t: Translator
   data: TrendingFeedsViewModel | null
 }
 
-export function TrendingFeeds({ data }: TrendingFeedsProps) {
-  const t = useTranslations()
+export function TrendingFeeds({ data, t }: TrendingFeedsProps) {
   if (!data || data.length === 0) {
     return (
       <p className='text-sm text-muted-foreground'>
@@ -44,10 +37,7 @@ export function TrendingFeeds({ data }: TrendingFeedsProps) {
                 <p className='truncate text-xs text-muted-foreground'>{feed.displayName}</p>
               </div>
               <div className='shrink-0'>
-                <FollowButton
-                  entityType='rss_feed'
-                  entityId={feed.id}
-                />
+                <SignedOutFollowLink />
               </div>
             </div>
           )

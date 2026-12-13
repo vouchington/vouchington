@@ -1,15 +1,13 @@
-'use client'
-
 import Link from 'next/link'
 import type { TopReferralProgramsViewModel } from '@/lib/view-models/homepage-view-models'
-import { useTranslations } from '@/lib/i18n/use-translations'
+import type { Translator } from '@ts-shared/ui-messages'
 
 interface TopReferralProgramsProps {
+  t: Translator
   data: TopReferralProgramsViewModel | null
 }
 
-export function TopReferralPrograms({ data }: TopReferralProgramsProps) {
-  const t = useTranslations()
+export function TopReferralPrograms({ data, t }: TopReferralProgramsProps) {
   if (!data) {
     return (
       <p className='text-sm text-muted-foreground'>

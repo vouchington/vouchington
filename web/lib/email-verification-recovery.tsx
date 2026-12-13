@@ -2,8 +2,16 @@
 
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { EmailVerificationRecoveryDialog } from '@/components/my/email-verification-recovery-dialog'
+import dynamic from 'next/dynamic'
 import { EmailVerificationRecoveryContext } from './email-verification-recovery-context'
+
+const EmailVerificationRecoveryDialog = dynamic(
+  () =>
+    import('@/components/my/email-verification-recovery-dialog').then(
+      m => m.EmailVerificationRecoveryDialog,
+    ),
+  { loading: () => null },
+)
 
 export function EmailVerificationRecoveryProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
@@ -20,16 +28,18 @@ export function EmailVerificationRecoveryProvider({ children }: { children: Reac
   return (
     <EmailVerificationRecoveryContext value={contextValue}>
       {children}
-      <EmailVerificationRecoveryDialog
-        open={open}
-        onOpenChange={setOpen}
-        onVerified={() => {
-          setOpen(false)
-          toast.success('Email verified. Try your action again.')
-          onVerifiedRef.current?.()
-          onVerifiedRef.current = undefined
-        }}
-      />
+      {open && (
+        <EmailVerificationRecoveryDialog
+          open={open}
+          onOpenChange={setOpen}
+          onVerified={() => {
+            setOpen(false)
+            toast.success('Email verified. Try your action again.')
+            onVerifiedRef.current?.()
+            onVerifiedRef.current = undefined
+          }}
+        />
+      )}
     </EmailVerificationRecoveryContext>
   )
 }

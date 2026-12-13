@@ -1,10 +1,15 @@
+import { createTranslator } from '@ts-shared/ui-messages'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { PlatformStatsBar } from '@/components/home/platform-stats-bar'
 import type { PlatformStatsResponse } from '@/types/api-responses'
 
+const t = createTranslator('en', await loadJsonMessages('en'))
+
 const meta = {
   title: 'Home/PlatformStatsBar',
   component: PlatformStatsBar,
+  args: { t, uiLocale: 'en' },
   decorators: [
     Story => (
       <main className='min-h-screen bg-background p-6 text-foreground'>

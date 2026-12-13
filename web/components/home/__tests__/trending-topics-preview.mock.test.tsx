@@ -1,3 +1,5 @@
+import { createTranslator } from '@ts-shared/ui-messages'
+import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -29,9 +31,17 @@ vi.mock(
     }) as unknown as typeof import('next/link'),
 )
 
+const t = createTranslator('en', enMessages)
+
 describe('TrendingTopicsPreview', () => {
   it('renders an empty state link when no topics are trending', () => {
-    render(<TrendingTopicsPreview data={null} />)
+    render(
+      <TrendingTopicsPreview
+        t={t}
+        uiLocale='en'
+        data={null}
+      />,
+    )
 
     expect(screen.getByText('No trending topics yet.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Browse all topics' }).getAttribute('href')).toBe(
@@ -52,7 +62,13 @@ describe('TrendingTopicsPreview', () => {
       },
     ]
 
-    render(<TrendingTopicsPreview data={data} />)
+    render(
+      <TrendingTopicsPreview
+        t={t}
+        uiLocale='en'
+        data={data}
+      />,
+    )
 
     expect(screen.getByRole('link', { name: /Acme Rewards/i })).toBeInTheDocument()
     expect(screen.getByText('4.5')).toBeInTheDocument()

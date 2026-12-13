@@ -8,27 +8,35 @@ import { toast } from 'sonner'
 import { Mail } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { CommandSearch } from '@/components/command-search'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 
 import { cn } from '@/lib/utils'
 import { logout } from '@/lib/auth/logout'
 import { useAuth } from '@/lib/auth/context'
 import { getApiErrorMessage } from '@vouchington/api-client'
-import { InboxButton } from '@/components/notifications/inbox-button'
 import { VouchaLogo } from '@/components/brand/voucha-logo'
 import { ContentContainer } from '@/components/layout/content-container'
-import { ProfileMenu } from './navbar/profile-menu'
 import { NavbarSearchButton, NavbarWriteButton } from './navbar/topbar-actions'
-import { WriteDialog } from './navbar/write-dialog'
 import { IntentSwitcher } from './navbar/intent-switcher'
 import { useNavbarKeyboardShortcuts } from './navbar/use-keyboard-shortcuts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ProfileMenuUser } from '@/lib/auth/client-auth-user'
 import type { KeyboardShortcutsDialog as KeyboardShortcutsDialogComponent } from '@/components/keyboard-shortcuts-dialog'
 
+const CommandSearch = dynamic(
+  () => import('@/components/command-search').then(m => m.CommandSearch),
+  { loading: () => null },
+)
+const InboxButton = dynamic(() =>
+  import('@/components/notifications/inbox-button').then(m => m.InboxButton),
+)
+const ProfileMenu = dynamic(() => import('./navbar/profile-menu').then(m => m.ProfileMenu))
+const WriteDialog = dynamic(() => import('./navbar/write-dialog').then(m => m.WriteDialog), {
+  loading: () => null,
+})
 const KeyboardShortcutsDialog = dynamic<Parameters<typeof KeyboardShortcutsDialogComponent>[0]>(
   () => import('@/components/keyboard-shortcuts-dialog').then(m => m.KeyboardShortcutsDialog),
+  { loading: () => null },
 )
 
 export function Navbar({
@@ -145,24 +153,28 @@ export function Navbar({
         </ContentContainer>
       </nav>
 
-      {/* Command search dialog */}
-      <CommandSearch
-        open={searchOpen}
-        onOpenChange={setSearchOpen}
-        isAdmin={currentUser?.roles.includes('administrator') ?? false}
-        isAuthenticated={isAuthenticated}
-      />
+      {searchOpen && (
+        <CommandSearch
+          open={searchOpen}
+          onOpenChange={setSearchOpen}
+          isAdmin={currentUser?.roles.includes('administrator') ?? false}
+          isAuthenticated={isAuthenticated}
+        />
+      )}
 
-      {/* Keyboard shortcuts dialog — rendered unconditionally so the chunk is prefetched */}
-      <KeyboardShortcutsDialog
-        open={shortcutsOpen}
-        onOpenChange={setShortcutsOpen}
-      />
+      {shortcutsOpen && (
+        <KeyboardShortcutsDialog
+          open={shortcutsOpen}
+          onOpenChange={setShortcutsOpen}
+        />
+      )}
 
-      <WriteDialog
-        open={writeOpen}
-        onOpenChange={setWriteOpen}
-      />
+      {isAuthenticated && writeOpen && (
+        <WriteDialog
+          open={writeOpen}
+          onOpenChange={setWriteOpen}
+        />
+      )}
     </>
   )
 }

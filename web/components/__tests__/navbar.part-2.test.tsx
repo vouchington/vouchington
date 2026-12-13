@@ -41,25 +41,23 @@ describe('Navbar user dropdown', () => {
     expect(mockPush).not.toHaveBeenCalled()
   })
 
-  it('renders Landing Pages and Referrals links in the dropdown', () => {
+  it('renders Landing Pages and Referrals links in the dropdown', async () => {
     render(navbarUnderTest())
 
-    // "Landing Pages" also appears in the intent switcher dropdown.
-    // Find the dropdown link by searching all elements with that text and taking the anchor.
-    const allLandingPages = screen.getAllByText('Landing Pages')
-    const landingPagesLink = allLandingPages.map(el => el.closest('a')).find(el => el !== null)
-    expect(landingPagesLink).not.toBeNull()
-    expect(landingPagesLink!.getAttribute('href')).toBe('/my/landing-pages')
+    const landingPagesLink = await screen.findByRole('link', { name: 'Landing Pages' })
+    expect(landingPagesLink).toHaveAttribute('href', '/my/landing-pages')
 
     const referralsLink = screen.getByText('Referrals').closest('a')
     expect(referralsLink).not.toBeNull()
     expect(referralsLink!.getAttribute('href')).toBe('/my/referrals')
   })
 
-  it('renders Profile, Identity, Preferences links in the dropdown', () => {
+  it('renders Profile, Identity, Preferences links in the dropdown', async () => {
     render(navbarUnderTest())
 
-    expect(screen.getByText('Profile').closest('a')?.getAttribute('href')).toBe('/my/profile')
+    expect((await screen.findByText('Profile')).closest('a')?.getAttribute('href')).toBe(
+      '/my/profile',
+    )
     expect(screen.getByText('Identity').closest('a')?.getAttribute('href')).toBe('/my/identity')
     expect(screen.getByText('Preferences').closest('a')?.getAttribute('href')).toBe(
       '/my/preferences',
@@ -72,14 +70,14 @@ describe('Navbar user dropdown', () => {
     expect(screen.queryByText('Profile')).toBeNull()
   })
 
-  it('opens the write dialog from the authenticated write control', () => {
+  it('opens the write dialog from the authenticated write control', async () => {
     render(navbarUnderTest())
 
-    expect(screen.getByTestId('write-dialog')).toHaveAttribute('data-open', 'false')
+    expect(screen.queryByTestId('write-dialog')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Write' }))
 
-    expect(screen.getByTestId('write-dialog')).toHaveAttribute('data-open', 'true')
+    expect(await screen.findByTestId('write-dialog')).toHaveAttribute('data-open', 'true')
   })
 
   it('omits the Sign In control on the login page', () => {
@@ -106,14 +104,14 @@ describe('Navbar user dropdown', () => {
 
     render(navbarUnderTest())
 
-    fireEvent.click(screen.getByText('Sign out'))
+    fireEvent.click(await screen.findByText('Sign out'))
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Failed to log out')
     })
   })
 
-  it('uses a provided sign-out callback without calling logout', () => {
+  it('uses a provided sign-out callback without calling logout', async () => {
     vi.mocked(logout).mockClear()
     const onLoggedOut = vi.fn<() => void>()
     render(
@@ -123,7 +121,7 @@ describe('Navbar user dropdown', () => {
       />,
     )
 
-    fireEvent.click(screen.getByText('Sign out'))
+    fireEvent.click(await screen.findByText('Sign out'))
 
     expect(onLoggedOut).toHaveBeenCalledOnce()
     expect(logout).not.toHaveBeenCalled()
