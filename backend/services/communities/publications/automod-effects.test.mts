@@ -37,7 +37,9 @@ async function publishedPost() {
     postId,
     submittedById: author.id,
   })
-  return { author, communityId: community.id, postId, contentSha256: randomBytes(32) }
+  const contentSha256 = randomBytes(32)
+  await setPostLLMModerationContentSha256(postId, contentSha256)
+  return { author, communityId: community.id, postId, contentSha256 }
 }
 
 describe('flagPostForAutomodReview', () => {
@@ -211,7 +213,6 @@ describe('unpublishPostForAutomodFlag', () => {
   it('replaces an earlier dismissal with the new flag', async () => {
     const post = await publishedPost()
     const moderator = await createTestUser()
-    await setPostLLMModerationContentSha256(post.postId, post.contentSha256)
     await setTestCommunityPostReviewAutomodFlag({ postId: post.postId, action: 'review_queue' })
     await dismissTestCommunityPostReviewAutomodFlag(post.postId, moderator.id)
 

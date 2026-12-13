@@ -12,17 +12,6 @@ export async function softDeleteUserFollowRelations(
   if (objectUserIds.length === 0) return []
 
   const run = options.query ?? write
-  // Pre-lock in ascending object_id order to prevent ABBA deadlocks when called
-  // from within a transaction that already holds other locks. subject_id is fixed,
-  // so ordering on object_id gives deterministic lock acquisition across callers.
-  await run(sql`/* softDeleteUserFollowRelations lockRows */
-    SELECT subject_id, object_id FROM relation__user__follow__user
-    WHERE subject_id = ${subjectUserId}
-      AND object_id = ANY(${objectUserIds}::uuid[])
-      AND deleted_at IS NULL
-    ORDER BY object_id
-    FOR UPDATE
-  `)
   const { rows } = await run<DeletedEntityRelation>(sql`/* softDeleteUserFollowRelations */
     UPDATE relation__user__follow__user
     SET deleted_at = NOW(), deleted_by_id = ${subjectUserId},

@@ -30,17 +30,17 @@ const POST_HAS_MODERATION_TEXT = `(
     )`
 
 /**
- * Locks a post that is still approved, unrejected and published in its community and reads the
+ * Selects a post that is still approved, unrejected and published in its community and reads the
  * moderation-content digest the community moderation run keys its receipt on. Null otherwise, so
  * an unpublished, rejected, deleted, textless or community-less post is never classified or acted on.
  */
-export async function lockCommunityModerationInput(
+export async function readCommunityModerationInput(
   query: TransactionQuery,
   subject: { postId: string | null },
 ): Promise<CurrentClassifierRunInput | null> {
   if (subject.postId === null) throw new Error('community moderation subject must be a post')
   const { rows } = await query<{ input_sha256: Buffer; community_id: string }>(
-    sql`/* lockCommunityModerationInput */
+    sql`/* readCommunityModerationInput */
     SELECT post.llm_moderation_content_sha256 AS input_sha256, review.community_id
     FROM posts post
     JOIN community_post_reviews review ON review.post_id = post.id
@@ -49,8 +49,7 @@ export async function lockCommunityModerationInput(
       AND review.approved_at IS NOT NULL
       AND review.rejected_at IS NULL
       AND review.unpublished_at IS NULL
-      AND `.append(POST_HAS_MODERATION_TEXT).append(sql`
-    FOR UPDATE OF post, review`),
+      AND `.append(POST_HAS_MODERATION_TEXT),
   )
   const row = rows[0]
   return row ? { inputSha256: row.input_sha256, communityId: row.community_id } : null
@@ -85,7 +84,7 @@ export async function requestCommunityModerationRun(
   intent: 'approval' | 'automatic-recovery' = 'approval',
 ): Promise<boolean> {
   const subject = { postId, rssFeedItemId: null }
-  const current = await lockCommunityModerationInput(query, subject)
+  const current = await readCommunityModerationInput(query, subject)
   if (!current) return false
   await requestClassifierRuns(query, {
     subject,

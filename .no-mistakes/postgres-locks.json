@@ -132,6 +132,11 @@
       "category": "for-update"
     },
     {
+      "key": "15278f9dd8d282c0b517ab79fabc45ea#1",
+      "file": "backend/services/communities/publications/pinned.mts",
+      "category": "for-update"
+    },
+    {
       "key": "15954d33ef27fff2276e3fa1adf4a6cf#1",
       "file": "backend/services/urls/hacker-news-references-write.mts",
       "category": "for-no-key-update"
@@ -444,11 +449,6 @@
     {
       "key": "53ebe607f96f9981cdf0d29d9133d11e#1",
       "file": "backend/services/bluesky-accounts/native-callback-failure.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "546e3dd043b1cdacf46110c01e87cd19#1",
-      "file": "backend/services/communities/publications/pinned.mts",
       "category": "for-update"
     },
     {
@@ -807,11 +807,6 @@
       "category": "for-update"
     },
     {
-      "key": "a1d5a55138abc8b335f9e67393d81abd#1",
-      "file": "backend/services/communities/bans/lift.mts",
-      "category": "for-update"
-    },
-    {
       "key": "a1eae7b941b4998311c35abad2bbe159#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-recovery-scan.mts",
       "category": "for-update"
@@ -895,11 +890,6 @@
       "key": "ae50969317d93dd7fabcb9b38cab0014#1",
       "file": "backend/services/copyright-notices/submission-reviews.mts",
       "category": "for-update"
-    },
-    {
-      "key": "af909f04e57fa203d314978355bbc2d5#1",
-      "file": "backend/services/entity-relations/assert-publisher-type-relation.mts",
-      "category": "for-key-share"
     },
     {
       "key": "b069593cfa993c4e5fa4c8363c3e9ffc#1",
@@ -989,11 +979,6 @@
     {
       "key": "c002ce09c3472efa23ae59894014dd9c#1",
       "file": "backend/services/rss-feeds/hard-delete-child-rows.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "c05893391e8b772b6e86dd02f1dd1cfc#1",
-      "file": "backend/services/communities/publications/moderation-run.mts",
       "category": "for-update"
     },
     {
@@ -1219,11 +1204,6 @@
     {
       "key": "df37759efabd94f49ddd1fa4bbf1c1d0#1",
       "file": "backend/services/data-retention/cleanup-agent-moderation-hash-work.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "e363a59b829f3540d4d666463cd6f7b5#1",
-      "file": "backend/services/communities/bans/lift.mts",
       "category": "for-update"
     },
     {
@@ -1831,13 +1811,13 @@
     },
     {
       "file": "backend/services/communities/publications/agent-moderate.mts",
-      "key": "3b6003711e04341f7754ced7fad9e707#1",
+      "key": "ca33e8d64e9216395bb2a58bb103e54c#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
     {
       "file": "backend/services/communities/publications/agent-moderate.mts",
-      "key": "ca33e8d64e9216395bb2a58bb103e54c#1",
+      "key": "dc79dd6bea34c90cf87ab4ba581b2674#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
@@ -3902,12 +3882,6 @@
     {
       "file": "backend/services/entity-relations/run-relation-transaction.mts",
       "key": "2879c6b93037768518cd09c189cd52cc#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/entity-relations/soft-delete-user-follows.mts",
-      "key": "13af7af9f4af4c29a740d51472bce9f0#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

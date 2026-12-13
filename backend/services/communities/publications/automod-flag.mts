@@ -67,6 +67,11 @@ export async function flagPostForAutomodReview(
       AND rejected_at IS NULL
       AND unpublished_at IS NULL
       AND platform_override_at IS NULL
+      AND EXISTS (
+        SELECT 1 FROM posts post
+        WHERE post.id = ${input.postId} AND post.deleted_at IS NULL
+          AND post.llm_moderation_content_sha256 = ${input.contentSha256}
+      )
     `,
     { query },
   )

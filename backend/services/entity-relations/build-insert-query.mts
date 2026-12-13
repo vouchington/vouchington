@@ -1,3 +1,4 @@
+import { PUBLISHER_TYPE_SLUGS } from '@ts-shared/utils/publisher-types'
 import type { BasicUser } from '@voucha/types/entities/user'
 import type { EntityRelationMetadata } from './metadata.mts'
 import sql, { type SQLStatement } from 'sql-template-strings'
@@ -66,41 +67,15 @@ export function buildInsertBody(
   const objectIds = pairs.map(({ object }) => object.id)
   const table = relation.table_name
 
-  // `existing` locks the prior row through one primary-key probe per pair, in subject/object
-  // order, before the upsert reads it. This matters when a concurrent
-  // soft-delete commits between this statement's snapshot and its ON CONFLICT update: without the
-  // lock, `existing` can report the stale active version while the upsert resurrects the deleted
-  // version, causing downstream publication capture to skip that real eligibility transition.
-  // The final SELECT therefore exposes `newly_active`: true for a fresh insert or a resurrection,
-  // false for a no-op retry of an already-active row. `xmax = 0` alone can't make this distinction
-  // because both a no-op retry and a resurrection take the ON CONFLICT DO UPDATE path.
+  // OLD is the version ON CONFLICT actually replaced, including a concurrent soft deletion.
   const query = sql`
     WITH input AS (
       SELECT subject_id, object_id, ordinality
       FROM unnest(${subjectIds}::uuid[], ${objectIds}::uuid[]) WITH ORDINALITY
         AS t(subject_id, object_id, ordinality)
     ),
-    ordered_input AS MATERIALIZED (
-      SELECT subject_id, object_id
-      FROM input
-      ORDER BY subject_id, object_id
-    ),
-    existing AS MATERIALIZED (
-      SELECT r.subject_id, r.object_id, r.deleted_at
-      FROM ordered_input
-      JOIN LATERAL (
-        SELECT subject_id, object_id, deleted_at
-        FROM `
-  query.append(table)
-  query.append(sql` relation
-        WHERE relation.subject_id = ordered_input.subject_id
-          AND relation.object_id = ordered_input.object_id
-        FOR UPDATE
-        LIMIT 1
-      ) r ON TRUE
-    ),
     upserted AS (
-      INSERT INTO `)
+      INSERT INTO `
   query.append(table)
   query.append(sql` (`)
   query.append(columns.join(', '))
@@ -110,9 +85,16 @@ export function buildInsertBody(
     query.append(sql`, uuidv7()`)
   }
   query.append(sql`
-      FROM input
-      LEFT JOIN existing
-        ON existing.subject_id = input.subject_id AND existing.object_id = input.object_id`)
+      FROM input`)
+  if (relation.predicate === 'publisher_type') {
+    query.append(sql`
+      JOIN topics source ON source.id = input.subject_id
+        AND source.topic_type = 'rss_feed'
+        AND source.deleted_at IS NULL AND source.merged_into_topic_id IS NULL
+      JOIN topics publisher ON publisher.id = input.object_id
+        AND publisher.slug = ANY(${PUBLISHER_TYPE_SLUGS})
+        AND publisher.deleted_at IS NULL AND publisher.merged_into_topic_id IS NULL`)
+  }
   // A bookmark never lands on a topic soft-deleted since the caller looked it up, so the caller
   // needs no second read of the topic. The row is simply not inserted and not returned.
   if (relation.is_bookmark && relation.object_type === 'topic') {
@@ -164,16 +146,14 @@ export function buildInsertBody(
   query.append(sql`
 	      RETURNING `)
   query.append(returningColumns.join(', '))
-  query.append(sql`
+  query.append(sql`, (OLD.subject_id IS NULL OR OLD.deleted_at IS NOT NULL) AS newly_active
 	    )
     SELECT `)
   query.append(returningColumns.map(column => `upserted.${column}`).join(', '))
-  query.append(sql`, (existing.subject_id IS NULL OR existing.deleted_at IS NOT NULL) AS newly_active
+  query.append(sql`, upserted.newly_active
     FROM upserted
     JOIN input
       ON input.subject_id = upserted.subject_id AND input.object_id = upserted.object_id
-    LEFT JOIN existing
-      ON existing.subject_id = upserted.subject_id AND existing.object_id = upserted.object_id
     ORDER BY input.ordinality
 	  `)
 

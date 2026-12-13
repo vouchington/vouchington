@@ -33,6 +33,11 @@ export async function requestClassifierRuns(
     SET stale_at = clock_timestamp()
     FROM classifiers classifier
     WHERE classifier.id = request.classifier_id AND classifier.slug = ANY(${slugs}::text[])
+      AND (${input.subject.postId}::uuid IS NULL OR EXISTS (
+        SELECT 1 FROM posts post
+        WHERE post.id = ${input.subject.postId} AND post.deleted_at IS NULL
+          AND post.llm_moderation_content_sha256 = ${input.inputSha256}
+      ))
       AND request.input_sha256 <> ${input.inputSha256}
       AND request.run_settled_at IS NULL AND request.no_work_at IS NULL AND request.stale_at IS NULL
       AND `.append(requestSubject(input.subject)),
@@ -48,6 +53,11 @@ export async function requestClassifierRuns(
       ${input.inputSha256}
     FROM classifiers classifier
     WHERE classifier.slug = ANY(${slugs}::text[])
+      AND (${input.subject.postId}::uuid IS NULL OR EXISTS (
+        SELECT 1 FROM posts post
+        WHERE post.id = ${input.subject.postId} AND post.deleted_at IS NULL
+          AND post.llm_moderation_content_sha256 = ${input.inputSha256}
+      ))
     ORDER BY classifier.id
     ON CONFLICT `
       .append(conflict)
