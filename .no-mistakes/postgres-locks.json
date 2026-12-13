@@ -797,6 +797,11 @@
       "category": "for-update"
     },
     {
+      "key": "90a447a526acfeae40870c469c4f50cf#1",
+      "file": "backend/services/rss-feed-items/hacker-news-flags.mts",
+      "category": "for-no-key-update"
+    },
+    {
       "key": "90bc15da3970fe1c2a0c007fefafe48d#1",
       "file": "backend/services/data-retention/cleanup-auth-session-candidates.mts",
       "category": "for-update"
@@ -5907,6 +5912,12 @@
     {
       "file": "backend/services/rss-feed-items/clear-unlinked-topic-alias-category-batch.mts",
       "key": "0c0a51039557b5e16a5364d63a853eb1#1",
+      "reason": "executor SQL could not be resolved",
+      "count": 1
+    },
+    {
+      "file": "backend/services/rss-feed-items/hacker-news-flags.mts",
+      "key": "5ac586d939bb174ea9a7a17e7a53f520#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
