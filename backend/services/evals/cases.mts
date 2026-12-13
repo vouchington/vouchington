@@ -1,3 +1,4 @@
+import type { PlannedCase } from './run-types.mts'
 import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
 import { firstVisibleRssTextField } from '@modules/utils'
 import { admitCasePilot } from './admission.mts'
@@ -21,17 +22,14 @@ type CaseInput = {
   evalSetId: string
   source: DirectSource | { kind: 'rss'; id: string }
   expectedLabels: readonly string[]
-  priority: 'critical' | 'high' | 'medium' | 'low'
+  priority: PlannedCase['priority']
   required: boolean
   candidates?: (Snapshot & { key: string })[]
 }
-export type EvalCase = {
-  id: string
+export type EvalCase = PlannedCase & {
   input_snapshot: Snapshot & { rss_media_type?: string; moderation_texts?: string[] }
   candidate_snapshot: NonNullable<CaseInput['candidates']>
   expected_labels: string[]
-  priority: CaseInput['priority']
-  required: boolean
   source_visibility: 'public' | 'restricted' | 'private' | 'custom'
 }
 

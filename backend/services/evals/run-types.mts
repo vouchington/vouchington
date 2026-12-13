@@ -1,7 +1,10 @@
 import assert from 'http-assert'
-import type { EvalCase } from './cases.mts'
 
-export type PlannedCase = Pick<EvalCase, 'id' | 'priority' | 'required'>
+export type PlannedCase = {
+  id: string
+  priority: 'critical' | 'high' | 'medium' | 'low'
+  required: boolean
+}
 
 type Arm = {
   prompt_version_id: string

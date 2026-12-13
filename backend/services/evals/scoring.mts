@@ -1,5 +1,4 @@
 import { bootstrap } from './bootstrap.mts'
-import type { EvalCase } from './cases.mts'
 import type { Attempt, PlannedCase, Run } from './run-types.mts'
 
 const priorities = {
@@ -14,7 +13,7 @@ function passesNeeded(percent: number, planned: number) {
   return Math.floor((percent * planned + 99) / 100)
 }
 
-export function caseTarget(row: Pick<EvalCase, 'priority' | 'required'>, planned: number) {
+export function caseTarget(row: Pick<PlannedCase, 'priority' | 'required'>, planned: number) {
   const priority = row.required ? 'required' : row.priority
   const { target, weight } = priorities[priority]
   return { priority, weight, needed: passesNeeded(target, planned) }
