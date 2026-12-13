@@ -1,9 +1,15 @@
 import { randomBytes } from 'node:crypto'
 import type { TransactionQuery } from '@data-stores/psql/types'
-import { beginTransaction, createTestUser, insertTestUrlHostname } from '@voucha/test-helpers'
+import {
+  beginTransaction,
+  createTestUser,
+  insertTestUrlHostname,
+  updateUrlHostnameBlocked,
+} from '@voucha/test-helpers'
 import { describe, expect, it } from 'vitest'
 import { blockHostname } from './block-hostname.mts'
 import {
+  getHostnameBlockCleanupOperation,
   getHostnameBlockCleanupOperationInTransaction,
   lockHostnameBlockCleanupOperation,
 } from './cleanup-operation.mts'
@@ -45,54 +51,63 @@ describe('hostname block lock ordering', () => {
     await blockTransaction.commit()
   })
 
-  it('preserves cleanup ownership when a direct child block overlaps projection', async () => {
-    const administrator = await createTestUser({ administrator: true })
-    const rootHostname = randomHostname('child-order')
-    const [rootId, childId] = await Promise.all([
-      insertTestUrlHostname({ hostname: rootHostname }),
-      insertTestUrlHostname({ hostname: `child.${rootHostname}` }),
-    ])
-    const admission = await blockHostname(administrator.id, rootId)
-    const initialProjection = await projectNextHostnameBlockSubdomainPage(
-      admission.operation_id,
-      0,
-      undefined,
-      10,
-    )
+  it.each(['projected', 'unattached'] as const)(
+    'counts a %s child block once when admission overlaps projection',
+    async state => {
+      const administrator = await createTestUser({ administrator: true })
+      const rootHostname = randomHostname('child-order')
+      const [rootId, childId] = await Promise.all([
+        insertTestUrlHostname({ hostname: rootHostname }),
+        insertTestUrlHostname({ hostname: `child.${rootHostname}` }),
+      ])
+      if (state === 'unattached') await updateUrlHostnameBlocked(childId, true)
+      const admission = await blockHostname(administrator.id, rootId)
 
-    await using projectionTransaction = await beginTransaction()
-    const operation = await getHostnameBlockCleanupOperationInTransaction(
-      projectionTransaction,
-      admission.operation_id,
-    )
-    const { candidates } = await lockHostnameBlockSubdomainCandidatePage(
-      projectionTransaction,
-      operation!,
-      undefined,
-      10,
-    )
-    expect(candidates.map(candidate => candidate.id)).toContain(childId)
+      if (state === 'projected')
+        await projectNextHostnameBlockSubdomainPage(admission.operation_id, 0, undefined, 10)
 
-    await using childTransaction = await beginTransaction()
-    const childUpdateDispatched = Promise.withResolvers<void>()
-    const barrieredChildQuery = queryProxy(childTransaction, statement => {
-      if (statement.includes('/* blockHostname_introduceTarget */')) {
-        childUpdateDispatched.resolve()
-      }
-    })
-    const childBlock = blockHostname(administrator.id, childId, { query: barrieredChildQuery })
-    await childUpdateDispatched.promise
+      await using projectionTransaction = await beginTransaction()
+      const operation = await getHostnameBlockCleanupOperationInTransaction(
+        projectionTransaction,
+        admission.operation_id,
+      )
+      const { candidates } = await lockHostnameBlockSubdomainCandidatePage(
+        projectionTransaction,
+        operation!,
+        undefined,
+        10,
+      )
+      expect(candidates.map(candidate => candidate.id)).toContain(childId)
 
-    await expect(
-      lockHostnameBlockCleanupOperation(projectionTransaction, admission.operation_id),
-    ).resolves.toMatchObject({ progress: initialProjection.operation!.progress })
-    await projectionTransaction.commit()
+      await using childTransaction = await beginTransaction()
+      const childUpdateDispatched = Promise.withResolvers<void>()
+      const barrieredChildQuery = queryProxy(childTransaction, statement => {
+        if (statement.includes('/* blockHostname_introduceTarget */')) {
+          childUpdateDispatched.resolve()
+        }
+      })
+      const childBlock = blockHostname(administrator.id, childId, { query: barrieredChildQuery })
+      await childUpdateDispatched.promise
 
-    await expect(childBlock).resolves.toEqual(
-      expect.objectContaining({ operation_id: admission.operation_id }),
-    )
-    await childTransaction.commit()
-  })
+      await expect(
+        lockHostnameBlockCleanupOperation(projectionTransaction, admission.operation_id),
+      ).resolves.toMatchObject({ progress: operation!.progress })
+      await projectionTransaction.commit()
+
+      await expect(childBlock).resolves.toEqual(
+        expect.objectContaining({ operation_id: admission.operation_id }),
+      )
+      await childTransaction.commit()
+
+      const repeated = await blockHostname(administrator.id, childId)
+      expect(repeated.operation_id).toBe(admission.operation_id)
+      await expect(getHostnameBlockCleanupOperation(admission.operation_id)).resolves.toMatchObject(
+        {
+          blockedHostnameCount: 2,
+        },
+      )
+    },
+  )
 })
 
 function queryProxy(
