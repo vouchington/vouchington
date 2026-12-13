@@ -24,18 +24,10 @@ function registrationImageId(data: unknown): string | undefined {
  * image.
  */
 async function settledRegistration<T>(run: () => Promise<T>): Promise<T> {
-  const pending: Promise<unknown>[] = []
-  const enqueue = imageEnqueues.enqueueBulkStaydownHashes
-  const spy = vi
-    .spyOn(imageEnqueues, 'enqueueBulkStaydownHashes')
-    .mockImplementation((imageIds, source) => {
-      const jobs = enqueue(imageIds, source)
-      pending.push(jobs)
-      return jobs
-    })
+  const spy = vi.spyOn(imageEnqueues, 'enqueueBulkStaydownHashes')
   try {
     const result = await run()
-    await Promise.all(pending)
+    await Promise.all(spy.mock.results.map(call => call.value))
     return result
   } finally {
     spy.mockRestore()

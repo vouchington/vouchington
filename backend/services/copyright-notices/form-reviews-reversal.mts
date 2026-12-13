@@ -40,7 +40,7 @@ export async function reverseAutomatedCopyrightRestrictionsInTransaction(
   },
 ): Promise<{ restrictionIds: string[]; intentIds: string[] }> {
   const { noticeId, submissionId, moderatorId, reviewedAt, claimantSuspensionId } = input
-  const rows: Array<{ id: string }> = []
+  const reversedRestrictionIds: string[] = []
   // no-mistakes-disable-next-line query-reached-per-item: each capped update removes the reviewed restrictions from the eligible set before the next batch selects.
   await drainBatchedWrite(getCopyrightSweepLimits().batchSize, async limit => {
     const { rows: updated } = await transaction<{ id: string }>(sql`
@@ -77,14 +77,14 @@ export async function reverseAutomatedCopyrightRestrictionsInTransaction(
       )
       RETURNING restriction.id
     `)
-    rows.push(...updated)
+    for (const restriction of updated) reversedRestrictionIds.push(restriction.id)
     return updated.length
   })
   const intentIds: string[] = []
-  for (const restriction of rows) {
+  for (const restrictionId of reversedRestrictionIds) {
     // oxlint-disable-next-line no-await-in-loop -- each placement owns an independent durable saga.
     const intent = await createCopyrightRestoreIntentForReversalInTransaction(
-      restriction.id,
+      restrictionId,
       transaction,
     )
     intentIds.push(intent.id)
@@ -92,14 +92,14 @@ export async function reverseAutomatedCopyrightRestrictionsInTransaction(
   // Each newly reviewed restriction requires durable notices, created together.
   await createCopyrightStatementDeliveriesInTransaction(
     await buildCopyrightReviewOutcomeDeliveries(
-      rows.map(restriction => ({
+      reversedRestrictionIds.map(restrictionId => ({
         noticeId,
-        restrictionId: restriction.id,
+        restrictionId,
         action: 'reverse' as const,
       })),
       transaction,
     ),
     transaction,
   )
-  return { restrictionIds: rows.map(restriction => restriction.id), intentIds }
+  return { restrictionIds: reversedRestrictionIds, intentIds }
 }
