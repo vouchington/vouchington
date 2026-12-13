@@ -5,8 +5,11 @@ import type { CommentNodeData } from '../comment-tree-utils'
 import type { PostsResponseBody } from '@/types/api-responses'
 import type { Post } from '@/types/posts'
 
+const getCommentNodes = vi.hoisted(() => vi.fn<() => CommentNodeData[]>(() => []))
 const mockTreeState = vi.hoisted(() => ({
-  commentNodes: [] as CommentNodeData[],
+  get commentNodes() {
+    return getCommentNodes()
+  },
   sort: 'new' as 'new' | 'best',
   setSort: vi.fn<(value: 'new' | 'best') => void>(),
   setQuoteMarkdown: vi.fn<(value: string) => void>(),
@@ -112,14 +115,14 @@ function makeComment(overrides: Partial<Post> = {}): Post {
 
 describe('CommentTree quote locking', () => {
   beforeEach(() => {
-    mockTreeState.commentNodes = []
+    getCommentNodes.mockReset()
     mockTreeState.setQuoteMarkdown.mockClear()
     mockTreeState.setReplyToId.mockClear()
   })
 
   it('does not quote an individually locked comment', () => {
     const lockedComment = makeComment({ locked_at: '2026-06-01T00:00:00Z' })
-    mockTreeState.commentNodes = [{ post: lockedComment, children: [], html: '<p>Comment</p>' }]
+    getCommentNodes.mockReturnValue([{ post: lockedComment, children: [], html: '<p>Comment</p>' }])
 
     render(
       <CommentTree
@@ -141,7 +144,7 @@ describe('CommentTree quote locking', () => {
   it('threads rootPostSlug into quote markdown and CommentNode while keeping rootPostId UUID', () => {
     const uuid = '11111111-1111-4111-8111-111111111111'
     const comment = makeComment({ id: 'comment-42', markdown: 'Nice point' })
-    mockTreeState.commentNodes = [{ post: comment, children: [], html: '<p>Nice point</p>' }]
+    getCommentNodes.mockReturnValue([{ post: comment, children: [], html: '<p>Nice point</p>' }])
 
     render(
       <CommentTree

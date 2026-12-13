@@ -1,4 +1,4 @@
-import { scoreVoteProps } from '@/test-helpers/components/comments/comment-node.mock-support'
+import { recordScoreVote } from '@/test-helpers/components/comments/comment-node.mock-support'
 import {
   createCommentNodeProps,
   makeCommentNode,
@@ -15,15 +15,17 @@ const makePost = makeCommentPost
 const makeNode = makeCommentNode
 const defaultProps = createCommentNodeProps()
 
-const mockAuthState = vi.hoisted(() => ({
-  currentUser: null as { id: string } | null,
-  isAuthenticated: false,
-}))
+const mockUseAuth = vi.hoisted(() =>
+  vi.fn<() => { currentUser: { id: string } | null; isAuthenticated: boolean }>(() => ({
+    currentUser: null,
+    isAuthenticated: false,
+  })),
+)
 vi.mock(
   import('@/lib/auth/context'),
   () =>
     ({
-      useAuth: () => mockAuthState,
+      useAuth: mockUseAuth,
     }) as unknown as typeof import('@/lib/auth/context'),
 )
 
@@ -43,17 +45,15 @@ vi.mock(
 
 describe('CommentNode', () => {
   beforeEach(() => {
-    scoreVoteProps.length = 0
+    recordScoreVote.mockClear()
   })
 
   afterEach(() => {
-    mockAuthState.currentUser = null
-    mockAuthState.isAuthenticated = false
+    mockUseAuth.mockReset()
   })
 
   it('derives recursive child authentication from auth context', () => {
-    mockAuthState.currentUser = { id: 'viewer-1' }
-    mockAuthState.isAuthenticated = true
+    mockUseAuth.mockReturnValue({ currentUser: { id: 'viewer-1' }, isAuthenticated: true })
     const child = makeNode(
       makePost({ id: 'c2', parent_post_id: 'c1', created_by_id: 'user-2', slug: 'c2' }),
     )
