@@ -65,4 +65,30 @@ describe('Gemini evals', () => {
     expect(attempts).toHaveLength(2)
     expect(attempts.every(a => a.raw_output === null && a.error_kind === 'cancelled')).toBe(true)
   })
+
+  it('recovers a lost submission and retries a missing shard without resubmitting', async () => {
+    const { id, request, history, caseId } = await setup(true, 'gemini')
+    let missing = true
+    const { answer } = evalVertex(false, (response, url, method) => {
+      if (method === 'POST' && url.pathname.endsWith('/batchPredictionJobs'))
+        throw new Error('lost response')
+      if (missing && url.searchParams.has('generation')) {
+        missing = false
+        return new Response(null, { status: 404 })
+      }
+      return response
+    })
+    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    await processEvalJob(job, { checkCap: async () => null })
+    await makeEvalDue(job)
+    await expect(processEvalJob(job)).rejects.toMatchObject({ status: 404 })
+    await makeEvalDue(job)
+    await processEvalJob(job)
+    expect(answer).toHaveBeenCalledTimes(2)
+    const { run, attempts } = await history()
+    expect(run.status).toBe('completed')
+    expect(run.arms[0]!.provider_batch_ids).toHaveLength(1)
+    expect(attempts).toMatchObject([{ passed: true }, { passed: true }])
+    expect(await hasTestAiUsageResponseKey(`${job}_0_1:${caseId}_1`)).toBe(true)
+  })
 })

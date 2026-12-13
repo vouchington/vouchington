@@ -54,6 +54,10 @@ export interface VertexBatchTransport {
 
 export function platformVertex(transport?: VertexBatchTransport, apiKey?: string) {
   if (!transport || apiKey !== undefined)
-    throw new TypeError('Gemini batches require platform Vertex transport')
+    throw new ModelProviderError(
+      'unsupported-parameter',
+      'Gemini batches require platform Vertex transport',
+      { retryClass: 'permanent' },
+    )
   return transport
 }

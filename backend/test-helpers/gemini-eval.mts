@@ -5,7 +5,10 @@ import { overrideDynamicConfigFieldsForTest } from './dynamic-config.mts'
 import { installFakeVertex } from '../../dev/fake-vertex.mts'
 import recorded from '../modules/model-providers/fixtures/gemini-json.json' with { type: 'json' }
 
-export function evalVertex(invalidSecond = false) {
+export function evalVertex(
+  invalidSecond = false,
+  intercept?: Parameters<typeof installFakeVertex>[2],
+) {
   onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
   const responseId = randomUUID()
   const answer = vi.fn<(key?: string) => unknown>((key?: string) => ({
@@ -28,6 +31,6 @@ export function evalVertex(invalidSecond = false) {
       },
     ],
   }))
-  onTestFinished(installFakeVertex(process.env, answer))
+  onTestFinished(installFakeVertex(process.env, answer, intercept))
   return { answer, responseId }
 }

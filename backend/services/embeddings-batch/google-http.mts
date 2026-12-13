@@ -1,11 +1,13 @@
 import { apiEgressProxyTransport } from '@modules/api-egress-proxy'
-import { accessTokenUntilAborted } from '@modules/vertex'
+import { accessTokenUntilAborted, VERTEX_API_BASE_URL } from '@modules/vertex'
 
 export class GoogleBatchApiError extends Error {
   readonly status: number
-  constructor(status: number) {
+  readonly storage: boolean
+  constructor(status: number, storage: boolean) {
     super(`Google batch API request failed (${status})`)
     this.status = status
+    this.storage = storage
   }
 }
 
@@ -29,7 +31,7 @@ export async function googleRequest(
   })
   if (!response.ok) {
     await response.body?.cancel()
-    throw new GoogleBatchApiError(response.status)
+    throw new GoogleBatchApiError(response.status, !url.startsWith(`${VERTEX_API_BASE_URL}/`))
   }
   return response
 }

@@ -1,3 +1,4 @@
+import { GoogleBatchApiError } from '@services/embeddings-batch/google-http'
 import onError from '@modules/on-error'
 import type { pollJsonBatch } from '@modules/model-providers/batch'
 import { evalProvider } from './provider.mts'
@@ -31,6 +32,8 @@ export function reportFailure(job: EvalJob, stage: string, error: unknown) {
 // Keep transient and unclassified failures retryable. Only handle errors from
 // receipt retrieval here, never failures writing usage or publishing history.
 export function unavailableReceipt(error: unknown): undefined {
+  // A missing GCS generation is not evidence that the Vertex receipt expired.
+  if (error instanceof GoogleBatchApiError && error.storage) throw error
   // A permanent client or credential error says nothing about receipt lifetime.
   if (error instanceof Error && 'status' in error && (error.status === 404 || error.status === 410))
     return undefined

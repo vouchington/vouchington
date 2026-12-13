@@ -38,6 +38,7 @@ export function hasConfiguredVertexEnvironment(env: NodeJS.ProcessEnv = process.
 export function installFakeVertex(
   env: NodeJS.ProcessEnv = process.env,
   textResponse?: (key?: string) => unknown,
+  intercept?: (response: Response, url: URL, method: string) => Response,
 ): () => void {
   if (isFakeVertexForbidden(env)) {
     throw new Error('Fake Vertex must not activate in a deployed environment')
@@ -60,7 +61,17 @@ export function installFakeVertex(
   apiEgressProxyTransport.getRoutedFetch = (route, profile) => {
     const routed = originalGetRoutedFetch(route, profile)
     if (route !== 'gemini_embeddings_enabled') return routed
-    return async (input, init) => (await handleFake(input, init)) ?? routed(input, init)
+    return async (input, init) => {
+      const response = await handleFake(input, init)
+      if (!response) return routed(input, init)
+      return (
+        intercept?.(
+          response,
+          new URL(input instanceof Request ? input.url : String(input)),
+          init?.method ?? 'GET',
+        ) ?? response
+      )
+    }
   }
 
   return () => {
