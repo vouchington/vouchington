@@ -69,7 +69,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/card/[id]/tags/[objectType]", selectorId: "web.route.7275142f1ee2f06a.3a1bafcd6f86208e", hasMembership: true },
   { pattern: "/cards", selectorId: "web.route.ca92706ff831384d.d1537411a19cd1b8", hasMembership: true },
   { pattern: "/channels", selectorId: "web.route.8d58830b786c14ee.13d3edb91ba8fa43", hasMembership: true },
-  { pattern: "/communities", selectorId: "web.route.cdc3229a82e4d82b.1a70031dcd821cf9", hasMembership: true },
+  { pattern: "/communities", selectorId: "web.route.cdc3229a82e4d82b.d7bbb3016c451b34", hasMembership: true },
   { pattern: "/communities/[slug]", selectorId: "web.route.ad335debd5c79789.6afbcb060e80ae94", hasMembership: true },
   { pattern: "/communities/[slug]/apply", selectorId: "web.route.4cdd4f0dcf4df49a.2f459f1784e3cc9a", hasMembership: true },
   { pattern: "/communities/[slug]/lists", selectorId: "web.route.92b4b662bd1782c7.f47658e57fcae649", hasMembership: true },

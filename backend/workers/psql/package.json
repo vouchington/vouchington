@@ -17,6 +17,7 @@
     "@data-stores/psql": "workspace:^",
     "@data-stores/valkey-glide-mq": "workspace:^",
     "@queues/psql": "workspace:^",
+    "@services/classifiers": "workspace:^",
     "@services/copyright-notices": "workspace:^",
     "@services/data-retention": "workspace:^",
     "@services/elections-votes": "workspace:^",
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@data-stores/valkey-core": "workspace:^",
+    "@services/communities": "workspace:^",
     "@voucha/test-helpers": "workspace:^"
   }
 }

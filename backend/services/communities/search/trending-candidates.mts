@@ -4,7 +4,7 @@ import { appendCommunityTextProbe } from './text-filter.mts'
 /**
  * The candidate query for sort=trending: the materialized 30-day score joined to communities,
  * before the shared filters, hydration and keyset tail. Only the filters that exist for it apply:
- * q, member_id and has_list_items. The shared tail orders by (trending_score, id) with a keyset
+ * q, member_id and has_list_items. The shared tail orders by (rank_score, id) with a keyset
  * cursor inside this CTE, so the ranking index on mv_trending_communities serves the page.
  */
 export function startTrendingCommunityCandidates(
@@ -18,7 +18,7 @@ export function startTrendingCommunityCandidates(
       WHERE user_id = ${memberUserId} AND removed_at IS NULL
     ), `)
   query.append(sql`candidate_communities AS MATERIALIZED (
-      SELECT c.id, c.name, trending.trending_score, counts.list_item_count, counts.member_count,
+      SELECT c.id, c.name, trending.trending_score, trending.rank_score, counts.list_item_count, counts.member_count,
         counts.virtual_subscription_count, counts.proxy_follow_count, counts.proxy_mute_count
       FROM mv_trending_communities trending
       JOIN communities c ON c.id = trending.id

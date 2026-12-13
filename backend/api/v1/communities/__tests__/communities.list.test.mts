@@ -131,7 +131,7 @@ describe('communities', () => {
         await request.get('/api/v1/communities?list_type=invalid').expect(400)
       })
 
-      it('returns community_metrics when sort=members', async () => {
+      it.each(['members', 'discovery'])('returns community_metrics when sort=%s', async sort => {
         const random = createRandomString(8)
         await insertTestCommunity({
           createdById: user.id,
@@ -142,13 +142,12 @@ describe('communities', () => {
 
         const request = createRequest()
         const response = await request
-          .get(`/api/v1/communities?sort=members&q=${random}`)
+          .get(`/api/v1/communities?sort=${sort}&q=${random}`)
           .expect(200)
 
-        expect(response.body).toHaveProperty('community_metrics')
-        const allCommunityIds = Object.keys(response.body.community_metrics ?? {})
-        expect(allCommunityIds.length).toBeGreaterThan(0)
-        const firstMetrics = response.body.community_metrics[allCommunityIds[0]!]
+        expect(response.body.results).toHaveLength(1)
+        const firstMetrics = response.body.community_metrics[response.body.results[0].id]
+        expect(firstMetrics).not.toHaveProperty('discovery_score')
         expect(firstMetrics).toHaveProperty('member_count')
         expect(firstMetrics).toHaveProperty('virtual_subscription_count')
       })

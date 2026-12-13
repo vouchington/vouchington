@@ -98,7 +98,7 @@ export function mapCommunitySearchResult(
             hasNextPage,
             getCursor: c => ({ score: trendingScores[c.id] ?? 0, id: c.id }),
           })
-        : options.sort === 'members'
+        : options.sort === 'members' || options.sort === 'discovery'
           ? buildPageInfo(results, {
               hasNextPage,
               getCursor: c => ({ score: metricsMap[c.id]?.member_count ?? 0, id: c.id }),

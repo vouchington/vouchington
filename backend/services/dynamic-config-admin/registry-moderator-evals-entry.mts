@@ -1,5 +1,6 @@
 import {
   MAX_CLASSIFIER_SLOTS,
+  MAX_DISCOVERY_BOOST,
   moderatorEvalsConfig,
 } from '@services/classifiers/moderator-evals-config'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
@@ -16,6 +17,13 @@ export const moderatorEvalsRegistryEntry = defineDynamicConfigNamespace({
     enabled: {
       description:
         'Require slots for live community classification and enable moderator evaluations. Keep off until moderator evaluations and quotas are ready.',
+    },
+    discovery_boost: {
+      description:
+        'Ranking points for a community with an active classifier slot at the next discovery refresh. Set to zero to disable the boost.',
+      minValue: 0,
+      maxValue: MAX_DISCOVERY_BOOST,
+      integer: true,
     },
     plus_slots: { description: 'Classifier slots per Plus moderator.', ...slotBounds },
     pro_slots: { description: 'Classifier slots per Pro moderator.', ...slotBounds },

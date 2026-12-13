@@ -4,6 +4,7 @@ import type { Community, CommunityMetrics } from './types.mts'
 export const COMMUNITY_SORT_MODES = [
   'name',
   'members',
+  'discovery',
   'virtual_subscriptions',
   'trending',
 ] as const

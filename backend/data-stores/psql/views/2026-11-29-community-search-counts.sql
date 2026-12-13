@@ -34,12 +34,14 @@ WITH members AS (
 )
 SELECT c.id AS community_id,
   COALESCE(members.member_count, 0) AS member_count,
+  COALESCE(members.member_count, 0) + COALESCE(classifier.boost, 0) AS discovery_score,
   COALESCE(proxy_follows.proxy_follow_count, 0) AS proxy_follow_count,
   COALESCE(proxy_mutes.proxy_mute_count, 0) AS proxy_mute_count,
   COALESCE(proxy_follows.proxy_follow_count, 0) + COALESCE(proxy_mutes.proxy_mute_count, 0)
     AS virtual_subscription_count,
   COALESCE(list_items.list_item_count, 0) AS list_item_count
 FROM communities c
+LEFT JOIN view_community_classifier_boosts classifier ON classifier.community_id = c.id
 LEFT JOIN members ON members.community_id = c.id
 LEFT JOIN proxy_follows ON proxy_follows.community_id = c.id
 LEFT JOIN proxy_mutes ON proxy_mutes.community_id = c.id
@@ -49,6 +51,8 @@ CREATE UNIQUE INDEX idx_mv_community_search_counts__community_id
   ON mv_community_search_counts (community_id);
 CREATE INDEX idx_mv_community_search_counts__members
   ON mv_community_search_counts (member_count DESC, community_id DESC);
+CREATE INDEX idx_mv_community_search_counts__discovery
+  ON mv_community_search_counts (discovery_score DESC, community_id DESC);
 CREATE INDEX idx_mv_community_search_counts__virtual_subscriptions
   ON mv_community_search_counts (virtual_subscription_count DESC, community_id DESC);
 CREATE INDEX idx_mv_community_search_counts__listed_virtual_subscriptions
@@ -63,3 +67,4 @@ COMMENT ON COLUMN mv_community_search_counts.proxy_follow_count IS 'Active proxy
 COMMENT ON COLUMN mv_community_search_counts.proxy_mute_count IS 'Active proxy mutes at refresh time.';
 COMMENT ON COLUMN mv_community_search_counts.virtual_subscription_count IS 'Active proxy follows plus proxy mutes at refresh time.';
 COMMENT ON COLUMN mv_community_search_counts.list_item_count IS 'Active items across all five community list relations at refresh time.';
+COMMENT ON COLUMN mv_community_search_counts.discovery_score IS 'Member count plus the active classifier slot boost at refresh time.';

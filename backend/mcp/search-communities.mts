@@ -46,7 +46,7 @@ const { default: defaultLimit, max } = COMMUNITY_PAGE_LIMIT
 const tool: MergedToolSource<ToolArgs, ToolResult> = {
   schema: {
     description:
-      'Search public communities as a signed-out reader sees them; private communities never appear. q matches names, descriptions and #hashtags. Sort by name (default), members, virtual_subscriptions or trending (most activity over the last 30 days, among the 1000 most active).',
+      'Search public communities by name, description or #hashtag. Results match a signed-out reader’s view. Discovery and trending can rank communities with active classifiers higher.',
     parameters: {
       type: 'object',
       properties: {
@@ -55,7 +55,7 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
           type: 'string',
           enum: [...COMMUNITY_SORT_MODES],
           description:
-            'Sort order: name (A to Z, the default), members (most members first), virtual_subscriptions (most follows first), trending (most activity over the last 30 days first)',
+            'name (A to Z, default), members (strictly by member count), discovery (member count with a classifier boost), virtual_subscriptions (most follows first), or trending (30-day activity with a classifier boost).',
         },
         ...communityPageInputProperties('Communities'),
         feed_category: { type: 'string', enum: ['posts', 'news', 'news_sources', 'news_topics'] },

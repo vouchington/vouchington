@@ -134,6 +134,13 @@ describe('Home', () => {
     ).toBeInTheDocument()
   })
 
+  it('requests the five communities in discovery order', async () => {
+    await renderHome()
+    expect(getTrendingCommunities).toHaveBeenCalledWith({
+      searchParams: { limit: 5, sort: 'discovery' },
+    })
+  })
+
   it('renders Trending Sources section heading', async () => {
     await renderHome()
     expect(screen.getByRole('heading', { level: 2, name: /trending sources/i })).toBeInTheDocument()

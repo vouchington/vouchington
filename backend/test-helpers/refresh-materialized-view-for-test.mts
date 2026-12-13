@@ -5,7 +5,7 @@ import { refreshMaterializedView } from '@data-stores/psql/migration-runner/refr
 const REFRESH_ADVISORY_LOCK_NAME = 'refresh-materialized-view'
 
 /** Wait on the shared refresh key, run `fn` while holding it, then release it. */
-async function withMaterializedViewRefreshLockHeldForTest(
+export async function withMaterializedViewRefreshLockHeldForTest(
   fn: (client: PoolClient) => Promise<unknown>,
 ): Promise<void> {
   const client = await checkoutPoolClient(writePool)

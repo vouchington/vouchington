@@ -13,7 +13,14 @@ vi.mock(
   import('@/components/ui/select'),
   () =>
     ({
-      Select: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+      Select: ({ children, value }: { children: ReactNode; value: string }) => (
+        <div
+          data-testid='selected-sort'
+          data-sort={value}
+        >
+          {children}
+        </div>
+      ),
       SelectContent: ({ children }: { children: ReactNode }) => children,
       SelectItem: ({ children, value }: { children: ReactNode; value: string }) => (
         <option value={value}>{children}</option>
@@ -24,6 +31,13 @@ vi.mock(
 )
 
 describe('CommunityFilters', () => {
+  it('defaults to Discovery and keeps Most Members as a separate sort', () => {
+    render(<CommunityFilters />)
+    expect(screen.getByTestId('selected-sort')).toHaveAttribute('data-sort', 'discovery')
+    expect(screen.getByRole('option', { name: 'Discovery' })).toHaveValue('discovery')
+    expect(screen.getByRole('option', { name: 'Most Members' })).toHaveValue('members')
+  })
+
   it('renders search input with placeholder "Search by text or #topic"', () => {
     render(<CommunityFilters />)
     expect(screen.getByPlaceholderText('Search by text or #topic')).toBeInTheDocument()

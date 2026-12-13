@@ -44,7 +44,7 @@ function buildCommunityItemListItems(
     }, [])
 }
 
-const VALID_SORTS = new Set(['members', 'name'])
+const VALID_SORTS = new Set(['discovery', 'members', 'name'])
 
 function buildNormalizedSortRedirectPath(
   sortParam: string | undefined,
@@ -68,7 +68,7 @@ export default async function CommunitiesPage({ searchParams }: PageProps) {
   const redirectPath = buildNormalizedSortRedirectPath(sortParam, q)
   if (redirectPath) redirect(redirectPath)
 
-  const sort = sortParam ?? 'members'
+  const sort = sortParam || 'discovery'
 
   const queryParams = {
     q,

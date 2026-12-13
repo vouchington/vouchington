@@ -43724,7 +43724,7 @@
             "type": "string"
           },
           "sort": {
-            "enum": ["name", "members", "virtual_subscriptions", "trending"],
+            "enum": ["name", "members", "discovery", "virtual_subscriptions", "trending"],
             "type": "string"
           },
           "topic": {

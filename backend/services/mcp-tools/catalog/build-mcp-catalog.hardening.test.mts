@@ -23,9 +23,9 @@ const names = [
 ]
 // Pin the exact-grant listing including explicit message and household grants.
 const PLUS_WITHOUT_MODERATION_DIGEST =
-  '71769e89d8e62a5b553f8968a632e718f603e3d7e7f4184b952c16c9e68257a9'
-const PRE_MESSAGE_DIGEST = 'aa56195b5bc018b7906c23bca6f31708edd50c3a138c406bbff7453c5868ade9'
-const UMBRELLA_ONLY_DIGEST = 'cf35d114ee167deecf420d65b123d3790d6362d92c42522ed79c93780230ba22'
+  'd8177d2d1b74f47d7e708c5aeaa4c08bf61fdf066fc4a4822d83fff0de16a3de'
+const PRE_MESSAGE_DIGEST = '27230dee6eaa3e318e737c78cd70539e01c92734fe9e46331e3bf868f5583ac3'
+const UMBRELLA_ONLY_DIGEST = 'c8e4cd262084058679127da2116ad856f7847abbb68f6fed112cbb61515a418a'
 // Released native MCP bridges (.NET MemberMcpInputSchema, Swift NativeChatMCPInputSchema) reject
 // the whole catalog when an array has `uniqueItems: true` and `maxItems` above this bound.
 const NATIVE_UNIQUE_ITEMS_MAX_ITEMS = 256

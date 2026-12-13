@@ -34,6 +34,14 @@ The moderator evals rollout owner enables `moderator-evals.enabled` only after c
 first. No community gets a slot automatically. The default is off, so deploying the table leaves
 existing dispatch unchanged and hides slot controls.
 
+Discovery and Trending apply `moderator-evals.discovery_boost` to communities with an active
+slot. Setting it to zero disables the boost. Ranking changes appear at the next successful
+scheduled refresh. Dispatch checks eligibility live.
+
+Public counts and cursors omit the boost to avoid disclosing slot status. Continuations keep
+the original public score so a refresh cannot move the page boundary when that score changes.
+A change to the anchor’s boost can still shift the boundary.
+
 When enabled, one moderator spends one slot for the whole community. Plus includes two and Pro
 includes five by default. The dispatcher checks the allocation before selecting prompts. A worker
 checks again when claiming a queued run. A lapsed membership stops covering the community and

@@ -1,4 +1,5 @@
 import { runRelationVoteReadScenarios } from './relation-vote-reads.mts'
+import { runCommunityDiscoveryScenarios } from './community-discovery.mts'
 import { runCommunitySearchScenarios } from './community-search.mts'
 import { SEED_PREFIX, runAndCapture, seedPostId, seedTopicId, seedUser } from '../run-support.mts'
 import { runRecommendedRssFeedsScenarios } from './recommended-rss-feeds.mts'
@@ -16,7 +17,6 @@ import {
   getPublicUserByAny,
   getTopicByAny,
   getPostIds,
-  searchCommunities,
   searchRssFeeds,
   POST_ELECTION_CONFIG,
   TOPIC_ELECTION_CONFIG,
@@ -89,14 +89,7 @@ export async function runEntityAndCommunityScenarios() {
     }),
   )
 
-  // Trending communities — one keyset page over the materialized score
-  registerScenarioContract('search-communities-trending', {
-    // The ranked fixture includes matching and unrelated communities; the page bound is unchanged.
-    expectations: [{ kind: 'maxProcessedRows', relation: 'mv_trending_communities', max: 26 }],
-  })
-  await runAndCapture('search-communities-trending', () =>
-    searchCommunities({ sort: 'trending', limit: 25 }),
-  )
+  await runCommunityDiscoveryScenarios()
 
   // Trending RSS feeds — 3 CTEs with aggregations across follows and items
   registerScenarioContract('search-rss-feeds-trending', {

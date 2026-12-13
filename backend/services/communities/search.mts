@@ -56,8 +56,14 @@ export async function searchCommunities(
   const cursor = parseCommunitySearchCursor(options?.after, sort)
   const listedVirtual = !!options?.hasListItems && sort === 'virtual_subscriptions'
   const includesNewCommunities =
-    !listedVirtual && (sort === 'members' || sort === 'virtual_subscriptions')
-  const rankColumn = sort === 'members' ? 'member_count' : 'virtual_subscription_count'
+    !listedVirtual &&
+    (sort === 'members' || sort === 'discovery' || sort === 'virtual_subscriptions')
+  const rankColumn =
+    sort === 'members'
+      ? 'member_count'
+      : sort === 'discovery'
+        ? 'discovery_score'
+        : 'virtual_subscription_count'
   const searchQuery = startCommunityCandidates(
     sort,
     !!options?.hasListItems,
@@ -99,10 +105,11 @@ export async function searchCommunities(
   const isAdministrator = options?.currentUser?.roles?.includes('administrator') ?? false
   const isOwnMemberFilter =
     !!options?.memberUserId && options.memberUserId === options?.currentUser?.id
-  if (!isOwnMemberFilter && !isAdministrator) {
+  const visibility = sql``
+  if (!isAdministrator) {
     const currentUserId = options?.currentUser?.id
     if (currentUserId) {
-      eligibility.append(sql`
+      visibility.append(sql`
       AND (
         c.visibility = 'public'
         OR EXISTS (
@@ -113,9 +120,11 @@ export async function searchCommunities(
         )
       )`)
     } else {
-      eligibility.append(sql` AND c.visibility = 'public'`)
+      visibility.append(sql` AND c.visibility = 'public'`)
     }
   }
+
+  if (!isOwnMemberFilter) eligibility.append(visibility)
 
   if (options?.listType) {
     eligibility.append(sql` AND c.list_type = ${options.listType}`)
@@ -136,7 +145,7 @@ export async function searchCommunities(
   appendTopicIdsFilter(eligibility, options?.topicIds)
   searchQuery.append(eligibility)
   if (listedVirtual) searchQuery.append(sql` AND counts.list_item_count > 0`)
-  searchQuery.append(communityCandidateSortTail(sort, cursor, limit, listedVirtual))
+  searchQuery.append(communityCandidateSortTail(sort, cursor, limit, listedVirtual, visibility))
 
   if (includesNewCommunities) {
     appendNewCommunityCandidates(searchQuery, {
@@ -166,9 +175,15 @@ export async function searchCommunities(
       COALESCE(selected.proxy_follow_count, 0) AS proxy_follow_count,
       COALESCE(selected.proxy_mute_count, 0) AS proxy_mute_count,
       COALESCE(selected.virtual_subscription_count, 0) AS virtual_subscription_count`)
+  // A generic plan can hash every community for a parameterized page size.
+  // Keep hydration to one primary-key lookup for each selected row.
   searchQuery.append(sql`
     FROM candidate_communities selected
-    JOIN communities c ON c.id = selected.id`)
+    JOIN LATERAL (SELECT `)
+  searchQuery.append(communityColumns('hydrated'))
+  searchQuery.append(
+    sql` FROM communities hydrated WHERE hydrated.id = selected.id LIMIT 1) c ON TRUE`,
+  )
   searchQuery.append(sql` LEFT JOIN users u ON u.id = c.created_by_id`)
   searchQuery.append(sql` JOIN LATERAL (
     WITH keyed_metrics AS MATERIALIZED (
