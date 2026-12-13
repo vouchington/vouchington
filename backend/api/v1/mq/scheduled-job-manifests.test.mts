@@ -65,6 +65,7 @@ const EXPECTED_SCHEDULED_JOBS = [
   'background/email-digests-moderation-summary',
   'background/email-digests-engagement',
   'background/entityListenerReconciliation',
+  'background/evals-reconcile',
   'background/hostnameBlockingRecovery',
   'find-your-friends/dispatchFacebookFriends',
   'find-your-friends/dispatchXFriends',
@@ -282,12 +283,8 @@ function resolveTemplateData(
 }
 
 function normalizeData(data: unknown): unknown {
-  if (
-    typeof data === 'object' &&
-    data !== null &&
-    'scheduled_at' in data &&
-    typeof data.scheduled_at === 'string'
-  ) {
+  if (typeof data !== 'object' || data === null) return data
+  if ('scheduled_at' in data && typeof data.scheduled_at === 'string') {
     return { ...data, scheduled_at: '[runtime ISO timestamp]' }
   }
   return data

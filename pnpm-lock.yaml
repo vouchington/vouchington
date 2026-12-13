@@ -7294,6 +7294,9 @@ importers:
       '@modules/structured-decisions':
         specifier: workspace:^
         version: link:../../modules/structured-decisions
+      '@queues/background':
+        specifier: workspace:^
+        version: link:../../queues/background
       '@services/ai-usage':
         specifier: workspace:^
         version: link:../ai-usage
@@ -13768,6 +13771,9 @@ importers:
       '@services/communities':
         specifier: workspace:^
         version: link:../../services/communities
+      '@services/eval-runner':
+        specifier: workspace:^
+        version: link:../../services/eval-runner
       '@services/fediverse-instances':
         specifier: workspace:^
         version: link:../../services/fediverse-instances
@@ -13904,6 +13910,9 @@ importers:
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../../services/entity-relations
+      '@services/evals':
+        specifier: workspace:^
+        version: link:../../services/evals
       '@services/follower-distributions':
         specifier: workspace:^
         version: link:../../services/follower-distributions

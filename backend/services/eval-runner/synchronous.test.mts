@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import { background } from '@queues/background/queues'
+import { readEnqueuedJob } from '@voucha/test-helpers'
 import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
 import { addEvalCase } from '@services/evals'
 import { claimEvalJob, checkpointEvalJob } from '@services/evals/job-store'
@@ -111,6 +113,9 @@ describe('synchronous Decisions arms', () => {
     const checkCap = async () => null
     await processEvalJob(job, { decide, checkCap })
     expect(decide).toHaveBeenCalledTimes(8)
+    const next = await readEnqueuedJob(background, { id: `evals.run__${job}__1` })
+    expect(next.data).toEqual({ evalJobId: job })
+    expect(next.opts.ordering).toMatchObject({ key: 'evals', concurrency: 1 })
     await processEvalJob(job, { decide, checkCap })
     expect(decide).toHaveBeenCalledTimes(10)
     expect((await history()).run.status).toBe('completed')

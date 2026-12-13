@@ -1,3 +1,4 @@
+import { EVALS_DOMAIN, EVALS_JOBS } from './evals-jobs.mts'
 import { IMAGE_DELETION_DOMAIN, IMAGE_DELETION_JOBS } from './image-deletion-jobs.mts'
 import { BACKGROUND_DOMAINS, type BackgroundDomain } from '../config.mts'
 import type { BackgroundDomainDefinition, BackgroundJobDefinition } from '../types.mts'
@@ -80,6 +81,7 @@ const BACKGROUND_DOMAIN_DEFINITIONS: readonly BackgroundDomainDefinition[] = [
   TOPIC_MERGE_DOMAIN,
   COMMUNITIES_DOMAIN,
   LANDING_PAGE_ANALYTICS_DOMAIN,
+  EVALS_DOMAIN,
 ]
 
 export const BACKGROUND_JOBS: readonly BackgroundJobDefinition[] = [
@@ -109,6 +111,7 @@ export const BACKGROUND_JOBS: readonly BackgroundJobDefinition[] = [
   ...TOPIC_MERGE_JOBS,
   ...COMMUNITIES_JOBS,
   ...LANDING_PAGE_ANALYTICS_JOBS,
+  ...EVALS_JOBS,
 ]
 
 const jobsByName = new Map(BACKGROUND_JOBS.map(job => [job.name, job]))
@@ -126,7 +129,8 @@ export function getBackgroundJobNames(domain: BackgroundDomain): string[] {
 /** The shared worker's concurrency: the combined load of every domain it replaced. */
 export function getBackgroundWorkerBaseline(): number {
   return BACKGROUND_DOMAIN_DEFINITIONS.reduce(
-    (total, domain) => total + domain.workerConcurrency,
+    (total, domain) =>
+      total + (domain.workerConcurrency === 'shared' ? 0 : domain.workerConcurrency),
     0,
   )
 }

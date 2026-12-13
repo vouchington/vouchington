@@ -30,6 +30,7 @@ import { scheduledJobManifest as urlsDomainsBlacklist } from '@queues/urls-domai
 import { scheduledJobManifest as userRssFeedImports } from '@queues/user-rss-feed-imports/enqueues/schedules'
 import { scheduledJobManifest as voteWeight } from '@queues/vote-aggregation/enqueues/schedules'
 import { scheduledJobManifest as hostnameBlocking } from '@queues/background/enqueues/hostname-blocking-schedules'
+import { scheduledJobManifest as evals } from '@queues/background/enqueues/evals-schedules'
 import { scheduledJobManifest as topicMerge } from '@queues/background/enqueues/topic-merge-schedules'
 import { scheduledJobManifest as emails } from '@queues/emails/enqueues/schedules'
 import { scheduledJobManifest as crawlBrowser } from '@queues/crawl-browser/enqueues/schedules'
@@ -54,6 +55,7 @@ const background = combineBackgroundManifests([
   userRssFeedImports,
   hostnameBlocking,
   topicMerge,
+  evals,
 ])
 
 const backgroundCpu = combineBackgroundCpuManifests([

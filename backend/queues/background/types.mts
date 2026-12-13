@@ -9,8 +9,8 @@ export type BackgroundDomainDefinition = {
   readonly rateLimit?: GroupRateLimit
   /** Group deferral is the default for jobs using the domain key. */
   readonly deferral?: 'group' | 'job'
-  /** The baseline worker concurrency this domain had as its own queue; the shared worker sums them. */
-  readonly workerConcurrency: number
+  /** Migrated queues contribute their old baseline. Native domains can share existing capacity. */
+  readonly workerConcurrency: number | 'shared'
 }
 
 export type BackgroundJobSpec = {

@@ -1,3 +1,5 @@
+import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
+import { enqueueEvalContinuation } from '@queues/background/enqueues/evals'
 import { nextStep } from './rounds.mts'
 import { hasPendingReceipts, checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import assert from 'http-assert'
@@ -71,6 +73,14 @@ export async function closeRefusedJob(job: EvalJob) {
   await publish(job)
 }
 
+export async function checkpointImmediateStep(job: EvalJob) {
+  if (!(await checkpointEvalJob(job, 0))) return
+  const { phase, arms, armIndex } = job.progress
+  if (phase === 'ready' && arms[armIndex]?.provider === 'openai') {
+    await awaitReportedEnqueueAdmission(() => enqueueEvalContinuation(job.id, job.revision))
+  }
+}
+
 export async function advanceRound(job: EvalJob, cases: Awaited<ReturnType<typeof loadCases>>) {
   const p = job.progress
   if (p.refusal) {
@@ -78,13 +88,13 @@ export async function advanceRound(job: EvalJob, cases: Awaited<ReturnType<typeo
     return closeRefusedJob(job)
   }
   if (nextStep(p, cases)) {
-    await checkpointEvalJob(job, 0)
+    await checkpointImmediateStep(job)
     return
   }
   if (!p.pilot && p.round === 1 && !p.attempts.some(a => a.error_kind === 'spend_cap')) {
     p.round = 2
     if (nextStep(p, cases)) {
-      await checkpointEvalJob(job, 0)
+      await checkpointImmediateStep(job)
       return
     }
   }

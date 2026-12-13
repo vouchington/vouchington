@@ -46,11 +46,15 @@ export async function runEvalScenarios(): Promise<void> {
     await write('/* analyzeEvalCases */ ANALYZE eval_sets, eval_cases')
     await captureEvalCases(evalSetId, caseId)
     await captureEvalHistory(setIds, evalSetId, caseId, ROWS_PER_SET)
-    const jobId = await requestEvalRun(seedUser.id, {
-      evalSetId,
-      promptVersionIds: [classifierComparisonPromptVersions.community],
-      pilotCaseId: caseId,
-    })
+    const jobId = await requestEvalRun(
+      seedUser.id,
+      {
+        evalSetId,
+        promptVersionIds: [classifierComparisonPromptVersions.community],
+        pilotCaseId: caseId,
+      },
+      async () => undefined,
+    )
     registerScenarioContract('eval-frozen-input', {
       seededRows: { eval_cases: SET_COUNT * ROWS_PER_SET + 1 },
       expectations: [{ kind: 'maxProcessedRows', relation: 'eval_cases', max: 1 }],

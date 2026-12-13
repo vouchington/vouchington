@@ -24,6 +24,7 @@ export const SCHEDULE_DEFINITIONS: ScheduleDefinition[] = [
         import('@queues/user-rss-feed-imports/enqueues/schedules'),
         import('@queues/background/enqueues/hostname-blocking-schedules'),
         import('@queues/background/enqueues/topic-merge-schedules'),
+        import('@queues/background/enqueues/evals-schedules'),
       ])
       return async () => {
         await background(domains.map(domain => domain.scheduledJobManifest))

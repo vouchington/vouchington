@@ -70,6 +70,7 @@ describe('background queue domain routes', () => {
         'communities',
         'email-digests',
         'entity-listeners',
+        'evals',
         'fediverse-instances',
         'follower-distributions',
         'hostname-blocking',
