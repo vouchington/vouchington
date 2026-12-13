@@ -18,9 +18,8 @@ describe('communities', () => {
       const query = `/api/v1/communities?q=${suffix}&limit=10`
 
       // Concurrent account deletions rotate the shared generation. Keep both GETs in one namespace.
-      using generation = vi
-        .spyOn(anonymousCache, 'getAnonymousCacheGeneration')
-        .mockResolvedValue(randomUUID())
+      using generation = vi.spyOn(anonymousCache, 'getAnonymousCacheGeneration')
+      generation.mockResolvedValue(randomUUID())
       const firstResponse = await createRequest().get(query).expect(200)
       expect(firstResponse.headers['cache-control']).toContain('public')
       expect(resultIds(firstResponse.body.results)).toContain(first.id)
