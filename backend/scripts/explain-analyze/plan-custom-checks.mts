@@ -1,3 +1,4 @@
+import { assertRssUnmatchedAliasWork } from './plan-custom/rss-feed-page-workload-ceilings.mts'
 import type { ExplainResult } from '@vouchington/explain-plan'
 import { assertRssHardDeleteRecoverySeek } from './plan-custom/rss-hard-delete.mts'
 import { assertDispatchWorkPlan } from './plan-custom/dispatch-work.mts'
@@ -71,6 +72,7 @@ const customChecks: Readonly<Record<string, (result: ExplainResult) => void>> = 
   remoteFollowers: assertRemoteFollowerPagePlanShapeIfApplicable,
   reviewRatingWriteBufferBound: assertReviewRatingWriteBufferBound,
   reviewSuccession: assertReviewSuccessionCandidatePlanIfApplicable,
+  rssUnmatchedAliasWork: assertRssUnmatchedAliasWork,
   rssFeedPageWorkload: assertRssFeedPageWorkloadIsBounded,
   rssDispatchEligibleRawBudgetBuffers: assertRssDispatchEligibleRawBudgetBuffers,
   rssHardDeleteRecoverySeek: assertRssHardDeleteRecoverySeek,

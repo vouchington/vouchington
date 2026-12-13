@@ -1,8 +1,10 @@
-import { read } from '@data-stores/psql'
+import { beginTransaction, read } from '@data-stores/psql'
+import { withSeedAnchorClock } from '../seed-clock.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { getRssFeedItemFeedIds } from '../run-services.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import {
+  seedUnmatchedRssAliases,
   RSS_FEED_SPARSE_SHARED_MATCH_COUNT,
   RSS_FEED_SPARSE_VOTED_ITEM_GUID,
   RSS_FEED_SPARSE_VIEWER_ID,
@@ -110,4 +112,47 @@ export async function runRssFeedSparseFollowScenarios(): Promise<void> {
       throw new Error('Sparse follows must return the remaining items in order and end the list')
     }
   })
+
+  // The older matches lie beyond the first publication inspection window. Start just
+  // after the first match so either walk can reach the same fifth item and lookahead.
+  const first = await withSeedAnchorClock(() => getRssFeedItemFeedIds(sparseViewer, { limit: 1 }))
+  const after = first.page_info.end_cursor
+  if (!after) throw new Error('Missing first sparse match cursor')
+  await using transaction = await beginTransaction()
+  await seedUnmatchedRssAliases(transaction)
+  const scenarioId = 'rss-feed-item-feed-many-unmatched-aliases'
+  registerScenarioContract(scenarioId, {
+    expectations: [
+      { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 101 },
+      { kind: 'custom', name: 'rssUnmatchedAliasWork' },
+    ],
+    crossPartition: {
+      rss_feed_items: 'The publication walk can reach any item in the requested week.',
+    },
+  })
+  await runAndCapture(
+    scenarioId,
+    async () => {
+      const page = await getRssFeedItemFeedIds(
+        sparseViewer,
+        { limit: limit - 1, after },
+        new Date(),
+        {
+          query: transaction,
+        },
+      )
+      if (
+        page.results.length !== limit - 1 ||
+        page.results.some((item, index) => item.id !== firstIds[index + 1]) ||
+        !page.page_info.has_next_page ||
+        page.page_info.end_cursor !== cursor
+      )
+        throw new Error(
+          'Unmatched aliases must preserve the full ordered page and continuation cursor',
+        )
+    },
+    undefined,
+    undefined,
+    { transaction },
+  )
 }
