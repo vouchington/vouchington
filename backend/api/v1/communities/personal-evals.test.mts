@@ -1,5 +1,7 @@
+import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
+import { randomBytes } from 'node:crypto'
 import { evalConfig } from '@services/evals/config'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { vi, describe, expect, it, onTestFinished } from 'vitest'
 import { moderatorEvalsConfig } from '@services/classifiers/moderator-evals-config'
 import {
   createTestUser,
@@ -51,5 +53,46 @@ describe('personal eval controls', () => {
     const key = 'invalid credential containing spaces'
     const failure = await request.put(path).send({ provider: 'openai', api_key: key }).expect(400)
     expect(failure.text).not.toContain(key)
+  })
+
+  it('verifies, schedules and revokes a personal credential without returning it', async () => {
+    const { request, path } = await setupModerator(true)
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
+    onTestFinished(() => {
+      vi.unstubAllEnvs()
+    })
+    vi.stubEnv(
+      'VOUCHA_STORED_SECRET_ENCRYPTION_KEYS',
+      `test:base64url:${randomBytes(32).toString('base64url')}`,
+    )
+    const key = randomBytes(32).toString('hex')
+    const fixture = createVertexHttpFixture()
+    fixture.agent
+      .get('https://generativelanguage.googleapis.com')
+      .intercept({
+        method: 'GET',
+        path: '/v1beta/models/gemini-3.5-flash',
+        headers: { 'x-goog-api-key': key },
+      })
+      .reply(200, { name: 'gemini-3.5-flash' })
+    const saved = await fixture.run(async () =>
+      request.put(path).send({ provider: 'gemini', api_key: key }).expect(200),
+    )
+    expect(saved.body).toStrictEqual({
+      id: expect.any(String),
+      provider: 'gemini',
+      last_four: key.slice(-4),
+    })
+    const suite = await request
+      .post(`${path}/suites`)
+      .send({ rule: 'Mentions dogs', text: 'A cat', matches: false })
+      .expect(200)
+    const run = await request
+      .post(path)
+      .send({ set_id: suite.body.id, key_id: saved.body.id })
+      .expect(200)
+    expect(run.text).not.toContain(key)
+    await request.delete(`${path}/${saved.body.id}`).expect(200)
+    expect((await request.get(path).expect(200)).body.keys).toEqual([])
   })
 })
