@@ -63,15 +63,17 @@ export async function listDueEvalJobs(pageSize: number) {
 // Reclaiming a lost delivery fences the old worker. Only the current revision can
 // advance the state or consume the job in the publication transaction.
 export async function claimEvalJob(id: string) {
-  const { adminEnabled, moderatorEnabled } = getEvalConfig()
+  const { adminEnabled, moderatorEnabled, jobRetentionDays } = getEvalConfig()
+  // Leave one day for timeout publication, or half a day for a one-day retention window.
+  const timeoutHours = Math.max(12, (jobRetentionDays - 1) * 24)
   const { rows } = await write<EvalJob>(
     `/* claimEvalJob */
      UPDATE eval_jobs j SET revision = revision + 1, due_at = now() + interval '10 minutes'
      FROM eval_sets s WHERE j.id = $1 AND j.eval_set_id = s.id AND j.due_at <= now()
        AND CASE WHEN s.community_id IS NULL THEN $2::boolean ELSE $3::boolean END
      RETURNING j.id, j.eval_set_id, j.requested_by_id, j.revision, j.progress, s.community_id,
-       j.id < fn_min_uuidv7(now() - interval '6 days') AS timed_out`,
-    [id, adminEnabled, moderatorEnabled],
+       j.id < fn_min_uuidv7(now() - make_interval(hours => $4)) AS timed_out`,
+    [id, adminEnabled, moderatorEnabled, timeoutHours],
   )
   return rows[0]
 }

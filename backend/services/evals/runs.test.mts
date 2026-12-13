@@ -183,7 +183,9 @@ describe('eval run history', () => {
     } finally {
       restore()
     }
-    expect(await listDueEvalJobs(100)).toContain(pending)
+    const claimed = (await claimEvalJob(pending))!
+    expect(claimed).toMatchObject({ id: pending, revision: 1, timed_out: false })
+    expect(await checkpointEvalJob(claimed, 0)).toBe(true)
     await deleteUser(admin, admin)
     expect(await claimEvalJob(pending)).toBeUndefined()
     const history = await listEvalRuns(reader.id, evalSetId)
