@@ -1,3 +1,4 @@
+import { personalModels } from '@services/evals/provider-keys'
 import { getEvalConfig } from '@services/evals/config'
 import {
   checkpointImmediateStep,
@@ -11,7 +12,6 @@ import {
   createJsonProvider,
   type generateJson,
   type JsonBatchResult,
-  type ModelSelection,
 } from '@modules/model-providers'
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { authorizeEvalSet } from '@services/evals/authorization'
@@ -31,11 +31,6 @@ import { flushUsage, saveRunnerAttempt } from './usage.mts'
 import { scoreDecisions, type DecisionDependencies } from './synchronous.mts'
 
 type Dependencies = DecisionDependencies & {
-  resolveKey?: (
-    actor: string,
-    keyId: string,
-    provider: ModelSelection['provider'],
-  ) => Promise<string>
   submit?: typeof submitJsonBatch<unknown>
   poll?: typeof pollJsonBatch<unknown>
   pilot?: typeof generateJson<unknown>
@@ -48,7 +43,10 @@ async function advance(job: EvalJob, deps: Dependencies) {
   const arm = p.arms[p.armIndex]!
   const [prompt] = await loadPrompts(set.classifier_id, [arm.prompt_version_id])
   assert(
-    prompt && prompt.model === arm.model && prompt.provider === arm.provider,
+    prompt &&
+      (p.keyId === null
+        ? prompt.model === arm.model && prompt.provider === arm.provider
+        : arm.provider !== 'typesafe' && personalModels[arm.provider] === arm.model),
     409,
     'Eval prompt changed',
   )
@@ -56,22 +54,18 @@ async function advance(job: EvalJob, deps: Dependencies) {
   const cases = await loadCases(job)
   if (p.pilot && p.attempts.length) return publish(job)
   const planned = planRequests(p, cases)
-  if (prompt.provider === 'openai') {
-    assert(p.keyId === null, 403, 'Eval key unavailable')
+  if (p.keyId !== null || prompt.provider === 'openai') {
     if (await scoreDecisions(job, prompt, planned, deps)) await advanceRound(job, cases)
     return
   }
   const { requests, items } = await prepareBatchItems(prompt, actor, cases, planned)
-  const key =
-    p.keyId === null ? undefined : await deps.resolveKey?.(actor, p.keyId, prompt.provider)
-  assert(p.keyId === null || key, 403, 'Eval key unavailable')
-  const provider = createJsonProvider(selection, key)
+  const provider = createJsonProvider(selection)
   let results = new Map<string, JsonBatchResult<unknown>>()
   let failure: ReturnType<typeof reportFailure> | undefined
   if (p.phase === 'polling') {
     const receipt = arm.provider_batch_ids.at(-1)!
     const polled = await (
-      deps.poll ? deps.poll(selection, receipt, items, key) : provider.poll(receipt, items)
+      deps.poll ? deps.poll(selection, receipt, items) : provider.poll(receipt, items)
     ).catch(unavailableReceipt)
     if (polled === null) {
       await checkpointEvalJob(job, 60)
@@ -81,7 +75,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
     else results = polled
     if (p.pending) p.pending[arm.prompt_version_id] = []
   } else if (p.phase === 'ready' && items.length) {
-    if (!key && (await (deps.checkCap ?? assertDailySpendCapNotBreached)('eval'))) {
+    if (await (deps.checkCap ?? assertDailySpendCapNotBreached)('eval')) {
       for (const { snapshot, ordinal } of planned)
         p.attempts.push({
           prompt_version_id: arm.prompt_version_id,
@@ -107,9 +101,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
       : undefined
     try {
       if (!p.pilot) {
-        const receipt = await (deps.submit
-          ? deps.submit(selection, items, key)
-          : provider.submit(items))
+        const receipt = await (deps.submit ? deps.submit(selection, items) : provider.submit(items))
         arm.provider_batch_ids.push(receipt)
         p.pending ??= {}
         p.pending[arm.prompt_version_id] = planned.flatMap(({ id, snapshot, ordinal }) =>
@@ -120,7 +112,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
         const item = items[0]!
         results.set(item.id, {
           result: await (deps.pilot
-            ? deps.pilot(selection, item.request, { apiKey: key, signal })
+            ? deps.pilot(selection, item.request, { signal })
             : provider.generate(item.request, { signal })),
         })
       }
@@ -145,7 +137,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
         promptVersionId: arm.prompt_version_id,
         attemptNumber: ordinal,
         communityId: set.community_id,
-        byo: key !== undefined,
+        byo: false,
         threshold: prompt.threshold,
         detail: p.refusal ? { reason: p.refusal } : requests.has(snapshot.id) ? failure : undefined,
         result: results.get(id) ?? {

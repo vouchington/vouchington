@@ -79,7 +79,7 @@ export async function closeRefusedJob(job: EvalJob) {
 export async function checkpointImmediateStep(job: EvalJob) {
   if (!(await checkpointEvalJob(job, 0))) return
   const { phase, arms, armIndex } = job.progress
-  if (phase === 'ready' && arms[armIndex]?.provider === 'openai') {
+  if (phase === 'ready' && (job.progress.keyId !== null || arms[armIndex]?.provider === 'openai')) {
     await awaitReportedEnqueueAdmission(() => enqueueEvalContinuation(job.id, job.revision))
   }
 }

@@ -117,11 +117,11 @@ describe('eval worker', () => {
     expect(attempts).toHaveLength(2)
   })
 
-  it('rejects a personal key before scheduling an unserviceable job', async () => {
+  it('rejects a personal key when moderator evals are disabled', async () => {
     const { id, caseId, request } = await setup(true)
     await expect(
       requestEvalRun(id, { ...request, pilotCaseId: caseId, byoKeyId: randomUUID() }),
-    ).rejects.toMatchObject({ status: 400 })
+    ).rejects.toMatchObject({ status: 404 })
   })
 
   it('records provider status without persisting sensitive exception text', async () => {
