@@ -1,8 +1,10 @@
 import { getWebLocalizationBatchClient } from '@/lib/api/client/localization'
+import { webSelectorsForPath } from '../localization-selectors'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 type RouteMessagesCache = typeof import('../route-messages-cache')
 let getRouteMessagesPromise: RouteMessagesCache['getRouteMessagesPromise']
+let invalidateRouteMessages: RouteMessagesCache['invalidateRouteMessages']
 let seedRouteMessages: RouteMessagesCache['seedRouteMessages']
 
 const mockLoadMessages = vi.mocked(getWebLocalizationBatchClient)
@@ -15,6 +17,7 @@ describe('route message cache behavior', () => {
     const cache = await vi.importActual<RouteMessagesCache>('../route-messages-cache')
     getRouteMessagesPromise = cache.getRouteMessagesPromise
     seedRouteMessages = cache.seedRouteMessages
+    invalidateRouteMessages = cache.invalidateRouteMessages
     mockLoadMessages.mockReset()
   })
 
@@ -38,11 +41,40 @@ describe('route message cache behavior', () => {
     await expect(getRouteMessagesPromise('en', '/my/notifications')).resolves.toEqual({
       extracted: { my: { notifications: { heading: 'Notifications' } } },
     })
-    expect(mockLoadMessages).toHaveBeenNthCalledWith(1, 'en', expect.any(Array))
-    expect(mockLoadMessages).toHaveBeenNthCalledWith(2, 'en', expect.any(Array))
+    expect(mockLoadMessages).toHaveBeenNthCalledWith(1, 'en', webSelectorsForPath('/'))
+    expect(mockLoadMessages).toHaveBeenNthCalledWith(
+      2,
+      'en',
+      webSelectorsForPath('/my/notifications'),
+    )
   })
 
-  it('seeds only the selected locale and pathname', async () => {
+  it('reuses a seeded catalog for different slugs with the same selectors', async () => {
+    seedRouteMessages('en', '/communities/one', { nav: { home: 'Seeded' } })
+    await expect(getRouteMessagesPromise('en', '/communities/two')).resolves.toEqual({
+      nav: { home: 'Seeded' },
+    })
+    expect(mockLoadMessages).not.toHaveBeenCalled()
+  })
+
+  it('retries a failed selector batch from another slug and coalesces concurrent requests', async () => {
+    mockLoadMessages.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
+      contract: 'v1',
+      revision: 'refreshed',
+      ttlSeconds: 60,
+      messages: { 'nav.home': 'Refreshed' },
+    })
+    await expect(getRouteMessagesPromise('en', '/communities/one')).rejects.toThrow('offline')
+    invalidateRouteMessages('en', '/communities/two')
+    const catalogs = await Promise.all([
+      getRouteMessagesPromise('en', '/communities/one'),
+      getRouteMessagesPromise('en', '/communities/three'),
+    ])
+    expect(mockLoadMessages).toHaveBeenCalledTimes(2)
+    expect(catalogs).toEqual([{ nav: { home: 'Refreshed' } }, { nav: { home: 'Refreshed' } }])
+  })
+
+  it('seeds only the selected locale and selector set', async () => {
     mockLoadMessages.mockResolvedValue({
       contract: 'v1',
       revision: 'other',

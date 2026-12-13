@@ -68,8 +68,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const t = await getTranslations()
-  const [user, headersList, uiLocale, globalFeatureFlags, hackerNewsConfig] = await Promise.all([
+  const [t, user, headersList, uiLocale, globalFeatureFlags, hackerNewsConfig] = await Promise.all([
+    getTranslations(),
     getCurrentUser(),
     headers(),
     getResolvedUiLocale(),

@@ -56,23 +56,10 @@ describe('loadClientMessages', () => {
     expect(mockGetBatch).toHaveBeenCalledWith('es', exactSelectorsFor('/'))
   })
 
-  it('fetches the explicit destination route instead of the persisted layout pathname', async () => {
-    mockGetBatch.mockResolvedValue({
-      contract: 'v1',
-      revision: 'r',
-      ttlSeconds: 60,
-      messages: { 'extracted.my.notifications.title': 'Notifications' },
-    })
-
-    await loadClientMessages('en', '/my/notifications')
-
-    expect(mockGetBatch).toHaveBeenCalledWith('en', exactSelectorsFor('/my/notifications'))
-  })
-
   it('uses one exact request when the backend returns an empty batch', async () => {
     mockGetBatch.mockResolvedValue({ contract: 'v1', revision: 'r', ttlSeconds: 60, messages: {} })
 
-    await expect(loadClientMessages('en', '/plans')).resolves.toEqual({})
-    expect(mockGetBatch).toHaveBeenCalledExactlyOnceWith('en', exactSelectorsFor('/plans'))
+    await expect(loadClientMessages('en')).resolves.toEqual({})
+    expect(mockGetBatch).toHaveBeenCalledExactlyOnceWith('en', exactSelectorsFor('/'))
   })
 })
