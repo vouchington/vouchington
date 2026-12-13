@@ -75,7 +75,12 @@ describe('HouseholdPage', () => {
       })
       .mockResolvedValueOnce({
         results: [{ id: 'shared-1', owner_user_id: 'user-2', updated_at: '2026-07-01' }],
-        membership_pages: { 'shared-1': { results: [], page_info: pageInfo } },
+        membership_pages: {
+          'shared-1': {
+            results: [{ id: 'member-1' }],
+            page_info: { ...pageInfo, has_next_page: true, end_cursor: 'members-next' },
+          },
+        },
         page_info: { ...pageInfo, has_next_page: true, end_cursor: 'shared-next' },
       })
 
@@ -90,7 +95,17 @@ describe('HouseholdPage', () => {
     expect(managerProps()).toMatchObject({
       initialOwnedSection: { household: { id: 'owned-newest' }, isOwner: true },
       initialSharedPage: {
-        results: [{ id: 'shared-1', section: { isOwner: false, membershipLoadError: false } }],
+        results: [
+          {
+            id: 'shared-1',
+            section: {
+              isOwner: false,
+              membershipLoadError: false,
+              memberships: [{ id: 'member-1' }],
+              membershipPageInfo: { has_next_page: true, end_cursor: 'members-next' },
+            },
+          },
+        ],
         page_info: { has_next_page: true, end_cursor: 'shared-next' },
       },
       ownedProbeSucceeded: true,

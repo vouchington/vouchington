@@ -38,6 +38,7 @@ describe('household visibility routes', () => {
     const members = await memberRequest
       .get(`/api/v1/households/${householdId}/memberships?limit=25`)
       .expect(200)
+    expect(shared.headers['cache-control']).toBe('private, no-store')
     expect(members.body.results).toHaveLength(1)
     expect(members.body.page_info.has_next_page).toBe(true)
     expect(shared.body.membership_pages[householdId]).toEqual(members.body)
