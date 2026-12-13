@@ -178,7 +178,6 @@ export async function processEvalJob(id: string, deps: Dependencies = {}) {
       ))
         throw err
       p.refusal = err.message
-      reportFailure(job, 'refusal', err)
     }
   }
   if (!(await reconcileRefusal(job, deps.poll))) return

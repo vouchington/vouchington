@@ -65,7 +65,8 @@ export const aiUsageDynamicConfigRegistryEntries = [
         maxValue: evalLimits.max_cases.maxValue,
       },
       job_retention_days: {
-        description: 'Days to keep unfinished eval jobs and partial observations before cleanup.',
+        description:
+          'Days before cleanup of unfinished eval jobs. Outstanding paid receipts must reconcile first.',
         integer: true,
         minValue: 1,
         maxValue: evalLimits.job_retention_days.maxValue,

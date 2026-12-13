@@ -34,7 +34,7 @@ export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch
   const p = job.progress
   const pending = p.pending ?? {}
   const arm = p.arms.find(a => pending[a.prompt_version_id]?.length)
-  if (!arm || job.timed_out || p.keyId !== null) return true
+  if (!arm || p.keyId !== null) return true
   if (arm.provider !== 'openai' && arm.provider !== 'anthropic')
     throw new TypeError('Invalid eval provider')
   const selection = { provider: arm.provider, model: arm.model }

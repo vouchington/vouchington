@@ -40,12 +40,14 @@ export async function saveEvalJob(actor: string, setId: string, progress: Progre
 
 export async function listDueEvalJobs(pageSize: number) {
   const { adminEnabled, moderatorEnabled, jobRetentionDays } = getEvalConfig()
+  // A paid receipt outlives the execution window. Recheck after any concurrent checkpoint.
   await write(
     `/* expireEvalJobs */
      DELETE FROM eval_jobs WHERE id IN (
        SELECT id FROM eval_jobs WHERE id < fn_min_uuidv7(now() - $2::integer * interval '1 day')
+         AND NOT jsonb_path_exists(progress, '$.pending.*[*]')
        ORDER BY id LIMIT $1
-     )`,
+     ) AND NOT jsonb_path_exists(progress, '$.pending.*[*]')`,
     [pageSize, jobRetentionDays],
   )
   if (!adminEnabled && !moderatorEnabled) return []
