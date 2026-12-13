@@ -186,6 +186,8 @@ export const SEARCH_ENTITIES_SCENARIO_IDS: readonly string[] = [
   'follower-distribution-rate-limit-rss_feed_item_share',
   'follower-distribution-rate-limit-rss_feed_item_send',
   'follower-distribution-selected-recipients',
+  'follower-retention-deliveries',
+  'follower-retention-selected',
   'post-creation-moderation-bypass',
   'spam-content-hash-duplicate',
   'spam-embeddings-similarity',

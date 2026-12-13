@@ -16,6 +16,8 @@ import {
 } from '@voucha/test-helpers/postgres-transaction'
 import { deleteTestUser } from '@voucha/test-helpers/data-stores/psql/moderation-admission-relations'
 import { deleteTestPost } from '@voucha/test-helpers/entities/posts'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { dataRetentionConfig } from '../config.mts'
 import { cleanupFederationRetention } from '../cleanup-federation.mts'
 import {
   cleanupFederationRetentionForTest,
@@ -70,40 +72,46 @@ describe('federation retention', () => {
         ],
       }
 
-      const first = await cleanupFederationRetentionForTest({
-        batchSize: 1,
-        maxBatches: 1,
-        now,
-        borrowedQuery: retentionQuery,
-        scope,
-      })
-      expect(first.followerDistributions).toEqual({
-        deleted: 1,
-        hasMore: true,
-        continuationPosition: { id: fixtureIds.expiredFollowerDistributionIds[0] },
-      })
+      await dataRetentionConfig.waitForInitialization()
+      const restore = overrideDynamicConfigFieldsForTest(dataRetentionConfig, { batch_size: 1 })
+      onTestFinished(restore)
+      const run = () =>
+        cleanupFederationRetentionForTest({
+          batchSize: 2,
+          maxBatches: 3,
+          now,
+          borrowedQuery: retentionQuery,
+          scope,
+        })
+      expect((await run()).followerDistributions).toMatchObject({ deleted: 0, hasMore: true })
       expect(
         await readFederationRetentionFixtureStateForTest(retentionQuery, fixtureIds),
       ).toMatchObject({
-        inboxActivityIds: fixtureIds.expiredInboxActivityIds.concat(
-          fixtureIds.currentInboxActivityId,
-        ),
+        followerDistributionIds: scope.followerDistributionIds.toSorted(),
+        childRowCount: 3,
+      })
+      // Both deliveries have drained, but each parent still owns a selected recipient.
+      expect((await run()).followerDistributions).toMatchObject({ deleted: 0, hasMore: true })
+      expect(
+        await readFederationRetentionFixtureStateForTest(retentionQuery, fixtureIds),
+      ).toMatchObject({
+        followerDistributionIds: scope.followerDistributionIds.toSorted(),
+        childRowCount: 2,
+      })
+
+      expect((await run()).followerDistributions).toMatchObject({ deleted: 1, hasMore: true })
+      expect(
+        await readFederationRetentionFixtureStateForTest(retentionQuery, fixtureIds),
+      ).toMatchObject({
         followerDistributionIds: [
           fixtureIds.expiredFollowerDistributionIds[1],
           fixtureIds.activeFollowerDistributionId,
           fixtureIds.currentFollowerDistributionId,
         ],
-        childRowCount: 2,
+        childRowCount: 1,
       })
-
-      const second = await cleanupFederationRetentionForTest({
-        batchSize: 1,
-        maxBatches: 1,
-        now,
-        borrowedQuery: retentionQuery,
-        scope,
-      })
-      expect(second.followerDistributions).toEqual({
+      const last = await run()
+      expect(last.followerDistributions).toEqual({
         deleted: 1,
         hasMore: false,
         continuationPosition: null,
@@ -117,6 +125,11 @@ describe('federation retention', () => {
           fixtureIds.currentFollowerDistributionId,
         ].toSorted(),
         childRowCount: 0,
+      })
+      expect((await run()).followerDistributions).toEqual({
+        deleted: 0,
+        hasMore: false,
+        continuationPosition: null,
       })
       expect(
         await recordFederationInboxActivityReplayForTest(

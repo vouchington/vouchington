@@ -24,7 +24,7 @@ export async function seedFollowerDistributions(): Promise<void> {
     await transaction(
       `/* seedExplainData */ INSERT INTO follower_distributions
         (id, sender_user_id, action, audience, post_id, rss_feed_item_id, failed_at)
-       SELECT id, sender, action, 'all_followers',
+       SELECT id, sender, action, CASE WHEN action = 'post_send' THEN 'selected_followers' ELSE 'all_followers' END::follower_distribution_audiences,
          CASE WHEN action IN ('post_share', 'post_send') THEN $4::uuid END,
          CASE WHEN action IN ('rss_feed_item_share', 'rss_feed_item_send') THEN $5::uuid END,
          CURRENT_TIMESTAMP
@@ -39,6 +39,27 @@ export async function seedFollowerDistributions(): Promise<void> {
        ON CONFLICT DO NOTHING`,
       [ids, seedUuid(19_999, '01')],
     )
+    await transaction(
+      `/* seedExplainData */ INSERT INTO follower_distribution_selected_recipients
+         (distribution_id, recipient_user_id)
+       SELECT id, $2::uuid FROM unnest($1::uuid[]) AS id ON CONFLICT DO NOTHING`,
+      [ids.filter((_, i) => actionBatch[i] === 'post_send'), seedUuid(19_999, '01')],
+    )
   }
+  // Two wide parents exercise a full delivery page and a partial delivery page
+  // that spends the rest of its budget on selected recipients.
+  const recipients = Array.from({ length: 2_000 }, (_, i) => seedUuid(i, '01'))
+  await transaction(
+    `/* seedExplainData */ INSERT INTO follower_distribution_deliveries
+       (distribution_id, recipient_user_id)
+     SELECT $1, recipient FROM unnest($2::uuid[]) AS recipient ON CONFLICT DO NOTHING`,
+    [seedUuidAtTimestamp(postSeedTimestampMs(0), 600_000), recipients],
+  )
+  await transaction(
+    `/* seedExplainData */ INSERT INTO follower_distribution_selected_recipients
+       (distribution_id, recipient_user_id)
+     SELECT $1, recipient FROM unnest($2::uuid[]) AS recipient ON CONFLICT DO NOTHING`,
+    [seedUuidAtTimestamp(postSeedTimestampMs(0), 600_001), recipients.slice(0, 99)],
+  )
   await transaction.commit()
 }

@@ -13,7 +13,8 @@ export const CORE_SEEDED_ROWS_BY_RELATION: Readonly<Record<string, number>> = {
   users:
     20_005 + prompt.COMMUNITY_AGENT_PROMPT_TOTAL_ROWS + prompt.COMMUNITY_AGENT_PROMPT_CREATOR_COUNT,
   follower_distributions: FOLLOWER_DISTRIBUTION_SEED_COUNT,
-  follower_distribution_deliveries: FOLLOWER_DISTRIBUTION_SEED_COUNT,
+  follower_distribution_deliveries: FOLLOWER_DISTRIBUTION_SEED_COUNT + 2_000,
+  follower_distribution_selected_recipients: FOLLOWER_DISTRIBUTION_SEED_COUNT / 4 + 99,
   user_email_addresses: 40_000,
   oauth_clients: 26_000,
   // ~781 dev-seed/migration topics + ~1,504 non-corpus EXPLAIN fixture topics (42,285 total at 40k).
