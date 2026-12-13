@@ -1,0 +1,71 @@
+export type Page<T> = { results: T[]; next_cursor: string | null }
+export type Suite = {
+  id: string
+  classifier: string
+  prompt_id: string | null
+  versions: string[]
+  precision_floor: number
+  can_calibrate: boolean
+  has_cases: boolean
+  personal_allowed: boolean
+}
+export type Workspace = Page<Suite> & {
+  can_write: boolean
+  administrator: boolean
+  slot: boolean
+  quota: boolean
+  keys: { id: string; provider: string; last_four: string }[]
+}
+export type Example = {
+  id: string
+  priority: string
+  required: boolean
+  input_snapshot: { title: string; body: string }
+  expected_labels: string[]
+}
+export type HistoryItem = {
+  id: string
+  created_at: string
+  attempts_per_arm: number
+  status: string
+  arms: { prompt_version_id: string; model: string; is_production_equivalent: boolean }[]
+}
+type Interval = { low: number; high: number }
+type Rate = { attempts: number; passes: number; rate: number; credible95: Interval }
+type CaseResult = {
+  id: string
+  priority: string
+  verdict: string | null
+  passes: number
+  attempts: number
+  outcomeDependent: boolean
+  measurement: { rate: number; confidence95: Interval } | null
+}
+export type Detail = {
+  score: {
+    pilot: boolean
+    verdict: string
+    targets: { priority: string; met: number; total: number }[]
+    gap: { cases: number; difference: number; credible95: Interval } | null
+    arms: {
+      promptVersionId: string
+      rates: { plain: Rate; weighted: Rate } | null
+      cases: CaseResult[]
+    }[]
+  }
+}
+export type Point = {
+  threshold: number
+  precision: number
+  recall: number
+  predicted: number
+  correct: number
+  relevant: number
+}
+export type Curve = {
+  lower: Point[]
+  upper: Point[]
+  precisionFloor: number
+  suggestion: { lower: number; upper: number } | null
+  reason: string | null
+}

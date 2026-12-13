@@ -1,0 +1,93 @@
+import { getFormText } from '@/lib/form-data'
+import { evals } from '@/lib/api/client/evals'
+import type { Workspace, Suite } from '@/types/evals'
+
+export function RunControls({
+  workspace,
+  suite,
+  community,
+  change,
+}: {
+  workspace: Workspace
+  suite: Suite
+  community: boolean
+  change: (task: () => Promise<unknown>, message: string) => void
+}) {
+  const { prompt_id: active } = suite
+  const blocked = !workspace.slot
+    ? 'No active classifier slot.'
+    : workspace.quota
+      ? 'Community run quota exhausted.'
+      : null
+  return (
+    <div className='space-y-3'>
+      {blocked && <p>{blocked}</p>}
+      {!active && <p>No active prompt for this classifier.</p>}
+      {!suite.has_cases && <p>Add a case to start a run.</p>}
+      {!blocked && suite.has_cases && (active || suite.versions.length > 0) && (
+        <form
+          className='flex flex-wrap items-center gap-2'
+          action={data => {
+            const prompt = getFormText(data, 'prompt') ?? ''
+            change(() => {
+              if (data.has('compare') && active === prompt)
+                throw new Error('Choose a draft to compare against the active prompt.')
+              return evals.start(
+                suite.id,
+                data.has('compare') && active && active !== prompt ? [prompt, active] : [prompt],
+              )
+            }, 'Run queued. Refresh results to check for completion.')
+          }}
+        >
+          <label>
+            Prompt{' '}
+            <select name='prompt'>
+              {active && <option value={active}>Active · {active.slice(-8)}</option>}
+              {suite.versions.map(v => (
+                <option
+                  key={v}
+                  value={v}
+                >
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          {active && suite.versions.length > 0 && (
+            <label>
+              <input
+                type='checkbox'
+                name='compare'
+              />{' '}
+              Compare a draft against the active prompt
+            </label>
+          )}
+          <button type='submit'>Start full run</button>
+        </form>
+      )}
+      {community &&
+        (!workspace.keys.length ? (
+          <p>No personal key saved. Add a provider key to run without using community quota.</p>
+        ) : !suite.personal_allowed ? (
+          <p>Personal keys require public posts or custom text.</p>
+        ) : (
+          active &&
+          suite.has_cases &&
+          workspace.keys.map(k => (
+            <button
+              type='button'
+              key={k.id}
+              onClick={() =>
+                change(
+                  () => evals.start(suite.id, [active], undefined, k.id),
+                  'Personal run queued.',
+                )
+              }
+            >
+              Run with {k.provider} · {k.last_four}
+            </button>
+          ))
+        ))}
+    </div>
+  )
+}

@@ -1,0 +1,102 @@
+import { getFormText } from '@/lib/form-data'
+import type { Curve, Point } from '@/types/evals'
+
+function Plot({ points, name }: { points: Point[]; name: string }) {
+  if (!points.length) return null
+  return (
+    <figure>
+      <figcaption>{name} bound · precision by recall</figcaption>
+      <svg
+        viewBox='-8 -8 116 116'
+        className='w-48'
+        role='img'
+        aria-label={`${name} precision and recall`}
+      >
+        <path
+          d='M0 0V100H100'
+          fill='none'
+          stroke='currentColor'
+        />
+        <polyline
+          points={points.map(p => `${100 * p.recall},${100 * (1 - p.precision)}`).join(' ')}
+          fill='none'
+          stroke='currentColor'
+          strokeWidth='1.5'
+        />
+        {points.map(p => (
+          <circle
+            key={p.threshold}
+            cx={100 * p.recall}
+            cy={100 * (1 - p.precision)}
+            r='2'
+            fill='currentColor'
+          >
+            <title>
+              Threshold {p.threshold} · precision {p.correct}/{p.predicted} · recall {p.correct}/
+              {p.relevant}
+            </title>
+          </circle>
+        ))}
+      </svg>
+      <details>
+        <summary>View counts</summary>
+        <div className='max-h-48 overflow-auto'>
+          {points.map(p => (
+            <p key={p.threshold}>
+              {p.threshold} · precision {p.correct}/{p.predicted} · recall{' '}
+              {p.relevant ? `${p.correct}/${p.relevant}` : 'unavailable'}
+            </p>
+          ))}
+        </div>
+      </details>
+    </figure>
+  )
+}
+export function Calibration({
+  curve,
+  apply,
+}: {
+  curve: Curve
+  apply?: (candidate: string) => void
+}) {
+  return (
+    <section className='space-y-3'>
+      <h3 className='font-semibold'>Thresholds · minimum precision {curve.precisionFloor}</h3>
+      <div className='flex flex-wrap gap-8'>
+        <Plot
+          points={curve.lower}
+          name='Lower'
+        />
+        <Plot
+          points={curve.upper}
+          name='Upper'
+        />
+      </div>
+      {curve.suggestion ? (
+        <>
+          <p>
+            Suggested bounds · {curve.suggestion.lower} to {curve.suggestion.upper}
+          </p>
+          {apply && (
+            <form action={data => apply((getFormText(data, 'candidate') ?? '').trim())}>
+              <label>
+                Candidate ID{' '}
+                <input
+                  name='candidate'
+                  required
+                />
+              </label>
+              <button type='submit'>Apply suggested threshold</button>
+            </form>
+          )}
+        </>
+      ) : (
+        <p>
+          {curve.reason === 'bounds_cross'
+            ? 'The bounds overlap at this precision.'
+            : 'More graded production-equivalent examples are needed.'}
+        </p>
+      )}
+    </section>
+  )
+}
