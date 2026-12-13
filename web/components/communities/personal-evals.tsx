@@ -2,6 +2,7 @@
 
 import { PersonalEvalResults } from './personal-eval-results'
 import onError, { onSuccess } from '@/lib/on-error'
+import { ApiError, isExpectedApiError } from '@vouchington/api-client'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -43,12 +44,11 @@ export function PersonalEvals({ slug }: { slug: string }) {
       try {
         await action()
       } catch (err) {
-        setNotice(
-          onError(err, {
-            fallback: t('extracted.communities.personalEvals.failed'),
-            skipSentry: true,
-          }),
-        )
+        const fallback = t('extracted.communities.personalEvals.failed')
+        // Never forward a transport exception that may carry the submitted form.
+        const safe = isExpectedApiError(err) ? err : new Error('Personal eval action failed')
+        const status = err instanceof ApiError ? err.status : undefined
+        setNotice(onError(safe, { fallback, extra: { status } }))
         return
       }
       setNotice(message)

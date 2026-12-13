@@ -1,6 +1,9 @@
+import { captureException } from '@sentry/nextjs'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PersonalEvals } from '../personal-evals'
+
+vi.mock(import('@sentry/nextjs'), () => ({ captureException: vi.fn<typeof captureException>() }))
 
 const { get, put, post, remove, create } = vi.hoisted(() => ({
   create: vi.fn<VitestLooseMock>(),
@@ -94,6 +97,10 @@ describe('Personal evals', () => {
     await click('Run suite aaaaaaaaaaaa')
     expect(await screen.findByText(/Couldn’t complete/)).toBeVisible()
     expect(screen.queryByText('Eval queued.')).toBeNull()
+    expect(captureException).toHaveBeenCalledOnce()
+    const reports = vi.mocked(captureException).mock.calls
+    expect(reports[0]?.[0]).toMatchObject({ message: 'Personal eval action failed' })
+    expect(JSON.stringify(reports)).not.toContain('sensitive')
     expect(get).toHaveBeenCalledTimes(1)
   })
   it('never displays raw credential or page errors', async () => {
