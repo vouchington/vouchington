@@ -3959,6 +3959,9 @@ importers:
       '@services/user-financial-profiles':
         specifier: workspace:^
         version: link:../services/user-financial-profiles
+      '@services/user-import-export':
+        specifier: workspace:^
+        version: link:../services/user-import-export
       '@services/user-mod-notes':
         specifier: workspace:^
         version: link:../services/user-mod-notes
