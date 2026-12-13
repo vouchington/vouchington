@@ -5,6 +5,7 @@ import {
   createTestUserDirect,
 } from '@voucha/test-helpers'
 import { v7 } from 'uuid'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 
 const aws = vi.hoisted(() => ({
   start: vi.fn<VitestLooseMock>(),
@@ -29,6 +30,7 @@ vi.resetModules()
 const { computeLandingPageAnalytics, refreshLandingPageAnalytics } =
   await import('./compute-analytics.mts')
 const { readCachedLandingPageAnalytics } = await import('./cache.mts')
+const { landingPageAnalyticsConfig } = await import('./config.mts')
 
 const COLUMNS = [
   ['kind', 'varchar'],
@@ -57,8 +59,12 @@ function resultSet(rows: Array<Array<string | undefined>>) {
 describe('computeLandingPageAnalytics', () => {
   let landingPageId: string
   let itemId: string
+  let restoreConfig: (() => void) | undefined
 
   beforeEach(async () => {
+    restoreConfig = overrideDynamicConfigFieldsForTest(landingPageAnalyticsConfig, {
+      athena_enabled: true,
+    })
     vi.stubEnv('ANALYTICS_ATHENA_WORKGROUP', 'voucha-analytics-test')
     vi.stubEnv('ANALYTICS_ATHENA_CATALOG', 's3tablescatalog/test-bucket')
     const user = await createTestUserDirect()
@@ -68,6 +74,7 @@ describe('computeLandingPageAnalytics', () => {
   })
 
   afterEach(async () => {
+    restoreConfig?.()
     vi.resetAllMocks()
     vi.unstubAllEnvs()
   })
@@ -121,8 +128,21 @@ describe('computeLandingPageAnalytics', () => {
 
     const computed = await refreshLandingPageAnalytics(landingPageId)
 
-    expect(computed.total_visits).toBe(2)
+    expect(computed?.total_visits).toBe(2)
     await expect(readCachedLandingPageAnalytics(landingPageId)).resolves.toEqual(computed)
+  })
+
+  it('skips Athena and the cache while the Athena flag is off', async () => {
+    restoreConfig?.()
+    restoreConfig = overrideDynamicConfigFieldsForTest(landingPageAnalyticsConfig, {
+      athena_enabled: false,
+    })
+    configureAthena([['totals', undefined, undefined, '2', '1', '2']])
+
+    await expect(refreshLandingPageAnalytics(landingPageId)).resolves.toBeNull()
+
+    expect(aws.start).not.toHaveBeenCalled()
+    await expect(readCachedLandingPageAnalytics(landingPageId)).resolves.toBeNull()
   })
 
   it('lets an Athena failure reject so the queue retries the job', async () => {

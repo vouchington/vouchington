@@ -355,12 +355,14 @@ use the same pair. Swift and .NET route adoption and fixture evidence are tracke
 
 ## Landing page analytics computation
 
-Landing-page analytics are computed by a worker job over Athena and cached in Valkey, so the
-analytics reads (`GET /api/v1/my/landing-pages/:pageId/analytics`,
+When `athena_enabled` in `landing-page-analytics-config` is on, landing-page analytics are computed
+by a worker job over Athena and cached in Valkey, so the analytics reads
+(`GET /api/v1/my/landing-pages/:pageId/analytics`,
 `GET /api/v1/admin/users/:username/landing-pages/:slug/analytics` and the matching MCP tool) no
 longer answer from the request. They add `status` (`ready` or `pending`) and `computed_at` (an ISO
 timestamp, or null while pending). A cache miss answers `pending` with the existing shape and zero
-values. Released Swift and .NET clients ignore the new fields and keep rendering the zeros, which is
+values. With `athena_enabled` off (the default), reads keep the previous local path and return
+`status: ready` with a null `computed_at`, and the worker job does nothing. Released Swift and .NET clients ignore the new fields and keep rendering the zeros, which is
 today's behavior; adopting clients poll while `status` is `pending` with bounded backoff and stop on
 `ready`. Web polls this way. Swift and .NET polling adoption is pending client work and does not gate
 the producer change.

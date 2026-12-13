@@ -148,6 +148,13 @@ describe('queryAthena', () => {
     expect(aws.stop).toHaveBeenCalledWith({ QueryExecutionId: 'q-1' })
   })
 
+  it('stops the query and rethrows the original error when polling throws', async () => {
+    aws.getExecution.mockRejectedValue(new Error('throttled'))
+
+    await expect(queryAthena('flaky', [], FAST)).rejects.toThrow('throttled')
+    expect(aws.stop).toHaveBeenCalledWith({ QueryExecutionId: 'q-1' })
+  })
+
   it('rejects a result larger than the row bound', async () => {
     aws.getExecution.mockResolvedValue(succeeded())
     aws.getResults.mockResolvedValue(resultPage([['n', 'integer']], [['1'], ['2'], ['3']]))

@@ -151,9 +151,12 @@ export async function queryAthena<T = Record<string, unknown>>(
       pollMs = Math.min(maxPollMs, Math.ceil(pollMs * POLL_BACKOFF_FACTOR))
     }
   } catch (err) {
-    if (err instanceof AthenaQueryTimeoutError) {
-      // A query left running keeps scanning (and billing); stopping is best effort, and the
-      // timeout is what the caller needs to see.
+    // A FAILED or CANCELLED query has already stopped. Anything else (the deadline, or a poll that
+    // threw) may leave the query running, where it keeps scanning and billing.
+    const alreadyStopped =
+      err instanceof AthenaQueryError && !(err instanceof AthenaQueryTimeoutError)
+    if (!alreadyStopped) {
+      // Stopping is best effort; the original error is what the caller needs to see.
       await stopAthenaQueryExecution({ QueryExecutionId: queryExecutionId }).catch(onError)
     }
     throw err

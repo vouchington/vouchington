@@ -95,7 +95,7 @@ describe('getLandingPageAnalyticsByPageId', () => {
       const result = await getLandingPageAnalyticsByPageId(landingPageId)
 
       expect(result.status).toBe('ready')
-      expect(result.computed_at).toBe(computed.computed_at)
+      expect(result.computed_at).toBe(computed?.computed_at)
       expect(result.total_visits).toBe(0)
     })
   })

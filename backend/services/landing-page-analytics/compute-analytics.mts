@@ -10,7 +10,10 @@ import {
   shapeLandingPageAnalyticsRows,
   type LandingPageAnalyticsRow,
 } from './analytics-sql.mts'
-import { getLandingPageAnalyticsQueryDeadlineMs } from './config.mts'
+import {
+  getLandingPageAnalyticsQueryDeadlineMs,
+  isLandingPageAnalyticsAthenaEnabled,
+} from './config.mts'
 import { emptyLandingPageAnalytics } from './empty-analytics.mts'
 import type {
   ComputedLandingPageAnalytics,
@@ -67,11 +70,14 @@ export async function computeLandingPageAnalytics(
 
 /**
  * The worker job body: compute and cache. With no Athena configuration (local dev) it caches the
- * empty result, which is what analytics reads return there, so readers stop waiting.
+ * empty result, which is what analytics reads return there, so readers stop waiting. While
+ * `athena_enabled` is off it returns `null` without querying Athena or writing the cache, so a job
+ * queued before the flag was switched off cannot spend Athena scans.
  */
 export async function refreshLandingPageAnalytics(
   landingPageId: string,
-): Promise<ComputedLandingPageAnalytics> {
+): Promise<ComputedLandingPageAnalytics | null> {
+  if (!isLandingPageAnalyticsAthenaEnabled()) return null
   const aggregates =
     (await computeLandingPageAnalytics(landingPageId)) ?? emptyLandingPageAnalytics()
   const computed: ComputedLandingPageAnalytics = {
