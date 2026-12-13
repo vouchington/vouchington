@@ -49,10 +49,15 @@ export async function persistDomainDiff(
 
 async function persistInheritedParentBlocks(query: TransactionQuery): Promise<void> {
   // Like upsertUrlHostnames, only an independent active parent block is inherited.
-  // The added-domain staging table keeps this one statement bounded by this feed's diff.
+  // A concurrent staff block and a new feed child can miss each other. Check again
+  // before removing feed coverage, while the child is visible to staff cleanup.
   await query(`/* syncDomainsWithDatabase:inheritedParentBlocks */
-    WITH RECURSIVE parent_candidates(child_hostname, parent_hostname) AS (
-      SELECT domain, domain FROM tmp_domain_blacklist_added_domains
+    WITH RECURSIVE changed_domains AS (
+      SELECT domain FROM tmp_domain_blacklist_added_domains
+      UNION ALL
+      SELECT domain FROM tmp_domain_blacklist_removed_domains
+    ), parent_candidates(child_hostname, parent_hostname) AS (
+      SELECT domain, domain FROM changed_domains
       UNION ALL
       SELECT child_hostname, substring(parent_hostname FROM position('.' IN parent_hostname) + 1)
       FROM parent_candidates

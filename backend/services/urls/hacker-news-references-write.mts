@@ -3,7 +3,11 @@ import {
   hackerNewsReferenceMaxValues,
 } from './hacker-news-reference-limits.mts'
 import { enqueueHackerNewsFlagsBestEffort } from '@queues/hacker-news-flags/enqueues'
-import { beginTransaction, registerPostCommitAction } from '@data-stores/psql'
+import {
+  beginTransaction,
+  registerPostCommitAction,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import { getHackerNewsWorkLimit, hackerNewsWorkConfig } from './hacker-news-work-limits.mts'
 import type {
   HackerNewsCommentReference,
@@ -82,6 +86,16 @@ async function replaceHackerNewsReferenceChunk(
     })),
   )
 
+  await replaceStories(query, payload, accepted.length)
+  await replaceComments(query, payload, accepted.length)
+  await query.commit()
+}
+
+async function replaceStories(
+  query: TransactionQuery,
+  payload: string,
+  urlCount: number,
+): Promise<void> {
   await query(
     `/* deleteStaleHackerNewsStories */
     WITH candidates AS (
@@ -98,7 +112,7 @@ async function replaceHackerNewsReferenceChunk(
     DELETE FROM url_hacker_news_stories AS old USING candidates
     WHERE old.url_id = candidates.url_id
       AND old.hacker_news_item_id = candidates.hacker_news_item_id`,
-    [payload, accepted.length * hackerNewsReferenceMaxValues.stories_per_url],
+    [payload, urlCount * hackerNewsReferenceMaxValues.stories_per_url],
   )
   await query(
     `/* upsertHackerNewsStories */
@@ -114,6 +128,13 @@ async function replaceHackerNewsReferenceChunk(
       IS DISTINCT FROM (EXCLUDED.points, EXCLUDED.reply_count, EXCLUDED.posted_at)`,
     [payload],
   )
+}
+
+async function replaceComments(
+  query: TransactionQuery,
+  payload: string,
+  urlCount: number,
+): Promise<void> {
   await query(
     `/* deleteStaleHackerNewsComments */
     WITH candidates AS (
@@ -130,7 +151,7 @@ async function replaceHackerNewsReferenceChunk(
     DELETE FROM url_hacker_news_comments AS old USING candidates
     WHERE old.url_id = candidates.url_id
       AND old.hacker_news_item_id = candidates.hacker_news_item_id`,
-    [payload, accepted.length * hackerNewsReferenceMaxValues.comments_per_url],
+    [payload, urlCount * hackerNewsReferenceMaxValues.comments_per_url],
   )
   await query(
     `/* upsertHackerNewsComments */
@@ -146,5 +167,4 @@ async function replaceHackerNewsReferenceChunk(
       IS DISTINCT FROM (EXCLUDED.parent_story_item_id, EXCLUDED.posted_at)`,
     [payload],
   )
-  await query.commit()
 }
