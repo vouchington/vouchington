@@ -19,6 +19,7 @@ export type PlanExpectation =
       relation: string
       index: string
       alternateIndex?: string
+      viewerAliasWalk?: true
       deleteByUuidPage?: string
       lockedPage?: { name: string; index: string; keys: readonly string[] }
       cutoffPage?: 'first' | 'continuation' | 'locked'
