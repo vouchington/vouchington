@@ -8,11 +8,11 @@ import type { PrivateUser } from '@services/users/types'
 import { createCrawl } from '../create.mts'
 import { getCrawlById } from '../get.mts'
 import * as crawlEmbedEnqueues from '@queues/crawl-embeds/enqueues'
-
-const enqueueError = new Error('test crawl embed enqueue failure')
-Object.assign(enqueueError, { tags: { suppressLogging: true } })
-
 import { persistCrawlContent } from './content.mts'
+
+const enqueueError = Object.assign(new Error('test crawl embed enqueue failure'), {
+  tags: { suppressLogging: true },
+})
 
 describe('persistCrawlContent embed handoff', () => {
   let user: PrivateUser

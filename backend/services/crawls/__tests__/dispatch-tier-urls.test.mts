@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { afterEach, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { dispatchTier1CrawlUrls, dispatchTier2CrawlUrls } from '../dispatch-tier-urls.mts'
 import { getMaxUuidv7ForDate } from '@modules/utils'
 import {
@@ -33,7 +33,6 @@ const CRAWL_URL_RETRY = {
 const CRAWL_URL_RETENTION = { removeOnComplete: 100, removeOnFail: 100 }
 
 let user: PrivateUser
-let ownedRobotsTxtHostnames: string[] = []
 
 function ownedUrlWindow(size: number) {
   const historicalRangeMs = Date.UTC(2021, 0, 1) - Date.UTC(1971, 0, 1)
@@ -71,7 +70,9 @@ async function createTestUrl(hostname: string, pathname: string, id: string) {
 
 async function seedRobotsCache(hostname: string, robotsTxt = 'User-agent: *\nAllow: /') {
   await setTestRobotsTxtCache(hostname, robotsTxt)
-  if (!ownedRobotsTxtHostnames.includes(hostname)) ownedRobotsTxtHostnames.push(hostname)
+  onTestFinished(async () => {
+    await deleteTestRobotsTxtCache(hostname)
+  })
 }
 
 async function seedCrawlDelay(hostname: string): Promise<void> {
@@ -131,13 +132,6 @@ async function expectNoCrawlJob(urlId: string): Promise<void> {
 describe('dispatch-tier-urls', () => {
   beforeAll(async () => {
     user = await createTestUser()
-  })
-
-  afterEach(async () => {
-    if (ownedRobotsTxtHostnames.length > 0) {
-      await deleteTestRobotsTxtCache(...ownedRobotsTxtHostnames)
-    }
-    ownedRobotsTxtHostnames = []
   })
 
   it('dispatches eligible Tier 1 URLs as exact per-hostname crawl jobs', async () => {

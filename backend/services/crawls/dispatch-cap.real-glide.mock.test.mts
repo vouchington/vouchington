@@ -42,23 +42,22 @@ describe('bounded crawl URL dispatch', () => {
     overrideDynamicConfigFieldsForTest(crawlDispatchConfig, { batch_size: 1, max_rows_per_run: 1 })
     const cursor = { sweepStartedAt: new Date(time.getTime() + 1).toISOString(), afterId: lowerId }
     const dispatch = tier === 1 ? dispatchTier1CrawlUrls : dispatchTier2CrawlUrls
-    const savedCursors: CrawlDispatchCursor[] = []
-    expect(
-      await dispatch(cursor, async next => {
-        savedCursors.push(next)
-      }),
-    ).toEqual({ count: 1, hasMore: true })
-    const saved = savedCursors.at(-1)!
+    const saveCursor = vi
+      .fn<(cursor: CrawlDispatchCursor) => Promise<void>>()
+      .mockResolvedValue(undefined)
+    expect(await dispatch(cursor, saveCursor)).toEqual({ count: 1, hasMore: true })
+    const saved = saveCursor.mock.lastCall![0]
     expect(saved.afterId).toBe(ids[0])
     expect(saved).toBeDefined()
     expect(await dispatch(saved)).toEqual({ count: 1, hasMore: true })
-    const finalHealthyCursors: CrawlDispatchCursor[] = []
-    expect(
-      await dispatch({ ...saved, afterId: ids[1] }, async next => {
-        finalHealthyCursors.push(next)
-      }),
-    ).toEqual({ count: 1, hasMore: true })
-    expect(finalHealthyCursors.at(-1)).toMatchObject({
+    const saveHealthy = vi
+      .fn<(cursor: CrawlDispatchCursor) => Promise<void>>()
+      .mockResolvedValue(undefined)
+    expect(await dispatch({ ...saved, afterId: ids[1] }, saveHealthy)).toEqual({
+      count: 1,
+      hasMore: true,
+    })
+    expect(saveHealthy.mock.lastCall?.[0]).toMatchObject({
       sweepStartedAt: saved.sweepStartedAt,
       lane: 'failing',
     })
@@ -83,13 +82,14 @@ describe('bounded crawl URL dispatch', () => {
     await updateUrlHostname(hostnameId, { is_crawlable: true })
     await updateUrlHostnameBlocked(hostnameId, false)
     overrideDynamicConfigFieldsForTest(crawlDispatchConfig, { batch_size: 1, max_rows_per_run: 1 })
-    const savedCursors: CrawlDispatchCursor[] = []
-    expect(
-      await dispatchCrawlUrlsPerHostname(hostnameId, undefined, async next => {
-        savedCursors.push(next)
-      }),
-    ).toEqual({ count: 1, hasMore: true })
-    const cursor = savedCursors.at(-1)!
+    const saveCursor = vi
+      .fn<(cursor: CrawlDispatchCursor) => Promise<void>>()
+      .mockResolvedValue(undefined)
+    expect(await dispatchCrawlUrlsPerHostname(hostnameId, undefined, saveCursor)).toEqual({
+      count: 1,
+      hasMore: true,
+    })
+    const cursor = saveCursor.mock.lastCall![0]
     expect(cursor.afterId).toBe(urls[0]!.id)
     const later = (await insertTestUrlDirect(owner.id, `https://${hostname}/later`))!
     expect(await dispatchCrawlUrlsPerHostname(hostnameId, cursor)).toEqual({

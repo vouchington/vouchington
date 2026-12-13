@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { backgroundCpu as crawlUrls } from '@queues/background-cpu/queues'
 import type { CrawlDispatchCursor, CrawlHostnameDispatchCursor } from '@queues/crawl-dispatch/types'
 import { createCrawler } from '@services/crawlers'
@@ -151,23 +151,16 @@ describe('dispatch-per-hostname two-lane scheduling', () => {
 
     // batchSize=2, maxRows=4 reads all 4 visible rows in one query (rawLimit=4), consumes only 2,
     // and advances the cursor to urls[1] (last consumed), not urls[3] (last read).
-    const cursors: Array<{
-      sweepStartedAt: string
-      lane?: 'healthy' | 'failing'
-      afterTimestamp?: string | null
-      afterId?: string
-    }> = []
-    const first = await dispatchCrawlUrlsPerHostname(
-      hostnameId,
-      { sweepStartedAt },
-      async next => {
-        cursors.push(next)
-      },
-      { batchSize: 2, maxRows: 4 },
-    )
+    const saveCursor = vi
+      .fn<(cursor: CrawlDispatchCursor) => Promise<void>>()
+      .mockResolvedValue(undefined)
+    const first = await dispatchCrawlUrlsPerHostname(hostnameId, { sweepStartedAt }, saveCursor, {
+      batchSize: 2,
+      maxRows: 4,
+    })
     expect(first).toEqual({ count: 2, hasMore: true })
     const sortedIds = urls.map(u => u!.id).toSorted()
-    const saved = cursors.at(-1)!
+    const saved = saveCursor.mock.lastCall![0]
     expect(saved.afterId).toBe(sortedIds[1])
 
     const second = await dispatchCrawlUrlsPerHostname(hostnameId, saved, undefined, {
@@ -191,31 +184,35 @@ describe('dispatch-per-hostname two-lane scheduling', () => {
     await updateUrlHostname(hostnameId, { is_crawlable: true })
     const sweepStartedAt = new Date(Date.now() + 60_000).toISOString()
     const sortedIds = urls.map(u => u!.id).toSorted()
-    const cursors: CrawlDispatchCursor[] = []
-    const result = await dispatchCrawlUrlsPerHostname(
-      hostnameId,
-      { sweepStartedAt },
-      async next => {
-        cursors.push(next)
-        if (cursors.length === 2) {
-          await setTestHostnameRateLimitedUntil(hostnameId, new Date(Date.now() + 60_000))
-        }
-      },
-      { batchSize: 1, maxRows: 4 },
-    )
+    const saveCursor = vi
+      .fn<(cursor: CrawlDispatchCursor) => Promise<void>>()
+      .mockResolvedValue(undefined)
+      .mockResolvedValueOnce(undefined)
+      .mockImplementationOnce(async () => {
+        await setTestHostnameRateLimitedUntil(hostnameId, new Date(Date.now() + 60_000))
+      })
+    const result = await dispatchCrawlUrlsPerHostname(hostnameId, { sweepStartedAt }, saveCursor, {
+      batchSize: 1,
+      maxRows: 4,
+    })
 
     expect(result).toEqual({ count: 1, hasMore: false })
-    expect(cursors).toEqual([
+    expect(saveCursor.mock.calls.map(([cursor]) => cursor)).toEqual([
       { sweepStartedAt },
       { sweepStartedAt, lane: 'healthy', afterId: sortedIds[0], afterTimestamp: null },
     ])
     expect(await getTestHostnameCrawlSweep(hostnameId)).toBeNull()
 
     await setTestHostnameRateLimitedUntil(hostnameId, new Date(Date.now() - 1_000))
-    const resumed = await dispatchCrawlUrlsPerHostname(hostnameId, cursors.at(-1), undefined, {
-      batchSize: 4,
-      maxRows: 4,
-    })
+    const resumed = await dispatchCrawlUrlsPerHostname(
+      hostnameId,
+      saveCursor.mock.lastCall?.[0],
+      undefined,
+      {
+        batchSize: 4,
+        maxRows: 4,
+      },
+    )
     expect(resumed).toEqual({ count: 2, hasMore: false })
     expect(await getTestHostnameCrawlSweep(hostnameId)).not.toBeNull()
   })
@@ -261,10 +258,9 @@ describe('dispatch-per-hostname two-lane scheduling', () => {
       afterBucketDays: bucket.bucketDays - 1,
       bucketDays: bucket.bucketDays,
     }
-    const saved: CrawlHostnameDispatchCursor[] = []
-    const save = async (next: CrawlHostnameDispatchCursor) => {
-      saved.push(next)
-    }
+    const save = vi
+      .fn<(cursor: CrawlHostnameDispatchCursor) => Promise<void>>()
+      .mockResolvedValue(undefined)
     const jobs = () =>
       crawlUrls.searchJobs({
         name: 'crawl.crawl_urls_per_hostname_dispatcher',
@@ -272,7 +268,7 @@ describe('dispatch-per-hostname two-lane scheduling', () => {
       })
 
     expect(await dispatchCrawlHostnames(cursor, save, 1)).toEqual({ count: 0, hasMore: true })
-    const pending = saved.at(-1)!
+    const pending = save.mock.lastCall![0]
     expect(pending).toEqual({
       ...cursor,
       failingProbe: {
@@ -284,10 +280,12 @@ describe('dispatch-per-hostname two-lane scheduling', () => {
     expect(await jobs()).toHaveLength(0)
 
     if (movesBucket) await setTestHostnameCrawlSweep(hostnameId, 1, sweepStartedAt)
-    saved.length = 0
+    save.mockClear()
     const resumed = await dispatchCrawlHostnames(pending, save, 1)
     expect(resumed.count).toBe(count)
-    expect(saved.findLast(next => next.bucketDays === bucket.bucketDays)).toEqual({
+    expect(
+      save.mock.calls.findLast(([next]) => next.bucketDays === bucket.bucketDays)?.[0],
+    ).toEqual({
       ...cursor,
       afterId: hostnameId,
     })

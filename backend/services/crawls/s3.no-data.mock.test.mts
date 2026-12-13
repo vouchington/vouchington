@@ -12,7 +12,7 @@ import { emulatorS3, putS3Object, s3ObjectExists } from '@voucha/test-helpers/aw
 import { denyS3ObjectActions, useOwnedS3Bucket } from '@voucha/test-helpers/s3-owned-bucket'
 import { downloadCrawlHtmlToTempFile, uploadCrawlHtmlFileToS3 } from './s3.mts'
 
-const recordedGzipDirectories = vi.hoisted(() => ({ paths: [] as string[] }))
+const recordDirectory = vi.hoisted(() => vi.fn<(directory: string) => void>())
 
 vi.mock<typeof import('node:fs/promises')>(import('node:fs/promises'), async importOriginal => {
   const actual = await importOriginal<typeof import('node:fs/promises')>()
@@ -20,7 +20,7 @@ vi.mock<typeof import('node:fs/promises')>(import('node:fs/promises'), async imp
     ...actual,
     mkdtemp: (async (...args: Parameters<typeof actual.mkdtemp>) => {
       const directory = await actual.mkdtemp(...args)
-      recordedGzipDirectories.paths.push(directory)
+      recordDirectory(directory)
       return directory
     }) as typeof actual.mkdtemp,
   }
@@ -37,7 +37,7 @@ async function seedCrawlObject(key: string, body: Uint8Array): Promise<void> {
 
 describe('s3', () => {
   beforeEach(() => {
-    recordedGzipDirectories.paths.length = 0
+    recordDirectory.mockClear()
   })
 
   afterEach(() => {
@@ -58,8 +58,8 @@ describe('s3', () => {
         expect(await s3ObjectExists(S3Buckets.crawls, `${hostname}/missing-source/deadbeef`)).toBe(
           false,
         )
-        expect(recordedGzipDirectories.paths).toHaveLength(1)
-        await expect(fsPromises.access(recordedGzipDirectories.paths[0]!)).rejects.toMatchObject({
+        expect(recordDirectory).toHaveBeenCalledTimes(1)
+        await expect(fsPromises.access(recordDirectory.mock.calls[0]![0])).rejects.toMatchObject({
           code: 'ENOENT',
         })
       } finally {
@@ -90,7 +90,7 @@ describe('s3', () => {
           new HeadObjectCommand({ Bucket: S3Buckets.crawls, Key: key }),
         )
         expect(head.StorageClass).toBe('REDUCED_REDUNDANCY')
-        await expect(fsPromises.access(recordedGzipDirectories.paths[0]!)).rejects.toThrow(/ENOENT/)
+        await expect(fsPromises.access(recordDirectory.mock.calls[0]![0])).rejects.toThrow(/ENOENT/)
       } finally {
         await fsPromises.rm(source.directory, { recursive: true, force: true })
       }
@@ -142,7 +142,7 @@ describe('s3', () => {
     it('should return null for a missing object', async () => {
       const result = await downloadCrawlHtmlToTempFile(ownedHostname(), 'url-123', 'deadbeef')
       expect(result).toBeNull()
-      const downloadDirectory = recordedGzipDirectories.paths[0]!
+      const downloadDirectory = recordDirectory.mock.calls[0]![0]
       await expect(fsPromises.access(downloadDirectory)).rejects.toThrow(/ENOENT/)
     })
 
@@ -173,7 +173,7 @@ describe('s3', () => {
       await expect(
         downloadCrawlHtmlToTempFile(hostname, 'url-123', 'deadbeef', 1024),
       ).rejects.toThrow('exceeds 1024 bytes')
-      await expect(fsPromises.access(recordedGzipDirectories.paths[0]!)).rejects.toThrow(/ENOENT/)
+      await expect(fsPromises.access(recordDirectory.mock.calls[0]![0])).rejects.toThrow(/ENOENT/)
     })
 
     // A real upload always reads its body; only an injected send can leave the stream unread.
@@ -183,7 +183,7 @@ describe('s3', () => {
         const captured = captureUnreadBody(false)
         await uploadCrawlHtmlFileToS3(ownedHostname(), 'url-123', 'deadbeef', source.filePath)
         expectUnreadBodyClosed(captured)
-        await expect(fsPromises.access(recordedGzipDirectories.paths[0]!)).rejects.toThrow(/ENOENT/)
+        await expect(fsPromises.access(recordDirectory.mock.calls[0]![0])).rejects.toThrow(/ENOENT/)
         await expect(fsPromises.access(source.filePath)).resolves.toBeUndefined()
       } finally {
         await fsPromises.rm(source.directory, { recursive: true, force: true })
@@ -198,33 +198,33 @@ describe('s3', () => {
           uploadCrawlHtmlFileToS3(ownedHostname(), 'url-123', 'deadbeef', source.filePath),
         ).rejects.toThrow('upload failed')
         expectUnreadBodyClosed(captured)
-        await expect(fsPromises.access(recordedGzipDirectories.paths[0]!)).rejects.toThrow(/ENOENT/)
+        await expect(fsPromises.access(recordDirectory.mock.calls[0]![0])).rejects.toThrow(/ENOENT/)
         await expect(fsPromises.access(source.filePath)).resolves.toBeUndefined()
       } finally {
         await fsPromises.rm(source.directory, { recursive: true, force: true })
       }
     })
 
-    function captureUnreadBody(rejectSend: boolean): { errors: unknown[]; body?: Readable } {
-      recordedGzipDirectories.paths.length = 0
-      const captured: { errors: unknown[]; body?: Readable } = { errors: [] }
+    function captureUnreadBody(rejectSend: boolean) {
+      recordDirectory.mockClear()
+      const onBody = vi.fn<(body: Readable) => void>()
+      const onError = vi.fn<(error: Error) => void>()
       vi.spyOn(S3Client.prototype, 'send').mockImplementationOnce(async command => {
         const body = (command as { input: { Body: Readable } }).input.Body
-        captured.body = body
-        body.on('error', error => {
-          captured.errors.push(error)
-        })
+        onBody(body)
+        body.on('error', onError)
         if (rejectSend) throw new Error('upload failed')
         return {} as never
       })
-      return captured
+      return { onBody, onError }
     }
 
-    function expectUnreadBodyClosed(captured: { errors: unknown[]; body?: Readable }): void {
-      expect(captured.errors).toEqual([])
-      expect(captured.body).toBeInstanceOf(Readable)
-      expect(captured.body?.destroyed).toBe(true)
-      expect(recordedGzipDirectories.paths).toHaveLength(1)
+    function expectUnreadBodyClosed(captured: ReturnType<typeof captureUnreadBody>): void {
+      expect(captured.onError).not.toHaveBeenCalled()
+      const body = captured.onBody.mock.lastCall?.[0]
+      expect(body).toBeInstanceOf(Readable)
+      expect(body?.destroyed).toBe(true)
+      expect(recordDirectory).toHaveBeenCalledTimes(1)
     }
   })
 
