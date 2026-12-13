@@ -28,6 +28,21 @@ describe('Gemini HTTP transport', () => {
     ).toBe(true)
   })
 
+  function failedLookup(status: number) {
+    const fixture = createVertexHttpFixture()
+    fixture.agent
+      .get(apiOrigin)
+      .intercept({ method: 'GET', path: '/v1beta/models/gemini-3.5-flash' })
+      .reply(status, 'personal')
+    return fixture.run(() => validatePersonalCredential({ provider: 'gemini', model }, 'personal'))
+  }
+  it('rejects unauthorized credentials', async () => {
+    await expect(failedLookup(403)).resolves.toBe(false)
+  })
+  it('sanitizes metadata outages', async () => {
+    await expect(failedLookup(503)).rejects.toThrow('Provider validation unavailable')
+  })
+
   it('sends platform calls to Vertex US with the federated bearer token', async () => {
     const fixture = createVertexHttpFixture()
     fixture.agent

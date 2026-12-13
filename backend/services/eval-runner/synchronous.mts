@@ -66,23 +66,23 @@ export async function scoreDecisions(
             job.requested_by_id,
             prompt.community_prompt,
           )
+          assert(moderatorEvalsEnabled(), 404, 'Personal eval keys unavailable')
+          const key = await resolvePersonalKey(job.requested_by_id, keyId, provider)
           dispatch = async () => {
-            assert(moderatorEvalsEnabled(), 404, 'Personal eval keys unavailable')
-            const key = await resolvePersonalKey(job.requested_by_id, keyId, provider)
             const client = createJsonProvider({ provider, model: arm.model }, key)
+            const options = {
+              signal: AbortSignal.timeout(
+                p.pilot ? getEvalConfig().pilotTimeoutSeconds * 1000 : 30_000,
+              ),
+            }
             try {
-              const options = {
-                signal: AbortSignal.timeout(
-                  p.pilot ? getEvalConfig().pilotTimeoutSeconds * 1000 : 30_000,
-                ),
-              }
               const generated = deps.personalGenerate
                 ? await deps.personalGenerate({ provider, model: arm.model }, request, options)
                 : await client.generate(request, options)
               return { result: generated }
             } catch (err) {
-              // Provider exceptions can contain request headers. Keep only the billing classification.
-              return evalPilotFailure(err)
+              detail = reportFailure(job, 'personal', err)
+              return evalPilotFailure(err, options.signal)
             }
           }
         } else {

@@ -78,7 +78,7 @@ describe('personal eval controls', () => {
     const saved = await fixture.run(async () =>
       request.put(path).send({ provider: 'gemini', api_key: key }).expect(200),
     )
-    expect(saved.body).toStrictEqual({
+    expect(saved.body.key).toStrictEqual({
       id: expect.any(String),
       provider: 'gemini',
       last_four: key.slice(-4),
@@ -89,10 +89,10 @@ describe('personal eval controls', () => {
       .expect(200)
     const run = await request
       .post(path)
-      .send({ set_id: suite.body.id, key_id: saved.body.id })
+      .send({ set_id: suite.body.id, key_id: saved.body.key.id })
       .expect(200)
     expect(run.text).not.toContain(key)
-    await request.delete(`${path}/${saved.body.id}`).expect(200)
+    await request.delete(`${path}/${saved.body.key.id}`).expect(200)
     expect((await request.get(path).expect(200)).body.keys).toEqual([])
   })
 })

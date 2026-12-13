@@ -14,16 +14,16 @@ import {
 import assert from 'http-assert'
 import { requestEvalRun } from './admission.mts'
 
-export function storeCredential(actor: string, provider: PersonalProvider, key: string) {
-  return savePersonalKey(actor, provider, key, (name, value) =>
+export function storeCredential(currentUserId: string, provider: PersonalProvider, key: string) {
+  return savePersonalKey(currentUserId, provider, key, (name, value) =>
     validatePersonalCredential({ provider: name, model: personalModels[name] }, value),
   )
 }
 
-export async function personalOptions(actor: string, communityId: string, before?: string) {
-  await authorizeEvalScope(actor, communityId)
+export async function personalOptions(currentUserId: string, communityId: string, before?: string) {
+  await authorizeEvalScope(currentUserId, communityId)
   const limit = evalPageSize()
-  const keys = await listPersonalKeys(actor)
+  const keys = await listPersonalKeys(currentUserId)
   const { rows } = await write<{
     id: string
     prompt_id: string
@@ -52,7 +52,7 @@ export async function personalOptions(actor: string, communityId: string, before
 }
 
 export async function startPersonalRun(
-  actor: string,
+  currentUserId: string,
   communityId: string,
   setId: string,
   keyId: string,
@@ -69,7 +69,7 @@ export async function startPersonalRun(
   )
   const set = rows[0]
   assert(set, 404, 'Eval set unavailable')
-  return requestEvalRun(actor, {
+  return requestEvalRun(currentUserId, {
     evalSetId: setId,
     promptVersionIds: [set.prompt_id],
     attempts: 3,
@@ -79,11 +79,11 @@ export async function startPersonalRun(
 
 // Create both rows atomically so a failed case never strands an empty suite.
 export async function createPersonalSuite(
-  actor: string,
+  currentUserId: string,
   communityId: string,
   input: { rule: string; text: string; matches: boolean },
 ) {
-  await authorizeEvalScope(actor, communityId)
+  await authorizeEvalScope(currentUserId, communityId)
   assert(input.text.trim() && input.rule.trim(), 400, 'Provide a rule and sample text')
   const classifier = await getActiveClassifierConfigurationBySlugFromPrimary(
     COMMUNITY_MODERATION_CLASSIFIER_SLUG,
@@ -104,7 +104,7 @@ export async function createPersonalSuite(
     [
       classifier.classifierId,
       communityId,
-      actor,
+      currentUserId,
       JSON.stringify({ title: '', body: input.text }),
       input.matches ? ['a'] : [],
       JSON.stringify([{ key: 'a', title: '', body: input.rule }]),

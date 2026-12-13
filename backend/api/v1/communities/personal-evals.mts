@@ -29,17 +29,12 @@ app
   .route('/api/v1/communities/:idOrSlug/personal-evals')
   .get(async (ctx: Context) => {
     const user = await requireAuth(ctx, 'GET:/api/v1/communities/:idOrSlug/personal-evals')
+    const community = await scope(ctx, user)
     validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug/personal-evals', {
       path: ctx.params,
       query: ctx.query,
     })
-    ctx.json(
-      await personalOptions(
-        user.id,
-        await scope(ctx, user),
-        ctx.query.before as string | undefined,
-      ),
-    )
+    ctx.json(await personalOptions(user.id, community, ctx.query.before as string | undefined))
   })
   .put(async (ctx: Context) => {
     const user = await requireAuth(ctx, 'PUT:/api/v1/communities/:idOrSlug/personal-evals')
@@ -50,7 +45,7 @@ app
       path: ctx.params,
       body,
     })
-    ctx.json(await storeCredential(user.id, body.provider, body.api_key))
+    ctx.json({ key: await storeCredential(user.id, body.provider, body.api_key) })
   })
   .post(async (ctx: Context) => {
     const user = await requireAuth(ctx, 'POST:/api/v1/communities/:idOrSlug/personal-evals')

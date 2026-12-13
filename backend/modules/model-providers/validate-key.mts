@@ -27,8 +27,14 @@ export async function validatePersonalCredential({ provider, model }: ModelSelec
       signal,
     })
     await response.body?.cancel()
-    return response.ok
-  } catch {
-    return false
+    if (response.ok) return true
+    return rejected(response.status)
+  } catch (err) {
+    return rejected(err instanceof Error && 'status' in err ? err.status : undefined)
   }
+}
+
+function rejected(status: unknown) {
+  if (status === 400 || status === 401 || status === 403) return false
+  throw new Error('Provider validation unavailable')
 }

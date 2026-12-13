@@ -25,26 +25,26 @@ function seal(row: Identity, key: string) {
   return { kek_id: envelope.split(':')[1]!, ciphertext: Buffer.from(envelope) }
 }
 
-export async function listPersonalKeys(actor: string) {
+export async function listPersonalKeys(currentUserId: string) {
   enabled()
   return (
     await write<{ id: string; provider: PersonalProvider; last_four: string }>(
       '/* listPersonalKeys */ SELECT id, provider, last_four FROM eval_provider_keys WHERE user_id=$1 ORDER BY provider LIMIT 3',
-      [actor],
+      [currentUserId],
     )
   ).rows
 }
 
-export async function removePersonalKey(actor: string, id: string) {
+export async function removePersonalKey(currentUserId: string, id: string) {
   enabled()
   await write('/* removePersonalKey */ DELETE FROM eval_provider_keys WHERE user_id=$1 AND id=$2', [
-    actor,
+    currentUserId,
     id,
   ])
 }
 
 export async function savePersonalKey(
-  actor: string,
+  currentUserId: string,
   provider: PersonalProvider,
   key: string,
   validate: (provider: PersonalProvider, key: string) => Promise<boolean>,
@@ -57,12 +57,18 @@ export async function savePersonalKey(
   )
   const { rows } = await write<{ id: string }>(
     '/* personalKeyIdentity */ SELECT uuidv7() AS id FROM users WHERE id=$1 AND deleted_at IS NULL',
-    [actor],
+    [currentUserId],
   )
   const identity = rows[0]
   assert(identity, 403, 'User unavailable')
-  const encrypted = seal({ user_id: actor, provider, id: identity.id }, key)
-  assert(await validate(provider, key).catch(() => false), 400, 'Provider credential unavailable')
+  const encrypted = seal({ user_id: currentUserId, provider, id: identity.id }, key)
+  assert(
+    await validate(provider, key).catch(() => {
+      assert(false, 503, 'Provider validation unavailable')
+    }),
+    400,
+    'Provider credential unavailable',
+  )
   // lock-reason: prevents: storing a credential after account deletion; writer: deleteUser.
   await write(
     `/* savePersonalKey */
@@ -70,19 +76,23 @@ export async function savePersonalKey(
  SELECT $1,$2,$3,$4,$5,$6 FROM fn_lock_active_user_for_mutation($2)
  ON CONFLICT(user_id,provider) DO UPDATE SET id=excluded.id,ciphertext=excluded.ciphertext,
  kek_id=excluded.kek_id,last_four=excluded.last_four`,
-    [identity.id, actor, provider, encrypted.ciphertext, encrypted.kek_id, key.slice(-4)],
+    [identity.id, currentUserId, provider, encrypted.ciphertext, encrypted.kek_id, key.slice(-4)],
   )
   return { id: identity.id, provider, last_four: key.slice(-4) }
 }
 
 // Rotation is lazy. A concurrent replacement or deletion must never be undone.
-export async function resolvePersonalKey(actor: string, id: string, provider: PersonalProvider) {
+export async function resolvePersonalKey(
+  currentUserId: string,
+  id: string,
+  provider: PersonalProvider,
+) {
   enabled()
   const { rows } = await write<Stored>(
     `/* resolvePersonalKey */
  SELECT id,user_id,provider,ciphertext,kek_id FROM eval_provider_keys
  WHERE user_id=$1 AND id=$2 AND provider=$3`,
-    [actor, id, provider],
+    [currentUserId, id, provider],
   )
   const row = rows[0]
   assert(row, 403, 'Eval key unavailable')
@@ -92,7 +102,7 @@ export async function resolvePersonalKey(actor: string, id: string, provider: Pe
     await write(
       `/* rotatePersonalKey */ UPDATE eval_provider_keys SET ciphertext=$1,kek_id=$2
  WHERE id=$3 AND user_id=$4 AND kek_id=$5`,
-      [next.ciphertext, next.kek_id, id, actor, row.kek_id],
+      [next.ciphertext, next.kek_id, id, currentUserId, row.kek_id],
     )
   }
   return key

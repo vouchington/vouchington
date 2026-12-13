@@ -24,6 +24,11 @@ describe('personal eval keys', () => {
     const { id } = await createTestUser()
     const other = await createTestUser()
     const key = randomBytes(32).toString('hex')
+    await expect(
+      savePersonalKey(id, 'openai', key, async () => {
+        throw new Error(key)
+      }),
+    ).rejects.toMatchObject({ status: 503, message: 'Provider validation unavailable' })
     const validate = vi.fn<() => Promise<boolean>>(async () => true)
     const saved = await savePersonalKey(id, 'openai', key, validate)
     expect(validate).toHaveBeenCalledTimes(1)
