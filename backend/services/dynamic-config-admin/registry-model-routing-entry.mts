@@ -31,7 +31,7 @@ const serviceFields = Object.fromEntries([
       [
         modelClass,
         {
-          description: `Override ${slug} with a priced class such as openai/luna. Clear both fields to use the active prompt revision.`,
+          description: `Override ${slug} with a priced class such as openai/luna. Clear this class to reset both fields to the active prompt revision in the admin console.`,
         },
       ],
       [

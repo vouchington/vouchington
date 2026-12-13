@@ -19,6 +19,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface DynamicConfigFieldRowProps {
   field: DynamicConfigField
+  allowEmptyString: boolean
   isFeatureFlags: boolean
   canUpdate: boolean
   localOverrides: Record<string, boolean>
@@ -29,6 +30,7 @@ interface DynamicConfigFieldRowProps {
 
 export function DynamicConfigFieldRow({
   field,
+  allowEmptyString,
   isFeatureFlags,
   canUpdate,
   localOverrides,
@@ -87,7 +89,10 @@ export function DynamicConfigFieldRow({
               <Button
                 size='sm'
                 disabled={
-                  draft === undefined || draft === String(field.value) || !draft.trim() || saving
+                  draft === undefined ||
+                  draft === String(field.value) ||
+                  (!draft.trim() && !(allowEmptyString && draft === '')) ||
+                  saving
                 }
                 onClick={async () => {
                   try {

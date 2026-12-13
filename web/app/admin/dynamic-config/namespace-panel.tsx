@@ -106,6 +106,9 @@ export function DynamicConfigNamespacePanel({
                   <DynamicConfigFieldRow
                     key={field.name}
                     field={field}
+                    allowEmptyString={
+                      details.namespace === 'ai-model-routing' && field.default_value === ''
+                    }
                     isFeatureFlags={details.namespace === 'feature-flags'}
                     canUpdate={
                       canUpdate &&

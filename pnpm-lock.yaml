@@ -5058,6 +5058,9 @@ importers:
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
+      '@services/ai-usage':
+        specifier: workspace:^
+        version: link:../ai-usage
       '@services/elections-votes':
         specifier: workspace:^
         version: link:../elections-votes

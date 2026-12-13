@@ -96,7 +96,12 @@ export function useDynamicConfigState() {
     namespaceRequestIdRef.current++
     setSavingFields(prev => ({ ...prev, [field]: true }))
     try {
-      const data = await updateDynamicConfigNamespace(namespace, { [field]: value })
+      const patch = { [field]: value }
+      // A pin cannot outlive its class. Reset both in one validated update.
+      if (namespace === 'ai-model-routing' && field.endsWith('_model_class') && value === '') {
+        patch[field.replace(/_class$/, '_version')] = ''
+      }
+      const data = await updateDynamicConfigNamespace(namespace, patch)
       const historyData = await fetchDynamicConfigNamespaceHistory(namespace)
       if (activeNamespaceRef.current === namespace) {
         setDetails(data.namespace)
