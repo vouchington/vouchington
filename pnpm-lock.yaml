@@ -4813,8 +4813,8 @@ importers:
   backend/services/bluesky-follows:
     dependencies:
       '@atproto/api':
-        specifier: ^0.32.11
-        version: 0.32.11
+        specifier: ^0.33.1
+        version: 0.33.1
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -16342,8 +16342,8 @@ packages:
     resolution: {integrity: sha512-ecARZs4rBFY5OEr2XnsXBEx3IOgd9VGAdjiG0TUWgV6gIBIXbLm8QvMfn345yIZs99DY2q+Jbj0al/Bzuw3yBg==}
     engines: {node: '>=22'}
 
-  '@atproto/api@0.32.11':
-    resolution: {integrity: sha512-6WzZiVmq3VwJMWdZ5gcuWAv6JBUXSDezcyIquF0Dlw2C4JKplh8Uf5swjclP0T3ohWkC44uKviSwEv4U7K05nQ==}
+  '@atproto/api@0.33.1':
+    resolution: {integrity: sha512-I0FzFIrbW3/mDzp098qWJnbHvD9wAUDoQ0MA1bchuHM30pFmxKfn94/XELNZJ4Q0ctTmq5TGFbc+21nm4j4Lvg==}
     engines: {node: '>=22'}
 
   '@atproto/common-web@0.5.21':
@@ -25356,7 +25356,7 @@ snapshots:
 
   '@atproto-labs/simple-store@0.5.2': {}
 
-  '@atproto/api@0.32.11':
+  '@atproto/api@0.33.1':
     dependencies:
       '@atproto/common-web': 0.5.21
       '@atproto/lexicon': 0.7.23
