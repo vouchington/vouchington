@@ -34,13 +34,13 @@ The moderator evals rollout owner enables `moderator-evals.enabled` only after c
 first. No community gets a slot automatically. The default is off, so deploying the table leaves
 existing dispatch unchanged and hides slot controls.
 
-The homepage and community directory default to `sort=discovery`, which ranks by member count
-plus `moderator-evals.discovery_boost` points for an active classifier slot. Trending adds the
-same weight to its 30-day activity score. Both rankings refresh every five minutes. Explicit
-member count, alphabetical and virtual subscription sorts keep their original ordering.
-Each point has the weight of one member. The default is one point, configurable from zero to 100.
-The displayed count stays unchanged. Slot changes, disabling the rollout and setting the weight
-to zero take effect in discovery on the next successful refresh. Dispatch checks eligibility live.
+Discovery and Trending apply `moderator-evals.discovery_boost` to communities with an active
+slot. Setting it to zero disables the boost. Ranking changes appear at the next successful
+scheduled refresh. Dispatch checks eligibility live.
+
+Public counts and cursors omit the boost to avoid disclosing slot status. Continuations keep
+the original public score so a refresh cannot move the page boundary when that score changes.
+A change to the anchor’s boost can still shift the boundary.
 
 When enabled, one moderator spends one slot for the whole community. Plus includes two and Pro
 includes five by default. The dispatcher checks the allocation before selecting prompts. A worker

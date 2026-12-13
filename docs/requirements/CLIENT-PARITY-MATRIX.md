@@ -576,6 +576,13 @@ first.
 
 ## Trending and top sorts
 
+`GET /api/v1/communities` and MCP `discover_communities` option `search` accept
+`sort=discovery`, the web homepage and community directory default. An active classifier slot
+can boost Discovery’s member-based ranking and Trending’s activity ranking. Explicit
+`sort=members` stays largest-first. Swift and .NET adoption of Discovery is pending
+(`pending: true`). Released clients can keep sending their existing sorts and reading the
+same response shape. Clients requesting Trending receive its updated order automatically.
+
 Trending and top are sort options on the search routes, not routes of their own. `GET /api/v1/rss-feeds`
 and MCP `discover_rss_feeds` option `search` take `sort=trending` and `time_range` (`day`, `week`,
 `month`). `GET /api/v1/communities` and MCP `discover_communities` option `search` take

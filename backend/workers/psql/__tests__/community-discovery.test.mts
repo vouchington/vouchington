@@ -12,6 +12,7 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestPost,
+  removeTestCommunityMember,
   insertTestCommunityPostReview,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -23,7 +24,73 @@ async function refresh() {
   await processPsql('refreshMaterializedView', { viewName: TRENDING_COMMUNITIES_VIEW })
 }
 
+async function createCommunity(userId: string, search: string, suffix: string) {
+  const row = await insertTestCommunity({
+    createdById: userId,
+    name: `${search} ${suffix}`,
+    slug: `${search}-${suffix}`,
+    visibility: 'public',
+  })
+  await insertTestCommunityMember({ userId, communityId: row.id, role: 'owner' })
+  const postId = await insertTestPost({
+    title: row.name,
+    slug: `post-${row.slug}`,
+    createdById: userId,
+    communityId: row.id,
+    markdown: 'A public post',
+    privacy: 'public',
+    broadcast: 'everyone',
+  })
+  await insertTestCommunityPostReview({ communityId: row.id, postId, submittedById: userId })
+  return row.id
+}
+
 describe('community discovery refresh', () => {
+  it('keeps the cursor boundary when a refresh changes the anchor member count', async ({
+    onTestFinished,
+  }) => {
+    await moderatorEvalsConfig.waitForInitialization()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, {
+        enabled: true,
+        discovery_boost: 1,
+      }),
+    )
+    const owner = await createTestUser()
+    await createTestMembership({ user_id: owner.id })
+    const search = createRandomString(12)
+    const leader = await createCommunity(owner.id, search, 'leader')
+    const anchor = await createCommunity(owner.id, search, 'anchor')
+    const tail = await createCommunity(owner.id, search, 'tail')
+    const members = [await createTestUser(), await createTestUser(), await createTestUser()]
+    for (const member of members)
+      await insertTestCommunityMember({ communityId: leader, userId: member.id })
+    await insertTestCommunityMember({ communityId: anchor, userId: members[0]!.id })
+    await insertTestCommunityMember({ communityId: tail, userId: members[0]!.id })
+    expect(await claimCommunityClassifierSlot(owner.id, anchor)).toBe('ok')
+    await withMaterializedViewRefreshLockHeldForTest(async () => {
+      await refresh()
+      const cursors = []
+      for (const sort of ['discovery', 'trending'] as const) {
+        const first = await searchCommunities({ sort, search, limit: 2 })
+        expect(first.results.map(c => c.id)).toEqual([leader, anchor])
+        cursors.push({ sort, search, limit: 2, after: first.page_info.end_cursor! })
+      }
+      // The anchor overtakes the leader, then falls to the tail's score.
+      for (const member of members.slice(1))
+        await insertTestCommunityMember({ communityId: anchor, userId: member.id })
+      await refresh()
+      for (const cursor of cursors) {
+        expect.soft((await searchCommunities(cursor)).results.map(c => c.id)).toEqual([tail])
+      }
+      for (const member of members) await removeTestCommunityMember(anchor, member.id)
+      await refresh()
+      for (const cursor of cursors) {
+        expect.soft((await searchCommunities(cursor)).results.map(c => c.id)).toEqual([tail])
+      }
+    })
+  })
+
   it('pages by boosted rank while publishing actual membership and drops the boost on expiry', async ({
     onTestFinished,
   }) => {
@@ -37,27 +104,10 @@ describe('community discovery refresh', () => {
     const user = await createTestUser()
     const membership = await createTestMembership({ user_id: user.id })
     const search = createRandomString(12)
-    async function community(suffix: string) {
-      const row = await insertTestCommunity({
-        createdById: user.id,
-        name: `${search} ${suffix}`,
-        slug: `${search}-${suffix}`,
-        visibility: 'public',
-      })
-      await insertTestCommunityMember({ userId: user.id, communityId: row.id, role: 'owner' })
-      const postId = await insertTestPost({
-        title: row.name,
-        slug: `post-${row.slug}`,
-        createdById: user.id,
-        communityId: row.id,
-        markdown: 'A public post',
-        privacy: 'public',
-        broadcast: 'everyone',
-      })
-      await insertTestCommunityPostReview({ communityId: row.id, postId, submittedById: user.id })
-      return row.id
-    }
-    const [older, newer] = [await community('alpha'), await community('beta')].toSorted()
+    const [older, newer] = [
+      await createCommunity(user.id, search, 'alpha'),
+      await createCommunity(user.id, search, 'beta'),
+    ].toSorted()
     expect(await claimCommunityClassifierSlot(user.id, older!)).toBe('ok')
     const options = { search, limit: 1 }
     const boosted = ['discovery', 'trending'] as const

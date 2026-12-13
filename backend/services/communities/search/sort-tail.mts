@@ -12,6 +12,8 @@ export function communityCandidateSortTail(
   visibility: SQLStatement = sql``,
 ): SQLStatement {
   const { cursorName, cursorId, cursorScore } = cursor
+  // Keep the original public score across refreshes. Only the private boost is
+  // read live. Exclude the anchor itself if it has fallen below the boundary.
   switch (sort) {
     case 'name':
       return cursorName !== undefined && cursorId !== undefined
@@ -31,13 +33,12 @@ export function communityCandidateSortTail(
     LIMIT ${limit + 1}`
     case 'discovery':
       return cursorScore !== undefined && cursorId !== undefined
-        ? // The cursor contains only public counts. Recover the rank by a single visible key
-          // in the same snapshot, falling back to the raw count for a new or removed anchor.
-          sql` AND (counts.discovery_score, counts.community_id) < (COALESCE((
-            SELECT anchor.discovery_score FROM mv_community_search_counts anchor
+        ? sql` AND counts.community_id <> ${cursorId}
+          AND (counts.discovery_score, counts.community_id) < (${cursorScore} + COALESCE((
+            SELECT anchor.discovery_score - anchor.member_count FROM mv_community_search_counts anchor
             JOIN communities c ON c.id = anchor.community_id
             WHERE anchor.community_id = ${cursorId} AND c.deleted_at IS NULL`.append(visibility)
-            .append(sql`), ${cursorScore}), ${cursorId})
+            .append(sql`), 0), ${cursorId})
     ORDER BY counts.discovery_score DESC, counts.community_id DESC
     LIMIT ${limit + 1}`)
         : sql`
@@ -47,11 +48,12 @@ export function communityCandidateSortTail(
       return virtualSubscriptionTail(cursorScore, cursorId, limit, listedVirtual)
     case 'trending':
       return cursorScore !== undefined && cursorId !== undefined
-        ? sql` AND (trending.rank_score, trending.id) < (COALESCE((
-            SELECT anchor.rank_score FROM mv_trending_communities anchor
+        ? sql` AND trending.id <> ${cursorId}
+          AND (trending.rank_score, trending.id) < (${cursorScore} + COALESCE((
+            SELECT anchor.rank_score - anchor.trending_score FROM mv_trending_communities anchor
             JOIN communities c ON c.id = anchor.id
             WHERE anchor.id = ${cursorId} AND c.deleted_at IS NULL`.append(visibility)
-            .append(sql`), ${cursorScore}), ${cursorId})
+            .append(sql`), 0), ${cursorId})
     ORDER BY trending.rank_score DESC, trending.id DESC
     LIMIT ${limit + 1}`)
         : sql`
