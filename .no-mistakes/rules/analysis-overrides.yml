@@ -52,7 +52,7 @@
   scope: repository
   # Concurrent connections need a committed schema. Only this helper creates and
   # drops the UUID-named namespace owned by one test.
-  exclude: [backend/test-helpers/operator-partition-race-schema.mts]
+  exclude: [backend/test-helpers/private-race-schema.mts]
   options:
     importSpecifier: '@data-stores/psql'
     executorFactoryNames:

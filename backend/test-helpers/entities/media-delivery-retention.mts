@@ -1,18 +1,11 @@
-import { randomUUID } from 'node:crypto'
-import { onTestFinished } from 'vitest'
 import { read, write, type TransactionQuery } from '@data-stores/psql'
 import { v7 } from 'uuid'
+import { createPrivateRaceSchema } from '../private-race-schema.mts'
 import { withCommittedPostgresTransactionForTest } from '../postgres-transaction.mts'
 
 /** Both lanes need committed checkpoints without touching the shared retention singleton. */
 export async function createMediaDeliveryCursorForTest() {
-  const schema = `delivery_cursor_${randomUUID().replaceAll('-', '')}`
-  // no-mistakes-disable-next-line postgres-no-test-state-mutation -- Only the two racing connections use this unique namespace.
-  await write(`/* createDeliveryCursorSchema */ CREATE SCHEMA ${schema}`)
-  onTestFinished(async () => {
-    // no-mistakes-disable-next-line postgres-no-test-state-mutation -- Drop only this test's cursor and namespace.
-    await write(`/* dropDeliveryCursorSchema */ DROP SCHEMA ${schema} CASCADE`)
-  })
+  const schema = await createPrivateRaceSchema()
   function run<Result>(operation: (query: TransactionQuery) => Promise<Result>) {
     return withCommittedPostgresTransactionForTest(async query => {
       await query(

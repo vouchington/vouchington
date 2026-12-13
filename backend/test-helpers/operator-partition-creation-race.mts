@@ -1,14 +1,14 @@
 import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
 import { vi } from 'vitest'
 import * as setup from '../data-stores/psql/setup.mts'
-import { createPartitionRaceNamespace } from './operator-partition-race-schema.mts'
+import { createPrivateRaceSchema } from './private-race-schema.mts'
 
 const beginBoundedTransaction = setup.beginBoundedTransaction
 type TransactionBudget = Parameters<typeof beginBoundedTransaction>[0]
 
 export async function createOperatorPartitionRaceSchema(includePublic = false) {
   const begin = beginTransaction
-  const schema = await createPartitionRaceNamespace()
+  const schema = await createPrivateRaceSchema()
   return async function beginScopedTransaction(budget?: TransactionBudget) {
     const transaction = budget ? await beginBoundedTransaction(budget) : await begin()
     try {
