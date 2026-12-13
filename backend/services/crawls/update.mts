@@ -51,6 +51,7 @@ export const updateCrawl = async (
   }
 
   const clearReservationOn429 = options.preserveFailureStampOnRateLimit !== true
+  // Only supplied fields belong in SET. An explicit null clears a field, while omission preserves it.
   const setClauses = provided.map(([column], index) => `${column} = $${index + 1}`)
   const values: unknown[] = [
     ...provided.map(([, value]) => value),
