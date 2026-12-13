@@ -164,6 +164,7 @@ export async function pruneExpiredTopicImportAttempts(
   now?: Date,
   batchSize = getUserImportExportConfig().topic_import_attempt_prune_batch_size,
   lowerBoundDate?: Date,
+  options?: { query?: TransactionQuery },
 ): Promise<number> {
   if (!Number.isInteger(batchSize) || batchSize < 1) throw new Error('batchSize must be positive')
   const statement = sql`/* pruneExpiredTopicImportAttempts */
@@ -182,6 +183,6 @@ export async function pruneExpiredTopicImportAttempts(
         AND (${lowerBoundDate ?? null}::timestamptz IS NULL
           OR retention_expires_at >= ${lowerBoundDate ?? null}::timestamptz)
       RETURNING id`
-  const result = await runCleanupPage(query => query(statement))
+  const result = await runCleanupPage(query => query(statement), options?.query)
   return result?.rowCount ?? 0
 }

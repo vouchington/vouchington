@@ -1,11 +1,15 @@
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
+import { pruneExpiredTopicImportAttempts } from '@services/user-import-export/topic-import-attempts'
+import { withRolledBackCapture } from './rollback-capture.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
+import { results, repeatedResults } from '../capture-results.mts'
+import { assertRequiredPlanShape } from '../plan-gates.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { resolveSeedAnchor, SEED_ANCHOR_DATE_ENV } from '../seed-data/seed-anchor.mts'
 
 const EXPLAIN_TOPIC_IMPORT_ATTEMPT_KEY = '019e0000-1800-7000-8000-000000000000'
 
-export async function runTopicImportAttemptScenarios(): Promise<void> {
+async function captureRetention(): Promise<void> {
   const now = new Date(resolveSeedAnchor(process.env[SEED_ANCHOR_DATE_ENV]).dayAnchorMs)
   const lowerBoundDate = new Date(now.getTime() - 2 * 60 * 60 * 1000)
   registerScenarioContract('topic-import-attempts-retention', {
@@ -14,24 +18,27 @@ export async function runTopicImportAttemptScenarios(): Promise<void> {
       { kind: 'custom', name: 'topicImportAttempts' },
     ],
   })
-  await runAndCapture('topic-import-attempts-retention', () =>
-    write(
-      `/* pruneExpiredTopicImportAttempts */ WITH expired AS (
-        SELECT attempt.id
-        FROM user_topic_import_attempts attempt
-        WHERE attempt.retention_expires_at <= COALESCE($1::timestamptz, NOW())
-          AND ($2::timestamptz IS NULL
-            OR attempt.retention_expires_at >= $3::timestamptz)
-        ORDER BY attempt.retention_expires_at, attempt.id
-        LIMIT $4
-        FOR UPDATE OF attempt SKIP LOCKED
-      )
-      DELETE FROM user_topic_import_attempts
-      WHERE id = ANY(ARRAY(SELECT id FROM expired))
-      RETURNING id`,
-      [now, lowerBoundDate, lowerBoundDate, 100],
-    ),
+  await using transaction = await beginTransaction()
+  await runAndCapture(
+    'topic-import-attempts-retention',
+    () =>
+      withRolledBackCapture(transaction, () =>
+        pruneExpiredTopicImportAttempts(now, 100, lowerBoundDate, { query: transaction }),
+      ),
+    undefined,
+    'pruneExpiredTopicImportAttempts',
+    { transaction },
   )
+  // The shared harness reports shape failures as advisories. A scan here must fail the scenario.
+  for (const pass of [results, repeatedResults]) {
+    for (const result of pass) {
+      if (result.scenario_id === 'topic-import-attempts-retention') assertRequiredPlanShape(result)
+    }
+  }
+}
+
+export async function runTopicImportAttemptScenarios(): Promise<void> {
+  await captureRetention()
   registerScenarioContract('topic-import-attempts-user-key', {
     expectations: [
       { kind: 'usesIndexes', indexes: ['user_topic_import_attempts_user_key_unique'] },
