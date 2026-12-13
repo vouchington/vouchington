@@ -115,10 +115,11 @@ export async function retireCopyrightReceiptReviewPage(
   }>(sql`/* deleteRetiredCopyrightReviewedRecommendations */
     UPDATE copyright_notice_email_intake_recommendation_identities
     SET structured_output_ciphertext = NULL, is_retained_for_review = false
-    WHERE copyright_notice_email_intake_id = ANY(ARRAY(
+    WHERE copyright_notice_email_intake_id IN (
       SELECT id FROM unnest(${ids}::uuid[]) AS candidate(id)
       WHERE fn_copyright_receipt_review_retirement_eligible(id)
-    ))
+      LIMIT ${batchSize}
+    )
       AND is_retained_for_review
     RETURNING copyright_notice_email_intake_id AS id`)
   for (const row of erased) changedReceipts.add(row.id)
