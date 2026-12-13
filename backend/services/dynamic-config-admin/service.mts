@@ -69,20 +69,24 @@ export async function updateDynamicConfigNamespace(
       'automaticProvisionalWithholdingSince is managed by the switch',
     )
   }
-  const previous = normalizeFields(entry, entry.config.getFields())
-  const validated = validateDynamicConfigUpdate(entry, previous, changes)
-  if (validated.changed) {
-    // Publish each touched pair in one Valkey write, even for a single-field PATCH.
-    // Another developer can reset the class while this request awaits the audit insert.
-    if (namespace === MODEL_ROUTING_CONFIG_KEY) {
-      for (const slug of PROMPT_SERVICE_SLUGS) {
-        const { modelClass, modelVersion } = promptModelFields(slug)
-        if (modelClass in validated.changes || modelVersion in validated.changes) {
-          validated.changes[modelClass] = validated.next[modelClass]!
-          validated.changes[modelVersion] = validated.next[modelVersion]!
-        }
+  // Never copy a cached counterpart into a write. An unpin can safely clear just the
+  // version even if another developer resets the class during the audit insert.
+  const patch = { ...changes }
+  if (namespace === MODEL_ROUTING_CONFIG_KEY) {
+    for (const slug of PROMPT_SERVICE_SLUGS) {
+      const { modelClass, modelVersion } = promptModelFields(slug)
+      if (modelClass in patch) {
+        if (!(modelVersion in patch)) patch[modelVersion] = ''
+      } else if (modelVersion in patch && patch[modelVersion] !== '') {
+        throw new DynamicConfigValidationError(
+          `${slug}: include the model class when pinning a version`,
+        )
       }
     }
+  }
+  const previous = normalizeFields(entry, entry.config.getFields())
+  const validated = validateDynamicConfigUpdate(entry, previous, patch)
+  if (validated.changed) {
     const switchOnSince =
       namespace === 'copyright'
         ? deriveAutomaticWithholdingSince(

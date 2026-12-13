@@ -56,6 +56,19 @@ describe('versioned model routing', () => {
     )
   })
 
+  it('submits the displayed class with a new pin', async () => {
+    render(<RoutingPanel />)
+    const input = await screen.findByRole('textbox', { name: 'story_post_model_version' })
+    fireEvent.change(input, { target: { value: '7' } })
+    fireEvent.click(within(input.closest('tr')!).getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(updateDynamicConfigNamespace).toHaveBeenCalledWith('ai-model-routing', {
+        story_post_model_class: 'openai/luna',
+        story_post_model_version: '7',
+      }),
+    )
+  })
+
   it('blocks saving a pin while the class reset is pending', async () => {
     render(<RoutingPanel />)
     const family = await screen.findByRole('textbox', { name: 'story_post_model_class' })

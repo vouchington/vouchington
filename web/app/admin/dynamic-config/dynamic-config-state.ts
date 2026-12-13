@@ -97,9 +97,12 @@ export function useDynamicConfigState() {
     setSavingFields(prev => ({ ...prev, [field]: true }))
     try {
       const patch = { [field]: value }
-      // A pin cannot outlive its class. Reset both in one validated update.
-      if (namespace === 'ai-model-routing' && field.endsWith('_model_class') && value === '') {
-        patch[field.replace(/_class$/, '_version')] = ''
+      if (namespace === 'ai-model-routing') {
+        if (field.endsWith('_model_class')) patch[field.replace(/_class$/, '_version')] = ''
+        if (field.endsWith('_model_version') && value !== '') {
+          const family = field.replace(/_version$/, '_class')
+          patch[family] = details?.config[family] ?? ''
+        }
       }
       const data = await updateDynamicConfigNamespace(namespace, patch)
       const historyData = await fetchDynamicConfigNamespaceHistory(namespace)
