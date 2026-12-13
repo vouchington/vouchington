@@ -15,6 +15,7 @@ export async function isFirstCommunityPost(
       FROM posts
       WHERE created_by_id = ${userId}
         AND community_id = ${communityId}
+        AND id <= ${postId}
         AND deleted_at IS NULL
       ORDER BY id ASC
       LIMIT 1

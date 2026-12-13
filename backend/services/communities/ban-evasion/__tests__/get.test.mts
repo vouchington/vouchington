@@ -10,6 +10,7 @@ import {
   insertTestPost,
   setPostEmbeddingContentSha256KeepingInput,
   setPostEmbeddingContentSha256,
+  setPostDeletedForTest,
   readAllQueueJobs,
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
@@ -31,11 +32,12 @@ describe('isFirstCommunityPost', () => {
     await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
   })
 
-  it('returns true when the given post is the earliest post by the user in the community', async () => {
+  it('recognizes the first post only while it exists and is active', async () => {
     const member = await createTestUser()
     const random = createRandomString(8)
     await insertTestCommunityMember({ communityId: community.id, userId: member.id })
 
+    expect(await isFirstCommunityPost(community.id, member.id, randomUUID())).toBe(false)
     const postId = await insertTestPost({
       title: `First community post ${random}`,
       slug: `first-community-post-${random}`,
@@ -46,6 +48,8 @@ describe('isFirstCommunityPost', () => {
     })
 
     expect(await isFirstCommunityPost(community.id, member.id, postId)).toBe(true)
+    await setPostDeletedForTest(postId)
+    expect(await isFirstCommunityPost(community.id, member.id, postId)).toBe(false)
   })
 
   it('returns false when the given post is not the earliest post by the user', async () => {

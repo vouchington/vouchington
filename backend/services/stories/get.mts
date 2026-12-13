@@ -50,11 +50,25 @@ export async function getStoriesByIdBatch(
   return ids.map(id => byId.get(id) ?? null)
 }
 
+// Members can be assigned on either side of the story ID. Probe the active
+// (story_id, id) index in the same snapshot, using the story ID only as a
+// fallback for a side with no members.
 export function activeStoryItemsFrom(storyId: string) {
   return sql`
     FROM rss_feed_items rfi
     WHERE rfi.story_id = ${storyId}
-      AND rfi.deleted_at IS NULL`
+      AND rfi.deleted_at IS NULL
+      AND rfi.id BETWEEN COALESCE((
+        SELECT older.id FROM rss_feed_items older
+        WHERE older.story_id = ${storyId} AND older.deleted_at IS NULL
+          AND older.id < ${storyId}
+        ORDER BY older.id ASC LIMIT 1
+      ), ${storyId}::uuid) AND COALESCE((
+        SELECT newer.id FROM rss_feed_items newer
+        WHERE newer.story_id = ${storyId} AND newer.deleted_at IS NULL
+          AND newer.id > ${storyId}
+        ORDER BY newer.id DESC LIMIT 1
+      ), ${storyId}::uuid)`
 }
 
 type StoryItemSummary = {
