@@ -66,7 +66,7 @@ def report_artifacts(github, start, end):
             created = datetime.fromisoformat(artifact["created_at"])
             if created < start:
                 return matches.values()
-            if created < end and not artifact["expired"]:
+            if created < end:
                 matches[artifact["id"]] = artifact
         if len(artifacts) < PAGE_SIZE:
             return matches.values()
@@ -140,6 +140,8 @@ def collect(github, previous, now, output):
             for item in matches
         )
         pending = [row for row in pending if row[:2] > (fetch_start, after_id)]
+        if any(item["expired"] for _, _, item in pending):
+            raise ValueError("a pending test plan report expired before collection")
         if len(pending) > budget:
             boundary = pending[budget][0]
             header["end"] = boundary.isoformat()

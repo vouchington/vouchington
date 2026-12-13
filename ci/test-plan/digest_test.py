@@ -112,6 +112,14 @@ class DigestTest(unittest.TestCase):
         self.assertEqual([record["artifactId"] for record in records], [1, 2, 3])
         self.assertEqual([call.args[0] for call in github.download.call_args_list], [1, 2, 3])
 
+    def test_expired_pending_report_blocks_checkpoint(self):
+        github = Mock(remaining=1000)
+        github.artifacts.return_value = [artifact(1, "2026-12-12T12:00:00Z", expired=True)]
+        with BytesIO() as result:
+            with self.assertRaisesRegex(ValueError, "expired"):
+                digest.collect(github, None, datetime.fromisoformat("2026-12-13T02:00:00Z"), result)
+            self.assertEqual(result.getvalue(), b"")
+
     def test_report_must_match_source_run(self):
         github = Mock()
         github.download.return_value = archive(
