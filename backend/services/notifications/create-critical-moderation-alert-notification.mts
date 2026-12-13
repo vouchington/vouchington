@@ -61,22 +61,25 @@ export async function listCriticalAlertRecipientPage(
     pageSize > getNotificationRecipientDispatchPageHardMax()
   )
     throw new RangeError('Invalid alert page size')
+  // Share the cursor and lookahead as scalar inputs to avoid a cursor-specific estimate
+  // favoring a bitmap scan and sort. DISTINCT ON streams the merged role pages.
   const { rows } = await query<{ user_id: string }>(sql`/* listCriticalAlertRecipientPage */
-    WITH administrators AS MATERIALIZED (
-      SELECT ur.user_id FROM user_roles ur
-      WHERE ur.role_type_id = (SELECT id FROM user_role_types WHERE slug = 'administrator')
-        AND ur.user_id > COALESCE(${afterUserId}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-      ORDER BY ur.user_id LIMIT ${pageSize + 1}
-    ), moderators AS MATERIALIZED (
-      SELECT ur.user_id FROM user_roles ur
-      WHERE ur.role_type_id = (SELECT id FROM user_role_types WHERE slug = 'moderator')
-        AND ur.user_id > COALESCE(${afterUserId}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-      ORDER BY ur.user_id LIMIT ${pageSize + 1}
+    WITH page AS MATERIALIZED (
+      SELECT COALESCE(${afterUserId}::uuid, '00000000-0000-0000-0000-000000000000'::uuid) AS after_id,
+        ${pageSize + 1}::int AS take
     )
-    SELECT DISTINCT user_id FROM (
-      SELECT user_id FROM administrators UNION ALL SELECT user_id FROM moderators
+    SELECT DISTINCT ON (user_id) user_id FROM (
+      (SELECT ur.user_id FROM user_roles ur
+       WHERE ur.role_type_id = (SELECT id FROM user_role_types WHERE slug = 'administrator')
+         AND ur.user_id > (SELECT after_id FROM page)
+       ORDER BY ur.user_id LIMIT (SELECT take FROM page))
+      UNION ALL
+      (SELECT ur.user_id FROM user_roles ur
+       WHERE ur.role_type_id = (SELECT id FROM user_role_types WHERE slug = 'moderator')
+         AND ur.user_id > (SELECT after_id FROM page)
+       ORDER BY ur.user_id LIMIT (SELECT take FROM page))
     ) staff
-    ORDER BY user_id LIMIT ${pageSize + 1}`)
+    ORDER BY user_id LIMIT (SELECT take FROM page)`)
   const recipientIds = rows.slice(0, pageSize).map(row => row.user_id)
   return {
     recipientIds,

@@ -18,6 +18,9 @@ export type PlanExpectation =
       kind: 'boundedIndexRead'
       relation: string
       index: string
+      alternateIndex?: string
+      /** Each input to Merge Append seeks past this scalar key under its own Limit. */
+      mergedPage?: { after: string; branches: number }
       keys: readonly string[]
       /** A nonunique prefix needs a direct Limit and, for later pages, an indexed seek. */
       page?: 'first' | { after: readonly [string, ...string[]] }
