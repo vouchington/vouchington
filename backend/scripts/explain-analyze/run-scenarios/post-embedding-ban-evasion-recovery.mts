@@ -7,6 +7,7 @@ import { MODERATION_SIGNALS_BAN_EVASION_JOB } from '@queues/background/enqueues/
 import { getCommunitiesWorkLimit } from '@services/communities/work-limits'
 import { enqueueBanEvasionDetectionForCurrentEmbeddedFirstCommunityPosts } from '@services/posts/ban-evasion-embedding-enqueues'
 import { partitionIndexLeaves } from '../partition-index-leaves.mts'
+import { SEEDED_ROWS_BY_RELATION } from '../plan-seeded-rows.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { postEmbeddingBanEvasionFixture } from '../seed-data/post-embedding-ban-evasion-recovery.mts'
@@ -38,10 +39,12 @@ export async function runPostEmbeddingBanEvasionRecovery(): Promise<void> {
 
 async function captureRecoveryPages(fixture: ReturnType<typeof postEmbeddingBanEvasionFixture>) {
   const postPrimaryKeyLeaves = await partitionIndexLeaves('posts_pkey')
+  const firstPostLeaves = await partitionIndexLeaves('idx_posts__created_by_id__community_id__id')
   const markerVisits = PAGE_SIZE / 2
   const pageVisits = [2 * PAGE_SIZE, PAGE_SIZE + 1, PAGE_SIZE, markerVisits]
   registerScenarioContract(SCENARIO, {
     allowEmptyResult: true,
+    seededRows: { posts: SEEDED_ROWS_BY_RELATION.posts! + fixture.fixturePostCount },
     crossPartition: {
       posts: 'Pending recovery and first-post eligibility span retained post history.',
     },
@@ -52,6 +55,12 @@ async function captureRecoveryPages(fixture: ReturnType<typeof postEmbeddingBanE
         max,
         captureIndex,
       })),
+      {
+        kind: 'usesIndexes',
+        indexes: firstPostLeaves,
+        anyOf: true,
+        queryContains: 'enqueueBanEvasionDetectionForEmbeddedFirstCommunityPostChunk',
+      },
       {
         kind: 'usesIndexes',
         indexes: postPrimaryKeyLeaves,

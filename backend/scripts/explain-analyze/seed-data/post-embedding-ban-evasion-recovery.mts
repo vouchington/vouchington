@@ -3,6 +3,7 @@ import { write } from '@data-stores/psql'
 import { contentHash, seedUuidAtTimestamp } from './common.mts'
 
 const NOISE = 600
+const COMMUNITY_HISTORY = 10_000
 // Older than the EXPLAIN corpus, so this global cursor sees the owned fixture first.
 const FIXTURE_INSTANT = Date.UTC(2015, 3, 15)
 const ID_BASE = 723_000
@@ -28,6 +29,7 @@ export function postEmbeddingBanEvasionFixture(pendingCount: number) {
     pendingIds,
     firstPosts,
     allPostIds,
+    fixturePostCount: allPostIds.length + COMMUNITY_HISTORY,
     markedNoiseIds,
     hashHex: hash.toString('hex'),
     async seed() {
@@ -42,6 +44,24 @@ export function postEmbeddingBanEvasionFixture(pendingCount: number) {
         INSERT INTO communities (id,name,slug,created_by_id,created_via)
         VALUES ($1,$2,$2,$3,'system')`,
         [communityId, tag, sharedAuthor],
+      )
+      // Most seed posts are global. Give the established author a community history
+      // so a community-only walk has to pass other posts to find each new author.
+      // These older posts have no embeddings and never enter the pending cursor.
+      await write(
+        `/* seedPostEmbeddingRecoveryHistory */
+        INSERT INTO posts (id, created_by_id, community_id, post_type, created_via, title, markdown,
+          gemini_embedding_2_content_sha256, llm_moderation_content_sha256)
+        SELECT id, $2, $3, 'discussion', 'system', 'Previous discussion', 'Previous discussion', $4, $4
+        FROM unnest($1::uuid[]) AS history(id)`,
+        [
+          Array.from({ length: COMMUNITY_HISTORY }, (_, i) =>
+            seedUuidAtTimestamp(FIXTURE_INSTANT - 1, ID_BASE + i),
+          ),
+          sharedAuthor,
+          communityId,
+          hash,
+        ],
       )
       await write(
         `/* seedPostEmbeddingRecoveryPosts */
