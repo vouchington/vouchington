@@ -8,6 +8,8 @@ export async function getListsContainingEntity(
   entityId: string,
   options: { includePrivate?: boolean } = {},
 ): Promise<string[]> {
+  // This lookup returns every matching list. The bounded SELECT rule would require
+  // truncating results or adding round trips for literal catalog branches.
   const { table, entityColumn } = getListItemStorageConfig(itemType)
   // Private lists are included unless the caller leaves them out; the filter runs in SQL.
   const privateFilter = options.includePrivate === false ? `AND l.visibility <> 'private'` : ''

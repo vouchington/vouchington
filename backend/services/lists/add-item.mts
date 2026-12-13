@@ -2,7 +2,7 @@ import { write } from '@data-stores/psql'
 import { isUUID } from '@modules/utils'
 import assert from 'http-assert'
 import { getListItemStorageConfig } from './catalog.mts'
-import { itemFactsSql } from './item-facts.mts'
+import { postItemFacts, rssItemFacts } from './item-facts.mts'
 import { rowToListItem } from './item-row.mts'
 import type { ListItem, ListItemType } from './types.mts'
 
@@ -21,19 +21,29 @@ export async function addListItems(
   const ids = [...new Set(entityIds.map(id => id.toLowerCase()))].toSorted()
   const items = new Map<string, ListItem>()
   if (ids.length === 0) return items
-  const entityFacts = itemFactsSql(itemType)
 
   const insertBatch = () =>
     write(
-      `/* addListItem */
-    WITH entity_facts AS (${entityFacts}),
+      table === 'user_list_posts'
+        ? `/* addListItem */
+    WITH entity_facts AS (${postItemFacts}),
     inserted AS (
-      -- Dynamic table and column come from the closed list-item storage catalog.
-      /* no-mistakes: deadlock-safe */
-      INSERT INTO ${table} (user_list_id, ${entityColumn})
+      INSERT INTO user_list_posts (user_list_id, post_id)
       SELECT $1::uuid, entity_id FROM entity_facts ORDER BY entity_id
-      ON CONFLICT (user_list_id, ${entityColumn}) WHERE removed_at IS NULL DO NOTHING
-      RETURNING id, user_list_id AS list_id, ${entityColumn} AS entity_id, order_index, created_at
+      ON CONFLICT (user_list_id, post_id) WHERE removed_at IS NULL DO NOTHING
+      RETURNING id, user_list_id AS list_id, post_id AS entity_id, order_index, created_at
+    )
+    SELECT inserted.*, entity_facts.media_type, entity_facts.entity_label,
+      entity_facts.label_markdown, entity_facts.label_summary
+    FROM inserted JOIN entity_facts USING (entity_id)
+    `
+        : `/* addListItem */
+    WITH entity_facts AS (${rssItemFacts}),
+    inserted AS (
+      INSERT INTO user_list_rss_feed_items (user_list_id, rss_feed_item_id)
+      SELECT $1::uuid, entity_id FROM entity_facts ORDER BY entity_id
+      ON CONFLICT (user_list_id, rss_feed_item_id) WHERE removed_at IS NULL DO NOTHING
+      RETURNING id, user_list_id AS list_id, rss_feed_item_id AS entity_id, order_index, created_at
     )
     SELECT inserted.*, entity_facts.media_type, entity_facts.entity_label,
       entity_facts.label_markdown, entity_facts.label_summary
@@ -60,14 +70,25 @@ export async function addListItems(
   if (existingIds.length > 0) {
     // write() not read() to avoid replica-lag race on immediate re-add
     const { rows } = await write(
-      `/* addListItem:existing */
-      WITH entity_facts AS (${entityFacts})
-      SELECT li.id, li.user_list_id AS list_id, li.${entityColumn} AS entity_id,
+      table === 'user_list_posts'
+        ? `/* addListItem:existing */
+      WITH entity_facts AS (${postItemFacts})
+      SELECT li.id, li.user_list_id AS list_id, li.post_id AS entity_id,
         li.order_index, li.created_at, entity_facts.media_type, entity_facts.entity_label,
         entity_facts.label_markdown, entity_facts.label_summary
-      FROM ${table} li JOIN entity_facts ON entity_facts.entity_id = li.${entityColumn}
+      FROM user_list_posts li JOIN entity_facts ON entity_facts.entity_id = li.post_id
       WHERE li.user_list_id = $1::uuid
-        AND li.${entityColumn} = ANY($2::uuid[])
+        AND li.post_id = ANY($2::uuid[])
+        AND li.removed_at IS NULL
+      `
+        : `/* addListItem:existing */
+      WITH entity_facts AS (${rssItemFacts})
+      SELECT li.id, li.user_list_id AS list_id, li.rss_feed_item_id AS entity_id,
+        li.order_index, li.created_at, entity_facts.media_type, entity_facts.entity_label,
+        entity_facts.label_markdown, entity_facts.label_summary
+      FROM user_list_rss_feed_items li JOIN entity_facts ON entity_facts.entity_id = li.rss_feed_item_id
+      WHERE li.user_list_id = $1::uuid
+        AND li.rss_feed_item_id = ANY($2::uuid[])
         AND li.removed_at IS NULL
       `,
       [listId, existingIds],
