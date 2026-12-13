@@ -46,10 +46,12 @@ export async function admitConversationParticipants(
   // Each conflict either resolves on the next statement snapshot or is followed by another
   // admission. There can be at most 50 distinct occupied slots in this conversation.
   for (let attempt = 0; attempt <= CONVERSATION_PARTICIPANT_HARD_MAX; attempt += 1) {
-    // Only conversations created in this transaction admit a batch, in slot order.
-    // Shared conversations admit one user per call.
+    // Production batches target newly created conversations. Matching ascending user_id
+    // and free-slot ranks makes ORDER BY slot visit both unique indexes in key order.
+    // Shared conversations admit one user per call, so concurrent writers cannot
+    // acquire multiple participant keys in opposite orders within this insert.
     // oxlint-disable no-await-in-loop -- a conflicting insert needs a fresh statement snapshot before retrying.
-    // no-mistakes-disable-next-line postgres-conflict-ordering: skip both user and slot collisions so the next statement can reread capacity and membership.
+    // no-mistakes-disable-next-line postgres-conflict-ordering: Naming either unique index would leave the other collision unhandled. Retry both user and slot conflicts on a fresh snapshot.
     const { rows } = await query<AdmitRow>( // no-mistakes-disable-line query-reached-per-item: retries the complete bounded batch on slot contention, not one query per user.
       sql`/* admitConversationParticipants */
       WITH input AS (
