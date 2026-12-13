@@ -1,3 +1,4 @@
+import { embeddingCopyFile } from '@voucha/test-helpers/embedding-copy-file'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { createTestUuidWindow } from '@voucha/test-helpers/uuid-window'
 import { describe, expect, it } from 'vitest'
@@ -167,14 +168,16 @@ describe('post embedding batch ban-evasion follow-up', () => {
     const contentSha256 = randomBytes(32)
     await setPostEmbeddingContentOnlySha256(postId, contentSha256)
 
-    await applyPostBatchUpdates([
-      {
-        entity_id: postId,
-        content_sha256: contentSha256,
-        embedding: makeRandomEmbedding(),
-        input_token_count: 7,
-      },
-    ])
+    await applyPostBatchUpdates(
+      await embeddingCopyFile('posts', [
+        {
+          entity_id: postId,
+          content_sha256: contentSha256,
+          embedding: makeRandomEmbedding(),
+          input_token_count: 7,
+        },
+      ]),
+    )
 
     await expect(getTestBanEvasionJobsFor(community.id, member.id)).resolves.toHaveLength(1)
   })

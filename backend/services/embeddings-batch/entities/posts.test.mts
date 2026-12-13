@@ -1,3 +1,4 @@
+import { embeddingCopyFile } from '@voucha/test-helpers/embedding-copy-file'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
@@ -36,14 +37,16 @@ async function expectAppliedCurrentContent(postId: string) {
   expect(row?.id).toBe(postId)
   expect(row?.content_sha256).toEqual(contentSha)
   if (!row) throw new Error('Expected pending fixture post')
-  await applyPostBatchUpdates([
-    {
-      entity_id: postId,
-      content_sha256: row.content_sha256,
-      embedding: makeRandomEmbedding(),
-      input_token_count: 1,
-    },
-  ])
+  await applyPostBatchUpdates(
+    await embeddingCopyFile('posts', [
+      {
+        entity_id: postId,
+        content_sha256: row.content_sha256,
+        embedding: makeRandomEmbedding(),
+        input_token_count: 1,
+      },
+    ]),
+  )
   expect((await getPostEmbeddingData(postId))?.input_sha).toEqual(contentSha)
   expect(await pendingPost(postId)).toBeUndefined()
 }

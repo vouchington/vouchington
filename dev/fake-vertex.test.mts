@@ -30,7 +30,6 @@ import {
   retrieveVertexBatch,
   stopVertexBatch,
 } from '../backend/services/embeddings-batch/provider.mts'
-import { parseBatchResult } from '../backend/services/embeddings-batch/result-parser.mts'
 import {
   hasConfiguredVertexEnvironment,
   installFakeVertex,
@@ -212,10 +211,9 @@ describe('dev fake Vertex', () => {
     ).text()
     expect(firstRead).toBe(secondRead)
 
-    const parsed = parseBatchResult(JSON.parse(firstRead.trim()))
-    expect(parsed?.entityType).toBe('topic')
-    expect(parsed?.entityId).toBe('t-1')
-    expect(parsed?.embedding).toHaveLength(EMBEDDING_DIMENSION)
+    const parsed = JSON.parse(firstRead.trim())
+    expect(parsed.key).toBe('topic:t-1')
+    expect(parsed.response.embedding.values).toHaveLength(EMBEDDING_DIMENSION)
 
     await stopVertexBatch(created.name)
     expect((await retrieveVertexBatch(created.name)).state).toBe('JOB_STATE_CANCELLED')

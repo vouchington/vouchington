@@ -1,3 +1,4 @@
+import { embeddingCopyFile } from '@voucha/test-helpers/embedding-copy-file'
 import { lookupExistingEmbeddings } from '@services/embeddings/lookup'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished } from 'vitest'
@@ -49,7 +50,7 @@ describe('durable batch ingestion', () => {
       ingestBatchResults(
         id,
         async () => {
-          await applyTopicBatchUpdates([update])
+          await applyTopicBatchUpdates(await embeddingCopyFile('topics', [update]))
           throw new Error('synthetic interrupted later chunk')
         },
         false,
@@ -59,9 +60,11 @@ describe('durable batch ingestion', () => {
     await ingestBatchResults(
       id,
       async () => {
-        await applyTopicBatchUpdates([
-          { ...update, embedding: update.embedding.map(value => -value), input_token_count: 91 },
-        ])
+        await applyTopicBatchUpdates(
+          await embeddingCopyFile('topics', [
+            { ...update, embedding: update.embedding.map(value => -value), input_token_count: 91 },
+          ]),
+        )
         await completeBatchIngestion(id)
       },
       true,

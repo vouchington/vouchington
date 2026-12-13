@@ -14,7 +14,7 @@ export type BatchResultSource = {
   readonly endpoint: string
 }
 
-/** Snapshot immutable object generations once; both validation and apply replay this source. */
+/** Snapshot immutable object generations once; download each shard at its listed generation. */
 export async function getBatchResultSource(
   batchId: string,
   endpoint = 'https://storage.googleapis.com',

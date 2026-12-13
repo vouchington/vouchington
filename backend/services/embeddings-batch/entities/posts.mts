@@ -2,7 +2,6 @@ import { createPendingScan, type PendingScanOptions } from './scan-options.mts'
 import { createAsyncGeneratorFromCursor } from '@data-stores/psql'
 import { createPostTextEmbeddingContent } from '@services/posts/content'
 import type { Post } from '@services/posts/types'
-import type { BatchUpdateItem } from '@services/embeddings/batch/types'
 import { applyBatchUpdates } from '../orchestrator/save.mts'
 import {
   copyExistingEmbeddings,
@@ -93,7 +92,7 @@ export async function* streamPendingPosts(
   )
 }
 
-export async function applyPostBatchUpdates(items: BatchUpdateItem[]): Promise<void> {
-  const updatedIds = await applyBatchUpdates('posts', items)
+export async function applyPostBatchUpdates(filePath: string): Promise<void> {
+  const updatedIds = await applyBatchUpdates('posts', filePath)
   await banEvasion.enqueueBanEvasionDetectionForEmbeddedFirstCommunityPosts(updatedIds)
 }

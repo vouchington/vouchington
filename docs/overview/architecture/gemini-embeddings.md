@@ -46,10 +46,17 @@ Google's generic HTML 404 for `locations/us/batchPredictionJobs`. The `.us.rep` 
 Batch inputs, submitted manifests, and provider outputs must remain available in Cloud Storage for
 at least seven days and longer than the configured provider-job and ingestion-retry lifetimes. This
 retention is an infrastructure invariant: the application does not enforce bucket lifecycle
-configuration. Result ingestion pins output to a Cloud Storage generation and can replay that exact object: it
-validates the complete provider output before database writes without materializing the full output
-on local disk. Persisted batch admission cardinality and fixed line and byte bounds limit the work;
-dynamic configuration can lower the admitted cardinality but cannot raise those fixed bounds.
+configuration.
+The worker pins each output shard to its listed generation and downloads it once per attempt.
+It stages decoded JSONL and the manifest in a private directory.
+Vurst validates the full batch and writes binary COPY files of up to 1,000 rows. Only then
+does the worker open transactions and apply those files in order. It removes the directory
+on success or error.
+
+Size ephemeral storage for decoded JSONL, the manifest and binary files across concurrent
+ingestions. The free-space check is per attempt and does not reserve space against other workers.
+Persisted row counts and fixed byte and line limits bound the work. Dynamic configuration
+can lower the admitted row count.
 
 When ingestion exhausts its queue attempts after provider success, the batch fails and keeps
 its membership until terminal batch retention. Pending scans skip each member for 24 hours

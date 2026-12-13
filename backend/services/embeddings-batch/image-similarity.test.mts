@@ -1,3 +1,4 @@
+import { embeddingCopyFile } from '@voucha/test-helpers/embedding-copy-file'
 import { describe, expect, it } from 'vitest'
 import {
   createTestUser,
@@ -24,12 +25,14 @@ describe('findCopyrightImageSimilarityCandidates', () => {
     const flagged = await createPlacedImage(owner.id)
     const embedding = makeRandomEmbedding()
 
-    await applyImageBatchUpdates([
-      toEmbeddingBatchItem(source.image, embedding),
-      toEmbeddingBatchItem(matching.image, makeNearbyEmbedding(embedding, 0.01)),
-      toEmbeddingBatchItem(deleted.image, makeNearbyEmbedding(embedding, 0.01)),
-      toEmbeddingBatchItem(flagged.image, makeNearbyEmbedding(embedding, 0.01)),
-    ])
+    await applyImageBatchUpdates(
+      await embeddingCopyFile('images', [
+        toEmbeddingBatchItem(source.image, embedding),
+        toEmbeddingBatchItem(matching.image, makeNearbyEmbedding(embedding, 0.01)),
+        toEmbeddingBatchItem(deleted.image, makeNearbyEmbedding(embedding, 0.01)),
+        toEmbeddingBatchItem(flagged.image, makeNearbyEmbedding(embedding, 0.01)),
+      ]),
+    )
     await Promise.all([
       markImageDeleted(deleted.image.id),
       markImageModerationFlagged(flagged.image.id),

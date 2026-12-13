@@ -1,13 +1,9 @@
-import { Readable } from 'node:stream'
+import { createReadStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import { beginTransaction, write } from '@data-stores/psql'
 import { from as copyFrom } from 'pg-copy-streams'
-import type { ImageBatchUpdateItem } from '@services/embeddings/batch/types'
-import { csvEscape } from './csv.mts'
 
-export async function applyImageBatchUpdates(items: ImageBatchUpdateItem[]): Promise<string[]> {
-  if (items.length === 0) return []
-
+export async function applyImageBatchUpdates(filePath: string): Promise<string[]> {
   await using query = await beginTransaction()
 
   await query(
@@ -20,20 +16,23 @@ export async function applyImageBatchUpdates(items: ImageBatchUpdateItem[]): Pro
 
   const copyStream = query.client.query(
     copyFrom(
-      `COPY temp_image_embedding_updates (entity_id, image_sha_256, embedding) FROM STDIN WITH (FORMAT CSV)`,
+      `COPY temp_image_embedding_updates (entity_id, image_sha_256, embedding) FROM STDIN WITH (FORMAT BINARY)`,
     ),
   )
-  await pipeline(Readable.from(generateImageCsvRows(items)), copyStream)
+  await pipeline(createReadStream(filePath), copyStream)
 
+  const { rows: staged } = await query<{ entity_id: string }>(
+    `/* applyImageBatchUpdates metadata */ SELECT entity_id FROM temp_image_embedding_updates`,
+  )
+  const imageIds = staged.map(row => row.entity_id)
   // Lock image rows in ascending id order before updating their vectors.
-  const imageEntityIds = items.map(item => item.entity_id)
   await query(
     `/* applyImageBatchUpdates lockRows */
       SELECT id FROM images
       WHERE id = ANY($1::uuid[])
       ORDER BY id
       FOR UPDATE`,
-    [imageEntityIds],
+    [imageIds],
   )
 
   const { rows } = await write<{ id: string }>(
@@ -45,7 +44,7 @@ export async function applyImageBatchUpdates(items: ImageBatchUpdateItem[]): Pro
         AND images.id = u.entity_id::uuid
         AND images.sha_256 = u.image_sha_256
       RETURNING images.id`,
-    [imageEntityIds],
+    [imageIds],
     { query },
   )
   const updatedIds = rows.map((r: { id: string }) => r.id)
@@ -53,10 +52,4 @@ export async function applyImageBatchUpdates(items: ImageBatchUpdateItem[]): Pro
   await query.commit()
 
   return updatedIds
-}
-
-async function* generateImageCsvRows(items: ImageBatchUpdateItem[]): AsyncGenerator<string> {
-  for (const item of items) {
-    yield `${csvEscape(item.entity_id)},\\x${item.image_sha_256.toString('hex')},"[${item.embedding.join(',')}]"\n`
-  }
 }

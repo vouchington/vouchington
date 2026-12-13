@@ -1,16 +1,14 @@
-import { Readable } from 'node:stream'
+import { createReadStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import { beginTransaction } from '@data-stores/psql'
 import { EMBEDDING_TABLES as embeddingTables } from '@services/embeddings/config'
 import { addEmbeddingHashesToBloomFilter } from '@services/embeddings/bloom-filter/bloom-filter'
 import { from as copyFrom } from 'pg-copy-streams'
-import type { BatchUpdateItem } from '@services/embeddings/batch/types'
 import {
   updateBatchPostEmbeddings,
   updateBatchFeedItems,
   updateBatchTopics,
 } from './batch-update-writes.mts'
-import { csvEscape } from './csv.mts'
 
 // Crawl chunks use a composite key and their own batch writer.
 const EMBEDDING_TABLES = embeddingTables.filter(table => table !== 'crawl_chunks')
@@ -18,9 +16,8 @@ type EmbeddingTable = (typeof EMBEDDING_TABLES)[number]
 
 export async function applyBatchUpdates(
   tableName: EmbeddingTable,
-  items: BatchUpdateItem[],
+  filePath: string,
 ): Promise<string[]> {
-  if (items.length === 0) return []
   if (!EMBEDDING_TABLES.includes(tableName)) {
     throw new Error(`Invalid table name: ${tableName}`)
   }
@@ -38,16 +35,19 @@ export async function applyBatchUpdates(
 
   const copyStream = query.client.query(
     copyFrom(
-      `COPY temp_embedding_updates (entity_id, content_sha256, embedding, input_token_count) FROM STDIN WITH (FORMAT CSV)`,
+      `COPY temp_embedding_updates (entity_id, content_sha256, embedding, input_token_count) FROM STDIN WITH (FORMAT BINARY)`,
     ),
   )
-  await pipeline(Readable.from(generateEntityCsvRows(items)), copyStream)
+  await pipeline(createReadStream(filePath), copyStream)
 
   // Pre-lock target entity rows in ascending id order BEFORE the embedding upsert so
   // that both lock acquisitions happen in a consistent order (entity then embedding).
   // Without this, a concurrent transaction that already holds an entity row lock and then
   // needs an embedding lock can deadlock with us if we hold the embedding lock first.
-  const entityIds = items.map(item => item.entity_id)
+  const { rows: metadata } = await query<{ entity_id: string; hash: string }>(
+    `/* applyBatchUpdates metadata */ SELECT entity_id, encode(content_sha256, 'hex') AS hash FROM temp_embedding_updates`,
+  )
+  const entityIds = metadata.map(row => row.entity_id)
   await query(
     `/* applyBatchUpdates lockRows */
       /* deadlock-safe: ORDER BY id is the primary key of every EMBEDDING_TABLES entry; the interpolated name hides that from the rule */
@@ -85,14 +85,7 @@ export async function applyBatchUpdates(
 
   await query.commit()
 
-  const hexHashes = items.map(item => item.content_sha256.toString('hex'))
+  const hexHashes = metadata.map(row => row.hash)
   await addEmbeddingHashesToBloomFilter(hexHashes)
   return updatedIds
-}
-
-async function* generateEntityCsvRows(items: BatchUpdateItem[]): AsyncGenerator<string> {
-  for (const item of items) {
-    const tokenCount = item.input_token_count ?? ''
-    yield `${csvEscape(item.entity_id)},\\x${item.content_sha256.toString('hex')},"[${item.embedding.join(',')}]",${tokenCount}\n`
-  }
 }
