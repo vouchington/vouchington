@@ -52,6 +52,10 @@ export async function runMigrations(platform: Pick<Psql, 'runMigrations'> = psql
   await platform.runMigrations(path.resolve(__dirname, 'migrations'), { logger: console })
 }
 
+function generatedViewsForFolder(folder: string) {
+  return folder === DEFAULT_VIEWS_FOLDER ? buildGeneratedViewSources() : []
+}
+
 export async function runViews(options: RunViewsOptions = {}) {
   if (options.forced) await loadSqlParserModule()
   const folder = path.resolve(options.folder ?? DEFAULT_VIEWS_FOLDER)
@@ -66,7 +70,7 @@ export async function runViews(options: RunViewsOptions = {}) {
   await runPlatformViews({
     ...options,
     folder,
-    generated: folder === DEFAULT_VIEWS_FOLDER ? buildGeneratedViewSources() : [],
+    generated: generatedViewsForFolder(folder),
     writer,
     logger,
     withTransaction,
@@ -107,7 +111,7 @@ async function applyViewsAndSyncTiers(
       : undefined
   await runPlatformViews({
     folder,
-    generated: folder === DEFAULT_VIEWS_FOLDER ? buildGeneratedViewSources() : [],
+    generated: generatedViewsForFolder(folder),
     forced,
     logger,
     writer,
