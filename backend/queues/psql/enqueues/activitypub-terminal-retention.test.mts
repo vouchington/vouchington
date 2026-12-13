@@ -6,6 +6,7 @@ import type { TerminalActivityRetentionData } from '@queues/psql/types'
 const terminalFamilies = {
   follow: 'follow',
   like: 'like',
+  followerDistributions: 'followerDistributions',
 } as const satisfies Record<
   TerminalActivityRetentionData['family'],
   TerminalActivityRetentionData['family']

@@ -58,7 +58,7 @@ async function processPsqlJob(job: PsqlJob): Promise<unknown> {
   )
   if (admitsDailyRetentionResults(job)) {
     await admitPendingTerminalActivityRetention(
-      result as Awaited<ReturnType<typeof runDataRetentionCleanup>>,
+      (result as Awaited<ReturnType<typeof runDataRetentionCleanup>>).federationRetention,
     )
   }
   return result

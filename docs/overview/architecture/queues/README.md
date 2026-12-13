@@ -26,6 +26,9 @@ flowchart LR
 - When a permanent RSS redirect hides a source topic, the entity listener evicts its cache keys
   after commit. Feed publication looks up live slugs, so it can miss the deleted topic’s slug
   and name. Both paths request the same debounced top-hashtag refresh.
+- Daily retention admits a separate retained job for unfinished follower distributions. Each
+  invocation shares one child page across deliveries and selected recipients, then revisits the
+  oldest remaining terminal distributions without rerunning unrelated daily work.
 - GlideMQ retains each scheduler's template options. After changing a lane cap, let DynamicConfig
   reach queue producers, then restart the schedule-owning worker processes so they re-register all
   affected shared-queue templates. Later scheduled ticks use those persisted templates; an old

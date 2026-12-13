@@ -106,7 +106,10 @@ async function runRetentionScenario(kind: 'deliveries' | 'selected', index: numb
     label,
     async () => {
       await using query = await beginTransaction()
-      assert.equal(await deleteRetentionCandidates(query, cutoff, [{ id }], 32), 0)
+      assert.deepEqual(await deleteRetentionCandidates(query, cutoff, [{ id }], 32), {
+        deleted: 0,
+        childrenDeleted: 32,
+      })
     },
     undefined,
     undefined,

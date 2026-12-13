@@ -6,13 +6,17 @@ import { dataRetentionConfig } from '@services/data-retention/config'
 import { enqueueTerminalActivityRetention } from '@queues/psql/enqueues/activitypub-terminal-retention'
 import { psql } from '@queues/psql/queues'
 import type { TerminalActivityRetentionData } from '@queues/psql/types'
-import { createTerminalActivityRetentionProcessor } from '../processors/activitypub-terminal-retention.mts'
+import {
+  admitPendingTerminalActivityRetention,
+  createTerminalActivityRetentionProcessor,
+} from '../processors/activitypub-terminal-retention.mts'
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
 
 const terminalFamilies = {
   follow: 'follow',
   like: 'like',
+  followerDistributions: 'followerDistributions',
 } as const satisfies Record<
   TerminalActivityRetentionData['family'],
   TerminalActivityRetentionData['family']
@@ -35,7 +39,11 @@ function terminalProcessorJob(
   if (typeof data !== 'object' || data === null || !('family' in data)) {
     throw new Error('missing terminal retention family')
   }
-  if (data.family !== 'follow' && data.family !== 'like') {
+  if (
+    data.family !== 'follow' &&
+    data.family !== 'like' &&
+    data.family !== 'followerDistributions'
+  ) {
     throw new Error('missing terminal retention family')
   }
   // moveToDelayed yields only after a worker has marked the job active.
@@ -92,6 +100,27 @@ describe('terminal identity family native admission', () => {
       expect(readmitted.map(item => item.id)).toEqual([terminalJobId(family)])
     },
   )
+
+  it('admits and resumes follower work after a child-only page', async () => {
+    const family = 'followerDistributions'
+    removeTerminalJobOnFinish(family)
+    await (await psql.getJob(terminalJobId(family)))?.remove()
+    const done = { deleted: 0, hasMore: false }
+    const partial = { deleted: 0, hasMore: true, continuationPosition: { id: 'remaining' } }
+    await admitPendingTerminalActivityRetention({
+      terminalFollowIdentities: done,
+      terminalLikeIdentities: done,
+      followerDistributions: partial,
+    })
+    const process = createTerminalActivityRetentionProcessor(
+      () => {
+        throw new Error('unexpected identity cleanup')
+      },
+      async () => partial,
+    )
+    const job = terminalProcessorJob(await requireTerminalJob(family))
+    await expect(process(job)).rejects.toBeInstanceOf(DelayedError)
+  })
 
   it('leaves the fetched follow job unattempted when its processor throws', async () => {
     removeTerminalJobOnFinish('follow')

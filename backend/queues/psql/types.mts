@@ -29,7 +29,7 @@ export type RefreshMaterializedViewData = {
 }
 
 export type TerminalActivityRetentionData = {
-  family: 'follow' | 'like'
+  family: 'follow' | 'like' | 'followerDistributions'
 }
 
 export const OPERATIONAL_TOMBSTONE_FAMILIES = [

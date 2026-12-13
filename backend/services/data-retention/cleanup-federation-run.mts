@@ -17,12 +17,13 @@ export async function cleanupSweepWithQuery(
   const candidates = await listRetentionCandidates(query, cutoff, options.batchSize + 1)
   const page = candidates.slice(0, options.batchSize)
   if (!page.length) return { deleted: 0, hasMore: false, continuationPosition: null }
-  const deleted = await deleteRetentionCandidates(
+  const { deleted, childrenDeleted } = await deleteRetentionCandidates(
     query,
     cutoff,
     page,
     getDataRetentionLimits().batchSize,
   )
-  const hasMore = deleted < candidates.length
+  // If another sweep won the entire page, let it continue instead of spinning.
+  const hasMore = (deleted > 0 || childrenDeleted > 0) && deleted < candidates.length
   return { deleted, hasMore, continuationPosition: hasMore ? page.at(-1)! : null }
 }

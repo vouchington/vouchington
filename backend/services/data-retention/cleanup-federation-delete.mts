@@ -9,7 +9,7 @@ export async function deleteRetentionCandidates(
   cutoffAt: Date,
   candidates: FederationRetentionPosition[],
   childLimit: number,
-): Promise<number> {
+): Promise<{ deleted: number; childrenDeleted: number }> {
   const ids = candidates.map(candidate => candidate.id)
   // Processing locks the parent and stops permanently at terminal state. Neither
   // child set can grow after selection. The primary keys order each page.
@@ -28,8 +28,9 @@ export async function deleteRetentionCandidates(
     [ids, childLimit],
   )
   const remaining = childLimit - (deliveries.rowCount ?? 0)
+  let childrenDeleted = deliveries.rowCount ?? 0
   if (remaining > 0) {
-    await query(
+    const recipients = await query(
       `/* deleteExpiredFollowerSelectedRecipients */
        WITH page AS (
          SELECT ctid AS row_id FROM follower_distribution_selected_recipients
@@ -40,6 +41,7 @@ export async function deleteRetentionCandidates(
        WHERE ctid = ANY (ARRAY(SELECT row_id FROM page))`,
       [ids, remaining],
     )
+    childrenDeleted += recipients.rowCount ?? 0
   }
   // A separate statement sees both deletes before the cascading foreign keys fire.
   const { rowCount } = await query(
@@ -56,5 +58,5 @@ export async function deleteRetentionCandidates(
        AND NOT EXISTS (SELECT 1 FROM follower_distribution_selected_recipients WHERE distribution_id = target.id)`,
     [ids, cutoff, ids.length],
   )
-  return rowCount ?? 0
+  return { deleted: rowCount ?? 0, childrenDeleted }
 }
