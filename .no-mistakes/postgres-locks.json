@@ -6006,18 +6006,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/rss-feeds/hard-delete-child-page.mts",
-      "key": "040ee3c007f5e92ca57189b27374528a#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/rss-feeds/hard-delete-child-page.mts",
-      "key": "c45221c3306164ad0b716bcdbeb7da22#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/rss-feeds/reconcile-topic-alias-category-mappings.mts",
       "key": "35a77e1d31eb9edd632d7df8c24e0e51#1",
       "reason": "executor SQL could not be resolved",
