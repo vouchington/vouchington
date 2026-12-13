@@ -1,3 +1,8 @@
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { NativeSelect } from '@/components/ui/select'
+import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
 import type { Model } from './use-eval-workspace'
 import { getFormText } from '@/lib/form-data'
 import { saveEvalKey, removeEvalKey, personalSuite } from '@/lib/api/client/evals'
@@ -22,13 +27,13 @@ export function Personal({ model }: { model: Model }) {
           replaces your existing key for that provider.
         </p>
         {workspace.keys.map(key => (
-          <button
+          <Button
             key={key.id}
             type='button'
             onClick={() => change(() => removeEvalKey(key.id), 'Key removed.')}
           >
             Remove {key.provider} · {key.last_four}
-          </button>
+          </Button>
         ))}
         <form
           className='flex flex-wrap gap-2'
@@ -44,24 +49,24 @@ export function Personal({ model }: { model: Model }) {
             )
           }
         >
-          <label>
+          <Label>
             Provider{' '}
-            <select name='provider'>
+            <NativeSelect name='provider'>
               <option value='openai'>OpenAI</option>
               <option value='anthropic'>Anthropic</option>
               <option value='gemini'>Gemini</option>
-            </select>
-          </label>
-          <label>
+            </NativeSelect>
+          </Label>
+          <Label>
             API key{' '}
-            <input
+            <Input
               required
               name='key'
               autoComplete='off'
               type='password'
             />
-          </label>
-          <button type='submit'>Save key</button>
+          </Label>
+          <Button type='submit'>Save key</Button>
         </form>
       </details>
       {!workspace.slot && workspace.keys.length > 0 && (
@@ -79,30 +84,30 @@ export function Personal({ model }: { model: Model }) {
             }, 'Custom example saved. Choose a personal key to start the run.')
           }
         >
-          <label>
+          <Label>
             Custom text
-            <textarea
+            <Textarea
               name='text'
               required
               maxLength={10000}
             />
-          </label>
-          <label>
+          </Label>
+          <Label>
             Rule
-            <input
+            <Input
               name='rule'
               required
               maxLength={10000}
             />
-          </label>
-          <label>
-            <input
+          </Label>
+          <Label>
+            <Input
               type='checkbox'
               name='matches'
             />{' '}
             Expected match
-          </label>
-          <button type='submit'>Create custom set</button>
+          </Label>
+          <Button type='submit'>Create custom set</Button>
         </form>
       )}
     </section>
