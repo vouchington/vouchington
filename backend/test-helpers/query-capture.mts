@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { read, type TransactionQuery, write } from '@data-stores/psql'
 import {
   clearCapturedQueries,
   disableQueryCapture,
@@ -67,4 +67,20 @@ export function countCapturedQueriesByAnnotation(
   annotation: string,
 ): number {
   return queries.filter(query => query.text.includes(`/* ${annotation} */`)).length
+}
+
+export async function markExplainFixtureTransaction(query: TransactionQuery): Promise<void> {
+  await query(
+    "/* markExplainFixtureTransaction */ SELECT set_config('voucha.explain_fixture', 'visible', true)",
+  )
+}
+
+export async function readExplainFixtureMarkers() {
+  const statement =
+    "/* readExplainFixtureMarkers */ SELECT nullif(current_setting('voucha.explain_fixture', true), '') AS value"
+  const [reader, writer] = await Promise.all([
+    read<{ value: string | null }>(statement),
+    write<{ value: string | null }>(statement),
+  ])
+  return [reader.rows[0]?.value, writer.rows[0]?.value]
 }

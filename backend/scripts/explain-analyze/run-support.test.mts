@@ -2,7 +2,11 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { executeCapturedStatement } from '@voucha/test-helpers/query-capture'
+import {
+  executeCapturedStatement,
+  markExplainFixtureTransaction,
+  readExplainFixtureMarkers,
+} from '@voucha/test-helpers/query-capture'
 import { withRollbackFixture } from './run-scenarios/rollback-fixture.mts'
 import { getResults, runAndCapture } from './run-support.mts'
 import { assertScenarioManifest } from './scenario-manifest-check.mts'
@@ -84,25 +88,15 @@ describe('EXPLAIN query capture', () => {
   })
 
   it('shares the fixture transaction with pooled queries and releases it on failure', async () => {
-    const readSetting = () =>
-      executeCapturedStatement(
-        "/* readFixtureSetting */ SELECT nullif(current_setting('voucha.explain_fixture', true), '') AS value",
-      )
     const failure = new Error('failed selector')
     await expect(
       withRollbackFixture(async query => {
-        await query(
-          "/* setFixtureSetting */ SELECT set_config('voucha.explain_fixture', 'visible', true)",
-        )
-        const reads = await Promise.all([readSetting(), readSetting()])
-        expect(reads.map(result => result.rows)).toEqual([
-          [{ value: 'visible' }],
-          [{ value: 'visible' }],
-        ])
+        await markExplainFixtureTransaction(query)
+        expect(await readExplainFixtureMarkers()).toEqual(['visible', 'visible'])
         throw failure
       }),
     ).rejects.toBe(failure)
-    expect((await readSetting()).rows).toEqual([{ value: null }])
+    expect(await readExplainFixtureMarkers()).toEqual([null, null])
   })
 
   it('rejects scenarios that capture no SQL', async () => {
