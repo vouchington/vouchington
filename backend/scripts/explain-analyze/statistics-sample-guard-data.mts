@@ -40,7 +40,6 @@ export const OVERSIZED_GATED_TABLES = {
   url_hacker_news_totals: 101000,
   url_hostnames: 538000,
   urls: 73000,
-  user_email_addresses: 42000,
   user_roles: 31000,
   user_sessions: 112000,
 }
@@ -124,7 +123,6 @@ export const SAMPLE_CONTRIBUTORS: Readonly<
   url_hacker_news_totals: ['topics-retention'],
   url_hostnames: ['embeddings-capacity', 'notifications-memberships'],
   urls: ['feeds-search', 'topics-retention'],
-  user_email_addresses: ['feeds-search', 'notifications-memberships', 'posts-moderation'],
   user_roles: ['partition'],
   user_sessions: ['feeds-search', 'notifications-memberships'],
 }

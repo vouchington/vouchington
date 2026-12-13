@@ -88,6 +88,12 @@ export async function runCommunityInviteCleanupCapacity(): Promise<void> {
         // Main's generic plan scans the whole invite fixture.
         // https://github.com/vouchington/vouchington/issues/6374#issuecomment-7192015543
         { kind: 'maxProcessedRows', relation: 'community_invites', max: seeded.length },
+        {
+          kind: 'boundedIndexRead',
+          relation: 'user_email_addresses',
+          index: 'user_email_addresses_user_id_email_address_key',
+          keys: ['user_id'],
+        },
         { kind: 'maxProcessedRows', relation: 'user_email_addresses', max: ADDRESS_CAP },
       ],
     })

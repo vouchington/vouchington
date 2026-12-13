@@ -1,3 +1,4 @@
+import { getEngagementEmailsWorkLimit } from '@services/engagement-emails/work-limits'
 import {
   getFollowNewsSourcesRecipients,
   getFollowTopicsRecipients,
@@ -15,6 +16,7 @@ const COMMUNITY_AGENT_PROMPT_FIXTURE_USERS =
 const GLOBAL_ENGAGEMENT_USER_SCAN_BOUND = 20_100 + COMMUNITY_AGENT_PROMPT_FIXTURE_USERS
 
 export async function runEngagementEmailRecipientScenarios(): Promise<void> {
+  const pageSize = getEngagementEmailsWorkLimit('dispatch_batch_size')
   const startedAt = new Date()
   const scenarios = [
     ['engagement-follow-topics', () => getFollowTopicsRecipients()],
@@ -23,13 +25,30 @@ export async function runEngagementEmailRecipientScenarios(): Promise<void> {
   ] as const
   for (const [id, run] of scenarios) {
     registerScenarioContract(id, {
-      // Fairness ranks all eligible users by their last claim; this is a global recipient page.
+      // Only the combined page needs sorting to restore claim order.
       expectations: [
         { kind: 'queryBinds', token: 'claimed_at' },
         {
           kind: 'maxProcessedRows',
           relation: 'users',
           max: GLOBAL_ENGAGEMENT_USER_SCAN_BOUND,
+        },
+        {
+          kind: 'boundedIndexRead',
+          relation: 'user_email_addresses',
+          index: 'idx_user_email_addresses__user_primary',
+          keys: ['user_id'],
+        },
+        {
+          kind: 'usesIndexes',
+          indexes: ['idx_user_email_addresses__user_primary'],
+          // Include misses and rounding in EXPLAIN's per-loop averages.
+          maxRows: pageSize * 2,
+        },
+        {
+          kind: 'maxInputRows',
+          nodeType: 'Sort',
+          max: pageSize,
         },
         { kind: 'maxProcessedRows', relation: 'user_email_addresses', max: 20_100 },
       ],
