@@ -132,7 +132,7 @@ export async function raceDeletionWithEdit(
 ) {
   const race: { editing?: Promise<[PromiseSettledResult<unknown>]> } = {}
   const restore = afterPostgresTransactionQueryForTest(
-    'processImageDeletionPage:inputs',
+    'getPostModerationInputs',
     values => values.some(value => Array.isArray(value) && value.includes(postId)),
     async query => {
       let finished = false
