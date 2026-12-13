@@ -89,11 +89,11 @@ export function isBotChallengeRequiredError(error: unknown): error is BotChallen
   )
 }
 
-function createBotChallengeRequiredError(): BotChallengeRequiredError {
+function createBotChallengeRequiredError() {
   return createHttpError(403, 'Bot challenge required', {
     action: BOT_CHALLENGE_ACTION_TAG,
     code: BOT_CHALLENGE_REQUIRED,
-  }) as BotChallengeRequiredError
+  })
 }
 
 function singleHeader(value: string | string[] | undefined): string | undefined {
