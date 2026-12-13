@@ -114,6 +114,7 @@ function captureContext(
                 '/* releaseExplainFixtureCapture */ RELEASE SAVEPOINT explain_capture',
               )
             }
+            // Forward the fixture SQL and parameters unchanged between the emulated transaction boundaries.
             return client.query(statement, parameters)
           },
         })

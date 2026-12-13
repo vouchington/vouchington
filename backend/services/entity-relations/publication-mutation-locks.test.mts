@@ -197,6 +197,7 @@ function gateSql(
         seen.resolve()
         await release.promise
       }
+      // The barrier must forward the publication writer's own SQL so it exercises the real lock order.
       const result = await query(input, values)
       if (!release && text.includes(marker)) seen.resolve()
       return result

@@ -121,6 +121,7 @@ export async function createClassifierRunSchemaFixture(options: {
         `)
       ).rows[0],
     update(assignments: Partial<Record<ClassifierRunColumn, unknown>>) {
+      // Guard tests vary the exact subset of 21 columns assigned in a single UPDATE.
       const entries = Object.entries(assignments)
       const statement = sql`/* updateClassifierRunSchemaFixture */ UPDATE classifier_runs SET `
       entries.forEach(([column, value], index) => {

@@ -38,6 +38,7 @@ export async function analyzeTestCrawlDispatchPlanTables(): Promise<void> {
     `/* vacuumTestCrawlDispatchPlanTables */ VACUUM (ANALYZE, INDEX_CLEANUP ON) urls, url_crawl_states`,
   )
   const tables = ['url_hostnames', 'crawls', 'user_profile_links', ...getEntityRelationUrlTables()]
+  // ANALYZE needs identifiers for every URL relation in the current metadata.
   await write(
     `/* analyzeTestCrawlDispatchPlanTables */ ANALYZE ${tables.map(table => `"${table}"`).join(', ')}`,
   )

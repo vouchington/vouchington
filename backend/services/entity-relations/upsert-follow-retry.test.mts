@@ -203,6 +203,7 @@ describe('upsertEntityRelation follow-upsert retry idempotency', () => {
       async (input: string, values?: unknown[]) => {
         dispatching.resolve()
         await peerDispatching.promise
+        // Both writers must send their original statements and bindings after the dispatch barrier.
         return query(input, values)
       },
       { client: query.client },

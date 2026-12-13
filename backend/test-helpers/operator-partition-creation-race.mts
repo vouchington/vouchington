@@ -47,6 +47,7 @@ export function beforePartitionStatement(
       pending = false
       await writeConcurrently()
     }
+    // Resume the partition manager's original statement after the concurrent write.
     return query(statement, values)
   }) as QueryExecutor
 }

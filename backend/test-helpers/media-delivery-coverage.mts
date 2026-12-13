@@ -18,6 +18,7 @@ export async function listTestMediaDeliveryCoverageGaps(
   placementIds: readonly string[],
 ): Promise<TestMediaDeliveryCoverageGap[]> {
   const statement = sql`/* listTestMediaDeliveryCoverageGaps */ SELECT gap.* FROM (`
+  // Embed the runbook SQL verbatim so edits to the operator query are tested.
   statement.append(coverageQuery)
   statement.append(sql`
   ) gap WHERE gap.placement_id = ANY(${[...placementIds]}::uuid[])

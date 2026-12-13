@@ -18,6 +18,7 @@ export function createReadmissionFirstPageFailureForTest(
       await onPageQuery(calls, bindings?.[0])
       if (calls === 1) throw failure
     }
+    // The retry must execute the reader's original page query with its current cursor.
     return read<Row>(input, values)
   }
   return { query, pageCalls: () => calls }

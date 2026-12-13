@@ -34,11 +34,12 @@ async function seedPlaywrightCrawlersAndCrawls(
   const crawlId2 = recentSeedCrawlId(2)
   const crawlId3 = recentSeedCrawlId(3)
   const crawlId4 = recentSeedCrawlId(4)
-  await query(`/* seedPlaywrightCrawlersAndCrawls */
+  await query(
+    `/* seedPlaywrightCrawlersAndCrawls */
   INSERT INTO crawls (id, url_id, hostname_crawler_configuration_id, response_status_code, completed_at, embeddings_generated_at, markdown, title)
   VALUES
     (
-      '${crawlId1}',
+      $1,
       '019c64e6-2000-7000-8000-000000000001',
       '019c64e6-3000-7000-8000-000000000001',
       200,
@@ -48,7 +49,7 @@ async function seedPlaywrightCrawlersAndCrawls(
       'Test Page 1'
     ),
     (
-      '${crawlId2}',
+      $2,
       '019c64e6-2000-7000-8000-000000000001',
       '019c64e6-3000-7000-8000-000000000001',
       200,
@@ -58,7 +59,7 @@ async function seedPlaywrightCrawlersAndCrawls(
       'Test Page 1 (Old)'
     ),
     (
-      '${crawlId3}',
+      $3,
       '019c64e6-2000-7000-8000-000000000002',
       '019c64e6-3000-7000-8000-000000000001',
       200,
@@ -68,7 +69,7 @@ async function seedPlaywrightCrawlersAndCrawls(
       'Test Page 2'
     ),
     (
-      '${crawlId4}',
+      $4,
       '019c64e6-2000-7000-8000-000000000003',
       '019c64e6-3000-7000-8000-000000000002',
       404,
@@ -81,7 +82,9 @@ async function seedPlaywrightCrawlersAndCrawls(
     embeddings_generated_at = EXCLUDED.embeddings_generated_at,
     markdown = EXCLUDED.markdown,
     title = EXCLUDED.title
-      `)
+      `,
+    [crawlId1, crawlId2, crawlId3, crawlId4],
+  )
   await query(
     `/* seedPlaywrightCrawlersAndCrawls */ INSERT INTO crawl_chunks (
       crawl_id,
@@ -89,7 +92,7 @@ async function seedPlaywrightCrawlersAndCrawls(
       markdown,
       gemini_embedding_2_content_sha256
     ) VALUES (
-      '${crawlId1}',
+      $1,
       0,
       'The playwright fixture token pwwebsearchsnippet appears in this crawled page for web search tests.',
       decode('00000000000000000000000000000000000000000000000000000000000000c1', 'hex')
@@ -97,6 +100,7 @@ async function seedPlaywrightCrawlersAndCrawls(
     ON CONFLICT (crawl_id, order_index) DO UPDATE SET
       markdown = EXCLUDED.markdown,
       gemini_embedding_2_content_sha256 = EXCLUDED.gemini_embedding_2_content_sha256`,
+    [crawlId1],
   )
 }
 
