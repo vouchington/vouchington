@@ -23,7 +23,7 @@ export async function listUserOAuthGrants(
        oauth_grant.attestation_status,
        json_build_object(
          'id', client.id,
-         'client_id', client.client_id,
+         'client_id', client.client_identifier,
          'client_name', client.client_name,
          'verified', client.verified_at IS NOT NULL
        ) AS client,

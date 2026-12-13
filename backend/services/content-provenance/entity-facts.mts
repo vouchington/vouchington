@@ -20,7 +20,7 @@ export async function getCommunityProvenanceFacts(
   if (communityIds.length === 0) return new Map()
   const { rows } = await read<ProvenanceFactsRow>(
     `/* getCommunityProvenanceFacts */
-    SELECT e.id, e.created_via, c.client_id, c.client_name, c.metadata_url, c.verified_at
+    SELECT e.id, e.created_via, c.client_identifier AS client_id, c.client_name, c.metadata_url, c.verified_at
     FROM communities e
     LEFT JOIN oauth_clients c ON c.id = e.created_via_oauth_client_id
     WHERE e.id = ANY($1::uuid[])`,
@@ -41,7 +41,7 @@ export async function getTopicProvenanceFacts(
   if (topicIds.length === 0) return new Map()
   const { rows } = await read<ProvenanceFactsRow>(
     `/* getTopicProvenanceFacts */
-    SELECT e.id, e.created_via, c.client_id, c.client_name, c.metadata_url, c.verified_at
+    SELECT e.id, e.created_via, c.client_identifier AS client_id, c.client_name, c.metadata_url, c.verified_at
     FROM topics e
     LEFT JOIN oauth_clients c ON c.id = e.created_via_oauth_client_id
     WHERE e.id = ANY($1::uuid[])
@@ -61,7 +61,7 @@ export async function getListProvenanceFacts(
   if (listIds.length === 0) return new Map()
   const { rows } = await read<ProvenanceFactsRow>(
     `/* getListProvenanceFacts */
-    SELECT e.id, e.created_via, c.client_id, c.client_name, c.metadata_url, c.verified_at
+    SELECT e.id, e.created_via, c.client_identifier AS client_id, c.client_name, c.metadata_url, c.verified_at
     FROM user_lists e
     LEFT JOIN oauth_clients c ON c.id = e.created_via_oauth_client_id
     WHERE e.id = ANY($1::uuid[])`,
@@ -79,7 +79,7 @@ export async function getRssFeedProvenanceFacts(
   if (rssFeedIds.length === 0) return new Map()
   const { rows } = await read<ProvenanceFactsRow>(
     `/* getRssFeedProvenanceFacts */
-    SELECT e.id, e.created_via, c.client_id, c.client_name, c.metadata_url, c.verified_at
+    SELECT e.id, e.created_via, c.client_identifier AS client_id, c.client_name, c.metadata_url, c.verified_at
     FROM rss_feeds e
     LEFT JOIN oauth_clients c ON c.id = e.created_via_oauth_client_id
     WHERE e.id = ANY($1::uuid[])`,

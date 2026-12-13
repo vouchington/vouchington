@@ -8,7 +8,7 @@ export async function insertTestClientIdMetadataClient(input: {
 }): Promise<void> {
   await write(
     `/* insertTestClientIdMetadataClient */ INSERT INTO oauth_clients (
-       client_id, metadata_url, metadata_refresh_generation, metadata_refreshed_at,
+       client_identifier, metadata_url, metadata_refresh_generation, metadata_refreshed_at,
        metadata_expires_at, client_name, client_type, token_endpoint_auth_method,
        redirect_uris, grant_types, response_types, scopes
      ) VALUES (
@@ -23,7 +23,7 @@ export async function insertTestClientIdMetadataClient(input: {
 export async function testOAuthClientExists(clientId: string): Promise<boolean> {
   const result = await write<{ exists: boolean }>(
     `/* testOAuthClientExists */ SELECT EXISTS(
-       SELECT 1 FROM oauth_clients WHERE client_id = $1
+       SELECT 1 FROM oauth_clients WHERE client_identifier = $1
      ) AS exists`,
     [clientId],
   )
@@ -35,7 +35,7 @@ export async function expireTestClientIdMetadataClient(clientId: string): Promis
   await write(
     `/* expireTestClientIdMetadataClient */ UPDATE oauth_clients
      SET metadata_expires_at = CURRENT_TIMESTAMP - INTERVAL '1 second'
-     WHERE client_id = $1 AND metadata_url = $1`,
+     WHERE client_identifier = $1 AND metadata_url = $1`,
     [clientId],
   )
 }
@@ -44,7 +44,7 @@ export async function revokeTestOAuthClient(clientId: string): Promise<void> {
   await write(
     `/* revokeTestOAuthClient */ UPDATE oauth_clients
      SET revoked_at = CURRENT_TIMESTAMP
-     WHERE client_id = $1`,
+     WHERE client_identifier = $1`,
     [clientId],
   )
 }

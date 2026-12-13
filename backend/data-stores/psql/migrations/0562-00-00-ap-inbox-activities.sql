@@ -5,14 +5,14 @@
 
 CREATE TABLE IF NOT EXISTS activitypub_inbox_activities (
   id UUID PRIMARY KEY DEFAULT uuidv7(),
-  activity_id TEXT NOT NULL,
+  activity_identifier TEXT NOT NULL,
   activity_type TEXT NOT NULL,
   actor_uri TEXT NOT NULL,
   received_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_activitypub_inbox_activities__activity_id ON activitypub_inbox_activities (activity_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_activitypub_inbox_activities__activity_identifier ON activitypub_inbox_activities (activity_identifier);
 
 -- Each Follow cycle keeps its terminal state beyond the maximum replay horizon.
 CREATE TABLE IF NOT EXISTS activitypub_remote_follow_activities (
@@ -55,7 +55,7 @@ COMMENT ON COLUMN activitypub_remote_follow_activities.confirmed_at IS 'When the
 COMMENT ON COLUMN activitypub_remote_follow_activities.undone_at IS 'Set by Undo or replacement, including Undo before Follow; never cleared while retained and starts the terminal identity retention window.';
 
 COMMENT ON TABLE activitypub_inbox_activities IS 'Replay-dedup ledger for the ActivityPub inbox receiver. One row per accepted activity id; a second delivery of the same activity id is rejected before it reaches any write-path.';
-COMMENT ON COLUMN activitypub_inbox_activities.activity_id IS 'The ActivityPub activity''s `id` field (a remote URI). Unique — the dedup key.';
+COMMENT ON COLUMN activitypub_inbox_activities.activity_identifier IS 'The ActivityPub activity''s `id` field (a remote URI). Unique — the dedup key.';
 COMMENT ON COLUMN activitypub_inbox_activities.activity_type IS 'The activity''s `type` field (e.g. Follow, Undo, Like), recorded for operational visibility.';
 COMMENT ON COLUMN activitypub_inbox_activities.actor_uri IS 'The activity''s `actor` field (the sending remote actor''s ActivityPub id), recorded for operational visibility.';
 COMMENT ON COLUMN activitypub_inbox_activities.received_at IS 'When this activity was accepted by the inbox receiver.';

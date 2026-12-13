@@ -41,11 +41,7 @@
   severity: error
   options:
     schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
-    allow:
-      - column: activitypub_inbox_activities.activity_id
-        reason: The remote ActivityPub URI is the deduplication key. The type is the activity verb.
-      - column: oauth_clients.client_id
-        reason: This is the public OAuth protocol identifier. The type classifies the client as public or confidential.
+    allow: []
 
 - name: PostgreSQL schema machinery stays within the reviewed catalog baseline
   rule: postgres-catalog-counts

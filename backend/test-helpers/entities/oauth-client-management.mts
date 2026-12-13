@@ -8,7 +8,7 @@ import {
 /** Returns the internal row id that management routes address a client by. */
 export async function getTestOAuthClientRowId(clientId: string): Promise<string> {
   const { rows } = await read<{ id: string }>(
-    `/* getTestOAuthClientRowId */ SELECT id FROM oauth_clients WHERE client_id = $1`,
+    `/* getTestOAuthClientRowId */ SELECT id FROM oauth_clients WHERE client_identifier = $1`,
     [clientId],
   )
   const row = rows[0]
@@ -18,13 +18,13 @@ export async function getTestOAuthClientRowId(clientId: string): Promise<string>
 
 /** Returns the public OAuth client id that responses carry for a client's internal row id. */
 export async function getTestOAuthClientPublicId(id: string): Promise<string> {
-  const { rows } = await read<{ client_id: string }>(
-    `/* getTestOAuthClientPublicId */ SELECT client_id FROM oauth_clients WHERE id = $1`,
+  const { rows } = await read<{ client_identifier: string }>(
+    `/* getTestOAuthClientPublicId */ SELECT client_identifier FROM oauth_clients WHERE id = $1`,
     [id],
   )
   const row = rows[0]
   if (!row) throw new Error(`OAuth client row ${id} does not exist`)
-  return row.client_id
+  return row.client_identifier
 }
 
 /** Records staff verification directly, for tests that only need a verified client. */
@@ -71,7 +71,7 @@ export async function assignTestOAuthClientOwner(
   const { rows } = await write<{ id: string }>(
     `/* assignTestOAuthClientOwner */ UPDATE oauth_clients
      SET owner_user_id = $2
-     WHERE client_id = $1
+     WHERE client_identifier = $1
      RETURNING id`,
     [clientId, ownerUserId],
   )
@@ -88,7 +88,7 @@ export function replaceTestOAuthRedirectUrisDuringRead<T>(
     transaction(
       `/* replaceTestOAuthRedirectUrisDuringRead */ UPDATE oauth_clients
        SET redirect_uris = $2::text[]
-       WHERE client_id = $1`,
+       WHERE client_identifier = $1`,
       [input.clientId, input.redirectUris],
     ),
   )
@@ -102,7 +102,7 @@ export function rotateTestOAuthClientSecretDuringRead<T>(
     transaction(
       `/* rotateTestOAuthClientSecretDuringRead */ UPDATE oauth_clients
        SET client_secret_hash = $2
-       WHERE client_id = $1`,
+       WHERE client_identifier = $1`,
       [input.clientId, input.clientSecretHash],
     ),
   )
@@ -139,7 +139,7 @@ export async function startPausedTestOAuthClientUpdate(
     await using transaction = await beginTransaction()
     await transaction(
       `/* startPausedTestOAuthClientUpdate */ UPDATE oauth_clients
-       SET client_name = client_name WHERE client_id = $1`,
+       SET client_name = client_name WHERE client_identifier = $1`,
       [clientId],
     )
     locked.resolve(await getTestPostgresBackendProcessId(transaction))
@@ -161,7 +161,7 @@ export async function setTestOAuthClientMetadataUrl(
 ): Promise<void> {
   await write(
     `/* setTestOAuthClientMetadataUrl */ UPDATE oauth_clients
-     SET client_id = $2,
+     SET client_identifier = $2,
          metadata_url = $2,
          metadata_refresh_generation = nextval('oauth_client_metadata_refresh_generation_seq'),
          metadata_refreshed_at = CURRENT_TIMESTAMP,

@@ -14,7 +14,7 @@ export async function createTestOldOAuthConsent(input: {
     `/* createTestOldOAuthConsent grant */ INSERT INTO oauth_grants
        (id, user_id, client_id, resource, scopes)
      SELECT $1, $2, client.id, 'https://test.voucha.ai/mcp', ARRAY['mcp.user:read']::api_scopes[]
-     FROM oauth_clients client WHERE client.client_id = $3`,
+     FROM oauth_clients client WHERE client.client_identifier = $3`,
     [grantId, input.userId, input.clientId],
   )
   await write(
@@ -22,7 +22,7 @@ export async function createTestOldOAuthConsent(input: {
        (id, event_type, authorization_request_id, user_id, client_id, grant_id, resource, scopes)
      SELECT $1, 'consent_approved', $2, $3, client.id, $4,
        'https://test.voucha.ai/mcp', ARRAY['mcp.user:read']::api_scopes[]
-     FROM oauth_clients client WHERE client.client_id = $5`,
+     FROM oauth_clients client WHERE client.client_identifier = $5`,
     [eventId, randomUUID(), input.userId, grantId, input.clientId],
   )
   return { eventId, grantId }
@@ -35,7 +35,7 @@ export async function createConcurrentTestFirstOAuthGrants(
 ): Promise<{ grantCount: number; markerCount: number }> {
   const { rows: clients } = await read<{ id: string }>(
     `/* createConcurrentTestFirstOAuthGrants:client */ SELECT id FROM oauth_clients
-     WHERE client_id = $1::text`,
+     WHERE client_identifier = $1::text`,
     [publicClientId],
   )
   const clientId = clients[0]?.id

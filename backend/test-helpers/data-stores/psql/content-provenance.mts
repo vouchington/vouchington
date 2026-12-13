@@ -111,7 +111,7 @@ export async function insertContentProvenanceOAuthClient(
   const { rows } = await write<{ id: string }>(
     sql`/* insertContentProvenanceOAuthClient */
     INSERT INTO oauth_clients (
-      client_id, client_name, client_type, token_endpoint_auth_method, redirect_uris, grant_types,
+      client_identifier, client_name, client_type, token_endpoint_auth_method, redirect_uris, grant_types,
       response_types, scopes, metadata_url, metadata_refresh_generation, metadata_refreshed_at,
       metadata_expires_at, verified_at, verified_by_id
     )

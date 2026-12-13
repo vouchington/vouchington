@@ -23,7 +23,7 @@ export async function prepareTestOAuthRetentionRows(
   )
   await write(
     `/* prepareTestOAuthRetentionRows */ WITH client AS (
-       SELECT id FROM oauth_clients WHERE client_id = $1
+       SELECT id FROM oauth_clients WHERE client_identifier = $1
      ), requests AS (
        INSERT INTO oauth_authorization_requests
          (client_id, user_id, browser_binding_hash, redirect_uri, client_state, resource, scopes,
@@ -56,7 +56,7 @@ export async function prepareTestOAuthRetentionRows(
   )
   await write(
     `/* prepareTestOAuthRetentionExpiry */ WITH client AS (
-       SELECT id FROM oauth_clients WHERE client_id = $1
+       SELECT id FROM oauth_clients WHERE client_identifier = $1
      ), grants AS (SELECT id FROM oauth_grants WHERE client_id IN (SELECT id FROM client)),
      requests AS (
        UPDATE oauth_authorization_requests SET expires_at = $2
@@ -94,7 +94,7 @@ export async function getTestOAuthRetentionRowCounts(clientId: string): Promise<
     total: number
   }>(
     `/* getTestOAuthRetentionRowCounts */ WITH client AS (
-       SELECT id FROM oauth_clients WHERE client_id = $1
+       SELECT id FROM oauth_clients WHERE client_identifier = $1
      ), grants AS (SELECT id FROM oauth_grants WHERE client_id IN (SELECT id FROM client)), counts AS (
        SELECT
          (SELECT count(*)::int FROM oauth_authorization_requests WHERE client_id IN (SELECT id FROM client)) AS requests,
@@ -115,7 +115,7 @@ export async function getTestOAuthRetentionFamilyId(clientId: string): Promise<s
      FROM oauth_refresh_token_families AS family
      JOIN oauth_grants AS grant_row ON grant_row.id = family.grant_id
      JOIN oauth_clients AS client ON client.id = grant_row.client_id
-     WHERE client.client_id = $1 ORDER BY family.id LIMIT 1`,
+     WHERE client.client_identifier = $1 ORDER BY family.id LIMIT 1`,
     [clientId],
   )
   if (!result.rows[0]) throw new Error('Test OAuth family is missing')
@@ -154,7 +154,7 @@ export async function lockTestOAuthRetentionPredecessor(
      JOIN oauth_refresh_token_families AS family ON family.id = token.family_id
      JOIN oauth_grants AS grant_row ON grant_row.id = family.grant_id
      JOIN oauth_clients AS client ON client.id = grant_row.client_id
-     WHERE client.client_id = $1 AND token.replaced_by_token_id IS NOT NULL
+     WHERE client.client_identifier = $1 AND token.replaced_by_token_id IS NOT NULL
      ORDER BY token.id ${lock}`,
     [clientId],
   )
@@ -169,7 +169,7 @@ export async function lockTestOAuthRetentionFamily(
      FROM oauth_refresh_token_families AS family
      JOIN oauth_grants AS grant_row ON grant_row.id = family.grant_id
      JOIN oauth_clients AS client ON client.id = grant_row.client_id
-     WHERE client.client_id = $1 FOR UPDATE OF family`,
+     WHERE client.client_identifier = $1 FOR UPDATE OF family`,
     [clientId],
   )
 }
@@ -184,7 +184,7 @@ export async function setTestOAuthRefreshRootAfterReplacement(
      FROM oauth_refresh_token_families AS family
      JOIN oauth_grants AS grant_row ON grant_row.id = family.grant_id
      JOIN oauth_clients AS client ON client.id = grant_row.client_id
-     WHERE root.family_id = family.id AND client.client_id = $1
+     WHERE root.family_id = family.id AND client.client_identifier = $1
        AND root.generation = 0 AND root.replaced_by_token_id IS NOT NULL
      RETURNING root.id AS "rootId", root.replaced_by_token_id AS "replacementId"`,
     [clientId],

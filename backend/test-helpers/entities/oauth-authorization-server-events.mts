@@ -16,7 +16,7 @@ export async function getTestOAuthConsentDecisions(
        resource,
        scopes::text[] AS scopes
      FROM oauth_authorization_server_events
-     WHERE client_id = (SELECT id FROM oauth_clients WHERE client_id = $1)
+     WHERE client_id = (SELECT id FROM oauth_clients WHERE client_identifier = $1)
        AND event_type IN ('consent_approved', 'consent_denied')
      ORDER BY id`,
     [clientId],
@@ -28,7 +28,7 @@ export async function getTestOAuthLifecycleEvents(clientId: string): Promise<str
   const result = await read<{ event_type: string }>(
     `/* getTestOAuthLifecycleEvents */ SELECT event_type
      FROM oauth_authorization_server_events
-     WHERE client_id = (SELECT id FROM oauth_clients WHERE client_id = $1)
+     WHERE client_id = (SELECT id FROM oauth_clients WHERE client_identifier = $1)
      ORDER BY id`,
     [clientId],
   )
@@ -72,7 +72,7 @@ export async function mutateTestOAuthLifecycleEvent(
        SET resource = resource || '/changed'
        WHERE id = (
          SELECT id FROM oauth_authorization_server_events
-         WHERE client_id = (SELECT id FROM oauth_clients WHERE client_id = $1)
+         WHERE client_id = (SELECT id FROM oauth_clients WHERE client_identifier = $1)
          ORDER BY id
          LIMIT 1
        )`,
@@ -84,7 +84,7 @@ export async function mutateTestOAuthLifecycleEvent(
     `/* mutateTestOAuthLifecycleEvent delete */ DELETE FROM oauth_authorization_server_events
      WHERE id = (
        SELECT id FROM oauth_authorization_server_events
-       WHERE client_id = (SELECT id FROM oauth_clients WHERE client_id = $1)
+       WHERE client_id = (SELECT id FROM oauth_clients WHERE client_identifier = $1)
        ORDER BY id
        LIMIT 1
      )`,

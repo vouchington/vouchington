@@ -12,7 +12,7 @@ export async function lockTestNeverGrantedOAuthClient(
        NOT EXISTS (SELECT 1 FROM oauth_client_grant_markers marker
          WHERE marker.client_id = client.id) AS never_granted,
        client.id < $2::uuid AS aged
-     FROM oauth_clients client WHERE client.client_id = $1::text FOR UPDATE`,
+     FROM oauth_clients client WHERE client.client_identifier = $1::text FOR UPDATE`,
     [clientId, cutoffId],
   )
   return rows[0]
@@ -61,7 +61,7 @@ export async function insertTestRevokedOAuthGrantWithYoungArtifacts(
        (id, user_id, client_id, resource, scopes, revoked_at)
      SELECT $1::uuid, $2::uuid, client.id, 'https://test.voucha.ai/mcp',
        ARRAY['mcp.user:read']::api_scopes[], $4::timestamptz
-     FROM oauth_clients client WHERE client.client_id = $3::text`,
+     FROM oauth_clients client WHERE client.client_identifier = $3::text`,
     [grantId, input.userId, input.clientId, input.revokedAt],
   )
   await query(

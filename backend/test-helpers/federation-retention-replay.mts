@@ -11,7 +11,7 @@ export async function insertFederationReplayDecoyForTest(
   const inboxId = v7({ msecs: oldAt.getTime() })
   await query(
     `/* insertFederationReplayInboxDecoyForTest */
-     INSERT INTO activitypub_inbox_activities (id, activity_id, activity_type, actor_uri, received_at)
+     INSERT INTO activitypub_inbox_activities (id, activity_identifier, activity_type, actor_uri, received_at)
      VALUES ($1::uuid, $2, 'Follow', $3, $4)`,
     [
       inboxId,
@@ -41,7 +41,7 @@ export async function insertFederationInboxReplayForTest(
 ): Promise<void> {
   await query(
     `/* insertFederationInboxReplayForTest */
-     INSERT INTO activitypub_inbox_activities (id, activity_id, activity_type, actor_uri, received_at)
+     INSERT INTO activitypub_inbox_activities (id, activity_identifier, activity_type, actor_uri, received_at)
      VALUES ($1::uuid, $2, 'Follow', $3, $4)`,
     [
       input.id,
@@ -102,7 +102,7 @@ export async function deleteFederationInboxActivityForTest(
 ): Promise<void> {
   await query(
     `/* deleteFederationInboxActivityForTest */
-     DELETE FROM activitypub_inbox_activities WHERE activity_id = $1`,
+     DELETE FROM activitypub_inbox_activities WHERE activity_identifier = $1`,
     [activityId],
   )
 }

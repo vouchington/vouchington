@@ -18,7 +18,7 @@ export async function seedOAuthClientVerification(): Promise<void> {
       SELECT generate_series(0, $1 - 1) AS seed_index
     )
     INSERT INTO oauth_clients (
-      id, client_id, client_name, client_type, token_endpoint_auth_method, redirect_uris,
+      id, client_identifier, client_name, client_type, token_endpoint_auth_method, redirect_uris,
       grant_types, response_types, scopes, verified_at
     )
     SELECT

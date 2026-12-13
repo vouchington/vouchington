@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS oauth_clients (
     )
   ),
   CONSTRAINT oauth_clients_verified_by_id_check CHECK (verified_by_id IS NULL OR verified_at IS NOT NULL),
-  client_id TEXT NOT NULL UNIQUE,
+  client_identifier TEXT NOT NULL UNIQUE,
   owner_user_id UUID REFERENCES users ON DELETE SET NULL,
   client_name TEXT NOT NULL CHECK (char_length(client_name) BETWEEN 1 AND 120),
   client_type oauth_client_types NOT NULL CHECK (client_type IN ('public', 'confidential')),
@@ -51,11 +51,11 @@ CREATE TABLE IF NOT EXISTS oauth_clients (
       AND metadata_refresh_generation IS NULL
       AND metadata_refreshed_at IS NULL
       AND metadata_expires_at IS NULL
-      AND client_id ~ '^voucha_[A-Za-z0-9_-]{32,}$'
+      AND client_identifier ~ '^voucha_[A-Za-z0-9_-]{32,}$'
     )
     OR (
       metadata_url IS NOT NULL
-      AND client_id = metadata_url
+      AND client_identifier = metadata_url
       AND metadata_refresh_generation IS NOT NULL
       AND metadata_refreshed_at IS NOT NULL
       AND metadata_expires_at IS NOT NULL
@@ -514,7 +514,7 @@ COMMENT ON TABLE oauth_refresh_token_families IS 'Rotating refresh-token family 
 COMMENT ON TABLE oauth_refresh_tokens IS 'Single-use refresh tokens stored only as purpose-bound hashes.';
 COMMENT ON TABLE oauth_access_tokens IS 'Opaque access tokens stored only as purpose-bound hashes.';
 
-COMMENT ON COLUMN oauth_clients.client_id IS 'Public OAuth client identifier issued at registration or the exact Client ID Metadata Document URL.';
+COMMENT ON COLUMN oauth_clients.client_identifier IS 'Public OAuth client identifier issued at registration or the exact Client ID Metadata Document URL.';
 COMMENT ON COLUMN oauth_clients.metadata_refresh_generation IS 'Database-ordered generation of the newest Client ID Metadata Document fetch applied to this row; NULL for registered clients.';
 COMMENT ON COLUMN oauth_clients.metadata_refreshed_at IS 'Fetch-start time of the newest Client ID Metadata Document representation applied to this row; NULL for registered clients.';
 COMMENT ON COLUMN oauth_clients.metadata_expires_at IS 'Time after which the stored Client ID Metadata Document must be refreshed for a new authorization; NULL for registered clients.';

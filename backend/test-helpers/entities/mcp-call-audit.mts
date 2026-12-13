@@ -24,7 +24,7 @@ export async function readTestMcpCallAuditEvents(
   const result = await read<TestMcpCallAuditEvent>(
     `/* readTestMcpCallAuditEvents */ SELECT
        event.audience, event.correlation_id, event.actor_user_id,
-       client.client_id AS oauth_client_id, event.api_key_id, event.resource, event.jsonrpc_method,
+       client.client_identifier AS oauth_client_id, event.api_key_id, event.resource, event.jsonrpc_method,
        event.tool_name, event.outcome, event.occurred_at
      FROM mcp_call_audit_events AS event
      LEFT JOIN oauth_clients AS client ON client.id = event.oauth_client_id

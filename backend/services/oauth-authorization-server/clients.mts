@@ -69,7 +69,7 @@ async function persistRegisteredClient(
 ): Promise<OAuthClient> {
   const result = await query<OAuthClient>(
     `/* registerOAuthClient */ INSERT INTO oauth_clients (
-       client_id,
+       client_identifier,
        owner_user_id,
        client_name,
        client_type,
@@ -106,7 +106,7 @@ export async function getOAuthClient(
   const result = await query<OAuthClient>(
     `/* getOAuthClient */ SELECT ${OAUTH_CLIENT_COLUMNS}
      FROM oauth_clients
-     WHERE client_id = $1
+     WHERE client_identifier = $1
        AND revoked_at IS NULL
        AND (
          owner_user_id IS NULL
@@ -144,7 +144,7 @@ export async function authenticateOAuthTokenClient(
   const result = await query<OAuthClient>(
     `/* authenticateOAuthTokenClient */ SELECT ${OAUTH_CLIENT_COLUMNS}
      FROM oauth_clients
-     WHERE client_id = $1
+     WHERE client_identifier = $1
        AND revoked_at IS NULL
        AND (owner_user_id IS NULL OR EXISTS (
          SELECT 1 FROM users WHERE users.id = oauth_clients.owner_user_id AND users.deleted_at IS NULL
