@@ -122,21 +122,10 @@ CREATE OR REPLACE FUNCTION fn_ensure_retained_identity(family retained_identity_
 RETURNS VOID LANGUAGE plpgsql AS $$
 DECLARE
   owner_table TEXT := 'retained_' || family::text || '_identities';
-  pinned_id UUID;
 BEGIN
-  -- lock-reason: prevents: orphan cleanup deleting a retained identity before the following foreign-key write.
-  -- Writer: cleanupRetainedIdentityRoots. Retry when cleanup wins before the identity is pinned.
-  LOOP
-    EXECUTE format('INSERT INTO %I (id) VALUES ($1) ON CONFLICT (id) DO NOTHING RETURNING id', owner_table)
-      INTO pinned_id USING identity_id;
-    -- Cleanup cannot see a row created by this transaction until it commits.
-    IF pinned_id IS NOT NULL THEN
-      RETURN;
-    END IF;
-    EXECUTE format('SELECT id FROM %I WHERE id = $1 FOR KEY SHARE', owner_table)
-      INTO pinned_id USING identity_id;
-    EXIT WHEN pinned_id IS NOT NULL;
-  END LOOP;
+  -- The referencing write checks the root with its immediate foreign key.
+  EXECUTE format('INSERT INTO %I (id) VALUES ($1) ON CONFLICT (id) DO NOTHING', owner_table)
+    USING identity_id;
 END;
 $$;
 
