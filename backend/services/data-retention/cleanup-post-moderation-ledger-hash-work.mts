@@ -75,14 +75,6 @@ async function reconsiderChangedPostModerationPostById(
     ],
   )
   const page = dispositions.slice(0, batchSize)
-  await query(
-    `/* reconsiderChangedPostModerationRetentionVersion */
-     UPDATE post_moderation_versions
-     SET retention_due_at = retention_successor_at
-     WHERE id = $1::uuid AND $2::boolean = FALSE
-       AND retention_successor_at IS NOT NULL AND retention_due_at IS NULL`,
-    [version.id, version.is_current],
-  )
   if (page.length > 0) {
     await query(
       `/* reconsiderChangedPostModerationRetentionDispositions */
@@ -95,7 +87,17 @@ async function reconsiderChangedPostModerationPostById(
       [page.map(row => row.id), version.is_current, version.id],
     )
   }
+  // Write the version once. A second update rechecks its post FK and can deadlock
+  // with updatePost holding the post while its hash trigger waits on this work item.
   if (dispositions.length > batchSize) {
+    await query(
+      `/* reconsiderChangedPostModerationRetentionVersion */
+       UPDATE post_moderation_versions
+       SET retention_due_at = retention_successor_at
+       WHERE id = $1::uuid AND $2::boolean = FALSE
+         AND retention_successor_at IS NOT NULL AND retention_due_at IS NULL`,
+      [version.id, version.is_current],
+    )
     await query(
       `/* advancePostModerationRetentionDispositionCursor */
        UPDATE post_moderation_retention_post_work_items
@@ -108,17 +110,21 @@ async function reconsiderChangedPostModerationPostById(
   await query(
     `/* finishChangedPostModerationRetentionVersion */
      UPDATE post_moderation_versions version
-     SET retention_hash_blocked_at = CASE
-       WHEN (version.retention_successor_at IS NOT NULL AND version.retention_due_at IS NULL)
-         OR EXISTS (
-           SELECT 1 FROM post_moderation_dispositions disposition
-           WHERE disposition.version_id = version.id AND disposition.disposition = 'pass'
-             AND disposition.source <> 'staff' AND disposition.evidence <> '{}'::jsonb
-             AND disposition.retention_due_at IS NULL LIMIT 1
-         ) THEN COALESCE(version.retention_hash_blocked_at, CURRENT_TIMESTAMP)
-       ELSE NULL END
+     SET retention_due_at = CASE
+           WHEN $2::boolean THEN version.retention_due_at
+           ELSE COALESCE(version.retention_due_at, version.retention_successor_at)
+         END,
+         retention_hash_blocked_at = CASE
+           WHEN ($2::boolean AND version.retention_successor_at IS NOT NULL AND version.retention_due_at IS NULL)
+             OR EXISTS (
+               SELECT 1 FROM post_moderation_dispositions disposition
+               WHERE disposition.version_id = version.id AND disposition.disposition = 'pass'
+                 AND disposition.source <> 'staff' AND disposition.evidence <> '{}'::jsonb
+                 AND disposition.retention_due_at IS NULL LIMIT 1
+             ) THEN COALESCE(version.retention_hash_blocked_at, CURRENT_TIMESTAMP)
+           ELSE NULL END
      WHERE version.id = $1::uuid`,
-    [version.id],
+    [version.id, version.is_current],
   )
   const { rows: next } = await query<{ id: string }>(
     `/* hasChangedPostModerationRetentionVersions */
