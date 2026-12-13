@@ -60,52 +60,42 @@ export async function runRemovalEligiblePageScenarios(): Promise<void> {
   await write(
     '/* vacuumRemovalEligiblePages */ VACUUM (ANALYZE) users, communities, posts, community_post_reviews',
   )
-  try {
-    for (const includePlatform of [false, true]) {
-      for (const later of [false, true]) {
-        const scenarioId = `removal-events-deleted-prefix-${includePlatform ? 'combined' : 'community'}-${later ? 'later' : 'first'}`
-        const reviewReads = (later ? 0 : PREFIX) + LOOKAHEAD
-        registerScenarioContract(scenarioId, {
-          expectations: [
-            { kind: 'usesIndexes', indexes: ['idx_comm_post_reviews__user_removed'] },
-            { kind: 'maxProcessedRows', relation: 'community_post_reviews', max: reviewReads },
-            {
-              kind: 'maxProcessedRows',
-              relation: 'posts',
-              max: reviewReads + LOOKAHEAD * (includePlatform ? 2 : 1),
-            },
-          ],
-          crossPartition: {
-            posts: 'Removal event eligibility and hydration look up posts across id partitions.',
+  for (const includePlatform of [false, true]) {
+    for (const later of [false, true]) {
+      const scenarioId = `removal-events-deleted-prefix-${includePlatform ? 'combined' : 'community'}-${later ? 'later' : 'first'}`
+      const reviewReads = (later ? 0 : PREFIX) + LOOKAHEAD
+      registerScenarioContract(scenarioId, {
+        expectations: [
+          { kind: 'usesIndexes', indexes: ['idx_comm_post_reviews__user_removed'] },
+          { kind: 'maxProcessedRows', relation: 'community_post_reviews', max: reviewReads },
+          {
+            kind: 'maxProcessedRows',
+            relation: 'posts',
+            max: reviewReads + LOOKAHEAD * (includePlatform ? 2 : 1),
           },
-        })
-        const cursorIndex = PREFIX + PAGE_SIZE - 1
-        const after = !later
-          ? undefined
-          : includePlatform
-            ? encodeScopedTierPreciseUuidCursor(
-                removedAt(cursorIndex),
-                0,
-                postIds[cursorIndex]!,
-                `user-removed-posts:${userId}:removed-desc-kind-desc-post-desc:v2`,
-              )
-            : encodeScopedPreciseTimestampCursor(
-                removedAt(cursorIndex),
-                postIds[cursorIndex]!,
-                `user-removed-community-posts:${userId}:unpublished-desc-post-id-desc`,
-              )
-        await runAndCapture(scenarioId, () =>
-          listUserRemovedPosts(userId, { limit: PAGE_SIZE, includePlatform, after }),
-        )
-      }
+        ],
+        crossPartition: {
+          posts: 'Removal event eligibility and hydration look up posts across id partitions.',
+        },
+      })
+      const cursorIndex = PREFIX + PAGE_SIZE - 1
+      const after = !later
+        ? undefined
+        : includePlatform
+          ? encodeScopedTierPreciseUuidCursor(
+              removedAt(cursorIndex),
+              0,
+              postIds[cursorIndex]!,
+              `user-removed-posts:${userId}:removed-desc-kind-desc-post-desc:v2`,
+            )
+          : encodeScopedPreciseTimestampCursor(
+              removedAt(cursorIndex),
+              postIds[cursorIndex]!,
+              `user-removed-community-posts:${userId}:unpublished-desc-post-id-desc`,
+            )
+      await runAndCapture(scenarioId, () =>
+        listUserRemovedPosts(userId, { limit: PAGE_SIZE, includePlatform, after }),
+      )
     }
-  } finally {
-    await write('/* deleteRemovalEligiblePosts */ DELETE FROM posts WHERE id = ANY($1::uuid[])', [
-      postIds,
-    ])
-    await write('/* deleteRemovalEligibleCommunity */ DELETE FROM communities WHERE id = $1', [
-      communityId,
-    ])
-    await write('/* deleteRemovalEligibleUser */ DELETE FROM users WHERE id = $1', [userId])
   }
 }

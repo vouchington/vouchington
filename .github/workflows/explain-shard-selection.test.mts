@@ -41,14 +41,19 @@ describe('selectShards', () => {
     expect(selection.skipped).toHaveLength(EXPLAIN_SHARDS.length - 1)
   })
 
-  it.each(['publication-scope-pages', 'notification-visibility'])(
-    'selects topics-retention for the isolated %s fixture',
-    fixture => {
-      const entry = `${DIR}publication-fixture-child.mts`
-      const changed = `${DIR}run-scenarios/${fixture}.mts`
-      expect(select([changed], [entry]).selected).toEqual(['topics-retention'])
-    },
-  )
+  it.each([
+    ['publication-scope-pages', 'run-ordered-scenarios-publication-topics', 'topics-retention'],
+    ['notification-visibility', 'run-ordered-scenarios-publication-topics', 'topics-retention'],
+    ['ai-usage-retention-capacity', 'run-ordered-scenarios-after-retention', 'topics-retention'],
+    ['crawler-refresh-tier-filtered', 'run-ordered-scenarios-search-entities', 'feeds-search'],
+    ['removal-eligible-pages', 'run-ordered-scenarios-search-entities', 'feeds-search'],
+    ['topic-merge-parent-capacity', 'run-capacity-audit-scenarios', 'embeddings-capacity'],
+    ['topic-merge-alias-capacity', 'run-capacity-audit-scenarios', 'embeddings-capacity'],
+  ])('selects the owning shard for the isolated %s fixture', (fixture, runner, shard) => {
+    expect(
+      select([`${DIR}run-scenarios/${fixture}.mts`], [`${DIR}${runner}.mts`]).selected,
+    ).toEqual([shard])
+  })
 
   it('skips every shard when nothing reaches an entry file', () => {
     expect(select(['backend/services/a.mts'])).toMatchObject({ mode: 'selected', selected: [] })

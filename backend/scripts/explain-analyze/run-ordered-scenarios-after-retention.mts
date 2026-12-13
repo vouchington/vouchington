@@ -22,6 +22,15 @@ import { runAiUsageRetentionCapacityScenario } from './run-scenarios/ai-usage-re
 import { runDeletedConversationRetentionCapacityScenarios } from './run-scenarios/deleted-conversation-retention-capacity.mts'
 import { runCopyrightDecisionRecoveryAndHoldsScenarios } from './run-scenarios/copyright-decision-recovery-and-holds.mts'
 
+// History cleanup owns and commits its page transaction before the rollup assertions.
+export const RETENTION_FIXTURES = [
+  {
+    name: 'ai-usage-retention',
+    run: runAiUsageRetentionCapacityScenario,
+    expected: ['ai-usage-retention-monthly-fold'],
+  },
+] as const
+
 export const AFTER_RETENTION_RUNNERS: readonly (() => Promise<unknown>)[] = [
   // The retained form corpus changes question statistics. Analyze it after ordinary plans.
   runApplicationQuestions,
@@ -44,7 +53,6 @@ export const AFTER_RETENTION_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runCopyrightEmailFormDispatchCapacityScenarios,
   runCopyrightEmailAncestorRetentionScenarios,
   runTextEmbeddingRetentionCapacityScenario,
-  runAiUsageRetentionCapacityScenario,
   runDeletedConversationRetentionCapacityScenarios,
   runCopyrightDecisionRecoveryAndHoldsScenarios,
 ]

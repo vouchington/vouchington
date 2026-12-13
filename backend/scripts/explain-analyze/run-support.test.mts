@@ -2,7 +2,13 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { executeCapturedStatement } from '@voucha/test-helpers/query-capture'
+import {
+  executeCapturedStatement,
+  markExplainFixtureTransaction,
+  readExplainFixtureMarkers,
+  readExplainFixtureTransactionStatus,
+} from '@voucha/test-helpers/query-capture'
+import { withRollbackFixture } from './run-scenarios/rollback-fixture.mts'
 import { getResults, runAndCapture } from './run-support.mts'
 import { assertScenarioManifest } from './scenario-manifest-check.mts'
 import { EXPLAIN_SCENARIO_MANIFEST } from './scenario-manifest.mts'
@@ -80,6 +86,20 @@ describe('EXPLAIN query capture', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.restoreAllMocks()
+  })
+
+  it('shares the fixture transaction with pooled queries and rolls it back on failure', async () => {
+    const failure = new Error('failed selector')
+    let xid: string
+    await expect(
+      withRollbackFixture(async query => {
+        xid = await markExplainFixtureTransaction(query)
+        expect(await readExplainFixtureMarkers()).toEqual(['visible', 'visible'])
+        throw failure
+      }),
+    ).rejects.toBe(failure)
+    expect(await readExplainFixtureTransactionStatus(xid!)).toBe('aborted')
+    expect(await readExplainFixtureMarkers()).toEqual([null, null])
   })
 
   it('rejects scenarios that capture no SQL', async () => {

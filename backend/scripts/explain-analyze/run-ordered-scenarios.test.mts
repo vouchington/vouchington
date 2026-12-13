@@ -4,10 +4,30 @@ import { ORDINARY_SHARD_DOMAINS } from './explain-shards.mts'
 // The shared worker can have registrations from plan-gate tests. Read the registry and
 // import the domains from the same fresh module graph to test import-time registration.
 vi.resetModules()
+const { fixturesForDomains, isolatedFixtures } = await import('./isolated-fixtures.mts')
+const { DOMAIN_SCENARIO_IDS } = await import('./domain-scenario-ids.mts')
 const { assertPlanRegistry } = await import('./plan-expectations.mts')
 const { EXPLAIN_DOMAINS, parseExplainDomain } = await import('./run-ordered-scenarios.mts')
 
 describe('domain shard layout', () => {
+  it('assigns each isolated capture to a unique child in its manifest domain', () => {
+    const domains = Object.values(ORDINARY_SHARD_DOMAINS).flat()
+    const scheduled = fixturesForDomains(domains)
+    expect(scheduled.length).toBeGreaterThan(0)
+    expect(scheduled).toHaveLength(isolatedFixtures.length)
+    expect(scheduled).toEqual(expect.arrayContaining(isolatedFixtures))
+    const names = isolatedFixtures.map(fixture => fixture.name)
+    expect(new Set(names).size).toBe(names.length)
+    const ids = isolatedFixtures.flatMap(fixture => fixture.expected)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const domain of domains) {
+      for (const fixture of fixturesForDomains([domain])) {
+        expect(DOMAIN_SCENARIO_IDS[domain]).toEqual(expect.arrayContaining([...fixture.expected]))
+        expect(EXPLAIN_DOMAINS[domain]).not.toContain(fixture.run)
+      }
+    }
+  })
+
   it('assigns every registered domain to one scheduled job', () => {
     expect(Object.values(ORDINARY_SHARD_DOMAINS).flat().toSorted()).toEqual(
       Object.keys(EXPLAIN_DOMAINS).toSorted(),

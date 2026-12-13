@@ -15,6 +15,26 @@ import { runRssHardDeleteCrawlCapacityScenario } from './run-scenarios/rss-hard-
 import { runRssItemFilterAndSourcePageScenarios } from './run-scenarios/rss-write-capacity.mts'
 import { runSparseTopHashtagScenario } from './run-scenarios/top-hashtag-sparse-substring.mts'
 
+// The parent walk needs an all-visible heap. The alias worker commits a checkpoint
+// before a separate connection checks that the source cannot be reattached.
+export const CAPACITY_FIXTURES = [
+  {
+    name: 'topic-merge-parent',
+    run: runTopicMergeParentCapacityScenario,
+    expected: ['topic-merge-parent-preflight-at-cap'],
+  },
+  {
+    name: 'topic-merge-alias',
+    run: runTopicMergeAliasCapacityScenarios,
+    expected: [
+      'topic-merge-alias-move-at-cap',
+      'topic-merge-alias-repoint-unlinks-at-cap',
+      'topic-merge-alias-snapshot-tail-at-cap',
+      'topic-merge-alias-move-tail-at-cap',
+    ],
+  },
+] as const
+
 export const CAPACITY_AUDIT_RUNNERS = [
   runRssUnmappedCategoryCapacityScenario,
   runRssLatestCrawlCapacityScenario,
@@ -22,11 +42,9 @@ export const CAPACITY_AUDIT_RUNNERS = [
   runRssFeedCollectionHydrationCapacity,
   runRssItemFeedHydrationCapacityScenario,
   runRssStorySearchCapacityScenarios,
-  runTopicMergeParentCapacityScenario,
   runTopicMergePreflightCapacityScenarios,
   runNotificationPushRecoveryCapacityScenario,
   runWebPushSubscriptionCapacityScenario,
-  runTopicMergeAliasCapacityScenarios,
   runNotificationRssHydrationCapacity,
   runRssMappedTopicCapacity,
   // These fixtures write rss_feeds, so run them after the existing hydration captures.

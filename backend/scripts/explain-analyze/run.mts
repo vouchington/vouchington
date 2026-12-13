@@ -12,15 +12,14 @@ import {
   assertOrdinaryCompletedScenarios,
   assertShardCompletedScenarios,
   isOrdinaryExplainShard,
-  ORDINARY_SHARD_DOMAINS,
   parseExplainShard,
 } from './explain-shards.mts'
 import { assertSeedAnchorMatches } from './seed-anchor-check.mts'
 import { SEED_ANCHOR_DATE_ENV, assertSeedAnchorNotFuture } from './seed-data/seed-anchor.mts'
 import { assertNoScenarioFailures, continueAfterFailure as runStep } from './scenario-failures.mts'
 import { assertPlanRegistry } from './plan-expectations.mts'
-import { parseExplainDomain, runOrderedDomains } from './run-ordered-scenarios.mts'
-import { withPublicationFixtureDatabases } from './publication-fixture-databases.mts'
+import { parseExplainDomain, runOrderedDomains, selectedDomains } from './run-ordered-scenarios.mts'
+import { runIsolatedFixtures } from './publication-fixture-databases.mts'
 import { runCommentDescendantPartitionedPages } from './run-scenarios/comment-descendant-partitioned-pages.mts'
 import { assertNoLeftoverCommentPartitions } from './seed-data/comment-descendant-partition-storage.mts'
 import { assertNoLeftoverHackerNewsScalePartitions } from './seed-data/hacker-news-scale-fixture.mts'
@@ -45,18 +44,18 @@ function warnWhenShardRunsSlow(shard: ExplainShard | undefined, startedAt: numbe
 async function main(
   shard: ExplainShard | undefined,
   domain: ReturnType<typeof parseExplainDomain>,
-  runPublicationFixtures: () => Promise<void>,
 ) {
   const startedAt = Date.now()
   assertFixedShardDeclarations(EXPLAIN_SCENARIO_MANIFEST)
   prepareOutputDir()
   try {
     assertSeedAnchorNotFuture(process.env[SEED_ANCHOR_DATE_ENV])
+    if (shard === undefined || isOrdinaryExplainShard(shard))
+      await runIsolatedFixtures(selectedDomains(shard, domain))
     await assertSeedAnchorMatches()
     await assertNoLeftoverCommentPartitions()
     await assertNoLeftoverHackerNewsScalePartitions()
-    if (shard === undefined || isOrdinaryExplainShard(shard))
-      await runOrderedDomains(shard, domain, runPublicationFixtures)
+    if (shard === undefined || isOrdinaryExplainShard(shard)) await runOrderedDomains(shard, domain)
     if (domain === undefined && (shard === undefined || shard === 'partition'))
       await runStep(runCommentDescendantPartitionedPages.name, runCommentDescendantPartitionedPages)
     // The million-post fixture comes last in a full run so its future leaves never touch ordinary plans.
@@ -91,20 +90,8 @@ async function run(): Promise<void> {
   const domain = parseExplainDomain(process.env.EXPLAIN_DOMAIN)
   if (shard !== undefined && domain !== undefined)
     throw new Error('Set either EXPLAIN_SHARD or EXPLAIN_DOMAIN, not both')
-  const includesPublication =
-    domain !== undefined
-      ? domain === 'publication-topics'
-      : shard === undefined ||
-        (isOrdinaryExplainShard(shard) &&
-          ORDINARY_SHARD_DOMAINS[shard].some(name => name === 'publication-topics'))
   try {
-    if (includesPublication) {
-      await withPublicationFixtureDatabases(runFixtures => main(shard, domain, runFixtures))
-    } else {
-      await main(shard, domain, async () => {
-        throw new Error('Publication fixture databases were not provisioned')
-      })
-    }
+    await main(shard, domain)
   } finally {
     await gracefulShutdown()
   }

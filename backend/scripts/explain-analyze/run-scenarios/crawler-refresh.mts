@@ -103,22 +103,6 @@ export async function seedCrawlerRefreshScenario(): Promise<void> {
   )
 }
 
-export async function cleanupCrawlerRefreshScenario(): Promise<void> {
-  await write(
-    `/* cleanupExplainCrawlerRefreshCrawls */ DELETE FROM crawls
-     WHERE url_id >= $1::uuid AND url_id < $2::uuid`,
-    [seedUuid(0, '9e'), URL_UPPER],
-  )
-  await write(
-    `/* cleanupExplainCrawlerRefreshUrls */ DELETE FROM urls WHERE hostname_id = ANY($1::uuid[])`,
-    [[HOSTNAME_ID, BACKGROUND_HOSTNAME_ID]],
-  )
-  await write(
-    `/* cleanupExplainCrawlerRefreshHostname */ DELETE FROM url_hostnames WHERE id = ANY($1::uuid[])`,
-    [[HOSTNAME_ID, BACKGROUND_HOSTNAME_ID]],
-  )
-}
-
 export async function selectCrawlerRefreshScenario(): Promise<void> {
   const candidates = await searchCrawlerRefreshUrlCandidatesByHostnameId(HOSTNAME_ID, 3)
   assert.equal(candidates.length, 3, 'The never-crawled URLs must fill the candidate page')
@@ -138,52 +122,48 @@ export async function selectCrawlerRefreshBacklogScenario(): Promise<void> {
 
 export async function runCrawlerRefreshScenario(): Promise<void> {
   await seedCrawlerRefreshScenario()
-  try {
-    registerScenarioContract('crawler-refresh-candidates', {
-      expectations: [
-        { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_healthy'], noSort: true },
-        { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 3 },
-        { kind: 'maxProcessedRows', relation: 'urls', max: 3 },
-      ],
-      seededRows: { urls: 25_100, url_crawl_states: 25_100, crawls: 20_470 },
-    })
-    await runAndCapture(
-      'crawler-refresh-candidates',
-      selectCrawlerRefreshScenario,
-      undefined,
-      'searchCrawlerRefreshUrlCandidatesByHostnameId',
-    )
-    // Mark untouched healthy URLs freshly succeeded and age failed URLs past retry_interval_ms
-    // so backlog selection exercises the failing lane partial index directly.
-    await write(
-      `/* seedExplainCrawlerRefreshExpiredAttempts */ UPDATE url_crawl_states
+  registerScenarioContract('crawler-refresh-candidates', {
+    expectations: [
+      { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_healthy'], noSort: true },
+      { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 3 },
+      { kind: 'maxProcessedRows', relation: 'urls', max: 3 },
+    ],
+    seededRows: { urls: 25_100, url_crawl_states: 25_100, crawls: 20_470 },
+  })
+  await runAndCapture(
+    'crawler-refresh-candidates',
+    selectCrawlerRefreshScenario,
+    undefined,
+    'searchCrawlerRefreshUrlCandidatesByHostnameId',
+  )
+  // Mark untouched healthy URLs freshly succeeded and age failed URLs past retry_interval_ms
+  // so backlog selection exercises the failing lane partial index directly.
+  await write(
+    `/* seedExplainCrawlerRefreshExpiredAttempts */ UPDATE url_crawl_states
        SET last_fetch_failed_at = CASE WHEN last_fetch_failed_at IS NOT NULL
            THEN CURRENT_TIMESTAMP - INTERVAL '8 days' ELSE NULL END,
          last_fetch_succeeded_at = CASE WHEN last_fetch_failed_at IS NULL
            THEN CURRENT_TIMESTAMP - INTERVAL '1 minute' ELSE NULL END
        WHERE hostname_id = $1::uuid`,
-      [HOSTNAME_ID],
-    )
-    await write(
-      `/* seedExplainCrawlerRefreshBacklogAnalyze */ VACUUM (ANALYZE, INDEX_CLEANUP ON) urls, url_crawl_states`,
-    )
-    registerScenarioContract('crawler-refresh-backlog', {
-      expectations: [
-        { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_failing'], noSort: true },
-        { kind: 'maxProcessedRows', relation: 'urls', max: 3 },
-        { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 3 },
-      ],
-      seededRows: { urls: 25_100, url_crawl_states: 25_100, crawls: 20_470 },
-    })
-    await runAndCapture(
-      'crawler-refresh-backlog',
-      selectCrawlerRefreshBacklogScenario,
-      undefined,
-      'searchCrawlerRefreshFailingCandidatesByHostnameId',
-    )
-    await runCrawlerRefreshTierFilteredScenario(HOSTNAME_ID)
-    await runCrawlerRefreshWriteScenarios(HOSTNAME_ID, seedUuid(0, '9e'))
-  } finally {
-    await cleanupCrawlerRefreshScenario()
-  }
+    [HOSTNAME_ID],
+  )
+  await write(
+    `/* seedExplainCrawlerRefreshBacklogAnalyze */ VACUUM (ANALYZE, INDEX_CLEANUP ON) urls, url_crawl_states`,
+  )
+  registerScenarioContract('crawler-refresh-backlog', {
+    expectations: [
+      { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_failing'], noSort: true },
+      { kind: 'maxProcessedRows', relation: 'urls', max: 3 },
+      { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 3 },
+    ],
+    seededRows: { urls: 25_100, url_crawl_states: 25_100, crawls: 20_470 },
+  })
+  await runAndCapture(
+    'crawler-refresh-backlog',
+    selectCrawlerRefreshBacklogScenario,
+    undefined,
+    'searchCrawlerRefreshFailingCandidatesByHostnameId',
+  )
+  await runCrawlerRefreshTierFilteredScenario(HOSTNAME_ID)
+  await runCrawlerRefreshWriteScenarios(HOSTNAME_ID, seedUuid(0, '9e'))
 }

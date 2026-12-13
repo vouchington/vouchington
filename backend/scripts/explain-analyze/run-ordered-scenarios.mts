@@ -69,16 +69,20 @@ export function parseExplainDomain(value: string | undefined): ExplainDomain | u
   return domain
 }
 
+export function selectedDomains(
+  shard: OrdinaryExplainShard | undefined,
+  domain: ExplainDomain | undefined,
+) {
+  if (domain !== undefined) return [domain]
+  return shard === undefined ? domainNames : ORDINARY_SHARD_DOMAINS[shard]
+}
+
 export async function runOrderedDomains(
   shard: OrdinaryExplainShard | undefined,
   domain: ExplainDomain | undefined,
-  runPublicationFixtures: () => Promise<void>,
 ): Promise<void> {
-  const domains = shard === undefined ? domainNames : ORDINARY_SHARD_DOMAINS[shard]
-  for (const name of domain === undefined ? domains : [domain]) {
+  for (const name of selectedDomains(shard, domain)) {
     console.log(`Running EXPLAIN domain ${name}`)
-    if (name === 'publication-topics')
-      await runStep('publication-topics: isolated fixtures', runPublicationFixtures)
     for (const runner of EXPLAIN_DOMAINS[name]) await runStep(`${name}: ${runner.name}`, runner)
   }
 }
