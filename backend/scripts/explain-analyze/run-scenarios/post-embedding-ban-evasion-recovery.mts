@@ -1,3 +1,4 @@
+import { withRollbackFixture } from './rollback-fixture.mts'
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
 import { decodeScopedUuidCursor } from '@modules/pagination'
@@ -24,12 +25,14 @@ export async function runPostEmbeddingBanEvasionRecovery(): Promise<void> {
   assert.equal(getCommunitiesWorkLimit('recovery_page_size'), PAGE_SIZE)
   const fixture = postEmbeddingBanEvasionFixture(2 * PAGE_SIZE + 1)
   try {
-    await fixture.seed()
-    await write('/* analyzePostEmbeddingRecoveryFixture */ ANALYZE posts')
-    await captureRecoveryPages(fixture)
+    await withRollbackFixture(async () => {
+      await fixture.seed()
+      await write('/* analyzePostEmbeddingRecoveryFixture */ ANALYZE posts')
+      await captureRecoveryPages(fixture)
+    })
   } finally {
     await Promise.all((await ownedQueueJobs(fixture.communityId)).map(job => job.remove()))
-    await fixture.cleanup()
+    await write('/* restoreEmbeddingRecoveryStats */ ANALYZE posts')
   }
 }
 

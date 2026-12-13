@@ -1,3 +1,4 @@
+import { withRollbackFixture } from './rollback-fixture.mts'
 import assert from 'node:assert/strict'
 import { dispatchCrawlHostnames } from '@services/crawls/dispatch-crawl-hostnames'
 import { crawlDispatchConfig, crawlWorkMaxValues } from '@services/crawls/work-limits'
@@ -7,7 +8,8 @@ import { runAndCapture } from '../run-support.mts'
 import {
   FAILING_WAKEUP_BUCKET_DAYS,
   FAILING_WAKEUP_HOST_IDS,
-  withHostnameFailingWakeupFixture,
+  seedHostnameFailingWakeup,
+  analyzeFailingWakeupTables,
 } from '../seed-data/hostname-failing-wakeup.mts'
 
 type Cursor = NonNullable<Parameters<typeof dispatchCrawlHostnames>[0]>
@@ -36,8 +38,9 @@ export async function runHostnameFailingWakeupScenario(sweepStartedAt: string): 
     hostname_failing_probe_size: crawlWorkMaxValues.hostnameFailingProbeSize,
   })
   try {
-    await withHostnameFailingWakeupFixture(sweepStartedAt, () =>
-      runAndCapture(
+    await withRollbackFixture(async () => {
+      await seedHostnameFailingWakeup(sweepStartedAt)
+      await runAndCapture(
         scenario,
         async () => {
           let cursor: Cursor = {
@@ -76,9 +79,10 @@ export async function runHostnameFailingWakeupScenario(sweepStartedAt: string): 
         },
         undefined,
         'dispatchCrawlHostnames',
-      ),
-    )
+      )
+    })
   } finally {
     restore()
+    await analyzeFailingWakeupTables()
   }
 }

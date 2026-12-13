@@ -1,3 +1,5 @@
+import { withRollbackFixture } from './rollback-fixture.mts'
+import { write } from '@data-stores/psql'
 import assert from 'node:assert/strict'
 import { hackerNewsReferenceConfig } from '@services/urls/hacker-news-reference-limits'
 import { HACKER_NEWS_RELATED_URLS_PER_POST_MAX } from '@services/urls/hacker-news-references-types'
@@ -40,66 +42,73 @@ export async function runHackerNewsCardSidecarScenarios(): Promise<void> {
     hackerNewsReferenceConfig.waitForInitialization(),
     hackerNewsVisibilityConfig.waitForInitialization(),
   ])
-  const fixture = await seedHackerNewsCardSidecars(PAGE_SIZE)
-  const restoreReferences = overrideDynamicConfigFieldsForTest(hackerNewsReferenceConfig, {
-    url_batch_size: URL_BATCH_SIZE,
-    stories_per_url: 25,
-    comments_per_url: 25,
-  })
-  const restoreVisibility = overrideDynamicConfigFieldsForTest(hackerNewsVisibilityConfig, {
-    references_visible: true,
-  })
   try {
-    assert.equal(fixture.postIds.length, PAGE_SIZE)
-    assert.equal(fixture.rssItems.length, PAGE_SIZE)
-    registerScenarioContract(postScenario, {
-      seededRows: fixture.seededRows,
-      expectations: [
-        { kind: 'maxInputRows', nodeType: 'Function Scan', max: URL_BATCH_SIZE },
-        { kind: 'queryBinds', token: 'LIMIT', queryContains: itemsMarker },
-      ],
-    })
-    const totalsSizes = chunkSizes(PAGE_SIZE * (1 + HACKER_NEWS_RELATED_URLS_PER_POST_MAX))
-    const itemSizes = chunkSizes(fixture.postItemUrlCount)
-    const postQueries = [
-      postUrlsMarker,
-      ...totalsSizes.map(() => totalsMarker),
-      ...itemSizes.map(() => itemsMarker),
-    ]
-    await runAndCapture(
-      postScenario,
-      async () => {
-        assert.deepEqual(
-          await getPostHackerNewsSummaries(fixture.postIds),
-          fixture.expectedPostSummaries,
+    await withRollbackFixture(async query => {
+      const fixture = await seedHackerNewsCardSidecars(query, PAGE_SIZE)
+      const restoreReferences = overrideDynamicConfigFieldsForTest(hackerNewsReferenceConfig, {
+        url_batch_size: URL_BATCH_SIZE,
+        stories_per_url: 25,
+        comments_per_url: 25,
+      })
+      const restoreVisibility = overrideDynamicConfigFieldsForTest(hackerNewsVisibilityConfig, {
+        references_visible: true,
+      })
+      try {
+        assert.equal(fixture.postIds.length, PAGE_SIZE)
+        assert.equal(fixture.rssItems.length, PAGE_SIZE)
+        registerScenarioContract(postScenario, {
+          seededRows: fixture.seededRows,
+          expectations: [
+            { kind: 'maxInputRows', nodeType: 'Function Scan', max: URL_BATCH_SIZE },
+            { kind: 'queryBinds', token: 'LIMIT', queryContains: itemsMarker },
+          ],
+        })
+        const totalsSizes = chunkSizes(PAGE_SIZE * (1 + HACKER_NEWS_RELATED_URLS_PER_POST_MAX))
+        const itemSizes = chunkSizes(fixture.postItemUrlCount)
+        const postQueries = [
+          postUrlsMarker,
+          ...totalsSizes.map(() => totalsMarker),
+          ...itemSizes.map(() => itemsMarker),
+        ]
+        await runAndCapture(
+          postScenario,
+          async () => {
+            assert.deepEqual(
+              await getPostHackerNewsSummaries(fixture.postIds),
+              fixture.expectedPostSummaries,
+            )
+            assertCapturedBatchSizes([PAGE_SIZE, ...totalsSizes, ...itemSizes])
+          },
+          undefined,
+          [postUrlsMarker, totalsMarker, itemsMarker],
+          { exactCapturedNames: postQueries },
         )
-        assertCapturedBatchSizes([PAGE_SIZE, ...totalsSizes, ...itemSizes])
-      },
-      undefined,
-      [postUrlsMarker, totalsMarker, itemsMarker],
-      { exactCapturedNames: postQueries },
-    )
 
-    registerScenarioContract(rssScenario, {
-      seededRows: fixture.seededRows,
-      expectations: [{ kind: 'queryBinds', token: 'ANY' }],
-    })
-    await runAndCapture(
-      rssScenario,
-      async () => {
-        assert.deepEqual(
-          await getRssFeedItemHackerNewsSummaries(fixture.rssItems),
-          fixture.expectedRssSummaries,
+        registerScenarioContract(rssScenario, {
+          seededRows: fixture.seededRows,
+          expectations: [{ kind: 'queryBinds', token: 'ANY' }],
+        })
+        await runAndCapture(
+          rssScenario,
+          async () => {
+            assert.deepEqual(
+              await getRssFeedItemHackerNewsSummaries(fixture.rssItems),
+              fixture.expectedRssSummaries,
+            )
+            assertCapturedBatchSizes([PAGE_SIZE])
+          },
+          undefined,
+          totalsMarker,
+          { exactCapturedNames: [totalsMarker] },
         )
-        assertCapturedBatchSizes([PAGE_SIZE])
-      },
-      undefined,
-      totalsMarker,
-      { exactCapturedNames: [totalsMarker] },
-    )
+      } finally {
+        restoreVisibility()
+        restoreReferences()
+      }
+    })
   } finally {
-    restoreVisibility()
-    restoreReferences()
-    await fixture.cleanup()
+    await write(
+      '/* restoreHackerNewsCardStats */ ANALYZE posts, relation__post__related__url, urls, url_hacker_news_totals, url_hacker_news_stories, url_hacker_news_comments',
+    )
   }
 }

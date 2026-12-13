@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import { seedPosts } from './posts.mts'
 import { postSeedTimestampMs, seedUuid, seedUuidAtTimestamp } from './common.mts'
 
@@ -8,7 +8,6 @@ const COMMUNITY_POSTS_PER_COMMUNITY = 10_000
 const SPARSE_COMMUNITY_POSTS = 400
 const RECOMMENDATION_COUNT = 200
 const COMMUNITY_COUNT = 2
-const CLEANUP_BATCH_SIZE = 500
 
 function fixturePostId(index: number): string {
   return seedUuidAtTimestamp(postSeedTimestampMs(0) + 1000, index)
@@ -35,7 +34,7 @@ export function publicPostDiscoveryDiscussionIds(count: number): string[] {
   throw new Error('Discovery public cohort is smaller than the requested bounded count')
 }
 
-export async function seedPostDiscoverySearchFixture(): Promise<void> {
+export async function seedPostDiscoverySearchFixture(transaction: TransactionQuery): Promise<void> {
   console.log('Seeding the post-discovery search cohort...')
   await seedPosts(
     COMMUNITY_POSTS_PER_COMMUNITY * COMMUNITY_COUNT + RECOMMENDATION_COUNT,
@@ -45,6 +44,7 @@ export async function seedPostDiscoverySearchFixture(): Promise<void> {
         ? 'discussion'
         : 'topic_recommendation',
     fixturePostId,
+    transaction,
   )
 
   const communityIds = Array.from({ length: COMMUNITY_COUNT }, (_, index) =>
@@ -58,7 +58,6 @@ export async function seedPostDiscoverySearchFixture(): Promise<void> {
     fixturePostId(START_INDEX + COMMUNITY_POSTS_PER_COMMUNITY * COMMUNITY_COUNT + index),
   )
 
-  await using transaction = await beginTransaction()
   await transaction(
     `/* seedPostDiscoverySearchFixture:communities */
      INSERT INTO communities (id, name, slug, created_by_id, created_via)
@@ -149,46 +148,4 @@ export async function seedPostDiscoverySearchFixture(): Promise<void> {
   await transaction(
     '/* seedPostDiscoverySearchFixture:analyze */ ANALYZE posts, community_post_reviews, post_topic_recommendations, communities',
   )
-  await transaction.commit()
-}
-
-/** Remove only the rows owned by this late-running EXPLAIN cohort. */
-export async function cleanupPostDiscoverySearchFixture(): Promise<void> {
-  const communityPostIds = Array.from(
-    { length: COMMUNITY_POSTS_PER_COMMUNITY * COMMUNITY_COUNT },
-    (_, index) => fixturePostId(START_INDEX + index),
-  )
-  const recommendationPostIds = Array.from({ length: RECOMMENDATION_COUNT }, (_, index) =>
-    fixturePostId(START_INDEX + COMMUNITY_POSTS_PER_COMMUNITY * COMMUNITY_COUNT + index),
-  )
-  const allPostIds = [...communityPostIds, ...recommendationPostIds]
-  const communityIds = Array.from({ length: COMMUNITY_COUNT }, (_, index) =>
-    seedUuid(100 + index, '14'),
-  )
-
-  // Each deleted post runs foreign-key checks, including the self-referential root check.
-  // Commit bounded batches so cleanup remains resumable and each statement has finite work.
-  for (let offset = 0; offset < allPostIds.length; offset += CLEANUP_BATCH_SIZE) {
-    const batch = allPostIds.slice(offset, offset + CLEANUP_BATCH_SIZE)
-    await using transaction = await beginTransaction()
-    await transaction(
-      '/* cleanupPostDiscoverySearchFixture:community-reviews */ DELETE FROM community_post_reviews WHERE post_id = ANY($1::uuid[])',
-      [batch],
-    )
-    await transaction(
-      '/* cleanupPostDiscoverySearchFixture:recommendations */ DELETE FROM post_topic_recommendations WHERE post_id = ANY($1::uuid[])',
-      [batch],
-    )
-    await transaction(
-      '/* cleanupPostDiscoverySearchFixture:posts */ DELETE FROM posts WHERE id = ANY($1::uuid[])',
-      [batch],
-    )
-    await transaction.commit()
-  }
-  await using transaction = await beginTransaction()
-  await transaction(
-    '/* cleanupPostDiscoverySearchFixture:communities */ DELETE FROM communities WHERE id = ANY($1::uuid[])',
-    [communityIds],
-  )
-  await transaction.commit()
 }

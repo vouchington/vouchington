@@ -1,3 +1,4 @@
+import { withRollbackFixture } from './rollback-fixture.mts'
 import assert from 'node:assert/strict'
 import { read, write } from '@data-stores/psql'
 import { getUserPostTypeFacets } from '@services/posts/search/get-facets'
@@ -8,7 +9,6 @@ import { getPrivateUserByAny, getUserProfileMetricsByAny } from '../run-services
 import {
   PROFILE_POST_COUNTS_AUTHOR_ID,
   PROFILE_POST_COUNT_PER_TYPE,
-  cleanupProfilePostCounts,
   seedProfilePostCounts,
 } from '../seed-data/profile-post-counts.mts'
 
@@ -92,40 +92,42 @@ export async function runUserProfileMetricsScenario(): Promise<void> {
 
 async function runProfilePostTypeCountsScenario(): Promise<void> {
   try {
-    await seedProfilePostCounts()
-    // Refresh every relation in the publication eligibility predicate, including dormant branches.
-    await write(`/* analyzeProfilePostCounts */ ANALYZE
+    await withRollbackFixture(async transaction => {
+      await seedProfilePostCounts(transaction)
+      // Refresh every relation in the publication eligibility predicate, including dormant branches.
+      await write(`/* analyzeProfilePostCounts */ ANALYZE
       posts, user_suspensions, communities, community_post_reviews, community_members,
       relation__user__follow__user, story_posts, stories, rss_feed_items,
       rss_feed_item_sources, rss_feeds`)
-    const author = await getPrivateUserByAny(PROFILE_POST_COUNTS_AUTHOR_ID)
-    assert(author, 'The scale profile author must exist')
-    const indexLeaves = await profilePostTypeIndexLeaves()
-    registerScenarioContract('profile-post-type-counts', {
-      expectations: [
-        // Each type visits 2,000 candidates and their keyed thread roots, not all 6,000 posts.
-        { kind: 'maxProcessedRows', relation: 'posts', max: 5_000 },
-        { kind: 'maxBitmapIndexRows', max: 2_500 },
-        ...(['review', 'discussion', 'comment'] as const).map((postType, index) => ({
-          kind: 'usesIndexes' as const,
-          indexes: indexLeaves[postType],
-          anyOf: true,
-          queryContains: PROFILE_POST_COUNT_QUERIES[index],
-        })),
-      ],
-      forbidSequentialScans: ['posts'],
-      crossPartition: {
-        posts: "The scale profile counts this author's capped totals across all post id ranges.",
-      },
-    })
-    await runAndCapture('profile-post-type-counts', async () => {
-      const counts = await getUserPostTypeFacets(author.id, author)
-      // The author has more posts of each type than the cap, so each count stops at the cap.
-      assert(PROFILE_POST_COUNT_PER_TYPE > PROFILE_COUNT_CAP_DEFAULT)
-      const capped = { count: PROFILE_COUNT_CAP_DEFAULT, capped: true }
-      assert.deepEqual(counts, { review: capped, discussion: capped, comment: capped })
+      const author = await getPrivateUserByAny(PROFILE_POST_COUNTS_AUTHOR_ID)
+      assert(author, 'The scale profile author must exist')
+      const indexLeaves = await profilePostTypeIndexLeaves()
+      registerScenarioContract('profile-post-type-counts', {
+        expectations: [
+          // Each type visits 2,000 candidates and their keyed thread roots, not all 6,000 posts.
+          { kind: 'maxProcessedRows', relation: 'posts', max: 5_000 },
+          { kind: 'maxBitmapIndexRows', max: 2_500 },
+          ...(['review', 'discussion', 'comment'] as const).map((postType, index) => ({
+            kind: 'usesIndexes' as const,
+            indexes: indexLeaves[postType],
+            anyOf: true,
+            queryContains: PROFILE_POST_COUNT_QUERIES[index],
+          })),
+        ],
+        forbidSequentialScans: ['posts'],
+        crossPartition: {
+          posts: "The scale profile counts this author's capped totals across all post id ranges.",
+        },
+      })
+      await runAndCapture('profile-post-type-counts', async () => {
+        const counts = await getUserPostTypeFacets(author.id, author)
+        // The author has more posts of each type than the cap, so each count stops at the cap.
+        assert(PROFILE_POST_COUNT_PER_TYPE > PROFILE_COUNT_CAP_DEFAULT)
+        const capped = { count: PROFILE_COUNT_CAP_DEFAULT, capped: true }
+        assert.deepEqual(counts, { review: capped, discussion: capped, comment: capped })
+      })
     })
   } finally {
-    await cleanupProfilePostCounts()
+    await write('/* analyzeAfterProfilePostCountsCleanup */ ANALYZE posts')
   }
 }

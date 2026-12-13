@@ -74,19 +74,5 @@ export function postEmbeddingBanEvasionFixture(pendingCount: number) {
         ],
       )
     },
-    async cleanup() {
-      await write(
-        '/* cleanupPostEmbeddingRecoveryPosts */ DELETE FROM posts WHERE id=ANY($1::uuid[])',
-        [allPostIds],
-      )
-      await write(
-        '/* cleanupPostEmbeddingRecoveryCommunity */ DELETE FROM communities WHERE id=$1',
-        [communityId],
-      )
-      await write(
-        '/* cleanupPostEmbeddingRecoveryUsers */ DELETE FROM users WHERE id=ANY($1::uuid[])',
-        [users],
-      )
-    },
   }
 }

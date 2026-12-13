@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { contentHash, seedUuid } from './common.mts'
 import { PostSeedDiagnostics, type SeedBackend } from './post-diagnostics.mts'
 
@@ -10,11 +10,15 @@ export async function seedPosts(
   ) => 'discussion' | 'review' | 'experience' | 'topic_recommendation' = index =>
     index % 3 === 0 ? 'discussion' : index % 3 === 1 ? 'review' : 'experience',
   idForIndex: (index: number) => string = index => seedUuid(index, '05'),
+  fixture?: TransactionQuery,
 ): Promise<void> {
   console.log(`Seeding ${count} posts...`)
   const diagnostics = new PostSeedDiagnostics()
   try {
-    await using transaction = await diagnostics.operation('begin', null, () => beginTransaction())
+    await using owned = fixture
+      ? undefined
+      : await diagnostics.operation('begin', null, () => beginTransaction())
+    const transaction = fixture ?? owned!
     const { rows: backendRows } = await diagnostics.operation('backend_context', null, () =>
       transaction<SeedBackend>(
         `/* explainSeedBackendPid */ SELECT pg_backend_pid() AS pid,
@@ -115,7 +119,7 @@ export async function seedPosts(
       }
     }
 
-    await diagnostics.operation('commit', null, () => transaction.commit())
+    if (owned) await diagnostics.operation('commit', null, () => owned.commit())
   } finally {
     await diagnostics.stop()
   }
