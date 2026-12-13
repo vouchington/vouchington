@@ -14,6 +14,7 @@ import type { EmailVerificationRecoveryDialog as RecoveryDialog } from '@/compon
 import dynamic from 'next/dynamic'
 import { DialogLoadError } from '@/components/shared/dialog-load-error'
 import { ErrorBoundary } from '@/components/ui/error-boundary'
+import { useOptionalAuth } from '@/lib/auth/context'
 import { preloadDialogsWhenIdle } from './preload-dialog'
 import { EmailVerificationRecoveryContext } from './email-verification-recovery-context'
 
@@ -30,12 +31,18 @@ const EmailVerificationRecoveryDialog = dynamic<ComponentProps<typeof RecoveryDi
 
 export function EmailVerificationRecoveryProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
+  const isSignedIn = Boolean(useOptionalAuth()?.currentUser)
   const onVerifiedRef = useRef<(() => void) | undefined>(undefined)
   const openEmailVerificationRecovery = useCallback((options?: { onVerified?: () => void }) => {
     onVerifiedRef.current = options?.onVerified
     setOpen(true)
   }, [])
-  useEffect(() => preloadDialogsWhenIdle([importEmailVerificationRecoveryDialog]), [])
+  // Only a signed-in viewer can need recovery, so a visitor never downloads the chunk.
+  useEffect(
+    () =>
+      isSignedIn ? preloadDialogsWhenIdle([importEmailVerificationRecoveryDialog]) : undefined,
+    [isSignedIn],
+  )
   const contextValue = useMemo(
     () => ({ openEmailVerificationRecovery }),
     [openEmailVerificationRecovery],

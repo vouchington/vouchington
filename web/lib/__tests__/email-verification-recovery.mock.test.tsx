@@ -3,11 +3,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEmailVerificationRecovery } from '../email-verification-recovery-context'
 import { EmailVerificationRecoveryProvider } from '../email-verification-recovery'
 
-const { dialogImportReadMock, toastSuccessMock } = vi.hoisted(() => ({
+const { authState, dialogImportReadMock, toastSuccessMock } = vi.hoisted(() => ({
+  authState: { currentUser: null as { id: string } | null },
   dialogImportReadMock: vi.fn<VitestLooseMock>(),
   toastSuccessMock: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(
+  import('@/lib/auth/context'),
+  () =>
+    ({
+      useOptionalAuth: () => ({ currentUser: authState.currentUser }),
+    }) as unknown as typeof import('@/lib/auth/context'),
+)
 vi.mock(
   import('sonner'),
   () => ({ toast: { success: toastSuccessMock } }) as unknown as typeof import('sonner'),
@@ -45,9 +53,33 @@ function RecoveryConsumer({ onVerified }: { onVerified?: () => void }) {
 }
 
 describe('EmailVerificationRecoveryProvider', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    authState.currentUser = { id: 'u1' }
+  })
 
-  it('preloads the dialog chunk when idle without mounting the dialog', async () => {
+  it('does not import the dialog chunk for a signed-out visitor', async () => {
+    authState.currentUser = null
+    const idleCallbacks: Array<() => void> = []
+    vi.stubGlobal('requestIdleCallback', (callback: () => void) => idleCallbacks.push(callback))
+    vi.stubGlobal('cancelIdleCallback', vi.fn<VitestLooseMock>())
+    try {
+      render(
+        <EmailVerificationRecoveryProvider>
+          <RecoveryConsumer />
+        </EmailVerificationRecoveryProvider>,
+      )
+      await act(async () => {
+        for (const callback of idleCallbacks) callback()
+      })
+      expect(idleCallbacks).toHaveLength(0)
+      expect(dialogImportReadMock).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('preloads the dialog chunk for a signed-in viewer when idle, without mounting it', async () => {
     const idleCallbacks: Array<() => void> = []
     vi.stubGlobal('requestIdleCallback', (callback: () => void) => idleCallbacks.push(callback))
     vi.stubGlobal('cancelIdleCallback', vi.fn<VitestLooseMock>())
