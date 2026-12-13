@@ -1,8 +1,12 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
+import { getMinUuidv7ForDate } from '@modules/utils'
 import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
 import { positionCopyrightOperationalCursor } from '@voucha/test-helpers/copyright-operational-retention'
-import { readCopyrightThreadRetirementBound } from '@voucha/test-helpers/copyright-thread-retention'
+import {
+  readCopyrightThreadRetirementBound,
+  seedCopyrightThreadRetirement,
+} from '@voucha/test-helpers/copyright-thread-retention'
 import {
   linkTestCopyrightEmailIntake,
   readCopyrightThreadReferenceState,
@@ -17,10 +21,8 @@ import { buildCopyrightEmailThreadReferenceRows } from './email-thread-reference
 import { recordCopyrightEmailParse } from './email-intake-parses.mts'
 import { deriveCopyrightEmailThread } from './email-thread-derive.mts'
 import { recordCopyrightEmailThreadReferences } from './email-threading.mts'
-import { sweepCopyrightCaseThreads } from './operational-retention-threading.mts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
-const SWEEP_PASSES = 5
 
 describe('copyright email committed reference final state', () => {
   useCopyrightOperationalCursorReservation()
@@ -91,25 +93,15 @@ describe('copyright email committed reference final state', () => {
     await expect(deriveCopyrightEmailThread(input, rows)).resolves.toMatchObject({
       noticeId: notice.noticeId,
     })
-    await positionCopyrightOperationalCursor('email_thread_references', notice.noticeId)
-    // positionCopyrightOperationalCursor already limits the notice scan to this notice, and the
-    // service takes no narrower input. Its SERIALIZABLE page still reads shared rows (index
-    // pages, the global retention generation), so a concurrent writer can abort it with 40001.
-    // Production returns and resumes the unadvanced cursor on the next scheduled run; run the
-    // same passes until this notice is retired.
-    for (let pass = 0; pass < SWEEP_PASSES; pass += 1) {
-      await sweepCopyrightCaseThreads({
-        now: new Date(Date.now() + 181 * DAY_MS),
-        replyDays: 180,
-        batchSize: 10,
-        maxBatches: 100,
-      })
-      if ((await readCopyrightThreadRetirementBound(notice.noticeId)) !== null) break
-    }
-    expect(await readCopyrightThreadRetirementBound(notice.noticeId)).not.toBeNull()
-    const after = await readCopyrightThreadReferenceState(intake.id)
+    // Keep the matching references intact so only retirement can prevent replay.
+    const before = await readCopyrightThreadReferenceState(intake.id)
+    expect(before.referenceCount).toBeGreaterThan(0)
+    const bound = getMinUuidv7ForDate(new Date(Date.now() + DAY_MS))
+    expect(intake.id.localeCompare(bound)).toBeLessThan(0)
+    await seedCopyrightThreadRetirement(notice.noticeId, bound)
+    expect(await readCopyrightThreadRetirementBound(notice.noticeId)).toBe(bound)
     await expect(deriveCopyrightEmailThread(input, rows)).resolves.toBeNull()
     await expect(recordCopyrightEmailThreadReferences(input)).resolves.toBeNull()
-    expect(await readCopyrightThreadReferenceState(intake.id)).toEqual(after)
+    expect(await readCopyrightThreadReferenceState(intake.id)).toEqual(before)
   })
 })
