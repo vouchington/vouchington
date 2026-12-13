@@ -1,7 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { createTestUser } from '@voucha/test-helpers'
+import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
+import {
+  beginTransaction,
+  getTestPostgresBackendProcessId,
+  createTestUser,
+} from '@voucha/test-helpers'
 import type { PrivateUser } from '@voucha/types/entities/user'
-import { grantConsent } from './create.mts'
+import { ensureConsentVersion, grantConsent } from './create.mts'
 import { getActiveConsents } from './get.mts'
 import { revokeConsent } from './revoke.mts'
 
@@ -39,6 +44,33 @@ describe('user-consents service', () => {
 
     // First consent should be revoked
     expect(first.id).not.toBe(second.id)
+  })
+
+  it('applies the requested version when a concurrent grant replaces the active consent', async () => {
+    const { id } = await createTestUser()
+    await grantConsent(id, 'privacy_policy', '1.0')
+    await using holder = await beginTransaction()
+    await grantConsent(id, 'privacy_policy', '2.0', { query: holder })
+    const holderProcessId = await getTestPostgresBackendProcessId(holder)
+    await withTestOwnedPostgresWait(
+      {
+        holderProcessId,
+        pool: 'write',
+        lock: { kind: 'transaction' },
+        queryMarker: 'ensureConsentVersion',
+        releaseHolder: () => holder[Symbol.asyncDispose](),
+      },
+      async waitForLock => {
+        const upgrade = ensureConsentVersion(id, 'privacy_policy', '3.0')
+        await waitForLock(upgrade)
+        await holder.commit()
+        await upgrade
+      },
+    )
+    const active = await getActiveConsents(id)
+    expect(
+      active.filter(row => row.consent_type === 'privacy_policy').map(row => row.version),
+    ).toEqual(['3.0'])
   })
 
   it('getActiveConsents returns all active consents', async () => {
