@@ -15,5 +15,6 @@ export const IMPORTS_RETENTION_SCENARIO_IDS: readonly string[] = [
   'request-attempt-retention-delete',
   'request-range-retirement-recent',
   'topic-import-attempts-retention',
+  'topic-import-attempts-scheduled',
   'topic-import-attempts-user-key',
 ]
