@@ -1,13 +1,15 @@
+import { createTestUser } from '@voucha/test-helpers/entities/users'
 import assert from 'node:assert/strict'
-import { processEvalJob } from '@services/eval-runner'
+import { requestEvalRun, processEvalJob } from '@services/eval-runner'
 import { write } from '@data-stores/psql'
 import { addEvalCase, createEvalSet, getEvalCaseForRun, listEvalCases } from '@services/evals'
-import { captureEvalHistory, seedEvalJob } from './eval-history.mts'
+import { captureEvalHistory } from './eval-history.mts'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import {
+  classifierComparisonPromptVersions,
   classifierComparisonClassifiers,
   classifierComparisonCommunityId,
   loadClassifierComparisonRssFeedItemId,
@@ -45,7 +47,17 @@ export async function runEvalScenarios(): Promise<void> {
     await write('/* analyzeEvalCases */ ANALYZE eval_sets, eval_cases')
     await captureEvalCases(evalSetId, caseId)
     await captureEvalHistory(setIds, evalSetId, caseId, ROWS_PER_SET)
-    const jobId = await seedEvalJob(evalSetId, caseId, true)
+    // Offline plan capture exercises admission without spending a moderator's quota.
+    const admin = await createTestUser({ administrator: true })
+    const jobId = await requestEvalRun(
+      admin.id,
+      {
+        evalSetId,
+        promptVersionIds: [classifierComparisonPromptVersions.community],
+        pilotCaseId: caseId,
+      },
+      async () => undefined,
+    )
     registerScenarioContract('eval-frozen-input', {
       seededRows: { eval_cases: SET_COUNT * ROWS_PER_SET + 1 },
       expectations: [{ kind: 'maxProcessedRows', relation: 'eval_cases', max: 1 }],
