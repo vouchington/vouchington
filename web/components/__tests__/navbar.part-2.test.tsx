@@ -8,7 +8,8 @@ import {
   testUser,
 } from '@/test-helpers/components/navbar.mock-support'
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { flushPendingDynamicImports } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { logout } from '@/lib/auth/logout'
 import { toProfileMenuUser } from '@/lib/auth/client-auth-user'
@@ -47,15 +48,17 @@ describe('Navbar user dropdown', () => {
     expect(await screen.findByTestId('inbox-button')).toBeInTheDocument()
   })
 
-  it('does not show dropdown for unauthenticated users', () => {
+  it('does not show dropdown for unauthenticated users', async () => {
     setNavbarUser(null)
     render(navbarUnderTest())
+    await act(flushPendingDynamicImports)
     expect(screen.queryByRole('button', { name: /Sign out/ })).toBeNull()
   })
 
   it('opens the write dialog from the authenticated write control', async () => {
     render(navbarUnderTest())
 
+    await act(flushPendingDynamicImports)
     expect(screen.queryByTestId('write-dialog')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Write' }))

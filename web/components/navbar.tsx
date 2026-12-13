@@ -2,6 +2,8 @@
 
 import { useState, type ComponentProps } from 'react'
 import dynamic from 'next/dynamic'
+import { DialogLoadError } from '@/components/shared/dialog-load-error'
+import { ErrorBoundary } from '@/components/ui/error-boundary'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -163,26 +165,32 @@ export function Navbar({
       </nav>
 
       {searchOpen && (
-        <CommandSearch
-          open={searchOpen}
-          onOpenChange={setSearchOpen}
-          isAdmin={currentUser?.roles.includes('administrator') ?? false}
-          isAuthenticated={isAuthenticated}
-        />
+        <ErrorBoundary fallback={<DialogLoadError onOpenChange={setSearchOpen} />}>
+          <CommandSearch
+            open={searchOpen}
+            onOpenChange={setSearchOpen}
+            isAdmin={currentUser?.roles.includes('administrator') ?? false}
+            isAuthenticated={isAuthenticated}
+          />
+        </ErrorBoundary>
       )}
 
       {shortcutsOpen && (
-        <KeyboardShortcutsDialog
-          open={shortcutsOpen}
-          onOpenChange={setShortcutsOpen}
-        />
+        <ErrorBoundary fallback={<DialogLoadError onOpenChange={setShortcutsOpen} />}>
+          <KeyboardShortcutsDialog
+            open={shortcutsOpen}
+            onOpenChange={setShortcutsOpen}
+          />
+        </ErrorBoundary>
       )}
 
       {isAuthenticated && writeOpen && (
-        <WriteDialog
-          open={writeOpen}
-          onOpenChange={setWriteOpen}
-        />
+        <ErrorBoundary fallback={<DialogLoadError onOpenChange={setWriteOpen} />}>
+          <WriteDialog
+            open={writeOpen}
+            onOpenChange={setWriteOpen}
+          />
+        </ErrorBoundary>
       )}
     </>
   )

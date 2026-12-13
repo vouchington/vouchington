@@ -7,7 +7,8 @@ import {
   testUser,
 } from '@/test-helpers/components/navbar.mock-support'
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { flushPendingDynamicImports } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
 import { mergeMessages } from '@/lib/i18n/use-translations'
@@ -56,6 +57,7 @@ describe('Navbar layout', () => {
 
   it('opens shortcuts on demand and keeps signed-in controls off the public navbar', async () => {
     render(navbarUnderTest(NavbarComponent))
+    await act(flushPendingDynamicImports)
     expect(screen.queryByTestId('keyboard-shortcuts-dialog')).toBeNull()
     expect(screen.queryByTestId('write-dialog')).toBeNull()
     expect(screen.queryByTestId('inbox-button')).toBeNull()
@@ -72,6 +74,7 @@ describe('Navbar layout', () => {
   it('opens search from the topbar search control', async () => {
     render(navbarUnderTest(NavbarComponent))
 
+    await act(flushPendingDynamicImports)
     expect(screen.queryByTestId('command-search')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: searchButtonName }))
