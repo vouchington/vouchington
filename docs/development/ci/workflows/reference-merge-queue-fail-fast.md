@@ -15,7 +15,10 @@
   separate job with no checkout runs no repository code, so its write grant never meets
   pull-request-controlled content, and every suite job keeps the permissions it had.
 - **The cost of a separate job.** It fires when the called suite workflow finishes (all its shards),
-  not at the first failed shard. That still ends the run well before the slowest suite in the area.
+  so runner waits inside the suite delay cancellation. On merge groups, EXPLAIN stops sibling
+  shards on failure and skips its internal result job when the seed or matrix already failed.
+  The failed producer fails the reusable workflow directly. Unexpected skips still reach the
+  result job. The required backend gate still waits for all its dependencies to settle.
 - **The nightly ceiling is not a grant.** A caller statically caps the permissions of the workflow
   it calls, so the nightly caller must allow the write scope for the area callers. Suite jobs
   declare their own narrower permissions, so the ceiling grants them nothing.
