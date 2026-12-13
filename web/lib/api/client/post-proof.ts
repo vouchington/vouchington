@@ -23,9 +23,7 @@ export async function uploadPostProof(postId: string, file: File) {
   const problem = validateProofFile(file)
   if (problem) throw new Error(`Proof file rejected: ${problem}`)
   const bytes = new Uint8Array(await file.arrayBuffer())
-  let binary = ''
-  for (const byte of bytes) binary += String.fromCharCode(byte)
-  await clientApi.post(`/api/v1/posts/${postId}/proof`, { contentBase64: btoa(binary) })
+  await clientApi.post(`/api/v1/posts/${postId}/proof`, { contentBase64: bytes.toBase64() })
 }
 
 export async function removePostProof(postId: string) {
