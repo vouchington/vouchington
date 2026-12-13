@@ -14,13 +14,14 @@ describe('eval pilot deadline', () => {
     const { id, request, caseId, history } = await setup(true)
     const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })
     const restore = overrideDynamicConfigFieldsForTest(evalConfig, { pilot_timeout_seconds: 1 })
-    const started = performance.now()
+    let reclaimed = true
     try {
       await processEvalJob(job, {
         checkCap: async () => null,
         pilot: async (_, __, options) => {
           const signal = options!.signal!
           await once(signal, 'abort')
+          reclaimed = Boolean(await claimEvalJob(job))
           // The SDK may wrap an abort in its own transport error.
           throw new Error('request interrupted')
         },
@@ -28,7 +29,7 @@ describe('eval pilot deadline', () => {
     } finally {
       restore()
     }
-    expect(performance.now() - started).toBeLessThan(600_000)
+    expect(reclaimed).toBe(false)
     const { run, attempts } = await history()
     expect(run.status).toBe('failed')
     expect(attempts).toMatchObject([
