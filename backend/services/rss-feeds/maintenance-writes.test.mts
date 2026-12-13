@@ -47,9 +47,33 @@ describe('RSS feed child removal', () => {
       kind: 'impact_community',
       uuidValue: community.id,
     })
-    await expect(
-      hardDeleteRssFeedChildPage(feed.id, 'community_list_feeds'),
-    ).resolves.toMatchObject({ removed: 0 })
+    const repeatedJobs = await captureAddedPublicationEffectsForScope(feed.id, async () => {
+      await expect(
+        hardDeleteRssFeedChildPage(feed.id, 'community_list_feeds'),
+      ).resolves.toMatchObject({ removed: 0 })
+    })
+    expect(repeatedJobs).toEqual([])
+  })
+
+  it('publishes only the topic deleted after a category remap', async () => {
+    const feed = await createTestRssFeed({})
+    const nonce = createRandomString(14).toLowerCase()
+    const original = await createTestTopic({ hostname: `original-${nonce}.example.com` })
+    const replacement = await createTestTopic({ hostname: `replacement-${nonce}.example.com` })
+    const categoryId = await insertTestRssFeedCategory(feed.id, nonce, original.id)
+    await hardDeleteRssFeedById(feed.id)
+    const restore = runBeforePostgresStatementForTest(
+      '/* hardDeleteRssFeedChildPage:deleteRows */',
+      () => setTestRssFeedCategoryTopicId(feed.id, categoryId, replacement.id),
+    )
+    onTestFinished(restore)
+    const jobs = await captureAddedPublicationEffectsForScope(feed.id, () =>
+      hardDeleteRssFeedChildPage(feed.id, 'feed_categories'),
+    )
+    expect(await getTestRssFeedCategories(feed.id)).toEqual([])
+    expect(jobs.flatMap(job => job.keys)).toEqual([
+      { kind: 'impact_topic', uuidValue: replacement.id },
+    ])
   })
 
   it('deletes the curated source without removing another feed from the aside', async () => {
