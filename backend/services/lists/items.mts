@@ -9,7 +9,7 @@ import { getListItemStorageConfig } from './catalog.mts'
 import type { ListItem, ListItemType } from './types.mts'
 import { rowToListItem } from './item-row.mts'
 import { listPostDiscoveryFilter } from './listable.mts'
-import { postItemFactsSql } from './item-facts.mts'
+import { candidatePostFacts } from './item-facts.mts'
 export { addListItem, addListItems } from './add-item.mts'
 
 type ListItemPageRow = Record<string, unknown> & {
@@ -27,14 +27,23 @@ export async function removeListItem(
   itemType: ListItemType,
   entityId: string,
 ): Promise<void> {
-  const { table, entityColumn } = getListItemStorageConfig(itemType)
+  const { table } = getListItemStorageConfig(itemType)
 
   const { rows } = await write(
-    `/* removeListItem */
-    UPDATE ${table}
+    table === 'user_list_posts'
+      ? `/* removeListItem */
+    UPDATE user_list_posts
     SET removed_at = NOW()
     WHERE user_list_id = $1
-      AND ${entityColumn} = $2
+      AND post_id = $2
+      AND removed_at IS NULL
+    RETURNING id
+    `
+      : `/* removeListItem */
+    UPDATE user_list_rss_feed_items
+    SET removed_at = NOW()
+    WHERE user_list_id = $1
+      AND rss_feed_item_id = $2
       AND removed_at IS NULL
     RETURNING id
     `,
@@ -108,7 +117,7 @@ function appendPostListArm(
   query.append(sql`(
     SELECT li.id, ${listId}::uuid AS list_id, 'post'::user_list_item_types AS item_type,
            li.post_id AS entity_id, li.order_index, li.created_at, NULL::text AS media_type, `)
-  query.append(postItemFactsSql('candidate_post'))
+  query.append(candidatePostFacts)
   query.append(sql`
     FROM user_list_posts li
     JOIN posts candidate_post ON candidate_post.id = li.post_id

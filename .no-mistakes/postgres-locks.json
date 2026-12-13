@@ -4245,18 +4245,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/lists/add-item.mts",
-      "key": "3846ab1e1296c45d68a1283a3114f8d3#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/lists/add-item.mts",
-      "key": "a6daedc5e8f1febd5befffea883c876a#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/lists/import.mts",
       "key": "741f054600a9d508ca842abd593f3bf7#1",
       "reason": "executor SQL could not be resolved",
@@ -4265,12 +4253,6 @@
     {
       "file": "backend/services/lists/items.mts",
       "key": "b571bb4ae85abc01db3c72cc51967ab2#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/lists/items.mts",
-      "key": "c689dce145b305ecb80aae037fda7012#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
