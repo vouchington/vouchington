@@ -164,7 +164,8 @@ export async function expireDataRequests(
     UPDATE user_data_requests
     SET s3_key = NULL
     FROM reclaimable
-    WHERE (user_data_requests.id, user_data_requests.s3_key) = (reclaimable.id, reclaimable.s3_key)
+    WHERE user_data_requests.id = reclaimable.id
+      AND user_data_requests.s3_key IS NOT DISTINCT FROM reclaimable.s3_key
       AND user_data_requests.completed_at IS NOT NULL
       AND user_data_requests.failed_at IS NULL
       AND user_data_requests.expires_at < NOW()
