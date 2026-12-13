@@ -4,17 +4,13 @@ import type {
   CommunitiesSearchResponseBody,
   Community,
   ListsSearchResponseBody,
-  NotificationsUnreadSummaryResponseBody,
   UserModerationContextResponse,
 } from '@/types/api-responses'
 import { storybookAutocompleteResponse } from '@/storybook/design-system/autocomplete-fixtures'
 import { containedListIds, resetListMembership } from '@/storybook/mocks/list-membership-fixture'
 import { communities } from '@/storybook/entities/fixtures/communities'
 import { publicUsers } from '@/storybook/entities/fixtures/users'
-import {
-  disableInboxMutations,
-  enableInboxMutations,
-} from '@/storybook/mocks/inbox-mutation-fixture'
+import { getInboxFixture } from '@/storybook/mocks/inbox-mutation-fixture'
 import { availabilityFixtureBody } from '@/storybook/mocks/slug-availability-fixture'
 import {
   pinnedPostsFixtureEnabled,
@@ -22,6 +18,8 @@ import {
 } from '@/storybook/mocks/pinned-posts-fixture'
 import { categoryRelationsResponse } from '@/storybook/mocks/category-relations-store'
 import { storyTopicGet } from '@/storybook/mocks/story-topic-routes'
+
+export { setInboxFixture, clearInboxFixture } from '@/storybook/mocks/inbox-mutation-fixture'
 
 export {
   clearCategoryRelationsFixture,
@@ -37,7 +35,6 @@ const emptyPage = { has_next_page: false, end_cursor: null, start_cursor: null }
 const creditCards = communities[0]!
 
 let notificationSettingsFixture: EmailPreferences | undefined
-let inboxFixture: NotificationsUnreadSummaryResponseBody | undefined
 let myCommunitiesFixture: CommunitiesSearchResponseBody | undefined
 let myListsFixture: ListsSearchResponseBody | undefined
 let moderationContextFixture: UserModerationContextResponse | undefined
@@ -51,14 +48,6 @@ export function setNotificationSettingsFixture(preferences: EmailPreferences): v
 export function clearNotificationSettingsFixture(): void {
   notificationSettingsFixture = undefined
 }
-export function setInboxFixture(): void {
-  inboxFixture = enableInboxMutations()
-}
-export function clearInboxFixture(): void {
-  disableInboxMutations()
-  inboxFixture = undefined
-}
-
 export function clearMyCommunitiesFixture(): void {
   myCommunitiesFixture = undefined
 }
@@ -162,8 +151,9 @@ ClientRequest.prototype.get = function storybookClientRequestGet<T>(
   ) {
     return Promise.resolve({ email_preferences: notificationSettingsFixture } as T)
   }
-  if (endpoint === '/api/v1/my/notifications/unread' && inboxFixture !== undefined) {
-    return Promise.resolve(inboxFixture as T)
+  if (endpoint === '/api/v1/my/notifications/unread') {
+    const inboxFixture = getInboxFixture()
+    if (inboxFixture) return Promise.resolve(inboxFixture as T)
   }
   if (
     endpoint === '/api/v1/communities' &&

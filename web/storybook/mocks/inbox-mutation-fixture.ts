@@ -2,31 +2,34 @@ import { ClientRequest } from '@vouchington/api-client'
 import type { NotificationsUnreadSummaryResponseBody } from '@/types/api-responses'
 import { inboxUnreadFixture } from '@/storybook/mocks/inbox-unread-fixture'
 
-let inboxMutations = false
 let inboxView: NotificationsUnreadSummaryResponseBody | undefined
 const previousPost = ClientRequest.prototype.post
 const previousPatch = ClientRequest.prototype.patch
 const previousDelete = ClientRequest.prototype.delete
 
-export function enableInboxMutations(): NotificationsUnreadSummaryResponseBody {
-  inboxMutations = true
-  const next = inboxUnreadFixture()
-  inboxView = next
-  return next
+export function setInboxFixture(): void {
+  inboxView = inboxUnreadFixture()
 }
 
-export function disableInboxMutations(): void {
-  inboxMutations = false
+export function clearInboxFixture(): void {
   inboxView = undefined
+}
+
+export function getInboxFixture(): NotificationsUnreadSummaryResponseBody | undefined {
+  return inboxView
 }
 
 function forgetNotification(id: string): void {
   if (!inboxView) return
-  inboxView.results = inboxView.results.filter(result => result.id !== id)
-  inboxView.notifications = Object.fromEntries(
-    Object.entries(inboxView.notifications).filter(([notificationId]) => notificationId !== id),
-  )
-  inboxView.unread_count = inboxView.results.length
+  const results = inboxView.results.filter(result => result.id !== id)
+  inboxView = {
+    ...inboxView,
+    results,
+    notifications: Object.fromEntries(
+      Object.entries(inboxView.notifications).filter(([notificationId]) => notificationId !== id),
+    ),
+    unread_count: results.length,
+  }
 }
 
 function isNotification(endpoint: string): boolean {
@@ -38,12 +41,8 @@ ClientRequest.prototype.post = function storybookInboxPost<T>(
   body?: unknown,
   options?: Parameters<ClientRequest['post']>[2],
 ): Promise<T> {
-  if (inboxMutations && endpoint === '/api/v1/my/notifications/read-all') {
-    if (inboxView) {
-      inboxView.unread_count = 0
-      inboxView.results = []
-      inboxView.notifications = {}
-    }
+  if (inboxView && endpoint === '/api/v1/my/notifications/read-all') {
+    inboxView = { ...inboxView, unread_count: 0, results: [], notifications: {} }
     return Promise.resolve(undefined as T)
   }
   return previousPost.call(this, endpoint, body, options) as Promise<T>
@@ -54,7 +53,7 @@ ClientRequest.prototype.patch = function storybookInboxPatch<T>(
   body?: unknown,
   options?: Parameters<ClientRequest['patch']>[2],
 ): Promise<T> {
-  if (inboxMutations && isNotification(endpoint)) {
+  if (inboxView && isNotification(endpoint)) {
     const id = endpoint.split('/').pop()
     if (id) forgetNotification(id)
     return Promise.resolve(undefined as T)
@@ -66,7 +65,7 @@ ClientRequest.prototype.delete = function storybookInboxDelete<T>(
   endpoint: string,
   options?: Parameters<ClientRequest['delete']>[1],
 ): Promise<T> {
-  if (inboxMutations && isNotification(endpoint)) {
+  if (inboxView && isNotification(endpoint)) {
     const id = endpoint.split('/').pop()
     if (id) forgetNotification(id)
     return Promise.resolve(undefined as T)
