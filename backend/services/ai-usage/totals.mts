@@ -48,7 +48,7 @@ export async function getCommunityAiCostTotals(
         COUNT(*) FILTER (WHERE pricing_status = 'unpriced')::numeric AS unpriced_request_count,
         COALESCE(SUM(cost_microunits), 0)::numeric AS total_cost_microunits
       FROM ai_usage_records
-      WHERE community_id IS NOT NULL
+      WHERE community_id IS NOT NULL AND agent_slug <> 'eval-byo'
       GROUP BY community_id
       UNION ALL
       SELECT community_id, SUM(request_count), SUM(input_tokens), SUM(output_tokens),

@@ -76,7 +76,7 @@ async function foldExpiredAiUsage(
            SELECT 1 FROM ai_usage_provider_response_keys AS response_key
            WHERE response_key.ai_usage_record_id = record.id AND response_key.id >= $3::uuid
          )
-       RETURNING record.community_id, record.input_tokens, record.output_tokens,
+       RETURNING record.agent_slug, record.community_id, record.input_tokens, record.output_tokens,
          record.pricing_status, record.cost_microunits,
          date_trunc('month', record.created_at AT TIME ZONE 'UTC')::date AS month_start_on
      ), totals AS MATERIALIZED (
@@ -86,6 +86,7 @@ async function foldExpiredAiUsage(
          count(*) FILTER (WHERE pricing_status = 'unpriced') AS unpriced_request_count,
          coalesce(sum(cost_microunits), 0)::bigint AS cost_microunits
        FROM deleted
+       WHERE agent_slug <> 'eval-byo'
        GROUP BY GROUPING SETS ((month_start_on, community_id), (month_start_on))
      ), community_rollups AS (
        INSERT INTO ai_usage_community_monthly_rollups (
