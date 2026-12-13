@@ -39,7 +39,10 @@ export type ResolvedClassifierRun<C> = {
   agent?: RunPrompt & { candidateKind: 'topic'; prompt: string }
 }
 
-/** The subject's current content, read under the subject's own lock. */
+/**
+ * Input observed when the adapter found the subject eligible. The read may be unlocked.
+ * Recheck eligibility and the content digest when applying effects.
+ */
 export type CurrentClassifierRunInput = { inputSha256: Buffer; communityId: string | null }
 
 export type ClassifierRunOutcomes<L> = {
@@ -98,11 +101,9 @@ export type ClassifierRunAdapter<C, L = never, E = void> = {
     },
   ): Promise<void>
   /**
-   * Chooses the topic candidates of a run that captures its own, once, when its receipt is first
-   * reserved; a later search result can never change them. Null or empty means no work. It runs
-   * before the subject lock is taken, so it reads on its own connection and must not rely on the
-   * lock; the reservation keeps its result only if the content and configuration it was chosen for
-   * are still current under the lock.
+   * Searches for topic candidates outside the reservation transaction. Null or empty means
+   * no work. A new receipt keeps the candidates only if the content and configuration digests
+   * still match at reservation. Later searches cannot change an existing receipt.
    */
   captureCandidates?(
     query: QueryExecutor,
@@ -110,10 +111,8 @@ export type ClassifierRunAdapter<C, L = never, E = void> = {
     current: CurrentClassifierRunInput,
   ): Promise<readonly string[] | null>
   /**
-   * The story-clustering counterpart of `captureCandidates`: stories and standalone items. It has
-   * the same contract: it runs before the subject lock on its own connection, and the reservation
-   * keeps its result only if the content and configuration it was chosen for are still current
-   * under the lock.
+   * Chooses stories and standalone items under the same preparation and digest checks as
+   * `captureCandidates`.
    */
   captureStoryCandidates?(
     query: QueryExecutor,
@@ -122,8 +121,8 @@ export type ClassifierRunAdapter<C, L = never, E = void> = {
   ): Promise<readonly StoryRunCandidate[] | null>
   /**
    * Reservation-time prerequisite (for example an embedding); false leaves the request unsettled.
-   * It runs both before and under the subject lock, so it must be a pure read. `current` is the
-   * content the run would be keyed on, for a prerequisite that is specific to that content version.
+   * Preparation and reservation can both call this hook, so it must be a pure read.
+   * Use `current` to check prerequisites for the observed content version.
    */
   ready?(
     query: QueryExecutor,
