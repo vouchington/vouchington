@@ -13,8 +13,8 @@ import { membershipPage, getHouseholdMembershipCursorScope } from './household-l
 export async function sharedMembershipPreviews(
   currentUser: PrivateUser,
   households: HouseholdRow[],
+  limit: number,
 ) {
-  const limit = 25
   if (!households.length) return {}
   const ids = households.map(h => h.id)
   const query = sql`/* sharedMembershipPreviews */

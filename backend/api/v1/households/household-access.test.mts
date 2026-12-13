@@ -1,3 +1,5 @@
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { paginationConfig } from '@services/pagination/config'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -31,10 +33,13 @@ describe('household visibility routes', () => {
     const missingId = randomUUID()
 
     await memberRequest.get(`/api/v1/households/${householdId}`).expect(200)
+    overrideDynamicConfigFieldsForTest(paginationConfig, { max_limit: 1 })
     const shared = await memberRequest.get('/api/v1/households?access=member').expect(200)
     const members = await memberRequest
       .get(`/api/v1/households/${householdId}/memberships?limit=25`)
       .expect(200)
+    expect(members.body.results).toHaveLength(1)
+    expect(members.body.page_info.has_next_page).toBe(true)
     expect(shared.body.membership_pages[householdId]).toEqual(members.body)
     const unrelated = await strangerRequest.get('/api/v1/households?access=member').expect(200)
     expect(unrelated.body.membership_pages).toEqual({})

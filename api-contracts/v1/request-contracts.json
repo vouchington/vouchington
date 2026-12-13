@@ -22047,6 +22047,28 @@
       "required": ["household_id", "id", "individual", "relationship", "updated_at"],
       "type": "object"
     },
+    "HouseholdMemberListPage": {
+      "additionalProperties": false,
+      "properties": {
+        "membership_pages": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/HouseholdMembershipPage"
+          },
+          "type": "object"
+        },
+        "page_info": {
+          "$ref": "#/components/schemas/PageInfo"
+        },
+        "results": {
+          "items": {
+            "$ref": "#/components/schemas/HouseholdRow"
+          },
+          "type": "array"
+        }
+      },
+      "required": ["membership_pages", "page_info", "results"],
+      "type": "object"
+    },
     "HouseholdMembershipPage": {
       "additionalProperties": false,
       "properties": {
@@ -22076,12 +22098,6 @@
     "HouseholdPage": {
       "additionalProperties": false,
       "properties": {
-        "membership_pages": {
-          "additionalProperties": {
-            "$ref": "#/components/schemas/HouseholdMembershipPage"
-          },
-          "type": "object"
-        },
         "page_info": {
           "$ref": "#/components/schemas/PageInfo"
         },
@@ -53467,6 +53483,9 @@
     },
     "GET:/api/v1/households": {
       "$ref": "#/components/schemas/HouseholdPage"
+    },
+    "GET:/api/v1/households#member": {
+      "$ref": "#/components/schemas/HouseholdMemberListPage"
     },
     "GET:/api/v1/households/:id": {
       "$ref": "#/components/schemas/HouseholdResponse"

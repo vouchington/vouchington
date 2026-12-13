@@ -1,7 +1,7 @@
 import type { Context } from '@jongleberry/api-server'
 import app from '../../app.mts'
 import {
-  listMyHouseholds,
+  listHouseholdsWithPreviews,
   createMyHousehold,
   householdsPaginationParser,
   householdsFilterQuery,
@@ -18,7 +18,7 @@ app
     apiQuery('GET:/api/v1/households', householdsPaginationParser, householdsFilterQuery)
     const currentUser = await requireAuth(ctx, 'GET:/api/v1/households')
     ctx.json(
-      await listMyHouseholds(currentUser, ctx.query, input =>
+      await listHouseholdsWithPreviews(currentUser, ctx.query, input =>
         validateRequestContract(ctx, 'GET:/api/v1/households', input),
       ),
     )

@@ -56,9 +56,23 @@ export async function listMyHouseholds(
   )
   validate({ query })
   const access = (queryInput.access ?? 'all') as 'all' | 'owned' | 'member'
-  const page = await getHouseholdsByUser(currentUser, { access, ...parsed })
+  return getHouseholdsByUser(currentUser, { access, ...parsed })
+}
+
+/** Only the HTTP settings list embeds membership previews. MCP lists household rows. */
+export async function listHouseholdsWithPreviews(
+  currentUser: PrivateUser,
+  queryInput: HouseholdQuery,
+  validate: Validate,
+) {
+  const page = await listMyHouseholds(currentUser, queryInput, validate)
+  const access = queryInput.access
   if (access !== 'member') return page
-  return { ...page, membership_pages: await sharedMembershipPreviews(currentUser, page.results) }
+  const { parsed } = paginatedQuery({ limit: 25 }, householdMembershipsPaginationParser)
+  return {
+    ...page,
+    membership_pages: await sharedMembershipPreviews(currentUser, page.results, parsed.limit),
+  }
 }
 
 export async function readMyHousehold(
