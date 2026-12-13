@@ -44,7 +44,6 @@ async function revokeOAuthRefreshFamilyTokens(
 ): Promise<void> {
   await query(
     `/* revokeOAuthRefreshFamilyTokens refresh */
-     -- no-mistakes-disable-next-line postgres-bounded-statements -- revocation must cover every live token in the family; rows are limited to unrevoked, unexpired tokens
      UPDATE oauth_refresh_tokens
      SET revoked_at = CURRENT_TIMESTAMP
      WHERE family_id = $1
@@ -54,7 +53,6 @@ async function revokeOAuthRefreshFamilyTokens(
   )
   await query(
     `/* revokeOAuthRefreshFamilyTokens access */
-     -- no-mistakes-disable-next-line postgres-bounded-statements -- revocation must cover every live token in the family; rows are limited to unrevoked, unexpired tokens
      UPDATE oauth_access_tokens
      SET revoked_at = CURRENT_TIMESTAMP
      WHERE refresh_family_id = $1

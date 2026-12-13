@@ -5,7 +5,6 @@ import { getReportingDayBounds } from './windows.mts'
 export async function recomputeModeratorWorkloadDay(day: string, query: TransactionQuery) {
   const { firstId, afterLastId } = getReportingDayBounds(day)
   await query(sql`/* replaceModeratorWorkloadDay */
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- The day index selects one daily rollup. The replacement must clear every prior actor, action and community group so groups absent from the recompute disappear.
     DELETE FROM moderator_workload_daily_totals WHERE day = ${day}::date
   `)
   await query(sql`/* insertModeratorWorkloadDay */
