@@ -42,9 +42,8 @@ export function buildFollowedItemLinks(
         probeLimit,
       ),
     )
-    // Charge the alias keys before probing them, even when no recent relation exists.
-    .append(sql` UNION ALL SELECT NULL::uuid AS item_id FROM followed_aliases
-      UNION ALL SELECT link.item_id FROM followed_aliases alias
+    // Never probe a partial set of followed aliases.
+    .append(sql` UNION ALL SELECT link.item_id FROM followed_aliases alias
       CROSS JOIN LATERAL (
         SELECT relation.subject_id AS item_id
         FROM relation__rss_feed_item__category__topic_alias relation
@@ -52,7 +51,7 @@ export function buildFollowedItemLinks(
           AND relation.subject_id >= ${itemCutoffId}::uuid
           AND relation.deleted_at IS NULL AND relation.votes_score_net > 0
         LIMIT ${probeLimit}
-      ) link`)
+      ) link WHERE (SELECT within_cap FROM alias_budget)`)
   if (feedType === 'follow_topics') return topics
   return sources.append(sql` UNION ALL `).append(topics)
 }

@@ -1,3 +1,6 @@
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { rssFeedItemsWorkConfig } from '@services/rss-feed-items/work-limits'
+import { runQuietTopicPage } from './rss-feed-quiet-topics.mts'
 import { beginTransaction, read } from '@data-stores/psql'
 import { withSeedAnchorClock } from '../seed-clock.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -113,6 +116,8 @@ export async function runRssFeedSparseFollowScenarios(): Promise<void> {
     }
   })
 
+  await runQuietTopicPage()
+
   // The older matches lie beyond the first publication inspection window. Start just
   // after the first match so either walk can reach the same fifth item and lookahead.
   const first = await withSeedAnchorClock(() => getRssFeedItemFeedIds(sparseViewer, { limit: 1 }))
@@ -130,29 +135,36 @@ export async function runRssFeedSparseFollowScenarios(): Promise<void> {
       rss_feed_items: 'The publication walk can reach any item in the requested week.',
     },
   })
-  await runAndCapture(
-    scenarioId,
-    async () => {
-      const page = await getRssFeedItemFeedIds(
-        sparseViewer,
-        { limit: limit - 1, after },
-        new Date(),
-        {
-          query: transaction,
-        },
-      )
-      if (
-        page.results.length !== limit - 1 ||
-        page.results.some((item, index) => item.id !== firstIds[index + 1]) ||
-        !page.page_info.has_next_page ||
-        page.page_info.end_cursor !== cursor
-      )
-        throw new Error(
-          'Unmatched aliases must preserve the full ordered page and continuation cursor',
+  const restore = overrideDynamicConfigFieldsForTest(rssFeedItemsWorkConfig, {
+    feed_alias_key_cap: 100,
+  })
+  try {
+    await runAndCapture(
+      scenarioId,
+      async () => {
+        const page = await getRssFeedItemFeedIds(
+          sparseViewer,
+          { limit: limit - 1, after },
+          new Date(),
+          {
+            query: transaction,
+          },
         )
-    },
-    undefined,
-    undefined,
-    { transaction },
-  )
+        if (
+          page.results.length !== limit - 1 ||
+          page.results.some((item, index) => item.id !== firstIds[index + 1]) ||
+          !page.page_info.has_next_page ||
+          page.page_info.end_cursor !== cursor
+        )
+          throw new Error(
+            'Unmatched aliases must preserve the full ordered page and continuation cursor',
+          )
+      },
+      undefined,
+      undefined,
+      { transaction },
+    )
+  } finally {
+    restore()
+  }
 }

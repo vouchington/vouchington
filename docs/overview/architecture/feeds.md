@@ -70,7 +70,7 @@ Search and the personalized feed place a story differently, on purpose:
 
 **Agent:** the window default is one page, chosen during the user's quiet hours and to be confirmed with the user; it is reversible through the dynamic config.
 
-A bounded probe of recent follow links selects keyed item lookups for sparse direct follows and the publication-ordered walk for dense follows and community lists. Both paths merge with shares under one inspection cap before checking eligibility and story placement. When the cap ends a page before a matching lookahead, the cursor advances past the last inspected delivery, including on an empty page.
+The RSS feed uses keyed item lookups for direct follows with at most 100 recent links. Topic follows have a separate alias key budget (`rss-feed-items-work-config.feed_alias_key_cap`, default 250, maximum 500). An alias without a recent match consumes only the alias budget. If either limit is exceeded, or the viewer follows a community list, the feed walks items in publication order. Both paths merge with shares under one inspection cap before checking eligibility and story placement. When the cap ends a page before a matching lookahead, the cursor advances past the last inspected delivery, including on an empty page.
 
 Story expansion starts at the request cursor and uses its own scan budget regardless of the page strategy. Its publication index walk counts candidate IDs that pass the cursor and horizon bounds. A window cut short by the scan limit can yield fewer siblings.
 
