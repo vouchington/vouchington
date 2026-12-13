@@ -70,7 +70,7 @@
     "@vouchington/utils": "^0.15.0",
     "glide-mq": "^0.20.0",
     "openai": "^7.66.0",
-    "p-map": "^7.1.1"
+    "p-map": "^7.1.2"
   },
   "devDependencies": {
     "@data-stores/valkey-core": "workspace:^",

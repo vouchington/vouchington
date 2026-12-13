@@ -407,8 +407,8 @@ importers:
         specifier: workspace:^
         version: link:../../types
       p-map:
-        specifier: ^7.1.1
-        version: 7.1.1
+        specifier: ^7.1.2
+        version: 7.1.2
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -1332,8 +1332,8 @@ importers:
         specifier: ^9.6.0
         version: 9.6.0
       p-map:
-        specifier: ^7.1.1
-        version: 7.1.1
+        specifier: ^7.1.2
+        version: 7.1.2
       undici:
         specifier: ^8.14.0
         version: 8.14.0
@@ -1549,8 +1549,8 @@ importers:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
       p-map:
-        specifier: ^7.1.1
-        version: 7.1.1
+        specifier: ^7.1.2
+        version: 7.1.2
       valkyries:
         specifier: ^0.16.0
         version: 0.16.0
@@ -4325,8 +4325,8 @@ importers:
         specifier: ^0.15.0
         version: 0.15.0
       p-map:
-        specifier: ^7.1.1
-        version: 7.1.1
+        specifier: ^7.1.2
+        version: 7.1.2
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -5259,8 +5259,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
       p-map:
-        specifier: ^7.1.1
-        version: 7.1.1
+        specifier: ^7.1.2
+        version: 7.1.2
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -6871,8 +6871,8 @@ importers:
         specifier: workspace:^
         version: link:../users
       p-map:
-        specifier: ^7.1.1
-        version: 7.1.1
+        specifier: ^7.1.2
+        version: 7.1.2
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -8611,8 +8611,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
       p-map:
-        specifier: ^7.1.1
-        version: 7.1.1
+        specifier: ^7.1.2
+        version: 7.1.2
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -9157,8 +9157,8 @@ importers:
         specifier: ^0.6.4
         version: 0.6.4
       p-map:
-        specifier: ^7.1.1
-        version: 7.1.1
+        specifier: ^7.1.2
+        version: 7.1.2
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -10505,8 +10505,8 @@ importers:
         specifier: ^1.5.0
         version: 1.5.0
       p-map:
-        specifier: ^7.1.1
-        version: 7.1.1
+        specifier: ^7.1.2
+        version: 7.1.2
       valkyries:
         specifier: ^0.16.0
         version: 0.16.0
@@ -11520,8 +11520,8 @@ importers:
         specifier: ^0.6.4
         version: 0.6.4
       p-map:
-        specifier: ^7.1.1
-        version: 7.1.1
+        specifier: ^7.1.2
+        version: 7.1.2
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -13643,8 +13643,8 @@ importers:
         specifier: ^7.66.0
         version: 7.66.0(@aws-sdk/credential-provider-node@3.972.100)(@smithy/signature-v4@5.7.5)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.0)(zod@4.6.7)
       p-map:
-        specifier: ^7.1.1
-        version: 7.1.1
+        specifier: ^7.1.2
+        version: 7.1.2
     devDependencies:
       '@data-stores/valkey-core':
         specifier: workspace:^
@@ -23675,8 +23675,8 @@ packages:
     resolution: {integrity: sha512-LaNjtRWUBY++zB5nE/NwcaoMylSPk+S+ZHNB1TzdbMJMny6dynpAGt7X/tl/QYq3TIeE6nxHppbo2LGymrG5Pw==}
     engines: {node: '>=10'}
 
-  p-map@7.1.1:
-    resolution: {integrity: sha512-6Lh3jQPLthYujSrlw6ccWXBGZTkoTCz27Hd92g79LH/kjAbgoEu0t442cCCNbegPSJsA0lwDX8z0bcKtkpA32g==}
+  p-map@7.1.2:
+    resolution: {integrity: sha512-pwkZBFsy3HUZPeQjWLqYeSxW7tZS+3sCitdRIaEgnib19IJOsZIlNfsKr7yHr9pYpJQTbTkzboRLvngjgjv7ag==}
     engines: {node: '>=18'}
 
   package-json-from-dist@1.0.1:
@@ -32720,7 +32720,7 @@ snapshots:
     dependencies:
       p-limit: 3.1.0
 
-  p-map@7.1.1: {}
+  p-map@7.1.2: {}
 
   package-json-from-dist@1.0.1: {}
 

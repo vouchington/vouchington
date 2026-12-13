@@ -29,7 +29,7 @@
     "@services/rss-feeds": "workspace:^",
     "@services/topics": "workspace:^",
     "@services/users": "workspace:^",
-    "p-map": "^7.1.1",
+    "p-map": "^7.1.2",
     "sql-template-strings": "^2.2.2",
     "valkyries": "^0.16.0"
   },
