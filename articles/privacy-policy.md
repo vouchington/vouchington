@@ -79,6 +79,8 @@ We use your information to operate Voucha, including:
 
 Voucha uses automated tools, including OpenAI's API, to help moderate submitted content for policy violations. Automated screening can reject a flagged post and remove a flagged image before a person reviews it. AI agents and human moderators review content after that screening. See [How Moderation Works](./how-moderation-works.md) for the layers of review. Copyright notices follow a separate process, described below. **We use OpenAI solely for moderation purposes. We do not sell your data to AI companies, and your content is not used to train AI models.**
 
+When you run an evaluation with your own API key, Voucha sends the evaluation instructions and selected public content or custom text to the AI provider you choose under your account with that provider. Your provider’s data handling and billing terms apply.
+
 ### Copyright Process
 
 If Voucha activates its US copyright process, we process the information in copyright notices,
