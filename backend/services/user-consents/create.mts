@@ -30,7 +30,7 @@ async function upgradeConsentVersion(
     INSERT INTO user_consents (user_id, consent_type, version)
     VALUES (${userId}, ${consentType}, ${version})
     ON CONFLICT (user_id, consent_type) WHERE revoked_at IS NULL
-    DO UPDATE SET revoked_at = CURRENT_TIMESTAMP
+    DO UPDATE SET revoked_at = GREATEST(clock_timestamp(), user_consents.created_at)
     WHERE user_consents.version <> EXCLUDED.version
     RETURNING revoked_at IS NOT NULL AS revoked
   `)
