@@ -25,7 +25,7 @@ describe('report-integrity penalty concurrency', () => {
     admin = await createTestUser({ administrator: true, username: randomUsername() })
   })
 
-  it('rejects overlapping revocations of the last two active penalties with a 409', async () => {
+  it('lifts the trust penalty after overlapping revocations of the last two penalties', async () => {
     const [target1, target2, reporter] = await Promise.all([
       createTestUserDirect({ username: randomUsername() }),
       createTestUserDirect({ username: randomUsername() }),
@@ -58,25 +58,20 @@ describe('report-integrity penalty concurrency', () => {
       },
     )
     try {
-      await request1.delete(`/api/v1/report-integrity/penalties/${firstId}`).expect(409)
+      await request1.delete(`/api/v1/report-integrity/penalties/${firstId}`).expect(200)
     } finally {
       restore()
     }
     const persisted = await getTestReportAbusePenaltiesByUserId(reporter!.id)
-    expect(
-      persisted.filter(penalty => penalty.revoked_at === null).map(penalty => penalty.id),
-    ).toEqual([firstId])
-    expect(await getTestUserBadFaithReporterAt(reporter!.id)).not.toBeNull()
-    expect(await readTestJwtStaleMarker(reporter!.id)).toBeNull()
-
-    await request1.delete(`/api/v1/report-integrity/penalties/${firstId}`).expect(200)
+    expect(persisted.map(row => row.id).toSorted()).toEqual([firstId, secondId].toSorted())
+    expect(persisted.filter(row => row.revoked_at === null)).toEqual([])
     expect(await getTestUserBadFaithReporterAt(reporter!.id)).toBeNull()
     expect(await readTestJwtStaleMarker(reporter!.id)).not.toBeNull()
     expect(await readTestJwtStaleMarker(target1!.id)).toBeNull()
     expect(await readTestJwtStaleMarker(target2!.id)).toBeNull()
   })
 
-  it('rejects an application that would leave an active penalty without a trust stamp', async () => {
+  it('retains the trust penalty when the previous penalty is revoked during application', async () => {
     const target = await createTestUserDirect({ username: randomUsername() })
     const reporter = await createTestUserDirect({ username: randomUsername() })
     const flag = { reportedUserId: target.id, reporterUserIds: [reporter.id] }
@@ -86,23 +81,25 @@ describe('report-integrity penalty concurrency', () => {
     } = await applyReportAbusePenalty(admin.id, firstFlagId)
     const nextFlagId = await insertTestReportIntegrityFlag(flag)
     const restore = afterPostgresTransactionQueryForTest(
-      '/* applyReportAbusePenalty_stampUsers */',
-      values => values.some(value => Array.isArray(value) && value.includes(reporter.id)),
+      '/* applyReportAbusePenalty_insertPenalties */',
+      values => values.includes(nextFlagId),
       async () => {
         await revokeReportAbusePenalty(admin.id, initialPenalty!.id)
       },
     )
     try {
-      await expect(applyReportAbusePenalty(admin.id, nextFlagId)).rejects.toMatchObject({
-        status: 409,
-        cause: { code: '40001' },
-      })
+      const applied = await applyReportAbusePenalty(admin.id, nextFlagId)
+      expect(applied.penalties).toMatchObject([{ user_id: reporter.id }])
     } finally {
       restore()
     }
-    expect(await getTestReportAbusePenaltiesByFlagId(nextFlagId)).toEqual([])
+    const previous = await getTestReportAbusePenaltiesByFlagId(firstFlagId)
+    expect(previous).toMatchObject([{ id: initialPenalty!.id, revoked_at: expect.anything() }])
+    expect(await getTestReportAbusePenaltiesByFlagId(nextFlagId)).toMatchObject([
+      { user_id: reporter.id, revoked_at: null },
+    ])
     const flags = await getTestReportIntegrityFlagsByUserId(target.id)
-    expect(flags.find(row => row.id === nextFlagId)?.resolved_at).toBeNull()
-    expect(await getTestUserBadFaithReporterAt(reporter.id)).toBeNull()
+    expect(flags.find(row => row.id === nextFlagId)?.resolution).toBe('penalized')
+    expect(await getTestUserBadFaithReporterAt(reporter.id)).not.toBeNull()
   })
 })
