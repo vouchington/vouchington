@@ -59,7 +59,12 @@ export async function unpublishPostForAutomodFlag(
 
 async function unpublishInTransaction(
   query: TransactionQuery,
-  input: { communityId: string; postId: string; moderationSystemUserId: string },
+  input: {
+    communityId: string
+    postId: string
+    moderationSystemUserId: string
+    contentSha256?: Buffer
+  },
   flagAssignments: SQLStatement = sql``,
 ): Promise<Exclude<AgentRemovalResult, 'not-applicable'>> {
   const { communityId, postId, moderationSystemUserId } = input
@@ -77,6 +82,11 @@ async function unpublishInTransaction(
         AND rejected_at IS NULL
         AND unpublished_at IS NULL
         AND platform_override_at IS NULL
+        AND (${input.contentSha256 ?? null}::bytea IS NULL OR EXISTS (
+          SELECT 1 FROM posts post
+          WHERE post.id = ${postId} AND post.deleted_at IS NULL
+            AND post.llm_moderation_content_sha256 = ${input.contentSha256 ?? null}
+        ))
       `,
       ),
     { query },
