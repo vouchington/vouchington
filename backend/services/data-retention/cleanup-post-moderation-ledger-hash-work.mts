@@ -33,11 +33,7 @@ async function reconsiderChangedPostModerationPostById(
   revision = POST_MODERATION_POLICY_REVISION,
   postIds?: readonly string[],
 ): Promise<{ processed: boolean; hasMore: boolean }> {
-  await query(
-    `/* lockChangedPostModerationRetentionPost */
-     SELECT id FROM posts WHERE id = $1::uuid FOR SHARE`,
-    [postId],
-  )
+  // lock-reason: prevents: acknowledging a new hash change; writer: post hash trigger requeuing work.
   const { rows: work } = await query<{
     cursor_version_record_id: string
     cursor_processing_version_record_id: string | null

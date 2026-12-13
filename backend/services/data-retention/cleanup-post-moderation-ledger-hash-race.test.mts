@@ -8,10 +8,8 @@ import {
   insertTestPost,
   insertTestPostModerationVersionAt,
 } from '@voucha/test-helpers'
-import {
-  holdTestRetentionPostHash,
-  runTestRetentionWithCommitAtWait,
-} from '@voucha/test-helpers/moderation-retention-race'
+import { holdTestRetentionPostHash } from '@voucha/test-helpers/moderation-retention-race'
+import { createTestPostgresLockWaiter } from '@voucha/test-helpers/postgres-lock-waiter'
 import {
   getTestPostModerationPostWork,
   getTestPostModerationVersionMarkers,
@@ -23,7 +21,7 @@ import { reconsiderChangedPostModerationPost } from './cleanup-post-moderation-l
 import { cleanupPostModerationLedger } from './cleanup-post-moderation-ledger.mts'
 
 describe('post moderation dirty-hash retention', () => {
-  it('wakes a dormant version using the concurrent post hash change', async () => {
+  it('queues a concurrent hash change and wakes the dormant version on the next pass', async () => {
     const lock = await acquirePostModerationLedgerRetentionTestLock()
     onTestFinished(() => lock.release())
     const { now, at, lowerBoundDate } = createIsolatedRetentionWindow()
@@ -65,15 +63,35 @@ describe('post moderation dirty-hash retention', () => {
       hashBlockedAt: expect.any(Date),
     })
 
-    await using holder = await beginTransaction()
-    await holdTestRetentionPostHash(postId, holder)
-    await runTestRetentionWithCommitAtWait({
-      holder,
-      marker: '/* lockChangedPostModerationRetentionPost */',
-      binding: postId,
-      beforeCommit: () => setTestPostModerationRetentionHash(postId, successorHash, holder),
-      run: query => reconsiderChangedPostModerationPost(query, 2, revision, [postId]),
+    await using first = await beginTransaction()
+    await using writer = await createTestPostgresLockWaiter({
+      holder: first,
+      lock: { kind: 'transaction' },
+      selected: {
+        marker: '/* setTestPostModerationRetentionHash */',
+        binding: { index: 1, value: postId },
+      },
     })
+    await holdTestRetentionPostHash(postId, writer.query)
+    expect(await reconsiderChangedPostModerationPost(first, 2, revision, [postId])).toMatchObject({
+      processed: true,
+    })
+    expect(await getTestPostModerationPostWork(postId, first)).toBeNull()
+    // The trigger must recreate the work item after the first pass commits its deletion.
+    const change = setTestPostModerationRetentionHash(postId, successorHash, writer.query)
+    await writer.waitForLock(change)
+    await first.commit()
+    await change
+    await writer.query.commit()
+    expect(await getTestPostModerationPostWork(postId)).not.toBeNull()
+    expect((await getTestPostModerationVersionMarkers(oldId))?.dueAt).toBeNull()
+
+    await using next = await beginTransaction()
+    expect(await reconsiderChangedPostModerationPost(next, 2, revision, [postId])).toEqual({
+      processed: true,
+      hasMore: false,
+    })
+    await next.commit()
     expect((await getTestPostModerationVersionMarkers(oldId))?.dueAt).toEqual(at(91))
     expect(await getTestPostModerationPostWork(postId)).toBeNull()
   })
