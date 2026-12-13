@@ -3,7 +3,7 @@ import {
   claimCommunityClassifierSlot,
   releaseCommunityClassifierSlot,
 } from '../../../../services/classifiers/community-slots.mts'
-import { moderatorEvalsConfig } from '../../../../services/classifiers/moderator-evals-config.mts'
+import { moderatorEvalsConfig } from '../../../../services/evals/moderator-evals-config.mts'
 import { overrideDynamicConfigFieldsForTest } from '../../../dynamic-config.mts'
 import type { CommunityModerationFixture } from './community-moderation-fixture.mts'
 

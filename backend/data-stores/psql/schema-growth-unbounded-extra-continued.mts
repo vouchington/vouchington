@@ -20,6 +20,8 @@ export const EXTRA_UNBOUNDED_TABLES_CONTINUED = [
   // The number of sets can grow even though each has a case limit.
   'eval_sets',
   'eval_cases',
+  // Bounded per case and community, with no bound on the number of communities.
+  'eval_quota_charges',
   // Retention bounds each set's history. Arms and attempts expire with the run.
   'eval_jobs',
   'eval_runs',

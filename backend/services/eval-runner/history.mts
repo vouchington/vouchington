@@ -91,7 +91,12 @@ export async function advanceRound(job: EvalJob, cases: Awaited<ReturnType<typeo
     await checkpointImmediateStep(job)
     return
   }
-  if (!p.pilot && p.round === 1 && !p.attempts.some(a => a.error_kind === 'spend_cap')) {
+  if (
+    !p.completeSuite &&
+    !p.pilot &&
+    p.round === 1 &&
+    !p.attempts.some(a => a.error_kind === 'spend_cap')
+  ) {
     p.round = 2
     if (nextStep(p, cases)) {
       await checkpointImmediateStep(job)

@@ -58,6 +58,18 @@ export const aiUsageDynamicConfigRegistryEntries = [
         description:
           'Enable community evaluations for moderators once cost controls are available.',
       },
+      pilots_per_case: {
+        description: 'Platform pilots per community case.',
+        integer: true,
+        minValue: 1,
+        maxValue: evalLimits.pilots_per_case.maxValue,
+      },
+      full_runs_per_community: {
+        description: 'Platform full runs shared by all sets in a community.',
+        integer: true,
+        minValue: 1,
+        maxValue: evalLimits.full_runs_per_community.maxValue,
+      },
       max_cases: {
         description: 'Maximum cases admitted per set. Lowering this leaves existing cases intact.',
         integer: true,

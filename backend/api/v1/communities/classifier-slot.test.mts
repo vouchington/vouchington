@@ -1,5 +1,5 @@
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { moderatorEvalsConfig } from '@services/classifiers/moderator-evals-config'
+import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import {
   createTestMembership,
   createTestUser,

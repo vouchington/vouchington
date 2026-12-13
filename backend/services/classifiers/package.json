@@ -27,6 +27,7 @@
     "@services/ai-usage": "workspace:^",
     "@services/elections-votes": "workspace:^",
     "@services/entity-relations": "workspace:^",
+    "@services/evals": "workspace:^",
     "@voucha/types": "workspace:^",
     "@vouchington/postgres": "^0.6.4",
     "sql-template-strings": "^2.2.2",

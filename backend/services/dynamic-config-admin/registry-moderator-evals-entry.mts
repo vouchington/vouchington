@@ -2,7 +2,7 @@ import {
   MAX_CLASSIFIER_SLOTS,
   MAX_DISCOVERY_BOOST,
   moderatorEvalsConfig,
-} from '@services/classifiers/moderator-evals-config'
+} from '@services/evals/moderator-evals-config'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
 
 const slotBounds = { minValue: 1, maxValue: MAX_CLASSIFIER_SLOTS, integer: true }

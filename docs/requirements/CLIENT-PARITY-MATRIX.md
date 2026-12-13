@@ -42,6 +42,12 @@ slot or moves one from `from_community_slug`. DELETE releases the viewer’s slo
 Swift and .NET adoption is pending (`pending: true`). Released clients keep their existing
 moderation settings and do not call these endpoints.
 
+## Community eval quotas
+
+Moderator runs require an active classifier slot (`EVAL_SLOT_REQUIRED`). On
+`EVAL_QUOTA_EXHAUSTED`, show the case or community limit and the option to use a personal API key.
+Swift and .NET adoption is pending (`pending: true`) until the run controls ship.
+
 ## Topic relation previews
 
 Web reads the first page for each topic aside from `GET /api/v1/topics/:idOrSlug/relation-previews`.

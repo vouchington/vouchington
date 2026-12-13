@@ -1,11 +1,16 @@
-import { write } from '@data-stores/psql'
+import createHttpError from 'http-errors'
+import { EVAL_SLOT_REQUIRED } from '@modules/on-error/error-codes'
+import { reserveQuota } from './quota.mts'
+import { readSlotTarget } from './community-slot-inventory.mts'
+import { moderatorEvalsEnabled } from './moderator-evals-config.mts'
+import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import type { ModelSelection } from '@modules/model-providers'
 import { resolvePromptModel } from '@modules/model-providers/prompt-model'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import { enqueueEvalJob } from '@queues/background/enqueues/evals'
-import { authorizeEvalSet } from '@services/evals/authorization'
-import { getEvalConfig } from '@services/evals/config'
-import { saveEvalJob } from '@services/evals/job-store'
+import { authorizeEvalSet } from './authorization.mts'
+import { getEvalConfig } from './config.mts'
+import { saveEvalJob } from './job-store.mts'
 import assert from 'http-assert'
 
 type Request = {
@@ -27,8 +32,12 @@ export type Prompt = ModelSelection & {
   threshold: number
 }
 
-export async function loadPrompts(classifierId: string, ids: string[]) {
-  const { rows } = await write<
+export async function loadPrompts(
+  classifierId: string,
+  ids: string[],
+  query: QueryExecutor = write,
+) {
+  const { rows } = await query<
     Omit<Prompt, keyof ModelSelection> & { model_class: string; model_version: string | null }
   >(
     `/* evalRunnerPrompts */
@@ -53,8 +62,16 @@ export async function loadPrompts(classifierId: string, ids: string[]) {
 }
 
 export async function requestEvalRun(actor: string, request: Request, enqueue = enqueueEvalJob) {
+  await using query = await beginTransaction()
+  const jobId = await admitEvalRun(actor, request, { query })
+  await query.commit()
+  await awaitReportedEnqueueAdmission(() => enqueue(jobId))
+  return jobId
+}
+
+async function admitEvalRun(actor: string, request: Request, { query }: { query: QueryExecutor }) {
   const { evalSetId, promptVersionIds, pilotCaseId, byoKeyId } = request
-  const set = await authorizeEvalSet(actor, evalSetId)
+  const set = await authorizeEvalSet(actor, evalSetId, query)
   // #7871 supplies the worker's call-time key resolver. Never persist an unserviceable request.
   assert(byoKeyId === undefined, 400, 'Personal eval keys unavailable')
   const { maxCases, maxArms, maxAttempts } = getEvalConfig()
@@ -66,11 +83,13 @@ export async function requestEvalRun(actor: string, request: Request, enqueue = 
     'Invalid attempt count',
   )
   assert(promptVersionIds.length && promptVersionIds.length <= maxArms, 400, 'Invalid arm count')
-  if (pilot || set.community_id !== null) {
+  const { community_id: communityId } = set
+  const limited = communityId !== null && !set.administrator
+  if (pilot || limited) {
     assert(promptVersionIds.length === 1 && planned === (pilot ? 1 : 3), 400, 'Invalid eval scope')
   }
-  const prompts = await loadPrompts(set.classifier_id, promptVersionIds)
-  const { rows } = await write<{ id: string; has_questions: boolean }>(
+  const prompts = await loadPrompts(set.classifier_id, promptVersionIds, query)
+  const { rows } = await query<{ id: string; has_questions: boolean }>(
     `/* evalRunnerCases */
      SELECT c.id, jsonb_array_length(c.candidate_snapshot)>0 AS has_questions
      FROM eval_cases c JOIN eval_sets s ON s.id = c.eval_set_id
@@ -87,24 +106,62 @@ export async function requestEvalRun(actor: string, request: Request, enqueue = 
       'Supply frozen candidate questions for every Decisions case',
     )
   }
-  const jobId = await saveEvalJob(actor, evalSetId, {
-    arms: prompts.map(({ id, provider, model }) => ({
-      prompt_version_id: id,
-      provider,
-      model,
-      is_production_equivalent: provider === 'openai',
-      provider_batch_ids: [],
-    })),
-    caseIds: rows.map(row => row.id),
-    planned,
-    pilot,
-    keyId: null,
-    armIndex: 0,
-    round: 1,
-    attempts: [],
-    phase: 'ready',
-  })
-  // The request is durable. Returning an error here could prompt a second paid run.
-  await awaitReportedEnqueueAdmission(() => enqueue(jobId))
+  if (limited) {
+    if (!moderatorEvalsEnabled() || !(await readSlotTarget({ query, communityId })).active) {
+      throw createHttpError(403, 'Active classifier slot required', { code: EVAL_SLOT_REQUIRED })
+    }
+    assert(pilot || prompts[0]!.provider !== 'openai', 400, 'Community runs require a batch model')
+  }
+  const jobId = await saveEvalJob(
+    actor,
+    evalSetId,
+    {
+      arms: prompts.map(({ id, provider, model }) => ({
+        prompt_version_id: id,
+        provider,
+        model,
+        is_production_equivalent: provider === 'openai',
+        provider_batch_ids: [],
+      })),
+      caseIds: rows.map(row => row.id),
+      planned,
+      pilot,
+      keyId: null,
+      armIndex: 0,
+      round: 1,
+      attempts: [],
+      phase: 'ready',
+      completeSuite: limited && !pilot,
+    },
+    query,
+  )
+  if (limited) await reserveQuota(query, communityId, pilotCaseId ?? null, jobId)
   return jobId
+}
+
+export async function admitCasePilot({
+  query,
+  currentUserId,
+  input: { evalSetId },
+  set: { classifier_id: classifierId },
+  caseId,
+}: {
+  query: QueryExecutor
+  currentUserId: string
+  input: { evalSetId: string }
+  set: { classifier_id: string }
+  caseId: string
+}) {
+  const prompts = await query<{ id: string }>(
+    `/* evalPilotPrompt */
+      SELECT id FROM classifier_prompt_versions WHERE classifier_id=$1
+      AND activated_at IS NOT NULL AND deactivated_at IS NULL AND deleted_at IS NULL LIMIT 1`,
+    [classifierId],
+  )
+  assert(prompts.rows[0], 409, 'Activate a classifier prompt before adding a case')
+  return admitEvalRun(
+    currentUserId,
+    { evalSetId, pilotCaseId: caseId, promptVersionIds: [prompts.rows[0].id] },
+    { query },
+  )
 }

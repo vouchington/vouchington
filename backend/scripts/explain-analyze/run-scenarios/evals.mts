@@ -1,3 +1,4 @@
+import { createTestUser } from '@voucha/test-helpers/entities/users'
 import assert from 'node:assert/strict'
 import { requestEvalRun, processEvalJob } from '@services/eval-runner'
 import { write } from '@data-stores/psql'
@@ -33,7 +34,9 @@ export async function runEvalScenarios(): Promise<void> {
     })
     setIds.push(evalSetId)
     await seedEvalCases(setIds)
-    const caseId = await addEvalCase(seedUser.id, {
+    // Offline plan capture exercises admission without spending a moderator's quota.
+    const admin = await createTestUser({ administrator: true })
+    const caseId = await addEvalCase(admin.id, {
       evalSetId,
       source: { kind: 'rss', id: await loadClassifierComparisonRssFeedItemId() },
       expectedLabels: ['technology'],
@@ -47,7 +50,7 @@ export async function runEvalScenarios(): Promise<void> {
     await captureEvalCases(evalSetId, caseId)
     await captureEvalHistory(setIds, evalSetId, caseId, ROWS_PER_SET)
     const jobId = await requestEvalRun(
-      seedUser.id,
+      admin.id,
       {
         evalSetId,
         promptVersionIds: [classifierComparisonPromptVersions.community],

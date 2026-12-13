@@ -1,7 +1,10 @@
 import { isPostInPublicEligibilityView } from '../../test-helpers/post-publication.mts'
 import { describe, it, expect, onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { createClassifierFixtureData } from '../../test-helpers/data-stores/psql/classifier-fixture-data.mts'
+import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
+import { createTestMembership } from '@voucha/test-helpers'
+import { moderatorEvalsConfig } from './moderator-evals-config.mts'
+import { claimCommunityClassifierSlot } from '../classifiers/community-slots.mts'
 import {
   readStoredEvalCase,
   setEvalRssSource,
@@ -32,13 +35,14 @@ async function createSuite() {
     }),
   )
   const admin = await createTestUser({ administrator: true })
-  const { classifierId, rssFeedItemId, communityId } = await createClassifierFixtureData()
+  const { classifierId, rssFeedItemId, communityId, activatePrompt } =
+    await createClassifierFixture()
   const evalSetId = await createEvalSet(admin.id, {
     classifierId,
     communityId: null,
     graderKind: 'topics',
   })
-  return { admin, classifierId, evalSetId, rssFeedItemId, communityId }
+  return { admin, classifierId, evalSetId, rssFeedItemId, communityId, activatePrompt }
 }
 
 async function postSource(createdById: string, communityId?: string) {
@@ -121,7 +125,7 @@ describe('eval cases', () => {
   )
 
   it('restricts private sources to their own community or an admin-only global set', async () => {
-    const { admin, evalSetId, classifierId, communityId } = await createSuite()
+    const { admin, evalSetId, classifierId, communityId, activatePrompt } = await createSuite()
     const author = await createTestUser()
     const privateCommunity = await insertTestCommunity({
       createdById: author.id,
@@ -146,7 +150,20 @@ describe('eval cases', () => {
       classifierId,
       graderKind: 'classifier',
     })
-    await addEvalCase(author.id, { evalSetId: own, source, ...grading })
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
+    await createTestMembership({ user_id: author.id })
+    expect(await claimCommunityClassifierSlot(author.id, privateCommunity.id)).toBe('ok')
+    await activatePrompt()
+    await addEvalCase(
+      author.id,
+      {
+        evalSetId: own,
+        source,
+        ...grading,
+        candidates: [{ key: 'topic', title: 'Topic', body: 'Is this on topic?' }],
+      },
+      async () => undefined,
+    )
     const id = await addEvalCase(admin.id, { evalSetId, source, ...grading })
     await expect(listEvalCases(author.id, evalSetId)).rejects.toMatchObject({ status: 403 })
     await expect(getEvalCaseForRun(evalSetId, id, 'byo')).rejects.toMatchObject({ status: 403 })

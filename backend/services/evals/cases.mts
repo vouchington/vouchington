@@ -1,6 +1,9 @@
 import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
 import { firstVisibleRssTextField } from '@modules/utils'
-import { write } from '@data-stores/psql'
+import { admitCasePilot } from './admission.mts'
+import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
+import { enqueueEvalJob } from '@queues/background/enqueues/evals'
+import { beginTransaction, write } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { authorizeEvalScope, authorizeEvalSet } from './authorization.mts'
@@ -104,8 +107,13 @@ function caseSource(source: DirectSource | Awaited<ReturnType<typeof loadRssInpu
       AND c.deleted_at IS NULL`)
 }
 
-export async function addEvalCase(currentUserId: string, input: CaseInput) {
-  const { community_id } = await authorizeEvalSet(currentUserId, input.evalSetId)
+export async function addEvalCase(
+  currentUserId: string,
+  input: CaseInput,
+  enqueue = enqueueEvalJob,
+) {
+  const set = await authorizeEvalSet(currentUserId, input.evalSetId)
+  const { community_id } = set
   const { maxCases } = getEvalConfig()
   const source = input.source.kind === 'rss' ? await loadRssInput(input.source.id) : input.source
   const candidates = (input.candidates ?? []).map(({ key, title, body }) => ({ key, title, body }))
@@ -126,9 +134,17 @@ export async function addEvalCase(currentUserId: string, input: CaseInput) {
       AND (SELECT count(*) FROM (SELECT 1 FROM eval_cases
         WHERE eval_set_id = ${input.evalSetId} LIMIT ${maxCases}) existing) < ${maxCases}
     RETURNING id`)
-  const { rows } = await write<{ id: string }>(statement)
+  await using query = await beginTransaction()
+  const { rows } = await query<{ id: string }>(statement)
   assert(rows[0], 409, 'Source unavailable for this set or case limit reached')
-  return rows[0].id
+  const caseId = rows[0].id
+  const jobId =
+    community_id && !set.administrator
+      ? await admitCasePilot({ query, currentUserId, input, set, caseId })
+      : undefined
+  await query.commit()
+  if (jobId) await awaitReportedEnqueueAdmission(() => enqueue(jobId))
+  return caseId
 }
 
 // This projection is also the export boundary. Check live deletion on the primary in case

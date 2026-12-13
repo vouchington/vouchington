@@ -1,7 +1,7 @@
 import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { readSlotInventory, readSlotTarget } from './community-slot-inventory.mts'
-import { moderatorEvalsEnabled } from './moderator-evals-config.mts'
+import { readSlotInventory, readSlotTarget } from '@services/evals/community-slot-inventory'
+import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 
 export async function isCommunityClassifierEnabled(
   communityId: string,

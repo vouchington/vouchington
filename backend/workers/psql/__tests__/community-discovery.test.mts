@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { COMMUNITY_SEARCH_COUNTS_VIEW, TRENDING_COMMUNITIES_VIEW } from '@queues/psql/config'
 import { claimCommunityClassifierSlot } from '@services/classifiers/community-slots'
-import { moderatorEvalsConfig } from '@services/classifiers/moderator-evals-config'
+import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import { parseCommunitySearchCursor } from '@services/communities/search/cursor'
 import { searchCommunities } from '@services/communities/search'
 import {
