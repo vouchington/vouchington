@@ -8,8 +8,7 @@ import {
   type OAuthProvider,
   type OAuthAccount,
 } from './_oauth-config-support.mts'
-import { defaultIdStatement } from './_oauth-account-insert-with-default-id.mts'
-import { explicitIdStatement } from './_oauth-account-insert-with-explicit-id.mts'
+import { insertTestOAuthAccountStatement } from './_oauth-account-insert.mts'
 import {
   getTestOAuthAccountEmailDomainHostnameIdStatement,
   connectTestOAuthAccountStatement,
@@ -40,13 +39,8 @@ export async function insertTestOAuthAccount(
     provider === 'x'
       ? [providerUserId, providerUserEmailAddress]
       : [providerUserId, providerUserEmailAddress, emailDomainHostnameId]
-  if (accountId !== undefined) values.push(accountId)
-  const { rows } = await write<OAuthAccount>(
-    accountId === undefined || provider === 'linkedin'
-      ? defaultIdStatement(provider)
-      : explicitIdStatement(provider),
-    values,
-  )
+  if (config.accountIdColumn) values.push(accountId ?? null)
+  const { rows } = await write<OAuthAccount>(insertTestOAuthAccountStatement(provider), values)
   return rows[0]
 }
 

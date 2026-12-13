@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { getTestOAuthAccountCiphertexts } from '@voucha/test-helpers'
+import { getTestGitHubAccountCiphertexts } from '@voucha/test-helpers'
 import { getTestOAuthAccountEmailDomainHostnameId } from '@voucha/test-helpers/entities/oauth-accounts'
 import { getTestEmailDomainHostnameIdByName } from '@voucha/test-helpers/entities/email-domain-hostname'
 import { getOAuthAccountByProviderUserId } from './connect.mts'
@@ -135,7 +135,7 @@ describe('upsertOAuthAccount', () => {
     expect(account).not.toHaveProperty('access_token')
     expect(account).not.toHaveProperty('refresh_token')
 
-    const ciphertexts = await getTestOAuthAccountCiphertexts('github', providerUserId)
+    const ciphertexts = await getTestGitHubAccountCiphertexts(providerUserId)
 
     expect(ciphertexts?.access_token_ciphertext).toMatch(/^v1:/)
     expect(ciphertexts?.refresh_token_ciphertext).toMatch(/^v1:/)
