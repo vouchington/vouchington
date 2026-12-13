@@ -16,6 +16,8 @@ export const PUBLICATION_TOPICS_SCENARIO_IDS: readonly string[] = [
   ...PUBLICATION_SCOPE_SCENARIO_IDS,
   ...NOTIFICATION_VISIBILITY_SCENARIO_IDS,
   'topic-rating-stats-large',
+  'topic-relation-previews-anonymous',
+  'topic-relation-previews-signed-in',
   'topic-viewer-counts-dense',
   'topic-viewer-counts-many-aliases',
   'hacker-news-post-card-sidecars-at-cap',

@@ -1,3 +1,4 @@
+import { runTopicRelationPreviews } from './run-scenarios/topic-relation-previews.mts'
 import { runNotificationVisibilityScenarios } from './run-scenarios/notification-visibility.mts'
 import { runPublicationScopePageScenarios } from './run-scenarios/publication-scope-pages.mts'
 import { NOTIFICATION_VISIBILITY_SCENARIO_IDS } from './notification-visibility-scenario-ids.mts'
@@ -11,6 +12,7 @@ import { runHackerNewsFilterScenarios } from './run-scenarios/hacker-news-filter
 import { runHackerNewsCardSidecarScenarios } from './run-scenarios/hacker-news-card-sidecars.mts'
 
 export const PUBLICATION_TOPICS_RUNNERS: readonly (() => Promise<unknown>)[] = [
+  runTopicRelationPreviews,
   runDenseTopicViewerCountsScenario,
   runManyAliasTopicViewerCountsScenario,
   runLargeTopicRatingStatsScenario,
