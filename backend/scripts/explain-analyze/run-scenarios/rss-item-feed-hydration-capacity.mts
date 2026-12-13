@@ -54,6 +54,7 @@ export async function runRssItemFeedHydrationCapacityScenario(): Promise<void> {
       },
       {
         kind: 'boundedIndexRead',
+        keys: ['id'],
         relation: 'rss_feed_item_guids',
         index: 'rss_feed_item_guids_pkey',
       },

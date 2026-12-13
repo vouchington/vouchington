@@ -11,11 +11,33 @@ type MaxProcessedRows = Extract<PlanExpectation, { kind: 'maxProcessedRows' }>
 type UsesIndexes = Extract<PlanExpectation, { kind: 'usesIndexes' }>
 type BoundedIndexRead = Extract<PlanExpectation, { kind: 'boundedIndexRead' }>
 
-/** Require every read of the relation to use the named index with an index condition. */
+// The scenario bounds the array input. Generic plans show a bind, custom plans a
+// typed array literal. An array taken from another row has no such guarantee.
+const ARRAY_LOOKUP = String.raw`ANY\s*\((?:\$\d+|'\{\}'::\w+\[\])\)`
+const SCALAR_LOOKUP = String.raw`\$\d+|''(?:::\w+)?|\d+|\w+\.\w+`
+const LOOKUP_TERM = new RegExp(
+  String.raw`^\(*(?:\w+\.)?(\w+)\s*=\s*(?:${ARRAY_LOOKUP}|${SCALAR_LOOKUP})\)*$`,
+  'u',
+)
+
+function constrainsKeys(condition: unknown, keys: readonly string[]): boolean {
+  if (typeof condition !== 'string') return false
+  // Hide literal contents before looking for conjunctions or column names.
+  const terms = condition
+    .replace(/'(?:[^']|'')*'/gu, literal =>
+      literal.startsWith("'{") && literal.endsWith("}'") ? "'{}'" : "''",
+    )
+    .split(/\s+AND\s+/u)
+  if (terms.some(term => /\bOR\b/u.test(term))) return false
+  const constrained = new Set(terms.map(term => LOOKUP_TERM.exec(term)?.[1]))
+  return keys.every(key => constrained.has(key))
+}
+
+/** Require every read to constrain the full lookup on the named index. */
 export function assertBoundedIndexRead(
   result: ExplainResult,
   nodes: readonly PlanNode[],
-  { relation, index }: BoundedIndexRead,
+  { relation, index, keys }: BoundedIndexRead,
 ): void {
   const reads = nodes.filter(node => baseRelationName(node) === relation)
   if (
@@ -24,10 +46,12 @@ export function assertBoundedIndexRead(
       node =>
         (node['Node Type'] !== 'Index Scan' && node['Node Type'] !== 'Index Only Scan') ||
         !planNodeUsesIndex(node, index) ||
-        !node['Index Cond'],
+        !constrainsKeys(node['Index Cond'], keys),
     )
   )
-    throw new Error(`${result.name} must read ${relation} through constrained scans of ${index}`)
+    throw new Error(
+      `${result.name} must read ${relation} through scans of ${index} constrained by ${keys.join(', ')}`,
+    )
 }
 
 /** Caps the rows read from one relation, optionally only in the capture at `captureIndex`. */
