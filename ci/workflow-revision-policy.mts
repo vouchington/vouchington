@@ -108,11 +108,15 @@ export function prRevisionPairViolations(
   )
     violations.push('ci-detect-changes docs check must use the resolved base/head pair')
   const filters = job?.steps?.filter(step => step.uses?.startsWith('dorny/paths-filter@')) ?? []
-  if (filters.length !== 2)
-    violations.push('ci-detect-changes must have exactly two paths-filter steps')
+  const imageIds = new Set(['image-filter', 'image-runtime'])
+  if (filters.length !== 4 || ![...imageIds].every(id => filters.some(step => step.id === id)))
+    violations.push('ci-detect-changes must have two test and two image paths-filter steps')
   for (const [index, step] of filters.entries()) {
     if (
-      step.with?.base !== '${{ steps.merge-queue-range.outputs.base }}' ||
+      step.with?.base !==
+        (imageIds.has(step.id ?? '')
+          ? '${{ steps.merge-queue-range.outputs.combined-base }}'
+          : '${{ steps.merge-queue-range.outputs.base }}') ||
       step.with?.ref !== '${{ steps.merge-queue-range.outputs.head }}'
     ) {
       violations.push(

@@ -16,7 +16,7 @@ import {
 } from '../test-helpers/path-filter-test-fixtures.mts'
 
 // Each change-detection consumer has one intended diff scope (docs/development/reference-ci-ci-job-conditions.md):
-// PR docs-only is the layer (this file), merge-group docs-only is the combined queued range, and
+// PR docs-only is the layer (this file), merge groups default to the combined queued range, and
 // patch coverage is the layer through HEAD^1.
 const classifierScripts = Object.fromEntries(
   ['merge-queue-range', 'docs-check', 'trusted-context', 'areas'].map(name => {
@@ -220,6 +220,35 @@ describe('merge group docs-only classification', () => {
     for (const files of entries) tip = repo.commitOn(tip, files, 'queue entry')
     repo.checkout(tip, repo.root)
   }
+
+  it('isolates a squash entry above an earlier workflow change for Backend and Web', () => {
+    queue(
+      { '.github/workflows/backend-web.yml': 'changed' },
+      { 'playwright/tests/page.spec.mts': 'test' },
+    )
+    const parent = repo.git('rev-parse', 'HEAD^1')
+    const range = repo.runStep('Resolve merge queue diff range', {
+      QUEUE_ENTRY_ONLY: 'true',
+      EVENT_BASE: parent,
+      GITHUB_REF: `refs/heads/gh-readonly-queue/main/pr-42-${parent}`,
+    })
+    expect(range['combined-base']).toBe(repo.root)
+    expect(repo.changed(`${range.base}..${range.head}`)).toEqual(['playwright/tests/page.spec.mts'])
+  })
+
+  it.each(['ref', 'event'])(
+    'retains earlier entries when the %s disagrees with the parent',
+    mismatch => {
+      queue(lowerBackend, upperDocs)
+      const parent = repo.git('rev-parse', 'HEAD^1')
+      const range = repo.runStep('Resolve merge queue diff range', {
+        QUEUE_ENTRY_ONLY: 'true',
+        EVENT_BASE: mismatch === 'event' ? repo.root : parent,
+        GITHUB_REF: `refs/heads/gh-readonly-queue/main/pr-42-${mismatch === 'ref' ? repo.root : parent}`,
+      })
+      expect(range.base).toBe(repo.root)
+    },
+  )
 
   it('keeps the combined queued range, so earlier code entries make a docs entry code', () => {
     queue(lowerBackend, { 'web/page.tsx': 'x\n' }, upperDocs)

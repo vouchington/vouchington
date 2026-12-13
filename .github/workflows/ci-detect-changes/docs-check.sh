@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# A merge queue range deliberately includes every queued entry, so a group is tested as
-# main will be. A pull request is classified from its own layer, the same scope as the PR
+# Merge groups use the same range as both path filters.
+# A pull request is classified from its own layer, the same scope as the PR
 # API file list paths-filter reads: the checked-out merge commit's first parent is the
 # base tip, or on a native stack the lower layer's test merge. Do not diff against
 # github.base_ref: every layer reports the stack base there, so an upper layer would be

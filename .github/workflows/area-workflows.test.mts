@@ -195,6 +195,22 @@ describe('area workflows', () => {
     })
   })
 
+  it('limits native smoke builds to the entry’s infrastructure and workflow changes', () => {
+    expect(backendWeb.jobs?.['backend-smoke']?.with?.validate_native_images).toBe(
+      "${{ needs.changes.outputs.build-backend-infra == 'true' || needs.changes.outputs.entry-workflow-action-changes == 'true' }}",
+    )
+  })
+
+  it('keeps image-only static builds from enabling web suites', () => {
+    const nonSuites = new Set(['validate-web-images', 'publish-web-images', 'web-coverage', 'web'])
+    for (const [id, job] of Object.entries(backendWeb.jobs!)) {
+      const needs = needsOf(job)
+      if (!needs.includes('static-web') || nonSuites.has(id)) continue
+      expect(needs).toContain('changes')
+      expect(job.if).toContain("needs.changes.outputs.area-web == 'true'")
+    }
+  })
+
   it.each(selectedAreas)('orders $area as changes, static, suites', ({ area, workflow }) => {
     const jobs = workflow.jobs ?? {}
     const selected = `needs.changes.outputs.area-${area} == 'true'`
@@ -238,8 +254,12 @@ describe('area workflows', () => {
     }
 
     expect(jobs.changes?.uses).toBe(detectChanges)
+    const staticCondition = mainTestsAreas.has(area)
+      ? `${selected} || (github.event_name == 'merge_group' &&
+  (needs.changes.outputs.workflow-action-changes == 'true' || needs.changes.outputs.build-${area} == 'true'))`
+      : selected
     expect(staticJobs.map(id => ({ id, needs: needsOf(jobs[id]!), if: jobs[id]!.if }))).toEqual(
-      staticJobs.map(id => ({ id, needs: ['changes'], if: selected })),
+      staticJobs.map(id => ({ id, needs: ['changes'], if: staticCondition })),
     )
     expect(suites.map(suiteShape)).toEqual(
       suites.map(id => ({ id, waitsOnSelectionAndSetupOnly: true, gated: true })),

@@ -80,6 +80,21 @@ const expensiveRuntimeFilters = [
 ] as const
 
 describe('Area CI triggers', () => {
+  it('includes inherited changes for publication and isolates entry workflow changes for smoke tests', () => {
+    const outputs = detectChangesWorkflow.jobs?.['detect-changes']?.outputs
+    for (const area of ['backend', 'web']) {
+      expect(outputs?.[`build-${area}`]).toContain(
+        `steps.image-runtime.outputs.runtime-build-${area}`,
+      )
+    }
+    expect(outputs?.['workflow-action-changes']).toContain(
+      'steps.image-filter.outputs.workflow-action-changes',
+    )
+    expect(outputs?.['entry-workflow-action-changes']).toBe(
+      '${{ steps.filter.outputs.workflow-action-changes }}',
+    )
+  })
+
   it('routes web dependency-cruiser config changes only to their owning web test job', () => {
     const dependencyCruiserConfig = ['web/.dependency-cruiser.cjs']
     const detectChangesOutputs = detectChangesWorkflow.jobs?.['detect-changes']?.outputs ?? {}
