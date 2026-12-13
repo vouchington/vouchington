@@ -91,10 +91,12 @@ export async function attachHostnameBlockToAncestorCleanup(
   },
 ): Promise<void> {
   if (input.existingBlockId) {
-    await query(sql`/* attachHostnameBlockToAncestorCleanup:existing */
+    const { rowCount } = await query(sql`/* attachHostnameBlockToAncestorCleanup:existing */
       UPDATE url_hostname_blocks SET relation_cleanup_root_block_id = ${input.rootBlockId}
       WHERE id = ${input.existingBlockId} AND relation_cleanup_root_block_id IS NULL
+        AND lifted_at IS NULL AND domain_blocklist_source_id IS NULL
     `)
+    if (rowCount !== 1) throw new Error('Hostname block cleanup operation was not attached')
   } else {
     await query(sql`/* attachHostnameBlockToAncestorCleanup:insert */
       INSERT INTO url_hostname_blocks (

@@ -6,8 +6,6 @@ export async function persistDomainDiff(
   sourceId: DomainBlacklistSourceId,
   sourceType: 'url' | 'email',
 ): Promise<{ domainsAdded: number }> {
-  // ast-grep-ignore: no-three-sequential-awaits -- Lock existing affected hostname/ancestor rows before child creation; inheritance must read parent policy in a fresh statement after the lock wait.
-  await lockExistingAffectedHostnames(query)
   await query(
     `/* syncDomainsWithDatabase */
       INSERT INTO url_hostnames (hostname, publicly_introduced_at)
@@ -47,34 +45,6 @@ export async function persistDomainDiff(
     [sourceId],
   )
   return { domainsAdded: Number(rows[0]?.count ?? 0) }
-}
-
-async function lockExistingAffectedHostnames(query: TransactionQuery): Promise<void> {
-  // Staff blocks lock these same hostname rows in UUID order. Lock both existing
-  // children and their existing ancestors before inserting any missing child;
-  // the subsequent inheritance query gets a fresh snapshot after any wait.
-  // no-mistakes-disable-next-line postgres-bounded-statements: the source apply transaction must lock every existing added hostname and ancestor before inheriting staff blocks; the complete staged feed and ancestor expansion are uncapped.
-  await query(`/* syncDomainsWithDatabase:lockAffectedHostnames */
-    WITH RECURSIVE parent_candidates(child_hostname, parent_hostname) AS (
-      SELECT domain, domain FROM tmp_domain_blacklist_added_domains
-      UNION ALL
-      SELECT child_hostname, substring(parent_hostname FROM position('.' IN parent_hostname) + 1)
-      FROM parent_candidates
-      WHERE position('.' IN parent_hostname) > 0
-    ), affected_names AS MATERIALIZED (
-      SELECT child_hostname AS hostname FROM parent_candidates
-      UNION
-      SELECT parent_hostname AS hostname FROM parent_candidates
-    ), affected_ids AS MATERIALIZED (
-      SELECT DISTINCT hostname.id
-      FROM affected_names names
-      JOIN url_hostnames hostname ON hostname.hostname = names.hostname
-    )
-    SELECT hostname.id
-    FROM affected_ids affected
-    JOIN url_hostnames hostname ON hostname.id = affected.id
-    ORDER BY hostname.id FOR KEY SHARE OF hostname
-  `)
 }
 
 async function persistInheritedParentBlocks(query: TransactionQuery): Promise<void> {

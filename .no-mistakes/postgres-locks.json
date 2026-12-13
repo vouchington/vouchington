@@ -137,11 +137,6 @@
       "category": "for-update"
     },
     {
-      "key": "15954d33ef27fff2276e3fa1adf4a6cf#1",
-      "file": "backend/services/urls/hacker-news-references-write.mts",
-      "category": "for-no-key-update"
-    },
-    {
       "key": "15de2121a10b21e31da2b2dbaace611f#1",
       "file": "backend/services/memberships/google/verification-context.mts",
       "category": "for-update"
@@ -522,11 +517,6 @@
       "category": "for-update"
     },
     {
-      "key": "5b526be96a0a0193404122de93cafc0c#1",
-      "file": "backend/services/urls-domains-blacklist-sync/sync-db-domain-diff.mts",
-      "category": "for-key-share"
-    },
-    {
       "key": "5b984528d091330004bfe350a704056f#1",
       "file": "backend/services/media-delivery-safety/delivery-registry-reconciliation.mts",
       "category": "for-update"
@@ -724,11 +714,6 @@
     {
       "key": "78ef698171dde959d3f73e239035a747#1",
       "file": "backend/services/oauth-authorization-server/authorization-code-tokens.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "7a33625f74b7ac658d7670e250134227#1",
-      "file": "backend/services/urls/hacker-news-references-write.mts",
       "category": "for-update"
     },
     {
@@ -1325,11 +1310,6 @@
       "key": "daf5d672340899e9223b993f117758cc#1",
       "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
       "category": "for-no-key-update"
-    },
-    {
-      "key": "db7d99a1ae5f74432d676806c32c4caa#1",
-      "file": "backend/services/hostname-blocking/cleanup-operation.mts",
-      "category": "for-update"
     },
     {
       "key": "dbb8dc5a674f7b8ff4e2a82f708edc58#1",
@@ -4107,12 +4087,6 @@
     {
       "file": "backend/services/hostname-blocking/cleanup-operation.mts",
       "key": "c8a8f3162c0607cbcbc0f76c9eff96dd#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/hostname-blocking/cleanup-operation.mts",
-      "key": "d12922290229c142a16b2d4621cb35c5#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

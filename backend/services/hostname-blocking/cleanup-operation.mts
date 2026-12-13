@@ -53,7 +53,7 @@ export async function ensureHostnameBlockCleanupOperation(
       SELECT id FROM url_hostname_blocks
       WHERE url_hostname_id = ${hostnameId} AND lifted_at IS NULL
         AND domain_blocklist_source_id IS NULL AND relation_cleanup_root_block_id IS NULL
-      ORDER BY id LIMIT 1 FOR UPDATE`,
+      ORDER BY id LIMIT 1`,
   )
   const existing = existingRows[0]
   const ancestor = await lockPendingAncestorHostnameBlockCleanup(query, hostname)
@@ -78,16 +78,16 @@ export async function ensureHostnameBlockCleanupOperation(
     return rows[0]
   }
   if (existing) {
-    const { rows } = await query<HostnameBlockCleanupOperation>(
-      sql`/* ensureHostnameBlockCleanupOperation:attachExisting */
-        UPDATE url_hostname_blocks AS block
-        SET relation_cleanup_root_block_id = id,
-          relation_cleanup_blocked_hostname_count = 1
-        WHERE id = ${existing.id} AND relation_cleanup_root_block_id IS NULL
-        RETURNING `.append(cleanupOperationFields(sql`${hostname}::text`)),
-    )
-    if (!rows[0]) throw new Error('Hostname block cleanup operation was not attached')
-    return rows[0]
+    const { rowCount } = await query(sql`/* ensureHostnameBlockCleanupOperation:attachExisting */
+      UPDATE url_hostname_blocks
+      SET relation_cleanup_root_block_id = id, relation_cleanup_blocked_hostname_count = 1
+      WHERE id = ${existing.id} AND relation_cleanup_root_block_id IS NULL
+        AND lifted_at IS NULL AND domain_blocklist_source_id IS NULL
+    `)
+    if (rowCount !== 1) throw new Error('Hostname block cleanup operation was not attached')
+    const operation = await getHostnameBlockCleanupOperationInTransaction(query, existing.id)
+    if (!operation) throw new Error('Hostname block cleanup operation is missing')
+    return operation
   }
 
   const blockId = uuidv7()
