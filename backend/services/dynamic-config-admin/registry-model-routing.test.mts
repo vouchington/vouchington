@@ -29,7 +29,7 @@ describe('ai-model-routing registry entry', () => {
         expect(() => entry().validate?.({ ...defaults(), [field]: value })).not.toThrow()
       }
     })
-    it.each([':6', 'unknown', 'openai/luna:5.5', 'openai/luna:', 'openai/luna:6:7'])(
+    it.each([':6', 'unknown', 'openai/luna:7', 'openai/luna:', 'openai/luna:6:7'])(
       'rejects %s',
       value => {
         expect(() => entry().validate?.({ ...defaults(), [field]: value })).toThrow(

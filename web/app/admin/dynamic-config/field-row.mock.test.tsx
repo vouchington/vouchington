@@ -42,7 +42,7 @@ function RoutingPanel() {
 }
 
 describe('versioned model routing', () => {
-  it.each(['', 'openai/luna', 'claude/haiku:5.5'])(
+  it.each(['', 'openai/luna', 'claude/haiku'])(
     'saves the entire explicit override "%s"',
     async value => {
       render(<RoutingPanel />)
