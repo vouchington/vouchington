@@ -1,5 +1,34 @@
+import { randomUUID } from 'node:crypto'
+import { onTestFinished } from 'vitest'
 import { read, write, type TransactionQuery } from '@data-stores/psql'
 import { v7 } from 'uuid'
+import { withCommittedPostgresTransactionForTest } from '../postgres-transaction.mts'
+
+/** Both lanes need committed checkpoints without touching the shared retention singleton. */
+export async function createMediaDeliveryCursorForTest() {
+  const schema = `delivery_cursor_${randomUUID().replaceAll('-', '')}`
+  // no-mistakes-disable-next-line postgres-no-test-state-mutation -- Only the two racing connections use this unique namespace.
+  await write(`/* createDeliveryCursorSchema */ CREATE SCHEMA ${schema}`)
+  onTestFinished(async () => {
+    // no-mistakes-disable-next-line postgres-no-test-state-mutation -- Drop only this test's cursor and namespace.
+    await write(`/* dropDeliveryCursorSchema */ DROP SCHEMA ${schema} CASCADE`)
+  })
+  function run<Result>(operation: (query: TransactionQuery) => Promise<Result>) {
+    return withCommittedPostgresTransactionForTest(async query => {
+      await query(
+        `/* scopeDeliveryCursor */ SET LOCAL search_path TO ${schema}, pg_catalog, public`,
+      )
+      return operation(query)
+    })
+  }
+  await run(async query => {
+    // no-mistakes-disable-next-line postgres-no-test-state-mutation -- A session-local temporary table cannot be shared across independent transactions.
+    await query(`/* createPrivateDeliveryCursor */ CREATE TABLE ${schema}.media_delivery_change_retention_cursors
+      (LIKE public.media_delivery_change_retention_cursors INCLUDING ALL)`)
+    await resetMediaDeliveryRetentionCursorForTest(query)
+  })
+  return run
+}
 
 export async function insertAgedMediaDeliveryTransitionForTest(
   recordId: string,

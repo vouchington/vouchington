@@ -15,7 +15,11 @@ type Options = {
   changeIds?: readonly string[]
 }
 
-type Progress = { cursor_change_id: string | null; sweep_upper_bound_change_id: string | null }
+type Progress = {
+  version: string
+  cursor_change_id: string | null
+  sweep_upper_bound_change_id: string | null
+}
 
 /** A static-eligible id page bounds reads even if holds preserve every candidate. */
 export async function cleanupOldMediaDeliveryChanges(
@@ -49,7 +53,7 @@ async function deleteMediaDeliveryChangeSweepPage(
         VALUES (TRUE) ON CONFLICT DO NOTHING`)
       return (
         await query<Progress>(`/* readMediaDeliveryChangeRetentionCursor */
-          SELECT cursor_change_id, sweep_upper_bound_change_id
+          SELECT xmin::text AS version, cursor_change_id, sweep_upper_bound_change_id
           FROM media_delivery_change_retention_cursors WHERE is_singleton`)
       ).rows[0]!
     },
@@ -89,19 +93,21 @@ async function deleteMediaDeliveryChangeSweepPage(
       )
     },
     checkpoint: async (query, { progress, last, hasMore, upperBound }) => {
-      // Daily and AI retention share this cursor. A stale page leaves the other lane’s progress intact.
+      // The other lane can finish a sweep and restore both NULLs. Compare xmin within this page transaction to detect that write.
       await query(
         `/* checkpointMediaDeliveryChangeRetentionPage */
         UPDATE media_delivery_change_retention_cursors
         SET cursor_change_id = $1::uuid, sweep_upper_bound_change_id = $2::uuid
         WHERE is_singleton
           AND cursor_change_id IS NOT DISTINCT FROM $3::uuid
-          AND sweep_upper_bound_change_id IS NOT DISTINCT FROM $4::uuid`,
+          AND sweep_upper_bound_change_id IS NOT DISTINCT FROM $4::uuid
+          AND xmin::text = $5`,
         [
           hasMore ? last!.id : null,
           hasMore ? upperBound : null,
           progress.cursor_change_id,
           progress.sweep_upper_bound_change_id,
+          progress.version,
         ],
       )
     },
