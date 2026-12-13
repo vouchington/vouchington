@@ -1,3 +1,4 @@
+import sql from 'sql-template-strings'
 import { enqueueHackerNewsFlagsBestEffort } from '@queues/hacker-news-flags/enqueues'
 import {
   beginTransaction,
@@ -50,16 +51,16 @@ async function cleanupHackerNewsReferenceBatch(
   batchSize: number,
   urlIds?: readonly string[],
 ) {
+  const statement = sql`/* selectExpiredHackerNewsReferences */
+    SELECT url_id, (story_count > 0 OR comment_count > 0) AS present FROM url_hacker_news_totals
+    WHERE looked_up_at < ${cutoff}`
+  // Keep the scoped fixture predicate out of the scheduled sweep's generic plan.
+  if (urlIds !== undefined) statement.append(sql` AND url_id = ANY(${[...urlIds]}::uuid[])`)
   // lock-reason: prevents: deleting stories or comments from a newer lookup; writer: replaceHackerNewsReferences locks url_hacker_news_totals before replacing its children.
   // If refresh takes the totals lock first, retention skips it or sees the newer lookup time.
   // A refresh that waits for retention recreates a complete fresh snapshot after deletion.
-  const page = await query<{ url_id: string; present: boolean }>(
-    `/* selectExpiredHackerNewsReferences */
-      SELECT url_id, (story_count > 0 OR comment_count > 0) AS present FROM url_hacker_news_totals
-      WHERE looked_up_at < $1 AND ($3::uuid[] IS NULL OR url_id = ANY($3::uuid[]))
-      ORDER BY looked_up_at, url_id LIMIT $2 FOR UPDATE SKIP LOCKED`,
-    [cutoff, batchSize, urlIds ?? null],
-  )
+  statement.append(sql` ORDER BY looked_up_at, url_id LIMIT ${batchSize} FOR UPDATE SKIP LOCKED`)
+  const page = await query<{ url_id: string; present: boolean }>(statement)
   const ids = page.rows.map(row => row.url_id)
   if (ids.length === 0) return 0
   // The refresh writer caps each child set. Delete it by the same bounded URL page as the totals.

@@ -45,6 +45,13 @@ export async function runHackerNewsReadmissionScenarios(): Promise<void> {
             noSort: true,
           },
           { kind: 'queryBinds', token: 'looked_up_at' },
+          {
+            kind: 'boundedIndexRead',
+            relation: 'url_hacker_news_totals',
+            index: 'idx_url_hacker_news_totals__looked_up_at__url_id',
+            keys: ['looked_up_at', 'url_id'],
+            cutoffPage: page.after ? 'continuation' : 'first',
+          },
           { kind: 'maxProcessedRows', relation: 'url_hacker_news_totals', max: size },
         ],
         allowEmptyResult: page.expected === 0,

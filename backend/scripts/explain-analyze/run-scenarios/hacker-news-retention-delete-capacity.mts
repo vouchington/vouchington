@@ -74,6 +74,13 @@ export async function runHackerNewsRetentionDeleteCapacityScenario(): Promise<vo
           relation: 'url_hacker_news_comments',
           max: (batchSize + 1) * 18,
         },
+        {
+          kind: 'boundedIndexRead',
+          relation: 'url_hacker_news_totals',
+          index: 'url_hacker_news_totals_pkey',
+          keys: ['url_id'],
+          deleteByUuidPage: 'deleteExpiredHackerNewsTotals',
+        },
         { kind: 'maxProcessedRows', relation: 'url_hacker_news_totals', max: batchSize },
       ],
       seededRows: fixture.seededRows,

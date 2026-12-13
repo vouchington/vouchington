@@ -4,6 +4,7 @@ import {
   planNodeUsesIndex,
   processedRows,
 } from '@vouchington/explain-plan'
+import { assertCutoffPage } from './plan-cutoff-page.mts'
 import { baseRelationName } from './plan-nodes.mts'
 import type { PlanExpectation } from './plan-expectations.mts'
 
@@ -37,9 +38,12 @@ function constrainsKeys(condition: unknown, keys: readonly string[]): boolean {
 export function assertBoundedIndexRead(
   result: ExplainResult,
   nodes: readonly PlanNode[],
-  { relation, index, alternateIndex, keys, page, mergedPage, deleteByUuidPage }: BoundedIndexRead,
+  expectation: BoundedIndexRead,
 ): void {
+  const { relation, index, alternateIndex, keys, page, mergedPage, deleteByUuidPage } = expectation
   const reads = nodes.filter(node => baseRelationName(node) === relation)
+  if (expectation.cutoffPage)
+    return assertCutoffPage(result.name, nodes, reads, index, keys, expectation.cutoffPage)
   if (deleteByUuidPage) {
     // A sibling statement in the same capture must not read this relation either.
     if (!result.query_text.includes(deleteByUuidPage) && reads.length === 0) return
