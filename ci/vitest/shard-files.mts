@@ -93,13 +93,7 @@ if (import.meta.main) {
   )
   if (selected !== undefined && plan.fallbackReason !== undefined) {
     const uniform = Object.fromEntries(selected.map(file => [file, 1]))
-    const shardFiles = Object.fromEntries(
-      assignShards(selected, uniform, Number(shardTotal)).map((shard, index) => [
-        String(index + 1),
-        shard.join(' '),
-      ]),
-    )
-    plan = { shardFiles }
+    plan = planVitestShardFiles(selected, uniform, Number(shardTotal))
   }
   const output = process.env['GITHUB_OUTPUT']
   if (output) appendFileSync(output, `shard-files=${JSON.stringify(plan.shardFiles)}\n`)

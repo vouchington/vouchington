@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,6 +12,53 @@ import { VITEST_MAX_SHARD_LIST_CHARS, planVitestShardFiles } from './shard-files
 const files = ['a/a.test.mts', 'b/b.test.mts', 'c/c.test.mts', 'd/d.test.mts']
 
 describe('shard-files CLI', () => {
+  it('runs overlapping selected paths exactly once across the matrix without timings', () => {
+    using fixture = mkdtempDisposableSync(join(tmpdir(), 'voucha-vitest-shards-'))
+    const selected = ['web/a.test.ts', 'web/nested/web/a.test.ts']
+    mkdirSync(join(fixture.path, 'web/nested/web'), { recursive: true })
+    const log = join(fixture.path, 'executed')
+    for (const file of selected) {
+      writeFileSync(
+        join(fixture.path, file),
+        `import { appendFileSync } from 'node:fs'
+        test('fixture', () => appendFileSync(${JSON.stringify(log)}, '${file}\\n'))`,
+      )
+    }
+    const output = join(fixture.path, 'github-output')
+    execFileSync(process.execPath, ['ci/vitest/shard-files.mts', 'test-web', '2'], {
+      env: { CI_TEST_SELECTION: encodeSelection(selected), GITHUB_OUTPUT: output },
+    })
+    const lists = JSON.parse(readFileSync(output, 'utf8').slice('shard-files='.length)) as Record<
+      string,
+      string
+    >
+    for (const shard of [1, 2]) {
+      execFileSync(
+        'bash',
+        [
+          '-c',
+          'source ci/test-plan/vitest-args.sh && run_vitest_with_selection "$@"',
+          'bash',
+          process.execPath,
+          'node_modules/vitest/vitest.mjs',
+          'run',
+          '--root',
+          fixture.path,
+          '--globals',
+        ],
+        {
+          env: {
+            ...process.env,
+            CI_TEST_SELECTION: '',
+            CI_SHARD_FILES: lists[shard] ?? '',
+            CI_SHARD: `${shard}/2`,
+          },
+        },
+      )
+    }
+    expect(readFileSync(log, 'utf8').trim().split('\n').toSorted()).toEqual(selected)
+  })
+
   it('assigns a planned web integration file before workspace dependencies are installed', () => {
     using checkout = mkdtempDisposableSync(join(tmpdir(), 'voucha-vitest-shards-'))
     const root = fileURLToPath(new URL('../../', import.meta.url))
