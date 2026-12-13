@@ -85,6 +85,7 @@ async function cleanupRetainedMediaBindingsPage(
   const pagePlacementIds = page.map(row => row.placement_id)
   const { rows: images } = await query<{ id: string }>(
     `/* lockRetainedMediaBindingImages */
+     -- lock-reason: prevents: losing placement provenance between root and binding admission; writer: image placement creation.
      SELECT root.id FROM retained_image_identities root
      WHERE root.id = ANY($2::uuid[])
        AND EXISTS (SELECT 1 FROM retained_image_placement_bindings binding
@@ -94,6 +95,7 @@ async function cleanupRetainedMediaBindingsPage(
   )
   const { rows: locked } = await query<{ placement_id: string }>(
     `/* lockRetainedMediaBindings */
+     -- lock-reason: prevents: losing a pinned placement before its reference commits; writer: copyright target admission.
      SELECT placement_id FROM retained_image_placement_bindings
      WHERE placement_id = ANY($1::uuid[]) AND image_id = ANY($2::uuid[])
      ORDER BY placement_id FOR UPDATE SKIP LOCKED`,

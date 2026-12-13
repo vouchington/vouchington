@@ -1,7 +1,8 @@
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import type { PersistedPage } from './run-persisted-pages.mts'
 
-type PageState<Row> = {
+type PageState<Progress, Row> = {
+  progress: Progress
   last: Row | undefined
   hasMore: boolean
   upperBound: string
@@ -11,7 +12,7 @@ type PageState<Row> = {
 type PageSteps<Progress, Row, Continuation> = {
   query?: TransactionQuery
   batchSize: number
-  lockProgress: (query: TransactionQuery) => Promise<Progress>
+  readProgress: (query: TransactionQuery) => Promise<Progress>
   upperBound: (progress: Progress) => string
   select: (
     query: TransactionQuery,
@@ -20,24 +21,24 @@ type PageSteps<Progress, Row, Continuation> = {
     limit: number,
   ) => Promise<readonly Row[]>
   apply: (query: TransactionQuery, page: readonly Row[], upperBound: string) => Promise<number>
-  checkpoint: (query: TransactionQuery, state: PageState<Row>) => Promise<void>
+  checkpoint: (query: TransactionQuery, state: PageState<Progress, Row>) => Promise<void>
   continuation: (last: Row) => Continuation
 }
 
-/** One locked page, its mutation, and its persisted cursor commit or rollback together. */
+/** One page, its mutation, and its persisted cursor commit or rollback together. */
 export async function runKeysetRetentionPage<Progress, Row, Continuation>(
   steps: PageSteps<Progress, Row, Continuation>,
 ): Promise<PersistedPage<Continuation>> {
   await using owned = steps.query ? undefined : await beginTransaction()
   const query = steps.query ?? owned!
-  const progress = await steps.lockProgress(query)
+  const progress = await steps.readProgress(query)
   const upperBound = steps.upperBound(progress)
   const candidates = await steps.select(query, progress, upperBound, steps.batchSize + 1)
   const page = candidates.slice(0, steps.batchSize)
   const deleted = await steps.apply(query, page, upperBound)
   const hasMore = candidates.length > steps.batchSize
   const last = page.at(-1)
-  await steps.checkpoint(query, { last, hasMore, upperBound, deleted })
+  await steps.checkpoint(query, { progress, last, hasMore, upperBound, deleted })
   if (owned) await owned.commit()
   return {
     deleted,

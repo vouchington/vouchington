@@ -27,6 +27,7 @@ export async function cleanupDeletedConversationPage(
   const cursor = (
     await query<Cursor>(
       `/* lockDeletedConversationRetentionCursor */
+       -- lock-reason: prevents: overwriting a newer checkpoint; writer: concurrent conversation drain.
        SELECT cursor_at::text AS cursor_at, cursor_record_id, sweep_cutoff_at
        FROM operational_tombstone_retention_cursors
        WHERE cleanup_name = 'deleted_conversations' FOR UPDATE`,
@@ -92,6 +93,7 @@ export async function cleanupDeletedConversationPage(
     }
     const receiptPage = await query<{ subscription_id: string }>(
       `/* listDeletedConversationNotificationReceiptPage */
+       -- lock-reason: prevents: waiting on a receipt while holding its intent; writer: push outcome persistence.
        SELECT subscription_id FROM notification_push_intent_subscription_receipts
        WHERE user_id = $1::uuid AND notification_id = $2::uuid
        ORDER BY user_id, notification_id, subscription_id

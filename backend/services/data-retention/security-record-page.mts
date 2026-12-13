@@ -21,9 +21,9 @@ export async function cleanupSecuritySourcePageInTransaction(
     [source],
   )
   const progress = await query<{ cursor_at: string | null; cursor_id: string | null }>(
-    `/* lockSecurityRetentionCursor */
+    `/* readSecurityRetentionCursor */
      SELECT cursor_at::text AS cursor_at, cursor_id FROM security_retention_cleanup_cursors
-     WHERE source = $1::security_retention_sources FOR UPDATE`,
+     WHERE source = $1::security_retention_sources`,
     [source],
   )
   const cursor = progress.rows[0]
@@ -62,17 +62,18 @@ export async function cleanupSecuritySourcePageInTransaction(
   let selected = scanned
   if (needsAccountLocks && scanned.length > 0) {
     const scannedIds = scanned.map(row => row.id)
-    const lockedIds =
-      source === 'copyright_rationales_attempts'
-        ? await lockCopyrightRationaleRetentionPage(query, scannedIds)
-        : await lockOAuthRetentionPageAccounts(
-            query,
-            source === 'oauth_events'
-              ? 'oauth_authorization_server_events'
-              : 'oauth_native_session_token_mints',
-            scannedIds,
-          )
-    selected = scanned.filter(row => lockedIds.has(row.id))
+    if (source === 'copyright_rationales_attempts') {
+      const lockedIds = await lockCopyrightRationaleRetentionPage(query, scannedIds)
+      selected = scanned.filter(row => lockedIds.has(row.id))
+    } else {
+      await lockOAuthRetentionPageAccounts(
+        query,
+        source === 'oauth_events'
+          ? 'oauth_authorization_server_events'
+          : 'oauth_native_session_token_mints',
+        scannedIds,
+      )
+    }
   }
   if (source === 'oauth_events') {
     // The trigger accepts only old, nonessential events inside this transaction.
@@ -127,7 +128,7 @@ async function lockOAuthRetentionPageAccounts(
   query: TransactionQuery,
   table: 'oauth_authorization_server_events' | 'oauth_native_session_token_mints',
   ids: readonly string[],
-): Promise<ReadonlySet<string>> {
+): Promise<void> {
   const accounts = await query<{ user_id: string }>(
     table === 'oauth_authorization_server_events'
       ? `/* listOAuthRetentionPageAccounts */
@@ -143,15 +144,4 @@ async function lockOAuthRetentionPageAccounts(
     query,
     accounts.rows.map(account => account.user_id),
   )
-  const locked = await query<{ id: string }>(
-    table === 'oauth_authorization_server_events'
-      ? `/* lockOAuthRetentionPageRows */
-     SELECT id FROM oauth_authorization_server_events
-     WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE SKIP LOCKED`
-      : `/* lockOAuthRetentionPageRows */
-     SELECT id FROM oauth_native_session_token_mints
-     WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE SKIP LOCKED`,
-    [ids],
-  )
-  return new Set(locked.rows.map(row => row.id))
 }

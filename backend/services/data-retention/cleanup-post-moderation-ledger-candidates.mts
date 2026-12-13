@@ -44,6 +44,7 @@ export async function processPostModerationCandidatePage(
   if (postIds.length === 0) return { changed: 0, needsRetry: false }
   const { rows: lockedPosts } = await query<{ id: string }>(
     `/* cleanupPostModerationLedgerPage.lockPagePosts */
+     -- lock-reason: prevents: erasing the current version or the wrong evidence; writer: post content reversion.
      SELECT id FROM posts WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE`,
     [postIds],
   )

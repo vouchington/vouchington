@@ -24,6 +24,7 @@ export async function terminateRetainedMembershipGrants(
           OR EXISTS (SELECT 1 FROM membership_source_states state
             WHERE state.membership_source_id = grant_row.membership_source_id
               AND state.cancelled_at IS NULL AND state.expired_at IS NULL))
+      -- lock-reason: prevents: locking source state before its grant and deadlocking; writer: staff grant revocation.
       ORDER BY grant_row.id LIMIT ${batchSize} FOR UPDATE OF grant_row
     ), revoked_grants AS (
       UPDATE membership_grants grant_row

@@ -86,6 +86,7 @@ export async function cleanupOperationalTombstonePage(
     rows: [cursor],
   } = await query<OperationalTombstoneCursor>(
     `/* lockOperationalTombstoneCursor */
+     -- lock-reason: prevents: skipping rows under a stale cutoff; writer: overlapping tombstone continuation.
      SELECT cursor_at::text AS cursor_at, cursor_record_id, sweep_cutoff_at
      FROM operational_tombstone_retention_cursors
      WHERE cleanup_name = $1 FOR UPDATE`,

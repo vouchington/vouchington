@@ -2,11 +2,6 @@
   "version": 1,
   "sites": [
     {
-      "key": "01352204959b06bf1a00ef23fb46dad6#1",
-      "file": "backend/services/data-retention/cleanup-post-moderation-ledger-hash-work.mts",
-      "category": "for-share"
-    },
-    {
       "key": "0150326d68c41960dc326ab7b62d057d#1",
       "file": "backend/services/oauth/authorization-completion-persistence.mts",
       "category": "for-update"
@@ -32,24 +27,9 @@
       "category": "for-no-key-update"
     },
     {
-      "key": "054a246644bfb48598389e7d9b05a566#1",
-      "file": "backend/services/data-retention/security-record-page.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "0667047388372889c3d80b94a87606ef#1",
       "file": "backend/services/data-retention/cleanup-deleted-conversations.mts",
       "category": "for-update"
-    },
-    {
-      "key": "066fb26757ec934e27bd5d8b46adbeef#1",
-      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
-      "category": "skip-locked"
-    },
-    {
-      "key": "07c7cbb9b79df2c4ad858d545f7df00b#1",
-      "file": "backend/services/data-retention/cleanup-experience-series.mts",
-      "category": "for-no-key-update"
     },
     {
       "key": "0831f9c8074d042bb93e6bd16655765c#1",
@@ -69,6 +49,11 @@
     {
       "key": "0982f63b6502b64c0ef6a13bd8b371e0#1",
       "file": "backend/services/copyright-notices/retention-case-purge-evidence.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "0a65cc177d32eba14e97e7d412acfefa#1",
+      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
       "category": "for-update"
     },
     {
@@ -97,11 +82,6 @@
       "category": "for-update"
     },
     {
-      "key": "0f7c7b2d9ef24106e897834bfae6f7c3#1",
-      "file": "backend/services/data-retention/security-record-page.mts",
-      "category": "for-update"
-    },
-    {
       "key": "10b3307fef615c575e3c52b168fa1878#1",
       "file": "backend/services/copyright-notices/email-recommendations.mts",
       "category": "for-key-share"
@@ -120,11 +100,6 @@
       "key": "13254c8681ad4d90c8be21e5380cb4dc#1",
       "file": "backend/services/notifications-push/push-intents.mts",
       "category": "for-update"
-    },
-    {
-      "key": "1352255cfdb0f1fb69e66ca01fc1a3eb#1",
-      "file": "backend/services/data-retention/cleanup-hostname-block-references.mts",
-      "category": "skip-locked"
     },
     {
       "key": "14bc3c45d69d321733a4472b42b9f063#1",
@@ -190,11 +165,6 @@
       "key": "1c48a68a447f99af4983f7fa6c6a3aec#1",
       "file": "backend/services/posts/review-successions/candidates.mts",
       "category": "for-no-key-update"
-    },
-    {
-      "key": "1e0f40ba760baa821bb2d1b5c6ccbb2c#1",
-      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
-      "category": "for-update"
     },
     {
       "key": "1ec0fdfda0f3dade7daa5e281ce5df47#1",
@@ -267,6 +237,11 @@
       "category": "for-update"
     },
     {
+      "key": "2ed770ff0f0139db40bf9c53184068be#1",
+      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
+      "category": "for-update"
+    },
+    {
       "key": "3038cbf1881b1595a24daeeb2df3e129#1",
       "file": "backend/services/oauth-authorization-server/retention-tokens.mts",
       "category": "skip-locked"
@@ -282,11 +257,6 @@
       "category": "for-update"
     },
     {
-      "key": "327ec41a195f7ed14026fb3a981edbd8#1",
-      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "33706008f7388538ce78447ea4493d76#1",
       "file": "backend/services/copyright-notices/retention-case-purge-email-links.mts",
       "category": "nowait"
@@ -299,11 +269,6 @@
     {
       "key": "3508b2292c2e42d7da8f3281c7be6e83#1",
       "file": "backend/services/copyright-notices/dsa-statement-submission-claims.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "36218d9182c31cd2ef33fdda127c069d#1",
-      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
       "category": "for-update"
     },
     {
@@ -382,11 +347,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "44c053514f4af9f894987e09306eec6c#1",
-      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "45322821fae418bd0bee8df11c0a508e#1",
       "file": "backend/services/copyright-notices/email-recommendations.mts",
       "category": "for-share"
@@ -397,13 +357,13 @@
       "category": "for-no-key-update"
     },
     {
-      "key": "4d39a6bb908f141ff2d655b88a1b6c7b#1",
-      "file": "backend/services/data-retention/cleanup-import-batches.mts",
+      "key": "4c7a2da340de4df0dcc5177f9ef3f296#1",
+      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
       "category": "for-update"
     },
     {
-      "key": "4d98624219084fd0ebdba57df4383a1f#1",
-      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
+      "key": "4d39a6bb908f141ff2d655b88a1b6c7b#1",
+      "file": "backend/services/data-retention/cleanup-import-batches.mts",
       "category": "for-update"
     },
     {
@@ -432,6 +392,11 @@
       "category": "for-update"
     },
     {
+      "key": "50c73d2c1f363d12a2ef7d240512211e#1",
+      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
+      "category": "skip-locked"
+    },
+    {
       "key": "513377f9800902cb26fc9d588e3ababa#1",
       "file": "backend/services/copyright-notices/restoration.mts",
       "category": "for-update"
@@ -447,11 +412,6 @@
       "category": "for-update"
     },
     {
-      "key": "53ad9a6e18130f6aa86279a2eabd71df#1",
-      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "53e8dc1f27f7a4bea906219836c228f7#1",
       "file": "backend/services/copyright-notices/retention-case-purge-phases.mts",
       "category": "for-update"
@@ -460,6 +420,11 @@
       "key": "53ebe607f96f9981cdf0d29d9133d11e#1",
       "file": "backend/services/bluesky-accounts/native-callback-failure.mts",
       "category": "for-update"
+    },
+    {
+      "key": "570d9ce8c3f29207db15601f86d4ab5a#1",
+      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
+      "category": "skip-locked"
     },
     {
       "key": "576d0425dc94e6bafddd4551b5ae8281#1",
@@ -537,16 +502,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "609986c2646652233f18a06bb29358c8#1",
-      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "60d32ed2e56ae44d5451a2bc165d9570#1",
-      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "6146699c3aa23d535e77bb5b22053e4d#1",
       "file": "backend/services/rss-feeds/update-current-user.mts",
       "category": "for-update"
@@ -564,6 +519,11 @@
     {
       "key": "679b71e0c760a4fea124c191bc370edd#1",
       "file": "backend/services/data-retention/cleanup-import-batches.mts",
+      "category": "skip-locked"
+    },
+    {
+      "key": "68c54b73c99be28257893138303d00f2#1",
+      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
       "category": "skip-locked"
     },
     {
@@ -677,14 +637,14 @@
       "category": "for-no-key-update"
     },
     {
+      "key": "7792c44e243ee6b6a834755912110ae6#1",
+      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
+      "category": "for-update"
+    },
+    {
       "key": "77dd99fef025364e5dc59646798c4067#1",
       "file": "backend/services/account-data-requests/recovery.mts",
       "category": "skip-locked"
-    },
-    {
-      "key": "78294e2e285b64b6748db30457c5a6ff#1",
-      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
-      "category": "for-update"
     },
     {
       "key": "78af413061cae02ef8aa2d4044240127#1",
@@ -694,11 +654,6 @@
     {
       "key": "78ef698171dde959d3f73e239035a747#1",
       "file": "backend/services/oauth-authorization-server/authorization-code-tokens.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "7ab154c30e0e213fb2170f0d054ff15d#1",
-      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
       "category": "for-update"
     },
     {
@@ -747,6 +702,11 @@
       "category": "skip-locked"
     },
     {
+      "key": "86e074aa29f451e9fbd45faa017fa522#1",
+      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
+      "category": "for-update"
+    },
+    {
       "key": "886adf6107313123161f37147f7c8043#1",
       "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
       "category": "for-update"
@@ -789,6 +749,11 @@
     {
       "key": "90bc15da3970fe1c2a0c007fefafe48d#1",
       "file": "backend/services/data-retention/cleanup-auth-session-candidates.mts",
+      "category": "for-update"
+    },
+    {
+      "key": "918c2070b93a3513f60c9058e0ca4d9a#1",
+      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
       "category": "for-update"
     },
     {
@@ -897,6 +862,11 @@
       "category": "for-no-key-update"
     },
     {
+      "key": "a5c2cb489a822e33dd5bfedd170b9cc6#1",
+      "file": "backend/services/data-retention/cleanup-hostname-block-references.mts",
+      "category": "for-update"
+    },
+    {
       "key": "a6ccb95f2d872c26c560448d25dd49cb#1",
       "file": "backend/services/passkeys/get.mts",
       "category": "for-update"
@@ -947,11 +917,6 @@
       "category": "for-key-share"
     },
     {
-      "key": "adc58536b6de0f69d1ae8280283153d5#1",
-      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "ae0ff848e87682fcba6cd0d2b8e8f895#1",
       "file": "backend/services/copyright-notices/last-legal-activity.mts",
       "category": "for-no-key-update"
@@ -972,22 +937,12 @@
       "category": "for-update"
     },
     {
-      "key": "b06bcc50abda1aaf55c5865b495d786c#1",
-      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
-      "category": "for-update"
-    },
-    {
       "key": "b11be2b8cdbf85e42dbf3bf2337c015f#1",
       "file": "backend/services/data-retention/cleanup-import-batches.mts",
       "category": "for-update"
     },
     {
-      "key": "b2d83216d73ab3820a33eae979600e30#1",
-      "file": "backend/services/data-retention/security-record-page.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "b3bc1f1df14a9b3ec15da0cd3027fc2f#1",
+      "key": "b1cab26a4409ef3650c5865065d69be6#1",
       "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
       "category": "skip-locked"
     },
@@ -1035,6 +990,11 @@
       "key": "baae14b7f0f006752d7b51ec9a61bdd7#1",
       "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
       "category": "for-update"
+    },
+    {
+      "key": "bab87fc47f2e0e4b8ad577186269c22e#1",
+      "file": "backend/services/data-retention/cleanup-hostname-block-references.mts",
+      "category": "skip-locked"
     },
     {
       "key": "bcd0d3f0652a395ed6682211b109dd2a#1",
@@ -1162,6 +1122,11 @@
       "category": "for-update"
     },
     {
+      "key": "d279ded3a161fafb997e5be8eb40bc56#1",
+      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
+      "category": "skip-locked"
+    },
+    {
       "key": "d2e5a1ff9e51920d11d8331eaeb10584#1",
       "file": "backend/services/media-delivery-safety/delivery-lock.mts",
       "category": "for-update"
@@ -1169,11 +1134,6 @@
     {
       "key": "d2e8e61156aab96a907c7645e5e88e24#1",
       "file": "backend/services/data-retention/cleanup-import-batches.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "d33dbf29f91d2d3d7ca01cc538715716#1",
-      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
       "category": "for-update"
     },
     {
@@ -1302,19 +1262,9 @@
       "category": "skip-locked"
     },
     {
-      "key": "e347c435d1b26b9020fbe33823d17c84#1",
-      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "e4699c7c837331ab261f272a54c11d29#1",
       "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
       "category": "skip-locked"
-    },
-    {
-      "key": "e5ee6d0713ff7184aae7bb94a09eae94#1",
-      "file": "backend/services/data-retention/security-record-page.mts",
-      "category": "for-update"
     },
     {
       "key": "e997d9530cccc1caa4215064ec3408b8#1",
@@ -1329,11 +1279,6 @@
     {
       "key": "ed136303963ed00c32aa57f71028581b#1",
       "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "ee24de464cb6ae218e94b3dd6f3a27b3#1",
-      "file": "backend/services/data-retention/cleanup-hostname-block-references.mts",
       "category": "for-update"
     },
     {
@@ -1382,11 +1327,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "f585ddc5de1cb460ba54029379d8b409#1",
-      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
-      "category": "for-update"
-    },
-    {
       "key": "f63d7fad10a0215c14b8493ee0a17d87#1",
       "file": "backend/services/user-deletions/lifecycle.mts",
       "category": "for-update"
@@ -1417,11 +1357,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "fad62ceff5a6bd4da64b7e9192938269#1",
-      "file": "backend/services/data-retention/security-record-page.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "fdf5caf8b5828d7e6cdf095ddbdb1e0a#1",
       "file": "backend/services/copyright-notices/counter-notice-reviews.mts",
       "category": "for-update"
@@ -1430,6 +1365,11 @@
       "key": "fe678c01499ed70bbcbc7c0c446a0662#1",
       "file": "backend/services/urls-domains-blacklist-sync/membership-version.mts",
       "category": "for-update"
+    },
+    {
+      "key": "ffb570d10d1ae7d60428110685cc614a#1",
+      "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
+      "category": "skip-locked"
     },
     {
       "key": "ffec5c8e343e3d8dbbd7be73c9849961#1",

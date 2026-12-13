@@ -21,6 +21,7 @@ export async function lockVoteBallotCleanupCursor(
   )
   const { rows } = await query<StoredCursor>(
     `/* lockVoteBallotCleanupCursor */
+     -- lock-reason: prevents: advancing a stale sweep cutoff; writer: daily sweep and vote continuation.
      SELECT cursor_vote_id, sweep_cutoff_id
      FROM vote_ballot_cleanup_cursors WHERE family = $1::vote_ballot_cleanup_families FOR UPDATE`,
     [voteTable],
