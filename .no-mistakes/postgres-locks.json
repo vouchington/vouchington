@@ -3289,12 +3289,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/crawls/create.mts",
-      "key": "e20bb8d919cc5ca870bf62d7d4b4b1b3#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/crawls/dispatch-per-hostname.mts",
       "key": "2752215a0f445af6576983d1a3b5eb2e#1",
       "reason": "executor SQL could not be resolved",
@@ -3315,30 +3309,6 @@
     {
       "file": "backend/services/crawls/dispatch-tier-sql.mts",
       "key": "a92090e04f9bc4bfa5979f3c6bbb0dd0#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/crawls/get-latest-html-snapshot-before.mts",
-      "key": "260667bc759e7be983358d5ae6328356#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/crawls/get.mts",
-      "key": "0e1e84b412e54f27c3e122113d57fab6#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/crawls/get.mts",
-      "key": "a33096bc39a327d0da57d2fa30dd8c25#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/crawls/get.mts",
-      "key": "b38eaef7942a659289ac8a6e54902189#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
