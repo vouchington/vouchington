@@ -11,6 +11,7 @@ import {
   type CopyrightEmailThreadMatch,
 } from './email-thread-match.mts'
 import {
+  copyrightSesMessageId,
   normalizedCopyrightEmailReplyValues,
   type CopyrightEmailThreadInput,
   type CopyrightEmailThreadReferenceRow,
@@ -94,5 +95,10 @@ async function deriveCopyrightEmailThreadInTransaction(
     }
   }
   await transaction.commit()
+  if (match?.matchedIntakeId === null) {
+    console.info('copyright_email_outbound_reply_matched', {
+      sesDomainStripped: copyrightSesMessageId(match.matchedReference) !== match.matchedReference,
+    })
+  }
   return match
 }
