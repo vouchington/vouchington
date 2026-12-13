@@ -117,6 +117,16 @@ describe('merge-group self-cancel', () => {
     expect(wrong).toEqual([])
   })
 
+  it('reserves stop-sibling-workflows for Static', () => {
+    expect(
+      areas
+        .filter(
+          ({ gate, jobs }) => gate !== 'static' && Object.hasOwn(jobs, 'stop-sibling-workflows'),
+        )
+        .map(({ gate }) => gate),
+    ).toEqual([])
+  })
+
   it('grants actions: write only to the checkout-free cancel jobs', () => {
     const widened = areas.flatMap(({ gate, cancels }) =>
       cancels
@@ -127,7 +137,10 @@ describe('merge-group self-cancel', () => {
     // No other area job, and no job in a reusable workflow it calls, can write with the run token.
     const writers = areas.flatMap(({ gate, jobs }) =>
       Object.entries(jobs)
-        .filter(([id]) => !id.startsWith('cancel-') && id !== 'stop-sibling-workflows')
+        .filter(
+          ([id]) =>
+            !id.startsWith('cancel-') && !(gate === 'static' && id === 'stop-sibling-workflows'),
+        )
         .flatMap(([id, job]) =>
           [job, ...reachable(job)].map(candidate => [`${gate}#${id}`, candidate] as const),
         )

@@ -40,11 +40,12 @@ const preparations: Record<string, string[]> = {
 const readWorkflow = (path: string): Workflow => load(readFileSync(path, 'utf8')) as Workflow
 // Merge-group fail-fast jobs sit beside the suites and are not part of the gate DAG; see
 // merge-group-self-cancel.test.mts.
-const withoutCancelJobs = (workflow: Workflow): Workflow => ({
+const withoutCancelJobs = (area: string, workflow: Workflow): Workflow => ({
   ...workflow,
   jobs: Object.fromEntries(
     Object.entries(workflow.jobs ?? {}).filter(
-      ([id]) => !id.startsWith('cancel-') && id !== 'stop-sibling-workflows',
+      ([id]) =>
+        !id.startsWith('cancel-') && !(area === 'static' && id === 'stop-sibling-workflows'),
     ),
   ),
 })
@@ -57,7 +58,7 @@ const backendWeb = readWorkflow(`${workflowsDir}/backend-web.yml`)
 const areas = ['backend', 'cloudflare-worker', 'lambdas', 'static', 'tooling', 'web'].map(area => {
   const combined = mainTestsAreas.has(area)
   const fullWorkflow = combined ? backendWeb : readWorkflow(`${workflowsDir}/${area}.yml`)
-  const workflow = withoutCancelJobs(fullWorkflow)
+  const workflow = withoutCancelJobs(area, fullWorkflow)
   if (combined) {
     const jobs = workflow.jobs ?? {}
     const other = area === 'web' ? 'backend' : 'web'
