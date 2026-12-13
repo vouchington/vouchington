@@ -1,0 +1,23 @@
+CREATE TABLE eval_jobs (
+  id UUID DEFAULT uuidv7() CONSTRAINT pk_eval_jobs PRIMARY KEY,
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  eval_set_id UUID NOT NULL,
+  requested_by_id UUID NOT NULL,
+  due_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  revision INTEGER NOT NULL DEFAULT 0,
+  progress JSONB NOT NULL,
+  CONSTRAINT fk_eval_jobs__set FOREIGN KEY (eval_set_id) REFERENCES eval_sets ON DELETE CASCADE,
+  CONSTRAINT fk_eval_jobs__requester FOREIGN KEY (requested_by_id) REFERENCES users ON DELETE CASCADE
+);
+CREATE INDEX idx_eval_jobs__set ON eval_jobs (eval_set_id);
+CREATE INDEX idx_eval_jobs__requester ON eval_jobs (requested_by_id);
+CREATE INDEX idx_eval_jobs__due ON eval_jobs (due_at, id);
+
+COMMENT ON TABLE eval_jobs IS 'In-flight comparisons. Removed atomically with publication or after the configured retention window (default and maximum seven days) by listDueEvalJobs.';
+COMMENT ON COLUMN eval_jobs.id IS 'UUIDv7 delivery identity.';
+COMMENT ON COLUMN eval_jobs.created_at IS 'Admission time derived from the job id.';
+COMMENT ON COLUMN eval_jobs.eval_set_id IS 'Frozen case library, deleted with the set.';
+COMMENT ON COLUMN eval_jobs.requested_by_id IS 'Actor reauthorized before provider calls.';
+COMMENT ON COLUMN eval_jobs.due_at IS 'Next reconciliation time or expiry of the active worker claim.';
+COMMENT ON COLUMN eval_jobs.revision IS 'Fences stale workers after a new claim.';
+COMMENT ON COLUMN eval_jobs.progress IS 'Case and prompt references, remote receipts and partial observations. Never contains credentials.';

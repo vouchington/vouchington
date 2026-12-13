@@ -1,0 +1,83 @@
+import { write } from '@data-stores/psql'
+import { getEvalConfig } from './config.mts'
+import type { Attempt, Run } from './run-types.mts'
+
+export type Progress = {
+  arms: Run['arms']
+  caseIds: string[]
+  verdictPromptId?: string
+  planned: number
+  pilot: boolean
+  keyId: string | null
+  armIndex: number
+  round: number
+  attempts: Attempt[]
+  phase: 'ready' | 'submitting' | 'polling'
+}
+
+export type EvalJob = {
+  id: string
+  requested_by_id: string
+  eval_set_id: string
+  revision: number
+  progress: Progress
+}
+
+export async function saveEvalJob(actor: string, setId: string, progress: Progress) {
+  // lock-reason: prevents: restoring requester identity after deletion; writer: deleteUser.
+  const { rows } = await write<{ id: string }>(
+    `/* saveEvalJob */
+     INSERT INTO eval_jobs (requested_by_id, eval_set_id, progress)
+     SELECT $1, $2, $3 FROM fn_lock_active_user_for_mutation($1)
+     RETURNING id`,
+    [actor, setId, JSON.stringify(progress)],
+  )
+  return rows[0]!.id
+}
+
+export async function listDueEvalJobs(pageSize: number) {
+  const { adminEnabled, moderatorEnabled, jobRetentionDays } = getEvalConfig()
+  await write(
+    `/* expireEvalJobs */
+     DELETE FROM eval_jobs WHERE id IN (
+       SELECT id FROM eval_jobs WHERE id < fn_min_uuidv7(now() - $2::integer * interval '1 day')
+       ORDER BY id LIMIT $1
+     )`,
+    [pageSize, jobRetentionDays],
+  )
+  if (!adminEnabled && !moderatorEnabled) return []
+  const { rows } = await write<{ id: string }>(
+    `/* listDueEvalJobs */
+     SELECT j.id FROM eval_jobs j JOIN eval_sets s ON j.eval_set_id = s.id
+     WHERE j.due_at <= now()
+       AND CASE WHEN s.community_id IS NULL THEN $1::boolean ELSE $2::boolean END
+     ORDER BY j.due_at, j.id LIMIT $3`,
+    [adminEnabled, moderatorEnabled, pageSize],
+  )
+  return rows.map(row => row.id)
+}
+
+// Reclaiming a lost delivery fences the old worker. Only the current revision can
+// advance the state or consume the job in the publication transaction.
+export async function claimEvalJob(id: string) {
+  const { adminEnabled, moderatorEnabled } = getEvalConfig()
+  const { rows } = await write<EvalJob>(
+    `/* claimEvalJob */
+     UPDATE eval_jobs j SET revision = revision + 1, due_at = now() + interval '10 minutes'
+     FROM eval_sets s WHERE j.id = $1 AND j.eval_set_id = s.id AND j.due_at <= now()
+       AND CASE WHEN s.community_id IS NULL THEN $2::boolean ELSE $3::boolean END
+     RETURNING j.id, j.eval_set_id, j.requested_by_id, j.revision, j.progress`,
+    [id, adminEnabled, moderatorEnabled],
+  )
+  return rows[0]
+}
+
+export async function checkpointEvalJob(job: EvalJob, delaySeconds: number) {
+  const { rowCount } = await write(
+    `/* checkpointEvalJob */
+     UPDATE eval_jobs SET progress = $3, due_at = now() + make_interval(secs => $4)
+     WHERE id = $1 AND revision = $2`,
+    [job.id, job.revision, JSON.stringify(job.progress), delaySeconds],
+  )
+  return rowCount === 1
+}

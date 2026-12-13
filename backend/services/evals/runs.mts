@@ -8,7 +8,12 @@ import type { Run, Attempt } from './run-types.mts'
 
 // Publish one immutable terminal record, including partial results after early stopping.
 // The runner owns work in progress. No provider calls happen inside this transaction.
-export async function recordEvalRun(currentUserId: string, run: Run, attempts: Attempt[]) {
+export async function recordEvalRun(
+  currentUserId: string,
+  run: Run,
+  attempts: Attempt[],
+  claim?: { id: string; revision: number },
+) {
   const set = await authorizeEvalSet(currentUserId, run.eval_set_id)
   assert(run.arms.length > 0, 400, 'Missing eval arms')
   assert(
@@ -22,6 +27,15 @@ export async function recordEvalRun(currentUserId: string, run: Run, attempts: A
   await query(`/* recordEvalRun.lockActiveUser */ SELECT fn_lock_active_user_for_mutation($1)`, [
     currentUserId,
   ])
+  if (claim) {
+    const consumed = await query(
+      `/* publishEvalJob */
+       DELETE FROM eval_jobs WHERE id = $1 AND revision = $2
+         AND requested_by_id = $3 AND eval_set_id = $4`,
+      [claim.id, claim.revision, currentUserId, run.eval_set_id],
+    )
+    assert(consumed.rowCount, 409, 'Eval job claim expired')
+  }
   const { rows } = await query<{ id: string }>(
     `/* recordEvalRun */
        INSERT INTO eval_runs (eval_set_id, classifier_id, community_id, requested_by_id,
