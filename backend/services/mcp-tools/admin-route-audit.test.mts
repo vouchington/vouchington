@@ -2,14 +2,14 @@
  * Tool calls on POST /api/v1/admin/mcp: which admin tokens may invoke which tools, and the audit
  * row each call leaves. Dedicated fixture tools isolate scope filtering and audit behavior.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
 import {
   readTestMcpCallAuditEvents,
   readTestMcpCallAuditRowText,
 } from '@voucha/test-helpers/entities/mcp-call-audit'
-import { ALL_TOOLS } from '@voucha/mcp/registry/index'
+import { registerTestMcpTools } from '@voucha/test-helpers/mcp-tool-registration'
 import type { Tool } from '@services/openai-agents/tool-types'
 import { issueTestOAuthTokensForClient } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 import type { PrivateUser } from '@services/users/types'
@@ -84,17 +84,10 @@ async function issueAdmin(scope: string) {
 type JsonRpcBody = { error?: { code: number; message: string }; result?: { tools?: unknown[] } }
 
 describe('POST /api/v1/admin/mcp tool calls', () => {
-  beforeAll(() => {
-    ;(ALL_TOOLS as Tool[]).push(...FIXTURES)
-  })
+  beforeAll(() => registerTestMcpTools(...FIXTURES))
 
   beforeEach(() => {
     invoked.mockReset()
-  })
-
-  afterAll(() => {
-    const tools = ALL_TOOLS as Tool[]
-    for (const fixture of FIXTURES) tools.splice(tools.indexOf(fixture), 1)
   })
 
   it('lists only the fixture tools the token scopes allow', async () => {

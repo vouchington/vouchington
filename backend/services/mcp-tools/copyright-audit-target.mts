@@ -45,9 +45,9 @@ export async function resolveCopyrightUserTargetsForAudit(
   )
   for (const [index, userId] of resolved.entries()) {
     if (!userId) continue
-    const { args, event } = pending[index]!
-    args['accountUserId'] = userId
-    event.copyrightTarget = { kind: 'account_user', id: userId }
+    const { args: dispatchArgs, event: auditEvent } = pending[index]!
+    dispatchArgs['accountUserId'] = userId
+    auditEvent.copyrightTarget = { kind: 'account_user', id: userId }
   }
 }
 

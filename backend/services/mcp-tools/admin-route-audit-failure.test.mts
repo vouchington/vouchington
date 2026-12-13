@@ -2,12 +2,12 @@
  * Audit-storage failure behavior of POST /api/v1/admin/mcp: a call that cannot be recorded first
  * is refused before it runs, while a lost follow-up tool_error row never fails a finished call.
  */
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
 import { readTestMcpCallAuditEvents } from '@voucha/test-helpers/entities/mcp-call-audit'
 import { removeTestUserRole } from '@voucha/test-helpers/entities/user-role-removal'
-import { ALL_TOOLS } from '@voucha/mcp/registry/index'
+import { registerTestMcpTools } from '@voucha/test-helpers/mcp-tool-registration'
 import type { Tool } from '@services/openai-agents/tool-types'
 import { issueTestOAuthTokens } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
@@ -50,16 +50,9 @@ function postAdminMcp(token: string, body: object) {
 }
 
 describe('POST /api/v1/admin/mcp when the audit log is unavailable', () => {
-  beforeAll(() => {
-    ;(ALL_TOOLS as Tool[]).push(failingTool)
-  })
+  beforeAll(() => registerTestMcpTools(failingTool))
 
   afterEach(() => vi.restoreAllMocks())
-
-  afterAll(() => {
-    const tools = ALL_TOOLS as Tool[]
-    tools.splice(tools.indexOf(failingTool), 1)
-  })
 
   it('refuses the call with 503 and never hands it to the MCP server', async () => {
     const { user, token } = await issueAdmin()

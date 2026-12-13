@@ -3,7 +3,7 @@
  * for a user API key. Fixture tools stand in for production ones so that a tool running, or not
  * running, is observable.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { mcpToolsWorkConfig } from '@services/mcp-work-config'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -16,7 +16,7 @@ import {
   issueTestUserMcpCredential,
   type UserMcpCredentialKind,
 } from '@voucha/test-helpers/mcp-user-credentials'
-import { ALL_TOOLS } from '@voucha/mcp/registry/index'
+import { registerTestMcpTools } from '@voucha/test-helpers/mcp-tool-registration'
 import type { Tool } from '@services/openai-agents/tool-types'
 import type { ApiScope } from '@modules/scopes'
 import { createApiKey, revokeApiKey } from '@services/api-keys'
@@ -88,17 +88,10 @@ function postUserMcp(token: string, body: object) {
 type JsonRpcBody = { error?: { code: number; message: string } }
 
 describe('user MCP call audit', () => {
-  beforeAll(() => {
-    ;(ALL_TOOLS as Tool[]).push(...FIXTURES)
-  })
+  beforeAll(() => registerTestMcpTools(...FIXTURES))
 
   beforeEach(() => {
     invoked.mockReset()
-  })
-
-  afterAll(() => {
-    const tools = ALL_TOOLS as Tool[]
-    for (const fixture of FIXTURES) tools.splice(tools.indexOf(fixture), 1)
   })
 
   describe.each<UserMcpCredentialKind>(['oauth', 'api_key'])(

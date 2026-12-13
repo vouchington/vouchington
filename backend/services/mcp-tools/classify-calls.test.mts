@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ALL_TOOLS } from '@voucha/mcp/registry/index'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { registerTestMcpTools } from '@voucha/test-helpers/mcp-tool-registration'
 import type { Tool } from '@services/openai-agents/tool-types'
 import type { ApiScope } from '@modules/scopes'
 import { exceedsMcpAuditBatchLimit, planMcpCalls } from './classify-calls.mts'
@@ -51,14 +51,7 @@ const classify = (body: unknown, scopes: ApiScope[] = READ) =>
   planMcpCalls(body, admin, scopes, ADMIN_MCP_SERVER_CONFIG).events
 
 describe('planMcpCalls events', () => {
-  beforeAll(() => {
-    ;(ALL_TOOLS as Tool[]).push(...FIXTURES)
-  })
-
-  afterAll(() => {
-    const tools = ALL_TOOLS as Tool[]
-    for (const fixture of FIXTURES) tools.splice(tools.indexOf(fixture), 1)
-  })
+  beforeAll(() => registerTestMcpTools(...FIXTURES))
 
   it.each(['initialize', 'ping', 'notifications/initialized', 'notifications/cancelled'])(
     'accepts the %s method without a tool',
