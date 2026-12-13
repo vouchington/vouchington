@@ -44,4 +44,13 @@ export async function anonymizeEvalActor(query: TransactionQuery, userId: string
       [userId, limit],
     ),
   )
+  // no-mistakes-disable-next-line query-reached-per-item: one UPDATE per DynamicConfig page (hard max 100) inside the deletion transaction
+  await scrubMatches(limit =>
+    query(
+      `/* anonymizeEvalRequester */
+     UPDATE eval_runs SET requested_by_id = NULL
+     WHERE id IN (SELECT id FROM eval_runs WHERE requested_by_id = $1 LIMIT $2)`,
+      [userId, limit],
+    ),
+  )
 }

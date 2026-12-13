@@ -67,8 +67,8 @@ continue to block final account deletion and are never eligible for this cleanup
 ### Classifier evaluation cases
 
 An evaluation set keeps a frozen copy of the source title and body without author metadata
-until the set is removed. Account deletion clears the user’s links as a set creator or case
-curator. Deleting the source post also marks its cases in the same transaction. Evaluations
+until the set is removed. Account deletion clears the user’s links as a set creator, case
+curator or run requester. Deleting the source post also marks its cases in the same transaction. Evaluations
 can still run on the snapshot, but the API, interface and exports show `[source deleted]`
 in place of the text.
 

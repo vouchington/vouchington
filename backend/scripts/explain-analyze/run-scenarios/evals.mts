@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
 import { addEvalCase, createEvalSet, getEvalCaseForRun, listEvalCases } from '@services/evals'
+import { captureEvalHistory } from './eval-history.mts'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -19,6 +20,7 @@ export async function runEvalScenarios(): Promise<void> {
   const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
     moderator_enabled: true,
     max_cases: ROWS_PER_SET + 1,
+    runs_per_set: ROWS_PER_SET + 1,
   })
   const setIds: string[] = []
   try {
@@ -38,6 +40,7 @@ export async function runEvalScenarios(): Promise<void> {
     })
     await write('/* analyzeEvalCases */ ANALYZE eval_sets, eval_cases')
     await captureEvalCases(evalSetId, caseId)
+    await captureEvalHistory(setIds, evalSetId, caseId, ROWS_PER_SET)
   } finally {
     restore()
     await write('/* clearEvalScenarios */ DELETE FROM eval_sets WHERE id = ANY($1::uuid[])', [

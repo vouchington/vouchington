@@ -1,0 +1,135 @@
+-- Production classifier_runs deduplicates live decisions. Evals instead retain repeated
+-- observations, including failures, for every case and version in a comparison.
+CREATE TYPE eval_error_kinds AS ENUM ('provider', 'invalid_output', 'grader', 'spend_cap', 'timeout', 'cancelled');
+CREATE TYPE eval_run_statuses AS ENUM ('completed', 'failed', 'cancelled');
+CREATE TYPE eval_model_providers AS ENUM ('typesafe', 'openai', 'anthropic', 'gemini');
+
+CREATE TABLE eval_runs (
+  id UUID DEFAULT uuidv7() CONSTRAINT pk_eval_runs PRIMARY KEY,
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  eval_set_id UUID NOT NULL,
+  classifier_id UUID NOT NULL,
+  community_id UUID,
+  requested_by_id UUID,
+  byo_key_id UUID,
+  status eval_run_statuses NOT NULL,
+  attempts_per_arm INTEGER NOT NULL,
+  currency_code currency_codes NOT NULL DEFAULT 'usd' CONSTRAINT chk_eval_runs__currency CHECK (currency_code = 'usd'),
+  agent_cost_microunits BIGINT NOT NULL,
+  judge_cost_microunits BIGINT NOT NULL,
+  CONSTRAINT chk_eval_runs__amounts CHECK (
+    attempts_per_arm > 0 AND agent_cost_microunits >= 0 AND judge_cost_microunits >= 0
+  ),
+  CONSTRAINT uq_eval_runs__scope UNIQUE (id, eval_set_id, classifier_id)
+);
+ALTER TABLE eval_runs
+  ADD CONSTRAINT fk_eval_runs__set FOREIGN KEY (eval_set_id, classifier_id)
+    REFERENCES eval_sets (id, classifier_id) ON DELETE CASCADE NOT VALID,
+  ADD CONSTRAINT fk_eval_runs__community FOREIGN KEY (community_id) REFERENCES communities ON DELETE CASCADE NOT VALID,
+  ADD CONSTRAINT fk_eval_runs__requester FOREIGN KEY (requested_by_id) REFERENCES users ON DELETE SET NULL NOT VALID;
+CREATE INDEX idx_eval_runs__history ON eval_runs (eval_set_id, id DESC);
+CREATE INDEX idx_eval_runs__set_classifier ON eval_runs (eval_set_id, classifier_id);
+CREATE INDEX idx_eval_runs__community ON eval_runs (community_id);
+CREATE INDEX idx_eval_runs__requester ON eval_runs (requested_by_id);
+CREATE TRIGGER trigger_eval_runs_immutable BEFORE UPDATE ON eval_runs
+  FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation('requested_by_id');
+
+COMMENT ON TABLE eval_runs IS 'Terminal eval history for the comparison screen. Eval service retains the newest configured N per set.';
+COMMENT ON COLUMN eval_runs.eval_set_id IS 'Set evaluated, also the history and retention scope.';
+COMMENT ON COLUMN eval_runs.classifier_id IS 'Binds every arm to the classifier targeted by this set.';
+COMMENT ON COLUMN eval_runs.community_id IS 'Owning community copied from the set, null for global history.';
+COMMENT ON COLUMN eval_runs.requested_by_id IS 'Requester, cleared on account deletion.';
+COMMENT ON COLUMN eval_runs.byo_key_id IS 'Opaque historical key reference, null for platform billing. Never authorizes provider access.';
+COMMENT ON COLUMN eval_runs.status IS 'Terminal outcome including partial failures.';
+COMMENT ON COLUMN eval_runs.attempts_per_arm IS 'Planned repetitions per case for each prompt version.';
+COMMENT ON COLUMN eval_runs.agent_cost_microunits IS 'Total classifier cost in microunits.';
+COMMENT ON COLUMN eval_runs.judge_cost_microunits IS 'Total grading cost in microunits.';
+
+CREATE TABLE eval_run_arms (
+  id UUID DEFAULT uuidv7() CONSTRAINT pk_eval_run_arms PRIMARY KEY,
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  eval_run_id UUID NOT NULL,
+  eval_set_id UUID NOT NULL,
+  classifier_id UUID NOT NULL,
+  prompt_version_id UUID NOT NULL,
+  provider eval_model_providers NOT NULL,
+  model TEXT NOT NULL CONSTRAINT chk_eval_run_arms__model CHECK (btrim(model) <> ''),
+  provider_batch_ids TEXT[] NOT NULL,
+  CONSTRAINT fk_eval_run_arms__run FOREIGN KEY (eval_run_id, eval_set_id, classifier_id)
+    REFERENCES eval_runs (id, eval_set_id, classifier_id) ON DELETE CASCADE,
+  CONSTRAINT uq_eval_run_arms__version UNIQUE (eval_run_id, prompt_version_id),
+  CONSTRAINT uq_eval_run_arms__scope UNIQUE (id, eval_set_id)
+);
+ALTER TABLE eval_run_arms ADD CONSTRAINT fk_eval_run_arms__prompt
+  FOREIGN KEY (prompt_version_id, classifier_id) REFERENCES classifier_prompt_versions (id, classifier_id) ON DELETE RESTRICT NOT VALID;
+CREATE INDEX idx_eval_run_arms__prompt ON eval_run_arms (prompt_version_id, classifier_id);
+CREATE INDEX idx_eval_run_arms__run ON eval_run_arms (eval_run_id, eval_set_id, classifier_id);
+CREATE TRIGGER trigger_eval_run_arms_immutable BEFORE UPDATE ON eval_run_arms
+  FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
+
+COMMENT ON TABLE eval_run_arms IS 'Prompt versions compared in run history. Removed with the owning run by eval retention.';
+COMMENT ON COLUMN eval_run_arms.eval_run_id IS 'Comparison containing this arm.';
+COMMENT ON COLUMN eval_run_arms.eval_set_id IS 'Ensures attempt cases belong to the same set.';
+COMMENT ON COLUMN eval_run_arms.classifier_id IS 'Ensures prompt and run target the same classifier.';
+COMMENT ON COLUMN eval_run_arms.prompt_version_id IS 'Write-once prompt used by this arm.';
+COMMENT ON COLUMN eval_run_arms.provider IS 'Provider that actually served the arm.';
+COMMENT ON COLUMN eval_run_arms.model IS 'Concrete resolved model at execution time.';
+COMMENT ON COLUMN eval_run_arms.provider_batch_ids IS 'Remote batch receipts, empty for synchronous work.';
+
+CREATE TABLE eval_attempts (
+  id UUID DEFAULT uuidv7() CONSTRAINT pk_eval_attempts PRIMARY KEY,
+  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
+  eval_run_arm_id UUID NOT NULL,
+  eval_set_id UUID NOT NULL,
+  eval_case_id UUID NOT NULL,
+  attempt_number INTEGER NOT NULL CONSTRAINT chk_eval_attempts__ordinal CHECK (attempt_number > 0),
+  raw_output JSONB,
+  candidate_scores JSONB NOT NULL,
+  has_passed BOOLEAN,
+  grader_detail JSONB,
+  currency_code currency_codes NOT NULL DEFAULT 'usd' CONSTRAINT chk_eval_attempts__currency CHECK (currency_code = 'usd'),
+  cost_microunits BIGINT NOT NULL CONSTRAINT chk_eval_attempts__cost CHECK (cost_microunits >= 0),
+  error_kind eval_error_kinds,
+  CONSTRAINT chk_eval_attempts__outcome CHECK ((has_passed IS NULL) = (error_kind IS NOT NULL)),
+  CONSTRAINT chk_eval_attempts__scores CHECK (
+    jsonb_typeof(candidate_scores) = 'object'
+    AND NOT jsonb_path_exists(candidate_scores, 'strict $.* ? (@.type() != "number")')
+  ),
+  CONSTRAINT uq_eval_attempts__observation UNIQUE (eval_run_arm_id, eval_case_id, attempt_number),
+  CONSTRAINT fk_eval_attempts__arm FOREIGN KEY (eval_run_arm_id, eval_set_id)
+    REFERENCES eval_run_arms (id, eval_set_id) ON DELETE CASCADE
+);
+ALTER TABLE eval_attempts ADD CONSTRAINT fk_eval_attempts__case
+  FOREIGN KEY (eval_set_id, eval_case_id) REFERENCES eval_cases (eval_set_id, id) ON DELETE CASCADE NOT VALID;
+CREATE INDEX idx_eval_attempts__case ON eval_attempts (eval_set_id, eval_case_id);
+CREATE INDEX idx_eval_attempts__arm ON eval_attempts (eval_run_arm_id, eval_set_id);
+CREATE TRIGGER trigger_eval_attempts_immutable BEFORE UPDATE ON eval_attempts
+  FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
+
+COMMENT ON TABLE eval_attempts IS 'Observations for verdicts and threshold charts.
+Retention window: Newest runs_per_set runs per set (default 100, minimum 1, maximum 1000). Attempts cascade with the owning run.
+Retention owner: recordEvalRun';
+COMMENT ON COLUMN eval_attempts.eval_run_arm_id IS 'Run and prompt that produced the observation.';
+COMMENT ON COLUMN eval_attempts.eval_set_id IS 'Common set of the case and arm.';
+COMMENT ON COLUMN eval_attempts.eval_case_id IS 'Input snapshot graded.';
+COMMENT ON COLUMN eval_attempts.attempt_number IS 'One-based repetition within this case and arm.';
+COMMENT ON COLUMN eval_attempts.raw_output IS 'Unmodified model response for internal grading.';
+COMMENT ON COLUMN eval_attempts.candidate_scores IS 'Raw numeric scores keyed by frozen candidate for offline threshold analysis.';
+COMMENT ON COLUMN eval_attempts.has_passed IS 'Grader verdict, null for an execution error.';
+COMMENT ON COLUMN eval_attempts.grader_detail IS 'Internal grader explanation and diagnostics.';
+COMMENT ON COLUMN eval_attempts.cost_microunits IS 'Cost attributed to this observation in microunits.';
+COMMENT ON COLUMN eval_attempts.error_kind IS 'Failure category for ungraded attempts.';
+COMMENT ON COLUMN eval_runs.id IS 'UUIDv7 assigned on insertion.';
+COMMENT ON COLUMN eval_runs.created_at IS 'Insertion time derived from the UUIDv7.';
+COMMENT ON COLUMN eval_run_arms.id IS 'UUIDv7 assigned on insertion.';
+COMMENT ON COLUMN eval_run_arms.created_at IS 'Insertion time derived from the UUIDv7.';
+COMMENT ON COLUMN eval_attempts.id IS 'UUIDv7 assigned on insertion.';
+COMMENT ON COLUMN eval_attempts.created_at IS 'Insertion time derived from the UUIDv7.';
+ALTER TABLE eval_runs ADD CONSTRAINT fk_eval_runs__currency
+  FOREIGN KEY (currency_code) REFERENCES currencies (code) ON DELETE RESTRICT NOT VALID;
+CREATE INDEX idx_eval_runs__currency ON eval_runs (currency_code);
+COMMENT ON COLUMN eval_runs.currency_code IS 'USD denomination of provider costs, matching AI usage records.';
+ALTER TABLE eval_attempts ADD CONSTRAINT fk_eval_attempts__currency
+  FOREIGN KEY (currency_code) REFERENCES currencies (code) ON DELETE RESTRICT NOT VALID;
+CREATE INDEX idx_eval_attempts__currency ON eval_attempts (currency_code);
+COMMENT ON COLUMN eval_attempts.currency_code IS 'USD denomination of provider costs, matching AI usage records.';
