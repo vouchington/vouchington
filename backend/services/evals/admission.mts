@@ -63,13 +63,13 @@ export async function loadPrompts(
 
 export async function requestEvalRun(actor: string, request: Request, enqueue = enqueueEvalJob) {
   await using query = await beginTransaction()
-  const jobId = await admitEvalRun(actor, request, query)
+  const jobId = await admitEvalRun(actor, request, { query })
   await query.commit()
   await awaitReportedEnqueueAdmission(() => enqueue(jobId))
   return jobId
 }
 
-export async function admitEvalRun(actor: string, request: Request, query: QueryExecutor) {
+async function admitEvalRun(actor: string, request: Request, { query }: { query: QueryExecutor }) {
   const { evalSetId, promptVersionIds, pilotCaseId, byoKeyId } = request
   const set = await authorizeEvalSet(actor, evalSetId, query)
   // #7871 supplies the worker's call-time key resolver. Never persist an unserviceable request.
@@ -139,13 +139,19 @@ export async function admitEvalRun(actor: string, request: Request, query: Query
   return jobId
 }
 
-export async function admitCasePilot(
-  query: QueryExecutor,
-  currentUserId: string,
-  evalSetId: string,
-  classifierId: string,
-  caseId: string,
-) {
+export async function admitCasePilot({
+  query,
+  currentUserId,
+  input: { evalSetId },
+  set: { classifier_id: classifierId },
+  caseId,
+}: {
+  query: QueryExecutor
+  currentUserId: string
+  input: { evalSetId: string }
+  set: { classifier_id: string }
+  caseId: string
+}) {
   const prompts = await query<{ id: string }>(
     `/* evalPilotPrompt */
       SELECT id FROM classifier_prompt_versions WHERE classifier_id=$1
@@ -156,6 +162,6 @@ export async function admitCasePilot(
   return admitEvalRun(
     currentUserId,
     { evalSetId, pilotCaseId: caseId, promptVersionIds: [prompts.rows[0].id] },
-    query,
+    { query },
   )
 }

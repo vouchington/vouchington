@@ -139,10 +139,10 @@ export async function addEvalCase(
   const { rows } = await query<{ id: string }>(statement)
   assert(rows[0], 409, 'Source unavailable for this set or case limit reached')
   const caseId = rows[0].id
-  let jobId: string | undefined
-  if (community_id && !set.administrator && moderatorEvalsEnabled()) {
-    jobId = await admitCasePilot(query, currentUserId, input.evalSetId, set.classifier_id, caseId)
-  }
+  const jobId =
+    community_id && !set.administrator && moderatorEvalsEnabled()
+      ? await admitCasePilot({ query, currentUserId, input, set, caseId })
+      : undefined
   await query.commit()
   if (jobId) await awaitReportedEnqueueAdmission(() => enqueue(jobId))
   return caseId

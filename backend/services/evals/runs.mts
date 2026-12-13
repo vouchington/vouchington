@@ -40,7 +40,7 @@ export async function recordEvalRun(
     currentUserId,
   ])
   if (claim) {
-    await consumeEvalJob(query, claim, currentUserId, run, attempts)
+    await consumeEvalJob({ query, claim, currentUserId, run, attempts })
   }
   const { rows } = await query<{ id: string }>(
     `/* recordEvalRun */

@@ -16,7 +16,8 @@ export async function reserveQuota(
   // A competing insert can take the same free position. Retry with a fresh
   // snapshot, bounded by the number of places that can be claimed.
   for (let attempt = 0; attempt < limit; attempt++) {
-    // oxlint-disable-next-line no-await-in-loop -- Only a conflict needs another snapshot.
+    /* oxlint-disable no-await-in-loop -- Only a conflict needs another snapshot. */
+    // no-mistakes-disable-next-line query-reached-per-item: a unique conflict requires a fresh statement snapshot, bounded by the hard quota maximum
     const { rows } = await query<{ reserved: boolean; available: boolean }>(
       `/* reserveEvalQuota */
        WITH used AS (
@@ -25,16 +26,17 @@ export async function reserveQuota(
          LIMIT $4::integer
        ), free AS (
          SELECT n FROM generate_series(1, $4::integer) n
-         WHERE n NOT IN (SELECT position FROM used) AND (SELECT count(*) FROM used) < $4
+         WHERE NOT EXISTS (SELECT FROM used WHERE position = n) AND (SELECT count(*) FROM used) < $4
          ORDER BY n LIMIT 1
        ), reserved AS (
          INSERT INTO eval_quota_charges (community_id, eval_case_id, eval_job_id, position)
-         SELECT $1, $2, $3, n FROM free
+         SELECT $1, $2, $3, n FROM free ORDER BY n ASC NULLS LAST
          ON CONFLICT ON CONSTRAINT uq_eval_quota_charges__position DO NOTHING RETURNING id
        )
        SELECT EXISTS(SELECT FROM reserved) AS reserved, EXISTS(SELECT FROM free) AS available`,
       [communityId, caseId, jobId, limit],
     )
+    /* oxlint-enable no-await-in-loop */
     if (rows[0]!.reserved) return
     if (!rows[0]!.available) break
   }
@@ -48,13 +50,19 @@ export async function reserveQuota(
   )
 }
 
-export async function consumeEvalJob(
-  query: QueryExecutor,
-  claim: { id: string; revision: number },
-  currentUserId: string,
-  run: Run,
-  attempts: Attempt[],
-) {
+export async function consumeEvalJob({
+  query,
+  claim,
+  currentUserId,
+  run,
+  attempts,
+}: {
+  query: QueryExecutor
+  claim: { id: string; revision: number }
+  currentUserId: string
+  run: Run
+  attempts: Attempt[]
+}) {
   // Expiration and platform failures release the reservation by cascade.
   // A stale worker rolls this change back when the revision check fails.
   if (
