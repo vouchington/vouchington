@@ -7,6 +7,14 @@ export const ENV_REVIEW_REASONS = new Map<string, string>([
     'Filesystem cache path; keep environment-scoped for local/runtime placement.',
   ],
   [
+    'ANALYTICS_ATHENA_CATALOG',
+    'Each deployment selects its own Glue catalog for analytics tables.',
+  ],
+  [
+    'ANALYTICS_ATHENA_WORKGROUP',
+    'Each deployment grants its worker access to a specific Athena workgroup.',
+  ],
+  [
     'ANALYTICS_BACKEND',
     'Analytics backend selector; keep environment-scoped with deployment IAM/resources wiring.',
   ],
