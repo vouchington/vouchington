@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { storedEvalKey } from '../../test-helpers/data-stores/psql/eval-keys.mts'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { describe, it, expect, onTestFinished, vi } from 'vitest'
@@ -33,13 +33,7 @@ describe('personal eval keys', () => {
       provider: 'openai',
     })
     expect(await listPersonalKeys(id)).toStrictEqual([saved])
-    const stored = async () =>
-      (
-        await write<{ ciphertext: Buffer; kek_id: string }>(
-          '/* testPersonalKey */ SELECT ciphertext,kek_id FROM eval_provider_keys WHERE id=$1',
-          [saved.id],
-        )
-      ).rows[0]!
+    const stored = () => storedEvalKey(saved.id)
     const before = await stored()
     expect(before.ciphertext.toString()).not.toContain(key)
     await expect(resolvePersonalKey(other.id, saved.id, 'openai')).rejects.toMatchObject({
