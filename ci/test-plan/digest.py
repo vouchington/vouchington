@@ -18,6 +18,9 @@ PAGE_SIZE = 100
 REQUEST_RESERVE = 10
 # Seven days of retained reports at 620 per day need 44 pages. Leave room for growth.
 MAX_PAGES = 64
+# Workflow runs include repository metadata and can span 35 days, including reruns.
+MAX_RUN_PAGES = 400
+LISTING_LIMIT = 8 * 1024 * 1024
 REPORT_LIMIT = 2 * 1024 * 1024
 DIGEST_LIMIT = 256 * 1024 * 1024
 
@@ -47,7 +50,7 @@ class GitHub:
         return content
 
     def listing(self, path, **query):
-        return json.loads(self.read(f"/{path}?{urlencode(query)}", REPORT_LIMIT))
+        return json.loads(self.read(f"/{path}?{urlencode(query)}", LISTING_LIMIT))
 
     def artifacts(self, name, page=1):
         return self.listing("artifacts", name=name, per_page=PAGE_SIZE, page=page)["artifacts"]
@@ -71,6 +74,69 @@ def report_artifacts(github, start, end):
         if len(artifacts) < PAGE_SIZE:
             return matches.values()
     raise ValueError("report listing reached its page limit before the date boundary")
+
+
+def evidence_pages(github, path, key, limit, **query):
+    for page in range(1, limit + 1):
+        if github.remaining <= REQUEST_RESERVE:
+            raise ValueError("insufficient REST quota to verify test plan report coverage")
+        listing = github.listing(path, per_page=PAGE_SIZE, page=page, **query)
+        rows = listing[key]
+        count = (page - 1) * PAGE_SIZE + len(rows)
+        if len(rows) < PAGE_SIZE and count < listing["total_count"]:
+            raise ValueError(f"incomplete {key} listing for {path}")
+        yield from rows
+        if count >= listing["total_count"]:
+            return
+    raise ValueError(f"{key} listing reached its page limit before verifying coverage")
+
+
+def verify_report_coverage(github, pending, start, end):
+    # Run creation can precede upload by a queue delay or a rerun. Scan newest first
+    # without a created filter (filtered run searches stop at 1,000 results).
+    reports = {item["workflow_run"]["id"]: created for created, _, item in pending}
+    runs = evidence_pages(
+        github, "workflows/backend-web.yml/runs", "workflow_runs", MAX_RUN_PAGES
+    )
+    seen = set()
+    for run in runs:
+        created = datetime.fromisoformat(run["created_at"])
+        if created < start - 35 * DAY:
+            break
+        run_id = run["id"]
+        if run_id in seen or created >= end or datetime.fromisoformat(run["updated_at"]) < start:
+            continue
+        seen.add(run_id)
+        if run_id in reports and run["run_attempt"] == 1:
+            continue
+
+        # The plan job is conditional. A successful upload, even in a cancelled
+        # workflow, needs its own artifact. Reruns can overwrite an earlier upload.
+        found_plan = False
+        jobs = evidence_pages(github, f"runs/{run_id}/jobs", "jobs", MAX_PAGES, filter="all")
+        for job in jobs:
+            if job["name"] != "plan":
+                continue
+            found_plan = True
+            if job["conclusion"] == "skipped":
+                continue
+            uploads = [step for step in job["steps"] if step["name"] == "Upload test plan report"]
+            if not uploads and job["conclusion"] == "success":
+                raise ValueError(f"missing upload step for workflow run {run_id}")
+            for step in uploads:
+                if step["conclusion"] != "success":
+                    continue
+                first = datetime.fromisoformat(step["started_at"])
+                last = datetime.fromisoformat(step["completed_at"])
+                if last < start or first >= end:
+                    continue
+                report = reports.pop(run_id, None)
+                if report is None or not first <= report <= last:
+                    raise ValueError(f"missing test plan report for workflow run {run_id}")
+        if not found_plan:
+            raise ValueError(f"cannot verify test plan report coverage for workflow run {run_id}")
+    if reports.keys() - seen:
+        raise ValueError("incomplete workflow_runs listing for retained test plan reports")
 
 
 def download_report(github, artifact):
@@ -134,8 +200,6 @@ def collect(github, previous, now, output):
     artifacts = []
     if fetch_start < end:
         matches = report_artifacts(github, fetch_start, end)
-        # The final listing includes the cost of discovery and the previous digest.
-        budget = max(0, github.remaining - REQUEST_RESERVE)
         pending = sorted(
             (datetime.fromisoformat(item["created_at"]), item["id"], item)
             for item in matches
@@ -143,6 +207,10 @@ def collect(github, previous, now, output):
         pending = [row for row in pending if row[:2] > (fetch_start, after_id)]
         if any(item["expired"] for _, _, item in pending):
             raise ValueError("a pending test plan report expired before collection")
+        if fetch_start <= now - 7 * DAY:
+            verify_report_coverage(github, pending, fetch_start, end)
+        # Include the cost of coverage checks in the download budget.
+        budget = max(0, github.remaining - REQUEST_RESERVE)
         if len(pending) > budget:
             boundary = pending[budget][0]
             header["end"] = boundary.isoformat()

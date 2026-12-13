@@ -119,6 +119,15 @@ class DigestTest(unittest.TestCase):
             artifact(2, "2026-12-07T12:00:00Z"),
             artifact(1, "2026-12-03T23:59:59Z", expired=True),
         ]
+        github.listing.side_effect = [
+            {"total_count": 2, "workflow_runs": [
+                {"id": 102, "created_at": "2026-12-07T11:59:00Z",
+                 "updated_at": "2026-12-07T12:30:00Z", "run_attempt": 1},
+                {"id": 101, "created_at": "2026-12-05T11:59:00Z",
+                 "updated_at": "2026-12-05T12:30:00Z", "run_attempt": 1},
+            ]},
+            {"total_count": 1, "jobs": [{"name": "plan", "conclusion": "skipped"}]},
+        ]
         github.download.return_value = archive(
             "test-plan-report.json", '{"run":{"id":"102"}}'
         )
@@ -140,6 +149,78 @@ class DigestTest(unittest.TestCase):
                 digest.collect(github, bundled, datetime.fromisoformat("2026-12-13T02:00:00Z"), result)
             self.assertEqual(result.getvalue(), b"")
         github.download.assert_not_called()
+
+    def test_missing_report_from_run_straddling_old_boundary_blocks_collection(self):
+        previous = '{"start":"2026-12-03T00:00:00Z","end":"2026-12-04T00:00:00Z"}'
+        github = Mock(remaining=1000)
+        github.artifacts.return_value = [artifact(2, "2026-12-07T12:00:00Z")]
+        github.listing.side_effect = [
+            {"total_count": 1, "workflow_runs": [{
+                "id": 101, "created_at": "2026-12-03T23:59:00Z",
+                "updated_at": "2026-12-04T00:30:00Z", "run_attempt": 1,
+            }]},
+            {"total_count": 1, "jobs": [{"name": "plan", "conclusion": "success", "steps": [{
+                "name": "Upload test plan report", "conclusion": "success",
+                "started_at": "2026-12-04T00:00:01Z", "completed_at": "2026-12-04T00:00:03Z",
+            }]}]},
+        ]
+        with archive("test-plan-digest.jsonl", previous) as bundled, BytesIO() as result:
+            with self.assertRaisesRegex(ValueError, "missing test plan report.*101"):
+                digest.collect(github, bundled, datetime.fromisoformat("2026-12-13T02:00:00Z"), result)
+            self.assertEqual(result.getvalue(), b"")
+        github.download.assert_not_called()
+
+    def test_rerun_report_cannot_cover_an_earlier_upload(self):
+        github = Mock(remaining=1000)
+        report = artifact(1, "2026-12-07T12:00:00Z")
+        github.listing.side_effect = [
+            {"total_count": 1, "workflow_runs": [{
+                "id": 101, "created_at": "2026-12-04T11:59:00Z",
+                "updated_at": "2026-12-07T12:30:00Z", "run_attempt": 2,
+            }]},
+            {"total_count": 2, "jobs": [
+                {"name": "plan", "conclusion": "success", "steps": [{
+                    "name": "Upload test plan report", "conclusion": "success",
+                    "started_at": f"2026-12-0{day}T12:00:00Z",
+                    "completed_at": f"2026-12-0{day}T12:00:02Z",
+                }]} for day in (7, 4)
+            ]},
+        ]
+        pending = [(datetime.fromisoformat(report["created_at"]), 1, report)]
+        with self.assertRaisesRegex(ValueError, "missing test plan report.*101"):
+            digest.verify_report_coverage(
+                github, pending, datetime.fromisoformat("2026-12-04T00:00:00Z"),
+                datetime.fromisoformat("2026-12-13T00:00:00Z"),
+            )
+
+    def test_coverage_requests_reduce_download_budget(self):
+        previous = '{"start":"2026-12-03T00:00:00Z","end":"2026-12-04T00:00:00Z"}'
+        github = Mock(remaining=digest.REQUEST_RESERVE + 1)
+        github.artifacts.return_value = [artifact(1, "2026-12-07T12:00:00Z")]
+
+        def runs(path, **query):
+            self.assertEqual(path, "workflows/backend-web.yml/runs")
+            github.remaining -= 1
+            return {"total_count": 1, "workflow_runs": [{
+                "id": 101, "created_at": "2026-12-07T11:59:00Z",
+                "updated_at": "2026-12-07T12:30:00Z", "run_attempt": 1,
+            }]}
+
+        github.listing.side_effect = runs
+        with archive("test-plan-digest.jsonl", previous) as bundled, BytesIO() as result:
+            digest.collect(github, bundled, datetime.fromisoformat("2026-12-13T02:00:00Z"), result)
+            self.assertEqual(json.loads(result.getvalue())["end"], "2026-12-07T12:00:00+00:00")
+        github.download.assert_not_called()
+
+    def test_incomplete_workflow_listing_blocks_old_boundary(self):
+        previous = '{"start":"2026-12-03T00:00:00Z","end":"2026-12-04T00:00:00Z"}'
+        github = Mock(remaining=1000)
+        github.artifacts.return_value = []
+        github.listing.return_value = {"total_count": 1, "workflow_runs": []}
+        with archive("test-plan-digest.jsonl", previous) as bundled, BytesIO() as result:
+            with self.assertRaisesRegex(ValueError, "incomplete workflow_runs"):
+                digest.collect(github, bundled, datetime.fromisoformat("2026-12-13T02:00:00Z"), result)
+            self.assertEqual(result.getvalue(), b"")
 
     def test_deferred_midnight_report_still_has_a_retention_deadline(self):
         github = Mock(remaining=digest.REQUEST_RESERVE)
