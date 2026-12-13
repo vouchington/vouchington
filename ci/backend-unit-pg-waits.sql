@@ -24,7 +24,8 @@ SELECT to_char(clock_timestamp(), 'HH24:MI:SS.MS') AS at,
   (SELECT string_agg(DISTINCT lock.locktype || ':' || lock.mode || ':'
       -- regclass resolves against the sampler's catalog, even for a different database's lock.
       || CASE
-        WHEN lock.relation IS NULL THEN lock.classid::text || '/' || lock.objid::text
+        WHEN lock.relation IS NULL
+          THEN coalesce(lock.classid::text || '/' || lock.objid::text, lock.transactionid::text, lock.virtualxid, '')
         WHEN lock.database IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()))
           THEN lock.relation::regclass::text
         ELSE 'database=' || lock.database::text || '/relation=' || lock.relation::text
