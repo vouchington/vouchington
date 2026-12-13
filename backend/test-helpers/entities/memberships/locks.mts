@@ -1,6 +1,6 @@
 import { beginTransaction, writePool, type PoolClient, type QueryExecutor } from '@data-stores/psql'
 import { onTestFinished } from 'vitest'
-import { observeTestTransactionLockNotice } from 'vouchington-tooling/postgres-test-faults'
+import { observeTestTransactionLockNotice } from '@vouchington/postgres/testing'
 import { testLockNoticeOptions } from '../../postgres-lock-notice-options.mts'
 import sql from 'sql-template-strings'
 

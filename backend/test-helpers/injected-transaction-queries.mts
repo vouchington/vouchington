@@ -1,8 +1,6 @@
 import * as psql from '@data-stores/psql'
-import {
-  interceptPostgresTransactionQueriesForTest as interceptTargetTransactionQueries,
-  type TransactionBeginTarget,
-} from 'vouchington-tooling/postgres-test-faults'
+import type { TransactionBeginTarget } from '@vouchington/postgres/testing'
+import { interceptPostgresTransactionQueriesForTest as interceptTargetTransactionQueries } from 'vouchington-tooling/postgres-test-faults'
 
 /**
  * Run `intercept` before every statement of a default-pool `beginTransaction()` transaction that

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as stripeClientModule from '@modules/stripe/client'
-import { createProviderReplay } from 'vouchington-tooling/provider-replay'
+import { createProviderReplay } from '@vouchington/server-utils/provider-replay'
 import {
   createReplayStripeClient,
   loadStripeFixture,

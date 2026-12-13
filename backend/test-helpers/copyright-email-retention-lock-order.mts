@@ -1,6 +1,6 @@
 import type pg from 'pg'
 import { writePool } from '@data-stores/psql'
-import { runPoolObservationExclusively } from 'vouchington-tooling/postgres-test-faults'
+import { runPoolObservationExclusively } from '@vouchington/postgres/testing'
 
 /** Start a writer after the marker UPDATE, retaining either valid outcome if erasure aborts. */
 export async function waitForCopyrightEmailMarkerBeforeWriter<T, WriterResult>(

@@ -1,4 +1,5 @@
 import * as psql from '@data-stores/psql'
+import type { ManagedSqlTransaction, TransactionBeginTarget } from '@vouchington/postgres/testing'
 import type { OwnedTransaction, QueryExecutor } from '@data-stores/psql'
 import {
   afterNextPostgresCommitForTest as afterNextTargetCommit,
@@ -6,8 +7,6 @@ import {
   beforePostgresTransactionQueryForTest as beforeTargetTransactionQuery,
   interceptPostgresTransactionsForTest as interceptTargetTransactions,
   rewritePostgresTransactionRowsForTest as rewriteTargetTransactionRows,
-  type ManagedSqlTransaction,
-  type TransactionBeginTarget,
 } from 'vouchington-tooling/postgres-test-faults'
 
 const rawTransactionTarget = psql.psql as unknown as TransactionBeginTarget

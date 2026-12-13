@@ -1,4 +1,4 @@
-import { registerPsqlPoolMetrics } from 'vouchington-tooling/postgres-test-faults'
+import { registerPsqlPoolMetrics } from '@vouchington/postgres/testing'
 
 export async function registerCurrentPsqlPoolMetrics(): Promise<void> {
   const { writePool, readPool, advisoryLockPool, jobSerializationPool } =

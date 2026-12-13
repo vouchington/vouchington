@@ -1,9 +1,10 @@
+import { onTestFinished } from 'vitest'
 import { beginTransaction, writePool, type OwnedTransaction } from '@data-stores/psql'
 import {
   createTestPostgresLockWaiter as createPoolLockWaiter,
   type TestLockWaiterHeldLock,
   type TestPostgresLockQuery,
-} from 'vouchington-tooling/postgres-test-faults'
+} from '@vouchington/postgres/testing'
 import { testLockNoticeOptions } from './postgres-lock-notice-options.mts'
 
 /** Own the holder's failure release and one real borrowed contender transaction. */
@@ -14,6 +15,7 @@ export function createTestPostgresLockWaiter(options: {
 }) {
   return createPoolLockWaiter({
     pool: writePool,
+    registerCleanup: onTestFinished,
     holder: {
       query: ({ text, values }) => options.holder(text, values),
       release: async () => {

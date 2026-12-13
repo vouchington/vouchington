@@ -9,7 +9,7 @@ import sql from 'sql-template-strings'
 import {
   observeTestAdvisoryLockNotice,
   observeTestTransactionLockNotice,
-} from 'vouchington-tooling/postgres-test-faults'
+} from '@vouchington/postgres/testing'
 import { testLockNoticeOptions } from './postgres-lock-notice-options.mts'
 
 export async function runTestActionsAcrossUserAgentConflict<TFirst, TSecond>(

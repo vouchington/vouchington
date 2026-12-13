@@ -9,7 +9,7 @@ import {
 } from '../data-stores/psql/setup.mts'
 import { createTestPostgresMultiWait } from './postgres-multi-client-lock-observer.mts'
 
-import type { PsqlPoolSocketHandles } from 'vouchington-tooling/postgres-test-faults'
+import type { PsqlPoolSocketHandles } from '@vouchington/postgres/testing'
 
 describe('PostgreSQL pool metrics', () => {
   it('reports the initialized write, read, advisory, and job serialization pools', () => {

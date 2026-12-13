@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import { createPostgresLockObservers } from 'vouchington-tooling/postgres-test-faults'
+import { createPostgresLockObservers } from '@vouchington/postgres/testing'
 import * as setup from '../data-stores/psql/setup.mts'
 import { leaseDataRequestUpload } from '../services/account-data-requests/update.mts'
 import {

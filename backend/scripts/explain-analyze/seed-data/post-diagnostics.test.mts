@@ -12,7 +12,7 @@ import {
   tryPostSeedDiagnosticsLock,
   waitForPostSeedDiagnosticsLock,
 } from '@voucha/test-helpers/post-seed-diagnostics'
-import { observeTestAdvisoryLockNotice } from 'vouchington-tooling/postgres-test-faults'
+import { observeTestAdvisoryLockNotice } from '@vouchington/postgres/testing'
 import { testLockNoticeOptions } from '@voucha/test-helpers/postgres-lock-notice-options'
 import { describe, expect, it, vi } from 'vitest'
 import { PostSeedDiagnostics } from './post-diagnostics.mts'

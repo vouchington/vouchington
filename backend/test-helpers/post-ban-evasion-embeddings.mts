@@ -10,7 +10,7 @@ import { updatePostEmbeddingData } from './entities/posts-embeddings.mts'
 import { createTestUuidWindow } from './uuid-window.mts'
 import { processAuthorDeletionPublicationBatch } from '../services/post-publication/capture-author-deletion-batch.mts'
 import { rearmNextPostBanEvasionEmbedding } from '../services/posts/ban-evasion-embeddings.mts'
-import { observeTestTransactionLockNotice } from 'vouchington-tooling/postgres-test-faults'
+import { observeTestTransactionLockNotice } from '@vouchington/postgres/testing'
 import { testLockNoticeOptions } from './postgres-lock-notice-options.mts'
 
 export async function createTestBanEvasionEmbeddingChain() {

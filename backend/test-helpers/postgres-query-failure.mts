@@ -2,7 +2,7 @@ import { readPool, writePool } from '@data-stores/psql'
 import {
   withPostgresQueryFailureForTest as withPoolsQueryFailureForTest,
   type FaultCommand,
-} from 'vouchington-tooling/postgres-test-faults'
+} from '@vouchington/postgres/testing'
 import { getOptionalRequestClientInfo } from '../modules/request-client-info/index.mts'
 import { getActivityPubInboxTestRequestId } from './api/request-query-profile.mts'
 

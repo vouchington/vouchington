@@ -1,5 +1,5 @@
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
-import { abortTestPostgresTransaction } from 'vouchington-tooling/postgres-test-faults'
+import { abortTestPostgresTransaction } from '@vouchington/postgres/testing'
 
 /** Exercise borrowed-query services against an actual PostgreSQL-aborted transaction. */
 export async function withAbortedPostgresTransactionForTest<Result>(
