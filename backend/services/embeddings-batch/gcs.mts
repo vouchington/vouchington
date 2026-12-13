@@ -95,7 +95,7 @@ export async function downloadGcsObject(
   })
   return googleRequest(
     `${endpoint}/storage/v1/b/${encodeURIComponent(getBatchBucket())}/o/${encodeURIComponent(key)}?${query.toString()}`,
-    { signal: AbortSignal.timeout(30 * 60_000) },
+    { headers: { 'Accept-Encoding': 'gzip' }, signal: AbortSignal.timeout(30 * 60_000) },
   )
 }
 
