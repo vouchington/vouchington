@@ -25,7 +25,7 @@ export async function removePostHashtag(
     tag,
     authority,
   )
-  assert(!isHashtagInPostText(post, normalized), 422, HASHTAG_IN_POST_TEXT_MESSAGE)
+  assert(!(await isHashtagInPostText(post, normalized)), 422, HASHTAG_IN_POST_TEXT_MESSAGE)
   const result = { post_id: post.id, tag: normalized.key }
   if (!(await hasExplicitHashtag(post.id, normalized.key))) return { ...result, removed: false }
 

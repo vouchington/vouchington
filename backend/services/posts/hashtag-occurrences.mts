@@ -1,4 +1,4 @@
-import { getHashtagSearchableMarkdown } from './hashtag-searchable-markdown.mts'
+import { getMarkdownHashtags } from './markdown-hashtags.mts'
 import type { CreatePostUpdates } from './types.mts'
 import { normalizeHashtag } from '@ts-shared/utils'
 import { maskHashtagBearingUrls } from '@modules/utils'
@@ -10,10 +10,13 @@ export type HashtagOccurrence = {
   source: HashtagSource
 }
 
-export function getPostHashtagOccurrences(updates: CreatePostUpdates): HashtagOccurrence[] {
+export async function getPostHashtagOccurrences(
+  updates: CreatePostUpdates,
+): Promise<HashtagOccurrence[]> {
+  const markdown = await getMarkdownHashtags(updates.markdown ?? '')
   return [
     ...extractHashtagsFromTitle(updates.title ?? ''),
-    ...extractHashtagsFromMarkdown(updates.markdown ?? '', 'markdown'),
+    ...markdown.map((tag): HashtagOccurrence => ({ ...tag, source: 'markdown' })),
     ...(updates.categories ?? []).flatMap(category =>
       category.type === 'hashtag' ? extractExplicitHashtag(category.hashtag) : [],
     ),
@@ -21,7 +24,15 @@ export function getPostHashtagOccurrences(updates: CreatePostUpdates): HashtagOc
 }
 
 function extractHashtagsFromTitle(input: string): HashtagOccurrence[] {
-  return extractHashtags(maskHashtagBearingUrls(input), 'title')
+  const occurrences: HashtagOccurrence[] = []
+  for (const match of maskHashtagBearingUrls(input).matchAll(
+    /(^|[^A-Za-z0-9_-])(#[A-Za-z0-9._-]+)(?=$|[^\p{L}\p{N}_-])/gu,
+  )) {
+    const authored = match[2]!.replace(/[._-]+$/, '')
+    const normalized = normalizeHashtag(authored)
+    if (normalized) occurrences.push({ key: normalized.key, authored, source: 'title' })
+  }
+  return occurrences
 }
 
 export function extractExplicitHashtag(input: string): HashtagOccurrence[] {
@@ -29,20 +40,4 @@ export function extractExplicitHashtag(input: string): HashtagOccurrence[] {
   return normalized
     ? [{ key: normalized.key, authored: normalized.authored, source: 'explicit' }]
     : []
-}
-
-function extractHashtagsFromMarkdown(input: string, source: HashtagSource): HashtagOccurrence[] {
-  return extractHashtags(getHashtagSearchableMarkdown(input), source)
-}
-
-function extractHashtags(input: string, source: HashtagSource): HashtagOccurrence[] {
-  const occurrences: HashtagOccurrence[] = []
-  for (const match of input.matchAll(
-    /(^|[^A-Za-z0-9_-])(#[A-Za-z0-9._-]+)(?=$|[^\p{L}\p{N}_-])/gu,
-  )) {
-    const authored = match[2]!.replace(/[._-]+$/, '')
-    const normalized = normalizeHashtag(authored)
-    if (normalized) occurrences.push({ key: normalized.key, authored, source })
-  }
-  return occurrences
 }

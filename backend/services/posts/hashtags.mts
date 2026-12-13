@@ -33,7 +33,7 @@ export async function syncPostHashtagCategoriesInTransaction(
   const existingExplicit =
     updates.categories === undefined ? getExistingExplicitHashtags(existingSources) : []
   const occurrences = [
-    ...getPostHashtagOccurrences(updates),
+    ...(await getPostHashtagOccurrences(updates)),
     ...existingExplicit.flatMap(hashtag => extractExplicitHashtag(hashtag)),
   ]
   const aliases = await createHashtagAliases(occurrences, options)
@@ -100,8 +100,8 @@ export async function syncPostHashtagCategoriesInTransaction(
   })
 }
 
-export function getPostHashtagKeys(updates: CreatePostUpdates): string[] {
-  return [...new Set(getPostHashtagOccurrences(updates).map(occurrence => occurrence.key))]
+export async function getPostHashtagKeys(updates: CreatePostUpdates): Promise<string[]> {
+  return [...new Set((await getPostHashtagOccurrences(updates)).map(occurrence => occurrence.key))]
 }
 
 function getOrderedHashtagAliasClaims(occurrences: HashtagOccurrence[]): HashtagOccurrence[] {

@@ -80,7 +80,7 @@ export async function validatePostCategories(
   }
   const incomingCount =
     new Set([...topicIds, ...(options.experienceTopicIds ?? [])]).size +
-    getPostHashtagKeys(updates).length
+    (await getPostHashtagKeys(updates)).length
   assertManualCategoryInputLimit(incomingCount)
   await assertWithinTagAddLimit(creator, membershipPlan, relation, null, incomingCount)
 }

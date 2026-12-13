@@ -50,7 +50,7 @@ async function getHashtagIntentChanges(
   changes: UpdatePostChanges,
   options: QueryOptions,
 ): Promise<UpdatePostChanges> {
-  if (change.op === 'remove' && isHashtagInPostText(post, change.hashtag)) {
+  if (change.op === 'remove' && (await isHashtagInPostText(post, change.hashtag))) {
     // The post keeps a hashtag its text still writes, so dropping the explicit one removes nothing.
     throw createHttpError(422, HASHTAG_IN_POST_TEXT_MESSAGE)
   }
@@ -72,6 +72,11 @@ async function getHashtagIntentChanges(
 }
 
 /** Whether the post's title or text writes the hashtag, which no category edit can remove. */
-export function isHashtagInPostText(post: Post, hashtag: NormalizedHashtag): boolean {
-  return getPostHashtagKeys({ title: post.title, markdown: post.markdown }).includes(hashtag.key)
+export async function isHashtagInPostText(
+  post: Post,
+  hashtag: NormalizedHashtag,
+): Promise<boolean> {
+  return (await getPostHashtagKeys({ title: post.title, markdown: post.markdown })).includes(
+    hashtag.key,
+  )
 }

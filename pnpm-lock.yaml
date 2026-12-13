@@ -10063,6 +10063,9 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
+      '@jongleberry/vurst-markdown':
+        specifier: ^0.4.4
+        version: 0.4.4
       '@modules/aws':
         specifier: workspace:^
         version: link:../../modules/aws
