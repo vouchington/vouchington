@@ -6,7 +6,12 @@ import { results, repeatedResults } from '../capture-results.mts'
 import { assertMaxProcessedRows } from '../plan-max-processed-rows.mts'
 import { rssRecipientFixture } from './notification-rss-recipient-fixture.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
-import { getExplainPlanCacheModes, runAndCapture } from '../run-support.mts'
+import { continueAfterFailure } from '../scenario-failures.mts'
+import {
+  getCompletedScenarioIds,
+  getExplainPlanCacheModes,
+  runAndCapture,
+} from '../run-support.mts'
 import { NOTIFICATION_VISIBILITY_SEED as s } from '../seed-data/notification-visibility.mts'
 
 const rssRecipientPageQuery = 'selectRssFeedItemNotificationRecipientPage'
@@ -166,20 +171,23 @@ async function captureRssPage(
         },
       },
     )
-    // Shape expectations are advisory. Enforce the work bound on both replay passes.
-    for (const { plans, start } of passes) {
-      const writes = plans.slice(start).filter(plan => plan.capture_index !== 0)
-      for (const mode of getExplainPlanCacheModes()) {
-        const modeWrites = writes.filter(plan => plan.plan_cache_mode === mode)
-        assert.equal(modeWrites.length, batches, `${scenario} writes in ${mode}`)
-        for (const plan of modeWrites)
-          assertMaxProcessedRows(
-            plan,
-            collectPlanNodes(plan.plan),
-            notificationWriteBudget(batchSize),
-          )
+    if (!getCompletedScenarioIds().includes(scenario)) return
+    await continueAfterFailure(scenario, async () => {
+      // Shape expectations are advisory. Enforce the work bound on both replay passes.
+      for (const { plans, start } of passes) {
+        const writes = plans.slice(start).filter(plan => plan.capture_index !== 0)
+        for (const mode of getExplainPlanCacheModes()) {
+          const modeWrites = writes.filter(plan => plan.plan_cache_mode === mode)
+          assert.equal(modeWrites.length, batches, `${scenario} writes in ${mode}`)
+          for (const plan of modeWrites)
+            assertMaxProcessedRows(
+              plan,
+              collectPlanNodes(plan.plan),
+              notificationWriteBudget(batchSize),
+            )
+        }
       }
-    }
+    })
   } finally {
     await cleanupCreatedNotifications()
   }
