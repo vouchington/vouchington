@@ -31,7 +31,6 @@ export async function listPersonalKeys(
   currentUserId: string,
   { query = write }: { query?: QueryExecutor } = {},
 ) {
-  enabled()
   return (
     await query<{ id: string; provider: PersonalProvider; last_four: string }>(
       '/* listPersonalKeys */ SELECT id, provider, last_four FROM eval_provider_keys WHERE user_id=$1 ORDER BY provider LIMIT 3',
@@ -41,7 +40,6 @@ export async function listPersonalKeys(
 }
 
 export async function removePersonalKey(currentUserId: string, id: string) {
-  enabled()
   await write('/* removePersonalKey */ DELETE FROM eval_provider_keys WHERE user_id=$1 AND id=$2', [
     currentUserId,
     id,

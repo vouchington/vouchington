@@ -1,3 +1,4 @@
+import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 import { claimEvalJob } from '@services/evals/job-store'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
@@ -93,6 +94,24 @@ describe('personal eval admission', () => {
       expect((await history()).attempts).toHaveLength(3)
     },
   )
+  it('dispatches the saved key in the Gemini header and treats rejection as a user error', async () => {
+    const { id, run, key, history } = await personal()
+    const job = await requestEvalRun(id, run)
+    const fixture = createVertexHttpFixture({ authenticationResponses: false })
+    fixture.agent
+      .get('https://generativelanguage.googleapis.com')
+      .intercept({
+        method: 'POST',
+        path: '/v1beta/models/gemini-3.5-flash:generateContent',
+        headers: { 'x-goog-api-key': key },
+      })
+      .reply(403, { error: { message: 'denied' } })
+    sentryCaptureExceptionMock.mockClear()
+    await fixture.run(() => processEvalJob(job))
+    fixture.agent.assertNoPendingInterceptors()
+    expect((await history()).run.status).toBe('failed')
+    expect(sentryCaptureExceptionMock).not.toHaveBeenCalled()
+  })
   it('keeps provider errors and credentials out of progress and history', async () => {
     const { id, run, key, history } = await personal()
     const job = await requestEvalRun(id, run)

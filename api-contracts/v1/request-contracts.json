@@ -42418,16 +42418,6 @@
         "type": "object"
       }
     },
-    "DELETE:/api/v1/communities/:idOrSlug/personal-evals/:keyId": {
-      "path": {
-        "properties": {
-          "idOrSlug": { "type": "string" },
-          "keyId": { "format": "uuid", "type": "string" }
-        },
-        "required": ["idOrSlug", "keyId"],
-        "type": "object"
-      }
-    },
     "DELETE:/api/v1/communities/:idOrSlug/posts/:postId/claim": {
       "path": {
         "properties": {
@@ -42735,6 +42725,13 @@
           }
         },
         "additionalProperties": false
+      }
+    },
+    "DELETE:/api/v1/my/eval-provider-keys/:keyId": {
+      "path": {
+        "properties": { "keyId": { "format": "uuid", "type": "string" } },
+        "required": ["keyId"],
+        "type": "object"
       }
     },
     "DELETE:/api/v1/my/experience-series/:id/:predicate": {

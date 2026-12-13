@@ -74,7 +74,12 @@ export async function requestEvalRun(actor: string, request: Request, enqueue = 
 async function admitEvalRun(actor: string, request: Request, { query }: { query: QueryExecutor }) {
   const { evalSetId, promptVersionIds, pilotCaseId, byoKeyId } = request
   const set = await authorizeEvalSet(actor, evalSetId, query)
-  if (byoKeyId !== undefined) assert(moderatorEvalsEnabled(), 404, 'Personal eval keys unavailable')
+  if (byoKeyId !== undefined)
+    assert(
+      moderatorEvalsEnabled() && getEvalConfig().moderatorEnabled,
+      404,
+      'Personal eval keys unavailable',
+    )
   const personal =
     byoKeyId === undefined
       ? undefined

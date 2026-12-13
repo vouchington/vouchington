@@ -1,3 +1,4 @@
+import { savePersonalKey } from '@services/evals/provider-keys'
 import { createPersonalSuite } from '@services/eval-runner/personal'
 import { softDeleteTestUserAndWaitBeforeCommit } from '@voucha/test-helpers/entities/users-lifecycle'
 import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
@@ -42,51 +43,69 @@ async function setupModerator(enabled: boolean) {
 }
 
 describe('personal eval controls', () => {
-  it('waits for concurrent account deletion and refuses to restore the suite creator', async () => {
-    const { moderator, community } = await setupModerator(true)
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
-    const release = Promise.withResolvers<void>()
-    const ready = Promise.withResolvers<void>()
-    let holderProcessId = 0
-    const deleting = softDeleteTestUserAndWaitBeforeCommit(
-      moderator.id,
-      release.promise,
-      ready.resolve,
-      async query => {
-        holderProcessId = await getTestPostgresBackendProcessId(query)
-      },
-    )
-    try {
-      await ready.promise
-      await expect(
-        withTestOwnedPostgresWait(
-          {
-            holderProcessId,
-            pool: 'write',
-            lock: { kind: 'transaction' },
-            queryMarker: 'createPersonalSuite',
-            releaseHolder: async () => {
-              release.resolve()
-              await deleting
+  it.each(['createPersonalSuite', 'savePersonalKey'])(
+    'blocks %s behind account deletion',
+    async queryMarker => {
+      vi.stubEnv(
+        'VOUCHA_STORED_SECRET_ENCRYPTION_KEYS',
+        `test:base64url:${randomBytes(32).toString('base64url')}`,
+      )
+      onTestFinished(() => {
+        vi.unstubAllEnvs()
+      })
+      const { moderator, community } = await setupModerator(true)
+      onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
+      const release = Promise.withResolvers<void>()
+      const ready = Promise.withResolvers<void>()
+      let holderProcessId = 0
+      const deleting = softDeleteTestUserAndWaitBeforeCommit(
+        moderator.id,
+        release.promise,
+        ready.resolve,
+        async query => {
+          holderProcessId = await getTestPostgresBackendProcessId(query)
+        },
+      )
+      try {
+        await ready.promise
+        await expect(
+          withTestOwnedPostgresWait(
+            {
+              holderProcessId,
+              pool: 'write',
+              lock: { kind: 'transaction' },
+              queryMarker,
+              releaseHolder: async () => {
+                release.resolve()
+                await deleting
+              },
             },
-          },
-          async waitForLock => {
-            const creating = createPersonalSuite(moderator.id, community.id, {
-              rule: 'Mentions dogs',
-              text: 'A cat',
-              matches: false,
-            })
-            await waitForLock(creating)
-            release.resolve()
-            return creating
-          },
-        ),
-      ).rejects.toMatchObject({ code: '23514' })
-    } finally {
-      release.resolve()
-      await deleting
-    }
-  })
+            async waitForLock => {
+              const creating =
+                queryMarker === 'savePersonalKey'
+                  ? savePersonalKey(
+                      moderator.id,
+                      'openai',
+                      randomBytes(32).toString('hex'),
+                      async () => true,
+                    )
+                  : createPersonalSuite(moderator.id, community.id, {
+                      rule: 'Mentions dogs',
+                      text: 'A cat',
+                      matches: false,
+                    })
+              await waitForLock(creating)
+              release.resolve()
+              return creating
+            },
+          ),
+        ).rejects.toMatchObject({ code: '23514' })
+      } finally {
+        release.resolve()
+        await deleting
+      }
+    },
+  )
   it('omits a mixed suite even when the first sample is custom', async () => {
     const { moderator, request, path, community } = await setupModerator(true)
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
@@ -189,7 +208,7 @@ describe('personal eval controls', () => {
     await processEvalJob(run.body.id, deps)
     const finished = await request.get(path).expect(200)
     expect(finished.body.runs).toMatchObject([{ id: run.body.id, status: 'failed', errors: 2 }])
-    await request.delete(`${path}/${saved.body.key.id}`).expect(200)
+    await request.delete(`/api/v1/my/eval-provider-keys/${saved.body.key.id}`).expect(200)
     expect((await request.get(path).expect(200)).body.keys).toEqual([])
   })
 })

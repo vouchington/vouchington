@@ -1105,6 +1105,8 @@ POST `/api/v1/communities/:idOrSlug/personal-evals/suites` takes a `rule` string
 `text` string and expected `matches` boolean. Swift and .NET adoption is pending (`pending: true`).
 
 Web moderators use GET, PUT and POST on `/api/v1/communities/:idOrSlug/personal-evals`
-and DELETE on its `/:keyId` resource. Only the provider, identifier and last four characters
+to manage suites and save keys. Owners can GET `/api/v1/my/eval-provider-keys` and DELETE
+`/api/v1/my/eval-provider-keys/:keyId` even without moderation access or rollout. Account
+revocation is pending on Swift and .NET (`pending: true`). Only the provider, identifier and last four characters
 identify a saved key. The model warning, key controls and public or custom case restriction
 are pending on Swift and .NET (`pending: true`).

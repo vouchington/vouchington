@@ -9,7 +9,7 @@ import {
   startPersonalRun,
   storeCredential,
 } from '@services/eval-runner/personal'
-import { removePersonalKey, type PersonalProvider } from '@services/evals/provider-keys'
+import type { PersonalProvider } from '@services/evals/provider-keys'
 import { authorizeEvalScope } from '@services/evals/authorization'
 import { assertNotSuspended } from '@services/users'
 import app from '../../app.mts'
@@ -58,16 +58,6 @@ app
     })
     ctx.json({ id: await startPersonalRun(user.id, community, body.set_id, body.key_id) })
   })
-
-app.route('/api/v1/communities/:idOrSlug/personal-evals/:keyId').delete(async (ctx: Context) => {
-  const user = await requireAuth(ctx, 'DELETE:/api/v1/communities/:idOrSlug/personal-evals/:keyId')
-  ctx.assert(moderatorEvalsEnabled(), 404, 'Not found')
-  validateRequestContract(ctx, 'DELETE:/api/v1/communities/:idOrSlug/personal-evals/:keyId', {
-    path: ctx.params,
-  })
-  await removePersonalKey(user.id, (ctx.params as { keyId: string }).keyId)
-  ctx.json({ removed: true })
-})
 
 app.route('/api/v1/communities/:idOrSlug/personal-evals/suites').post(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'POST:/api/v1/communities/:idOrSlug/personal-evals/suites')

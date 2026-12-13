@@ -24,7 +24,7 @@ export function reportFailure(job: EvalJob, stage: string, error: unknown) {
     `Eval ${stage} failed (${status ?? code})`,
   )
   report.extra = detail
-  onError(report)
+  if (stage !== 'personal' || ![401, 403, 429].includes(status ?? 0)) onError(report)
   return detail
 }
 
