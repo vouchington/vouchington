@@ -34,10 +34,6 @@ const getRssFeedItemFeedTool: MergedToolSource<ItemArgs, FeedResult> = {
         feed_type: { type: 'string', enum: [...VALID_RSS_FEED_ITEM_FEED_TYPES] },
         min_score_follow_rss_feeds: { type: 'number' },
         has_related_posts: { type: 'boolean' },
-        media_types: {
-          type: 'array',
-          items: { type: 'string', enum: ['article', 'audio', 'video'] },
-        },
         media_type: {
           type: 'array',
           items: { type: 'string', enum: ['article', 'audio', 'video'] },
@@ -75,7 +71,7 @@ const getRssFeedItemFeedTool: MergedToolSource<ItemArgs, FeedResult> = {
           min_score_follow_topics: args.min_score_follow_topics,
           has_hacker_news_references: args.has_hacker_news_references,
           has_related_posts: args.has_related_posts,
-          media_types: args.media_types ?? args.media_type,
+          media_types: args.media_type,
           limit: clampToolLimit(args.limit, 25, MAX_LIMIT),
           after: args.after,
         })

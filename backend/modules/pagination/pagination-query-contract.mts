@@ -50,8 +50,7 @@ type PaginationFilterQueryContract<TFilters extends FiltersConfig | undefined> =
     : {}) &
   (TFilters extends { mediaTypes: true }
     ? {
-        readonly media_type: QueryEnumContract<typeof VALID_MEDIA_TYPES>
-        readonly media_types: QueryCsvArrayContract<QueryEnumContract<typeof VALID_MEDIA_TYPES>>
+        readonly media_type: QueryCsvArrayContract<QueryEnumContract<typeof VALID_MEDIA_TYPES>>
       }
     : {})
 
