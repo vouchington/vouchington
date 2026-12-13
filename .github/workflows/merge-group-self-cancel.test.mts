@@ -3,7 +3,13 @@ import { readFileSync } from 'node:fs'
 import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
-type Step = { name?: string; uses?: string; env?: Record<string, string>; run?: string }
+type Step = {
+  name?: string
+  uses?: string
+  env?: Record<string, string>
+  run?: string
+  'timeout-minutes'?: number
+}
 type Job = {
   if?: string
   needs?: string | string[]
@@ -13,7 +19,7 @@ type Job = {
   uses?: string
   'continue-on-error'?: unknown
 }
-type Workflow = { jobs?: Record<string, Job> }
+type Workflow = { on?: Record<string, unknown>; jobs?: Record<string, Job> }
 
 const read = (path: string): Workflow => load(readFileSync(path, 'utf8')) as Workflow
 const needsOf = (job: Job) => [job.needs ?? []].flat()
@@ -116,7 +122,7 @@ describe('merge-group self-cancel', () => {
     // No other area job, and no job in a reusable workflow it calls, can write with the run token.
     const writers = areas.flatMap(({ gate, jobs }) =>
       Object.entries(jobs)
-        .filter(([id]) => !id.startsWith('cancel-'))
+        .filter(([id]) => !id.startsWith('cancel-') && id !== 'stop-sibling-workflows')
         .flatMap(([id, job]) =>
           [job, ...reachable(job)].map(candidate => [`${gate}#${id}`, candidate] as const),
         )
@@ -137,5 +143,78 @@ describe('merge-group self-cancel', () => {
     expect(
       areas.filter(({ gate, jobs }) => needsOf(jobs[gate]!).some(id => id.startsWith('cancel-'))),
     ).toEqual([])
+  })
+
+  describe('Static failure cancels the sibling required workflows', () => {
+    const siblings = [
+      '.github/workflows/backend-web.yml',
+      '.github/workflows/tooling.yml',
+      '.github/workflows/lambdas.yml',
+      '.github/workflows/cloudflare-worker.yml',
+    ]
+    const job = read('.github/workflows/static.yml').jobs?.['stop-sibling-workflows']
+    const step = job?.steps?.[0]
+    // The gh filter lives in an env value so the run script stays short.
+    const script = `${step?.env?.SIBLINGS ?? ''}\n${step?.run ?? ''}`
+
+    it('runs only when static-code-analysis failed on a merge group', () => {
+      expect(needsOf(job!)).toEqual(['static-code-analysis'])
+      expect(job?.if).toBe(
+        "${{ failure() && needs.static-code-analysis.result == 'failure' && github.event_name == 'merge_group' }}",
+      )
+      expect(job?.['continue-on-error']).toBeUndefined()
+    })
+
+    it('is the only static job with a write token, and checks out and runs no repository code', () => {
+      expect(job?.permissions).toEqual({ actions: 'write' })
+      expect(job?.steps).toHaveLength(1)
+      expect(job?.steps?.[0]?.uses).toBeUndefined()
+      expect(job?.steps?.[0]?.['timeout-minutes']).toBeGreaterThan(0)
+      const others = Object.entries(read('.github/workflows/static.yml').jobs ?? {}).filter(
+        ([id, other]) =>
+          !id.startsWith('cancel-') &&
+          id !== 'stop-sibling-workflows' &&
+          [other, ...reachable(other)].some(
+            candidate => candidate.permissions?.actions === 'write',
+          ),
+      )
+      expect(others).toEqual([])
+    })
+
+    it('targets the exact merge-group SHA and ref through environment values, not the pull-request context', () => {
+      const env = job?.steps?.[0]?.env
+      expect(env).toMatchObject({
+        GH_TOKEN: '${{ github.token }}',
+        HEAD_SHA: '${{ github.event.merge_group.head_sha }}',
+        HEAD_BRANCH: '${{ github.event.merge_group.head_ref }}',
+        RUN_ID: '${{ github.run_id }}',
+      })
+      expect(step?.run).not.toContain('${{')
+      expect(script).toContain('event=merge_group&head_sha=$HEAD_SHA')
+      expect(script).toContain('.head_sha == env.HEAD_SHA')
+      expect(script).toContain('.head_branch == (env.HEAD_BRANCH | ltrimstr("refs/heads/"))')
+      expect(script).toContain('.id != (env.RUN_ID | tonumber)')
+      // Only runs that can still finish are cancelled, and only through the per-run cancel route.
+      expect(script).toContain('IN("queued", "in_progress", "waiting", "pending", "requested")')
+      expect(script).toContain('POST "repos/$GH_REPO/actions/runs/$id/cancel"')
+      expect(script).not.toContain('force-cancel')
+    })
+
+    it('names exactly the four sibling required workflows, each a merge-group workflow', () => {
+      const named = [...script.matchAll(/"(\.github\/workflows\/[\w-]+\.yml)"/g)].map(m => m[1])
+      expect(named.toSorted()).toEqual(siblings.toSorted())
+      for (const path of siblings) {
+        const workflow = read(path)
+        expect([path, Object.keys(workflow.on ?? {}).includes('merge_group')]).toEqual([path, true])
+      }
+      // The required gates those workflows own are the ones the queue waits on.
+      expect(areaGates.filter(gate => gate !== 'static').length).toBe(5)
+    })
+
+    it('fails on a real cancel error and treats only HTTP 409 as success', () => {
+      expect(script).toContain('HTTP 409')
+      expect(script).toContain('failed=1')
+      expect(script).toContain('exit "${failed:-0}"')
+    })
   })
 })
