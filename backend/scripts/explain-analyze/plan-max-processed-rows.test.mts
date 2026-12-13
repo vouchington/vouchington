@@ -1,7 +1,9 @@
 import { captureCommentRetentionDelete } from '@voucha/test-helpers/retention-delete-plan'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import type { ExplainResult } from '@vouchington/explain-plan'
+import { hackerNewsTotalsDelete } from './hacker-news-totals-delete.mts'
 import { registerScenarioContract } from './plan-expectations.mts'
+import { assertRequiredQueryNames } from './plan-max-processed-rows.mts'
 import { assertRequiredPlanShape } from './plan-gates.mts'
 import { gatedRelationReads } from './statistics-sample-guard.mts'
 
@@ -82,24 +84,37 @@ describe('critical alert role reads', () => {
       ],
     })
     const scan = roleScan('((role_type_id = (InitPlan 1).col1) AND (user_id = candidates.user_id))')
-    const result = capture(scenario, scan)
-    expect(gatedRelationReads(result)).toEqual([])
-    scan['Index Name'] = 'user_roles_pkey'
-    expect(gatedRelationReads(result)).toEqual([])
-    scan['Index Cond'] = '(user_id = candidates.user_id)'
-    expect(() => gatedRelationReads(result)).toThrow('role_type_id')
+    expect(gatedRelationReads(capture(scenario, scan))).toEqual([])
+    const primary = { ...scan, 'Index Name': 'user_roles_pkey' }
+    expect(gatedRelationReads(capture(scenario, primary))).toEqual([])
+    const partial = { ...primary, 'Index Cond': '(user_id = candidates.user_id)' }
+    expect(() => gatedRelationReads(capture(scenario, partial))).toThrow('role_type_id')
   })
 })
 
 describe('retention child deletes', () => {
-  it('checks the locked URL array on the delete scan and rejects extra reads in sibling captures', () => {
-    const scenario = 'hacker-news-retention-deletes-at-cap'
-    const table = 'url_hacker_news_comments'
-    const primary = 'url_hacker_news_comments_pkey'
-    const query = 'deleteExpiredHackerNewsComments'
+  const scenario = 'hacker-news-retention-deletes-at-cap'
+  const table = 'url_hacker_news_comments'
+  const primary = 'url_hacker_news_comments_pkey'
+  const query = 'deleteExpiredHackerNewsComments'
+  beforeAll(() => {
     registerScenarioContract(scenario, {
       allowEmptyResult: true,
       expectations: [
+        {
+          kind: 'maxProcessedRows',
+          relation: 'url_hacker_news_totals',
+          max: 1,
+        },
+        hackerNewsTotalsDelete,
+        { kind: 'maxProcessedRows', relation: 'url_hacker_news_stories', max: 2 },
+        {
+          kind: 'boundedIndexRead',
+          relation: 'url_hacker_news_stories',
+          index: 'url_hacker_news_stories_pkey',
+          keys: ['url_id'],
+          deleteByUuidPage: 'deleteExpiredHackerNewsStories',
+        },
         { kind: 'maxProcessedRows', relation: table, max: 2 },
         {
           kind: 'boundedIndexRead',
@@ -110,6 +125,63 @@ describe('retention child deletes', () => {
         },
       ],
     })
+  })
+
+  it('requires each exact delete name in the current capture', () => {
+    const comments = captureCommentRetentionDelete()
+    const stories = { ...comments, query_text: '/* deleteExpiredHackerNewsStories */' }
+    const totals = { ...comments, query_text: '/* deleteExpiredHackerNewsTotals */' }
+    const renamed = { ...stories, query_text: '/* deleteExpiredHackerNewsStoriesBackup */' }
+    expect(() => assertRequiredQueryNames(scenario, [totals, comments, renamed], ['auto'])).toThrow(
+      'deleteExpiredHackerNewsStories',
+    )
+    expect(() => assertRequiredQueryNames(scenario, [totals, stories], ['auto'])).toThrow(query)
+    expect(() => assertRequiredQueryNames(scenario, [comments, stories], ['auto'])).toThrow(
+      'deleteExpiredHackerNewsTotals',
+    )
+    const complete = [comments, stories, totals]
+    expect(() => assertRequiredQueryNames(scenario, complete, ['auto'])).not.toThrow()
+    expect(() =>
+      assertRequiredQueryNames(scenario, complete, ['auto', 'force_generic_plan']),
+    ).toThrow('force_generic_plan')
+  })
+
+  it.each(['url_hacker_news_stories', table, 'url_hacker_news_totals'])(
+    'rejects a separately named sibling reading %s',
+    child => {
+      const sibling = {
+        ...capture(scenario, { 'Node Type': 'Seq Scan', 'Relation Name': child }),
+        name: 'inspectExpiredReferences',
+        query_text: '/* inspectExpiredReferences */',
+      }
+      expect(() => gatedRelationReads(sibling)).toThrow(`${child}_pkey`)
+    },
+  )
+
+  it('checks the named selector against the locked cutoff before the totals delete', () => {
+    const { lockedPage, relation: totals } = hackerNewsTotalsDelete
+    const scan = {
+      'Node Type': 'Index Scan',
+      'Parent Relationship': 'Outer',
+      'Relation Name': totals,
+      'Index Name': lockedPage.index,
+      'Index Cond': '(looked_up_at < $1)',
+    }
+    const locked = { 'Node Type': 'LockRows', 'Parent Relationship': 'Outer', Plans: [scan] }
+    const page = {
+      ...capture(scenario, locked),
+      query_text: '/* selectExpiredHackerNewsReferences */',
+    }
+    expect(gatedRelationReads(page)).toEqual([])
+    expect(() => gatedRelationReads({ ...page, query_text: '/* otherSelector */' })).toThrow(
+      hackerNewsTotalsDelete.index,
+    )
+    expect(() =>
+      gatedRelationReads({ ...capture(scenario, scan), query_text: page.query_text }),
+    ).toThrow(lockedPage.index)
+  })
+
+  it('checks the locked URL array on the delete scan', () => {
     const init = { 'Node Type': 'Result', 'Subplan Name': 'InitPlan 1' }
     const scan = {
       'Node Type': 'Index Scan',
@@ -135,7 +207,6 @@ describe('retention child deletes', () => {
       assertRequiredPlanShape(captureCommentRetentionDelete(init, { ...scan, 'Actual Rows': 3 })),
     ).toThrow('processed 3 rows')
     expect(gatedRelationReads(capture(scenario, { 'Node Type': 'Result' }))).toEqual([])
-    expect(() => gatedRelationReads(capture(scenario, scan))).toThrow(primary)
   })
 })
 

@@ -1,12 +1,14 @@
 import {
   type ExplainResult,
+  type ExplainPlanCacheMode,
   type PlanNode,
   planNodeUsesIndex,
   processedRows,
 } from '@vouchington/explain-plan'
 import { assertCutoffPage } from './plan-cutoff-page.mts'
 import { baseRelationName } from './plan-nodes.mts'
-import type { PlanExpectation } from './plan-expectations.mts'
+import { extractQueryName } from '@voucha/test-helpers/explain-analyze'
+import { getScenarioContract, type PlanExpectation } from './plan-expectations.mts'
 
 type MaxProcessedRows = Extract<PlanExpectation, { kind: 'maxProcessedRows' }>
 type UsesIndexes = Extract<PlanExpectation, { kind: 'usesIndexes' }>
@@ -34,6 +36,28 @@ function constrainsKeys(condition: unknown, keys: readonly string[]): boolean {
   return keys.every(key => constrained.has(key))
 }
 
+export function assertRequiredQueryNames(
+  scenario: string,
+  results: readonly ExplainResult[],
+  modes: readonly ExplainPlanCacheMode[],
+): void {
+  for (const expectation of getScenarioContract(scenario).expectations) {
+    if (expectation.kind !== 'boundedIndexRead' || !expectation.deleteByUuidPage) continue
+    const name = expectation.deleteByUuidPage
+    for (const mode of modes) {
+      if (
+        !results.some(
+          result =>
+            result.scenario_id === scenario &&
+            (result.plan_cache_mode ?? 'auto') === mode &&
+            extractQueryName(result.query_text) === name,
+        )
+      )
+        throw new Error(`${scenario} did not capture ${name} in ${mode}`)
+    }
+  }
+}
+
 /** Require every read to constrain the full lookup on the named index. */
 export function assertBoundedIndexRead(
   result: ExplainResult,
@@ -46,7 +70,12 @@ export function assertBoundedIndexRead(
     return assertCutoffPage(result.name, nodes, reads, index, keys, expectation.cutoffPage)
   if (deleteByUuidPage) {
     // A sibling statement in the same capture must not read this relation either.
-    if (!result.query_text.includes(deleteByUuidPage) && reads.length === 0) return
+    const name = extractQueryName(result.query_text)
+    const locked = expectation.lockedPage
+    if (locked && name === locked.name)
+      return assertCutoffPage(result.name, nodes, reads, locked.index, locked.keys, 'locked')
+    const namedDelete = name === deleteByUuidPage
+    if (!namedDelete && reads.length === 0) return
     const [target, scan] = reads
     const init = nodes.find(node => node['Subplan Name'] === 'InitPlan 1')
     // The ModifyTable target names the relation but does not scan it. Require the
@@ -58,7 +87,7 @@ export function assertBoundedIndexRead(
       target['Operation'] !== 'Delete' ||
       init?.['Node Type'] !== 'Result' ||
       init.Plans !== undefined ||
-      !result.query_text.includes(deleteByUuidPage) ||
+      !namedDelete ||
       !result.query_text.trimEnd().endsWith('ANY((SELECT $1::uuid[])::uuid[])') ||
       keys.length !== 1 ||
       scan?.['Node Type'] !== 'Index Scan' ||
