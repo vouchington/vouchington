@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   withMonitoredPageFixture,
   type Browser,
@@ -88,7 +88,10 @@ describe('monitorUiErrors', () => {
   })
 })
 
-async function showErrorsInSecondaryContext(options: UiErrorMonitorOptions) {
+async function showErrorsInSecondaryContext(
+  options: UiErrorMonitorOptions,
+  rejection?: { error: Error; attach: TestInfo['attach'] },
+) {
   const fake = createFakeContext()
   const browser = {
     newPage: () => Promise.resolve({ context: () => fake.context, close: () => Promise.resolve() }),
@@ -106,10 +109,11 @@ async function showErrorsInSecondaryContext(options: UiErrorMonitorOptions) {
         fake.record('error-page', 'Something went wrong')
         fake.record('error-toast', 'Could not save')
         fake.respond(503, 'http://localhost:2900/api/expected')
+        if (rejection) throw rejection.error
         return Promise.resolve()
       })
     },
-    {} as TestInfo,
+    { attach: rejection?.attach } as TestInfo,
   )
 }
 
@@ -118,6 +122,22 @@ describe('withMonitoredPage', () => {
     await expect(showErrorsInSecondaryContext({})).rejects.toThrow(
       /Same-origin 5xx response[\s\S]+Error boundary page rendered[\s\S]+Error toast shown/,
     )
+  })
+
+  it('attaches secondary app errors and preserves the callback failure', async () => {
+    const error = new Error('Assertion timed out')
+    const attach = vi.fn<TestInfo['attach']>().mockResolvedValue(undefined)
+    await expect(showErrorsInSecondaryContext({}, { error, attach })).rejects.toBe(error)
+    expect(attach).toHaveBeenCalledWith('Secondary page app errors', {
+      body: expect.stringMatching(/503 fetch[\s\S]+Something went wrong[\s\S]+Could not save/),
+      contentType: 'text/plain',
+    })
+  })
+
+  it('preserves the callback failure if attaching the errors fails', async () => {
+    const error = new Error('Assertion timed out')
+    const attach = vi.fn<TestInfo['attach']>().mockRejectedValue(new Error('Attachment failed'))
+    await expect(showErrorsInSecondaryContext({}, { error, attach })).rejects.toBe(error)
   })
 
   it('honors the fixture allowances in the secondary context', async () => {

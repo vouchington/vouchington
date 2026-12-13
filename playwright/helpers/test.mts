@@ -85,6 +85,18 @@ async function uiErrorsFixture(
   if (testInfo.status === 'passed') assertNoUiErrors(failures)
 }
 
+async function attachSecondaryPageErrors(testInfo: TestInfo, failures: string[]) {
+  if (failures.length === 0) return
+  try {
+    await testInfo.attach('Secondary page app errors', {
+      body: failures.join('\n'),
+      contentType: 'text/plain',
+    })
+  } catch (err) {
+    console.warn('Could not attach secondary page app errors', err)
+  }
+}
+
 export async function withMonitoredPageFixture(
   {
     browser,
@@ -108,13 +120,13 @@ export async function withMonitoredPageFixture(
           expectedServerErrors,
         })
         let result: T
-        let failures: string[]
         try {
           result = await callback(page)
-        } finally {
-          failures = monitor.failures()
+        } catch (err) {
+          await attachSecondaryPageErrors(testInfo, monitor.failures())
+          throw err
         }
-        assertNoUiErrors(failures)
+        assertNoUiErrors(monitor.failures())
         return result
       },
       browserTestOptions,
