@@ -13,8 +13,7 @@ export async function markUnlinkedCopyrightEmailIntakeErased(
   intakeId: string,
   cutoff: Date,
 ): Promise<boolean> {
-  // lock-reason: stops a new preservation hold from falling between the eligibility check and
-  // private field erasure. Hold placement uses the same intake row before inserting a hold.
+  // lock-reason: prevents: erasure after a hold becomes active; writer: placeCopyrightEmailReceiptPreservationHold.
   const { rows } = await transaction<{ erased_at: Date | null }>(sql`
     /* markUnlinkedCopyrightEmailIntakeErased:lock */
     SELECT erased_at FROM copyright_notice_email_intakes WHERE id = ${intakeId} FOR UPDATE
@@ -60,7 +59,7 @@ export async function eraseCopyrightEmailIntakeEvidence(
     connectionTimeoutMs: 5_000,
     statementTimeoutMs: 20_000,
   })
-  // lock-reason: prevents deleting an object while staff places an intake preservation hold;
+  // lock-reason: prevents: deleting an object while staff places an intake preservation hold;
   // writer: placeCopyrightEmailReceiptPreservationHold acquires the intake before writing the hold.
   const { rows } = await transaction<{ raw_storage_object_id: string | null }>(sql`
     /* eraseCopyrightEmailIntakeEvidence:ownedObject */

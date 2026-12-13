@@ -15,7 +15,7 @@ export async function associateCopyrightEmailIntakeWithNotice(
   assert(currentUserCanReviewCopyrightNotices(currentUser), 403, 'Forbidden')
   await using transaction = await beginTransaction()
   await lockCopyrightActionGenerationForWrite(noticeId, transaction)
-  // lock-reason: prevents a newly linked email racing case erasure; writer: the case purge.
+  // lock-reason: prevents: a newly linked email racing case erasure; writer: the case purge.
   const { rows: notices } = await transaction<{ jurisdiction: string }>(sql`
     /* associateCopyrightEmailIntakeWithNotice:notice */
     SELECT jurisdiction FROM copyright_notices

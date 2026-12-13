@@ -94,7 +94,7 @@ export async function admitCopyrightEmailCorrespondence(input: {
   `)
   assertEmailReviewSource(owners[0], recommendationId, missingCorrespondence)
   await lockCopyrightActionGenerationForWrite(owners[0].copyright_notice_id, transaction)
-  // lock-reason: take the case before the intake, as the recommendation writer does.
+  // lock-reason: prevents: case and intake lock inversion; writer: email recommendation publication.
   // The correspondence foreign key would otherwise wait on the case while holding the intake.
   const { rows: notices } = await transaction<{ jurisdiction: string }>(sql`
     /* admitCopyrightEmailCorrespondence:lockNotice */

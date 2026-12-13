@@ -28,7 +28,7 @@ export async function placeCopyrightEmailReceiptPreservationHold(
   )
   try {
     await using query = await beginTransaction()
-    // lock-reason: prevents clearing an email's review facts while a new hold is being placed;
+    // lock-reason: prevents: clearing an email's review facts while a new hold is being placed;
     // writer: retireCopyrightReceiptReviewPage locks the same intake before rechecking holds.
     const { rows: receipts } = await query<{
       review_decision: string | null
