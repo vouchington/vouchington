@@ -8,6 +8,7 @@ export async function eraseUnlinkedFriendEdges(
   account: { id: string; cutoff: string },
   batchSize: number,
 ) {
+  // lock-reason: prevents: deleting edges refreshed after invalidation; writer: friend edge import.
   const outgoing = await query(
     provider === 'facebook'
       ? `/* eraseUnlinkedOutgoingFriendEdges */ WITH candidates AS (
@@ -29,6 +30,7 @@ export async function eraseUnlinkedFriendEdges(
     [account.id, account.cutoff, batchSize],
   )
   const outgoingDeleted = outgoing.rowCount ?? 0
+  // lock-reason: prevents: deleting incoming edges refreshed after invalidation; writer: friend edge import.
   const incoming =
     outgoingDeleted < batchSize
       ? await query(
