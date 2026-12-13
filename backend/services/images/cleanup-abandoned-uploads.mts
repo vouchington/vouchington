@@ -7,7 +7,7 @@ import { cleanupStagedUploadSource } from './cleanup-staged-upload-source.mts'
 import { deleteKnownImageStorageFromS3 } from './s3-upload-lifecycle.mts'
 import { enqueueBulkExtractImageMetadata } from '@queues/image-uploads/enqueues'
 import type { AbandonedUploadSweep, UploadCleanupPhase } from '@queues/content-analysis/types'
-import { readUploadCleanupPage } from './cleanup-upload-queries.mts'
+import { readUploadCleanupPage, uploadCleanupPredicate } from './cleanup-upload-queries.mts'
 import { UPLOAD_CLEANUP_PHASES, uploadCleanupCutoff } from './cleanup-upload-sweep.mts'
 
 const STAGED_SOURCE_CLEANUP_CONCURRENCY = 4
@@ -100,9 +100,9 @@ async function readPhase(
         deletion_posts_completed_at = CURRENT_TIMESTAMP,
         upload_error = ${ABANDONED_UPLOAD_ERROR}
       WHERE id = ANY(${ids}::uuid[]) AND upload_staged_at < ${cutoff}::timestamptz
-        AND deleted_at IS NULL AND upload_completed_at IS NULL AND upload_failed_at IS NULL
-        AND NOT (upload_started_at IS NOT NULL AND sha_256 IS NOT NULL AND upload_promoted_at IS NOT NULL)
-      RETURNING images.id, images.s3_key, images.sha_256, images.upload_staged_at, images.upload_promoted_at`
+        AND `
+    statement.append(uploadCleanupPredicate('abandonment')).append(sql`
+      RETURNING images.id, images.s3_key, images.sha_256, images.upload_staged_at, images.upload_promoted_at`)
     const { rows } = await transaction<AbandonedUpload>(statement)
     abandoned = rows
   }

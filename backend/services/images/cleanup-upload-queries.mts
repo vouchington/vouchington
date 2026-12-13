@@ -9,7 +9,7 @@ import type {
 type UploadCleanupPageRow = { id: string; staged_at: string }
 
 /** Keep these predicates aligned with the three partial indexes in the canonical image creator. */
-function uploadCleanupPredicate(phase: UploadCleanupPhase) {
+export function uploadCleanupPredicate(phase: UploadCleanupPhase) {
   if (phase === 'staged')
     return sql`upload_staged_at IS NOT NULL
       AND upload_source_deleted_at IS NULL
