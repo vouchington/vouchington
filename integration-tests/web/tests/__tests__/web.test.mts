@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { createTestTopic } from '../../../../backend/test-helpers/entities/create-test-entities.mts'
 import { WebIntegrationClient } from '../../helpers/client.mts'
 
 import { PLAYWRIGHT_CHROME_UA, SEEDED_IDS, TEST_USER_ID } from '../../helpers/constants.mts'
@@ -71,6 +72,25 @@ describe('web', () => {
       expect(result.tracedRequests.some(request => request.path.includes('/api/v1/posts/'))).toBe(
         true,
       )
+    })
+
+    it('shares one preview request across all six RSS topic asides', async () => {
+      const source = await createTestTopic({ topic_type: 'rss_feed' })
+      const result = await client.loadPage(`/source/${source.slug}/posts`, 'source-previews', {
+        userAgent: PLAYWRIGHT_CHROME_UA,
+      })
+
+      expect(result.response.status).toBe(200)
+      expect(result.html).toContain('<h1')
+      expectNoServerErrors(result.tracedRequests, 'source previews')
+      // Count the whole render, including duplicates keyed by slug instead of resolved ID.
+      const reads = result.tracedRequests.filter(
+        ({ path }) =>
+          path.includes('/relation-previews') || path.startsWith('/api/v1/entity-relations/topic/'),
+      )
+      expect(reads).toMatchObject([
+        { method: 'GET', path: `/api/v1/topics/${source.id}/relation-previews`, status: 200 },
+      ])
     })
 
     it('loads a seeded topic page without backend 500s', async () => {
