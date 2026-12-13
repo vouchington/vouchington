@@ -54,7 +54,7 @@ describe('0635-00-02-seed-tagging-classifier (real DB)', () => {
 
     const promptRows = await listLocalActiveClassifierPromptVersions(classifier!.id)
     expect(promptRows).toHaveLength(1)
-    expect(promptRows[0]!.model_name).toBe('gpt-6-luna')
+    expect(promptRows[0]!.model_class).toBe('openai/luna')
 
     const user = await getLocalTestUserRawByUsername('autotagger-classifier')
     expect(user).not.toBeNull()

@@ -4,6 +4,8 @@ import sql from 'sql-template-strings'
 export type TestClassifierRunUsageRow = {
   classifier_run_identity_id: string
   agent_slug: string
+  prompt_version_id: string | null
+  resolved_model: string | null
   input_tokens: number
   output_tokens: number
   pricing_status: string
@@ -17,7 +19,7 @@ export async function listAiUsageRecordsForClassifierRun(
 ): Promise<TestClassifierRunUsageRow[]> {
   const { rows } =
     await read<TestClassifierRunUsageRow>(sql`/* listAiUsageRecordsForClassifierRun */
-    SELECT classifier_run_identity_id, agent_slug, input_tokens, output_tokens, pricing_status,
+    SELECT classifier_run_identity_id, agent_slug, prompt_version_id, resolved_model, input_tokens, output_tokens, pricing_status,
       cost_microunits, latency_milliseconds
     FROM ai_usage_records
     WHERE classifier_run_identity_id = ${runId}

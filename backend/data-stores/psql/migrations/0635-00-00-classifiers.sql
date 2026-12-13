@@ -2,7 +2,7 @@
 -- configuration and result history independent of the agent tables retired by Epic A.
 
 DO $$ BEGIN
-CREATE TYPE classifier_primitives AS ENUM ('noul', 'choice', 'score', 'agent');
+CREATE TYPE classifier_primitives AS ENUM ('noul', 'choice', 'score', 'agent', 'generate');
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
@@ -12,7 +12,7 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
 DO $$ BEGIN
-  CREATE TYPE classifier_model_providers AS ENUM ('typesafe', 'openai');
+  CREATE TYPE classifier_model_classes AS ENUM ('claude/haiku', 'openai/luna');
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
@@ -85,8 +85,12 @@ CREATE TABLE IF NOT EXISTS classifier_prompt_versions (
   id UUID PRIMARY KEY DEFAULT uuidv7(),
   classifier_id UUID NOT NULL REFERENCES classifiers ON DELETE RESTRICT,
   prompt TEXT NOT NULL,
-  model_name TEXT NOT NULL,
-  model_provider classifier_model_providers NOT NULL,
+  model_class classifier_model_classes NOT NULL,
+  model_version TEXT,
+  CONSTRAINT chk_classifier_prompt_versions__priced_model CHECK (
+    (model_class = 'claude/haiku' AND COALESCE(NULLIF(btrim(model_version), ''), '5.5') = '5.5')
+    OR (model_class = 'openai/luna' AND COALESCE(NULLIF(btrim(model_version), ''), '6') = '6')
+  ),
   default_lower_threshold NUMERIC(5,4) NOT NULL,
   default_upper_threshold NUMERIC(5,4) NOT NULL,
   activated_at TIMESTAMPTZ,
@@ -124,9 +128,9 @@ CREATE INDEX IF NOT EXISTS idx_classifier_prompt_versions__deleted_by
   ON classifier_prompt_versions (deleted_by_id);
 
 CREATE OR REPLACE TRIGGER trigger_classifier_prompt_versions_identity_immutable
-  BEFORE UPDATE OF id, classifier_id, prompt, model_name, model_provider, default_lower_threshold, default_upper_threshold ON classifier_prompt_versions
+  BEFORE UPDATE OF id, classifier_id, prompt, model_class, model_version, default_lower_threshold, default_upper_threshold ON classifier_prompt_versions
   FOR EACH ROW
-  WHEN (ROW(OLD.id, OLD.classifier_id, OLD.prompt, OLD.model_name, OLD.model_provider, OLD.default_lower_threshold, OLD.default_upper_threshold) IS DISTINCT FROM ROW(NEW.id, NEW.classifier_id, NEW.prompt, NEW.model_name, NEW.model_provider, NEW.default_lower_threshold, NEW.default_upper_threshold)) EXECUTE FUNCTION fn_reject_mutation();
+  WHEN (ROW(OLD.id, OLD.classifier_id, OLD.prompt, OLD.model_class, OLD.model_version, OLD.default_lower_threshold, OLD.default_upper_threshold) IS DISTINCT FROM ROW(NEW.id, NEW.classifier_id, NEW.prompt, NEW.model_class, NEW.model_version, NEW.default_lower_threshold, NEW.default_upper_threshold)) EXECUTE FUNCTION fn_reject_mutation();
 
 CREATE OR REPLACE TRIGGER trigger_classifier_prompt_versions_activation_lifecycle
   BEFORE UPDATE ON classifier_prompt_versions
@@ -960,8 +964,8 @@ COMMENT ON COLUMN classifiers.deactivated_at IS 'Time this classifier became ina
 
 COMMENT ON COLUMN classifier_prompt_versions.classifier_id IS 'Classifier whose immutable prompt revision this row records.';
 COMMENT ON COLUMN classifier_prompt_versions.prompt IS 'Exact instruction text sent for this revision.';
-COMMENT ON COLUMN classifier_prompt_versions.model_name IS 'Provider model identifier used by this revision.';
-COMMENT ON COLUMN classifier_prompt_versions.model_provider IS 'Transport/provider identifier used by this revision.';
+COMMENT ON COLUMN classifier_prompt_versions.model_class IS 'Priced provider and model family.';
+COMMENT ON COLUMN classifier_prompt_versions.model_version IS 'Optional release pin. Blank or NULL selects the newest priced release at call time.';
 COMMENT ON COLUMN classifier_prompt_versions.default_lower_threshold IS 'Prompt-revision boundary below which a probability maps to downvote.';
 COMMENT ON COLUMN classifier_prompt_versions.default_upper_threshold IS 'Prompt-revision boundary above which a probability maps to upvote.';
 COMMENT ON COLUMN classifier_prompt_versions.activated_at IS 'Time this prompt revision became active, or NULL when inactive.';

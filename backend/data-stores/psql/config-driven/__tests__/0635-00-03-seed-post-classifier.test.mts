@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
-  POST_CLASSIFIER_MODEL_NAME,
   POST_CLASSIFIER_POLICY_PROMPT,
   POST_CLASSIFIER_REMOTE_QUESTIONS,
 } from '@voucha/types/entities/post-classifier'
@@ -42,7 +41,7 @@ describe('post classifier config-driven seed (real DB)', () => {
 
     expect(second).toEqual(first)
     expect(second.classifierSlug).toBe(POST_CLASSIFIER_SYSTEM_USERNAME)
-    expect(second.modelName).toBe(POST_CLASSIFIER_MODEL_NAME)
+    expect(second.modelClass).toBe('openai/luna')
     expect(second.activePromptIds).toHaveLength(1)
     expect(second.candidates.map(candidate => candidate.topicSlug)).toEqual(
       POST_CLASSIFIER_REMOTE_QUESTIONS.map(question => question.topicSlug),

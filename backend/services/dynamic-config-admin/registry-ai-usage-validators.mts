@@ -1,6 +1,8 @@
 import {
   describeInvalidModelSelection,
-  MODEL_SERVICE_SLUGS,
+  DIRECT_SERVICE_SLUGS,
+  PROMPT_SERVICE_SLUGS,
+  resolvePromptOverride,
   modelFieldName,
   providerFieldName,
 } from '@modules/model-providers/routing'
@@ -12,11 +14,19 @@ import type { DynamicConfigFields } from '@vouchington/dynamic-config'
  * provider, or an unpriced model (whose usage would record as unpriced and trip the spend cap).
  */
 export function validateModelRoutingConfig(next: DynamicConfigFields): void {
-  for (const slug of MODEL_SERVICE_SLUGS) {
+  for (const slug of DIRECT_SERVICE_SLUGS) {
     const problem = describeInvalidModelSelection(
       next[providerFieldName(slug)],
       next[modelFieldName(slug)],
     )
     if (problem) throw new DynamicConfigValidationError(`${slug}: ${problem}`)
+  }
+  for (const slug of PROMPT_SERVICE_SLUGS) {
+    try {
+      resolvePromptOverride(slug, next)
+    } catch (err) {
+      if (!(err instanceof RangeError)) throw err
+      throw new DynamicConfigValidationError(`${slug}: ${err.message}`)
+    }
   }
 }

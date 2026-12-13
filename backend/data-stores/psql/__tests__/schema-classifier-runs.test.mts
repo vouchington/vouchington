@@ -92,10 +92,15 @@ describe('classifier run schema', () => {
   })
 
   it('makes identity, actor, provenance and batch immutable, and restricts the actor', async () => {
-    const { classifierId } = await createClassifierFixture()
+    const { classifierId, promptVersionId } = await createClassifierFixture()
     const fixture = await createFixture({ classifierId, community: true })
 
     for (const assignment of [
+      {
+        prompt_version_id: promptVersionId,
+        resolved_provider: 'openai',
+        resolved_model: 'gpt-6-luna',
+      },
       { input_sha256: Buffer.alloc(32, 3) },
       { configuration_sha256: Buffer.alloc(32, 4) },
       { shared_actor_user_id: randomUUID() },

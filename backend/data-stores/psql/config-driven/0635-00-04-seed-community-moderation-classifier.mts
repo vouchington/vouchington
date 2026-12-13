@@ -1,8 +1,8 @@
 import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/community-moderation-classifier'
 import { MODERATION_SYSTEM_USERNAME } from '@voucha/types/entities/user-constants'
 
-const MODEL_NAME = 'gpt-6-luna'
-const MODEL_PROVIDER = 'openai'
+const MODEL_CLASS = 'openai/luna'
+const MODEL_VERSION = '6'
 const DEFAULT_LOWER_THRESHOLD = '0.2500'
 const DEFAULT_UPPER_THRESHOLD = '0.7500'
 
@@ -51,18 +51,18 @@ WHERE classifier_id = (SELECT id FROM classifiers WHERE slug = '${COMMUNITY_MODE
   AND deleted_at IS NULL
   AND (
     MD5(prompt) != MD5($community_moderation_prompt$${PROMPT}$community_moderation_prompt$)
-    OR model_name != '${MODEL_NAME}'
-    OR model_provider != '${MODEL_PROVIDER}'
+    OR model_class != '${MODEL_CLASS}'
+    OR model_version IS DISTINCT FROM '${MODEL_VERSION}'
     OR default_lower_threshold != ${DEFAULT_LOWER_THRESHOLD}
     OR default_upper_threshold != ${DEFAULT_UPPER_THRESHOLD}
   );
 
 INSERT INTO classifier_prompt_versions (
-  classifier_id, prompt, model_name, model_provider,
+  classifier_id, prompt, model_class, model_version,
   default_lower_threshold, default_upper_threshold, activated_at, created_by_id
 )
 SELECT c.id, $community_moderation_prompt$${PROMPT}$community_moderation_prompt$,
-  '${MODEL_NAME}', '${MODEL_PROVIDER}',
+  '${MODEL_CLASS}', '${MODEL_VERSION}',
   ${DEFAULT_LOWER_THRESHOLD}, ${DEFAULT_UPPER_THRESHOLD}, CURRENT_TIMESTAMP, u.id
 FROM classifiers c
 JOIN users u ON u.username = '${MODERATION_SYSTEM_USERNAME}' AND u.platform_account_kind = 'system'

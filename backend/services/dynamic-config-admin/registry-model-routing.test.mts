@@ -14,11 +14,29 @@ function defaults(): DynamicConfigFields {
 }
 
 describe('ai-model-routing registry entry', () => {
-  it('defaults every service to Haiku 5.5', () => {
+  it('defaults direct routes to Haiku 5.5', () => {
     const fields = defaults()
     expect(fields[providerFieldName('report-judgement')]).toBe('anthropic')
     expect(fields[modelFieldName('report-judgement')]).toBe('claude-haiku-5-5')
     expect(() => entry().validate?.(fields)).not.toThrow()
+  })
+
+  describe.each(['autotagger_agent', 'story_post'])('%s override', prefix => {
+    const field = `${prefix}_model_override`
+    it('inherits by default and accepts a priced class with or without a pin', () => {
+      expect(defaults()[field]).toBe('')
+      for (const value of ['openai/luna', 'openai/luna:6']) {
+        expect(() => entry().validate?.({ ...defaults(), [field]: value })).not.toThrow()
+      }
+    })
+    it.each([':6', 'unknown', 'openai/luna:7', 'openai/luna:', 'openai/luna:6:7'])(
+      'rejects %s',
+      value => {
+        expect(() => entry().validate?.({ ...defaults(), [field]: value })).toThrow(
+          /version|priced/,
+        )
+      },
+    )
   })
 
   it('is editable by developers only and describes every field', () => {
@@ -32,8 +50,8 @@ describe('ai-model-routing registry entry', () => {
   it('accepts switching a service to a priced OpenAI model', () => {
     const fields = {
       ...defaults(),
-      [providerFieldName('story-post')]: 'openai',
-      [modelFieldName('story-post')]: 'gpt-6-luna',
+      [providerFieldName('chat-generate-title')]: 'openai',
+      [modelFieldName('chat-generate-title')]: 'gpt-6-luna',
     }
     expect(() => entry().validate?.(fields)).not.toThrow()
   })

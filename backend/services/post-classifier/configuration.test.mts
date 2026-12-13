@@ -167,13 +167,13 @@ describe('current post classifier configuration (real PG and Valkey)', () => {
       await expect(
         resolvePostClassifierConfiguration(community.id, { detectorPackageVersion }),
       ).rejects.toThrow('does not match the fixed catalog')
-      await rotatePostClassifierPrompt(POST_CLASSIFIER_PROMPT, 'jev-latest', 'typesafe')
+      await rotatePostClassifierPrompt(POST_CLASSIFIER_PROMPT, null)
       const resolved = await resolvePostClassifierConfiguration(community.id, {
         detectorPackageVersion,
       })
       expect(resolved?.configuration.remote).toMatchObject({
-        modelName: 'jev-latest',
-        modelProvider: 'typesafe',
+        modelName: 'gpt-6-luna',
+        modelProvider: 'openai',
       })
       await rotatePostClassifierPrompt(POST_CLASSIFIER_PROMPT)
       await expect(

@@ -3,7 +3,8 @@ import type {
   PersistedClassifierDecision,
   PersistedClassifierDecisionResult,
 } from '@services/classifiers/types'
-import type { ClassifierRunLease, RemotePlan } from './types.mts'
+import type { RemotePlan } from './remote-plan-types.mts'
+import type { ClassifierRunLease } from './types.mts'
 
 export type ExpectedCandidate = { thresholdId: string | null; lower: number; upper: number } | null
 

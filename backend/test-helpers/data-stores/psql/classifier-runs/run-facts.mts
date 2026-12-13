@@ -13,6 +13,9 @@ export type ClassifierRunFacts = {
   rss_feed_item_id: string | null
   input_sha256: Buffer
   configuration_sha256: Buffer
+  prompt_version_id: string | null
+  resolved_provider: string | null
+  resolved_model: string | null
   decision_batch_id: string | null
   provider_attempts_started: number
   sweep_enqueue_count: number
@@ -47,6 +50,7 @@ export async function getSubjectClassifierRunFacts(
   const { rows } = await query<ClassifierRunFacts>(sql`/* getSubjectClassifierRunFacts */
     SELECT run.id, classifier.slug AS classifier_slug, run.post_id, run.rss_feed_item_id,
       run.input_sha256, run.configuration_sha256, run.decision_batch_id,
+      run.prompt_version_id, run.resolved_provider, run.resolved_model,
       run.provider_attempts_started, run.sweep_enqueue_count, run.terminal_failure_kind,
       run.terminal_failed_at, run.superseded_at, run.lease_token, run.outcomes_persisted_at,
       run.completed_at

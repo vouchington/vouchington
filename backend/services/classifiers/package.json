@@ -22,7 +22,9 @@
   "dependencies": {
     "@data-stores/psql": "workspace:^",
     "@data-stores/valkey": "workspace:^",
+    "@modules/model-providers": "workspace:^",
     "@modules/utils": "workspace:^",
+    "@services/ai-usage": "workspace:^",
     "@services/elections-votes": "workspace:^",
     "@services/entity-relations": "workspace:^",
     "@voucha/types": "workspace:^",

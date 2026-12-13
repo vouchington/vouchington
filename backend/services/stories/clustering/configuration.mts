@@ -67,6 +67,8 @@ export async function resolveStoryClusteringRunConfiguration(
     remote: {
       classifierId: configuration.classifierId,
       promptVersionId: configuration.promptVersionId,
+      resolvedProvider: configuration.modelProvider,
+      resolvedModel: configuration.modelName,
       scope: { scopeCategory: 'global', scopeCommunityId: null },
       candidateKind: 'story',
     },

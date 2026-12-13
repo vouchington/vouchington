@@ -1,5 +1,7 @@
 import {
-  MODEL_SERVICE_SLUGS,
+  DIRECT_SERVICE_SLUGS,
+  PROMPT_SERVICE_SLUGS,
+  promptOverrideFieldName,
   modelFieldName,
   providerFieldName,
 } from '@modules/model-providers/routing'
@@ -8,8 +10,8 @@ import { validateModelRoutingConfig } from './registry-ai-usage-validators.mts'
 import { defineDynamicConfigNamespace } from 'valkyries/dynamic-config'
 import type { DynamicConfigRegistryEntry } from '@vouchington/dynamic-config'
 
-const serviceFields = Object.fromEntries(
-  MODEL_SERVICE_SLUGS.flatMap(slug => [
+const serviceFields = Object.fromEntries([
+  ...DIRECT_SERVICE_SLUGS.flatMap(slug => [
     [
       providerFieldName(slug),
       {
@@ -23,13 +25,19 @@ const serviceFields = Object.fromEntries(
       },
     ],
   ]),
-)
+  ...PROMPT_SERVICE_SLUGS.map(slug => [
+    promptOverrideFieldName(slug),
+    {
+      description: `Override ${slug} with a model class (openai/luna for the latest priced release) or a pinned version (openai/luna:6). Clear to use the active prompt revision.`,
+    },
+  ]),
+])
 
 export const modelRoutingRegistryEntry: DynamicConfigRegistryEntry = defineDynamicConfigNamespace({
   namespace: 'ai-model-routing',
   label: 'AI Model Routing',
   description:
-    'Which provider and model each model-backed service runs on. OpenAI calls use the OpenAI API. Takes effect without a deploy.',
+    'Choose service models and override versioned prompt models. Takes effect without a deploy.',
   config: modelRoutingConfig,
   access: { update_roles: ['developer'] },
   fields: serviceFields,

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import type { TopicRemotePlan } from '@services/classifier-runs/remote-plan-types'
 import { getClassifierBorrowedDecisionFacts } from '@voucha/test-helpers/data-stores/psql/classifier-borrowed-transactions'
 import { readSubjectTopicRelationFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/subject-topic-relations'
 import { getClassifierRunFacts } from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
@@ -20,7 +21,6 @@ import {
   persistClassifierRunOutcomes,
   readClassifierRunOutcomes,
   startClassifierProviderAttempt,
-  type TopicRemotePlan,
 } from '@services/classifier-runs'
 
 const facts = async (setup: PostClassifierExecutionFixture) =>

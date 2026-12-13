@@ -7,10 +7,10 @@ import { retireClassifierRunPayloadForTest } from './classifier-cache-retention.
 export async function addRolledBackPromptVersionForTest(classifierId: string): Promise<string> {
   const { rows } = await write<{ id: string }>(sql`/* addRolledBackClassifierPromptForTest */
     INSERT INTO classifier_prompt_versions (
-      classifier_id, prompt, model_name, model_provider,
+      classifier_id, prompt, model_class, model_version,
       default_lower_threshold, default_upper_threshold, activated_at, deactivated_at
     ) VALUES (
-      ${classifierId}, 'Rolled back prompt.', 'typesafe/jev-1.14', 'typesafe',
+      ${classifierId}, 'Rolled back prompt.', 'openai/luna', NULL,
       0.2, 0.8, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
     ) RETURNING id`)
   return rows[0]!.id
@@ -37,10 +37,10 @@ export async function retireSupersededVersionedRunPayloadForTest(input: {
     )
     INSERT INTO classifier_runs (
       id, classifier_id, prompt_version_id, post_id, input_sha256, configuration_json,
-      configuration_sha256, shared_actor_user_id, superseded_at
+      configuration_sha256, shared_actor_user_id, superseded_at, resolved_provider, resolved_model
     ) SELECT id, ${input.classifierId}, ${input.promptVersionId}, ${input.postId},
       ${input.inputSha256}, '{}'::jsonb, digest('{}'::jsonb::text, 'sha256'), ${input.actorId},
-      ${input.at}
+      ${input.at}, 'openai', 'gpt-6-luna'
     FROM identity`)
   await retireClassifierRunPayloadForTest(runId)
   const { rows } = await write<{ count: number }>(sql`/* countSupersededVersionedIdentityForTest */

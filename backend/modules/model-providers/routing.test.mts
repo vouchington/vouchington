@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_MODEL_SELECTION,
   describeInvalidModelSelection,
+  DIRECT_SERVICE_SLUGS,
+  PROMPT_SERVICE_SLUGS,
   MODEL_SERVICE_SLUGS,
+  promptOverrideFieldName,
   modelFieldName,
   providerFieldName,
 } from './routing.mts'
@@ -37,11 +40,12 @@ describe('describeInvalidModelSelection', () => {
 
 describe('service field names', () => {
   it('derives unique underscore field names from every service slug', () => {
-    const names = MODEL_SERVICE_SLUGS.flatMap(slug => [
+    const names = DIRECT_SERVICE_SLUGS.flatMap(slug => [
       providerFieldName(slug),
       modelFieldName(slug),
     ])
-    expect(new Set(names).size).toBe(names.length)
+    for (const slug of PROMPT_SERVICE_SLUGS) names.push(promptOverrideFieldName(slug))
+    expect(new Set(names).size).toBe(MODEL_SERVICE_SLUGS.length + DIRECT_SERVICE_SLUGS.length)
     expect(providerFieldName('chat-generate-title')).toBe('chat_generate_title_provider')
   })
 })

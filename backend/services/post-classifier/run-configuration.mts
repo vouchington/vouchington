@@ -20,6 +20,8 @@ export function toResolvedClassifierRun(
     remote: configuration.remote && {
       classifierId: configuration.remote.classifierId,
       promptVersionId: configuration.remote.promptVersionId,
+      resolvedProvider: configuration.remote.modelProvider,
+      resolvedModel: configuration.remote.modelName,
       scope: { scopeCategory: 'global', scopeCommunityId: null },
       candidateKind: 'topic',
       capturedCandidates: false,

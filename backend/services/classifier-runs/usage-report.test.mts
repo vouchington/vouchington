@@ -60,8 +60,8 @@ describe('classifier usage report: remote runs (real PG)', () => {
       outcomesPersisted: true,
       batchId: setup.lease.decisionBatchId,
       promptVersionId: setup.lease.resolved.configuration.remote!.promptVersionId,
-      provider: expect.any(String),
-      model: expect.any(String),
+      provider: setup.lease.resolved.configuration.remote!.modelProvider,
+      model: setup.lease.resolved.configuration.remote!.modelName,
       attemptsStarted: 1,
       retries: 0,
       providerCalls: 1,
@@ -256,6 +256,8 @@ describe('classifier usage report: one classifier over many runs (real PG)', () 
     )
     const later = await classifiersIn(now + hour, now + 2 * hour)
     expect(later).toContain(active.slug)
+    expect(later).toContain('autotagger-agent')
+    expect(later).not.toContain('story-post')
     expect(later).not.toContain(retired.slug)
     const earlier = await classifiersIn(now - 2 * hour, now - hour)
     expect(earlier).not.toContain(active.slug)

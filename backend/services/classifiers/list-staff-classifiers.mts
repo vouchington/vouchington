@@ -1,12 +1,12 @@
 import { write } from '@data-stores/psql'
-import type { ClassifierModelProvider } from '@voucha/types'
+import { resolvePromptModel } from '@modules/model-providers/prompt-model'
 import { FIRST_PAGE_UUID, pageOf } from './threshold-revision-sql.mts'
 import type { StaffClassifierSummary } from './threshold-management-types.mts'
 
 type StaffClassifierRow = Omit<StaffClassifierSummary, 'active_prompt_version'> & {
   prompt_version_id: string | null
-  model_name: string | null
-  model_provider: ClassifierModelProvider | null
+  model_class: string | null
+  model_version: string | null
   default_lower_threshold: number | null
   default_upper_threshold: number | null
   prompt_version_activated_at: Date | null
@@ -21,7 +21,7 @@ export async function listStaffClassifiers(options: { limit: number; afterId?: s
     `/* listStaffClassifiers */
     SELECT classifier.id, classifier.slug, classifier.primitive, classifier.candidate_kind,
       classifier.activated_at, classifier.deactivated_at,
-      prompt.id AS prompt_version_id, prompt.model_name, prompt.model_provider,
+      prompt.id AS prompt_version_id, prompt.model_class, prompt.model_version,
       prompt.default_lower_threshold::float8 AS default_lower_threshold,
       prompt.default_upper_threshold::float8 AS default_upper_threshold,
       prompt.activated_at AS prompt_version_activated_at
@@ -39,24 +39,30 @@ export async function listStaffClassifiers(options: { limit: number; afterId?: s
   const page = pageOf(rows, options.limit)
   return {
     hasNextPage: page.hasNextPage,
-    results: page.results.map((row): StaffClassifierSummary => ({
-      id: row.id,
-      slug: row.slug,
-      primitive: row.primitive,
-      candidate_kind: row.candidate_kind,
-      activated_at: row.activated_at,
-      deactivated_at: row.deactivated_at,
-      active_prompt_version:
+    results: page.results.map((row): StaffClassifierSummary => {
+      const selection =
         row.prompt_version_id === null
           ? null
-          : {
-              id: row.prompt_version_id,
-              model_name: row.model_name!,
-              model_provider: row.model_provider!,
-              default_lower_threshold: row.default_lower_threshold!,
-              default_upper_threshold: row.default_upper_threshold!,
-              activated_at: row.prompt_version_activated_at,
-            },
-    })),
+          : resolvePromptModel(row.model_class!, row.model_version)
+      return {
+        id: row.id,
+        slug: row.slug,
+        primitive: row.primitive,
+        candidate_kind: row.candidate_kind,
+        activated_at: row.activated_at,
+        deactivated_at: row.deactivated_at,
+        active_prompt_version:
+          selection === null
+            ? null
+            : {
+                id: row.prompt_version_id!,
+                model_name: selection.model,
+                model_provider: selection.provider,
+                default_lower_threshold: row.default_lower_threshold!,
+                default_upper_threshold: row.default_upper_threshold!,
+                activated_at: row.prompt_version_activated_at,
+              },
+      }
+    }),
   }
 }
