@@ -72,18 +72,17 @@ export async function runDetectionMany(
   // Pass 1: resolve declared languages and empty texts synchronously
   for (let i = 0; i < inputs.length; i++) {
     const { text, declaredLanguage } = inputs[i]!
-    const contentSha256 = computeContentSha256(text)
     if (declaredLanguage) {
       results[i] = {
         linguaRsDetectedLanguage: declaredLanguage,
-        contentSha256,
+        contentSha256: computeContentSha256(text),
         results: { source: 'declared', language: declaredLanguage },
         source: 'declared',
       }
     } else if (!text.trim()) {
       results[i] = {
         linguaRsDetectedLanguage: null,
-        contentSha256,
+        contentSha256: computeContentSha256(text),
         results: { source: 'none' },
         source: 'none',
       }
