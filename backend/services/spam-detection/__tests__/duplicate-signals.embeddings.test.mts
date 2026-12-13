@@ -1,3 +1,5 @@
+import { runWithCapturedQueries } from '@data-stores/psql/query-capture'
+import { spamDetectionWorkConfig } from '../work-limits.mts'
 import { embeddingThresholdsConfig } from '@services/embeddings/thresholds'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { describe, it, expect, beforeAll } from 'vitest'
@@ -48,6 +50,23 @@ describe('checkEmbeddingsSimilarity', () => {
     sameUserEmbedding = makeRandomUnitVector()
     dissimilarEmbA = makeRandomUnitVector()
     dissimilarEmbB = makeRandomUnitVector()
+  })
+
+  it('applies the configured scan budget to the similarity transaction', async ({
+    onTestFinished,
+  }) => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(spamDetectionWorkConfig, {
+        embeddings_similarity_max_scan_tuples: 1234,
+      }),
+    )
+    const { queries } = await runWithCapturedQueries(() =>
+      checkEmbeddingsSimilarity(oldPostId(), userId2),
+    )
+    const settings = queries.find(query =>
+      query.text.includes('checkEmbeddingsSimilarity settings'),
+    )
+    expect(settings?.values).toEqual(['relaxed_order', '1234'])
   })
 
   it('post without embedding — not flagged (best-effort)', async () => {

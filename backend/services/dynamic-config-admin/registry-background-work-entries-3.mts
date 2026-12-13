@@ -105,6 +105,8 @@ export const backgroundWorkEntries3 = [
         'Days of recent posts searched for another user posting identical content.',
       embeddings_similarity_lookback_days:
         'Days of recent posts searched for another user posting a near-identical embedding.',
+      embeddings_similarity_max_scan_tuples:
+        'Approximate HNSW tuple budget per duplicate search when author and date filters discard candidates.',
     },
   }),
 ]

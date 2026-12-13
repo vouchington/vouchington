@@ -69,3 +69,19 @@ a short-lived service-account access token. The application does not use Google 
 default credentials or a Google service-account key.
 
 See the private infrastructure runbook for environment-specific identity setup.
+
+## Duplicate detection
+
+The spam similarity probe has a fixed bound of `LIMIT 10` nearest eligible posts. PostgreSQL
+needs the literal top-k to cost the HNSW walk in generic plans. With a bound parameter it can
+instead sort a primary-key range ([#5983](https://github.com/vouchington/vouchington/issues/5983)).
+
+The separate `spam-detection-work-config.embeddings_similarity_max_scan_tuples` setting controls
+how far the iterative scan can search when author and date filters discard candidates. Its default
+and hard maximum are defined in
+[`work-limits.mts`](../../../backend/services/spam-detection/work-limits.mts). The EXPLAIN row
+budget uses that maximum.
+
+The tuple budget is approximate. pgvector can stop expanding the search earlier if it reaches
+the memory limit (`work_mem` × `hnsw.scan_mem_multiplier`). Raising the tuple budget alone
+won’t extend a scan that already hits that limit.
