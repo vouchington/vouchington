@@ -1,13 +1,8 @@
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
 import { createTestTopicRecommendation } from '@voucha/test-helpers/topic-recommendation-fixtures'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import {
-  WEB_PROVENANCE,
-  createRandomString,
-  createTestUser,
-  suspendTestUser,
-  unsuspendTestUser,
-} from '@voucha/test-helpers'
+import { WEB_PROVENANCE, createRandomString, createTestUser } from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import { getPostByAny } from '@services/posts'
 import { prepareTopicRecommendation } from '@services/topic-recommendations'
@@ -30,12 +25,6 @@ async function storedTopicTitle(id: string) {
 }
 
 describe('topic recommendation suspension guards', () => {
-  const suspendedUserIds: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
-
   it.each(calls)(
     '%s /api/v1/posts/:idOrSlug refuses a suspended author without changing the recommendation',
     async (_method, call) => {
@@ -51,8 +40,7 @@ describe('topic recommendation suspension guards', () => {
           topic_slug: `guarded-topic-${suffix}`,
         },
       )
-      await suspendTestUser(author.id)
-      suspendedUserIds.push(author.id)
+      await suspendUserForTest(author.id)
       const request = createRequest()
       await request.authenticateAs(author)
 

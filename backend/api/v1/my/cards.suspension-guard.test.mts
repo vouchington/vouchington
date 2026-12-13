@@ -1,21 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
+import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import {
-  createTestUser,
-  insertTestCard,
-  suspendTestUser,
-  unsuspendTestUser,
-} from '@voucha/test-helpers'
+import { createTestUser, insertTestCard } from '@voucha/test-helpers'
 import { getIndividualCards } from '@services/individuals-households'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 
 describe('my card suspension policy', () => {
-  const suspendedUserIds: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
-
   it('blocks writes on a pre-suspension session while preserving reads', async () => {
     const user = await createTestUser()
     const originalCatalogCardId = await insertTestCard({ createdById: user.id })
@@ -28,8 +18,7 @@ describe('my card suspension policy', () => {
       .expect(201)
     const cardId = created.body.card.id as string
 
-    suspendedUserIds.push(user.id)
-    await suspendTestUser(user.id)
+    await suspendUserForTest(user.id)
 
     const read = await request.get('/api/v1/my/cards').expect(200)
     expect(read.body.results.map((card: { id: string }) => card.id)).toContain(cardId)

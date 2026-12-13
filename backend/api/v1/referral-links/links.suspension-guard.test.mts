@@ -1,11 +1,7 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import {
-  WEB_PROVENANCE,
-  createTestUser,
-  suspendTestUser,
-  unsuspendTestUser,
-} from '@voucha/test-helpers'
+import { WEB_PROVENANCE, createTestUser } from '@voucha/test-helpers'
 import { createReferralProgramFixture } from '@voucha/test-helpers/entities/referral-programs'
 import {
   createUserReferralLink,
@@ -15,7 +11,6 @@ import {
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 
 describe('referral link activation suspension guards', () => {
-  const suspendedUserIds: string[] = []
   let referralProgramId: string
   let hostname: string
 
@@ -23,10 +18,6 @@ describe('referral link activation suspension guards', () => {
     const fixture = await createReferralProgramFixture({ createdById: (await createTestUser()).id })
     referralProgramId = fixture.referralProgramId
     hostname = fixture.hostname
-  })
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
   })
 
   it.each([
@@ -43,8 +34,7 @@ describe('referral link activation suspension guards', () => {
       })
       if (startingState === 'deactivated') await deactivateUserReferralLink(user, link.id)
       const before = await getUserReferralLink(link.id)
-      await suspendTestUser(user.id)
-      suspendedUserIds.push(user.id)
+      await suspendUserForTest(user.id)
       const request = createRequest()
       await request.authenticateAs(user)
       const path = `/api/v1/referral-links/${link.id}/activations`

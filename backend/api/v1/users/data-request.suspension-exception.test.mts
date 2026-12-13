@@ -1,23 +1,17 @@
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, suspendTestUser, unsuspendTestUser } from '@voucha/test-helpers'
+import { createTestUser } from '@voucha/test-helpers'
 import { getLatestDataRequest } from '@services/account-data-requests'
 
 describe('suspended data-export exception', () => {
-  const suspendedUserIds: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
-
   it('allows a suspended user to request only their own export', async () => {
     const owner = await createTestUser({ extraRoles: ['administrator'] })
     const other = await createTestUser()
     const request = createRequest()
     await request.authenticateAs(owner)
-    suspendedUserIds.push(owner.id)
-    await suspendTestUser(owner.id)
+    await suspendUserForTest(owner.id)
 
     const selfRequest = await request.post(`/api/v1/users/${owner.id}/data-request`).expect(201)
     expect(selfRequest.body.status).toBe('pending')

@@ -1,29 +1,18 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
+import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import {
-  createTestUser,
-  insertTestRewardsProgramStatus,
-  suspendTestUser,
-  unsuspendTestUser,
-} from '@voucha/test-helpers'
+import { createTestUser, insertTestRewardsProgramStatus } from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import { createIndividualRewardsProgramStatus } from '@services/individuals-households'
 
 describe('rewards program status suspension guards', () => {
-  const suspendedUserIds: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
-
   it.each(['post', 'patch', 'delete'] as const)(
     'rejects suspended %s mutations without changing status rows',
     async method => {
       const user = await createTestUser()
       const statusId = await insertTestRewardsProgramStatus({ createdById: user.id })
       const existing = await createIndividualRewardsProgramStatus(user, user, statusId)
-      await suspendTestUser(user.id)
-      suspendedUserIds.push(user.id)
+      await suspendUserForTest(user.id)
       const request = createRequest()
       await request.authenticateAs(user)
       const response =

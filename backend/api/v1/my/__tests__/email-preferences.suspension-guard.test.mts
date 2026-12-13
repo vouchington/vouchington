@@ -1,12 +1,11 @@
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, suspendTestUser, unsuspendTestUser } from '@voucha/test-helpers'
+import { createTestUser } from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import { createEmailUnsubscribeUrl, getEmailPreferences } from '@services/users'
 
 describe('email preference suspension guard', () => {
-  const suspendedUserIds: string[] = []
-
   beforeEach(() => {
     vi.stubEnv(
       'VOUCHA_STORED_SECRET_ENCRYPTION_KEYS',
@@ -14,15 +13,13 @@ describe('email preference suspension guard', () => {
     )
   })
 
-  afterEach(async () => {
+  afterEach(() => {
     vi.unstubAllEnvs()
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
   })
 
   async function createSuspendedUser() {
     const user = await createTestUser()
-    await suspendTestUser(user.id)
-    suspendedUserIds.push(user.id)
+    await suspendUserForTest(user.id)
     return user
   }
 

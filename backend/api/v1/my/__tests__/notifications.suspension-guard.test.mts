@@ -1,12 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
+import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestManualPostNotification,
   createTestPost,
   createTestUser,
   getNotificationById,
-  suspendTestUser,
-  unsuspendTestUser,
 } from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import { listWebPushSubscriptionsPage, upsertWebPushSubscription } from '@services/notifications'
@@ -50,24 +49,13 @@ async function storedPushSubscriptions(userId: string) {
 }
 
 describe('notification suspension guards', () => {
-  const suspendedUserIds: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
-
-  async function suspend(userId: string) {
-    await suspendTestUser(userId)
-    suspendedUserIds.push(userId)
-  }
-
   it.each(calls)(
     '%s refuses a suspended user without reading or deleting notifications',
     async (_name, call) => {
       const user = await createTestUser()
       const notificationId = await seedUnreadNotification(user.id)
       const otherId = await seedUnreadNotification(user.id)
-      await suspend(user.id)
+      await suspendUserForTest(user.id)
       const request = createRequest()
       await request.authenticateAs(user)
 
@@ -102,7 +90,7 @@ describe('notification suspension guards', () => {
       const user = await createTestUser()
       await upsertWebPushSubscription({ userId: user.id, ...pushSubscription() })
       const before = await storedPushSubscriptions(user.id)
-      await suspend(user.id)
+      await suspendUserForTest(user.id)
       const request = createRequest()
       await request.authenticateAs(user)
 
@@ -121,7 +109,7 @@ describe('notification suspension guards', () => {
       const user = await createTestUser()
       const stored = await upsertWebPushSubscription({ userId: user.id, ...pushSubscription() })
       const before = await storedPushSubscriptions(user.id)
-      await suspend(user.id)
+      await suspendUserForTest(user.id)
       const request = createRequest()
       await request.authenticateAs(user)
 
@@ -138,7 +126,7 @@ describe('notification suspension guards', () => {
   it('keeps the push subscription list available to a suspended user', async () => {
     const user = await createTestUser()
     const stored = await upsertWebPushSubscription({ userId: user.id, ...pushSubscription() })
-    await suspend(user.id)
+    await suspendUserForTest(user.id)
     const request = createRequest()
     await request.authenticateAs(user)
 
@@ -164,7 +152,7 @@ describe('notification suspension guards', () => {
     it('still returns the target for a suspended user without recording the read', async () => {
       const user = await createTestUser()
       const sibling = await seedUnreadNotification(user.id)
-      await suspend(user.id)
+      await suspendUserForTest(user.id)
 
       const { notificationId, targetPath, before, response } = await resolveRedirect(user)
 
@@ -188,7 +176,7 @@ describe('notification suspension guards', () => {
 
     it('answers 404 for a missing notification when the user is suspended', async () => {
       const user = await createTestUser()
-      await suspend(user.id)
+      await suspendUserForTest(user.id)
       const request = createRequest()
       await request.authenticateAs(user)
 

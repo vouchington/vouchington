@@ -1,16 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
+import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createPostWithEntityListenerCompletion as createTestPost } from '@voucha/test-helpers/entity-listener-posts'
-import { createTestUser, suspendTestUser, unsuspendTestUser } from '@voucha/test-helpers'
+import { createTestUser } from '@voucha/test-helpers'
 import { reconcileNotificationsForPost } from '@services/notifications/reconcile-post'
 
 describe('suspended notification redirect lookup', () => {
-  const suspendedUserIds: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
-
   it('returns the owned target and leaves the notification unread', async () => {
     const recipient = await createTestUser()
     const replier = await createTestUser()
@@ -30,8 +25,7 @@ describe('suspended notification redirect lookup', () => {
     const notificationId = list.body.results[0].id as string
     const targetPath = list.body.notifications[notificationId].target_path as string
 
-    suspendedUserIds.push(recipient.id)
-    await suspendTestUser(recipient.id)
+    await suspendUserForTest(recipient.id)
 
     const redirect = await request
       .get(`/api/v1/my/notifications/${notificationId}/redirect-target`)

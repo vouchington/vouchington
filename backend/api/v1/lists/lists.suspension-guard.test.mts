@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
+import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createRandomString,
@@ -8,8 +9,6 @@ import {
   insertTestPost,
   insertTestRssFeed,
   insertTestTopic,
-  suspendTestUser,
-  unsuspendTestUser,
 } from '@voucha/test-helpers'
 import { ACCOUNT_SUSPENDED } from '@modules/on-error/error-codes'
 import {
@@ -21,17 +20,6 @@ import {
 import type { PrivateUser } from '@services/users/types'
 
 describe('list mutation suspension guards', () => {
-  const suspendedUserIds: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
-
-  async function suspendForTest(userId: string): Promise<void> {
-    await suspendTestUser(userId)
-    suspendedUserIds.push(userId)
-  }
-
   async function createOwnedList(user: PrivateUser): Promise<string> {
     const request = createRequest()
     await request.authenticateAs(user)
@@ -44,7 +32,7 @@ describe('list mutation suspension guards', () => {
   }
 
   async function authenticateSuspended(user: PrivateUser) {
-    await suspendForTest(user.id)
+    await suspendUserForTest(user.id)
     const request = createRequest()
     await request.authenticateAs(user)
     return request
