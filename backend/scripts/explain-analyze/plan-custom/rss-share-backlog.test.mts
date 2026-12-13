@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ExplainResult } from '@vouchington/explain-plan'
-import { assertAnalyzablePlan } from './plan-gates.mts'
-import { checkShareWalk } from './plan-custom/rss-share-backlog.mts'
+import { assertAnalyzablePlan } from '../plan-gates.mts'
+import { checkShareWalk } from './rss-share-backlog.mts'
 
 const scenario = 'rss-feed-item-feed-share-backlog'
 const share = {
