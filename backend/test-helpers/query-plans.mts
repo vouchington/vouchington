@@ -66,8 +66,9 @@ export async function withScanProbeUsers<T>(
   cleanup.defer(() => pool.end())
   await using transaction = await beginTransaction({ client: pool })
   // no-mistakes-disable-next-line postgres-no-test-state-mutation -- This table belongs to the private database and rolls back with the fixture transaction.
-  await transaction(`/* createScanProbeUsers */
-    CREATE TABLE users (id uuid PRIMARY KEY, markdown text NOT NULL)`)
+  await transaction(`/* createScanProbeUsers */ CREATE TABLE users (
+    id uuid PRIMARY KEY, markdown text NOT NULL
+  )`)
   // Spread a full ANALYZE sample over enough heap pages to favor a single primary-key lookup.
   const { rows } = await transaction<{ id: string }>(`/* seedScanProbeUsers */
     INSERT INTO users (id, markdown)
