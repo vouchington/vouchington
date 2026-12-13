@@ -1,3 +1,4 @@
+import { runCleanupPage } from '@data-stores/psql/cleanup-page'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { createCodedError } from '@vouchington/sentry'
 import { IDEMPOTENCY_KEY_REUSED } from '@modules/on-error/error-codes'
@@ -68,6 +69,7 @@ async function claimTopicImportAttemptInTransaction(
         )
         ON CONFLICT (user_id, idempotency_key) DO NOTHING`)
   }
+  // lock-reason: prevents: replacing an attempt while another claimant extends its replay or a finalizer publishes its response; writer: topic import claim and completion.
   const result = await query<TopicImportAttemptRow>(sql`/* claimTopicImportAttempt.get */
       SELECT id, intent_sha256, response,
         retention_expires_at <= clock_timestamp() AS expired
@@ -125,6 +127,7 @@ async function completeTopicImportAttempt(
   attemptId: string,
   buildResponse: () => Promise<ImportTopicResult[]>,
 ): Promise<ImportTopicResult[]> {
+  // lock-reason: prevents: two finalizers building different responses for one import; writer: concurrent topic import completion.
   const locked = await query<{
     response: ImportTopicResult[] | null
   }>(sql`/* completeTopicImportAttempt.lock */
@@ -156,15 +159,14 @@ function topicImportIntentSha256(names: readonly string[]): string {
   return hashAdmissionIntent({ route: 'my.import.topics', names })
 }
 
-/** Deletes one bounded, lock-safe page of completed replays or abandoned pending attempts. */
+/** Deletes one bounded page of completed replays or abandoned pending attempts. */
 export async function pruneExpiredTopicImportAttempts(
   now?: Date,
   batchSize = getUserImportExportConfig().topic_import_attempt_prune_batch_size,
   lowerBoundDate?: Date,
 ): Promise<number> {
   if (!Number.isInteger(batchSize) || batchSize < 1) throw new Error('batchSize must be positive')
-  await using query = await beginTransaction()
-  const result = await query(sql`/* pruneExpiredTopicImportAttempts */
+  const statement = sql`/* pruneExpiredTopicImportAttempts */
       WITH expired AS (
         SELECT attempt.id
         FROM user_topic_import_attempts attempt
@@ -173,11 +175,13 @@ export async function pruneExpiredTopicImportAttempts(
             OR attempt.retention_expires_at >= ${lowerBoundDate ?? null}::timestamptz)
         ORDER BY attempt.retention_expires_at, attempt.id
         LIMIT ${batchSize}
-        FOR UPDATE OF attempt SKIP LOCKED
       )
       DELETE FROM user_topic_import_attempts
       WHERE id = ANY(ARRAY(SELECT id FROM expired))
-      RETURNING id`)
-  await query.commit()
-  return result.rowCount ?? 0
+        AND retention_expires_at <= COALESCE(${now ?? null}::timestamptz, NOW())
+        AND (${lowerBoundDate ?? null}::timestamptz IS NULL
+          OR retention_expires_at >= ${lowerBoundDate ?? null}::timestamptz)
+      RETURNING id`
+  const result = await runCleanupPage(query => query(statement))
+  return result?.rowCount ?? 0
 }

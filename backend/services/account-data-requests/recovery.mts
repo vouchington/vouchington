@@ -1,5 +1,6 @@
+import { runCleanupPage } from '@data-stores/psql/cleanup-page'
 import { getAccountDataRequestsWorkLimit, getDataRequestLimits } from './work-limits.mts'
-import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { lockUsersForShare } from '@services/user-deletions/active-user-mutation-lock'
 
@@ -14,11 +15,12 @@ export async function claimRecoverableDataRequests(
   batchSize = getDataRequestLimits().batchSize,
   options: { query?: TransactionQuery } = {},
 ): Promise<ClaimedRecoverableDataRequests> {
-  if (options.query) return claimRecoverableDataRequestsOn(options.query, requestIds, batchSize)
-  await using transaction = await beginTransaction()
-  const claimed = await claimRecoverableDataRequestsOn(transaction, requestIds, batchSize)
-  await transaction.commit()
-  return claimed
+  const claimed = await runCleanupPage(
+    query => claimRecoverableDataRequestsOn(query, requestIds, batchSize),
+    options.query,
+  )
+  // Stop the worker's page loop instead of immediately reclaiming the busy page.
+  return claimed ?? { requests: [], hasMore: false }
 }
 
 type ClaimedRecoverableDataRequests = {
@@ -61,19 +63,11 @@ async function claimRecoverableDataRequestsOn(
   const deletedUserIds = candidateUserIds.filter(userId => !activeUsers.has(userId))
   const { rowCount: deletedCount } =
     await transaction(sql`/* claimRecoverableDataRequests:deletedUsers */
-    WITH candidates AS (
-      SELECT request.id FROM user_data_requests request
-      WHERE request.id = ANY(${requestPageIds}::uuid[])
-        AND request.completed_at IS NULL AND request.failed_at IS NULL
-        AND (
-          request.user_id IS NULL
-          OR request.user_id = ANY(${deletedUserIds}::uuid[])
-        )
-      ORDER BY request.id LIMIT ${batchSize} FOR UPDATE SKIP LOCKED
-    )
     UPDATE user_data_requests SET failed_at = CURRENT_TIMESTAMP,
       last_error_message = 'User was deleted before the export completed'
-    WHERE id IN (SELECT id FROM candidates)
+    WHERE id = ANY(${requestPageIds}::uuid[])
+      AND completed_at IS NULL AND failed_at IS NULL
+      AND (user_id IS NULL OR user_id = ANY(${deletedUserIds}::uuid[]))
   `)
   if (activeUserIds.length === 0) {
     return {

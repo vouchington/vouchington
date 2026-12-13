@@ -69,6 +69,7 @@ export async function claimRecoverableUserDeletions(
         )
       ORDER BY request.id
       LIMIT ${batchSize}
+      -- lock-reason: prevents: two recovery workers dispatching the same stale attempt; writer: concurrent deletion recovery.
       FOR UPDATE SKIP LOCKED
     )
     UPDATE user_deletion_requests request

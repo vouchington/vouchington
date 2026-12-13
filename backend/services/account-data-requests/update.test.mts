@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   clearUserDataRequestExpiryForTest,
+  clearTestExportKey,
   createTestUser,
   expireUserDataRequestForTest,
   getTestDataRequestAttemptFence,
@@ -9,7 +10,10 @@ import {
   softDeleteUser,
   startPausedTestUserSoftDeletion,
 } from '@voucha/test-helpers'
-import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
+import {
+  runCleanupBehindTestWrite,
+  withTestOwnedPostgresWait,
+} from '@voucha/test-helpers/postgres-client-lock-observer'
 import {
   createDataRequest,
   markDataRequestProcessing,
@@ -19,6 +23,26 @@ import {
   expireDataRequests,
 } from './index.mts'
 describe('expireDataRequests', () => {
+  it('does not return a key cleared by erasure while expiry waits', async () => {
+    const user = await createTestUser()
+    const request = await createDataRequest(user.id, user.id)
+    expect(await markDataRequestProcessing(request.id)).toBe(true)
+    expect(
+      await markDataRequestReady(request.id, `${request.id}.zip`, new Date(Date.now() - 1000)),
+    ).toBe(true)
+
+    const keys = await runCleanupBehindTestWrite(
+      'expireDataRequests',
+      query => clearTestExportKey(query, request.id),
+      () => expireDataRequests(1, [request.id]),
+    )
+    expect(keys).toEqual([])
+    expect(await getUserDataRequestStatusAndS3KeyForTest(request.id)).toEqual({
+      status: 'expired',
+      s3_key: null,
+    })
+  })
+
   it('reclaims s3_keys from already-expired requests with leftover s3_key', async () => {
     const user = await createTestUser()
     expect(user).toBeDefined()

@@ -95,6 +95,7 @@ export async function removeEmailAddress(
     // lock-reason: prevents: changing sign-in credentials during account erasure; writer: account deletion.
     await query(sql`/* removeEmailAddress */ SELECT fn_lock_active_user_for_mutation(${userId})`)
 
+    // lock-reason: prevents: removing an address promoted after the primary check; writer: setPrimaryEmailAddress.
     const { rows } = await query<{
       email_address: string
       is_primary: boolean

@@ -1,5 +1,6 @@
+import { runCleanupPage } from '@data-stores/psql/cleanup-page'
 import { getDataRequestLimits } from './work-limits.mts'
-import { beginTransaction, write, type QueryOptions } from '@data-stores/psql'
+import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { lockActiveDataRequestUser } from './active-user-lock.mts'
 import { retryPostgresDeadlock } from '@data-stores/psql/retry-deadlock'
@@ -141,17 +142,14 @@ async function claimDataRequestProcessing(
 
 /**
  * Claims a bounded page and clears its keys so the next scheduled run can advance.
- * lock-reason: prevents: returning an S3 key already claimed by account erasure.
- * Writer: processUserDeletionAccountDataBatch records the key in user_deletion_external_works
- * and clears user_data_requests.s3_key in the same transaction.
+ * Recheck the key on the write so account erasure and expiry cannot both claim it.
  */
 export async function expireDataRequests(
   batchSize = getDataRequestLimits().batchSize,
   requestIds?: readonly string[],
-  options?: QueryOptions,
+  options?: { query?: TransactionQuery },
 ): Promise<string[]> {
-  const { rows } = await write(
-    sql`/* expireDataRequests */
+  const statement = sql`/* expireDataRequests */
     WITH reclaimable AS (
       -- cross-partition: completed exports can still hold S3 keys in older request partitions
       SELECT id, s3_key FROM user_data_requests
@@ -161,17 +159,21 @@ export async function expireDataRequests(
         AND s3_key IS NOT NULL
         AND expires_at IS NOT NULL
         AND expires_at < NOW()
-      ORDER BY expires_at, id LIMIT ${batchSize} FOR UPDATE SKIP LOCKED
+      ORDER BY expires_at, id LIMIT ${batchSize}
     )
     UPDATE user_data_requests
     SET s3_key = NULL
     FROM reclaimable
     WHERE user_data_requests.id = reclaimable.id
+      AND user_data_requests.s3_key IS NOT DISTINCT FROM reclaimable.s3_key
+      AND user_data_requests.completed_at IS NOT NULL
+      AND user_data_requests.failed_at IS NULL
+      AND user_data_requests.expires_at < NOW()
     RETURNING reclaimable.s3_key
-  `,
-    options,
-  )
-  return rows.flatMap(row => {
+  `
+  const result = await runCleanupPage(query => write(statement, { query }), options?.query)
+  if (!result) return []
+  return result.rows.flatMap(row => {
     const key = (row as { s3_key: string | null }).s3_key
     return key ? [key] : []
   })

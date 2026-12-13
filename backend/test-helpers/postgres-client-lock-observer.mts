@@ -1,5 +1,13 @@
 import { onTestFinished } from 'vitest'
-import { advisoryLockPool, jobSerializationPool, readPool, writePool } from '@data-stores/psql'
+import { getTestPostgresBackendProcessId } from './postgres-lock-wait.mts'
+import {
+  beginTransaction,
+  type TransactionQuery,
+  advisoryLockPool,
+  jobSerializationPool,
+  readPool,
+  writePool,
+} from '@data-stores/psql'
 import {
   withTestOwnedPostgresWait as withPoolsOwnedPostgresWait,
   type TestOwnedPostgresWaitOptions as PoolsOwnedPostgresWaitOptions,
@@ -41,5 +49,30 @@ export function withTestOwnedPostgresWait<Result>(
   return withPoolsOwnedPostgresWait(
     { ...bindTestOwnedPostgresWait(options), registerCleanup: onTestFinished },
     action,
+  )
+}
+
+/** Commit the competing write only after the cleanup has selected its old row version. */
+export async function runCleanupBehindTestWrite<Result>(
+  queryMarker: string,
+  writeRow: (query: TransactionQuery) => Promise<void>,
+  cleanup: () => Promise<Result>,
+): Promise<Result> {
+  await using holder = await beginTransaction()
+  await writeRow(holder)
+  return await withTestOwnedPostgresWait(
+    {
+      pool: 'write',
+      holderProcessId: await getTestPostgresBackendProcessId(holder),
+      lock: { kind: 'transaction' },
+      queryMarker,
+      releaseHolder: () => holder[Symbol.asyncDispose](),
+    },
+    async waitForLock => {
+      const pending = cleanup()
+      await waitForLock(pending)
+      await holder.commit()
+      return pending
+    },
   )
 }

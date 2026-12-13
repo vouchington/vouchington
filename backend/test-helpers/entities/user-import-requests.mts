@@ -1,4 +1,4 @@
-import { read, write } from '@data-stores/psql'
+import { read, write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 type TopicImportRequestForTest = {
@@ -21,10 +21,10 @@ export async function expireTopicImportAttemptForTest(
   userId: string,
   idempotencyKey: string,
   retentionExpiresAt: Date,
+  query: QueryExecutor = write,
 ): Promise<void> {
-  await write(sql`/* expireTopicImportAttemptForTest */
-    UPDATE user_topic_import_attempts
-    SET retention_expires_at = ${retentionExpiresAt}
+  await query(sql`/* expireTopicImportAttemptForTest */
+    UPDATE user_topic_import_attempts SET retention_expires_at = ${retentionExpiresAt}
     WHERE user_id = ${userId} AND idempotency_key = ${idempotencyKey}`)
 }
 

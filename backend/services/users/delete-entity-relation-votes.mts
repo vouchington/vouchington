@@ -85,6 +85,7 @@ export async function recomputeEntityRelationVoteStats(
 
   tables.forEach((table, index) => {
     if (index > 0) statement.append(sql`, `)
+    // lock-reason: prevents: overlapping vote recomputations taking the same election rows in opposite orders; writer: concurrent vote publication.
     statement.append(`locked_${index} AS (SELECT relation.id, relation.subject_id
       FROM `)
     statement.append(assertWhitelistedSqlIdentifier(table, electionTables, 'entityRelationTable'))
