@@ -1,3 +1,4 @@
+import { runTopicOnlyProxyPage } from './rss-feed-topic-only-proxy.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { rssFeedItemsWorkConfig } from '@services/rss-feed-items/work-limits'
 import { runQuietTopicPage } from './rss-feed-quiet-topics.mts'
@@ -116,6 +117,7 @@ export async function runRssFeedSparseFollowScenarios(): Promise<void> {
     }
   })
 
+  await runTopicOnlyProxyPage(sparseViewer, sourceIds)
   await runQuietTopicPage()
 
   // The older matches lie beyond the first publication inspection window. Start just

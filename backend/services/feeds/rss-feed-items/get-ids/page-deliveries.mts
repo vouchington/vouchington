@@ -1,6 +1,7 @@
 import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { RssFeedItemFeedOptions, RssFeedItemFeedType } from '../../types.mts'
+import { buildRelevantProxyFollow } from './viewer-membership.mts'
 import { buildFollowedItemLinks } from './followed-item-links.mts'
 
 export type FeedPageQueryOptions = {
@@ -61,12 +62,14 @@ export function appendFollowWalkStrategy(
       .append(sql`
         LIMIT ${probeLimit}
       ), follow_walk AS (
-      SELECT CASE WHEN has_proxy_follow THEN FALSE
+      SELECT CASE WHEN viewer.has_proxy_follow AND `)
+      .append(buildRelevantProxyFollow(options.feedType))
+      .append(sql` THEN FALSE
         WHEN (SELECT count(*) FROM recent_links) > ${FOLLOW_WALK_LINK_THRESHOLD} THEN FALSE
         ELSE `)
       .append(includesTopics ? sql`(SELECT within_cap FROM alias_budget)` : sql`TRUE`).append(sql`
       END AS use_follow_links
-      FROM viewer_scope
+      FROM viewer_scope viewer
     )`)
   }
   return canUseFollowLinks
