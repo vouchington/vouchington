@@ -59,7 +59,7 @@ describe('worker fetch handler - discovery headers and aliases', () => {
         ),
       )
       const response = await worker.fetch(
-        new Request(`https://voucha.ai/md/experiences/${slug}`, {
+        new Request(`https://voucha.ai/md/explore/${slug}`, {
           headers: { 'user-agent': 'ClaudeBot', 'accept-language': 'fr-CA,fr;q=0.8' },
         }),
         env,
@@ -75,10 +75,10 @@ describe('worker fetch handler - discovery headers and aliases', () => {
   )
 
   it.each([
-    ['/article/credit-card-experiences-guide', '/experiences/credit-cards'],
-    ['/article/credit-card-data-points-guide.md', '/md/experiences/credit-cards'],
-    ['/md/posts/travel-loyalty-optimization?post_types=article', '/md/experiences/airline-loyalty'],
-    ['/article/for-churners/', '/experiences/credit-cards'],
+    ['/article/credit-card-experiences-guide', '/explore/credit-cards'],
+    ['/article/credit-card-data-points-guide.md', '/md/explore/credit-cards'],
+    ['/md/posts/travel-loyalty-optimization?post_types=article', '/md/explore/airline-loyalty'],
+    ['/article/for-churners/', '/explore/credit-cards'],
     ['/article/for-ai-practitioners?ref=bookmark', '/article/switching-ai-tools?ref=bookmark'],
     ['/article/voucha-chat-explained.md', '/article/about.md'],
     ['/article/data-points-explained.md', '/article/experiences-explained.md'],

@@ -26,7 +26,7 @@ sitemap. Do not change one side without changing the other.
 ## Machine-Readable Discovery
 
 - The search page at `/explore/credit-card-data-points` has a matching `/md/explore/credit-card-data-points` document. Discovery is limited to search, the sitemap and llms.txt.
-- Public experience guides under `/experiences/<vertical>` have matching `/md/experiences/<vertical>` documents from the same catalog copy. The guides use one canonical URL per vertical. Signed-out browsers and Markdown clients select a translation through `Accept-Language`.
+- Public experience guides under `/explore/<vertical>` have matching `/md/explore/<vertical>` documents from the same catalog copy. The guides use one canonical URL per vertical. Signed-out browsers and Markdown clients select a translation through `Accept-Language`.
 - An indexable topic's Experiences tab enters the sitemap and allows indexing once its public experiences reach `topic-experience-insights-config.index_minimum`. The sitemap and page metadata use the same setting. The page stays accessible with `noindex` below that minimum.
 - `/llms.txt`, `/.well-known/api-catalog`, and HTTP `Link` headers must advertise only public unauthenticated resources. The one exception is the exact-path agent-interface allowlist in [Agent Access](../platform/agent-access.md): discovery documents may name those authenticated interfaces, and `Link` headers never do.
 - Do not include any other authenticated/private routes, internal URLs, or bearer-token query strings such as RSS `apikey`.

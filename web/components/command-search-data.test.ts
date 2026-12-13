@@ -27,7 +27,7 @@ describe('getMatchingShortcuts', () => {
 
   it('finds public experience guides by title', () => {
     expect(getMatchingShortcuts(t, 'Credit card experiences', false)).toContainEqual(
-      expect.objectContaining({ href: '/experiences/credit-cards' }),
+      expect.objectContaining({ href: '/explore/credit-cards' }),
     )
   })
 

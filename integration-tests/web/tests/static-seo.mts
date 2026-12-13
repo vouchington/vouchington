@@ -25,9 +25,18 @@ describe('web static SEO tests', () => {
   })
 
   describe('static SEO routes and link contracts', () => {
+    it('returns 404 for retired HTML and Markdown guide paths', async () => {
+      const [html, markdown] = await Promise.all([
+        client.request('/experiences/credit-cards', { redirect: 'manual' }),
+        client.request('/md/experiences/credit-cards', { redirect: 'manual' }),
+      ])
+      expect(html.status).toBe(404)
+      expect(markdown.status).toBe(404)
+    })
+
     it('serves the same French experience guide in HTML and Markdown through the Worker', async () => {
-      const path = '/experiences/credit-cards'
-      const markdownPath = '/md/experiences/credit-cards'
+      const path = '/explore/credit-cards'
+      const markdownPath = '/md/explore/credit-cards'
       const options = { headers: { 'accept-language': 'fr' } }
       const [page, markdown, privateMarkdown] = await Promise.all([
         client.request(path, {
@@ -36,7 +45,7 @@ describe('web static SEO tests', () => {
             'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
         }),
         client.request(markdownPath, { ...options, userAgent: 'ClaudeBot' }),
-        client.request('/md/experiences/create', options),
+        client.request('/md/explore/create', options),
       ])
 
       expect(page.status).toBe(200)

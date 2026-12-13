@@ -1,12 +1,9 @@
-import ExplorePage, {
-  generateMetadata as exploreMetadata,
-} from '../../../(public)/explore/[vertical]/page'
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { findExperienceTemplateForGuide } from '@ts-shared/experiences'
 import { defaultTranslator } from '@ts-shared/ui-messages/default-translator'
 import { describe, expect, it, vi } from 'vitest'
-import ExperiencesPage from '../page'
+import ExperiencesPage from '../../../(posts)/experiences/page'
 import ExperienceLandingPage, { generateMetadata } from './page'
 
 vi.mock(import('@ts-shared/experiences'), async importOriginal => {
@@ -40,7 +37,7 @@ describe('experience landing page', () => {
     const metadata = await generateMetadata(props)
 
     expect(metadata.title).toContain('Credit card experiences')
-    expect(metadata.alternates?.canonical).toBe('/experiences/credit-cards')
+    expect(metadata.alternates?.canonical).toBe('/explore/credit-cards')
     render(await ExperienceLandingPage(props))
     expect(screen.getByRole('heading', { level: 1, name: 'Credit card experiences' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'What is an experience?' })).toHaveAttribute(
@@ -55,15 +52,15 @@ describe('experience landing page', () => {
 
   it('connects the credit card search page to the guide and the card template', async () => {
     const props = { params: Promise.resolve({ vertical: 'credit-card-data-points' }) }
-    const metadata = await exploreMetadata(props)
+    const metadata = await generateMetadata(props)
     expect(metadata.title).toContain('Credit card data points')
     expect(metadata.description).toContain('On Voucha, we call them experiences.')
     expect(metadata.alternates?.canonical).toBe('/explore/credit-card-data-points')
-    render(await ExplorePage(props))
+    render(await ExperienceLandingPage(props))
     expect(screen.getByRole('heading', { level: 1, name: 'Credit card data points' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Credit card experiences' })).toHaveAttribute(
       'href',
-      '/experiences/credit-cards',
+      '/explore/credit-cards',
     )
     expect(screen.getByRole('link', { name: 'Share your experience' })).toHaveAttribute(
       'href',
@@ -88,7 +85,7 @@ describe('experience landing page', () => {
     expect(screen.queryByText(/data points/i)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Credit card experiences' })).toHaveAttribute(
       'href',
-      '/experiences/credit-cards',
+      '/explore/credit-cards',
     )
   })
 

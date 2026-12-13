@@ -16,9 +16,8 @@ export type ExperienceLandingSlug = (typeof EXPERIENCE_LANDING_SLUGS)[number]
 
 export function experienceLandingPath(
   slug: ExperienceLandingSlug,
-): `/experiences/${ExperienceLandingSlug}` | '/explore/credit-card-data-points' {
-  if (slug === CREDIT_CARD_DATA_POINTS_SLUG) return `/explore/${slug}`
-  return `/experiences/${slug}`
+): `/explore/${ExperienceLandingSlug}` {
+  return `/explore/${slug}`
 }
 
 export function findExperienceLandingSlug(value: string): ExperienceLandingSlug | undefined {
@@ -29,11 +28,12 @@ export const EXPERIENCE_LANDING_PATHS: readonly string[] =
   EXPERIENCE_LANDING_SLUGS.map(experienceLandingPath)
 
 export function isExperienceLandingMarkdownPath(pathname: string): boolean {
-  const match = /^\/md\/(explore|experiences)\/([^/]+)$/.exec(pathname)
-  if (!match) return false
+  const prefix = '/md/explore/'
+  if (!pathname.startsWith(prefix)) return false
   try {
-    const slug = findExperienceLandingSlug(decodeURIComponent(match[2] ?? ''))
-    return !!slug && experienceLandingPath(slug) === `/${match[1]}/${slug}`
+    return (
+      findExperienceLandingSlug(decodeURIComponent(pathname.slice(prefix.length))) !== undefined
+    )
   } catch {
     return false
   }
