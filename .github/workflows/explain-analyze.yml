@@ -427,6 +427,7 @@ jobs:
             backend/scripts/explain-analyze/output/semantic-diagnostics-*.json
             backend/scripts/explain-analyze/output/referral-cache-miss-*.json
             backend/scripts/explain-analyze/output/hacker-news-scale.json
+            backend/scripts/explain-analyze/output/seed-posts.jsonl
           retention-days: 7
       - if: failure()
         uses: ./.github/actions/valkey-info
