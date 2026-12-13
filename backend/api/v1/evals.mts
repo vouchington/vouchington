@@ -16,8 +16,14 @@ app.route('/api/v1/evals').get(async (ctx: Context) => {
   validateRequestContract(ctx, 'GET:/api/v1/evals', { query: ctx.query })
 
   const before = ctx.query.before as string | undefined
+  const { has_next_page, next_cursor, ...sets } = await listEvalSets(
+    user.id,
+    (ctx.query.communityId as string | undefined) ?? null,
+    before,
+  )
   ctx.json({
-    ...(await listEvalSets(user.id, (ctx.query.communityId as string | undefined) ?? null, before)),
+    ...sets,
+    page_info: { has_next_page, end_cursor: next_cursor },
     can_write: !user.suspended_at,
   })
 })
@@ -62,7 +68,8 @@ app.route('/api/v1/evals/:setId/cases').get(async (ctx: Context) => {
   })
   const setId = validateUUIDParam(ctx, 'setId')
   const before = ctx.query.before as string | undefined
-  ctx.json(await listEvalCases(user.id, setId, { before }))
+  const { results, has_next_page, next_cursor } = await listEvalCases(user.id, setId, { before })
+  ctx.json({ results, page_info: { has_next_page, end_cursor: next_cursor } })
 })
 app.route('/api/v1/evals/:setId/cases').post(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'POST:/api/v1/evals/:setId/cases')

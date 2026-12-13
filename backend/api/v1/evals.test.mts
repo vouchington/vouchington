@@ -80,6 +80,10 @@ describe('eval management', () => {
         },
       ],
     )
+    expect((await request.get(`${path}/runs`).expect(200)).body.page_info).toEqual({
+      has_next_page: false,
+      end_cursor: null,
+    })
     const detail = `${path}/runs/${runId}`
     expect((await request.get(detail).expect(200)).body.score).toMatchObject({
       pilot: true,
