@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { bloomFilterConfig } from '@services/bloom-filter-config'
 import {
   createTestBlacklistSource,
@@ -16,17 +16,14 @@ function sourceNameSuffix(): string {
 }
 
 describe('hostname policy completion from local rows', () => {
-  const sourceIds: Array<Parameters<typeof deleteTestBlacklistSource>[0]> = []
-
-  afterEach(async () => {
-    for (const sourceId of sourceIds.splice(0)) await deleteTestBlacklistSource(sourceId)
-  })
-
   async function ownBlocklistedDomain(domain: string): Promise<void> {
     const name = `hostname-pre-read-${sourceNameSuffix()}`
-    sourceIds.push(
-      await createTestBlacklistSource({ type: 'url', name, url: 'https://example.com' }),
-    )
+    const sourceId = await createTestBlacklistSource({
+      type: 'url',
+      name,
+      url: 'https://example.com',
+    })
+    onTestFinished(() => deleteTestBlacklistSource(sourceId))
     await insertTestDomainBlacklist(domain, name)
   }
 

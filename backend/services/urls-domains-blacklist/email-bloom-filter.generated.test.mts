@@ -37,17 +37,15 @@ describe('email-bloom-filter.generated', () => {
   })
 
   it('enqueueRebuildBloomFilterBestEffortWithEnqueue runs callbacks after promise enqueues', async () => {
-    const callbacks: string[] = []
+    const onEnqueued = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
 
     await enqueueRebuildBloomFilterBestEffortWithEnqueue(
       () => Promise.resolve(),
       'email-blocklist',
-      async () => {
-        callbacks.push('enqueued')
-      },
+      onEnqueued,
     )
 
-    expect(callbacks).toEqual(['enqueued'])
+    expect(onEnqueued).toHaveBeenCalledTimes(1)
   })
 
   it('enqueueRebuildBloomFilterBestEffortWithEnqueue swallows synchronous callback errors', async () => {
@@ -63,7 +61,7 @@ describe('email-bloom-filter.generated', () => {
   })
 
   it('checkBloomFilterRead repairs throwing reads and returns null', async () => {
-    const repairs: string[] = []
+    const repairUnavailableRead = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
 
     const result = await checkBloomFilterRead({
       readyKey: 'ready',
@@ -72,17 +70,15 @@ describe('email-bloom-filter.generated', () => {
       existsIfReady: async () => {
         throw new Error('read failed')
       },
-      repairUnavailableRead: async () => {
-        repairs.push('repair')
-      },
+      repairUnavailableRead,
     })
 
     expect(result).toBeNull()
-    expect(repairs).toEqual(['repair'])
+    expect(repairUnavailableRead).toHaveBeenCalledTimes(1)
   })
 
   it('logs an unexpected Valkey TYPE response and leaves the filter readable', async () => {
-    const repairs: string[] = []
+    const repairUnavailableRead = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
     const reportedAt = sentryCaptureExceptionMock.mock.calls.length
     const typeSpy = vi.spyOn(bloomValkeyClient, 'customCommand').mockResolvedValue(1)
     try {
@@ -92,12 +88,10 @@ describe('email-bloom-filter.generated', () => {
           liveKey: 'test-key',
           value: 'blocked.example',
           existsIfReady: async () => false,
-          repairUnavailableRead: async () => {
-            repairs.push('repair')
-          },
+          repairUnavailableRead,
         }),
       ).resolves.toBe(false)
-      expect(repairs).toEqual([])
+      expect(repairUnavailableRead).not.toHaveBeenCalled()
       expect(typeSpy).toHaveBeenCalledWith(['TYPE', 'test-key'])
       expect(
         sentryCaptureExceptionMock.mock.calls

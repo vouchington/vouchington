@@ -54,32 +54,28 @@ describe('bloom-filter.generated', () => {
   })
 
   it('enqueueRebuildBloomFilterBestEffortWithEnqueue runs callbacks after non-promise enqueues', async () => {
-    const callbacks: string[] = []
+    const onEnqueued = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
 
     await enqueueRebuildBloomFilterBestEffortWithEnqueue(
       () => undefined,
       'url-blocklist',
-      async () => {
-        callbacks.push('enqueued')
-      },
+      onEnqueued,
     )
 
-    expect(callbacks).toEqual(['enqueued'])
+    expect(onEnqueued).toHaveBeenCalledTimes(1)
   })
 
   it('enqueueRebuildBloomFilterBestEffortWithEnqueue skips callbacks when enqueue throws', async () => {
-    const callbacks: string[] = []
+    const onEnqueued = vi.fn<() => Promise<void>>().mockResolvedValue(undefined)
 
     await enqueueRebuildBloomFilterBestEffortWithEnqueue(
       () => {
         throw new Error('enqueue failed')
       },
       'url-blocklist',
-      async () => {
-        callbacks.push('enqueued')
-      },
+      onEnqueued,
     )
 
-    expect(callbacks).toEqual([])
+    expect(onEnqueued).not.toHaveBeenCalled()
   })
 })
