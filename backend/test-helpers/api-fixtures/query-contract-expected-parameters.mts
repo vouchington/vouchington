@@ -20,7 +20,6 @@ export const newExpectedParameters = {
   'GET:/api/v1/communities/:idOrSlug/automod/recent-actions': [
     'after',
     'agent',
-    'content_type',
     'limit',
     'max_confidence',
     'post_type',

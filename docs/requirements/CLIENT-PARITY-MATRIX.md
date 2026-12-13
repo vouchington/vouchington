@@ -24,6 +24,14 @@ See also: [Native Client Strategy](../overview/architecture/native-clients.md),
 [Client Intent Parity](./navigation/CLIENT-INTENT-PARITY.md), and
 [Native Parity Interactions](../checklists/native-parity-interactions.md).
 
+## Automod and RSS filters
+
+Automod recent actions use `post_type` (including `comment`) on REST and MCP
+`list_automod_actions`. Swift already sends `post_type`. The .NET endpoint omits this filter.
+MCP `read_rss_feed_item(list)` accepts a single feed reference as `rss_feed_id` and multiple
+references as `rss_feeds`. Swift and .NET consume the tool results without constructing these
+arguments. Neither client needs a change for the removed aliases.
+
 ## Community classifier slots
 
 Moderators can GET, PUT and DELETE `/api/v1/communities/:idOrSlug/classifier-slot`. PUT spends a

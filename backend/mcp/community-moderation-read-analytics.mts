@@ -44,7 +44,7 @@ export const communityModerationReadAnalytics: Record<string, CommunityModeratio
       after: (args.after as string | undefined) ?? null,
       sourceType: parseSourceType(args.source),
       agentSlug: (args.agent as string | undefined) ?? null,
-      postType: parsePostType(args.post_type ?? args.content_type),
+      postType: parsePostType(args.post_type),
       maxConfidence: parseMaxConfidence(args.max_confidence),
     })
     return {

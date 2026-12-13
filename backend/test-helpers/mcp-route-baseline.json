@@ -1375,17 +1375,7 @@
     "I133": [["domains_of"]],
     "I134": [["after", "community", "limit", "status"]],
     "I135": [
-      [
-        "after",
-        "agent",
-        "community",
-        "content_type",
-        "limit",
-        "max_confidence",
-        "post_type",
-        "source",
-        "window"
-      ]
+      ["after", "agent", "community", "limit", "max_confidence", "post_type", "source", "window"]
     ],
     "I136": [["after", "community", "limit"]],
     "I137": [["community", "range"]],

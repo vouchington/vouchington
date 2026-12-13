@@ -115,8 +115,8 @@
       },
       "read_rss_feed_item": {
         "measured": {
-          "list": 7732,
-          "core": 3684
+          "list": 7699,
+          "core": 3651
         },
         "max": {
           "list": 8000,
@@ -717,11 +717,11 @@
     "community_moderation": {
       "read_community_moderation": {
         "measured": {
-          "list": 43408,
-          "core": 7726
+          "list": 43344,
+          "core": 7662
         },
         "max": {
-          "list": 45000,
+          "list": 44000,
           "core": 8000
         }
       },
