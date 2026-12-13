@@ -11,28 +11,59 @@ import { VITEST_MAX_SHARD_LIST_CHARS, planVitestShardFiles } from './shard-files
 
 const files = ['a/a.test.mts', 'b/b.test.mts', 'c/c.test.mts', 'd/d.test.mts']
 
+function copyPlanner(path: string) {
+  const root = fileURLToPath(new URL('../../', import.meta.url))
+  for (const source of [
+    'ci/assign-shards.mts',
+    'ci/run-vitest-project-group.mts',
+    'ci/shard-limits.mts',
+    'ci/shard-timings.mts',
+    'ci/test-plan',
+    'ci/vitest',
+    'ci/vitest-cli-timeout-policy.mts',
+    'test-helpers/vitest-config',
+  ]) {
+    cpSync(join(root, source), join(path, source), { recursive: true })
+  }
+}
+
 describe('shard-files CLI', () => {
-  it('runs overlapping selected paths exactly once across the matrix without timings', () => {
+  it('sizes the matrix for the full suite and runs each file once when selected paths overlap', () => {
     using fixture = mkdtempDisposableSync(join(tmpdir(), 'voucha-vitest-shards-'))
     const selected = ['web/a.test.ts', 'web/nested/web/a.test.ts']
+    const suite = [...selected, 'web/b.test.ts', 'web/c.test.ts']
+    copyPlanner(fixture.path)
+    writeFileSync(
+      join(fixture.path, 'vitest.config.mts'),
+      "export default { test: { projects: [{ test: { name: 'web', include: ['web/**/*.test.ts'] } }] } }",
+    )
     mkdirSync(join(fixture.path, 'web/nested/web'), { recursive: true })
     const log = join(fixture.path, 'executed')
-    for (const file of selected) {
+    for (const file of suite) {
       writeFileSync(
         join(fixture.path, file),
         `import { appendFileSync } from 'node:fs'
         test('fixture', () => appendFileSync(${JSON.stringify(log)}, '${file}\\n'))`,
       )
     }
+    const totals = join(fixture.path, 'totals')
+    const selection = encodeSelection(selected)
+    execFileSync(process.execPath, ['ci/vitest/shard-total.mts', 'test-web'], {
+      cwd: fixture.path,
+      env: { CI_TEST_SELECTION: selection, FILES_PER_SHARD_OVERRIDE: '2', GITHUB_OUTPUT: totals },
+    })
+    const total = Number(readFileSync(totals, 'utf8').slice('shard-total='.length))
+    expect(total).toBe(2)
     const output = join(fixture.path, 'github-output')
-    execFileSync(process.execPath, ['ci/vitest/shard-files.mts', 'test-web', '2'], {
-      env: { CI_TEST_SELECTION: encodeSelection(selected), GITHUB_OUTPUT: output },
+    execFileSync(process.execPath, ['ci/vitest/shard-files.mts', 'test-web', String(total)], {
+      cwd: fixture.path,
+      env: { CI_TEST_SELECTION: selection, GITHUB_OUTPUT: output },
     })
     const lists = JSON.parse(readFileSync(output, 'utf8').slice('shard-files='.length)) as Record<
       string,
       string
     >
-    for (const shard of [1, 2]) {
+    for (let shard = 1; shard <= total; shard++) {
       execFileSync(
         'bash',
         [
@@ -51,28 +82,17 @@ describe('shard-files CLI', () => {
             ...process.env,
             CI_TEST_SELECTION: '',
             CI_SHARD_FILES: lists[shard] ?? '',
-            CI_SHARD: `${shard}/2`,
+            CI_SHARD: `${shard}/${total}`,
           },
         },
       )
     }
-    expect(readFileSync(log, 'utf8').trim().split('\n').toSorted()).toEqual(selected)
+    expect(readFileSync(log, 'utf8').trim().split('\n').toSorted()).toEqual(suite.toSorted())
   })
 
   it('assigns a planned web integration file before workspace dependencies are installed', () => {
     using checkout = mkdtempDisposableSync(join(tmpdir(), 'voucha-vitest-shards-'))
-    const root = fileURLToPath(new URL('../../', import.meta.url))
-    for (const source of [
-      'ci/assign-shards.mts',
-      'ci/run-vitest-project-group.mts',
-      'ci/shard-timings.mts',
-      'ci/test-plan',
-      'ci/vitest',
-      'ci/vitest-cli-timeout-policy.mts',
-      'test-helpers/vitest-config',
-    ]) {
-      cpSync(join(root, source), join(checkout.path, source), { recursive: true })
-    }
+    copyPlanner(checkout.path)
     writeFileSync(join(checkout.path, 'vitest.config.mts'), "import 'vitest/config'\n")
 
     const selected = 'integration-tests/web/tests/__tests__/web.test.mts'

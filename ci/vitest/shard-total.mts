@@ -3,6 +3,7 @@ import { appendFileSync } from 'node:fs'
 import { decodeSelection } from '../test-plan/selection.mts'
 import { GITHUB_MATRIX_MAX_JOBS } from '../shard-limits.mts'
 import { shardedJobPolicies } from './project-ownership-registry.mts'
+import { findContainedPath } from './shard-files.mts'
 
 const SHARDED_JOB_POLICIES = shardedJobPolicies()
 
@@ -64,7 +65,7 @@ if (import.meta.main) {
   const selected = decodeSelection(process.env['CI_TEST_SELECTION'])
   const override = process.env['FILES_PER_SHARD_OVERRIDE']
   const total =
-    selected === undefined
+    selected === undefined || findContainedPath(selected) !== undefined
       ? await resolveShardTotal(job, undefined, override)
       : Math.min(selected.length, resolveShardTotalFromSuiteCount(job, selected.length, override))
   writeOutput('shard-total', String(total))

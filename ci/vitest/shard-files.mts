@@ -21,7 +21,7 @@ export type VitestShardFilesPlan = {
  * Vitest takes file arguments as path substrings, so a file whose path contains another file's
  * path would also run in that file's shard.
  */
-function findContainedPath(files: readonly string[]): [string, string] | undefined {
+export function findContainedPath(files: readonly string[]): [string, string] | undefined {
   for (const file of files) {
     const container = files.find(other => other !== file && other.includes(file))
     if (container !== undefined) return [file, container]
