@@ -117,6 +117,5 @@ function Sidebar({
     </div>
   )
 }
-Sidebar.displayName = 'Sidebar'
 
 export { Sidebar }

@@ -38,7 +38,6 @@ function SidebarTrigger({
     </Button>
   )
 }
-SidebarTrigger.displayName = 'SidebarTrigger'
 
 function SidebarInset({
   className,
@@ -58,7 +57,6 @@ function SidebarInset({
     />
   )
 }
-SidebarInset.displayName = 'SidebarInset'
 
 function SidebarHeader({
   className,
@@ -74,7 +72,6 @@ function SidebarHeader({
     />
   )
 }
-SidebarHeader.displayName = 'SidebarHeader'
 
 function SidebarContent({
   className,
@@ -93,6 +90,5 @@ function SidebarContent({
     />
   )
 }
-SidebarContent.displayName = 'SidebarContent'
 
 export { SidebarContent, SidebarHeader, SidebarInset, SidebarTrigger }

@@ -27,7 +27,6 @@ function InputOTP({
     />
   )
 }
-InputOTP.displayName = 'InputOTP'
 
 function InputOTPGroup({
   className,
@@ -42,7 +41,6 @@ function InputOTPGroup({
     />
   )
 }
-InputOTPGroup.displayName = 'InputOTPGroup'
 
 function InputOTPSlot({
   index,
@@ -73,7 +71,6 @@ function InputOTPSlot({
     </div>
   )
 }
-InputOTPSlot.displayName = 'InputOTPSlot'
 
 function InputOTPSeparator({
   ref,
@@ -89,6 +86,5 @@ function InputOTPSeparator({
     </div>
   )
 }
-InputOTPSeparator.displayName = 'InputOTPSeparator'
 
 export { InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator }

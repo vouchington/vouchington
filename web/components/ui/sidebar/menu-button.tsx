@@ -22,7 +22,6 @@ function SidebarMenu({
     />
   )
 }
-SidebarMenu.displayName = 'SidebarMenu'
 
 function SidebarMenuItem({
   className,
@@ -38,7 +37,6 @@ function SidebarMenuItem({
     />
   )
 }
-SidebarMenuItem.displayName = 'SidebarMenuItem'
 
 const sidebarMenuButtonVariants = cva(
   'peer/menu-button box-border flex w-full max-w-full min-w-0 items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-none ring-sidebar-ring transition-[background-color,color,box-shadow] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-inset active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 group-has-[[data-sidebar=menu-action]]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:!size-8 group-data-[collapsible=icon]:!p-2 [&>span:last-child]:truncate [&>span:last-child]:min-w-0 [&>svg]:size-4 [&>svg]:shrink-0',
@@ -111,6 +109,5 @@ function SidebarMenuButton({
     </TooltipProvider>
   )
 }
-SidebarMenuButton.displayName = 'SidebarMenuButton'
 
 export { SidebarMenu, SidebarMenuButton, SidebarMenuItem }

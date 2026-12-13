@@ -25,7 +25,6 @@ function Command({
     />
   )
 }
-Command.displayName = CommandPrimitive.displayName
 
 const CommandDialog = ({ children, ...props }: DialogProps) => (
   <Dialog {...props}>
@@ -59,7 +58,6 @@ function CommandList({
     />
   )
 }
-CommandList.displayName = CommandPrimitive.List.displayName
 
 function CommandEmpty({
   ref,
@@ -75,7 +73,6 @@ function CommandEmpty({
     />
   )
 }
-CommandEmpty.displayName = CommandPrimitive.Empty.displayName
 
 function CommandGroup({
   className,
@@ -95,7 +92,6 @@ function CommandGroup({
     />
   )
 }
-CommandGroup.displayName = CommandPrimitive.Group.displayName
 
 function CommandItem({
   className,
@@ -115,14 +111,13 @@ function CommandItem({
     />
   )
 }
-CommandItem.displayName = CommandPrimitive.Item.displayName
 
 // CommandInput uses a callback ref to merge forwardedRef with a local inputRef — this is an intentional
 // React Compiler exception per web/AGENTS.md (callback refs need useCallback when they capture state).
 const CommandInput = React.forwardRef<
   React.ComponentRef<typeof CommandPrimitive.Input>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
->(({ className, ...props }, forwardedRef) => {
+>(function CommandInput({ className, ...props }, forwardedRef) {
   const inputRef = React.useRef<HTMLInputElement | null>(null)
 
   React.useEffect(() => {
@@ -185,8 +180,6 @@ const CommandInput = React.forwardRef<
     </div>
   )
 })
-
-CommandInput.displayName = CommandPrimitive.Input.displayName
 
 export {
   Command,

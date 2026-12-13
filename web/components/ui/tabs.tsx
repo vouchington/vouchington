@@ -26,7 +26,6 @@ function TabsList({
     />
   )
 }
-TabsList.displayName = TabsPrimitive.List.displayName
 
 function TabsTrigger({
   className,
@@ -47,7 +46,6 @@ function TabsTrigger({
     />
   )
 }
-TabsTrigger.displayName = TabsPrimitive.Trigger.displayName
 
 function TabsContent({
   className,
@@ -68,6 +66,5 @@ function TabsContent({
     />
   )
 }
-TabsContent.displayName = TabsPrimitive.Content.displayName
 
 export { Tabs, TabsList, TabsTrigger, TabsContent }

@@ -21,7 +21,6 @@ function RadioGroup({
     />
   )
 }
-RadioGroup.displayName = RadioGroupPrimitive.Root.displayName
 
 function RadioGroupItem({
   className,
@@ -45,6 +44,5 @@ function RadioGroupItem({
     </RadioGroupPrimitive.Item>
   )
 }
-RadioGroupItem.displayName = RadioGroupPrimitive.Item.displayName
 
 export { RadioGroup, RadioGroupItem }

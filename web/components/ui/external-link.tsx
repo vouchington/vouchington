@@ -63,6 +63,5 @@ function ExternalLink({
     </a>
   )
 }
-ExternalLink.displayName = 'ExternalLink'
 
 export { ExternalLink }

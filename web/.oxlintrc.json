@@ -54,6 +54,17 @@
   },
   "overrides": [
     {
+      "files": ["components/ui/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["components/ui/command.tsx"],
+      "rules": {
+        // React ref forwarding. The callback must publish the input node and clear it on unmount.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["forwardedRef"] }]
+      }
+    },
+    {
       "files": ["**/*.{ts,mts,tsx}"],
       "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}"],
       "rules": { "no-mistakes/no-object-assign-error": "error" }

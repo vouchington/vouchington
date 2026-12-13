@@ -24,7 +24,6 @@ function CarouselContent({
     </div>
   )
 }
-CarouselContent.displayName = 'CarouselContent'
 
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- carousel slides need explicit group semantics with aria-roledescription. */
 function CarouselItem({
@@ -49,6 +48,5 @@ function CarouselItem({
   )
 }
 /* oxlint-enable jsx-a11y/prefer-tag-over-role */
-CarouselItem.displayName = 'CarouselItem'
 
 export { CarouselContent as InternalCarouselContent, CarouselItem as InternalCarouselItem }

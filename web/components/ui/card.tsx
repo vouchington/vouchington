@@ -19,7 +19,6 @@ function Card({
     />
   )
 }
-Card.displayName = 'Card'
 
 function CardHeader({
   className,
@@ -35,7 +34,6 @@ function CardHeader({
     />
   )
 }
-CardHeader.displayName = 'CardHeader'
 
 function CardTitle({
   className,
@@ -51,7 +49,6 @@ function CardTitle({
     />
   )
 }
-CardTitle.displayName = 'CardTitle'
 
 function CardDescription({
   className,
@@ -67,7 +64,6 @@ function CardDescription({
     />
   )
 }
-CardDescription.displayName = 'CardDescription'
 
 function CardContent({
   className,
@@ -83,6 +79,5 @@ function CardContent({
     />
   )
 }
-CardContent.displayName = 'CardContent'
 
 export { Card, CardHeader, CardTitle, CardDescription, CardContent }

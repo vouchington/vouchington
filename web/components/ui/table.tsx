@@ -17,7 +17,6 @@ function Table({
     </div>
   )
 }
-Table.displayName = 'Table'
 
 function TableHeader({
   className,
@@ -32,7 +31,6 @@ function TableHeader({
     />
   )
 }
-TableHeader.displayName = 'TableHeader'
 
 function TableBody({
   className,
@@ -47,7 +45,6 @@ function TableBody({
     />
   )
 }
-TableBody.displayName = 'TableBody'
 
 function TableRow({
   className,
@@ -65,7 +62,6 @@ function TableRow({
     />
   )
 }
-TableRow.displayName = 'TableRow'
 
 function TableHead({
   className,
@@ -83,7 +79,6 @@ function TableHead({
     />
   )
 }
-TableHead.displayName = 'TableHead'
 
 function TableCell({
   className,
@@ -101,6 +96,5 @@ function TableCell({
     />
   )
 }
-TableCell.displayName = 'TableCell'
 
 export { Table, TableHeader, TableBody, TableHead, TableRow, TableCell }

@@ -23,7 +23,6 @@ function AccordionItem({
     />
   )
 }
-AccordionItem.displayName = 'AccordionItem'
 
 function AccordionTrigger({
   className,
@@ -49,7 +48,6 @@ function AccordionTrigger({
     </AccordionPrimitive.Header>
   )
 }
-AccordionTrigger.displayName = AccordionPrimitive.Trigger.displayName
 
 function AccordionContent({
   className,
@@ -72,6 +70,5 @@ function AccordionContent({
     </AccordionPrimitive.Content>
   )
 }
-AccordionContent.displayName = AccordionPrimitive.Content.displayName
 
 export { Accordion, AccordionItem, AccordionTrigger, AccordionContent }

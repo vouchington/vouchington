@@ -135,6 +135,5 @@ function Carousel({
   )
 }
 /* oxlint-enable jsx-a11y/prefer-tag-over-role */
-Carousel.displayName = 'Carousel'
 
 export { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext }

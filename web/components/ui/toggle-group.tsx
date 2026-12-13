@@ -58,8 +58,6 @@ function ToggleGroup({
   )
 }
 
-ToggleGroup.displayName = ToggleGroupPrimitive.Root.displayName
-
 function ToggleGroupItem({
   className,
   children,
@@ -89,7 +87,5 @@ function ToggleGroupItem({
     </ToggleGroupPrimitive.Item>
   )
 }
-
-ToggleGroupItem.displayName = ToggleGroupPrimitive.Item.displayName
 
 export { ToggleGroup, ToggleGroupItem }

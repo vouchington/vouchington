@@ -30,7 +30,6 @@ function DropdownMenuContent({
     </DropdownMenuPrimitive.Portal>
   )
 }
-DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName
 
 function DropdownMenuItem({
   className,
@@ -53,7 +52,6 @@ function DropdownMenuItem({
     />
   )
 }
-DropdownMenuItem.displayName = DropdownMenuPrimitive.Item.displayName
 
 function DropdownMenuLabel({
   className,
@@ -72,7 +70,6 @@ function DropdownMenuLabel({
     />
   )
 }
-DropdownMenuLabel.displayName = DropdownMenuPrimitive.Label.displayName
 
 function DropdownMenuSeparator({
   className,
@@ -89,7 +86,6 @@ function DropdownMenuSeparator({
     />
   )
 }
-DropdownMenuSeparator.displayName = DropdownMenuPrimitive.Separator.displayName
 
 export {
   DropdownMenu,

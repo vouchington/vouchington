@@ -56,6 +56,5 @@ function TextLink({
     </a>
   )
 }
-TextLink.displayName = 'TextLink'
 
 export { TextLink }
