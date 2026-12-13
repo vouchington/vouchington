@@ -1359,6 +1359,59 @@
       }
     },
     {
+      "files": ["**/backend/services/copyright-notices/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["**/backend/services/copyright-notices/surface-target-lifecycle*.test.mts"],
+      "rules": {
+        // Async cleanup. Track matching cache writes so teardown waits for all of them.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["startedWrites"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/copyright-notices/retention-case-purge*.real-glide.test.mts"],
+      "rules": {
+        // Purge progress trace. Record version counts between pages to verify partial deletion.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["evidenceVersionsAfterPages"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/copyright-notices/hold-restoration-provider-*.test.mts"],
+      "rules": {
+        // Queue observation. Capture owned batches and await their admission before checking the failure path.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["batches", "admissions"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/copyright-notices/form-reviews-*reversal.mts"],
+      "rules": {
+        // Batch results. Collect updated restrictions across pages to enqueue each reversal.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["reversedRestrictionIds"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/copyright-notices/restore-*preemption.mts"],
+      "rules": {
+        // Batch results. Collect every preempted work ID across capped updates for the caller.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["preemptedIds"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/copyright-notices/retention-case-purge-child*.mts"],
+      "rules": {
+        // Purge traversal stack. Descent and ascent update the same per-page copy to resume at the next child.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["frames"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/copyright-notices/operational-retention-email-*-page.mts"],
+      "rules": {
+        // Retention checkpoint. The caller persists the phase and last edge reached by this page.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["edgeCursor"] }]
+      }
+    },
+    {
       "files": ["**/ts-shared/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

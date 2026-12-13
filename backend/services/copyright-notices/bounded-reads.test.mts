@@ -1,16 +1,20 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { collectKeysetPages, drainBatchedWrite } from './bounded-reads.mts'
 
 describe('copyright-notices bounded-reads helpers', () => {
   it('collectKeysetPages advances cursor across full pages until a short page', async () => {
     const pages = [[{ id: 'a' }, { id: 'b' }], [{ id: 'c' }, { id: 'd' }], [{ id: 'e' }]]
-    const seenCursors: Array<string | null> = []
-    const rows = await collectKeysetPages<{ id: string }>(2, async (after, limit) => {
-      seenCursors.push(after?.id ?? null)
-      expect(limit).toBe(2)
-      return pages[seenCursors.length - 1] ?? []
-    })
-    expect(seenCursors).toEqual([null, 'b', 'd'])
+    const fetchPage = vi
+      .fn<(after: { id: string } | null, limit: number) => Promise<{ id: string }[]>>()
+      .mockResolvedValueOnce(pages[0]!)
+      .mockResolvedValueOnce(pages[1]!)
+      .mockResolvedValueOnce(pages[2]!)
+    const rows = await collectKeysetPages(2, fetchPage)
+    expect(fetchPage.mock.calls).toEqual([
+      [null, 2],
+      [{ id: 'b' }, 2],
+      [{ id: 'd' }, 2],
+    ])
     expect(rows).toEqual([{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'e' }])
   })
 

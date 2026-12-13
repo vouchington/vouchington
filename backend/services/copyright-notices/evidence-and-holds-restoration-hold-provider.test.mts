@@ -54,7 +54,7 @@ describe('late legal-hold edge publication', () => {
   it('publishes the denial before it makes the restored placement withheld in PostgreSQL', async () => {
     const edge = installTestMediaDeliveryEdge()
     const restored = await restorePlacementForLateHold()
-    const withheldStatesAtPublication: boolean[] = []
+    const recordWithheld = vi.fn<(withheld: boolean) => void>()
     edge.put.mockImplementation(async input => {
       const placement = await getImagePlacementForCopyright(restored.placementId)
       if (!placement) throw new Error('restored placement disappeared')
@@ -68,14 +68,14 @@ describe('late legal-hold edge publication', () => {
           state: 'withheld',
         }),
       )
-      withheldStatesAtPublication.push(placement.withheld)
+      recordWithheld(placement.withheld)
       edge.accept(input)
       return { $metadata: {} }
     })
 
     await appendLateHold(restored)
 
-    expect(withheldStatesAtPublication).toEqual([false])
+    expect(recordWithheld.mock.calls).toEqual([[false]])
     await expect(getImagePlacementForCopyright(restored.placementId)).resolves.toEqual(
       expect.objectContaining({ withheld: true }),
     )
