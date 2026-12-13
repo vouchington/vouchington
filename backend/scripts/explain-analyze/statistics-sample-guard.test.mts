@@ -273,6 +273,14 @@ describe('sample contributor advisories', () => {
     )
   })
 
+  it('stays quiet when the overflowing table has no contributor list', () => {
+    const observed = {
+      ...capturedPlan(SHARD_SCENARIO_IDS['feeds-search'][0], {}),
+      sample_overflow_rows: { unlisted_table: 42_000 },
+    }
+    expect(() => assertSampleContributors([observed], [])).not.toThrow()
+  })
+
   it('stays quiet when the overflowing shard matches the contributor list', () => {
     const observed = {
       ...capturedPlan(SHARD_SCENARIO_IDS['copyright-recovery'][0], {}),

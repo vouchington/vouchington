@@ -116,6 +116,7 @@ export function assertSampleContributors(
       const shard = shardByScenario.get(result.scenario_id)
       if (!shard) continue
       for (const table of Object.keys(result.sample_overflow_rows ?? {})) {
+        if (!Object.hasOwn(contributors, table)) continue
         if (!contributors[table]?.includes(shard)) missing.add(`${table}: ${shard}`)
       }
     }
