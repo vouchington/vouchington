@@ -81,6 +81,20 @@ describe('items service', () => {
   })
 
   describe('removeListItem', () => {
+    it('removes an RSS item once and returns 404 on repeated removal', async () => {
+      const list = await createList(user.id, WEB_PROVENANCE, {
+        name: `Remove RSS ${createRandomString(8)}`,
+      })
+      await addListItem(list.id, 'rss_feed_item', rssFeedItemId)
+      expect((await searchListItems(list.id)).results).toMatchObject([{ entity_id: rssFeedItemId }])
+
+      await removeListItem(list.id, 'rss_feed_item', rssFeedItemId)
+      expect((await searchListItems(list.id)).results).toEqual([])
+      await expect(removeListItem(list.id, 'rss_feed_item', rssFeedItemId)).rejects.toMatchObject({
+        status: 404,
+      })
+    })
+
     it('removes an item from the list', async () => {
       const listId3 = (
         await createList(user.id, WEB_PROVENANCE, { name: `Remove Test ${createRandomString(8)}` })
