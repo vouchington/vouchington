@@ -5,7 +5,7 @@ import {
   getBatchInfo,
   getPendingBatches,
 } from '@services/embeddings/batch/orchestrator/poll-queries'
-import { ingestResultFiles } from '@services/embeddings-batch/orchestrator/ingest-files'
+import { ingestResultFiles } from './processors/ingest-files.mts'
 import { getBatchResultSource } from '@services/embeddings-batch/orchestrator/result-source'
 import { runStaleCleanup } from '@services/embeddings-batch/orchestrator/stale-cleanup'
 import { applyImageBatchUpdates } from '@services/embeddings-batch/orchestrator/save-images'

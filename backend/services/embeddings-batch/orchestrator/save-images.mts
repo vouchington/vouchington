@@ -21,13 +21,18 @@ export async function applyImageBatchUpdates(filePath: string): Promise<string[]
   )
   await pipeline(createReadStream(filePath), copyStream)
 
+  const { rows: staged } = await query<{ entity_id: string }>(
+    `/* applyImageBatchUpdates metadata */ SELECT entity_id FROM temp_image_embedding_updates`,
+  )
+  const imageIds = staged.map(row => row.entity_id)
   // Lock image rows in ascending id order before updating their vectors.
   await query(
     `/* applyImageBatchUpdates lockRows */
       SELECT id FROM images
-      WHERE id IN (SELECT entity_id::uuid FROM temp_image_embedding_updates)
+      WHERE id = ANY($1::uuid[])
       ORDER BY id
       FOR UPDATE`,
+    [imageIds],
   )
 
   const { rows } = await write<{ id: string }>(
@@ -35,10 +40,11 @@ export async function applyImageBatchUpdates(filePath: string): Promise<string[]
       SET gemini_embedding_2_embedding = u.embedding,
         gemini_embedding_2_embedding_created_at = NOW()
       FROM temp_image_embedding_updates u
-      WHERE images.id = u.entity_id::uuid
+      WHERE images.id = ANY($1::uuid[])
+        AND images.id = u.entity_id::uuid
         AND images.sha_256 = u.image_sha_256
       RETURNING images.id`,
-    [],
+    [imageIds],
     { query },
   )
   const updatedIds = rows.map((r: { id: string }) => r.id)

@@ -1,11 +1,10 @@
 import { addEmbeddingHashesToBloomFilter } from '@services/embeddings/bloom-filter/bloom-filter'
 import { createPendingScan, type PendingScanOptions } from './scan-options.mts'
-import { randomUUID } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import { beginTransaction, createAsyncGeneratorFromCursor } from '@data-stores/psql'
 import { from as copyFrom } from 'pg-copy-streams'
-import { EMBEDDING_DIMENSION, EMBEDDINGS_TABLE } from '@services/embeddings/config'
+import { EMBEDDINGS_TABLE } from '@services/embeddings/config'
 import { activeBatchMembershipExistsClause } from '@services/embeddings/batch/membership-targets'
 import { createCrawlChunkEntityId } from './crawl-chunk-entity-id.mts'
 
@@ -67,31 +66,29 @@ export async function* streamPendingCrawlChunks(
 }
 
 export async function applyCrawlChunkBatchUpdates(filePath: string): Promise<string[]> {
-  const tempTable = `temp_crawl_chunk_updates_${randomUUID().replaceAll('-', '')}`
   await using query = await beginTransaction()
 
   await query(
-    `/* applyCrawlChunkBatchUpdates */ CREATE TEMP TABLE ${tempTable} (
+    `/* applyCrawlChunkBatchUpdates */ CREATE TEMP TABLE temp_crawl_chunk_updates (
         crawl_id UUID NOT NULL,
         order_index INT NOT NULL,
         content_sha256 BYTEA NOT NULL,
-        embedding halfvec(${EMBEDDING_DIMENSION}) NOT NULL,
+        embedding halfvec(1536) NOT NULL,
         input_token_count INT
       ) ON COMMIT DROP`,
   )
 
   const copyStream = query.client.query(
     copyFrom(
-      `COPY ${tempTable} (crawl_id, order_index, content_sha256, embedding, input_token_count) FROM STDIN WITH (FORMAT BINARY)`,
+      `COPY temp_crawl_chunk_updates (crawl_id, order_index, content_sha256, embedding, input_token_count) FROM STDIN WITH (FORMAT BINARY)`,
     ),
   )
-  // ast-grep-ignore: no-three-sequential-awaits -- COPY must populate temporary rows before embedding-cache and chunk writes; complete the cache upsert before chunk mutation, and both writes before commit
   await pipeline(createReadStream(filePath), copyStream)
 
   await query(
     `/* applyCrawlChunkBatchUpdates */ INSERT INTO ${EMBEDDINGS_TABLE} (content_sha256, embedding, input_token_count)
       SELECT DISTINCT ON (content_sha256) content_sha256, embedding, input_token_count
-      FROM ${tempTable}
+      FROM temp_crawl_chunk_updates
       ORDER BY content_sha256, input_token_count NULLS LAST
       ON CONFLICT (content_sha256) DO UPDATE
         SET input_token_count = EXCLUDED.input_token_count
@@ -99,23 +96,29 @@ export async function applyCrawlChunkBatchUpdates(filePath: string): Promise<str
           AND EXCLUDED.input_token_count IS NOT NULL`,
   )
 
+  const { rows } = await query<{ crawl_id: string; order_index: number; hash: string }>(
+    `/* applyCrawlChunkBatchUpdates metadata */ SELECT crawl_id, order_index, encode(content_sha256, 'hex') AS hash FROM temp_crawl_chunk_updates`,
+  )
+  const crawlIds = [...new Set(rows.map(row => row.crawl_id))]
+  const orderIndexes = [...new Set(rows.map(row => row.order_index))]
+
   await query(
     `/* applyCrawlChunkBatchUpdates */ UPDATE crawl_chunks
       SET gemini_embedding_2_input_sha256 = u.content_sha256,
         gemini_embedding_2_embedding = cache.embedding,
         gemini_embedding_2_embedding_created_at = NOW(),
         gemini_embedding_2_input_token_count = cache.input_token_count
-      FROM ${tempTable} u
+      FROM temp_crawl_chunk_updates u
       JOIN ${EMBEDDINGS_TABLE} cache ON cache.content_sha256 = u.content_sha256
-      WHERE crawl_chunks.crawl_id = u.crawl_id
+      WHERE crawl_chunks.crawl_id = ANY($1::uuid[])
+        AND crawl_chunks.order_index = ANY($2::int[])
+        AND crawl_chunks.crawl_id = u.crawl_id
         AND crawl_chunks.order_index = u.order_index
         AND crawl_chunks.gemini_embedding_2_content_sha256 = u.content_sha256`,
+    [crawlIds, orderIndexes],
   )
 
-  const { rows } = await query<{ crawl_id: string; hash: string }>(
-    `/* applyCrawlChunkBatchUpdates metadata */ SELECT crawl_id, encode(content_sha256, 'hex') AS hash FROM ${tempTable}`,
-  )
   await query.commit()
   await addEmbeddingHashesToBloomFilter(rows.map(row => row.hash))
-  return [...new Set(rows.map(row => row.crawl_id))]
+  return crawlIds
 }

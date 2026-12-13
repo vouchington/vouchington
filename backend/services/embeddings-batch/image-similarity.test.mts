@@ -1,4 +1,4 @@
-import { embeddingCopyFile } from './__tests__/embedding-copy-file.mts'
+import { embeddingCopyFile } from '@voucha/test-helpers/embedding-copy-file'
 import { describe, expect, it } from 'vitest'
 import {
   createTestUser,

@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { processEmbeddingBatch } from '@jongleberry/vurst-ai'
-import type { BatchJobType } from '@services/embeddings/batch/types'
+import type { WorkerResultJobType } from './gemini-worker-results.mts'
 import { onTestFinished } from 'vitest'
 
 type EmbeddingRow = {
@@ -16,10 +16,10 @@ const keyPrefixes = {
   rss_feed_items: 'rss_feed_item',
   crawl_chunks: 'crawl_chunk',
   images: 'image',
-} satisfies Record<BatchJobType, string>
+} satisfies Record<WorkerResultJobType, string>
 
 export async function embeddingCopyFile(
-  jobType: BatchJobType,
+  jobType: WorkerResultJobType,
   rows: EmbeddingRow[],
 ): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), 'embedding-copy-'))
@@ -39,8 +39,10 @@ export async function embeddingCopyFile(
       },
     }),
   )
-  await writeFile(manifestPath, manifest.join('\n'))
-  await writeFile(inputPath, results.join('\n'))
+  await Promise.all([
+    writeFile(manifestPath, manifest.join('\n')),
+    writeFile(inputPath, results.join('\n')),
+  ])
   const { files } = await processEmbeddingBatch({
     inputPaths: [inputPath],
     manifestPath,

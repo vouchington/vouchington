@@ -1,4 +1,4 @@
-import { embeddingCopyFile } from '../__tests__/embedding-copy-file.mts'
+import { embeddingCopyFile } from '@voucha/test-helpers/embedding-copy-file'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createCrawlChunks } from '@services/crawl-chunks/create'

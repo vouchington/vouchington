@@ -6,9 +6,9 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { processEmbeddingBatch } from '@jongleberry/vurst-ai'
 import type { BatchJobType } from '@services/embeddings/batch/types'
-import { downloadGcsObject } from '../gcs.mts'
-import { resultByteLimit } from './result-limits.mts'
-import type { BatchResultSource } from './result-source.mts'
+import { downloadGcsObject } from '@services/embeddings-batch/gcs'
+import { resultByteLimit } from '@services/embeddings-batch/orchestrator/result-limits'
+import type { BatchResultSource } from '@services/embeddings-batch/orchestrator/result-source'
 
 /** Keep staging private until every key and vector has been validated. */
 export async function ingestResultFiles(

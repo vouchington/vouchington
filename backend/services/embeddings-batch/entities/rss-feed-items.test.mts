@@ -1,4 +1,4 @@
-import { embeddingCopyFile } from '../__tests__/embedding-copy-file.mts'
+import { embeddingCopyFile } from '@voucha/test-helpers/embedding-copy-file'
 import { randomBytes } from 'node:crypto'
 import { decodeUuidCursor, encodeScopedUuidCursor, isSimpleCursor } from '@modules/pagination'
 import { ai_agents } from '@queues/ai-agents/queues'

@@ -24,7 +24,6 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/psql": "workspace:^",
-    "@jongleberry/vurst-ai": "^0.4.4",
     "@modules/api-egress-proxy": "workspace:^",
     "@modules/aws": "workspace:^",
     "@modules/model-providers": "workspace:^",

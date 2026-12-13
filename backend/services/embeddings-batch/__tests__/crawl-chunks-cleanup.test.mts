@@ -1,4 +1,4 @@
-import { embeddingCopyFile } from './embedding-copy-file.mts'
+import { embeddingCopyFile } from '@voucha/test-helpers/embedding-copy-file'
 import { it, expect, describe } from 'vitest'
 import { finalizeChunksIfCompleteForMany } from '@services/crawl-chunks/cleanup'
 import {

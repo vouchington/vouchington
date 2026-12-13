@@ -6719,9 +6719,6 @@ importers:
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
-      '@jongleberry/vurst-ai':
-        specifier: ^0.4.4
-        version: 0.4.4
       '@modules/api-egress-proxy':
         specifier: workspace:^
         version: link:../../modules/api-egress-proxy
@@ -12998,6 +12995,9 @@ importers:
       '@data-stores/valkey-rate-limiter':
         specifier: workspace:^
         version: link:../data-stores/valkey-rate-limiter
+      '@jongleberry/vurst-ai':
+        specifier: ^0.4.4
+        version: 0.4.4
       '@jongleberry/vurst-markdown':
         specifier: ^0.4.4
         version: 0.4.4
@@ -14501,6 +14501,9 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
+      '@jongleberry/vurst-ai':
+        specifier: ^0.4.4
+        version: 0.4.4
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
