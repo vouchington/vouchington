@@ -38,7 +38,6 @@ type ListArgs = PagedSearchArgs & {
   category_topics?: string[]
   has_related_posts?: boolean
   has_hacker_news_references?: boolean
-  rss_feed?: string
   rss_feeds?: string[]
   similar_window_days?: number
   story_id?: string
@@ -80,7 +79,6 @@ export const listRssFeedItemsTool: MergedToolSource<ListArgs, ListResult> = {
           description:
             'Only items whose URL is seen or mentioned on Hacker News (true) or not (false).',
         },
-        rss_feed: rssFeedReferenceSchema,
         rss_feeds: { type: 'array', items: rssFeedReferenceSchema },
         similar_window_days: { type: 'integer', minimum: 0, maximum: 365 },
         story_id: { type: 'string', format: 'uuid' },
@@ -112,7 +110,7 @@ export const listRssFeedItemsTool: MergedToolSource<ListArgs, ListResult> = {
           category_topic: args.category_topic,
           category_topics: args.category_topics,
         })
-        const feedReference = args.rss_feed ?? args.rss_feed_id
+        const feedReference = args.rss_feed_id
         const feedRefs = [...(feedReference ? [feedReference] : []), ...(args.rss_feeds ?? [])]
         const resolvedFeeds = feedRefs.length ? await canonicalEntityIds('rss_feed', feedRefs) : []
         if (!topics || resolvedFeeds.some(id => !id))

@@ -38,7 +38,7 @@ app.route('/api/v1/communities/:idOrSlug/automod/recent-actions').get(async (ctx
     after: typeof ctx.query.after === 'string' ? ctx.query.after : null,
     sourceType: parseSourceType(ctx.query.source),
     agentSlug: typeof ctx.query.agent === 'string' ? ctx.query.agent : null,
-    postType: parsePostType(ctx.query.post_type ?? ctx.query.content_type),
+    postType: parsePostType(ctx.query.post_type),
     maxConfidence: parseMaxConfidence(ctx.query.max_confidence),
   }
   const query: Record<string, unknown> = {}
@@ -48,8 +48,7 @@ app.route('/api/v1/communities/:idOrSlug/automod/recent-actions').get(async (ctx
   if (options.after !== null) query.after = options.after
   if (options.sourceType !== null) query.source = options.sourceType
   if (options.agentSlug !== null) query.agent = options.agentSlug
-  if (options.postType !== null)
-    query[ctx.query.post_type === undefined ? 'content_type' : 'post_type'] = options.postType
+  if (options.postType !== null) query.post_type = options.postType
   if (options.maxConfidence !== null) query.max_confidence = options.maxConfidence
   validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug/automod/recent-actions', {
     query,

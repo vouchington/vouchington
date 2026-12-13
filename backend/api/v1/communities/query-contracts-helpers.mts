@@ -77,16 +77,6 @@ export const communityAutomodActionsQuery = defineQueryContract({
     'article',
     'blog_post',
   ]),
-  content_type: queryEnum([
-    'discussion',
-    'review',
-    'experience',
-    'story',
-    'topic_recommendation',
-    'comment',
-    'article',
-    'blog_post',
-  ]),
   max_confidence: queryNumber(),
 })
 

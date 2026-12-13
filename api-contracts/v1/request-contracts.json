@@ -43842,19 +43842,6 @@
           "agent": {
             "type": "string"
           },
-          "content_type": {
-            "enum": [
-              "discussion",
-              "review",
-              "experience",
-              "story",
-              "topic_recommendation",
-              "comment",
-              "article",
-              "blog_post"
-            ],
-            "type": "string"
-          },
           "limit": {
             "maximum": 100,
             "minimum": 1,

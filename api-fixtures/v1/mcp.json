@@ -5087,9 +5087,6 @@
                           "type": "boolean",
                           "description": "Only items whose URL is seen or mentioned on Hacker News (true) or not (false)."
                         },
-                        "rss_feed": {
-                          "$ref": "#/$defs/S3"
-                        },
                         "rss_feeds": {
                           "type": "array",
                           "items": {
@@ -18203,7 +18200,7 @@
                           "type": "string"
                         },
                         "limit": {
-                          "$ref": "#/$defs/S4"
+                          "$ref": "#/$defs/S3"
                         },
                         "status": {
                           "enum": ["pending", "approved", "rejected"],
@@ -18230,7 +18227,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "id": {
-                          "$ref": "#/$defs/S5"
+                          "$ref": "#/$defs/S4"
                         }
                       },
                       "required": ["community", "id"],
@@ -18258,9 +18255,6 @@
                         "agent": {
                           "type": "string"
                         },
-                        "content_type": {
-                          "$ref": "#/$defs/S3"
-                        },
                         "limit": {
                           "minimum": 1,
                           "type": "integer"
@@ -18269,7 +18263,17 @@
                           "type": "number"
                         },
                         "post_type": {
-                          "$ref": "#/$defs/S3"
+                          "enum": [
+                            "discussion",
+                            "review",
+                            "experience",
+                            "story",
+                            "topic_recommendation",
+                            "comment",
+                            "article",
+                            "blog_post"
+                          ],
+                          "type": "string"
                         },
                         "source": {
                           "enum": [
@@ -18325,7 +18329,7 @@
                           "type": "string"
                         },
                         "limit": {
-                          "$ref": "#/$defs/S4"
+                          "$ref": "#/$defs/S3"
                         }
                       },
                       "required": ["community", "userId"],
@@ -18348,7 +18352,7 @@
                           "$ref": "#/$defs/S1"
                         },
                         "banId": {
-                          "$ref": "#/$defs/S5"
+                          "$ref": "#/$defs/S4"
                         }
                       },
                       "required": ["community", "banId"],
@@ -18612,7 +18616,7 @@
                           "type": "string"
                         },
                         "limit": {
-                          "$ref": "#/$defs/S4"
+                          "$ref": "#/$defs/S3"
                         }
                       },
                       "required": ["community"],
@@ -18674,24 +18678,11 @@
                   "additionalProperties": false
                 },
                 "S3": {
-                  "enum": [
-                    "discussion",
-                    "review",
-                    "experience",
-                    "story",
-                    "topic_recommendation",
-                    "comment",
-                    "article",
-                    "blog_post"
-                  ],
-                  "type": "string"
-                },
-                "S4": {
                   "maximum": 100,
                   "minimum": 1,
                   "type": "integer"
                 },
-                "S5": {
+                "S4": {
                   "type": "string",
                   "format": "uuid",
                   "minLength": 36,
