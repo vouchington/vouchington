@@ -77,7 +77,6 @@ export async function selectPostIndicators(
         indicators: {
           content_hash_duplicate: row.content_hash_duplicate,
           embeddings_similarity: row.embeddings_similarity,
-          velocity_spike: false,
         },
         contentHashHex: row.content_hash_hex,
       },

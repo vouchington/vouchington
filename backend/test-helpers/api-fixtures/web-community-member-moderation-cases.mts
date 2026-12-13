@@ -132,11 +132,6 @@ export const webCommunityMemberModerationApiFixtureCases: ApiFixtureCase[] = [
       results: [],
       page_info: pageInfo,
       community_restrictions: {},
-      raid_mode_suggestion: {
-        velocity_spike: false,
-        flag_count: 0,
-        latest_flagged_at: null,
-      },
     },
     consumers: ['web', 'swift-core', 'swift-ui', 'dotnet-core'],
     migratedFrom: ['backend/api/v1/communities/restrictions.mts'],

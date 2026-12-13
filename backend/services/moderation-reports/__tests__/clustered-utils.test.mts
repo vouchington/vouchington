@@ -13,7 +13,6 @@ describe('clustered moderation report utils', () => {
     expect(emptyIndicators()).toEqual({
       content_hash_duplicate: false,
       embeddings_similarity: false,
-      velocity_spike: false,
     })
     expect(clusterId('post', 'post-1')).toBe('post:post-1')
   })

@@ -137,7 +137,6 @@ async function captureClusterIndicators(
           indicators: {
             content_hash_duplicate: true,
             embeddings_similarity: false,
-            velocity_spike: false,
           },
           contentHashHex: SIDECAR_HASH.toString('hex'),
         })

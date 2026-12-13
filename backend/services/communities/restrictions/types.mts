@@ -6,9 +6,3 @@ export const COMMUNITY_RESTRICTION_TYPES: CommunityRestrictionType[] = [
   'no_links',
   'approved_members_only',
 ]
-
-export type RaidModeSuggestion = {
-  velocity_spike: boolean
-  flag_count: number
-  latest_flagged_at: Date | null
-}

@@ -15,7 +15,6 @@ import {
   COMMUNITY_RESTRICTION_TYPES,
   activateCommunityRestrictions,
   currentUserCanModerateCommunity,
-  getRaidModeSuggestion,
   liftCommunityRestriction,
   loadCommunityWithViewer,
   searchCommunityRestrictions,
@@ -46,10 +45,7 @@ app
     validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug/restrictions', {
       query: communityRestrictionsQueryInput(ctx.query),
     })
-    const [result, suggestion] = await Promise.all([
-      searchCommunityRestrictions(community.id, { limit, after, status }),
-      getRaidModeSuggestion(community.id),
-    ])
+    const result = await searchCommunityRestrictions(community.id, { limit, after, status })
 
     ctx.json({
       results: result.results.map(restriction => ({
@@ -61,7 +57,6 @@ app
         acc[restriction.id] = restriction
         return acc
       }, {}),
-      raid_mode_suggestion: suggestion,
     })
   })
   .post(async (ctx: Context) => {

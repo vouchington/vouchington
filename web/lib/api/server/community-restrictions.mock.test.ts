@@ -22,7 +22,6 @@ describe('community restrictions server api helper', () => {
       results: [],
       page_info: {},
       community_restrictions: {},
-      raid_mode_suggestion: { velocity_spike: false, flag_count: 0, latest_flagged_at: null },
     })
   })
 

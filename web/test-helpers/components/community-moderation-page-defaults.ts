@@ -21,5 +21,4 @@ export const defaultRestrictions = {
   results: [],
   page_info: emptyPageInfo,
   community_restrictions: {},
-  raid_mode_suggestion: { velocity_spike: false, flag_count: 0, latest_flagged_at: null },
 }

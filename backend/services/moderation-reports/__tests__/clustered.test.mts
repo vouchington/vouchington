@@ -23,7 +23,6 @@ describe('clustered moderation report enrichment failures', () => {
         indicators: {
           content_hash_duplicate: false,
           embeddings_similarity: false,
-          velocity_spike: false,
         },
       })
     }

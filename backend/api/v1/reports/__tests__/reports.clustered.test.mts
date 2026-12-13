@@ -142,7 +142,6 @@ describe('GET /api/v1/reports?cluster=entity', () => {
     )
     expect(flaggedCluster.indicators).toMatchObject({
       content_hash_duplicate: true,
-      velocity_spike: false,
     })
 
     request.setClientInfo({ 'x-voucha-client': 'swift', 'x-voucha-platform': 'ios' })

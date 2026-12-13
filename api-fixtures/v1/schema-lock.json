@@ -2836,11 +2836,11 @@
     },
     "native.moderation.reports.clustered.default": {
       "fixtureIds": ["native.moderation.reports.clustered.default"],
-      "hash": "80e27af728911d84ee9084cd0a99246624ac24f7b15686b6aae5f274db8f375a"
+      "hash": "5a51ff684f067b7b07cdf20432cabec2730554bd018e5d311a9fc9ce9c204f84"
     },
     "native.moderation.reports.clustered.page-2": {
       "fixtureIds": ["native.moderation.reports.clustered.page-2"],
-      "hash": "7f751ade18cd2ec119a45ec7bac4620a42e7020a1bbac2db53b801d2f0d58cdf"
+      "hash": "b8016f11ef3b5f2b363e8a9650c84a85e30ba6ad45d9c24eaabf1ee56c649a5f"
     },
     "native.moderation.reports.default": {
       "fixtureIds": ["native.moderation.reports.default"],
@@ -3672,7 +3672,7 @@
     },
     "web.communities.restrictions.default": {
       "fixtureIds": ["web.communities.restrictions.default"],
-      "hash": "7b5819fc4668951f4b109b40b160a6ec28c6712cfef1831e611c5e90dda23089"
+      "hash": "5bfc816fa6faf0125f953b655e9869c01b2e0fdb99a59ab31d4a97abe36857f4"
     },
     "web.communities.saved-replies.default": {
       "fixtureIds": ["web.communities.saved-replies.default"],

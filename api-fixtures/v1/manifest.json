@@ -13839,38 +13839,6 @@
             },
             "type": "object"
           },
-          "RaidModeSuggestion": {
-            "additionalProperties": false,
-            "properties": {
-              "flag_count": {
-                "required": true,
-                "schema": {
-                  "type": "number"
-                }
-              },
-              "latest_flagged_at": {
-                "required": true,
-                "schema": {
-                  "type": "union",
-                  "variants": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string"
-                    }
-                  ]
-                }
-              },
-              "velocity_spike": {
-                "required": true,
-                "schema": {
-                  "type": "boolean"
-                }
-              }
-            },
-            "type": "object"
-          },
           "Record<string,unknown>": {
             "additionalProperties": {
               "type": "unknown"
@@ -13893,13 +13861,6 @@
               "required": true,
               "schema": {
                 "name": "PageInfo",
-                "type": "ref"
-              }
-            },
-            "raid_mode_suggestion": {
-              "required": true,
-              "schema": {
-                "name": "RaidModeSuggestion",
                 "type": "ref"
               }
             },
@@ -49037,12 +48998,6 @@
                 }
               },
               "embeddings_similarity": {
-                "required": true,
-                "schema": {
-                  "type": "boolean"
-                }
-              },
-              "velocity_spike": {
                 "required": true,
                 "schema": {
                   "type": "boolean"
@@ -106884,7 +106839,7 @@
       "migratedFrom": ["backend/api/v1/communities/restrictions.mts"],
       "path": "/api/v1/communities/test-community/restrictions",
       "responseSchema": {
-        "hash": "7b5819fc4668951f4b109b40b160a6ec28c6712cfef1831e611c5e90dda23089",
+        "hash": "5bfc816fa6faf0125f953b655e9869c01b2e0fdb99a59ab31d4a97abe36857f4",
         "key": "web.communities.restrictions.default"
       },
       "route": {
@@ -111615,7 +111570,7 @@
         "status": "pending"
       },
       "responseSchema": {
-        "hash": "80e27af728911d84ee9084cd0a99246624ac24f7b15686b6aae5f274db8f375a",
+        "hash": "5a51ff684f067b7b07cdf20432cabec2730554bd018e5d311a9fc9ce9c204f84",
         "key": "native.moderation.reports.clustered.default"
       },
       "route": {
@@ -111642,7 +111597,7 @@
         "status": "pending"
       },
       "responseSchema": {
-        "hash": "7f751ade18cd2ec119a45ec7bac4620a42e7020a1bbac2db53b801d2f0d58cdf",
+        "hash": "b8016f11ef3b5f2b363e8a9650c84a85e30ba6ad45d9c24eaabf1ee56c649a5f",
         "key": "native.moderation.reports.clustered.page-2"
       },
       "route": {

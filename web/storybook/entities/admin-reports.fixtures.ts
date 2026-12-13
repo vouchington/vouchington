@@ -143,7 +143,6 @@ export const clusteredData: AdminClusteredModerationReportsResponse = {
       indicators: {
         content_hash_duplicate: true,
         embeddings_similarity: false,
-        velocity_spike: true,
       },
       reports: [
         { ...report, report_count_capped: false },
@@ -177,7 +176,6 @@ export const clusteredData: AdminClusteredModerationReportsResponse = {
       indicators: {
         content_hash_duplicate: true,
         embeddings_similarity: false,
-        velocity_spike: false,
       },
       reports: [
         {

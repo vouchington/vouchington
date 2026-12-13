@@ -9,7 +9,6 @@ import {
 } from '@modules/pagination'
 import {
   getCommunityApplication,
-  getRaidModeSuggestion,
   searchApplications,
   searchCommunityBans,
   listActiveCommunityBans,
@@ -102,18 +101,14 @@ export const communityModerationReadLists: Record<string, CommunityModerationHan
 
   async list_restrictions(user, args) {
     const { community } = await communityWithGuard(user, args.community, 'moderate')
-    const [result, raid_mode_suggestion] = await Promise.all([
-      searchCommunityRestrictions(community.id, {
-        ...page(args),
-        status: args.status as 'active' | 'past' | undefined,
-      }),
-      getRaidModeSuggestion(community.id),
-    ])
+    const result = await searchCommunityRestrictions(community.id, {
+      ...page(args),
+      status: args.status as 'active' | 'past' | undefined,
+    })
     return {
       results: result.results.map(r => ({ __entity_type: 'community_restriction', id: r.id })),
       page_info: result.page_info,
       community_restrictions: indexById(result.results),
-      raid_mode_suggestion,
     }
   },
 

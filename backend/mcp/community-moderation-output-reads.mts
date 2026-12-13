@@ -164,7 +164,6 @@ export function communityModerationReadOutput(option: string): ToolOutputSchema 
         results: array(reference('community_restriction')),
         page_info: pageInfo(),
         community_restrictions: map(restriction()),
-        raid_mode_suggestion: component('RaidModeSuggestion'),
       })
     }
     case 'list_saved_replies':

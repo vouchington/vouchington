@@ -21036,30 +21036,9 @@
                         ],
                         "additionalProperties": false
                       }
-                    },
-                    "raid_mode_suggestion": {
-                      "additionalProperties": false,
-                      "properties": {
-                        "flag_count": {
-                          "type": "number"
-                        },
-                        "latest_flagged_at": {
-                          "$ref": "#/$defs/S2"
-                        },
-                        "velocity_spike": {
-                          "type": "boolean"
-                        }
-                      },
-                      "required": ["flag_count", "latest_flagged_at", "velocity_spike"],
-                      "type": "object"
                     }
                   },
-                  "required": [
-                    "results",
-                    "page_info",
-                    "community_restrictions",
-                    "raid_mode_suggestion"
-                  ],
+                  "required": ["results", "page_info", "community_restrictions"],
                   "additionalProperties": false
                 },
                 {
@@ -27575,15 +27554,11 @@
                                         },
                                         "embeddings_similarity": {
                                           "type": "boolean"
-                                        },
-                                        "velocity_spike": {
-                                          "type": "boolean"
                                         }
                                       },
                                       "required": [
                                         "content_hash_duplicate",
-                                        "embeddings_similarity",
-                                        "velocity_spike"
+                                        "embeddings_similarity"
                                       ],
                                       "type": "object"
                                     },
@@ -28377,16 +28352,9 @@
                                   },
                                   "embeddings_similarity": {
                                     "type": "boolean"
-                                  },
-                                  "velocity_spike": {
-                                    "type": "boolean"
                                   }
                                 },
-                                "required": [
-                                  "content_hash_duplicate",
-                                  "embeddings_similarity",
-                                  "velocity_spike"
-                                ],
+                                "required": ["content_hash_duplicate", "embeddings_similarity"],
                                 "type": "object"
                               },
                               "last_reported_at": {
