@@ -1,3 +1,4 @@
+import { createRateLimitProbe } from '../../test-helpers/src/rate-limit-probe.mts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import worker from '../index.mts'
 import {
@@ -140,16 +141,11 @@ describe('geo-blocking', () => {
   })
 
   it('rate limiter is not consumed for geo-blocked requests', async () => {
-    const rateLimiterCalls: string[] = []
+    const probe = createRateLimitProbe()
     const env: Env = {
       ...baseEnv,
       GEO_BLOCKED_COUNTRIES: 'CN',
-      RATE_LIMITER_GET_HEAD: {
-        limit: async ({ key }) => {
-          rateLimiterCalls.push(key)
-          return { success: true }
-        },
-      },
+      RATE_LIMITER_GET_HEAD: probe.binding(true),
     }
 
     const response = await worker.fetch(
@@ -161,21 +157,16 @@ describe('geo-blocking', () => {
     )
 
     expect(response.status).toBe(403)
-    expect(rateLimiterCalls).toHaveLength(0)
+    expect(probe.keys()).toHaveLength(0)
   })
 
   it('rejects a geo-blocked staging request before basic auth can consume the identity limiter', async () => {
-    const rateLimiterCalls: string[] = []
+    const probe = createRateLimitProbe()
     const env: Env = {
       ...baseEnv,
       BASIC_AUTH_CREDENTIALS: 'staging:password',
       GEO_BLOCKED_COUNTRIES: 'CN',
-      RATE_LIMITER_GET_HEAD: {
-        limit: async ({ key }) => {
-          rateLimiterCalls.push(key)
-          return { success: false }
-        },
-      },
+      RATE_LIMITER_GET_HEAD: probe.binding(false),
     }
 
     const response = await worker.fetch(
@@ -197,7 +188,7 @@ describe('geo-blocking', () => {
       code: 'FORBIDDEN',
     })
     expect(response.headers.get('www-authenticate')).toBeNull()
-    expect(rateLimiterCalls).toHaveLength(0)
+    expect(probe.keys()).toHaveLength(0)
     expect(globalThis.fetch).not.toHaveBeenCalled()
   })
 })

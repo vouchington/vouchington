@@ -1452,6 +1452,10 @@
       }
     },
     {
+      "files": ["**/cloudflare-worker/src/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["**/ts-shared/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

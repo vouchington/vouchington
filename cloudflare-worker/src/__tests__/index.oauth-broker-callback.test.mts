@@ -27,11 +27,10 @@ describe('OAuth broker callback routing', () => {
   })
 
   it('routes public GET callbacks to the backend with their query params intact', async () => {
-    const forwardedUrls: string[] = []
-    globalThis.fetch = vi.fn<VitestLooseMock>((request: Request) => {
-      forwardedUrls.push(request.url)
-      return Promise.resolve(new Response('ok'))
-    }) as unknown as typeof fetch
+    const fetchOrigin = vi.fn<(request: Request) => Promise<Response>>(() =>
+      Promise.resolve(new Response('ok')),
+    )
+    globalThis.fetch = fetchOrigin as unknown as typeof fetch
 
     for (const provider of ['facebook', 'x', 'github', 'google', 'linkedin', 'microsoft']) {
       const response = await worker.fetch(
@@ -47,6 +46,7 @@ describe('OAuth broker callback routing', () => {
       expect(response.headers.get('cross-origin-opener-policy')).toBe('unsafe-none')
     }
 
+    const forwardedUrls = fetchOrigin.mock.calls.map(([request]) => request.url)
     expect(forwardedUrls).toEqual(
       ['facebook', 'x', 'github', 'google', 'linkedin', 'microsoft'].map(
         provider =>

@@ -1,3 +1,4 @@
+import { createRateLimitProbe } from '../../test-helpers/src/rate-limit-probe.mts'
 import { describe, expect, it } from 'vitest'
 import { checkEdgeBuckets } from '@vouchington/rate-limit/edge'
 import { getIdentityRateLimitBuckets } from '../identity-rate-limit.mts'
@@ -15,43 +16,33 @@ const baseInput = {
 
 describe('checkConfiguredIdentityBuckets — HEAD normalization, blocking, and server-action routing', () => {
   it('normalizes HEAD to GET key', async () => {
-    const keys: string[] = []
+    const probe = createRateLimitProbe()
 
     const result = await checkConfiguredIdentityBuckets({
       env: {
-        RATE_LIMITER_GET_HEAD: {
-          limit: async ({ key }) => {
-            keys.push(key)
-            return { success: true }
-          },
-        },
+        RATE_LIMITER_GET_HEAD: probe.binding(true),
       },
       ...baseInput,
       method: 'HEAD',
     })
 
     expect(result).toBe(true)
-    expect(keys).toEqual(['anon:api:GET:1.2.3.4'])
+    expect(probe.keys()).toEqual(['anon:api:GET:1.2.3.4'])
   })
 
   it('uses the API bucket for mixed-case API paths', async () => {
-    const keys: string[] = []
+    const probe = createRateLimitProbe()
 
     const result = await checkConfiguredIdentityBuckets({
       env: {
-        RATE_LIMITER_GET_HEAD: {
-          limit: async ({ key }) => {
-            keys.push(key)
-            return { success: true }
-          },
-        },
+        RATE_LIMITER_GET_HEAD: probe.binding(true),
       },
       ...baseInput,
       pathname: '/API/v1/posts',
     })
 
     expect(result).toBe(true)
-    expect(keys).toEqual(['anon:api:GET:1.2.3.4'])
+    expect(probe.keys()).toEqual(['anon:api:GET:1.2.3.4'])
   })
 
   it('blocks when rate limit is exceeded', async () => {
@@ -92,16 +83,11 @@ describe('checkConfiguredIdentityBuckets — HEAD normalization, blocking, and s
   })
 
   it('uses web area for non-API paths', async () => {
-    const keys: string[] = []
+    const probe = createRateLimitProbe()
 
     await checkConfiguredIdentityBuckets({
       env: {
-        RATE_LIMITER_GET_HEAD: {
-          limit: async ({ key }) => {
-            keys.push(key)
-            return { success: true }
-          },
-        },
+        RATE_LIMITER_GET_HEAD: probe.binding(true),
       },
       method: 'GET',
       pathname: '/some/page',
@@ -110,23 +96,18 @@ describe('checkConfiguredIdentityBuckets — HEAD normalization, blocking, and s
       botTier: null,
     })
 
-    expect(keys).toEqual(['anon:web:GET:1.2.3.4'])
+    expect(probe.keys()).toEqual(['anon:web:GET:1.2.3.4'])
   })
 
   it('uses mutating binding (not server-action) for POST without next-action', async () => {
-    const keys: string[] = []
+    const probe = createRateLimitProbe()
 
     const result = await checkConfiguredIdentityBuckets({
       env: {
         RATE_LIMITER_SERVER_ACTION: {
           limit: async () => ({ success: false }),
         },
-        RATE_LIMITER_MUTATING: {
-          limit: async ({ key }) => {
-            keys.push(key)
-            return { success: true }
-          },
-        },
+        RATE_LIMITER_MUTATING: probe.binding(true),
       },
       ...baseInput,
       method: 'POST',
@@ -134,23 +115,18 @@ describe('checkConfiguredIdentityBuckets — HEAD normalization, blocking, and s
     })
 
     expect(result).toBe(true)
-    expect(keys).toEqual(['anon:api:MUTATING:1.2.3.4'])
+    expect(probe.keys()).toEqual(['anon:api:MUTATING:1.2.3.4'])
   })
 
   it('ignores server-action classification on GET (defensive — server actions are always POST)', async () => {
-    const keys: string[] = []
+    const probe = createRateLimitProbe()
 
     const result = await checkConfiguredIdentityBuckets({
       env: {
         RATE_LIMITER_SERVER_ACTION: {
           limit: async () => ({ success: false }),
         },
-        RATE_LIMITER_GET_HEAD: {
-          limit: async ({ key }) => {
-            keys.push(key)
-            return { success: true }
-          },
-        },
+        RATE_LIMITER_GET_HEAD: probe.binding(true),
       },
       ...baseInput,
       method: 'GET',
@@ -158,23 +134,18 @@ describe('checkConfiguredIdentityBuckets — HEAD normalization, blocking, and s
     })
 
     expect(result).toBe(true)
-    expect(keys).toEqual(['anon:api:GET:1.2.3.4'])
+    expect(probe.keys()).toEqual(['anon:api:GET:1.2.3.4'])
   })
 
   it('ignores server-action classification on non-POST mutating methods (server actions are always POST)', async () => {
-    const keys: string[] = []
+    const probe = createRateLimitProbe()
 
     const result = await checkConfiguredIdentityBuckets({
       env: {
         RATE_LIMITER_SERVER_ACTION: {
           limit: async () => ({ success: false }),
         },
-        RATE_LIMITER_MUTATING: {
-          limit: async ({ key }) => {
-            keys.push(key)
-            return { success: true }
-          },
-        },
+        RATE_LIMITER_MUTATING: probe.binding(true),
       },
       ...baseInput,
       method: 'PUT',
@@ -183,20 +154,15 @@ describe('checkConfiguredIdentityBuckets — HEAD normalization, blocking, and s
     })
 
     expect(result).toBe(true)
-    expect(keys).toEqual(['anon:web:MUTATING:1.2.3.4'])
+    expect(probe.keys()).toEqual(['anon:web:MUTATING:1.2.3.4'])
   })
 
   it('server-action POST falls back to mutating bucket when RATE_LIMITER_SERVER_ACTION is absent', async () => {
-    const keys: string[] = []
+    const probe = createRateLimitProbe()
 
     const result = await checkConfiguredIdentityBuckets({
       env: {
-        RATE_LIMITER_MUTATING: {
-          limit: async ({ key }) => {
-            keys.push(key)
-            return { success: true }
-          },
-        },
+        RATE_LIMITER_MUTATING: probe.binding(true),
       },
       ...baseInput,
       method: 'POST',
@@ -205,17 +171,12 @@ describe('checkConfiguredIdentityBuckets — HEAD normalization, blocking, and s
     })
 
     expect(result).toBe(true)
-    expect(keys).toEqual(['anon:web:MUTATING:1.2.3.4'])
+    expect(probe.keys()).toEqual(['anon:web:MUTATING:1.2.3.4'])
   })
 
   it('keeps API spoof and web Server Action mutation namespaces independent', async () => {
-    const keys: string[] = []
-    const limiter = {
-      limit: async ({ key }: { key: string }) => {
-        keys.push(key)
-        return { success: true }
-      },
-    }
+    const probe = createRateLimitProbe()
+    const limiter = probe.binding(true)
     const env = {
       RATE_LIMITER_MUTATING: limiter,
       RATE_LIMITER_SERVER_ACTION: limiter,
@@ -236,7 +197,7 @@ describe('checkConfiguredIdentityBuckets — HEAD normalization, blocking, and s
       isServerAction: true,
     })
 
-    expect(keys).toEqual([
+    expect(probe.keys()).toEqual([
       'anon:api:MUTATING:1.2.3.4',
       'anon:web:MUTATING:1.2.3.4',
       'server-action:web:MUTATING:1.2.3.4',
@@ -244,22 +205,17 @@ describe('checkConfiguredIdentityBuckets — HEAD normalization, blocking, and s
   })
 
   it('applies normal pre-cache limit for known bots', async () => {
-    const keys: string[] = []
+    const probe = createRateLimitProbe()
 
     const result = await checkConfiguredIdentityBuckets({
       env: {
-        RATE_LIMITER_GET_HEAD: {
-          limit: async ({ key }) => {
-            keys.push(key)
-            return { success: false }
-          },
-        },
+        RATE_LIMITER_GET_HEAD: probe.binding(false),
       },
       ...baseInput,
       botTier: 'known',
     })
 
     expect(result).toBe(false)
-    expect(keys).toEqual(['anon:api:GET:1.2.3.4'])
+    expect(probe.keys()).toEqual(['anon:api:GET:1.2.3.4'])
   })
 })

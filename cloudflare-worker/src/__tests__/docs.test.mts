@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { R2Bucket, R2ObjectBody } from '@cloudflare/workers-types/index.ts'
 
 import { serveDocs } from '../docs.mts'
@@ -21,21 +21,20 @@ function createFakeBucket(objects: Record<string, string>): {
   getCallCount: () => number
   getKeys: () => string[]
 } {
-  let calls = 0
-  const keys: string[] = []
-  const bucket = {
-    get: (key: string) => {
-      calls += 1
-      keys.push(key)
-      const content = objects[key]
-      if (content === undefined) return Promise.resolve(null)
-      // Ambient ReadableStream (from @types/node, pulled in via tsconfig `types: ["node"]`) and
-      // workers-types' R2ObjectBody don't overlap enough for a direct assertion; see
-      // http-dispatchers.mts for the same version-skew cast rationale.
-      return Promise.resolve({ body: new Response(content).body } as unknown as R2ObjectBody)
-    },
-  } as unknown as R2Bucket
-  return { bucket, getCallCount: () => calls, getKeys: () => keys }
+  const get = vi.fn<(key: string) => Promise<R2ObjectBody | null>>(key => {
+    const content = objects[key]
+    if (content === undefined) return Promise.resolve(null)
+    // Ambient ReadableStream (from @types/node, pulled in via tsconfig `types: ["node"]`) and
+    // workers-types' R2ObjectBody don't overlap enough for a direct assertion; see
+    // http-dispatchers.mts for the same version-skew cast rationale.
+    return Promise.resolve({ body: new Response(content).body } as unknown as R2ObjectBody)
+  })
+  const bucket = { get } as unknown as R2Bucket
+  return {
+    bucket,
+    getCallCount: () => get.mock.calls.length,
+    getKeys: () => get.mock.calls.map(([key]) => key),
+  }
 }
 
 function configuredEnv(bucket?: R2Bucket): Env {

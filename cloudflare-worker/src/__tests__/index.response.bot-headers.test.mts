@@ -1,3 +1,4 @@
+import { createRateLimitProbe } from '../../test-helpers/src/rate-limit-probe.mts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mintUuidv7 as mintUUIDv7 } from '@vouchington/session-jwt'
 import worker from '../index.mts'
@@ -134,16 +135,11 @@ describe('worker fetch handler — bot headers, rate limiting, noindex, and cach
     ) as unknown as typeof fetch
     globalThis.fetch = fetchSpy
 
-    const keys: string[] = []
+    const probe = createRateLimitProbe()
     const env: Env = {
       BACKEND_ORIGIN: 'https://backend.example.com',
       WEB_ORIGIN: 'https://web.example.com',
-      RATE_LIMITER_GET_HEAD: {
-        limit: async ({ key }) => {
-          keys.push(key)
-          return { success: true }
-        },
-      },
+      RATE_LIMITER_GET_HEAD: probe.binding(true),
     }
 
     const response = await worker.fetch(
@@ -157,7 +153,7 @@ describe('worker fetch handler — bot headers, rate limiting, noindex, and cach
     expect(response.status).toBe(200)
     expect(fetchSpy).toHaveBeenCalledTimes(1)
     // Pre-cache identity limiting is skipped for unknown bots; only the post-cache bot key is used.
-    expect(keys).toEqual(['bot:web:GET:1.1.1.1'])
+    expect(probe.keys()).toEqual(['bot:web:GET:1.1.1.1'])
   })
 
   it('adds x-robots-tag noindex header when NOINDEX=true', async () => {
