@@ -42,8 +42,8 @@ export async function applyReportAbusePenalty(
   currentUserId: string,
   flagId: string,
 ): Promise<ApplyReportAbusePenaltyResult> {
-  // Revocation reads the active set before clearing the stamp. Both writers must
-  // use SERIALIZABLE so a concurrent insert cannot leave an active penalty unstamped.
+  // Trust reads use active penalties directly. Updating users here would rewrite the
+  // same users_pkey pages read by FK checks, causing SSI conflicts across unrelated flags.
   const result = await conflictOnSerializationFailure(
     () =>
       runWithTransaction(undefined, query => applyAndRecordPenalty(currentUserId, flagId, query), {
@@ -124,17 +124,6 @@ async function applyAndRecordPenalty(
       RETURNING id, user_id
     `)
 
-    const inserted = insertedRows as AppliedReportAbusePenalty[]
-    if (inserted.length === 0) return { flag: resolvedFlag, penalties: inserted }
-
-    // Stamp bad_faith_reporter_at on users who don't already have one set.
-    await query(sql`/* applyReportAbusePenalty_stampUsers */
-      UPDATE users
-      SET bad_faith_reporter_at = NOW()
-      WHERE id = ANY(${inserted.map(p => p.user_id)}::uuid[])
-        AND bad_faith_reporter_at IS NULL
-    `)
-
-    return { flag: resolvedFlag, penalties: inserted }
+    return { flag: resolvedFlag, penalties: insertedRows as AppliedReportAbusePenalty[] }
   }
 }

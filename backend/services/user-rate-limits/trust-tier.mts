@@ -76,8 +76,6 @@ export function computeTrustTier(user: TrustTierUser, context: TrustTierContext)
   }
 
   // Bad-faith reporter penalty: applied when an active report-abuse penalty exists.
-  // The bad_faith_reporter_at timestamp is set by applyReportAbusePenalty and cleared
-  // by revokeReportAbusePenalty once all penalties are revoked.
   if (user.bad_faith_reporter_at != null) {
     score -= BAD_FAITH_REPORTER_PENALTY
   }

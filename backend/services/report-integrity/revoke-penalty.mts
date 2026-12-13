@@ -26,8 +26,6 @@ export async function revokeReportAbusePenalty(
   currentUserId: string,
   penaltyId: string,
 ): Promise<RevokeReportAbusePenaltyResult> {
-  // Two revocations can each see the other's penalty as active. SERIALIZABLE
-  // rolls one back so they cannot both commit without clearing the stamp.
   const revoked = await conflictOnSerializationFailure(
     () => runWithTransaction(undefined, revokePenaltyInTransaction, { serializable: true }),
     'Report abuse penalties changed concurrently',
@@ -61,20 +59,6 @@ export async function revokeReportAbusePenalty(
     const penalty = rows[0] as ReportAbusePenalty | undefined
     if (!penalty) throw createHttpError(404, 'Report abuse penalty not found or already revoked')
 
-    const cleared = await query(sql`/* revokeReportAbusePenalty_clearStamp */
-      UPDATE users
-      SET bad_faith_reporter_at = NULL
-      WHERE id = ${penalty.user_id}
-        AND bad_faith_reporter_at IS NOT NULL
-        AND NOT EXISTS (
-          SELECT 1 FROM report_abuse_penalties
-          WHERE user_id = ${penalty.user_id}
-            AND revoked_at IS NULL
-        )
-      RETURNING id
-    `)
-
-    const clearedUserId = (cleared.rows[0] as { id: string } | undefined)?.id
     await recordModeratorAction(
       currentUserId,
       {
@@ -85,12 +69,11 @@ export async function revokeReportAbusePenalty(
       },
       { query },
     )
-    // Invalidate the JWT so the trust-tier penalty is lifted on next refresh.
-    if (clearedUserId) {
-      registerPostCommitAction(query, async () => {
-        await markJwtStale(clearedUserId)
-      })
-    }
+    // Concurrent revocations can each see another active penalty. Refresh the
+    // claim after every commit so the last revocation always invalidates it.
+    registerPostCommitAction(query, async () => {
+      await markJwtStale(penalty.user_id)
+    })
 
     return penalty
   }

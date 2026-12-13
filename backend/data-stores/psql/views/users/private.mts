@@ -140,7 +140,9 @@ CREATE OR REPLACE VIEW view_users_private AS
     users.ui_locale,
     users.lingua_rs_detected_language,
     users.direct_messages_audience,
-    users.bad_faith_reporter_at,
+    (SELECT p.created_at FROM report_abuse_penalties p
+       WHERE p.user_id = users.id AND p.revoked_at IS NULL
+       ORDER BY p.id LIMIT 1) AS bad_faith_reporter_at,
     users.is_engagement_emails_enabled,
     users.news_digest_frequency,
     users.is_moderation_emails_enabled,

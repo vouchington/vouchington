@@ -104,7 +104,7 @@ app.route('/api/v1/report-integrity/penalties/:id').get(async (ctx: Context) => 
 })
 
 // DELETE /api/v1/report-integrity/penalties/:id
-// Revoke a report-abuse penalty, clearing bad_faith_reporter_at if it was the last active one.
+// Revoke a report-abuse penalty, lifting the trust penalty if it was the last active one.
 app.route('/api/v1/report-integrity/penalties/:id').delete(async (ctx: Context) => {
   const currentUser = await requireAuthAndRateLimit(
     ctx,

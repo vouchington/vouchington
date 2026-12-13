@@ -28,6 +28,25 @@ describe('applyReportAbusePenalty / revokeReportAbusePenalty', () => {
     adminUser = await createTestUserDirect({ username: randomUsername() })
   }, 5_000)
 
+  it('commits concurrent penalties for unrelated flags and reporters', async () => {
+    async function createFixture() {
+      const admin = await createTestUserDirect({ username: randomUsername() })
+      const reporter = await createTestUserDirect({ username: randomUsername() })
+      const flagId = await insertTestReportIntegrityFlag({
+        reportedUserId: reporter.id,
+        reporterUserIds: [reporter.id],
+      })
+      return { admin, reporter, flagId }
+    }
+    const fixtures = await Promise.all([createFixture(), createFixture()])
+    const results = await Promise.all(
+      fixtures.map(({ admin, flagId }) => applyReportAbusePenalty(admin.id, flagId)),
+    )
+    for (const [i, result] of results.entries()) {
+      expect(result.penalties).toMatchObject([{ user_id: fixtures[i]!.reporter.id }])
+    }
+  })
+
   it('penalizes the persisted reporter set and sets bad_faith_reporter_at', async () => {
     const targetUser = await createTestUserDirect({ username: randomUsername() })
     const reporter1 = await createTestUserDirect({ username: randomUsername() })

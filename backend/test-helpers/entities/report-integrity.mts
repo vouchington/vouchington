@@ -101,7 +101,7 @@ export async function getTestReportAbusePenaltiesByUserId(
 export async function getTestUserBadFaithReporterAt(userId: string): Promise<Date | null> {
   const { rows } = await read(sql`/* getTestUserBadFaithReporterAt */
     SELECT bad_faith_reporter_at
-    FROM users
+    FROM view_users_private
     WHERE id = ${userId}
   `)
   const row = rows[0] as { bad_faith_reporter_at: Date | null } | undefined

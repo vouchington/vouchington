@@ -123,9 +123,7 @@ CREATE TABLE IF NOT EXISTS report_abuse_penalties (
   user_id       uuid NOT NULL REFERENCES users ON DELETE CASCADE,
   reason        text NOT NULL,
   source_flag_id uuid REFERENCES report_integrity_flags ON DELETE SET NULL,
-  -- SET NULL (not CASCADE): the penalty audit row must survive the acting admin's
-  -- hard-delete, otherwise the penalized reporter's users.bad_faith_reporter_at would
-  -- be orphaned (trust-tier penalty stuck with no row left to revoke).
+  -- Deleting the acting admin must preserve the penalty and its trust effect.
   created_by_id uuid REFERENCES users ON DELETE SET NULL,
   revoked_at    timestamptz,
   revoked_by_id uuid REFERENCES users ON DELETE SET NULL,
@@ -145,7 +143,7 @@ CREATE OR REPLACE TRIGGER trigger_report_abuse_penalties_updated_at
   BEFORE UPDATE ON report_abuse_penalties FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
 
 CREATE INDEX IF NOT EXISTS idx_report_abuse_penalties__active
-  ON report_abuse_penalties (user_id)
+  ON report_abuse_penalties (user_id, id)
   WHERE revoked_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_report_abuse_penalties__review_due
