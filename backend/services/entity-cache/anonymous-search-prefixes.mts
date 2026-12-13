@@ -6,6 +6,7 @@
  */
 export const POST_IDS_ANON_CACHE = 'post_ids_anon'
 export const TOPIC_IDS_ANON_CACHE = 'topic_ids_anon'
+export const TOPIC_RELATION_PREVIEWS_ANON_CACHE = 'topic_relation_previews_anon'
 export const RSS_FEEDS_ANON_CACHE = 'rss_feeds_anon'
 export const RSS_FEED_ITEMS_ANON_CACHE = 'rss_feed_items_anon'
 export const COMMUNITIES_ANON_CACHE = 'communities_anon'
