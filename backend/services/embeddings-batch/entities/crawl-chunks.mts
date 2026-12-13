@@ -1,14 +1,13 @@
 import { addEmbeddingHashesToBloomFilter } from '@services/embeddings/bloom-filter/bloom-filter'
 import { createPendingScan, type PendingScanOptions } from './scan-options.mts'
 import { randomUUID } from 'node:crypto'
-import { Readable } from 'node:stream'
+import { createReadStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import { beginTransaction, createAsyncGeneratorFromCursor } from '@data-stores/psql'
 import { from as copyFrom } from 'pg-copy-streams'
 import { EMBEDDING_DIMENSION, EMBEDDINGS_TABLE } from '@services/embeddings/config'
-import type { BatchUpdateItem } from '@services/embeddings/batch/types'
 import { activeBatchMembershipExistsClause } from '@services/embeddings/batch/membership-targets'
-import { createCrawlChunkEntityId, parseCrawlChunkEntityId } from './crawl-chunk-entity-id.mts'
+import { createCrawlChunkEntityId } from './crawl-chunk-entity-id.mts'
 
 type PendingCrawlChunk = {
   id: string
@@ -67,24 +66,7 @@ export async function* streamPendingCrawlChunks(
   }
 }
 
-export async function applyCrawlChunkBatchUpdates(items: BatchUpdateItem[]): Promise<void> {
-  if (items.length === 0) return
-
-  const parsed = items.flatMap(item => {
-    const p = parseCrawlChunkEntityId(item.entity_id)
-    if (p === null) return []
-    return [
-      {
-        content_sha256: item.content_sha256,
-        embedding: item.embedding,
-        input_token_count: item.input_token_count,
-        parsed: p,
-      },
-    ]
-  })
-
-  if (parsed.length === 0) return
-
+export async function applyCrawlChunkBatchUpdates(filePath: string): Promise<string[]> {
   const tempTable = `temp_crawl_chunk_updates_${randomUUID().replaceAll('-', '')}`
   await using query = await beginTransaction()
 
@@ -100,11 +82,11 @@ export async function applyCrawlChunkBatchUpdates(items: BatchUpdateItem[]): Pro
 
   const copyStream = query.client.query(
     copyFrom(
-      `COPY ${tempTable} (crawl_id, order_index, content_sha256, embedding, input_token_count) FROM STDIN WITH (FORMAT CSV)`,
+      `COPY ${tempTable} (crawl_id, order_index, content_sha256, embedding, input_token_count) FROM STDIN WITH (FORMAT BINARY)`,
     ),
   )
   // ast-grep-ignore: no-three-sequential-awaits -- COPY must populate temporary rows before embedding-cache and chunk writes; complete the cache upsert before chunk mutation, and both writes before commit
-  await pipeline(Readable.from(generateCrawlChunkCsvRows(parsed)), copyStream)
+  await pipeline(createReadStream(filePath), copyStream)
 
   await query(
     `/* applyCrawlChunkBatchUpdates */ INSERT INTO ${EMBEDDINGS_TABLE} (content_sha256, embedding, input_token_count)
@@ -130,20 +112,10 @@ export async function applyCrawlChunkBatchUpdates(items: BatchUpdateItem[]): Pro
         AND crawl_chunks.gemini_embedding_2_content_sha256 = u.content_sha256`,
   )
 
+  const { rows } = await query<{ crawl_id: string; hash: string }>(
+    `/* applyCrawlChunkBatchUpdates metadata */ SELECT crawl_id, encode(content_sha256, 'hex') AS hash FROM ${tempTable}`,
+  )
   await query.commit()
-  await addEmbeddingHashesToBloomFilter(parsed.map(item => item.content_sha256.toString('hex')))
-}
-
-async function* generateCrawlChunkCsvRows(
-  items: Array<{
-    content_sha256: Buffer
-    embedding: number[]
-    input_token_count: number | null
-    parsed: { crawlId: string; orderIndex: number }
-  }>,
-): AsyncGenerator<string> {
-  for (const item of items) {
-    const tokenCount = item.input_token_count ?? ''
-    yield `${item.parsed.crawlId},${item.parsed.orderIndex},\\x${item.content_sha256.toString('hex')},"[${item.embedding.join(',')}]",${tokenCount}\n`
-  }
+  await addEmbeddingHashesToBloomFilter(rows.map(row => row.hash))
+  return [...new Set(rows.map(row => row.crawl_id))]
 }

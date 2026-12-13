@@ -2,7 +2,6 @@ import { createPendingScan, type PendingScanOptions } from './scan-options.mts'
 import { createAsyncGeneratorFromCursor } from '@data-stores/psql'
 import { createRssFeedItemEmbeddingContent } from '@services/rss-feed-items/content'
 import type { RssFeedItemToUpsert } from '@services/rss-feed-items/types'
-import type { BatchUpdateItem } from '@services/embeddings/batch/types'
 import { applyBatchUpdates } from '../orchestrator/save.mts'
 import {
   copyExistingEmbeddings,
@@ -54,7 +53,7 @@ export async function* streamPendingRssFeedItems(
   )
 }
 
-export async function applyRssFeedItemBatchUpdates(items: BatchUpdateItem[]): Promise<void> {
-  const updatedIds = await applyBatchUpdates('rss_feed_items', items)
+export async function applyRssFeedItemBatchUpdates(filePath: string): Promise<void> {
+  const updatedIds = await applyBatchUpdates('rss_feed_items', filePath)
   await dispatchStoryClusteringForEmbeddedItems(updatedIds)
 }

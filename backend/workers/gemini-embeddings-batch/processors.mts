@@ -5,7 +5,7 @@ import {
   getBatchInfo,
   getPendingBatches,
 } from '@services/embeddings/batch/orchestrator/poll-queries'
-import { streamBatchResults } from '@services/embeddings-batch/orchestrator/results'
+import { ingestResultFiles } from '@services/embeddings-batch/orchestrator/ingest-files'
 import { getBatchResultSource } from '@services/embeddings-batch/orchestrator/result-source'
 import { runStaleCleanup } from '@services/embeddings-batch/orchestrator/stale-cleanup'
 import { applyImageBatchUpdates } from '@services/embeddings-batch/orchestrator/save-images'
@@ -24,14 +24,10 @@ import {
   enqueueCreateImageEmbeddingsBatch,
   enqueueEmbeddingsBatchCreationDispatcher,
 } from '@queues/gemini-embeddings-batch/enqueues'
-import {
-  processBatchResultsInBatches,
-  processCrawlChunkBatchResults,
-  processImageBatchResultsInBatches,
-} from '@services/embeddings-batch/result-processing'
+import { processCrawlChunkBatchResults } from '@services/embeddings-batch/result-processing'
 import { getSingleEmbeddingBacklogSnapshot } from '@queues/gemini-embeddings/enqueues/single-backlog'
 import { getBacklogThreshold, getStaleTtlHours } from '@services/embeddings/batch/config'
-import { loadBatchManifest, validateBatchOutput } from '@services/embeddings-batch/result-manifest'
+import { getBatchManifestSource } from '@services/embeddings-batch/result-manifest'
 
 export {
   processExistingEmbeddingReconciliation,
@@ -66,7 +62,7 @@ export const processBatchPolling = async (
     batchId,
     async () => {
       const [manifestResult, sourceResult] = await Promise.allSettled([
-        loadBatchManifest(batchId),
+        getBatchManifestSource(batchId),
         getBatchResultSource(batchId),
       ])
       // Settle both owned reads before retrying or releasing this delivery's HTTP scope.
@@ -74,54 +70,15 @@ export const processBatchPolling = async (
       if (sourceResult.status === 'rejected') throw sourceResult.reason
       const manifest = manifestResult.value
       const source = sourceResult.value
-      await validateBatchOutput(streamBatchResults(source), manifest)
-
-      // Process results in batches based on job type
-      if (jobType === 'topics') {
-        // no-mistakes-disable-next-line query-reached-per-item: one batched embedding write per configured batch of Vertex result lines, not one write per result
-        await processBatchResultsInBatches(
-          streamBatchResults(source),
-          updates => applyTopicBatchUpdates(updates),
-          1000,
-          'topics',
-          manifest,
-        )
-      } else if (jobType === 'posts') {
-        // no-mistakes-disable-next-line query-reached-per-item: one batched embedding write per configured batch of Vertex result lines, not one write per result
-        await processBatchResultsInBatches(
-          streamBatchResults(source),
-          updates => applyPostBatchUpdates(updates),
-          1000,
-          'posts',
-          manifest,
-        )
-      } else if (jobType === 'rss_feed_items') {
-        // no-mistakes-disable-next-line query-reached-per-item: one batched embedding write per configured batch of Vertex result lines, not one write per result
-        await processBatchResultsInBatches(
-          streamBatchResults(source),
-          updates => applyRssFeedItemBatchUpdates(updates),
-          1000,
-          'rss_feed_items',
-          manifest,
-        )
-      } else if (jobType === 'crawl_chunks') {
-        // no-mistakes-disable-next-line query-reached-per-item: one batched embedding write per configured batch of Vertex result lines, not one write per result
-        await processBatchResultsInBatches(
-          streamBatchResults(source),
-          updates => processCrawlChunkBatchResults(updates),
-          1000,
-          'crawl_chunks',
-          manifest,
-        )
-      } else if (jobType === 'images') {
-        // no-mistakes-disable-next-line query-reached-per-item: one batched image embedding write per configured batch of Vertex result lines, not one write per result
-        await processImageBatchResultsInBatches(
-          streamBatchResults(source),
-          updates => applyImageBatchUpdates(updates),
-          1000,
-          manifest,
-        )
-      } else throw new Error(`Unsupported embedding batch entity type: ${String(jobType)}`)
+      if (!jobType) throw new Error('Missing embedding batch entity type')
+      const apply = {
+        topics: applyTopicBatchUpdates,
+        posts: applyPostBatchUpdates,
+        rss_feed_items: applyRssFeedItemBatchUpdates,
+        crawl_chunks: processCrawlChunkBatchResults,
+        images: applyImageBatchUpdates,
+      }[jobType]
+      await ingestResultFiles(source, manifest, jobType, apply)
       await completeBatchIngestion(batchId)
     },
     finalAttempt,

@@ -1,3 +1,4 @@
+import { streamBatchResults } from './results.mts'
 import { afterEach, describe, expect, it } from 'vitest'
 import { mintUuidv7 } from '@modules/utils/ids'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
@@ -6,7 +7,8 @@ import {
   insertTestEmbeddingsBatch,
 } from '@voucha/test-helpers/entities/gemini-embeddings-batches'
 import { getBatchResultSource } from './result-source.mts'
-import { streamBatchResults } from './results.mts'
+import { ingestResultFiles } from './ingest-files.mts'
+import { readFile, stat } from 'node:fs/promises'
 
 describe('Vertex result generation-pinned GCS streams', () => {
   const batches: string[] = []
@@ -61,7 +63,7 @@ describe('Vertex result generation-pinned GCS streams', () => {
     })
   })
 
-  it('captures pages once, ignores empty shards, and replays exact string generations twice', async () => {
+  it('captures pages once, ignores empty shards, and downloads each pinned generation once', async () => {
     const fixture = createVertexHttpFixture()
     const id = await insertBatch('gs://synthetic-embeddings/output/')
     const bucket = fixture.agent.get('https://storage.googleapis.com')
@@ -81,29 +83,61 @@ describe('Vertex result generation-pinned GCS streams', () => {
         method: 'GET',
         path: '/storage/v1/b/synthetic-embeddings/o/output%2Fa.jsonl?alt=media&generation=9007199254740993',
       })
-      .reply(200, '{"key":"topic:first"}')
-      .times(2)
+      .reply(200, success('first'))
     bucket
       .intercept({
         method: 'GET',
         path: '/storage/v1/b/synthetic-embeddings/o/output%2Fb.jsonl?alt=media&generation=3',
       })
-      .reply(200, '{"key":"topic:second"}\n')
-      .times(2)
+      .reply(200, success('second'))
+    bucket
+      .intercept({ method: 'GET', path: /manifest.csv.*alt=media/ })
+      .reply(200, `first,${'12'.repeat(32)}\nsecond,${'ab'.repeat(32)}`)
     await fixture.run(async () => {
       const source = await getBatchResultSource(id)
       expect(source.objects.map(object => object.generation)).toEqual(['9007199254740993', '3'])
-      expect(await collect(streamBatchResults(source))).toEqual([
-        { key: 'topic:first' },
-        { key: 'topic:second' },
-      ])
-      expect(await collect(streamBatchResults(source))).toEqual([
-        { key: 'topic:first' },
-        { key: 'topic:second' },
-      ])
+      const paths: string[] = []
+      await ingestResultFiles(source, { key: 'manifest.csv', records: 2 }, 'topics', async path => {
+        paths.push(path)
+        const data = await readFile(path)
+        expect(data.subarray(0, 6).toString()).toBe('PGCOPY')
+        expect(data.toString('hex')).toContain('12'.repeat(32))
+        expect(data.toString('hex')).toContain('ab'.repeat(32))
+      })
+      expect(paths).toHaveLength(1)
+      await expect(stat(paths[0]!)).rejects.toMatchObject({ code: 'ENOENT' })
     })
   })
 
+  it.each([
+    ['empty', '', 'missing submitted rows'],
+    ['duplicate', success('first') + success('first'), 'duplicate'],
+    ['foreign', success('wrong'), 'duplicate'],
+    ['invalid JSON', 'not json', 'line'],
+    ['oversized line', ' '.repeat(256 * 1024 + 1), 'line'],
+    ['wrong type', success('first').replace('topic:', 'image:'), 'Unexpected'],
+    ['invalid vector', '{"key":"topic:first","response":{"embedding":{"values":[]}}}', '1536'],
+  ])('rejects %s before any COPY', async (_case, body, message) => {
+    const paths: string[] = []
+    await expect(
+      runOneShard(body, async path => {
+        paths.push(path)
+      }),
+    ).rejects.toThrow(new RegExp(message, 'i'))
+    expect(paths).toEqual([])
+  })
+
+  it('removes local files on a failed COPY and propagates the error for retry', async () => {
+    const paths: string[] = []
+    await expect(
+      runOneShard(success('first'), async path => {
+        paths.push(path)
+        throw new Error('COPY failed')
+      }),
+    ).rejects.toThrow('COPY failed')
+    expect(paths).toHaveLength(1)
+    await expect(stat(paths[0]!)).rejects.toMatchObject({ code: 'ENOENT' })
+  })
   it.each([
     ['{"key":"a"}\n{"key":"b"}\n', 'record count'],
     ['not json\n', 'JSON'],
@@ -135,4 +169,36 @@ async function collect<T>(source: AsyncIterable<T>): Promise<T[]> {
   const rows: T[] = []
   for await (const row of source) rows.push(row)
   return rows
+}
+
+function success(id: string) {
+  return `${JSON.stringify({
+    key: `topic:${id}`,
+    response: {
+      embedding: { values: Array.from({ length: 1536 }, () => 0.125) },
+      tokenCount: '7',
+    },
+  })}\n`
+}
+
+async function runOneShard(body: string, apply: (path: string) => Promise<void>) {
+  const fixture = createVertexHttpFixture()
+  const endpoint = 'https://storage.googleapis.com'
+  const bucket = fixture.agent.get(endpoint)
+  bucket
+    .intercept({ method: 'GET', path: /manifest.csv.*alt=media/ })
+    .reply(200, `first,${'10'.repeat(32)}`)
+  bucket.intercept({ method: 'GET', path: /a.jsonl.*generation=1/ }).reply(200, body)
+  await fixture.run(() =>
+    ingestResultFiles(
+      {
+        objects: [{ name: 'output/a.jsonl', generation: '1', size: 1 }],
+        records: 1,
+        endpoint,
+      },
+      { key: 'manifest.csv', records: 1 },
+      'topics',
+      apply,
+    ),
+  )
 }

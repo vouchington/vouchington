@@ -1,3 +1,4 @@
+import { embeddingCopyFile } from './embedding-copy-file.mts'
 import { it, expect, describe } from 'vitest'
 import { finalizeChunksIfCompleteForMany } from '@services/crawl-chunks/cleanup'
 import {
@@ -48,9 +49,11 @@ describe('cleanup', () => {
       input_token_count: null,
     }))
 
-    await applyCrawlChunkBatchUpdates(updates)
-
-    await finalizeChunksIfCompleteForMany([crawl.id])
+    const crawlIds = await applyCrawlChunkBatchUpdates(
+      await embeddingCopyFile('crawl_chunks', updates),
+    )
+    expect(crawlIds).toEqual([crawl.id])
+    await finalizeChunksIfCompleteForMany(crawlIds)
 
     // Verify crawl has been finalized
     const hasPendingEmbeddings = await crawlHasPendingEmbeddings(url!.id, crawl.id)

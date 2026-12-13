@@ -1,3 +1,4 @@
+import { embeddingCopyFile } from '../../__tests__/embedding-copy-file.mts'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
@@ -34,14 +35,17 @@ describe('batch embedding token count provenance', () => {
     await mergeTopicForTest(sourceId, destinationId, actor.id)
 
     expect(
-      await applyBatchUpdates('topics', [
-        {
-          entity_id: sourceId,
-          content_sha256: contentSha256,
-          embedding: makeRandomEmbedding(),
-          input_token_count: null,
-        },
-      ]),
+      await applyBatchUpdates(
+        'topics',
+        await embeddingCopyFile('topics', [
+          {
+            entity_id: sourceId,
+            content_sha256: contentSha256,
+            embedding: makeRandomEmbedding(),
+            input_token_count: null,
+          },
+        ]),
+      ),
     ).toEqual([])
     expect(await getTopicEmbeddingData(sourceId)).toMatchObject({
       gemini_embedding_2_input_sha256: null,
@@ -60,10 +64,13 @@ describe('batch embedding token count provenance', () => {
       embeddingSha256: `\\x${oldHash.toString('hex')}`,
     })
     const embedding = makeRandomEmbedding()
-    const update = (content_sha256: Buffer, input_token_count: number | null) =>
-      applyBatchUpdates('topics', [
-        { entity_id: topicId, content_sha256, embedding, input_token_count },
-      ])
+    const update = async (content_sha256: Buffer, input_token_count: number | null) =>
+      applyBatchUpdates(
+        'topics',
+        await embeddingCopyFile('topics', [
+          { entity_id: topicId, content_sha256, embedding, input_token_count },
+        ]),
+      )
 
     await update(oldHash, 7)
     await update(oldHash, null)
@@ -96,8 +103,12 @@ describe('batch embedding token count provenance', () => {
     const newHash = randomBytes(32)
     const embedding = makeRandomEmbedding()
     const entity_id = createCrawlChunkEntityId(chunk.crawl_id, chunk.order_index)
-    const update = (content_sha256: Buffer, input_token_count: number | null) =>
-      applyCrawlChunkBatchUpdates([{ entity_id, content_sha256, embedding, input_token_count }])
+    const update = async (content_sha256: Buffer, input_token_count: number | null) =>
+      applyCrawlChunkBatchUpdates(
+        await embeddingCopyFile('crawl_chunks', [
+          { entity_id, content_sha256, embedding, input_token_count },
+        ]),
+      )
     const readChunk = async () => ((await getAllCrawlChunksForUrl(url!.id)) as typeof chunks)[0]!
 
     await update(oldHash, 7)

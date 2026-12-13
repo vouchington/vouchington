@@ -149,11 +149,11 @@ describe('untrusted Vertex result storage preserves retryable work', () => {
           })
         if (fault.repeatPages) response.persist()
       }
-      if (fault.oversizedBody)
+      if (fault.oversizedBody || fault.manifest === 'duplicate' || fault.manifest === 'missing')
         fixture.agent
           .get('https://storage.googleapis.com')
           .intercept({ method: 'GET', path: /predictions.jsonl.*generation=1/ })
-          .reply(200, '\n'.repeat(resultByteLimit(1) + 1))
+          .reply(200, fault.oversizedBody ? '\n'.repeat(resultByteLimit(1) + 1) : '\n')
 
       await expect(fixture.run(() => processBatchPolling(id))).rejects.toMatchObject({
         cause: { message: expect.stringContaining(fault.error) },

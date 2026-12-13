@@ -1,3 +1,4 @@
+import { embeddingCopyFile } from '../__tests__/embedding-copy-file.mts'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createCrawlChunks } from '@services/crawl-chunks/create'
@@ -55,27 +56,31 @@ describe('crawl breadcrumb embedding identity', () => {
         ),
       )
       expect(record.request.content.parts[0].text).toBe(`title: none | text: ${fullBody}`)
-      await applyCrawlChunkBatchUpdates([
-        {
-          entity_id: row.id,
-          content_sha256: hash,
-          embedding: makeRandomEmbedding(),
-          input_token_count: 17,
-        },
-      ])
+      await applyCrawlChunkBatchUpdates(
+        await embeddingCopyFile('crawl_chunks', [
+          {
+            entity_id: row.id,
+            content_sha256: hash,
+            embedding: makeRandomEmbedding(),
+            input_token_count: 17,
+          },
+        ]),
+      )
       appliedId = row.id
     }
     expect(appliedId).toBeDefined()
     if (!appliedId) throw new Error('Expected streamed crawl chunk')
     const canonical = (await lookupExistingEmbeddings([hash])).get(hash.toString('hex'))!
-    await applyCrawlChunkBatchUpdates([
-      {
-        entity_id: appliedId,
-        content_sha256: hash,
-        embedding: makeRandomEmbedding(),
-        input_token_count: 91,
-      },
-    ])
+    await applyCrawlChunkBatchUpdates(
+      await embeddingCopyFile('crawl_chunks', [
+        {
+          entity_id: appliedId,
+          content_sha256: hash,
+          embedding: makeRandomEmbedding(),
+          input_token_count: 91,
+        },
+      ]),
+    )
     expect((await getAllCrawlChunksForUrl(urlId))[0]).toMatchObject({
       gemini_embedding_2_embedding: canonical.embedding,
       gemini_embedding_2_input_token_count: 17,

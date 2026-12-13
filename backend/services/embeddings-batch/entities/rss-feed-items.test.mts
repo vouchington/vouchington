@@ -1,3 +1,4 @@
+import { embeddingCopyFile } from '../__tests__/embedding-copy-file.mts'
 import { randomBytes } from 'node:crypto'
 import { decodeUuidCursor, encodeScopedUuidCursor, isSimpleCursor } from '@modules/pagination'
 import { ai_agents } from '@queues/ai-agents/queues'
@@ -40,14 +41,16 @@ describe('RSS feed item embedding paths start story clustering', () => {
   it('starts it for an item whose batch embedding was stored', async () => {
     const item = await pendingItem()
 
-    await applyRssFeedItemBatchUpdates([
-      {
-        entity_id: item.itemId,
-        content_sha256: item.inputSha256,
-        embedding: makeRandomEmbedding(),
-        input_token_count: 5,
-      },
-    ])
+    await applyRssFeedItemBatchUpdates(
+      await embeddingCopyFile('rss_feed_items', [
+        {
+          entity_id: item.itemId,
+          content_sha256: item.inputSha256,
+          embedding: makeRandomEmbedding(),
+          input_token_count: 5,
+        },
+      ]),
+    )
 
     expect(await storyClusteringDispatched(item.itemId)).toBe(true)
   })
@@ -55,14 +58,16 @@ describe('RSS feed item embedding paths start story clustering', () => {
   it('does not start it for an item whose content moved on before the batch result was stored', async () => {
     const item = await pendingItem()
 
-    await applyRssFeedItemBatchUpdates([
-      {
-        entity_id: item.itemId,
-        content_sha256: randomBytes(32),
-        embedding: makeRandomEmbedding(),
-        input_token_count: 5,
-      },
-    ])
+    await applyRssFeedItemBatchUpdates(
+      await embeddingCopyFile('rss_feed_items', [
+        {
+          entity_id: item.itemId,
+          content_sha256: randomBytes(32),
+          embedding: makeRandomEmbedding(),
+          input_token_count: 5,
+        },
+      ]),
+    )
 
     expect(await storyClusteringDispatched(item.itemId)).toBe(false)
   })

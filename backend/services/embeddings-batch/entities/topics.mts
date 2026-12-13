@@ -1,7 +1,6 @@
 import { createPendingScan, type PendingScanOptions } from './scan-options.mts'
 import { createAsyncGeneratorFromCursor } from '@data-stores/psql'
 import { createTopicEmbeddingContent } from '@services/topics/content'
-import type { BatchUpdateItem } from '@services/embeddings/batch/types'
 import { applyBatchUpdates } from '../orchestrator/save.mts'
 import {
   copyExistingEmbeddings,
@@ -61,6 +60,6 @@ export async function* streamPendingTopics(
   )
 }
 
-export async function applyTopicBatchUpdates(items: BatchUpdateItem[]): Promise<void> {
-  await applyBatchUpdates('topics', items)
+export async function applyTopicBatchUpdates(filePath: string): Promise<void> {
+  await applyBatchUpdates('topics', filePath)
 }

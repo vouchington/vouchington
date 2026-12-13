@@ -60,7 +60,7 @@ describe('successful Vertex worker result ingestion', () => {
       expect(result.summary).toMatchObject({ status: 'completed' })
       expect(result.memberships).toEqual([])
       expect(result.polls).toBe(1)
-      expect(result.reads).toEqual([result.generation, result.generation])
+      expect(result.reads).toEqual([result.generation])
     },
   )
 
@@ -78,7 +78,7 @@ describe('successful Vertex worker result ingestion', () => {
     expect(result.summary).toMatchObject({ status: 'completed' })
     expect(result.memberships).toEqual([])
     expect(result.polls).toBe(1)
-    expect(result.reads).toEqual([result.generation, result.generation])
+    expect(result.reads).toEqual([result.generation])
   })
 
   it('accounts for a provider image-row failure while leaving the image unembedded for a later batch', async () => {
@@ -92,6 +92,6 @@ describe('successful Vertex worker result ingestion', () => {
     expect(result.summary).toMatchObject({ status: 'completed' })
     expect(result.memberships).toEqual([])
     expect(result.polls).toBe(1)
-    expect(result.reads).toEqual([result.generation, result.generation])
+    expect(result.reads).toEqual([result.generation])
   })
 })
