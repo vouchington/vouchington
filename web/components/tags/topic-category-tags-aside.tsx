@@ -1,3 +1,4 @@
+import { projectTopicTagPreview } from '@/lib/api/merge-entity-relations'
 import { getTopicRelationPreview } from '@/lib/api/server'
 import { topicApiId } from '@/lib/links/entity-href'
 import type { Topic } from '@/types/topics'
@@ -13,15 +14,13 @@ export async function TopicCategoryTagsAside({
   isAuthenticated,
 }: TopicCategoryTagsAsideProps) {
   const response = await getTopicRelationPreview(topicApiId(topic), 'category')
-  const relations = response.results.flatMap(result => {
-    const relation = response.entity_relations[result.id]
-    return relation ? [relation] : []
-  })
-  if (relations.length === 0 && !isAuthenticated) return null
+  const { relations, electionVotes, continuingPage } = projectTopicTagPreview(response)
+  if (!continuingPage && relations.length === 0 && !isAuthenticated) return null
 
   return (
     <TopicCategoryTagsAsideView
-      electionVotes={response.election_votes}
+      continuingPage={continuingPage}
+      electionVotes={electionVotes}
       isAuthenticated={isAuthenticated}
       relations={relations}
       topic={topic}

@@ -48,7 +48,11 @@ function makeTopic(overrides: Partial<Topic> = {}): Topic {
   } as Topic
 }
 
-const emptyResponse = { results: [], entity_relations: {} }
+const emptyResponse = {
+  results: [],
+  entity_relations: {},
+  page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+}
 
 describe('TopicCategoryTagsAside', () => {
   it('renders for non-source topics (categories are general, not source-gated)', async () => {
@@ -95,6 +99,7 @@ describe('TopicCategoryTagsAside', () => {
     }
     const electionVotes: Record<string, EntityRelationVote> = { 'rel-1': { choice: 'confirm' } }
     mockGetTopicRelationPreview.mockResolvedValue({
+      ...emptyResponse,
       results: [{ id: 'rel-1' }],
       entity_relations: { 'rel-1': relation },
       election_votes: electionVotes,

@@ -1,3 +1,7 @@
+import '@/test-helpers/i18n/mock-json-messages'
+import { TopicCategoryTagsAside } from '../topic-category-tags-aside'
+import { TopicPublisherTypesAside } from '../topic-publisher-types-aside'
+import { TopicUrlTagAside } from '../topic-url-tag-aside'
 import { Suspense, type ReactNode } from 'react'
 import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -23,6 +27,17 @@ function AsideProbe({ response }: { response?: EntityRelationsResponse }) {
   return <div data-testid='relation-aside' />
 }
 
+vi.mock(import('../manage-tags-dialog'), () => ({ ManageTagsDialog: vi.fn<VitestLooseMock>() }))
+vi.mock(import('../paginated-entity-tag-list'), () => ({
+  PaginatedEntityTagList: ({ initialData, predicate, objectType }) => {
+    receiveResponse(initialData)
+    return (
+      <div data-testid='relation-aside'>
+        {predicate}/{objectType}
+      </div>
+    )
+  },
+}))
 vi.mock(import('@/lib/api/server'), () => ({
   getEntityRelations: mockGetEntityRelations,
   getTopicRelationPreview: mockGetEntityRelations,
@@ -59,7 +74,7 @@ vi.mock(
     }) as unknown as typeof import('../post-related-topics-aside-content'),
 )
 
-const topic = { id: 'topic-1', slug: 'test-topic' } as unknown as Topic
+const topic = { id: 'topic-1', slug: 'test-topic', topic_type: 'rss_feed' } as unknown as Topic
 const post = { id: 'post-1', slug: 'test-post' } as unknown as Post
 
 function relationResponse({
@@ -146,6 +161,34 @@ async function renderStreaming(node: ReactNode, responsePromise: Promise<EntityR
 describe('relation aside empty membership pages', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it.each(['category', 'publisher_type', 'landing_page', 'terms_of_service'] as const)(
+    'keeps the signed-out %s cursor usable even when the preview is empty',
+    async predicate => {
+      const response = relationResponse({ continues: true })
+      mockGetEntityRelations.mockResolvedValue(response)
+      const props = { topic, isAuthenticated: false }
+      const aside =
+        predicate === 'category'
+          ? await TopicCategoryTagsAside(props)
+          : predicate === 'publisher_type'
+            ? await TopicPublisherTypesAside(props)
+            : await TopicUrlTagAside({ ...props, predicate, segment: predicate, title: 'Website' })
+      render(aside)
+      const objectType =
+        predicate === 'category' || predicate === 'publisher_type' ? 'topic' : 'url'
+      expect(screen.getByTestId('relation-aside')).toHaveTextContent(`${predicate}/${objectType}`)
+      expect(receiveResponse).toHaveBeenCalledWith(response)
+    },
+  )
+
+  it('keeps the first page and viewer votes when a category section has a cursor', async () => {
+    const response = relationResponse({ continues: true, withRelation: true })
+    response.election_votes = { 'rel-1': { choice: 'confirm' } }
+    mockGetEntityRelations.mockResolvedValue(response)
+    render(await TopicCategoryTagsAside({ topic, isAuthenticated: true }))
+    expect(receiveResponse).toHaveBeenCalledWith(response)
   })
 
   describe.each(streamingCases)('$name streaming', ({ render: renderAside }) => {

@@ -1,6 +1,10 @@
 'use client'
 
-import type { EntityRelation, EntityRelationVote } from '@/lib/api/entity-relations'
+import type {
+  EntityRelation,
+  EntityRelationsResponse,
+  EntityRelationVote,
+} from '@/lib/api/entity-relations'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { Topic } from '@/types/topics'
 import { TopicPredicateTagsAsideView } from './topic-predicate-tags-aside-view'
@@ -10,18 +14,19 @@ export function TopicPublisherTypesAsideView({
   topic,
   isAuthenticated,
   relations,
+  continuingPage,
   electionVotes,
   enumOptions,
 }: {
   topic: Topic
   isAuthenticated: boolean
   relations: EntityRelation[]
+  continuingPage?: EntityRelationsResponse
   electionVotes?: Record<string, EntityRelationVote>
   enumOptions?: EnumOption[]
 }) {
   const t = useTranslations()
   if (topic.topic_type !== 'rss_feed') return null
-  if (relations.length === 0 && !isAuthenticated) return null
 
   return (
     <TopicPredicateTagsAsideView
@@ -32,6 +37,7 @@ export function TopicPublisherTypesAsideView({
       isAuthenticated={isAuthenticated}
       manageLabel={t('extracted.tags.topicPublisherTypesAside.manage_5a234448')}
       predicate='publisher_type'
+      continuingPage={continuingPage}
       relations={relations}
       title={t('extracted.tags.topicPublisherTypesAside.publisherType_9b943044')}
       topic={topic}

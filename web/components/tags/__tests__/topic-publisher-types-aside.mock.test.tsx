@@ -52,7 +52,11 @@ function makeTopic(overrides: Partial<Topic> = {}): Topic {
   } as Topic
 }
 
-const emptyResponse = { results: [], entity_relations: {} }
+const emptyResponse = {
+  results: [],
+  entity_relations: {},
+  page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
+}
 
 describe('TopicPublisherTypesAside', () => {
   beforeEach(() => {
@@ -112,6 +116,7 @@ describe('TopicPublisherTypesAside', () => {
       votes_count_down: 0,
     }
     mockGetTopicRelationPreview.mockResolvedValue({
+      ...emptyResponse,
       results: [{ id: 'rel-positive' }],
       entity_relations: { 'rel-positive': relation },
       election_votes: {},
@@ -150,6 +155,7 @@ describe('TopicPublisherTypesAside', () => {
     }
     const electionVotes: Record<string, EntityRelationVote> = { 'rel-1': { choice: 'confirm' } }
     mockGetTopicRelationPreview.mockResolvedValue({
+      ...emptyResponse,
       results: [{ id: 'rel-1' }],
       entity_relations: { 'rel-1': relation },
       election_votes: electionVotes,

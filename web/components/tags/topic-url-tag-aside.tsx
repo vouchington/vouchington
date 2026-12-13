@@ -1,3 +1,5 @@
+import { PaginatedEntityTagList } from './paginated-entity-tag-list'
+import { projectTopicTagPreview } from '@/lib/api/merge-entity-relations'
 import { getTopicRelationPreview } from '@/lib/api/server'
 import { Card } from '@/components/ui/card'
 import { TagList } from './tag-list'
@@ -23,12 +25,8 @@ export async function TopicUrlTagAside({
 }: TopicUrlTagAsideProps) {
   const t = await getTranslations()
   const response = await getTopicRelationPreview(topic.id, predicate)
-  const relations = response.results.flatMap(result => {
-    const relation = response.entity_relations[result.id]
-    return relation ? [relation] : []
-  })
-
-  if (relations.length === 0 && !isAuthenticated) return null
+  const { relations, electionVotes, continuingPage } = projectTopicTagPreview(response)
+  if (!continuingPage && relations.length === 0 && !isAuthenticated) return null
 
   return (
     <Card className='p-4'>
@@ -51,10 +49,20 @@ export async function TopicUrlTagAside({
           />
         )}
       </div>
-      {relations.length > 0 ? (
+      {continuingPage ? (
+        <PaginatedEntityTagList
+          entityType='topic'
+          entityId={topic.id}
+          predicate={predicate}
+          objectType='url'
+          initialData={continuingPage}
+          showVoting={isAuthenticated}
+          isAuthenticated={isAuthenticated}
+        />
+      ) : relations.length > 0 ? (
         <TagList
           relations={relations}
-          electionVotes={response.election_votes}
+          electionVotes={electionVotes}
           objectType='url'
           showVoting={isAuthenticated}
           isAuthenticated={isAuthenticated}
