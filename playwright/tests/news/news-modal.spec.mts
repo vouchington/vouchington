@@ -4,6 +4,7 @@ import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.
 import { requireTestValue } from 'vouchington-tooling/playwright'
 import { captureIndividualElectionRequests } from '../../helpers/election-requests.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
+import { searchNews } from '../../helpers/search-news.mts'
 import { voteTrigger } from '../../helpers/semantic-vote.mts'
 
 import {
@@ -143,22 +144,12 @@ test.describe('News page modal and layout checks', () => {
   test('/news modal Previous/Next button focus follows navigation direction', async ({ page }) => {
     await navigateTo(page, '/news')
 
-    const cards = page.getByTestId('news-item-card')
-    await expect
-      .poll(() => cards.count(), {
-        message: 'seeded news articles should support prev/next navigation',
-      })
-      .toBeGreaterThanOrEqual(2)
-
-    const showMore = page.getByTestId('news-item-show-more-link')
-    await expect
-      .poll(() => showMore.count(), {
-        message: 'seeded news articles with excerpts should be visible',
-      })
-      .toBeGreaterThan(0)
-
-    // Open the first modal
-    await showMore.first().click()
+    // Other tests publish into /news during navigation. Keep the first item stable
+    // and leave a third item so Next can still take focus on the second.
+    await searchNews(page, '#doctor-of-credit-news')
+    const cards = page.getByTestId('news-item-card').filter({ visible: true })
+    await expect(cards.nth(2)).toBeVisible()
+    await cards.first().getByTestId('news-item-show-more-link').click()
     await page.waitForURL(/rss_item=/)
 
     const dialog = page.getByTestId('rss-feed-item-modal')
@@ -183,13 +174,11 @@ test.describe('News page modal and layout checks', () => {
     // After navigation + rAF focus recovery, Next button should be focused
     await expect(nextButton).toBeFocused()
 
-    const urlBeforePrev = page.url()
-
     // Press ArrowLeft — triggers navigatePrevious() -> router.push() back to original item
     await page.keyboard.press('ArrowLeft')
 
     // Wait for the second navigation to complete
-    await expect(page).not.toHaveURL(urlBeforePrev)
+    await expect(page).toHaveURL(urlBeforeNext)
 
     // After navigating back to the first item, Previous is semantically disabled
     // and cannot receive keyboard focus.
