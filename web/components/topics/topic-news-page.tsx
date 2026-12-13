@@ -1,3 +1,4 @@
+import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { getRssFeedItems } from '@/lib/api/server'
 import { NewsItemList } from '@/components/feed/news-item-list'
 import { RssFeedItemModal } from '@/components/rss-feed-items/rss-feed-item-modal'
@@ -35,7 +36,7 @@ export async function TopicNewsPage({
         />
       ) : (
         <NewsItemList
-          data={dataResult}
+          data={projectMediaListing(dataResult)}
           nextPageEndpoint='/api/v1/rss-feed-items'
           nextPageParams={queryParams}
         >

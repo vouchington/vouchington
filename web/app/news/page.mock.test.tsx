@@ -4,9 +4,11 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@vouchington/api-client'
 import { createItemListSchema } from '@/lib/seo/structured-data'
+import { makeRssFeedItemsFeedResponse } from '@/test-helpers/api-responses/rss-feed-items'
 import NewsPage from './page'
 
-const { mockGetCurrentUser, mockGetRssFeedItems } = vi.hoisted(() => ({
+const { mockGetCurrentUser, mockGetRssFeedItems, receiveFeed } = vi.hoisted(() => ({
+  receiveFeed: vi.fn<(data: unknown) => void>(),
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
   mockGetRssFeedItems: vi.fn<VitestLooseMock>(),
 }))
@@ -72,17 +74,12 @@ vi.mock(import('@/components/feed/feed-view-toggle'), () => ({
   FeedViewToggle: () => <div>feed view toggle</div>,
 }))
 
-vi.mock(
-  import('@/components/news/news-item-cluster-list'),
-  () =>
-    ({
-      NewsItemClusterList: ({
-        nextPageParams,
-      }: {
-        nextPageParams: Record<string, string | number>
-      }) => <div>{JSON.stringify(nextPageParams)}</div>,
-    }) as unknown as typeof import('@/components/news/news-item-cluster-list'),
-)
+vi.mock(import('@/components/news/news-item-cluster-list'), () => ({
+  NewsItemClusterList: ({ data, nextPageParams }) => {
+    receiveFeed(data)
+    return <div>{JSON.stringify(nextPageParams)}</div>
+  },
+}))
 
 vi.mock(
   import('@/components/rss-feed-items/rss-feed-item-modal'),
@@ -105,12 +102,23 @@ describe('NewsPage', () => {
     mockGetCurrentUser.mockReset()
     mockGetRssFeedItems.mockReset()
     mockGetCurrentUser.mockResolvedValue(null)
-    mockGetRssFeedItems.mockResolvedValue({
-      results: [],
-      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
-      rss_feed_items: {},
-      rss_feed_item_elections: {},
+    mockGetRssFeedItems.mockResolvedValue(makeRssFeedItemsFeedResponse({ rssFeedItems: [] }))
+  })
+
+  it('only passes listing data to the client while retaining the cursor and viewer bookmarks', async () => {
+    const listing = makeRssFeedItemsFeedResponse({
+      pageInfo: { has_next_page: true, start_cursor: null, end_cursor: 'more' },
     })
+    const bookmarks = { [listing.results[0]!.id]: { save: true } }
+    mockGetRssFeedItems.mockResolvedValue({
+      ...listing,
+      bookmarks,
+      rss_feed_item_content_html: { [listing.results[0]!.id]: '<p>Body</p>' },
+      posts_metrics: {},
+      rss_feed_bookmarks: { source: { follow: true } },
+    })
+    render(await NewsPage({ searchParams: Promise.resolve({}) }))
+    expect(receiveFeed).toHaveBeenLastCalledWith({ ...listing, bookmarks })
   })
 
   it('renders the feed view toggle on the news page', async () => {

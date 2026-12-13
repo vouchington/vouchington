@@ -1,3 +1,4 @@
+import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { notFound } from 'next/navigation'
 import { LinkSelectDropdown } from '@/components/shared/link-select-dropdown'
 import { NewsItemClusterList } from '@/components/news/news-item-cluster-list'
@@ -96,7 +97,7 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
       </div>
       {newsData ? (
         <NewsItemClusterList
-          data={newsData}
+          data={projectMediaListing(newsData)}
           nextPageEndpoint={`/api/v1/communities/${encodeURIComponent(community.slug)}/news`}
           nextPageParams={nextPageParams}
           emptyState={communityNewsEmptyState}

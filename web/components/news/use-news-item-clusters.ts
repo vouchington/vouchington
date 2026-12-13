@@ -13,7 +13,7 @@ import {
 } from './news-item-cluster-projection'
 import { mergeClusterPages } from './news-item-cluster-sidecars'
 import { retainFirstStorySelections } from './news-item-cluster-selection-state'
-import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
+import type { MediaListing } from '@/lib/view-models/media-listing'
 import { useHackerNewsReferenceRefresh } from '@/components/hacker-news/use-hacker-news-reference-refresh'
 import { useHackerNewsReferenceRefreshGeneration } from '@/components/hacker-news/hacker-news-config-context'
 import { useNewsItemStoryContinuations } from './use-news-item-story-continuations'
@@ -21,7 +21,7 @@ import { useNewsItemStoryContinuations } from './use-news-item-story-continuatio
 export type NewsItemClusterData = ReturnType<typeof useNewsItemClusters>['visibleClusters'][number]
 
 export function useNewsItemClusters(
-  data: RssFeedItemsFeedResponseBody,
+  data: MediaListing,
   nextPageEndpoint: string,
   nextPageParams: PaginatedListParams,
 ) {

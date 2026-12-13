@@ -1,3 +1,4 @@
+import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { Suspense, type ReactNode } from 'react'
 import { DiscoveryAsides } from '@/components/asides/discovery-asides'
 import {
@@ -104,7 +105,7 @@ export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
       feed={
         data ? (
           <NewsItemClusterList
-            data={data}
+            data={projectMediaListing(data)}
             nextPageEndpoint={NEXT_PAGE_ENDPOINT}
             nextPageParams={{
               ...queryParams,

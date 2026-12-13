@@ -2,6 +2,7 @@
  * Feed news list page component (Server Component)
  * Fetches RSS feed items and renders tabs, sub-filters, and list
  */
+import { projectMediaListing } from '@/lib/view-models/media-listing'
 import type { ReactNode } from 'react'
 import { getRssFeedItemsFeed } from '@/lib/api/server'
 import { FeedTopSection } from './feed-top-section'
@@ -63,7 +64,7 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
       />
       {data ? (
         <NewsItemClusterList
-          data={data}
+          data={projectMediaListing(data)}
           nextPageEndpoint={endpoint}
           nextPageParams={queryParams}
           emptyState={emptyState}
