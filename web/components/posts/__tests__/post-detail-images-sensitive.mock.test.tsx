@@ -16,15 +16,10 @@ vi.mock(import('../post-image-lightbox'), () => ({
 vi.mock(import('@/components/ui/carousel'), async importOriginal => {
   const actual = await importOriginal()
   const Carousel = (({ children }) => <div>{children}</div>) as typeof actual.Carousel
-  Carousel.displayName = 'Carousel'
   const CarouselContent = (({ children }) => <div>{children}</div>) as typeof actual.CarouselContent
-  CarouselContent.displayName = 'CarouselContent'
   const CarouselItem = (({ children }) => <div>{children}</div>) as typeof actual.CarouselItem
-  CarouselItem.displayName = 'CarouselItem'
   const CarouselNext = (_props: Parameters<typeof actual.CarouselNext>[0]) => <span />
-  CarouselNext.displayName = 'CarouselNext'
   const CarouselPrevious = (_props: Parameters<typeof actual.CarouselPrevious>[0]) => <span />
-  CarouselPrevious.displayName = 'CarouselPrevious'
 
   return {
     ...actual,
