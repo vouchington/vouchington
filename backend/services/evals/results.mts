@@ -50,7 +50,24 @@ async function observations(actor: string, setId: string, runId: string, promptI
 
 export async function evalRunDetail(actor: string, setId: string, runId: string) {
   const { run, rows } = await observations(actor, setId, runId)
+  const { rows: labels } = await write<{ id: string; label: string }>(
+    `/* evalCaseLabels */
+    SELECT c.id,CASE WHEN COALESCE(c.source_deleted_at,p.deleted_at,i.deleted_at) IS NULL
+       THEN left(coalesce(nullif(c.input_snapshot->>'title',''),c.input_snapshot->>'body'),100)
+       ELSE '[source deleted]' END AS label
+    FROM eval_cases c LEFT JOIN posts p ON p.id=c.source_post_id
+    LEFT JOIN rss_feed_items i ON i.id=c.source_rss_feed_item_id
+    WHERE c.eval_set_id=$1 AND c.id=ANY($2::uuid[]) ORDER BY c.id LIMIT $3`,
+    [setId, run.planned_cases.map(c => c.id), run.planned_cases.length],
+  )
+  const { rows: versions } = await write<{ id: string; created_at: string }>(
+    `/* evaluatedVersions */
+    SELECT id,created_at FROM classifier_prompt_versions WHERE id=ANY($1::uuid[]) ORDER BY id LIMIT $2`,
+    [run.arms.map(a => a.prompt_version_id), run.arms.length],
+  )
   return {
+    labels: Object.fromEntries(labels.map(c => [c.id, c.label])),
+    versions: Object.fromEntries(versions.map(v => [v.id, v.created_at])),
     status: run.status,
     score: await scoreEvalRun(
       run,

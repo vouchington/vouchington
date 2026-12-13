@@ -25,7 +25,11 @@ app.route('/api/v1/evals/:setId/runs').get(async (ctx: Context) => {
   const before = ctx.query.before as string | undefined
   const page = await listEvalRuns(user.id, setId, { before })
   ctx.json({
-    page_info: { has_next_page: page.has_next_page, end_cursor: page.next_cursor },
+    page_info: {
+      start_cursor: page.results[0]?.id ?? null,
+      has_next_page: page.has_next_page,
+      end_cursor: page.next_cursor,
+    },
     results: page.results.map(({ id, created_at, status, attempts_per_arm, arms }) => ({
       id,
       created_at,

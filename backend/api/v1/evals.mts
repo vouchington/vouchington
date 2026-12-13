@@ -23,7 +23,11 @@ app.route('/api/v1/evals').get(async (ctx: Context) => {
   )
   ctx.json({
     ...sets,
-    page_info: { has_next_page, end_cursor: next_cursor },
+    page_info: {
+      has_next_page,
+      start_cursor: sets.results[0]?.id ?? null,
+      end_cursor: next_cursor,
+    },
     can_write: !user.suspended_at,
   })
 })
@@ -69,7 +73,10 @@ app.route('/api/v1/evals/:setId/cases').get(async (ctx: Context) => {
   const setId = validateUUIDParam(ctx, 'setId')
   const before = ctx.query.before as string | undefined
   const { results, has_next_page, next_cursor } = await listEvalCases(user.id, setId, { before })
-  ctx.json({ results, page_info: { has_next_page, end_cursor: next_cursor } })
+  ctx.json({
+    results,
+    page_info: { has_next_page, start_cursor: results[0]?.id ?? null, end_cursor: next_cursor },
+  })
 })
 app.route('/api/v1/evals/:setId/cases').post(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'POST:/api/v1/evals/:setId/cases')
