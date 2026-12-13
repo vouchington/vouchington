@@ -1,7 +1,8 @@
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import type { PersistedPage } from './run-persisted-pages.mts'
 
-type PageState<Row> = {
+type PageState<Progress, Row> = {
+  progress: Progress
   last: Row | undefined
   hasMore: boolean
   upperBound: string
@@ -20,7 +21,7 @@ type PageSteps<Progress, Row, Continuation> = {
     limit: number,
   ) => Promise<readonly Row[]>
   apply: (query: TransactionQuery, page: readonly Row[], upperBound: string) => Promise<number>
-  checkpoint: (query: TransactionQuery, state: PageState<Row>) => Promise<void>
+  checkpoint: (query: TransactionQuery, state: PageState<Progress, Row>) => Promise<void>
   continuation: (last: Row) => Continuation
 }
 
@@ -37,7 +38,7 @@ export async function runKeysetRetentionPage<Progress, Row, Continuation>(
   const deleted = await steps.apply(query, page, upperBound)
   const hasMore = candidates.length > steps.batchSize
   const last = page.at(-1)
-  await steps.checkpoint(query, { last, hasMore, upperBound, deleted })
+  await steps.checkpoint(query, { progress, last, hasMore, upperBound, deleted })
   if (owned) await owned.commit()
   return {
     deleted,

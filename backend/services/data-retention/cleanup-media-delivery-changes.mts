@@ -28,7 +28,7 @@ export async function cleanupOldMediaDeliveryChanges(
   if (options.lowerBoundDate && options.lowerBoundDate >= cutoff) {
     return { deleted: 0, hasMore: false, continuation: null }
   }
-  // no-mistakes-disable-next-line query-reached-per-item: Each page commits deletion with its UUID checkpoint. The next page reads that checkpoint within the fixed sweep window.
+  // no-mistakes-disable-next-line query-reached-per-item: Each page attempts one guarded checkpoint. The next page reads the winning cursor within the fixed sweep window.
   return runPersistedRetentionPages(options, batchSize =>
     deleteMediaDeliveryChangeSweepPage(getMinUuidv7ForDate(cutoff), cutoff, batchSize, options),
   )
@@ -88,12 +88,21 @@ async function deleteMediaDeliveryChangeSweepPage(
         cutoff,
       )
     },
-    checkpoint: async (query, { last, hasMore, upperBound }) => {
+    checkpoint: async (query, { progress, last, hasMore, upperBound }) => {
+      // Daily and AI retention share this cursor. A stale page leaves the other lane’s progress intact.
       await query(
         `/* checkpointMediaDeliveryChangeRetentionPage */
         UPDATE media_delivery_change_retention_cursors
-        SET cursor_change_id = $1::uuid, sweep_upper_bound_change_id = $2::uuid WHERE is_singleton`,
-        [hasMore ? last!.id : null, hasMore ? upperBound : null],
+        SET cursor_change_id = $1::uuid, sweep_upper_bound_change_id = $2::uuid
+        WHERE is_singleton
+          AND cursor_change_id IS NOT DISTINCT FROM $3::uuid
+          AND sweep_upper_bound_change_id IS NOT DISTINCT FROM $4::uuid`,
+        [
+          hasMore ? last!.id : null,
+          hasMore ? upperBound : null,
+          progress.cursor_change_id,
+          progress.sweep_upper_bound_change_id,
+        ],
       )
     },
     continuation: last => last.id,
