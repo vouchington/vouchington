@@ -10,6 +10,7 @@ import {
   insertTestPost,
   insertTestPostReview,
   insertTestTopic,
+  setPostBroadcastForTest,
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createTestPostgresLockWaiter } from '@voucha/test-helpers/postgres-lock-waiter'
@@ -21,6 +22,30 @@ import { reconcileReviewSuccessionsForPostPage } from '../reconcile.mts'
 import { applyReviewSuccessionMutations } from '../mutations.mts'
 
 describe('concurrent review succession reconciliation', () => {
+  it('restores the older eligible review when the planned winner changes audience before locking', async () => {
+    const author = await createTestUser()
+    const topic = await createConcurrentReviewTopic(author.id)
+    const oldest = await createReview(author.id, topic)
+    const middle = await createReview(author.id, topic)
+    const newest = await createReview(author.id, topic)
+    await reconcileReviewSuccessionsForPostPage(newest)
+    await deleteTestPost(newest)
+
+    const removeHook = afterPostgresTransactionQueryForTest(
+      '/* listReviewSuccessionCandidates */',
+      values => values.some(value => Array.isArray(value) && value.includes(middle)),
+      async () => {
+        removeHook()
+        await setPostBroadcastForTest(middle, 'followers')
+      },
+    )
+    onTestFinished(removeHook)
+    const result = await reconcileReviewSuccessionsForPostPage(newest)
+    expect(result.changedPostIds).toEqual([oldest])
+    expect((await getPostArchivedFields(oldest))?.archived_at).toBeNull()
+    expect((await getPostArchivedFields(middle))?.archived_at).toBeInstanceOf(Date)
+  })
+
   it('locks a replacement restoration before competing with manual unarchive', async () => {
     const author = await createTestUser()
     const topic = await createConcurrentReviewTopic(author.id)

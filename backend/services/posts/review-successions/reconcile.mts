@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { getPostsWorkLimit } from '@services/posts/work-limits'
 import { beginTransaction, withTransactionOptions } from '@data-stores/psql'
 import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
@@ -60,10 +61,18 @@ async function lockPagePlan(
   candidateIds: readonly string[],
   readPlan: () => Promise<ReviewSuccessionMutationPlan>,
 ) {
+  async function lockAndValidate(targets: ReviewSuccessionMutationPlan) {
+    if (!(await lockReviewSuccessionChanges(query, candidateIds, targets))) return false
+    if (!targets.restorations.length) return true
+    // An audience or topic edit can leave archive state unchanged. Recompute the ordered
+    // winners with the shared eligibility filters in a fresh snapshot after locking.
+    return isDeepStrictEqual(targets.restorations, (await readPlan()).restorations)
+  }
+
   const plan = await readPlan()
   if (!plan.archives.length && !plan.restorations.length) return plan
   await query('/* reviewSuccessionPage:start */ SAVEPOINT review_succession_page')
-  const matched = await lockReviewSuccessionChanges(query, candidateIds, plan)
+  const matched = await lockAndValidate(plan)
   if (!matched)
     await query('/* reviewSuccessionPage:reset */ ROLLBACK TO SAVEPOINT review_succession_page')
   await query('/* reviewSuccessionPage:release */ RELEASE SAVEPOINT review_succession_page')
@@ -71,7 +80,7 @@ async function lockPagePlan(
 
   const replacement = await readPlan()
   if (!replacement.archives.length && !replacement.restorations.length) return replacement
-  if (!(await lockReviewSuccessionChanges(query, candidateIds, replacement))) {
+  if (!(await lockAndValidate(replacement))) {
     // A manual action may have finished all remaining work. Never advance the cursor past
     // an incomplete page or apply another plan without its locks.
     const remaining = await readPlan()
