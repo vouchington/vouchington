@@ -2,33 +2,31 @@ import { describe, expect, it } from 'vitest'
 
 import { runStaticWorkflowScript } from './test-helpers/static-workflow-script-fixture.mts'
 
-describe('repository static-check workflow script', () => {
+describe('static base preparation', () => {
   it('uses an existing base commit without fetching', () => {
-    const result = runStaticWorkflowScript('run-repository-static-checks.sh', {
+    const result = runStaticWorkflowScript('ensure-static-base.sh', {
       BASE_SHA: 'synthetic-base',
     })
 
     expect(result.status).toBe(0)
     expect(result.stderr).toBe('')
-    expect(result.trace).toBe(
-      'git cat-file -e synthetic-base^{commit}\nnode static-code-analysis/run-node-checks.mts --checks config-inventory-policy,repo-file-policy,scc-complexity,targeted-guardrails\n',
-    )
+    expect(result.trace).toBe('git cat-file -e synthetic-base^{commit}\n')
   })
 
-  it('fetches a missing base before running the same checks', () => {
-    const result = runStaticWorkflowScript('run-repository-static-checks.sh', {
+  it('fetches a missing base with a command-scoped helper', () => {
+    const result = runStaticWorkflowScript('ensure-static-base.sh', {
       BASE_SHA: 'synthetic-base',
       CAT_FILE_STATUS: '1',
     })
 
     expect(result.status).toBe(0)
     expect(result.trace).toBe(
-      'git cat-file -e synthetic-base^{commit}\ngit fetch --no-tags --depth=1 origin synthetic-base\nnode static-code-analysis/run-node-checks.mts --checks config-inventory-policy,repo-file-policy,scc-complexity,targeted-guardrails\n',
+      'git cat-file -e synthetic-base^{commit}\ngit -c credential.https://github.com.helper=!gh auth git-credential fetch --no-tags --depth=1 origin synthetic-base\n',
     )
   })
 
   it('stops on a failed fetch', () => {
-    const result = runStaticWorkflowScript('run-repository-static-checks.sh', {
+    const result = runStaticWorkflowScript('ensure-static-base.sh', {
       BASE_SHA: 'synthetic-base',
       CAT_FILE_STATUS: '1',
       FETCH_STATUS: '17',
@@ -36,17 +34,8 @@ describe('repository static-check workflow script', () => {
 
     expect(result.status).toBe(17)
     expect(result.trace).toBe(
-      'git cat-file -e synthetic-base^{commit}\ngit fetch --no-tags --depth=1 origin synthetic-base\n',
+      'git cat-file -e synthetic-base^{commit}\ngit -c credential.https://github.com.helper=!gh auth git-credential fetch --no-tags --depth=1 origin synthetic-base\n',
     )
-  })
-
-  it('propagates a check failure', () => {
-    const result = runStaticWorkflowScript('run-repository-static-checks.sh', {
-      BASE_SHA: 'synthetic-base',
-      NODE_STATUS: '23',
-    })
-
-    expect(result.status).toBe(23)
   })
 })
 

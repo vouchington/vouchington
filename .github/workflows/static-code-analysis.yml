@@ -19,6 +19,8 @@ jobs:
       # below once a preceding step has continue-on-error.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 3
+        with:
+          persist-credentials: false
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
         timeout-minutes: 5
         with:
@@ -86,14 +88,22 @@ jobs:
         id: checkout-policy
         continue-on-error: true
         with:
+          persist-credentials: false
           fetch-depth: 2 # the baseline check diffs a pull request against HEAD^1
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout-policy.outcome != 'success'
         with:
+          persist-credentials: false
           fetch-depth: 2 # the baseline check diffs a pull request against HEAD^1
         timeout-minutes: 1
+      - name: Ensure the base commit is available for policy checks
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'HEAD^1' }}
+          GH_TOKEN: ${{ github.token }}
+        run: source ci/ensure-static-base.sh
+        timeout-minutes: 2
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
         timeout-minutes: 5
         with:
@@ -146,7 +156,7 @@ jobs:
       - name: Repo Node static checks
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'HEAD^1' }}
-        run: source ci/run-repository-static-checks.sh
+        run: node static-code-analysis/run-node-checks.mts --checks config-inventory-policy,repo-file-policy,scc-complexity,targeted-guardrails
         timeout-minutes: 5
       - name: Dependency license policy
         # The audit fetches the whole dependency store into a temporary directory (#4172). Pull
@@ -210,11 +220,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout-2
+        with:
+          persist-credentials: false
         continue-on-error: true
         timeout-minutes: 1
       # Retry once after a network stall; the first attempt's failure stays in the log.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout-2.outcome != 'success'
+        with:
+          persist-credentials: false
         timeout-minutes: 1
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
         timeout-minutes: 5
