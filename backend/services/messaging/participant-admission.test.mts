@@ -3,6 +3,7 @@ import { createTestUser } from '@voucha/test-helpers'
 import {
   countTestConversationParticipantRows,
   getTestConversationParticipantId,
+  getTestParticipantUserIdsBySlot,
 } from '@voucha/test-helpers/entities/conversation-participant-rows'
 import { getTestConversationParticipants } from '@voucha/test-helpers/entities/conversations'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -19,6 +20,15 @@ import {
 } from './participant-limits.mts'
 
 describe('conversation participant admission', () => {
+  it('assigns slots in user ID order even when the owner has the higher ID', async () => {
+    const first = await createTestUser()
+    const second = await createTestUser()
+    const [lower, higher] = first.id < second.id ? [first, second] : [second, first]
+    const conversation = await createGroupConversation(higher.id, [lower.id])
+
+    expect(await getTestParticipantUserIdsBySlot(conversation.id)).toEqual([lower.id, higher.id])
+  })
+
   it('counts removed rows and reactivates one row at the cap', async () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(conversationParticipantLimitsConfig, {
