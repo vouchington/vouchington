@@ -137,12 +137,7 @@ export function EvalWorkspace({ initial, communityId }: Props) {
             <AddCase
               key={`add-${suite.id}`}
               pilot={!workspace.administrator}
-              add={data =>
-                change(
-                  () => evals.add(suite.id, data),
-                  workspace.administrator ? 'Case added.' : 'Case added and pilot queued.',
-                )
-              }
+              add={model.addCase}
             />
           )}
           <h3 className='font-semibold'>Cases</h3>

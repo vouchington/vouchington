@@ -68,7 +68,19 @@ export function useEvalWorkspace({
       }
     }, message)
   }
+  function addCase(form: HTMLFormElement) {
+    if (!suite) return
+    const data = new FormData(form)
+    change(
+      async () => {
+        await evals.add(suite.id, data)
+        form.reset()
+      },
+      workspace.administrator ? 'Case added.' : 'Case added and pilot queued.',
+    )
+  }
   return {
+    addCase,
     workspace,
     selection,
     setSelection,

@@ -31,13 +31,13 @@ function Priority({ example }: { example?: Example }) {
   )
 }
 
-export function AddCase({ add, pilot }: { add: (data: FormData) => void; pilot: boolean }) {
+export function AddCase({ add, pilot }: { add: (form: HTMLFormElement) => void; pilot: boolean }) {
   return (
     <form
       className='grid gap-3 rounded-lg border p-4'
       onSubmit={event => {
         event.preventDefault()
-        add(new FormData(event.currentTarget))
+        add(event.currentTarget)
       }}
     >
       <h3 className='font-semibold'>New case</h3>

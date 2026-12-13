@@ -1,13 +1,13 @@
 export type Page<T> = {
   results: T[]
-  page_info: { has_next_page: boolean; end_cursor: string | null }
+  page_info: { has_next_page: boolean; start_cursor: string | null; end_cursor: string | null }
 }
 export type Suite = {
   id: string
   classifier: string
   created_at: string
   prompt_id: string | null
-  versions: string[]
+  versions: { id: string; created_at: string }[]
   precision_floor: number
   can_calibrate: boolean
   has_cases: boolean
@@ -46,6 +46,8 @@ type CaseResult = {
   measurement: { rate: number; confidence95: Interval } | null
 }
 export type Detail = {
+  labels: Record<string, string>
+  versions: Record<string, string>
   score: {
     pilot: boolean
     verdict: string

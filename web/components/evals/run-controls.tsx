@@ -47,12 +47,12 @@ export function RunControls({
             Prompt{' '}
             <NativeSelect name='prompt'>
               {active && <option value={active}>Active</option>}
-              {suite.versions.map((v, i) => (
+              {suite.versions.map(v => (
                 <option
-                  key={v}
-                  value={v}
+                  key={v.id}
+                  value={v.id}
                 >
-                  Draft {i + 1}
+                  Draft · {new Date(v.created_at).toISOString()}
                 </option>
               ))}
             </NativeSelect>

@@ -62,7 +62,7 @@ export function History({ model }: { model: Model }) {
         <>
           <Results
             run={report.run}
-            score={report.detail.score}
+            detail={report.detail}
           />
           {report.run.arms.map((arm, i) => (
             <div key={arm.prompt_version_id}>
@@ -84,7 +84,7 @@ export function History({ model }: { model: Model }) {
                 global &&
                 arm.is_production_equivalent &&
                 report.run.status === 'completed' &&
-                suite.versions.includes(arm.prompt_version_id) && (
+                suite.versions.some(v => v.id === arm.prompt_version_id) && (
                   <Button
                     type='button'
                     onClick={() =>

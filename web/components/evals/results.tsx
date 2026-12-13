@@ -7,7 +7,8 @@ function interval(i: { low: number; high: number }) {
   return `${percent(i.low)} – ${percent(i.high)}`
 }
 
-export function Results({ score, run }: { score: Detail['score']; run: HistoryItem }) {
+export function Results({ detail, run }: { detail: Detail; run: HistoryItem }) {
+  const { score, versions, labels } = detail
   return (
     <section className='space-y-4'>
       <h3 className='text-lg font-semibold'>
@@ -30,7 +31,8 @@ export function Results({ score, run }: { score: Detail['score']; run: HistoryIt
           key={arm.promptVersionId}
         >
           <h4 className='font-medium'>
-            {run.arms.find(a => a.prompt_version_id === arm.promptVersionId)?.model} · Arm {i + 1}
+            {run.arms.find(a => a.prompt_version_id === arm.promptVersionId)?.model} · Arm {i + 1} ·{' '}
+            {versions[arm.promptVersionId]}
           </h4>
           {arm.rates &&
             Object.entries(arm.rates).map(([name, r]) => (
@@ -58,7 +60,9 @@ export function Results({ score, run }: { score: Detail['score']; run: HistoryIt
                   className='border-t'
                   key={c.id}
                 >
-                  <td>{index + 1}</td>
+                  <td>
+                    {index + 1} · {labels[c.id]}
+                  </td>
                   <td>{c.priority}</td>
                   <td>{c.verdict ?? 'Comparison'}</td>
                   <td>
