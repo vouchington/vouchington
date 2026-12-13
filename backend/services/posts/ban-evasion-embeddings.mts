@@ -16,16 +16,24 @@ export async function markSkippedPostBanEvasionEmbeddings(
   options: QueryOptions = {},
 ): Promise<void> {
   if (rows.length === 0) return
+  const ids = [...new Set(rows.flatMap(row => [row.id, row.first_post_id]))]
   await write(
     sql`/* markSkippedPostBanEvasionEmbeddings */
+    WITH observed AS MATERIALIZED (
+      SELECT id, xmin AS row_version, deleted_at, created_by_id, community_id
+      FROM posts WHERE id = ANY(${ids}::uuid[])
+    )
     UPDATE posts p
     SET ban_evasion_post_embedding_input_sha256 = skipped.input_sha256
     FROM unnest(${rows.map(row => row.id)}::uuid[], ${rows.map(row => row.first_post_id)}::uuid[],
       ${rows.map(row => row.created_by_id)}::uuid[], ${rows.map(row => row.community_id)}::uuid[],
       ${rows.map(row => row.input_sha256)}::bytea[])
       AS skipped(post_id, first_post_id, user_id, community_id, input_sha256)
-    JOIN posts earlier ON earlier.id = skipped.first_post_id
-    WHERE p.id = skipped.post_id
+    JOIN observed target ON target.id = skipped.post_id
+    JOIN observed earlier ON earlier.id = skipped.first_post_id
+    WHERE p.id = target.id
+      -- A deletion that rearmed this target while UPDATE waited invalidates the earlier-post snapshot.
+      AND p.xmin = target.row_version
       AND p.deleted_at IS NULL
       AND p.created_by_id = skipped.user_id
       AND p.community_id = skipped.community_id
