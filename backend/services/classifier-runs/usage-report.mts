@@ -35,6 +35,7 @@ export async function readClassifierUsageReport(
 }
 
 /**
+ * Exclude generators because their usage ledger entries have no classifier request or run.
  * The classifiers whose active interval overlaps the window, so one that saw no request and no run
  * still shows in the report, wherever the window lies. The lifecycle is retained and only moves
  * forward (activated once, then deactivated once), so a classifier that was retired since, or
@@ -46,6 +47,7 @@ async function readClassifiersActiveDuring(window: ClassifierUsageWindow): Promi
     -- no-mistakes-disable-next-line postgres-bounded-statements: classifiers is the configuration-seeded catalogue; the report needs every classifier active in the window, including those with no runs
     SELECT slug FROM classifiers
     WHERE activated_at IS NOT NULL
+      AND primitive <> 'generate'
       AND activated_at < ${window.to}
       AND COALESCE(LEAST(deactivated_at, deleted_at), 'infinity'::timestamptz) > ${window.from}
     ORDER BY slug
