@@ -40,3 +40,16 @@ export async function retireEvalPrompt(id: string) {
     [id],
   )
 }
+
+export async function restrictEvalSource(caseId: string, postId: string, visibility: string) {
+  await write(
+    '/* restrictPersonalEvalCase */ UPDATE eval_cases SET source_visibility=$1,source_post_id=$3 WHERE id=$2',
+    [visibility, caseId, postId],
+  )
+}
+
+export async function personalProgress(job: string) {
+  return (
+    await write('/* personalEvalProgress */ SELECT progress FROM eval_jobs WHERE id=$1', [job])
+  ).rows
+}

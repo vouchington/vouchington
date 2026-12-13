@@ -1,5 +1,8 @@
 import { randomBytes } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import {
+  restrictEvalSource,
+  personalProgress,
+} from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { savePersonalKey } from '@services/evals/provider-keys'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -29,20 +32,14 @@ async function personal() {
 describe('personal eval admission', () => {
   it.each(['private', 'restricted'])('rejects %s cases before enqueue', async visibility => {
     const { id, run, caseId, postId } = await personal()
-    await write(
-      '/* restrictPersonalEvalCase */ UPDATE eval_cases SET source_visibility=$1,source_post_id=$3 WHERE id=$2',
-      [visibility, caseId, postId],
-    )
+    await restrictEvalSource(caseId, postId, visibility)
     await expect(requestEvalRun(id, run)).rejects.toMatchObject({ status: 403 })
   })
   it('keeps provider errors and credentials out of progress and history', async () => {
     const { id, run, key, history } = await personal()
     const job = await requestEvalRun(id, run)
-    const progress = await write(
-      '/* personalEvalProgress */ SELECT progress FROM eval_jobs WHERE id=$1',
-      [job],
-    )
-    expect(JSON.stringify(progress.rows)).not.toContain(key)
+    const progress = await personalProgress(job)
+    expect(JSON.stringify(progress)).not.toContain(key)
     const checkCap = vi.fn<() => Promise<null>>(async () => null)
     const generate = vi.fn<() => Promise<never>>(async () => {
       throw new Error(key)

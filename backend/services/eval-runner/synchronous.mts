@@ -71,7 +71,9 @@ export async function scoreDecisions(
             try {
               return {
                 result: await (deps.personalGenerate ?? client.generate)(request, {
-                  signal: AbortSignal.timeout(30000),
+                  signal: AbortSignal.timeout(
+                    p.pilot ? getEvalConfig().pilotTimeoutSeconds * 1000 : 30_000,
+                  ),
                 }),
               }
             } catch (err) {
