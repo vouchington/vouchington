@@ -1358,6 +1358,31 @@
       }
     },
     {
+      "files": ["**/lambdas/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["**/lambdas/*-server.mts"],
+      "rules": {
+        // HTTP response state. Node sends the status set on the live response when end() runs.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["res"] }]
+      }
+    },
+    {
+      "files": ["**/lambdas/*-server.test.mts"],
+      "rules": {
+        // Stream buffering. Data events append bytes in arrival order until the response ends.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["chunks"] }]
+      }
+    },
+    {
+      "files": ["**/lambdas/image-resize/__tests__/monitor-*.test.mts"],
+      "rules": {
+        // Request history. Each mock server records the paths it receives to verify routing.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["paths", "directPaths"] }]
+      }
+    },
+    {
       "files": ["**/vitest.config.*"],
       "excludeFiles": ["**/*/vitest.config.*"],
       "rules": {
