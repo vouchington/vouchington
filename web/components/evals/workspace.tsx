@@ -80,10 +80,12 @@ export function EvalWorkspace({ initial, communityId }: Props) {
             Newest sets
           </Button>
         )}
-        {workspace.next_cursor && (
+        {workspace.page_info.end_cursor && (
           <Button
             type='button'
-            onClick={() => perform(() => reload(undefined, workspace.next_cursor ?? undefined))}
+            onClick={() =>
+              perform(() => reload(undefined, workspace.page_info.end_cursor ?? undefined))
+            }
           >
             Older sets
           </Button>
@@ -169,7 +171,7 @@ export function EvalWorkspace({ initial, communityId }: Props) {
               }
             />
           ))}
-          {selection.examples.next_cursor && (
+          {selection.examples.page_info.end_cursor && (
             <Button
               type='button'
               onClick={() =>
@@ -178,7 +180,7 @@ export function EvalWorkspace({ initial, communityId }: Props) {
                     ...selection,
                     examples: await evals.cases(
                       suite.id,
-                      selection.examples.next_cursor ?? undefined,
+                      selection.examples.page_info.end_cursor ?? undefined,
                     ),
                   }),
                 )

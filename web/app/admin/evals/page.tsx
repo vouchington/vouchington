@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic'
+
 import { notFound } from 'next/navigation'
 import { requireAdmin } from '@/lib/auth/require-admin'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'

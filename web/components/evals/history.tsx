@@ -40,14 +40,17 @@ export function History({ model }: { model: Model }) {
           {run.attempts_per_arm === 1 ? 'Pilot' : 'Full run'} · {run.status} · {run.created_at}
         </Button>
       ))}
-      {selection.history.next_cursor && (
+      {selection.history.page_info.end_cursor && (
         <Button
           type='button'
           onClick={() =>
             perform(async () =>
               setSelection({
                 ...selection,
-                history: await evals.history(suite.id, selection.history.next_cursor ?? undefined),
+                history: await evals.history(
+                  suite.id,
+                  selection.history.page_info.end_cursor ?? undefined,
+                ),
               }),
             )
           }

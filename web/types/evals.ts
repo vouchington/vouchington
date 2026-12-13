@@ -1,4 +1,7 @@
-export type Page<T> = { results: T[]; next_cursor: string | null }
+export type Page<T> = {
+  results: T[]
+  page_info: { has_next_page: boolean; end_cursor: string | null }
+}
 export type Suite = {
   id: string
   classifier: string
