@@ -1,6 +1,7 @@
 import { type PlanNode, processedRows } from '@vouchington/explain-plan'
 
-export function assertAdmissionPenaltyLookup(nodes: readonly PlanNode[]): void {
+export function assertAdmissionPenaltyLookup(scenarioId: string, nodes: readonly PlanNode[]): void {
+  if (scenarioId !== 'mcp-admission-user') return
   const scans = nodes.filter(node => node['Relation Name'] === 'report_abuse_penalties')
   const [scan] = scans
   if (

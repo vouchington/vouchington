@@ -42,7 +42,7 @@ export function assertAnalyzablePlan(result: ExplainResult): PlanNode[] {
   )
     throw new Error(`${result.name} (${scenarioId}) produced no analyzable plan with real rows`)
   // Both capture passes must enforce the auth lookup before advisory shape checks.
-  if (scenarioId === 'mcp-admission-user') assertAdmissionPenaltyLookup(nodes)
+  assertAdmissionPenaltyLookup(scenarioId, nodes)
   assertRssShareBacklogCost(scenarioId, nodes)
   return nodes
 }
