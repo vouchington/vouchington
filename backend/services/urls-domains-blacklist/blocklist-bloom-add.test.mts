@@ -27,19 +27,17 @@ describe('blocklist bloom add recovery', () => {
   })
 
   it('adds only domains that normalize', async () => {
-    const added: string[] = []
+    const addOrThrow = vi.fn<(domains: string[]) => Promise<void>>().mockResolvedValue(undefined)
     const target = blocklistBloomAddTarget({
       filter: 'url-blocklist',
       readyKey: 'ready-key',
       liveKey: 'live-key',
-      addOrThrow: async domains => {
-        added.push(...domains)
-      },
+      addOrThrow,
     })
 
     await addDomainsToBlocklistBloomFilter(['  ', '# comment', 'OK.Example'], target)
 
-    expect(added).toEqual(['ok.example'])
+    expect(addOrThrow).toHaveBeenCalledExactlyOnceWith(['ok.example'])
   })
 
   it('leaves the ready marker in place when the live filter exists', async () => {

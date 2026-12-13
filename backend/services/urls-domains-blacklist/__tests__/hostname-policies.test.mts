@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi, type MockInstance } from 'vitest'
 import { bloomFilterConfig } from '@services/bloom-filter-config'
 import * as policies from '@services/urls-hostnames/policies'
 import { upsertUrlHostnames } from '@services/urls-hostnames/upsert'
@@ -29,8 +29,6 @@ function sourceNameSuffix(): string {
 }
 
 describe('hostname policy reads', () => {
-  const restores: Array<() => void> = []
-  const sourceIds: Array<Parameters<typeof deleteTestBlacklistSource>[0]> = []
   let bloomSpy: MockInstance<typeof bloomFilter.checkBloomFilters>
   let localSpy: MockInstance<typeof policies.getLocalHostnamePolicies>
   let fullSpy: MockInstance<typeof policies.getFullHostnamePolicies>
@@ -41,12 +39,9 @@ describe('hostname policy reads', () => {
     localSpy = vi.spyOn(policies, 'getLocalHostnamePolicies')
     fullSpy = vi.spyOn(policies, 'getFullHostnamePolicies')
     domainSpy = vi.spyOn(policies, 'getBlocklistedDomainKeys')
-  })
-
-  afterEach(async () => {
-    for (const spy of [bloomSpy, localSpy, fullSpy, domainSpy]) spy.mockRestore()
-    for (const restore of restores.splice(0)) restore()
-    for (const sourceId of sourceIds.splice(0)) await deleteTestBlacklistSource(sourceId)
+    return () => {
+      for (const spy of [bloomSpy, localSpy, fullSpy, domainSpy]) spy.mockRestore()
+    }
   })
 
   function bloomAnswers(answer: (candidates: string[]) => BloomRead): void {
@@ -55,14 +50,17 @@ describe('hostname policy reads', () => {
 
   async function ownBlocklistedDomain(domain: string): Promise<void> {
     const name = `hostname-policy-${sourceNameSuffix()}`
-    sourceIds.push(
-      await createTestBlacklistSource({ type: 'url', name, url: 'https://example.com' }),
-    )
+    const sourceId = await createTestBlacklistSource({
+      type: 'url',
+      name,
+      url: 'https://example.com',
+    })
+    onTestFinished(() => deleteTestBlacklistSource(sourceId))
     await insertTestDomainBlacklist(domain, name)
   }
 
   function disableBloom(): void {
-    restores.push(
+    onTestFinished(
       overrideDynamicConfigFieldsForTest(bloomFilterConfig, {
         urlBlocklistBloomFilterEnabled: false,
       }),
@@ -215,7 +213,8 @@ describe('hostname policy reads', () => {
     const sourceName = `source-type-${sourceNameSuffix()}`
     const source = { name: sourceName, url: 'https://example.com/source-type.txt' }
     const hostnameId = (await upsertUrlHostnames(null, [domain])).get(domain)!
-    sourceIds.push(await createTestBlacklistSource({ ...source, type: 'url' }))
+    const sourceId = await createTestBlacklistSource({ ...source, type: 'url' })
+    onTestFinished(() => deleteTestBlacklistSource(sourceId))
     await insertTestDomainBlacklist(domain, sourceName)
     expect((await getTestHostnameRow(hostnameId))?.is_blocked).toBe(true)
 

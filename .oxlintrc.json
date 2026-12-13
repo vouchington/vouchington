@@ -1460,6 +1460,10 @@
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
+      "files": ["**/backend/services/urls-domains-blacklist/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["**/ts-shared/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

@@ -172,24 +172,23 @@ describe('blocklist bloom rebuild generation', () => {
   })
 
   it('removes the ready marker when the generation bump fails', async () => {
-    const order: string[] = []
-    vi.spyOn(bloomValkeyClient, 'invokeScript').mockImplementation(async () => {
-      order.push('bump')
-      throw new Error('bump failed')
-    })
-    vi.spyOn(bloomValkeyClient, 'unlink').mockImplementation(async keys => {
-      order.push(keys.join(','))
-      return 1
-    })
+    const bump = vi
+      .spyOn(bloomValkeyClient, 'invokeScript')
+      .mockRejectedValue(new Error('bump failed'))
+    const unlink = vi.spyOn(bloomValkeyClient, 'unlink').mockResolvedValue(1)
 
     await expect(invalidateUrlBlocklistReadyMarker()).rejects.toThrow('bump failed')
     await expect(invalidateEmailBlocklistReadyMarker()).rejects.toThrow('bump failed')
-    expect(order).toEqual([
-      'bump',
-      blocklistBloomReadyKey('url-blocklist'),
-      'bump',
-      blocklistBloomReadyKey('email-blocklist'),
+    expect(bump).toHaveBeenCalledTimes(2)
+    expect(unlink.mock.calls.map(([keys]) => keys)).toEqual([
+      [blocklistBloomReadyKey('url-blocklist')],
+      [blocklistBloomReadyKey('email-blocklist')],
     ])
+    const [urlBump, emailBump] = bump.mock.invocationCallOrder
+    const [urlUnlink, emailUnlink] = unlink.mock.invocationCallOrder
+    expect(urlBump).toBeLessThan(urlUnlink!)
+    expect(urlUnlink).toBeLessThan(emailBump!)
+    expect(emailBump).toBeLessThan(emailUnlink!)
   })
 
   it('reads numeric, binary, and empty script results as generation text', async () => {
