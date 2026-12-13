@@ -22,7 +22,13 @@ SELECT to_char(clock_timestamp(), 'HH24:MI:SS.MS') AS at,
   round(extract(epoch FROM clock_timestamp() - client.xact_start)::numeric, 2) AS transaction_s,
   array_to_string(client.blockers, ',') AS blocked_by,
   (SELECT string_agg(DISTINCT lock.locktype || ':' || lock.mode || ':'
-      || coalesce(lock.relation::regclass::text, lock.classid::text || '/' || lock.objid::text), ',')
+      -- regclass resolves against the sampler's catalog, even for a different database's lock.
+      || CASE
+        WHEN lock.relation IS NULL THEN lock.classid::text || '/' || lock.objid::text
+        WHEN lock.database IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()))
+          THEN lock.relation::regclass::text
+        ELSE 'database=' || lock.database::text || '/relation=' || lock.relation::text
+      END, ',')
     FROM pg_locks lock WHERE lock.pid = client.pid AND NOT lock.granted) AS waiting_for,
   left(regexp_replace(client.query, '\s+', ' ', 'g'), 120) AS query
 FROM client

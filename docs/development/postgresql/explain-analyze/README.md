@@ -6,10 +6,18 @@ Drop any manual `flock` wrapper on that path. The outer wrapper would hold the f
 command waits to acquire it. Child commands launched under the built-in lock inherit a marker and
 reuse the holder's lock. CI bypasses the lock.
 
-The publication and notification visibility fixtures each run on a separate copy of the seed
-database. Full runs, `EXPLAIN_SHARD=topics-retention`, and `EXPLAIN_DOMAIN=publication-topics`
-need a local PostgreSQL role that owns the seed, can create databases, and can connect to
-`template1`. Close connections to the seed before starting a replay so PostgreSQL can copy it.
+Full runs and replays of any shard or domain below need a local PostgreSQL role that owns
+the seed database, has `CREATEDB`, and can connect to `template1`. Close all connections to
+the seed before starting the replay. The runner copies the seed for each
+[isolated fixture](../../../../backend/scripts/explain-analyze/isolated-fixtures.mts) and
+drops that copy before creating the next one.
+
+| `EXPLAIN_SHARD`       | `EXPLAIN_DOMAIN`     | Fixtures that use copies                      |
+| --------------------- | -------------------- | --------------------------------------------- |
+| `topics-retention`    | `publication-topics` | Publication scope and notification visibility |
+| `topics-retention`    | `after-retention`    | AI usage retention                            |
+| `feeds-search`        | `search-entities`    | Crawler refresh and removal eligibility pages |
+| `embeddings-capacity` | `capacity-audit`     | Topic merge parent and alias capacity         |
 
 A small functional fixture cannot establish a selective large-table plan. Dispatch scenarios keep
 realistic noise in this standalone runner while unit tests cross bounded page boundaries, so plan
