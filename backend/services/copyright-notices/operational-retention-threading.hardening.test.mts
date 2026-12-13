@@ -44,8 +44,17 @@ describe('copyright thread erasure concurrent legal writers', () => {
     }
     expect(remaining).toBe(0)
     expect(await readCopyrightThreadTokenForIntake(intake.id, 'matched')).not.toBeNull()
-    const { page, message } = await raceCopyrightThreadWithCorrespondence(entry.noticeId, () =>
-      sweepCopyrightCaseThreads(options),
+    // A shared preservation generation change can restart the proof before the lock.
+    // Stop at the locked page so a later sweep cannot hide its transaction abort.
+    const { page, message } = await raceCopyrightThreadWithCorrespondence(
+      entry.noticeId,
+      async hasGenerationLock => {
+        for (let step = 0; step < 100; step += 1) {
+          const result = await sweepCopyrightCaseThreads(options)
+          if (hasGenerationLock()) return result
+        }
+        throw new Error('Thread sweep did not reach the generation write lock in 100 pages')
+      },
     )
     expect(page).toEqual({ scanned: 1, deleted: 0, hasMore: true })
     expect(await readCopyrightThreadTokenForIntake(intake.id, 'matched')).toBeNull()

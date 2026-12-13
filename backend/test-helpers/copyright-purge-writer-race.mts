@@ -16,7 +16,7 @@ export function raceCopyrightPurgeWithCorrespondence<Page>(
 /** A real correspondence writer contends with a thread erasure page holding its checked case. */
 export async function raceCopyrightThreadWithCorrespondence<Page>(
   noticeId: string,
-  page: () => Promise<Page>,
+  page: (hasGenerationLock: () => boolean) => Promise<Page>,
 ) {
   const { pageOutcome, message } = await raceCopyrightRetentionWithCorrespondence(
     noticeId,
@@ -61,7 +61,7 @@ async function writeThreadRaceCorrespondence(
 /** A real correspondence writer contends with a purge page holding its checked case. */
 async function raceCopyrightRetentionWithCorrespondence<Page>(
   noticeId: string,
-  purge: () => Promise<Page>,
+  runPage: (hasGenerationLock: () => boolean) => Promise<Page>,
   kind: 'purge' | 'thread',
 ) {
   const ready = Promise.withResolvers<number>()
@@ -85,7 +85,7 @@ async function raceCopyrightRetentionWithCorrespondence<Page>(
     })
   const restore =
     kind === 'purge' ? interceptBoundedRetentionTransaction(wrap) : interceptThreadTransaction(wrap)
-  const page = purge()
+  const page = runPage(() => captured)
   const pageSettled = Promise.allSettled([page])
   void page
     .then(() =>
