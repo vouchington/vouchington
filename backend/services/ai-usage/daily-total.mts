@@ -25,7 +25,7 @@ let dailyAiCostTotalCache: DailyAiCostTotalCacheEntry | null = null
 let dailyAiCostTotalRefresh: Pick<DailyAiCostTotalCacheEntry, 'day' | 'promise'> | null = null
 
 /**
- * Sums `cost_microunits` across every agent for the current UTC day. Unlike
+ * Sums `cost_microunits` across platform-funded agents for the current UTC day. Unlike
  * `getCommunityAiCostTotals` (totals.mts), this has no `communities` join -- so NULL-community_id
  * agents (chat, autotagger, ...) are included -- and is windowed to today, not
  * all-time. Backs the daily spend-ceiling check in the ai-agents worker (spend-cap-config.mts).
@@ -88,7 +88,7 @@ async function loadDailyAiCostTotalMicrounits(day: string): Promise<DailyAiCostT
     SELECT
       COALESCE(SUM(cost_microunits), 0)::TEXT AS total_microunits
     FROM ai_usage_records
-    WHERE id >= ${bounds.startBound}
+    WHERE agent_slug <> 'eval-byo' AND id >= ${bounds.startBound}
       AND id < ${bounds.endBound}
   `,
   )

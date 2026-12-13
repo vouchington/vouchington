@@ -55,6 +55,12 @@ describe('getDailyAiCostTotalMicrounits', () => {
         communityId: null,
         costMicrounits: 250,
       }),
+      // BYO usage is visible in reports, but does not count against platform spend.
+      insertTestAiUsageRecord({
+        id: getMinUuidv7ForDate(new Date(dayStartMs + 60_000)),
+        agentSlug: 'eval-byo',
+        costMicrounits: 500,
+      }),
       // The prior day's final millisecond -- must be excluded.
       insertTestAiUsageRecord({
         id: getMinUuidv7ForDate(new Date(dayStartMs - 1)),

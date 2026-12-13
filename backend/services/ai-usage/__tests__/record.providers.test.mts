@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import {
   acquireTestAiUsageDateReservation,
+  countAiUsageRecordsForAgent,
   createTestPost,
   createTestUser,
   findAiUsageRecordForPost,
@@ -36,6 +38,23 @@ describe('recordAiUsage across providers and transports', () => {
     await recordAiUsage({ ...options, agentSlug, postId: post.id })
     return findAiUsageRecordForPost(post.id, agentSlug)
   }
+
+  it('records a replayable provider response once across concurrent deliveries', async () => {
+    const agentSlug = `eval-test-${randomUUID()}`
+    const options = {
+      agentSlug,
+      provider: 'openai',
+      transport: 'direct',
+      model: 'gpt-6-luna',
+      serviceTier: 'default',
+      usage: usage({ inputTokens: 10, outputTokens: 5 }),
+      replayResponseId: randomUUID(),
+    }
+    await Promise.all([recordAiUsage(options), recordAiUsage(options)])
+    expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(1)
+    await recordAiUsage({ ...options, replayResponseId: randomUUID() })
+    expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(2)
+  })
 
   it('records an Anthropic call with split cache writes at the base Haiku rates', async () => {
     const row = await record('test-anthropic-cache', {

@@ -15,6 +15,8 @@ export interface RecordAiUsageOptions {
   classifierRunId?: string | null
   /** Milliseconds from the request leaving to the response body being read, when measured. */
   latencyMs?: number | null
+  /** Batch results can be polled repeatedly. Claim the response and its usage in one statement. */
+  replayResponseId?: string
   agentSlug: string
   promptVersionId?: string
   resolvedModel?: string
@@ -79,7 +81,19 @@ async function insertAiUsage(options: RecordAiUsageOptions, tierId: string): Pro
     { provider, model, serviceTier, usage },
     MODEL_PRICES,
   )
-  await write(sql`/* recordAiUsage */
+  const statement = sql`/* recordAiUsage */
+    WITH proposed AS (
+      SELECT uuidv7(COALESCE(${createdAt ?? null}::timestamptz - clock_timestamp(), INTERVAL '0')) AS ai_usage_record_id
+    )`
+  if (options.replayResponseId !== undefined) {
+    statement.append(sql`, claimed AS (
+        INSERT INTO ai_usage_provider_response_keys (response_id, ai_usage_record_id)
+        SELECT ${options.replayResponseId}, ai_usage_record_id FROM proposed
+        ON CONFLICT (response_id) DO NOTHING
+        RETURNING ai_usage_record_id
+      )`)
+  }
+  statement.append(sql`
     INSERT INTO ai_usage_records (
       id,
       community_id,
@@ -103,7 +117,7 @@ async function insertAiUsage(options: RecordAiUsageOptions, tierId: string): Pro
       cost_microunits,
       currency_code
     )
-    VALUES (uuidv7(COALESCE(${createdAt ?? null}::timestamptz - clock_timestamp(), INTERVAL '0')),
+    SELECT ai_usage_record_id,
       ${communityId ?? null},
       ${postId ?? null},
       ${classifierRunId ?? null},
@@ -123,6 +137,7 @@ async function insertAiUsage(options: RecordAiUsageOptions, tierId: string): Pro
       ${latencyMs ?? null},
       ${costMicrounits === null ? 'unpriced' : 'priced'},
       ${costMicrounits},
-      ${costMicrounits === null ? null : 'usd'})
-  `)
+      ${costMicrounits === null ? null : 'usd'}`)
+  statement.append(options.replayResponseId === undefined ? ' FROM proposed' : ' FROM claimed')
+  await write(statement)
 }
