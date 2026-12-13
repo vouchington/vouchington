@@ -44,21 +44,16 @@ describe('copyright thread erasure concurrent legal writers', () => {
     }
     expect(remaining).toBe(0)
     expect(await readCopyrightThreadTokenForIntake(intake.id, 'matched')).not.toBeNull()
-    // Any hold change in the shared database bumps the global preservation generation, which
-    // restarts this case's proof pages by design. Sweep until a page is ready to clear the token;
-    // the race helper pauses the first page that takes the generation write lock.
+    // A shared preservation generation change can restart the proof before the lock.
+    // Stop at the locked page so a later sweep cannot hide its transaction abort.
     const { page, message } = await raceCopyrightThreadWithCorrespondence(
       entry.noticeId,
-      async () => {
-        let result = await sweepCopyrightCaseThreads(options)
-        for (
-          let step = 0;
-          step < 100 && (await readCopyrightThreadTokenForIntake(intake.id, 'matched')) !== null;
-          step += 1
-        ) {
-          result = await sweepCopyrightCaseThreads(options)
+      async hasGenerationLock => {
+        for (let step = 0; step < 100; step += 1) {
+          const result = await sweepCopyrightCaseThreads(options)
+          if (hasGenerationLock()) return result
         }
-        return result
+        throw new Error('Thread sweep did not reach the generation write lock in 100 pages')
       },
     )
     expect(page).toEqual({ scanned: 1, deleted: 0, hasMore: true })
