@@ -8,6 +8,7 @@
   "type": "module",
   "scripts": {},
   "dependencies": {
+    "@vouchington/explain-plan": "^0.2.0",
     "@vouchington/localization": "^0.3.1",
     "@vouchington/localization-compiler": "^0.3.1",
     "@vouchington/postgres": "^0.6.4",

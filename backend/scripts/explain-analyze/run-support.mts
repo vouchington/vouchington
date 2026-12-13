@@ -1,4 +1,8 @@
-import type { ExplainPlanCacheMode, ExplainResult } from '@vouchington/explain-plan'
+import {
+  createPlanCapture,
+  type ExplainPlanCacheMode,
+  type ExplainResult,
+} from '@vouchington/explain-plan'
 import '@backend/service-registrations'
 import {
   enableQueryCapture,
@@ -9,7 +13,7 @@ import {
 } from '@voucha/test-helpers/explain-analyze'
 import { captureNamedRawPoolQueries, selectCapturedSetupSql } from './raw-pool-query-capture.mts'
 import type { PrivateUser } from '@services/users/types'
-import { writeFileSync, mkdirSync } from 'node:fs'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   assertAnalyzablePlan,
@@ -22,14 +26,11 @@ import { seedUuid } from './seed-data/common.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import { withSeedAnchorClock } from './seed-clock.mts'
 import { continuingAfterFailure } from './scenario-failures.mts'
+import { writePairedResults } from './paired-results.mts'
 import { fixtureTransaction } from './run-scenarios/rollback-fixture.mts'
 import { withScenarioSavepoint } from './run-scenarios/rollback-capture.mts'
-import { results, completedScenarioIds } from './capture-results.mts'
-import {
-  captureScenarioTwice,
-  writeSecondPassResults,
-  type BeforeExplain,
-} from './capture-passes.mts'
+import { results, repeatedResults, completedScenarioIds } from './capture-results.mts'
+import { captureScenarioTwice, reportResampling, type BeforeExplain } from './capture-passes.mts'
 
 export const SEED_PREFIX = '019e0000'
 export const OUTPUT_DIR = join(import.meta.dirname, 'output')
@@ -179,11 +180,10 @@ async function captureScenario(
   completedScenarioIds.push(label)
 }
 
-export function writeResults(outputDir = OUTPUT_DIR) {
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
-  const outputPath = join(outputDir, `results-${timestamp}.json`)
-  writeFileSync(outputPath, JSON.stringify({ results, completedScenarioIds }, null, 2))
-  writeSecondPassResults(outputPath, completedScenarioIds)
+export async function writeResults(outputDir = OUTPUT_DIR) {
+  const capture = createPlanCapture({ passes: [results, repeatedResults], completedScenarioIds })
+  const outputPath = await writePairedResults(outputDir, capture)
+  reportResampling()
   console.log(`\nResults written to: ${outputPath}`)
   console.log(`Total queries explained: ${results.length}`)
 }

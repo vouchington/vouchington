@@ -1,3 +1,4 @@
+import { alternativeProbe } from './seq-scan-ties.mts'
 import type { ExplainResult, PlanNode } from '@vouchington/explain-plan'
 import { describe, expect, it } from 'vitest'
 import { assertNoExcessivePlanWork } from './excessive-plan-work.mts'
@@ -14,7 +15,12 @@ describe('paired plan work allowances', () => {
         }),
         name: `boundedPage:${mode}`,
         plan_cache_mode: mode,
-        no_seq_scan_total_cost: cost,
+        probes: {
+          no_seq_scan: alternativeProbe(
+            { settings: { enable_seqscan: 'off' }, total_cost: cost },
+            true,
+          ),
+        },
       })
       const replay = (first: number, second: number) =>
         assertNoExcessivePlanWork([capture(first)], [capture(second)])

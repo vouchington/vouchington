@@ -60,7 +60,7 @@ export function findUncoveredOverflows(
 
 export type ResultWithOverflows = ExplainResult & { sample_overflow_rows?: Record<string, number> }
 
-// mergeShardResults validates every selected shard's manifest before analysis.
+// mergeShardCaptures validates every selected shard's manifest before analysis.
 // Full runs check the entire baseline independently of the contributor lists.
 export function findStaleSampleBaseline(
   results: readonly ResultWithOverflows[],

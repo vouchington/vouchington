@@ -88,7 +88,7 @@ describe('EXPLAIN change selection and required result', () => {
     expect(gate.needs).toEqual(['seed-explain', 'explain-analyze'])
     expect(workflow.jobs).not.toHaveProperty('analyze-explain-results')
     for (const command of [
-      'merge-shard-results.mts',
+      'merge-shard-captures.mts',
       'analyze.mts',
       'artifact-upload-outcome.mts',
     ]) {

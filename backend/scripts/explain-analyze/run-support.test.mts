@@ -1,4 +1,5 @@
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { readPlanCaptureFile } from '@vouchington/explain-plan'
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -52,16 +53,11 @@ describe('writeResults', () => {
     const outputDir = mkdtempSync(join(tmpdir(), 'explain-results-'))
     try {
       support.prepareOutputDir(outputDir)
-      support.writeResults(outputDir)
+      await support.writeResults(outputDir)
       const files = readdirSync(outputDir)
-      expect(files).toHaveLength(2)
-      const resultFile = files.find(name => name.startsWith('results-'))
-      if (!resultFile) throw new Error('writeResults did not create a new result file')
-      const repeatFile = resultFile.replace(/^results-/, 'repeat-')
-      const written = JSON.parse(readFileSync(join(outputDir, resultFile), 'utf8'))
-      expect(written).toMatchObject({ results: [failing], completedScenarioIds: [] })
-      const repeated = JSON.parse(readFileSync(join(outputDir, repeatFile), 'utf8'))
-      expect(repeated).toMatchObject({ results: [], completedScenarioIds: [] })
+      expect(files).toHaveLength(1)
+      const written = await readPlanCaptureFile(join(outputDir, files[0]))
+      expect(written).toMatchObject({ passes: [[failing], []], completed_scenario_ids: [] })
     } finally {
       rmSync(outputDir, { recursive: true, force: true })
     }

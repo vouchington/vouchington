@@ -1,4 +1,5 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { writeCoverageCapture } from './explain-coverage-fixture.mts'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { extractExecutedPostgresSql } from 'no-mistakes'
@@ -97,13 +98,10 @@ describe('EXPLAIN coverage for incomplete SQL', () => {
     const fixtureDir = mkdtempSync(join(tmpdir(), 'explain-coverage-pool-client-'))
     try {
       const resultsPath = join(fixtureDir, 'results.json')
-      writeFileSync(
-        resultsPath,
-        JSON.stringify({
-          results: [{ name: 'other', query_text: '/* other */ SELECT 1', scenario_id: 'fixture' }],
-          completedScenarioIds: ['fixture'],
-        }),
-      )
+      await writeCoverageCapture(resultsPath, {
+        results: [{ name: 'other', query_text: '/* other */ SELECT 1', scenario_id: 'fixture' }],
+        completedScenarioIds: ['fixture'],
+      })
       const report = await reportCoverage([sessionLocalRead], resultsPath, ['fixture'])
       expect(report).toMatchObject({ annotatedStatements: 1, reads: 1, coveredReads: 0 })
       expect(report.uncoveredReads.map(read => read.name)).toEqual(['readSessionItems'])
@@ -121,13 +119,10 @@ describe('EXPLAIN coverage for incomplete SQL', () => {
     const fixtureDir = mkdtempSync(join(tmpdir(), 'explain-internal-executors-'))
     try {
       const resultsPath = join(fixtureDir, 'results.json')
-      writeFileSync(
-        resultsPath,
-        JSON.stringify({
-          results: [{ name: 'other', query_text: '/* other */ SELECT 1', scenario_id: 'fixture' }],
-          completedScenarioIds: ['fixture'],
-        }),
-      )
+      await writeCoverageCapture(resultsPath, {
+        results: [{ name: 'other', query_text: '/* other */ SELECT 1', scenario_id: 'fixture' }],
+        completedScenarioIds: ['fixture'],
+      })
       const report = await reportCoverage(sources, resultsPath, ['fixture'])
       expect(report.uncoveredReads.map(read => read.name)).toEqual([
         'upsertUserAgentString',

@@ -1,7 +1,9 @@
+import { createPlanCapture, writePlanCaptureFile } from '@vouchington/explain-plan'
 import { describe, expect, it } from 'vitest'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { alternativeProbe, forcedProbe } from './seq-scan-ties.mts'
 import { assertNoNewSeqScans } from './seq-scan-baseline.mts'
 import { loadLatestPairedResults } from './paired-results.mts'
 
@@ -132,26 +134,40 @@ describe('explain analyze summary helpers', () => {
     ).toThrow('changed its query identities')
   })
 
-  it('requires a paired artifact from the same completed scenario manifest', () => {
+  it('requires exactly two passes sharing one manifest', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'explain-pair-'))
-    const firstPath = join(directory, 'results-2026-10-14T00-00-00-000Z.json')
-    const repeatPath = join(directory, 'repeat-2026-10-14T00-00-00-000Z.json')
+    const path = join(directory, 'capture-2026.json')
     try {
-      writeFileSync(
-        firstPath,
-        JSON.stringify({ results: [{ name: 'a' }], completedScenarioIds: ['a'] }),
+      const single = createPlanCapture({ passes: [[]], completedScenarioIds: ['a'] })
+      await writePlanCaptureFile(path, single)
+      await expect(loadLatestPairedResults(directory)).rejects.toThrow(
+        'Expected two EXPLAIN passes',
       )
-      expect(() => loadLatestPairedResults(directory)).toThrow('Missing repeated EXPLAIN capture')
-      writeFileSync(
-        repeatPath,
-        JSON.stringify({ results: [{ name: 'a' }], completedScenarioIds: ['b'] }),
-      )
-      expect(() => loadLatestPairedResults(directory)).toThrow('changed its scenario manifest')
-      writeFileSync(
-        repeatPath,
-        JSON.stringify({ results: [{ name: 'a' }], completedScenarioIds: ['a'] }),
-      )
-      expect(loadLatestPairedResults(directory).repeatedResults).toEqual([{ name: 'a' }])
+      const result = {
+        name: 'a',
+        scenario_id: 'a',
+        query_text: 'fixture',
+        timestamp: '2026-01-01T00:00:00Z',
+        execution_time_ms: 1,
+        planning_time_ms: 1,
+        plan: {},
+        probes: {
+          no_seq_scan: alternativeProbe(
+            { settings: { enable_seqscan: 'off' }, total_cost: 12 },
+            false,
+          ),
+          force_seq_scan: forcedProbe(
+            { settings: { enable_indexscan: 'off' }, total_cost: 27 },
+            { posts: 15 },
+          ),
+        },
+      }
+      const paired = createPlanCapture({
+        passes: [[result], [{ ...result, execution_time_ms: 2 }]],
+        completedScenarioIds: ['a'],
+      })
+      await writePlanCaptureFile(path, paired)
+      expect((await loadLatestPairedResults(directory)).capture).toEqual(paired)
     } finally {
       rmSync(directory, { recursive: true, force: true })
     }

@@ -5,9 +5,9 @@
 //   pnpm run explain:dump                          # print to stdout
 //   pnpm run explain:dump | your-llm-cli -p "analyze..." # replace 'your-llm-cli' with your actual LLM CLI
 //
-import { type ExplainResult, hasLaunchedParallelWorkers } from '@vouchington/explain-plan'
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { hasLaunchedParallelWorkers } from '@vouchington/explain-plan'
+import { loadLatestPairedResults } from './paired-results.mts'
+import { basename, join } from 'node:path'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 
 const OUTPUT_DIR = join(import.meta.dirname, 'output')
@@ -77,29 +77,11 @@ function formatPlan(plan: unknown, indent = 0): string {
   return lines.join('\n')
 }
 
-function main() {
-  let files: string[]
-  try {
-    files = readdirSync(OUTPUT_DIR)
-      .filter(f => f.startsWith('results-') && f.endsWith('.json'))
-      .toSorted()
-      .toReversed()
-  } catch {
-    console.error(`No output directory found at ${OUTPUT_DIR}. Run explain:run first.`)
-    process.exit(1)
-  }
-
-  if (files.length === 0) {
-    console.error('No result files found. Run explain:run first.')
-    process.exit(1)
-  }
-
-  const latest = files[0]
-  const filePath = join(OUTPUT_DIR, latest)
+async function main() {
+  const { filePath, capture } = await loadLatestPairedResults(OUTPUT_DIR)
+  const [results] = capture.passes
+  const latest = basename(filePath)
   console.error(`Reading: ${filePath}`)
-
-  const { results } = JSON.parse(readFileSync(filePath, 'utf8')) as { results: ExplainResult[] }
-
   console.log(`# EXPLAIN ANALYZE Results (${results.length} queries)`)
   console.log(`# Source: ${latest}\n`)
 
@@ -123,4 +105,4 @@ function main() {
   process.exitCode = 0
 }
 
-main()
+await main()

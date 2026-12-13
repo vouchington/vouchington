@@ -5,11 +5,7 @@ import {
 } from '@vouchington/explain-plan'
 import { PLAN_ANALYSIS_OPTIONS } from './plan-analysis-options.mts'
 import { BASELINE_FINGERPRINTS } from './seq-scan-baseline-data.mts'
-import {
-  isSeqScanNearTie,
-  isStaleSeqScanNearTie,
-  type ProbedExplainResult,
-} from './seq-scan-ties.mts'
+import { isSeqScanNearTie, isStaleSeqScanNearTie, forcedScanCosts } from './seq-scan-ties.mts'
 
 export type SeqScanBaseline = Readonly<Record<string, readonly string[]>>
 
@@ -130,8 +126,8 @@ function getStaleNearTies(
   repeatedResults: readonly ExplainResult[],
 ): string[] {
   return [...firstResults, ...repeatedResults].flatMap(result =>
-    Object.keys((result as ProbedExplainResult).forced_seq_scans ?? {})
-      .filter(relation => isStaleSeqScanNearTie(result as ProbedExplainResult, relation))
+    Object.keys(forcedScanCosts(result))
+      .filter(relation => isStaleSeqScanNearTie(result, relation))
       .map(relation => `${getExplainResultIdentity(result)}:${relation}`),
   )
 }

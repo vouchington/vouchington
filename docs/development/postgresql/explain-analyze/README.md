@@ -6,6 +6,12 @@ Drop any manual `flock` wrapper on that path. The outer wrapper would hold the f
 command waits to acquire it. Child commands launched under the built-in lock inherit a marker and
 reuse the holder's lock. CI bypasses the lock.
 
+Each shard writes one versioned `capture-*.json` under `backend/scripts/explain-analyze/output/`.
+The merged capture uses the same format. Pass 0 holds the first run and pass 1 the repeat.
+Use `readPlanCaptureFile` from `@vouchington/explain-plan` to validate and read both passes.
+Plan-only probes store planner settings, total cost and scan facts without the alternative plan.
+Only executed captures need permission to set `track_functions`.
+
 Full runs and replays of any shard or domain below need a local PostgreSQL role that owns
 the seed database, has `CREATEDB`, and can connect to `template1`. Close all connections to
 the seed before starting the replay. A full local run makes one disposable copy of the seed.

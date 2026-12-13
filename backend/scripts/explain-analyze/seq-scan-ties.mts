@@ -1,4 +1,10 @@
-import { collectNodes, type ExplainResult, isLargeTable } from '@vouchington/explain-plan'
+import {
+  collectNodes,
+  planTotalCost,
+  type ExplainProbe,
+  type ExplainResult,
+  isLargeTable,
+} from '@vouchington/explain-plan'
 import { PLAN_ANALYSIS_OPTIONS, parentRelationName } from './plan-analysis-options.mts'
 
 /**
@@ -11,23 +17,29 @@ import { PLAN_ANALYSIS_OPTIONS, parentRelationName } from './plan-analysis-optio
  */
 const SEQ_SCAN_TIE_RATIO = 0.25
 
-/** `no_seq_scan_total_cost` is the plan-only cost with `enable_seqscan = off`, set at capture. */
-export type ProbedExplainResult = ExplainResult & {
-  no_seq_scan_total_cost?: number
-  /** Baselined relations absent from the plan, each priced plan-only with index scans disabled. */
-  forced_seq_scans?: Readonly<Record<string, { total_cost: number; scan_cost: number }>>
+type AlternativeProbe = ExplainProbe & { avoids_target_scans: boolean }
+type ForcedProbe = ExplainProbe & { scan_costs: Record<string, number> }
+
+export function alternativeCost(result: ExplainResult): number | undefined {
+  const probe = result.probes?.no_seq_scan as AlternativeProbe | undefined
+  return probe?.avoids_target_scans ? probe.total_cost : undefined
+}
+
+export function forcedScanCosts(result: ExplainResult) {
+  const probe = result.probes?.force_seq_scan as ForcedProbe | undefined
+  return probe?.scan_costs ?? {}
+}
+
+export function alternativeProbe(probe: ExplainProbe, avoids: boolean): AlternativeProbe {
+  return { ...probe, avoids_target_scans: avoids }
+}
+
+export function forcedProbe(probe: ExplainProbe, costs: Record<string, number>): ForcedProbe {
+  return { ...probe, scan_costs: costs }
 }
 
 /** The forced plan's total cost and the cost of its sequential scan nodes on one relation. */
 type ForcedSeqScan = { total_cost: number; scan_cost: number }
-
-function planTotalCost(plan: unknown): number | undefined {
-  if (plan == null || typeof plan !== 'object' || Array.isArray(plan)) return undefined
-  const root = (plan as Record<string, unknown>)['Plan']
-  if (root == null || typeof root !== 'object') return undefined
-  const cost = (root as Record<string, unknown>)['Total Cost']
-  return typeof cost === 'number' ? cost : undefined
-}
 
 /**
  * The probe plan's total cost, only when it really avoids a sequential scan of every relation in
@@ -98,18 +110,19 @@ function chosenRelationCost(plan: unknown, relation: string): number | undefined
  * the rest of the statement replans, and a nested-loop index probe is not a fix merely because
  * one execution is cheap.
  */
-export function isStaleSeqScanNearTie(result: ProbedExplainResult, relation: string): boolean {
-  const forced = result.forced_seq_scans?.[relation]
+export function isStaleSeqScanNearTie(result: ExplainResult, relation: string): boolean {
+  const forced = result.probes?.force_seq_scan
+  const scanCost = forcedScanCosts(result)[relation]
   const chosen = planTotalCost(result.plan)
-  if (forced === undefined || chosen === undefined) return false
-  const limit = forced.scan_cost * SEQ_SCAN_TIE_RATIO
+  if (forced === undefined || scanCost === undefined || chosen === undefined) return false
+  const limit = scanCost * SEQ_SCAN_TIE_RATIO
   if (forced.total_cost - chosen <= limit) return true
   const chosenScan = chosenRelationCost(result.plan, relation)
-  return chosenScan !== undefined && forced.scan_cost - chosenScan <= limit
+  return chosenScan !== undefined && scanCost - chosenScan <= limit
 }
 
-export function isSeqScanNearTie(result: ProbedExplainResult): boolean {
-  const withoutSeqScan = result.no_seq_scan_total_cost
+export function isSeqScanNearTie(result: ExplainResult): boolean {
+  const withoutSeqScan = alternativeCost(result)
   const withSeqScan = planTotalCost(result.plan)
   const scanCost = seqScanCost(result.plan)
   if (withoutSeqScan === undefined || withSeqScan === undefined || scanCost === 0) return false

@@ -1,3 +1,4 @@
+import { createTestUser, userScanProbe } from '@voucha/test-helpers'
 import { describe, expect, it, vi } from 'vitest'
 
 /**
@@ -7,9 +8,9 @@ import { describe, expect, it, vi } from 'vitest'
  */
 async function freshCapture() {
   vi.resetModules()
-  const { captureScenarioTwice } = await import('./capture-passes.mts')
+  const { capturePlan, captureScenarioTwice } = await import('./capture-passes.mts')
   const { registerScenarioContract } = await import('./plan-expectations.mts')
-  return { captureScenarioTwice, registerScenarioContract }
+  return { capturePlan, captureScenarioTwice, registerScenarioContract }
 }
 
 function captureInput(scenarioId: string) {
@@ -27,6 +28,47 @@ function captureInput(scenarioId: string) {
     localSettings: { max_parallel_workers_per_gather: '2' },
   }
 }
+
+describe('EXPLAIN sequential scan probes', () => {
+  async function captureUsers(path: keyof typeof userScanProbe) {
+    const { capturePlan, registerScenarioContract } = await freshCapture()
+    const indexed = path === 'indexed'
+    const scenarioId = indexed ? 'search-admin-users-email' : 'post-search-new'
+    registerScenarioContract(scenarioId, { expectations: [] })
+    const user = await createTestUser()
+    // Capture directly so the between-pass ANALYZE never resamples the shared users table.
+    return capturePlan(
+      {
+        name: indexed ? 'searchAdminUsers:email:force_custom_plan' : 'unindexed-users',
+        scenarioId,
+        captureIndex: 0,
+        planCacheMode: 'force_custom_plan',
+        text: userScanProbe[path],
+        values: [user.id],
+        // Prefer the primary key even on a freshly migrated database with only one heap page.
+        localSettings: { random_page_cost: '0.1', seq_page_cost: '10' },
+      },
+      1,
+    )
+  }
+
+  it('records that disabling sequential scans cannot avoid an unindexed users scan', async () => {
+    const result = await captureUsers('unindexed')
+    expect(result.probes?.no_seq_scan).toMatchObject({
+      settings: { enable_seqscan: 'off' },
+      avoids_target_scans: false,
+    })
+    expect(result.probes?.no_seq_scan).not.toHaveProperty('plan')
+  })
+
+  it('records the forced users scan cost when a baselined lookup uses the index', async () => {
+    const result = await captureUsers('indexed')
+    expect(result.probes?.force_seq_scan).toMatchObject({
+      scan_costs: { users: expect.any(Number) },
+    })
+    expect(result.probes?.force_seq_scan).not.toHaveProperty('plan')
+  })
+})
 
 describe('EXPLAIN function-call capture', () => {
   it('counts a capped scenario in a serial replay while retaining the original plan', async () => {

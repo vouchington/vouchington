@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { writeCoverageCapture } from './explain-coverage-fixture.mts'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -34,26 +35,20 @@ describe('EXPLAIN coverage locking reads', () => {
     const fixtureDir = mkdtempSync(join(tmpdir(), 'explain-coverage-partial-'))
     try {
       const resultsPath = join(fixtureDir, 'results.json')
-      writeFileSync(
-        resultsPath,
-        JSON.stringify({
-          results: [{ name: 'lock', query_text: '/* lock */ SELECT 1', scenario_id: 'first' }],
-          completedScenarioIds: ['first'],
-        }),
-      )
+      await writeCoverageCapture(resultsPath, {
+        results: [{ name: 'lock', query_text: '/* lock */ SELECT 1', scenario_id: 'first' }],
+        completedScenarioIds: ['first'],
+      })
       await expect(reportCoverage([], resultsPath, ['first', 'later'])).rejects.toThrow(
         'Incomplete EXPLAIN scenario artifact',
       )
-      writeFileSync(
-        resultsPath,
-        JSON.stringify({
-          results: [
-            { name: 'lock', query_text: '/* lock */ SELECT 1', scenario_id: 'first' },
-            { name: 'late', query_text: '/* late */ SELECT 1', scenario_id: 'later' },
-          ],
-          completedScenarioIds: ['first'],
-        }),
-      )
+      await writeCoverageCapture(resultsPath, {
+        results: [
+          { name: 'lock', query_text: '/* lock */ SELECT 1', scenario_id: 'first' },
+          { name: 'late', query_text: '/* late */ SELECT 1', scenario_id: 'later' },
+        ],
+        completedScenarioIds: ['first'],
+      })
       await expect(reportCoverage([], resultsPath, ['first', 'later'])).rejects.toThrow(
         'Incomplete EXPLAIN scenario artifact',
       )

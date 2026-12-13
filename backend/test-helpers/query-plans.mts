@@ -38,3 +38,10 @@ export function collectPlanNodes(value: unknown): Array<Record<string, unknown>>
   const record = value as Record<string, unknown>
   return [record, ...Object.values(record).flatMap(collectPlanNodes)]
 }
+
+// The expression has no supporting index. Reading markdown also rules out an index-only scan.
+export const userScanProbe = {
+  unindexed:
+    '/* scanProbeUsers */ SELECT markdown FROM users WHERE reverse(id::text) = reverse($1::uuid::text)',
+  indexed: '/* lookupProbeUser */ SELECT markdown FROM users WHERE id = $1::uuid',
+} as const

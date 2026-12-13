@@ -1,6 +1,8 @@
 import { getTransactionClient } from '@data-stores/psql'
 import {
   explainAnalyze as captureExplain,
+  explainProbe as captureProbe,
+  type ExplainAnalyzeOptions,
   type ExplainPlanCacheMode,
   type ExplainResult,
 } from '@vouchington/explain-plan'
@@ -63,9 +65,39 @@ export async function explainAnalyze(
   }
 
   const { transaction, ...captureOptions } = options
-  const statementTag = 'explainAnalyze'
   return captureExplain({
     ...captureOptions,
+    ...captureContext(name, text, values, transaction, options.jit),
+  })
+}
+
+export function explainProbe(input: {
+  name: string
+  text: string
+  values: readonly unknown[]
+  transaction?: TransactionQuery
+  planCacheMode: ExplainPlanCacheMode
+  setupSql?: string
+  localSettings: Readonly<Record<string, string>>
+}) {
+  const { name, text, values, transaction, planCacheMode, setupSql, localSettings } = input
+  return captureProbe({
+    ...captureContext(name, text, values, transaction),
+    planCacheMode,
+    setupSql,
+    localSettings,
+  })
+}
+
+function captureContext(
+  name: string,
+  text: string,
+  values?: readonly unknown[],
+  transaction?: TransactionQuery,
+  jit?: 'on' | 'off',
+): ExplainAnalyzeOptions {
+  const statementTag = 'explainAnalyze'
+  return {
     withClient: async run => {
       if (transaction) {
         const client = getTransactionClient(transaction)
@@ -96,10 +128,10 @@ export async function explainAnalyze(
     name,
     text,
     values: values ?? [],
-    jit: options.jit ?? getExplainJitMode(),
+    jit: jit ?? getExplainJitMode(),
     workMem: EXPLAIN_WORK_MEM,
     statementTag,
-  })
+  }
 }
 
 function getExplainJitMode(): 'on' | 'off' {

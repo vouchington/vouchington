@@ -6,9 +6,8 @@ import {
   hasLaunchedParallelWorkers,
 } from '@vouchington/explain-plan'
 import { createHash } from 'node:crypto'
-import { writeFileSync } from 'node:fs'
 import { write, type TransactionQuery } from '@data-stores/psql'
-import { explainAnalyze } from '@voucha/test-helpers/explain-analyze'
+import { explainAnalyze, explainProbe } from '@voucha/test-helpers/explain-analyze'
 import { getSelectiveScanRelations } from './excessive-plan-work.mts'
 import { assertAnalyzablePlan, assertRequiredPlanShape } from './plan-gates.mts'
 import { reportPlanAdvisory } from './plan-advisory.mts'
@@ -16,7 +15,12 @@ import { MissingStatisticsError, reportGatedTableSample } from './statistics-sam
 import { getScenarioContract } from './plan-expectations.mts'
 import { PLAN_ANALYSIS_OPTIONS } from './plan-analysis-options.mts'
 import { getResampleRelations, SEQ_SCAN_BASELINE } from './seq-scan-baseline.mts'
-import { costWithoutSeqScan, forcedSeqScan, type ProbedExplainResult } from './seq-scan-ties.mts'
+import {
+  costWithoutSeqScan,
+  forcedSeqScan,
+  alternativeProbe,
+  forcedProbe,
+} from './seq-scan-ties.mts'
 import { repeatedResults } from './capture-results.mts'
 
 export type BeforeExplain = (input: {
@@ -49,7 +53,7 @@ const resample = { statements: 0, milliseconds: 0 }
 
 function explainCaptured(
   input: Capture,
-  options: { localSettings?: Readonly<Record<string, string>>; planOnly?: boolean } = {},
+  options: { localSettings?: Readonly<Record<string, string>> } = {},
 ) {
   const { name, text, values, localSettings, setupSql, planCacheMode, transaction } = input
   const captureOptions = { localSettings, setupSql, planCacheMode, transaction, ...options }
@@ -59,16 +63,19 @@ function explainCaptured(
 // The paired captures share one database, so they cannot show that a sequential scan is a coin
 // flip across databases. Price the same statement without sequential scans, plan only, so the
 // gate can tell a near-tie from a missing index (see seq-scan-ties.mts).
-async function probeSeqScanAlternative(input: Capture, result: ProbedExplainResult) {
+async function probeSeqScanAlternative(input: Capture, result: ExplainResult) {
   const scannedRelations = getLargeTableSeqScanRelations(result, PLAN_ANALYSIS_OPTIONS)
   await probeBaselinedScans(input, result, scannedRelations)
   const probedRelations = [...new Set([...scannedRelations, ...getSelectiveScanRelations(result)])]
   if (probedRelations.length === 0) return
-  const probe = await explainCaptured(input, {
+  const { plan, ...probe } = await explainProbe({
+    ...input,
     localSettings: { ...input.localSettings, enable_seqscan: 'off' },
-    planOnly: true,
   })
-  result.no_seq_scan_total_cost = costWithoutSeqScan(probe.plan, probedRelations)
+  result.probes = {
+    ...result.probes,
+    no_seq_scan: alternativeProbe(probe, costWithoutSeqScan(plan, probedRelations) !== undefined),
+  }
 }
 
 // The mirror image: a baselined scan the planner skipped this run may only have lost a coin flip.
@@ -76,32 +83,32 @@ async function probeSeqScanAlternative(input: Capture, result: ProbedExplainResu
 // SEQ_SCAN_TIE_RATIO of the chosen plan keeps the stale entry advisory.
 async function probeBaselinedScans(
   input: Capture,
-  result: ProbedExplainResult,
+  result: ExplainResult,
   scannedRelations: readonly string[],
 ) {
   const baselined = (SEQ_SCAN_BASELINE[getExplainResultIdentity(result)] ?? []).filter(
     relation => !scannedRelations.includes(relation),
   )
   if (baselined.length === 0) return
-  const forced = await explainCaptured(input, {
+  const { plan, ...forced } = await explainProbe({
+    ...input,
     localSettings: {
       ...input.localSettings,
       enable_indexscan: 'off',
       enable_bitmapscan: 'off',
       enable_indexonlyscan: 'off',
     },
-    planOnly: true,
   })
   const scans = Object.fromEntries(
     baselined.flatMap(relation => {
-      const scan = forcedSeqScan(forced.plan, relation)
-      return scan ? [[relation, scan]] : []
+      const scan = forcedSeqScan(plan, relation)
+      return scan ? [[relation, scan.scan_cost]] : []
     }),
   )
-  if (Object.keys(scans).length > 0) result.forced_seq_scans = scans
+  result.probes = { ...result.probes, force_seq_scan: forcedProbe(forced, scans) }
 }
 
-async function capturePlan(input: Capture, pass: 1 | 2): Promise<ExplainResult> {
+export async function capturePlan(input: Capture, pass: 1 | 2): Promise<ExplainResult> {
   const contract = getScenarioContract(input.scenarioId)
   if (seedPlanDiagnosticScenarios.has(input.scenarioId)) {
     const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
@@ -185,14 +192,7 @@ export async function captureScenarioTwice(
   return secondResults
 }
 
-export function writeSecondPassResults(firstPath: string, completedScenarioIds: readonly string[]) {
-  const secondPath = firstPath.replace(/\/results-([^/]+)\.json$/, '/repeat-$1.json')
-  if (secondPath === firstPath) throw new Error('Unexpected first EXPLAIN result path')
-  writeFileSync(
-    secondPath,
-    JSON.stringify({ results: repeatedResults, completedScenarioIds }, null, 2),
-  )
-  console.log(`Repeated EXPLAIN results written to: ${secondPath}`)
+export function reportResampling() {
   console.log(
     `Between-pass ANALYZE: ${resample.statements} statements, ${(resample.milliseconds / 1000).toFixed(1)}s`,
   )
