@@ -65,6 +65,20 @@ interval (`start` inclusive, `end` exclusive). Each remaining line contains the 
 artifact ID, its creation time, and its report. Every upload expires in seven days, so
 the daily job carries forward the previous digest's history.
 
+## Static first on pull requests
+
+Static analysis fails on about 16% of pull request runs, so on pull requests the expensive suites
+wait for it: backend unit, EXPLAIN, Playwright and the web, web API, web integration and Storybook
+shards. Cheap jobs (`changes`, `plan`, `prepare-postgres`, the area static checks and the module
+suites) start at once. A job cannot `needs:` a job in another workflow, so
+[Backend and Web CI](../../.github/workflows/backend-web.yml) calls
+[`static-code-analysis.yml`](../../.github/workflows/static-code-analysis.yml) as `static-analysis`
+on pull requests, and the `static-gate` job there reports the required `static` check. The
+[Static](../../.github/workflows/static.yml) workflow has no pull request trigger, so the check
+reports once. Merge groups and main keep their graph: Static runs beside Backend and Web and
+reports `static`, and `static-gate` is skipped under a different name. The cost is the analysis
+wall time (about 2 minutes at the median) before the gated suites start on a passing pull request.
+
 ## Main tests and Nightly
 
 [`main-tests.yml`](../../.github/workflows/main-tests.yml) runs every full backend and web suite on

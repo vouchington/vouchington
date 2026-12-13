@@ -137,6 +137,38 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
+  # Pull requests only: the expensive suites wait for the repository-wide static analysis, which
+  # fails on about 16% of pull request runs, so a failing push stops before it spends a runner-hour.
+  # Cheap jobs (changes, plan, prepare-postgres, static-backend, static-web, modules) start at
+  # once. Merge groups and main keep the Static workflow and the current graph. A job cannot
+  # `needs:` another workflow, so this run calls the analysis itself and Static has no pull request
+  # trigger. See docs/development/ci.md.
+  static-analysis:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/static-code-analysis.yml
+    permissions:
+      contents: read
+      issues: read
+
+  # Reports the required `static` check on pull requests, where the Static workflow does not run.
+  # The name differs on other events, so the merge-group run of Static reports `static` once.
+  static-gate:
+    name: ${{ github.event_name == 'pull_request' && 'static' || 'static (pull requests only)' }}
+    if: ${{ github.event_name == 'pull_request' && !cancelled() }}
+    needs: [static-analysis]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASH_ENV: /dev/null
+    permissions:
+      contents: read
+    steps:
+      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
+        timeout-minutes: 1
+        with:
+          results: >-
+            {"static-analysis":{"result":"${{ needs.static-analysis.result }}"}}
+
   static-backend:
     needs: [changes]
     if: >-
@@ -245,9 +277,10 @@ jobs:
       contents: read
 
   test-backend-unit:
-    needs: [prepare-postgres, plan]
+    needs: [prepare-postgres, plan, static-analysis]
     if: >-
       !cancelled() &&
+      (github.event_name != 'pull_request' || needs.static-analysis.result == 'success') &&
       needs.prepare-postgres.result == 'success' &&
       needs.plan.outputs.backend-unit != '[]'
     uses: ./.github/workflows/tests-backend-unit.yml
@@ -345,10 +378,11 @@ jobs:
         run: node .github/workflows/explain-shard-selection-run.mts
 
   test-explain-analyze:
-    needs: [changes, prepare-postgres, explain-shard-selection]
+    needs: [changes, prepare-postgres, explain-shard-selection, static-analysis]
     # The gate reports a result even when the Backend area did not prepare a database.
     if: >-
       !cancelled() &&
+      (github.event_name != 'pull_request' || needs.static-analysis.result == 'success') &&
       needs.changes.result == 'success' &&
       (needs.prepare-postgres.result == 'success' || needs.prepare-postgres.result == 'skipped')
     uses: ./.github/workflows/explain-analyze.yml
@@ -406,6 +440,7 @@ jobs:
   coverage:
     needs:
       [
+        static-analysis,
         static-backend,
         prepare-postgres,
         test-backend-modules,
@@ -416,6 +451,7 @@ jobs:
     if: >-
       !cancelled() &&
       github.event_name == 'pull_request' &&
+      needs.static-analysis.result == 'success' &&
       needs.static-backend.result == 'success' &&
       needs.prepare-postgres.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
@@ -433,6 +469,7 @@ jobs:
     needs:
       [
         changes,
+        static-analysis,
         static-backend,
         prepare-postgres,
         no-mistakes-postgres,
@@ -457,7 +494,7 @@ jobs:
         timeout-minutes: 1
         with:
           results: >-
-            {"changes":{"result":"${{ needs.changes.result }}"},"static-backend":{"result":"${{ needs.static-backend.result }}"},"prepare-postgres":{"result":"${{ needs.prepare-postgres.result }}"},"no-mistakes-postgres":{"result":"${{ needs.no-mistakes-postgres.result }}"},"test-backend-modules":{"result":"${{ needs.test-backend-modules.result }}"},"test-backend-unit":{"result":"${{ needs.test-backend-unit.result }}"},"test-postgres-schema":{"result":"${{ needs.test-postgres-schema.result }}"},"backend-smoke":{"result":"${{ needs.backend-smoke.result }}"},"test-explain-analyze":{"result":"${{ needs.test-explain-analyze.result }}"},"typecheck-bun":{"result":"${{ needs.typecheck-bun.result }}"},"validate-backend-images":{"result":"${{ needs.validate-backend-images.result }}"},"publish-backend-images":{"result":"${{ needs.publish-backend-images.result }}"},"coverage":{"result":"${{ needs.coverage.result }}"}}
+            {"changes":{"result":"${{ needs.changes.result }}"},"static-analysis":{"result":"${{ needs.static-analysis.result }}"},"static-backend":{"result":"${{ needs.static-backend.result }}"},"prepare-postgres":{"result":"${{ needs.prepare-postgres.result }}"},"no-mistakes-postgres":{"result":"${{ needs.no-mistakes-postgres.result }}"},"test-backend-modules":{"result":"${{ needs.test-backend-modules.result }}"},"test-backend-unit":{"result":"${{ needs.test-backend-unit.result }}"},"test-postgres-schema":{"result":"${{ needs.test-postgres-schema.result }}"},"backend-smoke":{"result":"${{ needs.backend-smoke.result }}"},"test-explain-analyze":{"result":"${{ needs.test-explain-analyze.result }}"},"typecheck-bun":{"result":"${{ needs.typecheck-bun.result }}"},"validate-backend-images":{"result":"${{ needs.validate-backend-images.result }}"},"publish-backend-images":{"result":"${{ needs.publish-backend-images.result }}"},"coverage":{"result":"${{ needs.coverage.result }}"}}
 
   # Merge-group fail fast: when a gate-feeding suite fails, cancel this run so the required gate
   # fails on that job now instead of after the slowest suite. These jobs check out nothing and run no
@@ -669,9 +706,10 @@ jobs:
       contents: read
 
   test-web:
-    needs: [changes, static-web, plan]
+    needs: [changes, static-web, plan, static-analysis]
     if: >-
       !cancelled() &&
+      (github.event_name != 'pull_request' || needs.static-analysis.result == 'success') &&
       needs.static-web.result == 'success' && needs.changes.outputs.area-web == 'true' &&
       needs.plan.outputs.web != '[]'
     uses: ./.github/workflows/tests-web.yml
@@ -683,9 +721,10 @@ jobs:
       contents: read
 
   test-web-api:
-    needs: [changes, static-web, plan]
+    needs: [changes, static-web, plan, static-analysis]
     if: >-
       !cancelled() &&
+      (github.event_name != 'pull_request' || needs.static-analysis.result == 'success') &&
       needs.static-web.result == 'success' && needs.changes.outputs.area-web == 'true' &&
       needs.plan.outputs.web-api != '[]'
     uses: ./.github/workflows/tests-web-api.yml
@@ -697,9 +736,10 @@ jobs:
       contents: read
 
   test-web-integration:
-    needs: [changes, static-web, plan]
+    needs: [changes, static-web, plan, static-analysis]
     if: >-
       !cancelled() &&
+      (github.event_name != 'pull_request' || needs.static-analysis.result == 'success') &&
       needs.static-web.result == 'success' && needs.changes.outputs.area-web == 'true' &&
       needs.plan.outputs.web-integration != '[]'
     uses: ./.github/workflows/tests-web-integration.yml
@@ -713,9 +753,10 @@ jobs:
 
   # Same-repository contributors and exact dependency bots only; see storybook.yml.
   storybook:
-    needs: [changes, static-web, plan]
+    needs: [changes, static-web, plan, static-analysis]
     if: >-
       !cancelled() &&
+      (github.event_name != 'pull_request' || needs.static-analysis.result == 'success') &&
       needs.static-web.result == 'success' && needs.changes.outputs.area-web == 'true' &&
       (needs.plan.outputs.storybook-node != '[]' || needs.plan.outputs.storybook-browser != '[]') &&
       (needs.changes.outputs.trusted-secret-context == 'true' ||
@@ -734,9 +775,10 @@ jobs:
       contents: read
 
   test-playwright:
-    needs: [changes, static-web, plan]
+    needs: [changes, static-web, plan, static-analysis]
     if: >-
       !cancelled() &&
+      (github.event_name != 'pull_request' || needs.static-analysis.result == 'success') &&
       needs.static-web.result == 'success' && needs.changes.outputs.area-web == 'true' &&
       needs.plan.outputs.playwright != '[]'
     uses: ./.github/workflows/tests-playwright.yml
@@ -806,10 +848,11 @@ jobs:
       packages: write
 
   web-coverage:
-    needs: [static-web, test-web, test-web-api, test-web-integration, storybook]
+    needs: [static-analysis, static-web, test-web, test-web-api, test-web-integration, storybook]
     if: >-
       !cancelled() &&
       github.event_name == 'pull_request' &&
+      needs.static-analysis.result == 'success' &&
       needs.static-web.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
@@ -829,6 +872,7 @@ jobs:
     needs:
       [
         changes,
+        static-analysis,
         static-web,
         test-web,
         test-web-api,
@@ -850,7 +894,7 @@ jobs:
         timeout-minutes: 1
         with:
           results: >-
-            {"changes":{"result":"${{ needs.changes.result }}"},"static-web":{"result":"${{ needs.static-web.result }}"},"test-web":{"result":"${{ needs.test-web.result }}"},"test-web-api":{"result":"${{ needs.test-web-api.result }}"},"test-web-integration":{"result":"${{ needs.test-web-integration.result }}"},"storybook":{"result":"${{ needs.storybook.result }}"},"test-playwright":{"result":"${{ needs.test-playwright.result }}"},"validate-web-images":{"result":"${{ needs.validate-web-images.result }}"},"publish-web-images":{"result":"${{ needs.publish-web-images.result }}"},"web-coverage":{"result":"${{ needs.web-coverage.result }}"}}
+            {"changes":{"result":"${{ needs.changes.result }}"},"static-analysis":{"result":"${{ needs.static-analysis.result }}"},"static-web":{"result":"${{ needs.static-web.result }}"},"test-web":{"result":"${{ needs.test-web.result }}"},"test-web-api":{"result":"${{ needs.test-web-api.result }}"},"test-web-integration":{"result":"${{ needs.test-web-integration.result }}"},"storybook":{"result":"${{ needs.storybook.result }}"},"test-playwright":{"result":"${{ needs.test-playwright.result }}"},"validate-web-images":{"result":"${{ needs.validate-web-images.result }}"},"publish-web-images":{"result":"${{ needs.publish-web-images.result }}"},"web-coverage":{"result":"${{ needs.web-coverage.result }}"}}
 
   # Merge-group fail fast: when a gate-feeding suite fails, cancel this run so the required gate
   # fails on that job now instead of after the slowest suite. These jobs check out nothing and run no

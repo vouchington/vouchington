@@ -2541,7 +2541,9 @@
           prepare-postgres,
           publish-backend-images,
           publish-web-images,
+          static-analysis,
           static-backend,
+          static-gate,
           static-web,
           storybook,
           test-backend-credentialed,
@@ -2789,6 +2791,7 @@
         - '.github/workflows/backend-web.yml#publish-web-images'
         - '.github/workflows/backend-web.yml#validate-web-images'
       .github/workflows/static-code-analysis.yml:
+        - '.github/workflows/backend-web.yml#static-analysis'
         - '.github/workflows/static.yml#static-code-analysis'
       .github/workflows/static.yml:
         - '.github/workflows/nightly.yml#static'

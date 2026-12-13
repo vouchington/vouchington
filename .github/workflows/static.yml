@@ -1,12 +1,17 @@
 name: Static
 
-# Repository-wide static analysis on every pull request and merge group. It has no `changes` job:
+# Repository-wide static analysis on every merge group. Pull requests run the same analysis from
+# backend-web.yml (static-analysis and the `static` gate there), so the suites can wait for it. It has no `changes` job:
 # no-mistakes' tsconfig-gate-coverage rule counts a typecheck only when this root reaches it
 # provably, and a `needs:` on a reusable job defeats that. The `static` job is the required check.
 # nightly.yml calls this workflow for the full run. See docs/development/ci.md.
 on:
+  # Never fires: pull requests run this analysis from backend-web.yml, and a Static run of its own
+  # would report the required `static` check twice. no-mistakes' tsconfig-gate-coverage counts a
+  # typecheck only through callers that declare a pull_request trigger, so the trigger stays and no
+  # base branch matches it.
   pull_request:
-    types: [opened, synchronize, reopened]
+    branches: [never-a-base-branch]
   merge_group:
     types: [checks_requested]
   workflow_call:

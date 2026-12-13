@@ -29,9 +29,21 @@ const resultGateAction = 'vouchington/vouchington-tooling/.github/actions/ci-req
 // without failing the gate (docs/development/tests.md#live-provider-smoke-checks).
 // The EXPLAIN planner feeds its suite, which falls back to all shards if planning fails.
 const nonBlockingJobs: Record<string, string[]> = {
-  backend: ['test-backend-credentialed', 'explain-shard-selection'],
-  web: ['test-playwright-credentialed'],
+  backend: ['test-backend-credentialed', 'explain-shard-selection', 'static-gate'],
+  web: ['test-playwright-credentialed', 'static-gate'],
 }
+// Pull requests only: the expensive suites wait for the repository-wide static analysis that the
+// area workflow calls itself, because a job cannot `needs:` the Static workflow. The `static-gate`
+// job reports the required `static` check there, and the Static workflow has no pull request run.
+const staticAnalysisGated = new Set([
+  'test-backend-unit',
+  'test-explain-analyze',
+  'test-playwright',
+  'test-web',
+  'test-web-api',
+  'test-web-integration',
+  'storybook',
+])
 // Producer jobs that prepare test inputs before a suite starts.
 const preparations: Record<string, string[]> = {
   backend: ['prepare-postgres', 'explain-shard-selection'],
@@ -63,7 +75,9 @@ const areas = ['backend', 'cloudflare-worker', 'lambdas', 'static', 'tooling', '
     const other = area === 'web' ? 'backend' : 'web'
     const otherJobs = new Set([other, ...(nonBlockingJobs[other] ?? []), ...needsOf(jobs[other]!)])
     workflow.jobs = Object.fromEntries(
-      Object.entries(jobs).filter(([id]) => id === 'changes' || !otherJobs.has(id)),
+      Object.entries(jobs).filter(
+        ([id]) => ['changes', 'static-analysis'].includes(id) || !otherJobs.has(id),
+      ),
     )
   }
   return { area, caller: nightly.jobs?.[area], fullWorkflow, workflow }
@@ -178,13 +192,21 @@ describe('area workflows', () => {
   // A trigger-level `paths:` filter would leave a skipped area's required check pending forever,
   // and draft transitions must not start runs.
   it.each(areas)('triggers $area on every pull request and merge group', ({ area, workflow }) => {
+    // Static runs on pull requests through backend-web.yml, so a Static run of its own would report
+    // the required `static` check twice. Its pull_request trigger matches no base branch and exists
+    // only for no-mistakes' tsconfig-gate-coverage.
+    const pullRequest = area !== 'static'
     expect(Object.keys(workflow.on ?? {}).toSorted()).toEqual([
       'merge_group',
       'pull_request',
       ...(!mainTestsAreas.has(area) ? ['workflow_call'] : []),
       'workflow_dispatch',
     ])
-    expect(workflow.on?.pull_request).toEqual({ types: ['opened', 'synchronize', 'reopened'] })
+    expect(workflow.on?.pull_request).toEqual(
+      pullRequest
+        ? { types: ['opened', 'synchronize', 'reopened'] }
+        : { branches: ['never-a-base-branch'] },
+    )
     expect(workflow.on?.merge_group).toEqual({ types: ['checks_requested'] })
     expect(workflow.permissions).toEqual({})
   })
@@ -201,6 +223,40 @@ describe('area workflows', () => {
     expect(backendWeb.jobs?.['backend-smoke']?.with?.validate_native_images).toBe(
       "${{ needs.changes.outputs.build-backend-infra == 'true' || needs.changes.outputs.entry-workflow-action-changes == 'true' }}",
     )
+  })
+
+  it('starts the expensive suites after static analysis on pull requests only', () => {
+    const jobs = backendWeb.jobs ?? {}
+    const waiting = Object.keys(jobs).filter(id => needsOf(jobs[id]!).includes('static-analysis'))
+    // The gates and the coverage fan-ins also wait for it so a failed analysis is never masked.
+    expect(waiting.toSorted()).toEqual(
+      [
+        ...staticAnalysisGated,
+        'backend',
+        'coverage',
+        'static-gate',
+        'web',
+        'web-coverage',
+      ].toSorted(),
+    )
+    for (const id of staticAnalysisGated) {
+      expect(jobs[id]!.if).toContain(
+        "(github.event_name != 'pull_request' || needs.static-analysis.result == 'success')",
+      )
+    }
+    expect(jobs['static-analysis']).toEqual({
+      if: "github.event_name == 'pull_request'",
+      uses: './.github/workflows/static-code-analysis.yml',
+      permissions: { contents: 'read', issues: 'read' },
+    })
+    // The one `static` check per event: this job on pull requests, the Static workflow elsewhere.
+    expect(jobs['static-gate']?.name).toBe(
+      "${{ github.event_name == 'pull_request' && 'static' || 'static (pull requests only)' }}",
+    )
+    expect(jobs['static-gate']?.if).toBe(
+      "${{ github.event_name == 'pull_request' && !cancelled() }}",
+    )
+    expect(needsOf(jobs['static-gate']!)).toEqual(['static-analysis'])
   })
 
   it('keeps image-only static builds from enabling web suites', () => {
@@ -226,6 +282,8 @@ describe('area workflows', () => {
           'plan',
           'coverage',
           'web-coverage',
+          'static-analysis',
+          'static-gate',
           ...staticJobs,
           ...preparationJobs,
         ].includes(id),
@@ -240,6 +298,7 @@ describe('area workflows', () => {
         waitsOnSelectionAndSetupOnly: needs.every(
           need =>
             ['changes', 'plan'].includes(need) ||
+            (need === 'static-analysis' && staticAnalysisGated.has(id)) ||
             (staticJobs.includes(need) && (!parallel || staticGatedImageJobs.has(id))) ||
             preparationJobs.includes(need),
         ),
