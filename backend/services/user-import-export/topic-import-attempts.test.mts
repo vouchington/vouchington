@@ -1,3 +1,4 @@
+import { runCleanupBehindTestWrite } from '@voucha/test-helpers/postgres-client-lock-observer'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   createTestExpiryWindow,
@@ -34,6 +35,28 @@ describe('topic import attempts', () => {
       pruneExpiredTopicImportAttempts(window.now, 1, window.lowerBoundDate),
     ).resolves.toBe(1)
     await expect(topicImportAttemptExistsForTest(user.id, idempotencyKey)).resolves.toBe(false)
+  })
+
+  it('keeps a replay extended while pruning waits', async () => {
+    const user = await createTestUser()
+    const key = crypto.randomUUID()
+    const window = createTestExpiryWindow()
+    onTestFinished(() => deleteTopicImportAttemptForTest(user.id, key))
+    const attempt = await claimTopicImportAttempt(user.id, key, ['replay'])
+    await finalizeTopicImportAttempt(attempt.id, async () => [
+      { input: 'replay', status: 'followed' },
+    ])
+    await expireTopicImportAttemptForTest(user.id, key, window.firstEligibleDate)
+
+    const deleted = await runCleanupBehindTestWrite(
+      'pruneExpiredTopicImportAttempts',
+      query => expireTopicImportAttemptForTest(user.id, key, window.afterUpperBoundDate, query),
+      () => pruneExpiredTopicImportAttempts(window.now, 1, window.lowerBoundDate),
+    )
+    expect(deleted).toBe(0)
+    expect(await getTopicImportAttemptRetentionExpiryForTest(user.id, key)).toEqual(
+      window.afterUpperBoundDate,
+    )
   })
 
   it('serializes concurrent finalizers on the attempt row', async () => {

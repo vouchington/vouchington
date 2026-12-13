@@ -89,3 +89,22 @@ export async function insertUserDataRequestAttemptForTest(
     VALUES (${requestId}, ${processingAttemptId})
   `)
 }
+
+export async function clearTestExportKey(
+  query: TransactionQuery,
+  requestId: string,
+): Promise<void> {
+  await query(sql`/* clearTestExportKey */
+    UPDATE user_data_requests SET s3_key = NULL WHERE id = ${requestId}`)
+}
+
+export async function completeTestExport(
+  query: TransactionQuery,
+  requestId: string,
+  key: string,
+): Promise<void> {
+  await query(sql`/* completeTestExport */
+    UPDATE user_data_requests
+    SET completed_at = CURRENT_TIMESTAMP, s3_key = ${key}, expires_at = CURRENT_TIMESTAMP + INTERVAL '1 hour'
+    WHERE id = ${requestId}`)
+}

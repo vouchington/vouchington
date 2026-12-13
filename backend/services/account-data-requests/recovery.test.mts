@@ -1,6 +1,9 @@
+import { runCleanupBehindTestWrite } from '@voucha/test-helpers/postgres-client-lock-observer'
 import { createTestDataRequestSweepNeighbor } from '@voucha/test-helpers/account-data-request-sweep-neighbor'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
+  completeTestExport,
+  getUserDataRequestStatusAndS3KeyForTest,
   createTestUser,
   makeUserDataRequestRecoverableForTest,
   restoreUser,
@@ -86,6 +89,29 @@ describe('account data request recovery', () => {
     expect(await markDataRequestFailed(request.id, staleAttemptId, 'stale failure', true)).toBe(
       false,
     )
+  })
+
+  it('preserves an export completed while deleted-owner recovery waits', async () => {
+    useShortRecoveryWindows()
+    const user = await createTestUser()
+    const request = await createDataRequest(user.id, user.id)
+    const key = `${request.id}.zip`
+    await makeUserDataRequestRecoverableForTest(request.id, 'stale', STALE_AGE_MINUTES)
+    await softDeleteUser(user.id)
+    try {
+      const result = await runCleanupBehindTestWrite(
+        'claimRecoverableDataRequests:deletedUsers',
+        query => completeTestExport(query, request.id, key),
+        () => claimRecoverableDataRequests([request.id]),
+      )
+      expect(result.requests).toEqual([])
+      expect(await getUserDataRequestStatusAndS3KeyForTest(request.id)).toEqual({
+        status: 'ready',
+        s3_key: key,
+      })
+    } finally {
+      await restoreUser(user.id)
+    }
   })
 
   it('locks a deleted owner before failing the export', async () => {
