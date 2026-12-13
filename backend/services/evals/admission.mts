@@ -21,6 +21,7 @@ type Request = {
   promptVersionIds: string[]
   byoKeyId?: string
   judgePromptVersionId?: string
+  measureComparison?: boolean
 } & (
   | { pilotCaseId: string; attempts?: never }
   | {
@@ -139,7 +140,11 @@ async function admitEvalRun(
       attempts: [],
       ...judgeFields,
       phase: 'ready',
-      completeSuite: (limited || set.grader_kind === 'topics') && !pilot,
+      completeSuite:
+        !pilot &&
+        (limited ||
+          set.grader_kind === 'topics' ||
+          (request.measureComparison === true && prompts.length > 1)),
     },
     query,
   )

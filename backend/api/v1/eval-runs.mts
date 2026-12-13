@@ -55,6 +55,7 @@ app.route('/api/v1/evals/:setId/runs').post(async (ctx: Context) => {
     id: await requestEvalRun(user.id, {
       evalSetId: setId,
       promptVersionIds: body.promptVersionIds,
+      measureComparison: body.promptVersionIds.length > 1,
       ...(body.byoKeyId ? { byoKeyId: body.byoKeyId } : {}),
       ...(body.pilotCaseId ? { pilotCaseId: body.pilotCaseId } : { attempts: 3 }),
     }),

@@ -15,6 +15,8 @@ export async function listEvalSets(actor: string, community: string | null, befo
   const { rows } = await write<{
     id: string
     classifier: string
+    created_at: Date
+    batch_supported: boolean
     prompt_id: string | null
     precision_floor: number
     personal_allowed: boolean
@@ -23,7 +25,7 @@ export async function listEvalSets(actor: string, community: string | null, befo
     versions: string[]
   }>(
     `/* listEvalSets */
- SELECT s.id,c.slug AS classifier,p.id AS prompt_id,s.precision_floor,
+ SELECT s.id,s.created_at,(p.model_class LIKE 'claude/%') IS TRUE AS batch_supported,c.slug AS classifier,p.id AS prompt_id,s.precision_floor,
  (s.community_id IS NULL AND c.candidate_kind IN ('topic','story')) AS can_calibrate,
  ARRAY(SELECT v.id FROM classifier_prompt_versions v WHERE v.classifier_id=c.id AND v.deleted_at IS NULL AND v.activated_at IS NULL AND s.community_id IS NULL ORDER BY v.id DESC LIMIT 10) AS versions,
  EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL) AS has_cases,
