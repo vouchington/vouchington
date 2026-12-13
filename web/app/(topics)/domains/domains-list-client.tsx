@@ -12,7 +12,7 @@ interface DomainsListClientProps {
   initialData: HostnameListResponse
   isAdmin: boolean
   signedIn: boolean
-  searchParams: { query?: string; blocked?: string; crawlable?: string }
+  searchParams: { query?: string; is_blocked?: string; is_crawlable?: string }
 }
 
 export function DomainsListClient({
@@ -23,11 +23,7 @@ export function DomainsListClient({
 }: DomainsListClientProps) {
   const t = useTranslations()
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
-    usePaginatedList(initialData, '/api/v1/hostnames', {
-      query: searchParams.query,
-      blocked: searchParams.blocked,
-      crawlable: searchParams.crawlable,
-    })
+    usePaginatedList(initialData, '/api/v1/hostnames', searchParams)
 
   const allResults = mergePageResultsById(pages)
   const allHostnames = mergeRecords(pages, page => page.hostnames)

@@ -34,20 +34,18 @@ export default async function DomainsPage({ searchParams }: PageProps) {
       : typeof params.query === 'string'
         ? params.query
         : undefined
-  const blocked = typeof params.blocked === 'string' ? params.blocked : undefined
-  const crawlable = typeof params.crawlable === 'string' ? params.crawlable : undefined
-
-  const [currentUser, baseData] = await Promise.all([
-    getCurrentUser(),
-    getHostnames({ searchParams: { query } }),
-  ])
+  const currentUser = await getCurrentUser()
   const isAdmin = currentUser?.roles.includes('administrator') ?? false
-
-  // Re-fetch with admin filters if the user is an admin and has applied filters
-  const data =
-    isAdmin && (blocked !== undefined || crawlable !== undefined)
-      ? await getHostnames({ searchParams: { query, blocked, crawlable } })
-      : baseData
+  const blocked =
+    isAdmin && (params.blocked === 'true' || params.blocked === 'false')
+      ? params.blocked
+      : undefined
+  const crawlable =
+    isAdmin && (params.crawlable === 'true' || params.crawlable === 'false')
+      ? params.crawlable
+      : undefined
+  const filters = { query, is_blocked: blocked, is_crawlable: crawlable }
+  const data = await getHostnames({ searchParams: filters })
 
   const breadcrumbItems = buildBreadcrumbsForPath('/domains', {
     isAuthenticated: !!currentUser,
@@ -84,7 +82,7 @@ export default async function DomainsPage({ searchParams }: PageProps) {
           initialData={data}
           isAdmin={isAdmin}
           signedIn={!!currentUser}
-          searchParams={{ query, blocked, crawlable }}
+          searchParams={filters}
         />
       </div>
     </PageWithAside>
