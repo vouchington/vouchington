@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
 import { listEvalAttempts, listEvalRuns, recordEvalRun, scoreEvalRun } from '@services/evals'
-import {
-  claimEvalJob,
-  checkpointEvalJob,
-  listDueEvalJobs,
-  saveEvalJob,
-} from '@services/evals/job-store'
+import * as jobs from '@services/evals/job-store'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { classifierComparisonPromptVersions } from '../seed-data/classifier-human-vote-comparison.mts'
@@ -90,7 +85,7 @@ export async function captureEvalHistory(
       const partial = await scoreEvalRun(
         { status: 'completed', attempts_per_arm: 3 },
         [promptVersionId],
-        [{ id: caseId, priority: 'high', required: true }],
+        claim.progress.plannedCases,
         page.results,
       )
       assert.equal(partial.verdict, 'undecided')
@@ -112,7 +107,7 @@ async function captureDueEvalJobs(
   caseId: string,
   rowsPerSet: number,
 ) {
-  const id = await saveEvalJob(seedUser.id, evalSetId, {
+  const id = await jobs.saveEvalJob(seedUser.id, evalSetId, {
     arms: [
       {
         prompt_version_id: promptVersionId,
@@ -131,9 +126,9 @@ async function captureDueEvalJobs(
     attempts: [],
     phase: 'ready',
   })
-  const first = await claimEvalJob(id)
+  const first = await jobs.claimEvalJob(id)
   assert(first)
-  assert(await checkpointEvalJob(first, 0))
+  assert(await jobs.checkpointEvalJob(first, 0))
   // A ready backlog interleaved with future polls distinguishes a due-index walk from a full sort.
   await write(
     `/* seedEvalJobs */
@@ -153,14 +148,14 @@ async function captureDueEvalJobs(
   await runAndCapture(
     'eval-job-due-page',
     async () => {
-      const page = await listDueEvalJobs(25)
+      const page = await jobs.listDueEvalJobs(25)
       assert.equal(page.length, 25)
       assert.equal(page[0], id)
     },
     undefined,
     'listDueEvalJobs',
   )
-  const next = await claimEvalJob(id)
+  const next = await jobs.claimEvalJob(id)
   assert(next)
   return next
 }
