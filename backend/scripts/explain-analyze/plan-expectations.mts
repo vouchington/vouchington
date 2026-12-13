@@ -14,7 +14,14 @@ export type PlanExpectation =
     }
   | { kind: 'maxBitmapIndexRows'; max: number; captureIndex?: number }
   /** Satisfies the sample guard only alongside a relation-wide maxProcessedRows cap. */
-  | { kind: 'boundedIndexRead'; relation: string; index: string; keys: readonly string[] }
+  | {
+      kind: 'boundedIndexRead'
+      relation: string
+      index: string
+      keys: readonly string[]
+      /** A nonunique prefix needs a direct Limit and, for later pages, an indexed seek. */
+      page?: 'first' | { after: readonly [string, ...string[]] }
+    }
   | ({
       kind: 'maxInputRows'
       max: number

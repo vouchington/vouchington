@@ -37,9 +37,29 @@ function constrainsKeys(condition: unknown, keys: readonly string[]): boolean {
 export function assertBoundedIndexRead(
   result: ExplainResult,
   nodes: readonly PlanNode[],
-  { relation, index, keys }: BoundedIndexRead,
+  { relation, index, keys, page }: BoundedIndexRead,
 ): void {
   const reads = nodes.filter(node => baseRelationName(node) === relation)
+  if (page) {
+    const [root] = nodes
+    const [scan] = reads
+    if (
+      reads.length !== 1 ||
+      root?.['Node Type'] !== 'Limit' ||
+      !Array.isArray(root.Plans) ||
+      root.Plans.length !== 1 ||
+      root.Plans[0] !== scan
+    )
+      throw new Error(`${result.name} must read ${relation} directly under Limit through ${index}`)
+    if (page !== 'first') {
+      const condition = scan?.['Index Cond']
+      const seek = `ROW(${page.after.join(', ')}) > ROW(`
+      if (typeof condition !== 'string' || !condition.includes(seek))
+        throw new Error(
+          `${result.name} needs a cursor seek on ${index} by ${page.after.join(', ')}`,
+        )
+    }
+  }
   if (
     reads.length === 0 ||
     reads.some(
