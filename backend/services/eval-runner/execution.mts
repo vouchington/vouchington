@@ -93,9 +93,11 @@ export async function prepareEvalRequest(
   }
 }
 
-export function evalPilotFailure(error: unknown): JsonBatchResult<unknown> {
+export function evalPilotFailure(error: unknown, signal?: AbortSignal): JsonBatchResult<unknown> {
+  if (isModelProviderError(error) && error.billedResponse)
+    return { error: 'invalid_output', billed: error.billedResponse }
+  if (signal?.aborted) return { error: 'timeout' }
   if (isModelProviderError(error)) {
-    if (error.billedResponse) return { error: 'invalid_output', billed: error.billedResponse }
     if (error.status === 408) return { error: 'timeout' }
     if (['invalid-response', 'refusal', 'output-truncated'].includes(error.code))
       return { error: 'invalid_output' }

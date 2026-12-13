@@ -11,6 +11,7 @@ describe('evaluation configuration', () => {
       job_retention_days: 7,
       receipt_retention_days: 10,
       decisions_page_size: 8,
+      pilot_timeout_seconds: 45,
     })
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
@@ -19,6 +20,19 @@ describe('evaluation configuration', () => {
       }),
     )
     expect(getEvalConfig()).toMatchObject({ adminEnabled: true, moderatorEnabled: false })
+  })
+
+  it.each([
+    [1, 1],
+    [120, 120],
+    [0, 45],
+    [1.5, 45],
+    [121, 45],
+  ])('bounds the pilot deadline for %s seconds', (seconds, expected) => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(evalConfig, { pilot_timeout_seconds: seconds }),
+    )
+    expect(getEvalConfig().pilotTimeoutSeconds).toBe(expected)
   })
 
   it.each([

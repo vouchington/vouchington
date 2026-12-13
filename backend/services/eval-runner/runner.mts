@@ -1,3 +1,4 @@
+import { getEvalConfig } from '@services/evals/config'
 import { advanceRound, closeRefusedJob, loadCases, publish } from './history.mts'
 import type { submitJsonBatch, pollJsonBatch } from '@modules/model-providers/batch'
 import {
@@ -95,6 +96,9 @@ async function advance(job: EvalJob, deps: Dependencies) {
     // A lost response is ambiguous. Fence the paid call first and never resubmit it on replay.
     p.phase = 'submitting'
     if (!(await checkpointEvalJob(job, 600))) return
+    const signal = p.pilot
+      ? AbortSignal.timeout(getEvalConfig().pilotTimeoutSeconds * 1000)
+      : undefined
     try {
       if (!p.pilot) {
         const receipt = await (deps.submit
@@ -110,13 +114,13 @@ async function advance(job: EvalJob, deps: Dependencies) {
         const item = items[0]!
         results.set(item.id, {
           result: await (deps.pilot
-            ? deps.pilot(selection, item.request, { apiKey: key })
-            : provider.generate(item.request)),
+            ? deps.pilot(selection, item.request, { apiKey: key, signal })
+            : provider.generate(item.request, { signal })),
         })
       }
     } catch (err) {
       failure = reportFailure(job, p.pilot ? 'pilot' : 'submit', err)
-      for (const item of items) results.set(item.id, evalPilotFailure(err))
+      for (const item of items) results.set(item.id, evalPilotFailure(err, signal))
     }
     if (p.phase === 'polling') {
       nextStep(p, cases)

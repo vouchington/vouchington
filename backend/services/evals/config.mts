@@ -7,6 +7,8 @@ export const evalLimits = {
   max_attempts: { defaultValue: 10, maxValue: 30 },
   max_cases: { defaultValue: 100, maxValue: 1_000 },
   receipt_retention_days: { defaultValue: 10, maxValue: 14 },
+  // A pilot makes one request. Reserve at least eight minutes for checkpointing and publication.
+  pilot_timeout_seconds: { defaultValue: 45, maxValue: 120 },
   // Eight 30-second Decisions calls leave six minutes for local work in a ten-minute claim.
   decisions_page_size: { defaultValue: 8, maxValue: 8 },
   job_retention_days: { defaultValue: 7, maxValue: 7 },
@@ -23,6 +25,7 @@ export const evalConfig = new DynamicConfig({
     max_attempts: 'number',
     max_cases: 'number',
     receipt_retention_days: 'number',
+    pilot_timeout_seconds: 'number',
     decisions_page_size: 'number',
     job_retention_days: 'number',
     runs_per_set: 'number',
@@ -34,6 +37,7 @@ export const evalConfig = new DynamicConfig({
     max_attempts: evalLimits.max_attempts.defaultValue,
     max_cases: evalLimits.max_cases.defaultValue,
     receipt_retention_days: evalLimits.receipt_retention_days.defaultValue,
+    pilot_timeout_seconds: evalLimits.pilot_timeout_seconds.defaultValue,
     decisions_page_size: evalLimits.decisions_page_size.defaultValue,
     job_retention_days: evalLimits.job_retention_days.defaultValue,
     runs_per_set: evalLimits.runs_per_set.defaultValue,
@@ -60,6 +64,11 @@ export function getEvalConfig() {
         'receipt_retention_days',
         evalLimits.receipt_retention_days,
       ),
+    ),
+    pilotTimeoutSeconds: getBoundedPositiveIntegerField(
+      evalConfig,
+      'pilot_timeout_seconds',
+      evalLimits.pilot_timeout_seconds,
     ),
     decisionsPageSize: getBoundedPositiveIntegerField(
       evalConfig,

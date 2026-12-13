@@ -83,8 +83,9 @@ export async function runEvalDecision(
       },
     },
   })
+  const signal = AbortSignal.timeout(30_000)
   try {
-    const response = await client.decide(request, AbortSignal.timeout(30_000))
+    const response = await client.decide(request, signal)
     if (!billed) throw new Error('Decisions did not report usage')
     const scores = response.answers.map(answer => {
       if (answer.type !== 'noul') throw new TypeError('Expected a classifier predicate')
@@ -92,6 +93,7 @@ export async function runEvalDecision(
     })
     return { result: { ...billed, output: { scores } } }
   } catch (err) {
+    if (!billed && signal.aborted) return { error: 'timeout' }
     if (!billed && (!isStructuredDecisionError(err) || err.code !== 'invalid-response')) throw err
     return { error: 'invalid_output', billed }
   }

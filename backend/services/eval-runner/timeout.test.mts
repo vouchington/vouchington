@@ -1,3 +1,4 @@
+import { once } from 'node:events'
 import { ModelProviderError } from '@vouchington/ai/providers'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -7,6 +8,34 @@ import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
 import { ageEvalJob } from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
 import { makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { requestEvalRun, processEvalJob } from './index.mts'
+
+describe('eval pilot deadline', () => {
+  it('aborts a stalled request and publishes a timeout within the original claim', async () => {
+    const { id, request, caseId, history } = await setup(true)
+    const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })
+    const restore = overrideDynamicConfigFieldsForTest(evalConfig, { pilot_timeout_seconds: 1 })
+    const started = performance.now()
+    try {
+      await processEvalJob(job, {
+        checkCap: async () => null,
+        pilot: async (_, __, options) => {
+          const signal = options!.signal!
+          await once(signal, 'abort')
+          // The SDK may wrap an abort in its own transport error.
+          throw new Error('request interrupted')
+        },
+      })
+    } finally {
+      restore()
+    }
+    expect(performance.now() - started).toBeLessThan(600_000)
+    const { run, attempts } = await history()
+    expect(run.status).toBe('failed')
+    expect(attempts).toMatchObject([
+      { error_kind: 'timeout', raw_output: null, cost_microunits: '0' },
+    ])
+  })
+})
 
 describe('eval receipt reconciliation', () => {
   it('keeps an expired paid receipt through cleanup until its cost can be published', async () => {

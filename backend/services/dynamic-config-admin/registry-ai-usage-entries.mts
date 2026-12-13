@@ -71,6 +71,12 @@ export const aiUsageDynamicConfigRegistryEntries = [
         minValue: evalLimits.job_retention_days.maxValue,
         maxValue: evalLimits.receipt_retention_days.maxValue,
       },
+      pilot_timeout_seconds: {
+        description: 'Deadline in seconds for one synchronous Anthropic eval pilot.',
+        integer: true,
+        minValue: 1,
+        maxValue: evalLimits.pilot_timeout_seconds.maxValue,
+      },
       decisions_page_size: {
         description: 'Maximum synchronous Decisions calls per eval worker claim.',
         integer: true,
