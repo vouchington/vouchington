@@ -89,3 +89,61 @@ describe('critical alert role reads', () => {
     expect(() => gatedRelationReads(result)).toThrow('role_type_id')
   })
 })
+
+describe('retention child deletes', () => {
+  it('checks the locked URL array on the delete scan and rejects extra reads in sibling captures', () => {
+    const scenario = 'hacker-news-retention-deletes-at-cap'
+    const table = 'url_hacker_news_comments'
+    const primary = 'url_hacker_news_comments_pkey'
+    const query = 'deleteExpiredHackerNewsComments'
+    registerScenarioContract(scenario, {
+      allowEmptyResult: true,
+      expectations: [
+        { kind: 'maxProcessedRows', relation: table, max: 2 },
+        {
+          kind: 'boundedIndexRead',
+          relation: table,
+          index: primary,
+          keys: ['url_id'],
+          deleteByUuidPage: query,
+        },
+      ],
+    })
+    const init = { 'Node Type': 'Result', 'Subplan Name': 'InitPlan 1' }
+    const scan = {
+      'Node Type': 'Index Scan',
+      'Relation Name': table,
+      'Index Name': primary,
+      'Index Cond': '(url_id = ANY ((InitPlan 1).col1))',
+      'Actual Rows': 2,
+      'Actual Loops': 1,
+    }
+    const plan = (...children: Record<string, unknown>[]) => ({
+      ...capture(scenario, scan),
+      query_text: `/* ${query} */ DELETE FROM url_hacker_news_comments WHERE url_id = ANY((SELECT $1::uuid[])::uuid[])`,
+      plan: {
+        Plan: {
+          'Node Type': 'ModifyTable',
+          Operation: 'Delete',
+          'Relation Name': table,
+          Plans: children,
+        },
+      },
+    })
+    const result = plan(init, scan)
+    expect(gatedRelationReads(result)).toEqual([])
+    expect(() => assertRequiredPlanShape(result)).not.toThrow()
+    expect(() => gatedRelationReads(plan(init, { ...scan, 'Index Cond': undefined }))).toThrow(
+      primary,
+    )
+    expect(() => gatedRelationReads(plan({ ...init, Plans: [roleScan('')] }, scan))).toThrow(
+      primary,
+    )
+    expect(() => gatedRelationReads(plan(init, scan, scan))).toThrow(primary)
+    expect(() => assertRequiredPlanShape(plan(init, { ...scan, 'Actual Rows': 3 }))).toThrow(
+      'processed 3 rows',
+    )
+    expect(gatedRelationReads(capture(scenario, { 'Node Type': 'Result' }))).toEqual([])
+    expect(() => gatedRelationReads(capture(scenario, scan))).toThrow(primary)
+  })
+})

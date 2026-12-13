@@ -37,9 +37,33 @@ function constrainsKeys(condition: unknown, keys: readonly string[]): boolean {
 export function assertBoundedIndexRead(
   result: ExplainResult,
   nodes: readonly PlanNode[],
-  { relation, index, alternateIndex, keys, page, mergedPage }: BoundedIndexRead,
+  { relation, index, alternateIndex, keys, page, mergedPage, deleteByUuidPage }: BoundedIndexRead,
 ): void {
   const reads = nodes.filter(node => baseRelationName(node) === relation)
+  if (deleteByUuidPage) {
+    // A sibling statement in the same capture must not read this relation either.
+    if (!result.query_text.includes(deleteByUuidPage) && reads.length === 0) return
+    const [target, scan] = reads
+    const init = nodes.find(node => node['Subplan Name'] === 'InitPlan 1')
+    // The ModifyTable target names the relation but does not scan it. Require the
+    // sole read to seek the supplied page, never an array built from table rows.
+    if (
+      reads.length !== 2 ||
+      target !== nodes[0] ||
+      target?.['Node Type'] !== 'ModifyTable' ||
+      target['Operation'] !== 'Delete' ||
+      init?.['Node Type'] !== 'Result' ||
+      init.Plans !== undefined ||
+      !result.query_text.includes(deleteByUuidPage) ||
+      !result.query_text.trimEnd().endsWith('ANY((SELECT $1::uuid[])::uuid[])') ||
+      keys.length !== 1 ||
+      scan?.['Node Type'] !== 'Index Scan' ||
+      !planNodeUsesIndex(scan, index) ||
+      scan['Index Cond'] !== `(${keys[0]} = ANY ((InitPlan 1).col1))`
+    )
+      throw new Error(`${result.name} needs a bounded UUID page delete through ${index}`)
+    return
+  }
   if (mergedPage) {
     const merge = nodes.find(node => node['Node Type'] === 'Merge Append')
     const limits = merge?.Plans

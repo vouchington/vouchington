@@ -19,6 +19,7 @@ export type PlanExpectation =
       relation: string
       index: string
       alternateIndex?: string
+      deleteByUuidPage?: string
       /** Each input to Merge Append seeks past this scalar key under its own Limit. */
       mergedPage?: { after: string; branches: number }
       keys: readonly string[]
