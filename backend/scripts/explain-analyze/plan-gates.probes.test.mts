@@ -201,3 +201,31 @@ describe('EXPLAIN function call budgets', () => {
     expect(() => assertRequiredPlanShape(captured)).toThrow('called fn_fallback 1 times')
   })
 })
+
+describe('MCP admission penalty lookup', () => {
+  it('blocks sorted or excessive admission penalty reads on the capture path', async () => {
+    const { assertAnalyzablePlan, registerScenarioContract } = await loadGates()
+    const scenario = 'mcp-admission-user'
+    registerScenarioContract(scenario, { expectations: [] })
+    const scan = {
+      'Node Type': 'Index Only Scan',
+      'Relation Name': 'report_abuse_penalties',
+      'Index Name': 'idx_report_abuse_penalties__active',
+      'Index Cond': '(user_id = u.id)',
+      'Actual Rows': 1,
+      'Actual Loops': 1,
+      'Shared Hit Blocks': 3,
+      'Shared Read Blocks': 0,
+    }
+    const check = (child: Record<string, unknown>) =>
+      assertAnalyzablePlan(result(scenario, { 'Node Type': 'Limit', Plans: [child] }))
+    expect(() => check(scan)).not.toThrow()
+    for (const type of ['Sort', 'Incremental Sort'])
+      expect(() => check({ 'Node Type': type, Plans: [scan] })).toThrow('without sorting')
+    expect(() => check({ ...scan, 'Index Name': 'report_abuse_penalties_pkey' })).toThrow(
+      'idx_report_abuse_penalties__active',
+    )
+    expect(() => check({ ...scan, 'Rows Removed by Filter': 1 })).toThrow('2 penalty rows')
+    expect(() => check({ ...scan, 'Shared Read Blocks': 4 })).toThrow('six shared buffers')
+  })
+})
