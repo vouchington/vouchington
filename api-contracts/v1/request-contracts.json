@@ -42418,6 +42418,16 @@
         "type": "object"
       }
     },
+    "DELETE:/api/v1/communities/:idOrSlug/personal-evals/:keyId": {
+      "path": {
+        "properties": {
+          "idOrSlug": { "type": "string" },
+          "keyId": { "format": "uuid", "type": "string" }
+        },
+        "required": ["idOrSlug", "keyId"],
+        "type": "object"
+      }
+    },
     "DELETE:/api/v1/communities/:idOrSlug/posts/:postId/claim": {
       "path": {
         "properties": {
@@ -44401,6 +44411,13 @@
             "type": "string"
           }
         },
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/communities/:idOrSlug/personal-evals": {
+      "path": {
+        "properties": { "idOrSlug": { "type": "string" } },
+        "required": ["idOrSlug"],
         "type": "object"
       }
     },
@@ -49961,6 +49978,22 @@
         "type": "object"
       }
     },
+    "POST:/api/v1/communities/:idOrSlug/personal-evals": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "key_id": { "format": "uuid", "type": "string" },
+          "set_id": { "format": "uuid", "type": "string" }
+        },
+        "required": ["set_id", "key_id"],
+        "type": "object"
+      },
+      "path": {
+        "properties": { "idOrSlug": { "type": "string" } },
+        "required": ["idOrSlug"],
+        "type": "object"
+      }
+    },
     "POST:/api/v1/communities/:idOrSlug/posts": {
       "body": {
         "additionalProperties": false,
@@ -52607,6 +52640,22 @@
             "type": "string"
           }
         },
+        "required": ["idOrSlug"],
+        "type": "object"
+      }
+    },
+    "PUT:/api/v1/communities/:idOrSlug/personal-evals": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "api_key": { "maxLength": 512, "minLength": 12, "type": "string" },
+          "provider": { "enum": ["anthropic", "openai", "gemini"], "type": "string" }
+        },
+        "required": ["provider", "api_key"],
+        "type": "object"
+      },
+      "path": {
+        "properties": { "idOrSlug": { "type": "string" } },
         "required": ["idOrSlug"],
         "type": "object"
       }

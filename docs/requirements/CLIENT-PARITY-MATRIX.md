@@ -1088,3 +1088,10 @@ skipping eligible users. Swift and .NET adoption is tracked in
 [vouchington-clients#758](https://github.com/vouchington/vouchington-clients/issues/758). The
 producer contract is settled, but native adoption remains pending the producer merge and native
 implementation; no native completion is claimed here.
+
+## Personal eval keys
+
+Web moderators use GET, PUT and POST on `/api/v1/communities/:idOrSlug/personal-evals`
+and DELETE on its `/:keyId` resource. Only the provider, identifier and last four characters
+identify a saved key. The model warning, key controls and public or custom case restriction
+are pending on Swift and .NET (`pending: true`).

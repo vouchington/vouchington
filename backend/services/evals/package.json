@@ -25,6 +25,7 @@
     "@modules/feed-query-builders": "workspace:^",
     "@modules/model-providers": "workspace:^",
     "@modules/on-error": "workspace:^",
+    "@modules/token-secrets": "workspace:^",
     "@modules/utils": "workspace:^",
     "@queues/background": "workspace:^",
     "@services/pagination": "workspace:^",

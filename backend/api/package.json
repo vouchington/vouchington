@@ -135,6 +135,7 @@
     "@services/entity-references": "workspace:^",
     "@services/entity-relation-actions": "workspace:^",
     "@services/entity-relations": "workspace:^",
+    "@services/eval-runner": "workspace:^",
     "@services/evals": "workspace:^",
     "@services/experiences": "workspace:^",
     "@services/feature-flags": "workspace:^",

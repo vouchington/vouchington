@@ -1,0 +1,60 @@
+import type { Context } from '@jongleberry/api-server'
+import { moderatorEvalsEnabled } from '@services/classifiers/moderator-evals-config'
+import { loadCommunityWithViewer } from '@services/communities'
+import { personalOptions, startPersonalRun, storeCredential } from '@services/eval-runner/personal'
+import { removePersonalKey, type PersonalProvider } from '@services/evals/provider-keys'
+import { authorizeEvalScope } from '@services/evals/authorization'
+import { assertNotSuspended } from '@services/users'
+import app from '../../app.mts'
+import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
+
+async function scope(ctx: Context, id: string, writeKey = false) {
+  ctx.assert(moderatorEvalsEnabled(), 404, 'Not found')
+  const { idOrSlug } = ctx.params as { idOrSlug: string }
+  const { community } = await loadCommunityWithViewer(idOrSlug, id)
+  if (writeKey) await authorizeEvalScope(id, community.id)
+  ctx.set('Cache-Control', 'private, no-store')
+  return community.id
+}
+
+app
+  .route('/api/v1/communities/:idOrSlug/personal-evals')
+  .get(async (ctx: Context) => {
+    const user = await requireAuth(ctx, 'GET:/api/v1/communities/:idOrSlug/personal-evals')
+    validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug/personal-evals', {
+      path: ctx.params,
+    })
+    ctx.json(await personalOptions(user.id, await scope(ctx, user.id)))
+  })
+  .put(async (ctx: Context) => {
+    const user = await requireAuth(ctx, 'PUT:/api/v1/communities/:idOrSlug/personal-evals')
+    assertNotSuspended(user)
+    await scope(ctx, user.id, true)
+    const body = await parseJsonBody<{ provider: PersonalProvider; api_key: string }>(ctx)
+    validateRequestContract(ctx, 'PUT:/api/v1/communities/:idOrSlug/personal-evals', {
+      path: ctx.params,
+      body,
+    })
+    ctx.json(await storeCredential(user.id, body.provider, body.api_key))
+  })
+  .post(async (ctx: Context) => {
+    const user = await requireAuth(ctx, 'POST:/api/v1/communities/:idOrSlug/personal-evals')
+    assertNotSuspended(user)
+    const community = await scope(ctx, user.id)
+    const body = await parseJsonBody<{ set_id: string; key_id: string }>(ctx)
+    validateRequestContract(ctx, 'POST:/api/v1/communities/:idOrSlug/personal-evals', {
+      path: ctx.params,
+      body,
+    })
+    ctx.json({ id: await startPersonalRun(user.id, community, body.set_id, body.key_id) })
+  })
+
+app.route('/api/v1/communities/:idOrSlug/personal-evals/:keyId').delete(async (ctx: Context) => {
+  const user = await requireAuth(ctx, 'DELETE:/api/v1/communities/:idOrSlug/personal-evals/:keyId')
+  await scope(ctx, user.id, true)
+  validateRequestContract(ctx, 'DELETE:/api/v1/communities/:idOrSlug/personal-evals/:keyId', {
+    path: ctx.params,
+  })
+  await removePersonalKey(user.id, (ctx.params as { keyId: string }).keyId)
+  ctx.json({ removed: true })
+})
