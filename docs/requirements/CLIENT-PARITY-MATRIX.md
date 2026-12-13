@@ -1091,6 +1091,16 @@ implementation; no native completion is claimed here.
 
 ## Personal eval keys
 
+GET `/api/v1/communities/:idOrSlug/classifier-slot` returns the optional top-level field
+`personal_evals_enabled` alongside `classifier_slot`. Show personal eval controls only when
+the field is `true`. An absent field means unavailable. Swift and .NET adoption of this field
+is pending (`pending: true`).
+
+The options response includes a suite `preview` and the requester’s ten latest personal
+`runs` with job ID, suite ID, model, status and attempt counts (passed, failed and errors).
+POST returns the same ID used in published history. The preview and run summaries are pending
+for Swift and .NET (`pending: true`).
+
 Web moderators use GET, PUT and POST on `/api/v1/communities/:idOrSlug/personal-evals`
 and DELETE on its `/:keyId` resource. Only the provider, identifier and last four characters
 identify a saved key. The model warning, key controls and public or custom case restriction

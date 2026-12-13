@@ -39,9 +39,9 @@ export async function recordEvalRun(
   }
   const { rows } = await query<{ id: string }>(
     `/* recordEvalRun */
-       INSERT INTO eval_runs (eval_set_id, classifier_id, community_id, requested_by_id,
+       INSERT INTO eval_runs (id, eval_set_id, classifier_id, community_id, requested_by_id,
          byo_key_id, status, attempts_per_arm, agent_cost_microunits, judge_cost_microunits, planned_cases, is_complete_suite)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       VALUES (COALESCE($12::uuid, uuidv7()), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING id`,
     [
       run.eval_set_id,
@@ -57,6 +57,7 @@ export async function recordEvalRun(
         run.planned_cases.map(({ id, priority, required }) => ({ id, priority, required })),
       ),
       run.is_complete_suite,
+      run.byo_key_id ? (claim?.id ?? null) : null,
     ],
   )
   const saved = rows[0]!

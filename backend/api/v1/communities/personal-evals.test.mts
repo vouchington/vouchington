@@ -1,4 +1,5 @@
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
+import { processEvalJob } from '@services/eval-runner'
 import { randomBytes } from 'node:crypto'
 import { evalConfig } from '@services/evals/config'
 import { vi, describe, expect, it, onTestFinished } from 'vitest'
@@ -92,6 +93,18 @@ describe('personal eval controls', () => {
       .send({ set_id: suite.body.id, key_id: saved.body.key.id })
       .expect(200)
     expect(run.text).not.toContain(key)
+    const queued = await request.get(path).expect(200)
+    expect(queued.body.sets[0].preview).toContain('Mentions dogs')
+    expect(queued.body.runs).toMatchObject([
+      { id: run.body.id, status: 'queued', model: 'gemini-3.5-flash' },
+    ])
+    await processEvalJob(run.body.id, {
+      personalGenerate: async () => {
+        throw new Error('unavailable')
+      },
+    })
+    const finished = await request.get(path).expect(200)
+    expect(finished.body.runs).toMatchObject([{ id: run.body.id, status: 'failed', errors: 2 }])
     await request.delete(`${path}/${saved.body.key.id}`).expect(200)
     expect((await request.get(path).expect(200)).body.keys).toEqual([])
   })

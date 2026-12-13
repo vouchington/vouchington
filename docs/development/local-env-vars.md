@@ -49,6 +49,16 @@ Contract names covered by wildcard rows or prose are listed here for exact-name 
 | Optional product integrations  | OAuth secrets, `STRIPE_SECRET_KEY`, Apple App Store credentials, `GOOGLE_RECAPTCHA_*`, `GOOGLE_WEB_RISK_API_KEY`                                                         | See [Stripe locally](local-development/reference-stripe-local.md) or configure per provider.                                    |
 | Deployment/CI only             | Lambda webhook shared keys, deployed Turnstile secrets, Cloudflare Worker deploy secrets                                                                                 | Not needed for normal local app startup.                                                                                        |
 
+### Rotating stored secrets for personal evals
+
+Keep prior entries in `VOUCHA_STORED_SECRET_ENCRYPTION_KEYS` on API servers and workers
+when promoting a new primary key. The runner rewraps a credential under the primary key
+when it claims a call. Dormant credentials can still depend on an old key indefinitely.
+
+Before retiring an entry, check `SELECT kek_id, count(*) FROM eval_provider_keys GROUP BY kek_id`.
+Keep every key ID in the result. Removing one makes those credentials unreadable. Check other
+consumers of the shared keyring separately before retirement.
+
 ## Configs
 
 | Status                         | Names                                                                                                                                                                                                                                                            | Notes                                                                                                                                                                                                    |
