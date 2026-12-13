@@ -5,6 +5,7 @@ import {
   createRandomString,
   createTestUser,
   deleteTestPostReviewRating,
+  deleteTestPost,
   getPostArchivedFields,
   insertTestPost,
   insertTestPostReview,
@@ -13,11 +14,54 @@ import {
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createTestPostgresLockWaiter } from '@voucha/test-helpers/postgres-lock-waiter'
 import { listReviewSuccessionsForPostIds } from '@voucha/test-helpers/post-review-successions'
+import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import { lockTestPostRow } from '@voucha/test-helpers/publication-test-queries'
 import { archivePost, unarchivePost } from '../../archive.mts'
 import { reconcileReviewSuccessionsForPostPage } from '../reconcile.mts'
 import { applyReviewSuccessionMutations } from '../mutations.mts'
 
 describe('concurrent review succession reconciliation', () => {
+  it('locks a replacement restoration before competing with manual unarchive', async () => {
+    const author = await createTestUser()
+    const topic = await createConcurrentReviewTopic(author.id)
+    const oldest = await createReview(author.id, topic)
+    const middle = await createReview(author.id, topic)
+    const newest = await createReview(author.id, topic)
+    await reconcileReviewSuccessionsForPostPage(newest)
+    await deleteTestPost(newest)
+
+    await using holder = await beginTransaction()
+    await lockTestPostRow(holder, oldest)
+    const ids = [oldest, middle]
+    const removeHook = afterPostgresTransactionQueryForTest(
+      '/* listReviewSuccessionCandidates */',
+      values => values.some(value => Array.isArray(value) && value.includes(middle)),
+      async () => {
+        removeHook()
+        await deleteTestPost(middle)
+      },
+    )
+    onTestFinished(removeHook)
+    await using waiter = await createTestPostgresLockWaiter({
+      holder,
+      lock: { kind: 'transaction' },
+      selected: {
+        marker: '/* lockReviewSuccessionCandidateRows */',
+        binding: { index: 0, value: ids },
+      },
+    })
+    const pending = reconcileReviewSuccessionsForPostPage(newest, null, { query: waiter.query })
+    await waiter.waitForLock(pending)
+    await unarchivePost(oldest, { query: holder })
+    await holder.commit()
+    await expect(pending).resolves.toMatchObject({ changedPostIds: [] })
+    await waiter.query.commit()
+    expect((await getPostArchivedFields(oldest))?.archived_at).toBeNull()
+    await expect(listReviewSuccessionsForPostIds([oldest])).resolves.toMatchObject([
+      { manual_override_at: expect.any(Date), automatically_restored_at: null },
+    ])
+  })
+
   it('restores and archives the old topic group when a current target changes while locking', async () => {
     const author = await createTestUser()
     const oldTopic = await createConcurrentReviewTopic(author.id)

@@ -9,7 +9,7 @@ import {
 } from './candidates.mts'
 import { listReviewSuccessionGroupPage } from './groups.mts'
 import { applyReviewSuccessionMutations } from './mutations.mts'
-import { planReviewSuccessionMutations } from './plan.mts'
+import { planReviewSuccessionMutations, type ReviewSuccessionMutationPlan } from './plan.mts'
 import type { ReviewSuccessionReconciliationResult } from './types.mts'
 
 type ReviewSuccessionReconciliationOptions = QueryOptions
@@ -42,13 +42,7 @@ export async function reconcileReviewSuccessionsForPostPage(
       planReviewSuccessionMutations(
         await listReviewSuccessionCandidates(transaction, groups, limit, candidateIds),
       )
-    let plan = await readPlan()
-    if (!plan.archives.length && !plan.restorations.length)
-      return { changedPostIds: [], nextCursor }
-    // Replan the same bounded page after a concurrent change. Keep the original IDs so a
-    // newly exposed predecessor outside the page cannot displace another group's work.
-    if (!(await lockReviewSuccessionChanges(transaction, candidateIds, plan)))
-      plan = await readPlan()
+    const plan = await lockPagePlan(transaction, candidateIds, readPlan)
     const changedPostIds = await applyReviewSuccessionMutations(transaction, plan)
     return { changedPostIds, nextCursor }
   }
@@ -57,4 +51,33 @@ export async function reconcileReviewSuccessionsForPostPage(
   const result = await run(transaction)
   await transaction.commit()
   return result
+}
+
+// A replacement winner may sort before a target already locked. Release partial locks before
+// replanning the original bounded IDs, then acquire every replacement target in post order.
+async function lockPagePlan(
+  query: TransactionQuery,
+  candidateIds: readonly string[],
+  readPlan: () => Promise<ReviewSuccessionMutationPlan>,
+) {
+  const plan = await readPlan()
+  if (!plan.archives.length && !plan.restorations.length) return plan
+  await query('/* reviewSuccessionPage:start */ SAVEPOINT review_succession_page')
+  const matched = await lockReviewSuccessionChanges(query, candidateIds, plan)
+  if (!matched)
+    await query('/* reviewSuccessionPage:reset */ ROLLBACK TO SAVEPOINT review_succession_page')
+  await query('/* reviewSuccessionPage:release */ RELEASE SAVEPOINT review_succession_page')
+  if (matched) return plan
+
+  const replacement = await readPlan()
+  if (!replacement.archives.length && !replacement.restorations.length) return replacement
+  if (!(await lockReviewSuccessionChanges(query, candidateIds, replacement))) {
+    // A manual action may have finished all remaining work. Never advance the cursor past
+    // an incomplete page or apply another plan without its locks.
+    const remaining = await readPlan()
+    if (remaining.archives.length || remaining.restorations.length)
+      throw new Error('Review succession targets changed again during reconciliation')
+    return remaining
+  }
+  return replacement
 }
