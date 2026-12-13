@@ -34,6 +34,47 @@ test.beforeAll(async () => {
 test.describe('Report comment', () => {
   test.use({ storageState: AUTH_STATE })
 
+  test('post detail keeps comment actions stable while admin panels load', async ({ page }) => {
+    // Paint the placeholder even when the local API could answer within a frame.
+    await page.route(`**/api/v1/posts/${rootPostId}/proof`, async route => {
+      await page.evaluate(
+        () =>
+          new Promise<void>(resolve => {
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+          }),
+      )
+      await route.continue()
+    })
+    await navigateTo(page, `/discussion/${rootPostId}`)
+    await expect(page.getByTestId('report-menu-kebab-trigger')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Proof' })).toContainText('No proof attached.')
+
+    const shift = await page.evaluate(async () => {
+      await document.fonts.ready
+      // Let Chromium paint the resolved panel before reading the navigation's buffered entries.
+      await new Promise<void>(resolve => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      })
+      if (!PerformanceObserver.supportedEntryTypes.includes('layout-shift')) {
+        throw new Error('Layout shift measurement is unavailable')
+      }
+      const observer = new PerformanceObserver(() => {})
+      observer.observe({ type: 'layout-shift', buffered: true })
+      const entries = observer.takeRecords()
+      observer.disconnect()
+      let total = 0
+      for (const entry of entries) {
+        const { hadRecentInput, value } = entry as PerformanceEntry & {
+          hadRecentInput: boolean
+          value: number
+        }
+        if (!hadRecentInput) total += value
+      }
+      return total
+    })
+    expect(shift).toBeLessThan(0.01)
+  })
+
   test('signed-in user can report a comment via the kebab menu', async ({ page }) => {
     await navigateTo(page, `/discussion/${rootPostId}`)
 
