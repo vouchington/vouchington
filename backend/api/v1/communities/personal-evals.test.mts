@@ -58,7 +58,9 @@ describe('personal eval controls', () => {
 
   it('verifies, schedules and revokes a personal credential without returning it', async () => {
     const { request, path } = await setupModerator(true)
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true, runs_per_set: 1 }),
+    )
     onTestFinished(() => {
       vi.unstubAllEnvs()
     })
@@ -98,11 +100,18 @@ describe('personal eval controls', () => {
     expect(queued.body.runs).toMatchObject([
       { id: run.body.id, status: 'queued', model: 'gemini-3.5-flash' },
     ])
-    await processEvalJob(run.body.id, {
+    // A newer submission fills the history window before the older one publishes.
+    const newer = await request
+      .post(path)
+      .send({ set_id: suite.body.id, key_id: saved.body.key.id })
+      .expect(200)
+    const deps = {
       personalGenerate: async () => {
         throw new Error('unavailable')
       },
-    })
+    }
+    await processEvalJob(newer.body.id, deps)
+    await processEvalJob(run.body.id, deps)
     const finished = await request.get(path).expect(200)
     expect(finished.body.runs).toMatchObject([{ id: run.body.id, status: 'failed', errors: 2 }])
     await request.delete(`${path}/${saved.body.key.id}`).expect(200)

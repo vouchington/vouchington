@@ -130,6 +130,7 @@ export const ALLOWED_TOKEN_CURSOR_PROTOCOL_ID = new Map<string, string>([
 
 // Ids recorded at write time and never joined for authorization. They outlive their source row.
 export const ALLOWED_AUDIT_SNAPSHOT_ID = new Map<string, string>([
+  ['eval_runs.job_id', 'The submission ID outlives the consumed job and never authorizes access.'],
   [
     'eval_runs.byo_key_id',
     'Historical billing attribution survives key deletion and never authorizes provider access.',

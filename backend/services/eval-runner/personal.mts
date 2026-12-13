@@ -138,22 +138,22 @@ async function recentPersonalRuns(currentUserId: string, communityId: string) {
   }>(
     `/* recentPersonalRuns */
  WITH recent AS (
-   SELECT j.id, j.eval_set_id, CASE WHEN j.revision=0 THEN 'queued' ELSE 'running' END AS status,
+   SELECT j.id AS job_id, j.id, j.eval_set_id, CASE WHEN j.revision=0 THEN 'queued' ELSE 'running' END AS status,
      j.progress->'arms'->0->>'model' AS model
    FROM eval_jobs j JOIN eval_sets s ON s.id=j.eval_set_id
    WHERE j.requested_by_id=$1 AND s.community_id=$2 AND j.progress->>'keyId' IS NOT NULL
    UNION ALL
-   SELECT r.id, r.eval_set_id, r.status::text, NULL FROM eval_runs r
-   WHERE r.requested_by_id=$1 AND r.community_id=$2 AND r.byo_key_id IS NOT NULL
+   SELECT r.job_id, r.id, r.eval_set_id, r.status::text, NULL FROM eval_runs r
+   WHERE r.requested_by_id=$1 AND r.community_id=$2 AND r.byo_key_id IS NOT NULL AND r.job_id IS NOT NULL
    ORDER BY id DESC LIMIT 10
  )
- SELECT r.id,r.eval_set_id AS set_id,r.status,coalesce(r.model,arm.model) AS model,
+ SELECT r.job_id AS id,r.eval_set_id AS set_id,r.status,coalesce(r.model,arm.model) AS model,
    (count(*) FILTER (WHERE a.has_passed AND a.error_kind IS NULL))::int AS passed,
    (count(*) FILTER (WHERE NOT a.has_passed AND a.error_kind IS NULL))::int AS failed,
    count(a.error_kind)::int AS errors
  FROM recent r LEFT JOIN eval_run_arms arm ON arm.eval_run_id=r.id
  LEFT JOIN eval_attempts a ON a.eval_run_arm_id=arm.id
- GROUP BY r.id,r.eval_set_id,r.status,r.model,arm.model ORDER BY r.id DESC LIMIT 10`,
+ GROUP BY r.job_id,r.id,r.eval_set_id,r.status,r.model,arm.model ORDER BY r.id DESC LIMIT 10`,
     [currentUserId, communityId],
   )
   return rows
