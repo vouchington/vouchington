@@ -1,39 +1,15 @@
 import type { CrawlBasic } from './types.mts'
 
-type CrawlBasicColumn = Exclude<keyof CrawlBasic, '__entity_type'>
-type CrawlBasicRow = Omit<CrawlBasic, '__entity_type'>
-
 // Every stored CrawlBasic column and nothing else. `__entity_type` is not a column;
 // mapCrawlBasicRow adds it after the read.
-const crawlBasicColumnNames = Object.keys({
-  id: true,
-  url_id: true,
-  hostname_crawler_configuration_id: true,
-  created_at: true,
-  last_modified_at: true,
-  etag: true,
-  html_sha256: true,
-  html_snapshot_uploaded_at: true,
-  request_headers: true,
-  response_headers: true,
-  response_status_code: true,
-  redirect_url_id: true,
-  network_error: true,
-  completed_at: true,
-  embeddings_generated_at: true,
-  has_pending_embeddings: true,
-  markdown: true,
-  title: true,
-  links: true,
-  meta_tags: true,
-  embed_metadata: true,
-  embed_oembed_url: true,
-  embed_oembed_resolved_at: true,
-  language: true,
-} satisfies Record<CrawlBasicColumn, true>)
+export const crawlBasicColumns =
+  'id, url_id, hostname_crawler_configuration_id, created_at, last_modified_at, etag, html_sha256, html_snapshot_uploaded_at, request_headers, response_headers, response_status_code, redirect_url_id, network_error, completed_at, embeddings_generated_at, has_pending_embeddings, markdown, title, links, meta_tags, embed_metadata, embed_oembed_url, embed_oembed_resolved_at, language'
 
-/** CrawlBasic columns for a single-table `FROM crawls` SELECT. */
-export const crawlBasicColumns = crawlBasicColumnNames.join(', ')
+// Pick rejects unknown columns. The mapper's return type requires every stored field.
+type ColumnNames<List extends string> = List extends `${infer Head}, ${infer Tail}`
+  ? Head | ColumnNames<Tail>
+  : List
+type CrawlBasicRow = Pick<Omit<CrawlBasic, '__entity_type'>, ColumnNames<typeof crawlBasicColumns>>
 
 export function mapCrawlBasicRow(row: CrawlBasicRow): CrawlBasic {
   return {
