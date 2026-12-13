@@ -1,4 +1,4 @@
-import { upsertMediaTypes } from '@services/urls/media-types'
+import { upsertMediaTypes } from '../../../services/urls/media-types.mts'
 import { v7 as uuidv7 } from 'uuid'
 import { write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'

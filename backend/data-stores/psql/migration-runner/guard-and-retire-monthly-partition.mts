@@ -20,14 +20,7 @@ export async function guardAndRetireMonthlyPartition(
   policy: PartitionDropPolicy | undefined,
   referenceDate: Date,
 ): Promise<PartitionDropRefusal | null> {
-  const table = assertSafeSqlIdentifier(candidate.table)
-  const partition = assertSafeSqlIdentifier(candidate.partition)
-  // Ordinary DETACH needs ACCESS EXCLUSIVE on the parent, so take that final mode before the child
-  // to avoid a lock-upgrade deadlock with concurrent readers and writers.
-  await lockMonthlyPartitionParent(transaction, table)
-  await transaction(
-    `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${partition} IN ACCESS EXCLUSIVE MODE`,
-  )
+  await lockMonthlyPartitionForRetirement(transaction, candidate)
   const reason = await getPartitionDropRefusal(transaction, candidate, policy, referenceDate)
   if (reason) return reason
   const parsed = parseMonthlyPartitionName(candidate.partition)!
@@ -43,4 +36,18 @@ export async function guardAndRetireMonthlyPartition(
     beforeRetireMonthlyPartition,
   )
   return null
+}
+
+async function lockMonthlyPartitionForRetirement(
+  transaction: QueryExecutor,
+  candidate: PartitionDropCandidate,
+): Promise<void> {
+  const table = assertSafeSqlIdentifier(candidate.table)
+  const partition = assertSafeSqlIdentifier(candidate.partition)
+  // Ordinary DETACH needs ACCESS EXCLUSIVE on the parent, so take that final mode before the child
+  // to avoid a lock-upgrade deadlock with concurrent readers and writers.
+  await lockMonthlyPartitionParent(transaction, table)
+  await transaction(
+    `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${partition} IN ACCESS EXCLUSIVE MODE`,
+  )
 }

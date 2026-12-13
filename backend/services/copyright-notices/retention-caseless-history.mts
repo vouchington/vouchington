@@ -38,7 +38,7 @@ async function retireRepeatInfringerReviewPage(
   )
   const last = rows.at(-1)
   if (!last) return { scanned: 0, retired: 0 }
-  // lock-reason: prevent account preservation from racing review retirement; writer: account hold placement.
+  // lock-reason: prevents: deleting review history under a new hold; writer: account hold placement.
   // ast-grep-ignore: no-three-sequential-awaits -- Lock the accounts, then enable and perform the guarded delete on the same transaction client.
   await query(sql`/* lockCopyrightReviewRetirementAccounts */
     SELECT id FROM users
@@ -89,7 +89,7 @@ async function retireCaselessLifecyclePage(
   )
   const last = rows.at(-1)
   if (!last) return { scanned: 0, retired: 0 }
-  // lock-reason: prevent an intake hold or association from racing caseless history retirement.
+  // lock-reason: prevents: retiring newly protected history; writer: intake hold placement or case association.
   // ast-grep-ignore: no-three-sequential-awaits -- Lock the intakes, then enable and perform the guarded delete on the same transaction client.
   await query(sql`/* lockCaselessCopyrightLifecycleIntakes */
     SELECT id FROM copyright_notice_email_intakes
