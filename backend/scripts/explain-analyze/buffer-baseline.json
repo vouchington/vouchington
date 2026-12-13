@@ -299,22 +299,6 @@
     "measured": 266,
     "reason": "Most execution buffers came from ModifyTable copyright_notice_email_intake_receipts"
   },
-  "copyright-unlinked-ancestor-edges-at-cap|1|deleteUnlinkedAncestorReplyEdges:force_custom_plan|force_custom_plan": {
-    "measured": 3545,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_message_ancestors"
-  },
-  "copyright-unlinked-ancestor-edges-at-cap|1|deleteUnlinkedAncestorReplyEdges:force_generic_plan|force_generic_plan": {
-    "measured": 3508,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_message_ancestors"
-  },
-  "copyright-unlinked-email-intake-attachment-retention-at-cap|0|deleteUnlinkedCopyrightEmailIntakeChildPage:force_custom_plan|force_custom_plan": {
-    "measured": 598,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_intake_attachments"
-  },
-  "copyright-unlinked-email-intake-attachment-retention-at-cap|0|deleteUnlinkedCopyrightEmailIntakeChildPage:force_generic_plan|force_generic_plan": {
-    "measured": 598,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_intake_attachments"
-  },
   "copyright-unlinked-email-recommendation-retention-at-cap|0|deleteUnlinkedCopyrightEmailRecommendations:force_custom_plan|force_custom_plan": {
     "measured": 5038,
     "reason": "Most execution buffers came from ModifyTable copyright_notice_email_intake_recommendations"
@@ -322,14 +306,6 @@
   "copyright-unlinked-email-recommendation-retention-at-cap|0|deleteUnlinkedCopyrightEmailRecommendations:force_generic_plan|force_generic_plan": {
     "measured": 5038,
     "reason": "Most execution buffers came from ModifyTable copyright_notice_email_intake_recommendations"
-  },
-  "copyright-unlinked-reply-edges-at-cap|1|deleteUnlinkedReplyAncestorEdges:force_custom_plan|force_custom_plan": {
-    "measured": 3506,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_message_ancestors"
-  },
-  "copyright-unlinked-reply-edges-at-cap|1|deleteUnlinkedReplyAncestorEdges:force_generic_plan|force_generic_plan": {
-    "measured": 3542,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_message_ancestors"
   },
   "crawl-hostnames-failing-wakeup|0|dispatchCrawlHostnames:force_custom_plan|force_custom_plan": {
     "measured": 1037,

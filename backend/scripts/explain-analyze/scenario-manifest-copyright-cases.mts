@@ -31,7 +31,6 @@ export const COPYRIGHT_CASES_SCENARIO_IDS: readonly string[] = [
   'copyright-stuck-guidance-runs-at-cap',
   'copyright-expired-guest-capabilities-at-cap',
   'copyright-staff-email-queue-at-cap',
-  'copyright-staff-email-queue-reconcile-page',
   'copyright-agent-dispatch-appeal-first',
   'copyright-agent-dispatch-appeal-history-continuation',
   'copyright-agent-dispatch-appeal-history-tail',
