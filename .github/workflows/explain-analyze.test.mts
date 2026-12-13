@@ -16,7 +16,10 @@ type Step = {
 }
 
 type Workflow = {
-  jobs: Record<'seed-explain' | 'explain-analyze', { steps: Step[]; 'timeout-minutes': number }>
+  jobs: Record<
+    'seed-explain' | 'explain-analyze' | 'explain-analyze-gates',
+    { steps: Step[]; 'timeout-minutes': number }
+  >
 }
 
 const ANCHOR_ENV = 'EXPLAIN_SEED_ANCHOR_DATE'
@@ -40,23 +43,30 @@ function explainJobs() {
 }
 
 describe('explain-analyze native coverage', () => {
-  it('gates the crawl-tier coverage handoff on publish_coverage', () => {
+  it('downloads seed coverage directly into the merged records before conversion', () => {
     const jobs = explainJobs()
     const upload = jobs['seed-explain'].steps.find(
       step => step.name === 'Upload crawl tier check coverage',
     )
-    const download = jobs['explain-analyze'].steps.find(
-      step => step.name === 'Add crawl tier check coverage',
-    )
+    const gate = jobs['explain-analyze-gates'].steps
+    const seedArtifact = (step: Step) => step.with?.name === upload?.with?.name
+    const download = gate.findIndex(seedArtifact)
+    const merge = gate.findIndex(step => step.run?.includes('merge-shard-results.mts'))
+    const convert = gate.findIndex(step => step.run?.includes('convert-native-coverage.sh'))
 
     expect(upload?.if).toBe('${{ inputs.publish_coverage }}')
-    expect(download?.if).toBe(
-      '${{ inputs.publish_coverage && matrix.shard == fromJSON(needs.seed-explain.outputs.shards)[0] }}',
-    )
     expect(upload?.with?.name).toMatch(/\S/)
-    expect(download?.with?.name).toBe(upload?.with?.name)
+    expect(jobs['explain-analyze'].steps.some(seedArtifact)).toBe(false)
+    expect(gate.filter(seedArtifact)).toHaveLength(1)
+    expect(merge).toBeGreaterThanOrEqual(0)
+    expect(download).toBeGreaterThan(merge)
+    expect(download).toBeLessThan(convert)
+    expect(gate[download]?.uses).toBe('./.github/actions/download-artifact')
+    expect(gate[download]?.if).toBe(
+      "${{ inputs.publish_coverage && needs.seed-explain.result == 'success' }}",
+    )
     expect(upload?.with?.path).toBe('backend/scripts/explain-analyze/output/pruning-v8/')
-    expect(download?.with?.path).toBe('backend/scripts/explain-analyze/output/pruning-v8')
+    expect(gate[download]?.with?.path).toBe('backend/scripts/explain-analyze/output/pruning-v8')
   })
 
   it.each([

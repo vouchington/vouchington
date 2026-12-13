@@ -200,7 +200,6 @@ jobs:
         run: .github/workflows/explain-analyze-background.sh finish restore
       - name: Check native RSS crawl tier snapshot and dispatch
         # It needs the unseeded database: its owned feeds must reach the bounded dispatch pages.
-        # The first selected shard carries its coverage to the gate.
         timeout-minutes: 2
         env:
           NATIVE_V8_COVERAGE_DIR: ${{ inputs.publish_coverage && format('{0}/backend/scripts/explain-analyze/output/pruning-v8', github.workspace) || '' }}
@@ -382,17 +381,6 @@ jobs:
         run: |
           .github/workflows/explain-analyze-background.sh finish postgres
           .github/workflows/explain-analyze-seeded-data-directory.sh export
-      - name: Add crawl tier check coverage
-        # One selected shard carries coverage for the crawl-tier check on the unseeded database.
-        if: ${{ inputs.publish_coverage && matrix.shard == fromJSON(needs.seed-explain.outputs.shards)[0] }}
-        timeout-minutes: 2
-        uses: ./.github/actions/download-artifact
-        with:
-          name: explain-seed-coverage-${{ github.run_id }}
-          path: backend/scripts/explain-analyze/output/pruning-v8
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ github.run_id }}
       - name: Sample PostgreSQL waits during the EXPLAIN run
         # Statements stalling to the statement timeout (#7415) leave no cause in the log; this
         # records their wait events and blockers, and the stop step prints them only on failure.
@@ -511,6 +499,17 @@ jobs:
         env:
           EXPLAIN_SELECTED_SHARDS: ${{ needs.seed-explain.outputs.shards }}
         run: node backend/scripts/explain-analyze/analyze.mts >> "$GITHUB_STEP_SUMMARY"
+      # no-mistakes-disable-next-line github-actions-local-action-checkout: Both checkout attempts cover the seed download whenever EXPLAIN runs.
+      - uses: ./.github/actions/download-artifact
+        name: Download crawl tier check coverage
+        if: ${{ inputs.publish_coverage && needs.seed-explain.result == 'success' }}
+        timeout-minutes: 2
+        with:
+          name: explain-seed-coverage-${{ github.run_id }}
+          path: backend/scripts/explain-analyze/output/pruning-v8
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
       - name: Convert native EXPLAIN and pruning coverage
         if: ${{ inputs.publish_coverage && needs.seed-explain.result == 'success' }}
         timeout-minutes: 2
