@@ -4,26 +4,17 @@ import { render, screen } from '@testing-library/react'
 import NewsPreferencesPage from './page'
 import { PUBLISHER_TYPE_SLUGS } from '@/lib/publisher-types'
 
-const { mockGetTopics, mockNewsPreferencesForm } = vi.hoisted(() => ({
+const { mockGetTopics, mockGetEntityBookmarks } = vi.hoisted(() => ({
   mockGetTopics: vi.fn<VitestLooseMock>(),
-  mockNewsPreferencesForm: vi.fn<VitestLooseMock>(),
+  mockGetEntityBookmarks: vi.fn<VitestLooseMock>(),
 }))
 
 vi.mock(import('@/lib/api/server/topics'), () => ({
   getTopics: mockGetTopics,
 }))
 
-vi.mock(import('@/components/my/news-preferences-form'), () => ({
-  NewsPreferencesForm: (props: { publisherTypes: { id: string; name: string }[] }) => {
-    mockNewsPreferencesForm(props)
-    return (
-      <ul>
-        {props.publisherTypes.map(t => (
-          <li key={t.id}>{t.name}</li>
-        ))}
-      </ul>
-    )
-  },
+vi.mock(import('@/lib/api/client/bookmarks'), () => ({
+  getEntityBookmarks: mockGetEntityBookmarks,
 }))
 
 const mockTopics = {
@@ -34,10 +25,14 @@ const mockTopics = {
 describe('NewsPreferencesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockGetEntityBookmarks.mockResolvedValue({ bookmarks: {} })
   })
 
   it('fetches publisher types and passes them to NewsPreferencesForm', async () => {
-    mockGetTopics.mockResolvedValue({ topics: mockTopics })
+    mockGetTopics.mockResolvedValue({
+      topics: mockTopics,
+      bookmarks: { 'topic-1': { mute: true } },
+    })
     render(await NewsPreferencesPage())
 
     expect(screen.getByText('News Preferences')).toBeInTheDocument()
@@ -53,15 +48,16 @@ describe('NewsPreferencesPage', () => {
     })
     expect(screen.getByText('Type A')).toBeInTheDocument()
     expect(screen.getByText('Type B')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Type A/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /Type B/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(mockGetEntityBookmarks).not.toHaveBeenCalled()
   })
 
   it('passes empty array to form when API returns no topics', async () => {
     mockGetTopics.mockResolvedValue(null)
     render(await NewsPreferencesPage())
 
-    expect(mockNewsPreferencesForm).toHaveBeenCalledWith(
-      expect.objectContaining({ publisherTypes: [] }),
-    )
+    expect(screen.queryByRole('listitem')).toBeNull()
   })
 
   it('preserves PUBLISHER_TYPE_SLUGS ordering', async () => {
@@ -76,7 +72,7 @@ describe('NewsPreferencesPage', () => {
     const { container } = render(await NewsPreferencesPage())
 
     const items = [...container.querySelectorAll('li')]
-    expect(items[0]?.textContent).toBe('First')
-    expect(items[1]?.textContent).toBe('Second')
+    expect(items[0]).toHaveTextContent('First')
+    expect(items[1]).toHaveTextContent('Second')
   })
 })

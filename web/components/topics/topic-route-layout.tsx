@@ -62,7 +62,8 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
     notFound()
   }
   const isAdmin = currentUser?.roles.includes('administrator') ?? false
-  const isFollowing = topicData.bookmarks?.[topic.id]?.follow
+  // Topic detail omits the entire map when the viewer has no bookmarks.
+  const isFollowing = currentUser ? topicData.bookmarks?.[topic.id]?.follow === true : undefined
   const [rssFeeds, hostnames, ownRssFeedResult] = await Promise.all([
     getRssFeeds({
       searchParams: { topic: topic.id, include_descendants: true, enabled: true },
@@ -82,7 +83,7 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
   const isFollowingRssFeed = firstRssFeed
     ? (rssFeeds.bookmarks?.[firstRssFeed.id]?.follow ?? false)
     : undefined
-  const isMuted = topicData.bookmarks?.[topic.id]?.mute
+  const isMuted = currentUser ? topicData.bookmarks?.[topic.id]?.mute === true : undefined
   const slugPlural = topicTypes[topicType]?.slugPlural ?? topicType
   const topicRouteConfig = (topicRouteConfigs as Record<string, { title: MessageKey } | undefined>)[
     slugPlural

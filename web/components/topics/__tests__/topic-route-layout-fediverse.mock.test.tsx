@@ -1,6 +1,8 @@
 import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TopicRouteLayout } from '../topic-route-layout'
+import { makeTopic } from '@/test-helpers/api-responses/topics'
+import { makeAsideUser } from '@/test-helpers/aside-user'
 import { getTopic } from '@/lib/api/server'
 import { getFediverseInstance } from '@/lib/api/server/fediverse'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -35,7 +37,7 @@ vi.mock(
 vi.mock(import('../topic-detail-layout'), () => ({
   TopicDetailLayout: (props: TopicDetailLayoutProps) => {
     capturedDetailProps.push(props)
-    return <div>{props.children}</div>
+    return <div />
   },
 }))
 vi.mock(
@@ -46,7 +48,7 @@ vi.mock(
     }) as unknown as typeof import('@/components/page-with-aside'),
 )
 
-describe('TopicRouteLayout fediverse detail', () => {
+describe('TopicRouteLayout detail props', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     capturedDetailProps.length = 0
@@ -57,6 +59,15 @@ describe('TopicRouteLayout fediverse detail', () => {
     vi.mocked(getRssFeeds).mockResolvedValue(
       emptyRssFeeds as Awaited<ReturnType<typeof getRssFeeds>>,
     )
+  })
+
+  it('seeds an unfollowed topic when detail omits an empty bookmark map', async () => {
+    vi.mocked(getCurrentUser, { partial: true }).mockResolvedValue(makeAsideUser())
+    vi.mocked(getTopic, { partial: true }).mockResolvedValue({
+      topic: makeTopic({ topic_type: 'topic', slug: 'level1techs' }),
+    })
+    render(await TopicRouteLayout({ id: 'level1techs', topicType: 'topic', children: null }))
+    expect(capturedDetailProps.at(-1)?.isFollowing).toBe(false)
   })
 
   it('loads dedicated detail by canonical topic id and projects public sidecars', async () => {

@@ -50,7 +50,21 @@ export function TopicList({
   })
   const allMetrics = mergeRecords(pages, page => page.topics_metrics)
   const allElections = mergeRecords(pages, page => page.topic_elections ?? {})
-  const allBookmarks = mergeRecords(pages, page => page.bookmarks ?? {})
+  // A supplied bookmark map contains only active predicates. Reserve undefined
+  // for pages without a sidecar so those buttons can still fetch their state.
+  const allBookmarks = mergeRecords(pages, page => {
+    const bookmarks = page.bookmarks
+    if (!bookmarks) return {}
+    return Object.fromEntries(
+      page.results.map(({ id }) => [
+        id,
+        {
+          follow: bookmarks[id]?.follow === true,
+          mute: bookmarks[id]?.mute === true,
+        },
+      ]),
+    )
+  })
   const allElectionVotes = mergeRecords(pages, page => page.election_votes ?? {})
   const allFediverseInstances = mergeRecords(pages, page => page.fediverse_instances ?? {})
   const allHostnameElections = mergeRecords(pages, page => page.hostname_elections ?? {})
