@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
-import { listEvalAttempts, listEvalRuns, recordEvalRun } from '@services/evals'
-import {
-  claimEvalJob,
-  checkpointEvalJob,
-  listDueEvalJobs,
-  saveEvalJob,
-} from '@services/evals/job-store'
+import { listEvalAttempts, listEvalRuns, recordEvalRun, scoreEvalRun } from '@services/evals'
+import * as jobs from '@services/evals/job-store'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { classifierComparisonPromptVersions } from '../seed-data/classifier-human-vote-comparison.mts'
@@ -21,17 +16,20 @@ export async function captureEvalHistory(
 ) {
   await seedEvalHistory(setIds, rowsPerSet)
   const claim = await captureDueEvalJobs(setIds, evalSetId, caseId, rowsPerSet)
+  const run = {
+    eval_set_id: evalSetId,
+    attempts_per_arm: 3,
+    is_complete_suite: false,
+    planned_cases: claim.progress.plannedCases,
+    status: 'completed' as const,
+    byo_key_id: null,
+    agent_cost_microunits: 60,
+    judge_cost_microunits: 0,
+    arms: claim.progress.arms,
+  }
   const runId = await recordEvalRun(
     seedUser.id,
-    {
-      eval_set_id: evalSetId,
-      attempts_per_arm: 3,
-      status: 'completed',
-      byo_key_id: null,
-      agent_cost_microunits: 60,
-      judge_cost_microunits: 0,
-      arms: claim.progress.arms,
-    },
+    run,
     [1, 2, 3].map(attempt_number => ({
       prompt_version_id: promptVersionId,
       eval_case_id: caseId,
@@ -85,6 +83,10 @@ export async function captureEvalHistory(
         limit: 2,
       })
       assert.equal(page.has_next_page, true)
+      // A paginated history response must never look like a full measurement.
+      const partial = await scoreEvalRun(run, [promptVersionId], run.planned_cases, page.results)
+      assert.equal(partial.verdict, 'undecided')
+      assert.equal(partial.arms[0]!.rates, null)
       assert.deepEqual(
         page.results.map(row => row.attempt_number),
         [3, 2],
@@ -102,7 +104,7 @@ async function captureDueEvalJobs(
   caseId: string,
   rowsPerSet: number,
 ) {
-  const id = await saveEvalJob(seedUser.id, evalSetId, {
+  const id = await jobs.saveEvalJob(seedUser.id, evalSetId, {
     arms: [
       {
         prompt_version_id: promptVersionId,
@@ -112,7 +114,7 @@ async function captureDueEvalJobs(
         provider_batch_ids: [],
       },
     ],
-    caseIds: [caseId],
+    plannedCases: [{ id: caseId, priority: 'high', required: true }],
     planned: 3,
     pilot: false,
     keyId: null,
@@ -121,9 +123,9 @@ async function captureDueEvalJobs(
     attempts: [],
     phase: 'ready',
   })
-  const first = await claimEvalJob(id)
+  const first = await jobs.claimEvalJob(id)
   assert(first)
-  assert(await checkpointEvalJob(first, 0))
+  assert(await jobs.checkpointEvalJob(first, 0))
   // A ready backlog interleaved with future polls distinguishes a due-index walk from a full sort.
   await write(
     `/* seedEvalJobs */
@@ -143,14 +145,14 @@ async function captureDueEvalJobs(
   await runAndCapture(
     'eval-job-due-page',
     async () => {
-      const page = await listDueEvalJobs(25)
+      const page = await jobs.listDueEvalJobs(25)
       assert.equal(page.length, 25)
       assert.equal(page[0], id)
     },
     undefined,
     'listDueEvalJobs',
   )
-  const next = await claimEvalJob(id)
+  const next = await jobs.claimEvalJob(id)
   assert(next)
   return next
 }
@@ -161,9 +163,13 @@ async function seedEvalHistory(setIds: string[], rowsPerSet: number) {
     `/* seedEvalHistory */
      WITH runs AS (
        INSERT INTO eval_runs (eval_set_id, classifier_id, community_id, requested_by_id,
-         status, attempts_per_arm, agent_cost_microunits, judge_cost_microunits)
-       SELECT s.id, s.classifier_id, s.community_id, s.created_by_id, 'completed', 3, 60, 0
+         status, attempts_per_arm, is_complete_suite, agent_cost_microunits, judge_cost_microunits, planned_cases)
+       SELECT s.id, s.classifier_id, s.community_id, s.created_by_id, 'completed', 3, false, 60, 0,
+         jsonb_build_array(jsonb_build_object('id', c.id, 'priority', c.priority, 'required', c.is_required))
        FROM eval_sets s CROSS JOIN generate_series(1, $2::integer) n
+       CROSS JOIN LATERAL (
+         SELECT id, priority, is_required FROM eval_cases WHERE eval_set_id = s.id ORDER BY id LIMIT 1
+       ) c
        WHERE s.id = ANY($1::uuid[]) ORDER BY n, s.id
        RETURNING id, eval_set_id, classifier_id
      ), arms AS (

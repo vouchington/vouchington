@@ -1,3 +1,11 @@
+import assert from 'http-assert'
+
+export type PlannedCase = {
+  id: string
+  priority: 'critical' | 'high' | 'medium' | 'low'
+  required: boolean
+}
+
 type Arm = {
   prompt_version_id: string
   provider: 'typesafe' | 'openai' | 'anthropic' | 'gemini'
@@ -24,6 +32,8 @@ export type Attempt = {
 
 export type Run = {
   eval_set_id: string
+  is_complete_suite: boolean
+  planned_cases: PlannedCase[]
   attempts_per_arm: number
   status: 'completed' | 'failed' | 'cancelled'
   byo_key_id: string | null
@@ -39,4 +49,21 @@ export type HistoryRow = Omit<Run, 'agent_cost_microunits' | 'judge_cost_microun
   requested_by_id: string | null
   agent_cost_microunits: string
   judge_cost_microunits: string
+}
+
+export function assertRunPlan(run: Run, attempts: Attempt[]) {
+  const roster = new Set(run.planned_cases.map(row => row.id))
+  assert(
+    roster.size > 0 &&
+      roster.size === run.planned_cases.length &&
+      attempts.every(a => roster.has(a.eval_case_id)),
+    400,
+    'Invalid eval roster',
+  )
+  assert(run.arms.length > 0, 400, 'Missing eval arms')
+  assert(
+    attempts.every(a => a.attempt_number <= run.attempts_per_arm),
+    400,
+    'Invalid repetition',
+  )
 }

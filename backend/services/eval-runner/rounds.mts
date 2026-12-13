@@ -1,34 +1,47 @@
 import type { getEvalCaseForRun } from '@services/evals/cases'
+import { caseTarget } from '@services/evals/scoring'
 import type { Progress } from '@services/evals/job-store'
 
 type Snapshot = Awaited<ReturnType<typeof getEvalCaseForRun>>
-const targets = { critical: 80, high: 70, medium: 60, low: 50 }
+
+type Counts = { passes: number; failures: number }
+
+export function countGrade(counts: Map<string, Counts>, id: string, passed: boolean | null) {
+  if (passed === null) return
+  const row = counts.get(id) ?? { passes: 0, failures: 0 }
+  if (passed) row.passes++
+  else row.failures++
+  counts.set(id, row)
+}
+
+export function armGrades(progress: Progress) {
+  const promptId = progress.arms[progress.armIndex]!.prompt_version_id
+  const counts = new Map<string, Counts>()
+  for (const row of progress.attempts) {
+    if (row.prompt_version_id === promptId) countGrade(counts, row.eval_case_id, row.passed)
+  }
+  return counts
+}
 
 export function decided(
-  priority: Snapshot['priority'],
+  snapshot: Pick<Snapshot, 'priority' | 'required'>,
   planned: number,
-  successes: number,
-  remaining: number,
+  counts: Counts | undefined,
 ) {
-  const needed = Math.ceil((targets[priority] * planned) / 100)
-  return successes >= needed || successes + remaining < needed
+  if (!counts) return false
+  const { needed } = caseTarget(snapshot, planned)
+  // Only graded failures rule out a target. An ungraded attempt is not a miss.
+  return counts.passes >= needed || counts.failures > planned - needed
 }
 
 // Both opening attempts travel together. Only the second batch can depend on their verdict.
 export function planRequests(progress: Progress, cases: Snapshot[]) {
-  const { arms, armIndex, planned, round, attempts } = progress
-  const promptId = arms[armIndex]!.prompt_version_id
-  const passes = new Map<string, number>()
-  for (const observation of attempts) {
-    if (observation.prompt_version_id === promptId && observation.passed) {
-      const id = observation.eval_case_id
-      passes.set(id, (passes.get(id) ?? 0) + 1)
-    }
-  }
+  const { planned, round } = progress
+  const grades = armGrades(progress)
   const count = progress.completeSuite ? planned : round === 1 ? Math.min(2, planned) : planned - 2
   return cases.flatMap(snapshot => {
     if (round === 2) {
-      if (decided(snapshot.priority, planned, passes.get(snapshot.id) ?? 0, count)) return []
+      if (decided(snapshot, planned, grades.get(snapshot.id))) return []
     }
     return Array.from({ length: count }, (_, index) => {
       const ordinal = index + (round === 1 ? 1 : 3)

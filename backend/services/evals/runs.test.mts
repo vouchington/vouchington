@@ -44,6 +44,8 @@ async function comparison() {
   const run = {
     eval_set_id: evalSetId,
     attempts_per_arm: 3,
+    is_complete_suite: false,
+    planned_cases: [{ id: caseId, priority: 'critical' as const, required: true }],
     status: 'completed' as const,
     byo_key_id: randomUUID(),
     agent_cost_microunits: 42,
@@ -66,10 +68,10 @@ async function comparison() {
 
 describe('eval run history', () => {
   it('fences duplicate deliveries and atomically publishes the claimed comparison once', async () => {
-    const { id, evalSetId, caseId, run, attempt } = await comparison()
+    const { id, evalSetId, run, attempt } = await comparison()
     const jobId = await saveEvalJob(id, evalSetId, {
       arms: run.arms,
-      caseIds: [caseId],
+      plannedCases: run.planned_cases,
       planned: 3,
       pilot: false,
       keyId: run.byo_key_id,
@@ -165,7 +167,7 @@ describe('eval run history', () => {
     const runId = await recordEvalRun(admin.id, run, [attempt])
     const pending = await saveEvalJob(admin.id, evalSetId, {
       arms: run.arms,
-      caseIds: [attempt.eval_case_id],
+      plannedCases: run.planned_cases,
       planned: 3,
       pilot: false,
       keyId: null,

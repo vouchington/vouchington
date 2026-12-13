@@ -7,7 +7,7 @@ import { saveRunnerAttempt, type UsageWriter } from './usage.mts'
 import { evalPilotFailure } from './execution.mts'
 import { checkpointImmediateStep } from './history.mts'
 import { reportFailure } from './failures.mts'
-import { decided, type planRequests } from './rounds.mts'
+import { armGrades, countGrade, decided, type planRequests } from './rounds.mts'
 import type { JsonBatchResult } from '@modules/model-providers'
 
 export type DecisionDependencies = {
@@ -29,12 +29,11 @@ export async function scoreDecisions(
   const p = job.progress
   const arm = p.arms[p.armIndex]!
   const observed = new Set<string>()
-  const passes = new Map<string, number>()
+  const grades = armGrades(p)
   for (const attempt of p.attempts) {
     if (attempt.prompt_version_id !== arm.prompt_version_id) continue
     const caseId = attempt.eval_case_id
     observed.add(`${caseId}_${attempt.attempt_number}`)
-    if (attempt.passed) passes.set(caseId, (passes.get(caseId) ?? 0) + 1)
   }
   const { decisionsPageSize } = getEvalConfig()
   let count = 0
@@ -42,9 +41,7 @@ export async function scoreDecisions(
   /* oxlint-disable no-await-in-loop -- serialize paid calls and fence each one before dispatch */
   for (const { snapshot, ordinal, id } of planned) {
     if (observed.has(id)) continue
-    const successes = passes.get(snapshot.id) ?? 0
-    if (ordinal > 2 && decided(snapshot.priority, p.planned, successes, p.planned - ordinal + 1))
-      continue
+    if (ordinal > 2 && decided(snapshot, p.planned, grades.get(snapshot.id))) continue
     if (!capped && count++ >= decisionsPageSize) {
       // no-mistakes-disable-next-line query-reached-per-item: one checkpoint per page, immediately followed by return
       await checkpointImmediateStep(job)
@@ -91,7 +88,7 @@ export async function scoreDecisions(
       deps.recordUsage,
     )
     if (!attempt) return false
-    if (attempt.passed) passes.set(snapshot.id, successes + 1)
+    countGrade(grades, snapshot.id, attempt.passed)
     if (capped) attempt.error_kind = 'spend_cap'
   }
   /* oxlint-enable no-await-in-loop */

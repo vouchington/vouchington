@@ -5,7 +5,7 @@ import { authorizeEvalSet } from './authorization.mts'
 import { evalLimits, getEvalConfig } from './config.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 
-import type { Run, Attempt, HistoryRow } from './run-types.mts'
+import { assertRunPlan, type Run, type Attempt, type HistoryRow } from './run-types.mts'
 
 // Publish one immutable terminal record, including partial results after early stopping.
 // The runner owns work in progress. No provider calls happen inside this transaction.
@@ -27,12 +27,7 @@ export async function recordEvalRun(
         ).rows[0]
       : await authorizeEvalSet(currentUserId, run.eval_set_id)
   assert(set, 404, 'Eval set unavailable')
-  assert(run.arms.length > 0, 400, 'Missing eval arms')
-  assert(
-    attempts.every(a => a.attempt_number <= run.attempts_per_arm),
-    400,
-    'Invalid repetition',
-  )
+  assertRunPlan(run, attempts)
   const { runsPerSet } = getEvalConfig()
   await using query = await beginTransaction()
   // lock-reason: prevents: restoring requester identity after deletion; writer: deleteUser.
@@ -45,8 +40,8 @@ export async function recordEvalRun(
   const { rows } = await query<{ id: string }>(
     `/* recordEvalRun */
        INSERT INTO eval_runs (eval_set_id, classifier_id, community_id, requested_by_id,
-         byo_key_id, status, attempts_per_arm, agent_cost_microunits, judge_cost_microunits)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         byo_key_id, status, attempts_per_arm, agent_cost_microunits, judge_cost_microunits, planned_cases, is_complete_suite)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING id`,
     [
       run.eval_set_id,
@@ -58,6 +53,10 @@ export async function recordEvalRun(
       run.attempts_per_arm,
       run.agent_cost_microunits,
       run.judge_cost_microunits,
+      JSON.stringify(
+        run.planned_cases.map(({ id, priority, required }) => ({ id, priority, required })),
+      ),
+      run.is_complete_suite,
     ],
   )
   const saved = rows[0]!
@@ -117,7 +116,7 @@ export async function listEvalRuns(
   const { rows } = await write<HistoryRow>(
     `/* listEvalRuns */
      SELECT r.id, r.created_at, r.eval_set_id, r.community_id, r.requested_by_id,
-       r.status, r.attempts_per_arm, r.byo_key_id, r.agent_cost_microunits::text,
+       r.status, r.attempts_per_arm, r.planned_cases, r.is_complete_suite, r.byo_key_id, r.agent_cost_microunits::text,
        r.judge_cost_microunits::text, (
          SELECT jsonb_agg(jsonb_build_object('prompt_version_id', a.prompt_version_id,
            'is_production_equivalent', a.is_production_equivalent,

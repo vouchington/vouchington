@@ -9,7 +9,8 @@ import { recordEvalRun } from '@services/evals/runs'
 type Snapshot = Awaited<ReturnType<typeof getEvalCaseForRun>>
 
 export async function loadCases(job: EvalJob, partial = false) {
-  const { caseIds, keyId } = job.progress
+  const { plannedCases, keyId } = job.progress
+  const caseIds = plannedCases.map(row => row.id)
   const { rows } = await write<Snapshot>(
     `/* loadFrozenEvalCases */
      SELECT id, input_snapshot, candidate_snapshot, expected_labels, priority,
@@ -32,6 +33,8 @@ export async function publish(job: EvalJob) {
       arms,
       byo_key_id: keyId,
       attempts_per_arm: planned,
+      is_complete_suite: job.progress.completeSuite === true,
+      planned_cases: job.progress.plannedCases,
       agent_cost_microunits: attempts.reduce((sum, a) => sum + a.cost_microunits, 0),
       judge_cost_microunits: 0,
       status: job.progress.refusal
