@@ -26939,6 +26939,9 @@
                       ],
                       "type": "object"
                     },
+                    "computed_at": {
+                      "$ref": "#/$defs/S3"
+                    },
                     "ctr": {
                       "type": "number"
                     },
@@ -26983,6 +26986,10 @@
                       },
                       "type": "array"
                     },
+                    "status": {
+                      "enum": ["pending", "ready"],
+                      "type": "string"
+                    },
                     "total_clicks": {
                       "type": "number"
                     },
@@ -27010,10 +27017,12 @@
                     }
                   },
                   "required": [
+                    "computed_at",
                     "conversion_funnel",
                     "ctr",
                     "daily_stats",
                     "item_clicks",
+                    "status",
                     "total_clicks",
                     "total_visits",
                     "unique_visitors",

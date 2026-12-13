@@ -9,6 +9,10 @@ import {
 import { updateTestMembershipExpiresAtRelativeToDatabaseNow } from '@voucha/test-helpers/entities/membership-expiry'
 import { createDeviceAndSessionTokens } from '@services/jwt-session'
 import { v7 } from 'uuid'
+import { background } from '@queues/background/queues'
+import { landingPageAnalyticsComputeJobId } from '@queues/background/enqueues/landing-page-analytics'
+import { landingPageAnalyticsConfig } from '@services/landing-page-analytics/config'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 
 describe('landing-page-analytics', () => {
   let userId: string
@@ -56,6 +60,39 @@ describe('landing-page-analytics', () => {
       expect(typeof funnel.total_signups).toBe('number')
       expect(typeof funnel.visit_to_click_rate).toBe('number')
       expect(funnel.visit_to_signup_rate).toBeUndefined()
+      // Additive fields: zeros marked ready while the Athena path is off.
+      expect(res.body.analytics.status).toBe('ready')
+      expect(res.body.analytics.computed_at).toBeNull()
+    })
+
+    it('answers a cache miss with the zero-valued shape marked pending', async () => {
+      const restore = overrideDynamicConfigFieldsForTest(landingPageAnalyticsConfig, {
+        athena_enabled: true,
+      })
+      try {
+        const request = createRequest()
+        request.set('Cookie', [`dt=${deviceToken.token}`, `st=${sessionToken.token}`])
+
+        const res = await request
+          .get(`/api/v1/my/landing-pages/${landingPageId}/analytics`)
+          .expect(200)
+
+        expect(res.body.analytics).toMatchObject({
+          status: 'pending',
+          computed_at: null,
+          total_visits: 0,
+          total_clicks: 0,
+          ctr: 0,
+          unique_visitors: 0,
+          item_clicks: [],
+          daily_stats: [],
+          utm_sources: [],
+          conversion_funnel: { total_visits: 0, total_clicks: 0, visit_to_click_rate: 0 },
+        })
+      } finally {
+        restore()
+        await (await background.getJob(landingPageAnalyticsComputeJobId(landingPageId)))?.remove()
+      }
     })
 
     it('returns 403 for a free user', async () => {

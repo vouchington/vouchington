@@ -120,7 +120,13 @@ export interface ConversionFunnel {
   visit_to_click_rate: number
 }
 
+export type LandingPageAnalyticsStatus = 'ready' | 'pending'
+
 export interface LandingPageAnalytics {
+  /** `pending` carries zeros while a worker computes the result; poll until `ready`. */
+  status: LandingPageAnalyticsStatus
+  /** ISO timestamp of the computation, null while pending or when no backend computed it. */
+  computed_at: string | null
   total_visits: number
   total_clicks: number
   ctr: number

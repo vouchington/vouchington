@@ -39,6 +39,19 @@ export function getFirehoseCredentials() {
   return credentials
 }
 
+export function hasAthenaCredentials(): boolean {
+  return Boolean(findAthenaCredentials())
+}
+
+export function getAthenaCredentials() {
+  const credentials = findAthenaCredentials()
+  if (!credentials) {
+    throw new Error('Missing Athena credentials')
+  }
+
+  return credentials
+}
+
 export function hasSqsCredentials(env: NodeJS.ProcessEnv = process.env): boolean {
   return Boolean(findSqsCredentials(env))
 }
@@ -70,6 +83,17 @@ function findFirehoseCredentials() {
     process.env.FIREHOSE_AWS_SECRET_ACCESS_KEY,
     process.env.AWS_SECRET_ACCESS_KEY,
     process.env.FIREHOSE_AWS_SESSION_TOKEN,
+    process.env.AWS_SESSION_TOKEN,
+  )
+}
+
+function findAthenaCredentials() {
+  return findCredentials(
+    process.env.ATHENA_AWS_ACCESS_KEY_ID,
+    process.env.AWS_ACCESS_KEY_ID,
+    process.env.ATHENA_AWS_SECRET_ACCESS_KEY,
+    process.env.AWS_SECRET_ACCESS_KEY,
+    process.env.ATHENA_AWS_SESSION_TOKEN,
     process.env.AWS_SESSION_TOKEN,
   )
 }

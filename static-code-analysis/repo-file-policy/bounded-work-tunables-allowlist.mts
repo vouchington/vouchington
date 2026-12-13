@@ -42,4 +42,12 @@ export const workTunableAllowlist: readonly WorkTunableAllowEntry[] = [
     reason:
       'Provider-imposed page size: X API maximum per request is 1000 (max_results on GET /2/users/:id/following, range 1-1000); 1000 is at that maximum and is not a work bound we tune. Pages per run are bounded by max_provider_pages_per_run: https://docs.x.com/x-api/users/follows/get-following',
   },
+  {
+    file: 'backend/data-stores/analytics/athena-query.mts',
+    ruleId: 'bounded-work-literal',
+    identifier: 'RESULTS_PAGE_SIZE',
+    value: '1_000',
+    reason:
+      'Provider-imposed page size: Athena GetQueryResults accepts MaxResults of at most 1000; 1000 is at that maximum and is not a work bound we tune. Rows per query are bounded by the maxRows option: https://docs.aws.amazon.com/athena/latest/APIReference/API_GetQueryResults.html',
+  },
 ]
