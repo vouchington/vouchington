@@ -21,7 +21,7 @@ export type VitestShardFilesPlan = {
  * Vitest takes file arguments as path substrings, so a file whose path contains another file's
  * path would also run in that file's shard.
  */
-function findContainedPath(files: readonly string[]): [string, string] | undefined {
+export function findContainedPath(files: readonly string[]): [string, string] | undefined {
   for (const file of files) {
     const container = files.find(other => other !== file && other.includes(file))
     if (container !== undefined) return [file, container]
@@ -93,13 +93,7 @@ if (import.meta.main) {
   )
   if (selected !== undefined && plan.fallbackReason !== undefined) {
     const uniform = Object.fromEntries(selected.map(file => [file, 1]))
-    const shardFiles = Object.fromEntries(
-      assignShards(selected, uniform, Number(shardTotal)).map((shard, index) => [
-        String(index + 1),
-        shard.join(' '),
-      ]),
-    )
-    plan = { shardFiles }
+    plan = planVitestShardFiles(selected, uniform, Number(shardTotal))
   }
   const output = process.env['GITHUB_OUTPUT']
   if (output) appendFileSync(output, `shard-files=${JSON.stringify(plan.shardFiles)}\n`)
