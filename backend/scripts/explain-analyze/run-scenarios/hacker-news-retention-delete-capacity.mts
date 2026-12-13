@@ -37,12 +37,26 @@ export async function runHackerNewsRetentionDeleteCapacityScenario(): Promise<vo
       expectations: [
         { kind: 'queryBinds', token: 'ANY', queryContains: 'deleteExpiredHackerNewsStories' },
         {
+          kind: 'boundedIndexRead',
+          relation: 'url_hacker_news_stories',
+          index: 'url_hacker_news_stories_pkey',
+          keys: ['url_id'],
+          deleteByUuidPage: 'deleteExpiredHackerNewsStories',
+        },
+        {
           kind: 'usesIndexes',
           indexes: ['url_hacker_news_stories_pkey'],
           queryContains: 'deleteExpiredHackerNewsStories',
           noSort: true,
         },
         { kind: 'queryBinds', token: 'ANY', queryContains: 'deleteExpiredHackerNewsComments' },
+        {
+          kind: 'boundedIndexRead',
+          relation: 'url_hacker_news_comments',
+          index: 'url_hacker_news_comments_pkey',
+          keys: ['url_id'],
+          deleteByUuidPage: 'deleteExpiredHackerNewsComments',
+        },
         {
           kind: 'usesIndexes',
           indexes: ['url_hacker_news_comments_pkey'],
