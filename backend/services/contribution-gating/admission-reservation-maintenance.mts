@@ -11,7 +11,7 @@ export async function pruneExpiredContributionAdmissions(
   await using transaction = await beginTransaction()
   const result = await transaction(sql`/* pruneExpiredContributionAdmissions */
     WITH expired AS (
-      SELECT r.id FROM post_admission_reservations r
+      SELECT r.id, r.retention_expires_at FROM post_admission_reservations r
       WHERE r.retention_expires_at <= COALESCE(${now ?? null}::timestamptz, NOW())
         AND NOT EXISTS (
           SELECT 1 FROM post_admission_claims c
@@ -22,10 +22,9 @@ export async function pruneExpiredContributionAdmissions(
           OR r.retention_expires_at >= ${lowerBoundDate ?? null}::timestamptz)
       ORDER BY r.retention_expires_at, r.id
       LIMIT ${batchSize}
-      FOR UPDATE OF r SKIP LOCKED
     )
-    DELETE FROM post_admission_reservations
-    WHERE id IN (SELECT id FROM expired)`)
+    DELETE FROM post_admission_reservations target USING expired
+    WHERE target.id = expired.id AND target.retention_expires_at = expired.retention_expires_at`)
   await transaction.commit()
   return result.rowCount ?? 0
 }

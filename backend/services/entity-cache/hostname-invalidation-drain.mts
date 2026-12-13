@@ -172,17 +172,18 @@ async function pruneExpiredHostnameCacheInvalidationWork(
   const scope = hostnameIds ? 'AND url_hostname_id = ANY($3::uuid[])' : ''
   await write(
     `/* drainHostnameCacheInvalidationWork:prune */
-    /* no-mistakes: deadlock-safe -- SKIP LOCKED skips concurrent claims and deletion locks only the picked work rows. */
     WITH expired AS MATERIALIZED (
       SELECT url_hostname_id FROM url_hostname_cache_invalidation_work_items
       WHERE enqueued_at < CURRENT_TIMESTAMP - ($1::int * INTERVAL '1 second')
         AND lease_token IS NULL ${scope}
-      ORDER BY enqueued_at, url_hostname_id LIMIT $2::int FOR UPDATE SKIP LOCKED
+      ORDER BY enqueued_at, url_hostname_id LIMIT $2::int
     ), expired_ids AS MATERIALIZED (
       SELECT array_agg(url_hostname_id) AS ids FROM expired
     )
     DELETE FROM url_hostname_cache_invalidation_work_items work
-    USING expired_ids WHERE work.url_hostname_id = ANY(expired_ids.ids)`,
+    USING expired_ids WHERE work.url_hostname_id = ANY(expired_ids.ids)
+      AND work.lease_token IS NULL
+      AND work.enqueued_at < CURRENT_TIMESTAMP - ($1::int * INTERVAL '1 second')`,
     hostnameIds
       ? [
           Math.max(CACHE_TTLS_SECONDS.url_hostnames, CACHE_TTLS_SECONDS.email_domain_validation),

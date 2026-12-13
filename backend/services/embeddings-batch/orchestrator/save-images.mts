@@ -25,16 +25,6 @@ export async function applyImageBatchUpdates(filePath: string): Promise<string[]
     `/* applyImageBatchUpdates metadata */ SELECT entity_id FROM temp_image_embedding_updates`,
   )
   const imageIds = staged.map(row => row.entity_id)
-  // Lock image rows in ascending id order before updating their vectors.
-  await query(
-    `/* applyImageBatchUpdates lockRows */
-      SELECT id FROM images
-      WHERE id = ANY($1::uuid[])
-      ORDER BY id
-      FOR UPDATE`,
-    [imageIds],
-  )
-
   const { rows } = await write<{ id: string }>(
     `/* applyImageBatchUpdates */ UPDATE images
       SET gemini_embedding_2_embedding = u.embedding,

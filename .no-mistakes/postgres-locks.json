@@ -82,11 +82,6 @@
       "category": "for-no-key-update"
     },
     {
-      "key": "0d43231ee4c2a243667feaf27b517804#1",
-      "file": "backend/services/contribution-gating/admission-reservation-maintenance.mts",
-      "category": "for-update"
-    },
-    {
       "key": "0ddb15484a09eefbd873a618fd02eb71#1",
       "file": "backend/services/curated-aside-items/reorder.mts",
       "category": "for-update"
@@ -119,11 +114,6 @@
     {
       "key": "1295dc38992dc2a21e13a97ce1088a57#1",
       "file": "backend/services/copyright-notices/email-intakes.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "1309df5525e5951c11723e28f7a1b344#1",
-      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts",
       "category": "for-update"
     },
     {
@@ -197,11 +187,6 @@
       "category": "for-update"
     },
     {
-      "key": "1d73cc2fe91a6ac9b5a97d51aa9a48f1#1",
-      "file": "backend/services/crawls/cleanup.mts",
-      "category": "for-update"
-    },
-    {
       "key": "1ea7b07b44179c8a7469ba6241545cca#1",
       "file": "backend/services/rss-feed-items/categories-chunks.mts",
       "category": "for-update"
@@ -215,11 +200,6 @@
       "key": "1f0fbd80babed62b1c130a96b8a12a88#1",
       "file": "backend/services/copyright-notices/retention-receipt-reviews.mts",
       "category": "for-update"
-    },
-    {
-      "key": "1f2a42043aa7d8a6db0d957acb29e5d2#1",
-      "file": "backend/services/contribution-gating/admission-reservation-maintenance.mts",
-      "category": "skip-locked"
     },
     {
       "key": "1fd34a3f1345b83e77689b3a284ed094#1",
@@ -322,11 +302,6 @@
       "category": "nowait"
     },
     {
-      "key": "33e2d21172071092a5cf8df582f8e496#1",
-      "file": "backend/services/entity-cache/hostname-invalidation-drain.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "348943a959406bda9e9d70703f7077ff#1",
       "file": "backend/services/oauth-authorization-server/retention-tokens.mts",
       "category": "skip-locked"
@@ -377,18 +352,8 @@
       "category": "for-no-key-update"
     },
     {
-      "key": "3b3e2d9f446a6b94c4950fe63e3423e9#1",
-      "file": "backend/services/crawls/cleanup.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "3bb9797d32bcc1b90ace98aef13bf75c#1",
       "file": "backend/services/data-retention/cleanup-deleted-conversations.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "3d2c1c2dbbdb02e8801b61131427e025#1",
-      "file": "backend/services/embeddings-batch/orchestrator/preparing-cleanup.mts",
       "category": "for-update"
     },
     {
@@ -447,16 +412,6 @@
       "category": "for-no-key-update"
     },
     {
-      "key": "468acfd92884153c11239a2ca5ccc004#1",
-      "file": "backend/services/entity-cache/hostname-invalidation-drain.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "49586884fbb5f7c17528c4089d2d425c#1",
-      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "4ca9497b705708eff94886bd08f424ab#1",
       "file": "backend/services/posts/ban-evasion-embeddings.mts",
       "category": "for-no-key-update"
@@ -479,11 +434,6 @@
     {
       "key": "4f47b58b263791524be2b54e91b06a11#1",
       "file": "backend/services/data-retention/cleanup-hacker-news.mts",
-      "category": "skip-locked"
-    },
-    {
-      "key": "4fae6091cf9085b265d3f2bc50c02b06#1",
-      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts",
       "category": "skip-locked"
     },
     {
@@ -582,11 +532,6 @@
       "category": "for-update"
     },
     {
-      "key": "5ca6904936253280b90d7e434d9bb1e5#1",
-      "file": "backend/services/embeddings-batch/orchestrator/preparing-cleanup.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "5cf48b34bb70351dffb71a13ab98cc3a#1",
       "file": "backend/services/copyright-notices/form-reviews-recovery.mts",
       "category": "for-update"
@@ -630,11 +575,6 @@
       "key": "679b71e0c760a4fea124c191bc370edd#1",
       "file": "backend/services/data-retention/cleanup-import-batches.mts",
       "category": "skip-locked"
-    },
-    {
-      "key": "69770bc15153bb71142b71cb4081c5b8#1",
-      "file": "backend/services/entity-cache/hostname-invalidation-drain.mts",
-      "category": "for-update"
     },
     {
       "key": "6a88bd6b3b1f5b0ad0ca8be6ef6ccb45#1",
@@ -720,11 +660,6 @@
       "key": "7673996d7bc1482360a8d48c32dd5e72#1",
       "file": "backend/services/users/delete-row-locks.mts",
       "category": "for-no-key-update"
-    },
-    {
-      "key": "777fd5ffc7abcc2973cc85d1891e6a84#1",
-      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts",
-      "category": "skip-locked"
     },
     {
       "key": "77dd99fef025364e5dc59646798c4067#1",
@@ -817,11 +752,6 @@
       "category": "for-update"
     },
     {
-      "key": "8af77f2f6102607737eae420f8d87bfa#1",
-      "file": "backend/services/embeddings-batch/orchestrator/save-images.mts",
-      "category": "for-update"
-    },
-    {
       "key": "8c749a72f1d558f4b3c425738908b538#1",
       "file": "backend/services/data-retention/cleanup-deleted-conversations.mts",
       "category": "skip-locked"
@@ -910,16 +840,6 @@
       "key": "9cd8a512d472754ec37aeba0e369318e#1",
       "file": "backend/services/posts/experience-series-write.mts",
       "category": "for-key-share"
-    },
-    {
-      "key": "9d38f8184d456efd178c68ce24aab3f8#1",
-      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "9d4819d0d5ef6c0837983a3655d8d462#1",
-      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing-writes.mts",
-      "category": "for-update"
     },
     {
       "key": "9db98ddb21916300ab933e9de039221d#1",
@@ -1344,11 +1264,6 @@
     {
       "key": "de3280b69a4b705d94a20d9563c15d4c#1",
       "file": "backend/services/memberships/pause-collection/dispatch.mts",
-      "category": "skip-locked"
-    },
-    {
-      "key": "de3d60b1725acf4a3d6486001df68e8a#1",
-      "file": "backend/services/entity-cache/hostname-invalidation-drain.mts",
       "category": "skip-locked"
     },
     {
@@ -3885,19 +3800,7 @@
     },
     {
       "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing.mts",
-      "key": "6db35efe6d54cb8e004d098d0f3571d9#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing.mts",
       "key": "bb5c84b77db93d1c9d68e2e18671bdff#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/embeddings-batch/orchestrator/reconcile-existing.mts",
-      "key": "e238edf07e6022a4eae3f6c533f9204b#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

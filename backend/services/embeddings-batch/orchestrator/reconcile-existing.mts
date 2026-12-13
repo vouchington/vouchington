@@ -2,11 +2,7 @@ import { getEmbeddingReconciliationPageSize } from '@services/embeddings/batch/c
 import { beginTransaction } from '@data-stores/psql'
 import { decodeScopedUuidCursor, encodeScopedUuidCursor } from '@modules/pagination'
 import { EMBEDDING_COLUMNS } from '@services/embeddings/config'
-import {
-  lockReconciliationRows,
-  updateReconciliationRows,
-  type ReconciliationTable,
-} from './reconcile-existing-writes.mts'
+import { updateReconciliationRows, type ReconciliationTable } from './reconcile-existing-writes.mts'
 
 export type EmbeddingReconciliationPage = {
   updatedIds: string[]
@@ -46,8 +42,7 @@ export async function copyExistingEmbeddings(
   const idClause = options.ids ? `AND id = ANY($${parameters.push(options.ids)}::uuid[])` : ''
   const limitParameter = `$${parameters.push(limit)}`
 
-  // The index-compatible candidate page is fixed before cache, deletion, batch-lock,
-  // and row-lock checks. Every candidate advances the cursor, even if no copy occurs.
+  // Every scanned candidate advances the cursor even if the conditional update skips it.
   const { rows: candidates } = await query<{ id: string }>(
     `/* copyExistingEmbeddings candidates */
       SELECT id FROM ${tableName}
@@ -70,13 +65,7 @@ export async function copyExistingEmbeddings(
     return { updatedIds: [], scannedCount, nextCursor }
   }
 
-  const lockedIds = await lockReconciliationRows(query, tableName, candidateIds)
-  if (lockedIds.length === 0) {
-    await query.commit()
-    return { updatedIds: [], scannedCount, nextCursor }
-  }
-
-  const updatedIds = await updateReconciliationRows(query, tableName, lockedIds)
+  const updatedIds = await updateReconciliationRows(tableName, candidateIds, { query })
 
   await query.commit()
   return { updatedIds, scannedCount, nextCursor }

@@ -11,10 +11,12 @@ export async function cleanupAbandonedPreparingBatches(ttlHours: number): Promis
       SELECT id FROM gemini_embedding_batches
       WHERE submitted_at IS NULL AND completed_at IS NULL
         AND failed_at IS NULL AND cancelled_at IS NULL AND id < $1::uuid
-      ORDER BY id LIMIT $2 FOR UPDATE SKIP LOCKED
+      ORDER BY id LIMIT $2
     )
     DELETE FROM gemini_embedding_batches batch USING expired
-    WHERE batch.id = expired.id`,
+    WHERE batch.id = expired.id
+      AND batch.submitted_at IS NULL AND batch.completed_at IS NULL
+      AND batch.failed_at IS NULL AND batch.cancelled_at IS NULL`,
     [cutoff, getBatchListingPageSize()],
   )
 }
