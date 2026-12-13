@@ -54,7 +54,6 @@ if (['pull_request', 'merge_group'].includes(process.env.EVENT_NAME ?? '')) {
   // A pull request compares its own layer (HEAD^1, the checkout's synthetic-merge parent); a merge
   // group compares the combined base and head.
   const range = process.env.EVENT_NAME === 'pull_request' ? 'HEAD^1' : base
-  if (range === base) await run('git', ['fetch', '--no-tags', '--depth=1', 'origin', base])
   const { stdout } = await run('git', ['diff', '--name-only', range, 'HEAD'])
   if (!stdout.split('\n').includes(BASELINE_PATH)) {
     process.stdout.write('skipped: the baseline file is unchanged\n')

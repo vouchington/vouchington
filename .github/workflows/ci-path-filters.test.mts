@@ -44,7 +44,7 @@ describe('detect-changes path filters', () => {
       'ci/build-infra/validate-shared-build-cache-mode.sh',
       'ci/build-infra/validate-restored-web-targets.sh',
       'ci/build-infra/build-web-targets.sh',
-      'ci/run-repository-static-checks.sh',
+      'ci/ensure-static-base.sh',
       'ci/check-backend-query-profile-manifests.sh',
     ]) {
       expect(filterMatches(shared, path)).toBe(true)

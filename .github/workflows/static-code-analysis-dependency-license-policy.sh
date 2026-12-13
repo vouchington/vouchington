@@ -4,7 +4,6 @@ if [[ "$EVENT_NAME" == pull_request || "$EVENT_NAME" == merge_group ]]; then
   # group compares the combined base and head.
   range=HEAD^1
   if [[ "$EVENT_NAME" == merge_group ]]; then
-    git fetch --no-tags --depth=1 origin "$BASE_SHA"
     range="$BASE_SHA"
   fi
   if git diff --quiet "$range" HEAD -- pnpm-lock.yaml pnpm-workspace.yaml static-code-analysis/dependency-license-policy; then
