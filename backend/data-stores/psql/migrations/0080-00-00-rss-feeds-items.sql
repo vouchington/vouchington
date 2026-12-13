@@ -390,35 +390,11 @@ CREATE TABLE IF NOT EXISTS rss_feed_items (
 -- check each live row against a retained root established by this transaction.
 CREATE OR REPLACE FUNCTION fn_register_retained_rss_feed_item_batch(ids UUID[])
 RETURNS BOOLEAN LANGUAGE plpgsql AS $$
-DECLARE pending_ids UUID[] := ids;
 BEGIN
-  WHILE cardinality(pending_ids) > 0 LOOP
-    WITH created AS (
-      INSERT INTO retained_rss_feed_item_identities (id)
-      SELECT id FROM unnest(pending_ids) AS input(id)
-      ORDER BY id
-      ON CONFLICT (id) DO NOTHING
-      RETURNING id
-    )
-    SELECT ARRAY(
-      SELECT input.id FROM unnest(pending_ids) AS input(id)
-      WHERE NOT EXISTS (SELECT 1 FROM created WHERE created.id = input.id)
-    ) INTO pending_ids;
-
-    IF cardinality(pending_ids) > 0 THEN
-      -- lock-reason: prevents orphan cleanup from deleting reused roots before the live write.
-      -- Writer: cleanupRetainedIdentityRoots. Retry roots that cleanup removed before the pin.
-      WITH pinned AS (
-        SELECT id FROM retained_rss_feed_item_identities
-        WHERE id = ANY(pending_ids)
-        ORDER BY id FOR KEY SHARE
-      )
-      SELECT ARRAY(
-        SELECT input.id FROM unnest(pending_ids) AS input(id)
-        WHERE NOT EXISTS (SELECT 1 FROM pinned WHERE pinned.id = input.id)
-      ) INTO pending_ids;
-    END IF;
-  END LOOP;
+  INSERT INTO retained_rss_feed_item_identities (id)
+  SELECT id FROM unnest(ids) AS input(id)
+  ORDER BY id
+  ON CONFLICT (id) DO NOTHING;
 
   PERFORM set_config('app.retained_rss_registered_batch', 'on', true);
   RETURN TRUE;

@@ -55,18 +55,14 @@ CREATE INDEX IF NOT EXISTS idx_images__deleted_by_id
 
 CREATE OR REPLACE FUNCTION fn_register_retained_image_identity()
 RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE pinned_uploader_id UUID;
 BEGIN
-  -- Cleanup may remove an unreferenced root between insertion and pinning.
-  LOOP
-    INSERT INTO retained_image_identities (id, created_by_id)
-    VALUES (NEW.id, NEW.created_by_id)
-    ON CONFLICT (id) DO NOTHING;
-    SELECT created_by_id INTO pinned_uploader_id
-    FROM retained_image_identities WHERE id = NEW.id FOR KEY SHARE;
-    EXIT WHEN pinned_uploader_id IS NOT NULL;
-  END LOOP;
-  IF pinned_uploader_id <> NEW.created_by_id THEN
+  INSERT INTO retained_image_identities (id, created_by_id)
+  VALUES (NEW.id, NEW.created_by_id)
+  ON CONFLICT (id) DO NOTHING;
+  IF NOT FOUND AND EXISTS (
+    SELECT 1 FROM retained_image_identities
+    WHERE id = NEW.id AND created_by_id <> NEW.created_by_id
+  ) THEN
     RAISE EXCEPTION 'retained image uploader does not match the live image'
       USING ERRCODE = 'check_violation';
   END IF;
