@@ -92,6 +92,7 @@ async function cleanupRelationFamily(
   options: QueryOptions = {},
 ): Promise<RetainedRelationIdentityCleanupPage> {
   const metadata = electedRelationMetadata.find(item => item.table_name === relationTable)!
+  // Each elected relation generates its own identity table, impact column and merge mappings.
   const owner = `retained_${metadata.table_name}`
   const targetColumn = getElectedRelationTargetColumn(relationTable)
   // Concrete merge mappings retain old identities until their cache effects are admitted.

@@ -1,4 +1,3 @@
-import { getMinUuidv7ForDate } from '@modules/utils'
 import type { TransactionQuery } from '@data-stores/psql'
 
 export type CleanupName =
@@ -23,124 +22,83 @@ async function listCandidates(
   cursor?: Cursor,
   lowerBoundDate?: Date,
 ): Promise<Candidate[]> {
-  const timestampColumn = name === 'user_sessions' ? 'expires_at' : 'deleted_at'
-  const alias = name === 'web_push_subscriptions' ? 'subscription' : 'source'
   const parameters: unknown[] = [cutoff]
-  let predicate = `${alias}.${timestampColumn} < $1::timestamptz`
-  if (name === 'web_push_subscriptions') predicate += ` AND ${alias}.deleted_at IS NOT NULL`
-  if (lowerBoundDate) {
-    parameters.push(lowerBoundDate)
-    predicate += ` AND ${alias}.${timestampColumn} >= $${parameters.length}::timestamptz`
-  }
+  if (lowerBoundDate) parameters.push(lowerBoundDate)
   if (cursor?.cursor_id) {
-    if (name === 'web_push_subscriptions') {
-      parameters.push(cursor.cursor_at, cursor.cursor_id, cursor.cursor_partition_key)
-      predicate += ` AND (${alias}.${timestampColumn}, ${alias}.id, ${alias}.user_id) > ($${parameters.length - 2}::timestamptz, $${parameters.length - 1}::uuid, $${parameters.length}::uuid)`
-    } else {
-      parameters.push(cursor.cursor_at, cursor.cursor_id)
-      predicate += ` AND (${alias}.${timestampColumn}, ${alias}.id) > ($${parameters.length - 1}::timestamptz, $${parameters.length}::uuid)`
-    }
+    parameters.push(cursor.cursor_at, cursor.cursor_id)
+    if (name === 'web_push_subscriptions') parameters.push(cursor.cursor_partition_key)
   }
   parameters.push(limit)
-  const columns = name === 'web_push_subscriptions' ? `${alias}.user_id, ` : ''
   // PostgreSQL timestamps have microsecond precision; node-postgres Date parsing loses three digits.
-  const position = `${alias}.${timestampColumn}::text`
-  const order =
-    name === 'web_push_subscriptions'
-      ? `${alias}.${timestampColumn}, ${alias}.id, ${alias}.user_id`
-      : `${alias}.${timestampColumn}, ${alias}.id`
   // lock-reason: prevents: an expired user_sessions row cascading a newly minted grant; writer: mintNativeSessionMcpToken writes oauth_grants.
   // lock-reason: prevents: a web_push_subscriptions tombstone deletion cascading a newly admitted receipt; writer: persistClaimedNotificationPushOutcome writes notification_push_intent_subscription_receipts.
   const { rows } = await query<Candidate>(
-    `/* listAuthSessionRetentionCandidates */
+    name === 'user_sessions'
+      ? lowerBoundDate
+        ? cursor?.cursor_id
+          ? `/* listAuthSessionRetentionCandidates */
      -- cross-partition: expiry and tombstone retention must inspect every partition through each child index
-     SELECT ${columns}${alias}.id, ${position} AS position_at
-     FROM ${name} ${alias}
-     WHERE ${predicate}
-     ORDER BY ${order}
-     LIMIT $${parameters.length}
-     FOR UPDATE OF ${alias} SKIP LOCKED`,
+     SELECT source.id, source.expires_at::text AS position_at
+     FROM user_sessions source
+     WHERE source.expires_at < $1::timestamptz
+       AND source.expires_at >= $2::timestamptz
+       AND (source.expires_at, source.id) > ($3::timestamptz, $4::uuid)
+     ORDER BY source.expires_at, source.id LIMIT $5 FOR UPDATE OF source SKIP LOCKED`
+          : `/* listAuthSessionRetentionCandidates */
+     -- cross-partition: expiry and tombstone retention must inspect every partition through each child index
+     SELECT source.id, source.expires_at::text AS position_at
+     FROM user_sessions source
+     WHERE source.expires_at < $1::timestamptz
+       AND source.expires_at >= $2::timestamptz
+     ORDER BY source.expires_at, source.id LIMIT $3 FOR UPDATE OF source SKIP LOCKED`
+        : cursor?.cursor_id
+          ? `/* listAuthSessionRetentionCandidates */
+     -- cross-partition: expiry and tombstone retention must inspect every partition through each child index
+     SELECT source.id, source.expires_at::text AS position_at
+     FROM user_sessions source
+     WHERE source.expires_at < $1::timestamptz
+       AND (source.expires_at, source.id) > ($2::timestamptz, $3::uuid)
+     ORDER BY source.expires_at, source.id LIMIT $4 FOR UPDATE OF source SKIP LOCKED`
+          : `/* listAuthSessionRetentionCandidates */
+     -- cross-partition: expiry and tombstone retention must inspect every partition through each child index
+     SELECT source.id, source.expires_at::text AS position_at
+     FROM user_sessions source
+     WHERE source.expires_at < $1::timestamptz
+     ORDER BY source.expires_at, source.id LIMIT $2 FOR UPDATE OF source SKIP LOCKED`
+      : lowerBoundDate
+        ? cursor?.cursor_id
+          ? `/* listAuthSessionRetentionCandidates */
+     -- cross-partition: expiry and tombstone retention must inspect every partition through each child index
+     SELECT subscription.user_id, subscription.id, subscription.deleted_at::text AS position_at
+     FROM web_push_subscriptions subscription
+     WHERE subscription.deleted_at < $1::timestamptz AND subscription.deleted_at IS NOT NULL
+       AND subscription.deleted_at >= $2::timestamptz
+       AND (subscription.deleted_at, subscription.id, subscription.user_id) > ($3::timestamptz, $4::uuid, $5::uuid)
+     ORDER BY subscription.deleted_at, subscription.id, subscription.user_id LIMIT $6 FOR UPDATE OF subscription SKIP LOCKED`
+          : `/* listAuthSessionRetentionCandidates */
+     -- cross-partition: expiry and tombstone retention must inspect every partition through each child index
+     SELECT subscription.user_id, subscription.id, subscription.deleted_at::text AS position_at
+     FROM web_push_subscriptions subscription
+     WHERE subscription.deleted_at < $1::timestamptz AND subscription.deleted_at IS NOT NULL
+       AND subscription.deleted_at >= $2::timestamptz
+     ORDER BY subscription.deleted_at, subscription.id, subscription.user_id LIMIT $3 FOR UPDATE OF subscription SKIP LOCKED`
+        : cursor?.cursor_id
+          ? `/* listAuthSessionRetentionCandidates */
+     -- cross-partition: expiry and tombstone retention must inspect every partition through each child index
+     SELECT subscription.user_id, subscription.id, subscription.deleted_at::text AS position_at
+     FROM web_push_subscriptions subscription
+     WHERE subscription.deleted_at < $1::timestamptz AND subscription.deleted_at IS NOT NULL
+       AND (subscription.deleted_at, subscription.id, subscription.user_id) > ($2::timestamptz, $3::uuid, $4::uuid)
+     ORDER BY subscription.deleted_at, subscription.id, subscription.user_id LIMIT $5 FOR UPDATE OF subscription SKIP LOCKED`
+          : `/* listAuthSessionRetentionCandidates */
+     -- cross-partition: expiry and tombstone retention must inspect every partition through each child index
+     SELECT subscription.user_id, subscription.id, subscription.deleted_at::text AS position_at
+     FROM web_push_subscriptions subscription
+     WHERE subscription.deleted_at < $1::timestamptz AND subscription.deleted_at IS NOT NULL
+     ORDER BY subscription.deleted_at, subscription.id, subscription.user_id LIMIT $2 FOR UPDATE OF subscription SKIP LOCKED`,
     parameters,
   )
   return rows
-}
-
-export async function deleteExpiredLoginTokens(
-  query: TransactionQuery,
-  name: 'email_address_login_tokens' | 'phone_number_login_tokens',
-  sweepCutoff: Date,
-  batchSize: number,
-  cursor: Cursor | undefined,
-  lowerBoundDate: Date | undefined,
-): Promise<{ page: Candidate[]; deleted: number }> {
-  const parameters: unknown[] = [getMinUuidv7ForDate(sweepCutoff)]
-  if (lowerBoundDate) parameters.push(getMinUuidv7ForDate(lowerBoundDate))
-  if (cursor?.cursor_id) parameters.push(cursor.cursor_id)
-  parameters.push(batchSize)
-  const { rows } = await query<{ id: string }>(
-    name === 'email_address_login_tokens'
-      ? lowerBoundDate
-        ? cursor?.cursor_id
-          ? `/* deleteAuthSessionRetentionTokenPage */
-     DELETE FROM email_address_login_tokens
-     WHERE id = ANY(ARRAY(
-       SELECT id FROM email_address_login_tokens WHERE id < $1::uuid AND id >= $2::uuid AND id > $3::uuid ORDER BY id LIMIT $4
-     )) AND id < $1::uuid AND id >= $2::uuid AND id > $3::uuid
-     RETURNING id`
-          : `/* deleteAuthSessionRetentionTokenPage */
-     DELETE FROM email_address_login_tokens
-     WHERE id = ANY(ARRAY(
-       SELECT id FROM email_address_login_tokens WHERE id < $1::uuid AND id >= $2::uuid ORDER BY id LIMIT $3
-     )) AND id < $1::uuid AND id >= $2::uuid
-     RETURNING id`
-        : cursor?.cursor_id
-          ? `/* deleteAuthSessionRetentionTokenPage */
-     DELETE FROM email_address_login_tokens
-     WHERE id = ANY(ARRAY(
-       SELECT id FROM email_address_login_tokens WHERE id < $1::uuid AND id > $2::uuid ORDER BY id LIMIT $3
-     )) AND id < $1::uuid AND id > $2::uuid
-     RETURNING id`
-          : `/* deleteAuthSessionRetentionTokenPage */
-     DELETE FROM email_address_login_tokens
-     WHERE id = ANY(ARRAY(
-       SELECT id FROM email_address_login_tokens WHERE id < $1::uuid ORDER BY id LIMIT $2
-     )) AND id < $1::uuid
-     RETURNING id`
-      : lowerBoundDate
-        ? cursor?.cursor_id
-          ? `/* deleteAuthSessionRetentionTokenPage */
-     DELETE FROM phone_number_login_tokens
-     WHERE id = ANY(ARRAY(
-       SELECT id FROM phone_number_login_tokens WHERE id < $1::uuid AND id >= $2::uuid AND id > $3::uuid ORDER BY id LIMIT $4
-     )) AND id < $1::uuid AND id >= $2::uuid AND id > $3::uuid
-     RETURNING id`
-          : `/* deleteAuthSessionRetentionTokenPage */
-     DELETE FROM phone_number_login_tokens
-     WHERE id = ANY(ARRAY(
-       SELECT id FROM phone_number_login_tokens WHERE id < $1::uuid AND id >= $2::uuid ORDER BY id LIMIT $3
-     )) AND id < $1::uuid AND id >= $2::uuid
-     RETURNING id`
-        : cursor?.cursor_id
-          ? `/* deleteAuthSessionRetentionTokenPage */
-     DELETE FROM phone_number_login_tokens
-     WHERE id = ANY(ARRAY(
-       SELECT id FROM phone_number_login_tokens WHERE id < $1::uuid AND id > $2::uuid ORDER BY id LIMIT $3
-     )) AND id < $1::uuid AND id > $2::uuid
-     RETURNING id`
-          : `/* deleteAuthSessionRetentionTokenPage */
-     DELETE FROM phone_number_login_tokens
-     WHERE id = ANY(ARRAY(
-       SELECT id FROM phone_number_login_tokens WHERE id < $1::uuid ORDER BY id LIMIT $2
-     )) AND id < $1::uuid
-     RETURNING id`,
-    parameters,
-  )
-  return {
-    page: rows
-      .map(row => ({ id: row.id, position_at: null }))
-      .toSorted((a, b) => a.id.localeCompare(b.id)),
-    deleted: rows.length,
-  }
 }
 
 export async function deleteProtectedAuthSessionPage(

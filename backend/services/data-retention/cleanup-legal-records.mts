@@ -77,6 +77,7 @@ async function cleanupLegalRecordPage(
   // Calendar-month clamping can make the exact anniversary up to three days older than cutoff.
   // The indexed bound is widened; the exact anniversary is checked again below.
   const upperDate = new Date(cutoff.getTime() + 3 * 86_400_000)
+  // The finite family lookup pairs the locked page and its delete with the same eligibility check.
   const table = TABLES[family]
   const values: unknown[] = [
     family === 'identity_verification_attempt' ? getMaxUuidv7ForDate(upperDate) : upperDate,

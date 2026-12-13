@@ -38,6 +38,7 @@ async function cleanupRetainedIdentityFamily(
   identityIds?: readonly string[],
   transaction?: TransactionQuery,
 ): Promise<RetainedIdentityCleanupPage> {
+  // The root determines the full reference list, including generated relation tables.
   const { table, references } = ROOT_FAMILIES[family]
   await using owned = transaction ? undefined : await beginTransaction()
   const query = transaction ?? owned!

@@ -1,8 +1,8 @@
+import { deleteExpiredLoginTokens } from './cleanup-expired-login-tokens.mts'
 import { beginTransaction, withTransactionOptions, type TransactionQuery } from '@data-stores/psql'
 import { getRetentionCutoffDate } from './cleanup-options.mts'
 import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
 import {
-  deleteExpiredLoginTokens,
   deleteProtectedAuthSessionPage,
   type CleanupName,
   type Cursor,

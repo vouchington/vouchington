@@ -29,6 +29,7 @@ export async function listVoteBallotSupersederCandidates(
   cursorVoteId: string | null,
   limit: number,
 ): Promise<VoteBallotSupersederCandidate[]> {
+  // The same generated ballot table and entity column must drive both sides of the older-vote probe.
   const selection = voteIds
     ? { predicate: 'vote.id = ANY($2::uuid[])', arguments: [cutoffId, voteIds, limit] }
     : {
