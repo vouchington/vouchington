@@ -1,3 +1,7 @@
+import { Button } from '@/components/ui/button'
+import { NativeSelect } from '@/components/ui/select'
+import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
 import { getFormText } from '@/lib/form-data'
 import { evals } from '@/lib/api/client/evals'
 import type { Workspace, Suite } from '@/types/evals'
@@ -39,30 +43,30 @@ export function RunControls({
             }, 'Run queued. Refresh results to check for completion.')
           }}
         >
-          <label>
+          <Label>
             Prompt{' '}
-            <select name='prompt'>
-              {active && <option value={active}>Active · {active.slice(-8)}</option>}
-              {suite.versions.map(v => (
+            <NativeSelect name='prompt'>
+              {active && <option value={active}>Active</option>}
+              {suite.versions.map((v, i) => (
                 <option
                   key={v}
                   value={v}
                 >
-                  {v}
+                  Draft {i + 1}
                 </option>
               ))}
-            </select>
-          </label>
+            </NativeSelect>
+          </Label>
           {active && suite.versions.length > 0 && (
-            <label>
-              <input
+            <Label>
+              <Input
                 type='checkbox'
                 name='compare'
               />{' '}
               Compare a draft against the active prompt
-            </label>
+            </Label>
           )}
-          <button type='submit'>Start full run</button>
+          <Button type='submit'>Start full run</Button>
         </form>
       )}
       {community &&
@@ -74,7 +78,7 @@ export function RunControls({
           active &&
           suite.has_cases &&
           workspace.keys.map(k => (
-            <button
+            <Button
               type='button'
               key={k.id}
               onClick={() =>
@@ -85,7 +89,7 @@ export function RunControls({
               }
             >
               Run with {k.provider} · {k.last_four}
-            </button>
+            </Button>
           ))
         ))}
     </div>

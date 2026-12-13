@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button'
 import { evals } from '@/lib/api/client/evals'
 import type { Model } from './use-eval-workspace'
 import { Results } from './results'
@@ -21,15 +22,15 @@ export function History({ model }: { model: Model }) {
     <>
       <div className='flex items-center gap-3'>
         <h3 className='font-semibold'>Run history</h3>
-        <button
+        <Button
           type='button'
           onClick={() => perform(() => reload(suite.id, cursor))}
         >
           Refresh results
-        </button>
+        </Button>
       </div>
       {selection.history.results.map(run => (
-        <button
+        <Button
           key={run.id}
           type='button'
           onClick={() =>
@@ -37,10 +38,10 @@ export function History({ model }: { model: Model }) {
           }
         >
           {run.attempts_per_arm === 1 ? 'Pilot' : 'Full run'} · {run.status} · {run.created_at}
-        </button>
+        </Button>
       ))}
       {selection.history.next_cursor && (
-        <button
+        <Button
           type='button'
           onClick={() =>
             perform(async () =>
@@ -52,7 +53,7 @@ export function History({ model }: { model: Model }) {
           }
         >
           Older runs
-        </button>
+        </Button>
       )}
       {report && (
         <>
@@ -60,9 +61,9 @@ export function History({ model }: { model: Model }) {
             run={report.run}
             score={report.detail.score}
           />
-          {report.run.arms.map(arm => (
+          {report.run.arms.map((arm, i) => (
             <div key={arm.prompt_version_id}>
-              <button
+              <Button
                 type='button'
                 onClick={() =>
                   perform(async () =>
@@ -74,14 +75,14 @@ export function History({ model }: { model: Model }) {
                   )
                 }
               >
-                Thresholds · {arm.model} · {arm.prompt_version_id.slice(-8)}
-              </button>
+                Thresholds · {arm.model} · Arm {i + 1}
+              </Button>
               {write &&
                 global &&
                 arm.is_production_equivalent &&
                 report.run.status === 'completed' &&
                 suite.versions.includes(arm.prompt_version_id) && (
-                  <button
+                  <Button
                     type='button'
                     onClick={() =>
                       change(
@@ -91,7 +92,7 @@ export function History({ model }: { model: Model }) {
                     }
                   >
                     Promote prompt
-                  </button>
+                  </Button>
                 )}
             </div>
           ))}

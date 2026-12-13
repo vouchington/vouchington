@@ -1,3 +1,6 @@
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
 import { getFormText } from '@/lib/form-data'
 import type { Curve, Point } from '@/types/evals'
 
@@ -79,14 +82,14 @@ export function Calibration({
           </p>
           {apply && (
             <form action={data => apply((getFormText(data, 'candidate') ?? '').trim())}>
-              <label>
+              <Label>
                 Candidate ID{' '}
-                <input
+                <Input
                   name='candidate'
                   required
                 />
-              </label>
-              <button type='submit'>Apply suggested threshold</button>
+              </Label>
+              <Button type='submit'>Apply suggested threshold</Button>
             </form>
           )}
         </>

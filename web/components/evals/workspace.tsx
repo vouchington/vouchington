@@ -1,4 +1,7 @@
 'use client'
+import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
 import { getFormText } from '@/lib/form-data'
 import { evals } from '@/lib/api/client/evals'
 import type { Workspace } from '@/types/evals'
@@ -6,13 +9,8 @@ import { useEvalWorkspace } from './use-eval-workspace'
 import { History } from './history'
 import { AddCase, CaseRow } from './cases'
 import { RunControls } from './run-controls'
-export function EvalWorkspace({
-  initial,
-  communityId,
-}: {
-  initial: Workspace
-  communityId?: string
-}) {
+type Props = { initial: Workspace; communityId?: string }
+export function EvalWorkspace({ initial, communityId }: Props) {
   const model = useEvalWorkspace({ initial, communityId })
   const {
     workspace,
@@ -31,7 +29,7 @@ export function EvalWorkspace({
   return (
     <fieldset
       disabled={pending}
-      className='min-w-0 space-y-4 text-sm [&_button]:rounded-md [&_button]:border [&_button]:px-3 [&_button]:py-2 [&_button:hover]:bg-muted [&_button:disabled]:opacity-50 [&_input]:rounded [&_input]:border [&_input]:p-2 [&_select]:rounded [&_select]:border [&_select]:p-2 [&_textarea]:rounded [&_textarea]:border [&_textarea]:p-2'
+      className='space-y-4'
     >
       <output className='font-medium'>{pending ? 'Working…' : notice}</output>
       {write ? (
@@ -48,65 +46,65 @@ export function EvalWorkspace({
           }
         >
           {!communityId && (
-            <label>
+            <Label>
               Classifier slug{' '}
-              <input
+              <Input
                 name='classifier'
                 required
               />
-            </label>
+            </Label>
           )}
-          <button type='submit'>Create set</button>
+          <Button type='submit'>Create set</Button>
         </form>
       ) : (
         <p>This account has read-only access.</p>
       )}
       <div className='flex flex-wrap gap-2'>
         {workspace.results.map(row => (
-          <button
+          <Button
             type='button'
             key={row.id}
             aria-pressed={row.id === suite?.id}
             className='aria-pressed:bg-muted'
             onClick={() => perform(() => open(row))}
           >
-            {row.classifier} · {row.id.slice(-8)}
-          </button>
+            {row.classifier} · {row.created_at}
+          </Button>
         ))}
         {!workspace.results.length && <p>No evaluation sets yet.</p>}
         {cursor && (
-          <button
+          <Button
             type='button'
             onClick={() => perform(() => reload())}
           >
             Newest sets
-          </button>
+          </Button>
         )}
         {workspace.next_cursor && (
-          <button
+          <Button
             type='button'
             onClick={() => perform(() => reload(undefined, workspace.next_cursor ?? undefined))}
           >
             Older sets
-          </button>
+          </Button>
         )}
       </div>
       {suite && selection && (
         <>
           <h2 className='text-lg font-semibold'>
-            {suite.classifier} · {suite.id.slice(-8)}
+            {suite.classifier} · {suite.created_at}
           </h2>
           {write && (
             <form
               className='flex flex-wrap items-center gap-2'
-              key={suite.id}
+              key={`${suite.id}-${suite.precision_floor}`}
               action={data =>
                 change(() => evals.floor(suite.id, Number(data.get('floor'))), 'Precision updated.')
               }
             >
-              <label>
+              <Label>
                 Minimum precision{' '}
-                <input
+                <Input
                   name='floor'
                   type='number'
                   min='0'
@@ -115,14 +113,14 @@ export function EvalWorkspace({
                   defaultValue={suite.precision_floor}
                   required
                 />
-              </label>
-              <button type='submit'>Save minimum</button>
-              <button
+              </Label>
+              <Button type='submit'>Save minimum</Button>
+              <Button
                 type='button'
                 onClick={() => change(() => evals.archive(suite.id), 'Set archived.')}
               >
                 Archive set
-              </button>
+              </Button>
             </form>
           )}
           {write && (
@@ -148,7 +146,7 @@ export function EvalWorkspace({
           <h3 className='font-semibold'>Cases</h3>
           {selection.examples.results.map(example => (
             <CaseRow
-              key={example.id}
+              key={`${example.id}-${example.priority}-${example.required}`}
               example={example}
               edit={
                 write
@@ -172,7 +170,7 @@ export function EvalWorkspace({
             />
           ))}
           {selection.examples.next_cursor && (
-            <button
+            <Button
               type='button'
               onClick={() =>
                 perform(async () =>
@@ -187,7 +185,7 @@ export function EvalWorkspace({
               }
             >
               Older cases
-            </button>
+            </Button>
           )}
           <History model={model} />
         </>

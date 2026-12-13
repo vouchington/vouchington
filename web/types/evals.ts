@@ -2,6 +2,7 @@ export type Page<T> = { results: T[]; next_cursor: string | null }
 export type Suite = {
   id: string
   classifier: string
+  created_at: string
   prompt_id: string | null
   versions: string[]
   precision_floor: number

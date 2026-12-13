@@ -24,14 +24,13 @@ export function Results({ score, run }: { score: Detail['score']; run: HistoryIt
           (95% credible interval {interval(score.gap.credible95)})
         </p>
       )}
-      {score.arms.map(arm => (
+      {score.arms.map((arm, i) => (
         <div
           className='space-y-2 overflow-x-auto'
           key={arm.promptVersionId}
         >
           <h4 className='font-medium'>
-            {run.arms.find(a => a.prompt_version_id === arm.promptVersionId)?.model} ·{' '}
-            {arm.promptVersionId}
+            {run.arms.find(a => a.prompt_version_id === arm.promptVersionId)?.model} · Arm {i + 1}
           </h4>
           {arm.rates &&
             Object.entries(arm.rates).map(([name, r]) => (
@@ -54,12 +53,12 @@ export function Results({ score, run }: { score: Detail['score']; run: HistoryIt
               </tr>
             </thead>
             <tbody>
-              {arm.cases.map(c => (
+              {arm.cases.map((c, index) => (
                 <tr
                   className='border-t'
                   key={c.id}
                 >
-                  <td>{c.id.slice(-8)}</td>
+                  <td>{index + 1}</td>
                   <td>{c.priority}</td>
                   <td>{c.verdict ?? 'Comparison'}</td>
                   <td>
