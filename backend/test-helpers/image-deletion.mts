@@ -14,6 +14,7 @@ import { insertTestImage } from './entities/images-insert.mts'
 import { insertTestPost } from './entities/posts.mts'
 import { insertTestPostImage } from './entities/images-post-placements.mts'
 import { markImageQuarantinePending } from './entities/image-safety.mts'
+import { afterPostgresTransactionQueryForTest } from './injected-postgres-transactions.mts'
 import { rejectQuery } from './injected-failures.mts'
 
 /** Snapshot root admissions without counting scoped fixture or continuation jobs. */
@@ -121,4 +122,43 @@ export async function getNextTestImageDeletionRetirementPage(
   if (jobs.length !== 1) throw new Error('Expected exactly one owned retirement continuation')
   processed.add(jobs[0]!.id)
   return jobs[0]!.data as ImageDeletionPageData
+}
+
+/** Hold the deletion snapshot until the edit queues behind it or commits first. */
+export async function raceDeletionWithEdit(
+  postId: string,
+  remove: () => Promise<void>,
+  edit: () => Promise<unknown>,
+) {
+  const race: { editing?: Promise<[PromiseSettledResult<unknown>]> } = {}
+  const restore = afterPostgresTransactionQueryForTest(
+    'processImageDeletionPage:inputs',
+    values => values.some(value => Array.isArray(value) && value.includes(postId)),
+    async query => {
+      let finished = false
+      race.editing = Promise.allSettled([edit()])
+      void race.editing.then(() => {
+        finished = true
+      })
+      const deadline = performance.now() + 2000
+      while (performance.now() < deadline) {
+        if (finished) return
+        const { rowCount } = await query(`/* waitForDeletionBlockedEdit */
+          SELECT 1 FROM pg_locks
+          WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
+          LIMIT 1`)
+        if (rowCount) return
+      }
+      throw new Error('Post edit did not reach deletion lock')
+    },
+  )
+  try {
+    await remove()
+  } finally {
+    restore()
+    await race.editing
+  }
+  if (!race.editing) throw new Error('Deletion never read moderation inputs')
+  const [result] = await race.editing
+  if (result.status === 'rejected') throw result.reason
 }
