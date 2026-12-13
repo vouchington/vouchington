@@ -10,9 +10,10 @@ const read = (path: string): Workflow => load(readFileSync(path, 'utf8')) as Wor
 const backendWeb = read('.github/workflows/backend-web.yml')
 const jobs = backendWeb.jobs ?? {}
 const needsOf = (job: Job) => [job.needs ?? []].flat()
-// The expensive suites. A job cannot `needs:` another workflow, so on pull requests Backend and Web
-// calls the static analysis itself and these suites wait for it.
-const gatedSuites = [
+// The expensive suites and EXPLAIN planner. A job cannot `needs:` another workflow, so on pull requests Backend and Web
+// calls the static analysis itself and these jobs wait for it.
+const gatedJobs = [
+  'explain-shard-selection',
   'storybook',
   'test-backend-unit',
   'test-explain-analyze',
@@ -23,13 +24,13 @@ const gatedSuites = [
 ]
 
 describe('static analysis first on pull requests', () => {
-  it('makes the expensive suites wait for it on pull requests only', () => {
+  it('makes the expensive suites and EXPLAIN planner wait for it on pull requests only', () => {
     const waiting = Object.keys(jobs).filter(id => needsOf(jobs[id]!).includes('static-analysis'))
     // The gates and coverage fan-ins also wait, so a failed analysis never leaves a green gate.
     expect(waiting.toSorted()).toEqual(
-      [...gatedSuites, 'backend', 'coverage', 'static-gate', 'web', 'web-coverage'].toSorted(),
+      [...gatedJobs, 'backend', 'coverage', 'static-gate', 'web', 'web-coverage'].toSorted(),
     )
-    for (const id of gatedSuites) {
+    for (const id of gatedJobs) {
       expect(jobs[id]!.if).toContain(
         "(github.event_name != 'pull_request' || needs.static-analysis.result == 'success')",
       )

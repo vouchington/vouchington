@@ -334,11 +334,13 @@ jobs:
       actions: read
       contents: read
 
-  # Plan alongside PostgreSQL preparation so a full selection can still start seeding on time.
+  # Merge groups plan alongside PostgreSQL preparation even though static-analysis is skipped.
   explain-shard-selection:
     name: Plan EXPLAIN shards
-    needs: [changes]
+    needs: [changes, static-analysis]
     if: >-
+      !cancelled() && needs.changes.result == 'success' &&
+      (github.event_name != 'pull_request' || needs.static-analysis.result == 'success') &&
       (github.event_name == 'pull_request' || github.event_name == 'merge_group') &&
       needs.changes.outputs.area-backend == 'true' && needs.changes.outputs.explain-analyze != 'false'
     runs-on: ubuntu-latest

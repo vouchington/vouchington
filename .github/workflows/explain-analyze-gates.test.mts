@@ -111,9 +111,9 @@ describe('EXPLAIN change selection and required result', () => {
     expect(changes.outputs?.['merge-queue-base']).toBe(
       '${{ steps.merge-queue-range.outputs.base }}',
     )
-    expect(planner.needs).toEqual(['changes'])
+    expect(planner.needs).toEqual(['changes', 'static-analysis'])
     expect(planner.if).toBe(
-      "(github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.area-backend == 'true' && needs.changes.outputs.explain-analyze != 'false'",
+      "!cancelled() && needs.changes.result == 'success' && (github.event_name != 'pull_request' || needs.static-analysis.result == 'success') && (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.changes.outputs.area-backend == 'true' && needs.changes.outputs.explain-analyze != 'false'",
     )
     expect(plan?.env?.['EXPLAIN_DIFF_BASE']).toBe(
       "${{ github.event_name == 'pull_request' && 'HEAD^1' || needs.changes.outputs.merge-queue-base }}",
