@@ -9,7 +9,7 @@ describe('getPostHashtagOccurrences', () => {
   })
 
   it('ignores a hash in an email autolink', async () => {
-    expect(await getPostHashtagOccurrences({ markdown: '<#support@example.com>' })).toEqual([])
+    expect(await getPostHashtagOccurrences({ markdown: '<#support@example.test>' })).toEqual([])
   })
 
   it('excludes trailing punctuation from a hashtag token', async () => {
