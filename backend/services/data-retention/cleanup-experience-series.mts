@@ -26,12 +26,10 @@ async function cleanupPage(batchSize: number) {
   const {
     rows: [checkpoint],
   } = await query<{ cursor_id: string | null; sweep_cutoff_id: string | null }>(sql`
-    /* cleanupExperienceSeries.lockCursor */
+    /* cleanupExperienceSeries.readCursor */
     SELECT cursor_id, sweep_cutoff_id
     FROM history_retention_cursors
     WHERE cleanup_name = 'empty_experience_series'
-    -- lock-reason: prevents: racing workers moving the same durable cleanup checkpoint backwards; writer: series cleanup.
-    FOR NO KEY UPDATE
   `)
   const sweepEnd = checkpoint.sweep_cutoff_id ?? getMinUuidv7ForDate(new Date())
   const page = await cleanupExperienceSeriesPage({

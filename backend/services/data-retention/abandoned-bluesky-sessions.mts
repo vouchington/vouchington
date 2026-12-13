@@ -85,8 +85,9 @@ async function deleteExpiredNonHandoffCompletionsOn(
         AND link_auth.status <> 'handoff_ready'
       ORDER BY completion.expires_at, completion.account_link_authorization_id
       LIMIT ${batchSize}
-      FOR UPDATE OF completion SKIP LOCKED
-    ))`)
+    )) AND completion.expires_at < ${cutoffDate}`)
+  if (lowerBoundDate !== undefined)
+    statement.append(sql` AND completion.expires_at >= ${lowerBoundDate}`)
   const { rowCount } = await query(statement)
   return rowCount ?? 0
 }
@@ -161,11 +162,6 @@ async function expireExactAuthorizations(
   query: TransactionQuery,
 ): Promise<number> {
   const authorizationIds = targets.map(target => target.id)
-  await query(sql`/* expireBlueskyAuthorizations:lock */
-    SELECT id FROM bluesky_link_authorizations
-    WHERE id = ANY(${authorizationIds}::uuid[])
-    ORDER BY id
-    FOR UPDATE`)
   const updateStatement = sql`/* expireBlueskyAuthorizations:update */
     UPDATE bluesky_link_authorizations
     SET expired_at = clock_timestamp(), handle = NULL

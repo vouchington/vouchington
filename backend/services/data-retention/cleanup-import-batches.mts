@@ -49,6 +49,7 @@ async function deleteCompletedImportPage(
   )
   const { rows: cursorRows } = await query<Cursor>(
     `/* lockImportRetentionCursor */
+     -- lock-reason: prevents: locking a stale batch before its cursor and deadlocking; writer: batch deletion clearing the cursor by FK.
      SELECT admin_batch_id, rss_batch_id, phase, cursor_row_id, cursor_discovery_url_id
      FROM import_retention_cursors WHERE family = $1::import_retention_families FOR UPDATE`,
     [family],

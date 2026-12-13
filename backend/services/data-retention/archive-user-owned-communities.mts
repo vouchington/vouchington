@@ -12,6 +12,7 @@ export async function archiveUserOwnedCommunities(
   if (communityIds.length === 0) return []
   const sortedIds = [...communityIds].toSorted()
   const { rows } = await query<{ id: string }>(sql`/* cleanupUserOwnedCommunities:lockForArchive */
+    -- lock-reason: prevents: archiving after a change of owner; writer: community ownership transfer.
     SELECT community.id FROM communities community
     WHERE community.id = ANY(${sortedIds}::uuid[])
       AND EXISTS (

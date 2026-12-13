@@ -125,10 +125,10 @@ async function cleanupRelationFamily(
             cursor_subject_id: string | null
             cursor_relation_id: string | null
           }>(
-            `/* lockRetainedRelationCleanupProgress */
+            `/* readRetainedRelationCleanupProgress */
            SELECT cursor_subject_id, cursor_relation_id
            FROM retained_relation_identity_cleanup_cursors
-           WHERE entity_relation = $1 FOR UPDATE`,
+           WHERE entity_relation = $1`,
             [relationTable],
           )
         ).rows[0]
@@ -159,6 +159,7 @@ async function cleanupRelationFamily(
     const { rowCount } = await query(
       `/* deleteUnreferencedRetainedRelationPage */
      WITH locked AS MATERIALIZED (
+       -- lock-reason: prevents: waiting on a claimed relation identity; writer: overlapping relation cleanup.
        SELECT owner.subject_id, owner.id FROM ${owner} owner
        JOIN UNNEST($1::uuid[], $2::uuid[]) candidate(subject_id, relation_id)
          ON candidate.subject_id = owner.subject_id AND candidate.relation_id = owner.id

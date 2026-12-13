@@ -2,11 +2,6 @@
   "version": 1,
   "sites": [
     {
-      "key": "01352204959b06bf1a00ef23fb46dad6#1",
-      "file": "backend/services/data-retention/cleanup-post-moderation-ledger-hash-work.mts",
-      "category": "for-share"
-    },
-    {
       "key": "0150326d68c41960dc326ab7b62d057d#1",
       "file": "backend/services/oauth/authorization-completion-persistence.mts",
       "category": "for-update"
@@ -32,24 +27,9 @@
       "category": "for-no-key-update"
     },
     {
-      "key": "054a246644bfb48598389e7d9b05a566#1",
-      "file": "backend/services/data-retention/security-record-page.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "0667047388372889c3d80b94a87606ef#1",
       "file": "backend/services/data-retention/cleanup-deleted-conversations.mts",
       "category": "for-update"
-    },
-    {
-      "key": "066fb26757ec934e27bd5d8b46adbeef#1",
-      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
-      "category": "skip-locked"
-    },
-    {
-      "key": "07c7cbb9b79df2c4ad858d545f7df00b#1",
-      "file": "backend/services/data-retention/cleanup-experience-series.mts",
-      "category": "for-no-key-update"
     },
     {
       "key": "0831f9c8074d042bb93e6bd16655765c#1",
@@ -97,11 +77,6 @@
       "category": "for-update"
     },
     {
-      "key": "0f7c7b2d9ef24106e897834bfae6f7c3#1",
-      "file": "backend/services/data-retention/security-record-page.mts",
-      "category": "for-update"
-    },
-    {
       "key": "10b3307fef615c575e3c52b168fa1878#1",
       "file": "backend/services/copyright-notices/email-recommendations.mts",
       "category": "for-key-share"
@@ -120,11 +95,6 @@
       "key": "13254c8681ad4d90c8be21e5380cb4dc#1",
       "file": "backend/services/notifications-push/push-intents.mts",
       "category": "for-update"
-    },
-    {
-      "key": "1352255cfdb0f1fb69e66ca01fc1a3eb#1",
-      "file": "backend/services/data-retention/cleanup-hostname-block-references.mts",
-      "category": "skip-locked"
     },
     {
       "key": "14bc3c45d69d321733a4472b42b9f063#1",
@@ -282,11 +252,6 @@
       "category": "for-update"
     },
     {
-      "key": "327ec41a195f7ed14026fb3a981edbd8#1",
-      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
-      "category": "skip-locked"
-    },
-    {
       "key": "33706008f7388538ce78447ea4493d76#1",
       "file": "backend/services/copyright-notices/retention-case-purge-email-links.mts",
       "category": "nowait"
@@ -299,11 +264,6 @@
     {
       "key": "3508b2292c2e42d7da8f3281c7be6e83#1",
       "file": "backend/services/copyright-notices/dsa-statement-submission-claims.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "36218d9182c31cd2ef33fdda127c069d#1",
-      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
       "category": "for-update"
     },
     {
@@ -584,11 +544,6 @@
     {
       "key": "6b92e9325bc62f05b084e8a4d2933722#1",
       "file": "backend/services/topics/merge-topic-votes-page.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "6bcc8d982e31b69a4a1a9f32e058583e#1",
-      "file": "backend/services/data-retention/terminate-retained-membership-grants.mts",
       "category": "for-update"
     },
     {
@@ -897,6 +852,11 @@
       "category": "for-no-key-update"
     },
     {
+      "key": "a5c2cb489a822e33dd5bfedd170b9cc6#1",
+      "file": "backend/services/data-retention/cleanup-hostname-block-references.mts",
+      "category": "for-update"
+    },
+    {
       "key": "a6ccb95f2d872c26c560448d25dd49cb#1",
       "file": "backend/services/passkeys/get.mts",
       "category": "for-update"
@@ -982,11 +942,6 @@
       "category": "for-update"
     },
     {
-      "key": "b2d83216d73ab3820a33eae979600e30#1",
-      "file": "backend/services/data-retention/security-record-page.mts",
-      "category": "for-update"
-    },
-    {
       "key": "b3bc1f1df14a9b3ec15da0cd3027fc2f#1",
       "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
       "category": "skip-locked"
@@ -1035,6 +990,11 @@
       "key": "baae14b7f0f006752d7b51ec9a61bdd7#1",
       "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
       "category": "for-update"
+    },
+    {
+      "key": "bab87fc47f2e0e4b8ad577186269c22e#1",
+      "file": "backend/services/data-retention/cleanup-hostname-block-references.mts",
+      "category": "skip-locked"
     },
     {
       "key": "bcd0d3f0652a395ed6682211b109dd2a#1",
@@ -1169,11 +1129,6 @@
     {
       "key": "d2e8e61156aab96a907c7645e5e88e24#1",
       "file": "backend/services/data-retention/cleanup-import-batches.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "d33dbf29f91d2d3d7ca01cc538715716#1",
-      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
       "category": "for-update"
     },
     {
@@ -1312,11 +1267,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "e5ee6d0713ff7184aae7bb94a09eae94#1",
-      "file": "backend/services/data-retention/security-record-page.mts",
-      "category": "for-update"
-    },
-    {
       "key": "e997d9530cccc1caa4215064ec3408b8#1",
       "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
       "category": "for-update"
@@ -1329,11 +1279,6 @@
     {
       "key": "ed136303963ed00c32aa57f71028581b#1",
       "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "ee24de464cb6ae218e94b3dd6f3a27b3#1",
-      "file": "backend/services/data-retention/cleanup-hostname-block-references.mts",
       "category": "for-update"
     },
     {
@@ -1382,11 +1327,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "f585ddc5de1cb460ba54029379d8b409#1",
-      "file": "backend/services/data-retention/abandoned-bluesky-sessions.mts",
-      "category": "for-update"
-    },
-    {
       "key": "f63d7fad10a0215c14b8493ee0a17d87#1",
       "file": "backend/services/user-deletions/lifecycle.mts",
       "category": "for-update"
@@ -1414,11 +1354,6 @@
     {
       "key": "fa16aecffdb62cd3add229e3e64ad694#1",
       "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
-      "category": "skip-locked"
-    },
-    {
-      "key": "fad62ceff5a6bd4da64b7e9192938269#1",
-      "file": "backend/services/data-retention/security-record-page.mts",
       "category": "skip-locked"
     },
     {

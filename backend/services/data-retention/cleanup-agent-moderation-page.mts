@@ -132,6 +132,7 @@ async function drainAgentModerationCleanupPage(
   await using transaction = await beginTransaction()
   const { rows: locked } = await transaction<CandidateKey>(
     `/* lockAgentModerationCleanupSources */
+     -- lock-reason: prevents: deleting a newly referenced moderation; writer: feedback and vote insertion.
      SELECT moderation.id, moderation.post_id FROM agent_moderations moderation
      JOIN unnest($1::uuid[], $2::uuid[]) AS page(id, post_id)
        ON moderation.id = page.id AND moderation.post_id = page.post_id

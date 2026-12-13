@@ -43,14 +43,14 @@ async function deleteMediaDeliveryChangeSweepPage(
   return runKeysetRetentionPage({
     query: options.query,
     batchSize,
-    lockProgress: async query => {
+    readProgress: async query => {
       await query(`/* ensureMediaDeliveryChangeRetentionCursor */
         INSERT INTO media_delivery_change_retention_cursors (is_singleton)
         VALUES (TRUE) ON CONFLICT DO NOTHING`)
       return (
-        await query<Progress>(`/* lockMediaDeliveryChangeRetentionCursor */
+        await query<Progress>(`/* readMediaDeliveryChangeRetentionCursor */
           SELECT cursor_change_id, sweep_upper_bound_change_id
-          FROM media_delivery_change_retention_cursors WHERE is_singleton FOR UPDATE`)
+          FROM media_delivery_change_retention_cursors WHERE is_singleton`)
       ).rows[0]!
     },
     upperBound: progress => progress.sweep_upper_bound_change_id ?? cutoffId,

@@ -31,9 +31,10 @@ export async function detachHostnameBlockReferences(
   const descendants = await query(
     `/* detachHostnameBlockDescendantPage */
      WITH page AS (
+       -- lock-reason: prevents: clearing a newly assigned root; writer: hostname descendant reassignment.
        SELECT id FROM url_hostname_blocks
        WHERE relation_cleanup_root_block_id = $1::uuid AND id <> $1::uuid
-       ORDER BY url_hostname_id LIMIT $2 FOR UPDATE SKIP LOCKED
+       ORDER BY url_hostname_id, id LIMIT $2 FOR UPDATE SKIP LOCKED
      )
      UPDATE url_hostname_blocks child
      SET relation_cleanup_root_block_id = NULL

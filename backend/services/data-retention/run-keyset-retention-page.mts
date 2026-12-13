@@ -11,7 +11,7 @@ type PageState<Row> = {
 type PageSteps<Progress, Row, Continuation> = {
   query?: TransactionQuery
   batchSize: number
-  lockProgress: (query: TransactionQuery) => Promise<Progress>
+  readProgress: (query: TransactionQuery) => Promise<Progress>
   upperBound: (progress: Progress) => string
   select: (
     query: TransactionQuery,
@@ -24,13 +24,13 @@ type PageSteps<Progress, Row, Continuation> = {
   continuation: (last: Row) => Continuation
 }
 
-/** One locked page, its mutation, and its persisted cursor commit or rollback together. */
+/** One page, its mutation, and its persisted cursor commit or rollback together. */
 export async function runKeysetRetentionPage<Progress, Row, Continuation>(
   steps: PageSteps<Progress, Row, Continuation>,
 ): Promise<PersistedPage<Continuation>> {
   await using owned = steps.query ? undefined : await beginTransaction()
   const query = steps.query ?? owned!
-  const progress = await steps.lockProgress(query)
+  const progress = await steps.readProgress(query)
   const upperBound = steps.upperBound(progress)
   const candidates = await steps.select(query, progress, upperBound, steps.batchSize + 1)
   const page = candidates.slice(0, steps.batchSize)

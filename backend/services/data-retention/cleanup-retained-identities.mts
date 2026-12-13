@@ -85,6 +85,7 @@ async function cleanupRetainedIdentityFamily(
   const { rowCount } = await query(
     `/* deleteUnreferencedRetainedIdentityPage */
     WITH locked AS MATERIALIZED (
+      -- lock-reason: prevents: deleting an identity under admission; writer: live or retained reference creation.
       SELECT root.id FROM ${table} root
       JOIN unnest($1::uuid[]) candidate(id) ON candidate.id = root.id
       ORDER BY root.id FOR UPDATE OF root SKIP LOCKED

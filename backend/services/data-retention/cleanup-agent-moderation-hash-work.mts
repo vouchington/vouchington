@@ -25,6 +25,7 @@ async function reconsiderChangedPostById(
 ): Promise<{ processed: boolean; hasMore: boolean }> {
   const { rows: lockedWork } = await query<{ cursor_moderation_record_id: string }>(
     `/* lockChangedAgentModerationRetentionCursor */
+     -- lock-reason: prevents: acknowledging a newly reset hash cursor; writer: post hash update trigger.
      SELECT cursor_moderation_record_id FROM agent_moderation_retention_post_work_items
      WHERE post_id = $1::uuid FOR UPDATE`,
     [postId],

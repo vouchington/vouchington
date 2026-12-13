@@ -156,6 +156,7 @@ export function sourcePlan(source: Source, now: Date): SourcePlan {
     case 'api_keys_revoked':
       return {
         table: 'api_keys',
+        recheckCutoffOnDelete: true,
         keyAt: 'target.revoked_at',
         cutoffAt: ninetyDaysAgo,
         predicate: 'target.revoked_at < $1',
@@ -163,6 +164,7 @@ export function sourcePlan(source: Source, now: Date): SourcePlan {
     case 'api_keys_expired':
       return {
         table: 'api_keys',
+        recheckCutoffOnDelete: true,
         keyAt: 'target.expires_at',
         cutoffAt: ninetyDaysAgo,
         predicate: 'target.expires_at < $1',
