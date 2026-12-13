@@ -1,6 +1,9 @@
+import { mkdtempDisposableSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { check } from 'no-mistakes'
 import {
   collectPnpmLicenseReport,
-  evaluatePnpmLicenseReport,
   type PnpmLicenseReport,
 } from 'vouchington-tooling/dependency-license-policy'
 import type { SharedContext } from 'vouchington-tooling/shared-context'
@@ -31,16 +34,11 @@ export async function checkDependencyLicensePolicy(
     }
   }
 
-  const errors = evaluatePnpmLicenseReport(report, dependencyLicensePolicy).map(violation => {
-    const versions = violation.versions?.length ? violation.versions.join(', ') : 'unknown version'
-    return (
-      `::error::dependency-license-policy: ${violation.packageName}@${versions} is licensed under ` +
-      `"${violation.licenseExpression}" (denied: ${violation.deniedAtoms.join(', ')}). GPL/AGPL/EPL/` +
-      `CDDL/SSPL/BUSL, unlicensed/unknown packages, and unrecognized/custom license ` +
-      `identifiers are denied by default; if this is a legitimate false positive, add a narrowly-` +
-      `scoped, justified allowlist entry in static-code-analysis/dependency-license-policy/policy.mts.`
-    )
-  })
-
-  return { errors }
+  using scratch = mkdtempDisposableSync(join(tmpdir(), 'voucha-licenses-'))
+  const rule = 'dependency-license-policy'
+  const rules = [{ rule, scope: 'repository', options: dependencyLicensePolicy }]
+  writeFileSync(join(scratch.path, dependencyLicensePolicy.inputPath), JSON.stringify(report))
+  writeFileSync(join(scratch.path, '.no-mistakes.yml'), JSON.stringify({ rules }))
+  const findings = await check({ root: scratch.path, only: [rule] })
+  return { errors: findings.rules.map(finding => `::error::${rule}: ${finding.message}`) }
 }

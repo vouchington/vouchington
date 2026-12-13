@@ -12,7 +12,7 @@ const insideGitRepoCtx = {
 }
 
 describe('checkDependencyLicensePolicy', () => {
-  it('returns no errors when the repo root is not a git repository', async () => {
+  it('returns an error when the repo root is not a git repository', async () => {
     const result = await checkDependencyLicensePolicy({
       ...insideGitRepoCtx,
       isInsideGitRepo: false,
@@ -47,7 +47,7 @@ describe('checkDependencyLicensePolicy', () => {
     expect(result.errors[0]).toContain('::error::')
   })
 
-  it('does not flag LGPL-3.0-or-later outside the audited sharp package allowlist scope', async () => {
+  it('flags LGPL-3.0-or-later outside the audited sharp package allowlist scope', async () => {
     const report: PnpmLicenseReport = {
       'LGPL-3.0-or-later': [{ name: 'some-other-lgpl-lib', versions: ['1.0.0'] }],
     }
@@ -58,13 +58,13 @@ describe('checkDependencyLicensePolicy', () => {
     expect(result.errors[0]).toContain('some-other-lgpl-lib')
   })
 
-  it('reports a package with no versions field using a safe placeholder, not a crash', async () => {
+  it('reports a package with no versions field', async () => {
     const report: PnpmLicenseReport = { 'AGPL-3.0-only': [{ name: 'no-version-lib' }] }
     const result = await checkDependencyLicensePolicy(insideGitRepoCtx, {
       collectPnpmLicenseReport: () => report,
     })
     expect(result.errors).toHaveLength(1)
-    expect(result.errors[0]).toContain('no-version-lib@unknown version')
+    expect(result.errors[0]).toContain('no-version-lib')
   })
 
   it('surfaces a collection failure as a check error instead of throwing', async () => {
