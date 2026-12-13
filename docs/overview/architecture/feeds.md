@@ -70,7 +70,11 @@ Search and the personalized feed place a story differently, on purpose:
 
 **Agent:** the window default is one page, chosen during the user's quiet hours and to be confirmed with the user; it is reversible through the dynamic config.
 
-The RSS feed uses keyed item lookups for direct follows with at most 100 recent links. Topic follows use a separate limit for each of two batches, topic IDs and alias IDs (`rss-feed-items-work-config.feed_alias_key_cap`, default 250, maximum 500). An alias without a recent match consumes no link budget. If any limit is exceeded, or the viewer follows a community list, the feed walks items in publication order. Both paths merge with shares under one inspection cap before checking eligibility and story placement. When the cap ends a page before a matching lookahead, the cursor advances past the last inspected delivery, including on an empty page.
+The [topic follow limit](../../../backend/services/entity-relations/relation-limits-config.mts) controls how many active follows a user can create (10,000 by default, 50,000 maximum). A single topic can have any number of [aliases](../../../backend/services/topics/aliases.mts), so the follow limit cannot bound the number of alias keys an RSS page needs to inspect.
+
+The RSS feed uses keyed lookups for direct follows with at most 100 recent links. It also bounds each batch of topic IDs and alias IDs separately (`rss-feed-items-work-config.feed_alias_key_cap`, default 250, maximum 500). An unmatched alias consumes no link budget. Exceeding any of these read limits switches the page to publication order and leaves all follows eligible. Community lists always use publication order.
+
+Both paths merge with shares under one inspection cap before checking eligibility and story placement. When the cap ends a page before a matching lookahead, the cursor advances past the last inspected delivery, including on an empty page.
 
 Story expansion starts at the request cursor and uses its own scan budget regardless of the page strategy. Its publication index walk counts candidate IDs that pass the cursor and horizon bounds. A window cut short by the scan limit can yield fewer siblings.
 
