@@ -1,5 +1,6 @@
+import { evalConfig } from '@services/evals/config'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { describe, expect, it, vi } from 'vitest'
-import { listEvalRuns } from '@services/evals'
 import { listDueEvalJobs } from '@services/evals/job-store'
 import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
 import { ageEvalJob } from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
@@ -13,22 +14,28 @@ describe('eval receipt reconciliation', () => {
     const submit = vi.fn<() => Promise<string>>(async () => 'paid')
     await processEvalJob(job, { checkCap: async () => null, submit })
     const expired = await ageEvalJob(job)
-    await makeEvalDue(expired)
-    await listDueEvalJobs(25)
-    const pending = vi.fn<() => Promise<null>>(async () => null)
-    await processEvalJob(expired, { submit, poll: pending })
-    expect(pending).toHaveBeenCalledOnce()
-    expect((await listEvalRuns(id, request.evalSetId)).results).toHaveLength(0)
-    await makeEvalDue(expired)
-    await listDueEvalJobs(25)
-    await processEvalJob(expired, {
-      submit,
-      poll: async (_, batch, items) => {
-        expect(batch).toBe('paid')
-        return new Map(items.map(item => [item.id, { result: response() }]))
-      },
+    const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
+      admin_enabled: false,
+      moderator_enabled: false,
     })
-    expect(submit).toHaveBeenCalledOnce()
+    try {
+      expect(await listDueEvalJobs(25)).toContain(expired)
+      const pending = vi.fn<() => Promise<null>>(async () => null)
+      await processEvalJob(expired, { submit, poll: pending })
+      expect(pending).toHaveBeenCalledOnce()
+      await makeEvalDue(expired)
+      await listDueEvalJobs(25)
+      await processEvalJob(expired, {
+        submit,
+        poll: async (_, batch, items) => {
+          expect(batch).toBe('paid')
+          return new Map(items.map(item => [item.id, { result: response() }]))
+        },
+      })
+      expect(submit).toHaveBeenCalledOnce()
+    } finally {
+      restore()
+    }
     const { run, attempts } = await history()
     expect(run.status).toBe('cancelled')
     expect(Number(run.agent_cost_microunits)).toBeGreaterThan(0)

@@ -38,6 +38,11 @@ export async function saveEvalJob(actor: string, setId: string, progress: Progre
   return rows[0]!.id
 }
 
+// Leave one day for timeout publication, or half a day for a one-day retention window.
+function executionHours(retentionDays: number) {
+  return Math.max(12, (retentionDays - 1) * 24)
+}
+
 export async function listDueEvalJobs(pageSize: number) {
   const { adminEnabled, moderatorEnabled, jobRetentionDays } = getEvalConfig()
   // A paid receipt outlives the execution window. Recheck after any concurrent checkpoint.
@@ -50,14 +55,16 @@ export async function listDueEvalJobs(pageSize: number) {
      ) AND NOT jsonb_path_exists(progress, '$.pending.*[*]')`,
     [pageSize, jobRetentionDays],
   )
-  if (!adminEnabled && !moderatorEnabled) return []
+  // Disabled scopes can only settle existing receipts after the execution deadline.
   const { rows } = await write<{ id: string }>(
     `/* listDueEvalJobs */
      SELECT j.id FROM eval_jobs j JOIN eval_sets s ON j.eval_set_id = s.id
      WHERE j.due_at <= now()
-       AND CASE WHEN s.community_id IS NULL THEN $1::boolean ELSE $2::boolean END
+       AND (CASE WHEN s.community_id IS NULL THEN $1::boolean ELSE $2::boolean END
+         OR (j.id < fn_min_uuidv7(now() - make_interval(hours => $4))
+           AND jsonb_path_exists(j.progress, '$.pending.*[*]')))
      ORDER BY j.due_at, j.id LIMIT $3`,
-    [adminEnabled, moderatorEnabled, pageSize],
+    [adminEnabled, moderatorEnabled, pageSize, executionHours(jobRetentionDays)],
   )
   return rows.map(row => row.id)
 }
@@ -66,16 +73,16 @@ export async function listDueEvalJobs(pageSize: number) {
 // advance the state or consume the job in the publication transaction.
 export async function claimEvalJob(id: string) {
   const { adminEnabled, moderatorEnabled, jobRetentionDays } = getEvalConfig()
-  // Leave one day for timeout publication, or half a day for a one-day retention window.
-  const timeoutHours = Math.max(12, (jobRetentionDays - 1) * 24)
   const { rows } = await write<EvalJob>(
     `/* claimEvalJob */
      UPDATE eval_jobs j SET revision = revision + 1, due_at = now() + interval '10 minutes'
      FROM eval_sets s WHERE j.id = $1 AND j.eval_set_id = s.id AND j.due_at <= now()
-       AND CASE WHEN s.community_id IS NULL THEN $2::boolean ELSE $3::boolean END
+       AND (CASE WHEN s.community_id IS NULL THEN $2::boolean ELSE $3::boolean END
+         OR (j.id < fn_min_uuidv7(now() - make_interval(hours => $4))
+           AND jsonb_path_exists(j.progress, '$.pending.*[*]')))
      RETURNING j.id, j.eval_set_id, j.requested_by_id, j.revision, j.progress, s.community_id,
        j.id < fn_min_uuidv7(now() - make_interval(hours => $4)) AS timed_out`,
-    [id, adminEnabled, moderatorEnabled, timeoutHours],
+    [id, adminEnabled, moderatorEnabled, executionHours(jobRetentionDays)],
   )
   return rows[0]
 }
