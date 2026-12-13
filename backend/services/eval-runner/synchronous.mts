@@ -1,4 +1,4 @@
-import { moderatorEvalsEnabled } from '@services/classifiers/moderator-evals-config'
+import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 import { createJsonProvider, type JsonBatchResult } from '@modules/model-providers'
 import { claimPersonalCall } from '@services/evals/provider-keys'
 import { prepareEvalRequest, evalPilotFailure } from './execution.mts'

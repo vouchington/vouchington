@@ -10,7 +10,7 @@ import { processEvalJob } from '@services/eval-runner'
 import { randomBytes } from 'node:crypto'
 import { evalConfig } from '@services/evals/config'
 import { vi, describe, expect, it, onTestFinished } from 'vitest'
-import { moderatorEvalsConfig } from '@services/classifiers/moderator-evals-config'
+import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import {
   createTestUser,
   insertTestCommunity,
@@ -96,7 +96,9 @@ describe('personal eval controls', () => {
       matches: false,
     })
     const { postId } = await createClassifierFixture()
-    const caseId = await addEvalCase(moderator.id, {
+    // Seed through an administrator so adding the second case does not launch a platform pilot.
+    const admin = await createTestUser({ administrator: true })
+    const caseId = await addEvalCase(admin.id, {
       evalSetId: id,
       source: { kind: 'custom', title: 'Example', body: 'A dog' },
       priority: 'medium',

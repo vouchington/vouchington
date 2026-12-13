@@ -13,7 +13,7 @@ import {
   type PersonalProvider,
 } from '@services/evals/provider-keys'
 import assert from 'http-assert'
-import { requestEvalRun } from './admission.mts'
+import { requestEvalRun } from '@services/evals/admission'
 
 export function storeCredential(currentUserId: string, provider: PersonalProvider, key: string) {
   return savePersonalKey(currentUserId, provider, key, (name, value) =>

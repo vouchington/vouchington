@@ -1,6 +1,6 @@
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 import { claimEvalJob } from '@services/evals/job-store'
-import { moderatorEvalsConfig } from '@services/classifiers/moderator-evals-config'
+import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import { randomBytes } from 'node:crypto'
 import {
   makeEvalDue,

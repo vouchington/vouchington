@@ -74,9 +74,12 @@ export async function requestEvalRun(actor: string, request: Request, enqueue = 
 async function admitEvalRun(actor: string, request: Request, { query }: { query: QueryExecutor }) {
   const { evalSetId, promptVersionIds, pilotCaseId, byoKeyId } = request
   const set = await authorizeEvalSet(actor, evalSetId, query)
-  if(byoKeyId!==undefined) assert(moderatorEvalsEnabled(),404,'Personal eval keys unavailable')
-  const personal = byoKeyId === undefined ? undefined : (await listPersonalKeys(actor,{query})).find(key=>key.id===byoKeyId)
-  assert(byoKeyId === undefined || personal,400,'Eval key unavailable')
+  if (byoKeyId !== undefined) assert(moderatorEvalsEnabled(), 404, 'Personal eval keys unavailable')
+  const personal =
+    byoKeyId === undefined
+      ? undefined
+      : (await listPersonalKeys(actor, { query })).find(key => key.id === byoKeyId)
+  assert(byoKeyId === undefined || personal, 400, 'Eval key unavailable')
   const { maxCases, maxArms, maxAttempts } = getEvalConfig()
   const pilot = pilotCaseId !== undefined
   const planned = pilot ? 1 : request.attempts
@@ -102,8 +105,17 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
     [evalSetId, pilotCaseId ?? null, maxCases + 1],
   )
   assert(rows.length && rows.length <= maxCases, 400, 'No eligible eval suite')
-  if(personal)assert(rows.every(row=>row.source_visibility==='public'||row.source_visibility==='custom'),403,'Personal keys require public content or custom text')
-  if (prompts.some(prompt => personal ? prompt.prompt.includes('{{candidate}}') : prompt.provider === 'openai')) {
+  if (personal)
+    assert(
+      rows.every(row => row.source_visibility === 'public' || row.source_visibility === 'custom'),
+      403,
+      'Personal keys require public content or custom text',
+    )
+  if (
+    prompts.some(prompt =>
+      personal ? prompt.prompt.includes('{{candidate}}') : prompt.provider === 'openai',
+    )
+  ) {
     assert(
       rows.every(row => row.has_questions),
       400,
@@ -122,15 +134,15 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
     {
       arms: prompts.map(({ id, provider, model }) => ({
         prompt_version_id: id,
-        provider:personal?.provider??provider,
-        model:personal?personalModels[personal.provider]:model,
+        provider: personal?.provider ?? provider,
+        model: personal ? personalModels[personal.provider] : model,
         is_production_equivalent: !personal && provider === 'openai',
         provider_batch_ids: [],
       })),
       plannedCases: rows.map(({ id, priority, required }) => ({ id, priority, required })),
       planned,
       pilot,
-      keyId: personal?.id??null,
+      keyId: personal?.id ?? null,
       armIndex: 0,
       round: 1,
       attempts: [],

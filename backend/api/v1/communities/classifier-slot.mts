@@ -1,4 +1,4 @@
-import { moderatorEvalsEnabled } from '@services/classifiers/moderator-evals-config'
+import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 import { getEvalConfig } from '@services/evals/config'
 import type { Context } from '@jongleberry/api-server'
 import {

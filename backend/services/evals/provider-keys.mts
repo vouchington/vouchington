@@ -1,7 +1,7 @@
 import { encryptSecret, decryptSecret } from '@modules/token-secrets'
 import { checkpointEvalJob, type EvalJob } from './job-store.mts'
 import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import assert from 'http-assert'
 import { getEvalConfig } from './config.mts'
 
@@ -27,10 +27,13 @@ function seal(row: Identity, key: string) {
   return { kek_id: envelope.split(':')[1]!, ciphertext: Buffer.from(envelope) }
 }
 
-export async function listPersonalKeys(currentUserId: string) {
+export async function listPersonalKeys(
+  currentUserId: string,
+  { query = write }: { query?: QueryExecutor } = {},
+) {
   enabled()
   return (
-    await write<{ id: string; provider: PersonalProvider; last_four: string }>(
+    await query<{ id: string; provider: PersonalProvider; last_four: string }>(
       '/* listPersonalKeys */ SELECT id, provider, last_four FROM eval_provider_keys WHERE user_id=$1 ORDER BY provider LIMIT 3',
       [currentUserId],
     )

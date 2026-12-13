@@ -1,7 +1,7 @@
 import { currentUserCanManageCommunityAiAgents } from '@services/moderation'
 import type { PrivateUser } from '@services/users/types'
 import type { Context } from '@jongleberry/api-server'
-import { moderatorEvalsEnabled } from '@services/classifiers/moderator-evals-config'
+import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 import { loadCommunityWithViewer } from '@services/communities'
 import {
   createPersonalSuite,
