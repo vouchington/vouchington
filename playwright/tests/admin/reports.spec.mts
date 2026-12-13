@@ -13,7 +13,7 @@ import {
 import { loginAsTestUser as loginAsAdmin, loginAsUser } from '../../helpers/auth.mts'
 import { openRadixDropdown, randomSuffix } from 'vouchington-tooling/playwright'
 
-async function seedReportedPost(cleanup: AsyncDisposableStack) {
+async function seedReportedPost(cleanup: AsyncDisposableStack, audience: 'staff' | 'member') {
   const suffix = randomSuffix()
   const reporter = await createTestUser({ username: `rpt-reporter-${suffix}` })
   const target = await createTestUser({ username: `rpt-target-${suffix}` })
@@ -27,17 +27,19 @@ async function seedReportedPost(cleanup: AsyncDisposableStack) {
   })
   const reportIds: string[] = []
   cleanup.defer(() => reviewTestModerationReports(reportIds))
-  // Seed the judged report last so the newest report shows the judgement.
-  for (let index = 0; index < 2; index++) {
-    const extraReporter = await createTestUser({ username: `rpt-extra-${suffix}-${index}` })
-    reportIds.push(
-      await insertTestModerationReport({
-        reporterUserId: extraReporter.id,
-        entityType: 'post',
-        entityId: postId,
-        reason: 'spam',
-      }),
-    )
+  if (audience === 'staff') {
+    // Seed the judged report last so the newest report shows the judgement.
+    for (let index = 0; index < 2; index++) {
+      const extraReporter = await createTestUser({ username: `rpt-extra-${suffix}-${index}` })
+      reportIds.push(
+        await insertTestModerationReport({
+          reporterUserId: extraReporter.id,
+          entityType: 'post',
+          entityId: postId,
+          reason: 'spam',
+        }),
+      )
+    }
   }
   const reportId = await insertTestModerationReport({
     reporterUserId: reporter.id,
@@ -46,6 +48,8 @@ async function seedReportedPost(cleanup: AsyncDisposableStack) {
     reason: 'spam',
   })
   reportIds.push(reportId)
+  const post = { postTitle, postSlug, reporterId: reporter.id }
+  if (audience === 'member') return post
   await insertTestReportJudgement({
     entityType: 'post',
     entityId: postId,
@@ -54,7 +58,7 @@ async function seedReportedPost(cleanup: AsyncDisposableStack) {
     publicResponse: 'This content was removed for violating our spam policy.',
     internalResponse: 'Spam pattern detected.',
   })
-  return { postTitle, postSlug, reporterUserId: reporter.id }
+  return post
 }
 
 async function seedDuplicateCluster(cleanup: AsyncDisposableStack) {
@@ -111,7 +115,7 @@ test.describe('Admin moderation reports', () => {
 
   test('admin sees the seeded report cluster with spam reason', async ({ page }) => {
     await using cleanup = new AsyncDisposableStack()
-    const reportedPost = await seedReportedPost(cleanup)
+    const reportedPost = await seedReportedPost(cleanup, 'staff')
     await loginAsAdmin(page)
     await navigateTo(page, '/reports')
 
@@ -137,7 +141,7 @@ test.describe('Admin moderation reports', () => {
 
   test('admin must confirm before resolving or dismissing a whole cluster', async ({ page }) => {
     await using cleanup = new AsyncDisposableStack()
-    const reportedPost = await seedReportedPost(cleanup)
+    const reportedPost = await seedReportedPost(cleanup, 'staff')
     await loginAsAdmin(page)
     await navigateTo(page, '/reports')
 
@@ -157,7 +161,7 @@ test.describe('Admin moderation reports', () => {
 
   test('staff can remove and restore the reported post from the cluster', async ({ page }) => {
     await using cleanup = new AsyncDisposableStack()
-    const reportedPost = await seedReportedPost(cleanup)
+    const reportedPost = await seedReportedPost(cleanup, 'staff')
     await loginAsAdmin(page)
     await navigateTo(page, '/reports')
 
@@ -183,7 +187,7 @@ test.describe('Admin moderation reports', () => {
 
   test('admin can see flat report sort controls and badges', async ({ page }) => {
     await using cleanup = new AsyncDisposableStack()
-    const reportedPost = await seedReportedPost(cleanup)
+    const reportedPost = await seedReportedPost(cleanup, 'staff')
     await loginAsAdmin(page)
     await navigateTo(page, '/reports')
     const individualReports = page.getByTestId('reports-individual-link')
@@ -215,7 +219,7 @@ test.describe('Admin moderation reports', () => {
 
   test('admin can use moderation report keyboard shortcuts', async ({ page }) => {
     await using cleanup = new AsyncDisposableStack()
-    const reportedPost = await seedReportedPost(cleanup)
+    const reportedPost = await seedReportedPost(cleanup, 'staff')
     await loginAsAdmin(page)
     await navigateTo(page, '/reports')
 
@@ -234,8 +238,8 @@ test.describe('Admin moderation reports', () => {
     page,
   }) => {
     await using cleanup = new AsyncDisposableStack()
-    const reportedPost = await seedReportedPost(cleanup)
-    await loginAsUser(page, reportedPost.reporterUserId)
+    const { reporterId } = await seedReportedPost(cleanup, 'member')
+    await loginAsUser(page, reporterId)
     // ast-grep-ignore: playwright-no-query-string-navigation -- tests that /reports redirects non-staff users to /my/reports while preserving search params
     await navigateTo(page, '/reports?sort=created_at_asc')
 
@@ -249,8 +253,8 @@ test.describe('Admin moderation reports', () => {
 
   test('signed-in user sees their submitted reports at /my/reports', async ({ page }) => {
     await using cleanup = new AsyncDisposableStack()
-    const reportedPost = await seedReportedPost(cleanup)
-    await loginAsUser(page, reportedPost.reporterUserId)
+    const { reporterId } = await seedReportedPost(cleanup, 'member')
+    await loginAsUser(page, reporterId)
     await navigateTo(page, '/my/reports')
 
     await expect(page.getByTestId('reports-list')).toBeVisible()
@@ -263,7 +267,7 @@ test.describe('Admin moderation reports', () => {
     page,
   }) => {
     await using cleanup = new AsyncDisposableStack()
-    const reportedPost = await seedReportedPost(cleanup)
+    const reportedPost = await seedReportedPost(cleanup, 'staff')
     await loginAsAdmin(page)
     await navigateTo(page, '/reports')
 

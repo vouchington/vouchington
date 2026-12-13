@@ -117,16 +117,28 @@ export async function revokeTestOAuthClient(id: string): Promise<void> {
   )
 }
 
-/** Backdates an app before any authorization references its row. */
-export async function backdateTestOAuthClient(id: string): Promise<string> {
+// Insert behind fresh verification fixtures from the outset, even with parallel workers.
+export async function insertTestOAuthClientPage(ownerId: string): Promise<string[]> {
   const { rows } = await write<{ id: string }>(
-    `/* backdateTestOAuthClient */ UPDATE oauth_clients
-     SET id = uuidv7(interval '-1 day')
-     WHERE id = $1
+    `/* insertTestOAuthClientPage */ INSERT INTO oauth_clients (
+       id, owner_user_id, client_identifier, client_name, client_type, token_endpoint_auth_method,
+       redirect_uris, grant_types, response_types, scopes
+     )
+     SELECT uuidv7(interval '-1 day'), $1, 'voucha_' || gen_random_uuid()::text,
+            'Pagination app ' || n, 'public', 'none', ARRAY['https://agent.example/callback'],
+            ARRAY['authorization_code', 'refresh_token']::oauth_grant_types[],
+            ARRAY['code']::oauth_response_types[], ARRAY['mcp.user:read']::api_scopes[]
+     FROM generate_series(1, 26) AS n
      RETURNING id`,
-    [id],
+    [ownerId],
   )
-  return rows[0]!.id
+  return rows.map(row => row.id)
+}
+
+export async function deleteTestOAuthClients(ids: string[]): Promise<void> {
+  await write(`/* deleteTestOAuthClients */ DELETE FROM oauth_clients WHERE id = ANY($1::uuid[])`, [
+    ids,
+  ])
 }
 
 /** Hold an owned client update open while authority readers use committed metadata. */
