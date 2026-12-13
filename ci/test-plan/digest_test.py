@@ -40,6 +40,27 @@ class DigestTest(unittest.TestCase):
         self.assertEqual([report["id"] for report in selected], [3, 2])
         self.assertEqual(github.artifacts.call_count, 2)
 
+    def test_report_after_six_full_pages(self):
+        github = Mock()
+        start = datetime.fromisoformat("2026-12-12T00:00:00Z")
+        end = start + digest.DAY
+        with patch.object(digest, "PAGE_SIZE", 1):
+            github.artifacts.side_effect = [
+                *([artifact(i, end.isoformat())] for i in range(8, 2, -1)),
+                [artifact(2, start.isoformat())],
+                [artifact(1, "2026-12-11T23:59:59Z")],
+            ]
+            selected = digest.report_artifacts(github, start, end)
+        self.assertEqual([report["id"] for report in selected], [2])
+
+    def test_page_limit_rejects_partial_results(self):
+        github = Mock()
+        start = datetime.fromisoformat("2026-12-12T00:00:00Z")
+        github.artifacts.return_value = [artifact(1, start.isoformat())]
+        with patch.object(digest, "PAGE_SIZE", 1), patch.object(digest, "MAX_PAGES", 1):
+            with self.assertRaisesRegex(ValueError, "page limit before the date boundary"):
+                digest.report_artifacts(github, start, start + digest.DAY)
+
     def test_carry_forward_prunes_and_catches_up(self):
         previous = b"\n".join([
             b'{"start":"2026-10-29T00:00:00+00:00","end":"2026-12-09T00:00:00+00:00"}',

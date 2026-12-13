@@ -15,7 +15,8 @@ REPORT_NAME = "test-plan-report"
 DIGEST_NAME = "test-plan-digest"
 DAY = timedelta(days=1)
 PAGE_SIZE = 100
-MAX_PAGES = 6
+# Six catch-up days plus today at 620 reports per day need 44 pages. Leave room for growth.
+MAX_PAGES = 64
 REPORT_LIMIT = 2 * 1024 * 1024
 DIGEST_LIMIT = 256 * 1024 * 1024
 
