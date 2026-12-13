@@ -1,6 +1,5 @@
 import {
   createPlanCapture,
-  writePlanCaptureFile,
   type ExplainPlanCacheMode,
   type ExplainResult,
 } from '@vouchington/explain-plan'
@@ -27,6 +26,7 @@ import { seedUuid } from './seed-data/common.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import { withSeedAnchorClock } from './seed-clock.mts'
 import { continuingAfterFailure } from './scenario-failures.mts'
+import { writePairedResults } from './paired-results.mts'
 import { fixtureTransaction } from './run-scenarios/rollback-fixture.mts'
 import { withScenarioSavepoint } from './run-scenarios/rollback-capture.mts'
 import { results, repeatedResults, completedScenarioIds } from './capture-results.mts'
@@ -181,12 +181,8 @@ async function captureScenario(
 }
 
 export async function writeResults(outputDir = OUTPUT_DIR) {
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
-  const outputPath = join(outputDir, `capture-${timestamp}.json`)
-  await writePlanCaptureFile(
-    outputPath,
-    createPlanCapture({ passes: [results, repeatedResults], completedScenarioIds }),
-  )
+  const capture = createPlanCapture({ passes: [results, repeatedResults], completedScenarioIds })
+  const outputPath = await writePairedResults(outputDir, capture)
   reportResampling()
   console.log(`\nResults written to: ${outputPath}`)
   console.log(`Total queries explained: ${results.length}`)

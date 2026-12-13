@@ -1,8 +1,4 @@
-import {
-  type PlanCapture,
-  mergePlanCaptures,
-  writePlanCaptureFile,
-} from '@vouchington/explain-plan'
+import { type PlanCapture, mergePlanCaptures } from '@vouchington/explain-plan'
 import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -13,7 +9,7 @@ import {
   readSelectedExplainShards,
   type ExplainShard,
 } from './explain-shards.mts'
-import { loadLatestPairedResults } from './paired-results.mts'
+import { loadLatestPairedResults, writePairedResults } from './paired-results.mts'
 import { assertScenarioManifest } from './scenario-manifest-check.mts'
 import { EXPLAIN_SCENARIO_MANIFEST } from './scenario-manifest.mts'
 
@@ -84,12 +80,7 @@ export async function mergeShardDirectories(
     copyPruningProofs(directory, outputDir)
     shards.push({ shard, capture })
   }
-  const merged = mergeShardCaptures(shards, expectedShards)
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
-  mkdirSync(outputDir, { recursive: true })
-  const resultsPath = join(outputDir, `capture-${timestamp}.json`)
-  await writePlanCaptureFile(resultsPath, merged)
-  return resultsPath
+  return writePairedResults(outputDir, mergeShardCaptures(shards, expectedShards))
 }
 
 if (import.meta.main) {

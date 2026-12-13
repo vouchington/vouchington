@@ -1,6 +1,17 @@
-import { readPlanCaptureFile } from '@vouchington/explain-plan'
+import {
+  type PlanCapture,
+  readPlanCaptureFile,
+  writePlanCaptureFile,
+} from '@vouchington/explain-plan'
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
+
+export async function writePairedResults(outputDir: string, capture: PlanCapture) {
+  const timestamp = capture.created_at.replace(/[:.]/g, '-')
+  const filePath = join(outputDir, `capture-${timestamp}.json`)
+  await writePlanCaptureFile(filePath, capture)
+  return filePath
+}
 
 export async function loadLatestPairedResults(outputDir: string) {
   let files: string[]
