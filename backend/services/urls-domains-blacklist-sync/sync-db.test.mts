@@ -1,5 +1,7 @@
+import { unblockHostname } from '@services/hostname-blocking/unblock-hostname'
 import { expect, it, describe } from 'vitest'
 import {
+  createTestUser,
   countBlacklistEntriesBySource,
   createTestBlacklistSource,
   deleteTestBlacklistSource,
@@ -53,6 +55,43 @@ describe('sync-db', () => {
       await deleteTestBlacklistSource(sourceId)
     }
   })
+
+  it.each([false, true])(
+    'rechecks a missed parent block on feed removal (later manual lift %s)',
+    async lifted => {
+      const suffix = crypto.randomUUID()
+      const parent = `missed-${suffix}.example.com`
+      const child = `sub.${parent}`
+      const parentId = (await upsertUrlHostnames(null, [parent])).get(parent)!
+      const source = await createTestBlacklistSource({
+        type: 'url',
+        name: `sync-remove-${randomSourceSuffix()}`,
+        url: 'https://example.com/removal.txt',
+      })
+      try {
+        await syncDomainsWithDatabase(source, new Response(child), 'url')
+        const hostname = await getUrlHostnameByAnyCached(child)
+        if (!hostname) throw new Error('Expected feed-created child hostname')
+        // Install only the parent history row, as if cleanup missed this child.
+        await updateUrlHostnameBlocked(parentId, true)
+        if (lifted) {
+          const admin = await createTestUser({ administrator: true })
+          await updateUrlHostnameBlocked(hostname.id, true)
+          await unblockHostname(admin.id, hostname.id)
+        }
+        expect((await getTestHostnameRow(hostname.id))?.is_blocked).toBe(true)
+        const result = await syncDomainsWithDatabase(
+          source,
+          new Response(`other-${suffix}.example.com`),
+          'url',
+        )
+        expect(result.domainsRemoved).toBe(1)
+        expect((await getTestHostnameRow(hostname.id))?.is_blocked).toBe(!lifted)
+      } finally {
+        await deleteTestBlacklistSource(source)
+      }
+    },
+  )
 
   it('retains an inherited administrator block when a child first arrives from a URL feed', async () => {
     const suffix = crypto.randomUUID()

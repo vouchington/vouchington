@@ -1,3 +1,6 @@
+import { waitForBlockedTestWriters } from '@voucha/test-helpers/postgres-lock-wait'
+import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import { getTestUrlCanonicalId } from '@voucha/test-helpers/entities/urls'
 import { hackerNewsReferenceConfig } from './hacker-news-reference-limits.mts'
 import { describe, expect, it } from 'vitest'
 import {
@@ -148,18 +151,47 @@ describe('replaceHackerNewsReferences', () => {
     }
   })
 
-  it('does not leave references on a URL racing canonicalization', async () => {
-    const [urlId, canonicalId] = await Promise.all([
-      createTestUrlWithHostname(),
-      createTestUrlWithHostname(),
-    ])
-    await Promise.all([
-      replaceHackerNewsReferences([
-        { urlId, storyCount: 1, commentCount: 1, stories: [story(1)], comments: [comment(2)] },
-      ]),
-      setCanonicalUrl(urlId, canonicalId),
-    ])
-    expect(await hasHackerNewsLookupForTest(urlId)).toBe(false)
-    expect(await getHackerNewsRowVersionsForTest(urlId)).toEqual([])
-  })
+  it.each(['refresh', 'rewrite'])(
+    'removes all alias rows when the %s commits first',
+    async first => {
+      const [urlId, canonicalId] = await Promise.all([
+        createTestUrlWithHostname(),
+        createTestUrlWithHostname(),
+      ])
+      const refresh = () =>
+        replaceHackerNewsReferences([
+          { urlId, storyCount: 1, commentCount: 1, stories: [story(1)], comments: [comment(2)] },
+        ])
+      const rewrite = async () => {
+        expect(await setCanonicalUrl(urlId, canonicalId)).toBe(canonicalId)
+      }
+      // The refresh FK takes a key share on the URL. Start the second writer
+      // before the first commits so its statement snapshot misses the change.
+      let pending: Promise<void> | undefined
+      const restore = afterPostgresTransactionQueryForTest(
+        first === 'refresh' ? 'upsertHackerNewsComments' : 'DELETE FROM url_hacker_news_comments',
+        values =>
+          Array.isArray(values[0]) ? values[0].includes(urlId) : String(values[0]).includes(urlId),
+        async holder => {
+          pending = first === 'refresh' ? rewrite() : refresh()
+          await waitForBlockedTestWriters(
+            holder,
+            first === 'refresh' ? '/* setCanonicalUrl */' : '/* upsertHackerNewsTotals */',
+            1,
+          )
+        },
+      )
+      try {
+        if (first === 'refresh') await refresh()
+        else await rewrite()
+      } finally {
+        restore()
+        await pending
+      }
+      expect(pending).toBeDefined()
+      expect(await getTestUrlCanonicalId(urlId)).toBe(canonicalId)
+      expect(await hasHackerNewsLookupForTest(urlId)).toBe(false)
+      expect(await getHackerNewsRowVersionsForTest(urlId)).toEqual([])
+    },
+  )
 })

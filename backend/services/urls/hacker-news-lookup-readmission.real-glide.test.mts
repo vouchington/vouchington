@@ -1,3 +1,5 @@
+import { beforePostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import { setCanonicalUrl } from './set-canonical.mts'
 import { randomUUID } from 'node:crypto'
 import { v7 as uuidv7 } from 'uuid'
 import { afterAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -34,6 +36,30 @@ describe('Hacker News refresh readmission', () => {
   afterAll(async () => {
     await hackerNewsQueue.close()
     vi.unstubAllEnvs()
+  })
+
+  it('queues the resolved target even when post-commit alias cleanup fails', async () => {
+    const [alias, target] = await Promise.all([
+      createTestUrlWithHostname(),
+      createTestUrlWithHostname(),
+    ])
+    const failure = new Error('alias cleanup failed')
+    onTestFinished(
+      beforePostgresTransactionQueryForTest(
+        'reconcileAliasedHackerNewsTotals',
+        values => Array.isArray(values[0]) && values[0].includes(alias),
+        async () => {
+          throw failure
+        },
+      ),
+    )
+    onTestFinished(async () => {
+      await (await hackerNewsQueue.getJob(`hacker-news__${target}`))?.remove()
+    })
+    await expect(setCanonicalUrl(alias, target)).rejects.toBe(failure)
+    expect((await hackerNewsQueue.getJob(`hacker-news__${target}`))?.data).toEqual({
+      urlId: target,
+    })
   })
 
   it('preserves exact timestamp ties and the frozen sweep window across pages and lost jobs', async () => {
