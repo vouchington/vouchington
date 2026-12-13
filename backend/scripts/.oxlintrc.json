@@ -97,6 +97,308 @@
   },
   "overrides": [
     {
+      "files": ["explain-analyze/**/*.{mts,ts,js,mjs,cjs,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["explain-analyze/benchmarks/topic-metrics/measure.mts"],
+      "rules": {
+        // Pool sampling. Timer callbacks append snapshots until the benchmark stops.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["poolGauges"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/capture-passes.mts"],
+      "rules": {
+        // Paired plan capture. Probes annotate the captured plan and accumulate resampling timings and second-pass results for the report.
+        "no-mistakes/no-object-mutation": [
+          "error",
+          { "allow": ["result", "resample", "repeatedResults"] }
+        ]
+      }
+    },
+    {
+      "files": ["explain-analyze/capture-results.mts"],
+      "rules": {
+        // Worker fan-in. Each isolated capture contributes its plans and scenario IDs to the run manifest.
+        "no-mistakes/no-object-mutation": [
+          "error",
+          { "allow": ["results", "repeatedResults", "completedScenarioIds"] }
+        ]
+      }
+    },
+    {
+      "files": ["explain-analyze/capture-passes.test.mts"],
+      "rules": {
+        // Pass ordering. The collector records first-pass results separately from the returned second pass.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["first"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/plan-custom/topic-viewer-bounded-inputs.test.mts"],
+      "rules": {
+        // Plan traversal. The recursive visitor collects each nested plan node for assertions.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["all"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/plan-gates.bound.test.mts"],
+      "rules": {
+        // Gate boundary fixtures. Vary loop counts and access paths on the plan under test.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["history", "authority"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/plan-gates.test.mts"],
+      "rules": {
+        // Gate boundary fixture. Mark a scan unexecuted to verify the gate ignores it.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["scans"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/__tests__/plan-gates.small-fixtures.test.mts"],
+      "rules": {
+        // Small plan fixture. Change row counts and scan type to exercise the same gate at its boundary.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["scan"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/pruning/database-lifecycle.test.mts"],
+      "rules": {
+        // Lifecycle history. Record commands and ownership at creation to check cleanup ordering.
+        "no-mistakes/no-object-mutation": [
+          "error",
+          { "allow": ["commands", "ownership", "ownershipAtCreate"] }
+        ]
+      }
+    },
+    {
+      "files": [
+        "explain-analyze/pruning/migration-control-child.mts",
+        "explain-analyze/pruning/migration-control-pools.mts",
+        "explain-analyze/pruning/retirement-fixture.mts"
+      ],
+      "rules": {
+        // Teardown failures. Collect asynchronous errors so cleanup can finish before reporting all failures.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["errors"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/pruning/migration-control-clients.test.mts"],
+      "rules": {
+        // Polling simulation. Record SQL and delays and consume scripted client snapshots in order.
+        "no-mistakes/no-object-mutation": [
+          "error",
+          { "allow": ["queries", "sleeps", "disappearing"] }
+        ]
+      }
+    },
+    {
+      "files": ["explain-analyze/pruning/retirement-transaction.mts"],
+      "rules": {
+        // Pool lifecycle. Event listeners track checked-out clients, shutdown promises and errors through teardown.
+        "no-mistakes/no-object-mutation": [
+          "error",
+          { "allow": ["observedErrors", "clients", "clientEnds"] }
+        ]
+      }
+    },
+    {
+      "files": ["explain-analyze/pruning/run.mts"],
+      "rules": {
+        // Pruning evidence. Control callbacks append database names and plans to the proof artifact as each step completes.
+        "no-mistakes/no-object-mutation": [
+          "error",
+          {
+            "allow": [
+              "migrationControls",
+              "migrationDatabases",
+              "lifecycleControls",
+              "lifecycleDatabases",
+              "retirementControls",
+              "results"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["explain-analyze/raw-pool-query-capture.mts"],
+      "rules": {
+        // Query instrumentation. The capture hook must intercept calls on the actual pool client.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["client"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/run-scenarios/community-application-question-write.mts"],
+      "rules": {
+        // Generated IDs. The write callback records inserted questions for subsequent verification.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["replacementIds"] }]
+      }
+    },
+    {
+      "files": [
+        "explain-analyze/run-scenarios/api-key-expiry-capacity.mts",
+        "explain-analyze/run-scenarios/copyright-action-intent-recovery.mts",
+        "explain-analyze/run-scenarios/copyright-delivery-intent-recovery.mts",
+        "explain-analyze/run-scenarios/copyright-email-dispatch-pages.mts",
+        "explain-analyze/run-scenarios/copyright-email-form-dispatch.mts",
+        "explain-analyze/run-scenarios/copyright-form-review-recovery.mts",
+        "explain-analyze/run-scenarios/copyright-hold-restore-recovery.mts",
+        "explain-analyze/run-scenarios/copyright-pending-enforcement.mts",
+        "explain-analyze/run-scenarios/copyright-staff-case-queue.mts",
+        "explain-analyze/run-scenarios/copyright-statutory-restoration.mts",
+        "explain-analyze/run-scenarios/copyright-suspended-claimant-recovery.mts",
+        "explain-analyze/run-scenarios/copyright-trusted-flaggers.mts"
+      ],
+      "rules": {
+        // Pagination handoff. Each awaited capture publishes its end cursor for the continuation query.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["cursor"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/run-scenarios/copyright-staff-email-queue.mts"],
+      "rules": {
+        // Pagination history. Collect the returned IDs for queue state reconciliation after the walk.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["walkedIds"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/run-scenarios/evals.mts"],
+      "rules": {
+        // Generated IDs. The setup callback collects inserted sets for later scenario steps.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["setIds"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/run-scenarios/hacker-news-scale-captures.mts"],
+      "rules": {
+        // Scale evidence. Capture callbacks append eviction observations and reference plans for comparison.
+        "no-mistakes/no-object-mutation": [
+          "error",
+          { "allow": ["context.observations", "context.referencePlans"] }
+        ]
+      }
+    },
+    {
+      "files": ["explain-analyze/run-scenarios/hacker-news-scale.mts"],
+      "rules": {
+        // Scale evidence. Record statistics and observations across the measured scenarios.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["observations"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/run-scenarios/media-delivery-replay.mts"],
+      "rules": {
+        // Replay trace. The callback records effects in execution order for verification.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["effects"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/run-support.mts"],
+      "rules": {
+        // Capture manifest. Each completed scenario contributes plans and a completion marker to the run.
+        "no-mistakes/no-object-mutation": [
+          "error",
+          { "allow": ["results", "completedScenarioIds"] }
+        ]
+      }
+    },
+    {
+      "files": ["explain-analyze/run-support.test.mts"],
+      "rules": {
+        // Error capture. Save logged errors so the test can rethrow failures after restoring the spy.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["seen"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/scenario-failures.mts"],
+      "rules": {
+        // Failure aggregation. Keep scenario errors until all remaining captures have run.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["failures"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/scenario-failures.test.mts"],
+      "rules": {
+        // Execution history. Record which scenarios still run after a failure.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["ran"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/seed-data/critical-alert-recipient-pages.mts"],
+      "rules": {
+        // Fixture cleanup. Track roles added by setup and clear the list after removal.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["addedRoles"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/seed-data/hacker-news-readmission-cleanup.test.mts"],
+      "rules": {
+        // Batch history. Record the limit passed to each cleanup call for assertions.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["limits"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/seed-data/materialized-view-maintenance.test.mts"],
+      "rules": {
+        // Maintenance history. Record refresh and analyze calls to verify their order.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["calls"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/seed-data/membership-read-capacity.mts"],
+      "rules": {
+        // Catalog assembly. Each provider batch contributes references to its expected product.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["product.providers"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/seed-data/topic-merge-preflight-references.mts"],
+      "rules": {
+        // Fixture identity. Preserve generated IDs for subsequent reference inserts and assertions.
+        "no-mistakes/no-object-mutation": [
+          "error",
+          { "allow": ["input.individualIds", "input.ruleSetIds"] }
+        ]
+      }
+    },
+    {
+      "files": ["explain-analyze/seed-data/votes-and-aliases.mts"],
+      "rules": {
+        // Batch assembly. Append SQL placeholders and bound values in lockstep for each profile link.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["rows", "values"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/seed-diagnostics.mts"],
+      "rules": {
+        // Seed profiling. Completed stages append their elapsed times to the run summary.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["timings"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/seq-scan-baseline.mts"],
+      "rules": {
+        // Scan inventory. Group baseline relations by plan identity as each fingerprint is decoded.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["relations"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/statistics-sample-guard.mts"],
+      "rules": {
+        // Sampling evidence. Track the maximum overflow for each table and attach it to the plan read by the gate.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["overflowRows", "result"] }]
+      }
+    },
+    {
+      "files": ["explain-analyze/statistics-sample-guard.test.mts"],
+      "rules": {
+        // Statistics fixture. Vary the index and predicate on the same scan to test matching.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["guidScan"] }]
+      }
+    },
+    {
       "files": ["**/*.{ts,mts,tsx}"],
       "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}"],
       "rules": { "no-mistakes/no-object-assign-error": "error" }

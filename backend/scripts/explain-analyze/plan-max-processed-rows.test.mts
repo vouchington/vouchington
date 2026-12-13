@@ -49,22 +49,22 @@ describe('critical alert role reads', () => {
     })
     const role = '(role_type_id = (InitPlan 3).col1)'
     const condition = `(${role} AND (user_id > (InitPlan 4).col1))`
-    const first = roleScan(condition)
-    const second = roleScan(condition)
-    const branch = { 'Node Type': 'Limit', Plans: [second] }
-    const result = capture(scenario, {
-      'Node Type': 'Merge Append',
-      Plans: [{ 'Node Type': 'Limit', Plans: [first] }, branch],
-    })
-    expect(gatedRelationReads(result)).toEqual([])
-    second['Index Cond'] = role
-    expect(() => gatedRelationReads(result)).toThrow('limited index seeks')
-    second['Index Cond'] = condition
-    branch['Node Type'] = 'Sort'
-    expect(() => gatedRelationReads(result)).toThrow('limited index seeks')
-    branch['Node Type'] = 'Limit'
-    second['Actual Rows']++
-    expect(() => assertRequiredPlanShape(result)).toThrow('processed 5 rows from user_roles')
+    const mergedPlan = (second = roleScan(condition), branchType = 'Limit') =>
+      capture(scenario, {
+        'Node Type': 'Merge Append',
+        Plans: [
+          { 'Node Type': 'Limit', Plans: [roleScan(condition)] },
+          { 'Node Type': branchType, Plans: [second] },
+        ],
+      })
+
+    expect(gatedRelationReads(mergedPlan())).toEqual([])
+    const missingCursor = mergedPlan(roleScan(role))
+    expect(() => gatedRelationReads(missingCursor)).toThrow('limited index seeks')
+    const sortedBranch = mergedPlan(roleScan(condition), 'Sort')
+    expect(() => gatedRelationReads(sortedBranch)).toThrow('limited index seeks')
+    const overCap = mergedPlan({ ...roleScan(condition), 'Actual Rows': 3 })
+    expect(() => assertRequiredPlanShape(overCap)).toThrow('processed 5 rows from user_roles')
   })
 
   it('checks both membership keys on either composite index', () => {

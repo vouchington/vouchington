@@ -103,14 +103,19 @@ export async function captureAliasUnlinkPrecaptureScenarios(): Promise<void> {
       topic_alias_unlink_page_size: PAGE_SIZE,
     })
     for (const { phase, relation, index, deleteName, key } of phases) {
-      const page = { topicAliasId: seed.alias, phase, pageCursor: '' } as TopicAliasUnlinkPage
-      const staged = await stageTopicAliasUnlinkPage(page, { query: transaction })
+      const initialPage = {
+        topicAliasId: seed.alias,
+        phase,
+        pageCursor: '',
+      } as TopicAliasUnlinkPage
+      const staged = await stageTopicAliasUnlinkPage(initialPage, { query: transaction })
       assert(staged.phase !== 'finalize', `${phase} fixture stages a child page`)
       assert.equal(staged.rows.length, PAGE_SIZE, `hot ${phase} fixture needs a full page`)
       const first = staged.rows[0]!
-      page.pageCursor =
+      const pageCursor =
         'id' in first ? first.id : `${first.rss_feed_item_id}_${first.category_identity_id}`
 
+      const page = { ...initialPage, pageCursor }
       const stageId = `publication-alias-unlink-${phase}-stage`
       registerScenarioContract(stageId, {
         seededRows: fixtureRows,
