@@ -26,6 +26,7 @@ export async function captureEvalHistory(
     {
       eval_set_id: evalSetId,
       attempts_per_arm: 3,
+      planned_cases: claim.progress.plannedCases,
       status: 'completed',
       byo_key_id: null,
       agent_cost_microunits: 60,
@@ -121,7 +122,7 @@ async function captureDueEvalJobs(
         provider_batch_ids: [],
       },
     ],
-    caseIds: [caseId],
+    plannedCases: [{ id: caseId, priority: 'high', required: true }],
     planned: 3,
     pilot: false,
     keyId: null,
@@ -170,9 +171,13 @@ async function seedEvalHistory(setIds: string[], rowsPerSet: number) {
     `/* seedEvalHistory */
      WITH runs AS (
        INSERT INTO eval_runs (eval_set_id, classifier_id, community_id, requested_by_id,
-         status, attempts_per_arm, agent_cost_microunits, judge_cost_microunits)
-       SELECT s.id, s.classifier_id, s.community_id, s.created_by_id, 'completed', 3, 60, 0
+         status, attempts_per_arm, agent_cost_microunits, judge_cost_microunits, planned_cases)
+       SELECT s.id, s.classifier_id, s.community_id, s.created_by_id, 'completed', 3, 60, 0,
+         jsonb_build_array(jsonb_build_object('id', c.id, 'priority', c.priority, 'required', c.is_required))
        FROM eval_sets s CROSS JOIN generate_series(1, $2::integer) n
+       CROSS JOIN LATERAL (
+         SELECT id, priority, is_required FROM eval_cases WHERE eval_set_id = s.id ORDER BY id LIMIT 1
+       ) c
        WHERE s.id = ANY($1::uuid[]) ORDER BY n, s.id
        RETURNING id, eval_set_id, classifier_id
      ), arms AS (

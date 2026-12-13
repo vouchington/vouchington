@@ -14,6 +14,7 @@ CREATE TABLE eval_runs (
   byo_key_id UUID,
   status eval_run_statuses NOT NULL,
   attempts_per_arm INTEGER NOT NULL,
+  planned_cases JSONB NOT NULL,
   currency_code currency_codes NOT NULL DEFAULT 'usd' CONSTRAINT chk_eval_runs__currency CHECK (currency_code = 'usd'),
   agent_cost_microunits BIGINT NOT NULL,
   judge_cost_microunits BIGINT NOT NULL,
@@ -41,6 +42,7 @@ COMMENT ON COLUMN eval_runs.community_id IS 'Owning community copied from the se
 COMMENT ON COLUMN eval_runs.requested_by_id IS 'Requester, cleared on account deletion.';
 COMMENT ON COLUMN eval_runs.byo_key_id IS 'Opaque historical key reference, null for platform billing. Never authorizes provider access.';
 COMMENT ON COLUMN eval_runs.status IS 'Terminal outcome including partial failures.';
+COMMENT ON COLUMN eval_runs.planned_cases IS 'Immutable admission roster of case ids, priorities and required flags, including unrun cases.';
 COMMENT ON COLUMN eval_runs.attempts_per_arm IS 'Planned repetitions per case for each prompt version.';
 COMMENT ON COLUMN eval_runs.agent_cost_microunits IS 'Total classifier cost in microunits.';
 COMMENT ON COLUMN eval_runs.judge_cost_microunits IS 'Total grading cost in microunits.';

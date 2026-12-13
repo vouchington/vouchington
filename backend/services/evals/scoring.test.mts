@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bootstrap } from './bootstrap.mts'
-import { passesNeeded, scoreEvalRun } from './scoring.mts'
+import { caseTarget, scoreEvalRun } from './scoring.mts'
 
 const run = { status: 'completed', attempts_per_arm: 3 } as const
 const priorities = ['critical', 'high', 'medium', 'low', 'medium'] as const
@@ -37,8 +37,9 @@ describe('eval scoring', () => {
   })
 
   it('uses integer ceilings including exact multiples', () => {
-    expect(passesNeeded(28, 25)).toBe(7)
-    expect([80, 70, 60, 50].map(target => passesNeeded(target, 10))).toEqual([8, 7, 6, 5])
+    expect(caseTarget({ priority: 'high', required: false }, 3).needed).toBe(3)
+    expect(caseTarget({ priority: 'low', required: true }, 10).needed).toBe(10)
+    expect(cases.slice(0, 4).map(row => caseTarget(row, 10).needed)).toEqual([8, 7, 6, 5])
   })
 
   it('yields before completing the bootstrap', async () => {

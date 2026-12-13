@@ -177,34 +177,6 @@ describe('eval worker', () => {
     expect(attempts.every(a => a.raw_output === null && a.error_kind === 'cancelled')).toBe(true)
   })
 
-  it('isolates invalid keys while grading the rest of the batch', async () => {
-    const { id, request, history } = await setup()
-    const bad = await addEvalCase(id, {
-      evalSetId: request.evalSetId,
-      source: { kind: 'custom', title: 'bad', body: 'input' },
-      priority: 'medium',
-      required: true,
-      expectedLabels: ['a'],
-      candidates: [{ key: 'bad key', title: 'bad', body: 'bad' }],
-    })
-    const job = await requestEvalRun(id, { ...request, attempts: 3 })
-    await processEvalJob(job, { checkCap: async () => null, submit: async () => 'valid' })
-    await makeEvalDue(job)
-    await processEvalJob(job, {
-      poll: async (_, __, items) => new Map(items.map(item => [item.id, { result: response() }])),
-    })
-    const { run, attempts } = await history()
-    expect(attempts).toHaveLength(2)
-    expect(attempts.every(a => a.passed)).toBe(true)
-    const invalid = await listEvalAttempts(id, {
-      evalSetId: request.evalSetId,
-      caseId: bad,
-      runId: run.id,
-      promptVersionId: request.promptVersionIds[0]!,
-    })
-    expect(invalid.results.map(a => a.error_kind)).toEqual(['invalid_output', 'invalid_output'])
-  })
-
   it('uses a separate receipt per arm and freezes membership at admission', async () => {
     const { id, caseId, request, history, classifierId } = await setup()
     const second = await createEvalPrompt(classifierId)

@@ -5,7 +5,7 @@ import type { Attempt, Run } from './run-types.mts'
 
 export type Progress = {
   arms: Run['arms']
-  caseIds: string[]
+  plannedCases: Run['planned_cases']
   planned: number
   completeSuite?: boolean
   pilot: boolean

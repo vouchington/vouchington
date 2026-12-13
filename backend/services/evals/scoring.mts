@@ -1,6 +1,6 @@
 import { bootstrap } from './bootstrap.mts'
 import type { EvalCase } from './cases.mts'
-import type { Attempt, Run } from './run-types.mts'
+import type { Attempt, PlannedCase, Run } from './run-types.mts'
 
 const priorities = {
   required: { target: 100, weight: 4 },
@@ -10,7 +10,7 @@ const priorities = {
   low: { target: 50, weight: 1 },
 }
 
-export function passesNeeded(percent: number, planned: number) {
+function passesNeeded(percent: number, planned: number) {
   return Math.floor((percent * planned + 99) / 100)
 }
 
@@ -35,7 +35,6 @@ function wilson(passes: number, attempts: number) {
   }
 }
 
-type PlannedCase = Pick<EvalCase, 'id' | 'priority' | 'required'>
 type Result = Pick<Attempt, 'eval_case_id' | 'prompt_version_id' | 'passed' | 'attempt_number'>
 
 function scoreCase(row: PlannedCase, results: Result[], planned: number) {

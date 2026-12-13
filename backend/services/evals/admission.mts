@@ -1,3 +1,4 @@
+import type { PlannedCase } from './run-types.mts'
 import createHttpError from 'http-errors'
 import { EVAL_SLOT_REQUIRED } from '@modules/on-error/error-codes'
 import { reserveQuota } from './quota.mts'
@@ -89,9 +90,9 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
     assert(promptVersionIds.length === 1 && planned === (pilot ? 1 : 3), 400, 'Invalid eval scope')
   }
   const prompts = await loadPrompts(set.classifier_id, promptVersionIds, query)
-  const { rows } = await query<{ id: string; has_questions: boolean }>(
+  const { rows } = await query<PlannedCase & { has_questions: boolean }>(
     `/* evalRunnerCases */
-     SELECT c.id, jsonb_array_length(c.candidate_snapshot)>0 AS has_questions
+     SELECT c.id, c.priority, c.is_required AS required, jsonb_array_length(c.candidate_snapshot)>0 AS has_questions
      FROM eval_cases c JOIN eval_sets s ON s.id = c.eval_set_id
      WHERE c.eval_set_id = $1 AND s.grader_kind = 'classifier'
        AND ($2::uuid IS NULL OR c.id = $2)
@@ -123,7 +124,7 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
         is_production_equivalent: provider === 'openai',
         provider_batch_ids: [],
       })),
-      caseIds: rows.map(row => row.id),
+      plannedCases: rows.map(({ id, priority, required }) => ({ id, priority, required })),
       planned,
       pilot,
       keyId: null,
