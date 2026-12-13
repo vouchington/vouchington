@@ -31,15 +31,25 @@ export function appendFollowWalkStrategy(
     options.includeDirectItems && Boolean(options.currentUserId) && !options.communityId
   if (canUseFollowLinks) {
     const probeLimit = FOLLOW_WALK_LINK_THRESHOLD + 1
-    // The probe chooses a walk without dropping links from the keyed path.
+    if (options.feedType !== 'follow_rss_feeds') {
+      query.append(sql`, followed_aliases AS (
+        SELECT alias.id
+        FROM relation__user__follow__topic follow
+        CROSS JOIN LATERAL (
+          SELECT id FROM topic_aliases WHERE topic_id = follow.object_id LIMIT ${probeLimit}
+        ) alias
+        WHERE follow.subject_id = (SELECT user_id FROM viewer_scope) AND follow.deleted_at IS NULL
+        LIMIT ${probeLimit}
+      )`)
+    }
+    // Below the overflow row the probe contains every link, so reuse it for keyed delivery.
     query
-      .append(sql`, follow_walk AS (
-      SELECT CASE WHEN has_proxy_follow THEN FALSE ELSE (
-        SELECT count(*) <= ${FOLLOW_WALK_LINK_THRESHOLD}
-        FROM (`)
+      .append(sql`, recent_links AS (`)
       .append(buildFollowedItemLinks(options.feedType, itemCutoffId, probeLimit)).append(sql`
-          LIMIT ${probeLimit}
-        ) recent_links
+        LIMIT ${probeLimit}
+      ), follow_walk AS (
+      SELECT CASE WHEN has_proxy_follow THEN FALSE ELSE (
+        SELECT count(*) <= ${FOLLOW_WALK_LINK_THRESHOLD} FROM recent_links
       ) END AS use_follow_links
       FROM viewer_scope
     )`)
@@ -106,11 +116,8 @@ function appendFollowedDirectDeliveries(
       linked_item.published_at AS sort_at, 'direct'::text AS delivery_type,
       NULL::uuid AS shared_by_id, NULL::timestamptz AS shared_at
     FROM (
-      SELECT DISTINCT item_id
-      FROM (`)
-  query.append(buildFollowedItemLinks(options.feedType, options.itemCutoffId)).append(sql`
-      ) links
-      WHERE (SELECT use_follow_links FROM follow_walk)
+      SELECT DISTINCT item_id FROM recent_links
+      WHERE (SELECT use_follow_links FROM follow_walk) AND item_id IS NOT NULL
     ) followed
     CROSS JOIN LATERAL (
       SELECT feed_item.id, feed_item.published_at
