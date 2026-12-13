@@ -16,6 +16,8 @@ export async function deleteMergedTopicDerivedPage(
 ): Promise<boolean> {
   const reference = derivedReferences[tablePosition]
   if (!reference) return false
+  // Keep the phase inventory and tuple-based page together. The bounded DELETE rule
+  // cannot prove the (tableoid, ctid) join on literal branches.
   const [tableName, columnName] = reference
   const table = assertWhitelistedSqlIdentifier(
     tableName,

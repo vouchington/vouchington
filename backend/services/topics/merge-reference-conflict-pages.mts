@@ -46,6 +46,7 @@ export async function processTopicMergeBookmarkReferencePage(
   sourceId: string,
   destinationId: string,
 ): Promise<number> {
+  // The relation inventory determines whether the subject, object or both endpoints move.
   const { table, columns: topicColumns } = reference
   const map = (column: string) =>
     topicColumns.includes(column)

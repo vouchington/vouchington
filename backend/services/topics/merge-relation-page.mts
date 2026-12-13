@@ -37,6 +37,7 @@ export async function processTopicMergeRelationPage(
     | keyof typeof relationReferences
     | undefined
   if (!table || !relationElectionTables.has(table)) return { cursor, hasMore: false }
+  // The elected relation determines both the owner table and its generated mapping table.
   const { work } = topicMergeRelationWorkTables(table)
   if (cursor.phase === 0) {
     let selected = await selectSourceRelation(

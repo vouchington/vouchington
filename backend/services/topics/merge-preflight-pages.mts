@@ -3,38 +3,10 @@ import type { TransactionQuery } from '@data-stores/psql'
 // Each source scan is selected through its topic FK index, then every collision lookup is
 // performed only for that materialized page. No outer LIMIT over an unbounded UNION.
 const probes = [
-  {
-    table: 'user_referral_program_links',
-    column: 'referral_program_topic_id',
-    key: 'id',
-    columns: 's.id, s.user_id, s.url_id, s.deleted_at',
-    live: 's.deleted_at IS NULL',
-    collision: 'd.user_id = s.user_id AND d.url_id = s.url_id AND d.deleted_at IS NULL',
-  },
-  {
-    table: 'individual_rewards_program_point_valuations',
-    column: 'rewards_program_topic_id',
-    key: 'individual_id',
-    columns: 's.individual_id',
-    collision: 'd.individual_id = s.individual_id',
-  },
-  {
-    table: 'retailer_countries',
-    column: 'retailer_topic_id',
-    key: 'country_id',
-    columns: 's.country_id',
-    collision: 'd.country_id = s.country_id',
-    capAtExecution: true,
-  },
-  {
-    table: 'referral_program_topic_link_validation_rule_sets',
-    column: 'referral_program_topic_id',
-    key: 'referral_program_link_validation_rule_set_id',
-    columns: 's.referral_program_link_validation_rule_set_id',
-    collision:
-      'd.referral_program_link_validation_rule_set_id = s.referral_program_link_validation_rule_set_id',
-    capAtExecution: true,
-  },
+  'user_referral_program_links',
+  'individual_rewards_program_point_valuations',
+  'retailer_countries',
+  'referral_program_topic_link_validation_rule_sets',
 ] as const
 
 export const topicMergeCompatibilityProbeCount = probes.length + 1
@@ -74,37 +46,76 @@ export async function processTopicMergeCompatibilityPage(
   }
   const probe = probes[position - 1]
   if (!probe) return { hasMore: false, cursor, errorCode: null }
-  const live = 'live' in probe ? `AND ${probe.live}` : ''
-  const keyType = probe.table === 'retailer_countries' ? 'smallint' : 'uuid'
-  // Referral programs have uneven link counts. Bind both scopes at execution so a custom
-  // page or collision plan does not choose a globally ordered ID or URL-only scan from those counts.
-  const referralLinks = probe.table === 'user_referral_program_links'
-  const sourceTopic = referralLinks ? '(SELECT $1::uuid)' : '$1::uuid'
-  const destinationTopic = referralLinks ? '(SELECT $2::uuid)' : '$2::uuid'
-  // These two reference pages can sort a small matching range when the cap is known early.
-  const limitParameter = cursor === null ? '$3' : '$4'
-  const pageLimit =
-    'capAtExecution' in probe ? `(SELECT ${limitParameter}::bigint)` : limitParameter
+  // Bind referral link scopes at execution to avoid a globally ordered ID or URL-only scan.
+  // The two small reference ranges also defer their LIMIT to execution.
   const { rows } =
     cursor === null
       ? await query<{ key: string; conflict: boolean }>(
-          `/* processTopicMergeCompatibilityPage references first */ WITH page AS MATERIALIZED (
-            SELECT ${probe.columns} FROM ${probe.table} s
-            WHERE s.${probe.column} = ${sourceTopic}
-            ORDER BY s.${probe.key} LIMIT ${pageLimit}
-          ) SELECT s.${probe.key} AS key, EXISTS(SELECT 1 FROM ${probe.table} d
-            WHERE d.${probe.column} = ${destinationTopic} AND ${probe.collision} ${live}) AS conflict
-            FROM page s ORDER BY s.${probe.key}`,
+          probe === 'user_referral_program_links'
+            ? `/* processTopicMergeCompatibilityPage references first */ WITH page AS MATERIALIZED (
+            SELECT s.id, s.user_id, s.url_id, s.deleted_at FROM user_referral_program_links s
+            WHERE s.referral_program_topic_id = (SELECT $1::uuid)
+            ORDER BY s.id LIMIT $3
+          ) SELECT s.id AS key, EXISTS(SELECT 1 FROM user_referral_program_links d
+            WHERE d.referral_program_topic_id = (SELECT $2::uuid) AND d.user_id = s.user_id AND d.url_id = s.url_id AND d.deleted_at IS NULL AND s.deleted_at IS NULL) AS conflict
+            FROM page s ORDER BY s.id`
+            : probe === 'individual_rewards_program_point_valuations'
+              ? `/* processTopicMergeCompatibilityPage references first */ WITH page AS MATERIALIZED (
+            SELECT s.individual_id FROM individual_rewards_program_point_valuations s
+            WHERE s.rewards_program_topic_id = $1::uuid
+            ORDER BY s.individual_id LIMIT $3
+          ) SELECT s.individual_id AS key, EXISTS(SELECT 1 FROM individual_rewards_program_point_valuations d
+            WHERE d.rewards_program_topic_id = $2::uuid AND d.individual_id = s.individual_id ) AS conflict
+            FROM page s ORDER BY s.individual_id`
+              : probe === 'retailer_countries'
+                ? `/* processTopicMergeCompatibilityPage references first */ WITH page AS MATERIALIZED (
+            SELECT s.country_id FROM retailer_countries s
+            WHERE s.retailer_topic_id = $1::uuid
+            ORDER BY s.country_id LIMIT (SELECT $3::bigint)
+          ) SELECT s.country_id AS key, EXISTS(SELECT 1 FROM retailer_countries d
+            WHERE d.retailer_topic_id = $2::uuid AND d.country_id = s.country_id ) AS conflict
+            FROM page s ORDER BY s.country_id`
+                : `/* processTopicMergeCompatibilityPage references first */ WITH page AS MATERIALIZED (
+            SELECT s.referral_program_link_validation_rule_set_id FROM referral_program_topic_link_validation_rule_sets s
+            WHERE s.referral_program_topic_id = $1::uuid
+            ORDER BY s.referral_program_link_validation_rule_set_id LIMIT (SELECT $3::bigint)
+          ) SELECT s.referral_program_link_validation_rule_set_id AS key, EXISTS(SELECT 1 FROM referral_program_topic_link_validation_rule_sets d
+            WHERE d.referral_program_topic_id = $2::uuid AND d.referral_program_link_validation_rule_set_id = s.referral_program_link_validation_rule_set_id ) AS conflict
+            FROM page s ORDER BY s.referral_program_link_validation_rule_set_id`,
           [sourceId, destinationId, limit],
         )
       : await query<{ key: string; conflict: boolean }>(
-          `/* processTopicMergeCompatibilityPage references continuation */ WITH page AS MATERIALIZED (
-            SELECT ${probe.columns} FROM ${probe.table} s
-            WHERE s.${probe.column} = ${sourceTopic} AND s.${probe.key} > $3::${keyType}
-            ORDER BY s.${probe.key} LIMIT ${pageLimit}
-          ) SELECT s.${probe.key} AS key, EXISTS(SELECT 1 FROM ${probe.table} d
-            WHERE d.${probe.column} = ${destinationTopic} AND ${probe.collision} ${live}) AS conflict
-            FROM page s ORDER BY s.${probe.key}`,
+          probe === 'user_referral_program_links'
+            ? `/* processTopicMergeCompatibilityPage references continuation */ WITH page AS MATERIALIZED (
+            SELECT s.id, s.user_id, s.url_id, s.deleted_at FROM user_referral_program_links s
+            WHERE s.referral_program_topic_id = (SELECT $1::uuid) AND s.id > $3::uuid
+            ORDER BY s.id LIMIT $4
+          ) SELECT s.id AS key, EXISTS(SELECT 1 FROM user_referral_program_links d
+            WHERE d.referral_program_topic_id = (SELECT $2::uuid) AND d.user_id = s.user_id AND d.url_id = s.url_id AND d.deleted_at IS NULL AND s.deleted_at IS NULL) AS conflict
+            FROM page s ORDER BY s.id`
+            : probe === 'individual_rewards_program_point_valuations'
+              ? `/* processTopicMergeCompatibilityPage references continuation */ WITH page AS MATERIALIZED (
+            SELECT s.individual_id FROM individual_rewards_program_point_valuations s
+            WHERE s.rewards_program_topic_id = $1::uuid AND s.individual_id > $3::uuid
+            ORDER BY s.individual_id LIMIT $4
+          ) SELECT s.individual_id AS key, EXISTS(SELECT 1 FROM individual_rewards_program_point_valuations d
+            WHERE d.rewards_program_topic_id = $2::uuid AND d.individual_id = s.individual_id ) AS conflict
+            FROM page s ORDER BY s.individual_id`
+              : probe === 'retailer_countries'
+                ? `/* processTopicMergeCompatibilityPage references continuation */ WITH page AS MATERIALIZED (
+            SELECT s.country_id FROM retailer_countries s
+            WHERE s.retailer_topic_id = $1::uuid AND s.country_id > $3::smallint
+            ORDER BY s.country_id LIMIT (SELECT $4::bigint)
+          ) SELECT s.country_id AS key, EXISTS(SELECT 1 FROM retailer_countries d
+            WHERE d.retailer_topic_id = $2::uuid AND d.country_id = s.country_id ) AS conflict
+            FROM page s ORDER BY s.country_id`
+                : `/* processTopicMergeCompatibilityPage references continuation */ WITH page AS MATERIALIZED (
+            SELECT s.referral_program_link_validation_rule_set_id FROM referral_program_topic_link_validation_rule_sets s
+            WHERE s.referral_program_topic_id = $1::uuid AND s.referral_program_link_validation_rule_set_id > $3::uuid
+            ORDER BY s.referral_program_link_validation_rule_set_id LIMIT (SELECT $4::bigint)
+          ) SELECT s.referral_program_link_validation_rule_set_id AS key, EXISTS(SELECT 1 FROM referral_program_topic_link_validation_rule_sets d
+            WHERE d.referral_program_topic_id = $2::uuid AND d.referral_program_link_validation_rule_set_id = s.referral_program_link_validation_rule_set_id ) AS conflict
+            FROM page s ORDER BY s.referral_program_link_validation_rule_set_id`,
           [sourceId, destinationId, cursor, limit],
         )
   return {

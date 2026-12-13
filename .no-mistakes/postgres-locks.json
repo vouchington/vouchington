@@ -6185,18 +6185,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/topics/merge-preflight-pages.mts",
-      "key": "8366d3ef4c55511df4e264c7806e2ad0#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/topics/merge-preflight-pages.mts",
-      "key": "c80c74f35b4e1ac0e4c2a7f6cf638291#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/topics/merge-priority-preflight.mts",
       "key": "1e58031bcf7c5d85b813b123e5e596fe#1",
       "reason": "executor SQL could not be resolved",
@@ -6241,12 +6229,6 @@
     {
       "file": "backend/services/topics/merge-reference-page-subtypes.mts",
       "key": "5e1f80135500c41e7f04a5930601237e#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/topics/merge-reference-page-subtypes.mts",
-      "key": "e6e70821516028dc4a1d0a093b5cbe7c#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },

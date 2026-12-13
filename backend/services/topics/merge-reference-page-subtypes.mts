@@ -50,6 +50,8 @@ export async function createTopicMergeDestinationSubtype(
 ): Promise<void> {
   const table = TOPIC_MERGE_SUBTYPE_TABLES[position]
   if (!table) return
+  // Each subtype has its own projection. Seven copy the original updated_at on insert.
+  // Literal branches would require dropping that timestamp under the trigger-column rule.
   const fields = subtypeColumns[table]
   const names = ['topic_id', ...fields]
   const projection = names.map(name =>
@@ -87,7 +89,21 @@ export async function deleteTopicMergeSourceSubtype(
   const table = TOPIC_MERGE_SUBTYPE_TABLES[position]
   if (table)
     await query(
-      `/* deleteTopicMergeSourceSubtype */ DELETE FROM ${table} WHERE topic_id = $1::uuid`,
+      table === 'card_topics'
+        ? `/* deleteTopicMergeSourceSubtype */ DELETE FROM card_topics WHERE topic_id = $1::uuid`
+        : table === 'experience_topics'
+          ? `/* deleteTopicMergeSourceSubtype */ DELETE FROM experience_topics WHERE topic_id = $1::uuid`
+          : table === 'fediverse_instance_topics'
+            ? `/* deleteTopicMergeSourceSubtype */ DELETE FROM fediverse_instance_topics WHERE topic_id = $1::uuid`
+            : table === 'referral_program_topics'
+              ? `/* deleteTopicMergeSourceSubtype */ DELETE FROM referral_program_topics WHERE topic_id = $1::uuid`
+              : table === 'retailer_topics'
+                ? `/* deleteTopicMergeSourceSubtype */ DELETE FROM retailer_topics WHERE topic_id = $1::uuid`
+                : table === 'rewards_program_status_topics'
+                  ? `/* deleteTopicMergeSourceSubtype */ DELETE FROM rewards_program_status_topics WHERE topic_id = $1::uuid`
+                  : table === 'rewards_program_topics'
+                    ? `/* deleteTopicMergeSourceSubtype */ DELETE FROM rewards_program_topics WHERE topic_id = $1::uuid`
+                    : `/* deleteTopicMergeSourceSubtype */ DELETE FROM spending_category_topics WHERE topic_id = $1::uuid`,
       [sourceId],
     )
 }
