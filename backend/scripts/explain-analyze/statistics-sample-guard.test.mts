@@ -1,8 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ExplainResult } from '@vouchington/explain-plan'
+import { SHARD_SCENARIO_IDS } from './explain-shards.mts'
+import { reportPlanAdvisory } from './plan-advisory.mts'
 import { assertRequiredPlanShape } from './plan-gates.mts'
 import { registerScenarioContract } from './plan-expectations.mts'
-import { findStaleSampleBaseline, findUncoveredOverflows } from './statistics-sample-baseline.mts'
+import {
+  assertSampleContributors,
+  findStaleSampleBaseline,
+  findUncoveredOverflows,
+} from './statistics-sample-baseline.mts'
 import {
   findSampleOverflows,
   gatedRelationReads,
@@ -249,5 +255,29 @@ describe('findStaleSampleBaseline', () => {
       },
     })
     expect(findStaleSampleBaseline(unread, unread, ['hn-scale'])).toEqual([])
+  })
+})
+
+describe('sample contributor advisories', () => {
+  it('reports an unlisted overflow shard in the repeated capture without failing analysis', () => {
+    using diagnostic = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const observed = {
+      ...capturedGuidPlan(SHARD_SCENARIO_IDS['feeds-search'][0], {}),
+      sample_overflow_rows: { copyright_notices: 42_000 },
+    }
+    reportPlanAdvisory(() => assertSampleContributors([], [observed]))
+    expect(diagnostic).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /^EXPLAIN advisory: SAMPLE_CONTRIBUTORS.*copyright_notices: feeds-search/,
+      ),
+    )
+  })
+
+  it('stays quiet when the overflowing shard matches the contributor list', () => {
+    const observed = {
+      ...capturedGuidPlan(SHARD_SCENARIO_IDS['copyright-recovery'][0], {}),
+      sample_overflow_rows: { copyright_notices: 42_000 },
+    }
+    expect(() => assertSampleContributors([observed], [observed])).not.toThrow()
   })
 })
