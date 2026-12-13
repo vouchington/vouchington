@@ -1,4 +1,3 @@
-
 export const COPYRIGHT_CASES_SCENARIO_IDS: readonly string[] = [
   'copyright-review-target-breaches',
   'copyright-claimant-decision-flags',

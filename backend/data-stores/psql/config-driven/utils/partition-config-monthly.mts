@@ -12,7 +12,7 @@ export const RSS_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
   monthlyPartitionTable('rss_feed_crawls', { retentionDays: 30, futureMonths: 2 }),
 ]
 
-/** Detailed copyright transitions and staff decisions expire by whole calendar month. */
+/** Case purge owns copyright history. Monthly children have no independent expiry. */
 export const COPYRIGHT_HISTORY_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
   'copyright_notice_lifecycle_changes',
   'copyright_territorial_decisions',
