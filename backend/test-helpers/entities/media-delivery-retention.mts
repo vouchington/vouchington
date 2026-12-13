@@ -22,7 +22,6 @@ export async function createMediaDeliveryCursorForTest() {
     })
   }
   await run(async query => {
-    // no-mistakes-disable-next-line postgres-no-test-state-mutation -- A session-local temporary table cannot be shared across independent transactions.
     await query(`/* createPrivateDeliveryCursor */ CREATE TABLE ${schema}.media_delivery_change_retention_cursors
       (LIKE public.media_delivery_change_retention_cursors INCLUDING ALL)`)
     await resetMediaDeliveryRetentionCursorForTest(query)
