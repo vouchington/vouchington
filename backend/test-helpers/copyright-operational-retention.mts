@@ -99,11 +99,6 @@ export async function seedCopyrightExecutionAttemptPair(
 ): Promise<{ priorId: string; latestId: string }> {
   const attemptTable =
     kind === 'action' ? 'copyright_notice_action_attempts' : 'copyright_notice_delivery_attempts'
-  const resultTable =
-    kind === 'action'
-      ? 'copyright_notice_action_attempt_results'
-      : 'copyright_notice_delivery_attempt_results'
-  const resultColumn = kind === 'action' ? 'completed_at' : 'sent_at'
   const { rows: numbers } = await read<{ next_number: number }>(
     sql`/* nextTestCopyrightExecutionAttemptNumber */ SELECT
       COALESCE(MAX(attempt_number), 0) + 1 AS next_number FROM `
@@ -124,13 +119,15 @@ export async function seedCopyrightExecutionAttemptPair(
       index === 0
         ? (options.priorTerminalAt ?? new Date())
         : (options.latestTerminalAt ?? new Date())
-    await write(
-      sql`/* seedCopyrightExecutionAttemptResult */ INSERT INTO `
-        .append(resultTable)
-        .append(sql` (attempt_id, `)
-        .append(resultColumn)
-        .append(sql`) VALUES (${id}, ${terminalAt})`),
-    )
+    if (kind === 'action') {
+      await write(sql`/* seedCopyrightExecutionAttemptResult */
+        INSERT INTO copyright_notice_action_attempt_results (attempt_id, completed_at)
+        VALUES (${id}, ${terminalAt})`)
+    } else {
+      await write(sql`/* seedCopyrightExecutionAttemptResult */
+        INSERT INTO copyright_notice_delivery_attempt_results (attempt_id, sent_at)
+        VALUES (${id}, ${terminalAt})`)
+    }
   }
   return { priorId: priorId!, latestId: latestId! }
 }

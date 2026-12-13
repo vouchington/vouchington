@@ -1,17 +1,12 @@
-import { allowUnannotatedQuery } from '@vouchington/postgres'
 import { write } from '@data-stores/psql'
-import { POST_TOPIC_CATEGORY_RELATION_TABLE } from '@voucha/types/entities/entity-relation-tables'
 import { upsertTestRecentlyViewed } from './recently-viewed.mts'
 import sql from 'sql-template-strings'
 
 export async function linkPostToTopic(postId: string, topicId: string, userId: string) {
   await write(
-    allowUnannotatedQuery(
-      sql`INSERT INTO `.append(POST_TOPIC_CATEGORY_RELATION_TABLE)
-        .append(sql` (subject_id, object_id, created_by_id)
+    sql`/* linkPostToTopic */ INSERT INTO relation__post__category__topic (subject_id, object_id, created_by_id)
      VALUES (${postId}, ${topicId}, ${userId})
-     ON CONFLICT DO NOTHING`),
-    ),
+     ON CONFLICT DO NOTHING`,
   )
 }
 

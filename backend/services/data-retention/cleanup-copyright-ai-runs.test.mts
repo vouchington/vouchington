@@ -20,27 +20,22 @@ describe('copyright AI run retention', () => {
     const { appealSubmissionId, counterNoticeSubmissionId } =
       await createCopyrightCaseWithAiRunSubjects()
     const intake = await createParsedCopyrightEmailIntake()
-    const subjects: Array<[RunTable, string, string]> = [
-      [COPYRIGHT_AI_RUN_TABLES.appeal, 'copyright_notice_submission_id', appealSubmissionId],
-      [
-        COPYRIGHT_AI_RUN_TABLES.guidance,
-        'copyright_notice_submission_id',
-        counterNoticeSubmissionId,
-      ],
-      [COPYRIGHT_AI_RUN_TABLES.email, 'copyright_notice_email_intake_receipt_id', intake.id],
+    const subjects: Array<[RunTable, string]> = [
+      [COPYRIGHT_AI_RUN_TABLES.appeal, appealSubmissionId],
+      [COPYRIGHT_AI_RUN_TABLES.guidance, counterNoticeSubmissionId],
+      [COPYRIGHT_AI_RUN_TABLES.email, intake.id],
     ]
-    const rows = subjects.map(([table, column, subjectId]) => ({
+    const rows = subjects.map(([table, subjectId]) => ({
       table,
-      column,
       subjectId,
       oldTerminal: atAge(200),
       oldActive: atAge(201),
       young: atAge(1),
     }))
     for (const row of rows) {
-      await insertTestCopyrightAiRun(row.table, row.column, row.subjectId, row.oldTerminal, true)
-      await insertTestCopyrightAiRun(row.table, row.column, row.subjectId, row.young, true)
-      await insertTestCopyrightAiRun(row.table, row.column, row.subjectId, row.oldActive, false)
+      await insertTestCopyrightAiRun(row.table, row.subjectId, row.oldTerminal, true)
+      await insertTestCopyrightAiRun(row.table, row.subjectId, row.young, true)
+      await insertTestCopyrightAiRun(row.table, row.subjectId, row.oldActive, false)
     }
 
     const result = await cleanupCopyrightAiRuns({

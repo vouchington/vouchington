@@ -7,6 +7,7 @@ type Key = { id: string; tier: number; timestamp: string; before: string }
 export async function firstOwnedKey(ids: readonly string[], boost: boolean): Promise<Key> {
   const { rows } = await write<Key>(
     sql`/* firstOwnedCopyrightQueueKey */`.append(
+      // Derive fixture keys from the live queue CTE so cursor tests exercise production ordering.
       copyrightStaffQueueKeysSql({ trustedFlaggerBoost: boost }),
     ).append(sql` SELECT id, tier,
       to_char(waiting_since AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS timestamp,
@@ -26,6 +27,7 @@ export async function nativeWindowIds(
 ): Promise<string[]> {
   const { rows } = await write<{ id: string }>(
     sql`/* readCopyrightQueueNativeWindow */`.append(
+      // Derive fixture keys from the live queue CTE so cursor tests exercise production ordering.
       copyrightStaffQueueKeysSql({ trustedFlaggerBoost: boost }),
     ).append(sql` SELECT id FROM queue_key
       WHERE (tier, waiting_since, id) > (${key.tier}, ${key.before}::timestamptz, ${key.id}::uuid)

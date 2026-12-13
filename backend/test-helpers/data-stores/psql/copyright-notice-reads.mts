@@ -87,6 +87,7 @@ export async function readCopyrightStaffQueueCursorRows(
     waiting_since_before: string
   }>(
     sql`/* readCopyrightStaffQueueCursorRows */`.append(
+      // Derive fixture keys from the live queue CTE so cursor tests exercise production ordering.
       copyrightStaffQueueKeysSql({ trustedFlaggerBoost }),
     ).append(sql`
       SELECT id, urgency, tier,
@@ -107,6 +108,7 @@ export async function readCopyrightStaffQueueCursorRows(
 export async function countCopyrightStaffQueueKeysWithoutNotice(): Promise<number> {
   const { rows } = await read<{ count: number }>(
     sql`/* countCopyrightStaffQueueKeysWithoutNotice */`
+      // Only the production queue CTE can reveal whether it emits a key with no notice.
       .append(copyrightStaffQueueKeysSql())
       .append(sql`SELECT count(*)::int AS count FROM queue_key WHERE id IS NULL`),
   )

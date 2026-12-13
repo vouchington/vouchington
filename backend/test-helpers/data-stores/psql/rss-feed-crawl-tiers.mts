@@ -1,13 +1,10 @@
 import { read, write } from '@data-stores/psql'
 
 export async function followRssFeed(followerIds: string[], feedId: string): Promise<void> {
-  const values = followerIds.flatMap(id => [id, feedId])
-  const placeholders = followerIds
-    .map((_, index) => `($${index * 2 + 1}, $${index * 2 + 2})`)
-    .join(', ')
   await write(
-    `/* followRssFeed */ INSERT INTO relation__user__follow__rss_feed (subject_id, object_id) VALUES ${placeholders}`,
-    values,
+    `/* followRssFeed */ INSERT INTO relation__user__follow__rss_feed (subject_id, object_id)
+     SELECT follower_id, $2 FROM unnest($1::uuid[]) AS follower_id`,
+    [followerIds, feedId],
   )
 }
 

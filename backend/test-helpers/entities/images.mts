@@ -1,4 +1,3 @@
-import { allowUnannotatedQuery } from '@vouchington/postgres'
 import { beginTransaction, read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { retireImagePlacementsForDeletedImage } from '../../services/images/placements.mts'
@@ -18,9 +17,9 @@ export async function updateImageStatus(
           : sql`upload_started_at = NULL, upload_completed_at = NULL, upload_failed_at = NULL`
   await using query = await beginTransaction()
   await query(
-    allowUnannotatedQuery(
-      sql`UPDATE images SET `.append(timestamps).append(sql` WHERE id = ${imageId}`),
-    ),
+    sql`/* updateImageStatus */ UPDATE images SET `
+      .append(timestamps)
+      .append(sql` WHERE id = ${imageId}`),
   )
   await query.commit()
 }
@@ -137,14 +136,12 @@ export async function backdateImageUploadStagedAt(
         : sql`upload_started_at = NULL, upload_promoted_at = NULL, upload_completed_at = NULL, upload_failed_at = NULL`
   await using query = await beginTransaction()
   await query(
-    allowUnannotatedQuery(
-      sql`
+    sql`/* backdateImageUploadStagedAt */
     UPDATE images
     SET upload_staged_at = ${uploadStagedAt},
         `.append(timestamps).append(sql`
     WHERE id = ${imageId}
   `),
-    ),
   )
   await query.commit()
 }
@@ -176,9 +173,7 @@ export async function getImageEmbeddingState(
   imageId: string,
 ): Promise<{ gemini_embedding_2_embedding_created_at: Date | null } | null> {
   const { rows } = await read<{ gemini_embedding_2_embedding_created_at: Date | null }>(
-    allowUnannotatedQuery(
-      `SELECT gemini_embedding_2_embedding_created_at FROM images WHERE id = $1`,
-    ),
+    `/* getImageEmbeddingState */ SELECT gemini_embedding_2_embedding_created_at FROM images WHERE id = $1`,
     [imageId],
   )
   return rows[0] ?? null

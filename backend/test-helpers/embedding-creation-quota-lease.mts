@@ -105,3 +105,15 @@ export async function claimEmbeddingQuotaLease(client: PoolClient, key: string) 
     },
   }
 }
+
+export async function releaseQuotaFixtureLock(client: PoolClient, key: string) {
+  const { rows } = await client.query<{ unlocked: boolean }>(
+    '/* releaseQuotaFixtureLock */ SELECT pg_advisory_unlock(hashtextextended($1, 0)) AS unlocked',
+    [key],
+  )
+  if (!rows[0]?.unlocked) throw new Error('Global quota fixture lock was not released')
+}
+
+export async function resetQuotaFixtureTimeout(client: PoolClient) {
+  await client.query('/* resetQuotaFixtureTimeout */ RESET statement_timeout')
+}

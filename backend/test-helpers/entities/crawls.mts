@@ -114,87 +114,24 @@ export async function insertTestCrawl(data: {
   embedOEmbedUrl?: string | null
   embedOEmbedResolvedAt?: Date | null
 }): Promise<{ id: string }> {
-  const hasId = data.id !== undefined
-
-  const query = sql`/* insertTestCrawl */ INSERT INTO crawls (`
-  if (hasId) {
-    query.append(sql`id, `)
-  }
-  query.append(sql`
-    url_id,
-    response_status_code,
-    markdown,
-    completed_at,
-    embeddings_generated_at,
-    network_error
-  `)
-  if (data.title !== undefined) {
-    query.append(sql`, title`)
-  }
-  if (data.metaTags !== undefined) {
-    query.append(sql`, meta_tags`)
-  }
-  if (data.links !== undefined) {
-    query.append(sql`, links`)
-  }
-  if (data.htmlSha256 !== undefined) {
-    query.append(sql`, html_sha256`)
-  }
-  if (data.htmlSnapshotUploadedAt !== undefined) {
-    query.append(sql`, html_snapshot_uploaded_at`)
-  }
-  if (data.embedMetadata !== undefined) {
-    query.append(sql`, embed_metadata`)
-  }
-  if (data.embedOEmbedUrl !== undefined) {
-    query.append(sql`, embed_oembed_url`)
-  }
-  if (data.embedOEmbedResolvedAt !== undefined || data.embedMetadata !== undefined) {
-    query.append(sql`, embed_oembed_resolved_at`)
-  }
-  query.append(sql`) VALUES (`)
-  if (hasId) {
-    query.append(sql`${data.id}, `)
-  }
-  query.append(sql`
-    ${data.urlId},
-    ${data.statusCode},
-    ${data.markdown},
-    ${data.completedAt ?? new Date()},
-    NOW(),
-    NULL
-  `)
-  if (data.title !== undefined) {
-    query.append(sql`, ${data.title}`)
-  }
-  if (data.metaTags !== undefined) {
-    query.append(sql`, ${JSON.stringify(data.metaTags)}`)
-  }
-  if (data.links !== undefined) query.append(sql`, ${JSON.stringify(data.links)}`)
-  if (data.htmlSha256 !== undefined) {
-    query.append(sql`, ${data.htmlSha256}`)
-  }
-  if (data.htmlSnapshotUploadedAt !== undefined) {
-    query.append(sql`, ${data.htmlSnapshotUploadedAt}`)
-  }
-  if (data.embedMetadata !== undefined) {
-    query.append(sql`, ${JSON.stringify(data.embedMetadata)}`)
-  }
-  if (data.embedOEmbedUrl !== undefined) {
-    query.append(sql`, ${data.embedOEmbedUrl}`)
-  }
-  if (data.embedOEmbedResolvedAt !== undefined || data.embedMetadata !== undefined) {
-    const resolvedAt =
-      data.embedOEmbedResolvedAt !== undefined
-        ? data.embedOEmbedResolvedAt
-        : data.embedOEmbedUrl
-          ? null
-          : new Date()
-    query.append(sql`, ${resolvedAt}`)
-  }
-  query.append(sql`)
-  RETURNING id
-  `)
+  const resolvedAt =
+    data.embedOEmbedResolvedAt !== undefined
+      ? data.embedOEmbedResolvedAt
+      : data.embedMetadata === undefined || data.embedOEmbedUrl
+        ? null
+        : new Date()
+  const query = sql`/* insertTestCrawl */ INSERT INTO crawls (
+    id, url_id, response_status_code, markdown, completed_at, embeddings_generated_at,
+    network_error, title, meta_tags, links, html_sha256, html_snapshot_uploaded_at,
+    embed_metadata, embed_oembed_url, embed_oembed_resolved_at
+  ) VALUES (
+    COALESCE(${data.id ?? null}::uuid, uuidv7()), ${data.urlId}, ${data.statusCode},
+    ${data.markdown}, ${data.completedAt ?? new Date()}, NOW(), NULL, ${data.title ?? null},
+    ${JSON.stringify(data.metaTags ?? {})}, ${JSON.stringify(data.links ?? [])},
+    ${data.htmlSha256 ?? null}, ${data.htmlSnapshotUploadedAt ?? null},
+    ${data.embedMetadata === undefined ? null : JSON.stringify(data.embedMetadata)},
+    ${data.embedOEmbedUrl === undefined ? null : data.embedOEmbedUrl}, ${resolvedAt}
+  ) RETURNING id`
   const result = await write<{ id: string }>(query)
   return { id: result.rows[0].id }
 }

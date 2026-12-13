@@ -38,6 +38,7 @@ export async function withCopyrightStaffQueueHttp<Result>(
     assertInterleaving: async (first, control, last, boost) => {
       const { rows } = await write<{ id: string }>(
         sql`/* assertCopyrightQueueInterleaving */`.append(
+          // Derive fixture keys from the live queue CTE so cursor tests exercise production ordering.
           copyrightStaffQueueKeysSql({ trustedFlaggerBoost: boost }),
         ).append(sql` SELECT id FROM queue_key WHERE id = ANY(${[first, control, last]}::uuid[])
               ORDER BY tier, waiting_since, id LIMIT 3`),
