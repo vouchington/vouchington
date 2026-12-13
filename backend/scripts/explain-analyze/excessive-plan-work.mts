@@ -7,7 +7,7 @@ import {
 import { parentRelationName } from './plan-analysis-options.mts'
 import { planRoot } from './plan-work.mts'
 import { PLAN_WORK_BOUNDS } from './plan-work-bounds.mts'
-import type { ProbedExplainResult } from './seq-scan-ties.mts'
+import { alternativeCost } from './seq-scan-ties.mts'
 
 const LARGE_SCAN_ROWS = 10_000
 const LARGE_OPERATOR_INPUT = 25_000
@@ -41,12 +41,9 @@ function outerInput(node: PlanNode): PlanNode | undefined {
   return children.find(child => child['Parent Relationship'] === 'Outer')
 }
 
-function scanFindings(
-  result: ProbedExplainResult,
-  nodes: readonly PlanNode[],
-): Map<string, number> {
+function scanFindings(result: ExplainResult, nodes: readonly PlanNode[]): Map<string, number> {
   const cost = Number(planRoot(result)['Total Cost'] ?? 0)
-  const alternative = result.no_seq_scan_total_cost
+  const alternative = alternativeCost(result)
   const findings = new Map<string, number>()
   // Regular-seed custom plans can switch paths with a probe at 2.07× the chosen cost.
   if (alternative !== undefined && alternative >= cost / 2 && alternative <= cost * 3)

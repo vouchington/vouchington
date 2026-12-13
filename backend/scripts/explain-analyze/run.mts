@@ -81,7 +81,7 @@ async function main(
     }
     assertNoScenarioFailures(runErrors)
   } finally {
-    writeResults()
+    await writeResults()
     warnWhenShardRunsSlow(shard, startedAt)
   }
 }

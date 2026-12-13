@@ -1,3 +1,4 @@
+import type { ExplainResult } from '@vouchington/explain-plan'
 import { describe, expect, it } from 'vitest'
 import { assertNoNewSeqScans, getSeqScanNearTies } from './seq-scan-baseline.mts'
 import {
@@ -5,7 +6,8 @@ import {
   forcedSeqScan,
   isSeqScanNearTie,
   isStaleSeqScanNearTie,
-  type ProbedExplainResult,
+  alternativeProbe,
+  forcedProbe,
 } from './seq-scan-ties.mts'
 
 /** Near-tie fraction from seq-scan-ties.mts. The public gates fail when this changes. */
@@ -17,7 +19,29 @@ const SEQ_SCAN_TIE_RATIO = 0.25
 const SEQ_PLAN_COST = 17_577.54
 const SEQ_SCAN_COST = 10_676.17
 
-function seqScanResult(overrides: Partial<ProbedExplainResult> = {}): ProbedExplainResult {
+function withoutSeqScan(total_cost: number) {
+  return {
+    no_seq_scan: alternativeProbe({ settings: { enable_seqscan: 'off' }, total_cost }, true),
+  }
+}
+
+function forcedPosts({ total_cost, scan_cost }: { total_cost: number; scan_cost: number }) {
+  return {
+    force_seq_scan: forcedProbe(
+      {
+        settings: {
+          enable_indexscan: 'off',
+          enable_bitmapscan: 'off',
+          enable_indexonlyscan: 'off',
+        },
+        total_cost,
+      },
+      { posts: scan_cost },
+    ),
+  }
+}
+
+function seqScanResult(overrides: Partial<ExplainResult> = {}): ExplainResult {
   return {
     name: 'buildPostSearchQuery:force_custom_plan',
     scenario_id: 'post-search-hot',
@@ -97,24 +121,24 @@ describe('sequential scan near-ties', () => {
   it('calls a scan a near-tie only when avoiding it costs a fraction of the scan', () => {
     const edge = SEQ_PLAN_COST + SEQ_SCAN_COST * SEQ_SCAN_TIE_RATIO
     expect(isSeqScanNearTie(seqScanResult())).toBe(false)
-    expect(isSeqScanNearTie(seqScanResult({ no_seq_scan_total_cost: 18_964.1 }))).toBe(true)
-    expect(isSeqScanNearTie(seqScanResult({ no_seq_scan_total_cost: edge }))).toBe(true)
-    expect(isSeqScanNearTie(seqScanResult({ no_seq_scan_total_cost: edge + 1 }))).toBe(false)
-    expect(isSeqScanNearTie(seqScanResult({ plan: {}, no_seq_scan_total_cost: 1 }))).toBe(false)
+    expect(isSeqScanNearTie(seqScanResult({ probes: withoutSeqScan(18_964.1) }))).toBe(true)
+    expect(isSeqScanNearTie(seqScanResult({ probes: withoutSeqScan(edge) }))).toBe(true)
+    expect(isSeqScanNearTie(seqScanResult({ probes: withoutSeqScan(edge + 1) }))).toBe(false)
+    expect(isSeqScanNearTie(seqScanResult({ plan: {}, probes: withoutSeqScan(1) }))).toBe(false)
     // Whole-plan cost dilution must not turn a clear margin into a tie.
     expect(
-      isSeqScanNearTie(seqScanResult({ no_seq_scan_total_cost: SEQ_PLAN_COST + SEQ_SCAN_COST })),
+      isSeqScanNearTie(seqScanResult({ probes: withoutSeqScan(SEQ_PLAN_COST + SEQ_SCAN_COST) })),
     ).toBe(false)
   })
 
   it('does not fail a new scan whose index alternative is a near-tie', () => {
-    const tied = [seqScanResult({ no_seq_scan_total_cost: 18_964.1 })]
+    const tied = [seqScanResult({ probes: withoutSeqScan(18_964.1) })]
     expect(getSeqScanNearTies(tied, tied)).toEqual([FINGERPRINT])
     expect(assertNoNewSeqScans(tied, tied, {})).toEqual({ onlyFirst: [], onlyRepeated: [] })
   })
 
   it('still fails a new scan with a clearly more expensive index alternative', () => {
-    const clear = [seqScanResult({ no_seq_scan_total_cost: SEQ_PLAN_COST + SEQ_SCAN_COST * 4 })]
+    const clear = [seqScanResult({ probes: withoutSeqScan(SEQ_PLAN_COST + SEQ_SCAN_COST * 4) })]
     expect(getSeqScanNearTies(clear, clear)).toEqual([])
     expect(() => assertNoNewSeqScans(clear, clear, {})).toThrow(`new [${FINGERPRINT}]; stale []`)
   })
@@ -140,7 +164,7 @@ describe('sequential scan near-ties', () => {
     const INDEX_COST = 9000
     const edge = INDEX_COST + SEQ_SCAN_COST * SEQ_SCAN_TIE_RATIO
     // The chosen plan no longer scans posts; the forced plan's scan costs SEQ_SCAN_COST.
-    function indexResult(forced?: { total_cost: number; scan_cost: number }): ProbedExplainResult {
+    function indexResult(forced?: { total_cost: number; scan_cost: number }): ExplainResult {
       return seqScanResult({
         plan: {
           Plan: {
@@ -149,7 +173,7 @@ describe('sequential scan near-ties', () => {
             Plans: [{ 'Node Type': 'Index Scan', 'Relation Name': 'posts__default' }],
           },
         },
-        ...(forced ? { forced_seq_scans: { posts: forced } } : {}),
+        ...(forced ? { probes: forcedPosts(forced) } : {}),
       })
     }
 
@@ -194,7 +218,7 @@ describe('sequential scan near-ties', () => {
               ],
             },
           },
-          forced_seq_scans: { posts: { total_cost: INDEX_COST * 1e6, scan_cost: SEQ_SCAN_COST } },
+          probes: forcedPosts({ total_cost: INDEX_COST * 1e6, scan_cost: SEQ_SCAN_COST }),
         })
       expect(isStaleSeqScanNearTie(indexed(SEQ_SCAN_COST - 3), 'posts')).toBe(true)
       expect(isStaleSeqScanNearTie(indexed(SEQ_SCAN_COST * 0.75), 'posts')).toBe(true)
@@ -237,7 +261,7 @@ describe('sequential scan near-ties', () => {
               ],
             },
           },
-          forced_seq_scans: { posts: forced },
+          probes: forcedPosts(forced),
         })
       const looped = [probe(500)]
       expect(isStaleSeqScanNearTie(looped[0], 'posts')).toBe(true)

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { analyzePairedResults } from './analyze-command.mts'
 import { getSelectiveScanRelations } from './excessive-plan-work.mts'
 import { assertNoGenericPlanRegressions } from './generic-plan-regressions.mts'
-import { costWithoutSeqScan } from './seq-scan-ties.mts'
+import { alternativeProbe, costWithoutSeqScan } from './seq-scan-ties.mts'
 
 describe('explain analyze paired results', () => {
   it('classifies and displays the same baseline and heavy names', () => {
@@ -100,8 +100,17 @@ describe('explain analyze paired results', () => {
       { Plan: { ...scan, 'Node Type': 'Index Scan', 'Total Cost': 880 } },
       relations,
     )
+    if (alternative === undefined) throw new Error('Missing alternative plan cost')
     expect(alternative).toBe(880)
-    const tied = { ...result, no_seq_scan_total_cost: alternative }
+    const tied = {
+      ...result,
+      probes: {
+        no_seq_scan: alternativeProbe(
+          { settings: { enable_seqscan: 'off' }, total_cost: alternative },
+          true,
+        ),
+      },
+    }
     expect(() => analyzePairedResults('fixture.json', [tied], [tied])).not.toThrow()
   })
 

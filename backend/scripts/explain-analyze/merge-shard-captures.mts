@@ -1,5 +1,9 @@
-import type { ExplainResult } from '@vouchington/explain-plan'
-import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import {
+  type PlanCapture,
+  mergePlanCaptures,
+  writePlanCaptureFile,
+} from '@vouchington/explain-plan'
+import { copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   EXPLAIN_SHARDS,
@@ -17,24 +21,16 @@ const V8_DIRECTORY = 'pruning-v8'
 
 export interface ShardResults {
   shard: ExplainShard
-  results: readonly ExplainResult[]
-  repeatedResults: readonly ExplainResult[]
-  completedScenarioIds: readonly string[]
-}
-
-export interface MergedResults {
-  results: ExplainResult[]
-  repeatedResults: ExplainResult[]
-  completedScenarioIds: string[]
+  capture: PlanCapture
 }
 
 /**
  * Join the selected shards into the run analyze.mts gates. A full run must cover the manifest.
  */
-export function mergeShardResults(
+export function mergeShardCaptures(
   shards: readonly ShardResults[],
   expectedShards: readonly ExplainShard[] = EXPLAIN_SHARDS,
-): MergedResults {
+): PlanCapture {
   const names = shards.map(shard => shard.shard).toSorted()
   if (JSON.stringify(names) !== JSON.stringify(expectedShards.toSorted()))
     throw new Error(
@@ -43,20 +39,16 @@ export function mergeShardResults(
   const ordered = expectedShards.map(name => shards.find(shard => shard.shard === name)!)
   for (const shard of ordered)
     assertShardCompletedScenarios(
-      shard.completedScenarioIds,
+      shard.capture.completed_scenario_ids,
       shard.shard,
       EXPLAIN_SCENARIO_MANIFEST,
     )
-  const completedScenarioIds = ordered.flatMap(shard => [...shard.completedScenarioIds])
+  const merged = mergePlanCaptures(ordered.map(shard => shard.capture))
   assertScenarioManifest(
-    completedScenarioIds,
+    merged.completed_scenario_ids,
     expectedShards.flatMap(shard => SHARD_SCENARIO_IDS[shard]),
   )
-  return {
-    results: ordered.flatMap(shard => [...shard.results]),
-    repeatedResults: ordered.flatMap(shard => [...shard.repeatedResults]),
-    completedScenarioIds,
-  }
+  return merged
 }
 
 // Native V8 records from both shards feed one LCOV conversion; prefix the names so two runners
@@ -78,45 +70,32 @@ function copyPruningProofs(shardDirectory: string, outputDir: string): void {
       copyFileSync(join(shardDirectory, file), join(outputDir, file))
 }
 
-/** Read each shard artifact directory and write the merged results-/repeat- pair into outputDir. */
-export function mergeShardDirectories(
+export async function mergeShardDirectories(
   shardsDirectory: string,
   outputDir: string,
   expectedShards: readonly ExplainShard[] = EXPLAIN_SHARDS,
-): string {
-  const shards = expectedShards.map((shard): ShardResults => {
+): Promise<string> {
+  const shards: ShardResults[] = []
+  for (const shard of expectedShards) {
     const directory = join(shardsDirectory, `${SHARD_ARTIFACT_PREFIX}${shard}`)
-    const { results, repeatedResults, completedScenarioIds } = loadLatestPairedResults(directory)
+    const { capture } = await loadLatestPairedResults(directory)
     mkdirSync(outputDir, { recursive: true })
     copyV8Coverage(shard, directory, outputDir)
     copyPruningProofs(directory, outputDir)
-    return { shard, results, repeatedResults, completedScenarioIds }
-  })
-  const merged = mergeShardResults(shards, expectedShards)
+    shards.push({ shard, capture })
+  }
+  const merged = mergeShardCaptures(shards, expectedShards)
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
   mkdirSync(outputDir, { recursive: true })
-  const resultsPath = join(outputDir, `results-${timestamp}.json`)
-  writeFileSync(
-    resultsPath,
-    JSON.stringify({
-      results: merged.results,
-      completedScenarioIds: merged.completedScenarioIds,
-    }),
-  )
-  writeFileSync(
-    join(outputDir, `repeat-${timestamp}.json`),
-    JSON.stringify({
-      results: merged.repeatedResults,
-      completedScenarioIds: merged.completedScenarioIds,
-    }),
-  )
+  const resultsPath = join(outputDir, `capture-${timestamp}.json`)
+  await writePlanCaptureFile(resultsPath, merged)
   return resultsPath
 }
 
 if (import.meta.main) {
   const shardsDirectory = process.argv[2]
-  if (!shardsDirectory) throw new Error('Usage: merge-shard-results.mts <shards-directory>')
+  if (!shardsDirectory) throw new Error('Usage: merge-shard-captures.mts <shards-directory>')
   console.error(
-    `Merged shard results into ${mergeShardDirectories(shardsDirectory, join(import.meta.dirname, 'output'), readSelectedExplainShards())}`,
+    `Merged shard results into ${await mergeShardDirectories(shardsDirectory, join(import.meta.dirname, 'output'), readSelectedExplainShards())}`,
   )
 }
