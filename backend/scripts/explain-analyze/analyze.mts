@@ -3,7 +3,10 @@ import { analyzePairedResults } from './analyze-command.mts'
 import { EXPLAIN_SHARDS, readSelectedExplainShards } from './explain-shards.mts'
 import { loadLatestPairedResults } from './paired-results.mts'
 import { reportPlanAdvisory } from './plan-advisory.mts'
-import { assertNoStaleSampleBaseline } from './statistics-sample-baseline.mts'
+import {
+  assertNoStaleSampleBaseline,
+  assertSampleContributors,
+} from './statistics-sample-baseline.mts'
 
 if (import.meta.main) {
   const { filePath, capture } = await loadLatestPairedResults(join(import.meta.dirname, 'output'))
@@ -13,6 +16,7 @@ if (import.meta.main) {
   } = capture
   const selected = readSelectedExplainShards()
   const fullRun = selected.length === EXPLAIN_SHARDS.length
+  if (fullRun) reportPlanAdvisory(() => assertSampleContributors(results, repeatedResults))
   reportPlanAdvisory(() =>
     assertNoStaleSampleBaseline(results, repeatedResults, fullRun ? undefined : selected),
   )

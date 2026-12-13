@@ -1,5 +1,5 @@
 import type { ExplainResult } from '@vouchington/explain-plan'
-import type { ExplainShard } from './explain-shards.mts'
+import { EXPLAIN_SHARDS, SHARD_SCENARIO_IDS, type ExplainShard } from './explain-shards.mts'
 import { OVERSIZED_GATED_TABLES, SAMPLE_CONTRIBUTORS } from './statistics-sample-guard-data.mts'
 
 /**
@@ -95,5 +95,34 @@ export function assertNoStaleSampleBaseline(
     throw new Error(
       `OVERSIZED_GATED_TABLES lists tables no gated read exceeds the ANALYZE sample with: ` +
         `${stale.join(', ')}. Remove them from statistics-sample-guard-data.mts.`,
+    )
+}
+
+// Partial runs rely on these lists to decide when a table is safe to call stale.
+export function assertSampleContributors(
+  results: readonly ResultWithOverflows[],
+  repeatedResults: readonly ResultWithOverflows[],
+): void {
+  const shardByScenario = new Map<string, ExplainShard>()
+  for (const shard of EXPLAIN_SHARDS) {
+    for (const id of SHARD_SCENARIO_IDS[shard]) shardByScenario.set(id, shard)
+  }
+
+  const contributors: Readonly<Record<string, readonly ExplainShard[]>> = SAMPLE_CONTRIBUTORS
+  const missing = new Set<string>()
+  for (const capture of [results, repeatedResults]) {
+    for (const result of capture) {
+      if (!result.scenario_id) continue
+      const shard = shardByScenario.get(result.scenario_id)
+      if (!shard) continue
+      for (const table of Object.keys(result.sample_overflow_rows ?? {})) {
+        if (!Object.hasOwn(contributors, table)) continue
+        if (!contributors[table]?.includes(shard)) missing.add(`${table}: ${shard}`)
+      }
+    }
+  }
+  if (missing.size > 0)
+    throw new Error(
+      `SAMPLE_CONTRIBUTORS is missing overflow shards for ${[...missing].toSorted().join(', ')}. Update statistics-sample-guard-data.mts.`,
     )
 }
