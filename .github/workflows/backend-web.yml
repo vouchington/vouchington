@@ -303,7 +303,7 @@ jobs:
       contents: read
 
   # Plan alongside PostgreSQL preparation so a full selection can still start seeding on time.
-  explain-shard-selection-shadow-report:
+  explain-shard-selection:
     name: Plan EXPLAIN shards
     needs: [changes]
     if: >-
@@ -345,7 +345,7 @@ jobs:
         run: node .github/workflows/explain-shard-selection-run.mts
 
   test-explain-analyze:
-    needs: [changes, prepare-postgres, explain-shard-selection-shadow-report]
+    needs: [changes, prepare-postgres, explain-shard-selection]
     # The gate reports a result even when the Backend area did not prepare a database.
     if: >-
       !cancelled() &&
@@ -355,11 +355,11 @@ jobs:
     with:
       prepared_database: ${{ needs.prepare-postgres.result == 'success' }}
       publish_coverage: ${{ github.event_name == 'pull_request' }}
-      selected_shards: ${{ needs.explain-shard-selection-shadow-report.outputs.shards }}
+      selected_shards: ${{ needs.explain-shard-selection.outputs.shards }}
       skip_explain: >-
         ${{ needs.changes.outputs.explain-analyze == 'false' ||
             needs.changes.outputs.area-backend != 'true' ||
-            needs.explain-shard-selection-shadow-report.outputs.shards == '[]' }}
+            needs.explain-shard-selection.outputs.shards == '[]' }}
     permissions:
       actions: read
       contents: read

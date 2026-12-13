@@ -29,12 +29,12 @@ const resultGateAction = 'vouchington/vouchington-tooling/.github/actions/ci-req
 // without failing the gate (docs/development/tests.md#live-provider-smoke-checks).
 // The EXPLAIN planner feeds its suite, which falls back to all shards if planning fails.
 const nonBlockingJobs: Record<string, string[]> = {
-  backend: ['test-backend-credentialed', 'explain-shard-selection-shadow-report'],
+  backend: ['test-backend-credentialed', 'explain-shard-selection'],
   web: ['test-playwright-credentialed'],
 }
 // Producer jobs that prepare test inputs before a suite starts.
 const preparations: Record<string, string[]> = {
-  backend: ['prepare-postgres', 'explain-shard-selection-shadow-report'],
+  backend: ['prepare-postgres', 'explain-shard-selection'],
 }
 
 const readWorkflow = (path: string): Workflow => load(readFileSync(path, 'utf8')) as Workflow
