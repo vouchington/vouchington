@@ -1,3 +1,4 @@
+import { withRollbackFixture } from './rollback-fixture.mts'
 import { runModerationBanEvasionContextCapacity } from './moderation-ban-evasion-context-capacity.mts'
 import { runModerationQueueClaimCapacity } from './moderation-queue-claim-capacity.mts'
 import assert from 'node:assert/strict'
@@ -13,18 +14,22 @@ import { runCommunityPendingReportCapacity } from './community-pending-report-ca
 const limit = 100
 
 export async function runCommunityPublicationCapacityScenarios(): Promise<void> {
-  const fixture = await seedCommunityPublicationCapacity()
   try {
-    await write(`/* analyzeCommunityPublicationCapacity */
+    await withRollbackFixture(async query => {
+      const fixture = await seedCommunityPublicationCapacity(query)
+      await query(`/* analyzeCommunityPublicationCapacity */
       ANALYZE posts, moderation_reports, moderation_report_judgements, community_members,
         community_pinned_posts, community_post_reviews, agent_moderations, community_agent_prompts`)
-    await runCommunityPendingReportCapacity(fixture)
-    await runAgentModerations(fixture)
-    await runPinnedPosts(fixture)
-    await runModerationQueueClaimCapacity(fixture.communityId, fixture.reports, fixture.posts)
-    await runModerationBanEvasionContextCapacity(fixture.communityId, fixture.otherCommunityId)
+      await runCommunityPendingReportCapacity(fixture)
+      await runAgentModerations(fixture)
+      await runPinnedPosts(fixture)
+      await runModerationQueueClaimCapacity(fixture.communityId, fixture.reports, fixture.posts)
+      await runModerationBanEvasionContextCapacity(fixture.communityId, fixture.otherCommunityId)
+    })
   } finally {
-    await fixture.cleanup()
+    await write(`/* restoreCommunityPublicationCapacityStats */
+      ANALYZE posts, moderation_reports, moderation_report_judgements, community_members,
+        community_pinned_posts, community_post_reviews, agent_moderations, community_agent_prompts`)
   }
 }
 

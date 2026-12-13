@@ -22,6 +22,7 @@ import { seedUuid } from './seed-data/common.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import { withSeedAnchorClock } from './seed-clock.mts'
 import { continuingAfterFailure } from './scenario-failures.mts'
+import { fixtureTransaction } from './run-scenarios/rollback-fixture.mts'
 import { withScenarioSavepoint } from './run-scenarios/rollback-capture.mts'
 import { results, completedScenarioIds } from './capture-results.mts'
 import {
@@ -188,6 +189,10 @@ export function writeResults(outputDir = OUTPUT_DIR) {
 }
 
 // A failing scenario is recorded and later scenarios still run (scenario-failures.mts).
-export const runAndCapture = continuingAfterFailure((...args: Parameters<typeof captureScenario>) =>
-  withScenarioSavepoint(args[4]?.transaction, () => captureScenario(...args)),
+export const runAndCapture = continuingAfterFailure(
+  (...args: Parameters<typeof captureScenario>) => {
+    const transaction = args[4]?.transaction ?? fixtureTransaction.getStore()
+    if (transaction) args[4] = { ...args[4], transaction }
+    return withScenarioSavepoint(transaction, () => captureScenario(...args))
+  },
 )

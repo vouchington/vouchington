@@ -1,6 +1,7 @@
+import { withRolledBackCapture } from './rollback-capture.mts'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery, write } from '@data-stores/psql'
 import { deletePendingInvitesForMember } from '@services/communities/invites/delete-pending-for-member'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedHostnameIds, seedUser } from '../run-support.mts'
@@ -11,9 +12,9 @@ const ADDRESS_CAP = 10
 const UNRELATED_INVITES = 300
 const OTHER_COMMUNITY_INVITES = 3_000
 
-async function seedInvites(userId: string, communityIds: string[]) {
+async function seedInvites(query: TransactionQuery, userId: string, communityIds: string[]) {
   const name = `explain-invites-${userId.slice(0, 12)}`
-  const { rows } = await write<{ id: string; expected_removed: boolean }>(
+  const { rows } = await query<{ id: string; expected_removed: boolean }>(
     `/* seedCommunityInviteCleanupCapacity */
     WITH invitee AS (
       INSERT INTO users (id, username) VALUES ($1, $2) RETURNING id
@@ -71,8 +72,9 @@ export async function runCommunityInviteCleanupCapacity(): Promise<void> {
   const userId = randomUUID()
   const communityIds = [randomUUID(), randomUUID()]
   try {
-    const seeded = await seedInvites(userId, communityIds)
-    await write(
+    await using query = await beginTransaction()
+    const seeded = await seedInvites(query, userId, communityIds)
+    await query(
       '/* analyzeCommunityInviteCleanup */ ANALYZE community_invites, user_email_addresses',
     )
     const expectedSurvivors = seeded.filter(row => !row.expected_removed).map(row => row.id)
@@ -91,31 +93,26 @@ export async function runCommunityInviteCleanupCapacity(): Promise<void> {
     })
     await runAndCapture(
       SCENARIO,
-      async () => {
-        await using query = await beginTransaction()
-        await deletePendingInvitesForMember(communityIds[0]!, userId, { query })
-        const { rows } = await query<{ id: string }>(
-          `/* inspectCommunityInviteCleanup */
+      () =>
+        withRolledBackCapture(query, async () => {
+          await deletePendingInvitesForMember(communityIds[0]!, userId, { query })
+          const { rows } = await query<{ id: string }>(
+            `/* inspectCommunityInviteCleanup */
           SELECT id FROM community_invites WHERE community_id = ANY($1::uuid[]) ORDER BY id`,
-          [communityIds],
-        )
-        assert.deepEqual(
-          rows.map(row => row.id),
-          expectedSurvivors,
-        )
-        await query.rollback()
-      },
+            [communityIds],
+          )
+          assert.deepEqual(
+            rows.map(row => row.id),
+            expectedSurvivors,
+          )
+        }),
       undefined,
       QUERY,
-      { exactCapturedNames: [QUERY, 'inspectCommunityInviteCleanup'] },
+      { transaction: query, exactCapturedNames: [QUERY, 'inspectCommunityInviteCleanup'] },
     )
   } finally {
     await write(
-      '/* cleanupCommunityInviteCapacityScopes */ DELETE FROM communities WHERE id = ANY($1::uuid[])',
-      [communityIds],
+      '/* restoreCommunityInviteCleanupStats */ ANALYZE community_invites, user_email_addresses',
     )
-    await write('/* cleanupCommunityInviteCapacityUser */ DELETE FROM users WHERE id = $1', [
-      userId,
-    ])
   }
 }
