@@ -24,10 +24,6 @@ export function topUrlHostId(index: number): string {
   return seedUuid(index, 'f1')
 }
 
-export function topUrlItemId(index: number): string {
-  return seedUuid(index, 'f3')
-}
-
 export function topUrlOldItemId(year: (typeof OLD_YEARS)[number], index: number): string {
   return seedUuidAtTimestamp(Date.UTC(year, 0, 1) + index * 60_000, index)
 }
@@ -151,39 +147,4 @@ async function seedTopUrlItems(): Promise<void> {
       [ids, TOP_URL_HOT, `${year}-01-01T00:00:00Z`],
     )
   }
-}
-
-export async function cleanupTopUrlRanking(): Promise<void> {
-  const hostIds = Array.from({ length: TOP_URL_HOST_COUNT + 1 }, (_, index) => topUrlHostId(index))
-  // Host ownership cascades through URLs and GUIDs to items, without a shared-corpus scan.
-  await write(
-    `/* cleanupTopUrlRanking.hosts */ DELETE FROM url_hostnames WHERE id = ANY($1::uuid[])`,
-    [hostIds],
-  )
-  await write(`/* cleanupTopUrlRanking.topic */ DELETE FROM topics WHERE id = $1`, [TOP_URL_TOPIC])
-  await write(
-    `/* cleanupTopUrlRanking.topicIdentity */ DELETE FROM retained_topic_identities
-    WHERE id = $1`,
-    [TOP_URL_TOPIC],
-  )
-  const itemIds = [
-    ...Array.from({ length: TOP_URL_COUNT }, (_, index) => topUrlItemId(index)),
-    ...OLD_YEARS.flatMap(year =>
-      Array.from({ length: OLD_PARTITION_ITEM_COUNT }, (_, index) => topUrlOldItemId(year, index)),
-    ),
-  ]
-  await write(
-    `/* cleanupTopUrlRanking.retained */ DELETE FROM retained_rss_feed_item_identities
-    WHERE id = ANY($1::uuid[])`,
-    [itemIds],
-  )
-  for (const year of OLD_YEARS) {
-    const child = `rss_feed_items__p_${year}_01`
-    await write(
-      `/* cleanupTopUrlRanking.detach */ ALTER TABLE rss_feed_items DETACH PARTITION ${child}`,
-    )
-    await write(`/* cleanupTopUrlRanking.drop */ DROP TABLE ${child}`)
-  }
-  await write(`/* cleanupTopUrlRanking.analyze */ ANALYZE url_hostnames, urls,
-    rss_feed_item_guids, rss_feed_items`)
 }

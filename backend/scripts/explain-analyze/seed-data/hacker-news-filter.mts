@@ -15,7 +15,7 @@ export type HackerNewsFilterFixture = {
   batchSize: number
 }
 
-/** Bounded synthetic filter corpus; callers own its transaction and cleanup. */
+/** Bounded synthetic filter corpus; the caller rolls back the transaction. */
 export async function seedHackerNewsFilterFixture(
   query: QueryExecutor,
   options: { postCount: number; rssCount: number; batchSize?: number },

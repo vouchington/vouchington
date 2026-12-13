@@ -4,7 +4,6 @@ import { getTopUrlsByHostnameIds, TOP_URLS_PER_HOSTNAME } from '@services/urls-h
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import {
-  cleanupTopUrlRanking,
   seedTopUrlRanking,
   TOP_URL_BATCH,
   TOP_URL_EMPTY_HOST,
@@ -21,14 +20,10 @@ import { captureTopUrlInsertBatch } from './top-url-ranking-insert-batch.mts'
 
 export async function runTopUrlRankingScenarios(): Promise<void> {
   await seedTopUrlRanking()
-  try {
-    await captureTopUrlReads()
-    await captureTopUrlWrites()
-    await captureTopUrlTriggerWrites()
-    await captureTopUrlInsertBatch()
-  } finally {
-    await cleanupTopUrlRanking()
-  }
+  await captureTopUrlReads()
+  await captureTopUrlWrites()
+  await captureTopUrlTriggerWrites()
+  await captureTopUrlInsertBatch()
 }
 
 async function captureTopUrlReads(): Promise<void> {

@@ -23,14 +23,13 @@ export async function seedTopicMergePreflightCapacityFixture(limit: number) {
     )
   ).rows[0]
   assert.ok(actor)
-  const { rows: insertedCountries } = await write<{ id: number }>(
+  await write(
     `/* seedExplainTopicMergePreflightCountries */
       INSERT INTO countries (code, name)
       SELECT code, 'Explain Country ' || code FROM unnest($1::text[]) AS input(code)
-      ON CONFLICT (code) DO NOTHING RETURNING id`,
+      ON CONFLICT (code) DO NOTHING`,
     [SYNTHETIC_COUNTRY_CODES],
   )
-  const insertedCountryIds = insertedCountries.map(row => row.id)
   const { rows: allCountries } = await write<{ id: number }>(
     `/* readExplainTopicMergePreflightCountries */ SELECT id FROM countries ORDER BY id LIMIT $1::int`,
     [limit + 20],
@@ -67,7 +66,6 @@ export async function seedTopicMergePreflightCapacityFixture(limit: number) {
       FROM generate_series(1, $2::int + 160) AS entry(n) RETURNING id, topic_type`,
     [cohort, bgCount],
   )
-  const topicIds = topicRows.map(row => row.id)
   const refTopics = topicRows.filter(r => r.topic_type === 'referral_program').map(r => r.id)
   const rewTopics = topicRows.filter(r => r.topic_type === 'rewards_program').map(r => r.id)
   const plainTopics = topicRows
@@ -82,115 +80,65 @@ export async function seedTopicMergePreflightCapacityFixture(limit: number) {
   assert.ok(refSource && refDestination && rewSource && rewDestination)
   assert.ok(retSource && retDestination && prioSource && prioDestination)
 
-  const individualIds: string[] = []
-  const ruleSetIds: string[] = []
-  let operationId: string | undefined
+  await write(
+    `/* seedExplainTopicMergePreflightRefSubtypes */ INSERT INTO referral_program_topics (topic_id) SELECT id FROM unnest($1::uuid[]) AS input(id)`,
+    [refTopics],
+  )
+  await write(
+    `/* seedExplainTopicMergePreflightRewSubtypes */ INSERT INTO rewards_program_topics (topic_id) SELECT id FROM unnest($1::uuid[]) AS input(id)`,
+    [rewTopics],
+  )
+  await write(
+    `/* seedExplainTopicMergePreflightRetSubtypes */ INSERT INTO retailer_topics (topic_id) SELECT id FROM unnest($1::uuid[]) AS input(id)`,
+    [retTopics],
+  )
+  const refs = await seedTopicMergePreflightReferenceData({
+    actorId: actor.id,
+    cohort,
+    limit,
+    urlIds,
+    countryIds,
+    refSource,
+    refDestination,
+    refBackground,
+    rewSource,
+    rewDestination,
+    rewBackground,
+    retSource,
+    retDestination,
+    retBackground,
+  })
 
-  const cleanup = async () => {
-    if (operationId)
-      await write(
-        `/* cleanupExplainTopicMergePriorityOperation */ DELETE FROM topic_merge_operations WHERE id = $1::uuid`,
-        [operationId],
-      )
-    await write(
-      `/* cleanupExplainTopicMergePreflightTopics */
-        WITH removed AS (DELETE FROM topics WHERE id = ANY($1::uuid[]) RETURNING id)
-        DELETE FROM retained_topic_identities identity USING removed WHERE identity.id = removed.id`,
-      [topicIds],
-    )
-    if (ruleSetIds.length > 0)
-      await write(
-        `/* cleanupExplainTopicMergePreflightRuleSets */ DELETE FROM referral_program_link_validation_rule_sets WHERE id = ANY($1::uuid[])`,
-        [ruleSetIds],
-      )
-    if (individualIds.length > 0)
-      await write(
-        `/* cleanupExplainTopicMergePreflightIndividuals */ DELETE FROM individuals WHERE id = ANY($1::uuid[])`,
-        [individualIds],
-      )
-    await write(
-      `/* cleanupExplainTopicMergePreflightUrls */ DELETE FROM urls WHERE id = ANY($1::uuid[])`,
-      [urlIds],
-    )
-    await write(
-      `/* cleanupExplainTopicMergePreflightHostname */ DELETE FROM url_hostnames WHERE id = $1::uuid`,
-      [hostname.id],
-    )
-    if (insertedCountryIds.length > 0)
-      await write(
-        `/* cleanupExplainTopicMergePreflightCountries */ DELETE FROM countries WHERE id = ANY($1::smallint[])`,
-        [insertedCountryIds],
-      )
-  }
+  const priority = await seedTopicMergePriorityFixture({
+    actorId: actor.id,
+    limit,
+    prioSource,
+    prioDestination,
+    prioRest,
+  })
 
-  try {
-    await write(
-      `/* seedExplainTopicMergePreflightRefSubtypes */ INSERT INTO referral_program_topics (topic_id) SELECT id FROM unnest($1::uuid[]) AS input(id)`,
-      [refTopics],
-    )
-    await write(
-      `/* seedExplainTopicMergePreflightRewSubtypes */ INSERT INTO rewards_program_topics (topic_id) SELECT id FROM unnest($1::uuid[]) AS input(id)`,
-      [rewTopics],
-    )
-    await write(
-      `/* seedExplainTopicMergePreflightRetSubtypes */ INSERT INTO retailer_topics (topic_id) SELECT id FROM unnest($1::uuid[]) AS input(id)`,
-      [retTopics],
-    )
-    const refs = await seedTopicMergePreflightReferenceData({
-      actorId: actor.id,
-      cohort,
-      limit,
-      urlIds,
-      countryIds,
-      refSource,
-      refDestination,
-      refBackground,
-      rewSource,
-      rewDestination,
-      rewBackground,
-      retSource,
-      retDestination,
-      retBackground,
-      individualIds,
-      ruleSetIds,
-    })
-
-    const priority = await seedTopicMergePriorityFixture({
-      actorId: actor.id,
-      limit,
-      prioSource,
-      prioDestination,
-      prioRest,
-    })
-    operationId = priority.operationId
-
-    await vacuumFixtureAllVisible('topic-merge-preflight', [
-      'user_referral_program_links',
-      'individual_rewards_program_point_valuations',
-      'retailer_countries',
-      'referral_program_topic_link_validation_rule_sets',
-      'relation__topic__category__topic',
-      'topics',
-    ])
-    const priorityTopicIds = [prioSource, prioDestination, ...prioRest]
-      .slice(0, limit + 5)
-      .toSorted(compareUuid)
-    return {
-      cleanup,
-      refSource,
-      refDestination,
-      rewSource,
-      rewDestination,
-      retSource,
-      retDestination,
-      prioSource,
-      prioDestination,
-      priorityTopicIds,
-      ...refs,
-      ...priority,
-    }
-  } catch (err) {
-    await cleanup()
-    throw err
+  await vacuumFixtureAllVisible('topic-merge-preflight', [
+    'user_referral_program_links',
+    'individual_rewards_program_point_valuations',
+    'retailer_countries',
+    'referral_program_topic_link_validation_rule_sets',
+    'relation__topic__category__topic',
+    'topics',
+  ])
+  const priorityTopicIds = [prioSource, prioDestination, ...prioRest]
+    .slice(0, limit + 5)
+    .toSorted(compareUuid)
+  return {
+    refSource,
+    refDestination,
+    rewSource,
+    rewDestination,
+    retSource,
+    retDestination,
+    prioSource,
+    prioDestination,
+    priorityTopicIds,
+    ...refs,
+    ...priority,
   }
 }

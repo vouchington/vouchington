@@ -1,3 +1,4 @@
+import { POST_URL_CAPACITY_SCENARIOS } from './post-related-url-capacity-scenario-ids.mts'
 import { runCopyrightAcceptedPageScenarios } from './run-scenarios/copyright-accepted-pages.mts'
 import { runSitemapPageScenarios } from './run-scenarios/sitemap-pages.mts'
 import { runStoryProjectionWorkScenarios } from './run-scenarios/story-projection-work.mts'
@@ -12,7 +13,6 @@ import { runCrawlerBoilerplateScenario } from './run-scenarios/crawler-boilerpla
 export const INGESTION_CRAWL_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runCopyrightAcceptedPageScenarios,
   runSitemapPageScenarios,
-  runStoryProjectionWorkScenarios,
   runImageQuarantineScenarios,
   runBloomReconciliationScenarios,
   runMaterializedViewRefreshScenarios,
@@ -21,3 +21,15 @@ export const INGESTION_CRAWL_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runHostnameCrawlSweepScenarios,
   runCrawlerBoilerplateScenario,
 ]
+
+export const INGESTION_FIXTURES = [
+  {
+    name: 'story-projection',
+    run: runStoryProjectionWorkScenarios,
+    expected: [
+      ...POST_URL_CAPACITY_SCENARIOS,
+      'story-projection-global-claim',
+      'story-projection-stale-receipts-at-cap',
+    ],
+  },
+] as const

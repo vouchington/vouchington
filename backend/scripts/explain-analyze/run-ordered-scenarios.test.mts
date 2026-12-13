@@ -28,6 +28,19 @@ describe('domain shard layout', () => {
     }
   })
 
+  it('runs crawler probes before fixtures that add crawl states regardless of domain order', () => {
+    const names = fixturesForDomains([
+      'uploads-reports',
+      'feeds-follows',
+      'ingestion-crawl',
+      'search-entities',
+    ]).map(fixture => fixture.name)
+    expect(names).toContain('crawler-refresh')
+    for (const name of ['crawl-dispatch', 'top-url-ranking', 'story-projection']) {
+      expect(names.indexOf(name)).toBeGreaterThan(names.indexOf('crawler-refresh'))
+    }
+  })
+
   it('assigns every registered domain to one scheduled job', () => {
     expect(Object.values(ORDINARY_SHARD_DOMAINS).flat().toSorted()).toEqual(
       Object.keys(EXPLAIN_DOMAINS).toSorted(),
@@ -37,6 +50,7 @@ describe('domain shard layout', () => {
   it('gives each domain a nonempty runner list and lets it run alone', () => {
     for (const [domain, runners] of Object.entries(EXPLAIN_DOMAINS)) {
       expect(runners.length).toBeGreaterThan(0)
+      for (const runner of runners) expect(runner).toBeTypeOf('function')
       expect(parseExplainDomain(domain)).toBe(domain)
     }
     expect(parseExplainDomain(undefined)).toBeUndefined()

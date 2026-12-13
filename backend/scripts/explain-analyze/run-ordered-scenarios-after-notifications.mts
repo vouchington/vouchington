@@ -30,7 +30,6 @@ export const AFTER_NOTIFICATIONS_RUNNERS: readonly (() => Promise<unknown>)[] = 
   runPostCreatedRecoveryCapacity,
   runConversationMessageCapacityScenario,
   runNotificationInboxCapacityScenario,
-  runMarkNotificationInboxCapacityScenario,
   runTopicClaimCapacityScenarios,
   runRssFeedCrawlCapacityScenario,
   runAdminReviewAndGuestReadScenarios,
@@ -40,3 +39,11 @@ export const AFTER_NOTIFICATIONS_RUNNERS: readonly (() => Promise<unknown>)[] = 
   // The mixed-recipient fixture updates notification statistics after other notification plans.
   runNotificationUnreadCapacityScenario,
 ]
+
+export const INBOX_FIXTURES = [
+  {
+    name: 'mark-notification-inbox',
+    run: runMarkNotificationInboxCapacityScenario,
+    expected: ['notifications-mark-all-read-at-cap'],
+  },
+] as const

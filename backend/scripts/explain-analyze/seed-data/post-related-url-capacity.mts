@@ -8,7 +8,6 @@ export const POST_URL_CAPACITY_SEED = {
   posts: Array.from({ length: 1003 }, (_, index) => seedUuid(index, 'f6')),
   activeCounts: [1000, 10000, 11000, ...Array<number>(1000).fill(5)],
   urlStart: seedUuid(100, 'f6'),
-  urlEnd: seedUuid(21101, 'f6'),
   activeUrl: seedUuid(100, 'f6'),
   deletedUrl: seedUuid(11100, 'f6'),
   newUrl: seedUuid(21100, 'f6'),
@@ -70,42 +69,5 @@ export async function seedPostUrlCapacity(): Promise<void> {
     [POST_URL_CAPACITY_SEED.posts],
   )
   assert.equal(rows[0]?.count, POST_URL_CAPACITY_SEED.relationRows)
-  await query.commit()
-}
-
-export async function cleanupPostUrlCapacity(): Promise<void> {
-  await using query = await beginTransaction()
-  await query(
-    `/* cleanupPostUrlCapacity:relations */
-    DELETE FROM relation__post__related__url WHERE subject_id = ANY($1::uuid[])`,
-    [POST_URL_CAPACITY_SEED.posts],
-  )
-  await query(`/* cleanupPostUrlCapacity:posts */ DELETE FROM posts WHERE id = ANY($1::uuid[])`, [
-    POST_URL_CAPACITY_SEED.posts,
-  ])
-  await query(`/* cleanupPostUrlCapacity:urls */ DELETE FROM urls WHERE id >= $1 AND id < $2`, [
-    POST_URL_CAPACITY_SEED.urlStart,
-    POST_URL_CAPACITY_SEED.urlEnd,
-  ])
-  await query(`/* cleanupPostUrlCapacity:hostname */ DELETE FROM url_hostnames WHERE id = $1`, [
-    POST_URL_CAPACITY_SEED.hostname,
-  ])
-  await query(`/* cleanupPostUrlCapacity:user */ DELETE FROM users WHERE id = $1`, [
-    POST_URL_CAPACITY_SEED.user,
-  ])
-  await query(
-    `/* cleanupPostUrlCapacity:postIdentities */ DELETE FROM retained_post_identities WHERE id = ANY($1::uuid[])`,
-    [POST_URL_CAPACITY_SEED.posts],
-  )
-  await query(
-    `/* cleanupPostUrlCapacity:userIdentity */ DELETE FROM retained_user_identities WHERE id = $1`,
-    [POST_URL_CAPACITY_SEED.user],
-  )
-  const { rows } = await query<{ count: number }>(
-    `/* countCleanedPostUrlCapacity */ SELECT count(*)::integer AS count
-      FROM relation__post__related__url WHERE subject_id = ANY($1::uuid[])`,
-    [POST_URL_CAPACITY_SEED.posts],
-  )
-  assert.equal(rows[0]?.count, 0)
   await query.commit()
 }

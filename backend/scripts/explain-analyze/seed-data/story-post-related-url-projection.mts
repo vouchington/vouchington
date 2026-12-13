@@ -105,18 +105,3 @@ export async function seedStoryProjectionDispatcherWitness(query: TransactionQue
   )
   return { postIds, storyId }
 }
-
-export async function removeStoryProjectionDispatcherWitness(input: {
-  postIds: string[]
-  storyId: string
-}): Promise<void> {
-  await using query = await beginTransaction()
-  await query(
-    `/* storyProjectionDispatcherWitness */ DELETE FROM posts WHERE id = ANY($1::uuid[])`,
-    [input.postIds],
-  )
-  await query(`/* storyProjectionDispatcherWitness */ DELETE FROM stories WHERE id = $1`, [
-    input.storyId,
-  ])
-  await query.commit()
-}

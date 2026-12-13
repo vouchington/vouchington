@@ -23,7 +23,6 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
   const crawl = await prepareCrawlDispatchScale()
   // Pin to production default batch_size (1000) so EXPLAIN gates do not drift with live Valkey config.
   const urlPageLimits: CrawlDispatchPageLimits = { batchSize: 1000, maxRows: 1000 }
-  const referralPageLimits: CrawlDispatchPageLimits = { batchSize: 1, maxRows: 1 }
   const tierCursor = { afterId: crawl.afterId, sweepStartedAt: crawl.sweepStartedAt }
   const restoreRetryInterval = overrideDynamicConfigFieldsForTest(fetchRetryConfig, {
     retry_interval_ms: FETCH_RETRY_INTERVAL_DEFAULT_MS,
@@ -136,7 +135,10 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
   }
   if (runError !== undefined) recordScenarioFailure('dispatch-url-scale', runError)
   if (cleanupError !== undefined) recordScenarioFailure('dispatch-url-scale-cleanup', cleanupError)
+}
 
+export async function runReferralDispatchWorkPlanScenarios(): Promise<void> {
+  const referralPageLimits: CrawlDispatchPageLimits = { batchSize: 1, maxRows: 1 }
   const referral = await prepareReferralCrawlScale()
   registerScenarioContract('dispatch-referral-crawl-due-selectivity', {
     seededRows: { user_referral_program_links: 10004 },

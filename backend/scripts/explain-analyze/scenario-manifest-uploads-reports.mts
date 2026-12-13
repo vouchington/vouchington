@@ -1,6 +1,15 @@
 import { MODERATION_REPORT_DETAIL_SCENARIO_IDS } from './moderation-report-detail-scenario-ids.mts'
 import { RELATION_READ_BATCH_SCENARIO_IDS } from './relation-read-batch-scenario-ids.mts'
 
+export const CRAWL_DISPATCH_SCENARIO_IDS = [
+  'dispatch-hostname-url-selectivity',
+  'dispatch-hostname-url-failing-selectivity',
+  'dispatch-tier1-url-selectivity',
+  'dispatch-tier1-url-failing-selectivity',
+  'dispatch-tier2-url-selectivity',
+  'dispatch-tier2-url-failing-selectivity',
+] as const
+
 export const UPLOADS_REPORTS_SCENARIO_IDS: readonly string[] = [
   ...MODERATION_REPORT_DETAIL_SCENARIO_IDS,
   'mcp-admission-user',
@@ -13,12 +22,7 @@ export const UPLOADS_REPORTS_SCENARIO_IDS: readonly string[] = [
   'upload-cleanup-abandonment-upper',
   'upload-cleanup-abandonment-first',
   'upload-cleanup-abandonment-forward',
-  'dispatch-hostname-url-selectivity',
-  'dispatch-hostname-url-failing-selectivity',
-  'dispatch-tier1-url-selectivity',
-  'dispatch-tier1-url-failing-selectivity',
-  'dispatch-tier2-url-selectivity',
-  'dispatch-tier2-url-failing-selectivity',
+  ...CRAWL_DISPATCH_SCENARIO_IDS,
   'dispatch-referral-crawl-due-selectivity',
   'dispatch-referral-unfurl-due-selectivity',
   'feed-posts-batch-at-cap',

@@ -24,8 +24,6 @@ export async function seedTopicMergePreflightReferenceData(input: {
   retSource: string
   retDestination: string
   retBackground: readonly string[]
-  individualIds: string[]
-  ruleSetIds: string[]
 }) {
   const { rows: srcLinks } = await write<{ id: string; url_id: string }>(
     `/* seedExplainTopicMergePreflightLinks */
@@ -52,8 +50,8 @@ export async function seedTopicMergePreflightReferenceData(input: {
     `/* seedExplainTopicMergePreflightIndividuals */ INSERT INTO individuals (id) SELECT uuidv7() FROM generate_series(1, $1::int) RETURNING id`,
     [input.limit + 20],
   )
-  input.individualIds.push(...indRows.map(row => row.id).toSorted(compareUuid))
-  const srcIndividuals = input.individualIds.slice(0, input.limit + 1)
+  const individualIds = indRows.map(row => row.id).toSorted(compareUuid)
+  const srcIndividuals = individualIds.slice(0, input.limit + 1)
   await write(
     `/* seedExplainTopicMergePreflightValuations */
       INSERT INTO individual_rewards_program_point_valuations (individual_id, rewards_program_topic_id, value_microunits_per_point, currency_code)
@@ -66,7 +64,7 @@ export async function seedTopicMergePreflightReferenceData(input: {
       srcIndividuals,
       srcIndividuals.at(-1)!,
       input.rewBackground,
-      input.individualIds,
+      individualIds,
     ],
   )
 
@@ -94,8 +92,8 @@ export async function seedTopicMergePreflightReferenceData(input: {
       FROM generate_series(1, $2::int) AS entry(n) RETURNING id`,
     [input.cohort.slice(-12), input.limit + 20],
   )
-  input.ruleSetIds.push(...rsRows.map(row => row.id).toSorted(compareUuid))
-  const srcRuleSets = input.ruleSetIds.slice(0, input.limit + 1)
+  const ruleSetIds = rsRows.map(row => row.id).toSorted(compareUuid)
+  const srcRuleSets = ruleSetIds.slice(0, input.limit + 1)
   await write(
     `/* seedExplainTopicMergePreflightRuleSetBindings */
       INSERT INTO referral_program_topic_link_validation_rule_sets (referral_program_topic_id, referral_program_link_validation_rule_set_id)
@@ -108,7 +106,7 @@ export async function seedTopicMergePreflightReferenceData(input: {
       srcRuleSets,
       srcRuleSets.at(-1)!,
       input.refBackground.slice(0, 20),
-      input.ruleSetIds,
+      ruleSetIds,
     ],
   )
 

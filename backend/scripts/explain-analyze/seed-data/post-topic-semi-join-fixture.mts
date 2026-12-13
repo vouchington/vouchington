@@ -74,7 +74,7 @@ export async function seedPostTopicSemiJoinFixture(transaction: TransactionQuery
     throw new Error(
       `Post topic fixture needs a capped feed prefix of at least ${POST_TOPIC_OWNED_IDS.length} raw direct rows so the designated post is inside it, got ${rawDirectPrefix}`,
     )
-  await seedPostTopicOwnedPosts()
+  await seedPostTopicOwnedPosts(transaction)
   await transaction(
     `/* seedPostTopicSemiJoinFixture:topics */
      INSERT INTO topics (id, name, slug, created_via, gemini_embedding_2_content_sha256)

@@ -154,6 +154,10 @@ export async function runMarkNotificationInboxCapacityScenario(): Promise<void> 
                   THEN ${originalReadAt}::timestamptz ELSE NULL
                 END
                 WHERE user_id = ${userId} AND id = ANY(${[...unreadIds, lateId]}::uuid[])`)
+              // The reset removes a full page from the unread index. Reclaim those entries
+              // before the one-row continuation so its scan measures the live inbox.
+              if (isContinuation)
+                await write('/* vacuumMarkAllReadInbox */ VACUUM (INDEX_CLEANUP ON) notifications')
             },
           },
         )

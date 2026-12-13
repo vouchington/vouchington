@@ -10,10 +10,7 @@ import { runAndCapture } from '../run-support.mts'
 import { continueAfterFailure } from '../scenario-failures.mts'
 import { runPostUrlCapacityScenarios } from './post-related-url-capacity.mts'
 import { runStoryProjectionReceiptCleanupScenario } from './story-projection-receipt-cleanup.mts'
-import {
-  seedStoryProjectionDispatcherWitness,
-  removeStoryProjectionDispatcherWitness,
-} from '../seed-data/story-post-related-url-projection.mts'
+import { seedStoryProjectionDispatcherWitness } from '../seed-data/story-post-related-url-projection.mts'
 
 /** Mutating behavioral witness: run once, outside EXPLAIN's captured statement replay. */
 export async function runStoryProjectionWorkScenarios(): Promise<void> {
@@ -26,53 +23,49 @@ export async function runStoryProjectionWorkScenarios(): Promise<void> {
   console.log('Running: story-projection-global-dispatcher')
   const fixture = await createCommittedDispatcherWitness()
   const [firstId, secondId, activeId] = fixture.postIds
-  try {
-    const first = await claimStoryPostRelatedUrlProjectionWork()
-    assert.equal(first?.post_id, firstId, 'Global claim starts with the oldest unclaimed id')
-    assert.ok(first)
-    await releaseStoryPostRelatedUrlProjectionWork(first)
-    const second = await claimStoryPostRelatedUrlProjectionWork()
-    assert.equal(second?.post_id, secondId, 'Released work rotates behind never-claimed work')
-    assert.ok(second)
-    await releaseStoryPostRelatedUrlProjectionWork(second)
-    const rotated = await claimStoryPostRelatedUrlProjectionWork()
-    assert.equal(rotated?.post_id, firstId, 'Rotation returns to the least recently claimed work')
-    assert.ok(rotated)
-    const heldSecond = await claimStoryPostRelatedUrlProjectionWork()
-    assert.equal(heldSecond?.post_id, secondId)
-    assert.ok(heldSecond)
-    assert.equal(
-      await claimStoryPostRelatedUrlProjectionWork(),
-      null,
-      'All active leases are excluded',
-    )
-    const expired = await write<{ lease_token: string }>(
-      `/* storyProjectionDispatcherWitness */ UPDATE story_post_related_url_projection_jobs
+  const first = await claimStoryPostRelatedUrlProjectionWork()
+  assert.equal(first?.post_id, firstId, 'Global claim starts with the oldest unclaimed id')
+  assert.ok(first)
+  await releaseStoryPostRelatedUrlProjectionWork(first)
+  const second = await claimStoryPostRelatedUrlProjectionWork()
+  assert.equal(second?.post_id, secondId, 'Released work rotates behind never-claimed work')
+  assert.ok(second)
+  await releaseStoryPostRelatedUrlProjectionWork(second)
+  const rotated = await claimStoryPostRelatedUrlProjectionWork()
+  assert.equal(rotated?.post_id, firstId, 'Rotation returns to the least recently claimed work')
+  assert.ok(rotated)
+  const heldSecond = await claimStoryPostRelatedUrlProjectionWork()
+  assert.equal(heldSecond?.post_id, secondId)
+  assert.ok(heldSecond)
+  assert.equal(
+    await claimStoryPostRelatedUrlProjectionWork(),
+    null,
+    'All active leases are excluded',
+  )
+  const expired = await write<{ lease_token: string }>(
+    `/* storyProjectionDispatcherWitness */ UPDATE story_post_related_url_projection_jobs
         SET lease_expires_at = clock_timestamp() - INTERVAL '1 second'
         WHERE post_id = $1 RETURNING lease_token`,
-      [activeId],
-    )
-    const reclaimed = await claimStoryPostRelatedUrlProjectionWork()
-    assert.equal(reclaimed?.post_id, activeId, 'An expired lease becomes globally claimable')
-    assert.ok(reclaimed)
-    assert.notEqual(reclaimed.lease_token, expired.rows[0]!.lease_token)
-    await releaseStoryPostRelatedUrlProjectionWork(reclaimed)
-    await releaseStoryPostRelatedUrlProjectionWork(rotated)
-    await releaseStoryPostRelatedUrlProjectionWork(heldSecond)
+    [activeId],
+  )
+  const reclaimed = await claimStoryPostRelatedUrlProjectionWork()
+  assert.equal(reclaimed?.post_id, activeId, 'An expired lease becomes globally claimable')
+  assert.ok(reclaimed)
+  assert.notEqual(reclaimed.lease_token, expired.rows[0]!.lease_token)
+  await releaseStoryPostRelatedUrlProjectionWork(reclaimed)
+  await releaseStoryPostRelatedUrlProjectionWork(rotated)
+  await releaseStoryPostRelatedUrlProjectionWork(heldSecond)
 
-    // A NULL high-water admits an empty prefix and keeps the job. Claims rotate by
-    // last_claimed_at, so each post is admitted before any of them is completed.
-    // The last completion finds nothing left, and the following claim is idle.
-    await assertEmptyPrefixSnapshot(true, 3)
-    await assertEmptyPrefixSnapshot(true, 3)
-    await assertEmptyPrefixSnapshot(true, 3)
-    await assertEmptyPrefixSnapshot(true, 2)
-    await assertEmptyPrefixSnapshot(true, 1)
-    await assertEmptyPrefixSnapshot(false, 0)
-    await assertEmptyPrefixSnapshot(false, 0)
-  } finally {
-    await removeStoryProjectionDispatcherWitness(fixture)
-  }
+  // A NULL high-water admits an empty prefix and keeps the job. Claims rotate by
+  // last_claimed_at, so each post is admitted before any of them is completed.
+  // The last completion finds nothing left, and the following claim is idle.
+  await assertEmptyPrefixSnapshot(true, 3)
+  await assertEmptyPrefixSnapshot(true, 3)
+  await assertEmptyPrefixSnapshot(true, 3)
+  await assertEmptyPrefixSnapshot(true, 2)
+  await assertEmptyPrefixSnapshot(true, 1)
+  await assertEmptyPrefixSnapshot(false, 0)
+  await assertEmptyPrefixSnapshot(false, 0)
 
   try {
     await using transaction = await beginTransaction()

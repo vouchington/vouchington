@@ -29,7 +29,6 @@ import { runTopicMetricsBatchScenario } from './topic-metrics.mts'
 import { runPrioritizedReferralLinkScenarios } from './prioritized-referral-links.mts'
 import { runRssFeedSearchScenarios } from './rss-feed-search.mts'
 import { runCommentDescendantDepthScenario } from './comment-descendant-depth.mts'
-import { runTopUrlRankingScenarios } from './top-url-ranking.mts'
 
 export async function runFeedAndMetricScenarios() {
   registerScenarioContract('post-feed', {
@@ -53,7 +52,6 @@ export async function runFeedAndMetricScenarios() {
   const seedPostId = seedUuid(0, '05')
   await runAndCapture('comment-ancestors', () => getCommentAncestorsByAny(seedPostId))
   await runCommentDescendantDepthScenario()
-  await runTopUrlRankingScenarios()
   await runPrioritizedReferralLinkScenarios()
   const seedUrlIds = [
     `${SEED_PREFIX}-0300-7000-8000-000000000000`,

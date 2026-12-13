@@ -14,30 +14,10 @@ export async function withCommittedNotificationInbox(
   counts: InboxCounts,
   run: (inbox: Inbox) => Promise<void>,
 ): Promise<void> {
-  const { recipientId, userIds, postIds, notifications } = await commitInbox(counts)
-  try {
-    await run({ recipientId, notifications, latePostId: postIds.at(-1)! })
-  } finally {
-    await using query = await beginTransaction()
-    await query(sql`/* cleanupExplainInboxNotifications */
-      DELETE FROM notifications WHERE user_id = ANY(${userIds}::uuid[])`)
-    await query(sql`/* cleanupExplainInboxPosts */
-      DELETE FROM posts WHERE id = ANY(${postIds}::uuid[])`)
-    await query(sql`/* cleanupExplainInboxPostIdentities */
-      DELETE FROM retained_post_identities WHERE id = ANY(${postIds}::uuid[])`)
-    await query(sql`/* cleanupExplainInboxRecipients */
-      DELETE FROM users WHERE id = ANY(${userIds}::uuid[])`)
-    await query(sql`/* cleanupExplainInboxRecipientIdentities */
-      DELETE FROM retained_user_identities WHERE id = ANY(${userIds}::uuid[])`)
-    await query.commit()
-  }
-}
-
-async function commitInbox(counts: InboxCounts) {
   await using query = await beginTransaction()
-  const fixture = await seedNotificationInbox(query, counts)
+  const { recipientId, postIds, notifications } = await seedNotificationInbox(query, counts)
   await query.commit()
-  return fixture
+  await run({ recipientId, notifications, latePostId: postIds.at(-1)! })
 }
 
 export async function seedNotificationInbox(
@@ -82,5 +62,5 @@ export async function seedNotificationInbox(
       RETURNING id, user_id, read_at
     )
     SELECT id, read_at FROM seeded WHERE user_id = ${recipientId} ORDER BY id DESC`)
-  return { recipientId, userIds, postIds, notifications }
+  return { recipientId, postIds, notifications }
 }
