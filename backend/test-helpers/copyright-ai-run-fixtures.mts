@@ -1,5 +1,5 @@
-import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
+import { read, write } from '@data-stores/psql'
 import {
   createCopyrightAppeal,
   createCopyrightCounterNotice,
@@ -80,17 +80,17 @@ export async function createCopyrightCaseWithAiRunSubjects() {
 
 type RunTable = (typeof COPYRIGHT_AI_RUN_TABLES)[keyof typeof COPYRIGHT_AI_RUN_TABLES]
 
-const RESULT_COLUMNS: Record<RunTable, string> = {
-  [COPYRIGHT_AI_RUN_TABLES.appeal]: 'copyright_notice_appeal_recommendation_id',
-  [COPYRIGHT_AI_RUN_TABLES.guidance]: 'copyright_notice_submission_guidance_id',
-  [COPYRIGHT_AI_RUN_TABLES.email]: 'copyright_notice_email_intake_recommendation_id',
-}
-
 export async function readTestCopyrightAiRun(table: RunTable, runId: string) {
   const { rows } = await read<{ status: string; completed: boolean; has_result: boolean }>(
-    sql`/* readTestCopyrightAiRun */ SELECT status, completed_at IS NOT NULL AS completed, `
-      .append(`${RESULT_COLUMNS[table]} IS NOT NULL AS has_result FROM ${table} WHERE id = `)
-      .append(sql`${runId}`),
+    table === COPYRIGHT_AI_RUN_TABLES.appeal
+      ? `/* readTestCopyrightAiRun */ SELECT status, completed_at IS NOT NULL AS completed,
+          copyright_notice_appeal_recommendation_id IS NOT NULL AS has_result FROM copyright_notice_appeal_recommendation_runs WHERE id = $1`
+      : table === COPYRIGHT_AI_RUN_TABLES.guidance
+        ? `/* readTestCopyrightAiRun */ SELECT status, completed_at IS NOT NULL AS completed,
+          copyright_notice_submission_guidance_id IS NOT NULL AS has_result FROM copyright_notice_submission_guidance_runs WHERE id = $1`
+        : `/* readTestCopyrightAiRun */ SELECT status, completed_at IS NOT NULL AS completed,
+          copyright_notice_email_intake_recommendation_id IS NOT NULL AS has_result FROM copyright_notice_email_intake_recommendation_runs WHERE id = $1`,
+    [runId],
   )
   return rows[0] ?? null
 }
@@ -98,52 +98,47 @@ export async function readTestCopyrightAiRun(table: RunTable, runId: string) {
 /** Seeds one run row; a failed run is terminal, any other is active. */
 export async function insertTestCopyrightAiRun(
   table: RunTable,
-  subjectColumn: string,
   subjectId: string,
   id: string,
   failed: boolean,
 ) {
   await write(
-    sql`/* insertTestCopyrightAiRun */ INSERT INTO `
-      .append(`${table} (id, ${subjectColumn}, failed_at) `)
-      .append(sql`VALUES (${id}, ${subjectId}, ${failed ? new Date() : null})`),
+    table === COPYRIGHT_AI_RUN_TABLES.appeal
+      ? `/* insertTestCopyrightAiRun */ INSERT INTO copyright_notice_appeal_recommendation_runs
+          (id, copyright_notice_submission_id, failed_at) VALUES ($1, $2, $3)`
+      : table === COPYRIGHT_AI_RUN_TABLES.guidance
+        ? `/* insertTestCopyrightAiRun */ INSERT INTO copyright_notice_submission_guidance_runs
+          (id, copyright_notice_submission_id, failed_at) VALUES ($1, $2, $3)`
+        : `/* insertTestCopyrightAiRun */ INSERT INTO copyright_notice_email_intake_recommendation_runs
+          (id, copyright_notice_email_intake_receipt_id, failed_at) VALUES ($1, $2, $3)`,
+    [id, subjectId, failed ? new Date() : null],
   )
 }
 
 /** Newest run of a subject, whatever its status; undefined when none was admitted. */
-export async function readLatestTestRunId(
-  table: RunTable,
-  subjectColumn: string,
-  subjectId: string,
-) {
+async function readLatestTestRunId(table: RunTable, subjectId: string) {
   const { rows } = await read<{ id: string }>(
-    sql`/* readLatestTestRunId */ SELECT id FROM `
-      .append(`${table} WHERE ${subjectColumn} = `)
-      .append(sql`${subjectId} ORDER BY id DESC LIMIT 1`),
+    table === COPYRIGHT_AI_RUN_TABLES.appeal
+      ? `/* readLatestTestRunId */ SELECT id FROM copyright_notice_appeal_recommendation_runs
+          WHERE copyright_notice_submission_id = $1 ORDER BY id DESC LIMIT 1`
+      : table === COPYRIGHT_AI_RUN_TABLES.guidance
+        ? `/* readLatestTestRunId */ SELECT id FROM copyright_notice_submission_guidance_runs
+          WHERE copyright_notice_submission_id = $1 ORDER BY id DESC LIMIT 1`
+        : `/* readLatestTestRunId */ SELECT id FROM copyright_notice_email_intake_recommendation_runs
+          WHERE copyright_notice_email_intake_receipt_id = $1 ORDER BY id DESC LIMIT 1`,
+    [subjectId],
   )
   return rows[0]?.id
 }
 
 export const readLatestTestGuidanceRunId = (submissionId: string) =>
-  readLatestTestRunId(
-    COPYRIGHT_AI_RUN_TABLES.guidance,
-    'copyright_notice_submission_id',
-    submissionId,
-  )
+  readLatestTestRunId(COPYRIGHT_AI_RUN_TABLES.guidance, submissionId)
 
 export const readLatestTestEmailRunId = (intakeId: string) =>
-  readLatestTestRunId(
-    COPYRIGHT_AI_RUN_TABLES.email,
-    'copyright_notice_email_intake_receipt_id',
-    intakeId,
-  )
+  readLatestTestRunId(COPYRIGHT_AI_RUN_TABLES.email, intakeId)
 
 export const readLatestTestAppealRunId = (submissionId: string) =>
-  readLatestTestRunId(
-    COPYRIGHT_AI_RUN_TABLES.appeal,
-    'copyright_notice_submission_id',
-    submissionId,
-  )
+  readLatestTestRunId(COPYRIGHT_AI_RUN_TABLES.appeal, submissionId)
 
 /** Applies a raw timestamp assignment so a test can prove the run CHECK constraints reject it. */
 export async function setTestCopyrightAiRunTimestamps(
@@ -153,7 +148,18 @@ export async function setTestCopyrightAiRunTimestamps(
 ) {
   await write(
     sql`/* setTestCopyrightAiRunTimestamps */ UPDATE `
-      .append(`${table} SET ${assignment} WHERE id = `)
-      .append(sql`${runId}`),
+      .append(
+        table === COPYRIGHT_AI_RUN_TABLES.appeal
+          ? 'copyright_notice_appeal_recommendation_runs'
+          : table === COPYRIGHT_AI_RUN_TABLES.guidance
+            ? 'copyright_notice_submission_guidance_runs'
+            : 'copyright_notice_email_intake_recommendation_runs',
+      )
+      .append(
+        assignment === 'completed_at = now()'
+          ? ' SET completed_at = now()'
+          : ' SET failed_at = now(), expired_at = now()',
+      )
+      .append(sql` WHERE id = ${runId}`),
   )
 }

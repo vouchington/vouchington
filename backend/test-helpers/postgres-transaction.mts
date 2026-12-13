@@ -9,6 +9,7 @@ export async function withPostgresTransactionForTest<Result>(
   if (!afterQuery) return await operation(query)
   const observed = Object.assign(
     async (input: Parameters<TransactionQuery>[0], values?: Parameters<TransactionQuery>[1]) => {
+      // Forward the service statement unchanged so the marker observes its real transaction.
       const result = await query(input, values)
       const text = typeof input === 'string' ? input : input.text
       if (text.includes(afterQuery.marker)) await afterQuery.complete()

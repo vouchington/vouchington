@@ -1,8 +1,5 @@
 import { write, type QueryExecutor } from '@data-stores/psql'
-import {
-  getEntityRelationMetadataOrThrow,
-  getEntityRelationVoteTableName,
-} from '@voucha/types/entities/entity-relations-metadata'
+import { getEntityRelationMetadataOrThrow } from '@voucha/types/entities/entity-relations-metadata'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
 import { refreshEntityRelationVoteStatsById } from '../../../../services/elections-votes/entity-relation/refresh-stats.mts'
@@ -41,7 +38,7 @@ export async function readSubjectTopicRelationFacts(
   subject: TopicRelationSubject,
   query: QueryExecutor = write,
 ): Promise<SubjectTopicRelationFact[]> {
-  const metadata = relationMetadata(subject)
+  const isPost = subject.postId !== null
   const { rows } = await query<{
     id: string
     topic_id: string
@@ -57,13 +54,19 @@ export async function readSubjectTopicRelationFacts(
           SELECT json_agg(json_build_object('userId', vote.user_id, 'score', vote.score)
             ORDER BY vote.id)
           FROM `
-      .append(getEntityRelationVoteTableName(metadata))
+      .append(
+        isPost
+          ? 'relation__post__category__topic__votes'
+          : 'relation__rss_feed_item__category__topic__votes',
+      )
       .append(
         sql` vote WHERE vote.entity_relation_id = relation.id
         ), '[]'::json) AS votes
       FROM `,
       )
-      .append(metadata.table_name).append(sql` relation
+      .append(
+        isPost ? 'relation__post__category__topic' : 'relation__rss_feed_item__category__topic',
+      ).append(sql` relation
       WHERE relation.subject_id = ${subject.postId ?? subject.rssFeedItemId}::uuid
       ORDER BY relation.object_id
     `),

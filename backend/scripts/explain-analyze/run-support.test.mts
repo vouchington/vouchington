@@ -34,7 +34,7 @@ describe('writeResults', () => {
     const failures = await import('./scenario-failures.mts')
     const support = await import('./run-support.mts')
     await support.runAndCapture('post-search-new', async () => {
-      await captured.executeCapturedStatement('/* postSearch */ SELECT 1 WHERE false')
+      await captured.executeCapturedStatement('empty')
     })
     const failing = support.getResults().at(-1)
     expect(failing?.query_text).toBe('/* postSearch */ SELECT 1 WHERE false')
@@ -109,7 +109,7 @@ describe('EXPLAIN query capture', () => {
     await expect(
       recordedScenarioError(() =>
         runAndCapture('post-search-new', async () => {
-          await executeCapturedStatement('/* postSearch */ SELECT 1')
+          await executeCapturedStatement('single')
         }),
       ),
     ).rejects.toThrow('Invalid EXPLAIN_PLAN_CACHE_MODE: "invalid"')
@@ -119,7 +119,7 @@ describe('EXPLAIN query capture', () => {
     vi.stubEnv('EXPLAIN_PLAN_CACHE_MODE', 'auto')
     const before = getResults().length
     await runAndCapture('post-search-new', async () => {
-      await executeCapturedStatement('/* postSearch */ SELECT 1')
+      await executeCapturedStatement('single')
     })
     const explained = getResults().slice(before)
     expect(explained.map(result => result.query_text)).toEqual(['/* postSearch */ SELECT 1'])
@@ -130,7 +130,7 @@ describe('EXPLAIN query capture', () => {
     vi.stubEnv('EXPLAIN_PLAN_CACHE_MODE', undefined)
     const before = getResults().length
     await runAndCapture('post-search-new', async () => {
-      await executeCapturedStatement('/* postSearch */ SELECT 1')
+      await executeCapturedStatement('single')
     })
     const explained = getResults().slice(before)
     expect(explained.map(result => result.query_text)).toEqual([

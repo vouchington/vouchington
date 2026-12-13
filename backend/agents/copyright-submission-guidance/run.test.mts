@@ -203,7 +203,6 @@ describe('copyright submission guidance agent', () => {
     const runId = crypto.randomUUID()
     await insertTestCopyrightAiRun(
       COPYRIGHT_AI_RUN_TABLES.guidance,
-      'copyright_notice_submission_id',
       appealSubmissionId,
       runId,
       false,

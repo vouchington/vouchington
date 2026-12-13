@@ -55,11 +55,10 @@ export async function withCapturedTestQueries<Result>(
   }
 }
 
-/** Executes caller SQL, which must carry an operation annotation, while EXPLAIN capture is on. */
-export function executeCapturedStatement(text: string): ReturnType<typeof write> {
-  if (!text.includes('/* '))
-    throw new Error('EXPLAIN capture statement needs an operation annotation')
-  return write(text)
+export function executeCapturedStatement(result: 'empty' | 'single'): ReturnType<typeof write> {
+  return result === 'empty'
+    ? write('/* postSearch */ SELECT 1 WHERE false')
+    : write('/* postSearch */ SELECT 1')
 }
 
 export function countCapturedQueriesByAnnotation(

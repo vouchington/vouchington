@@ -162,6 +162,7 @@ export async function readTerritorialDecisionReopeningQueueReasons(
 ): Promise<string[]> {
   const { rows } = await read<{ reasons: string[] }>(
     sql`/* readTerritorialDecisionReopeningQueueReasons */`
+      // Read the reasons computed by the production queue CTE, including its reopening rules.
       .append(copyrightStaffQueueKeysSql())
       .append(sql`SELECT reasons FROM queue_key WHERE id = ${noticeId}`),
   )

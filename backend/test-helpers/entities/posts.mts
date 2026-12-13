@@ -171,12 +171,9 @@ export async function setTestPostContentSha(postIds: string[], sha: Buffer): Pro
 
 export async function getPostIdsByPrivacyFilter(currentUser?: BasicUser | null): Promise<string[]> {
   const query = sql`/* getPostIdsByPrivacyFilter */ SELECT id FROM posts WHERE`
+  // The production privacy predicate is what these tests exercise. A local copy would bypass it.
   const filter = buildPrivacyFilter('posts', currentUser)
-  if (filter) {
-    query.append(sql` `).append(filter)
-  } else {
-    query.append(sql` TRUE`)
-  }
+  query.append(sql` `).append(filter ?? sql`TRUE`)
   const { rows } = await read<{ id: string }>(query)
   return rows.map((r: { id: string }) => r.id)
 }

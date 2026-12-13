@@ -116,7 +116,6 @@ describe('copyright appeal recommendation output', () => {
     const runId = randomUUID()
     await insertTestCopyrightAiRun(
       COPYRIGHT_AI_RUN_TABLES.appeal,
-      'copyright_notice_submission_id',
       counterNoticeSubmissionId,
       runId,
       false,

@@ -8,15 +8,14 @@ export async function createTestCopyrightFormIntakeReview(
   input: { intakeId: string; moderatorId: string; is_accepted: boolean },
   options: QueryOptions = {},
 ): Promise<void> {
-  const query = options.query ?? write
-  await query(sql`/* createTestCopyrightFormIntakeReview */
+  const rationale = encryptSecret('test rejection', `copyright-form-review:${input.intakeId}`)
+  const statement = sql`/* createTestCopyrightFormIntakeReview */
     INSERT INTO copyright_notice_form_intake_reviews (
       copyright_notice_form_intake_id, reviewed_at, reviewed_by_id, is_accepted, rationale_ciphertext
     ) VALUES (
-      ${input.intakeId}, CURRENT_TIMESTAMP, ${input.moderatorId}, ${input.is_accepted},
-      ${encryptSecret('test rejection', `copyright-form-review:${input.intakeId}`)}
-    )
-  `)
+      ${input.intakeId}, CURRENT_TIMESTAMP, ${input.moderatorId}, ${input.is_accepted}, ${rationale}
+    )`
+  await write(statement, options)
 }
 
 /**

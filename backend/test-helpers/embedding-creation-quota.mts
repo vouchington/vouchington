@@ -1,10 +1,13 @@
-import { allowUnannotatedQuery } from '@vouchington/postgres'
 import { mintUuidv7 } from '@modules/utils/ids'
 import { expect, onTestFinished } from 'vitest'
 import { advisoryLockPool, read } from '@data-stores/psql'
 import type { PoolClient } from '@data-stores/psql/types'
 import { initializeEmbeddingCreationConfig } from './embedding-creation-config.mts'
-import { claimEmbeddingQuotaLease } from './embedding-creation-quota-lease.mts'
+import {
+  claimEmbeddingQuotaLease,
+  releaseQuotaFixtureLock,
+  resetQuotaFixtureTimeout,
+} from './embedding-creation-quota-lease.mts'
 import {
   cleanupTestEmbeddingsBatches,
   insertTestEmbeddingsBatch,
@@ -145,15 +148,11 @@ export async function acquireEmbeddingQuotaFixture() {
       await attempt(() => assertOwnedAccountingRemoved(ids))
       if (errors.length === beforeRestoration) await attempt(() => lease?.removeAfterRestoration())
     }
-    if (acquired)
-      await attempt(async () => {
-        const { rows } = await client!.query<{ unlocked: boolean }>(
-          allowUnannotatedQuery('SELECT pg_advisory_unlock(hashtextextended($1, 0)) AS unlocked'),
-          [key],
-        )
-        if (!rows[0]?.unlocked) throw new Error('Global quota fixture lock was not released')
-      })
-    await attempt(() => client?.query(allowUnannotatedQuery('RESET statement_timeout')))
+    if (client) {
+      const connection = client
+      if (acquired) await attempt(() => releaseQuotaFixtureLock(connection, key))
+      await attempt(() => resetQuotaFixtureTimeout(connection))
+    }
     await attempt(() =>
       client?.release(
         errors.length
