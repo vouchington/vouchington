@@ -170,6 +170,33 @@ class DigestTest(unittest.TestCase):
             self.assertEqual(result.getvalue(), b"")
         github.download.assert_not_called()
 
+    def test_uploads_crossing_midnight_use_artifact_time_at_both_boundaries(self):
+        previous = (
+            '{"start":"2026-12-03T00:00:00Z","end":"2026-12-04T00:00:00Z"}\n'
+            '{"createdAt":"2026-12-03T23:59:59Z","artifactId":1,"report":{"run":{"id":"101"}}}'
+        )
+        github = Mock(remaining=1000)
+        github.artifacts.return_value = [artifact(2, "2026-12-13T00:00:01Z")]
+        github.listing.side_effect = [
+            {"total_count": 2, "workflow_runs": [
+                {"id": 102, "created_at": "2026-12-12T23:58:00Z",
+                 "updated_at": "2026-12-13T00:30:00Z", "run_attempt": 1},
+                {"id": 101, "created_at": "2026-12-03T23:58:00Z",
+                 "updated_at": "2026-12-04T00:30:00Z", "run_attempt": 1},
+            ]},
+            *({"total_count": 1, "jobs": [{"name": "plan", "conclusion": "success", "steps": [{
+                "name": "Upload test plan report", "conclusion": "success",
+                "started_at": f"2026-12-{day:02}T23:59:58Z",
+                "completed_at": f"2026-12-{day + 1:02}T00:00:03Z",
+            }]}]} for day in (12, 3)),
+        ]
+        with archive("test-plan-digest.jsonl", previous) as bundled, BytesIO() as result:
+            digest.collect(github, bundled, datetime.fromisoformat("2026-12-13T02:00:00Z"), result)
+            header, carried = map(json.loads, result.getvalue().splitlines())
+        self.assertEqual(header["end"], "2026-12-13T00:00:00+00:00")
+        self.assertEqual(carried["artifactId"], 1)
+        github.download.assert_not_called()
+
     def test_rerun_report_cannot_cover_an_earlier_upload(self):
         github = Mock(remaining=1000)
         report = artifact(1, "2026-12-07T12:00:00Z")
@@ -190,7 +217,7 @@ class DigestTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing test plan report.*101"):
             digest.verify_report_coverage(
                 github, pending, datetime.fromisoformat("2026-12-04T00:00:00Z"),
-                datetime.fromisoformat("2026-12-13T00:00:00Z"),
+                datetime.fromisoformat("2026-12-13T00:00:00Z"), {},
             )
 
     def test_coverage_requests_reduce_download_budget(self):

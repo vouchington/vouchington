@@ -1,6 +1,7 @@
 """Collect a UTC day's test plan reports and carry forward six weeks in one JSONL file."""
 
 from argparse import ArgumentParser
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, time, timedelta, timezone
 from io import BytesIO
@@ -91,7 +92,25 @@ def evidence_pages(github, path, key, limit, **query):
     raise ValueError(f"{key} listing reached its page limit before verifying coverage")
 
 
-def verify_report_coverage(github, pending, start, end):
+def adjacent_reports(previous, matches, start, end):
+    # The upload step may cross midnight. Keep evidence on either side separate
+    # from pending reports so a rerun cannot hide a missing in-window upload.
+    adjacent = defaultdict(set)
+    with previous.open(f"{DIGEST_NAME}.jsonl") as history:
+        history.readline()
+        for line in history:
+            record = json.loads(line)
+            created = datetime.fromisoformat(record["createdAt"])
+            if start - DAY <= created < start:
+                adjacent[int(record["report"]["run"]["id"])].add(created)
+    for item in matches:
+        created = datetime.fromisoformat(item["created_at"])
+        if created >= end:
+            adjacent[item["workflow_run"]["id"]].add(created)
+    return adjacent
+
+
+def verify_report_coverage(github, pending, start, end, adjacent):
     # Run creation can precede upload by a queue delay or a rerun. Scan newest first
     # without a created filter (filtered run searches stop at 1,000 results).
     reports = {item["workflow_run"]["id"]: created for created, _, item in pending}
@@ -129,6 +148,10 @@ def verify_report_coverage(github, pending, start, end):
                 first = datetime.fromisoformat(step["started_at"])
                 last = datetime.fromisoformat(step["completed_at"])
                 if last < start or first >= end:
+                    continue
+                outside = next((t for t in adjacent.get(run_id, ()) if first <= t <= last), None)
+                if outside is not None:
+                    adjacent[run_id].remove(outside)
                     continue
                 report = reports.pop(run_id, None)
                 if report is None or not first <= report <= last:
@@ -199,16 +222,18 @@ def collect(github, previous, now, output):
     header = {"start": start.isoformat(), "end": end.isoformat()}
     artifacts = []
     if fetch_start < end:
-        matches = report_artifacts(github, fetch_start, end)
+        verify = fetch_start <= now - 7 * DAY
+        matches = report_artifacts(github, fetch_start, end + DAY if verify else end)
         pending = sorted(
             (datetime.fromisoformat(item["created_at"]), item["id"], item)
             for item in matches
         )
-        pending = [row for row in pending if row[:2] > (fetch_start, after_id)]
+        pending = [row for row in pending if row[0] < end and row[:2] > (fetch_start, after_id)]
         if any(item["expired"] for _, _, item in pending):
             raise ValueError("a pending test plan report expired before collection")
-        if fetch_start <= now - 7 * DAY:
-            verify_report_coverage(github, pending, fetch_start, end)
+        if verify:
+            adjacent = adjacent_reports(previous, matches, fetch_start, end)
+            verify_report_coverage(github, pending, fetch_start, end, adjacent)
         # Include the cost of coverage checks in the download budget.
         budget = max(0, github.remaining - REQUEST_RESERVE)
         if len(pending) > budget:
