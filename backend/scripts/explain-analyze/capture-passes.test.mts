@@ -1,4 +1,6 @@
-import { createTestUser, userScanProbe } from '@voucha/test-helpers'
+import { resolveDatabaseConnectionString } from '@data-stores/psql/connection-string-env'
+import { userScanProbe, withScanProbeUsers } from '@voucha/test-helpers'
+import { isLocalPostgresUrl } from '../local-database-url.mts'
 import { describe, expect, it, vi } from 'vitest'
 
 /**
@@ -8,9 +10,9 @@ import { describe, expect, it, vi } from 'vitest'
  */
 async function freshCapture() {
   vi.resetModules()
-  const { capturePlan, captureScenarioTwice } = await import('./capture-passes.mts')
+  const { captureScenarioTwice } = await import('./capture-passes.mts')
   const { registerScenarioContract } = await import('./plan-expectations.mts')
-  return { capturePlan, captureScenarioTwice, registerScenarioContract }
+  return { captureScenarioTwice, registerScenarioContract }
 }
 
 function captureInput(scenarioId: string) {
@@ -31,24 +33,27 @@ function captureInput(scenarioId: string) {
 
 describe('EXPLAIN sequential scan probes', () => {
   async function captureUsers(path: keyof typeof userScanProbe) {
-    const { capturePlan, registerScenarioContract } = await freshCapture()
-    const indexed = path === 'indexed'
-    const scenarioId = indexed ? 'search-admin-users-email' : 'post-search-new'
-    registerScenarioContract(scenarioId, { expectations: [] })
-    const user = await createTestUser()
-    // Capture directly so the between-pass ANALYZE never resamples the shared users table.
-    return capturePlan(
-      {
-        name: indexed ? 'searchAdminUsers:email:force_custom_plan' : 'unindexed-users',
-        scenarioId,
-        captureIndex: 0,
-        planCacheMode: 'force_custom_plan',
-        text: userScanProbe[path],
-        values: [user.id],
-        // Prefer the primary key even on a freshly migrated database with only one heap page.
-        localSettings: { random_page_cost: '0.1', seq_page_cost: '10' },
-      },
-      1,
+    const { capturePlan } = await import('./capture-passes.mts')
+    const scenarioId = 'capture-users-test'
+    const source = new URL(resolveDatabaseConnectionString())
+    if (!isLocalPostgresUrl(source)) throw new Error('Scan probes require local PostgreSQL')
+    return withScanProbeUsers(source, (transaction, id) =>
+      capturePlan(
+        {
+          name: `${path}-users`,
+          scenarioId,
+          captureIndex: 0,
+          planCacheMode: 'force_custom_plan',
+          text: userScanProbe[path],
+          values: [id],
+          transaction,
+        },
+        1,
+        {
+          contract: { expectations: [] },
+          baseline: { 'capture-users-test|0|indexed-users|force_custom_plan': ['users'] },
+        },
+      ),
     )
   }
 

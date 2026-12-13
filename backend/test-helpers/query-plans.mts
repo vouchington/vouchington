@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+import { beginTransaction, Pool, type TransactionQuery, write } from '@data-stores/psql'
 import type { ExplainPlanCacheMode } from '@vouchington/explain-plan'
 import { explainAnalyze } from './explain-analyze.mts'
 import type { CapturedTestQuery } from './query-capture.mts'
@@ -45,3 +47,32 @@ export const userScanProbe = {
     '/* scanProbeUsers */ SELECT markdown FROM users WHERE reverse(id::text) = reverse($1::uuid::text)',
   indexed: '/* lookupProbeUser */ SELECT markdown FROM users WHERE id = $1::uuid',
 } as const
+
+export async function withScanProbeUsers<T>(
+  source: URL,
+  capture: (transaction: TransactionQuery, id: string) => Promise<T>,
+): Promise<T> {
+  const url = new URL(source)
+  const database = `voucha_tmp_scan_${randomUUID().replaceAll('-', '')}`
+  url.pathname = `/${database}`
+  await using cleanup = new AsyncDisposableStack()
+  // no-mistakes-disable-next-line postgres-no-test-state-mutation -- Planner statistics require a unique, empty database with no concurrent writers.
+  await write(`/* createScanProbeDatabase */ CREATE DATABASE "${database}" TEMPLATE template0`)
+  cleanup.defer(async () => {
+    // no-mistakes-disable-next-line postgres-no-test-state-mutation -- Registered only after creating this UUID-named database and run after its pool closes.
+    await write(`/* dropScanProbeDatabase */ DROP DATABASE "${database}"`)
+  })
+  const pool = new Pool({ connectionString: url.href, max: 1 })
+  cleanup.defer(() => pool.end())
+  await using transaction = await beginTransaction({ client: pool })
+  // no-mistakes-disable-next-line postgres-no-test-state-mutation -- This table belongs to the private database and rolls back with the fixture transaction.
+  await transaction(`/* createScanProbeUsers */
+    CREATE TABLE users (id uuid PRIMARY KEY, markdown text NOT NULL)`)
+  // Spread a full ANALYZE sample over enough heap pages to favor a single primary-key lookup.
+  const { rows } = await transaction<{ id: string }>(`/* seedScanProbeUsers */
+    INSERT INTO users (id, markdown)
+    SELECT uuidv7(), repeat('x', 1500) FROM generate_series(1, 100)
+    RETURNING id`)
+  await transaction('/* analyzeScanProbeUsers */ ANALYZE users')
+  return await capture(transaction, rows[0]!.id)
+}

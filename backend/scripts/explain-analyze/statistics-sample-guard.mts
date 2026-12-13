@@ -1,7 +1,7 @@
 import { collectPlanNodes, type ExplainResult } from '@vouchington/explain-plan'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 import { write, type TransactionQuery } from '@data-stores/psql'
-import { getScenarioContract } from './plan-expectations.mts'
+import { getScenarioContract, type ScenarioPlanContract } from './plan-expectations.mts'
 import { assertBoundedIndexRead } from './plan-max-processed-rows.mts'
 import { summarizePlan } from './plan-summary.mts'
 import { baseRelationName } from './plan-nodes.mts'
@@ -50,8 +50,10 @@ export interface RelationStatistics {
  * partitioned parent resolves to the leaves the plan scanned, whose statistics the planner used.
  * A relation leaves the sample check only after its additional index check passes.
  */
-export function gatedRelationReads(result: ExplainResult): RelationRead[] {
-  const { expectations } = getScenarioContract(result.scenario_id ?? '')
+export function gatedRelationReads(
+  result: ExplainResult,
+  { expectations } = getScenarioContract(result.scenario_id ?? ''),
+): RelationRead[] {
   const gated = new Set(
     expectations.flatMap(expectation =>
       expectation.kind === 'maxProcessedRows' || expectation.kind === 'noSeqScan'
@@ -135,9 +137,10 @@ interface StatisticsRow {
 /** Preserve sample warnings as context for plan variation between runs. */
 export async function reportGatedTableSample(
   result: ExplainResult,
+  contract: ScenarioPlanContract,
   transaction?: TransactionQuery,
 ): Promise<void> {
-  const reads = gatedRelationReads(result)
+  const reads = gatedRelationReads(result, contract)
   if (reads.length === 0) return
   const query = transaction ?? write
   const { rows } = await query<StatisticsRow>(
