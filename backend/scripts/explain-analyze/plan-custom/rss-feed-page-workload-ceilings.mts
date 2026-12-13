@@ -1,5 +1,10 @@
 import type { PlanNode } from '@vouchington/explain-plan'
 
+import { rssFeedItemsWorkMaxValues } from '@services/rss-feed-items/work-limits'
+
+// The merge may leave one pending delivery in the other arm.
+const shareDriverRows = rssFeedItemsWorkMaxValues.feed_inspected_row_cap + 1
+
 // Maxima across both plan modes and passes in hosted run 46393219575 on 3f78a0c774.
 export const RSS_FEED_PAGE_CEILINGS: Readonly<
   Record<string, readonly [driverRows: number, sharedBlocks: number]>
@@ -17,6 +22,9 @@ export const RSS_FEED_PAGE_CEILINGS: Readonly<
   'rss-feed-item-feed-sparse-follows-first': [7, 450],
   'rss-feed-item-feed-sparse-follows-after': [10, 250],
   'rss-feed-item-feed-related-posts': [10_000, 398_577],
+  // Keep both pages within the same viewer's heavy-follow block budgets.
+  'rss-feed-item-feed-share-backlog': [shareDriverRows, 6_423],
+  'rss-feed-item-feed-share-backlog-after': [shareDriverRows, 3_431],
   'rss-feed-item-feed-heavy-follows': [307, 6_423],
   'rss-feed-item-feed-heavy-follows-after': [52, 3_431],
   'rss-feed-item-feed-heavy-follow-rss-feeds': [307, 5_141],

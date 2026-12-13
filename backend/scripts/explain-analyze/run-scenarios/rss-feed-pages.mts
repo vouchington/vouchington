@@ -25,9 +25,14 @@ const feedPageExpectations = [
   },
 ] as const
 
-export function registerRssFeedPageScenario(scenarioId: string, allowEmptyResult = false): void {
+export function registerRssFeedPageScenario(
+  scenarioId: string,
+  allowEmptyResult = false,
+  seededRows?: Record<string, number>,
+): void {
   registerScenarioContract(scenarioId, {
     expectations: feedPageExpectations,
+    seededRows,
     allowEmptyResult,
     crossPartition: {
       rss_feed_items: 'The personalized feed ranks source and topic matches within seven days.',
