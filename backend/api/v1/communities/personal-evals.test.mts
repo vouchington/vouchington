@@ -1,0 +1,217 @@
+import { savePersonalKey } from '@services/evals/provider-keys'
+import { createPersonalSuite } from '@services/eval-runner/personal'
+import { softDeleteTestUserAndWaitBeforeCommit } from '@voucha/test-helpers/entities/users-lifecycle'
+import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
+import { getTestPostgresBackendProcessId } from '@voucha/test-helpers/postgres-lock-wait'
+import { addEvalCase } from '@services/evals'
+import { restrictEvalSource } from '../../../test-helpers/data-stores/psql/eval-runner.mts'
+import { createClassifierFixture } from '../../../test-helpers/data-stores/psql/classifiers.mts'
+import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
+import { processEvalJob } from '@services/eval-runner'
+import { randomBytes } from 'node:crypto'
+import { evalConfig } from '@services/evals/config'
+import { vi, describe, expect, it, onTestFinished } from 'vitest'
+import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
+import {
+  createTestUser,
+  insertTestCommunity,
+  insertTestCommunityMember,
+} from '@voucha/test-helpers'
+import { createRequest } from '@voucha/test-helpers/api/server'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+
+async function setupModerator(enabled: boolean) {
+  await moderatorEvalsConfig.waitForInitialization()
+  onTestFinished(
+    overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled, plus_slots: 1 }),
+  )
+  const moderator = await createTestUser()
+  const community = await insertTestCommunity({ createdById: moderator.id })
+  await insertTestCommunityMember({
+    communityId: community.id,
+    userId: moderator.id,
+    role: 'owner',
+  })
+  const request = createRequest()
+  await request.authenticateAs(moderator)
+  return {
+    request,
+    moderator,
+    community,
+    path: `/api/v1/communities/${community.slug}/personal-evals`,
+  }
+}
+
+describe('personal eval controls', () => {
+  it.each(['createPersonalSuite', 'savePersonalKey'])(
+    'blocks %s behind account deletion',
+    async queryMarker => {
+      vi.stubEnv(
+        'VOUCHA_STORED_SECRET_ENCRYPTION_KEYS',
+        `test:base64url:${randomBytes(32).toString('base64url')}`,
+      )
+      onTestFinished(() => {
+        vi.unstubAllEnvs()
+      })
+      const { moderator, community } = await setupModerator(true)
+      onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
+      const release = Promise.withResolvers<void>()
+      const ready = Promise.withResolvers<void>()
+      let holderProcessId = 0
+      const deleting = softDeleteTestUserAndWaitBeforeCommit(
+        moderator.id,
+        release.promise,
+        ready.resolve,
+        async query => {
+          holderProcessId = await getTestPostgresBackendProcessId(query)
+        },
+      )
+      try {
+        await ready.promise
+        await expect(
+          withTestOwnedPostgresWait(
+            {
+              holderProcessId,
+              pool: 'write',
+              lock: { kind: 'transaction' },
+              queryMarker,
+              releaseHolder: async () => {
+                release.resolve()
+                await deleting
+              },
+            },
+            async waitForLock => {
+              const creating =
+                queryMarker === 'savePersonalKey'
+                  ? savePersonalKey(
+                      moderator.id,
+                      'openai',
+                      randomBytes(32).toString('hex'),
+                      async () => true,
+                    )
+                  : createPersonalSuite(moderator.id, community.id, {
+                      rule: 'Mentions dogs',
+                      text: 'A cat',
+                      matches: false,
+                    })
+              await waitForLock(creating)
+              release.resolve()
+              return creating
+            },
+          ),
+        ).rejects.toMatchObject({ code: '23514' })
+      } finally {
+        release.resolve()
+        await deleting
+      }
+    },
+  )
+  it('omits a mixed suite even when the first sample is custom', async () => {
+    const { moderator, request, path, community } = await setupModerator(true)
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
+    const { id } = await createPersonalSuite(moderator.id, community.id, {
+      rule: 'Mentions dogs',
+      text: 'A cat',
+      matches: false,
+    })
+    const { postId } = await createClassifierFixture()
+    // Seed through an administrator so adding the second case does not launch a platform pilot.
+    const admin = await createTestUser({ administrator: true })
+    const caseId = await addEvalCase(admin.id, {
+      evalSetId: id,
+      source: { kind: 'custom', title: 'Example', body: 'A dog' },
+      priority: 'medium',
+      required: true,
+      expectedLabels: ['a'],
+      candidates: [{ key: 'a', title: 'Rule', body: 'Mentions dogs' }],
+    })
+    expect((await request.get(path).expect(200)).body.sets).toHaveLength(1)
+    await restrictEvalSource(caseId, postId, 'restricted')
+    expect((await request.get(path).expect(200)).body.sets).toEqual([])
+  })
+  it('denies reads and saves when the moderator rollout is disabled', async () => {
+    const { request, path } = await setupModerator(false)
+    await request.get(path).expect(404)
+    await request.put(path).send({}).expect(404)
+  })
+  it('allows a free moderator to list their keys and rejects invalid credentials without echoing them', async () => {
+    const { request, path } = await setupModerator(true)
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
+    const response = await request.get(path).expect(200)
+    expect(response.body).toMatchObject({ keys: [], sets: [] })
+    await request
+      .post(`${path}/suites`)
+      .send({ rule: 'Mentions dogs', text: 'A dog', matches: true })
+      .expect(200)
+    const updated = await request.get(path).expect(200)
+    expect(updated.body.sets).toHaveLength(1)
+    const key = 'invalid credential containing spaces'
+    const failure = await request.put(path).send({ provider: 'openai', api_key: key }).expect(400)
+    expect(failure.text).not.toContain(key)
+  })
+
+  it('verifies, schedules and revokes a personal credential without returning it', async () => {
+    const { request, path } = await setupModerator(true)
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true, runs_per_set: 1 }),
+    )
+    onTestFinished(() => {
+      vi.unstubAllEnvs()
+    })
+    vi.stubEnv(
+      'VOUCHA_STORED_SECRET_ENCRYPTION_KEYS',
+      `test:base64url:${randomBytes(32).toString('base64url')}`,
+    )
+    const key = randomBytes(32).toString('hex')
+    const fixture = createVertexHttpFixture()
+    fixture.agent
+      .get('https://generativelanguage.googleapis.com')
+      .intercept({
+        method: 'GET',
+        path: '/v1beta/models/gemini-3.5-flash',
+        headers: { 'x-goog-api-key': key },
+      })
+      .reply(200, { name: 'gemini-3.5-flash' })
+    const saved = await fixture.run(async () =>
+      request.put(path).send({ provider: 'gemini', api_key: key }).expect(200),
+    )
+    expect(saved.body.key).toStrictEqual({
+      id: expect.any(String),
+      provider: 'gemini',
+      last_four: key.slice(-4),
+    })
+    const suite = await request
+      .post(`${path}/suites`)
+      .send({ rule: 'Mentions dogs', text: 'A cat', matches: false })
+      .expect(200)
+    const run = await request
+      .post(path)
+      .send({ set_id: suite.body.id, key_id: saved.body.key.id })
+      .expect(200)
+    expect(run.text).not.toContain(key)
+    const queued = await request.get(path).expect(200)
+    expect(queued.body.sets[0].preview).toContain('Mentions dogs')
+    expect(queued.body.runs).toMatchObject([
+      { id: run.body.id, status: 'queued', model: 'gemini-3.5-flash' },
+    ])
+    // A newer submission fills the history window before the older one publishes.
+    const newer = await request
+      .post(path)
+      .send({ set_id: suite.body.id, key_id: saved.body.key.id })
+      .expect(200)
+    const deps = {
+      personalGenerate: async () => {
+        throw new Error('unavailable')
+      },
+    }
+    // Ungraded provider errors leave round two undecided, so each job needs both steps.
+    await processEvalJob(newer.body.id, deps)
+    await processEvalJob(newer.body.id, deps)
+    await processEvalJob(run.body.id, deps)
+    await processEvalJob(run.body.id, deps)
+    const finished = await request.get(path).expect(200)
+    expect(finished.body.runs).toMatchObject([{ id: run.body.id, status: 'failed', errors: 3 }])
+    await request.delete(`/api/v1/my/eval-provider-keys/${saved.body.key.id}`).expect(200)
+    expect((await request.get(path).expect(200)).body.keys).toEqual([])
+  })
+})

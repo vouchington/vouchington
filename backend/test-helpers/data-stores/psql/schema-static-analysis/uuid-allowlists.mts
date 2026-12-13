@@ -18,6 +18,7 @@ import { TOPIC_MERGE_UUID_COLUMNS_WITHOUT_KEYS } from '../../../topic-merge-sche
 import { OPERATIONAL_RETENTION_UUID_COLUMNS_WITHOUT_KEYS } from './operational-retention-uuid-allowlists.mts'
 import { MODERATION_LIFECYCLE_UUID_COLUMNS_WITHOUT_KEYS } from './moderation-lifecycle-uuid-allowlists.mts'
 export const ALLOWED_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
+  ['eval_runs.job_id', 'The submission ID outlives the consumed job and never authorizes access.'],
   [
     'eval_runs.byo_key_id',
     'Historical billing attribution survives key deletion and never authorizes provider access.',

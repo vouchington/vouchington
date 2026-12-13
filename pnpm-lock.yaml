@@ -986,6 +986,9 @@ importers:
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../services/entity-relations
+      '@services/eval-runner':
+        specifier: workspace:^
+        version: link:../services/eval-runner
       '@services/evals':
         specifier: workspace:^
         version: link:../services/evals
@@ -7312,6 +7315,9 @@ importers:
       '@services/ai-usage':
         specifier: workspace:^
         version: link:../ai-usage
+      '@services/classifiers':
+        specifier: workspace:^
+        version: link:../classifiers
       '@services/evals':
         specifier: workspace:^
         version: link:../evals
@@ -7352,6 +7358,9 @@ importers:
       '@modules/on-error':
         specifier: workspace:^
         version: link:../../modules/on-error
+      '@modules/token-secrets':
+        specifier: workspace:^
+        version: link:../../modules/token-secrets
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils

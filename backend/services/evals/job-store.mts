@@ -104,8 +104,12 @@ export async function claimEvalJob(id: string) {
   return rows[0]
 }
 
-export async function checkpointEvalJob(job: EvalJob, delaySeconds: number) {
-  const { rowCount } = await write(
+export async function checkpointEvalJob(
+  job: EvalJob,
+  delaySeconds: number,
+  { query = write }: { query?: QueryExecutor } = {},
+) {
+  const { rowCount } = await query(
     `/* checkpointEvalJob */
      UPDATE eval_jobs SET progress = $3, has_pending_receipts = $5, due_at = now() + make_interval(secs => $4)
      WHERE id = $1 AND revision = $2`,

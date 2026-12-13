@@ -1,3 +1,4 @@
+import { validatePersonalCredential } from './validate-key.mts'
 import { wire } from '../../test-helpers/batch-wire.mts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createJsonProvider } from './json-provider.mts'
@@ -64,6 +65,13 @@ describe('JSON batches', () => {
   })
   afterEach(() => {
     vi.unstubAllEnvs()
+  })
+
+  it.each([anthropic, openai])('validates $provider with one metadata request', async selection => {
+    replay.respondWith(wire({ id: selection.model }))
+    expect(await validatePersonalCredential(selection, 'personal')).toBe(true)
+    expect(replay.requests).toHaveLength(1)
+    expect(replay.requests[0]?.method).toBe('GET')
   })
 
   it('submits structured Messages on the selected key and leaves a running batch pending', async () => {

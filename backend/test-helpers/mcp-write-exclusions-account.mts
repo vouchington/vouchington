@@ -79,6 +79,7 @@ export const accountExclusions = [
   ...profile('They mint or revoke other credentials', [
     'POST /my/api-keys',
     'DELETE /my/api-keys/:id',
+    'DELETE /my/eval-provider-keys/:keyId',
     'POST /my/api-keys/:id/rotate',
     'POST /my/oauth-apps',
     'PATCH /my/oauth-apps/:id',

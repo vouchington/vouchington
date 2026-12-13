@@ -49,6 +49,10 @@ Contract names covered by wildcard rows or prose are listed here for exact-name 
 | Optional product integrations  | OAuth secrets, `STRIPE_SECRET_KEY`, Apple App Store credentials, `GOOGLE_RECAPTCHA_*`, `GOOGLE_WEB_RISK_API_KEY`                                                         | See [Stripe locally](local-development/reference-stripe-local.md) or configure per provider.                                    |
 | Deployment/CI only             | Lambda webhook shared keys, deployed Turnstile secrets, Cloudflare Worker deploy secrets                                                                                 | Not needed for normal local app startup.                                                                                        |
 
+Personal eval credentials are rewrapped only on use. Keep old keys in
+`VOUCHA_STORED_SECRET_ENCRYPTION_KEYS` on API servers and workers while
+`SELECT DISTINCT kek_id FROM eval_provider_keys` lists them or other consumers need them.
+
 ## Configs
 
 | Status                         | Names                                                                                                                                                                                                                                                            | Notes                                                                                                                                                                                                    |

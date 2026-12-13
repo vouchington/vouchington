@@ -28,16 +28,18 @@ describe('AI usage row retention', () => {
     const now = new Date(cutoff.getTime() + 180 * DAY_MS)
     const user = await createTestUser()
     const community = await insertTestCommunity({ createdById: user.id })
-    const insertUsage = async (at: Date, costMicrounits: number) => {
+    const insertUsage = async (at: Date, costMicrounits: number, agentSlug = 'eval') => {
       const id = await insertTestAiUsageRecord({
         id: uuidv7({ msecs: at.getTime() }),
         communityId: community.id,
         costMicrounits,
+        agentSlug,
       })
       ids.push(id)
       return id
     }
     const expired = await insertUsage(older, 11)
+    await insertUsage(older, 100, 'eval-byo')
     const protectedUsage = await insertUsage(older, 17)
     const current = await insertUsage(cutoff, 21)
     const oldKey = await insertTestAiUsageResponseKey(uuidv7({ msecs: older.getTime() }), expired)
@@ -75,7 +77,7 @@ describe('AI usage row retention', () => {
       restore()
     }
 
-    expect((await run(now)).histories[kind].changed).toBe(1)
+    expect((await run(now)).histories[kind].changed).toBe(2)
     expect(await readRemainingHistoryIds(kind, ids)).toEqual([protectedUsage, current])
     expect(await readTestAiUsageResponseKey(oldKey)).toBeNull()
     expect(await readTestAiUsageResponseKey(freshKey)).toMatchObject({

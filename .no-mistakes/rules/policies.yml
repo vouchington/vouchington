@@ -3034,6 +3034,8 @@
               reason: 'Device and session ids are issued in signed tokens, not stored in a table',
             }
     allow:
+      - object: column:eval_runs.job_id
+        reason: 'The submission ID outlives the consumed job and never authorizes access.'
       - object: column:eval_runs.byo_key_id
         reason: 'Historical billing attribution survives key deletion and never authorizes provider access.'
       - object: column:vote_ballot_cleanup_cursors.sweep_cutoff_id

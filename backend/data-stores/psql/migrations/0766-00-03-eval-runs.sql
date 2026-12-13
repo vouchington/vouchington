@@ -12,6 +12,7 @@ CREATE TABLE eval_runs (
   community_id UUID,
   requested_by_id UUID,
   byo_key_id UUID,
+  job_id UUID,
   status eval_run_statuses NOT NULL,
   attempts_per_arm INTEGER NOT NULL,
   is_complete_suite BOOLEAN NOT NULL,
@@ -41,6 +42,7 @@ COMMENT ON COLUMN eval_runs.eval_set_id IS 'Set evaluated, also the history and 
 COMMENT ON COLUMN eval_runs.classifier_id IS 'Binds every arm to the classifier targeted by this set.';
 COMMENT ON COLUMN eval_runs.community_id IS 'Owning community copied from the set, null for global history.';
 COMMENT ON COLUMN eval_runs.requested_by_id IS 'Requester, cleared on account deletion.';
+COMMENT ON COLUMN eval_runs.job_id IS 'Submission identifier retained after consuming the job for result correlation only. Never authorizes access.';
 COMMENT ON COLUMN eval_runs.byo_key_id IS 'Opaque historical key reference, null for platform billing. Never authorizes provider access.';
 COMMENT ON COLUMN eval_runs.status IS 'Terminal outcome including partial failures.';
 COMMENT ON COLUMN eval_runs.is_complete_suite IS 'Whether admission required every planned attempt regardless of earlier grades.';

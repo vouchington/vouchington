@@ -1,3 +1,5 @@
+import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
+import { getEvalConfig } from '@services/evals/config'
 import type { Context } from '@jongleberry/api-server'
 import {
   claimCommunityClassifierSlot,
@@ -43,6 +45,9 @@ app
       path: ctx.params,
     })
     ctx.json({
+      ...(communityId && moderatorEvalsEnabled() && getEvalConfig().moderatorEnabled
+        ? { personal_evals_enabled: true }
+        : {}),
       classifier_slot: communityId
         ? await getCommunityClassifierSlotView(currentUser.id, communityId)
         : null,

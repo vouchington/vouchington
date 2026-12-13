@@ -42727,6 +42727,13 @@
         "additionalProperties": false
       }
     },
+    "DELETE:/api/v1/my/eval-provider-keys/:keyId": {
+      "path": {
+        "properties": { "keyId": { "format": "uuid", "type": "string" } },
+        "required": ["keyId"],
+        "type": "object"
+      }
+    },
     "DELETE:/api/v1/my/experience-series/:id/:predicate": {
       "path": {
         "properties": {
@@ -44404,6 +44411,17 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/communities/:idOrSlug/personal-evals": {
+      "path": {
+        "properties": { "idOrSlug": { "type": "string" } },
+        "required": ["idOrSlug"],
+        "type": "object"
+      },
+      "query": {
+        "properties": { "before": { "type": "string", "format": "uuid" } },
+        "type": "object"
+      }
+    },
     "GET:/api/v1/communities/:idOrSlug/pinned-posts": {
       "path": {
         "properties": {
@@ -45944,6 +45962,13 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      }
+    },
+    "GET:/api/v1/my/eval-provider-keys": {
+      "query": {
+        "additionalProperties": false,
+        "properties": {},
         "type": "object"
       }
     },
@@ -49961,6 +49986,39 @@
         "type": "object"
       }
     },
+    "POST:/api/v1/communities/:idOrSlug/personal-evals": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "key_id": { "format": "uuid", "type": "string" },
+          "set_id": { "format": "uuid", "type": "string" }
+        },
+        "required": ["set_id", "key_id"],
+        "type": "object"
+      },
+      "path": {
+        "properties": { "idOrSlug": { "type": "string" } },
+        "required": ["idOrSlug"],
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/communities/:idOrSlug/personal-evals/suites": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "matches": { "type": "boolean" },
+          "rule": { "maxLength": 10000, "minLength": 1, "type": "string" },
+          "text": { "maxLength": 10000, "minLength": 1, "type": "string" }
+        },
+        "required": ["rule", "text", "matches"],
+        "type": "object"
+      },
+      "path": {
+        "properties": { "idOrSlug": { "type": "string" } },
+        "required": ["idOrSlug"],
+        "type": "object"
+      }
+    },
     "POST:/api/v1/communities/:idOrSlug/posts": {
       "body": {
         "additionalProperties": false,
@@ -52607,6 +52665,22 @@
             "type": "string"
           }
         },
+        "required": ["idOrSlug"],
+        "type": "object"
+      }
+    },
+    "PUT:/api/v1/communities/:idOrSlug/personal-evals": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "api_key": { "maxLength": 512, "minLength": 12, "type": "string" },
+          "provider": { "enum": ["anthropic", "openai", "gemini"], "type": "string" }
+        },
+        "required": ["provider", "api_key"],
+        "type": "object"
+      },
+      "path": {
+        "properties": { "idOrSlug": { "type": "string" } },
         "required": ["idOrSlug"],
         "type": "object"
       }

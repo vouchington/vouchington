@@ -62,7 +62,9 @@ export function nextStep(progress: Progress, cases: Snapshot[]) {
   for (const [index, arm] of arms.entries()) {
     if (
       observed.has(arm.prompt_version_id) ||
-      (arm.provider !== 'openai' && arm.provider_batch_ids.length < progress.round - 1)
+      (progress.keyId === null &&
+        arm.provider !== 'openai' &&
+        arm.provider_batch_ids.length < progress.round - 1)
     )
       continue
     progress.armIndex = index

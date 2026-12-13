@@ -46,6 +46,12 @@ describe('getCommunityAiCostTotals', () => {
         communityId: communities[2]!.id,
         costMicrounits: nextCost,
       }),
+      insertTestAiUsageRecord({
+        id: getMinUuidv7ForDate(new Date(dayStartMs + 3)),
+        communityId: communities[2]!.id,
+        agentSlug: 'eval-byo',
+        costMicrounits: 500,
+      }),
     ])
 
     const tiedIds = communities

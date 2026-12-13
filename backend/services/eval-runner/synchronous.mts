@@ -1,16 +1,20 @@
+import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
+import { createJsonProvider, type JsonBatchResult } from '@modules/model-providers'
+import { claimPersonalCall } from '@services/evals/provider-keys'
+import { prepareEvalRequest, evalPilotFailure } from './execution.mts'
+import assert from 'http-assert'
 import { getEvalConfig } from '@services/evals/config'
 import type { Prompt } from '@services/evals/admission'
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import { prepareEvalDecision, runEvalDecision } from './decisions.mts'
 import { saveRunnerAttempt, type UsageWriter } from './usage.mts'
-import { evalPilotFailure } from './execution.mts'
 import { checkpointImmediateStep } from './history.mts'
 import { reportFailure } from './failures.mts'
 import { armGrades, countGrade, decided, type planRequests } from './rounds.mts'
-import type { JsonBatchResult } from '@modules/model-providers'
 
 export type DecisionDependencies = {
+  personalGenerate?: typeof import('@modules/model-providers').generateJson<unknown>
   recordUsage?: UsageWriter
   decide?: typeof runEvalDecision
   checkCap?: typeof assertDailySpendCapNotBreached
@@ -50,22 +54,66 @@ export async function scoreDecisions(
     let result: JsonBatchResult<unknown> = { error: 'provider' }
     let detail: ReturnType<typeof reportFailure> | undefined
     if (p.phase === 'ready' && !capped) {
-      let request
+      let dispatch: (() => Promise<JsonBatchResult<unknown> | undefined>) | undefined
       try {
-        request = await prepareEvalDecision(prompt.prompt, snapshot, prompt.community_prompt)
+        const keyId = p.keyId
+        if (keyId !== null) {
+          const provider = arm.provider
+          assert(provider !== 'typesafe', 403, 'Eval key unavailable')
+          const request = await prepareEvalRequest(
+            prompt.prompt,
+            snapshot,
+            job.requested_by_id,
+            prompt.community_prompt,
+          )
+          dispatch = async () => {
+            assert(moderatorEvalsEnabled(), 404, 'Personal eval keys unavailable')
+            const key = await claimPersonalCall(job, keyId, provider)
+            if (key === undefined) return undefined
+            const client = createJsonProvider({ provider, model: arm.model }, key)
+            const options = {
+              signal: AbortSignal.timeout(
+                p.pilot ? getEvalConfig().pilotTimeoutSeconds * 1000 : 30_000,
+              ),
+            }
+            try {
+              const generated = deps.personalGenerate
+                ? await deps.personalGenerate({ provider, model: arm.model }, request, options)
+                : await client.generate(request, options)
+              return { result: generated }
+            } catch (err) {
+              detail = reportFailure(job, 'personal', err)
+              return evalPilotFailure(err, options.signal)
+            }
+          }
+        } else {
+          const request = await prepareEvalDecision(
+            prompt.prompt,
+            snapshot,
+            prompt.community_prompt,
+          )
+          dispatch = () => (deps.decide ?? runEvalDecision)(prompt.model, request)
+        }
       } catch (err) {
         if (!(err instanceof TypeError || err instanceof RangeError)) throw err
         result = { error: 'invalid_output' }
       }
-      if (request) {
-        capped = Boolean(await (deps.checkCap ?? assertDailySpendCapNotBreached)('eval'))
+      if (dispatch) {
+        capped =
+          p.keyId === null &&
+          Boolean(await (deps.checkCap ?? assertDailySpendCapNotBreached)('eval'))
         if (!capped) {
-          p.phase = 'submitting'
-          // no-mistakes-disable-next-line query-reached-per-item: fence each physical Decisions call against replay before any spend
-          if (!(await checkpointEvalJob(job, 600))) return false
+          if (p.keyId === null) {
+            p.phase = 'submitting'
+            // no-mistakes-disable-next-line query-reached-per-item: fence each physical Decisions call against replay before any spend
+            if (!(await checkpointEvalJob(job, 600))) return false
+          }
           try {
-            result = await (deps.decide ?? runEvalDecision)(prompt.model, request)
+            const response = await dispatch()
+            if (!response) return false
+            result = response
           } catch (err) {
+            if (p.keyId !== null) throw err
             detail = reportFailure(job, 'decisions', err)
             result = evalPilotFailure(err)
           }
@@ -80,7 +128,7 @@ export async function scoreDecisions(
         promptVersionId: arm.prompt_version_id,
         attemptNumber: ordinal,
         communityId: job.community_id,
-        byo: false,
+        byo: p.keyId !== null,
         threshold: prompt.threshold,
         result,
         detail,

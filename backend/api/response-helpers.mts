@@ -21,6 +21,7 @@ export { setAnonymousPublicCacheHeaders } from './cache-headers.mts'
 const SUSPENDED_EXCEPTION_ROUTES = [
   'POST:/api/v1/appeals',
   'DELETE:/api/v1/my/consents/:type',
+  'DELETE:/api/v1/my/eval-provider-keys/:keyId',
   'DELETE:/api/v1/users/:idOrSlug',
   'POST:/api/v1/users/:idOrSlug/data-request',
   'POST:/api/v1/memberships/billing-portal-sessions',
