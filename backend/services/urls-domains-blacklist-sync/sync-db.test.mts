@@ -1,4 +1,4 @@
-import { unblockHostname } from '@services/hostname-blocking/unblock-hostname'
+import { unblockHostname } from '@services/hostname-blocking'
 import { expect, it, describe } from 'vitest'
 import {
   createTestUser,

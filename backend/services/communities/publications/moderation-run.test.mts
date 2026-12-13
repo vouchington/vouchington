@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { createCommunityModerationRunAdapter } from '@services/community-agent-prompts/moderation-run-adapter'
+import { createCommunityModerationRunAdapter } from '../../community-agent-prompts/moderation-run-adapter.mts'
 import { requestClassifierRuns } from '@services/classifier-runs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { PrivateUser } from '@services/users/types'
