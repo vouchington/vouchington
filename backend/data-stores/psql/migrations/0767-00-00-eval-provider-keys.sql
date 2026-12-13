@@ -6,12 +6,11 @@ CREATE TABLE eval_provider_keys (
   ciphertext BYTEA NOT NULL CHECK (octet_length(ciphertext) > 32),
   kek_id TEXT NOT NULL,
   last_four TEXT NOT NULL CHECK (length(last_four) = 4),
-  CONSTRAINT uq_eval_provider_keys__owner_provider UNIQUE (user_id, provider)
+  CONSTRAINT uq_eval_provider_keys__owner_provider UNIQUE (user_id, provider),
+  CONSTRAINT fk_eval_provider_keys__owner FOREIGN KEY (user_id) REFERENCES users ON DELETE CASCADE
 );
-ALTER TABLE eval_provider_keys ADD CONSTRAINT fk_eval_provider_keys__owner
-  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE NOT VALID;
 
-COMMENT ON TABLE eval_provider_keys IS 'One replaceable personal eval credential per user and provider.';
+COMMENT ON TABLE eval_provider_keys IS 'One personal eval credential per user and provider until replacement, revocation or account deletion.';
 COMMENT ON COLUMN eval_provider_keys.id IS 'Replacement changes the id so queued jobs cannot switch accounts.';
 COMMENT ON COLUMN eval_provider_keys.user_id IS 'Only this user can select or revoke the credential.';
 COMMENT ON COLUMN eval_provider_keys.provider IS 'Provider authenticated with the ciphertext.';

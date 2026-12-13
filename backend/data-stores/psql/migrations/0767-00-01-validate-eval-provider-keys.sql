@@ -1,1 +1,0 @@
-ALTER TABLE eval_provider_keys VALIDATE CONSTRAINT fk_eval_provider_keys__owner;
