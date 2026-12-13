@@ -227,7 +227,7 @@ describe('findStaleSampleBaseline', () => {
 
   it('accepts an overflow seen in either capture', () => {
     const observed = {
-      ...capturedGuidPlan('example', {}),
+      ...capturedPlan('example', {}),
       sample_overflow_rows: { copyright_notices: 42_000 },
     }
     expect(findStaleSampleBaseline([observed], [], ['copyright-recovery'])).toEqual([])

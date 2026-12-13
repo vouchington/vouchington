@@ -125,7 +125,6 @@ export const SAMPLE_CONTRIBUTORS: Readonly<
   url_hostnames: ['embeddings-capacity', 'notifications-memberships'],
   urls: ['feeds-search', 'topics-retention'],
   user_email_addresses: ['feeds-search', 'notifications-memberships', 'posts-moderation'],
-  user_landing_page_candidates: ['notifications-memberships'],
   user_roles: ['partition'],
   user_sessions: ['feeds-search', 'notifications-memberships'],
 }
