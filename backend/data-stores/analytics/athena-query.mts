@@ -42,11 +42,13 @@ export class AthenaQueryError extends Error {
   readonly queryExecutionId: string | undefined
   readonly state: string | undefined
   readonly reason: string | undefined
+  readonly extra: Record<string, unknown>
   constructor(message: string, queryExecutionId?: string, state?: string, reason?: string) {
     super(message)
     this.queryExecutionId = queryExecutionId
     this.state = state
     this.reason = reason
+    this.extra = { queryExecutionId, state, reason }
   }
 }
 

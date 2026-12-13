@@ -131,6 +131,7 @@ describe('queryAthena', () => {
       name: 'AthenaQueryError',
       state: 'FAILED',
       reason: 'SYNTAX_ERROR',
+      extra: { queryExecutionId: 'q-1', state: 'FAILED', reason: 'SYNTAX_ERROR' },
     })
     expect(aws.stop).not.toHaveBeenCalled()
 
