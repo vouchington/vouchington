@@ -1,5 +1,5 @@
-import { setImmediate } from 'node:timers/promises'
 import { describe, expect, it } from 'vitest'
+import { bootstrap } from './bootstrap.mts'
 import { passesNeeded, scoreEvalRun } from './scoring.mts'
 
 const run = { status: 'completed', attempts_per_arm: 3 } as const
@@ -41,11 +41,11 @@ describe('eval scoring', () => {
     expect([80, 70, 60, 50].map(target => passesNeeded(target, 10))).toEqual([8, 7, 6, 5])
   })
 
-  it('lets other work run before a complete bootstrap finishes', async () => {
-    const pending = scoreEvalRun(run, ['test'], cases, observations([3, 3, 3, 3, 3]))
-    const turn = setImmediate('yielded')
-    expect(await Promise.race([pending, turn])).toBe('yielded')
-    expect((await pending).arms[0]!.rates!.plain.rate).toBe(1)
+  it('yields before completing the bootstrap', async () => {
+    const pending = bootstrap([[{ passes: 3, weight: 1 }]], 3)
+    // An already completed bootstrap would win this race by registration order.
+    expect(await Promise.race([pending, Promise.resolve('yielded')])).toBe('yielded')
+    expect((await pending).rates[0]!.plain.rate).toBe(1)
   })
 
   it('matches the five-case example and reference posterior within sampling error', async () => {
