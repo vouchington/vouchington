@@ -33,6 +33,14 @@ export const CAPACITY_FIXTURES = [
       'topic-merge-alias-move-tail-at-cap',
     ],
   },
+  {
+    name: 'topic-merge-preflight',
+    run: runTopicMergePreflightCapacityScenarios,
+    expected: [
+      'topic-merge-compatibility-preflight-at-cap',
+      'topic-merge-priority-preflight-at-cap',
+    ],
+  },
 ] as const
 
 export const CAPACITY_AUDIT_RUNNERS = [
@@ -42,7 +50,6 @@ export const CAPACITY_AUDIT_RUNNERS = [
   runRssFeedCollectionHydrationCapacity,
   runRssItemFeedHydrationCapacityScenario,
   runRssStorySearchCapacityScenarios,
-  runTopicMergePreflightCapacityScenarios,
   runNotificationPushRecoveryCapacityScenario,
   runWebPushSubscriptionCapacityScenario,
   runNotificationRssHydrationCapacity,
@@ -51,4 +58,12 @@ export const CAPACITY_AUDIT_RUNNERS = [
   runRssHardDeleteCrawlCapacityScenario,
   runRssItemFilterAndSourcePageScenarios,
   runSparseTopHashtagScenario,
+  {
+    name: 'topic-merge-preflight',
+    run: runTopicMergePreflightCapacityScenarios,
+    expected: [
+      'topic-merge-compatibility-preflight-at-cap',
+      'topic-merge-priority-preflight-at-cap',
+    ],
+  },
 ] as const

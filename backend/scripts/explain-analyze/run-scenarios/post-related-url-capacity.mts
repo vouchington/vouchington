@@ -11,7 +11,6 @@ import {
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import {
-  cleanupPostUrlCapacity,
   POST_URL_CAPACITY_SEED as seed,
   seedPostUrlCapacity,
 } from '../seed-data/post-related-url-capacity.mts'
@@ -20,7 +19,6 @@ export async function runPostUrlCapacityScenarios(): Promise<void> {
   await relationLimitsConfig.waitForInitialization()
   const previous = relationLimitsConfig.fields.get('post_related_url')
   try {
-    await cleanupPostUrlCapacity()
     await seedPostUrlCapacity()
     // Settle fixture visibility before costing the existing index-only access paths.
     await write('/* preparePostUrlCapacity */ VACUUM (ANALYZE) relation__post__related__url')
@@ -40,8 +38,6 @@ export async function runPostUrlCapacityScenarios(): Promise<void> {
   } finally {
     if (previous === undefined) relationLimitsConfig.fields.delete('post_related_url')
     else relationLimitsConfig.fields.set('post_related_url', previous)
-    await cleanupPostUrlCapacity()
-    await write('/* analyzePostUrlCapacityCleanup */ ANALYZE relation__post__related__url')
   }
 }
 

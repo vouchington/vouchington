@@ -101,11 +101,8 @@ export async function prepareCrawlDispatchScale() {
   await analyzeTestCrawlDispatchPlanTables()
   const seededRows = await countCrawlDispatchCandidateRows()
   return {
-    actorId: actor.id,
     hostname,
     hostnameId: target.hostname.id,
-    unrelatedHostnameId: unrelated.hostname.id,
-    postId: post.id,
     ownedUrlIds,
     afterId: target.id,
     sweepStartedAt,
@@ -113,38 +110,13 @@ export async function prepareCrawlDispatchScale() {
   }
 }
 
-/** Remove crawl-dispatch scale fixtures so later scenarios do not inherit skewed post-URL stats. */
+// The disposable database owns the SQL rows. Valkey outlives the copy.
 export async function cleanupCrawlDispatchScale(fixture: {
-  actorId: string
   hostname: string
-  hostnameId: string
-  unrelatedHostnameId: string
-  postId: string
   ownedUrlIds: readonly string[]
 }): Promise<void> {
   await removeTestCrawlUrlJobs(fixture.ownedUrlIds)
   await deleteTestRobotsTxtCache(fixture.hostname)
-  await write(
-    `/* cleanupCrawlDispatchScale:relations */ DELETE FROM relation__post__related__url WHERE subject_id = $1::uuid`,
-    [fixture.postId],
-  )
-  await write(`/* cleanupCrawlDispatchScale:post */ DELETE FROM posts WHERE id = $1::uuid`, [
-    fixture.postId,
-  ])
-  await write(
-    `/* cleanupCrawlDispatchScale:urls */ DELETE FROM urls WHERE hostname_id = ANY($1::uuid[])`,
-    [[fixture.hostnameId, fixture.unrelatedHostnameId]],
-  )
-  await write(
-    `/* cleanupCrawlDispatchScale:hostnames */ DELETE FROM url_hostnames WHERE id = ANY($1::uuid[])`,
-    [[fixture.hostnameId, fixture.unrelatedHostnameId]],
-  )
-  await write(`/* cleanupCrawlDispatchScale:actor */ DELETE FROM users WHERE id = $1::uuid`, [
-    fixture.actorId,
-  ])
-  await write(
-    `/* cleanupCrawlDispatchScale:vacuum */ VACUUM (ANALYZE) urls, url_crawl_states, url_hostnames, relation__post__related__url`,
-  )
 }
 
 async function countCrawlDispatchCandidateRows(): Promise<Record<string, number>> {

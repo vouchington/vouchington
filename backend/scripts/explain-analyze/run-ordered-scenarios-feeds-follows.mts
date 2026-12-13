@@ -1,3 +1,5 @@
+import { TOP_URL_RANKING_SCENARIO_IDS } from './top-url-ranking-scenario-ids.mts'
+import { runTopUrlRankingScenarios } from './run-scenarios/top-url-ranking.mts'
 import { runFeedAndMetricScenarios } from './run-scenarios/feed-and-metrics.mts'
 import { runTopicTextSearchCapacityScenario } from './run-scenarios/topic-search-text-capacity.mts'
 import { runSemanticTopicSearchScenario } from './run-scenarios/semantic-topic-search.mts'
@@ -19,3 +21,11 @@ export const FEEDS_FOLLOWS_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runStoryMemberPageScenarios,
   runStoryByIdScenario,
 ]
+
+export const FEED_FIXTURES = [
+  {
+    name: 'top-url-ranking',
+    run: runTopUrlRankingScenarios,
+    expected: TOP_URL_RANKING_SCENARIO_IDS,
+  },
+] as const
