@@ -2,21 +2,17 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PersonalEvals } from '../personal-evals'
 
-const { get, put, post, remove } = vi.hoisted(() => ({
+const { get, put, post, remove, create } = vi.hoisted(() => ({
+  create: vi.fn<VitestLooseMock>(),
   get: vi.fn<VitestLooseMock>(),
   put: vi.fn<VitestLooseMock>(),
   post: vi.fn<VitestLooseMock>(),
   remove: vi.fn<VitestLooseMock>(),
 }))
-vi.mock(
-  import('@/lib/api/client/instance'),
-  () =>
-    ({
-      clientApi: { get, put, post, delete: remove },
-    }) as unknown as typeof import('@/lib/api/client/instance'),
-)
+vi.mock(import('@/lib/api/client/personal-evals'), () => ({
+  personalEvals: () => ({ load: get, save: put, create, remove, run: post }),
+}))
 
-const path = '/api/v1/communities/books/personal-evals'
 const options = {
   keys: [{ provider: 'gemini', id: 'credential', last_four: '1234' }],
   models: { gemini: 'gemini-3.5-flash' },
@@ -47,7 +43,7 @@ describe('Personal evals', () => {
     await click('Older suites')
     await click('Run suite bbbbbbbbbbbb')
     expect(await screen.findByText('Eval queued.')).toBeVisible()
-    expect(post).toHaveBeenCalledWith(path, { set_id: 'suite-bbbbbbbbbbbb', key_id: 'credential' })
+    expect(post).toHaveBeenCalledWith('suite-bbbbbbbbbbbb', 'credential')
   })
   it('clears credentials, creates a custom case and revokes the selected key', async () => {
     render(<PersonalEvals slug='books' />)
@@ -58,18 +54,14 @@ describe('Personal evals', () => {
     await click('Save key')
     expect(await screen.findByText('Key verified and saved.')).toBeVisible()
     expect(input).toHaveValue('')
-    expect(put).toHaveBeenCalledWith(path, { provider: 'anthropic', api_key: 'test-credential' })
+    expect(put).toHaveBeenCalledWith('anthropic', 'test-credential')
     fireEvent.change(screen.getByLabelText('Rule to test'), { target: { value: 'Mentions dogs' } })
     fireEvent.change(screen.getByLabelText('Sample text'), { target: { value: 'A cat' } })
     await click('Create a shared community suite')
     expect(await screen.findByText('Suite created. Choose a key to run it.')).toBeVisible()
-    expect(post).toHaveBeenCalledWith(`${path}/suites`, {
-      rule: 'Mentions dogs',
-      text: 'A cat',
-      matches: false,
-    })
+    expect(create).toHaveBeenCalledWith('Mentions dogs', 'A cat', false)
     await click('Remove key')
-    await waitFor(() => expect(remove).toHaveBeenCalledWith(`${path}/credential`))
+    await waitFor(() => expect(remove).toHaveBeenCalledWith('credential'))
   })
   it('never displays raw credential or page errors', async () => {
     get.mockRejectedValueOnce(new Error('sensitive'))
