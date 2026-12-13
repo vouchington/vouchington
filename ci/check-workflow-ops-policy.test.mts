@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 
 import { describe, expect, it, onTestFinished } from 'vitest'
+import { loadWorkflowInventory } from './workflow-inventory.mts'
 import { checkWorkflowOpsPolicy } from './check-workflow-ops-policy.mts'
 
 const exec = promisify(execFile)
@@ -76,7 +77,10 @@ async function check(overrides: Record<string, string> = {}, untracked: string[]
   const { root, paths } = await writeTree(overrides)
   return checkWorkflowOpsPolicy(
     root,
-    paths.filter(path => path.startsWith('.github/workflows') && !untracked.includes(path)),
+    loadWorkflowInventory(
+      root,
+      paths.filter(path => !untracked.includes(path)),
+    ),
   )
 }
 
@@ -94,7 +98,7 @@ describe('static workflow ops scan', () => {
   it('passes a tracked workflow tree through the library and the CLI', async () => {
     const root = await createTrackedRoot()
 
-    expect(checkWorkflowOpsPolicy(root)).toEqual([])
+    expect(checkWorkflowOpsPolicy(root, loadWorkflowInventory(root))).toEqual([])
     expect((await exec(process.execPath, [checkerPath, root])).stdout).toBe(cliPassed)
   })
 
@@ -196,7 +200,7 @@ describe('static workflow ops scan', () => {
   it('passes extracted revision scripts through the library and the CLI', async () => {
     const root = await createTrackedRoot(extractedFiles)
 
-    expect(checkWorkflowOpsPolicy(root)).toEqual([])
+    expect(checkWorkflowOpsPolicy(root, loadWorkflowInventory(root))).toEqual([])
     expect((await exec(process.execPath, [checkerPath, root])).stdout).toBe(cliPassed)
   })
 
@@ -207,7 +211,7 @@ describe('static workflow ops scan', () => {
     })
     const violation = 'ci-detect-changes must resolve the merge queue head from HEAD'
 
-    expect(checkWorkflowOpsPolicy(root)).toEqual([violation])
+    expect(checkWorkflowOpsPolicy(root, loadWorkflowInventory(root))).toEqual([violation])
     await expect(exec(process.execPath, [checkerPath, root])).rejects.toMatchObject({
       code: 1,
       stderr: `${violation}\n`,

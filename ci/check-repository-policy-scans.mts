@@ -1,3 +1,5 @@
+import { trackedFiles } from './tracked-files.mts'
+import { loadWorkflowInventory } from './workflow-inventory.mts'
 import { checkWorkflowSafetyPolicy } from './check-workflow-safety-policy.mts'
 import { checkAgentWorkflowDocs } from './check-agent-workflow-doc-policy.mts'
 import { checkKnipDependencyPolicy } from './check-knip-dependency-policy.mts'
@@ -29,9 +31,11 @@ export async function checkRepositoryPolicyScans(root: string): Promise<void> {
   const toolingWorkflowProjectNames = buildToolingVitestArgs(['--workflow-projects']).filter(
     (_argument, index, args) => args[index - 1] === '--project',
   )
+  const workflows = loadWorkflowInventory(root)
+  const actionPaths = trackedFiles(root, ['.github/actions'])
   const violations = [
     ...checkWorkflowSafetyPolicy(root),
-    ...checkWorkflowOpsPolicy(root),
+    ...checkWorkflowOpsPolicy(root, workflows),
     ...checkWorkflowAreaCoveragePolicy(root),
     ...checkVitestProjectCommandPolicy(root, toolingWorkflowProjectNames),
     ...checkVitestReporterPolicy(root),
@@ -44,8 +48,8 @@ export async function checkRepositoryPolicyScans(root: string): Promise<void> {
     ...checkEmailCopyRegistry(root),
     ...checkWorkflowTestActionRefs(root),
     ...checkExplainDomainLayout(root),
-    ...checkWorkflowCheckoutPolicy(root),
-    ...checkWorkflowValkeyPolicy(root),
+    ...checkWorkflowCheckoutPolicy(root, workflows, actionPaths),
+    ...checkWorkflowValkeyPolicy(root, workflows),
     ...checkRouteSweepInventory(root),
   ]
   if (violations.length > 0) {
