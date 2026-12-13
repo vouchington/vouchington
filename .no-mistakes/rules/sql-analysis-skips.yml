@@ -428,7 +428,10 @@
 - name: runtime DML omits trigger-maintained updated_at
   rule: postgres-no-generated-column-writes
   scope: repository
-  exclude: ['**/test-helpers/**']
+  exclude:
+    - '**/test-helpers/**'
+    # Historical timestamps isolate the unscoped recovery watermark and force a cursor tie.
+    - backend/scripts/explain-analyze/run-scenarios/notification-push-recovery-capacity.mts
   severity: error
   options:
     unanalyzableSql: ignore
