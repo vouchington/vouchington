@@ -1,3 +1,4 @@
+import { runWithCapturedQueries, maybeCaptureQuery } from '@data-stores/psql/query-capture'
 import { runRawPoolCaptureProbe } from '@voucha/test-helpers/explain-query-capture'
 import { describe, expect, it } from 'vitest'
 import { captureNamedRawPoolQueries } from './raw-pool-query-capture.mts'
@@ -9,7 +10,11 @@ describe('raw pool query capture', () => {
     { label: 'successful callback', error: undefined },
     { label: 'failed callback', error: new Error('capture callback failed') },
   ])('captures parameters and restores pooled clients after a $label', async ({ error }) => {
-    const result = await runRawPoolCaptureProbe(install, error)
+    const { result, queries } = await runWithCapturedQueries(async () => {
+      maybeCaptureQuery('/* caller */ SELECT 1')
+      return runRawPoolCaptureProbe(install, error)
+    })
+    expect(queries.map(query => query.text)).toEqual(['/* caller */ SELECT 1'])
     expect(result.error).toBe(error)
     expect(result.reacquiredSameClient).toBe(true)
     expect(result.sameWrapperAfterReacquire).toBe(true)
@@ -24,6 +29,6 @@ describe('raw pool query capture', () => {
       [42],
       ['reacquired'],
     ])
-    expect(result.afterRestore).toEqual(result.beforeRestore)
+    expect(result.afterRestore).toEqual([])
   })
 })
