@@ -980,6 +980,8 @@
 {"id":"copy.extracted.communities.personalEvals.failed","value":"Não foi possível concluir a ação. Verifique a chave e a visibilidade do conjunto."},
 {"id":"copy.extracted.communities.personalEvals.key","value":"Chave de API"},
 {"id":"copy.extracted.communities.personalEvals.matches","value":"O exemplo deve corresponder a esta regra"},
+{"id":"copy.extracted.communities.personalEvals.newest","value":"Conjuntos recentes"},
+{"id":"copy.extracted.communities.personalEvals.older","value":"Conjuntos anteriores"},
 {"id":"copy.extracted.communities.personalEvals.provider","value":"Provedor"},
 {"id":"copy.extracted.communities.personalEvals.queued","value":"Avaliação na fila."},
 {"id":"copy.extracted.communities.personalEvals.remove","value":"Remover chave"},

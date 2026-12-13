@@ -986,6 +986,8 @@
 {"id":"copy.extracted.communities.personalEvals.failed","value":"Couldn’t complete this action. Check your key and the suite’s visibility."},
 {"id":"copy.extracted.communities.personalEvals.key","value":"API key"},
 {"id":"copy.extracted.communities.personalEvals.matches","value":"The sample should match this rule"},
+{"id":"copy.extracted.communities.personalEvals.newest","value":"Latest suites"},
+{"id":"copy.extracted.communities.personalEvals.older","value":"Older suites"},
 {"id":"copy.extracted.communities.personalEvals.provider","value":"Provider"},
 {"id":"copy.extracted.communities.personalEvals.queued","value":"Eval queued."},
 {"id":"copy.extracted.communities.personalEvals.remove","value":"Remove key"},

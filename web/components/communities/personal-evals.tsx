@@ -9,8 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Textarea } from '@/components/ui/textarea'
+import { CustomEvalSuite } from './custom-eval-suite'
 import { Input } from '@/components/ui/input'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { personalEvals, type PersonalOptions } from '@/lib/api/client/personal-evals'
@@ -21,6 +20,16 @@ export function PersonalEvals({ slug }: { slug: string }) {
   const [options, setOptions] = useState<PersonalOptions>()
   const [notice, setNotice] = useState('')
   const [busy, start] = useTransition()
+  function showPage(before?: string) {
+    start(async () => {
+      setNotice('')
+      try {
+        setOptions(await api.load(before))
+      } catch {
+        setNotice(t('extracted.communities.personalEvals.failed'))
+      }
+    })
+  }
   function perform(action?: () => Promise<unknown>, message = '') {
     if (busy) return
     start(async () => {
@@ -72,7 +81,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
                 <SelectItem value='openai'>OpenAI</SelectItem>
                 <SelectItem value='gemini'>Gemini</SelectItem>
               </SelectContent>
-            </Select>{' '}
+            </Select>
             <Input
               name='credential'
               type='password'
@@ -90,53 +99,15 @@ export function PersonalEvals({ slug }: { slug: string }) {
               {t('extracted.communities.personalEvals.save')}
             </Button>
           </form>
-          <form
-            className='space-y-2'
-            onSubmit={event => {
-              event.preventDefault()
-              const data = new FormData(event.currentTarget)
-              const rule = data.get('rule')
-              const sample = data.get('sample')
-              if (typeof rule !== 'string' || typeof sample !== 'string') return
-              const form = event.currentTarget
+          <CustomEvalSuite
+            busy={busy}
+            create={(rule, text, matches, form) =>
               perform(async () => {
-                await api.create(rule, sample, data.has('matches'))
+                await api.create(rule, text, matches)
                 form.reset()
               }, t('extracted.communities.personalEvals.created'))
-            }}
-          >
-            <label>
-              {t('extracted.communities.personalEvals.rule')}
-              <Textarea
-                name='rule'
-                required
-                maxLength={10000}
-                disabled={busy}
-              />
-            </label>
-            <label>
-              {t('extracted.communities.personalEvals.sample')}
-              <Textarea
-                name='sample'
-                required
-                maxLength={10000}
-                disabled={busy}
-              />
-            </label>
-            <label className='flex items-center gap-2'>
-              <Checkbox
-                name='matches'
-                disabled={busy}
-              />
-              {t('extracted.communities.personalEvals.matches')}
-            </label>
-            <Button
-              type='submit'
-              disabled={busy}
-            >
-              {t('extracted.communities.personalEvals.create')}
-            </Button>
-          </form>
+            }
+          />
           {options.keys.map(key => {
             const model = options.models[key.provider]
             return (
@@ -154,7 +125,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
                 >
                   {t('extracted.communities.personalEvals.remove')}
                 </Button>
-                {options.sets.map((set, index) => (
+                {options.sets.map(set => (
                   <div key={set.id}>
                     {model !== set.production && (
                       <p>
@@ -173,7 +144,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
                         )
                       }
                     >
-                      {t('extracted.communities.personalEvals.run', { number: index + 1 })}
+                      {t('extracted.communities.personalEvals.run', { number: set.id.slice(-12) })}
                     </Button>
                   </div>
                 ))}
@@ -181,6 +152,24 @@ export function PersonalEvals({ slug }: { slug: string }) {
               </div>
             )
           })}
+          <div className='flex gap-2'>
+            {options.next_cursor && (
+              <Button
+                disabled={busy}
+                variant='outline'
+                onClick={() => showPage(options.next_cursor ?? undefined)}
+              >
+                {t('extracted.communities.personalEvals.older')}
+              </Button>
+            )}
+            <Button
+              disabled={busy}
+              variant='outline'
+              onClick={() => showPage()}
+            >
+              {t('extracted.communities.personalEvals.newest')}
+            </Button>
+          </div>
         </>
       )}
       <output>{notice}</output>

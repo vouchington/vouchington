@@ -980,6 +980,8 @@
 {"id":"copy.extracted.communities.personalEvals.failed","value":"Action impossible. Vérifiez votre clé et la visibilité de la suite."},
 {"id":"copy.extracted.communities.personalEvals.key","value":"Clé API"},
 {"id":"copy.extracted.communities.personalEvals.matches","value":"L’exemple doit correspondre à cette règle"},
+{"id":"copy.extracted.communities.personalEvals.newest","value":"Suites récentes"},
+{"id":"copy.extracted.communities.personalEvals.older","value":"Suites plus anciennes"},
 {"id":"copy.extracted.communities.personalEvals.provider","value":"Fournisseur"},
 {"id":"copy.extracted.communities.personalEvals.queued","value":"Évaluation en attente."},
 {"id":"copy.extracted.communities.personalEvals.remove","value":"Supprimer la clé"},
