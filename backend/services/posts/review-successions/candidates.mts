@@ -26,7 +26,6 @@ export async function lockReviewSuccessionChanges(
 ): Promise<boolean> {
   const archives = new Set(plan.archives.map(change => change.predecessorPostId))
   const restores = new Set(plan.restorations.map(change => change.postId))
-  if (!archives.size && !restores.size) return false
   const expectedArchived = candidateIds.map(id => {
     if (archives.has(id)) return false
     if (restores.has(id)) return true
@@ -53,7 +52,7 @@ export async function listReviewSuccessionCandidates(
   limit: number,
   candidateIds: readonly string[],
 ): Promise<ReviewSuccessionCandidate[]> {
-  const statement = sql`/* listLockedReviewSuccessionCandidates */ WITH `
+  const statement = sql`/* listReviewSuccessionCandidates */ WITH `
   statement.append(reviewSuccessionCandidatePageCte(groups, limit, candidateIds)).append(sql`
     SELECT grouped.author_user_id, grouped.topic_ids, candidate.id, candidate.archived_at,
       (`)

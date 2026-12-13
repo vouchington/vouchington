@@ -38,15 +38,17 @@ export async function reconcileReviewSuccessionsForPostPage(
     if (groups.length === 0) return { changedPostIds: [], nextCursor }
     const candidateIds = await listReviewSuccessionCandidateIds(transaction, groups, limit)
     if (candidateIds.length === 0) return { changedPostIds: [], nextCursor }
-    const candidates = await listReviewSuccessionCandidates(
-      transaction,
-      groups,
-      limit,
-      candidateIds,
-    )
-    const plan = planReviewSuccessionMutations(candidates)
-    if (!(await lockReviewSuccessionChanges(transaction, candidateIds, plan)))
+    const readPlan = async () =>
+      planReviewSuccessionMutations(
+        await listReviewSuccessionCandidates(transaction, groups, limit, candidateIds),
+      )
+    let plan = await readPlan()
+    if (!plan.archives.length && !plan.restorations.length)
       return { changedPostIds: [], nextCursor }
+    // Replan the same bounded page after a concurrent change. Keep the original IDs so a
+    // newly exposed predecessor outside the page cannot displace another group's work.
+    if (!(await lockReviewSuccessionChanges(transaction, candidateIds, plan)))
+      plan = await readPlan()
     const changedPostIds = await applyReviewSuccessionMutations(transaction, plan)
     return { changedPostIds, nextCursor }
   }

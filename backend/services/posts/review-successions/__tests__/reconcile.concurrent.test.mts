@@ -4,6 +4,7 @@ import {
   beginTransaction,
   createRandomString,
   createTestUser,
+  deleteTestPostReviewRating,
   getPostArchivedFields,
   insertTestPost,
   insertTestPostReview,
@@ -12,10 +13,46 @@ import {
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createTestPostgresLockWaiter } from '@voucha/test-helpers/postgres-lock-waiter'
 import { listReviewSuccessionsForPostIds } from '@voucha/test-helpers/post-review-successions'
+import { archivePost, unarchivePost } from '../../archive.mts'
 import { reconcileReviewSuccessionsForPostPage } from '../reconcile.mts'
 import { applyReviewSuccessionMutations } from '../mutations.mts'
 
 describe('concurrent review succession reconciliation', () => {
+  it('restores and archives the old topic group when a current target changes while locking', async () => {
+    const author = await createTestUser()
+    const oldTopic = await createConcurrentReviewTopic(author.id)
+    const currentTopic = await createConcurrentReviewTopic(author.id)
+    const oldest = await createReview(author.id, oldTopic)
+    const restore = await createReview(author.id, oldTopic)
+    const competing = await createReview(author.id, currentTopic)
+    const successor = await createReview(author.id, oldTopic)
+    await reconcileReviewSuccessionsForPostPage(successor)
+    await unarchivePost(oldest)
+    await deleteTestPostReviewRating(successor, oldTopic)
+    await insertTestPostReview(successor, currentTopic)
+
+    await using holder = await beginTransaction()
+    await archivePost(competing, author.id, { query: holder })
+    await using waiter = await createTestPostgresLockWaiter({
+      holder,
+      lock: { kind: 'transaction' },
+      selected: {
+        marker: '/* lockReviewSuccessionCandidateRows */',
+        binding: { index: 0, value: [oldest, restore, competing, successor].toSorted() },
+      },
+    })
+    const pending = reconcileReviewSuccessionsForPostPage(successor, null, { query: waiter.query })
+    await waiter.waitForLock(pending)
+    await holder.commit()
+    const result = await pending
+    await waiter.query.commit()
+
+    expect(result.changedPostIds).toEqual([oldest, restore].toSorted())
+    expect((await getPostArchivedFields(restore))?.archived_at).toBeNull()
+    expect((await getPostArchivedFields(oldest))?.archived_at).toBeInstanceOf(Date)
+    expect((await getPostArchivedFields(competing))?.archived_by_id).toBe(author.id)
+  })
+
   it('defers a predecessor exposed while waiting for the capped candidate page', async () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(postsWorkConfig, {
