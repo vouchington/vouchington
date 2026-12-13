@@ -33,6 +33,25 @@ export async function runDataRetentionCleanup(
   limits: DataRetentionLimits,
   options: DataRetentionCleanupOptions = {},
 ): Promise<DataRetentionCleanupResult> {
+  const historyFailures: Error[] = []
+  let result: DataRetentionCleanupResult
+  try {
+    result = await runRetentionPhases(limits, options, historyFailures)
+  } catch (err) {
+    // A prerequisite failure stops the sequence without hiding earlier history failures.
+    if (!historyFailures.length) throw err
+    throw new AggregateError([...historyFailures, err], 'Daily retention failed', { cause: err })
+  }
+  if (historyFailures.length === 1) throw historyFailures[0]
+  if (historyFailures.length) throw new AggregateError(historyFailures, 'Daily retention failed')
+  return result
+}
+
+async function runRetentionPhases(
+  limits: DataRetentionLimits,
+  options: DataRetentionCleanupOptions,
+  historyFailures: Error[],
+): Promise<DataRetentionCleanupResult> {
   // Topic-import attempts keep their own small batch (each row can retain a 4 MiB response), so the
   // shared batch size can only lower it.
   const topicImportLimits = {
@@ -54,12 +73,16 @@ export async function runDataRetentionCleanup(
     limits,
     options,
     topicImportLimits,
+    historyFailures,
   )
   const membership = await cleanupMembershipAuthFamilies(limits, options)
-  const bindingHistories = await cleanupHistories({
-    ...applyRetentionLimits(limits, options.histories),
-    kinds: bindingHistoryActive ? [bindingHistoryKind] : [],
-  })
+  const bindingHistories = await cleanupHistories(
+    {
+      ...applyRetentionLimits(limits, options.histories),
+      kinds: bindingHistoryActive ? [bindingHistoryKind] : [],
+    },
+    historyFailures,
+  )
   const moderation = await cleanupModerationEmbeddingFamilies(limits, options)
   const classifier = await cleanupClassifierVoteFamilies(limits, options)
   const terminal = await cleanupTerminalRetentionFamilies(limits, options, retainedPageSize)

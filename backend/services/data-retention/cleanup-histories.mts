@@ -17,14 +17,13 @@ export type { HistoryKind } from './cleanup-histories-candidates.mts'
 /** Every family gets an independent persisted raw-row cursor and a fixed end for each pass. */
 export async function cleanupHistories(
   options: HistoryCleanupOptions,
+  deferredFailures?: Error[],
 ): Promise<Record<HistoryKind, HistoryCleanupResult>> {
-  const results = {} as Record<HistoryKind, HistoryCleanupResult>
   const failures: Error[] = []
+  const results = {} as Record<HistoryKind, HistoryCleanupResult>
   for (const kind of HISTORY_KINDS) {
-    if (options.kinds !== undefined && !options.kinds.includes(kind)) {
-      results[kind] = { scanned: 0, changed: 0, hasMore: false }
-      continue
-    }
+    results[kind] = { scanned: 0, changed: 0, hasMore: false }
+    if (options.kinds !== undefined && !options.kinds.includes(kind)) continue
     try {
       // no-mistakes-disable-next-line query-reached-per-item: fixed history-family sweep, each with its own persisted cursor and bounded page budget.
       results[kind] = await cleanupHistory(kind, options) // oxlint-disable-line no-await-in-loop -- independent bounded passes share the daily retention budget
@@ -32,8 +31,9 @@ export async function cleanupHistories(
       failures.push(new Error(`History retention failed for ${kind}`, { cause: err }))
     }
   }
-  if (failures.length === 1) throw failures[0]
-  if (failures.length > 1) throw new AggregateError(failures, 'History retention failed')
+  if (deferredFailures) deferredFailures.push(...failures)
+  else if (failures.length === 1) throw failures[0]
+  else if (failures.length > 1) throw new AggregateError(failures, 'History retention failed')
   return results
 }
 

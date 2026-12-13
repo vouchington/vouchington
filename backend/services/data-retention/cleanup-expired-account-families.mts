@@ -26,6 +26,7 @@ export async function cleanupExpiredAccountFamilies(
   limits: DataRetentionLimits,
   options: DataRetentionCleanupOptions,
   topicImportLimits: DataRetentionLimits,
+  historyFailures: Error[],
 ): Promise<
   Pick<
     DataRetentionCleanupResult,
@@ -62,14 +63,17 @@ export async function cleanupExpiredAccountFamilies(
   const softDeletedUsers = active('softDeletedUsers')
     ? await cleanupSoftDeletedUsers(withLimits(options.softDeletedUsers))
     : { deleted: 0, hasMore: false }
-  const histories = await cleanupHistories({
-    ...withLimits(options.histories),
-    kinds: active('histories')
-      ? (options.histories?.kinds ?? HISTORY_KINDS).filter(
-          kind => kind !== 'membership_lineage_bindings',
-        )
-      : [],
-  })
+  const histories = await cleanupHistories(
+    {
+      ...withLimits(options.histories),
+      kinds: active('histories')
+        ? (options.histories?.kinds ?? HISTORY_KINDS).filter(
+            kind => kind !== 'membership_lineage_bindings',
+          )
+        : [],
+    },
+    historyFailures,
+  )
   const oauthFriendEdges = active('oauthFriendEdges')
     ? await cleanupOAuthFriendEdgeWork(
         withLimits(options.oauthFriendEdges),
