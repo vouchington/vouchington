@@ -4,6 +4,7 @@ import {
   buildPublicPostEligibilityFilter,
 } from '@modules/feed-query-builders'
 import sql from 'sql-template-strings'
+import type { ReviewSuccessionMutationPlan } from './plan.mts'
 import type { ReviewSuccessionCandidate, ReviewSuccessionGroup } from './types.mts'
 
 type CandidateRow = {
@@ -17,35 +18,42 @@ type CandidateRow = {
   succession_topic_ids: string[] | null
 }
 
-/** Locks the current candidates in ID order before reading their state. */
-export async function lockReviewSuccessionCandidates(
+/** A page can restore one winner and archive several predecessors in separate writes. */
+export async function lockReviewSuccessionChanges(
   query: TransactionQuery,
-  groups: readonly ReviewSuccessionGroup[],
-  limit: number,
-): Promise<string[]> {
-  const candidateIds = await listReviewSuccessionCandidateIds(query, groups, limit)
-  if (candidateIds.length === 0) return []
+  candidateIds: readonly string[],
+  plan: ReviewSuccessionMutationPlan,
+): Promise<boolean> {
+  const archives = new Set(plan.archives.map(change => change.predecessorPostId))
+  const restores = new Set(plan.restorations.map(change => change.postId))
+  const expectedArchived = candidateIds.map(id => {
+    if (archives.has(id)) return false
+    if (restores.has(id)) return true
+    return null
+  })
   const { rows } = await query<{ id: string }>(
     `/* lockReviewSuccessionCandidateRows */
-    SELECT id FROM posts
-    WHERE id = ANY($1::uuid[])
-    ORDER BY id
-    -- lock-reason: prevents: archiving a predecessor using a concurrently withdrawn or retopiced successor; writer: post deletion, manual archive, clearance changes, and review topic edits.
-    FOR UPDATE`,
-    [candidateIds],
+    SELECT post.id
+    FROM unnest($1::uuid[], $2::boolean[]) AS planned(id, archived)
+    JOIN posts post ON post.id = planned.id
+    WHERE (post.archived_at IS NOT NULL) = planned.archived
+      AND post.deleted_at IS NULL
+    ORDER BY post.id
+    -- lock-reason: prevents: applying half a restore/archive handoff across different archive states; writer: competing review reconciliation and manual archive changes.
+    FOR NO KEY UPDATE OF post`,
+    [candidateIds, expectedArchived],
   )
-  return rows.map(row => row.id)
+  return rows.length === archives.size + restores.size
 }
 
-/** Rereads locked candidates, including active archive epochs that may be restored. */
-export async function listLockedReviewSuccessionCandidates(
+export async function listReviewSuccessionCandidates(
   query: TransactionQuery,
   groups: readonly ReviewSuccessionGroup[],
   limit: number,
-  lockedIds: readonly string[],
+  candidateIds: readonly string[],
 ): Promise<ReviewSuccessionCandidate[]> {
-  const statement = sql`/* listLockedReviewSuccessionCandidates */ WITH `
-  statement.append(reviewSuccessionCandidatePageCte(groups, limit, lockedIds)).append(sql`
+  const statement = sql`/* listReviewSuccessionCandidates */ WITH `
+  statement.append(reviewSuccessionCandidatePageCte(groups, limit, candidateIds)).append(sql`
     SELECT grouped.author_user_id, grouped.topic_ids, candidate.id, candidate.archived_at,
       (`)
   statement
@@ -81,7 +89,7 @@ export async function listLockedReviewSuccessionCandidates(
   }))
 }
 
-async function listReviewSuccessionCandidateIds(
+export async function listReviewSuccessionCandidateIds(
   query: TransactionQuery,
   groups: readonly ReviewSuccessionGroup[],
   limit: number,
@@ -96,7 +104,7 @@ async function listReviewSuccessionCandidateIds(
 function reviewSuccessionCandidatePageCte(
   groups: readonly ReviewSuccessionGroup[],
   limit: number,
-  lockedIds?: readonly string[],
+  candidateIds?: readonly string[],
 ) {
   const records = groups.map(group => ({
     author_user_id: group.authorUserId,
@@ -122,7 +130,7 @@ function reviewSuccessionCandidatePageCte(
         AND candidate.post_type = 'review'
         AND candidate.root_post_id IS NULL
         AND candidate.deleted_at IS NULL`
-  if (lockedIds) statement.append(sql` AND candidate.id = ANY(${lockedIds}::uuid[])`)
+  if (candidateIds) statement.append(sql` AND candidate.id = ANY(${candidateIds}::uuid[])`)
   statement.append(sql`
         AND EXISTS (
           SELECT 1

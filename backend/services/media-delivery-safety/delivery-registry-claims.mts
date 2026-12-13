@@ -15,20 +15,17 @@ export async function claimMediaDeliveryProjections(
   now = new Date(),
 ): Promise<MediaDeliveryClaim[]> {
   if (mediaDeliveryRegistryRecordIds.length === 0) return []
-  // lock-reason: prevents: claiming overlapping projection work in different row orders; writer: projection batch claimers.
   const statement = sql`/* claimMediaDeliveryProjections */
-    WITH candidate AS (
-      SELECT work.media_delivery_registry_record_id FROM media_delivery_registry_projection_work_items work
-      JOIN media_delivery_registry_records record ON record.id = work.media_delivery_registry_record_id
-      WHERE work.media_delivery_registry_record_id = ANY(${[...mediaDeliveryRegistryRecordIds]}::uuid[]) AND work.generation = record.generation AND `
-  statement.append(mediaDeliveryClaimable(now))
-    .append(sql` ORDER BY work.media_delivery_registry_record_id FOR UPDATE OF work
-    ), claimed AS (
+    WITH claimed AS (
       UPDATE media_delivery_registry_projection_work_items work
       SET lease_token = gen_random_uuid(), leased_at = clock_timestamp(),
         lease_expires_at = clock_timestamp() + ${MEDIA_DELIVERY_CLAIM_TIMEOUT_MS} * interval '1 millisecond',
         attempt_count = attempt_count + 1
-      FROM candidate WHERE work.media_delivery_registry_record_id = candidate.media_delivery_registry_record_id
+      FROM media_delivery_registry_records record
+      WHERE work.media_delivery_registry_record_id = ANY(${[...mediaDeliveryRegistryRecordIds]}::uuid[])
+        AND record.id = work.media_delivery_registry_record_id
+        AND work.generation = record.generation AND `
+  statement.append(mediaDeliveryClaimable(now)).append(sql`
       RETURNING work.media_delivery_registry_record_id, work.generation, work.leased_at,
         work.attempt_count, work.lease_token
     ), history AS (

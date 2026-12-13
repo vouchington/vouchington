@@ -16,15 +16,40 @@ import {
   anonymizeTestAuthorPostBatch,
   createTestBanEvasionEmbeddingChain,
   deleteTestPostAfterBanEvasionMarkerWait,
+  deleteAndRearmTestPost,
 } from '@voucha/test-helpers/post-ban-evasion-embeddings'
 import {
   markEnqueuedPostBanEvasionEmbeddings,
   markSkippedPostBanEvasionEmbeddings,
 } from './ban-evasion-embeddings.mts'
+import { createTestPostgresLockWaiter } from '@voucha/test-helpers/postgres-lock-waiter'
 import { deletePost } from './delete.mts'
 import { getPostByAny } from './get.mts'
 
 describe('skipped post ban-evasion embeddings', () => {
+  it('rejects a waiting skip marker after deletion rearms the successor', async () => {
+    const { firstId, skipped } = await createTestBanEvasionEmbeddingChain()
+    const successor = skipped[0]!
+    await using holder = await beginTransaction()
+    await deleteAndRearmTestPost(holder, firstId)
+    await using waiter = await createTestPostgresLockWaiter({
+      holder,
+      lock: { kind: 'transaction' },
+      selected: {
+        marker: '/* markSkippedPostBanEvasionEmbeddings */',
+        binding: { index: 0, value: [successor.id, firstId] },
+      },
+    })
+    const marking = markSkippedPostBanEvasionEmbeddings([successor], { query: waiter.query })
+    await waiter.waitForLock(marking)
+    await holder.commit()
+    await marking
+    await waiter.query.commit()
+    await expect(getPostEmbeddingData(successor.id)).resolves.toMatchObject({
+      ban_evasion_post_embedding_input_sha: null,
+    })
+  })
+
   it('rearms the surviving successor when the two earlier posts are deleted concurrently', async () => {
     const fixture = await createTestBanEvasionEmbeddingChain()
     await markSkippedPostBanEvasionEmbeddings(fixture.skipped)

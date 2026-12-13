@@ -60,6 +60,14 @@ export async function anonymizeTestAuthorPostBatch(authorId: string, username: s
   return result
 }
 
+export async function deleteAndRearmTestPost(transaction: TransactionQuery, postId: string) {
+  await transaction(
+    '/* startTestBanEvasionPostDeletion */ UPDATE posts SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1',
+    [postId],
+  )
+  await rearmNextPostBanEvasionEmbedding(transaction, postId)
+}
+
 /** Proves the deletion UPDATE is blocked by the marker transaction before releasing that marker. */
 export async function deleteTestPostAfterBanEvasionMarkerWait(
   holder: TransactionQuery,
@@ -84,11 +92,7 @@ export async function deleteTestPostAfterBanEvasionMarkerWait(
     const waiter = await observer.ready
     completed = (async () => {
       await using transaction = await beginTransaction({ client })
-      await transaction(
-        '/* startTestBanEvasionPostDeletion */ UPDATE posts SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1',
-        [postId],
-      )
-      await rearmNextPostBanEvasionEmbedding(transaction, postId)
+      await deleteAndRearmTestPost(transaction, postId)
       await transaction.commit()
     })()
     const settled = Promise.allSettled([completed])

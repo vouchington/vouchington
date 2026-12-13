@@ -1,3 +1,5 @@
+import sql from 'sql-template-strings'
+import { buildPublicPostEligibilityFilter } from '@modules/feed-query-builders'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { recordPostPublicationChanges } from '@services/post-publication'
 import type { ReviewSuccessionArchive, ReviewSuccessionRestoration } from './types.mts'
@@ -62,7 +64,7 @@ async function restoreAutomaticPredecessors(
       SET archived_at = NULL, archived_by_id = NULL
       FROM terminalized
       WHERE posts.id = terminalized.predecessor_post_id
-        AND posts.archived_at IS NOT NULL
+        AND posts.archived_at = terminalized.predecessor_archived_at
       RETURNING posts.id
     ), revised AS (
       INSERT INTO post_revisions (post_id, revision_type, revised_by_id, changes)
@@ -91,11 +93,16 @@ async function archiveAutomaticPredecessors(
   archives: readonly ReviewSuccessionArchive[],
 ): Promise<Set<string>> {
   if (archives.length === 0) return new Set()
-  const { rows } = await query<{ predecessor_post_id: string }>(
-    `/* archiveAutomaticReviewSuccessionPredecessors */
+  const records = archives.map(archive => ({
+    predecessor_post_id: archive.predecessorPostId,
+    successor_post_id: archive.successorPostId,
+    author_user_id: archive.authorUserId,
+    topic_ids: archive.topicIds,
+  }))
+  const statement = sql`/* archiveAutomaticReviewSuccessionPredecessors */
     WITH requested AS (
       SELECT predecessor_post_id, successor_post_id, author_user_id, topic_ids
-      FROM jsonb_to_recordset($1::jsonb) AS input(
+      FROM jsonb_to_recordset(${JSON.stringify(records)}::jsonb) AS input(
         predecessor_post_id uuid, successor_post_id uuid, author_user_id uuid, topic_ids uuid[]
       )
     ), archived AS (
@@ -103,7 +110,22 @@ async function archiveAutomaticPredecessors(
       SET archived_at = CURRENT_TIMESTAMP, archived_by_id = NULL
       FROM requested
       WHERE posts.id = requested.predecessor_post_id
-        AND posts.archived_at IS NULL
+        AND posts.archived_at IS NULL AND posts.deleted_at IS NULL
+        AND posts.created_by_id = requested.author_user_id
+        AND (SELECT array_agg(rating.topic_id ORDER BY rating.topic_id)
+             FROM post_review_topic_ratings rating
+             WHERE rating.post_id = posts.id) = requested.topic_ids
+        AND EXISTS (
+          SELECT 1 FROM posts successor
+          WHERE successor.id = requested.successor_post_id
+            AND successor.created_by_id = requested.author_user_id
+            AND successor.root_post_id IS NULL
+            AND `
+  statement.append(buildPublicPostEligibilityFilter('successor', 'successor')).append(sql`
+            AND (SELECT array_agg(rating.topic_id ORDER BY rating.topic_id)
+                 FROM post_review_topic_ratings rating
+                 WHERE rating.post_id = successor.id) = requested.topic_ids
+        )
       RETURNING posts.id, posts.archived_at, requested.successor_post_id,
         requested.author_user_id, requested.topic_ids
     ), inserted AS (
@@ -130,18 +152,8 @@ async function archiveAutomaticPredecessors(
     )
     SELECT archived.id AS predecessor_post_id
     FROM archived
-    ORDER BY archived.id`,
-    [
-      JSON.stringify(
-        archives.map(archive => ({
-          predecessor_post_id: archive.predecessorPostId,
-          successor_post_id: archive.successorPostId,
-          author_user_id: archive.authorUserId,
-          topic_ids: archive.topicIds,
-        })),
-      ),
-    ],
-  )
+    ORDER BY archived.id`)
+  const { rows } = await query<{ predecessor_post_id: string }>(statement)
   return new Set(rows.map(row => row.predecessor_post_id))
 }
 

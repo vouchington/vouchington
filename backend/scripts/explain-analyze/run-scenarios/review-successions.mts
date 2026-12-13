@@ -31,6 +31,6 @@ export async function runReviewSuccessionScenarios(): Promise<void> {
       await reconcileReviewSuccessionsForPostPage(seedUuid(1, '05'))
     },
     undefined,
-    ['listReviewSuccessionHistoryPage', 'listLockedReviewSuccessionCandidates'],
+    ['listReviewSuccessionHistoryPage', 'listReviewSuccessionCandidates'],
   )
 }

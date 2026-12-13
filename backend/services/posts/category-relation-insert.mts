@@ -22,7 +22,7 @@ const relationWriteOptions = {
 
 /**
  * Alias and topic category rows are written once, before the muted-topic check. When both tables
- * change, one statement locks and inserts aliases first, then topics, and both publication
+ * change, one statement upserts aliases first, then topics, and both publication
  * captures stay on that statement's rows.
  */
 export async function upsertPostCategoryRelationRows({
@@ -72,26 +72,14 @@ export async function upsertPostCategoryRelationRows({
   )
   statement.append(sql`
     SELECT alias_upserted.id, alias_upserted.subject_id, alias_upserted.object_id,
-      (alias_existing.subject_id IS NULL OR alias_existing.deleted_at IS NOT NULL) AS newly_active,
+      alias_upserted.newly_active,
       'alias'::text AS relation_kind
     FROM alias_upserted
-    JOIN alias_input
-      ON alias_input.subject_id = alias_upserted.subject_id
-      AND alias_input.object_id = alias_upserted.object_id
-    LEFT JOIN alias_existing
-      ON alias_existing.subject_id = alias_upserted.subject_id
-      AND alias_existing.object_id = alias_upserted.object_id
     UNION ALL
     SELECT topic_upserted.id, topic_upserted.subject_id, topic_upserted.object_id,
-      (topic_existing.subject_id IS NULL OR topic_existing.deleted_at IS NOT NULL) AS newly_active,
+      topic_upserted.newly_active,
       'topic'::text AS relation_kind
     FROM topic_upserted
-    JOIN topic_input
-      ON topic_input.subject_id = topic_upserted.subject_id
-      AND topic_input.object_id = topic_upserted.object_id
-    LEFT JOIN topic_existing
-      ON topic_existing.subject_id = topic_upserted.subject_id
-      AND topic_existing.object_id = topic_upserted.object_id
   `)
 
   await runRelationPublicationMutation(
@@ -129,37 +117,14 @@ function appendRelationUpsert(
   query.append(sql`${subjectIds}::uuid[], ${objectIds}::uuid[]) WITH ORDINALITY
         AS t(subject_id, object_id, ordinality)
     ), `)
-  query.append(`${prefix}_existing AS MATERIALIZED (
-      SELECT locked.subject_id, locked.object_id, locked.deleted_at
-      FROM `)
-  if (afterCte)
-    query.append(`(SELECT count(*) AS ready FROM ${afterCte}) guard
-      JOIN `)
-  query.append(`(
-        SELECT subject_id, object_id FROM ${prefix}_input
-        ORDER BY subject_id, object_id
-      ) input`)
-  if (afterCte) query.append(` ON guard.ready >= 0`)
-  query.append(`
-      JOIN LATERAL (
-        SELECT r.subject_id, r.object_id, r.deleted_at
-        FROM `)
-  query.append(relation.table_name)
-  query.append(` r
-        WHERE r.subject_id = input.subject_id
-          AND r.object_id = input.object_id
-        -- lock-reason: prevents: deriving category activation from a stale relation tombstone; writer: post category writers and relation deletion.
-        FOR UPDATE
-      ) locked ON true
-    ), ${prefix}_upserted AS (
+  query.append(`${prefix}_upserted AS (
       INSERT INTO `)
   query.append(relation.table_name)
   query.append(sql` (subject_id, object_id, created_by_id)
       SELECT input.subject_id, input.object_id, ${creatorId}
       FROM `)
+  if (afterCte) query.append(`(SELECT count(*) FROM ${afterCte}) guard CROSS JOIN `)
   query.append(`${prefix}_input input
-      LEFT JOIN ${prefix}_existing existing
-        ON existing.subject_id = input.subject_id AND existing.object_id = input.object_id
       ORDER BY input.subject_id, input.object_id
       ON CONFLICT (subject_id, object_id)
         DO UPDATE SET
@@ -173,6 +138,6 @@ function appendRelationUpsert(
           END,
           deleted_at = NULL,
           deleted_by_id = NULL
-      RETURNING id, subject_id, object_id
+      RETURNING id, subject_id, object_id, (old.id IS NULL OR old.deleted_at IS NOT NULL) AS newly_active
     )`)
 }

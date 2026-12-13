@@ -95,19 +95,13 @@ async function readPhase(
   let abandoned: AbandonedUpload[] = []
   if (phase === 'abandonment' && page.length) {
     const ids = page.slice(0, batchSize).map(image => image.id)
-    // lock-reason: prevents: acquiring overlapping abandonment rows in opposite order before releasing storage keys; writer: abandoned upload cleanup and source acknowledgement.
     const statement = sql`/* cleanupAbandonedUploads:abandonment */
-      WITH candidates AS (
-        SELECT id FROM images
-        WHERE id = ANY(${ids}::uuid[]) AND upload_staged_at < ${cutoff}::timestamptz
-          AND `.append(uploadCleanupPredicate('abandonment'))
-    statement.append(sql`
-        ORDER BY id LIMIT ${batchSize} FOR UPDATE
-      )
       UPDATE images SET deleted_at = CURRENT_TIMESTAMP,
         deletion_posts_completed_at = CURRENT_TIMESTAMP,
         upload_error = ${ABANDONED_UPLOAD_ERROR}
-      FROM candidates WHERE images.id = candidates.id
+      WHERE id = ANY(${ids}::uuid[]) AND upload_staged_at < ${cutoff}::timestamptz
+        AND `
+    statement.append(uploadCleanupPredicate('abandonment')).append(sql`
       RETURNING images.id, images.s3_key, images.sha_256, images.upload_staged_at, images.upload_promoted_at`)
     const { rows } = await transaction<AbandonedUpload>(statement)
     abandoned = rows

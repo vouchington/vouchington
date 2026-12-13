@@ -183,7 +183,7 @@ describe('review successions', () => {
     ])
   })
 
-  it('uses the locked candidate cap for the canonical reread after a live config change', async () => {
+  it('uses the original candidate cap for the canonical reread after a live config change', async () => {
     await createReview([topicA, topicB])
     const successorId = await createReview([topicA, topicB])
     const restore = overrideDynamicConfigFieldsForTest(postsWorkConfig, {
@@ -204,10 +204,7 @@ describe('review successions', () => {
         ),
       )
       expect(result.changedPostIds).toEqual([])
-      for (const marker of [
-        'listReviewSuccessionCandidateIds',
-        'listLockedReviewSuccessionCandidates',
-      ]) {
+      for (const marker of ['listReviewSuccessionCandidateIds', 'listReviewSuccessionCandidates']) {
         const candidates = queries.filter(query => query.text.includes(`/* ${marker} */`))
         expect(candidates.length).toBeGreaterThan(0)
         const limits = candidates.flatMap(query =>
