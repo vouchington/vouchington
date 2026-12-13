@@ -59,7 +59,6 @@ export const expectedCatalogOrderingRules = [
 export const expectedDirectiveInventory = [
   'backend/data-stores/psql/config-driven/0503-00-00-youtube-rss-unreliable-status-codes.sql:1',
   'backend/services/bluesky-accounts/native-completion-persistence.mts:1',
-  'backend/services/communities/list-items/add.mts:1',
   // Delivery batches take sorted case locks before the ordered blocker generation rows.
   'backend/services/crawl-chunks/create.mts:1',
   // Both retention readers lock a bounded (timestamp, id) keyset page with SKIP LOCKED.

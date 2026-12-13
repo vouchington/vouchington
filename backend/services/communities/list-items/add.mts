@@ -12,6 +12,8 @@ async function assertEntityExists(
   isAdministrator: boolean,
   options?: QueryOptions,
 ): Promise<void> {
+  // Keep eligibility in the storage catalog. A literal topics probe requires
+  // merged_into_topic_id IS NULL, but this check accepts undeleted merged topics.
   const { entityTable, activeEntityFilter } = getCommunityListItemStorageConfig(itemType)
   const hostnameVisibilityFilter =
     itemType === 'url_hostname' && !isAdministrator
@@ -40,22 +42,50 @@ export async function addCommunityListItem(
 
   await assertEntityExists(itemType, entityId, options?.isAdministrator ?? false, options)
 
-  const { table, entityColumn } = getCommunityListItemStorageConfig(itemType)
-
-  const { rows } =
-    itemType === 'rss_feed'
-      ? await addCommunityListFeedWithLimit(currentUserId, communityId, entityId, options)
-      : await write(
+  const { table } = getCommunityListItemStorageConfig(itemType)
+  const values = [communityId, entityId, currentUserId]
+  const { rows } = await (() => {
+    switch (table) {
+      case 'community_list_topics':
+        return write(
           `/* addCommunityListItem */
-    -- Dynamic table and column come from the closed list-item storage catalog; VALUES is one row.
-    /* no-mistakes: deadlock-safe */
-    INSERT INTO ${table} (community_id, ${entityColumn}, added_by_id)
-    VALUES ($1, $2, $3)
-    RETURNING id, community_id, ${entityColumn} AS entity_id, order_index, added_by_id, created_at
-    `,
-          [communityId, entityId, currentUserId],
+          INSERT INTO community_list_topics (community_id, topic_id, added_by_id)
+          VALUES ($1, $2, $3)
+          RETURNING id, community_id, topic_id AS entity_id, order_index, added_by_id, created_at`,
+          values,
           options,
         )
+      case 'community_list_posts':
+        return write(
+          `/* addCommunityListItem */
+          INSERT INTO community_list_posts (community_id, post_id, added_by_id)
+          VALUES ($1, $2, $3)
+          RETURNING id, community_id, post_id AS entity_id, order_index, added_by_id, created_at`,
+          values,
+          options,
+        )
+      case 'community_list_url_hostnames':
+        return write(
+          `/* addCommunityListItem */
+          INSERT INTO community_list_url_hostnames (community_id, url_hostname_id, added_by_id)
+          VALUES ($1, $2, $3)
+          RETURNING id, community_id, url_hostname_id AS entity_id, order_index, added_by_id, created_at`,
+          values,
+          options,
+        )
+      case 'community_list_urls':
+        return write(
+          `/* addCommunityListItem */
+          INSERT INTO community_list_urls (community_id, url_id, added_by_id)
+          VALUES ($1, $2, $3)
+          RETURNING id, community_id, url_id AS entity_id, order_index, added_by_id, created_at`,
+          values,
+          options,
+        )
+      case 'community_list_rss_feeds':
+        return addCommunityListFeedWithLimit(currentUserId, communityId, entityId, options)
+    }
+  })()
 
   const row = rows[0]!
   return {
