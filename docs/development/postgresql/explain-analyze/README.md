@@ -8,9 +8,12 @@ reuse the holder's lock. CI bypasses the lock.
 
 Full runs and replays of any shard or domain below need a local PostgreSQL role that owns
 the seed database, has `CREATEDB`, and can connect to `template1`. Close all connections to
-the seed before starting the replay. The runner copies the seed for each
-[isolated fixture](../../../../backend/scripts/explain-analyze/isolated-fixtures.mts) and
-drops that copy before creating the next one.
+the seed before starting the replay. A full local run makes one disposable copy of the seed.
+In CI, each shard listed below makes one copy. The runner executes the selected
+[isolated fixtures](../../../../backend/scripts/explain-analyze/isolated-fixtures.mts)
+in sequence on that copy, then drops it before ordinary scenarios connect to the seed.
+Each fixture has its own child process but can see rows committed by earlier fixtures.
+Other shards and domains make no copy.
 
 | `EXPLAIN_SHARD`       | `EXPLAIN_DOMAIN`     | Fixtures that use copies                      |
 | --------------------- | -------------------- | --------------------------------------------- |

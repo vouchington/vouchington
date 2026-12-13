@@ -13,15 +13,15 @@ function quoteIdentifier(identifier: string): string {
   return `"${identifier.replaceAll('"', '""')}"`
 }
 
-// FILE_COPY needs a disconnected template. Finish each child and drop its copy before
-// opening the next one so a full local run needs space for only one extra seed.
+// FILE_COPY needs a disconnected template. Share the copy across this run's children
+// before the ordinary scenarios open connections to the seed.
 export async function runIsolatedFixtures(domains: readonly ExplainDomain[]): Promise<void> {
-  for (const { name } of fixturesForDomains(domains)) {
-    await continueAfterFailure(name, () => captureOnCopy(name))
-  }
+  const names = fixturesForDomains(domains).map(fixture => fixture.name)
+  if (names.length === 0) return
+  await continueAfterFailure('isolated fixture database', () => captureOnCopy(names))
 }
 
-async function captureOnCopy(fixture: string): Promise<void> {
+async function captureOnCopy(names: readonly string[]): Promise<void> {
   const source = new URL(resolveDatabaseConnectionString())
   if (!isLocalPostgresUrl(source)) {
     throw new Error('Isolated fixtures require a local PostgreSQL seed')
@@ -44,7 +44,11 @@ async function captureOnCopy(fixture: string): Promise<void> {
     )
     const url = new URL(source)
     url.pathname = `/${database}`
-    addIsolatedCaptures(await captureFixture(fixture, url.href))
+    for (const name of names) {
+      await continueAfterFailure(name, async () => {
+        addIsolatedCaptures(await captureFixture(name, url.href))
+      })
+    }
   } finally {
     try {
       await admin.query(`DROP DATABASE IF EXISTS ${quoteIdentifier(database)} WITH (FORCE)`)
