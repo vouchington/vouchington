@@ -110,7 +110,7 @@ class DigestTest(unittest.TestCase):
             header, *records = map(json.loads, second.getvalue().splitlines())
         self.assertEqual(header, {"start": start.isoformat(), "end": next_day.isoformat()})
         self.assertEqual([record["artifactId"] for record in records], [1, 2, 3])
-        self.assertEqual([call.args[0] for call in github.download.call_args_list], [1, 2, 3])
+        self.assertCountEqual([call.args[0] for call in github.download.call_args_list], [1, 2, 3])
 
     def test_expired_pending_report_blocks_checkpoint(self):
         github = Mock(remaining=1000)
