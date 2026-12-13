@@ -3,7 +3,6 @@ import { listUserRemovedPosts } from '../run-services.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { seedUuid } from '../seed-data/common.mts'
-import { runRemovalEligiblePageScenarios } from './removal-eligible-pages.mts'
 
 const REMOVED_COUNT = 2_000
 const PAGE_SIZE = 25
@@ -72,5 +71,4 @@ export async function runUserRemovedPostPageScenarios(): Promise<void> {
     // ANALYZE updates relation tuple counts even inside a rolled-back transaction.
     await write('/* analyzeExplainCommunityRemovalsRestoreStats */ ANALYZE community_post_reviews')
   }
-  await runRemovalEligiblePageScenarios()
 }

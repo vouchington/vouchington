@@ -4,31 +4,20 @@ import { repeatedResults } from './capture-results.mts'
 import { assertPlanRegistry } from './plan-expectations.mts'
 import { assertScenarioManifest } from './scenario-manifest-check.mts'
 import { assertNoScenarioFailures } from './scenario-failures.mts'
-import { runNotificationVisibilityScenarios } from './run-scenarios/notification-visibility.mts'
-import { runPublicationScopePageScenarios } from './run-scenarios/publication-scope-pages.mts'
-import { NOTIFICATION_VISIBILITY_SCENARIO_IDS } from './notification-visibility-scenario-ids.mts'
-import { PUBLICATION_SCOPE_SCENARIO_IDS } from './publication-scope-scenario-ids.mts'
 import { isLocalPostgresUrl } from '../local-database-url.mts'
-
-const fixtures = {
-  'notification-visibility': [
-    runNotificationVisibilityScenarios,
-    NOTIFICATION_VISIBILITY_SCENARIO_IDS,
-  ],
-  'publication-scope': [runPublicationScopePageScenarios, PUBLICATION_SCOPE_SCENARIO_IDS],
-} as const
-
-export type PublicationFixture = keyof typeof fixtures
+import { assertSeedAnchorMatches } from './seed-anchor-check.mts'
+import { isolatedFixtures } from './isolated-fixtures.mts'
 
 async function main() {
-  const fixture = Object.entries(fixtures).find(([name]) => name === process.argv[2])?.[1]
+  const fixture = isolatedFixtures.find(({ name }) => name === process.argv[2])
   if (!fixture || !process.send || !process.env.DATABASE_URL)
-    throw new Error('Expected an isolated publication fixture')
+    throw new Error('Expected an isolated EXPLAIN fixture')
   const url = new URL(process.env.DATABASE_URL)
   if (!isLocalPostgresUrl(url) || !/^\/voucha_tmp_6909_[a-f0-9]{32}$/.test(url.pathname)) {
-    throw new Error('Refusing to run publication fixtures outside their disposable database')
+    throw new Error('Refusing to run EXPLAIN fixtures outside their disposable database')
   }
-  const [run, expected] = fixture
+  const { run, expected } = fixture
+  await assertSeedAnchorMatches()
   await run()
   assertNoScenarioFailures()
   const completedScenarioIds = getCompletedScenarioIds()

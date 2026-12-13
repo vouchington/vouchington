@@ -5,22 +5,29 @@ import { Pool } from '@data-stores/psql'
 import { resolveDatabaseConnectionString } from '@data-stores/psql/connection-string-env'
 import { isLocalPostgresUrl } from '../local-database-url.mts'
 import { addIsolatedCaptures, type IsolatedCaptures } from './capture-results.mts'
-import type { PublicationFixture } from './publication-fixture-child.mts'
+import type { ExplainDomain } from './explain-shards.mts'
+import { fixturesForDomains } from './isolated-fixtures.mts'
 import { continueAfterFailure } from './scenario-failures.mts'
 
 function quoteIdentifier(identifier: string): string {
   return `"${identifier.replaceAll('"', '""')}"`
 }
 
-export async function withPublicationFixtureDatabases(
-  run: (runFixtures: () => Promise<void>) => Promise<void>,
-): Promise<void> {
+// FILE_COPY needs a disconnected template. Finish each child and drop its copy before
+// opening the next one so a full local run needs space for only one extra seed.
+export async function runIsolatedFixtures(domains: readonly ExplainDomain[]): Promise<void> {
+  for (const { name } of fixturesForDomains(domains)) {
+    await continueAfterFailure(name, () => captureOnCopy(name))
+  }
+}
+
+async function captureOnCopy(fixture: string): Promise<void> {
   const source = new URL(resolveDatabaseConnectionString())
   if (!isLocalPostgresUrl(source)) {
-    throw new Error('Publication fixtures require a local PostgreSQL seed')
+    throw new Error('Isolated fixtures require a local PostgreSQL seed')
   }
   const sourceName = decodeURIComponent(source.pathname.slice(1))
-  if (!sourceName) throw new Error('Publication fixtures require a named PostgreSQL seed database')
+  if (!sourceName) throw new Error('Isolated fixtures require a named PostgreSQL seed database')
 
   const adminUrl = new URL(source)
   adminUrl.pathname = sourceName === 'template1' ? '/postgres' : '/template1'
@@ -30,50 +37,24 @@ export async function withPublicationFixtureDatabases(
     max: 1,
     statement_timeout: 90_000,
   })
-  await using ownedDatabases = {
-    databases: new Map<PublicationFixture, string>(),
-    async [Symbol.asyncDispose]() {
-      try {
-        // These commands share one connection. The pool serializes its checkouts.
-        const drops = await Promise.allSettled(
-          [...this.databases.values()].map(database =>
-            admin.query(`DROP DATABASE IF EXISTS ${quoteIdentifier(database)} WITH (FORCE)`),
-          ),
-        )
-        const failures = drops.flatMap((result): unknown[] =>
-          result.status === 'rejected' ? [result.reason] : [],
-        )
-        if (failures.length)
-          throw new AggregateError(failures, 'Could not drop publication fixture databases')
-      } finally {
-        await admin.end()
-      }
-    },
-  }
-  // Take both physical copies before the shard opens a connection to the seed. Each family
-  // commits changes and can vacuum its own copy without changing the other family's plans.
-  for (const fixture of ['notification-visibility', 'publication-scope'] as const) {
-    const database = `voucha_tmp_6909_${randomUUID().replaceAll('-', '')}`
-    ownedDatabases.databases.set(fixture, database)
+  const database = `voucha_tmp_6909_${randomUUID().replaceAll('-', '')}`
+  try {
     await admin.query(
       `CREATE DATABASE ${quoteIdentifier(database)} TEMPLATE ${quoteIdentifier(sourceName)} STRATEGY FILE_COPY`,
     )
-  }
-  await run(async () => {
-    for (const [fixture, database] of ownedDatabases.databases) {
-      await continueAfterFailure(fixture, async () => {
-        const url = new URL(source)
-        url.pathname = `/${database}`
-        addIsolatedCaptures(await captureFixture(fixture, url.href))
-      })
+    const url = new URL(source)
+    url.pathname = `/${database}`
+    addIsolatedCaptures(await captureFixture(fixture, url.href))
+  } finally {
+    try {
+      await admin.query(`DROP DATABASE IF EXISTS ${quoteIdentifier(database)} WITH (FORCE)`)
+    } finally {
+      await admin.end()
     }
-  })
+  }
 }
 
-function captureFixture(
-  fixture: PublicationFixture,
-  databaseUrl: string,
-): Promise<IsolatedCaptures> {
+function captureFixture(fixture: string, databaseUrl: string): Promise<IsolatedCaptures> {
   return new Promise((resolve, reject) => {
     const child = fork(
       fileURLToPath(new URL('./publication-fixture-child.mts', import.meta.url)),

@@ -59,7 +59,6 @@ export async function runAiUsageRetentionCapacityScenario() {
   `)
   const tierId = tier!.id
 
-  try {
     await seedAiUsageRetentionCapacity({
       ids,
       communityId,
@@ -156,16 +155,4 @@ export async function runAiUsageRetentionCapacityScenario() {
       cost: count * 2,
     }))
     assert.deepEqual(rollups, [...expected, ...expected])
-  } finally {
-    await using query = await beginTransaction()
-    await query(sql`/* cleanupAiUsageRetentionCapacity:raw */
-      DELETE FROM ai_usage_records WHERE id = ANY(${ids}::uuid[]) AND agent_slug = ${prefix}`)
-    await query(sql`/* cleanupAiUsageRetentionCapacity:globalRollups */
-      DELETE FROM ai_usage_global_monthly_rollups WHERE month_start_on = ANY(${monthStarts}::date[])`)
-    await query(sql`/* cleanupAiUsageRetentionCapacity:community */
-      DELETE FROM communities WHERE id = ${communityId}`)
-    await query(sql`/* cleanupAiUsageRetentionCapacity:tier */
-      DELETE FROM ai_service_tiers WHERE id = ${tierId}`)
-    await query.commit()
-  }
 }

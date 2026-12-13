@@ -23,11 +23,8 @@ case "${1:-}" in
     fi
     # setsid gives the loop its own process group, so stop can kill the sleep with it. Each pass
     # appends a line to passes, so stop can show that the loop ran; psql's errors go to errors.
-    sampling_url="$DATABASE_URL"
     # The sampler reads cluster-wide views. Connect outside the seed while it is being copied.
-    if [[ "${EXPLAIN_SHARD:-}" = topics-retention ]]; then
-      sampling_url="${DATABASE_URL%/*}/template1"
-    fi
+    sampling_url="${DATABASE_URL%/*}/template1"
     # The child shell expands its positional arguments.
     # shellcheck disable=SC2016
     setsid bash -c '
