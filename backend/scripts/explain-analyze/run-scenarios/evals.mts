@@ -34,7 +34,9 @@ export async function runEvalScenarios(): Promise<void> {
     })
     setIds.push(evalSetId)
     await seedEvalCases(setIds)
-    const caseId = await addEvalCase(seedUser.id, {
+    // Offline plan capture exercises admission without spending a moderator's quota.
+    const admin = await createTestUser({ administrator: true })
+    const caseId = await addEvalCase(admin.id, {
       evalSetId,
       source: { kind: 'rss', id: await loadClassifierComparisonRssFeedItemId() },
       expectedLabels: ['technology'],
@@ -47,8 +49,6 @@ export async function runEvalScenarios(): Promise<void> {
     await write('/* analyzeEvalCases */ ANALYZE eval_sets, eval_cases')
     await captureEvalCases(evalSetId, caseId)
     await captureEvalHistory(setIds, evalSetId, caseId, ROWS_PER_SET)
-    // Offline plan capture exercises admission without spending a moderator's quota.
-    const admin = await createTestUser({ administrator: true })
     const jobId = await requestEvalRun(
       admin.id,
       {
