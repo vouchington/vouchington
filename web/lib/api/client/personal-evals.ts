@@ -10,6 +10,8 @@ export type PersonalOptions = {
 export function personalEvals(slug: string) {
   const path = `/api/v1/communities/${encodeURIComponent(slug)}/personal-evals`
   return {
+    create: (rule: string, text: string, matches: boolean) =>
+      clientApi.post(`${path}/suites`, { rule, text, matches }),
     load: () => clientApi.get<PersonalOptions>(path),
     save: (provider: string, key: string) => clientApi.put(path, { provider, api_key: key }),
     remove: (id: string) => clientApi.delete(`${path}/${encodeURIComponent(id)}`),

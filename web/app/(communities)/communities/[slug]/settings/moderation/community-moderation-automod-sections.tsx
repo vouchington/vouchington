@@ -38,7 +38,7 @@ export function CommunityModerationAutomodSections({
           slot={panels.classifierSlot}
         />
       )}
-      {panels.classifierSlot && (
+      {panels.personalEvalsEnabled && panels.classifierSlot && (
         <PersonalEvals
           key={`eval:${community.slug}`}
           slug={community.slug}

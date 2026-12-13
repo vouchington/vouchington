@@ -2,6 +2,15 @@
 
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { personalEvals, type PersonalOptions } from '@/lib/api/client/personal-evals'
@@ -50,15 +59,20 @@ export function PersonalEvals({ slug }: { slug: string }) {
               perform(() => api.save(provider, key), t('extracted.communities.personalEvals.saved'))
             }}
           >
-            <select
+            <Select
               name='provider'
-              aria-label={t('extracted.communities.personalEvals.provider')}
+              defaultValue='anthropic'
               disabled={busy}
             >
-              <option value='anthropic'>Anthropic</option>
-              <option value='openai'>OpenAI</option>
-              <option value='gemini'>Gemini</option>
-            </select>
+              <SelectTrigger aria-label={t('extracted.communities.personalEvals.provider')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value='anthropic'>Anthropic</SelectItem>
+                <SelectItem value='openai'>OpenAI</SelectItem>
+                <SelectItem value='gemini'>Gemini</SelectItem>
+              </SelectContent>
+            </Select>{' '}
             <Input
               name='credential'
               type='password'
@@ -74,6 +88,53 @@ export function PersonalEvals({ slug }: { slug: string }) {
               disabled={busy}
             >
               {t('extracted.communities.personalEvals.save')}
+            </Button>
+          </form>
+          <form
+            className='space-y-2'
+            onSubmit={event => {
+              event.preventDefault()
+              const data = new FormData(event.currentTarget)
+              const rule = data.get('rule')
+              const sample = data.get('sample')
+              if (typeof rule !== 'string' || typeof sample !== 'string') return
+              const form = event.currentTarget
+              perform(async () => {
+                await api.create(rule, sample, data.has('matches'))
+                form.reset()
+              }, t('extracted.communities.personalEvals.created'))
+            }}
+          >
+            <label>
+              {t('extracted.communities.personalEvals.rule')}
+              <Textarea
+                name='rule'
+                required
+                maxLength={10000}
+                disabled={busy}
+              />
+            </label>
+            <label>
+              {t('extracted.communities.personalEvals.sample')}
+              <Textarea
+                name='sample'
+                required
+                maxLength={10000}
+                disabled={busy}
+              />
+            </label>
+            <label className='flex items-center gap-2'>
+              <Checkbox
+                name='matches'
+                disabled={busy}
+              />
+              {t('extracted.communities.personalEvals.matches')}
+            </label>
+            <Button
+              type='submit'
+              disabled={busy}
+            >
+              {t('extracted.communities.personalEvals.create')}
             </Button>
           </form>
           {options.keys.map(key => {
