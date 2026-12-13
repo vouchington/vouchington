@@ -25,13 +25,12 @@ export function unreadMcpCall(outcome: McpCallAuditOutcome): McpCallAuditEvent {
 
 // Only a verified credential (an OAuth access token, or an API key on a surface that accepts them)
 // has the actor and credential identity the audit needs, so an unauthenticated request never writes
-// a row. Returns null on a surface that does not audit calls.
+// a row.
 export function startMcpRequestAudit(
   ctx: Context,
   config: McpServerConfig,
   principal: { ownerId: string; credential: McpCallAuditCredential },
-): McpRequestAudit | null {
-  if (!config.auditCalls) return null
+): McpRequestAudit {
   const context = createMcpCallAuditContext(config, principal.ownerId, principal.credential)
   ctx.set('X-Correlation-Id', context.correlationId)
   return {

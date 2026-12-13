@@ -15,7 +15,7 @@ import { readTestMcpCallAuditEvents } from '@voucha/test-helpers/entities/mcp-ca
 import { ALL_MCP_SERVER_CONFIGS, type McpServerConfig } from './config.mts'
 
 const list = { jsonrpc: '2.0', id: 1, method: 'tools/list' }
-function post(config: McpServerConfig, token: string, body: object = list) {
+function post(config: McpServerConfig, token: string, body: object | string = list) {
   return createRequest()
     .post(config.routePath)
     .set('Content-Type', 'application/json')
@@ -72,6 +72,18 @@ describe('MCP server audience isolation through HTTP', () => {
           jsonrpc_method: 'tools/list',
           outcome: 'accepted',
         }),
+      ])
+    },
+  )
+
+  it.each(ALL_MCP_SERVER_CONFIGS)(
+    '$audience audits authenticated requests rejected before JSON parsing completes',
+    async config => {
+      const response = await post(config, tokens.get(config.audience)!, '{').expect(400)
+      const correlation = response.headers['x-correlation-id']
+      const rows = await readTestMcpCallAuditEvents(user.id)
+      expect(rows.filter(row => row.correlation_id === correlation)).toMatchObject([
+        { audience: config.audience, jsonrpc_method: null, outcome: 'invalid_request' },
       ])
     },
   )

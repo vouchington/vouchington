@@ -9,8 +9,6 @@ export type McpServerConfig = {
   routePath: (typeof OAUTH_PROTECTED_RESOURCE_PATHS)[OAuthResourceAudience]
   // Whether a long-lived API key may authenticate to this audience.
   acceptsApiKeys: boolean
-  // Whether every request writes durable per-call audit records before it runs.
-  auditCalls: boolean
 }
 
 export const USER_MCP_SERVER_CONFIG: McpServerConfig = {
@@ -18,7 +16,6 @@ export const USER_MCP_SERVER_CONFIG: McpServerConfig = {
   serverName: 'voucha-user-mcp',
   routePath: OAUTH_PROTECTED_RESOURCE_PATHS.user,
   acceptsApiKeys: true,
-  auditCalls: true,
 }
 
 export const ADMIN_MCP_SERVER_CONFIG: McpServerConfig = {
@@ -26,7 +23,6 @@ export const ADMIN_MCP_SERVER_CONFIG: McpServerConfig = {
   serverName: 'voucha-admin-mcp',
   routePath: OAUTH_PROTECTED_RESOURCE_PATHS.admin,
   acceptsApiKeys: false,
-  auditCalls: true,
 }
 
 export const COMMUNITY_MODERATION_MCP_SERVER_CONFIG: McpServerConfig = {
@@ -34,7 +30,6 @@ export const COMMUNITY_MODERATION_MCP_SERVER_CONFIG: McpServerConfig = {
   serverName: 'voucha-community-moderation-mcp',
   routePath: OAUTH_PROTECTED_RESOURCE_PATHS.community_moderation,
   acceptsApiKeys: true,
-  auditCalls: true,
 }
 
 export const BRAND_MCP_SERVER_CONFIG: McpServerConfig = {
@@ -42,7 +37,6 @@ export const BRAND_MCP_SERVER_CONFIG: McpServerConfig = {
   serverName: 'voucha-brand-mcp',
   routePath: OAUTH_PROTECTED_RESOURCE_PATHS.brand,
   acceptsApiKeys: true,
-  auditCalls: true,
 }
 
 export const LEGAL_MCP_SERVER_CONFIG: McpServerConfig = {
@@ -50,7 +44,6 @@ export const LEGAL_MCP_SERVER_CONFIG: McpServerConfig = {
   serverName: 'voucha-legal-mcp',
   routePath: OAUTH_PROTECTED_RESOURCE_PATHS.legal,
   acceptsApiKeys: false,
-  auditCalls: true,
 }
 
 export const ALL_MCP_SERVER_CONFIGS: readonly McpServerConfig[] = [

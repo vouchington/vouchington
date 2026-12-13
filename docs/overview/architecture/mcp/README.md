@@ -16,7 +16,7 @@ server-side agents can call it, and no external MCP server lists it.
 
 Each audience has its own server so a grant to one audience cannot expose tools from another.
 Member actions, community moderation, brand claims, and staff operations cross different trust
-boundaries. Authentication and audit policy follow that boundary; the authoritative server fields
+boundaries. Authentication rules vary by audience. The authoritative server fields
 and credential rules live in [`config.mts`](../../../../backend/services/mcp-tools/config.mts).
 
 ## Suspended callers
@@ -26,9 +26,10 @@ at suspension, and a new authorization still rejects a suspended user.
 
 ## Per-call audit
 
-An agent's actions on an account must be answerable. Every server with `auditCalls: true` writes
-`mcp_call_audit_events` before the call runs and fails closed: if the rows cannot be stored, the
-request returns 503 and the call never runs.
+Every MCP server writes to `mcp_call_audit_events` for each authenticated call, including calls
+rejected after authentication. Unauthenticated requests write no rows. If the initial audit
+write fails, the server returns 503 before the call runs. Follow-up records for tool errors and
+tool rate limits are best effort. A failed follow-up write leaves the response unchanged.
 
 ## Plan gating
 
