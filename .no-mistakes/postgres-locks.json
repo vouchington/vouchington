@@ -3548,18 +3548,6 @@
     },
     {
       "file": "backend/services/data-retention/cleanup-import-batches.mts",
-      "key": "d41f2bda743c310a63a9fb0537cc4ae2#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/data-retention/cleanup-import-batches.mts",
-      "key": "d41f2bda743c310a63a9fb0537cc4ae2#2",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/data-retention/cleanup-import-batches.mts",
       "key": "ef180f0f962a5ae18249c3cd74c52b1a#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
