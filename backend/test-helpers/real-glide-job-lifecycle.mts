@@ -35,7 +35,7 @@ export async function startRealGlideJobLifecycle<TData>(
     async () => {
       if (outcome === 'fail') throw new Error('expected terminal job failure')
     },
-    { ...connection, blockTimeout: 1000 },
+    { ...connection, blockTimeout: 100, promotionInterval: 100 },
   )
   const pending = new Map<string, PromiseWithResolvers<RealGlideTerminalState>>()
   const deferredFor = (id: string) => {

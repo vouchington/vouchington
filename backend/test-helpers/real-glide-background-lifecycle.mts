@@ -71,8 +71,8 @@ export async function startRealGlideBackgroundLifecycle<TJob extends JobDefiniti
     started.push(
       new Worker(queueName, runProcessor, {
         ...connection,
-        // A graceful close waits out the in-flight blocking read, so keep that read short.
-        blockTimeout: 1_000,
+        // Ranked jobs become visible between blocking reads. Graceful close also waits for the read.
+        blockTimeout: 100,
         promotionInterval: 50,
         concurrency,
         ...options.workerOptions,
