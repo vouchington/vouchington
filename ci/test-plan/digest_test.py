@@ -67,7 +67,7 @@ class DigestTest(unittest.TestCase):
             b'{"createdAt":"2026-10-29T17:00:00Z","artifactId":1}',
             b'{"createdAt":"2026-12-08T15:00:00Z","artifactId":2}',
         ])
-        github = Mock()
+        github = Mock(remaining=1000)
         github.artifacts.return_value = [artifact(3, "2026-12-09T02:00:00Z")]
         github.download.return_value = archive(
             "test-plan-report.json", '{"run":{"id":"103"}}'
@@ -80,6 +80,36 @@ class DigestTest(unittest.TestCase):
             "end": "2026-12-11T00:00:00+00:00",
         })
         self.assertEqual([carried["artifactId"], added["artifactId"]], [2, 3])
+
+    @patch("digest.urlopen")
+    def test_quota_boundary_resumes_inside_a_timestamp(self, urlopen):
+        start = datetime.fromisoformat("2026-12-12T00:00:00Z")
+        end = start + 2 * digest.DAY
+        tied = "2026-12-13T01:00:00Z"
+        github = digest.GitHub("owner/repo", "token", "https://api.github.com")
+        response = urlopen.return_value.__enter__.return_value
+        response.headers = {"X-RateLimit-Remaining": str(digest.REQUEST_RESERVE + 2)}
+        response.read.return_value = json.dumps({"artifacts": [
+            artifact(3, tied), artifact(2, tied), artifact(1, start.isoformat())
+        ]}).encode()
+        github.download = Mock(side_effect=lambda number, limit: archive(
+            "test-plan-report.json", json.dumps({"run": {"id": str(number + 100)}})
+        ))
+        initial = json.dumps({"start": start.isoformat(), "end": start.isoformat()})
+        with archive("test-plan-digest.jsonl", initial) as previous, BytesIO() as first:
+            digest.collect(github, previous, end, first)
+            checkpoint = first.getvalue()
+        header, oldest, partial = map(json.loads, checkpoint.splitlines())
+        self.assertEqual(datetime.fromisoformat(header["end"]), datetime.fromisoformat(tied))
+        self.assertEqual([oldest["artifactId"], partial["artifactId"]], [1, 2])
+
+        response.headers["X-RateLimit-Remaining"] = str(digest.REQUEST_RESERVE + 1)
+        with archive("test-plan-digest.jsonl", checkpoint) as previous, BytesIO() as second:
+            digest.collect(github, previous, end, second)
+            header, *records = map(json.loads, second.getvalue().splitlines())
+        self.assertEqual(header, {"start": start.isoformat(), "end": end.isoformat()})
+        self.assertEqual([record["artifactId"] for record in records], [1, 2, 3])
+        self.assertEqual([call.args[0] for call in github.download.call_args_list], [1, 2, 3])
 
     def test_report_must_match_source_run(self):
         github = Mock()

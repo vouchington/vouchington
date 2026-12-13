@@ -15,6 +15,7 @@ REPORT_NAME = "test-plan-report"
 DIGEST_NAME = "test-plan-digest"
 DAY = timedelta(days=1)
 PAGE_SIZE = 100
+REQUEST_RESERVE = 10
 # Six catch-up days plus today at 620 reports per day need 44 pages. Leave room for growth.
 MAX_PAGES = 64
 REPORT_LIMIT = 2 * 1024 * 1024
@@ -37,6 +38,9 @@ class GitHub:
         # Artifact downloads redirect to signed storage URLs. Keep the token on the API request.
         request.add_unredirected_header("Authorization", f"Bearer {self.token}")
         with urlopen(request, timeout=20) as response:
+            # Only listings have API headers. Downloads end at signed storage URLs.
+            if "?" in path:
+                self.remaining = int(response.headers["X-RateLimit-Remaining"])
             content = response.read(limit + 1)
         if len(content) > limit:
             raise ValueError(f"{path} exceeds {limit} bytes")
@@ -107,6 +111,7 @@ def collect(github, previous, end, output):
     start = end - DAY
     history_cutoff = end - 42 * DAY
     fetch_start = start
+    after_id = 0
     lines = None
     if previous is not None:
         entry, = previous.infolist()
@@ -115,13 +120,35 @@ def collect(github, previous, end, output):
         lines = previous.open(entry)
         header = json.loads(lines.readline(REPORT_LIMIT + 1))
         fetch_start = datetime.fromisoformat(header["end"])
+        after_id = header.get("afterId", 0)
         if fetch_start > end:
             raise ValueError("previous digest ends after the requested period")
         if fetch_start < end - 6 * DAY:
             raise ValueError("previous digest is too old to recover all missing reports")
         start = max(history_cutoff, datetime.fromisoformat(header["start"]))
 
-    write_line(output, {"start": start.isoformat(), "end": end.isoformat()})
+    header = {"start": start.isoformat(), "end": end.isoformat()}
+    artifacts = []
+    if fetch_start < end:
+        matches = report_artifacts(github, fetch_start, end)
+        # The final listing includes the cost of discovery and the previous digest.
+        budget = max(0, github.remaining - REQUEST_RESERVE)
+        pending = sorted(
+            (datetime.fromisoformat(item["created_at"]), item["id"], item)
+            for item in matches
+        )
+        pending = [row for row in pending if row[:2] > (fetch_start, after_id)]
+        if len(pending) > budget:
+            boundary = pending[budget][0]
+            header["end"] = boundary.isoformat()
+            # Only a split timestamp needs a tie breaker, including a zero-budget retry.
+            last_time, last_id = pending[budget - 1][:2] if budget else (fetch_start, after_id)
+            if last_time == boundary and last_id:
+                header["afterId"] = last_id
+            print(f"REST budget limited collection. Deferred {len(pending) - budget} reports from {boundary}")
+        artifacts = [item for _, _, item in pending[:budget]]
+
+    write_line(output, header)
     carried = 0
     if lines is not None:
         with lines:
@@ -131,7 +158,6 @@ def collect(github, previous, end, output):
                     write_line(output, record)
                     carried += 1
 
-    artifacts = report_artifacts(github, fetch_start, end) if fetch_start < end else []
     with ThreadPoolExecutor(max_workers=8) as pool:
         added = 0
         for record in pool.map(lambda artifact: download_report(github, artifact), artifacts):
