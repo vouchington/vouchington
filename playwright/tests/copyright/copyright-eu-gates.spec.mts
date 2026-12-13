@@ -1,11 +1,5 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import {
-  expect,
-  test,
-  protectPlaywrightHookTimeouts,
-  type Locator,
-  type Page,
-} from '../../helpers/test.mts'
+import { expect, test, type Locator, type Page } from '../../helpers/test.mts'
 import { PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS } from '../../helpers/browser-state.mts'
 import {
   assertNoHorizontalScroll,
@@ -14,8 +8,6 @@ import {
 import { loginAsMfaUser, loginAsUser } from '../../helpers/auth.mts'
 import { revealOwnedQueueItem } from '../../helpers/copyright-queue.mts'
 import {
-  approveJurisdictionPolicy,
-  createTerritorialUsers,
   seedDeterminedTerritorialNotice,
   seedPendingTerritorialNotice,
   type TerritorialUsers,
@@ -25,15 +17,15 @@ import {
   recordEuDisputeSettlementOutcome,
   recordEuDisputeSettlementReferral,
 } from '../../../backend/services/copyright-notices/eu-dispute-settlement.mts'
-import { withdrawCopyrightJurisdictionPolicyApproval } from '../../../backend/services/copyright-notices/jurisdiction-policy.mts'
-
-test.describe.configure({ mode: 'serial' })
+import { approveEuIntake, keepEuIntakeClosed } from '../../helpers/copyright-eu-intake.mts'
 
 test.describe('EU copyright navigation with unapproved intake', () => {
   test('blocked EU filing leaves browser history usable and keeps the US form available', async ({
     page,
   }) => {
     await resetAnonymousBrowserStateBeforeNavigation(page, PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS)
+    await using cleanup = new AsyncDisposableStack()
+    await keepEuIntakeClosed(cleanup)
     await navigateTo(page, '/copyright')
     await expect(
       page.getByRole('link', { name: 'Submit an EU copyright notice', exact: true }),
@@ -67,24 +59,8 @@ test.describe('EU copyright navigation with unapproved intake', () => {
   })
 })
 
-// Approval is global, so these run after the unapproved checks above (one worker runs a file in
-// order) and withdraw it again before any other file observes it.
 test.describe('EU copyright controls with an approved policy', () => {
-  let actors: TerritorialUsers
-  let approvalId: string
-
-  test.beforeAll(async () => {
-    protectPlaywrightHookTimeouts(test.info())
-    actors = await createTerritorialUsers()
-    approvalId = (await approveJurisdictionPolicy(actors.administrator, 'eu_dsa')).id
-  })
-
-  test.afterAll(async () => {
-    protectPlaywrightHookTimeouts(test.info())
-    await withdrawCopyrightJurisdictionPolicyApproval(actors.administrator, approvalId)
-  })
-
-  async function openStaffCase(page: Page, noticeId: string) {
+  async function openStaffCase(page: Page, noticeId: string, actors: TerritorialUsers) {
     await loginAsMfaUser(page, actors.staff.id)
     await navigateTo(page, '/copyright/review-queue')
     const item = page
@@ -103,6 +79,8 @@ test.describe('EU copyright controls with an approved policy', () => {
   }
 
   test('the EU notice form is offered without horizontal overflow at 390px', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    await approveEuIntake(cleanup)
     await page.setViewportSize({ width: 390, height: 844 })
     await resetAnonymousBrowserStateBeforeNavigation(page, PLAYWRIGHT_LOCAL_STORAGE_RESET_KEYS)
     await navigateTo(page, '/copyright/eu-notices/new')
@@ -115,6 +93,8 @@ test.describe('EU copyright controls with an approved policy', () => {
   test('the notifier can complain about a decision without horizontal overflow at 390px', async ({
     page,
   }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const actors = await approveEuIntake(cleanup)
     const noticeId = await seedDeterminedTerritorialNotice('eu_dsa', actors)
     await page.setViewportSize({ width: 390, height: 844 })
     await loginAsUser(page, actors.claimant.id)
@@ -126,15 +106,19 @@ test.describe('EU copyright controls with an approved policy', () => {
   })
 
   test('staff can record a failed acknowledgment or a first decision', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const actors = await approveEuIntake(cleanup)
     const noticeId = await seedPendingTerritorialNotice('eu_dsa', actors.claimant)
-    const item = await openStaffCase(page, noticeId)
+    const item = await openStaffCase(page, noticeId, actors)
     await expect(item.getByTestId('copyright-staff-territorial-record-failure')).toBeAttached()
     await expect(item.getByTestId('copyright-staff-territorial-decision-submit')).toBeAttached()
   })
 
   test('staff can review a complaint and refer a dispute', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const actors = await approveEuIntake(cleanup)
     const { noticeId } = await seedTerritorialRedress('eu_dsa', actors)
-    const item = await openStaffCase(page, noticeId)
+    const item = await openStaffCase(page, noticeId, actors)
     const dialog = await openCaseDetails(page, item)
     await expect(
       dialog.getByTestId('copyright-staff-territorial-complaint-review-submit'),
@@ -145,6 +129,8 @@ test.describe('EU copyright controls with an approved policy', () => {
   })
 
   test('staff can record a dispute outcome', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const actors = await approveEuIntake(cleanup)
     const { noticeId } = await seedTerritorialRedress('eu_dsa', actors)
     await recordEuDisputeSettlementReferral(actors.staff, noticeId, {
       bodyName: 'Dispute body',
@@ -152,7 +138,7 @@ test.describe('EU copyright controls with an approved policy', () => {
       referredByParty: 'notifier',
       referredByUserId: actors.claimant.id,
     })
-    const item = await openStaffCase(page, noticeId)
+    const item = await openStaffCase(page, noticeId, actors)
     const dialog = await openCaseDetails(page, item)
     await expect(
       dialog.getByTestId('copyright-staff-territorial-dispute-record-submit'),
@@ -160,6 +146,8 @@ test.describe('EU copyright controls with an approved policy', () => {
   })
 
   test('staff can record that a favorable dispute outcome was implemented', async ({ page }) => {
+    await using cleanup = new AsyncDisposableStack()
+    const actors = await approveEuIntake(cleanup)
     const { noticeId } = await seedTerritorialRedress('eu_dsa', actors)
     const referredAt = new Date()
     const referral = await recordEuDisputeSettlementReferral(actors.staff, noticeId, {
@@ -172,7 +160,7 @@ test.describe('EU copyright controls with an approved policy', () => {
       result: 'decided_for_recipient',
       decidedAt: referredAt,
     })
-    const item = await openStaffCase(page, noticeId)
+    const item = await openStaffCase(page, noticeId, actors)
     const dialog = await openCaseDetails(page, item)
     await expect(
       dialog.getByTestId('copyright-staff-territorial-dispute-implementation-submit'),
