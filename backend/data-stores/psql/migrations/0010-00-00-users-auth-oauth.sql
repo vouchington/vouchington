@@ -261,6 +261,11 @@ CREATE INDEX IF NOT EXISTS idx_users__deleted_at
 CREATE INDEX IF NOT EXISTS idx_users__deleted_user_id
   ON users (id) WHERE deleted_at IS NOT NULL;
 
+-- Keep the first-time recipient walk ordered without fetching every candidate profile.
+CREATE INDEX IF NOT EXISTS idx_users__engagement_recipients
+  ON users (id) INCLUDE (username, ui_locale)
+  WHERE deleted_at IS NULL AND is_engagement_emails_enabled AND processing_restricted_at IS NULL;
+
 -- Age-milestone UUIDv7 ranges; recalculation keeps the calculated weight current under an override.
 CREATE INDEX IF NOT EXISTS idx_users__vote_weight_age_milestone
   ON users (id)
@@ -343,6 +348,10 @@ CREATE TABLE IF NOT EXISTS user_engagement_email_sends (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, email_type)
 );
+
+CREATE INDEX IF NOT EXISTS idx_user_engagement_email_sends__retry
+  ON user_engagement_email_sends (email_type, claimed_at, user_id)
+  WHERE sent_at IS NULL AND delivery_attempted_at IS NULL;
 
 CREATE TRIGGER trigger_user_engagement_email_sends_updated_at
 BEFORE UPDATE ON user_engagement_email_sends

@@ -56,6 +56,12 @@ async function captureEmailAddresses(
   const name = 'listEmailAddressesPage'
   registerScenarioContract(scenario, {
     expectations: [
+      {
+        kind: 'boundedIndexRead',
+        relation: 'user_email_addresses',
+        index: 'idx_user_email_addresses__user_primary_id',
+        keys: ['user_id'],
+      },
       { kind: 'maxProcessedRows', relation: 'user_email_addresses', max: EMAIL_STORAGE_CAP },
       { kind: 'usesIndexes', indexes: ['idx_user_email_addresses__user_primary_id'] },
     ],

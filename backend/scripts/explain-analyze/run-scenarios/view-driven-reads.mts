@@ -71,6 +71,12 @@ export async function runViewDrivenReadScenarios(): Promise<void> {
       },
       { kind: 'maxProcessedRows', relation: 'users', max: moderationRecipientPageSize },
       {
+        kind: 'boundedIndexRead',
+        relation: 'user_email_addresses',
+        index: 'idx_user_email_addresses__user_primary',
+        keys: ['user_id'],
+      },
+      {
         kind: 'maxProcessedRows',
         relation: 'user_email_addresses',
         max: moderationRecipientPageSize * 2,

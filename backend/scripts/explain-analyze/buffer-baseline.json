@@ -395,22 +395,6 @@
     "measured": 5159,
     "reason": "Most execution buffers came from ModifyTable notification_push_intent_subscription_receipts"
   },
-  "engagement-follow-news-sources|0|getFollowNewsSourcesRecipients:force_custom_plan|force_custom_plan": {
-    "measured": 149,
-    "reason": "Most execution buffers came from Index Scan user_engagement_email_sends"
-  },
-  "engagement-follow-news-sources|0|getFollowNewsSourcesRecipients:force_generic_plan|force_generic_plan": {
-    "measured": 149,
-    "reason": "Most execution buffers came from Index Scan user_engagement_email_sends"
-  },
-  "engagement-follow-topics|0|getFollowTopicsRecipients:force_custom_plan|force_custom_plan": {
-    "measured": 149,
-    "reason": "Most execution buffers came from Index Scan user_engagement_email_sends"
-  },
-  "engagement-follow-topics|0|getFollowTopicsRecipients:force_generic_plan|force_generic_plan": {
-    "measured": 149,
-    "reason": "Most execution buffers came from Index Scan user_engagement_email_sends"
-  },
   "friend-trusted-hostnames|0|getFriendTrustedHostnames:force_custom_plan|force_custom_plan": {
     "measured": 240,
     "reason": "Most execution buffers came from Index Scan hostname_votes__default"

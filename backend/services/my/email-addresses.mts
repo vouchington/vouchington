@@ -42,10 +42,10 @@ export async function listEmailAddressesPage(
     WHERE user_id = ${userId}
   `
   if (options.after) {
-    query.append(sql` AND (
-      (is_primary::int) < ${options.after.tier}
-      OR ((is_primary::int) = ${options.after.tier} AND id > ${options.after.id}::uuid)
-    )`)
+    // A single comparison keeps the capped user slice in index order across tiers.
+    query.append(
+      sql` AND (-(is_primary::int), id) > (${-options.after.tier}::int, ${options.after.id}::uuid)`,
+    )
   }
   query.append(
     sql` ORDER BY (is_primary::int) DESC, id ASC LIMIT ${Math.min(options.limit + 1, USER_EMAIL_ADDRESSES_MAX)}`,
