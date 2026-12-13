@@ -1,12 +1,8 @@
-import assert from 'node:assert/strict'
 import { describe, expect, it, vi } from 'vitest'
 import { createPartitionRetirementFailureFixture } from '@voucha/test-helpers/partition-retirement-failure'
 import { sentryCaptureExceptionMock } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
 import { beginTransaction } from '@voucha/test-helpers'
-import {
-  listAttachedMonthlyDropCandidate,
-  listMonthlyDropCandidates,
-} from './monthly-partition-candidates.mts'
+import { listMonthlyDropCandidates } from './monthly-partition-candidates.mts'
 import {
   cleanupPartitions,
   retireMonthlyPartitionCandidate,
@@ -108,29 +104,25 @@ describe('monthly partition retirement', () => {
     ])
     await expect(fixture.readMarkdown()).resolves.toBe(fixture.originalMarkdown)
   })
-  it('treats a NOWAIT lock conflict as a normal refusal without reporting it', async () => {
-    const table = 'copyright_notice_lifecycle_changes'
-    await using query = await beginTransaction()
-    const [candidate] = await listAttachedMonthlyDropCandidate(table, new Date(), query)
-    assert.ok(candidate?.upperBound)
-    const referenceDate = new Date(candidate.upperBound)
-    referenceDate.setUTCFullYear(referenceDate.getUTCFullYear() + 7)
+  it('treats lock contention as a normal refusal without reporting it', async () => {
+    class LockUnavailable extends Error {
+      readonly code = '55P03'
+    }
     const fixture = await createPartitionRetirementFailureFixture({
-      lockStatementPrefix: '/* cleanupPartitions:lockHolds */',
-      failure: Object.assign(new Error('lock unavailable'), { code: '55P03' }),
+      failure: new LockUnavailable('lock unavailable'),
     })
     const captureOffset = sentryCaptureExceptionMock.mock.calls.length
 
     await expect(
-      retireMonthlyPartitionCandidate(candidate, referenceDate, fixture.begin),
+      retireMonthlyPartitionCandidate(sweepCandidate, now, fixture.begin),
     ).resolves.toEqual({
-      table,
-      partition: candidate.partition,
+      table: sweepCandidate.table,
+      partition: sweepCandidate.partition,
       outcome: 'refused',
       reason: 'lock-contention',
     })
     expect(fixture.statements).toContain(
-      '/* cleanupPartitions:lockHolds */ LOCK TABLE user_legal_preservation_holds IN SHARE MODE NOWAIT',
+      '/* cleanupPartitions:lockParent */ LOCK TABLE crawls IN ACCESS EXCLUSIVE MODE',
     )
     expect(sentryCaptureExceptionMock.mock.calls).toHaveLength(captureOffset)
     await expect(fixture.readMarkdown()).resolves.toBe(fixture.originalMarkdown)
