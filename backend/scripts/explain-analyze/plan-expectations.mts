@@ -119,26 +119,32 @@ export function getScenarioContract(id: string): ScenarioPlanContract {
 /** Run after capture so a stale registration cannot silently stop guarding a query. */
 export function assertPlanRegistry(
   capturedIds: readonly string[],
-  /** Optional subset of scenario ids to check when verifying a scoped run. */
   scopeIds?: readonly string[],
 ): void {
   const captured = new Set(capturedIds)
-  const scope = scopeIds && new Set(scopeIds)
+  const scope = new Set(scopeIds ?? registered.keys())
   for (const [id, contract] of registered) {
-    if (scope && !scope.has(id)) continue
+    if (!scope.has(id)) continue
     assertExpectationKinds(id, contract)
     if (!captured.has(id)) throw new Error(`Registered scenario ${id} has no captured result`)
   }
   for (const id of captured) if (!known.has(id)) throw new Error(`Unknown EXPLAIN scenario: ${id}`)
 }
 
+function validCap(value: number): boolean {
+  return Number.isSafeInteger(value) && value >= 0
+}
+
 function assertExpectationKinds(id: string, contract: ScenarioPlanContract): void {
-  const relationCaps = new Set<string>()
-  for (const cap of contract.expectations) {
-    if (cap.kind !== 'maxProcessedRows') continue
-    if (cap.captureIndex === undefined && cap.requiredQueryName === undefined)
-      relationCaps.add(cap.relation)
-  }
+  const relationCaps = new Set(
+    contract.expectations.flatMap(cap =>
+      cap.kind === 'maxProcessedRows' &&
+      cap.captureIndex === undefined &&
+      cap.requiredQueryName === undefined
+        ? [cap.relation]
+        : [],
+    ),
+  )
   const kinds = new Set([
     'maxProcessedRows',
     'boundedIndexRead',
@@ -171,15 +177,14 @@ function assertExpectationKinds(id: string, contract: ScenarioPlanContract): voi
     else if (
       expectation.kind === 'usesIndexes' &&
       expectation.maxRows !== undefined &&
-      (!Number.isSafeInteger(expectation.maxRows) || expectation.maxRows < 0)
+      !validCap(expectation.maxRows)
     )
       throw new Error(`${id} needs a non-negative integer maxRows`)
     else if (
       expectation.kind === 'usesIndexes' &&
       expectation.maxSortedRows !== undefined &&
       (!expectation.noSort ||
-        !Number.isSafeInteger(expectation.maxSortedRows) ||
-        expectation.maxSortedRows < 0 ||
+        !validCap(expectation.maxSortedRows) ||
         !expectation.maxSortedRowsReason?.trim())
     )
       throw new Error(
@@ -189,9 +194,7 @@ function assertExpectationKinds(id: string, contract: ScenarioPlanContract): voi
       throw new Error(`${id} needs a relation for noSeqScan`)
     else if (
       expectation.kind === 'maxFunctionCalls' &&
-      (expectation.function.trim() === '' ||
-        !Number.isSafeInteger(expectation.max) ||
-        expectation.max < 0)
+      (expectation.function.trim() === '' || !validCap(expectation.max))
     )
       throw new Error(`${id} needs a nonempty function and a nonnegative call cap`)
 }
