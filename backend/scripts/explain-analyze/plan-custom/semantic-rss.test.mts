@@ -51,6 +51,31 @@ function buildRssPlanResult(
 }
 
 describe('semantic RSS plan gate', () => {
+  const cutoff = '((gemini_embedding_2_embedding <=> $1) < $2)'
+
+  it.each([
+    "((gemini_embedding_2_embedding <=> '[1,0]'::halfvec) < '0.4'::double precision)",
+    `(${cutoff} AND (deleted_at IS NULL))`,
+    `(${cutoff} AND ((deleted_at IS NULL) OR (story_id IS NOT NULL)))`,
+    `((${cutoff} AND (deleted_at IS NULL)) OR (${cutoff} AND (story_id IS NOT NULL)))`,
+  ])('allows a required cutoff in %s', Filter => {
+    expect(() =>
+      assertSemanticRssSearchPlan(buildRssPlanResult({ scanNode: { Filter } })),
+    ).not.toThrow()
+  })
+
+  it.each([
+    `(${cutoff} OR (story_id IS NOT NULL))`,
+    `((deleted_at IS NULL) AND (${cutoff} OR (story_id IS NOT NULL)))`,
+    `(NOT ${cutoff})`,
+    `(${cutoff} OR)`,
+    '((gemini_embedding_2_embedding <=> $1) < other_distance)',
+  ])('rejects a filter without a provably required cutoff in %s', Filter => {
+    expect(() => assertSemanticRssSearchPlan(buildRssPlanResult({ scanNode: { Filter } }))).toThrow(
+      'distance cutoff below the candidate Limit',
+    )
+  })
+
   it('allows rejected rows within the scan budget and bounds CTE output separately', () => {
     const budget = getRssFeedItemsWorkLimit('semantic_rss_item_max_scan_tuples')
     expect(() =>
