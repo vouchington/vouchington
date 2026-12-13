@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { resolveConfig } from 'no-mistakes'
+import { check as checkRules, resolveConfig } from 'no-mistakes'
 import { checkSccComplexity } from 'vouchington-tooling/scc-complexity'
 import { buildSharedContext, type SharedContext } from 'vouchington-tooling/shared-context'
 
@@ -22,7 +22,7 @@ async function runOne(check: CheckName, ctx: SharedContext): Promise<CheckResult
       return { name: check, errors: report.errors }
     }
     case 'dependency-license-policy': {
-      const report = await checkDependencyLicensePolicy(ctx)
+      const report = await checkDependencyLicensePolicy(ctx, { check: checkRules })
       return { name: check, errors: report.errors }
     }
     case 'repo-file-policy': {

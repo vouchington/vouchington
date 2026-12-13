@@ -1,7 +1,6 @@
 import { mkdtempDisposableSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { check } from 'no-mistakes'
 import {
   collectPnpmLicenseReport,
   type PnpmLicenseReport,
@@ -13,8 +12,12 @@ import { dependencyLicensePolicy } from './policy.mts'
 export async function checkDependencyLicensePolicy(
   ctx: SharedContext,
   dependencies: {
+    check: (options: {
+      root: string
+      only: string[]
+    }) => Promise<{ rules: readonly { message: string }[] }>
     collectPnpmLicenseReport?: (repoRoot: string) => PnpmLicenseReport | Promise<PnpmLicenseReport>
-  } = {},
+  },
 ): Promise<{ errors: string[] }> {
   if (!ctx.isInsideGitRepo) {
     return { errors: [`::error::${ctx.repoRoot} is not inside a git repository`] }
@@ -39,6 +42,6 @@ export async function checkDependencyLicensePolicy(
   const rules = [{ rule, scope: 'repository', options: dependencyLicensePolicy }]
   writeFileSync(join(scratch.path, dependencyLicensePolicy.inputPath), JSON.stringify(report))
   writeFileSync(join(scratch.path, '.no-mistakes.yml'), JSON.stringify({ rules }))
-  const findings = await check({ root: scratch.path, only: [rule] })
+  const findings = await dependencies.check({ root: scratch.path, only: [rule] })
   return { errors: findings.rules.map(finding => `::error::${rule}: ${finding.message}`) }
 }
