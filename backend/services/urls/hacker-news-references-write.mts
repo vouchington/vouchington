@@ -1,3 +1,4 @@
+import { reconcileAliasedHackerNewsTotals } from './set-canonical-batch.mts'
 import {
   getHackerNewsReferenceLimit,
   hackerNewsReferenceMaxValues,
@@ -47,7 +48,7 @@ async function replaceHackerNewsReferenceChunk(
 ): Promise<void> {
   await using query = await beginTransaction()
   // Serialize each refresh on its totals write and compare the version actually replaced.
-  const { rows } = await query<{ url_id: string; presence_changed: boolean }>(
+  const { rows } = await query<{ url_id: string; presence_changed: boolean; inserted: boolean }>(
     `/* upsertHackerNewsTotals */
     INSERT INTO url_hacker_news_totals (url_id, story_count, comment_count, looked_up_at)
     SELECT x.url_id, x.story_count, x.comment_count, CURRENT_TIMESTAMP
@@ -56,7 +57,7 @@ async function replaceHackerNewsReferenceChunk(
     ORDER BY x.url_id
     ON CONFLICT (url_id) DO UPDATE SET story_count = EXCLUDED.story_count,
       comment_count = EXCLUDED.comment_count, looked_up_at = EXCLUDED.looked_up_at
-    RETURNING url_id, COALESCE(OLD.story_count > 0 OR OLD.comment_count > 0, false)
+    RETURNING url_id, OLD.url_id IS NULL AS inserted, COALESCE(OLD.story_count > 0 OR OLD.comment_count > 0, false)
       <> (NEW.story_count > 0 OR NEW.comment_count > 0) AS presence_changed`,
     [
       JSON.stringify(
@@ -89,6 +90,8 @@ async function replaceHackerNewsReferenceChunk(
   await replaceStories(query, payload, accepted.length)
   await replaceComments(query, payload, accepted.length)
   await query.commit()
+  const insertedIds = rows.flatMap(row => (row.inserted ? [row.url_id] : []))
+  await reconcileAliasedHackerNewsTotals(insertedIds)
 }
 
 async function replaceStories(
