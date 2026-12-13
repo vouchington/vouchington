@@ -1,3 +1,4 @@
+import createHttpError from 'http-errors'
 import { read, beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
@@ -115,17 +116,29 @@ export async function setPinnedPosts(
 
   let pins: CommunityPinnedPost[] = []
   if (postIds.length > 0) {
-    const { rows } = await query(sql`/* setPinnedPosts:insert */
+    try {
+      const { rows } = await query(sql`/* setPinnedPosts:insert */
       INSERT INTO community_pinned_posts (community_id, post_id, order_index, pinned_by_id)
       SELECT ${communityId}, post_id, order_index, ${currentUser.id}
       FROM UNNEST(${postIds}::uuid[], ${postIds.map((_, i) => i)}::smallint[]) AS t(post_id, order_index)
-      ON CONFLICT DO NOTHING
       RETURNING community_id, post_id, order_index, pinned_by_id, created_at
     `)
-    // A concurrent first replacement has no previous pins to wait on. Roll back
-    // the entire list if it claimed any post or position before this insert.
-    assert(rows.length === postIds.length, 409, 'Pinned posts changed. Reload and try again.')
-    pins = rows as CommunityPinnedPost[]
+      pins = rows as CommunityPinnedPost[]
+    } catch (err) {
+      // Empty lists have no old pins to wait on. Another replacement can claim
+      // either the same post or the same position before this INSERT.
+      if (
+        err instanceof Error &&
+        'code' in err &&
+        err.code === '23505' &&
+        'constraint' in err &&
+        (err.constraint === 'community_pinned_posts_pkey' ||
+          err.constraint === 'idx_community_pinned_posts__order')
+      ) {
+        throw createHttpError(409, 'Pinned posts changed. Reload and try again.')
+      }
+      throw err
+    }
   }
   await query.commit()
 

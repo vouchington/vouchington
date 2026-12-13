@@ -95,7 +95,8 @@ describe('Community Pinned Posts Routes', () => {
         const winner = createRequest()
         await winner.authenticateAs(owner)
         const path = `/api/v1/communities/${community.slug}/pinned-posts`
-        const post_ids = postIds.slice(1)
+        // Cover a position collision and a duplicate post in the first slot.
+        const post_ids = surface === 'REST' ? postIds.slice(1) : postIds.slice(0, 2)
         // Both replacements see an empty list. Commit the other request after
         // our DELETE so position zero is occupied when this request inserts.
         const restore = afterPostgresTransactionQueryForTest(
