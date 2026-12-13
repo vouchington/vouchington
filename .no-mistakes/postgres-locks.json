@@ -992,11 +992,6 @@
       "category": "for-no-key-update"
     },
     {
-      "key": "aa790306a62760cca09f6534e1276b85#1",
-      "file": "backend/services/memberships/apple/process-verification-finalize.mts",
-      "category": "for-update"
-    },
-    {
       "key": "aabecd89bd33ec69ab7b300ef1c609af#1",
       "file": "backend/services/memberships/apple/process-verification-context.mts",
       "category": "for-update"
