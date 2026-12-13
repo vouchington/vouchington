@@ -80,6 +80,26 @@ describe('ReviewExperiencePicker', () => {
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
   })
 
+  it('marks only authored experience titles with content language and direction', () => {
+    render(
+      <ReviewExperiencePicker
+        isAnonymous={false}
+        selected={[]}
+        saved={[
+          { id: 'empty', title: '', lingua_rs_detected_language: 'ar' },
+          { id: 'named', title: 'رحلة', lingua_rs_detected_language: 'ar' },
+        ]}
+        onChange={vi.fn<() => void>()}
+      />,
+    )
+    const fallback = screen.getByText('Untitled experience')
+    expect(fallback).not.toHaveAttribute('lang')
+    expect(fallback).not.toHaveAttribute('dir')
+    const title = screen.getByText('رحلة')
+    expect(title).toHaveAttribute('lang', 'ar')
+    expect(title).toHaveAttribute('dir', 'rtl')
+  })
+
   it('keeps saved experiences available to reselect without fetching candidates', () => {
     const saved = [{ id: 'saved', title: 'A saved experience' }]
     const onChange = vi.fn<VitestLooseMock>()

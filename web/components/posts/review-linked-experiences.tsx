@@ -3,6 +3,7 @@ import type { ReviewLinkedExperience } from '@voucha/types/entities/experience'
 import type { Translator } from '@ts-shared/ui-messages'
 import { getCanonicalPostPath } from '@/lib/post-helpers'
 import { ExperienceSeriesLinks } from './experience-series-links'
+import { PostContentText } from './post-content-text'
 
 export function ReviewLinkedExperiences({
   experiences,
@@ -28,14 +29,16 @@ export function ReviewLinkedExperiences({
       <ul className='list-disc space-y-1 ps-5'>
         {linkedExperiences.map(experience => (
           <li key={experience.id}>
-            <Link
+            <PostContentText
+              as={Link}
               href={getCanonicalPostPath({ id: experience.id, post_type: 'experience' })}
               className='underline'
-              lang={experience.lingua_rs_detected_language ?? ''}
-              dir='auto'
-            >
-              {experience.title || untitled}
-            </Link>
+              content={{
+                text: experience.title,
+                lingua_rs_detected_language: experience.lingua_rs_detected_language,
+              }}
+              fallback={untitled}
+            />
             <ExperienceSeriesLinks
               label={t('shared.experienceSeries.latest')}
               untitled={untitled}
