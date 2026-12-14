@@ -7,11 +7,6 @@ import type { QueryExecutor } from '../types.mts'
 import { buildDrainStatements } from './drain-monthly-partition-sql.mts'
 import type { PartitionDropCandidate } from './partition-drop-guard.mts'
 
-export const DEFAULT_DRAIN_BATCH_SIZE = 1_000
-export const MAX_DRAIN_BATCH_SIZE = 5_000
-export const DEFAULT_DRAIN_MAX_BATCHES = 10
-export const MAX_DRAIN_MAX_BATCHES = 50
-
 export type DrainMonthlyPartitionReferencesOptions = {
   batchSize?: number
   maxBatches?: number
@@ -48,16 +43,8 @@ export async function drainMonthlyPartitionReferences(
   if (!hasPreDetachReferenceDrain(candidate.table)) {
     return { pending: false, affectedRows: 0, batchesRun: 0 }
   }
-  const batchSize = assertBoundedPositiveInteger(
-    'batchSize',
-    options.batchSize ?? DEFAULT_DRAIN_BATCH_SIZE,
-    MAX_DRAIN_BATCH_SIZE,
-  )
-  const maxBatches = assertBoundedPositiveInteger(
-    'maxBatches',
-    options.maxBatches ?? DEFAULT_DRAIN_MAX_BATCHES,
-    MAX_DRAIN_MAX_BATCHES,
-  )
+  const batchSize = assertBoundedPositiveInteger('batchSize', options.batchSize ?? 1_000, 5_000)
+  const maxBatches = assertBoundedPositiveInteger('maxBatches', options.maxBatches ?? 10, 50)
   const table = assertSafeSqlIdentifier(candidate.table) as 'crawl_chunks' | 'crawls'
   const partition = assertSafeSqlIdentifier(candidate.partition)
   const parsed = parseMonthlyPartitionName(partition)

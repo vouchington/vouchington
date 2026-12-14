@@ -31,11 +31,13 @@ export async function cleanupPartitions(
     limit?: number
     after?: PartitionCleanupCursor
     query?: QueryExecutor
+    drain?: DrainMonthlyPartitionReferencesOptions
   },
 ): Promise<PartitionCleanupPage> {
   const retireOne = (candidate: PartitionDropCandidate) =>
     retireMonthlyPartitionCandidate(candidate, referenceDate, beginTransaction, {
       query: options.query,
+      drain: options.drain,
     })
   const page = await listMonthlyDropCandidates(
     options.query ?? write,

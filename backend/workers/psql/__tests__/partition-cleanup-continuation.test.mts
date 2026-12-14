@@ -117,6 +117,7 @@ describe('monthly partition cleanup continuation', () => {
     expect(cleanup).toHaveBeenCalledExactlyOnceWith(new Date(continuation.referenceDate), {
       limit: 1,
       after,
+      drain: { batchSize: 1_000, maxBatches: 10 },
     })
     expect((await psql.getJob(continuationJobId(continuation.rootJobId, 2)))?.data).toEqual({
       partitionContinuation: { ...continuation, step: 2, after: next },
