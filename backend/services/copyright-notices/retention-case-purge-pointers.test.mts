@@ -12,45 +12,22 @@ import {
 } from '@voucha/test-helpers/services/copyright-notices/territorial-decision-pointer-cut'
 import {
   publishCopyrightCasePurgeCoverage,
+  isCopyrightRationaleRetentionEligibleNow,
+  readExistingCopyrightRationaleIds,
   readCopyrightCasePurgeFixture,
   useCopyrightCasePurgePageSize,
 } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
+import { insertTestCopyrightDecisionRationaleForCase } from '@voucha/test-helpers/data-stores/psql/copyright-decision-rationale'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
-import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
 import {
   deliverCopyrightInAppNotification,
   markCopyrightDeliveryIntentSent,
   prepareCopyrightEmailDelivery,
   recordEuCopyrightStatementOfReasons,
 } from './index.mts'
-import { runCopyrightCasePurgePageWithSchedulerPasses } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-isolation'
-import { COPYRIGHT_CASE_PURGE_PHASES } from './retention-case-purge-order.mts'
+import { purgeCopyrightCase } from './retention-case-purge-page.mts'
 
 const PURGE_NOW = new Date('2100-01-01T12:00:00.000Z')
-
-async function runTerritorialCasePurge(noticeId: string) {
-  let cursor: CopyrightCasePurgeJobData = {
-    noticeId,
-    phase: 'parties',
-    phaseIndex: 0,
-    afterId: null,
-    legalClockAt: null,
-    proofVersion: null,
-  }
-  for (let page = 0; page < 1_000; page += 1) {
-    try {
-      const result = await runCopyrightCasePurgePageWithSchedulerPasses(cursor, PURGE_NOW)
-      if (!result.hasMore) return result.data.phase
-      cursor = result.data
-    } catch (err) {
-      const table = COPYRIGHT_CASE_PURGE_PHASES[cursor.phaseIndex]?.[0]
-      throw new Error(`Copyright purge failed at ${cursor.phase}:${cursor.phaseIndex} (${table})`, {
-        cause: err,
-      })
-    }
-  }
-  throw new Error(`Copyright purge exceeded 1000 pages at ${cursor.phase}`)
-}
 
 async function settleTerritorialCaseDeliveries(noticeId: string) {
   const aggregate = await getCopyrightNoticePrivateAggregate(noticeId)
@@ -130,7 +107,7 @@ describe('territorial decision history purge', () => {
   const setPageSize = useCopyrightCasePurgePageSize()
 
   // no-mistakes-timeout-reason: a real case purge is a few hundred bounded pages, each run under the shared purge lock behind every parallel purge test
-  it('deletes monthly decision and redress history only for the permitted case and table', async () => {
+  it('deletes decision and redress history only for the permitted case and table', async () => {
     await setPageSize(20)
     const scene = await createTestEuParticipantCase('no_action')
     const noticeId = scene.receipt.notice_id
@@ -141,11 +118,17 @@ describe('territorial decision history purge', () => {
       explanation: 'Please review the no-action decision.',
       rationale: 'The decision remains in effect.',
     })
+    const oldRationale = await insertTestCopyrightDecisionRationaleForCase(
+      noticeId,
+      scene.staff.id,
+      new Date(Date.UTC(new Date().getUTCFullYear() - 8, 0, 15)),
+    )
+    expect(await isCopyrightRationaleRetentionEligibleNow(oldRationale)).toBe(false)
     const [decision] = await readTerritorialDecisionPredecessors(noticeId)
     if (!decision) throw new Error('Missing territorial decision history')
     const partitions = await readTerritorialPurgeDecisionPartitions(decision.id, redress.id)
-    expect(partitions.decision).toMatch(/^copyright_territorial_decisions__p_\d{4}_\d{2}$/)
-    expect(partitions.redress).toMatch(/^copyright_territorial_redress_decisions__p_\d{4}_\d{2}$/)
+    expect(partitions.decision).toBe('copyright_territorial_decisions_default')
+    expect(partitions.redress).toBe('copyright_territorial_redress_decisions_default')
 
     const targets = [
       [
@@ -180,7 +163,8 @@ describe('territorial decision history purge', () => {
 
     await settleTerritorialCaseDeliveries(noticeId)
     await publishCopyrightCasePurgeCoverage(noticeId)
-    expect(await runTerritorialCasePurge(noticeId)).toBe('residual_parties')
+    await expect(purgeCopyrightCase(noticeId, PURGE_NOW)).resolves.toBe(true)
+    expect(await readExistingCopyrightRationaleIds([oldRationale])).toEqual([])
     expect(await readCopyrightCasePurgeFixture(noticeId)).toMatchObject({
       live: false,
       retained: false,

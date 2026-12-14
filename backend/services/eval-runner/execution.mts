@@ -1,61 +1,14 @@
+import { schema, readScores } from './classifier-scores.mts'
+import { gradeTopics, prepareTopicRequest } from './topics.mts'
 import type { Prompt } from '@services/evals/admission'
 import type { planRequests } from './rounds.mts'
-import { classifierChoiceKey } from '@agents/classifiers/safe-content'
 import { renderEvalClassifier, type EvalSnapshot } from './render.mts'
 import type { JsonBatchResult } from '@modules/model-providers'
 import { MODEL_PRICES } from '@modules/model-providers/pricing-table'
 import { recordAiUsage } from '@services/ai-usage/record'
 import type { Attempt } from '@services/evals/run-types'
 import { type GenerateJsonRequest, isModelProviderError } from '@vouchington/ai/providers'
-import { decodeAnswer } from '@vouchington/ai/structured-decisions'
 import { getUsageCostMicrounits } from '@vouchington/ai/usage'
-
-const schema = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['scores'],
-  properties: {
-    scores: {
-      type: 'array',
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['key', 'probability'],
-        properties: { key: { type: 'string' }, probability: { type: 'number' } },
-      },
-    },
-  },
-}
-
-function readScores(value: unknown, snapshot: EvalSnapshot) {
-  if (!value || typeof value !== 'object' || !('scores' in value) || !Array.isArray(value.scores))
-    throw new TypeError('Missing classifier scores')
-  const candidates = new Set(snapshot.candidate_snapshot.map(candidate => candidate.key))
-  const scores = new Map<string, number>()
-  for (const item of value.scores as unknown[]) {
-    if (
-      !item ||
-      typeof item !== 'object' ||
-      !('key' in item) ||
-      typeof item.key !== 'string' ||
-      !('probability' in item)
-    )
-      throw new TypeError('Invalid classifier score')
-    const id = classifierChoiceKey(item.key)
-    if (scores.has(id) || (candidates.size > 0 && !candidates.has(id)))
-      throw new TypeError('Unexpected classifier candidate')
-    const answer = decodeAnswer(
-      { type: 'noul', noul: item.probability },
-      { id, type: 'noul', question: id },
-      id,
-    )
-    if (answer.type !== 'noul') throw new TypeError('Invalid classifier answer')
-    scores.set(id, answer.probability)
-  }
-  if (candidates.size > 0 && candidates.size !== scores.size)
-    throw new TypeError('Incomplete classifier scores')
-  return Object.fromEntries(scores)
-}
 
 /** Render the same sanitized external content as a live classifier, without loading a subject. */
 export async function prepareEvalRequest(
@@ -64,6 +17,8 @@ export async function prepareEvalRequest(
   safetyIdentifier?: string,
   communityPrompt = false,
 ): Promise<GenerateJsonRequest<unknown>> {
+  if (snapshot.grader_kind === 'topics')
+    return prepareTopicRequest(prompt, snapshot, safetyIdentifier)
   // Reserve room for each key, JSON framing and a decimal score.
   const scoreBudget = snapshot.candidate_snapshot.reduce((sum, c) => sum + c.key.length + 40, 1024)
   if (scoreBudget > 32000) throw new RangeError('Classifier response exceeds token budget')
@@ -155,6 +110,16 @@ export function gradeEvalAttempt(input: AttemptInput): Attempt {
     }
   }
   const raw_output = result.result.output
+  if (snapshot.grader_kind === 'topics') {
+    const { passed, detail } = gradeTopics(snapshot, raw_output)
+    return {
+      ...attempt,
+      raw_output,
+      passed,
+      error_kind: null,
+      grader_detail: { ...detail, unpriced: cost === null },
+    }
+  }
   const candidate_scores = readScores(raw_output, snapshot)
   const expected = new Set(snapshot.expected_labels)
   const selected = Object.keys(candidate_scores).filter(key => candidate_scores[key]! >= threshold)

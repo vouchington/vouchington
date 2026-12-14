@@ -2,10 +2,10 @@ import {
   makeItem,
   makePost,
   makeStory,
-  mockAuthState,
+  mockUseAuth,
 } from '@/test-helpers/components/news/news-item-cluster.mock-support'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { NewsItemCluster } from '../news-item-cluster'
 import type { Post } from '@/types/posts'
 
@@ -80,7 +80,10 @@ describe('NewsItemCluster rendering', () => {
   })
 
   it('renders neither discussions nor button when logged out with no related posts', () => {
-    mockAuthState.isAuthenticated = false
+    mockUseAuth.mockReturnValue({ isAuthenticated: false })
+    onTestFinished(() => {
+      mockUseAuth.mockReset()
+    })
     const { container } = render(
       <NewsItemCluster
         primary={primary}
@@ -90,7 +93,6 @@ describe('NewsItemCluster rendering', () => {
       />,
     )
     expect(container.querySelector('[data-pw="news-discuss-button"]')).toBeNull()
-    mockAuthState.isAuthenticated = true
   })
 
   it('member NewsItemCards inside story cluster render bare (no nested Card)', () => {

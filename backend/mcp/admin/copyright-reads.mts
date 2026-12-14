@@ -62,13 +62,7 @@ const emailIntake = createAdminTool<{ id: string }>({
           received_at: { type: 'string', format: 'date-time' },
           review_path: {
             type: 'string',
-            enum: [
-              'ancestor_notice_conflict',
-              'duplicate_message_id',
-              'initial',
-              'matched_thread',
-              'unresolved_thread',
-            ],
+            enum: ['initial', 'matched_thread', 'unresolved_thread'],
           },
           linked_notice: {
             anyOf: [

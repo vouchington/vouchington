@@ -20,28 +20,7 @@ export async function guardAndRetireMonthlyPartition(
   policy: PartitionDropPolicy | undefined,
   referenceDate: Date,
 ): Promise<PartitionDropRefusal | null> {
-  const table = assertSafeSqlIdentifier(candidate.table)
-  const partition = assertSafeSqlIdentifier(candidate.partition)
-  // Party writers update this generation before appending history. Fence them first so the
-  // final hold probe cannot miss an already-held account newly joining a case.
-  if (policy?.copyrightHistory) {
-    await transaction(
-      '/* cleanupPartitions:lockCopyrightParties */ LOCK TABLE copyright_notice_thread_party_generations IN SHARE MODE',
-    )
-  }
-  // Ordinary DETACH needs ACCESS EXCLUSIVE on the parent, so take that final mode before the child
-  // to avoid a lock-upgrade deadlock with concurrent readers and writers.
-  await lockMonthlyPartitionParent(transaction, table)
-  await transaction(
-    `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${partition} IN ACCESS EXCLUSIVE MODE`,
-  )
-  if (policy?.copyrightHistory) {
-    // Refuse immediately if a hold writer is active while we own the history locks.
-    await transaction(
-      '/* cleanupPartitions:lockHolds */ LOCK TABLE user_legal_preservation_holds IN SHARE MODE NOWAIT',
-    )
-  }
-  // Recheck holds after locking the history so this transaction sees holds added since status was read.
+  await lockMonthlyPartitionForRetirement(transaction, candidate)
   const reason = await getPartitionDropRefusal(transaction, candidate, policy, referenceDate)
   if (reason) return reason
   const parsed = parseMonthlyPartitionName(candidate.partition)!
@@ -57,4 +36,18 @@ export async function guardAndRetireMonthlyPartition(
     beforeRetireMonthlyPartition,
   )
   return null
+}
+
+async function lockMonthlyPartitionForRetirement(
+  transaction: QueryExecutor,
+  candidate: PartitionDropCandidate,
+): Promise<void> {
+  const table = assertSafeSqlIdentifier(candidate.table)
+  const partition = assertSafeSqlIdentifier(candidate.partition)
+  // Ordinary DETACH needs ACCESS EXCLUSIVE on the parent, so take that final mode before the child
+  // to avoid a lock-upgrade deadlock with concurrent readers and writers.
+  await lockMonthlyPartitionParent(transaction, table)
+  await transaction(
+    `/* cleanupPartitions:lockCandidate */ LOCK TABLE ${partition} IN ACCESS EXCLUSIVE MODE`,
+  )
 }

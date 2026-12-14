@@ -20,9 +20,9 @@ export function buildPendingCopyrightSubmissionDispatchesQuery(
     : sql`submission.kind IN ('counter_notice', 'court_or_ccb_hold')`
   const completed = appeal
     ? sql`SELECT 1 FROM copyright_notice_appeal_recommendations recommendation
-          WHERE recommendation.copyright_notice_submission_id = inspected.id`
+          WHERE recommendation.copyright_notice_submission_id = inspected.id AND recommendation.rationale_ciphertext IS NOT NULL`
     : sql`SELECT 1 FROM copyright_notice_submission_guidance guidance
-          WHERE guidance.copyright_notice_submission_id = inspected.id`
+          WHERE guidance.copyright_notice_submission_id = inspected.id AND guidance.guidance_ciphertext IS NOT NULL`
 
   return sql`/* getPendingCopyrightSubmissionDispatches */
     SELECT inspected.id, pending.is_pending, inspected.reached_scan_cap

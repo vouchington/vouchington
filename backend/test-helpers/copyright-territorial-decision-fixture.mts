@@ -50,18 +50,14 @@ export async function createTerritorialConstraintAssessment(
     ) VALUES (${noticeId}, 'notice', CURRENT_TIMESTAMP, 'staff', 'body') RETURNING id`)
   const submissionId = submissions[0]?.id
   if (!submissionId) throw new Error('Missing submission fixture')
-  const { rows: identities } = await query<{
+  const { rows: assessments } = await query<{
     id: string
-  }>(sql`/* territorialDecisionConstraintAssessmentIdentity */
-    INSERT INTO copyright_notice_submission_assessment_identities (
-      copyright_notice_id, copyright_notice_submission_id
-    ) VALUES (${noticeId}, ${submissionId}) RETURNING id`)
-  const assessmentId = identities[0]?.id
-  if (!assessmentId) throw new Error('Missing assessment identity fixture')
-  await query(sql`/* territorialDecisionConstraintAssessment */
+  }>(sql`/* territorialDecisionConstraintAssessment */
     INSERT INTO copyright_notice_submission_assessments (
-      id, copyright_notice_submission_id, assessed_at, assessed_by_id, is_substantially_compliant
-    ) VALUES (${assessmentId}, ${submissionId}, CURRENT_TIMESTAMP, ${actorId}, ${compliant})`)
+      copyright_notice_submission_id, assessed_at, assessed_by_id, is_substantially_compliant
+    ) VALUES (${submissionId}, CURRENT_TIMESTAMP, ${actorId}, ${compliant}) RETURNING id`)
+  const assessmentId = assessments[0]?.id
+  if (!assessmentId) throw new Error('Missing assessment fixture')
   await query(sql`/* territorialDecisionConstraintAssessment:current */
     UPDATE copyright_notice_submissions
     SET current_assessment_identity_id = ${assessmentId},
@@ -84,17 +80,10 @@ export async function createTerritorialConstraintDecision(
   },
 ): Promise<string> {
   const decisionId = uuidv7()
-  const { rows: notices } = await query<{ jurisdiction: Jurisdiction }>(sql`
-    /* territorialDecisionConstraintDecisionNotice */
-    SELECT jurisdiction FROM copyright_notices WHERE id = ${input.noticeId}`)
-  await query(sql`/* territorialDecisionConstraintDecisionIdentity */
-    INSERT INTO copyright_territorial_decision_identities
-      (id, copyright_notice_id, jurisdiction)
-    VALUES (${decisionId}, ${input.noticeId}, ${notices[0]!.jurisdiction})`)
   const { rows } = await query<{ id: string }>(sql`/* territorialDecisionConstraintDecision */
     INSERT INTO copyright_territorial_decisions (
       id, copyright_notice_id, jurisdiction, decided_by_id, outcome,
-      copyright_notice_submission_assessment_identity_id, supersedes_decision_id,
+      copyright_notice_submission_assessment_id, supersedes_decision_id,
       automation_disclosure, rationale_ciphertext, public_explanation_ciphertext
     ) VALUES (
       ${decisionId}, ${input.noticeId}, ${input.jurisdiction}, ${input.actorId}, ${input.outcome},
@@ -134,10 +123,6 @@ export async function createTerritorialConstraintRevocation(
   const requestId = requests[0]?.id
   if (!requestId) throw new Error('Missing redress request fixture')
   const redressDecisionId = uuidv7()
-  await query(sql`/* territorialDecisionConstraintRevoke:identity */
-    INSERT INTO copyright_territorial_redress_decision_identities
-      (id, copyright_territorial_redress_request_id)
-    VALUES (${redressDecisionId}, ${requestId})`)
   await query(sql`/* territorialDecisionConstraintRevoke:history */
     INSERT INTO copyright_territorial_redress_decisions (
       id, copyright_territorial_redress_request_id, decided_by_id, staff_disposition,
@@ -158,13 +143,6 @@ export async function insertTerritorialConstraintDecision(
   actorId: string,
 ): Promise<string> {
   const decisionId = uuidv7()
-  const { rows: notices } = await transaction<{ jurisdiction: Jurisdiction }>(sql`
-    /* insertTerritorialDecisionNoticeJurisdiction */
-    SELECT jurisdiction FROM copyright_notices WHERE id = ${noticeId}`)
-  if (!notices[0]) throw new Error('missing territorial decision notice')
-  await transaction(sql`/* insertTerritorialDecisionIdentity */
-    INSERT INTO copyright_territorial_decision_identities (id, copyright_notice_id, jurisdiction)
-    VALUES (${decisionId}, ${noticeId}, ${notices[0].jurisdiction})`)
   const { rows } = await transaction<{ id: string }>(sql`/* insertTerritorialDecision */
     INSERT INTO copyright_territorial_decisions (
       id, copyright_notice_id, jurisdiction, decided_by_id, outcome, automation_disclosure,

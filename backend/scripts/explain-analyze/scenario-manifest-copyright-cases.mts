@@ -1,6 +1,8 @@
-import { COPYRIGHT_CASE_PURGE_SCENARIO_IDS } from './copyright-case-purge-scenario-ids.mts'
-
 export const COPYRIGHT_CASES_SCENARIO_IDS: readonly string[] = [
+  'copyright-case-purge-admission',
+  'copyright-case-purge-eligibility',
+  'copyright-case-purge-claim-recovery',
+  'copyright-case-purge-parties',
   'copyright-review-target-breaches',
   'copyright-claimant-decision-flags',
   'copyright-claimant-misuse-case-page',
@@ -14,7 +16,6 @@ export const COPYRIGHT_CASES_SCENARIO_IDS: readonly string[] = [
   'copyright-informed-windows',
   'copyright-jurisdiction-availability',
   'copyright-statement-facts',
-  ...COPYRIGHT_CASE_PURGE_SCENARIO_IDS,
   'classifier-human-vote-comparison-classifier',
   'classifier-human-vote-comparison-community',
   'classifier-human-vote-comparison-post',
@@ -31,7 +32,6 @@ export const COPYRIGHT_CASES_SCENARIO_IDS: readonly string[] = [
   'copyright-stuck-guidance-runs-at-cap',
   'copyright-expired-guest-capabilities-at-cap',
   'copyright-staff-email-queue-at-cap',
-  'copyright-staff-email-queue-reconcile-page',
   'copyright-agent-dispatch-appeal-first',
   'copyright-agent-dispatch-appeal-history-continuation',
   'copyright-agent-dispatch-appeal-history-tail',

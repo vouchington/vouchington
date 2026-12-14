@@ -41,7 +41,7 @@ export async function raceConcurrentRepeatInfringerOpenReviewsForTest<Result>(
         holderProcessId,
         pool: 'write',
         lock: { kind: 'transaction' },
-        queryMarker: 'syncCopyrightRepeatInfringerIncidents:openReview',
+        queryMarker: 'lockCopyrightRepeatInfringerReviewAccounts',
         releaseHolder: async () => {
           releaseFirst.resolve()
           await firstSettled

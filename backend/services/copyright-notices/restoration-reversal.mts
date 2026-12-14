@@ -1,4 +1,4 @@
-import { lockCopyrightActionGenerationForWrite } from './action-delivery-generation.mts'
+import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import { insertCopyrightActionIntent } from './action-intent-insertion.mts'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import assert from 'http-assert'
@@ -23,7 +23,7 @@ export async function createCopyrightRestoreIntentForReversalInTransaction(
   `)
   const targetPlacement = placementRows[0]
   assert(targetPlacement, 404, 'Copyright restriction not found')
-  await lockCopyrightActionGenerationForWrite(targetPlacement.copyright_notice_id, transaction)
+  await lockCopyrightCaseForWrite(targetPlacement.copyright_notice_id, transaction)
   const { rows } = await transaction<{
     copyright_notice_id: string
     placement_id: string

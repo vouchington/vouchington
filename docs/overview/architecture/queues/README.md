@@ -108,15 +108,11 @@ Drain moderation-summary jobs with the old release and schema before applying th
 - **Topic-alias unlink is durable PostgreSQL state.** The alias is already detached, and the queue
   only delivers bounded deletion pages. A lost page is resumed from the aliases that are still
   marked, so the queue is not a second source of truth.
-- **The copyright `email_queue` stage is a permanent backstop.** Every other reconciliation stage
-  reads committed state through an indexed predicate. This one re-derives the staff email queue
-  projection of every live intake, because a rolling deploy or rollback leaves rows that the
-  previous release did not maintain and no index finds them. It writes only rows whose facts
-  differ, so a converged queue costs reads and no writes. Its cost grows with the intake count,
-  and a window on `received_at` is not a safe narrowing because a rollback can leave stale rows on
-  old intakes. Revisit it if the walk becomes a measurable share of database load.
 - **Retention runs in every deployed environment** so staging exposes retention failures before
   production.
+- **Case-free copyright history uses two monthly data-retention jobs.** Repeat-infringer reviews
+  and delivery replay history continue by keyset. Each family retries separately, and the next
+  monthly run can recover a lost continuation by scanning the rows that remain.
 - **Hostname unblocking stays fenced until cleanup completes,** so a newly accepted relation cannot
   race an older block operation and be deleted by it.
 - **Blocklist membership rebuilds wait out replica lag.** URL and email blocklist rebuilds read the
@@ -164,6 +160,13 @@ visible to its statement, but an earlier provider event can commit after a later
 already frozen that invoice's cap. This rare commit-order inversion is accepted: replay must
 not rewrite a financial snapshot or increase an already allocated refund. Staff can inspect
 the retained evidence rather than treating provider timestamps as a global commit order.
+
+## Copyright case purge
+
+The PSQL worker commits relational erasure and storage claims together. Each activation processes
+one version page for one object. The active job yields with its original case ID until no claims
+remain. A failed delete leaves the claim for the normal retry policy. Monthly admission rediscovers
+claims after exhausted retries. Pausing deletion leaves pending claims intact.
 
 ## Legal cache removal
 

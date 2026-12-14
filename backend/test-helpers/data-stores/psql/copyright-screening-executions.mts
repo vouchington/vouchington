@@ -17,10 +17,12 @@ export async function selectTestCopyrightScreeningResult(
   screeningId: string,
 ): Promise<void> {
   await write(sql`/* selectTestCopyrightScreeningResult */
-    INSERT INTO copyright_notice_form_screening_attempts(copyright_notice_form_intake_id, attempt_number,
-      copyright_notice_form_screening_id, started_at, completed_at)
-    SELECT ${intakeId}, MAX(attempt_number) + 1, ${screeningId}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-    FROM copyright_notice_form_screening_attempts WHERE copyright_notice_form_intake_id = ${intakeId}
+    UPDATE copyright_notice_form_screening_executions
+    SET attempt_number = attempt_number + 1, execution_token = uuidv7(),
+      copyright_notice_form_screening_id = ${screeningId},
+      started_at = CURRENT_TIMESTAMP, completed_at = CURRENT_TIMESTAMP,
+      execution_started_at = NULL, lease_expires_at = NULL, failed_at = NULL
+    WHERE copyright_notice_form_intake_id = ${intakeId}
   `)
 }
 
@@ -45,12 +47,12 @@ export async function appendTestReplacementClearCopyrightScreening(input: {
   `)
   const screeningId = rows[0]!.id
   await transaction(sql`/* appendTestReplacementClearCopyrightScreening:attempt */
-    INSERT INTO copyright_notice_form_screening_attempts (
-      copyright_notice_form_intake_id, attempt_number,
-      copyright_notice_form_screening_id, started_at, completed_at
-    )
-    SELECT ${input.intakeId}, MAX(attempt_number) + 1, ${screeningId}, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-    FROM copyright_notice_form_screening_attempts WHERE copyright_notice_form_intake_id = ${input.intakeId}
+    UPDATE copyright_notice_form_screening_executions
+    SET attempt_number = attempt_number + 1, execution_token = uuidv7(),
+      copyright_notice_form_screening_id = ${screeningId},
+      started_at = CURRENT_TIMESTAMP, completed_at = CURRENT_TIMESTAMP,
+      execution_started_at = NULL, lease_expires_at = NULL, failed_at = NULL
+    WHERE copyright_notice_form_intake_id = ${input.intakeId}
   `)
   await transaction.commit()
   return screeningId
@@ -68,7 +70,7 @@ export async function readTestCopyrightScreeningExecution(intakeId: string) {
   }>(sql`/* readTestCopyrightScreeningExecution */
     SELECT attempt_number, state, copyright_notice_form_screening_id,
       started_at, execution_started_at AS claimed_at, completed_at, failed_at
-    FROM copyright_notice_form_screening_attempts
+    FROM copyright_notice_form_screening_executions
     WHERE copyright_notice_form_intake_id = ${intakeId} ORDER BY attempt_number DESC LIMIT 1
   `)
   if (!rows[0]) throw new Error('Expected owned screening execution')
@@ -87,7 +89,7 @@ export async function readTestCopyrightStaffScreening(noticeId: string) {
 export async function getTestExpiredCopyrightScreeningClaimTime(intakeId: string): Promise<Date> {
   const { rows } = await write<{ cutoff: Date }>(sql`/* getTestExpiredCopyrightScreeningClaimTime */
     SELECT execution_started_at + INTERVAL '16 minutes' AS cutoff
-    FROM copyright_notice_form_screening_attempts WHERE copyright_notice_form_intake_id = ${intakeId}
+    FROM copyright_notice_form_screening_executions WHERE copyright_notice_form_intake_id = ${intakeId}
     ORDER BY attempt_number DESC LIMIT 1
   `)
   return rows[0]!.cutoff

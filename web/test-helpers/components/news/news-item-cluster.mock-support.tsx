@@ -11,8 +11,10 @@ import type { RssFeedItem, Story } from '@/types/rss-feed-items'
 
 configure({ testIdAttribute: 'data-pw' })
 
-const mockAuthState = vi.hoisted(() => ({ isAuthenticated: true }))
-export { mockAuthState }
+const mockUseAuth = vi.hoisted(() =>
+  vi.fn<() => { isAuthenticated: boolean }>(() => ({ isAuthenticated: true })),
+)
+export { mockUseAuth }
 
 const nextDynamicMock = vi.hoisted(() => {
   return {
@@ -49,7 +51,7 @@ vi.mock(
   import('@/lib/auth/context'),
   () =>
     ({
-      useAuth: () => ({ isAuthenticated: mockAuthState.isAuthenticated }),
+      useAuth: mockUseAuth,
       useOptionalAuth: () => null,
     }) as unknown as typeof import('@/lib/auth/context'),
 )

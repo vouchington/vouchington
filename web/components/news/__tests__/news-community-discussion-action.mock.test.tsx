@@ -139,6 +139,17 @@ const rewards = {
   post_approval_required_at: null,
 }
 
+function openDiscussion(itemTitle?: string) {
+  render(
+    <NewsCommunityDiscussionAction
+      itemTitle={itemTitle}
+      relatedUrls={relatedUrls}
+      variant='button'
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Discuss' }))
+}
+
 describe('NewsCommunityDiscussionAction', () => {
   beforeEach(() => {
     mockPush.mockReset()
@@ -174,14 +185,7 @@ describe('NewsCommunityDiscussionAction', () => {
   it('loads communities and creates a selected community discussion from the button variant', async () => {
     mockLoadAvailableCommunities.mockResolvedValue([rewards])
 
-    render(
-      <NewsCommunityDiscussionAction
-        itemTitle='Article'
-        relatedUrls={relatedUrls}
-        variant='button'
-      />,
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Discuss' }))
+    openDiscussion('Article')
     await screen.findByText('Rewards')
     fireEvent.click(screen.getByRole('button', { name: 'Submit dialog' }))
     await waitFor(() => {
@@ -262,18 +266,18 @@ describe('NewsCommunityDiscussionAction', () => {
       expect(mockPush).toHaveBeenCalledWith(communityPendingPostsHref({ slug: 'raid-rewards' }))
     })
   })
-  it('reports community loading failures', async () => {
-    mockLoadAvailableCommunities.mockRejectedValue(new Error('load failed'))
-    render(
-      <NewsCommunityDiscussionAction
-        relatedUrls={relatedUrls}
-        variant='button'
-      />,
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Discuss' }))
+  it.each([
+    { partial: false, fallback: 'Could not load your communities.' },
+    { partial: true, fallback: 'Could not load every community.' },
+  ])('reports load error for partial=$partial', async ({ partial, fallback }) => {
+    mockLoadAvailableCommunities.mockImplementation(async onAvailable => {
+      if (partial) onAvailable?.([rewards])
+      throw new Error('load failed')
+    })
+    openDiscussion()
     await waitFor(() => {
       expect(mockOnError).toHaveBeenCalledWith(null, {
-        fallback: 'Could not load your communities.',
+        fallback,
         skipSentry: true,
       })
     })
@@ -281,13 +285,7 @@ describe('NewsCommunityDiscussionAction', () => {
   it('resets Turnstile and reports submit failures', async () => {
     mockLoadAvailableCommunities.mockResolvedValue([rewards])
     mockCreateLinkedCommunityDiscussion.mockRejectedValue(new Error('create failed'))
-    render(
-      <NewsCommunityDiscussionAction
-        relatedUrls={relatedUrls}
-        variant='button'
-      />,
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Discuss' }))
+    openDiscussion()
     await screen.findByText('Rewards')
     fireEvent.click(screen.getByRole('button', { name: 'Submit dialog' }))
     await waitFor(() => {

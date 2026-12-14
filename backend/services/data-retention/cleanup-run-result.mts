@@ -25,15 +25,10 @@ import { cleanupHackerNewsReferences } from './cleanup-hacker-news.mts'
 export type DataRetentionCleanupResult = {
   hackerNewsReferences: Awaited<ReturnType<typeof cleanupHackerNewsReferences>>
   legalRecords: Awaited<ReturnType<typeof cleanupLegalRecords>>
-  copyrightFormScreeningAttempts?: { scanned: number; deleted: number; hasMore: boolean }
-  copyrightActionAttempts?: { scanned: number; deleted: number; hasMore: boolean }
-  copyrightDeliveryAttempts?: { scanned: number; deleted: number; hasMore: boolean }
   copyrightGuestCapabilities?: { scanned: number; deleted: number; hasMore: boolean }
   copyrightUnlinkedEmailIntakes?: { scanned: number; erased: number; hasMore: boolean }
   copyrightReceiptReviews?: { scanned: number; retired: number; hasMore: boolean }
-  copyrightCaseThreads?: { scanned: number; deleted: number; hasMore: boolean }
   copyrightAiRuns?: { deleted: number; hasMore: boolean }
-  copyrightOrphanEmailThreadTokens?: { scanned: number; deleted: number; hasMore: boolean }
   retainedRelationIdentities: RetainedRelationIdentityCleanupPage[]
   retainedMediaBindings: RetainedMediaBindingCleanupPage
   retainedIdentityRoots: RetainedIdentityCleanupPage[]

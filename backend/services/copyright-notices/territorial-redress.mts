@@ -1,3 +1,4 @@
+import { lockCopyrightRepeatInfringerReviewAccounts } from './repeat-infringer-locks.mts'
 import { beginTransaction } from '@data-stores/psql'
 import {
   advanceCopyrightLastLegalActivityAt,
@@ -60,6 +61,8 @@ export async function recordTerritorialCopyrightRedressDecision(
   )
   assert(requests[0], 404, labels.redressNotFound)
   assert(requests[0].decision_is_live, 409, 'The decision was superseded')
+  if (disposition === 'revoke')
+    await lockCopyrightRepeatInfringerReviewAccounts(noticeId, transaction)
   const lockedNotice = await lockCopyrightNoticeForLegalWrite(transaction, noticeId)
   assert(lockedNotice, 404, labels.noticeNotFound)
   const { rows: currentRequests } = await transaction<{ decision_is_live: boolean }>(
@@ -74,21 +77,8 @@ export async function recordTerritorialCopyrightRedressDecision(
     rationale,
     `${labels.redressDecisionPurpose}:${redressId}`,
   )
-  const { rows: identities } = await transaction<{ id: string }>(sql`
-    /* recordTerritorialCopyrightRedressDecision:identity */
-    INSERT INTO copyright_territorial_redress_decision_identities
-      (copyright_territorial_redress_request_id)
-    VALUES (${redressId}) RETURNING id`)
-  const decisionId = identities[0]?.id
-  assert(decisionId, 500, labels.redressDecisionFailed)
   const { rows } = await transaction<TerritorialCopyrightRedressDecision>(
-    insertTerritorialRedressDecision(
-      decisionId,
-      redressId,
-      actor.id,
-      disposition,
-      rationaleCiphertext,
-    ),
+    insertTerritorialRedressDecision(redressId, actor.id, disposition, rationaleCiphertext),
   )
   const created = rows[0]
   assert(created, 500, labels.redressDecisionFailed)

@@ -131,18 +131,6 @@ export const UnresolvedReply: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(/root email has not yet been admitted/)).toBeVisible()
-  },
-}
-
-export const ConflictingCases: Story = {
-  args: {
-    detail: makeCopyrightEmailIntake(undefined, {
-      review_path: 'ancestor_notice_conflict',
-    }),
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(canvas.getByText(/reaches more than one case/)).toBeVisible()
+    await expect(canvas.getByText(/linked to its existing case/)).toBeVisible()
   },
 }

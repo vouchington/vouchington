@@ -129,7 +129,7 @@ export async function raceCopyrightFinalizationWithGuestFiling<Action, Filing>(i
         holderProcessId,
         pool: 'write',
         lock: { kind: 'transaction' },
-        queryMarker: 'lockCopyrightActionGenerationForWrite',
+        queryMarker: 'lockCopyrightCaseForWrite',
         releaseHolder: async () => {
           resumeFiling.resolve()
           await filingSettled

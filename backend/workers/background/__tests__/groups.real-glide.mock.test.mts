@@ -31,7 +31,7 @@ describe('background domain groups through real GlideMQ', () => {
   it('never runs two jobs of a concurrency-1 domain at once across workers, and a flooded domain never blocks another', async () => {
     let active = 0
     let maxActive = 0
-    const started: string[] = []
+    const started = vi.fn<(id: string) => void>()
     const firstStarted = Promise.withResolvers<void>()
     const release = Promise.withResolvers<void>()
     const otherDomainRan = Promise.withResolvers<void>()
@@ -41,7 +41,7 @@ describe('background domain groups through real GlideMQ', () => {
       workers: 2,
       bodies: {
         [SES_INBOUND_PROCESS_JOB.name]: async job => {
-          started.push(job.id)
+          started(job.id)
           active += 1
           maxActive = Math.max(maxActive, active)
           firstStarted.resolve()
@@ -62,12 +62,12 @@ describe('background domain groups through real GlideMQ', () => {
       // The second worker has a free slot and older ses jobs ahead of this one in the stream. It
       // reaches the other domain's job only because the group parked every ses job past the first.
       await otherDomainRan.promise
-      expect(started).toHaveLength(1)
+      expect(started).toHaveBeenCalledTimes(1)
       expect(maxActive).toBe(1)
 
       release.resolve()
       await Promise.all([...flood, other].map(job => harness!.settled(job)))
-      expect(started).toHaveLength(flood.length)
+      expect(started).toHaveBeenCalledTimes(flood.length)
       expect(maxActive).toBe(1)
     } finally {
       // A failed assertion must not leave a handler holding the worker open.

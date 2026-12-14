@@ -14,7 +14,7 @@ const backgroundSuspensionCount = 500
 const backgroundSuspensionTimestamp = Date.UTC(2099, 0, 1)
 const analyzeSql = `/* analyzeCopyrightSuspendedClaimantRecovery */ ANALYZE
   copyright_notices, user_suspensions, copyright_notice_targets, copyright_restrictions,
-  copyright_notice_submission_assessment_identities`
+  copyright_notice_submission_assessments`
 
 export async function seedCopyrightSuspendedClaimantRecovery(transaction: QueryExecutor) {
   const dayOffset = randomInt(86_400_000)
@@ -69,14 +69,13 @@ export async function seedCopyrightSuspendedClaimantRecovery(transaction: QueryE
       FROM unnest($1::uuid[], $2::uuid[]) AS filings(id, notice_id)`,
     [submissions, notices],
   )
-  // The selector uses durable assessment identities, which survive detailed assessment retirement.
   await transaction(
     `/* seedCopyrightSuspendedClaimantRecovery:assessmentIdentities */
-      INSERT INTO copyright_notice_submission_assessment_identities
-        (id, copyright_notice_id, copyright_notice_submission_id)
-      SELECT id, notice_id, submission_id
+      INSERT INTO copyright_notice_submission_assessments
+        (id, copyright_notice_id, copyright_notice_submission_id, assessed_at, assessed_by_id, is_substantially_compliant)
+      SELECT id, notice_id, submission_id, CURRENT_TIMESTAMP, $4::uuid, true
       FROM unnest($1::uuid[], $2::uuid[], $3::uuid[]) AS assessments(id, notice_id, submission_id)`,
-    [assessments, notices, submissions],
+    [assessments, notices, submissions, seedUser.id],
   )
   await transaction(
     `/* seedCopyrightSuspendedClaimantRecovery:publishAssessments */
@@ -85,7 +84,7 @@ export async function seedCopyrightSuspendedClaimantRecovery(transaction: QueryE
         current_assessment_is_substantially_compliant = true,
         current_assessed_at = CURRENT_TIMESTAMP,
         current_assessed_by_id = $2::uuid
-      FROM copyright_notice_submission_assessment_identities assessment
+      FROM copyright_notice_submission_assessments assessment
       WHERE assessment.id = ANY($1::uuid[])
         AND submission.id = assessment.copyright_notice_submission_id`,
     [assessments, seedUser.id],
@@ -134,7 +133,7 @@ export async function seedCopyrightSuspendedClaimantRecovery(transaction: QueryE
       user_suspensions: claimantCount + 1 + backgroundSuspensionCount,
       copyright_notice_targets: noticeCount,
       copyright_restrictions: noticeCount,
-      copyright_notice_submission_assessment_identities: noticeCount,
+      copyright_notice_submission_assessments: noticeCount,
     },
   }
 }

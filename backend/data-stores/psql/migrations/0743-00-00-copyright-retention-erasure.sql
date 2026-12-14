@@ -7,8 +7,7 @@ CREATE OR REPLACE FUNCTION fn_copyright_retention_erasable_columns(table_name te
 RETURNS text[] LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
   SELECT CASE table_name
     WHEN 'copyright_notice_evidence_artifacts' THEN ARRAY['storage_object_id']
-    WHEN 'copyright_notice_email_intakes' THEN ARRAY['raw_storage_object_id']
-    WHEN 'copyright_notice_email_intake_notice_links' THEN ARRAY['matched_token_id']
+    WHEN 'copyright_notice_email_intakes' THEN ARRAY['raw_storage_object_id', 'is_awaiting_review']
   END
 $$;
 
@@ -58,8 +57,8 @@ BEGIN
     SELECT notice.id FROM copyright_notices notice
     WHERE notice.id = NEW.copyright_notice_id
       OR notice.id IN (
-        SELECT link.copyright_notice_id FROM copyright_notice_email_intake_notice_links link
-        WHERE link.copyright_notice_email_intake_id = NEW.copyright_notice_email_intake_receipt_id)
+        SELECT link.copyright_notice_id FROM copyright_notice_email_intakes link
+        WHERE link.id = NEW.copyright_notice_email_intake_id)
     ORDER BY notice.id
   LOOP
     -- lock-reason: prevents: accepting new rationale ciphertext after case evidence erasure; writer: runLockedPage marks copyright_notices evidence erased.
@@ -69,9 +68,17 @@ BEGIN
     WHERE erased.evidence_erased_at IS NOT NULL
       AND (erased.id = NEW.copyright_notice_id
         OR erased.id IN (
-          SELECT link.copyright_notice_id FROM copyright_notice_email_intake_notice_links link
-          WHERE link.copyright_notice_email_intake_id = NEW.copyright_notice_email_intake_receipt_id))) THEN
+          SELECT link.copyright_notice_id FROM copyright_notice_email_intakes link
+          WHERE link.id = NEW.copyright_notice_email_intake_id))) THEN
     RETURN NULL;
+  END IF;
+  IF NEW.copyright_notice_email_intake_id IS NOT NULL THEN
+    -- lock-reason: prevents recording intake rationale after private erasure; writer:
+    -- markUnlinkedCopyrightEmailIntakeErased takes the same intake row first.
+    PERFORM 1 FROM copyright_notice_email_intakes
+    WHERE id = NEW.copyright_notice_email_intake_id
+      AND erased_at IS NULL AND raw_storage_object_id IS NOT NULL FOR UPDATE;
+    IF NOT FOUND THEN RETURN NULL; END IF;
   END IF;
   RETURN NEW;
 END;

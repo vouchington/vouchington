@@ -12,7 +12,7 @@ export function buildPendingCopyrightFormEffectDispatchesQuery(
   const field = 'agent_form_effect_inspected_row_cap'
   const cap = sql`LEAST(${getCopyrightNoticesWorkLimit(field)}::integer, ${copyrightNoticesAdditionalMaxValues[field]}::integer)`
   // Keep the cap row as a continuation marker, including when it has no effect.
-  // The unique submission intake and latest attempt already identify the current screening.
+  // The unique submission intake and its execution already identify the current screening.
   // Apply the remaining fn_current_copyright_form_screening checks here to avoid a second lookup.
   return sql`/* getPendingCopyrightFormEffectDispatches */
     SELECT id, is_pending, reached_scan_cap
@@ -84,7 +84,7 @@ export function buildPendingCopyrightFormEffectDispatchesQuery(
                     )
                     AND NOT EXISTS (
                       SELECT 1 FROM copyright_restrictions restriction
-                      JOIN copyright_notice_submission_assessment_identities authority
+                      JOIN copyright_notice_submission_assessments authority
                         ON authority.id = restriction.authorizing_assessment_id
                       WHERE restriction.copyright_notice_target_id = target.id
                         AND authority.copyright_notice_submission_id = submission.id
@@ -96,9 +96,9 @@ export function buildPendingCopyrightFormEffectDispatchesQuery(
           )
           FROM (
             SELECT attempt.state, attempt.copyright_notice_form_screening_id
-            FROM copyright_notice_form_screening_attempts attempt
+            FROM copyright_notice_form_screening_executions attempt
             WHERE attempt.copyright_notice_form_intake_id = intake.id
-            ORDER BY attempt.attempt_number DESC LIMIT 1
+            LIMIT 1
           ) execution
           JOIN copyright_notice_form_screenings screening
             ON screening.id = execution.copyright_notice_form_screening_id

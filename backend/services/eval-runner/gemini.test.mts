@@ -1,0 +1,94 @@
+import { describe, expect, it, vi } from 'vitest'
+import { evalVertex } from '@voucha/test-helpers/gemini-eval'
+import { setup } from '@voucha/test-helpers/entities/eval-worker'
+import { hasTestAiUsageResponseKey } from '@voucha/test-helpers/entities/ai-usage-rollups'
+import {
+  makeEvalDue,
+  productionEffects,
+  retireEvalPrompt,
+} from '../../test-helpers/data-stores/psql/eval-runner.mts'
+import { requestEvalRun, processEvalJob } from './index.mts'
+
+describe('Gemini evals', () => {
+  it('calls Vertex once for a Gemini pilot and records its usage on replay', async () => {
+    const { id, request, caseId, history } = await setup(true, 'gemini')
+    const { answer, responseId } = evalVertex()
+    const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })
+    await processEvalJob(job, { checkCap: async () => null })
+    await processEvalJob(job)
+    expect(answer).toHaveBeenCalledExactlyOnceWith()
+    expect(await hasTestAiUsageResponseKey(responseId)).toBe(true)
+    const { run, attempts } = await history()
+    expect(run.arms).toMatchObject([
+      { provider: 'gemini', model: 'gemini-3.5-flash', provider_batch_ids: [] },
+    ])
+    expect(attempts).toMatchObject([{ passed: true }])
+  })
+
+  it('reconciles a billed invalid Gemini answer and sends only the remaining attempt', async () => {
+    const { id, request, history, caseId, postId } = await setup(false, 'gemini')
+    const before = await productionEffects(postId)
+    const { answer } = evalVertex(true)
+    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const checkCap = vi.fn<() => Promise<null>>(async () => null)
+    await processEvalJob(job, { checkCap })
+    await makeEvalDue(job)
+    await processEvalJob(job)
+    await processEvalJob(job, { checkCap })
+    await makeEvalDue(job)
+    await processEvalJob(job)
+    expect(answer.mock.calls.flat()).toEqual([1, 2, 3].map(n => `${caseId}_${n}`))
+    expect(checkCap).toHaveBeenCalledTimes(2)
+    const { run, attempts } = await history()
+    expect(new Set(run.arms[0]!.provider_batch_ids).size).toBe(2)
+    expect(attempts).toMatchObject([
+      { passed: true },
+      { error_kind: 'invalid_output' },
+      { passed: true },
+    ])
+    expect(await hasTestAiUsageResponseKey(`${job}_0_1:${caseId}_2`)).toBe(true)
+    expect(await productionEffects(postId)).toEqual(before)
+  })
+
+  it('drains paid Vertex rows after prompt retirement without retaining their content', async () => {
+    const { id, request, history } = await setup(true, 'gemini')
+    const { answer } = evalVertex()
+    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    await processEvalJob(job, { checkCap: async () => null })
+    await retireEvalPrompt(request.promptVersionIds[0]!)
+    await makeEvalDue(job)
+    await processEvalJob(job)
+    expect(answer).toHaveBeenCalledTimes(2)
+    const { run, attempts } = await history()
+    expect(run.status).toBe('cancelled')
+    expect(Number(run.agent_cost_microunits)).toBeGreaterThan(0)
+    expect(attempts).toHaveLength(2)
+    expect(attempts.every(a => a.raw_output === null && a.error_kind === 'cancelled')).toBe(true)
+  })
+
+  it('recovers a lost submission and retries a missing shard without resubmitting', async () => {
+    const { id, request, history, caseId } = await setup(true, 'gemini')
+    let missing = true
+    const { answer } = evalVertex(false, (response, url, method) => {
+      if (method === 'POST' && url.pathname.endsWith('/batchPredictionJobs'))
+        throw new Error('lost response')
+      if (missing && url.searchParams.has('generation')) {
+        missing = false
+        return new Response(null, { status: 404 })
+      }
+      return response
+    })
+    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    await processEvalJob(job, { checkCap: async () => null })
+    await makeEvalDue(job)
+    await expect(processEvalJob(job)).rejects.toMatchObject({ status: 404 })
+    await makeEvalDue(job)
+    await processEvalJob(job)
+    expect(answer).toHaveBeenCalledTimes(2)
+    const { run, attempts } = await history()
+    expect(run.status).toBe('completed')
+    expect(run.arms[0]!.provider_batch_ids).toHaveLength(1)
+    expect(attempts).toMatchObject([{ passed: true }, { passed: true }])
+    expect(await hasTestAiUsageResponseKey(`${job}_0_1:${caseId}_1`)).toBe(true)
+  })
+})

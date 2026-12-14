@@ -1347,43 +1347,6 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
-        "description": "Re-enqueue pending copyright action work for the email_queue stage",
-        "id": "copyright-action-reconciliation-email_queue",
-        "kind": "scheduled-jobs",
-        "schedule": "17 * * * *",
-        "trigger": "[function]",
-      },
-    ],
-    "queueName": "background",
-    "registration": "parallel",
-    "repeat": {
-      "pattern": "17 * * * *",
-    },
-    "schedulerId": "copyright-action-reconciliation-email_queue",
-    "template": {
-      "data": {},
-      "name": "notifications.processReconcileCopyrightStaffEmailQueueStates",
-      "opts": {
-        "attempts": 3,
-        "backoff": {
-          "delay": 1000,
-          "jitter": 0.5,
-          "type": "exponential",
-        },
-        "ordering": {
-          "concurrency": 1,
-          "key": "notifications:copyright-action-reconcile",
-        },
-        "priority": 100,
-        "removeOnComplete": 100,
-        "removeOnFail": 100,
-      },
-    },
-  },
-  {
-    "environment": "all",
-    "operatorSurfaces": [
-      {
         "description": "Re-enqueue pending copyright legal delivery intents",
         "id": "copyright-delivery-reconciliation",
         "kind": "scheduled-jobs",
@@ -1458,17 +1421,17 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
-        "description": "Admit bounded copyright case purge pages after the legal retention window",
+        "description": "Admit copyright case purge jobs after the legal retention window",
         "id": "copyright-case-purge-admission",
         "kind": "scheduled-jobs",
-        "schedule": "17 4 * * *",
+        "schedule": "17 4 1 * *",
         "trigger": "[function]",
       },
     ],
     "queueName": "background",
     "registration": "parallel",
     "repeat": {
-      "pattern": "17 4 * * *",
+      "pattern": "17 4 1 * *",
     },
     "schedulerId": "copyright-case-purge-admission",
     "template": {
@@ -3589,6 +3552,84 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     },
   },
   {
+    "environment": "deployed",
+    "operatorSurfaces": [
+      {
+        "description": "Retire expired standalone repeat-infringer reviews",
+        "id": "copyright-repeat-review-retention",
+        "kind": "scheduled-jobs",
+        "schedule": "17 4 1 * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "psql",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "17 4 1 * *",
+    },
+    "schedulerId": "copyright-repeat-review-retention",
+    "template": {
+      "data": {
+        "copyrightHistoryFamily": "repeatReviews",
+      },
+      "name": "dataRetentionCleanup",
+      "opts": {
+        "attempts": 3,
+        "backoff": {
+          "delay": 1000,
+          "jitter": 0.5,
+          "type": "exponential",
+        },
+        "ordering": {
+          "concurrency": 1,
+          "key": "data_retention:cleanup",
+        },
+        "priority": 10,
+        "removeOnComplete": 100,
+        "removeOnFail": 100,
+      },
+    },
+  },
+  {
+    "environment": "deployed",
+    "operatorSurfaces": [
+      {
+        "description": "Retire expired standalone copyright delivery replay history",
+        "id": "copyright-delivery-replay-retention",
+        "kind": "scheduled-jobs",
+        "schedule": "17 4 1 * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "psql",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "17 4 1 * *",
+    },
+    "schedulerId": "copyright-delivery-replay-retention",
+    "template": {
+      "data": {
+        "copyrightHistoryFamily": "deliveryReplay",
+      },
+      "name": "dataRetentionCleanup",
+      "opts": {
+        "attempts": 3,
+        "backoff": {
+          "delay": 1000,
+          "jitter": 0.5,
+          "type": "exponential",
+        },
+        "ordering": {
+          "concurrency": 1,
+          "key": "data_retention:cleanup",
+        },
+        "priority": 10,
+        "removeOnComplete": 100,
+        "removeOnFail": 100,
+      },
+    },
+  },
+  {
     "environment": "all",
     "operatorSurfaces": [
       {
@@ -4316,14 +4357,6 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "triggerName": "trigger",
   },
   {
-    "description": "Re-enqueue pending copyright action work for the email_queue stage",
-    "id": "copyright-action-reconciliation-email_queue",
-    "job_name": "notifications.processReconcileCopyrightStaffEmailQueueStates",
-    "queue_name": "background",
-    "schedule": "17 * * * *",
-    "triggerName": "trigger",
-  },
-  {
     "description": "Re-enqueue pending copyright legal delivery intents",
     "id": "copyright-delivery-reconciliation",
     "job_name": "notifications.processReconcileCopyrightDeliveryIntents",
@@ -4348,12 +4381,28 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "triggerName": "enqueueCheckCopyrightReviewTarget",
   },
   {
-    "description": "Admit bounded copyright case purge pages after the legal retention window",
+    "description": "Admit copyright case purge jobs after the legal retention window",
     "id": "copyright-case-purge-admission",
     "job_name": "notifications.processCopyrightCasePurgeAdmission",
     "queue_name": "background",
-    "schedule": "17 4 * * *",
+    "schedule": "17 4 1 * *",
     "triggerName": "enqueueCopyrightCasePurgeAdmission",
+  },
+  {
+    "description": "Retire expired standalone repeat-infringer reviews",
+    "id": "copyright-repeat-review-retention",
+    "job_name": "dataRetentionCleanup",
+    "queue_name": "psql",
+    "schedule": "17 4 1 * *",
+    "triggerName": "trigger",
+  },
+  {
+    "description": "Retire expired standalone copyright delivery replay history",
+    "id": "copyright-delivery-replay-retention",
+    "job_name": "dataRetentionCleanup",
+    "queue_name": "psql",
+    "schedule": "17 4 1 * *",
+    "triggerName": "trigger",
   },
   {
     "description": "Dispatch RSS feed fetching",

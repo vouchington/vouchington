@@ -1,3 +1,5 @@
+import { createEvalSet, listEvalAttempts, listEvalRuns } from '@services/evals'
+import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { createTestUser } from '@voucha/test-helpers'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
@@ -20,7 +22,7 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
 import { deleteUser } from '../users/delete.mts'
 import { describe, it, expect, onTestFinished, vi } from 'vitest'
-import { processEvalJob, requestEvalRun } from './index.mts'
+import { addEvalCaseWithTopics, processEvalJob, requestEvalRun } from './index.mts'
 
 async function personal(provider: 'gemini' | 'anthropic' | 'openai' = 'gemini') {
   const fixture = await setup(true)
@@ -43,6 +45,55 @@ async function personal(provider: 'gemini' | 'anthropic' | 'openai' = 'gemini') 
 }
 
 describe('personal eval admission', () => {
+  it('completes every personal topic attempt after two passes with room for all IDs', async () => {
+    const { id, run, classifierId, request } = await personal('anthropic')
+    const evalSetId = await createEvalSet(id, {
+      classifierId,
+      communityId: null,
+      graderKind: 'topics',
+    })
+    onTestFinished(async () => {
+      await removeEvalSet(evalSetId)
+    })
+    const candidates = Array.from({ length: 40 }, (_, i) => ({
+      key: String(i).padStart(128, 'a'),
+      title: String(i),
+      body: '',
+    }))
+    const expectedLabels = candidates.map(c => c.key)
+    const caseId = await addEvalCaseWithTopics(id, {
+      evalSetId,
+      source: { kind: 'custom', title: 'Example', body: '' },
+      expectedLabels,
+      candidates,
+      priority: 'medium',
+      required: false,
+    })
+    const job = await requestEvalRun(id, {
+      ...request,
+      evalSetId,
+      attempts: 3,
+      byoKeyId: run.byoKeyId,
+    })
+    const budgets: number[] = []
+    await processEvalJob(job, {
+      personalGenerate: async (_, input) => {
+        budgets.push(input.maxOutputTokens)
+        return { ...response(), output: { topic_ids: expectedLabels } }
+      },
+    })
+    expect(budgets[0]).toBeGreaterThan(4096)
+    const {
+      results: [saved],
+    } = await listEvalRuns(id, evalSetId)
+    const { results } = await listEvalAttempts(id, {
+      evalSetId,
+      caseId,
+      runId: saved!.id,
+      promptVersionId: request.promptVersionIds[0]!,
+    })
+    expect(results.map(a => a.passed)).toEqual([true, true, true])
+  })
   it('cannot restore a credential after account deletion during validation', async () => {
     const { id, admin, key } = await personal()
     const other = await createTestUser()

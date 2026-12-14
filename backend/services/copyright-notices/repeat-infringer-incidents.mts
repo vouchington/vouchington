@@ -8,7 +8,10 @@ import sql from 'sql-template-strings'
 import { encryptSecret } from '@modules/token-secrets'
 import type { PrivateUser } from '@services/users/types'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
-import { lockCopyrightRepeatInfringerNoticeAccounts } from './repeat-infringer-locks.mts'
+import {
+  lockCopyrightRepeatInfringerReviewAccounts,
+  recheckCopyrightRepeatInfringerReviewAccounts,
+} from './repeat-infringer-locks.mts'
 import { hasTwoOperativeRepeatInfringerIncidentsSql } from './repeat-infringer-threshold-sql.mts'
 import {
   anyReversalSourceSql,
@@ -24,7 +27,7 @@ export async function syncCopyrightRepeatInfringerIncidents(
   noticeId: string,
   transaction: OwnedTransaction,
 ): Promise<void> {
-  const accountIds = await lockCopyrightRepeatInfringerNoticeAccounts(noticeId, transaction)
+  const accountIds = await recheckCopyrightRepeatInfringerReviewAccounts(noticeId, transaction)
   const statement = sql`
     /* syncCopyrightRepeatInfringerIncidents */
     WITH eligible_targets AS (
@@ -126,7 +129,7 @@ export async function syncCopyrightRepeatInfringerIncidents(
       WHERE copyright_repeat_infringer_account_states.current_open_review_identity_id IS NULL
       RETURNING account_user_id, current_open_review_identity_id
     ), identities AS (
-      INSERT INTO copyright_repeat_infringer_review_identities (id, account_user_id)
+      INSERT INTO copyright_repeat_infringer_reviews (id, account_user_id)
       SELECT current_open_review_identity_id, account_user_id FROM opened ORDER BY account_user_id
       RETURNING id
     ) SELECT count(*) FROM identities
@@ -151,6 +154,7 @@ export async function recordCopyrightRepeatInfringerDisposition(input: {
   `)
   const noticeId = identities[0]?.copyright_notice_id
   assert(noticeId, 404, 'Copyright repeat-infringer incident not found')
+  await lockCopyrightRepeatInfringerReviewAccounts(noticeId, transaction)
   const lockedNotice = await lockCopyrightNoticeForLegalWrite(transaction, noticeId)
   assert(lockedNotice, 404, 'Copyright repeat-infringer incident not found')
   const { rows } = await transaction<{

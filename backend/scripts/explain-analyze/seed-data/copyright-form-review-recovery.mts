@@ -68,11 +68,8 @@ export async function seedCopyrightFormReviewRecovery(
   const completed = await query(
     `/* seedCopyrightFormReviewRecoveryCompletedAssessments */
      WITH identities AS (
-       INSERT INTO copyright_notice_submission_assessment_identities
-         (copyright_notice_id, copyright_notice_submission_id)
-       SELECT copyright_notice_id, id
+       SELECT uuidv7() AS id, copyright_notice_id, id AS copyright_notice_submission_id
        FROM copyright_notice_submissions WHERE id = ANY($1::uuid[])
-       RETURNING id, copyright_notice_id, copyright_notice_submission_id
      ), assessments AS (
        INSERT INTO copyright_notice_submission_assessments
          (id, copyright_notice_id, copyright_notice_submission_id, assessed_at,
@@ -111,7 +108,6 @@ export async function seedCopyrightFormReviewRecovery(
       copyright_notice_form_intakes: count,
       copyright_notice_form_intake_reviews: count,
       copyright_notice_submissions: count,
-      copyright_notice_submission_assessment_identities: historyPerOutcome,
       copyright_restrictions: 0,
     },
   }

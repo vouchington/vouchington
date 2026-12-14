@@ -15,7 +15,7 @@ import { createTestUser } from './users.mts'
 
 export async function setup(
   custom = false,
-  provider: 'openai' | 'anthropic' = 'anthropic',
+  provider: 'openai' | 'anthropic' | 'gemini' = 'anthropic',
   required = false,
 ) {
   onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))

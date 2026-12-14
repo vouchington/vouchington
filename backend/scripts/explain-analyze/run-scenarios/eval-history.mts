@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
 import { listEvalAttempts, listEvalRuns, recordEvalRun, scoreEvalRun } from '@services/evals'
+import { getEvalSetThresholds, updateEvalSetPrecisionFloor } from '@services/evals/precision-floor'
 import * as jobs from '@services/evals/job-store'
-import { evalThresholds } from '@services/evals/thresholds'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { classifierComparisonPromptVersions } from '../seed-data/classifier-human-vote-comparison.mts'
@@ -15,6 +15,7 @@ export async function captureEvalHistory(
   caseId: string,
   rowsPerSet: number,
 ) {
+  const { id } = seedUser
   await seedEvalHistory(setIds, rowsPerSet)
   const claim = await captureDueEvalJobs(setIds, evalSetId, caseId, rowsPerSet)
   const run = {
@@ -29,7 +30,7 @@ export async function captureEvalHistory(
     arms: claim.progress.arms,
   }
   const runId = await recordEvalRun(
-    seedUser.id,
+    id,
     run,
     [1, 2, 3].map(attempt_number => ({
       prompt_version_id: promptVersionId,
@@ -62,13 +63,14 @@ export async function captureEvalHistory(
   await runAndCapture(
     'eval-run-page',
     async () => {
-      const page = await listEvalRuns(seedUser.id, evalSetId, { before: runId, limit: 10 })
+      const page = await listEvalRuns(id, evalSetId, { before: runId, limit: 10 })
       assert.equal(page.has_next_page, true)
       assert.equal(page.results.length, 10)
     },
     undefined,
     'listEvalRuns',
   )
+  await updateEvalSetPrecisionFloor(id, evalSetId, 1)
   registerScenarioContract('eval-attempt-page', {
     seededRows,
     expectations: [{ kind: 'maxProcessedRows', relation: 'eval_attempts', max: 3 }],
@@ -76,7 +78,7 @@ export async function captureEvalHistory(
   await runAndCapture(
     'eval-attempt-page',
     async () => {
-      const page = await listEvalAttempts(seedUser.id, {
+      const { results, has_next_page } = await listEvalAttempts(id, {
         evalSetId,
         runId,
         promptVersionId,
@@ -85,18 +87,17 @@ export async function captureEvalHistory(
       })
       // A page of exclusively positive examples cannot calibrate a negative bound.
       const labels = [{ id: caseId, expected_labels: ['technology'] }]
-      const chart = evalThresholds(promptVersionId, labels, page.results, 1)
+      const chart = await getEvalSetThresholds(id, evalSetId, promptVersionId, labels, results)
+      assert.equal(chart.precisionFloor, 1)
       assert.equal(chart.upper[0]?.correct, 2)
       assert.equal(chart.reason, 'insufficient_evidence')
-      assert.equal(page.has_next_page, true)
+      assert.equal(has_next_page, true)
       // A paginated history response must never look like a full measurement.
-      const partial = await scoreEvalRun(run, [promptVersionId], run.planned_cases, page.results)
+      const partial = await scoreEvalRun(run, [promptVersionId], run.planned_cases, results)
       assert.equal(partial.verdict, 'undecided')
       assert.equal(partial.arms[0]!.rates, null)
-      assert.deepEqual(
-        page.results.map(row => row.attempt_number),
-        [3, 2],
-      )
+      const numbers = results.map(row => row.attempt_number)
+      assert.deepEqual(numbers, [3, 2])
     },
     undefined,
     'listEvalAttempts',

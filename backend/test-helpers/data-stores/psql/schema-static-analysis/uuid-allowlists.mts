@@ -37,24 +37,8 @@ export const ALLOWED_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
   ...OPERATIONAL_RETENTION_UUID_COLUMNS_WITHOUT_KEYS,
   ...MODERATION_LIFECYCLE_UUID_COLUMNS_WITHOUT_KEYS,
   [
-    'copyright_notice_thread_retention_activities.retired_before_intake_bound',
-    'Synthetic exclusive UUIDv7 intake-age boundary blocks replay of retired sources, not a relation.',
-  ],
-  [
     'user_rss_feed_import_row_discoveries.generation',
     'Opaque per-attempt crawl outcome fence; not a durable relationship.',
-  ],
-  [
-    'copyright_notice_form_screening_work_items.lease_token',
-    'Opaque current screening ownership fence.',
-  ],
-  [
-    'copyright_notice_action_attempts.lease_token',
-    'Immutable opaque execution fence; not a relationship.',
-  ],
-  [
-    'copyright_notice_delivery_attempts.lease_token',
-    'Immutable opaque execution fence; not a relationship.',
   ],
   [
     'media_delivery_registry_projection_work_items.lease_token',
@@ -116,7 +100,7 @@ export const ALLOWED_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
     'R4 decision 16 opaque worker ownership fence, not a joined entity or durable relation.',
   ],
   [
-    'copyright_notice_form_screening_attempts.execution_token',
+    'copyright_notice_form_screening_executions.execution_token',
     'Opaque worker fencing token, not a durable relation.',
   ],
   [

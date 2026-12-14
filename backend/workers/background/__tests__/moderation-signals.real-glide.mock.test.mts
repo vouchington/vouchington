@@ -29,16 +29,16 @@ describe('moderation-signals domain through real GlideMQ', () => {
   })
 
   it('routes a spam-detection job and a ban-evasion job each to its own handler', async () => {
-    const seen: string[] = []
+    const seen = vi.fn<(id: string) => void>()
     harness = await startBackgroundHarness({
       connection,
       createProcessor: createBackgroundProcessor,
       bodies: {
         [MODERATION_SIGNALS_SPAM_DETECTION_JOB.name]: () => {
-          seen.push('spam')
+          seen('spam')
         },
         [MODERATION_SIGNALS_BAN_EVASION_JOB.name]: () => {
-          seen.push('ban')
+          seen('ban')
         },
       },
     })
@@ -52,7 +52,7 @@ describe('moderation-signals domain through real GlideMQ', () => {
     })
     await expect(harness.settled(ban)).resolves.toBe('completed')
 
-    expect(seen).toEqual(['spam', 'ban'])
+    expect(seen.mock.calls.map(([value]) => value)).toEqual(['spam', 'ban'])
   })
 
   it('keeps each job’s attempts, backoff, priority, and domain ordering key', async () => {
@@ -142,21 +142,21 @@ describe('moderation-signals domain through real GlideMQ', () => {
 
   it('releases a held real handler before close joins it and removes its queue', async () => {
     const release = Promise.withResolvers<void>()
-    const order: string[] = []
+    const order = vi.fn<(id: string) => void>()
     harness = await startBackgroundHarness({
       connection,
       createProcessor: createBackgroundProcessor,
       concurrency: 2,
       bodies: {
         [MODERATION_SIGNALS_SPAM_DETECTION_JOB.name]: async () => {
-          order.push('started')
+          order('started')
           await release.promise
-          order.push('finished')
+          order('finished')
         },
       },
     })
     harness.registerBeforeClose(() => {
-      order.push('released')
+      order('released')
       release.resolve()
     })
     const held = await harness.add(MODERATION_SIGNALS_SPAM_DETECTION_JOB, {
@@ -169,8 +169,13 @@ describe('moderation-signals domain through real GlideMQ', () => {
     })
     await expect(harness.settled(sibling)).resolves.toBe('completed')
     await harness.close()
-    order.push('closed')
-    expect(order).toEqual(['started', 'released', 'finished', 'closed'])
+    order('closed')
+    expect(order.mock.calls.map(([value]) => value)).toEqual([
+      'started',
+      'released',
+      'finished',
+      'closed',
+    ])
     const probe = new Queue(harness.queue.name, connection)
     try {
       expect(await probe.getJob(held.id)).toBeNull()

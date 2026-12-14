@@ -140,6 +140,9 @@ describe('copyright email intake output', () => {
     await expect(save(second)).resolves.toBe(false)
     await expect(
       readTestCopyrightAiRun(COPYRIGHT_AI_RUN_TABLES.email, second),
+    ).resolves.toMatchObject({ status: 'succeeded', has_result: false })
+    await expect(
+      readTestCopyrightAiRun(COPYRIGHT_AI_RUN_TABLES.email, first),
     ).resolves.toMatchObject({ status: 'succeeded', has_result: true })
   })
 })

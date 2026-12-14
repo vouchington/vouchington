@@ -1,69 +1,44 @@
 import { beginTransaction } from '@data-stores/psql'
-import type { TransactionQuery } from '@data-stores/psql/types'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import sql, { type SQLStatement } from 'sql-template-strings'
-import {
-  copyrightEmailTokenGcCutoffId,
-  deleteOrphanCopyrightEmailThreadTokens,
-  isCopyrightEmailTokenGcConflict,
-} from './operational-retention-token-gc.mts'
-import { deleteAttemptBatch } from './operational-retention-attempt-batch.mts'
 import {
   deleteExpiredCopyrightGuestCapabilities,
   lockCopyrightGuestCapabilityCases,
 } from './operational-retention-guest-capabilities.mts'
 
+type SweepKind = 'guest_capabilities' | 'email_recommendation_outputs'
 type SweepResult = { scanned: number; deleted: number; hasMore: boolean }
 
-const TABLES = {
-  form_screening_attempts: 'copyright_notice_form_screening_attempts',
-  action_attempts: 'copyright_notice_action_attempts',
-  delivery_attempts: 'copyright_notice_delivery_attempts',
-  guest_capabilities: 'copyright_notice_guest_capabilities',
-  orphan_email_thread_tokens: 'copyright_notice_email_thread_tokens',
-} as const
+const DAY_MS = 86_400_000
 
-export type CopyrightOperationalSweepKind = keyof typeof TABLES
-
-const DAY_MS = 24 * 60 * 60 * 1000
-
-async function deleteSelected(
-  transaction: TransactionQuery,
-  kind: CopyrightOperationalSweepKind,
-  ids: readonly string[],
-  cutoff: Date,
-  tokenGcCutoffId: string,
-): Promise<number> {
-  if (kind === 'action_attempts' || kind === 'delivery_attempts') {
-    return deleteAttemptBatch(transaction, kind, ids, cutoff)
-  }
-  if (kind === 'form_screening_attempts') {
-    const { rowCount } = await transaction(sql`/* deleteExpiredCopyrightFormScreeningAttempts */
-      DELETE FROM copyright_notice_form_screening_attempts attempt
-      WHERE attempt.id = ANY(${[...ids]}::uuid[])
-        AND attempt.state <> 'pending'
-        AND COALESCE(attempt.completed_at, attempt.failed_at) <= ${cutoff}
-        AND NOT EXISTS (
-          SELECT 1 FROM copyright_notice_form_screening_work_items work
-          WHERE work.attempt_id = attempt.id)
-        AND EXISTS (
-          SELECT 1 FROM copyright_notice_form_screening_attempts newer
-          WHERE newer.copyright_notice_form_intake_id = attempt.copyright_notice_form_intake_id
-            AND newer.attempt_number > attempt.attempt_number)`)
-    return rowCount ?? 0
-  }
-  if (kind === 'orphan_email_thread_tokens') {
-    return deleteOrphanCopyrightEmailThreadTokens(transaction, ids, tokenGcCutoffId)
-  }
-  return deleteExpiredCopyrightGuestCapabilities(transaction, ids, cutoff)
+/** Cap the raw index walk before testing links or locking any capabilities. */
+export function copyrightOperationalPageStatement(
+  kind: SweepKind,
+  after: string | null,
+  upperBound: string,
+  cutoffId: string,
+  batchSize: number,
+  recordIds?: readonly string[],
+): SQLStatement {
+  const statement: SQLStatement =
+    kind === 'guest_capabilities'
+      ? sql`/* scanCopyrightOperationalRetentionPage */ SELECT id FROM copyright_notice_guest_capabilities WHERE `
+      : sql`/* scanCopyrightUnreviewedEmailOutputs */
+        SELECT id FROM copyright_notice_email_intake_recommendation_identities
+        WHERE structured_output_ciphertext IS NOT NULL AND NOT is_retained_for_review AND `
+  statement.append(sql`id > COALESCE(${after}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+      AND id < LEAST(${upperBound}::uuid, ${cutoffId}::uuid)`)
+  if (recordIds !== undefined) statement.append(sql` AND id = ANY(${recordIds}::uuid[])`)
+  statement.append(sql`
+      ORDER BY id LIMIT ${batchSize}`)
+  return statement
 }
 
 async function sweepPage(
-  kind: CopyrightOperationalSweepKind,
+  kind: SweepKind,
   batchSize: number,
   cutoffId: string,
   cutoff: Date,
-  tokenGcCutoffId: string,
   recordIds?: readonly string[],
 ): Promise<SweepResult> {
   await using transaction = await beginTransaction()
@@ -80,13 +55,14 @@ async function sweepPage(
     WHERE kind = ${kind}::copyright_notice_operational_retention_kinds`)
   const cursor = cursorRows[0]!
   const upperBound = cursor.sweep_upper_bound_record_id ?? cutoffId
-  const statement: SQLStatement =
-    sql`/* scanCopyrightOperationalRetentionPage */ SELECT id FROM `.append(TABLES[kind])
-      .append(sql` WHERE id > COALESCE(${cursor.cursor_record_id}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-      AND id < LEAST(${upperBound}::uuid, ${cutoffId}::uuid)`)
-  if (recordIds !== undefined) statement.append(sql` AND id = ANY(${recordIds}::uuid[])`)
-  statement.append(sql`
-      ORDER BY id LIMIT ${batchSize}`)
+  const statement = copyrightOperationalPageStatement(
+    kind,
+    cursor.cursor_record_id,
+    upperBound,
+    cutoffId,
+    batchSize,
+    recordIds,
+  )
   const { rows: rawRows } = await transaction<{ id: string }>(statement)
   const rawIds = rawRows.map(row => row.id)
   const hasMore = rawIds.length === batchSize
@@ -117,7 +93,25 @@ async function sweepPage(
   if (ids.length > 0) {
     await transaction(sql`/* enableCopyrightOperationalRetention */
       SET LOCAL app.copyright_operational_retention = 'on'`)
-    deleted = await deleteSelected(transaction, kind, ids, cutoff, tokenGcCutoffId)
+    if (kind === 'guest_capabilities') {
+      deleted = await deleteExpiredCopyrightGuestCapabilities(transaction, ids, cutoff)
+    } else {
+      // Unlinked intakes follow source erasure. Recheck selection on the row being updated.
+      const { rowCount } = await transaction(sql`/* eraseExpiredLinkedCopyrightEmailOutputs */
+        UPDATE copyright_notice_email_intake_recommendation_identities recommendation
+        SET structured_output_ciphertext = NULL
+        WHERE recommendation.id = ANY(${ids}::uuid[])
+          AND recommendation.structured_output_ciphertext IS NOT NULL
+          AND NOT recommendation.is_retained_for_review
+          AND recommendation.completed_at < ${cutoff}
+          AND EXISTS (
+            SELECT 1 FROM copyright_notice_email_intakes intake
+            WHERE intake.id = recommendation.copyright_notice_email_intake_id
+              AND intake.copyright_notice_id IS NOT NULL
+          )
+        RETURNING recommendation.id`)
+      deleted = rowCount ?? 0
+    }
   }
   await transaction.commit()
   return { scanned: rawIds.length, deleted, hasMore }
@@ -125,7 +119,7 @@ async function sweepPage(
 
 /** Each pass scans bounded UUIDv7 pages, including retained/latest rows, and resumes next tick. */
 export async function sweepCopyrightOperationalRetention(
-  kind: CopyrightOperationalSweepKind,
+  kind: SweepKind,
   options: {
     now?: Date
     retentionDays: number
@@ -137,28 +131,13 @@ export async function sweepCopyrightOperationalRetention(
   const now = options.now ?? new Date()
   const cutoff = new Date(now.getTime() - options.retentionDays * DAY_MS)
   const cutoffId = getMinUuidv7ForDate(cutoff)
-  const tokenGcCutoffId = copyrightEmailTokenGcCutoffId(now)
   let scanned = 0
   let deleted = 0
   let hasMore = false
   // oxlint-disable no-await-in-loop -- the committed cursor determines the next page.
   for (let batch = 0; batch < options.maxBatches; batch += 1) {
-    let page: SweepResult
-    try {
-      // no-mistakes-disable-next-line query-reached-per-item: each capped transaction commits its durable keyset cursor before the next page.
-      page = await sweepPage(
-        kind,
-        options.batchSize,
-        cutoffId,
-        cutoff,
-        tokenGcCutoffId,
-        options.recordIds,
-      )
-    } catch (err) {
-      if (kind !== 'orphan_email_thread_tokens' || !isCopyrightEmailTokenGcConflict(err)) throw err
-      // The aborted page did not advance its cursor; resume on the next scheduled run.
-      return { scanned, deleted, hasMore: false }
-    }
+    // no-mistakes-disable-next-line query-reached-per-item: each bounded transaction commits the cursor for the next page.
+    const page = await sweepPage(kind, options.batchSize, cutoffId, cutoff, options.recordIds)
     scanned += page.scanned
     deleted += page.deleted
     hasMore = page.hasMore

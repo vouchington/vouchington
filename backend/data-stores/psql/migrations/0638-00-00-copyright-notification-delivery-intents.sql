@@ -5,7 +5,7 @@ CREATE TABLE copyright_notice_delivery_work_items (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   copyright_notice_id uuid REFERENCES copyright_notices(id) ON DELETE RESTRICT,
   copyright_notice_target_id uuid,
-  copyright_notice_email_intake_receipt_id uuid CONSTRAINT fk_copyright_notice_delivery_work_items__email_intake_receipt REFERENCES copyright_notice_email_intake_receipts(id) ON DELETE RESTRICT,
+  copyright_notice_email_intake_id uuid CONSTRAINT fk_copyright_notice_delivery_work_items__email_intake_receipt REFERENCES copyright_notice_email_intakes(id) ON DELETE RESTRICT,
   copyright_notice_submission_id uuid,
   copyright_notice_correspondence_message_id uuid,
   recipient_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
@@ -17,7 +17,6 @@ CREATE TABLE copyright_notice_delivery_work_items (
   state copyright_notice_delivery_intent_states GENERATED ALWAYS AS (CASE WHEN bounced_at IS NOT NULL THEN 'bounced'::copyright_notice_delivery_intent_states WHEN sent_at IS NOT NULL THEN 'sent'::copyright_notice_delivery_intent_states WHEN failed_at IS NOT NULL OR intake_source_retired_at IS NOT NULL THEN 'failed'::copyright_notice_delivery_intent_states WHEN leased_at IS NOT NULL THEN 'claimed'::copyright_notice_delivery_intent_states ELSE 'pending'::copyright_notice_delivery_intent_states END) STORED,
   attempt_count integer NOT NULL DEFAULT 0 CHECK (attempt_count BETWEEN 0 AND 5),
   idempotency_key text NOT NULL CHECK (char_length(idempotency_key) BETWEEN 1 AND 512),
-  generation bigint NOT NULL DEFAULT 1 CHECK (generation >= 1),
   lease_token uuid,
   lease_expires_at timestamptz,
   leased_at timestamptz,
@@ -35,7 +34,7 @@ CREATE TABLE copyright_notice_delivery_work_items (
   CHECK ((lease_token IS NULL AND leased_at IS NULL AND lease_expires_at IS NULL)
     OR (lease_token IS NOT NULL AND leased_at IS NOT NULL AND lease_expires_at > leased_at)),
   UNIQUE (idempotency_key),
-  CONSTRAINT uq_copyri_notice_delive_intents__email_intake_id__delivery_kind UNIQUE (copyright_notice_email_intake_receipt_id, delivery_kind),
+  CONSTRAINT uq_copyri_notice_delive_intents__email_intake_id__delivery_kind UNIQUE (copyright_notice_email_intake_id, delivery_kind),
   CONSTRAINT fk_copyright_notice_delivery_work_items__submission__notice FOREIGN KEY (copyright_notice_submission_id, copyright_notice_id)
     REFERENCES copyright_notice_submissions(id, copyright_notice_id) ON DELETE RESTRICT,
   CONSTRAINT fk_copyright_notice_delivery_work_items__target__notice FOREIGN KEY (copyright_notice_id, copyright_notice_target_id)
@@ -58,61 +57,22 @@ CREATE TABLE copyright_notice_delivery_work_items (
   CHECK (failure_ciphertext IS NULL OR state IN ('pending', 'failed')),
 
   CHECK (amazon_ses_message_id IS NULL OR channel = 'email'),
-  CHECK (intake_source_retired_at IS NULL OR (copyright_notice_email_intake_receipt_id IS NOT NULL AND sent_at IS NULL)),
-  CHECK (num_nonnulls(copyright_notice_id, copyright_notice_email_intake_receipt_id) = 1),
+  CHECK (intake_source_retired_at IS NULL OR (copyright_notice_email_intake_id IS NOT NULL AND sent_at IS NULL)),
+  CHECK (num_nonnulls(copyright_notice_id, copyright_notice_email_intake_id) = 1),
   CHECK (delivery_kind <> 'staff_information_request' OR (recipient_role = 'claimant' AND channel = 'email'
     AND recipient_user_id IS NULL AND copyright_notice_correspondence_message_id IS NOT NULL)),
-  CHECK ((copyright_notice_email_intake_receipt_id IS NOT NULL) = (delivery_kind IN ('email_intake_rejected', 'email_intake_needs_information', 'email_intake_received'))),
-  CHECK ((copyright_notice_email_intake_receipt_id IS NOT NULL) = (body_ciphertext IS NOT NULL)),
-  CHECK (copyright_notice_email_intake_receipt_id IS NULL OR (recipient_role = 'correspondent' AND channel = 'email'
+  CHECK ((copyright_notice_email_intake_id IS NOT NULL) = (delivery_kind IN ('email_intake_rejected', 'email_intake_needs_information', 'email_intake_received'))),
+  CHECK ((copyright_notice_email_intake_id IS NOT NULL) = (body_ciphertext IS NOT NULL)),
+  CHECK (copyright_notice_email_intake_id IS NULL OR (recipient_role = 'correspondent' AND channel = 'email'
     AND copyright_notice_submission_id IS NULL AND copyright_notice_correspondence_message_id IS NULL)),
   -- Email bodies must come from immutable correspondence or a declined intake reply.
   CONSTRAINT copyright_delivery_intents_email_correspondence
     CHECK (channel <> 'email' OR copyright_notice_correspondence_message_id IS NOT NULL
-      OR copyright_notice_email_intake_receipt_id IS NOT NULL)
+      OR copyright_notice_email_intake_id IS NOT NULL)
 );
 
-CREATE TABLE copyright_notice_delivery_attempts (
-  id uuid PRIMARY KEY DEFAULT uuidv7(),
-  work_item_id uuid NOT NULL REFERENCES copyright_notice_delivery_work_items(id) ON DELETE CASCADE,
-  generation bigint NOT NULL CHECK (generation >= 1),
-  attempt_number integer NOT NULL CHECK (attempt_number >= 1),
-  lease_token uuid NOT NULL,
-  started_at timestamptz NOT NULL,
-  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
-  UNIQUE(work_item_id, attempt_number), UNIQUE(work_item_id, lease_token)
-);
-CREATE INDEX idx_copyright_notice_delivery_attempts__work_item_id
-  ON copyright_notice_delivery_attempts (work_item_id, id);
-CREATE TABLE copyright_notice_delivery_attempt_results (
-  attempt_id uuid PRIMARY KEY REFERENCES copyright_notice_delivery_attempts(id) ON DELETE CASCADE,
-  sent_at timestamptz,
-  failed_at timestamptz,
-  bounced_at timestamptz,
-  abandoned_at timestamptz,
-  CHECK (num_nonnulls(sent_at, failed_at, bounced_at, abandoned_at) = 1)
-);
-CREATE TRIGGER trigger_copyright_delivery_attempts_immutable BEFORE UPDATE OR DELETE ON copyright_notice_delivery_attempts
-FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_operational_retention();
-CREATE TRIGGER trigger_copyright_delivery_attempt_results_immutable BEFORE UPDATE OR DELETE ON copyright_notice_delivery_attempt_results
-FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_operational_retention();
-COMMENT ON TABLE copyright_notice_delivery_attempts IS 'Numbered transport executions across replay generations; terminal nonlatest rows expire under bounded operational retention while the durable work item remains.
-Retention window: 180 days by default (copyright_delivery_attempt_days, at most 3650) after the attempt reached a terminal result, and only when a newer attempt exists for the same work item. The latest and non-terminal attempts stay.
-Retention owner: runDataRetentionCleanup, copyright operational retention (sweepCopyrightOperationalRetention delivery_attempts)';
-COMMENT ON COLUMN copyright_notice_delivery_attempts.work_item_id IS 'Concrete copyright delivery work whose execution this records.';
-COMMENT ON COLUMN copyright_notice_delivery_attempts.generation IS 'Replay generation captured before external execution.';
-COMMENT ON COLUMN copyright_notice_delivery_attempts.attempt_number IS 'Monotonically increasing ordinal across retries and replay generations.';
-COMMENT ON COLUMN copyright_notice_delivery_attempts.lease_token IS 'Opaque execution ownership token, not an entity reference.';
-COMMENT ON COLUMN copyright_notice_delivery_attempts.started_at IS 'Database time this execution acquired its lease.';
-COMMENT ON TABLE copyright_notice_delivery_attempt_results IS 'Exactly one terminal result for each claimed execution, including abandonment on takeover; deleted with an expired nonlatest attempt.';
-COMMENT ON COLUMN copyright_notice_delivery_attempt_results.attempt_id IS 'Execution finalized by this immutable result.';
-COMMENT ON COLUMN copyright_notice_delivery_attempt_results.sent_at IS 'Database time this execution ended as sent.';
-COMMENT ON COLUMN copyright_notice_delivery_attempt_results.failed_at IS 'Database time this execution ended as failed.';
-COMMENT ON COLUMN copyright_notice_delivery_attempt_results.bounced_at IS 'Database time this execution ended as bounced.';
-COMMENT ON COLUMN copyright_notice_delivery_attempt_results.abandoned_at IS 'Database time this execution ended as abandoned.';
 CREATE FUNCTION fn_update_copyright_delivery_work() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF TG_OP = 'UPDATE' AND (OLD.failed_at IS NOT NULL AND NEW.failed_at IS NULL) THEN NEW.generation := OLD.generation + 1; END IF;
   IF NEW.sent_at IS NOT NULL OR NEW.failed_at IS NOT NULL OR NEW.intake_source_retired_at IS NOT NULL OR NEW.bounced_at IS NOT NULL OR NEW.leased_at IS NULL THEN
     NEW.lease_token := NULL; NEW.leased_at := NULL; NEW.lease_expires_at := NULL;
   ELSE
@@ -124,30 +84,10 @@ END;
 $$;
 CREATE TRIGGER trigger_00_copyright_delivery_work_lease BEFORE INSERT OR UPDATE ON copyright_notice_delivery_work_items
 FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_delivery_work();
-CREATE FUNCTION fn_create_copyright_delivery_attempt() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  IF TG_OP = 'UPDATE' AND OLD.lease_token IS NOT NULL
-    AND OLD.lease_token IS DISTINCT FROM NEW.lease_token THEN
-    INSERT INTO copyright_notice_delivery_attempt_results(attempt_id, sent_at, failed_at, bounced_at, abandoned_at)
-    SELECT id, CASE WHEN NEW.sent_at IS NOT NULL THEN clock_timestamp() ELSE NULL END, CASE WHEN NEW.failed_at IS NOT NULL OR (NEW.lease_token IS NULL AND NEW.failure_ciphertext IS NOT NULL AND NOT (NEW.sent_at IS NOT NULL OR NEW.failed_at IS NOT NULL OR NEW.bounced_at IS NOT NULL)) THEN clock_timestamp() ELSE NULL END, CASE WHEN NEW.bounced_at IS NOT NULL THEN clock_timestamp() ELSE NULL END, CASE WHEN (NEW.sent_at IS NOT NULL OR NEW.failed_at IS NOT NULL OR NEW.bounced_at IS NOT NULL OR NEW.lease_token IS NULL AND NEW.failure_ciphertext IS NOT NULL) IS NOT TRUE THEN clock_timestamp() ELSE NULL END
-    FROM copyright_notice_delivery_attempts WHERE work_item_id = OLD.id AND lease_token = OLD.lease_token
-    ON CONFLICT (attempt_id) DO NOTHING;
-  END IF;
-  IF NEW.lease_token IS NOT NULL AND (TG_OP = 'INSERT' OR NEW.lease_token IS DISTINCT FROM OLD.lease_token) THEN
-    INSERT INTO copyright_notice_delivery_attempts(work_item_id, generation, attempt_number, lease_token, started_at)
-      SELECT NEW.id, NEW.generation, COALESCE(MAX(attempt_number), 0) + 1, NEW.lease_token, NEW.leased_at
-      FROM copyright_notice_delivery_attempts WHERE work_item_id = NEW.id;
-  END IF;
-  RETURN NEW;
-END;
-$$;
-CREATE TRIGGER trigger_copyright_delivery_work_attempt AFTER INSERT OR UPDATE ON copyright_notice_delivery_work_items
-FOR EACH ROW EXECUTE FUNCTION fn_create_copyright_delivery_attempt();
 CREATE INDEX idx_copyright_notice_delivery_work_items__available ON copyright_notice_delivery_work_items(available_at, id) WHERE lease_token IS NULL AND state = 'pending';
 CREATE INDEX idx_copyright_notice_delivery_work_items__expired ON copyright_notice_delivery_work_items(lease_expires_at, id) WHERE lease_token IS NOT NULL;
-COMMENT ON COLUMN copyright_notice_delivery_work_items.generation IS 'Explicit replay cycle; clearing failed or blocked current-cycle outcomes increments it while execution history remains immutable.';
 COMMENT ON COLUMN copyright_notice_delivery_work_items.lease_expires_at IS 'Current worker ownership deadline; every owner mutation checks it.';
-COMMENT ON COLUMN copyright_notice_delivery_work_items.intake_source_retired_at IS 'Terminal transport outcome when private intake erasure prevents further sending. Retains the original attempt and failure facts and forbids replay.';
+COMMENT ON COLUMN copyright_notice_delivery_work_items.intake_source_retired_at IS 'Terminal transport outcome when private intake erasure prevents further sending. Retains the attempt count and failure details and forbids replay.';
 
 
 ALTER TABLE copyright_notice_lifecycle_changes
@@ -163,8 +103,8 @@ CREATE INDEX idx_copyright_notice_delivery_work_items__target_recipient
   ON copyright_notice_delivery_work_items (copyright_notice_id, copyright_notice_target_id, recipient_user_id, id)
   WHERE copyright_notice_target_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_delivery_work_items__email_intake_receipt
-  ON copyright_notice_delivery_work_items (copyright_notice_email_intake_receipt_id, id)
-  WHERE copyright_notice_email_intake_receipt_id IS NOT NULL;
+  ON copyright_notice_delivery_work_items (copyright_notice_email_intake_id, id)
+  WHERE copyright_notice_email_intake_id IS NOT NULL;
 CREATE INDEX idx_copyright_notice_delivery_work_items__notice_updated
   ON copyright_notice_delivery_work_items (copyright_notice_id, updated_at);
 CREATE INDEX idx_copyright_notice_delivery_work_items__submission
@@ -198,7 +138,7 @@ BEGIN
   END IF;
   IF NEW.copyright_notice_id IS DISTINCT FROM OLD.copyright_notice_id
     OR NEW.copyright_notice_target_id IS DISTINCT FROM OLD.copyright_notice_target_id
-    OR NEW.copyright_notice_email_intake_receipt_id IS DISTINCT FROM OLD.copyright_notice_email_intake_receipt_id
+    OR NEW.copyright_notice_email_intake_id IS DISTINCT FROM OLD.copyright_notice_email_intake_id
     OR NEW.copyright_notice_submission_id IS DISTINCT FROM OLD.copyright_notice_submission_id
     OR NEW.copyright_notice_correspondence_message_id IS DISTINCT FROM OLD.copyright_notice_correspondence_message_id
     OR NEW.recipient_role IS DISTINCT FROM OLD.recipient_role
@@ -250,7 +190,7 @@ FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
 COMMENT ON TABLE copyright_notice_delivery_work_items IS 'Durable, idempotent legal-notice delivery obligations, including statements of reasons, decision notices, authenticated arrival receipts, and private replies to rejected email intakes. Transport workers claim and transition intents; they cannot alter case facts.';
 COMMENT ON COLUMN copyright_notice_delivery_work_items.copyright_notice_id IS 'Copyright case that owns the delivery obligation; NULL for a reply to a declined email intake, which never creates a case.';
 COMMENT ON COLUMN copyright_notice_delivery_work_items.copyright_notice_target_id IS 'Hosted use this delivery tells its recipient about; set for exactly the restriction, review, restoration and owner-information notices, which are sent per target, and NULL for every other kind.';
-COMMENT ON COLUMN copyright_notice_delivery_work_items.copyright_notice_email_intake_receipt_id IS 'Retained inbound email receipt identity this delivery answers; exactly one of this and copyright_notice_id is set, and at most one delivery of each kind exists per intake.';
+COMMENT ON COLUMN copyright_notice_delivery_work_items.copyright_notice_email_intake_id IS 'Retained inbound email receipt identity this delivery answers; exactly one of this and copyright_notice_id is set, and at most one delivery of each kind exists per intake.';
 COMMENT ON COLUMN copyright_notice_delivery_work_items.body_ciphertext IS 'Immutable encrypted receipt or reply body sent for an email intake, so every retry sends the same legal text; NULL for case deliveries.';
 COMMENT ON COLUMN copyright_notice_delivery_work_items.copyright_notice_submission_id IS 'Optional immutable submission that caused the delivery.';
 COMMENT ON COLUMN copyright_notice_delivery_work_items.copyright_notice_correspondence_message_id IS 'Optional private correspondence body delivered by this obligation.';

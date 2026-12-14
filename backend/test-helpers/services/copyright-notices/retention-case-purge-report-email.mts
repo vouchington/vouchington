@@ -24,12 +24,12 @@ export async function publishCopyrightCaseReportPeriod(
 }
 
 export async function readCopyrightCaseThreadPurgeState(intakeId: string) {
-  const { rows } = await read<{ intake: boolean; link: boolean; receipt: boolean }>(sql`
+  const { rows } = await read<{ intake: boolean; link: boolean; replayKey: boolean }>(sql`
     /* readCopyrightCaseThreadPurgeState */
     SELECT
-      EXISTS (SELECT 1 FROM copyright_notice_email_intakes WHERE id = ${intakeId}::uuid) AS intake,
-      EXISTS (SELECT 1 FROM copyright_notice_email_intake_notice_links
-        WHERE copyright_notice_email_intake_id = ${intakeId}::uuid) AS link,
-      EXISTS (SELECT 1 FROM copyright_notice_email_intake_receipts WHERE id = ${intakeId}::uuid) AS receipt`)
+      EXISTS (SELECT 1 FROM copyright_notice_email_intakes WHERE id = ${intakeId}::uuid AND erased_at IS NULL AND raw_storage_object_id IS NOT NULL) AS intake,
+      EXISTS (SELECT 1 FROM copyright_notice_email_intakes
+        WHERE id = ${intakeId}::uuid AND copyright_notice_id IS NOT NULL) AS link,
+      EXISTS (SELECT 1 FROM copyright_notice_email_intakes WHERE id = ${intakeId}::uuid AND amazon_ses_message_id IS NOT NULL) AS "replayKey"`)
   return rows[0]!
 }

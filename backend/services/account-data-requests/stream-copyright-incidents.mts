@@ -24,23 +24,9 @@ export function streamCopyrightRepeatInfringerIncidents(userId: string) {
  */
 export function streamCopyrightRepeatInfringerReviews(userId: string) {
   return createAsyncGeneratorFromCursor(sql`/* streamCopyrightRepeatInfringerReviews */
-    SELECT review.copyright_repeat_infringer_review_identity_id AS review_id,
-      review.opened_at, review.outcome, review.outcome_at
+    SELECT review.id AS review_id, review.opened_at, review.outcome, review.outcome_at
     FROM copyright_repeat_infringer_reviews review
-    WHERE review.account_user_id = ${userId}
-    UNION ALL
-    SELECT account_state.current_decided_review_identity_id AS review_id,
-      identity.created_at AS opened_at,
-      account_state.current_outcome AS outcome,
-      account_state.current_outcome_at AS outcome_at
-    FROM copyright_repeat_infringer_account_states account_state
-    JOIN copyright_repeat_infringer_review_identities identity
-      ON identity.id = account_state.current_decided_review_identity_id
-    WHERE account_state.account_user_id = ${userId}
-      AND NOT EXISTS (
-        SELECT 1 FROM copyright_repeat_infringer_reviews review
-        WHERE review.copyright_repeat_infringer_review_identity_id = identity.id
-      )
+    WHERE review.account_user_id = ${userId} AND review.outcome IS NOT NULL
     ORDER BY review_id
   `)
 }

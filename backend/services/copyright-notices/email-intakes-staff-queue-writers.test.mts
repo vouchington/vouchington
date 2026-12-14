@@ -122,7 +122,7 @@ describe('staff email queue membership follows each real writer', () => {
     const ids = [first.decided.id, second.decided.id]
     await expect(queuedAmong(moderator, ids)).resolves.toEqual(ids.toSorted())
 
-    await unlinkCopyrightCaseEmailEvidence(first.root.noticeId)
+    await unlinkCopyrightCaseEmailEvidence(first.root.noticeId, first.decided.id)
 
     await expect(readCopyrightIntakeRetentionState(first.decided.id)).resolves.toMatchObject({
       intakeExists: true,
@@ -142,7 +142,7 @@ describe('staff email queue membership follows each real writer', () => {
     await eraseCopyrightEmailIntakeThroughRetention(deleted.id)
 
     await expect(readCopyrightIntakeRetentionState(deleted.id)).resolves.toMatchObject({
-      intakeExists: false,
+      intakeExists: true,
     })
     await expect(queuedAmong(moderator, ids)).resolves.toEqual([live.id])
   })

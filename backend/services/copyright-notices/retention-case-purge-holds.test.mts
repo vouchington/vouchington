@@ -1,171 +1,157 @@
-import {
-  raceCopyrightPurgeWithCorrespondence,
-  readCopyrightPurgeAssessmentPointers,
-} from '@voucha/test-helpers/copyright-purge-writer-race'
-import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { createTestUser } from '@voucha/test-helpers'
-import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
+import {
+  createTestRepeatInfringerNotice,
+  readTestRepeatInfringerOpenReviewIds,
+} from '@voucha/test-helpers/copyright-repeat-infringer'
+import { completeCopyrightMandatoryHumanReview } from './human-review.mts'
+import {
+  afterBoundedPostgresQueryForTest,
+  afterPostgresTransactionQueryForTest,
+} from '@voucha/test-helpers/injected-postgres-transactions'
+import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
+import { getTestPostgresBackendProcessId } from '@voucha/test-helpers/postgres-lock-wait'
 import { useAutomaticProvisionalWithholding } from '@voucha/test-helpers/services/copyright-notices/automatic-withholding'
 import { createRetentionEmailCase } from '@voucha/test-helpers/services/copyright-notices/retention-email-case'
 import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
 import {
-  addCopyrightCasePurgeFixtureParty,
-  eraseCopyrightCasePurgeFixtureEvidence,
   publishCopyrightCasePurgeCoverage,
   readCopyrightCasePurgeFixture,
   settleCopyrightCasePurgeFixtureActions,
-  useCopyrightCasePurgePageSize,
 } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
-import { releaseOpenPreservationHoldsForTest } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
-import { placeUserPreservationHold } from '../users/preservation-holds.mts'
-import { runCopyrightAccountClockSyncPage } from './retention-account-clock-sync.mts'
 import { placeCopyrightCasePreservationHold } from './retention-review-closures.mts'
-import {
-  runCopyrightCasePurgePageWithSchedulerPasses,
-  runIsolatedCopyrightCasePurgePage,
-} from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-isolation'
+import { purgeCopyrightCase } from './retention-case-purge-page.mts'
 
-// PostgreSQL fixtures use clock_timestamp(), so only the service's injected clock moves forward.
-const PURGE_NOW = new Date('2100-01-01T12:00:00.000Z')
+const purgeNow = new Date('2100-01-01T12:00:00.000Z')
 
-function firstPage(noticeId: string): CopyrightCasePurgeJobData {
-  return {
-    noticeId,
-    phase: 'parties',
-    phaseIndex: 0,
-    afterId: null,
-    legalClockAt: null,
-    proofVersion: null,
+async function runOverlappingCaseTransactions<First, Second>(input: {
+  noticeId: string
+  firstMarker: string
+  firstIsPurge?: boolean
+  waitingMarker?: string
+  first: () => Promise<First>
+  secondOutcome: () => Promise<Second>
+}): Promise<[PromiseSettledResult<First>, PromiseSettledResult<Second>]> {
+  const locked = Promise.withResolvers<number>()
+  const released = Promise.withResolvers<void>()
+  const afterQuery = input.firstIsPurge
+    ? afterBoundedPostgresQueryForTest
+    : afterPostgresTransactionQueryForTest
+  const restore = afterQuery(
+    input.firstMarker,
+    values =>
+      values.includes(input.noticeId) ||
+      values.some(value => Array.isArray(value) && value.includes(input.noticeId)),
+    async query => {
+      locked.resolve(await getTestPostgresBackendProcessId(query))
+      await released.promise
+    },
+  )
+  onTestFinished(restore)
+  const first = input.first()
+  void first
+    .then(() =>
+      locked.reject(new Error('Case work finished before it reached the expected statement')),
+    )
+    .catch(locked.reject)
+  try {
+    const holderProcessId = await locked.promise
+    const [second] = await withTestOwnedPostgresWait(
+      {
+        holderProcessId,
+        pool: 'write',
+        lock: { kind: 'transaction' },
+        queryMarker: input.waitingMarker ?? '/* lockCopyrightNoticeForLegalWrite */',
+        releaseHolder: async () => released.resolve(),
+      },
+      async waitForLock => {
+        const waiting = input.secondOutcome()
+        const settled = Promise.allSettled([waiting])
+        await waitForLock(waiting)
+        released.resolve()
+        return settled
+      },
+    )
+    const [firstResult] = await Promise.allSettled([first])
+    return [firstResult, second!]
+  } finally {
+    released.resolve()
+    await Promise.allSettled([first])
+    restore()
   }
 }
 
-describe('copyright case purge holds placed mid-purge', () => {
+describe('case purge and preservation holds', () => {
   useAutomaticProvisionalWithholding()
   const bucket = useCopyrightEvidenceBucket()
-  const setPageSize = useCopyrightCasePurgePageSize()
 
-  // no-mistakes-timeout-reason: reviewed email fixture and bounded PostgreSQL purge pages
-  it('defers while a party account hold waits for its clock sync, then stops on the hold', async () => {
-    await setPageSize(1)
-    const [admin, entry] = await Promise.all([
-      createTestUser({ administrator: true }),
-      createRetentionEmailCase(),
-    ])
-    await addCopyrightCasePurgeFixtureParty(entry.noticeId, entry.posterId)
+  async function prepareCase() {
+    const entry = await createRetentionEmailCase()
+    await settleCopyrightCasePurgeFixtureActions(entry.noticeId)
     await publishCopyrightCasePurgeCoverage(entry.noticeId)
-    const first = await runIsolatedCopyrightCasePurgePage(firstPage(entry.noticeId), PURGE_NOW)
-    expect(first.hasMore).toBe(true)
+    for (const key of entry.evidenceKeys) await bucket.put(key)
+    return entry
+  }
 
-    await placeUserPreservationHold(admin, entry.posterId, 'party-hold-during-purge')
-    onTestFinished(() => releaseOpenPreservationHoldsForTest([entry.posterId], admin.id))
-    const deferred = await runIsolatedCopyrightCasePurgePage(first.data, PURGE_NOW)
-    expect(deferred).toMatchObject({ hasMore: true, deferred: true })
-    expect(deferred.data).toEqual(first.data)
-
-    let sync = await runCopyrightAccountClockSyncPage({
-      accountUserId: entry.posterId,
-      afterNoticeId: null,
-      sourceVersion: null,
+  it('preserves evidence when a hold owns the case lock first', async () => {
+    const entry = await prepareCase()
+    const [hold, purge] = await runOverlappingCaseTransactions({
+      noticeId: entry.noticeId,
+      firstMarker: '/* placeCopyrightCasePreservationHold */',
+      first: () =>
+        placeCopyrightCasePreservationHold(entry.moderator, entry.noticeId, 'court_request'),
+      secondOutcome: () => purgeCopyrightCase(entry.noticeId, purgeNow),
     })
-    for (let step = 0; step < 20 && sync.hasMore; step += 1)
-      sync = await runCopyrightAccountClockSyncPage(sync.data)
-    expect(sync.hasMore).toBe(false)
-    let data = deferred.data
-    let page = await runCopyrightCasePurgePageWithSchedulerPasses(data, PURGE_NOW)
-    for (let step = 0; step < 200 && page.hasMore; step += 1) {
-      data = page.data
-      page = await runCopyrightCasePurgePageWithSchedulerPasses(data, PURGE_NOW)
-    }
-    expect(page.hasMore).toBe(false)
+    expect(hold).toMatchObject({ status: 'fulfilled', value: { id: expect.any(String) } })
+    expect(purge).toEqual({ status: 'fulfilled', value: false })
     expect(await readCopyrightCasePurgeFixture(entry.noticeId)).toMatchObject({ live: true })
-  }, 30_000)
+    expect(await bucket.countVersions(entry.evidenceKeys[0]!)).toBe(1)
+  })
 
-  // no-mistakes-timeout-reason: reviewed email fixture, emulator evidence bucket, and bounded pages
-  it('stops a purge whose case hold lands after evidence erasure started', async () => {
-    await setPageSize(1)
-    const entry = await createRetentionEmailCase()
-    await settleCopyrightCasePurgeFixtureActions(entry.noticeId)
-    await publishCopyrightCasePurgeCoverage(entry.noticeId)
-    for (const key of entry.evidenceKeys) await bucket.put(key, { versions: 3, deleteMarker: true })
-    let data = firstPage(entry.noticeId)
-    for (let step = 0; step < 1_000 && data.phase !== 'evidence'; step += 1) {
-      const page = await runCopyrightCasePurgePageWithSchedulerPasses(data, PURGE_NOW)
-      expect(page.hasMore).toBe(true)
-      data = page.data
-    }
-    expect(data.phase).toBe('evidence')
-    const started = await runIsolatedCopyrightCasePurgePage(data, PURGE_NOW)
-    expect(started.hasMore).toBe(true)
-    const versionsBeforeHold = await Promise.all(entry.evidenceKeys.map(bucket.countVersions))
-    // The started page erased part of the evidence; the rest must survive the hold.
-    expect(versionsBeforeHold.reduce((total, count) => total + count)).toBeGreaterThan(0)
+  it('finishes the purge before the waiting hold can access the case', async () => {
+    const entry = await prepareCase()
+    const [purge, hold] = await runOverlappingCaseTransactions({
+      noticeId: entry.noticeId,
+      firstMarker: '/* readCopyrightCasePurgeEligibility */',
+      firstIsPurge: true,
+      first: () => purgeCopyrightCase(entry.noticeId, purgeNow),
+      secondOutcome: () =>
+        placeCopyrightCasePreservationHold(entry.moderator, entry.noticeId, 'court_request'),
+    })
+    expect(purge).toEqual({ status: 'fulfilled', value: true })
+    expect(hold).toMatchObject({ status: 'rejected', reason: { status: 404 } })
+    expect(await readCopyrightCasePurgeFixture(entry.noticeId)).toMatchObject({ live: false })
+    expect(await bucket.countVersions(entry.evidenceKeys[0]!)).toBe(0)
+  })
 
-    await placeCopyrightCasePreservationHold(entry.moderator, entry.noticeId, 'litigation_threat')
-    const stopped = await runIsolatedCopyrightCasePurgePage(started.data, PURGE_NOW)
-    expect(stopped.hasMore).toBe(false)
-    expect(await Promise.all(entry.evidenceKeys.map(bucket.countVersions))).toEqual(
-      versionsBeforeHold,
-    )
-    expect(await readCopyrightCasePurgeFixture(entry.noticeId)).toMatchObject({ live: true })
-  }, 30_000)
-
-  // no-mistakes-timeout-reason: reviewed email fixture, bounded proof pages, and a real correspondence race
-  it('commits concurrent case correspondence and cuts the pointer only when the purge page commits', async () => {
-    const pageSize = 100
-    await setPageSize(pageSize)
-    const entry = await createRetentionEmailCase()
-    await settleCopyrightCasePurgeFixtureActions(entry.noticeId)
-    await publishCopyrightCasePurgeCoverage(entry.noticeId)
-    await eraseCopyrightCasePurgeFixtureEvidence(entry.noticeId, pageSize)
-    let data = firstPage(entry.noticeId)
-    for (
-      let step = 0;
-      step < 1_000 && !(data.phase === 'pointers' && data.phaseIndex === 1);
-      step += 1
-    ) {
-      const page = await runCopyrightCasePurgePageWithSchedulerPasses(data, PURGE_NOW)
-      expect(page.hasMore).toBe(true)
-      data = page.data
-    }
-    expect(data).toMatchObject({ phase: 'pointers', phaseIndex: 1 })
-    const { pageOutcome, message } = await raceCopyrightPurgeWithCorrespondence(
-      entry.noticeId,
-      () => runIsolatedCopyrightCasePurgePage(data, PURGE_NOW),
-    )
-    const [pointers, aggregate] = await Promise.all([
-      readCopyrightPurgeAssessmentPointers(entry.noticeId),
-      getCopyrightNoticePrivateAggregate(entry.noticeId),
+  it('keeps a case when review admission on another case owns the account first', async () => {
+    const retained = await prepareCase()
+    const { posterId, moderator } = retained
+    const [first, second] = await Promise.all([
+      createTestRepeatInfringerNotice([posterId], moderator),
+      createTestRepeatInfringerNotice([posterId], moderator),
     ])
-    expect({ pageOutcome, pointers }).toEqual(
-      expect.toBeOneOf([
-        {
-          pageOutcome: {
-            status: 'fulfilled',
-            value: expect.objectContaining({
-              hasMore: true,
-              data: expect.objectContaining({ phase: 'pointers', phaseIndex: 2 }),
-            }),
-          },
-          pointers: { total: 1, remaining: 0 },
-        },
-        {
-          pageOutcome: {
-            status: 'rejected',
-            reason: expect.objectContaining({
-              status: 409,
-              cause: expect.objectContaining({ code: '40001' }),
-            }),
-          },
-          pointers: { total: 1, remaining: 1 },
-        },
-      ]),
-    )
-    expect(aggregate?.notice.id).toBe(entry.noticeId)
-    expect(aggregate?.correspondence).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ id: message.id, body_ciphertext: message.body_ciphertext }),
-      ]),
-    )
-  }, 30_000)
+    const confirm = (fixture: typeof first) =>
+      completeCopyrightMandatoryHumanReview({
+        currentUser: moderator,
+        noticeId: fixture.noticeId,
+        restrictionId: fixture.restrictions[0]!.id,
+        action: 'confirm',
+        rationale: 'The restriction is supported by the notice.',
+        reviewedAt: new Date(),
+      })
+    await confirm(first)
+    const [confirmation, purge] = await runOverlappingCaseTransactions({
+      noticeId: second.noticeId,
+      firstMarker: '/* lockCopyrightRepeatInfringerReviewAccounts */',
+      waitingMarker: '/* lockCopyrightCasePurgeParties */',
+      first: () => confirm(second),
+      secondOutcome: () => purgeCopyrightCase(retained.noticeId, purgeNow),
+    })
+    expect(confirmation).toMatchObject({ status: 'fulfilled' })
+    expect(purge).toEqual({ status: 'fulfilled', value: false })
+    await expect(readTestRepeatInfringerOpenReviewIds(posterId)).resolves.toEqual([
+      expect.any(String),
+    ])
+    expect(await readCopyrightCasePurgeFixture(retained.noticeId)).toMatchObject({ live: true })
+  })
 })

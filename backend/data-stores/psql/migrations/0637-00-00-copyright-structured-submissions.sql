@@ -77,7 +77,7 @@ BEGIN
   END IF;
   IF NOT EXISTS (
     SELECT 1
-    FROM copyright_notice_submission_assessment_identities assessment
+    FROM copyright_notice_submission_assessments assessment
     JOIN copyright_notice_submissions submission
       ON submission.id = assessment.copyright_notice_submission_id
     WHERE assessment.id = NEW.authorizing_assessment_id

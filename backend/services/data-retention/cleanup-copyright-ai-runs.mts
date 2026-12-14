@@ -1,9 +1,11 @@
 import {
   COPYRIGHT_AI_RUN_KINDS,
   deleteExpiredCopyrightAiRunBatch,
+  sweepCopyrightOperationalRetention,
 } from '@services/copyright-notices'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { getRetentionCutoffDate, normalizeRetentionDays } from './cleanup-options.mts'
+import { DEFAULT_BATCH_SIZE } from './cleanup-batches.mts'
 import { runBoundedBatches } from './run-bounded-batches.mts'
 
 export type CopyrightAiRunCleanupOptions = {
@@ -13,18 +15,13 @@ export type CopyrightAiRunCleanupOptions = {
   now?: Date
 }
 
-/**
- * Deletes per-attempt AI runs older than the retention window. A run still active after the
- * whole window is abandoned (its subject was rejected or erased before the job ran, so nothing
- * will finish it) and goes with the terminal ones. Runs are leaves: the immutable results they point to are not touched here, and a case
- * purge removes a case's runs before its results.
- */
+/** Delete payloadless admissions and erase expired working copies independently. */
 export async function cleanupCopyrightAiRuns(
   options: CopyrightAiRunCleanupOptions,
 ): Promise<{ deleted: number; hasMore: boolean }> {
-  const cutoffId = getMinUuidv7ForDate(
-    getRetentionCutoffDate(normalizeRetentionDays(options.retentionDays, 90), options.now),
-  )
+  const retentionDays = normalizeRetentionDays(options.retentionDays, 90)
+  const now = options.now ?? new Date()
+  const cutoffId = getMinUuidv7ForDate(getRetentionCutoffDate(retentionDays, now))
   const results = await Promise.all(
     COPYRIGHT_AI_RUN_KINDS.map(kind =>
       // no-mistakes-disable-next-line query-reached-per-item: Each run kind has a separate table and drains its own capped UUID-ordered DELETE pages. A short page ends only that table's pass.
@@ -33,8 +30,14 @@ export async function cleanupCopyrightAiRuns(
       ),
     ),
   )
+  const outputs = await sweepCopyrightOperationalRetention('email_recommendation_outputs', {
+    now,
+    retentionDays,
+    batchSize: options.batchSize ?? DEFAULT_BATCH_SIZE,
+    maxBatches: options.maxBatches,
+  })
   return {
     deleted: results.reduce((total, result) => total + result.deleted, 0),
-    hasMore: results.some(result => result.hasMore),
+    hasMore: outputs.hasMore || results.some(result => result.hasMore),
   }
 }

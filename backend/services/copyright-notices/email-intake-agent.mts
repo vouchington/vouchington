@@ -1,6 +1,7 @@
-import { decryptSecret } from '@modules/token-secrets'
+import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import {
   copyrightEmailIntakePurpose,
+  type CopyrightEmailAttachmentInput,
   type CopyrightEmailIntake,
   type CopyrightEmailIntakeForAgent,
 } from './email-intakes.mts'
@@ -16,7 +17,24 @@ export type AttachmentCiphertexts = {
   content_id_ciphertext: string | null
   mime_type: string
   byte_size: number
-  sha256: Buffer
+  sha256: string
+}
+
+export function encryptAttachmentMetadata(
+  attachments: CopyrightEmailAttachmentInput[],
+  purpose: string,
+): string {
+  return JSON.stringify(
+    attachments.map((attachment): AttachmentCiphertexts => ({
+      filename_ciphertext: attachment.filename ? encryptSecret(attachment.filename, purpose) : null,
+      content_id_ciphertext: attachment.contentId
+        ? encryptSecret(attachment.contentId, purpose)
+        : null,
+      mime_type: attachment.mimeType.trim().toLowerCase(),
+      byte_size: attachment.byteSize,
+      sha256: attachment.sha256.toString('hex'),
+    })),
+  )
 }
 
 export function decryptAgentIntake(
@@ -49,7 +67,7 @@ export function decryptAgentIntake(
         : null,
       mimeType: attachment.mime_type,
       byteSize: attachment.byte_size,
-      sha256: attachment.sha256,
+      sha256: Buffer.from(attachment.sha256, 'hex'),
     })),
   }
 }

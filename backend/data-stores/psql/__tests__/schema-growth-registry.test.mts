@@ -9,22 +9,6 @@ import {
   type SchemaIdPolicy,
 } from '../../../test-helpers/schema-growth-test-policies.mts'
 
-// Remove each allowance in the PR that converts the table.
-const temporaryMonthlyAllowances = {
-  7480: [
-    'copyright_notice_email_correspondence_reviews',
-    'copyright_notice_email_intake_recommendations',
-    'copyright_notice_email_intake_reviews',
-    'copyright_notice_lifecycle_changes',
-    'copyright_notice_submission_assessments',
-    'copyright_repeat_infringer_dispositions',
-    'copyright_repeat_infringer_reviews',
-    'copyright_restriction_administrator_lifts',
-    'copyright_territorial_decisions',
-    'copyright_territorial_redress_decisions',
-  ],
-}
-
 describe('PostgreSQL schema growth registry', () => {
   afterAll(async () => {
     await onGracefulShutdown('SIGTERM')
@@ -39,19 +23,12 @@ describe('PostgreSQL schema growth registry', () => {
     }
   })
 
-  it('allows monthly partitions only for crawl tables and tracked conversions', () => {
+  it('allows monthly partitions only for crawl tables', () => {
     const monthlyTables = [...PARTITION_POLICIES]
       .filter(([, policy]) => policy.children === 'monthly')
       .map(([table]) => table)
 
-    expect(monthlyTables.toSorted()).toEqual(
-      [
-        'crawls',
-        'crawl_chunks',
-        'rss_feed_crawls',
-        ...Object.values(temporaryMonthlyAllowances).flat(),
-      ].toSorted(),
-    )
+    expect(monthlyTables.toSorted()).toEqual(['crawl_chunks', 'crawls', 'rss_feed_crawls'])
   })
 
   it('classifies every logical table and matches its partition strategy', async () => {

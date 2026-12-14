@@ -1,4 +1,4 @@
-import { beginTransaction, read, write } from '@data-stores/psql'
+import { beginTransaction, read, write, type QueryOptions } from '@data-stores/psql'
 import { processReconcileTopicAliasCategoryMappings } from '../../services/rss-feeds/reconcile-topic-alias-category-mappings.mts'
 import { backfillTopicTextItemPage } from '../../services/rss-feeds/topic-text-category-backfill.mts'
 import { readAliasCategoryRawPage } from '../../services/rss-feeds/topic-alias-category-raw-page.mts'
@@ -8,19 +8,23 @@ export type TopicAliasCategoryMappingDirtyRowForTest = {
   generation: string
   topic_alias_id: string
 }
-export async function createTestTopicAliasForCategoryMapping({
-  alias,
-  topicId = null,
-}: {
-  alias: string
-  topicId?: string | null
-}): Promise<string> {
+export async function createTestTopicAliasForCategoryMapping(
+  {
+    alias,
+    topicId = null,
+  }: {
+    alias: string
+    topicId?: string | null
+  },
+  options?: QueryOptions,
+): Promise<string> {
   const { rows } = await write<{ id: string }>(
     `/* createTestTopicAliasForCategoryMapping */
       INSERT INTO topic_aliases (topic_id, alias)
       VALUES ($1, $2)
       RETURNING id`,
     [topicId, alias],
+    options,
   )
   return rows[0]!.id
 }
@@ -70,7 +74,6 @@ export async function getTopicAliasCategoryMappingDirtyRowForTest(
   )
   return rows[0]
 }
-
 export async function acknowledgeTopicAliasCategoryMappingDirtyRowForTest(
   topicAliasId: string,
   generation: string,
@@ -83,7 +86,6 @@ export async function acknowledgeTopicAliasCategoryMappingDirtyRowForTest(
     [topicAliasId, generation],
   )
 }
-
 export async function deleteTopicAliasCategoryMappingDirtyRowsForTest(
   topicAliasIds: string[],
 ): Promise<void> {
@@ -122,7 +124,6 @@ export async function countTopicAliasCategoryMappingDirtyRowsForTest(
   )
   return Number(rows[0]?.count ?? 0)
 }
-
 /** Drives the current bounded producers to completion for an isolated test topic. */
 export async function backfillTopicCategoryMappingsForTest(
   topicId: string,

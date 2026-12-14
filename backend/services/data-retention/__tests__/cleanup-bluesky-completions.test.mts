@@ -37,6 +37,8 @@ describe('runDataRetentionCleanup', () => {
     }
 
     const result = await runDataRetentionCleanup(limits, {
+      copyrightGuestCapabilityIds: [],
+      copyrightUnlinkedEmailIntakeIds: [],
       voteBallotIdsByTable: {},
       userAgentStringIds: [],
       retainedIdentityRootIds: {},
@@ -88,6 +90,8 @@ describe('runDataRetentionCleanup', () => {
       continuation: null,
     })
     expect(result).toMatchObject({
+      copyrightGuestCapabilities: { scanned: 0, deleted: 0, hasMore: false },
+      copyrightUnlinkedEmailIntakes: { scanned: 0, erased: 0, hasMore: false },
       softDeletedUsers: { deleted: 0, hasMore: false },
       histories: {
         dynamic_configuration_revisions: { scanned: 0, changed: 0, hasMore: false },

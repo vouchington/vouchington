@@ -40,7 +40,7 @@ describe('oauth-authorization-exchange through real GlideMQ', () => {
     let exchangesActive = 0
     let dispatchActive = 0
     let dispatchMaxActive = 0
-    const dispatchStarted: string[] = []
+    const dispatchStarted = vi.fn<(id: string) => void>()
     const fourExchangesActive = Promise.withResolvers<void>()
     const firstDispatchStarted = Promise.withResolvers<void>()
     const release = Promise.withResolvers<void>()
@@ -57,7 +57,7 @@ describe('oauth-authorization-exchange through real GlideMQ', () => {
           await release.promise
         },
         [OAUTH_AUTHORIZATION_EXCHANGE_DISPATCH_JOB.name]: async job => {
-          dispatchStarted.push(job.id)
+          dispatchStarted(job.id)
           dispatchActive += 1
           dispatchMaxActive = Math.max(dispatchMaxActive, dispatchActive)
           firstDispatchStarted.resolve()
@@ -88,12 +88,12 @@ describe('oauth-authorization-exchange through real GlideMQ', () => {
         ),
       )
       await firstDispatchStarted.promise
-      expect(dispatchStarted).toHaveLength(1)
+      expect(dispatchStarted).toHaveBeenCalledTimes(1)
       expect(dispatchMaxActive).toBe(1)
 
       release.resolve()
       await Promise.all([...exchanges, ...dispatchers].map(job => harness!.settled(job)))
-      expect(dispatchStarted).toHaveLength(dispatchers.length)
+      expect(dispatchStarted).toHaveBeenCalledTimes(dispatchers.length)
       expect(dispatchMaxActive).toBe(1)
     } finally {
       release.resolve()

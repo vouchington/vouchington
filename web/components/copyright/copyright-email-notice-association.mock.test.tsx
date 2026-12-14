@@ -75,7 +75,7 @@ describe('manual copyright email notice association', () => {
     })
   })
 
-  it('keeps initial-case approval separate from manual notice association', async () => {
+  it('allows staff to associate an email without reply headers with an existing notice', async () => {
     intakesClient.getCopyrightEmailIntake.mockResolvedValue({
       copyright_email_intake: { ...makeCopyrightEmailIntake(), review_path: 'initial' },
     })
@@ -83,7 +83,7 @@ describe('manual copyright email notice association', () => {
     fireEvent.click(getCopyrightEmailQueueButton(intakeId)!)
     await screen.findByRole('heading', { name: 'Staff-private evidence' })
 
-    expect(screen.queryByLabelText('Find existing copyright notice')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Find existing copyright notice')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Approve structured intake' })).toBeInTheDocument()
   })
 })

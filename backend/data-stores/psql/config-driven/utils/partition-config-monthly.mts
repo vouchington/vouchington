@@ -12,22 +12,6 @@ export const RSS_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
   monthlyPartitionTable('rss_feed_crawls', { retentionDays: 30, futureMonths: 2 }),
 ]
 
-/** Detailed copyright transitions and staff decisions expire by whole calendar month. */
-export const COPYRIGHT_HISTORY_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
-  'copyright_notice_lifecycle_changes',
-  'copyright_territorial_decisions',
-  'copyright_territorial_redress_decisions',
-  'copyright_notice_submission_assessments',
-  'copyright_notice_email_intake_recommendations',
-  'copyright_notice_email_intake_reviews',
-  'copyright_notice_email_correspondence_reviews',
-  'copyright_restriction_administrator_lifts',
-  'copyright_repeat_infringer_dispositions',
-  'copyright_repeat_infringer_reviews',
-].map(table =>
-  monthlyPartitionTable(table, { pastMonths: 12, futureMonths: 2, retentionDays: 2192 }),
-)
-
 /**
  * Crawl tables - partitioned by UUIDv7 timestamp
  * Monthly partitions for 30-day retention via partition drop

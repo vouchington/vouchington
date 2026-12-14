@@ -55,7 +55,7 @@ export async function retireCopyrightReceiptReviewPage(
     id: string
   }>(
     sql`/* pageCopyrightReceiptReviewRetirement */
-    SELECT id FROM copyright_notice_email_intake_receipts
+    SELECT id FROM copyright_notice_email_intakes
     WHERE review_decision IS NOT NULL
       AND review_retirement_check_at <= ${candidateBefore}
       AND reviewed_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - make_interval(years => 6)) AT TIME ZONE 'UTC'
@@ -74,26 +74,60 @@ export async function retireCopyrightReceiptReviewPage(
     const { rowCount } = await transaction(sql`/* deleteExpiredCopyrightReceiptPreservationHolds */
       -- no-mistakes-bound postgres-bounded-statements rows<=5000: The limited subquery selects hold primary keys. The page validates the batch size before running any SQL.
       DELETE FROM copyright_email_receipt_preservation_holds
-      WHERE copyright_notice_email_intake_receipt_id = ANY(${ids}::uuid[])
+      WHERE copyright_notice_email_intake_id = ANY(${ids}::uuid[])
         AND id IN (
           SELECT hold.id
           FROM copyright_email_receipt_preservation_holds hold
-          WHERE hold.copyright_notice_email_intake_receipt_id = ANY(${ids}::uuid[])
+          WHERE hold.copyright_notice_email_intake_id = ANY(${ids}::uuid[])
             AND hold.released_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - make_interval(years => 6)) AT TIME ZONE 'UTC'
-            AND fn_copyright_receipt_review_retirement_eligible(hold.copyright_notice_email_intake_receipt_id)
+            AND fn_copyright_receipt_review_retirement_eligible(hold.copyright_notice_email_intake_id)
           LIMIT ${limit}
         )`)
     return rowCount ?? 0
   })
-  // Delete the legal copy while its receipt still carries the facts checked by the trigger.
-  await transaction(sql`/* deleteRetiredCopyrightReviewedRecommendations */
-    DELETE FROM copyright_notice_email_reviewed_recommendations
-    WHERE copyright_notice_email_intake_receipt_id = ANY(${ids}::uuid[])
-      AND fn_copyright_receipt_review_retirement_eligible(copyright_notice_email_intake_receipt_id)`)
+  // Filter the locked page before probing either child index. Recheck in each statement
+  // and abort if any changed child belongs to a receipt that did not retire.
+  const changedReceipts = new Set<string>()
+  // no-mistakes-disable-next-line query-reached-per-item: Each write deletes one bounded child page of the locked receipt batch.
+  await drainBatchedWrite(batchSize, async limit => {
+    const { rows: deleted } = await transaction<{
+      id: string
+    }>(sql`/* deleteExpiredStandaloneCopyrightEmailReviews */
+      -- A bounded array keeps the target lookup on review IDs instead of joining the whole partition.
+      DELETE FROM copyright_notice_email_intake_reviews
+      WHERE id = ANY(ARRAY(
+        SELECT review.id FROM copyright_notice_email_intake_reviews review
+        WHERE review.copyright_notice_email_intake_id = ANY(ARRAY(
+          SELECT id FROM unnest(${ids}::uuid[]) AS candidate(id)
+          WHERE fn_copyright_receipt_review_retirement_eligible(id)
+        ))
+          AND review.id < fn_min_uuidv7(CURRENT_TIMESTAMP)
+          AND review.promoted_copyright_notice_id IS NULL
+        ORDER BY review.id LIMIT ${limit}
+      ))
+      RETURNING copyright_notice_email_intake_id AS id`)
+    for (const row of deleted) changedReceipts.add(row.id)
+    return deleted.length
+  })
+  // Erase reviewed ciphertext while the intake still carries the facts checked by the trigger.
+  const { rows: erased } = await transaction<{
+    id: string
+  }>(sql`/* deleteRetiredCopyrightReviewedRecommendations */
+    UPDATE copyright_notice_email_intake_recommendation_identities
+    SET structured_output_ciphertext = NULL, is_retained_for_review = false
+    WHERE copyright_notice_email_intake_id IN (
+      SELECT id FROM unnest(${ids}::uuid[]) AS candidate(id)
+      WHERE fn_copyright_receipt_review_retirement_eligible(id)
+      LIMIT ${batchSize}
+    )
+      AND is_retained_for_review
+    RETURNING copyright_notice_email_intake_id AS id`)
+  for (const row of erased) changedReceipts.add(row.id)
   const { rows } = await transaction<{
+    id: string
     retired: boolean
   }>(sql`/* retireCopyrightReceiptReviewPage */
-    UPDATE copyright_notice_email_intake_receipts receipt
+    UPDATE copyright_notice_email_intakes receipt
     SET (
       review_decision,
       reviewed_at,
@@ -110,6 +144,9 @@ export async function retireCopyrightReceiptReviewPage(
       FROM fn_copyright_receipt_review_retirement_eligible(receipt.id) AS may_retire
     )
     WHERE receipt.id = ANY(${ids}::uuid[])
-    RETURNING receipt.review_decision IS NULL AS retired`)
-  return { scanned: candidates.length, retired: rows.filter(row => row.retired).length }
+    RETURNING receipt.id, receipt.review_decision IS NULL AS retired`)
+  const retired = rows.filter(row => row.retired)
+  for (const row of retired) changedReceipts.delete(row.id)
+  if (changedReceipts.size) throw new Error('Copyright review changed without receipt retirement')
+  return { scanned: candidates.length, retired: retired.length }
 }

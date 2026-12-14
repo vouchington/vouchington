@@ -15,7 +15,6 @@ import {
 import { rejectCopyrightEmailIntake } from '@services/copyright-notices/email-rejection'
 import { processSendCopyrightNoticeEmail } from './copyright-notice.mts'
 import { readTestCopyrightResponseFailure } from '@voucha/test-helpers/copyright-lease-fencing'
-import { readTestCopyrightDeliveryAttempts } from '@voucha/test-helpers/copyright-attempt-history'
 import { makeTestCopyrightDeliverySourceUnavailable } from '@voucha/test-helpers/data-stores/psql/copyright-email-intake-reply-replays'
 import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { readCopyrightEmailIntakeResponses } from '@voucha/test-helpers/data-stores/psql/copyright-email-intakes'
@@ -234,9 +233,6 @@ describe('processSendCopyrightNoticeEmail', () => {
     expect(ses.sendEmail).not.toHaveBeenCalled()
     await expect(readCopyrightEmailIntakeResponses(intakeId)).resolves.toEqual([
       { id: intentId, delivery_kind: 'email_intake_needs_information', state: 'claimed' },
-    ])
-    await expect(readTestCopyrightDeliveryAttempts(intentId)).resolves.toEqual([
-      { attempt_number: 1, generation: '1', sent: false, failed: false, abandoned: false },
     ])
   })
 

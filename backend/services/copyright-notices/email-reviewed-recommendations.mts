@@ -29,11 +29,11 @@ export async function assertRecommendationScope(
   if (recommendationId === null) return
   const { rows } = await transaction(sql`/* checkReviewedCopyrightEmailRecommendationScope */
     SELECT id FROM copyright_notice_email_intake_recommendation_identities
-    WHERE id = ${recommendationId} AND copyright_notice_email_intake_receipt_id = ${intakeId}`)
+    WHERE id = ${recommendationId} AND copyright_notice_email_intake_id = ${intakeId}`)
   assertRecommendationAvailable(rows[0])
 }
 
-/** Saves the exact ciphertext as part of the transaction recording the first legal decision. */
+/** Keeps the exact ciphertext with the staff decision. */
 export async function retainReviewedCopyrightEmailRecommendation(
   transaction: TransactionQuery,
   intakeId: string,
@@ -41,25 +41,12 @@ export async function retainReviewedCopyrightEmailRecommendation(
 ): Promise<void> {
   if (recommendationId === null) return
   const { rowCount } = await transaction(sql`/* retainReviewedCopyrightEmailRecommendation */
-    WITH selected AS (
-      SELECT COALESCE(
-        (SELECT recommendation.structured_output_ciphertext
-          FROM copyright_notice_email_intake_recommendations recommendation
-          WHERE recommendation.id = ${recommendationId}
-            AND recommendation.copyright_notice_email_intake_id = intake.id),
-        CASE WHEN intake.current_recommendation_identity_id = ${recommendationId}
-          THEN intake.current_recommendation_output_ciphertext END
-      ) AS ciphertext
-      FROM copyright_notice_email_intakes intake
-      JOIN copyright_notice_email_intake_receipts receipt ON receipt.id = intake.id
-      WHERE intake.id = ${intakeId}
-        AND intake.raw_storage_object_id IS NOT NULL AND receipt.erased_at IS NULL
-    )
-    INSERT INTO copyright_notice_email_reviewed_recommendations (
-      copyright_notice_email_intake_receipt_id,
-      copyright_notice_email_intake_recommendation_id,
-      structured_output_ciphertext
-    )
-    SELECT ${intakeId}, ${recommendationId}, ciphertext FROM selected WHERE ciphertext IS NOT NULL`)
+    UPDATE copyright_notice_email_intake_recommendation_identities recommendation
+    SET is_retained_for_review = true
+    FROM copyright_notice_email_intakes intake
+    WHERE recommendation.id = ${recommendationId}
+      AND recommendation.copyright_notice_email_intake_id = intake.id
+      AND recommendation.structured_output_ciphertext IS NOT NULL
+      AND intake.id = ${intakeId} AND intake.raw_storage_object_id IS NOT NULL AND intake.erased_at IS NULL`)
   assertRecommendationAvailable(rowCount === 1)
 }

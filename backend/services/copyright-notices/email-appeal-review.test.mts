@@ -1,3 +1,4 @@
+import { admitCopyrightAppealRecommendationRun } from './appeal-recommendation-runs.mts'
 import { appendTestCopyrightFormScreening } from '@voucha/test-helpers/copyright-form-screenings'
 import { PASSING_COPYRIGHT_EMAIL_SES_VERDICTS } from '@voucha/test-helpers/services/copyright-notices/email-ses-verdicts'
 import { describe, expect, it } from 'vitest'
@@ -111,6 +112,18 @@ describe('email appeal review', () => {
       recommendationId: null,
       manualFallbackReason: 'Agent output is unavailable.',
     })
+    const unfinishedId = await admitCopyrightAppealRecommendationRun(admitted.submissionId)
+    expect(unfinishedId).toBeTypeOf('string')
+    await expect(
+      reviewCopyrightAppeal({
+        submissionId: admitted.submissionId,
+        currentUser: moderator,
+        recommendationId: unfinishedId,
+        manualFallbackReason: null,
+        rationale: 'The supplied record supports reversal.',
+        decisions: [{ restrictionId: restriction.id, action: 'reverse' }],
+      }),
+    ).rejects.toMatchObject({ status: 422 })
     await reviewCopyrightAppeal({
       submissionId: admitted.submissionId,
       currentUser: moderator,

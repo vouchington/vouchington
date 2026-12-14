@@ -14,6 +14,12 @@ import {
 } from '../../../backend/test-helpers/services/copyright-notices/email-thread-cases.mts'
 import { failTestCopyrightDeliveryIntent } from '../../../backend/test-helpers/data-stores/psql/copyright-notice-reads.mts'
 import { appendCopyrightEmailIntakeRecommendation } from '../../../backend/services/copyright-notices/email-recommendations.mts'
+import { createOutboundCopyrightCorrespondence } from '../../../backend/services/copyright-notices/correspondence.mts'
+import {
+  claimCopyrightDeliveryIntent,
+  createCopyrightDeliveryIntent,
+  markCopyrightDeliveryIntentSent,
+} from '../../../backend/services/copyright-notices/delivery-intents.mts'
 
 const QUEUE_ENDPOINT = '/api/v1/copyright-email-intakes/review-queue'
 
@@ -68,20 +74,57 @@ test('a declined email whose reply failed can be retried after confirming', asyn
   await expect(page.getByTestId('copyright-email-reply-retry-confirm')).toBeAttached()
 })
 
-test('a reply to an admitted email offers admit and reject correspondence', async ({ page }) => {
+test('a reply to a sent case email offers admit and reject correspondence', async ({ page }) => {
   const moderator = await createTestUser({ administrator: true })
-  const messageId = copyrightEmailMessageId()
-  await promoteInitialCopyrightEmail({ moderator, messageId })
+  const { noticeId } = await promoteInitialCopyrightEmail({
+    moderator,
+    messageId: copyrightEmailMessageId(),
+  })
+  const messageId = await recordSentCaseEmail(noticeId)
   const reply = await recordThreadedCopyrightEmail({
     messageId: copyrightEmailMessageId(),
-    inReplyTo: [messageId],
-    replyReferences: [messageId],
+    inReplyTo: [`<${messageId}>`],
+    replyReferences: [`<${messageId}>`],
   })
+  expect(reply.match?.noticeId).toBe(noticeId)
   const item = await openQueueItem(page, reply.intakeId)
   await item.click()
   await expect(page.getByTestId('copyright-email-correspondence-actions-admit')).toBeAttached()
   await expect(page.getByTestId('copyright-email-correspondence-actions-reject')).toBeAttached()
 })
+
+async function recordSentCaseEmail(noticeId: string) {
+  const correspondence = await createOutboundCopyrightCorrespondence({
+    noticeId,
+    submissionId: null,
+    correspondenceKind: 'status_update',
+    compositionKind: 'deterministic_template',
+    bodyCiphertext: 'v1:status-update',
+    draftedById: null,
+  })
+  const intent = await createCopyrightDeliveryIntent({
+    noticeId,
+    submissionId: null,
+    correspondenceId: correspondence.id,
+    recipientUserId: null,
+    recipientRole: 'claimant',
+    deliveryKind: 'status_update',
+    channel: 'email',
+    idempotencyKey: `playwright-copyright-${noticeId}`,
+    recipientEmail: 'claimant@example.test',
+  })
+  const claim = await claimCopyrightDeliveryIntent(intent.id)
+  if (!claim) throw new Error('Could not claim test email delivery')
+  const sesMessageId = `ses-playwright-${noticeId}`
+  expect(
+    await markCopyrightDeliveryIntentSent({
+      intentId: intent.id,
+      leaseToken: claim.lease_token,
+      sesMessageId,
+    }),
+  ).toBe(true)
+  return sesMessageId
+}
 
 test('a reply that matches no case can be associated with a notice by staff', async ({ page }) => {
   const reply = await recordThreadedCopyrightEmail({

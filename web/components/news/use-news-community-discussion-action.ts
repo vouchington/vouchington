@@ -60,9 +60,9 @@ export function useNewsCommunityDiscussionAction({
   async function loadCommunities() {
     if (fixedCommunity || hasLoadedCommunities || isLoadingCommunities) return
     setIsLoadingCommunities(true)
-    const availability = { hasAny: communities.length > 0 }
+    let hasAvailableCommunities = communities.length > 0
     const showAvailableCommunities = (available: NewsCommunityDiscussionTarget[]) => {
-      availability.hasAny = available.length > 0
+      hasAvailableCommunities = available.length > 0
       setCommunities(available)
       setCommunitySlug(current =>
         current && available.some(community => community.slug === current)
@@ -77,7 +77,7 @@ export function useNewsCommunityDiscussionAction({
       setHasLoadedCommunities(true)
     } catch {
       onError(null, {
-        fallback: availability.hasAny
+        fallback: hasAvailableCommunities
           ? 'Could not load every community.'
           : 'Could not load your communities.',
         skipSentry: true,

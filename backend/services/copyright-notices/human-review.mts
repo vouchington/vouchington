@@ -1,3 +1,4 @@
+import { lockCopyrightRepeatInfringerReviewAccounts } from './repeat-infringer-locks.mts'
 import { beginTransaction } from '@data-stores/psql'
 import { encryptSecret } from '@modules/token-secrets'
 import assert from 'http-assert'
@@ -32,6 +33,7 @@ export async function completeCopyrightMandatoryHumanReview(
   assert(currentUserCanReviewCopyrightNotices(input.currentUser), 403, 'Forbidden')
   assert(input.rationale.trim() && input.rationale.length <= 10_000, 422, 'rationale is required')
   await using transaction = await beginTransaction(transactionOptions)
+  await lockCopyrightRepeatInfringerReviewAccounts(input.noticeId, transaction)
   const lockedNotice = await lockCopyrightNoticeForLegalWrite(transaction, input.noticeId)
   assert(lockedNotice, 409, 'Copyright restriction is not awaiting mandatory human review')
   const { rows } =
