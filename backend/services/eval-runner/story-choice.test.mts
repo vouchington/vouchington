@@ -180,6 +180,20 @@ describe('story choice eval grader', () => {
           { key: 'none', probability: 0 },
         ],
       },
+      {
+        scores: [
+          { key: 'story:s1', probability: 0.9 },
+          { key: 'rss_feed_item:i2', probability: 0.8 },
+          { key: 'none', probability: 0.8 },
+        ],
+      },
+      {
+        scores: [
+          { key: 'story:s1', probability: 0.5 },
+          { key: 'rss_feed_item:i2', probability: 0.1 },
+          { key: 'none', probability: 0.1 },
+        ],
+      },
     ]) {
       expect(() => gradeStoryChoice(snapshot, invalid, 0.65)).toThrow(Error)
     }

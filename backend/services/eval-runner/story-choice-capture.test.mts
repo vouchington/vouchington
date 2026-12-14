@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto'
 import {
   createEvalSet,
   getEvalCaseForRun,
+  listEvalAttempts,
   listEvalCases,
+  listEvalRuns,
   updateEvalCaseExpectedLabels,
 } from '@services/evals'
 import { evalConfig } from '@services/evals/config'
@@ -12,12 +14,15 @@ import {
   createStoryClusteringItem,
   makeStoryClusteringVectors,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/story-clustering-fixture'
+import { createEvalPrompt, makeEvalDue } from '@voucha/test-helpers/data-stores/psql/eval-runner'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { response as evalResponse } from '@voucha/test-helpers/entities/eval-worker'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { createTestRssFeed } from '@voucha/test-helpers/rss-feed-create'
-import { describe, expect, it, onTestFinished } from 'vitest'
-import { addEvalCaseWithStoryCandidates } from './index.mts'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import type { runEvalDecision } from './decisions.mts'
+import { addEvalCaseWithStoryCandidates, processEvalJob, requestEvalRun } from './index.mts'
 
 describe('story choice eval case capture and edits (real PG)', () => {
   it('freezes candidates, defaults expected label from story membership, allows edits, and enforces validation', async () => {
@@ -139,5 +144,101 @@ describe('story choice eval case capture and edits (real PG)', () => {
         required: false,
       }),
     ).rejects.toMatchObject({ status: 400 })
+  })
+
+  it('snapshots expected labels at run admission when a case is edited mid-run', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    const admin = await createTestUser({ administrator: true })
+    const { storyClassifierId } = await createClassifierFixture()
+    const promptVersionId = await createEvalPrompt(storyClassifierId, 'openai', {
+      lower: 0.65,
+      upper: 0.95,
+    })
+    const evalSetId = await createEvalSet(admin.id, {
+      classifierId: storyClassifierId,
+      communityId: null,
+      graderKind: 'story_choice',
+    })
+    onTestFinished(async () => {
+      await removeEvalSet(evalSetId)
+    })
+
+    const caseId = await addEvalCaseWithStoryCandidates(admin.id, {
+      evalSetId,
+      source: { kind: 'custom', title: 'Incoming custom', body: 'Body text' },
+      expectedLabels: ['story:s1'],
+      candidates: [
+        {
+          key: 'story:s1',
+          title: 'Candidate story',
+          body: 'Candidate body',
+          candidateKind: 'story',
+          storyId: 's1',
+        },
+      ],
+      priority: 'high',
+      required: true,
+    })
+
+    const decide = vi.fn<typeof runEvalDecision>(async () => ({
+      result: {
+        ...evalResponse('openai'),
+        output: {
+          scores: [
+            { key: 'story:s1', probability: 0.8 },
+            { key: 'none', probability: 0.2 },
+          ],
+        },
+      },
+    }))
+    const deps = { decide, checkCap: async () => null }
+
+    const job1 = await requestEvalRun(admin.id, {
+      evalSetId,
+      promptVersionIds: [promptVersionId],
+      attempts: 3,
+    })
+    await processEvalJob(job1, deps)
+    await updateEvalCaseExpectedLabels(admin.id, evalSetId, caseId, ['none'])
+    await makeEvalDue(job1)
+    await processEvalJob(job1, deps)
+
+    const { results: runsAfterFirst } = await listEvalRuns(admin.id, evalSetId)
+    const run1Attempts = await listEvalAttempts(admin.id, {
+      evalSetId,
+      runId: runsAfterFirst[0]!.id,
+      promptVersionId,
+      caseId,
+    })
+    expect(run1Attempts.results).toHaveLength(3)
+    expect(
+      run1Attempts.results.map(a => [a.passed, (a.grader_detail as { expected: string }).expected]),
+    ).toEqual([
+      [true, 'story:s1'],
+      [true, 'story:s1'],
+      [true, 'story:s1'],
+    ])
+
+    const job2 = await requestEvalRun(admin.id, {
+      evalSetId,
+      promptVersionIds: [promptVersionId],
+      attempts: 3,
+    })
+    await processEvalJob(job2, deps)
+    await makeEvalDue(job2)
+    await processEvalJob(job2, deps)
+
+    const { results: runsAfterSecond } = await listEvalRuns(admin.id, evalSetId)
+    const run2 = runsAfterSecond.find(r => r.id !== runsAfterFirst[0]!.id)!
+    const run2Attempts = await listEvalAttempts(admin.id, {
+      evalSetId,
+      runId: run2.id,
+      promptVersionId,
+      caseId,
+    })
+    expect(run2Attempts.results[0]).toMatchObject({
+      passed: false,
+      grader_detail: { expected: 'none' },
+    })
   })
 })

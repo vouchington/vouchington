@@ -96,7 +96,7 @@ describe('story choice eval runs (real PG)', () => {
             ...evalResponse('openai'),
             output: {
               scores: criteria.map(key => {
-                if (key === 'none') return { key, probability: isPositive ? 0.15 : 0.45 }
+                if (key === 'none') return { key, probability: isPositive ? 0.25 : 0.45 }
                 if (isPositive && key === `story:${story.id}`) return { key, probability: 0.75 }
                 if (!isPositive && key === `rss_feed_item:${noneNeighbor.itemId}`)
                   return { key, probability: 0.55 }

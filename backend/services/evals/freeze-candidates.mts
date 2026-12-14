@@ -144,7 +144,9 @@ export async function freezeStoryChoice(
         c =>
           c.key !== 'none' &&
           VALID_CANDIDATE_KEY.test(c.key) &&
-          (c.unavailable === true || Boolean(c.title.trim() || c.body.trim())),
+          (input.source.kind === 'rss' ||
+            c.unavailable === true ||
+            Boolean(c.title.trim() || c.body.trim() || c.feedTitle?.trim())),
       ),
     400,
     'Invalid story choice candidates',

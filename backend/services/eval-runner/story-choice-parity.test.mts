@@ -1,9 +1,16 @@
+import { randomUUID } from 'node:crypto'
 import { buildStoryClusteringBindings } from '@agents/story-clustering/bindings'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { createEvalSet, getEvalCaseForRun } from '@services/evals'
 import { evalConfig } from '@services/evals/config'
+import { createRssFeedItemEmbeddingContent } from '@services/rss-feed-items/content'
 import { getRssFeedItemById } from '@services/rss-feed-items/get'
-import { insertTestStory, setTestItemStoryId } from '@voucha/test-helpers'
+import {
+  createTestUrlWithHostname,
+  insertTestRssFeedItem,
+  insertTestStory,
+  setTestItemStoryId,
+} from '@voucha/test-helpers'
 import { createClassifierFixture } from '@voucha/test-helpers/data-stores/psql/classifiers'
 import {
   createStoryClusteringItem,
@@ -132,5 +139,66 @@ describe('story choice eval parity', () => {
         },
       },
     })
+  })
+
+  it('captures and prepares content-only RSS candidates without title or description', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    const admin = await createTestUser({ administrator: true })
+    const { storyClassifierId } = await createClassifierFixture()
+    const evalSetId = await createEvalSet(admin.id, {
+      classifierId: storyClassifierId,
+      communityId: null,
+      graderKind: 'story_choice',
+    })
+    onTestFinished(async () => {
+      await removeEvalSet(evalSetId)
+    })
+
+    const { unit, at } = makeStoryClusteringVectors()
+    const feed = await createTestRssFeed({ title: 'Tech Wire' })
+    const guid = `content-only-${randomUUID()}`
+    const neighborData = {
+      link: `https://example.com/${guid}`,
+      guid,
+      'content:encoded': '<p>Encoded neighbor body</p>',
+    }
+    const neighborSha = createRssFeedItemEmbeddingContent(neighborData).content_sha256
+    const neighborId = await insertTestRssFeedItem({
+      rssFeedId: feed.id,
+      urlId: await createTestUrlWithHostname(),
+      guid,
+      itemData: neighborData,
+      contentSha256: neighborSha,
+      embedding: at(0.9),
+      tokens: 10,
+    })
+    const incoming = await createStoryClusteringItem({
+      feedId: feed.id,
+      embedding: unit,
+      title: 'Incoming article',
+    })
+
+    const caseId = await addEvalCaseWithStoryCandidates(admin.id, {
+      evalSetId,
+      source: { kind: 'rss', id: incoming.itemId },
+      priority: 'medium',
+      required: false,
+    })
+    const frozen = await getEvalCaseForRun(evalSetId, caseId, 'platform')
+    const incomingView = (await getRssFeedItemById(incoming.itemId, { readOnly: false }))!
+    const neighborView = (await getRssFeedItemById(neighborId, { readOnly: false }))!
+    const prod = await buildStoryClusteringBindings({
+      incomingItem: incomingView,
+      candidates: [
+        {
+          candidate: { kind: 'rss_feed_item', rssFeedItemId: neighborId },
+          item: neighborView,
+          storyPublishedAt: null,
+        },
+      ],
+      promptTemplate: 'Choose the matching story.',
+    })
+    const evalDecision = await prepareEvalDecision('Choose the matching story.', frozen)
+    expect(evalDecision.state).toBe(prod.state)
   })
 })

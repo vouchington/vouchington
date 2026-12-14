@@ -11,6 +11,8 @@ import { decodeAnswer, type StructuredDecisionRequest } from '@vouchington/ai/st
 import { schema } from './classifier-scores.mts'
 import type { EvalSnapshot } from './render.mts'
 
+const PROBABILITY_SUM_TOLERANCE = 0.01
+
 function validateStoryChoiceSnapshot(prompt: string, snapshot: EvalSnapshot) {
   if (!prompt.trim() || prompt.includes('{{candidate}}')) {
     throw new TypeError('Invalid story choice prompt')
@@ -29,7 +31,9 @@ function validateStoryChoiceSnapshot(prompt: string, snapshot: EvalSnapshot) {
       !isClassifierChoiceKey(candidate.key) ||
       candidate.key === STORY_CLUSTERING_NONE_KEY ||
       keys.has(candidate.key) ||
-      (!candidate.unavailable && !(candidate.title.trim() || candidate.body.trim()))
+      (!candidate.unavailable &&
+        !candidate.candidateKind &&
+        !(candidate.title.trim() || candidate.body.trim() || candidate.feedTitle?.trim()))
     ) {
       throw new TypeError('Invalid frozen story choice candidate')
     }
@@ -137,6 +141,11 @@ export function readStoryChoiceScores(value: unknown, snapshot: EvalSnapshot) {
   }
   if (noneProbability === undefined || candidateScores.size !== expectedKeys.size) {
     throw new TypeError('Incomplete story choice scores')
+  }
+  let total = noneProbability
+  for (const score of candidateScores.values()) total += score
+  if (Math.abs(total - 1) > PROBABILITY_SUM_TOLERANCE) {
+    throw new TypeError('Story choice probabilities must sum to one')
   }
   return {
     candidateScores: Object.fromEntries(candidateScores),
