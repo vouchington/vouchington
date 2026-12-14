@@ -1,3 +1,4 @@
+import { addCommunityRevisionCase, type RevisionCaseInput } from '@services/evals'
 import { getEvalConfig } from '@services/evals/config'
 import { evalPage, evalPageSize } from '@services/evals/pagination'
 import { getActiveClassifierConfigurationBySlugFromPrimary } from '@services/classifiers'
@@ -108,14 +109,16 @@ export async function startPersonalRun(
 export async function createPersonalSuite(
   currentUserId: string,
   communityId: string,
-  input: { rule: string; text: string; matches: boolean },
+  input: { rule: string; text: string; matches: boolean } | RevisionCaseInput,
 ) {
-  await authorizeEvalScope(currentUserId, communityId)
-  assert(input.text.trim() && input.rule.trim(), 400, 'Provide a rule and sample text')
+  if (!('revision_ids' in input)) await authorizeEvalScope(currentUserId, communityId)
   const classifier = await getActiveClassifierConfigurationBySlugFromPrimary(
     COMMUNITY_MODERATION_CLASSIFIER_SLUG,
   )
   assert(classifier?.candidateKind === 'community_prompt', 409, 'Community moderation unavailable')
+  if ('revision_ids' in input)
+    return addCommunityRevisionCase(currentUserId, communityId, classifier.classifierId, input)
+  assert(input.text.trim() && input.rule.trim(), 400, 'Provide a rule and sample text')
   // lock-reason: prevents: restoring creator identity after deletion; writer: deleteUser.
   const { rows } = await write<{ id: string }>(
     `/* createPersonalSuite */

@@ -63,7 +63,7 @@ app.route('/api/v1/communities/:idOrSlug/personal-evals/suites').post(async (ctx
   const user = await requireAuth(ctx, 'POST:/api/v1/communities/:idOrSlug/personal-evals/suites')
   assertNotSuspended(user)
   const community = await scope(ctx, user)
-  const body = await parseJsonBody<{ text: string; rule: string; matches: boolean }>(ctx)
+  const body = await parseJsonBody<Parameters<typeof createPersonalSuite>[2]>(ctx)
   validateRequestContract(ctx, 'POST:/api/v1/communities/:idOrSlug/personal-evals/suites', {
     path: ctx.params,
     body,

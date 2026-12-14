@@ -22,11 +22,10 @@ import { captureStoryPostScenario } from './eval-story-post.mts'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { registerScenarioContract } from '../plan-expectations.mts'
-import { runAndCapture, seedUser } from '../run-support.mts'
+import { runAndCapture } from '../run-support.mts'
 import {
   classifierComparisonPromptVersions,
   classifierComparisonClassifiers,
-  classifierComparisonCommunityId,
   loadClassifierComparisonRssFeedItemId,
 } from '../seed-data/classifier-human-vote-comparison.mts'
 
@@ -37,21 +36,20 @@ const PAGE_SIZE = 10
 export async function runEvalScenarios(): Promise<void> {
   const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
     admin_enabled: true,
-    moderator_enabled: true,
     max_cases: ROWS_PER_SET + 1,
     runs_per_set: ROWS_PER_SET + 1,
   })
   const setIds: string[] = []
   try {
-    const evalSetId = await createEvalSet(seedUser.id, {
+    const admin = await createTestUser({ administrator: true })
+    const evalSetId = await createEvalSet(admin.id, {
       classifierId: classifierComparisonClassifiers.community,
-      communityId: classifierComparisonCommunityId,
+      communityId: null,
       graderKind: 'classifier',
     })
     setIds.push(evalSetId)
-    await seedEvalCases(setIds)
+    await seedEvalCases(setIds, admin.id)
     // Offline plan capture exercises admission without spending a moderator's quota.
-    const admin = await createTestUser({ administrator: true })
     const caseId = await addEvalCaseWithTopics(admin.id, {
       evalSetId,
       source: { kind: 'rss', id: await loadClassifierComparisonRssFeedItemId() },
@@ -63,20 +61,20 @@ export async function runEvalScenarios(): Promise<void> {
       required: true,
     })
     await write('/* analyzeEvalCases */ ANALYZE eval_sets, eval_cases')
-    await captureEvalCases(evalSetId, caseId)
-    await captureEvalHistory(setIds, evalSetId, caseId, ROWS_PER_SET)
+    await captureEvalCases(evalSetId, caseId, admin.id)
+    await captureEvalHistory(setIds, evalSetId, caseId, ROWS_PER_SET, admin.id)
     const {
       results: [latestRun],
-    } = await listEvalRuns(seedUser.id, evalSetId, { limit: 1 })
+    } = await listEvalRuns(admin.id, evalSetId, { limit: 1 })
     assert(latestRun)
-    const runChart = await loadRunThresholdChart(seedUser.id, {
+    const runChart = await loadRunThresholdChart(admin.id, {
       evalSetId,
       runId: latestRun.id,
       promptVersionId: classifierComparisonPromptVersions.community,
     })
     assert.equal(runChart.precisionFloor, 1)
     assert.equal(runChart.reason, 'insufficient_evidence')
-    const missingTarget = await applyClassifierEvalThreshold(seedUser.id, {
+    const missingTarget = await applyClassifierEvalThreshold(admin.id, {
       evalSetId,
       runId: latestRun.id,
       promptVersionId: classifierComparisonPromptVersions.community,
@@ -134,18 +132,13 @@ export async function runEvalScenarios(): Promise<void> {
 }
 
 // Interleave unrelated suites so a reverse primary-key walk cannot cheaply serve a single suite.
-async function seedEvalCases(setIds: string[]) {
+async function seedEvalCases(setIds: string[], actorId: string) {
   const { rows } = await write<{ id: string }>(
     `/* seedEvalSets */
      INSERT INTO eval_sets (classifier_id, community_id, grader_kind, created_by_id)
      SELECT $1, $2, 'classifier', $3 FROM generate_series(1, $4::integer)
      RETURNING id`,
-    [
-      classifierComparisonClassifiers.community,
-      classifierComparisonCommunityId,
-      seedUser.id,
-      SET_COUNT - 1,
-    ],
+    [classifierComparisonClassifiers.community, null, actorId, SET_COUNT - 1],
   )
   setIds.push(...rows.map(row => row.id))
   await write(
@@ -156,11 +149,11 @@ async function seedEvalCases(setIds: string[]) {
        'custom', ARRAY['technology'], 'medium', false, $3
      FROM generate_series(1, $2::integer) n CROSS JOIN unnest($1::uuid[]) suite(id)
      ORDER BY n, suite.id`,
-    [setIds, ROWS_PER_SET, seedUser.id],
+    [setIds, ROWS_PER_SET, actorId],
   )
 }
 
-async function captureEvalCases(evalSetId: string, caseId: string) {
+async function captureEvalCases(evalSetId: string, caseId: string, actorId: string) {
   const seededRows = { eval_sets: SET_COUNT, eval_cases: SET_COUNT * ROWS_PER_SET + 1 }
   registerScenarioContract('eval-case-page', {
     seededRows,
@@ -176,7 +169,7 @@ async function captureEvalCases(evalSetId: string, caseId: string) {
   await runAndCapture(
     'eval-case-page',
     async () => {
-      const page = await listEvalCases(seedUser.id, evalSetId, { before: caseId, limit: PAGE_SIZE })
+      const page = await listEvalCases(actorId, evalSetId, { before: caseId, limit: PAGE_SIZE })
       assert.equal(page.results.length, PAGE_SIZE)
       assert.equal(page.has_next_page, true)
     },

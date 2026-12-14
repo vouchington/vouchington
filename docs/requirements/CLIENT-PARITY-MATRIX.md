@@ -1106,7 +1106,9 @@ POST returns the same ID used in published history. The preview and run summarie
 for Swift and .NET (`pending: true`).
 
 POST `/api/v1/communities/:idOrSlug/personal-evals/suites` takes a `rule` string, sample
-`text` string and expected `matches` boolean. Swift and .NET adoption is pending (`pending: true`).
+`text` string and expected `matches` boolean. Moderators can also pass `revision_ids`,
+`matches` and a `source` with a local post ID or custom title and body. Omitting `set_id`
+creates a set. Each selected revision gets its own score against the same label. Swift and .NET adoption is pending (`pending: true`).
 
 Web moderators use GET, PUT and POST on `/api/v1/communities/:idOrSlug/personal-evals`
 to manage suites and save keys. Owners can GET `/api/v1/my/eval-provider-keys` and DELETE

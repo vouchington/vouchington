@@ -17,7 +17,6 @@ import {
   claimPersonalCall,
   removePersonalKey,
 } from '@services/evals/provider-keys'
-import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
 import { deleteUser } from '../users/delete.mts'
@@ -28,7 +27,6 @@ import { addEvalCaseWithTopics, processEvalJob, requestEvalRun } from './index.m
 async function personal(provider: 'gemini' | 'anthropic' | 'openai' = 'gemini') {
   const fixture = await setup(true)
   onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
-  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
   onTestFinished(() => {
     vi.unstubAllEnvs()
   })

@@ -239,7 +239,6 @@ describe('eval run history', () => {
     })
     const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
       admin_enabled: false,
-      moderator_enabled: false,
     })
     try {
       expect(await claimEvalJob(pending)).toBeUndefined()

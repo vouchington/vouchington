@@ -94,7 +94,6 @@ describe('eval background work', () => {
     const { evalJobId } = await pendingPilot()
     const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
       admin_enabled: false,
-      moderator_enabled: false,
     })
     try {
       const tick = await readEnqueuedJob(background, await enqueueEvalReconciliation())
@@ -116,7 +115,6 @@ describe('eval background work', () => {
     const expiredId = await ageEvalJob(evalJobId)
     const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
       admin_enabled: false,
-      moderator_enabled: false,
     })
     try {
       await process(await readEnqueuedJob(background, await enqueueEvalReconciliation()))

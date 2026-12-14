@@ -3,7 +3,6 @@ import { randomBytes } from 'node:crypto'
 import { createTestUser } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { evalConfig } from '@services/evals/config'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import { savePersonalKey } from '@services/evals/provider-keys'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -21,7 +20,7 @@ describe('personal credential ownership', () => {
       })
       const owner = await createTestUser()
       const other = await createTestUser()
-      const reset = overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true })
+      const reset = overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true })
       onTestFinished(reset)
       const saved = await savePersonalKey(
         owner.id,
@@ -29,7 +28,6 @@ describe('personal credential ownership', () => {
         randomBytes(32).toString('hex'),
         async () => true,
       )
-      onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: false }))
       onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: false }))
       const path = '/api/v1/my/eval-provider-keys'
       const stranger = createRequest()

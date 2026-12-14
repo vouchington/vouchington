@@ -49992,14 +49992,89 @@
     },
     "POST:/api/v1/communities/:idOrSlug/personal-evals/suites": {
       "body": {
-        "additionalProperties": false,
-        "properties": {
-          "matches": { "type": "boolean" },
-          "rule": { "maxLength": 10000, "minLength": 1, "type": "string" },
-          "text": { "maxLength": 10000, "minLength": 1, "type": "string" }
-        },
-        "required": ["rule", "text", "matches"],
-        "type": "object"
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "matches": {
+                "type": "boolean"
+              },
+              "rule": {
+                "maxLength": 10000,
+                "minLength": 1,
+                "type": "string"
+              },
+              "text": {
+                "maxLength": 10000,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": ["rule", "text", "matches"],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "matches": {
+                "type": "boolean"
+              },
+              "revision_ids": {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 4,
+                "minItems": 1,
+                "type": "array",
+                "uniqueItems": true
+              },
+              "set_id": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "source": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      "kind": {
+                        "const": "post"
+                      }
+                    },
+                    "required": ["kind", "id"],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "body": {
+                        "maxLength": 10000,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "kind": {
+                        "const": "custom"
+                      },
+                      "title": {
+                        "maxLength": 500,
+                        "type": "string"
+                      }
+                    },
+                    "required": ["kind", "title", "body"],
+                    "type": "object"
+                  }
+                ]
+              }
+            },
+            "required": ["matches", "revision_ids", "source"],
+            "type": "object"
+          }
+        ]
       },
       "path": {
         "properties": { "idOrSlug": { "type": "string" } },

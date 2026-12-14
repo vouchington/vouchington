@@ -9,11 +9,10 @@ import {
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { response } from '@voucha/test-helpers/entities/eval-worker'
-import { evalConfig } from '@services/evals/config'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import { addEvalCase, createEvalSet, listEvalCases, listEvalRuns } from '@services/evals'
 import { claimCommunityClassifierSlot } from '../classifiers/community-slots.mts'
-import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
+import { createClassifierCommunityPromptFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
 import { createEvalPrompt, makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { removeEvalSet } from '../../test-helpers/data-stores/psql/eval-runs.mts'
 import type { runEvalDecision } from './decisions.mts'
@@ -21,17 +20,16 @@ import { requestEvalRun, processEvalJob } from './index.mts'
 
 describe('community eval quota', () => {
   async function setup(provider: 'anthropic' | 'gemini' = 'anthropic') {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
     const { id } = await createTestUser()
     await createTestMembership({ user_id: id })
     const { id: communityId } = await insertTestCommunity({ createdById: id })
     await insertTestCommunityMember({ userId: id, communityId, role: 'owner' })
-    const fixture = await createClassifierFixture()
-    await fixture.activatePrompt()
+    const fixture = await createClassifierCommunityPromptFixture()
+    await fixture.activateCommunityPromptConfiguration()
     const evalSetId = await createEvalSet(id, {
       communityId,
-      classifierId: fixture.classifierId,
+      classifierId: fixture.communityPromptClassifierId,
       graderKind: 'classifier',
     })
     onTestFinished(async () => {
@@ -49,7 +47,7 @@ describe('community eval quota', () => {
     const add = () => addEvalCase(id, input, enqueue)
     const request = {
       evalSetId,
-      promptVersionIds: [await createEvalPrompt(fixture.classifierId, provider)],
+      promptVersionIds: [await createEvalPrompt(fixture.communityPromptClassifierId, provider)],
     }
     const claim = () => claimCommunityClassifierSlot(id, communityId)
     return { communityId, id, claim, add, enqueue, request }
@@ -59,7 +57,8 @@ describe('community eval quota', () => {
     const { id, claim, add, enqueue, request } = await setup()
     expect(await claim()).toBe('ok')
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: false }))
-    await expect(add()).rejects.toMatchObject({ status: 403, code: 'EVAL_SLOT_REQUIRED' })
+    await expect(add()).rejects.toMatchObject({ status: 404 })
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
     expect((await listEvalCases(id, request.evalSetId)).results).toEqual([])
     expect(enqueue).not.toHaveBeenCalled()
   })
@@ -133,7 +132,7 @@ describe('community eval quota', () => {
     expect(history.results[0]!.is_complete_suite).toBe(true)
     await expect(run()).rejects.toMatchObject(exhausted)
     const admin = await createTestUser({ administrator: true })
-    await expect(run(admin.id)).resolves.toEqual(expect.any(String))
+    await expect(run(admin.id)).rejects.toMatchObject({ status: 403 })
   })
 
   it('bills one complete three-attempt Gemini batch to the community', async () => {

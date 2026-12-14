@@ -1,12 +1,20 @@
 import { randomUUID } from 'node:crypto'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { claimCommunityClassifierSlot } from '@services/classifiers/community-slots'
-import { addEvalCase, createEvalSet, listEvalRuns, loadRunThresholdChart } from '@services/evals'
+import {
+  addCommunityRevisionCase,
+  listEvalCases,
+  addEvalCase,
+  createEvalSet,
+  listEvalRuns,
+  loadRunThresholdChart,
+} from '@services/evals'
 import { evalConfig } from '@services/evals/config'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import { createTestMembership } from '@voucha/test-helpers'
-import { createClassifierFixture } from '@voucha/test-helpers/data-stores/psql/classifiers'
-import { findEvalJobIdForSet } from '@voucha/test-helpers/data-stores/psql/eval-runner'
+import { createClassifierCommunityPromptFixture } from '@voucha/test-helpers/data-stores/psql/classifiers'
+import { recordCommunityAgentPromptChange } from '../community-agent-prompt-audit/index.mts'
+import { listCommunityAgentPromptHistory } from '../community-agent-prompts/index.mts'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
@@ -21,14 +29,13 @@ import {
 } from '@voucha/test-helpers/structured-decisions-fixtures'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { runEvalDecision } from './decisions.mts'
-import { applyClassifierEvalThreshold, processEvalJob } from './index.mts'
+import { requestEvalRun, processEvalJob } from './index.mts'
 
 describe('shared global and per-community classifier evals', () => {
   it('shares one code path while isolating scope and permissions', async () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
         admin_enabled: true,
-        moderator_enabled: true,
       }),
     )
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
@@ -36,8 +43,8 @@ describe('shared global and per-community classifier evals', () => {
     const admin = await createTestUser({ administrator: true })
     const moderator = await createTestUser()
     const outsider = await createTestUser()
-    const fixture = await createClassifierFixture()
-    await fixture.activateClassifierConfigurations()
+    const fixture = await createClassifierCommunityPromptFixture()
+    await fixture.activateCommunityPromptConfiguration()
 
     await insertTestCommunityMember({
       communityId: fixture.communityId,
@@ -64,34 +71,53 @@ describe('shared global and per-community classifier evals', () => {
       communityId: null,
       graderKind: 'classifier',
     })
-    const communitySetId = await createEvalSet(moderator.id, {
-      classifierId: fixture.classifierId,
+    const scope = {
+      classifierId: fixture.communityPromptClassifierId,
       communityId: fixture.communityId,
-      graderKind: 'classifier',
-    })
+      graderKind: 'classifier' as const,
+    }
+    await expect(createEvalSet(admin.id, scope)).rejects.toMatchObject({ status: 403 })
+    await expect(
+      createEvalSet(moderator.id, { ...scope, classifierId: fixture.classifierId }),
+    ).rejects.toMatchObject({ status: 404 })
+    const communitySetId = await createEvalSet(moderator.id, scope)
     onTestFinished(async () => {
       await removeEvalSet(globalSetId)
       await removeEvalSet(communitySetId)
     })
-
+    const grading = {
+      evalSetId: communitySetId,
+      priority: 'medium' as const,
+      required: true,
+      expectedLabels: [],
+    }
     await expect(
-      addEvalCase(moderator.id, {
-        evalSetId: communitySetId,
-        source: { kind: 'post', id: foreignPostId },
-        priority: 'medium',
-        required: false,
-        expectedLabels: [fixture.communityCandidateId],
-        candidates: [
-          {
-            key: fixture.communityCandidateId,
-            candidateId: fixture.communityCandidateId,
-            title: 'Community topic',
-            body: 'Community topic?',
-          },
-        ],
-      }),
+      addEvalCase(moderator.id, { ...grading, source: { kind: 'rss', id: fixture.rssFeedItemId } }),
+    ).rejects.toMatchObject({ status: 400 })
+    await expect(
+      addEvalCase(moderator.id, { ...grading, source: { kind: 'post', id: foreignPostId } }),
     ).rejects.toMatchObject({ status: 409 })
-
+    await recordCommunityAgentPromptChange(
+      moderator.id,
+      fixture.communityId,
+      fixture.communityPromptId,
+      'created',
+      {},
+      { prompt: 'Mentions a dog?' },
+    )
+    await recordCommunityAgentPromptChange(
+      moderator.id,
+      fixture.communityId,
+      fixture.communityPromptId,
+      'updated',
+      { prompt: 'Mentions a dog?' },
+      { prompt: 'Mentions a pet?' },
+    )
+    const { entries } = await listCommunityAgentPromptHistory(fixture.communityId, {
+      promptId: fixture.communityPromptId,
+    })
+    const ids = entries.map(entry => entry.id)
+    expect(ids).toHaveLength(2)
     const ownPostId = await insertTestPost({
       createdById: moderator.id,
       communityId: fixture.communityId,
@@ -99,34 +125,40 @@ describe('shared global and per-community classifier evals', () => {
       title: 'Community post',
       markdown: 'Community content.',
     })
-    const caseId = await addEvalCase(
+    const enqueue = vi.fn<(id: string) => Promise<void>>(async () => undefined)
+    await addCommunityRevisionCase(
       moderator.id,
+      fixture.communityId,
+      scope.classifierId,
       {
-        evalSetId: communitySetId,
+        set_id: communitySetId,
+        revision_ids: ids,
         source: { kind: 'post', id: ownPostId },
-        priority: 'medium',
-        required: false,
-        expectedLabels: [fixture.communityCandidateId],
-        candidates: [
-          {
-            key: fixture.communityCandidateId,
-            candidateId: fixture.communityCandidateId,
-            title: 'Community topic',
-            body: 'Community topic?',
-          },
+        matches: true,
+      },
+      enqueue,
+    )
+    const cases = await listEvalCases(moderator.id, communitySetId)
+    expect(cases.results).toMatchObject([
+      {
+        candidate_snapshot: [
+          { key: ids[0], candidateId: fixture.communityPromptId, body: 'Mentions a pet?' },
+          { key: ids[1], candidateId: fixture.communityPromptId, body: 'Mentions a dog?' },
         ],
       },
-      async () => undefined,
-    )
-
+    ])
     const fetch = vi.fn<StructuredDecisionFetch>(async () =>
       makeStructuredDecisionResponse(
         makeOpenAIStructuredDecisionBody({
-          answers: [{ name: fixture.communityCandidateId, type: 'predicate', probability: 0.91 }],
+          answers: ids.map((name, i) => ({
+            name,
+            type: 'predicate' as const,
+            probability: i === 0 ? 0.91 : 0.1,
+          })),
         }),
       ),
     )
-    const pilotJobId = await findEvalJobIdForSet(communitySetId)
+    const pilotJobId = enqueue.mock.calls[0]![0]
     await processEvalJob(pilotJobId!, {
       checkCap: async () => null,
       decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
@@ -136,41 +168,41 @@ describe('shared global and per-community classifier evals', () => {
     const chart = await loadRunThresholdChart(moderator.id, {
       evalSetId: communitySetId,
       runId: communityRun.id,
-      promptVersionId: fixture.promptVersionId,
-      candidateKey: fixture.communityCandidateId,
+      promptVersionId: fixture.communityPromptVersionId,
+      candidateKey: ids[0]!,
     })
-    expect(chart.effectiveBounds?.candidates[fixture.communityCandidateId]).toMatchObject({
-      lower: 0.3,
-      upper: 0.75,
-      candidate_id: fixture.communityCandidateId,
+    expect(chart.effectiveBounds?.default).toEqual({ lower: 0.25, upper: 0.75 })
+    expect(chart.upper).toMatchObject([{ threshold: 0.9099 }])
+    const otherChart = await loadRunThresholdChart(moderator.id, {
+      evalSetId: communitySetId,
+      runId: communityRun.id,
+      promptVersionId: fixture.communityPromptVersionId,
+      candidateKey: ids[1]!,
     })
-
-    // Moderator can apply an override to their own community candidate, never to the global candidate.
-    expect(
-      await applyClassifierEvalThreshold(moderator.id, {
+    expect(otherChart.upper).toMatchObject([{ threshold: 0.0999 }])
+    const full = await requestEvalRun(
+      moderator.id,
+      {
         evalSetId: communitySetId,
-        runId: communityRun.id,
-        promptVersionId: fixture.promptVersionId,
-        candidateId: fixture.topicCandidateId,
-        override: { lower: 0.35, upper: 0.85 },
-      }),
-    ).toMatchObject({ outcome: 'not_found' })
-
-    expect(
-      await applyClassifierEvalThreshold(moderator.id, {
-        evalSetId: communitySetId,
-        runId: communityRun.id,
-        promptVersionId: fixture.promptVersionId,
-        candidateId: fixture.communityCandidateId,
-        override: { lower: 0.35, upper: 0.85 },
-      }),
-    ).toMatchObject({ outcome: 'changed' })
-
+        promptVersionIds: [fixture.communityPromptVersionId],
+        attempts: 3,
+      },
+      enqueue,
+    )
+    await processEvalJob(full, {
+      checkCap: async () => null,
+      decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
+    })
+    expect(fetch).toHaveBeenCalledTimes(4)
+    expect((await listEvalRuns(moderator.id, communitySetId)).results[0]).toMatchObject({
+      status: 'completed',
+      is_complete_suite: true,
+    })
     await expect(
       loadRunThresholdChart(outsider.id, {
         evalSetId: communitySetId,
         runId: communityRun.id,
-        promptVersionId: fixture.promptVersionId,
+        promptVersionId: fixture.communityPromptVersionId,
       }),
     ).rejects.toMatchObject({ status: 403 })
     await expect(
@@ -182,6 +214,5 @@ describe('shared global and per-community classifier evals', () => {
         expectedLabels: [],
       }),
     ).rejects.toMatchObject({ status: 403 })
-    expect(caseId).toEqual(expect.any(String))
   })
 })

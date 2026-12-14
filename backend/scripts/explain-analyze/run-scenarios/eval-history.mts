@@ -4,7 +4,7 @@ import { listEvalAttempts, listEvalRuns, recordEvalRun, scoreEvalRun } from '@se
 import { getEvalSetThresholds, updateEvalSetPrecisionFloor } from '@services/evals/precision-floor'
 import * as jobs from '@services/evals/job-store'
 import { registerScenarioContract } from '../plan-expectations.mts'
-import { runAndCapture, seedUser } from '../run-support.mts'
+import { runAndCapture } from '../run-support.mts'
 import { classifierComparisonPromptVersions } from '../seed-data/classifier-human-vote-comparison.mts'
 
 const promptVersionId = classifierComparisonPromptVersions.community
@@ -14,10 +14,10 @@ export async function captureEvalHistory(
   evalSetId: string,
   caseId: string,
   rowsPerSet: number,
+  id: string,
 ) {
-  const { id } = seedUser
   await seedEvalHistory(setIds, rowsPerSet)
-  const claim = await captureDueEvalJobs(setIds, evalSetId, caseId, rowsPerSet)
+  const claim = await captureDueEvalJobs(setIds, evalSetId, caseId, rowsPerSet, id)
   const run = {
     eval_set_id: evalSetId,
     attempts_per_arm: 3,
@@ -110,8 +110,9 @@ async function captureDueEvalJobs(
   evalSetId: string,
   caseId: string,
   rowsPerSet: number,
+  actorId: string,
 ) {
-  const id = await jobs.saveEvalJob(seedUser.id, evalSetId, {
+  const id = await jobs.saveEvalJob(actorId, evalSetId, {
     arms: [
       {
         prompt_version_id: promptVersionId,

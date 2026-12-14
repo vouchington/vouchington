@@ -1,3 +1,4 @@
+import { moderatorEvalsEnabled } from './moderator-evals-config.mts'
 import { DynamicConfig } from '@data-stores/valkey'
 import { getPaginationLimits } from '@services/pagination'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
@@ -22,7 +23,6 @@ export const evalConfig = new DynamicConfig({
   key: 'evals',
   fieldTypes: {
     admin_enabled: 'boolean',
-    moderator_enabled: 'boolean',
     pilots_per_case: 'number',
     full_runs_per_community: 'number',
     max_arms: 'number',
@@ -36,7 +36,6 @@ export const evalConfig = new DynamicConfig({
   },
   defaultFields: {
     admin_enabled: false,
-    moderator_enabled: false,
     pilots_per_case: evalLimits.pilots_per_case.defaultValue,
     full_runs_per_community: evalLimits.full_runs_per_community.defaultValue,
     max_arms: evalLimits.max_arms.defaultValue,
@@ -54,7 +53,7 @@ export function getEvalConfig() {
   const pagination = getPaginationLimits()
   return {
     adminEnabled: evalConfig.fields.get('admin_enabled') === true,
-    moderatorEnabled: evalConfig.fields.get('moderator_enabled') === true,
+    moderatorEnabled: moderatorEvalsEnabled(),
     pilotsPerCase: getBoundedPositiveIntegerField(
       evalConfig,
       'pilots_per_case',

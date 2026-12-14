@@ -25,8 +25,12 @@ export async function authorizeEvalScope(
        ))`,
     [currentUserId, communityId],
   )
-  assert(rows[0]?.administrator || rows[0]?.moderator, 403, 'Eval scope unavailable')
-  return rows[0].administrator
+  assert(
+    communityId === null ? rows[0]?.administrator : rows[0]?.moderator,
+    403,
+    'Eval scope unavailable',
+  )
+  return communityId === null
 }
 
 export async function authorizeEvalSet(
@@ -35,13 +39,14 @@ export async function authorizeEvalSet(
   query: QueryExecutor = write,
 ) {
   const { rows } = await query<{
+    id: string
     classifier_id: string
     community_id: string | null
     precision_floor: number
     grader_kind: string
   }>(
     `/* authorizeEvalSet */
-     SELECT classifier_id, community_id, precision_floor, grader_kind FROM eval_sets WHERE id = $1`,
+     SELECT id, classifier_id, community_id, precision_floor, grader_kind FROM eval_sets WHERE id = $1`,
     [evalSetId],
   )
   const set = rows[0]
@@ -49,3 +54,5 @@ export async function authorizeEvalSet(
   const administrator = await authorizeEvalScope(currentUserId, set.community_id, query)
   return { ...set, administrator }
 }
+
+export type AuthorizedEvalSet = Awaited<ReturnType<typeof authorizeEvalSet>>
