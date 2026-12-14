@@ -269,11 +269,11 @@
   },
   "critical-alert-insert-deduplicated|0|insertCriticalAlertNotifications:force_custom_plan|force_custom_plan": {
     "measured": 45212,
-    "reason": "Most execution buffers came from ModifyTable notifications"
+    "reason": "All 5,000 recipients in this bounded replay conflict with existing notifications. Only new notifications are returned for delivery, so the entire page is charged to one row. Avoiding per-recipient checks requires tracking completed dispatch work without losing newly eligible recipients."
   },
   "critical-alert-insert-deduplicated|0|insertCriticalAlertNotifications:force_generic_plan|force_generic_plan": {
     "measured": 45212,
-    "reason": "Most execution buffers came from ModifyTable notifications"
+    "reason": "All 5,000 recipients in this bounded replay conflict with existing notifications. Only new notifications are returned for delivery, so the entire page is charged to one row. Avoiding per-recipient checks requires tracking completed dispatch work without losing newly eligible recipients."
   },
   "deleted-conversation-message-retention-at-cap|0|deleteConversationMessagePage:force_custom_plan|force_custom_plan": {
     "measured": 10482,
