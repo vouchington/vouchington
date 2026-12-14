@@ -21,6 +21,7 @@ import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
 import { deleteUser } from '../users/delete.mts'
+import type { Dependencies } from './dispatch.mts'
 import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import { addEvalCaseWithTopics, processEvalJob, requestEvalRun } from './index.mts'
 
@@ -75,14 +76,12 @@ describe('personal eval admission', () => {
       attempts: 3,
       byoKeyId: run.byoKeyId,
     })
-    const budgets: number[] = []
-    await processEvalJob(job, {
-      personalGenerate: async (_, input) => {
-        budgets.push(input.maxOutputTokens)
-        return { ...response(), output: { topic_ids: expectedLabels } }
-      },
-    })
-    expect(budgets[0]).toBeGreaterThan(4096)
+    const personalGenerate = vi.fn<NonNullable<Dependencies['personalGenerate']>>(async () => ({
+      ...response(),
+      output: { topic_ids: expectedLabels },
+    }))
+    await processEvalJob(job, { personalGenerate })
+    expect(personalGenerate.mock.calls[0]![1].maxOutputTokens).toBeGreaterThan(4096)
     const {
       results: [saved],
     } = await listEvalRuns(id, evalSetId)
@@ -137,20 +136,26 @@ describe('personal eval admission', () => {
     async provider => {
       const { id, run, request, history } = await personal(provider)
       const job = await requestEvalRun(id, { ...request, attempts: 3, byoKeyId: run.byoKeyId })
-      const bills: string[] = []
+      const recordUsage = vi
+        .fn<NonNullable<Dependencies['recordUsage']>>()
+        .mockResolvedValue(undefined)
       const deps = {
         personalGenerate: async () => ({
           ...response(provider),
-          output: { scores: [{ key: 'a', probability: bills.length === 1 ? 0.1 : 0.9 }] },
+          output: {
+            scores: [{ key: 'a', probability: recordUsage.mock.calls.length === 1 ? 0.1 : 0.9 }],
+          },
         }),
-        recordUsage: async ({ agentSlug }: { agentSlug: string }) => {
-          bills.push(agentSlug)
-        },
+        recordUsage,
       }
       await processEvalJob(job, deps)
       await makeEvalDue(job)
       await processEvalJob(job, deps)
-      expect(bills).toEqual(['eval-byo', 'eval-byo', 'eval-byo'])
+      expect(recordUsage.mock.calls.map(([bill]) => bill.agentSlug)).toEqual([
+        'eval-byo',
+        'eval-byo',
+        'eval-byo',
+      ])
       expect((await history()).attempts).toHaveLength(3)
     },
   )

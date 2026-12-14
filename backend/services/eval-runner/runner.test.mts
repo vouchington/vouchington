@@ -1,3 +1,4 @@
+import type { Dependencies } from './dispatch.mts'
 import { randomUUID } from 'node:crypto'
 import { addEvalCase, listEvalRuns, listEvalAttempts } from '@services/evals'
 import { describe, expect, it, vi } from 'vitest'
@@ -55,14 +56,9 @@ describe('eval worker', () => {
     const { id, request, history, postId } = await setup()
     const before = await productionEffects(postId)
     const job = await requestEvalRun(id, { ...request, attempts: 3 })
-    const keys: string[] = []
-    await processEvalJob(job, {
-      checkCap: async () => null,
-      submit: async (_, items) => {
-        keys.push(...items.map(item => item.id))
-        return 'batch-1'
-      },
-    })
+    const submit = vi.fn<NonNullable<Dependencies['submit']>>(async () => 'batch-1')
+    await processEvalJob(job, { checkCap: async () => null, submit })
+    const keys = submit.mock.calls.flatMap(([, items]) => items.map(item => item.id))
     expect(new Set(keys).size).toBe(2)
     await makeEvalDue(job)
     await processEvalJob(job, { poll: async () => null })

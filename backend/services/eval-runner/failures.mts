@@ -102,7 +102,7 @@ export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch
       /* oxlint-enable no-await-in-loop */
       p.attempts.push(attempt)
     }
-    pending[arm.prompt_version_id] = []
+    p.pending = { ...pending, [arm.prompt_version_id]: [] }
     if (!hasPendingReceipts(p)) return true
   }
   await checkpointEvalJob(job, results === null ? 60 : 0)

@@ -80,7 +80,8 @@ async function advance(job: EvalJob, deps: Dependencies) {
           grader_detail: null,
         })
       // Reconcile any already submitted arms before closing a capped comparison.
-      if (nextStep(p, cases)) await checkpointImmediateStep(job)
+      const next = nextStep(p, cases)
+      if (next) await checkpointImmediateStep({ ...job, progress: next })
       else await publish(job)
       return
     }
@@ -88,9 +89,9 @@ async function advance(job: EvalJob, deps: Dependencies) {
     if (dispatched === null) return
     failure = dispatched
     if (arm.provider_batch_ids.length === p.round) {
-      nextStep(p, cases)
-      if (job.progress.phase === 'ready') await checkpointImmediateStep(job)
-      else await checkpointEvalJob(job, 60)
+      const progress = nextStep(p, cases) ?? p
+      if (progress.phase === 'ready') await checkpointImmediateStep({ ...job, progress })
+      else await checkpointEvalJob({ ...job, progress }, 60)
       return
     }
   }

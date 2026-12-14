@@ -9,9 +9,10 @@ type Counts = { passes: number; failures: number }
 export function countGrade(counts: Map<string, Counts>, id: string, passed: boolean | null) {
   if (passed === null) return
   const row = counts.get(id) ?? { passes: 0, failures: 0 }
-  if (passed) row.passes++
-  else row.failures++
-  counts.set(id, row)
+  counts.set(
+    id,
+    passed ? { ...row, passes: row.passes + 1 } : { ...row, failures: row.failures + 1 },
+  )
 }
 
 export function armGrades(progress: Progress) {
@@ -52,7 +53,7 @@ export function planRequests(progress: Progress, cases: Snapshot[]) {
 
 // Submit every arm in a round before polling any of them. A receipt without
 // observations is still pending. A failed submission also has observations.
-export function nextStep(progress: Progress, cases: Snapshot[]) {
+export function nextStep(progress: Progress, cases: Snapshot[]): Progress | undefined {
   const { arms, attempts } = progress
   const observed = new Set<string>()
   for (const attempt of attempts) {
@@ -67,16 +68,12 @@ export function nextStep(progress: Progress, cases: Snapshot[]) {
         arm.provider_batch_ids.length < progress.round - 1)
     )
       continue
-    progress.armIndex = index
     if (arm.provider_batch_ids.length === progress.round) {
       pending ??= index
-    } else if (planRequests(progress, cases).length) {
-      progress.phase = 'ready'
-      return true
+    } else if (planRequests({ ...progress, armIndex: index }, cases).length) {
+      return { ...progress, armIndex: index, phase: 'ready' }
     }
   }
-  if (pending === undefined) return false
-  progress.armIndex = pending
-  progress.phase = 'polling'
-  return true
+  if (pending === undefined) return
+  return { ...progress, armIndex: pending, phase: 'polling' }
 }

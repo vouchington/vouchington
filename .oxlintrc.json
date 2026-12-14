@@ -1297,6 +1297,31 @@
   },
   "overrides": [
     {
+      "files": ["**/backend/services/eval-runner/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["**/backend/services/eval-runner/{dispatch,provider}.mts"],
+      "rules": {
+        // Batch submission and recovery. Fence paid calls before I/O, then checkpoint the receipt on the same arm with the polling phase to prevent duplicate submissions.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["p", "arm.provider_batch_ids"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/eval-runner/{failures,runner}.mts"],
+      "rules": {
+        // Batch reconciliation. The claimed job must retain capped or refused attempts and clear drained receipts before the next checkpoint or publication.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["p"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/eval-runner/{synchronous,usage}.mts"],
+      "rules": {
+        // Synchronous billing. Fence each paid call on the claimed job, save its attempt and pending charge together, then clear the charge only after the ledger write succeeds.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["p"] }]
+      }
+    },
+    {
       "files": ["**/backend/workers/background/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

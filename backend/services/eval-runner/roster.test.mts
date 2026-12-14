@@ -50,8 +50,8 @@ describe('admitted eval cases', () => {
         result: { ...response(provider), output: { scores: [{ key: 'a', probability: 0.1 }] } },
       }
       if (provider === 'openai') {
-        const answers = [{ error: 'invalid_output' as const }, pass, fail]
-        const decide = async () => answers.shift()!
+        const answers = [{ error: 'invalid_output' as const }, pass, fail].values()
+        const decide = async () => answers.next().value!
         await processEvalJob(job, { checkCap, decide })
         await processEvalJob(job, { checkCap, decide })
       } else {

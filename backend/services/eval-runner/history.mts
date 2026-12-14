@@ -52,16 +52,16 @@ export async function closeRefusedJob(job: EvalJob) {
   const p = job.progress
   const cases = await loadCases(job, true)
   const ids = new Set(cases.map(c => c.id))
-  p.attempts = p.attempts.filter(a => ids.has(a.eval_case_id))
+  const attempts = p.attempts.filter(a => ids.has(a.eval_case_id))
   const arm = p.arms[p.armIndex]!
   const first = cases[0]
   if (
     first &&
-    !p.attempts.some(
+    !attempts.some(
       a => a.prompt_version_id === arm.prompt_version_id && a.eval_case_id === first.id,
     )
   ) {
-    p.attempts.push({
+    attempts.push({
       prompt_version_id: arm.prompt_version_id,
       eval_case_id: first.id,
       attempt_number: 1,
@@ -73,7 +73,7 @@ export async function closeRefusedJob(job: EvalJob) {
       grader_detail: { reason: p.refusal },
     })
   }
-  await publish(job)
+  await publish({ ...job, progress: { ...p, attempts } })
 }
 
 export async function checkpointImmediateStep(job: EvalJob) {
@@ -93,21 +93,16 @@ export async function advanceRound(job: EvalJob, cases: Awaited<ReturnType<typeo
     if (hasPendingReceipts(p)) return checkpointEvalJob(job, 0)
     return closeRefusedJob(job)
   }
-  if (nextStep(p, cases)) {
-    await checkpointImmediateStep(job)
-    return
-  }
+  const next = nextStep(p, cases)
+  if (next) return checkpointImmediateStep({ ...job, progress: next })
   if (
     !p.completeSuite &&
     !p.pilot &&
     p.round === 1 &&
     !p.attempts.some(a => a.error_kind === 'spend_cap')
   ) {
-    p.round = 2
-    if (nextStep(p, cases)) {
-      await checkpointImmediateStep(job)
-      return
-    }
+    const second = nextStep({ ...p, round: 2 }, cases)
+    if (second) return checkpointImmediateStep({ ...job, progress: second })
   }
   return publish(job)
 }

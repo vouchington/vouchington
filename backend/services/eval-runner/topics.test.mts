@@ -1,4 +1,5 @@
-import { describe, it, expect, onTestFinished } from 'vitest'
+import type { Dependencies } from './dispatch.mts'
+import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import { createEvalSet, listEvalAttempts, listEvalRuns, scoreEvalRun } from '@services/evals'
 import { autotaggerPaidLimitsConfig } from '@services/autotagger/limits-config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -141,14 +142,9 @@ describe('topic sets', () => {
       })
       const newer = await createNearbyTopic(embedding, 0.001)
       const job = await requestEvalRun(id, { ...request, evalSetId, attempts: 3 })
-      const inputs: string[] = []
-      await processEvalJob(job, {
-        checkCap: async () => null,
-        submit: async (_, items) => {
-          inputs.push(...items.map(item => item.request.input))
-          return 'topics-batch'
-        },
-      })
+      const submit = vi.fn<NonNullable<Dependencies['submit']>>(async () => 'topics-batch')
+      await processEvalJob(job, { checkCap: async () => null, submit })
+      const inputs = submit.mock.calls.flatMap(([, items]) => items.map(item => item.request.input))
       expect(inputs).toHaveLength(3)
       expect(inputs[0]).toContain(topic.name)
       expect(inputs[0]).toContain(topic.id)
