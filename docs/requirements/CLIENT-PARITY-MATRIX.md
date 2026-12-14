@@ -1125,3 +1125,8 @@ are pending on Swift and .NET (`pending: true`).
 - Community sets, pilots, quota and personal runs are web-only for Swift and .NET under the moderator eval flag.
 
 The new operations under `/api/v1/evals` leave existing client payloads unchanged.
+
+### Embedding calibration
+
+POST `/api/v1/embedding-calibration` is restricted to administrators with admin evals enabled.
+Web supports sampling, labelling and applying a suggestion. Swift and .NET claims are pending.

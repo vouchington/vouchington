@@ -55,6 +55,7 @@ export async function updateDynamicConfigNamespace(
   currentUser: DynamicConfigUser,
   namespace: string,
   changes: Record<string, unknown>,
+  calibration?: { setId: string; size: number; precision: number; recall: number },
 ): Promise<DynamicConfigUpdateResult | null> {
   const entry = dynamicConfigRegistry.get(namespace)
   if (!entry || !currentUserCanAccessDynamicConfigNamespace(currentUser, entry, 'update')) {
@@ -82,7 +83,12 @@ export async function updateDynamicConfigNamespace(
     const next = switchChanged
       ? { ...validated.next, automaticProvisionalWithholdingSince: switchOnSince }
       : validated.next
-    await recordDynamicConfigChange(currentUser.id, entry.namespace, previous, next)
+    await recordDynamicConfigChange(
+      currentUser.id,
+      entry.namespace,
+      previous,
+      calibration ? { ...next, calibration } : next,
+    )
     await entry.config.setFields(
       switchChanged
         ? { ...validated.changes, automaticProvisionalWithholdingSince: switchOnSince }

@@ -21,7 +21,7 @@ export function caseTarget(row: Pick<PlannedCase, 'priority' | 'required'>, plan
   return { priority, weight, needed: passesNeeded(target, planned) }
 }
 
-function wilson(passes: number, attempts: number) {
+export function wilson(passes: number, attempts: number) {
   const z = 1.959963984540054
   const rate = passes / attempts
   const denominator = attempts + z ** 2

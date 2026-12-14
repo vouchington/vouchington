@@ -51587,6 +51587,26 @@
         "type": "object"
       }
     },
+    "POST:/api/v1/embedding-calibration/applied-thresholds": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "story_distance",
+              "topic_distance",
+              "spam_similarity",
+              "ban_evasion_similarity",
+              "search_distance"
+            ]
+          },
+          "threshold": { "type": "number", "minimum": 0, "maximum": 2 }
+        },
+        "required": ["field", "threshold"],
+        "type": "object"
+      }
+    },
     "POST:/api/v1/evals": {
       "body": {
         "additionalProperties": false,
