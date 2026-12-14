@@ -164,17 +164,20 @@ describe('partition drop guard', () => {
       guardAndRetireMonthlyPartition(transaction, oldCandidate, policy, now),
     ).resolves.toBe('in-flight')
     expect(statements.map(statement => statement.match(/\/\* ([^*]+) \*\//)?.[1])).toEqual([
+      'cleanupPartitions:lockBudget',
       'cleanupPartitions:lockParent',
       'cleanupPartitions:lockCandidate',
       'getPartitionDropRefusal:inFlight',
     ])
-    expect(statements[0]).toContain('IN ACCESS EXCLUSIVE MODE')
+    expect(statements[0]).toContain('lock_timeout')
+    expect(statements[1]).toContain('IN ACCESS EXCLUSIVE MODE')
     statements.length = 0
     inFlight = false
     await expect(
       guardAndRetireMonthlyPartition(transaction, oldCandidate, policy, now),
     ).resolves.toBeNull()
     expect(statements.map(statement => statement.match(/\/\* ([^*]+) \*\//)?.[1])).toEqual([
+      'cleanupPartitions:lockBudget',
       'cleanupPartitions:lockParent',
       'cleanupPartitions:lockCandidate',
       'getPartitionDropRefusal:inFlight',

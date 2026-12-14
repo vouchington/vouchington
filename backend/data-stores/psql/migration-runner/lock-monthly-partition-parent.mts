@@ -33,6 +33,10 @@ async function lockCrawlMonthlyParent(transaction: QueryExecutor, table: string)
   }
 }
 
+export function isSupportedMonthlyPartitionParent(table: string): boolean {
+  return table === 'crawl_chunks' || table === 'crawls' || table === 'rss_feed_crawls'
+}
+
 export async function lockMonthlyPartitionParent(
   transaction: QueryExecutor,
   table: string,

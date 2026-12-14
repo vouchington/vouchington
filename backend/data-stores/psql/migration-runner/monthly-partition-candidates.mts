@@ -13,7 +13,7 @@ export type PartitionDropOutcome = {
   table: string
   partition: string
   outcome: 'dropped' | 'refused'
-  reason?: PartitionDropRefusal | 'lock-contention' | 'retirement-error'
+  reason?: PartitionDropRefusal | 'cleanup-pending' | 'lock-contention' | 'retirement-error'
 }
 export type PartitionCleanupPage = {
   outcomes: PartitionDropOutcome[]

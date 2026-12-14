@@ -2,6 +2,7 @@ import { moderationRetentionQueueConfig } from '@queues/psql/config'
 import {
   partitionCleanupConfig,
   PARTITION_CLEANUP_MAX_PARTITIONS,
+  PARTITION_DRAIN_LIMITS,
 } from '@queues/psql/enqueues/partition-cleanup-config'
 import {
   copyrightNoticesAdditionalMaxValues,
@@ -39,6 +40,18 @@ export const workDynamicConfigRegistryEntries = [
         description: 'Maximum concurrent monthly partition cleanup jobs across workers.',
         minValue: 1,
         maxValue: 1,
+        integer: true,
+      },
+      drain_batch_size: {
+        description: 'Maximum inbound reference rows cleared per unlocked drain batch.',
+        minValue: 1,
+        maxValue: PARTITION_DRAIN_LIMITS.batchSize,
+        integer: true,
+      },
+      drain_max_batches: {
+        description: 'Maximum unlocked drain batches run per retiring partition per job.',
+        minValue: PARTITION_DRAIN_LIMITS.minBatches,
+        maxValue: PARTITION_DRAIN_LIMITS.maxBatches,
         integer: true,
       },
     },

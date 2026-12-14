@@ -3,6 +3,7 @@ import { cleanupPartitions } from '@data-stores/psql/migrate'
 import { enqueueCleanupPartitionsContinuation } from '@queues/psql/enqueues'
 import {
   getPartitionCleanupLimit,
+  getPartitionDrainOptions,
   partitionCleanupConfig,
 } from '@queues/psql/enqueues/partition-cleanup-config'
 import type { PsqlPartitionJobData } from '@queues/psql/types'
@@ -26,6 +27,7 @@ export async function processMonthlyPartitionCleanup(
     {
       limit: getPartitionCleanupLimit(),
       after: continuation?.after,
+      drain: getPartitionDrainOptions(),
     },
   )
   if (partitionResult.hasMore) {

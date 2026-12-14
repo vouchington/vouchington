@@ -100,6 +100,7 @@ describe('monthly partition retirement', () => {
       reason: 'retirement-error',
     })
     expect(fixture.statements).toEqual([
+      "/* cleanupPartitions:lockBudget */ SELECT set_config('lock_timeout', $1, true)",
       '/* cleanupPartitions:lockParent */ LOCK TABLE rss_feed_crawls IN ACCESS EXCLUSIVE MODE',
     ])
     await expect(fixture.readMarkdown()).resolves.toBe(fixture.originalMarkdown)
@@ -112,9 +113,18 @@ describe('monthly partition retirement', () => {
       failure: new LockUnavailable('lock unavailable'),
     })
     const captureOffset = sentryCaptureExceptionMock.mock.calls.length
+    const unlockedQuery = async () => ({
+      rows: [],
+      rowCount: 0,
+      command: 'SELECT',
+      oid: 0,
+      fields: [],
+    })
 
     await expect(
-      retireMonthlyPartitionCandidate(sweepCandidate, now, fixture.begin),
+      retireMonthlyPartitionCandidate(sweepCandidate, now, fixture.begin, {
+        query: unlockedQuery,
+      }),
     ).resolves.toEqual({
       table: sweepCandidate.table,
       partition: sweepCandidate.partition,

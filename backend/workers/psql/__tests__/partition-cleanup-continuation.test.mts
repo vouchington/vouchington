@@ -1,7 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { partitionCleanupConfig } from '@queues/psql/enqueues/partition-cleanup-config'
+import { buildDrainStatements } from '@data-stores/psql/migration-runner/drain-monthly-partition-sql'
+import {
+  PARTITION_DRAIN_LIMITS,
+  getPartitionDrainOptions,
+  partitionCleanupConfig,
+} from '@queues/psql/enqueues/partition-cleanup-config'
 import { psql } from '@queues/psql/queues'
 import type { cleanupPartitions as cleanupPartitionsService } from '@data-stores/psql/migration-runner/monthly-partitions'
 import processPsql from '../processors.mts'
@@ -117,6 +122,7 @@ describe('monthly partition cleanup continuation', () => {
     expect(cleanup).toHaveBeenCalledExactlyOnceWith(new Date(continuation.referenceDate), {
       limit: 1,
       after,
+      drain: { batchSize: 1_000, maxBatches: 10 },
     })
     expect((await psql.getJob(continuationJobId(continuation.rootJobId, 2)))?.data).toEqual({
       partitionContinuation: { ...continuation, step: 2, after: next },
@@ -129,5 +135,24 @@ describe('monthly partition cleanup continuation', () => {
       'partition-cleanup-next',
     )
     expect(await psql.getJob(continuationJobId(continuation.rootJobId, 3))).toBeFalsy()
+  })
+
+  it('enforces the minimum crawls drain budget when loading DynamicConfig options', () => {
+    expect(PARTITION_DRAIN_LIMITS.minBatches).toBe(
+      buildDrainStatements('crawls', 'crawls__p_2026_01').length,
+    )
+
+    const restoreTooLow = overrideDynamicConfigFieldsForTest(partitionCleanupConfig, {
+      drain_max_batches: 3,
+    })
+    onTestFinished(restoreTooLow)
+    expect(getPartitionDrainOptions().maxBatches).toBe(10)
+    restoreTooLow()
+
+    const restoreAtMin = overrideDynamicConfigFieldsForTest(partitionCleanupConfig, {
+      drain_max_batches: 4,
+    })
+    onTestFinished(restoreAtMin)
+    expect(getPartitionDrainOptions().maxBatches).toBe(4)
   })
 })
