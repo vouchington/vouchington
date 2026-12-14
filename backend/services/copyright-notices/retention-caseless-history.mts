@@ -94,7 +94,7 @@ async function retireCaselessLifecyclePage(
   await query(sql`/* lockCaselessCopyrightLifecycleIntakes */
     SELECT id FROM copyright_notice_email_intakes
     WHERE id = ANY(${rows.map(row => row.intake_id)}::uuid[])
-    ORDER BY id FOR UPDATE`)
+    ORDER BY id FOR SHARE`)
   await query(sql`/* enableCaselessCopyrightLifecycleRetirement */
     SET LOCAL app.copyright_caseless_lifecycle_retirement = 'on'`)
   const { rowCount } = await query(sql`/* deleteExpiredCaselessCopyrightLifecycle */

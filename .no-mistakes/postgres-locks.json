@@ -212,6 +212,11 @@
       "category": "for-update"
     },
     {
+      "key": "2c82e84a9db621552f0ae53b9de3f716#1",
+      "file": "backend/services/copyright-notices/retention-caseless-history.mts",
+      "category": "for-share"
+    },
+    {
       "key": "2c98456295d88ea59bb2cb47585e23cb#1",
       "file": "backend/services/review-disputes/update-dispute-draft.mts",
       "category": "for-update"
@@ -1234,11 +1239,6 @@
     {
       "key": "ea3b5f49354fc81344121232191a1297#1",
       "file": "backend/services/copyright-notices/submissions.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "ebad73b7b7f5360071534067a01843ea#1",
-      "file": "backend/services/copyright-notices/retention-caseless-history.mts",
       "category": "for-update"
     },
     {
