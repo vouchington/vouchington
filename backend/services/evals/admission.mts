@@ -1,13 +1,13 @@
 import type { PlannedCase } from './run-types.mts'
+import { assertClassifierAdmissionInputs, loadPrompts } from './admission-classifiers.mts'
+import { loadEffectiveBoundsForPrompts } from './bounds.mts'
 import { listPersonalKeys, personalModels } from './provider-keys.mts'
 import createHttpError from 'http-errors'
 import { EVAL_SLOT_REQUIRED } from '@modules/on-error/error-codes'
 import { reserveQuota } from './quota.mts'
 import { readSlotTarget } from './community-slot-inventory.mts'
 import { moderatorEvalsEnabled } from './moderator-evals-config.mts'
-import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
-import type { ModelSelection } from '@modules/model-providers'
-import { resolvePromptModel } from '@modules/model-providers/prompt-model'
+import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import { enqueueEvalJob } from '@queues/background/enqueues/evals'
 import { authorizeEvalSet } from './authorization.mts'
@@ -26,37 +26,6 @@ type Request = {
       attempts: number
     }
 )
-
-export type Prompt = ModelSelection & {
-  community_prompt: boolean
-  id: string
-  prompt: string
-  threshold: number
-}
-
-export async function loadPrompts(
-  classifierId: string,
-  ids: string[],
-  query: QueryExecutor = write,
-) {
-  const { rows } = await query<
-    Omit<Prompt, keyof ModelSelection> & { model_class: string; model_version: string | null }
-  >(
-    `/* evalRunnerPrompts */
-     SELECT id, prompt, model_class, model_version,
-       default_upper_threshold::float8 AS threshold,
-       EXISTS(SELECT 1 FROM classifiers WHERE id = $1 AND candidate_kind = 'community_prompt') AS community_prompt
-     FROM classifier_prompt_versions
-     WHERE classifier_id = $1 AND id = ANY($2::uuid[]) AND deleted_at IS NULL
-     ORDER BY id LIMIT $3`,
-    [classifierId, ids, ids.length],
-  )
-  assert(rows.length === ids.length, 400, 'Unsupported eval prompt')
-  return rows.map(({ model_class, model_version, ...prompt }) => {
-    const selection = resolvePromptModel(model_class, model_version)
-    return { ...prompt, ...selection }
-  })
-}
 
 export async function requestEvalRun(actor: string, request: Request, enqueue = enqueueEvalJob) {
   await using query = await beginTransaction()
@@ -95,9 +64,22 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
     assert(promptVersionIds.length === 1 && planned === (pilot ? 1 : 3), 400, 'Invalid eval scope')
   }
   const prompts = await loadPrompts(set.classifier_id, promptVersionIds, query)
-  const { rows } = await query<PlannedCase & { source_visibility: string; has_questions: boolean }>(
+  const { rows } = await query<
+    PlannedCase & {
+      source_visibility: string
+      has_questions: boolean
+      candidate_snapshot: {
+        key: string
+        candidateId?: string
+        criteria?: { value: number; description: string }[]
+      }[]
+      expected_labels: string[]
+    }
+  >(
     `/* evalRunnerCases */
-     SELECT c.id, c.source_visibility, c.priority, c.is_required AS required, jsonb_array_length(c.candidate_snapshot)>0 AS has_questions
+     SELECT c.id, c.source_visibility, c.priority, c.is_required AS required,
+       jsonb_array_length(c.candidate_snapshot) > 0 AS has_questions,
+       c.candidate_snapshot, c.expected_labels
      FROM eval_cases c JOIN eval_sets s ON s.id = c.eval_set_id
      WHERE c.eval_set_id = $1 AND (s.grader_kind = 'classifier' OR (s.grader_kind = 'topics' AND s.community_id IS NULL))
        AND ($2::uuid IS NULL OR c.id = $2)
@@ -105,6 +87,9 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
     [evalSetId, pilotCaseId ?? null, maxCases + 1],
   )
   assert(rows.length && rows.length <= maxCases, 400, 'No eligible eval suite')
+  if (set.grader_kind === 'classifier') {
+    assertClassifierAdmissionInputs(prompts, rows)
+  }
   if (personal)
     assert(
       rows.every(row => row.source_visibility === 'public' || row.source_visibility === 'custom'),
@@ -128,6 +113,16 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
     }
     assert(pilot || prompts[0]!.provider !== 'openai', 400, 'Community runs require a batch model')
   }
+  const boundsByPrompt =
+    set.grader_kind === 'classifier'
+      ? await loadEffectiveBoundsForPrompts({
+          query,
+          classifierId: set.classifier_id,
+          communityId: set.community_id,
+          prompts,
+          cases: rows,
+        })
+      : undefined
   const jobId = await saveEvalJob(
     actor,
     evalSetId,
@@ -139,6 +134,7 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
         is_production_equivalent:
           set.grader_kind === 'classifier' && !personal && provider === 'openai',
         provider_batch_ids: [],
+        ...(boundsByPrompt ? { effective_bounds: boundsByPrompt.get(id) ?? null } : {}),
       })),
       plannedCases: rows.map(({ id, priority, required }) => ({ id, priority, required })),
       planned,

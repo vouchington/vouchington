@@ -65,10 +65,10 @@ export async function recordEvalRun(
     `/* recordEvalObservations */
        WITH arms AS (
          INSERT INTO eval_run_arms (eval_run_id, eval_set_id, classifier_id, prompt_version_id,
-           provider, model, provider_batch_ids, is_production_equivalent)
-         SELECT $1, $2, $3, prompt_version_id, provider, model, provider_batch_ids, is_production_equivalent
+           provider, model, provider_batch_ids, is_production_equivalent, effective_bounds)
+         SELECT $1, $2, $3, prompt_version_id, provider, model, provider_batch_ids, is_production_equivalent, effective_bounds
          FROM jsonb_to_recordset($4) AS input(prompt_version_id uuid, provider eval_model_providers,
-           model text, provider_batch_ids text[], is_production_equivalent boolean)
+           model text, provider_batch_ids text[], is_production_equivalent boolean, effective_bounds jsonb)
          RETURNING id, prompt_version_id
        )
        INSERT INTO eval_attempts (eval_run_arm_id, eval_set_id, eval_case_id, attempt_number,
@@ -121,7 +121,8 @@ export async function listEvalRuns(
        r.judge_cost_microunits::text, (
          SELECT jsonb_agg(jsonb_build_object('prompt_version_id', a.prompt_version_id,
            'is_production_equivalent', a.is_production_equivalent,
-           'provider', a.provider, 'model', a.model, 'provider_batch_ids', a.provider_batch_ids)
+           'provider', a.provider, 'model', a.model, 'provider_batch_ids', a.provider_batch_ids,
+           'effective_bounds', a.effective_bounds)
            ORDER BY a.id)
          FROM eval_run_arms a WHERE a.eval_run_id = r.id
        ) AS arms

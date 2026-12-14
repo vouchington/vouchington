@@ -1,10 +1,10 @@
 import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 import { createJsonProvider, type JsonBatchResult } from '@modules/model-providers'
 import { claimPersonalCall } from '@services/evals/provider-keys'
-import { prepareEvalRequest, evalPilotFailure } from './execution.mts'
+import { classifierEvalContext, prepareEvalRequest, evalPilotFailure } from './execution.mts'
 import assert from 'http-assert'
 import { getEvalConfig } from '@services/evals/config'
-import type { Prompt } from '@services/evals/admission'
+import type { Prompt } from '@services/evals/admission-classifiers'
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import { prepareEvalDecision, runEvalDecision } from './decisions.mts'
@@ -39,6 +39,7 @@ export async function scoreDecisions(
     const caseId = attempt.eval_case_id
     observed.add(`${caseId}_${attempt.attempt_number}`)
   }
+  const { primitive, bounds } = classifierEvalContext(arm, prompt)
   const { decisionsPageSize } = getEvalConfig()
   let count = 0
   let capped = false
@@ -66,6 +67,7 @@ export async function scoreDecisions(
             snapshot,
             job.requested_by_id,
             prompt.community_prompt,
+            primitive,
           )
           dispatch = async () => {
             assert(moderatorEvalsEnabled(), 404, 'Personal eval keys unavailable')
@@ -92,6 +94,7 @@ export async function scoreDecisions(
             prompt.prompt,
             snapshot,
             prompt.community_prompt,
+            primitive,
           )
           dispatch = () => (deps.decide ?? runEvalDecision)(prompt.model, request)
         }
@@ -130,7 +133,8 @@ export async function scoreDecisions(
         attemptNumber: ordinal,
         communityId: job.community_id,
         byo: p.keyId !== null,
-        threshold: prompt.threshold,
+        primitive,
+        bounds,
         result,
         detail,
       },

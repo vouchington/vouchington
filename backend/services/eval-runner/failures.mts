@@ -96,7 +96,7 @@ export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch
         communityId: job.community_id,
         byo: false,
         result: { error: results ? 'cancelled' : 'provider', billed },
-        threshold: 0,
+        bounds: arm.effective_bounds ?? undefined,
         detail: { reason: results ? p.refusal : 'receipt_unavailable' },
       })
       /* oxlint-enable no-await-in-loop */

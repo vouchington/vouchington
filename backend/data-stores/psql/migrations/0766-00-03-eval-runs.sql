@@ -62,6 +62,25 @@ CREATE TABLE eval_run_arms (
   model TEXT NOT NULL CONSTRAINT chk_eval_run_arms__model CHECK (btrim(model) <> ''),
   provider_batch_ids TEXT[] NOT NULL,
   is_production_equivalent BOOLEAN NOT NULL,
+  effective_bounds JSONB,
+  CONSTRAINT chk_eval_run_arms__effective_bounds CHECK (
+    effective_bounds IS NULL
+    OR (
+      jsonb_typeof(effective_bounds) = 'object'
+      AND effective_bounds ?& ARRAY['default', 'candidates']
+      AND effective_bounds - ARRAY['default', 'candidates', 'by_candidate_id'] = '{}'
+      AND jsonb_typeof(effective_bounds->'default') = 'object'
+      AND (effective_bounds->'default') ?& ARRAY['lower', 'upper']
+      AND (effective_bounds->'default') - ARRAY['lower', 'upper'] = '{}'
+      AND jsonb_typeof(effective_bounds->'default'->'lower') = 'number'
+      AND jsonb_typeof(effective_bounds->'default'->'upper') = 'number'
+      AND (effective_bounds->'default'->>'lower')::double precision >= 0
+      AND (effective_bounds->'default'->>'upper')::double precision <= 1
+      AND (effective_bounds->'default'->>'lower')::double precision < (effective_bounds->'default'->>'upper')::double precision
+      AND jsonb_typeof(effective_bounds->'candidates') = 'object'
+      AND (NOT (effective_bounds ? 'by_candidate_id') OR jsonb_typeof(effective_bounds->'by_candidate_id') = 'object')
+    )
+  ),
   CONSTRAINT fk_eval_run_arms__run FOREIGN KEY (eval_run_id, eval_set_id, classifier_id)
     REFERENCES eval_runs (id, eval_set_id, classifier_id) ON DELETE CASCADE,
   CONSTRAINT uq_eval_run_arms__version UNIQUE (eval_run_id, prompt_version_id),
@@ -82,6 +101,7 @@ COMMENT ON COLUMN eval_run_arms.prompt_version_id IS 'Write-once prompt used by 
 COMMENT ON COLUMN eval_run_arms.provider IS 'Provider that actually served the arm.';
 COMMENT ON COLUMN eval_run_arms.model IS 'Concrete resolved model at execution time.';
 COMMENT ON COLUMN eval_run_arms.is_production_equivalent IS 'Whether scores came from the production classifier path and can calibrate its thresholds.';
+COMMENT ON COLUMN eval_run_arms.effective_bounds IS 'Default and per-candidate effective lower and upper bounds in effect when this arm was admitted.';
 COMMENT ON COLUMN eval_run_arms.provider_batch_ids IS 'Remote batch receipts, empty for synchronous work.';
 
 CREATE TABLE eval_attempts (

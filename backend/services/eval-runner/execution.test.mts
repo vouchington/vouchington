@@ -19,7 +19,7 @@ function example() {
     },
     promptVersionId: randomUUID(),
     attemptNumber: 1,
-    threshold: 0.7,
+    bounds: { default: { lower: 0.25, upper: 0.75 }, candidates: {} },
     byo: false,
     communityId: null,
   }
@@ -109,14 +109,14 @@ describe('eval execution', () => {
     expect(request.parse(output)).toEqual(output)
   })
 
-  it('grades the exact selected set, retaining all probabilities and community billing', async () => {
+  it('grades the exact selected set with strict bounds, retaining all probabilities and community billing', async () => {
     const input = example()
     const community = await insertTestCommunity({ createdById: (await createTestUser()).id })
     const request = await prepareEvalRequest('Apply policy', input.snapshot)
     const output = request.parse({
       scores: [
-        { key: 'b', probability: 0.69 },
-        { key: 'a', probability: 0.7 },
+        { key: 'b', probability: 0.2 },
+        { key: 'a', probability: 0.8 },
       ],
     })
     const attempt = await finishEvalAttempt({
@@ -128,19 +128,33 @@ describe('eval execution', () => {
       eval_case_id: input.snapshot.id,
       prompt_version_id: input.promptVersionId,
       passed: true,
-      candidate_scores: { a: 0.7, b: 0.69 },
+      candidate_scores: { a: 0.8, b: 0.2 },
       cost_microunits: 20,
     })
     expect(await findAiUsageRecordForCommunity(community.id, 'eval')).toMatchObject({
       cost_microunits: '20',
       model: 'gpt-6-luna',
     })
-    const extra = await finishEvalAttempt({
-      ...input,
-      threshold: 0.6,
-      result: { result: { ...response(), output } },
-    })
-    expect(extra.passed).toBe(false)
+    for (const borderline of [
+      [
+        { key: 'a', probability: 0.75 },
+        { key: 'b', probability: 0.2 },
+      ],
+      [
+        { key: 'a', probability: 0.8 },
+        { key: 'b', probability: 0.25 },
+      ],
+      [
+        { key: 'a', probability: 0.8 },
+        { key: 'b', probability: 0.8 },
+      ],
+    ]) {
+      const failed = await finishEvalAttempt({
+        ...input,
+        result: { result: { ...response(), output: { scores: borderline } } },
+      })
+      expect(failed.passed).toBe(false)
+    }
   })
 
   it('retains batch error coordinates and codes on a failed attempt', async () => {
@@ -204,5 +218,55 @@ describe('eval execution', () => {
       cost_microunits: '20',
     })
     expect(await findAiUsageRecordForCommunity(community.id, 'eval')).toBeNull()
+  })
+
+  it('rejects choice outputs omitting the none score as invalid_output', async () => {
+    const base = example()
+    const attempt = await finishEvalAttempt({
+      ...base,
+      primitive: 'choice',
+      snapshot: { ...base.snapshot, grader_kind: 'classifier' },
+      result: {
+        result: {
+          ...response(),
+          output: {
+            choice: 'a',
+            scores: [
+              { key: 'a', probability: 0.9 },
+              { key: 'b', probability: 0.1 },
+            ],
+          },
+        },
+      },
+    })
+    expect(attempt).toMatchObject({ error_kind: 'invalid_output', passed: null, raw_output: null })
+  })
+
+  it('resolves distinct effective bounds when cases reuse a key for different candidates', async () => {
+    const c1 = randomUUID()
+    const c2 = randomUUID()
+    const bounds = {
+      default: { lower: 0.25, upper: 0.75 },
+      candidates: {},
+      by_candidate_id: {
+        [c1]: { lower: 0.2, upper: 0.7, candidate_id: c1, threshold_id: randomUUID() },
+        [c2]: { lower: 0.2, upper: 0.9, candidate_id: c2, threshold_id: randomUUID() },
+      },
+    }
+    const base = example()
+    const run = (candidateId: string) =>
+      finishEvalAttempt({
+        ...base,
+        bounds,
+        snapshot: {
+          ...base.snapshot,
+          grader_kind: 'classifier',
+          expected_labels: ['a'],
+          candidate_snapshot: [{ key: 'a', candidateId, title: 'T', body: 'B' }],
+        },
+        result: { result: { ...response(), output: { scores: [{ key: 'a', probability: 0.8 }] } } },
+      })
+    expect((await run(c1)).passed).toBe(true)
+    expect((await run(c2)).passed).toBe(false)
   })
 })
