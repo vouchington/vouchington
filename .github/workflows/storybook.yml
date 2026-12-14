@@ -98,7 +98,7 @@ jobs:
           ref: ${{ inputs.checkout_ref || github.sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
@@ -134,7 +134,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.node_test_selection != '[]' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
         with:
           suite: web-storybook
       - name: Upload full web-storybook LCOV to GitHub (attempt 2)
@@ -142,7 +142,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.node_test_selection != '[]' && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
         with:
           suite: web-storybook
           name-suffix: -retry
@@ -158,7 +158,7 @@ jobs:
         run: node ci/artifact-upload-outcome.mts "$FAMILY" "$SUITE" "$FIRST_OUTCOME" "$RETRY_OUTCOME"
       - name: Install Playwright Chromium
         if: inputs.browser_test_selection != '[]'
-        uses: vouchington/vouchington-tooling/.github/actions/setup-playwright@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
+        uses: vouchington/vouchington-tooling/.github/actions/setup-playwright@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
         timeout-minutes: 5
       - name: Clear stale coverage before browser run
         if: inputs.browser_test_selection != '[]'
@@ -219,7 +219,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.browser_test_selection != '[]' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
         with:
           suite: web-storybook-browser
       - name: Upload full web-storybook-browser LCOV to GitHub (attempt 2)
@@ -227,7 +227,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.browser_test_selection != '[]' && steps.full-lcov-2.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
         with:
           suite: web-storybook-browser
           name-suffix: -retry
