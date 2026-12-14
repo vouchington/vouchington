@@ -1,6 +1,5 @@
 import {
   type ExplainResult,
-  type ExplainPlanCacheMode,
   type PlanNode,
   planNodeUsesIndex,
   processedRows,
@@ -9,37 +8,12 @@ import { assertViewerAliasIndexRead } from './plan-custom/topic-viewer-bounded-i
 import { assertCutoffPage } from './plan-cutoff-page.mts'
 import { constrainsKeys } from './plan-index-condition.mts'
 import { baseRelationName } from './plan-nodes.mts'
-import { extractQueryName } from '@voucha/test-helpers/explain-analyze'
-import { getScenarioContract, type PlanExpectation } from './plan-expectations.mts'
+import { assertUuidPageDelete } from './plan-uuid-page-delete.mts'
+import type { PlanExpectation } from './plan-expectations.mts'
 
 type MaxProcessedRows = Extract<PlanExpectation, { kind: 'maxProcessedRows' }>
 type UsesIndexes = Extract<PlanExpectation, { kind: 'usesIndexes' }>
 type BoundedIndexRead = Extract<PlanExpectation, { kind: 'boundedIndexRead' }>
-
-export function assertRequiredQueryNames(
-  scenario: string,
-  results: readonly ExplainResult[],
-  modes: readonly ExplainPlanCacheMode[],
-): void {
-  for (const expectation of getScenarioContract(scenario).expectations) {
-    if (expectation.kind !== 'boundedIndexRead' || !expectation.deleteByUuidPage) continue
-    const names = [expectation.deleteByUuidPage]
-    if (expectation.lockedPage) names.push(expectation.lockedPage.name)
-    for (const name of names) {
-      for (const mode of modes) {
-        if (
-          !results.some(
-            result =>
-              result.scenario_id === scenario &&
-              (result.plan_cache_mode ?? 'auto') === mode &&
-              extractQueryName(result.query_text) === name,
-          )
-        )
-          throw new Error(`${scenario} did not capture ${name} in ${mode}`)
-      }
-    }
-  }
-}
 
 /** Require every read to constrain the full lookup on the named index. */
 export function assertBoundedIndexRead(
@@ -53,35 +27,7 @@ export function assertBoundedIndexRead(
     return assertViewerAliasIndexRead(result, nodes, reads, relation, index)
   if (expectation.cutoffPage)
     return assertCutoffPage(result.name, nodes, reads, index, keys, expectation.cutoffPage)
-  if (deleteByUuidPage) {
-    // A sibling statement in the same capture must not read this relation either.
-    const name = extractQueryName(result.query_text)
-    const locked = expectation.lockedPage
-    if (locked && name === locked.name)
-      return assertCutoffPage(result.name, nodes, reads, locked.index, locked.keys, 'locked')
-    const namedDelete = name === deleteByUuidPage
-    if (!namedDelete && reads.length === 0) return
-    const [target, scan] = reads
-    const init = nodes.find(node => node['Subplan Name'] === 'InitPlan 1')
-    // The ModifyTable target names the relation but does not scan it. Require the
-    // sole read to seek the supplied page, never an array built from table rows.
-    if (
-      reads.length !== 2 ||
-      target !== nodes[0] ||
-      target?.['Node Type'] !== 'ModifyTable' ||
-      target['Operation'] !== 'Delete' ||
-      init?.['Node Type'] !== 'Result' ||
-      init.Plans !== undefined ||
-      !namedDelete ||
-      !result.query_text.trimEnd().endsWith('ANY((SELECT $1::uuid[])::uuid[])') ||
-      keys.length !== 1 ||
-      scan?.['Node Type'] !== 'Index Scan' ||
-      !planNodeUsesIndex(scan, index) ||
-      scan['Index Cond'] !== `(${keys[0]} = ANY ((InitPlan 1).col1))`
-    )
-      throw new Error(`${result.name} needs a bounded UUID page delete through ${index}`)
-    return
-  }
+  if (deleteByUuidPage) return assertUuidPageDelete(result, nodes, reads, expectation)
   if (mergedPage) {
     const merge = nodes.find(node => node['Node Type'] === 'Merge Append')
     const limits = merge?.Plans

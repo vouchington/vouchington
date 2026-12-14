@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { ExplainResult } from '@vouchington/explain-plan'
 import { hackerNewsTotalsDelete } from './hacker-news-totals-delete.mts'
 import { registerScenarioContract } from './plan-expectations.mts'
-import { assertRequiredQueryNames } from './plan-max-processed-rows.mts'
+import { assertRequiredQueryNames } from './plan-uuid-page-delete.mts'
 import { assertRequiredPlanShape } from './plan-gates.mts'
 import { gatedRelationReads } from './statistics-sample-guard.mts'
 
