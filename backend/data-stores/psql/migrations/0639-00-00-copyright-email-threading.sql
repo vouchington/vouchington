@@ -29,18 +29,15 @@ BEGIN
   END IF;
   IF NEW.copyright_notice_id IS NULL THEN RETURN NEW; END IF;
 
-  UPDATE copyright_notice_storage_objects
-  SET reference_generation = reference_generation + 1
-  WHERE id = NEW.raw_storage_object_id AND NOT is_deletion_claimed;
+  -- lock-reason: prevents: linking an intake whose raw storage object is being claimed for deletion; writer: unlinked intake erasure and case purge claim copyright_notice_storage_objects FOR UPDATE.
+  PERFORM 1 FROM copyright_notice_storage_objects
+  WHERE id = NEW.raw_storage_object_id AND NOT is_deletion_claimed FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'copyright evidence object deletion has started' USING ERRCODE = 'check_violation';
   END IF;
   UPDATE copyright_notices SET last_legal_activity_at =
     GREATEST(last_legal_activity_at, clock_timestamp())
-    WHERE id = NEW.copyright_notice_id AND evidence_erased_at IS NULL;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'erased copyright case cannot acquire an email intake' USING ERRCODE = 'check_violation';
-  END IF;
+    WHERE id = NEW.copyright_notice_id;
   RETURN NEW;
 END;
 $$;

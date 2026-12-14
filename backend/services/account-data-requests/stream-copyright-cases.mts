@@ -25,8 +25,7 @@ export const COPYRIGHT_CASE_TIMELINE_EVENT_TYPES = [
  * hosted image) exactly as the participant read model shows them to a non-staff member: the
  * public claimant attribution, each target's visibility and restriction status, and the member
  * timeline. It never selects the other party's legal name, address, contact, email or signature,
- * staff rationale, notes or staff-only timeline events. `erased_by_retention_at` is set once the
- * retention sweep has erased the case's evidence and personal data, and is empty before that.
+ * staff rationale, notes or staff-only timeline events.
  */
 export function streamCopyrightCases(userId: string) {
   const statement = sql`/* streamCopyrightCases */
@@ -35,7 +34,6 @@ export function streamCopyrightCases(userId: string) {
       notice.jurisdiction, notice.received_at, notice.accepted_at, notice.provisional_withholding_at,
       (SELECT count(*)::integer FROM copyright_notice_targets counted
         WHERE counted.copyright_notice_id = notice.id) AS target_count,
-      notice.evidence_erased_at AS erased_by_retention_at,
       claimant.id AS claimant_user_id,
       CASE WHEN claimant.id IS NOT NULL THEN
         COALESCE(claimant.display_account->>'name', claimant.username, 'Voucha member')

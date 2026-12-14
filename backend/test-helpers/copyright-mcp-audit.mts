@@ -1,7 +1,15 @@
-import { read, write, type TransactionQuery } from '../data-stores/psql/index.mts'
+import {
+  psql,
+  read,
+  write,
+  type QueryExecutor,
+  type TransactionQuery,
+} from '../data-stores/psql/index.mts'
+import { runWithCapturedQueries } from '../data-stores/psql/query-capture.mts'
 import { decryptSecret, encryptSecret } from '../modules/token-secrets/index.mts'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
+import { vi } from 'vitest'
 
 export async function insertTestAccountCopyrightRationale(
   accountUserId: string,
@@ -96,13 +104,71 @@ export function decryptTestCopyrightDecisionRationale(
   return decryptSecret(row.rationale_ciphertext, `copyright-decision-rationale:${rationaleRowId}`)
 }
 
-/** Read the persisted erasure marker without the private aggregate's intentional projection. */
-export async function readTestCopyrightNoticeEvidenceErasedAt(
-  noticeId: string,
-): Promise<Date | null> {
-  const { rows } = await read<{
-    evidence_erased_at: Date | null
-  }>(sql`/* readTestCopyrightNoticeEvidenceErasedAt */
-    SELECT evidence_erased_at FROM copyright_notices WHERE id = ${noticeId}`)
-  return rows[0]?.evidence_erased_at ?? null
+/** Pauses real case purge on its legal-write notice lock while an MCP audit attempt races it. */
+export async function runCopyrightMcpAuditDuringPurgeLock(input: {
+  noticeId: string
+  purge: () => Promise<boolean | 'more'>
+  audit: () => Promise<unknown>
+}): Promise<{ purged: boolean | 'more'; conflict: unknown }> {
+  const lockAcquired = Promise.withResolvers<void>()
+  const releasePurge = Promise.withResolvers<void>()
+  let hooked = false
+  const realBegin = psql.beginBoundedTransaction
+  const spy = vi.spyOn(psql, 'beginBoundedTransaction').mockImplementation(async options => {
+    const transaction = await realBegin(options)
+    return new Proxy(transaction, {
+      async apply(target, receiver, args: Parameters<QueryExecutor>) {
+        const result = await Reflect.apply(target, receiver, args)
+        const [statement, parameters] = args
+        const text = typeof statement === 'string' ? statement : statement.text
+        const values = typeof statement === 'string' ? (parameters ?? []) : statement.values
+        if (
+          !hooked &&
+          text.includes('/* lockCopyrightNoticeForLegalWrite */') &&
+          values.flat().includes(input.noticeId)
+        ) {
+          hooked = true
+          lockAcquired.resolve()
+          await releasePurge.promise
+        }
+        return result
+      },
+    })
+  })
+  const purge = input.purge()
+  void purge
+    .then(outcome => {
+      if (!hooked) lockAcquired.reject(new Error(`Purge exited before lock: ${String(outcome)}`))
+    })
+    .catch((err: unknown) => {
+      if (!hooked) lockAcquired.reject(err)
+    })
+  let conflict: unknown
+  let securityWritten!: () => void
+  const securityWrite = new Promise<void>(resolve => {
+    securityWritten = resolve
+  })
+  await runWithCapturedQueries(async ({ subscribe }) => {
+    const unsubscribe = subscribe(event => {
+      if (event.status === 'fulfilled' && event.text.includes('/* recordMcpCallAudit */'))
+        securityWritten()
+    })
+    try {
+      await lockAcquired.promise
+      const auditOutcome = input
+        .audit()
+        .then(() => undefined)
+        .catch((err: unknown) => err)
+      await securityWrite
+      releasePurge.resolve()
+      await purge
+      conflict = await auditOutcome
+    } finally {
+      releasePurge.resolve()
+      await purge.catch(() => {})
+      spy.mockRestore()
+      unsubscribe()
+    }
+  })
+  return { purged: await purge, conflict }
 }

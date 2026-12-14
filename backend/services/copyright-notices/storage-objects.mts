@@ -18,7 +18,7 @@ export async function upsertCopyrightStorageObjectId(
   if (inserted[0]) return inserted[0].id
 
   // A separate statement sees a concurrent winner after its uniqueness conflict commits.
-  // The row lock serializes the claim and reference generation with an issued copy.
+  // The row lock serializes the orphan claim with an issued copy.
   const { rows } = await transaction<{
     id: string
     is_deletion_claimed: boolean

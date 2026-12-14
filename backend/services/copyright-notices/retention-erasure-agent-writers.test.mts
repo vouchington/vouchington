@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { CopyrightCounterNoticeGuidance } from '@ts-shared/utils/copyright-submission-guidance'
+import { createTestUser } from '@voucha/test-helpers'
 import { createCopyrightCaseWithAiRunSubjects } from '@voucha/test-helpers/copyright-ai-run-fixtures'
 import { appendCopyrightEmailAfterConcurrentLink } from '@voucha/test-helpers/copyright-email-link-race'
+import { createCopyrightNoticeForManualAssociation } from '@voucha/test-helpers/copyright-email-manual-association'
 import {
-  createCopyrightNoticeForManualAssociation,
-  markTestCopyrightNoticeErasedAndCommit,
-} from '@voucha/test-helpers/copyright-email-manual-association'
-import {
-  writeLateCopyrightAppealAfterRetentionMarker,
-  writeLateCopyrightGuidanceAfterRetentionMarker,
+  settleCopyrightCaseAiSubjectsForPurge,
+  writeLateCopyrightAppealAfterPurgeLock,
+  writeLateCopyrightGuidanceAfterPurgeLock,
 } from '@voucha/test-helpers/copyright-retention-late-email-lock'
 import { createUnparsedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-intake-fixtures'
 import {
@@ -19,37 +18,62 @@ import {
 } from '@voucha/test-helpers/data-stores/psql/copyright-agent-results'
 import { createSignedInCopyrightForm } from '@voucha/test-helpers/services/copyright-notices/screened-form'
 import { testCopyrightFormGuidance } from '@voucha/test-helpers/services/copyright-notices/form-guidance'
+import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
+import {
+  publishCopyrightCasePurgeCoverage,
+  useCopyrightCasePurgePageSize,
+} from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
+import { sendAllCopyrightDeliveries } from '@voucha/test-helpers/services/copyright-notices/retention-deliveries'
+import { appendCopyrightSubmissionAssessment } from './compliance.mts'
 import {
   claimCopyrightFormScreening,
   completeCopyrightFormScreening,
 } from './form-screening-executions.mts'
+import { purgeCopyrightCase } from './retention-case-purge-page.mts'
+
+const PURGE_NOW = new Date('2100-01-01T12:00:00.000Z')
 
 describe('retention fences for agent results', () => {
-  it.each([false, true])('rechecks a newly discovered email link with erased=%s', async erased => {
+  useCopyrightEvidenceBucket()
+  const setPageSize = useCopyrightCasePurgePageSize()
+
+  it.each([false, true])('rechecks a newly discovered email link with purged=%s', async purged => {
+    await setPageSize(100)
     const noticeId = await createCopyrightNoticeForManualAssociation(false)
     const intake = await createUnparsedCopyrightEmailIntake()
-    await expect(
-      appendCopyrightEmailAfterConcurrentLink(
-        {
-          intakeId: intake.id,
-          inputSha256: Buffer.alloc(32, 7),
-          promptVersion: 'test-link-race-v1',
-          model: 'test-model',
-          structuredOutput: { summary: 'Output produced before the thread was discovered.' },
-        },
-        noticeId,
-        erased,
-      ),
-    ).resolves.toBe(!erased)
-    expect(await countTestCopyrightEmailRecommendations(noticeId)).toBe(erased ? 0 : 1)
+    const run = appendCopyrightEmailAfterConcurrentLink(
+      {
+        intakeId: intake.id,
+        inputSha256: Buffer.alloc(32, 7),
+        promptVersion: 'test-link-race-v1',
+        model: 'test-model',
+        structuredOutput: { summary: 'Output produced before the thread was discovered.' },
+      },
+      noticeId,
+      purged,
+    )
+    await expect(run).resolves.toBe(!purged)
+    expect(await countTestCopyrightEmailRecommendations(noticeId)).toBe(purged ? 0 : 1)
   })
 
-  it('suppresses an in-flight form screening after its case receives an erasure marker', async () => {
+  it('suppresses an in-flight form screening after its case is purged', async () => {
+    await setPageSize(100)
+    const moderator = await createTestUser({ extraRoles: ['moderator'] })
     const notice = await createSignedInCopyrightForm()
     const attempt = await claimCopyrightFormScreening(notice.intake.id)
     expect(attempt).not.toBeNull()
     if (!attempt) throw new Error('Expected owned pending screening claim')
-    await markTestCopyrightNoticeErasedAndCommit(notice.intake.copyright_notice_id)
+    await appendCopyrightSubmissionAssessment({
+      submissionId: notice.intake.copyright_notice_submission_id,
+      assessedAt: new Date(),
+      currentUser: moderator,
+      substantiallyCompliant: true,
+    })
+    await sendAllCopyrightDeliveries(notice.intake.copyright_notice_id)
+    await publishCopyrightCasePurgeCoverage(notice.intake.copyright_notice_id)
+    await expect(purgeCopyrightCase(notice.intake.copyright_notice_id, PURGE_NOW)).resolves.toBe(
+      true,
+    )
 
     await expect(
       completeCopyrightFormScreening(attempt, {
@@ -65,25 +89,29 @@ describe('retention fences for agent results', () => {
     expect(await countTestCopyrightFormScreenings(notice.intake.copyright_notice_id)).toBe(0)
   })
 
-  it('waits on the case lock and suppresses appeal recommendation publication after erasure', async () => {
+  it('waits on the case lock and suppresses appeal recommendation publication after purge', async () => {
+    await setPageSize(100)
     const subject = await createCopyrightCaseWithAiRunSubjects()
+    await settleCopyrightCaseAiSubjectsForPurge(subject)
     await expect(
-      writeLateCopyrightAppealAfterRetentionMarker(subject.noticeId, {
+      writeLateCopyrightAppealAfterPurgeLock(subject.noticeId, {
         submissionId: subject.appealSubmissionId,
         inputSha256: Buffer.alloc(32, 11),
         promptVersion: 'test-appeal-lock-v1',
         model: 'test-model',
         recommendation: 'confirm',
-        rationale: 'Late appeal recommendation after case erasure.',
+        rationale: 'Late appeal recommendation after case purge.',
       }),
     ).resolves.toBe(false)
     expect(await countTestCopyrightAppealRecommendations(subject.appealSubmissionId)).toBe(0)
   })
 
-  it('waits on the case lock and suppresses submission guidance publication after erasure', async () => {
+  it('waits on the case lock and suppresses submission guidance publication after purge', async () => {
+    await setPageSize(100)
     const subject = await createCopyrightCaseWithAiRunSubjects()
+    await settleCopyrightCaseAiSubjectsForPurge(subject)
     const guidance: CopyrightCounterNoticeGuidance = {
-      summary: 'Late counter-notice guidance after case erasure.',
+      summary: 'Late counter-notice guidance after case purge.',
       elements: [
         { element: 'signature', status: 'present', gap: null },
         { element: 'material_identification', status: 'present', gap: null },
@@ -93,7 +121,7 @@ describe('retention fences for agent results', () => {
       risk_notes: [],
     }
     await expect(
-      writeLateCopyrightGuidanceAfterRetentionMarker(subject.noticeId, {
+      writeLateCopyrightGuidanceAfterPurgeLock(subject.noticeId, {
         submissionId: subject.counterNoticeSubmissionId,
         inputSha256: Buffer.alloc(32, 13),
         promptVersion: 'test-guidance-lock-v1',

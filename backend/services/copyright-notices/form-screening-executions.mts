@@ -94,10 +94,6 @@ export async function completeCopyrightFormScreening(
     JOIN copyright_notice_submissions submission
       ON submission.id = intake.copyright_notice_submission_id
     WHERE intake.id = ${attempt.intakeId}
-      AND NOT EXISTS (
-        SELECT 1 FROM copyright_notices erased
-        WHERE erased.id = intake.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
-      )
     RETURNING id
   `)
   const id = rows[0]?.id

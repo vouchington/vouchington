@@ -122,10 +122,6 @@ export function copyrightStaffQueueKeysSql({
         COALESCE(intent.bounced_at, intent.failed_at, intent.updated_at)
       FROM copyright_notice_delivery_work_items intent
       WHERE intent.state IN ('failed', 'bounced') AND intent.copyright_notice_id IS NOT NULL
-        AND NOT EXISTS (
-          SELECT 1 FROM copyright_notices erased
-          WHERE erased.id = intent.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
-        )
       UNION ALL
       SELECT restriction.copyright_notice_id, 'staydown_review', staydown_match.created_at
       FROM copyright_staydown_matches staydown_match

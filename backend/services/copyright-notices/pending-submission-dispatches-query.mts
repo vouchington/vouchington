@@ -48,10 +48,6 @@ export function buildPendingCopyrightSubmissionDispatchesQuery(
       SELECT true AS is_pending
       WHERE NOT EXISTS (`)
     .append(completed).append(sql`)
-        AND NOT EXISTS (
-          SELECT 1 FROM copyright_notices erased
-          WHERE erased.id = inspected.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
-        )
       LIMIT 1
     ) pending ON true
     WHERE pending.is_pending OR inspected.reached_scan_cap

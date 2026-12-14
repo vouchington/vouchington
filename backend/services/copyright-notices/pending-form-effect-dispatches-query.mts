@@ -38,7 +38,6 @@ export function buildPendingCopyrightFormEffectDispatchesQuery(
               AND intake.requester_user_id IS NOT NULL
               AND submission.kind = 'notice'
               AND submission.source_kind = 'signed_in_form'
-              AND notice.evidence_erased_at IS NULL
               AND notice.jurisdiction = 'us_dmca'
               AND char_length(notice.claimant_contact_ciphertext) > 0
               AND char_length(btrim(notice.work_description)) > 0

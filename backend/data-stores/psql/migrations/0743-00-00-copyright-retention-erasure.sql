@@ -45,10 +45,9 @@ FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_decision_rationale_mutation();
 
 COMMENT ON FUNCTION fn_reject_copyright_decision_rationale_mutation() IS 'Permits only case-purge deletion or bounded retention deletion of eligible legal rationale.';
 
--- A decision attempt can be admitted just as the case erasure worker commits. Hold the same
--- notice row lock that its FOR UPDATE conflicts with, then read the erasure fact in a fresh
--- statement. Return NULL for an erased case so its security audit still commits without new
--- legal ciphertext.
+-- A decision attempt can be admitted just as the case purge worker commits. Hold the same
+-- notice row lock that purge's delete conflicts with, then recheck whether the case still exists.
+-- Return NULL for a purged case so its security audit still commits without new legal ciphertext.
 CREATE OR REPLACE FUNCTION fn_reject_erased_copyright_decision_rationale()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE case_id UUID;
@@ -61,16 +60,12 @@ BEGIN
         WHERE link.id = NEW.copyright_notice_email_intake_id)
     ORDER BY notice.id
   LOOP
-    -- lock-reason: prevents: accepting new rationale ciphertext after case evidence erasure; writer: runLockedPage marks copyright_notices evidence erased.
+    -- lock-reason: prevents: accepting new rationale ciphertext after case purge; writer: purgeCopyrightCase deletes copyright_notices.
     PERFORM 1 FROM copyright_notices WHERE id = case_id FOR KEY SHARE;
   END LOOP;
-  IF EXISTS (SELECT 1 FROM copyright_notices erased
-    WHERE erased.evidence_erased_at IS NOT NULL
-      AND (erased.id = NEW.copyright_notice_id
-        OR erased.id IN (
-          SELECT link.copyright_notice_id FROM copyright_notice_email_intakes link
-          WHERE link.id = NEW.copyright_notice_email_intake_id))) THEN
-    RETURN NULL;
+  IF NEW.copyright_notice_id IS NOT NULL THEN
+    PERFORM 1 FROM copyright_notices WHERE id = NEW.copyright_notice_id;
+    IF NOT FOUND THEN RETURN NULL; END IF;
   END IF;
   IF NEW.copyright_notice_email_intake_id IS NOT NULL THEN
     -- lock-reason: prevents recording intake rationale after private erasure; writer:
@@ -87,4 +82,4 @@ $$;
 CREATE TRIGGER trigger_copyright_decision_rationales_skip_erased
 BEFORE INSERT ON copyright_decision_rationales
 FOR EACH ROW EXECUTE FUNCTION fn_reject_erased_copyright_decision_rationale();
-COMMENT ON FUNCTION fn_reject_erased_copyright_decision_rationale() IS 'Serializes with case erasure and suppresses fresh legal rationale ciphertext once the case records evidence_erased_at, without suppressing the security attempt.';
+COMMENT ON FUNCTION fn_reject_erased_copyright_decision_rationale() IS 'Serializes with case purge and suppresses fresh legal rationale ciphertext once the case or unlinked intake is gone, without suppressing the security attempt.';

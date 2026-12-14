@@ -74,18 +74,6 @@ export type CopyrightRetentionFamily = (typeof COPYRIGHT_RETENTION_FAMILIES)[num
 
 export type CopyrightCasePurgeJobData = { noticeId: string }
 
-export type CopyrightCasePurgeState = {
-  noticeId: string
-  phase: 'verify_children' | 'coverage' | 'pointers' | 'children' | 'final' | 'residual_parties'
-  phaseIndex: number
-  afterId: string | null
-  /** The selected FK ancestors and primary-key cursors for one child path. */
-  childFrames?: Array<{
-    values: Record<string, string | number>
-    after: Record<string, string | number> | null
-  }>
-}
-
 /** UTC calendar boundaries for one operator-managed, half-open UUIDv7 batch range. */
 export type ClassifierPartitionRange = {
   fromDate: string

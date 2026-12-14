@@ -1,10 +1,13 @@
 import type { TransactionQuery } from '@data-stores/psql'
-import type { CopyrightCasePurgeState } from '../../queues/psql/types.mts'
-import { verifyCopyrightCaseReportCoveragePage } from './retention-case-purge-coverage.mts'
+import {
+  type CopyrightCaseCoverageCursor,
+  verifyCopyrightCaseReportCoveragePage,
+} from './retention-case-purge-coverage.mts'
 import {
   COPYRIGHT_CASE_POINTER_PHASE_COUNT,
   cutCopyrightCasePointerPage,
 } from './retention-case-purge-pointers.mts'
+import type { Frame } from './retention-case-purge-child-path.mts'
 import {
   COPYRIGHT_CASE_CHILD_PHASE_COUNT,
   deleteCopyrightCaseChildPage,
@@ -13,96 +16,122 @@ import {
 import { deleteCopyrightCaseFinalTail } from './retention-case-purge-final.mts'
 import { deleteCopyrightCaseEmailThreadLinkPage } from './retention-case-purge-email-links.mts'
 import { COPYRIGHT_CASE_EMAIL_LINK_PHASE_INDEX } from './retention-case-purge-order.mts'
-import { enterCopyrightCasePurgePhase } from './retention-case-purge-phase-state.mts'
 
-type PageResult = { data: CopyrightCasePurgeState; hasMore: boolean; deferred?: boolean }
 type EligibleNotice = { id: string; jurisdiction: string; last_legal_activity_at: Date }
 
-export async function runLockedPage(
+async function verifyAllChildPages(
   query: TransactionQuery,
-  data: CopyrightCasePurgeState,
+  noticeId: string,
+  pageSize: number,
+): Promise<boolean> {
+  let phaseIndex = 0
+  let childFrames: Frame[] | undefined
+  while (phaseIndex < COPYRIGHT_CASE_CHILD_PHASE_COUNT) {
+    // oxlint-disable no-await-in-loop -- Next child page must advance from the prior bounded cursor.
+    // no-mistakes-disable-next-line query-reached-per-item: Each step scans one bounded FK-ordered child batch inside the locked purge transaction.
+    const page = await verifyCopyrightCaseChildPage(
+      query,
+      noticeId,
+      phaseIndex,
+      childFrames,
+      pageSize,
+    )
+    // oxlint-enable no-await-in-loop
+    if (page.blocked) return false
+    phaseIndex = page.nextPhaseIndex
+    childFrames = page.childFrames
+  }
+  return true
+}
+
+async function verifyAllReportCoveragePages(
+  query: TransactionQuery,
+  noticeId: string,
+  jurisdiction: string,
+  pageSize: number,
+): Promise<boolean> {
+  let cursor: CopyrightCaseCoverageCursor | null = { phaseIndex: 0, afterId: null }
+  while (cursor) {
+    // oxlint-disable no-await-in-loop -- Coverage check advances sequentially by bounded report cursor.
+    // no-mistakes-disable-next-line query-reached-per-item: Each step scans one bounded report-coverage batch inside the locked purge transaction.
+    const page = await verifyCopyrightCaseReportCoveragePage(
+      query,
+      noticeId,
+      jurisdiction,
+      cursor,
+      pageSize,
+    )
+    // oxlint-enable no-await-in-loop
+    if (!page.covered) return false
+    cursor = page.next
+  }
+  return true
+}
+
+async function cutAllPointerPages(
+  query: TransactionQuery,
+  noticeId: string,
+  pageSize: number,
+): Promise<void> {
+  let phaseIndex = 0
+  let afterId: string | null = null
+  while (phaseIndex < COPYRIGHT_CASE_POINTER_PHASE_COUNT) {
+    // no-mistakes-disable-next-line query-reached-per-item: Each step clears one bounded pointer batch inside the locked purge transaction.
+    const page = await cutCopyrightCasePointerPage(query, noticeId, phaseIndex, pageSize, afterId) // oxlint-disable-line no-await-in-loop -- Next pointer batch must see prior cuts in the same transaction.
+    phaseIndex = page.nextPhaseIndex
+    afterId = page.nextAfterId
+  }
+}
+
+async function deleteAllChildPages(
+  query: TransactionQuery,
+  noticeId: string,
+  pageSize: number,
+): Promise<void> {
+  let phaseIndex = 0
+  let childFrames: Frame[] | undefined
+  while (phaseIndex < COPYRIGHT_CASE_CHILD_PHASE_COUNT) {
+    if (phaseIndex === COPYRIGHT_CASE_EMAIL_LINK_PHASE_INDEX) {
+      // no-mistakes-disable-next-line query-reached-per-item: Each step clears one bounded thread-link batch inside the locked purge transaction.
+      const deleted = await deleteCopyrightCaseEmailThreadLinkPage(query, noticeId) // oxlint-disable-line no-await-in-loop -- Thread-link cleanup drains before subsequent child batches.
+      if (!deleted) phaseIndex += 1
+      childFrames = undefined
+      continue
+    }
+    // oxlint-disable no-await-in-loop -- Next child batch must see the prior deletion under the same locks.
+    // no-mistakes-disable-next-line query-reached-per-item: Each step deletes one bounded FK-ordered child batch inside the locked purge transaction.
+    const page = await deleteCopyrightCaseChildPage(
+      query,
+      noticeId,
+      phaseIndex,
+      childFrames,
+      pageSize,
+    )
+    // oxlint-enable no-await-in-loop
+    phaseIndex = page.nextPhaseIndex
+    childFrames = page.childFrames
+  }
+}
+
+async function clearAndDeleteCaseChildren(
+  query: TransactionQuery,
+  noticeId: string,
+  pageSize: number,
+): Promise<void> {
+  await cutAllPointerPages(query, noticeId, pageSize)
+  await deleteAllChildPages(query, noticeId, pageSize)
+}
+
+/** Verify blockers and coverage, cut FK cycles, delete children, and delete the notice root in one transaction. */
+export async function runCopyrightCasePurge(
+  query: TransactionQuery,
   notice: EligibleNotice,
   pageSize: number,
-): Promise<PageResult> {
-  switch (data.phase) {
-    case 'verify_children': {
-      if (data.phaseIndex >= COPYRIGHT_CASE_CHILD_PHASE_COUNT)
-        return {
-          data: enterCopyrightCasePurgePhase(data, 'coverage'),
-          hasMore: true,
-        }
-      const page = await verifyCopyrightCaseChildPage(
-        query,
-        data.noticeId,
-        data.phaseIndex,
-        data.childFrames,
-        pageSize,
-      )
-      if (page.blocked) return { data, hasMore: false }
-      return {
-        data: { ...data, phaseIndex: page.nextPhaseIndex, childFrames: page.childFrames },
-        hasMore: true,
-      }
-    }
-    case 'coverage':
-      return verifyCopyrightCaseReportCoveragePage(query, data, notice.jurisdiction, pageSize)
-    case 'pointers': {
-      if (data.phaseIndex >= COPYRIGHT_CASE_POINTER_PHASE_COUNT)
-        return { data: enterCopyrightCasePurgePhase(data, 'children'), hasMore: true }
-      const page = await cutCopyrightCasePointerPage(
-        query,
-        data.noticeId,
-        data.phaseIndex,
-        pageSize,
-        data.afterId,
-      )
-      return {
-        data: { ...data, phaseIndex: page.nextPhaseIndex, afterId: page.nextAfterId },
-        hasMore: true,
-      }
-    }
-    case 'children': {
-      if (data.phaseIndex >= COPYRIGHT_CASE_CHILD_PHASE_COUNT)
-        return {
-          data: enterCopyrightCasePurgePhase(data, 'final'),
-          hasMore: true,
-        }
-      if (data.phaseIndex === COPYRIGHT_CASE_EMAIL_LINK_PHASE_INDEX) {
-        const deleted = await deleteCopyrightCaseEmailThreadLinkPage(query, data.noticeId)
-        return {
-          data: {
-            ...data,
-            phaseIndex: deleted ? data.phaseIndex : data.phaseIndex + 1,
-            childFrames: undefined,
-            afterId: null,
-          },
-          hasMore: true,
-        }
-      }
-      const page = await deleteCopyrightCaseChildPage(
-        query,
-        data.noticeId,
-        data.phaseIndex,
-        data.childFrames,
-        pageSize,
-      )
-      return {
-        data: {
-          ...data,
-          phaseIndex: page.nextPhaseIndex,
-          afterId: null,
-          childFrames: page.childFrames,
-        },
-        hasMore: true,
-      }
-    }
-    case 'final':
-      await deleteCopyrightCaseFinalTail(query, data.noticeId)
-      return {
-        data: enterCopyrightCasePurgePhase(data, 'residual_parties'),
-        hasMore: true,
-      }
-    case 'residual_parties':
-      throw new Error('Residual case parties are handled after the live notice is gone')
-  }
+): Promise<boolean> {
+  if (!(await verifyAllChildPages(query, notice.id, pageSize))) return false
+  if (!(await verifyAllReportCoveragePages(query, notice.id, notice.jurisdiction, pageSize)))
+    return false
+  await clearAndDeleteCaseChildren(query, notice.id, pageSize)
+  await deleteCopyrightCaseFinalTail(query, notice.id)
+  return true
 }

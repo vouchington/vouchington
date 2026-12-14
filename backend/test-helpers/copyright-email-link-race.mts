@@ -1,16 +1,20 @@
 import type pg from 'pg'
 import { writePool } from '@data-stores/psql'
+import { createTestUser } from './index.mts'
 import { appendCopyrightEmailIntakeRecommendation } from '../services/copyright-notices/email-recommendations.mts'
+import { rejectCopyrightEmailCorrespondence } from '../services/copyright-notices/email-correspondence-rejection.mts'
+import { purgeCopyrightCase } from '../services/copyright-notices/retention-case-purge-page.mts'
+import { publishCopyrightCasePurgeCoverage } from './services/copyright-notices/retention-case-purge-fixture.mts'
 import { linkCopyrightEmailIntakeToNotice } from './copyright-email-intake-link.mts'
-import { markTestCopyrightNoticeErasedAndCommit } from './copyright-email-manual-association.mts'
 import { runPoolObservationExclusively } from '@vouchington/postgres/testing'
 
 /** Commit a real link after the writer reads its absent link, before it takes the intake lock. */
 export async function appendCopyrightEmailAfterConcurrentLink(
   input: Parameters<typeof appendCopyrightEmailIntakeRecommendation>[0],
   noticeId: string,
-  erased: boolean,
+  purged: boolean,
 ): Promise<boolean> {
+  const moderator = purged ? await createTestUser({ extraRoles: ['moderator'] }) : null
   return runPoolObservationExclusively(async () => {
     let linked = false
     const restorations = new Map<pg.PoolClient, () => void>()
@@ -44,7 +48,23 @@ export async function appendCopyrightEmailAfterConcurrentLink(
             linkKind: 'thread',
           })
           if (!inserted) throw new Error('Expected owned concurrent thread link')
-          if (erased) await markTestCopyrightNoticeErasedAndCommit(noticeId)
+          if (moderator) {
+            await rejectCopyrightEmailCorrespondence({
+              currentUser: moderator,
+              intakeId: input.intakeId,
+              kind: 'supplement',
+              recommendationId: null,
+              manualFallbackReason: 'Resolved before purge race.',
+              rationale: 'No correspondence remains pending.',
+            })
+            await publishCopyrightCasePurgeCoverage(noticeId)
+            const purgeOutcome = await purgeCopyrightCase(
+              noticeId,
+              new Date('2100-01-01T12:00:00.000Z'),
+            )
+            if (purgeOutcome !== true)
+              throw new Error(`Expected notice purge, got ${String(purgeOutcome)}`)
+          }
           return result
         })
       }) as pg.PoolClient['query']

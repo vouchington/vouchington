@@ -97,7 +97,7 @@ export async function admitCopyrightEmailCorrespondence(input: {
   const { rows: notices } = await transaction<{ jurisdiction: string }>(sql`
     /* admitCopyrightEmailCorrespondence:lockNotice */
     SELECT jurisdiction FROM copyright_notices
-    WHERE id = ${owners[0].copyright_notice_id} AND evidence_erased_at IS NULL FOR UPDATE
+    WHERE id = ${owners[0].copyright_notice_id} FOR UPDATE
   `)
   assert(notices[0], 404, missingCorrespondence)
   const { rows } =

@@ -1,9 +1,10 @@
 import { createTestUser } from '@voucha/test-helpers'
 import {
   createCopyrightNoticeForManualAssociation,
-  markTestCopyrightNoticeErasedAndCommit,
   searchTestCopyrightAssociationsInTimeZone,
 } from '@voucha/test-helpers/copyright-email-manual-association'
+import { publishCopyrightCasePurgeCoverage } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
+import { purgeCopyrightCase } from './retention-case-purge-page.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { randomUUID } from 'node:crypto'
 import { encodeScopedUuidCursor } from '@modules/pagination'
@@ -13,7 +14,7 @@ import { searchCopyrightNoticeAssociationTargets } from './association-search.mt
 import { copyrightSweepConfig } from './work-limits.mts'
 
 describe('copyright notice association search', () => {
-  it('finds an eligible notice by its work without exposing erased or UK cases', async () => {
+  it('finds an eligible notice by its work without exposing purged or UK cases', async () => {
     const moderator = await createTestUser({ extraRoles: ['moderator'] })
     const workDescription = `searched-work-${randomUUID()}`
     const window = createTestUuidWindow()
@@ -29,7 +30,10 @@ describe('copyright notice association search', () => {
     )
     const page = await searchCopyrightNoticeAssociationTargets(moderator, workDescription, after)
     expect(page.copyright_notices).toContainEqual(expect.objectContaining({ id: noticeId }))
-    await markTestCopyrightNoticeErasedAndCommit(noticeId)
+    await publishCopyrightCasePurgeCoverage(noticeId)
+    await expect(purgeCopyrightCase(noticeId, new Date('2100-01-01T12:00:00.000Z'))).resolves.toBe(
+      true,
+    )
     expect(
       (await searchCopyrightNoticeAssociationTargets(moderator, workDescription, after))
         .copyright_notices,

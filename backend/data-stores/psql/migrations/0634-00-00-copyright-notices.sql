@@ -43,7 +43,6 @@ CREATE TABLE copyright_notices (
   territorial_public_explanation_ciphertext text,
   last_lifecycle_activity_at timestamptz,
   last_legal_activity_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  evidence_erased_at timestamptz,
   last_guest_capability_activity_at timestamptz,
   claimant_user_id uuid REFERENCES users(id) ON DELETE SET NULL,
   claimant_display_name text,
@@ -148,7 +147,6 @@ CREATE TABLE copyright_notice_storage_objects (
   storage_key text NOT NULL UNIQUE CHECK (char_length(storage_key) BETWEEN 1 AND 1024 AND NOT starts_with(storage_key, 'erased:')),
   is_deletion_claimed boolean NOT NULL DEFAULT false,
   case_purge_key uuid CHECK (case_purge_key IS NULL OR is_deletion_claimed),
-  reference_generation bigint NOT NULL DEFAULT 0 CHECK (reference_generation >= 0),
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL
 );
 CREATE INDEX idx_copyright_notice_storage_objects__purge_deletion
@@ -162,7 +160,6 @@ CREATE TRIGGER trigger_copyright_notice_storage_objects_key_immutable
 COMMENT ON TABLE copyright_notice_storage_objects IS 'One private evidence-bucket object identity shared by every intake or artifact that references its unique storage key.';
 COMMENT ON COLUMN copyright_notice_storage_objects.storage_key IS 'Unique private object-storage key; the row is deleted only after no intake or artifact references it.';
 COMMENT ON COLUMN copyright_notice_storage_objects.is_deletion_claimed IS 'One-way fence against new references while bounded physical version deletion is in progress; the existing reference remains until deletion completes.';
-COMMENT ON COLUMN copyright_notice_storage_objects.reference_generation IS 'Per-object mutation version for bounded ownership proof before the one-way deletion claim.';
 
 CREATE TABLE copyright_notice_evidence_artifacts (
   copyright_notice_id uuid NOT NULL,
@@ -778,39 +775,39 @@ BEGIN
 END;
 $$;
 
-CREATE FUNCTION fn_update_copyright_storage_reference_generation()
+CREATE FUNCTION fn_update_copyright_orphaned_storage_object()
 RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   old_object_id uuid;
   new_object_id uuid;
 BEGIN
-  IF TG_OP <> 'INSERT' THEN
-    old_object_id := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;
-  END IF;
+  old_object_id := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;
   IF TG_OP <> 'DELETE' THEN
     new_object_id := NULLIF(to_jsonb(NEW) ->> TG_ARGV[0], '')::uuid;
   END IF;
-  IF old_object_id IS NOT NULL AND old_object_id IS DISTINCT FROM new_object_id THEN
-    UPDATE copyright_notice_storage_objects
-      SET reference_generation = reference_generation + 1 WHERE id = old_object_id;
-    -- The reference-generation UPDATE owns the object row. A fresh statement sees all
-    -- committed reference changes from a competing unlink before claiming the orphan.
-    IF current_setting('app.copyright_case_purge_claim_objects', true) = 'on'
-      AND fn_copyright_case_purge_permitted(TG_TABLE_NAME)
-      AND NOT EXISTS (SELECT 1 FROM copyright_notice_evidence_artifacts artifact
-        WHERE artifact.storage_object_id = old_object_id)
-      AND NOT EXISTS (SELECT 1 FROM copyright_notice_email_intakes intake
-        WHERE intake.raw_storage_object_id = old_object_id)
+  IF old_object_id IS NOT NULL
+    AND old_object_id IS DISTINCT FROM new_object_id
+    AND current_setting('app.copyright_case_purge_claim_objects', true) = 'on'
+    AND fn_copyright_case_purge_permitted(TG_TABLE_NAME)
+  THEN
+    -- lock-reason: prevents: claiming a storage object while another transaction attaches a reference; writer: fn_reject_copyright_missing_storage_object locks copyright_notice_storage_objects FOR UPDATE before inserting a reference.
+    PERFORM 1 FROM copyright_notice_storage_objects
+    WHERE id = old_object_id FOR UPDATE;
+    IF NOT EXISTS (
+        SELECT 1 FROM copyright_notice_evidence_artifacts artifact
+        WHERE artifact.storage_object_id = old_object_id
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM copyright_notice_email_intakes intake
+        WHERE intake.raw_storage_object_id = old_object_id
+      )
     THEN
       UPDATE copyright_notice_storage_objects
       SET is_deletion_claimed = true,
         case_purge_key = current_setting('app.copyright_case_purge_notice_id')::uuid
-      WHERE id = old_object_id AND NOT is_deletion_claimed;
+      WHERE id = old_object_id
+        AND NOT is_deletion_claimed;
     END IF;
-  END IF;
-  IF new_object_id IS NOT NULL AND new_object_id IS DISTINCT FROM old_object_id THEN
-    UPDATE copyright_notice_storage_objects
-      SET reference_generation = reference_generation + 1 WHERE id = new_object_id;
   END IF;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
@@ -950,9 +947,9 @@ CREATE TRIGGER trigger_copyright_notice_evidence_requires_storage_object BEFORE 
 CREATE TRIGGER trigger_copyright_evidence_claimed_object_delete
   BEFORE DELETE ON copyright_notice_evidence_artifacts FOR EACH ROW
   EXECUTE FUNCTION fn_reject_copyright_claimed_storage_reference_delete('storage_object_id');
-CREATE TRIGGER trigger_copyright_evidence_object_reference_generation
-  AFTER INSERT OR UPDATE OF storage_object_id OR DELETE ON copyright_notice_evidence_artifacts
-  FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_storage_reference_generation('storage_object_id');
+CREATE TRIGGER trigger_copyright_evidence_claim_orphaned_object
+  AFTER UPDATE OF storage_object_id OR DELETE ON copyright_notice_evidence_artifacts
+  FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_orphaned_storage_object('storage_object_id');
 CREATE TRIGGER trigger_copyright_notice_assessments_immutable BEFORE UPDATE OR DELETE ON copyright_notice_submission_assessments FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_immutable_with_actor_erasure('assessed_by_id');
 
 CREATE TRIGGER trigger_copyright_notice_assessments_source BEFORE INSERT ON copyright_notice_submission_assessments FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_assessment_source();
@@ -1250,7 +1247,6 @@ COMMENT ON COLUMN copyright_notices.territorial_decided_by_id IS 'Retained staff
 COMMENT ON COLUMN copyright_notices.territorial_rationale_ciphertext IS 'Encrypted current EU or UK decision rationale retained with the case.';
 COMMENT ON COLUMN copyright_notices.territorial_public_explanation_ciphertext IS 'Encrypted public explanation of the current EU or UK decision retained with the case.';
 COMMENT ON COLUMN copyright_notices.last_lifecycle_activity_at IS 'Monotonic timestamp of the latest lifecycle event on this case, deleted when the case purges.';
-COMMENT ON COLUMN copyright_notices.evidence_erased_at IS 'Time case evidence and private fields were erased after their separate retention period; final case deletion remains governed by the legal clock.';
 COMMENT ON TABLE copyright_notice_party_identities IS 'Case participants retained through root deletion so late account holds are fenced; the same purge job deletes them before their identity owner.';
 COMMENT ON COLUMN copyright_notice_party_identities.copyright_notice_id IS 'Case whose hold participant identity is retained.';
 COMMENT ON COLUMN copyright_notice_party_identities.account_user_id IS 'Retained account identity whose legal hold may preserve this case; it does not authorize the account.';
