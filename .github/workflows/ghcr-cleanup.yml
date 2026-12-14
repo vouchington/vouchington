@@ -6,11 +6,11 @@ name: GHCR Cleanup
 # both deployment and rollback read from ECR, so deleting an old GHCR version cannot affect a
 # running service.
 #
-# Retention policy is supplied by the published vouchington-tooling script.
+# At most 200 serial deletes every two hours (2,400 per day), spaced at least one second apart.
 
 on:
   schedule:
-    - cron: '0 4 * * 1'
+    - cron: '23 */2 * * *'
   workflow_dispatch:
     inputs:
       apply:
@@ -80,7 +80,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GHCR_OWNER: ${{ github.repository_owner }}
-          GHCR_OWNER_TYPE: org
           GHCR_PACKAGES: api worker-cpu worker-io web
           GHCR_KEEP_MAIN: '30'
           GHCR_UNMERGED_MIN_AGE_DAYS: '7'
@@ -88,4 +87,4 @@ jobs:
           # so an operator can see the effect before causing it.
           APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
         run: |
-          source "$GITHUB_WORKSPACE/.github/workflows/ghcr-cleanup-prune-packages.sh"
+          bash .github/workflows/ghcr-cleanup-prune-packages.sh
