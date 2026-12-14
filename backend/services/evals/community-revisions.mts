@@ -4,9 +4,9 @@ import assert from 'http-assert'
 // Revisions are field deltas. Only edits that wrote a question can serve as candidates.
 // Keep the revision ID as the score key so two versions of one rule can run side by side.
 export async function freezeCommunityRevisions(
-  query: QueryExecutor,
   communityId: string,
   ids: string[],
+  { query }: { query: QueryExecutor },
 ) {
   assert(ids.length && new Set(ids).size === ids.length, 400, 'Select distinct prompt revisions')
   const { rows } = await query<{ key: string; candidateId: string; body: string }>(

@@ -36,7 +36,7 @@ export async function authorizeEvalScope(
 export async function authorizeEvalSet(
   currentUserId: string,
   evalSetId: string,
-  query: QueryExecutor = write,
+  { query = write }: { query?: QueryExecutor } = {},
 ) {
   const { rows } = await query<{
     id: string

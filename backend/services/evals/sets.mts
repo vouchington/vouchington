@@ -10,10 +10,14 @@ type SetInput = {
   graderKind: 'classifier' | 'topics' | 'story_choice' | 'story_post'
 }
 export async function createEvalSet(currentUserId: string, input: SetInput) {
-  return (await insertEvalSet(currentUserId, input, write)).id
+  return (await insertEvalSet(currentUserId, input, { query: write })).id
 }
 
-export async function insertEvalSet(currentUserId: string, input: SetInput, query: QueryExecutor) {
+export async function insertEvalSet(
+  currentUserId: string,
+  input: SetInput,
+  { query }: { query: QueryExecutor },
+) {
   const administrator = await authorizeEvalScope(currentUserId, input.communityId, query)
   const { precisionFloor = 0.8 } = input
   validatePrecisionFloor(precisionFloor)

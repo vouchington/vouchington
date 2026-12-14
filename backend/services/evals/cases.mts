@@ -1,10 +1,9 @@
 import { freezeCommunityRevisions } from './community-revisions.mts'
 import {
   freezeClassifierCandidates,
-  type ClassifierCandidateInput,
+  type CaseInput,
   type FrozenClassifierCandidate,
 } from './case-candidates.mts'
-import { freezeTopics, type Capture } from './topic-candidates.mts'
 import { insertEvalSet } from './sets.mts'
 export { createEvalSet } from './sets.mts'
 import { caseSource, loadRssInput, type DirectSource } from './case-source.mts'
@@ -28,16 +27,6 @@ import { freezeTopics, type TopicCapture } from './topic-case.mts'
 export type { ScoreCriterion } from './case-candidates.mts'
 
 type Snapshot = { title: string; body: string }
-export type CaseInput = {
-  evalSetId: string
-  source: DirectSource | { kind: 'rss'; id: string } | { kind: 'story'; id: string }
-  expectedLabels: readonly string[]
-  acceptableLabels?: readonly string[]
-  forbiddenLabels?: readonly string[]
-  priority: PlannedCase['priority']
-  required: boolean
-  candidates?: ClassifierCandidateInput[]
-}
 export type EvalCase = PlannedCase & {
   input_snapshot: Snapshot & { rss_media_type?: string; moderation_texts?: string[] }
   grader_kind?: string
@@ -86,7 +75,13 @@ export async function addEvalCase(
           }
         : input.source
   await using query = await beginTransaction()
-  const { caseId, jobId } = await insertCase(currentUserId, input, query, set, source, candidates)
+  const { caseId, jobId } = await insertCase(currentUserId, input, {
+    query,
+    set,
+    source,
+    candidates,
+    storyCapture,
+  })
   await query.commit()
   if (jobId) await awaitReportedEnqueueAdmission(() => enqueue(jobId))
   return caseId
@@ -112,15 +107,15 @@ export async function addCommunityRevisionCase(
       ? await insertEvalSet(
           currentUserId,
           { communityId, classifierId, graderKind: 'classifier' },
-          query,
+          { query },
         )
-      : await authorizeEvalSet(currentUserId, input.set_id, query)
+      : await authorizeEvalSet(currentUserId, input.set_id, { query })
   assert(
     set.community_id === communityId && set.classifier_id === classifierId,
     404,
     'Eval set unavailable',
   )
-  const candidates = await freezeCommunityRevisions(query, communityId, input.revision_ids)
+  const candidates = await freezeCommunityRevisions(communityId, input.revision_ids, { query })
   const { jobId } = await insertCase(
     currentUserId,
     {
@@ -130,10 +125,7 @@ export async function addCommunityRevisionCase(
       priority: 'medium',
       required: true,
     },
-    query,
-    set,
-    input.source,
-    freezeClassifierCandidates(candidates),
+    { query, set, source: input.source, candidates: freezeClassifierCandidates(candidates) },
   )
   await query.commit()
   if (jobId) await awaitReportedEnqueueAdmission(() => enqueue(jobId))
@@ -143,10 +135,19 @@ export async function addCommunityRevisionCase(
 async function insertCase(
   currentUserId: string,
   input: CaseInput,
-  query: QueryExecutor,
-  set: AuthorizedEvalSet,
-  source: Parameters<typeof caseSource>[0],
-  candidates: FrozenClassifierCandidate[],
+  {
+    query,
+    set,
+    source,
+    candidates,
+    storyCapture,
+  }: {
+    query: QueryExecutor
+    set: AuthorizedEvalSet
+    source: Parameters<typeof caseSource>[0]
+    storyCapture?: StoryPostCaptureResult | undefined
+    candidates: FrozenClassifierCandidate[]
+  },
 ) {
   const { maxCases } = getEvalConfig()
   // Best-effort admission. Concurrent additions can each see room under the same limit.

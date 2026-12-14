@@ -31,7 +31,7 @@ type Request = {
 
 export async function requestEvalRun(actor: string, request: Request, enqueue = enqueueEvalJob) {
   await using query = await beginTransaction()
-  const set = await authorizeEvalSet(actor, request.evalSetId, query)
+  const set = await authorizeEvalSet(actor, request.evalSetId, { query })
   const jobId = await admitEvalRun(actor, request, { query, set })
   await query.commit()
   await awaitReportedEnqueueAdmission(() => enqueue(jobId))
