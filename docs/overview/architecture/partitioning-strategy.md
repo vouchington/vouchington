@@ -10,6 +10,13 @@ partition declarations, and unbounded-table policies live in
   Most of their rows expire within 30 days, and none are subject to holds. Create their ranges
   ahead of writes and drop whole ranges past retention. Adding a table to this list requires the
   owner's approval.
+- Crawl monthly retirement avoids holding `ACCESS EXCLUSIVE` across bulk cleanup. `crawl_chunks`
+  and `crawls` check their in-flight guards unlocked, drain inbound foreign-key references in
+  bounded completion-guarded batches ahead of the final locked transaction (deferring with
+  `cleanup-pending` until drained), and bound the final guarded `DETACH`/`DROP` with `lock_timeout`
+  (`lock-contention` on contention). `rss_feed_crawls` has no pre-detach cleanup and keeps
+  `lock_timeout`-bounded transactional retirement because its outgoing foreign keys (`rss_feeds`,
+  `urls`) and RSS feed hard-delete parent scans make concurrent detach unsafe.
 - Start every other table unsplit. When its only unique key is its UUIDv7 key, use
   `PARTITION BY RANGE` on that key with one `DEFAULT` child. A later split can then use the
   existing parent. When a table needs another unique key, such as a provider event ID, use an

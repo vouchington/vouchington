@@ -6,12 +6,18 @@ import {
 import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
 import { beforeRetireMonthlyPartition } from './before-retire-monthly-partition.mts'
-import { lockMonthlyPartitionParent } from './lock-monthly-partition-parent.mts'
+import {
+  isSupportedMonthlyPartitionParent,
+  lockMonthlyPartitionParent,
+  UnsupportedMonthlyPartitionLockError,
+} from './lock-monthly-partition-parent.mts'
 import {
   getPartitionDropRefusal,
   type PartitionDropCandidate,
   type PartitionDropRefusal,
 } from './partition-drop-guard.mts'
+
+export const DEFAULT_RETIREMENT_LOCK_TIMEOUT_MS = 2_000
 
 /** The caller owns the transaction and commits only after this guarded detach succeeds. */
 export async function guardAndRetireMonthlyPartition(
@@ -19,7 +25,19 @@ export async function guardAndRetireMonthlyPartition(
   candidate: PartitionDropCandidate,
   policy: PartitionDropPolicy | undefined,
   referenceDate: Date,
+  lockTimeoutMs: number = DEFAULT_RETIREMENT_LOCK_TIMEOUT_MS,
 ): Promise<PartitionDropRefusal | null> {
+  if (!Number.isSafeInteger(lockTimeoutMs) || lockTimeoutMs < 1) {
+    throw new RangeError('lockTimeoutMs must be a positive safe integer')
+  }
+  const table = assertSafeSqlIdentifier(candidate.table)
+  if (!isSupportedMonthlyPartitionParent(table)) {
+    throw new UnsupportedMonthlyPartitionLockError(table)
+  }
+  await transaction(
+    "/* cleanupPartitions:lockBudget */ SELECT set_config('lock_timeout', $1, true)",
+    [`${lockTimeoutMs}ms`],
+  )
   await lockMonthlyPartitionForRetirement(transaction, candidate)
   const reason = await getPartitionDropRefusal(transaction, candidate, policy, referenceDate)
   if (reason) return reason

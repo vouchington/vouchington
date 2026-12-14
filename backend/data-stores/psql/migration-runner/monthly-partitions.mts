@@ -5,7 +5,16 @@ import { PARTITION_DROP_POLICIES } from '../config-driven/utils/partition-drop-p
 import { beginTransaction, write } from '../setup.mts'
 import type { QueryExecutor } from '../types.mts'
 import { guardAndRetireMonthlyPartition } from './guard-and-retire-monthly-partition.mts'
-import { getPartitionDropAgeRefusal, type PartitionDropCandidate } from './partition-drop-guard.mts'
+import {
+  drainMonthlyPartitionReferences,
+  hasPreDetachReferenceDrain,
+  type DrainMonthlyPartitionReferencesOptions,
+} from './drain-monthly-partition-references.mts'
+import {
+  getPartitionDropAgeRefusal,
+  getPartitionDropRefusal,
+  type PartitionDropCandidate,
+} from './partition-drop-guard.mts'
 import {
   listMonthlyDropCandidates,
   type PartitionCleanupPage,
@@ -25,7 +34,9 @@ export async function cleanupPartitions(
   },
 ): Promise<PartitionCleanupPage> {
   const retireOne = (candidate: PartitionDropCandidate) =>
-    retireMonthlyPartitionCandidate(candidate, referenceDate)
+    retireMonthlyPartitionCandidate(candidate, referenceDate, beginTransaction, {
+      query: options.query,
+    })
   const page = await listMonthlyDropCandidates(
     options.query ?? write,
     options.limit ?? DEFAULT_PARTITION_CLEANUP_LIMIT,
@@ -55,18 +66,36 @@ export async function retireMonthlyPartitionCandidate(
   candidate: PartitionDropCandidate,
   referenceDate: Date,
   begin: typeof beginTransaction = beginTransaction,
+  options: {
+    query?: QueryExecutor
+    drain?: DrainMonthlyPartitionReferencesOptions
+    lockTimeoutMs?: number
+  } = {},
 ): Promise<PartitionDropOutcome> {
   const base = { table: candidate.table, partition: candidate.partition }
   const policy = PARTITION_DROP_POLICIES[candidate.table]
   const preflightReason = getPartitionDropAgeRefusal(candidate, policy, referenceDate)
   if (preflightReason) return { ...base, outcome: 'refused', reason: preflightReason }
   try {
+    if (hasPreDetachReferenceDrain(candidate.table)) {
+      const unlockedQuery = options.query ?? write
+      const preflightGuard = await getPartitionDropRefusal(
+        unlockedQuery,
+        candidate,
+        policy,
+        referenceDate,
+      )
+      if (preflightGuard) return { ...base, outcome: 'refused', reason: preflightGuard }
+      const drained = await drainMonthlyPartitionReferences(unlockedQuery, candidate, options.drain)
+      if (drained.pending) return { ...base, outcome: 'refused', reason: 'cleanup-pending' }
+    }
     await using transaction = await begin()
     const reason = await guardAndRetireMonthlyPartition(
       transaction,
       candidate,
       policy,
       referenceDate,
+      options.lockTimeoutMs,
     )
     if (reason) {
       return { ...base, outcome: 'refused', reason }
