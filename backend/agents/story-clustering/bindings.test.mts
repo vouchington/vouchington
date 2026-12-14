@@ -6,7 +6,7 @@ import {
   makeStoryClusteringVectors,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/story-clustering-fixture'
 import { describe, expect, it } from 'vitest'
-import { buildStoryClusteringBindings } from './bindings.mts'
+import { buildStoryClusteringBindings, buildStoryClusteringFrozenChoice } from './bindings.mts'
 
 type StoryClusteringPromptCandidate = Parameters<
   typeof buildStoryClusteringBindings
@@ -175,5 +175,23 @@ describe('buildStoryClusteringBindings (real PG)', () => {
         promptTemplate: 'Is it {{candidate}}?',
       }),
     ).rejects.toThrow('placeholder')
+  })
+
+  it('rejects invalid or duplicate candidate keys in frozen choice rendering', async () => {
+    await expect(
+      buildStoryClusteringFrozenChoice({
+        incoming: { title: 'Incoming', body: 'Body', feedTitle: null, publishedAt: null },
+        candidates: [
+          {
+            key: 'none',
+            title: 'Invalid none',
+            body: '',
+            feedTitle: null,
+            publishedAt: null,
+          },
+        ],
+        promptTemplate: PROMPT,
+      }),
+    ).rejects.toThrow('Invalid story clustering candidate key')
   })
 })

@@ -246,5 +246,14 @@ describe('offline eval threshold curves', () => {
       upper: [],
       suggestion: { lower: 0.7, upper: null },
     })
+
+    expect(() =>
+      evalStoryChoiceThresholds(
+        'p1',
+        [{ id: 'c1', expected_labels: ['story:s1'] }],
+        [{ ...attempts[0]!, candidate_scores: { 'story:s1': 1.1 } }],
+        0.5,
+      ),
+    ).toThrow('probability')
   })
 })

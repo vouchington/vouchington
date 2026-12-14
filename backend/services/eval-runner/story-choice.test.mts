@@ -208,9 +208,31 @@ describe('story choice eval grader', () => {
           { key: 'none', probability: 0.02 },
         ],
       },
+      {
+        scores: [{ key: 'story:s1', probability: 'bad' }],
+      },
+      {
+        scores: [
+          { key: 'none', probability: 0.5 },
+          { key: 'none', probability: 0.5 },
+        ],
+      },
     ]) {
       expect(() => gradeStoryChoice(snapshot, invalid, 0.65)).toThrow(Error)
     }
+    const validScores = {
+      scores: [
+        { key: 'story:s1', probability: 0.9 },
+        { key: 'rss_feed_item:i2', probability: 0.05 },
+        { key: 'none', probability: 0.05 },
+      ],
+    }
+    expect(() => gradeStoryChoice({ ...snapshot, expected_labels: [] }, validScores, 0.65)).toThrow(
+      TypeError,
+    )
+    expect(() =>
+      gradeStoryChoice({ ...snapshot, expected_labels: ['story:missing'] }, validScores, 0.65),
+    ).toThrow(TypeError)
   })
 
   it('accepts rounded distributions at the 0.99 and 1.01 tolerance boundaries', () => {
@@ -232,12 +254,28 @@ describe('story choice eval grader', () => {
     }
   })
 
-  it('rejects missing candidates or {{candidate}} template placeholders', async () => {
+  it('rejects missing candidates, invalid candidates, oversized slates, and {{candidate}} placeholders', async () => {
     await expect(prepareStoryChoiceRequest('Pick {{candidate}}', snapshot)).rejects.toThrow(
       TypeError,
     )
     await expect(
       prepareStoryChoiceRequest('Choose a story.', { ...snapshot, candidate_snapshot: [] }),
     ).rejects.toThrow(TypeError)
+    await expect(
+      prepareStoryChoiceRequest('Choose a story.', {
+        ...snapshot,
+        candidate_snapshot: [{ key: 'none', title: 'None', body: '' }],
+      }),
+    ).rejects.toThrow(TypeError)
+    await expect(
+      prepareStoryChoiceRequest('Choose a story.', {
+        ...snapshot,
+        candidate_snapshot: Array.from({ length: 700 }, (_, i) => ({
+          key: `story:${'a'.repeat(40)}${i}`,
+          title: 'Story',
+          body: 'Body',
+        })),
+      }),
+    ).rejects.toThrow(RangeError)
   })
 })

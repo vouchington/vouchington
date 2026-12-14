@@ -1,6 +1,12 @@
 import type { Dependencies } from './dispatch.mts'
 import { describe, it, expect, onTestFinished, vi } from 'vitest'
-import { createEvalSet, listEvalAttempts, listEvalRuns, scoreEvalRun } from '@services/evals'
+import {
+  createEvalSet,
+  listEvalAttempts,
+  listEvalRuns,
+  scoreEvalRun,
+  updateEvalCaseExpectedLabels,
+} from '@services/evals'
 import { autotaggerPaidLimitsConfig } from '@services/autotagger/limits-config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
@@ -115,6 +121,10 @@ describe('topic sets', () => {
     expect(results).toMatchObject([
       { passed: false, grader_detail: { unexpected: ['d'], forbidden: ['d'], missing: [] } },
     ])
+    await updateEvalCaseExpectedLabels(id, evalSetId, caseId, ['b'])
+    await expect(updateEvalCaseExpectedLabels(id, evalSetId, caseId, ['c'])).rejects.toMatchObject({
+      status: 400,
+    })
   })
   it.each(['anthropic', 'openai', 'gemini'] as const)(
     'batches frozen post topics with %s',
