@@ -8,7 +8,8 @@ import { beginTransaction } from '@data-stores/psql'
 export function createSemanticWindowEmbedding(): number[] {
   const coordinates = [...randomBytes(32)].map(value => value / 255 - 0.5)
   const magnitude = Math.hypot(...coordinates)
-  return [...coordinates.map(value => value / magnitude), ...Array<number>(1504).fill(0)]
+  const normalized = coordinates.map(value => value / magnitude)
+  return Array.from({ length: 1536 }, (_, index) => normalized[index] ?? 0)
 }
 
 /** Ownership-scoped embedded rows for candidate caps and selective post-filter tests. */
