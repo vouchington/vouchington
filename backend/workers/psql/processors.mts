@@ -17,7 +17,6 @@ import {
 } from '@data-stores/psql/migrate'
 import {
   runDataRetentionCleanup,
-  runVoteRetentionCleanupPage,
   type VoteRetentionCleanupOptions,
   type AgentModerationRetentionOptions,
   type DataRetentionCleanupOptions,
@@ -25,7 +24,7 @@ import {
 import { admitDataRetentionContinuations } from './processors/data-retention-continuation.mts'
 import {
   enqueueVoteRetentionContinuationIfNeeded,
-  requireVoteRetentionSelection,
+  processVoteRetentionContinuation,
 } from './processors/vote-retention.mts'
 import {
   processAgentModerationRetentionContinuation,
@@ -99,8 +98,6 @@ export default async function processPsql(
     }
     case 'dataRetentionCleanup': {
       await dataRetentionConfig.waitForInitialization()
-      if (data?.copyrightHistoryFamily || data?.continuation?.copyrightHistory)
-        return processCopyrightHistoryRetention(data, jobId, options?.copyright?.limits)
       if (data?.cadence === 'monthly' || data?.continuation?.monthlyRetention)
         return processMonthlyDataRetention(data, jobId, options?.retention)
       const copyrightFamilies = data?.continuation?.copyrightFamilies
@@ -160,18 +157,8 @@ export default async function processPsql(
     }
     case 'continueAgentModerationRetentionCleanup':
       return processAgentModerationRetentionContinuation(data, options?.agentModeration)
-    case 'continueVoteRetentionCleanup': {
-      const selection = requireVoteRetentionSelection(data)
-      // ast-grep-ignore: no-three-sequential-awaits -- initialization publishes batch_size and max_batches_per_run read by getDataRetentionLimits; the bounded page result supplies the continuation cursor
-      await dataRetentionConfig.waitForInitialization()
-      const result = await runVoteRetentionCleanupPage(
-        getDataRetentionLimits(),
-        selection,
-        options?.vote,
-      )
-      await enqueueVoteRetentionContinuationIfNeeded(result, jobId)
-      return result
-    }
+    case 'continueVoteRetentionCleanup':
+      return processVoteRetentionContinuation(data, jobId, options?.vote)
     case 'refreshMaterializedView': {
       if (!data?.viewName) {
         throw new Error('refreshMaterializedView job requires data.viewName')
@@ -188,6 +175,8 @@ export default async function processPsql(
     }
     case 'releaseModerationTransparencyDays':
       return releaseModerationTransparencyDays()
+    case 'copyright.history-retention':
+      return processCopyrightHistoryRetention(data, options?.copyright?.limits)
     case 'aiRetentionContinuation':
     case 'cleanupDeletedConversations':
     case 'cleanupOperationalTombstones':

@@ -1,8 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import {
+  COPYRIGHT_HISTORY_RETENTION_JOB_NAME,
+  copyrightHistoryRetentionContinuationJobId,
+} from '@queues/psql/config'
 import { enqueueDataRetentionCleanupContinuation } from '@queues/psql/enqueues'
 import { psql } from '@queues/psql/queues'
-import type { PsqlRetentionJobData } from '@queues/psql/types'
+import type {
+  CopyrightHistoryCursor,
+  CopyrightHistoryRetentionJobData,
+  PsqlRetentionJobData,
+} from '@queues/psql/types'
+import { copyrightConfig } from '@services/copyright-notices/config'
 import {
   createCopyrightRetentionContinuationFixture,
   createCopyrightInactiveRetentionFixture,
@@ -11,15 +20,25 @@ import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/c
 import { readCopyrightOperationalRow } from '@voucha/test-helpers/copyright-operational-retention'
 import { loseNextPsqlJobAddReplyForTest } from '@voucha/test-helpers/injected-failures'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/index'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { commitCopyrightEmailReceiptErasureMarker } from '@voucha/test-helpers/copyright-email-retention-state'
 import {
+  bounceTestCopyrightEmailIntakeReply,
+  declineTestCopyrightEmailIntake,
+} from '@voucha/test-helpers/services/copyright-notices/declined-email-intake'
+import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
+import {
+  readCaselessCopyrightReplay,
   readRetainedRepeatReviewRationales,
+  seedExpiredCaselessCopyrightReplay,
   seedExpiredRepeatReview,
 } from '@voucha/test-helpers/copyright-caseless-history'
 import processPsql from '../processors.mts'
 
 describe('copyright retention continuation', () => {
   useCopyrightOperationalCursorReservation()
-  it('continues across a full protected page with no case work', async () => {
+  useCopyrightEvidenceBucket()
+  it('continues across a full protected repeatReviews page without daily fields or cross-family effects', async () => {
     const [reviewer, first, second, third, eligible] = await Promise.all([
       createTestUserDirect({ extraRoles: ['moderator'] }),
       createTestUserDirect(),
@@ -37,52 +56,65 @@ describe('copyright retention continuation', () => {
       seedExpiredRepeatReview(third.id, reviewer.id, 'current', date(1971, 2)),
       seedExpiredRepeatReview(eligible.id, reviewer.id, 'none', date(1971, 3)),
     ])
-    const runId = randomUUID()
-    const childId = `data-retention-copyright__${runId}__2`
-    const lastId = `data-retention-copyright__${runId}__3`
-    onTestFinished(async () => {
-      await Promise.all([childId, lastId].map(async id => (await psql.getJob(id))?.remove()))
-    })
-    const before = date(1977, 3).toISOString()
-    const after = { id: firstId, outcomeAt: date(1971, -1).toISOString() }
-    const options = { copyright: { limits: { batchSize: 2, maxBatches: 1 } } }
-    const start = await processPsql(
-      'dataRetentionCleanup',
-      {
-        continuation: {
-          runId,
-          step: 1,
-          activeClassifierSweeps: [],
-          activeMembershipFamilies: [],
-          activePostModerationKinds: [],
-          copyrightHistory: { family: 'repeatReviews', before, after },
-        },
-      },
-      undefined,
-      runId,
-      options,
+    const declined = await declineTestCopyrightEmailIntake()
+    await bounceTestCopyrightEmailIntakeReply(declined.intentId)
+    await commitCopyrightEmailReceiptErasureMarker(declined.intakeId)
+    const replayId = await seedExpiredCaselessCopyrightReplay(
+      declined.intentId,
+      reviewer.id,
+      date(1971, 4),
     )
-    expect(start).toMatchObject({ scanned: 2, retired: 0, next: { id: secondId } })
-    const child = await psql.getJob(childId)
-    expect(child?.data).toMatchObject({
-      continuation: {
-        copyrightHistory: { family: 'repeatReviews', before, after: { id: secondId } },
-      },
+
+    const before = date(1977, 4).toISOString()
+    const after = { id: firstId, outcomeAt: date(1971, -1).toISOString() }
+    const createdJobIds: string[] = []
+    onTestFinished(async () => {
+      await Promise.all(createdJobIds.map(async id => (await psql.getJob(id))?.remove()))
     })
-    await expect(
-      processPsql(
-        'dataRetentionCleanup',
-        child!.data as PsqlRetentionJobData,
-        undefined,
-        childId,
-        options,
-      ),
-    ).resolves.toMatchObject({ scanned: 2, retired: 1, next: { id: eligibleId } })
+    const options = { copyright: { limits: { batchSize: 2, maxBatches: 1 } } }
+    const start = (await processPsql(
+      COPYRIGHT_HISTORY_RETENTION_JOB_NAME,
+      { family: 'repeatReviews', cutoff: before, cursor: after },
+      undefined,
+      undefined,
+      options,
+    )) as { scanned: number; retired: number; next?: CopyrightHistoryCursor }
+    expect(start).toMatchObject({ scanned: 2, retired: 0, next: { id: secondId } })
+    const childId = copyrightHistoryRetentionContinuationJobId({
+      family: 'repeatReviews',
+      cutoff: before,
+      cursor: start.next!,
+    })
+    createdJobIds.push(childId)
+    const child = await psql.getJob(childId)
+    expect(child?.data).toEqual({
+      family: 'repeatReviews',
+      cutoff: before,
+      cursor: start.next,
+    })
+    expect(child?.opts).toMatchObject({
+      ordering: { key: 'copyright:history-retention:repeatReviews', concurrency: 1 },
+      deduplication: { id: childId, mode: 'simple' },
+    })
+    const secondPage = (await processPsql(
+      COPYRIGHT_HISTORY_RETENTION_JOB_NAME,
+      child!.data as CopyrightHistoryRetentionJobData,
+      undefined,
+      childId,
+      options,
+    )) as { scanned: number; retired: number; next?: CopyrightHistoryCursor }
+    expect(secondPage).toMatchObject({ scanned: 2, retired: 1, next: { id: eligibleId } })
+    const lastId = copyrightHistoryRetentionContinuationJobId({
+      family: 'repeatReviews',
+      cutoff: before,
+      cursor: secondPage.next!,
+    })
+    createdJobIds.push(lastId)
     const last = await psql.getJob(lastId)
     await expect(
       processPsql(
-        'dataRetentionCleanup',
-        last!.data as PsqlRetentionJobData,
+        COPYRIGHT_HISTORY_RETENTION_JOB_NAME,
+        last!.data as CopyrightHistoryRetentionJobData,
         undefined,
         lastId,
         options,
@@ -91,6 +123,38 @@ describe('copyright retention continuation', () => {
     await expect(
       readRetainedRepeatReviewRationales([firstId, secondId, thirdId, eligibleId]),
     ).resolves.toEqual([firstId, secondId, thirdId])
+    await expect(readCaselessCopyrightReplay(replayId)).resolves.toBe(true)
+
+    await copyrightConfig.waitForInitialization()
+    await copyrightConfig.close()
+    const restoreSwitch = overrideDynamicConfigFieldsForTest(copyrightConfig, {
+      evidenceRetentionDeletion: false,
+    })
+    onTestFinished(restoreSwitch)
+    const replayCutoff = date(1977, 5).toISOString()
+    const msHex = date(1971, 4).getTime().toString(16).padStart(12, '0')
+    const replayAfter = { id: `${msHex.slice(0, 8)}-${msHex.slice(8, 12)}-7000-8000-000000000000` }
+    await expect(
+      processPsql(
+        COPYRIGHT_HISTORY_RETENTION_JOB_NAME,
+        { family: 'deliveryReplay', cutoff: replayCutoff, cursor: replayAfter },
+        undefined,
+        undefined,
+        options,
+      ),
+    ).resolves.toEqual({ scanned: 0, retired: 0 })
+    await expect(readCaselessCopyrightReplay(replayId)).resolves.toBe(true)
+    restoreSwitch()
+    await expect(
+      processPsql(
+        COPYRIGHT_HISTORY_RETENTION_JOB_NAME,
+        { family: 'deliveryReplay', cutoff: replayCutoff, cursor: replayAfter },
+        undefined,
+        undefined,
+        options,
+      ),
+    ).resolves.toEqual({ scanned: 1, retired: 1 })
+    await expect(readCaselessCopyrightReplay(replayId)).resolves.toBe(false)
   })
 
   it('reuses an admitted child after enqueue failure and drains only the selected guest capabilities', async () => {

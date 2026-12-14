@@ -68,7 +68,7 @@ const MATERIALIZED_VIEW_SCHEDULE_OPTS = {
 export const scheduledJobManifest = defineScheduledJobManifest(QUEUE_NAME, [
   moderationRetentionSchedule,
   moderationTransparencyReleaseSchedule,
-  ...copyrightHistoryRetentionSchedules(DATA_RETENTION_SCHEDULE_OPTS),
+  ...copyrightHistoryRetentionSchedules(),
   ...MATERIALIZED_VIEW_REFRESH_SCHEDULES.map(([schedulerId, pattern, viewName, label]) => ({
     schedulerId,
     repeat: { pattern },

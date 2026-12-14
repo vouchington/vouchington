@@ -14,9 +14,9 @@ import {
   VOTE_RETENTION_CONTINUATION_JOB_NAME,
 } from './config.mts'
 import { psql } from './queues.mts'
-import { enqueueAIRetentionContinuations } from './enqueues/ai-retention.mts'
+export { enqueueAIRetentionContinuations } from './enqueues/ai-retention.mts'
 export { enqueueAgentModerationRetentionContinuation } from './enqueues/agent-moderation-retention.mts'
-export { enqueueAIRetentionContinuations }
+export { enqueueCopyrightHistoryRetentionContinuation } from './enqueues/copyright-history-retention.mts'
 export {
   enqueueCreatePartitions,
   enqueueCleanupPartitions,
@@ -40,9 +40,7 @@ function createPsqlEnqueue(jobName: EmptyPsqlJobName) {
     jobName,
   })
 
-  return (): EnqueueReturnType => {
-    return enqueue({}, { priority: PRIORITY_DEFAULT })
-  }
+  return (): EnqueueReturnType => enqueue({}, { priority: PRIORITY_DEFAULT })
 }
 
 export const enqueueRunMigrations = createPsqlEnqueue('runMigrations')
@@ -73,14 +71,12 @@ const enqueueRetentionJob = createEnqueueFunction<
 })
 
 export const enqueueDataRetentionCleanup = (
-  data: Pick<PsqlRetentionJobData, 'cadence' | 'copyrightHistoryFamily'> = {},
+  data: Pick<PsqlRetentionJobData, 'cadence'> = {},
 ): EnqueueReturnType =>
   enqueueRetentionJob(data, {
     priority: PRIORITY_DEFAULT,
     ordering: DATA_RETENTION_ORDERING,
-    ...(data.copyrightHistoryFamily || data.cadence === 'monthly'
-      ? DATA_RETENTION_RETRY_OPTIONS
-      : {}),
+    ...(data.cadence === 'monthly' ? DATA_RETENTION_RETRY_OPTIONS : {}),
   })
 
 type DataRetentionContinuationInput = {
@@ -88,7 +84,7 @@ type DataRetentionContinuationInput = {
 }
 
 const dataRetentionContinuationJobId = ({ continuation }: DataRetentionContinuationInput) =>
-  continuation.copyrightFamilies || continuation.copyrightHistory
+  continuation.copyrightFamilies
     ? `data-retention-copyright__${continuation.runId}__${continuation.step}`
     : continuation.monthlyRetention
       ? `data-retention-monthly__${continuation.runId}__${continuation.step}`
