@@ -143,6 +143,13 @@ export async function runAccountListCapacityScenarios(): Promise<void> {
           relation: 'oauth_access_tokens',
           max: 3 * (ROUTE_PAGE_SIZE + 1),
         },
+        {
+          kind: 'boundedIndexRead',
+          relation: 'oauth_access_tokens',
+          index: 'idx_oauth_access_tokens__grant',
+          keys: ['grant_id'],
+          limitedProbe: true,
+        },
         { kind: 'usesIndexes', indexes: ['idx_oauth_grants__user_active'], noSort: true },
         { kind: 'noSeqScan', relation: 'oauth_access_tokens' },
       ],

@@ -91,6 +91,7 @@
     "@services/notifications": "workspace:^",
     "@services/oauth": "workspace:^",
     "@services/oauth-accounts": "workspace:^",
+    "@services/oauth-authorization-server": "workspace:^",
     "@services/oauth-facebook": "workspace:^",
     "@services/oauth-github": "workspace:^",
     "@services/oauth-x": "workspace:^",

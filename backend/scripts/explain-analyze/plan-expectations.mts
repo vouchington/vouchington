@@ -24,6 +24,7 @@ export type PlanExpectation =
       lockedPage?: { name: string; index: string; keys: readonly string[] }
       cutoffPage?: 'first' | 'continuation' | 'locked'
       mergedPage?: { after: string; branches: number }
+      limitedProbe?: true
       keys: readonly string[]
       /** A nonunique prefix needs a direct Limit and, for later pages, an indexed seek. */
       page?: 'first' | { after: readonly [string, ...string[]] }

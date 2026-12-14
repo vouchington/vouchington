@@ -15,6 +15,12 @@ describe('dynamic config registry entry ordering', () => {
         .code_request_min_interval_seconds,
     ).toMatchObject({ integer: true, minValue: 0, maxValue: 3_600 })
   })
+  it('registers the bounded OAuth access token last_used_at write interval', () => {
+    expect(
+      dynamicConfigRegistry.get('oauth-authorization-server-config')?.fields
+        .access_token_last_used_write_interval_seconds,
+    ).toMatchObject({ integer: true, minValue: 0, maxValue: 86_400 })
+  })
   it('registers the bounded bot challenge clearance window', () => {
     expect(
       dynamicConfigRegistry.get('bot-challenge-config')?.fields.clearance_seconds,

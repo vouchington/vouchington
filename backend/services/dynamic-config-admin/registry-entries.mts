@@ -10,6 +10,7 @@ import { profileCountRegistryEntry } from './registry-profile-count-entry.mts'
 import { webSearchRegistryEntry } from './registry-web-search-entry.mts'
 import { topicExperienceInsightsRegistryEntry } from './registry-topic-experience-insights-entry.mts'
 import { sessionLimitsRegistryEntry } from './registry-session-limits-entry.mts'
+import { oauthAuthorizationServerRegistryEntry } from './registry-oauth-authorization-server-entry.mts'
 import { emailAuthLimitsRegistryEntry } from './registry-email-auth-limits-entry.mts'
 import { landingPageAnalyticsRegistryEntry } from './registry-landing-page-analytics.mts'
 import { landingPageLimitsRegistryEntry } from './registry-landing-page-limits.mts'
@@ -53,6 +54,7 @@ const unorderedRegistryEntries = [
   stuckResolutionRunExpiryRegistryEntry,
   reportingRollupWorkRegistryEntry,
   sessionLimitsRegistryEntry,
+  oauthAuthorizationServerRegistryEntry,
   emailAuthLimitsRegistryEntry,
   relationLimitsRegistryEntry,
   householdLimitsRegistryEntry,

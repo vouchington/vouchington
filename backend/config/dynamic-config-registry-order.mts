@@ -148,6 +148,7 @@ export const REGISTRY_ORDER = [
   'search-params-config',
   'dispute-annotations-config',
   'referral-link-validation-limits-config',
+  'oauth-authorization-server-config',
 ] as const
 
 export type RegisteredDynamicConfigKey = (typeof REGISTRY_ORDER)[number]

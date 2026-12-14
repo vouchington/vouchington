@@ -480,8 +480,9 @@ BEFORE UPDATE ON oauth_access_tokens
 FOR EACH ROW
 EXECUTE FUNCTION fn_update_updated_at();
 
+-- Serves grant FK cascades, deletion sweeps, and latest-use lookups ordered by last_used_at.
 CREATE INDEX IF NOT EXISTS idx_oauth_access_tokens__grant
-ON oauth_access_tokens (grant_id, id);
+ON oauth_access_tokens (grant_id, last_used_at DESC NULLS LAST, id);
 
 CREATE INDEX IF NOT EXISTS idx_oauth_access_tokens__refresh_family
 ON oauth_access_tokens (refresh_family_id, id)
