@@ -56,7 +56,12 @@ export function source(field: Field) {
       return { table: 'topics', text: 'name', extra: ' AND merged_into_topic_id IS NULL' }
     case 'ban_evasion_similarity':
     case 'spam_similarity':
-      return { table: 'posts', text: "concat_ws(' ',title,markdown)", extra: '' }
+      return {
+        table: 'posts',
+        text: "concat_ws(' ',title,markdown)",
+        extra: ` AND (root_post_id IS NULL OR root_post_id IN (SELECT id FROM posts WHERE deleted_at IS NULL))
+ AND (community_id IS NULL OR community_id IN (SELECT id FROM communities WHERE deleted_at IS NULL))`,
+      }
   }
 }
 
@@ -118,6 +123,8 @@ export async function candidates(field: Field) {
         sql`
  ORDER BY id DESC LIMIT ${field === 'search_distance' ? Math.max(1, Math.floor(size / 20)) : Math.ceil(Math.sqrt(size))})
  SELECT a.id AS anchor,b.id AS target,b.distance,
+ encode(a.gemini_embedding_2_content_sha256,'hex') AS first_hash,
+ encode(b.gemini_embedding_2_content_sha256,'hex') AS second_hash,
  (row_number() OVER (PARTITION BY a.id ORDER BY b.distance,b.id))::int AS rank,`
           .append(hint(field))
           .append(` AS hint

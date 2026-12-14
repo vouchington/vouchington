@@ -1,3 +1,4 @@
+import { removeEvalSet } from '../../test-helpers/data-stores/psql/eval-runs.mts'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { createHash } from 'node:crypto'
 import { createTestTopic, createTestUser, makeRandomEmbedding } from '@voucha/test-helpers'
@@ -49,5 +50,26 @@ describe('calibration sampling', () => {
       row => ids.includes(row.anchor) && ids.includes(row.target),
     )
     expect(pair?.distance).toBeCloseTo(0)
+    const admin = await createTestUser({ administrator: true })
+    const field = 'search_distance'
+    const first = await calibration(admin.id, { field, action: 'sample' })
+    onTestFinished(async () => {
+      await removeEvalSet(first.setId!)
+    })
+    const example = first.rows[0]!
+    expect(example.label).toBeNull()
+    const labelled = await calibration(admin.id, {
+      field,
+      action: 'label',
+      id: example.id,
+      label: 'same',
+    })
+    expect(labelled.rows.find(row => row.id === example.id)?.label).toBe('same')
+    const refreshed = await calibration(admin.id, { field, action: 'sample' })
+    expect(refreshed.rows.find(row => row.id === example.id)?.label).toBe('same')
+    for (const name of ['story_distance', 'spam_similarity', 'ban_evasion_similarity'] as const) {
+      const pairs = await candidates(name)
+      expect(pairs.length).toBeLessThanOrEqual(10)
+    }
   })
 })
