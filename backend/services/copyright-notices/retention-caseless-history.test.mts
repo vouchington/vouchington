@@ -21,6 +21,12 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import { placeUserPreservationHold } from '../users/preservation-holds.mts'
 import { retireCopyrightCaselessHistoryPage } from './retention-caseless-history.mts'
 
+function expiredFixtureTime(): Date {
+  const date = new Date()
+  date.setUTCFullYear(date.getUTCFullYear() - 7)
+  return date
+}
+
 async function retireWhileHoldCommits(input: {
   rootId: string
   holdMarker: string
@@ -82,14 +88,19 @@ describe('caseless copyright history retirement', () => {
       createTestUserDirect(),
       createTestUserDirect(),
     ])
+    const outcomeAt = expiredFixtureTime()
     const [unreferenced, referenced, audited] = await Promise.all([
-      seedExpiredRepeatReview(oldAccount.id, reviewer.id, 'none'),
-      seedExpiredRepeatReview(currentAccount.id, reviewer.id, 'current'),
-      seedExpiredRepeatReview(auditedAccount.id, reviewer.id, 'audit'),
+      seedExpiredRepeatReview(oldAccount.id, reviewer.id, 'none', outcomeAt),
+      seedExpiredRepeatReview(currentAccount.id, reviewer.id, 'current', outcomeAt),
+      seedExpiredRepeatReview(auditedAccount.id, reviewer.id, 'audit', outcomeAt),
     ])
     await retireCopyrightCaselessHistoryPage(
-      { family: 'repeatReviews', before: new Date().toISOString() },
-      100,
+      {
+        family: 'repeatReviews',
+        before: new Date().toISOString(),
+        after: { id: getMinUuidv7ForDate(outcomeAt), outcomeAt: outcomeAt.toISOString() },
+      },
+      3,
     )
     await expect(
       readRetainedRepeatReviewRationales([unreferenced, referenced, audited]),
@@ -101,9 +112,7 @@ describe('caseless copyright history retirement', () => {
       createTestUserDirect({ administrator: true }),
       createTestUserDirect(),
     ])
-    const now = new Date()
-    const outcomeAt = new Date(now)
-    outcomeAt.setUTCFullYear(outcomeAt.getUTCFullYear() - 7)
+    const outcomeAt = expiredFixtureTime()
     const reviewId = await seedExpiredRepeatReview(account.id, admin.id, 'none', outcomeAt)
     onTestFinished(() => releaseOpenPreservationHoldsForTest([account.id], admin.id))
     await retireWhileHoldCommits({
@@ -115,7 +124,7 @@ describe('caseless copyright history retirement', () => {
         retireCopyrightCaselessHistoryPage(
           {
             family: 'repeatReviews',
-            before: now.toISOString(),
+            before: new Date().toISOString(),
             after: { id: getMinUuidv7ForDate(outcomeAt), outcomeAt: outcomeAt.toISOString() },
           },
           1,
@@ -130,10 +139,11 @@ describe('caseless copyright history retirement', () => {
       declineTestCopyrightEmailIntake(),
       declineTestCopyrightEmailIntake(),
     ])
+    const replayAt = expiredFixtureTime()
     async function createExpiredReplay(intake: typeof ordinary) {
       await bounceTestCopyrightEmailIntakeReply(intake.intentId)
       await commitCopyrightEmailReceiptErasureMarker(intake.intakeId)
-      return seedExpiredCaselessCopyrightReplay(intake.intentId, reviewer.id)
+      return seedExpiredCaselessCopyrightReplay(intake.intentId, reviewer.id, replayAt)
     }
     const [expired, held] = await Promise.all([
       createExpiredReplay(ordinary),
@@ -151,8 +161,12 @@ describe('caseless copyright history retirement', () => {
         ),
       retire: () =>
         retireCopyrightCaselessHistoryPage(
-          { family: 'deliveryReplay', before: new Date().toISOString() },
-          100,
+          {
+            family: 'deliveryReplay',
+            before: new Date().toISOString(),
+            after: { id: getMinUuidv7ForDate(replayAt) },
+          },
+          2,
         ),
     })
     await expect(readCaselessCopyrightReplay(expired)).resolves.toBe(false)

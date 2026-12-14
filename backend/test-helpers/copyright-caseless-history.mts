@@ -8,7 +8,7 @@ export async function seedExpiredRepeatReview(
   userId: string,
   reviewerId: string,
   reference: 'none' | 'current' | 'audit',
-  outcomeAt = oldAt,
+  outcomeAt: Date,
 ): Promise<string> {
   const id = uuidv7({ msecs: outcomeAt.getTime() })
   await write(sql`/* seedExpiredRepeatReview */
@@ -51,8 +51,12 @@ export async function readStandaloneCopyrightEmailReview(id: string): Promise<bo
   return rows.length > 0
 }
 
-export async function seedExpiredCaselessCopyrightReplay(intentId: string, reviewerId: string) {
-  const id = uuidv7({ msecs: oldAt.getTime() })
+export async function seedExpiredCaselessCopyrightReplay(
+  intentId: string,
+  reviewerId: string,
+  replayAt: Date,
+) {
+  const id = uuidv7({ msecs: replayAt.getTime() })
   await write(sql`/* seedExpiredCaselessCopyrightReplay */
     INSERT INTO copyright_notice_lifecycle_changes
       (id, change_type, changed_by_id, copyright_notice_delivery_work_item_id)
