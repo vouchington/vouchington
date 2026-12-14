@@ -1,25 +1,9 @@
+import { get, post, patch, remove } from '@/test-helpers/lib/api/eval-requests'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import AdminEvalsPage from '@/app/admin/evals/page'
 import { evals } from '@/lib/api/client/evals'
 
-const { get, post, patch, remove } = vi.hoisted(() => ({
-  get: vi.fn<VitestLooseMock>(),
-  post: vi.fn<VitestLooseMock>(),
-  patch: vi.fn<VitestLooseMock>(),
-  remove: vi.fn<VitestLooseMock>(),
-}))
-vi.mock(
-  import('@/lib/api/client/instance'),
-  () =>
-    ({
-      clientApi: { get, post, patch, delete: remove },
-    }) as unknown as typeof import('@/lib/api/client/instance'),
-)
-vi.mock(
-  import('@/lib/api/server/instance'),
-  () => ({ serverApi: { get } }) as unknown as typeof import('@/lib/api/server/instance'),
-)
 vi.mock(import('@/lib/auth/require-admin'), () => ({ requireAdmin: vi.fn<VitestLooseMock>() }))
 
 const created_at = '2026-01-01'
