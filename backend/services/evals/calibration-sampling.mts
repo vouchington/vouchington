@@ -13,6 +13,8 @@ export type Candidate = {
   distance: number
   rank: number
   hint: boolean | null
+  first_hash?: string
+  second_hash?: string
 }
 export const model = { name: GEMINI_EMBEDDING_2_MODEL_ID, dimension: EMBEDDING_DIMENSION }
 
@@ -138,5 +140,19 @@ export async function candidates(field: Field) {
   )
   if (field === 'search_distance')
     return rows.filter(row => Number.isFinite(row.distance)).slice(0, size)
+  // Topic and duplicate labels are symmetric. Retrieval ranks and ban findings are directional.
+  if (field === 'topic_distance' || field === 'spam_similarity') {
+    for (const row of rows) {
+      if (row.anchor > row.target) {
+        const { anchor, target, first_hash, second_hash } = row
+        Object.assign(row, {
+          anchor: target,
+          target: anchor,
+          first_hash: second_hash,
+          second_hash: first_hash,
+        })
+      }
+    }
+  }
   return sampleBands(rows, field.endsWith('_similarity') ? 1 - current : current, size)
 }

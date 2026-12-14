@@ -33,23 +33,18 @@ async function sample(actor: string, field: Field) {
  VALUES (${field},${actor},${floors[field]}) ON CONFLICT(calibration_field)
  DO UPDATE SET calibration_field=excluded.calibration_field RETURNING id`)
   const snapshot = JSON.stringify(pairs.map(pair => ({ ...pair, model })))
-  await query(sql`/* retireCalibrationSample */
- UPDATE eval_cases SET archived_at=CURRENT_TIMESTAMP WHERE eval_set_id=${set!.id} AND archived_at IS NULL`)
-  await query(sql`/* refreshCalibrationCases */
- UPDATE eval_cases e SET candidate_snapshot=jsonb_build_array(pair), archived_at=NULL,
- expected_labels=CASE WHEN e.candidate_snapshot->0->'first_hash'=pair->'first_hash'
- AND e.candidate_snapshot->0->'second_hash'=pair->'second_hash' AND e.expected_labels[1]<>'skip'
- THEN e.expected_labels ELSE '{}'::text[] END
- FROM jsonb_array_elements(${snapshot}::jsonb) pair
- WHERE e.eval_set_id=${set!.id} AND e.candidate_snapshot->0->>'anchor'=pair->>'anchor'
- AND e.candidate_snapshot->0->>'target'=pair->>'target'`)
-  await query(sql`/* addCalibrationCases */
- INSERT INTO eval_cases(eval_set_id,input_snapshot,source_visibility,expected_labels,priority,is_required,added_by_id,candidate_snapshot)
- SELECT ${set!.id},'{"title":"","body":""}','custom','{}','medium',false,${actor},jsonb_build_array(pair)
- FROM jsonb_array_elements(${snapshot}::jsonb) pair
- WHERE NOT EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=${set!.id}
- AND e.candidate_snapshot->0->>'anchor'=pair->>'anchor' AND e.candidate_snapshot->0->>'target'=pair->>'target')
- LIMIT greatest(0,${getEvalConfig().maxCases}-(SELECT count(*) FROM eval_cases WHERE eval_set_id=${set!.id} AND archived_at IS NULL))`)
+  await query(sql`/* replaceCalibrationSample */
+ MERGE INTO eval_cases e USING jsonb_array_elements(${snapshot}::jsonb) AS sampled(pair)
+ ON e.eval_set_id=${set!.id} AND e.candidate_snapshot->0->>'anchor'=pair->>'anchor'
+ AND e.candidate_snapshot->0->>'target'=pair->>'target'
+ AND e.candidate_snapshot->0->'first_hash'=pair->'first_hash'
+ AND e.candidate_snapshot->0->'second_hash'=pair->'second_hash'
+ WHEN MATCHED THEN UPDATE SET candidate_snapshot=jsonb_build_array(pair),
+ expected_labels=CASE WHEN e.expected_labels[1]='skip' THEN '{}'::text[] ELSE e.expected_labels END
+ WHEN NOT MATCHED BY TARGET THEN INSERT
+ (eval_set_id,input_snapshot,source_visibility,expected_labels,priority,is_required,added_by_id,candidate_snapshot)
+ VALUES (${set!.id},'{"title":"","body":""}','custom','{}','medium',false,${actor},jsonb_build_array(pair))
+ WHEN NOT MATCHED BY SOURCE AND e.eval_set_id=${set!.id} THEN DELETE`)
   await query.commit()
 }
 
@@ -66,11 +61,22 @@ export async function calibration(actor: string, input: CalibrationAction) {
   const { field, action, id, label } = input
   assert(Object.hasOwn(floors, field), 400, 'Unknown threshold')
   if (action === 'sample') await sample(actor, field)
+  const { table, text, extra } = source(field)
+  const items = `(SELECT id, left(${text},1500) AS content,encode(gemini_embedding_2_content_sha256,'hex') AS digest,gemini_embedding_2_embedding AS embedding FROM ${table}
+ WHERE deleted_at IS NULL ${extra})`
   if (action === 'label') {
     assert(id && label, 400, 'Choose a case and label')
-    const result = await write(sql`/* labelCalibrationCase */
+    const statement = sql`/* labelCalibrationCase */
  UPDATE eval_cases e SET expected_labels=ARRAY[${label}::text]
- FROM eval_sets s WHERE s.id=e.eval_set_id AND s.calibration_field=${field} AND e.id=${id} AND e.archived_at IS NULL`)
+ FROM eval_sets s, `
+    statement.append(`${items} a, ${items} b`)
+    statement.append(sql`
+ WHERE s.id=e.eval_set_id AND s.calibration_field=${field} AND e.id=${id}
+ AND e.candidate_snapshot->0->'model'=${JSON.stringify(model)}::jsonb
+ AND a.id=(e.candidate_snapshot->0->>'anchor')::uuid AND b.id=(e.candidate_snapshot->0->>'target')::uuid
+ AND a.digest=e.candidate_snapshot->0->>'first_hash' AND b.digest=e.candidate_snapshot->0->>'second_hash'
+ AND a.embedding IS NOT NULL AND b.embedding IS NOT NULL`)
+    const result = await write(statement)
     assert(result.rowCount, 404, 'Case unavailable')
   }
   const current = getEmbeddingThreshold(field)
@@ -79,9 +85,6 @@ export async function calibration(actor: string, input: CalibrationAction) {
   } = await write<{ id: string; precision_floor: number }>(sql`/* calibrationSet */
  SELECT id,precision_floor FROM eval_sets WHERE calibration_field=${field}`)
   if (!set) return { current, floor: floors[field], setId: null, rows: [] as Row[] }
-  const { table, text, extra } = source(field)
-  const items = `(SELECT id, left(${text},1500) AS content,encode(gemini_embedding_2_content_sha256,'hex') AS digest,gemini_embedding_2_embedding AS embedding FROM ${table}
- WHERE deleted_at IS NULL ${extra})`
   const { rows } = await write<Row>(
     sql`/* calibrationCases */
  WITH cases AS (SELECT id,expected_labels[1] AS label,candidate_snapshot->0 AS pair

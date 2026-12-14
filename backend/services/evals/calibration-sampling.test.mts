@@ -50,6 +50,7 @@ describe('calibration sampling', () => {
       row => ids.includes(row.anchor) && ids.includes(row.target),
     )
     expect(pair?.distance).toBeCloseTo(0)
+    expect([pair?.anchor, pair?.target]).toEqual(ids.toSorted())
     const admin = await createTestUser({ administrator: true })
     const field = 'search_distance'
     const first = await calibration(admin.id, { field, action: 'sample' })
