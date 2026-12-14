@@ -1,7 +1,7 @@
 import assert from 'http-assert'
 import type { DirectSource } from './case-source.mts'
 import type { PlannedCase } from './run-types.mts'
-import { topicOutputBudget } from './topic-budget.mts'
+import { storyChoiceOutputBudget, topicOutputBudget } from './topic-budget.mts'
 
 type Snapshot = { title: string; body: string }
 
@@ -115,6 +115,7 @@ export async function freezeStoryChoice(
   assert(input.source.kind !== 'post', 400, 'Story choice requires an RSS or custom source')
   let rawCandidates: readonly StoryChoiceCandidate[]
   let expectedLabels = input.expectedLabels
+  let currentStoryId: string | null = null
   let feedTitle: string | undefined
   let publishedAt: string | undefined
   if (input.source.kind === 'rss') {
@@ -123,21 +124,33 @@ export async function freezeStoryChoice(
     const captured = await capture(input.source.id)
     assert(captured, 409, 'RSS source unavailable for story clustering')
     rawCandidates = captured.candidates
+    currentStoryId = captured.currentStoryId
     feedTitle = captured.feedTitle ?? undefined
     publishedAt = captured.publishedAt ?? undefined
-    if (expectedLabels === undefined) {
-      const candidateKeys = new Set(rawCandidates.map(c => c.key))
-      const defaultKey = captured.currentStoryId ? `story:${captured.currentStoryId}` : 'none'
-      expectedLabels = [candidateKeys.has(defaultKey) ? defaultKey : 'none']
-    }
   } else {
     assert(expectedLabels !== undefined, 400, 'Expected label required')
     rawCandidates = input.candidates ?? []
   }
   assert(rawCandidates.length > 0, 400, 'Story choice requires at least one candidate')
-  const scoreBudget = rawCandidates.reduce((sum, c) => sum + c.key.length + 40, 1024 + 48)
-  assert(scoreBudget <= 32000, 400, 'Story choice selection exceeds the response budget')
+  assert(
+    storyChoiceOutputBudget(rawCandidates),
+    400,
+    'Story choice selection exceeds the response budget',
+  )
   const keys = new Set(rawCandidates.map(c => c.key))
+  if (expectedLabels === undefined) {
+    if (currentStoryId) {
+      const defaultKey = `story:${currentStoryId}`
+      assert(
+        keys.has(defaultKey),
+        400,
+        'Current story is not in captured candidates; pass expectedLabels explicitly',
+      )
+      expectedLabels = [defaultKey]
+    } else {
+      expectedLabels = ['none']
+    }
+  }
   assert(
     keys.size === rawCandidates.length &&
       rawCandidates.every(

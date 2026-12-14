@@ -6,6 +6,7 @@ import {
   type FrozenStoryClusteringCandidate,
 } from '@agents/story-clustering/bindings'
 import { selectStoryChoiceKey } from '@services/stories'
+import { storyChoiceOutputBudget } from '@services/evals/topic-budget'
 import type { GenerateJsonRequest } from '@vouchington/ai/providers'
 import { decodeAnswer, type StructuredDecisionRequest } from '@vouchington/ai/structured-decisions'
 import { schema } from './classifier-scores.mts'
@@ -21,8 +22,8 @@ function validateStoryChoiceSnapshot(prompt: string, snapshot: EvalSnapshot) {
   if (!candidates.length) {
     throw new TypeError('Missing story choice candidates')
   }
-  const scoreBudget = candidates.reduce((sum, c) => sum + c.key.length + 40, 1024 + 48)
-  if (scoreBudget > 32000) {
+  const maxOutputTokens = storyChoiceOutputBudget(candidates)
+  if (!maxOutputTokens) {
     throw new RangeError('Story choice response exceeds token budget')
   }
   const keys = new Set<string>()
@@ -39,7 +40,7 @@ function validateStoryChoiceSnapshot(prompt: string, snapshot: EvalSnapshot) {
     }
     keys.add(candidate.key)
   }
-  return { scoreBudget }
+  return { maxOutputTokens }
 }
 
 function toFrozenArticle(snapshot: EvalSnapshot): FrozenStoryClusteringArticle {
@@ -83,7 +84,7 @@ export async function prepareStoryChoiceRequest(
   snapshot: EvalSnapshot,
   safetyIdentifier?: string,
 ): Promise<GenerateJsonRequest<unknown>> {
-  const { scoreBudget } = validateStoryChoiceSnapshot(prompt, snapshot)
+  const { maxOutputTokens } = validateStoryChoiceSnapshot(prompt, snapshot)
   const { state, question } = await buildStoryClusteringFrozenChoice({
     incoming: toFrozenArticle(snapshot),
     candidates: toFrozenCandidates(snapshot),
@@ -100,7 +101,7 @@ export async function prepareStoryChoiceRequest(
     safetyIdentifier,
     schemaName: 'classifier_scores',
     schema,
-    maxOutputTokens: Math.max(4096, scoreBudget),
+    maxOutputTokens,
     parse(value) {
       readStoryChoiceScores(value, snapshot)
       return value

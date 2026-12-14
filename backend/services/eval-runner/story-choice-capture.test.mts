@@ -241,4 +241,53 @@ describe('story choice eval case capture and edits (real PG)', () => {
       grader_detail: { expected: 'none' },
     })
   })
+
+  it('requires explicit expectedLabels when currentStoryId is absent from the captured slate', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    const admin = await createTestUser({ administrator: true })
+    const { storyClassifierId } = await createClassifierFixture()
+    const evalSetId = await createEvalSet(admin.id, {
+      classifierId: storyClassifierId,
+      communityId: null,
+      graderKind: 'story_choice',
+    })
+    onTestFinished(async () => {
+      await removeEvalSet(evalSetId)
+    })
+
+    const { unit, at } = makeStoryClusteringVectors()
+    const feed = await createTestRssFeed({})
+    const soloStory = await insertTestStory()
+    await createStoryClusteringItem({
+      feedId: feed.id,
+      embedding: at(0.9),
+      title: 'Nearby standalone item',
+    })
+    const soloMember = await createStoryClusteringItem({
+      feedId: feed.id,
+      embedding: unit,
+      title: 'Sole story member',
+    })
+    await setTestItemStoryId(soloMember.itemId, soloStory.id)
+
+    await expect(
+      addEvalCaseWithStoryCandidates(admin.id, {
+        evalSetId,
+        source: { kind: 'rss', id: soloMember.itemId },
+        priority: 'medium',
+        required: false,
+      }),
+    ).rejects.toMatchObject({ status: 400 })
+
+    const caseId = await addEvalCaseWithStoryCandidates(admin.id, {
+      evalSetId,
+      source: { kind: 'rss', id: soloMember.itemId },
+      expectedLabels: ['none'],
+      priority: 'medium',
+      required: false,
+    })
+    expect((await getEvalCaseForRun(evalSetId, caseId, 'platform')).expected_labels).toEqual([
+      'none',
+    ])
+  })
 })
