@@ -1,18 +1,24 @@
-import type { HistoryCheckpoint, HistoryCleanupOptions } from './cleanup-history-cursor.mts'
 import { beginTransaction } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
-import { getHistoryReferenceMonth } from './cleanup-history-cutoffs.mts'
+import { DEFAULT_BATCH_SIZE } from './cleanup-batches.mts'
 import {
   HISTORY_KINDS,
   listRawCandidates,
   listResidualCandidate,
-  type HistoryKind,
   type HistoryCursor,
+  type HistoryKind,
 } from './cleanup-histories-candidates.mts'
 import { mutatePage } from './cleanup-histories-queries.mts'
-import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
-import { DEFAULT_BATCH_SIZE } from './cleanup-batches.mts'
+import { getHistoryReferenceMonth, isMonthlyHistoryKind } from './cleanup-history-cutoffs.mts'
+import {
+  resolveHistoryCheckpointState,
+  type HistoryCheckpoint,
+  type HistoryCleanupOptions,
+} from './cleanup-history-cursor.mts'
 import { historyRunCutoff, type HistoryCleanupResult } from './cleanup-history-run.mts'
+import { getLongWindowLockRetryLimit } from './config.mts'
+import { assertPositiveInteger, normalizePositiveInteger } from './normalize-positive-integer.mts'
+import { retryOnLockContention } from './retry-lock-contention.mts'
 export type { HistoryKind } from './cleanup-histories-candidates.mts'
 /** Every family gets an independent persisted raw-row cursor and a fixed end for each pass. */
 export async function cleanupHistories(
@@ -26,7 +32,7 @@ export async function cleanupHistories(
     if (options.kinds !== undefined && !options.kinds.includes(kind)) continue
     try {
       // no-mistakes-disable-next-line query-reached-per-item: fixed history-family sweep, each with its own persisted cursor and bounded page budget.
-      results[kind] = await cleanupHistory(kind, options) // oxlint-disable-line no-await-in-loop -- independent bounded passes share the daily retention budget
+      results[kind] = await cleanupHistory(kind, options) // oxlint-disable-line no-await-in-loop -- independent bounded passes share the retention budget
     } catch (err) {
       failures.push(new Error(`History retention failed for ${kind}`, { cause: err }))
     }
@@ -40,6 +46,8 @@ export async function cleanupHistories(
 async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions) {
   const batchSize = normalizePositiveInteger(options.batchSize, DEFAULT_BATCH_SIZE, 'batchSize')
   const maxBatches = assertPositiveInteger(options.maxBatches, 'maxBatches')
+  const maxLockRetries =
+    options.maxLockRetries ?? (isMonthlyHistoryKind(kind) ? getLongWindowLockRetryLimit() : 0)
   const now = options.now ?? new Date()
   const cutoff = await historyRunCutoff(kind, now)
   const limit = cutoff.noticeBudget
@@ -53,16 +61,19 @@ async function cleanupHistory(kind: HistoryKind, options: HistoryCleanupOptions)
   try {
     /* oxlint-disable no-await-in-loop -- each page commits before the next read */
     for (let batch = 0; batch < maxBatches; batch++) {
-      // no-mistakes-disable-next-line query-reached-per-item: each bounded page commits its deletes and checkpoint before the next keyset read.
-      const page = await cleanupHistoryPage(
-        kind,
-        batchSize,
-        cutoff,
-        lowerBoundId,
-        upperBoundId,
-        testCursor,
-        options.persistentCursorForTest === true,
-      )
+      const { cursorId, releasedAt } = testCursor
+      // no-mistakes-disable-next-line query-reached-per-item: each bounded page commits its deletes and checkpoint before the next keyset read, with bounded lock retries.
+      const page = await retryOnLockContention(maxLockRetries, async () => ({
+        result: await cleanupHistoryPage(
+          kind,
+          batchSize,
+          cutoff,
+          lowerBoundId,
+          upperBoundId,
+          { cursorId, releasedAt },
+          options.persistentCursorForTest === true,
+        ),
+      }))
       scanned += page.scanned
       changed += page.changed
       deferred += page.deferred
@@ -114,10 +125,8 @@ async function cleanupHistoryPage(
     )
     const [checkpoint] = rows
     if (!checkpoint) throw new Error(`${kind} history retention cursor is missing`)
-    cursorId = checkpoint.cursor_id
-    releasedAt = checkpoint.cursor_released_at
-    const { is_sweep_complete: sweepComplete, sweep_reference_month_on: month } = checkpoint
-    if (referenceMonth !== null && sweepComplete && month === referenceMonth) {
+    const resolved = resolveHistoryCheckpointState(checkpoint, sweepCutoffId, referenceMonth)
+    if (resolved.skip) {
       return {
         scanned: 0,
         changed: 0,
@@ -127,16 +136,7 @@ async function cleanupHistoryPage(
         deferred: 0,
       }
     }
-    if (!sweepComplete && month) {
-      sweepMonth = month
-    }
-    const priorCutoffId = checkpoint.sweep_cutoff_id
-    if (
-      priorCutoffId &&
-      (!sweepComplete || (referenceMonth === null && priorCutoffId > sweepCutoffId))
-    ) {
-      sweepCutoffId = priorCutoffId
-    }
+    ;({ cursorId, releasedAt, sweepMonth, sweepCutoffId } = resolved)
   }
   // Followed-at may be later than id; mutation checks its age within each raw page.
   const monotonic = persistent && kind === 'pending_user_import_requests'

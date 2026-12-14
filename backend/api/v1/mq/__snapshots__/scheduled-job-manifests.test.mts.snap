@@ -4043,6 +4043,45 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     },
   },
   {
+    "environment": "deployed",
+    "operatorSurfaces": [
+      {
+        "description": "Retire multi-year payment ledgers, Stripe events, and long-window histories (monthly)",
+        "id": "data-retention-cleanup-monthly",
+        "kind": "scheduled-jobs",
+        "schedule": "30 4 1 * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "psql",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "30 4 1 * *",
+    },
+    "schedulerId": "data-retention-cleanup-monthly",
+    "template": {
+      "data": {
+        "cadence": "monthly",
+      },
+      "name": "dataRetentionCleanup",
+      "opts": {
+        "attempts": 3,
+        "backoff": {
+          "delay": 1000,
+          "jitter": 0.5,
+          "type": "exponential",
+        },
+        "ordering": {
+          "concurrency": 1,
+          "key": "data_retention:cleanup",
+        },
+        "priority": 10,
+        "removeOnComplete": 100,
+        "removeOnFail": 100,
+      },
+    },
+  },
+  {
     "environment": "all",
     "operatorSurfaces": [
       {
@@ -4563,6 +4602,14 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "queue_name": "psql",
     "schedule": "0 4 * * *",
     "triggerName": "enqueueDataRetentionCleanup",
+  },
+  {
+    "description": "Retire multi-year payment ledgers, Stripe events, and long-window histories (monthly)",
+    "id": "data-retention-cleanup-monthly",
+    "job_name": "dataRetentionCleanup",
+    "queue_name": "psql",
+    "schedule": "30 4 1 * *",
+    "triggerName": "trigger",
   },
   {
     "description": "Start a bounded moderation-history sweep with immediate continuation",

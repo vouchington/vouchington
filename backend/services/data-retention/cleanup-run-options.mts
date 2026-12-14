@@ -1,5 +1,6 @@
 import type { AgentModerationCleanupContinuation } from './cleanup-agent-moderations.mts'
 import type { AiRerunOutcomeCleanupOptions } from './cleanup-ai-rerun-outcomes.mts'
+import type { PaymentLedgerCleanupOptions } from './cleanup-payment-ledgers.mts'
 import type { MembershipOperationalCleanupOptions } from './cleanup-membership-operational.mts'
 import type { PaymentOperationCleanupOptions } from './cleanup-payment-operations.mts'
 import type { NotificationEmailCleanupOptions } from './cleanup-notification-email.mts'
@@ -22,6 +23,8 @@ import type { DataRetentionCleanupFamily } from './cleanup-run-family.mts'
 // Each cleanup in a run takes its batch size and per-run cap from the required run limits; a
 // per-cleanup option can override either one (tests use this to scope windows and shrink limits).
 export type DataRetentionCleanupOptions = {
+  /** Selects daily vs monthly sweeps; omitted keeps all families active unless `families` filters them. */
+  cadence?: 'daily' | 'monthly'
   /** Omitted runs every family; selected families keep their normal ordering and page limits. */
   families?: readonly DataRetentionCleanupFamily[]
   copyrightGuestCapabilityIds?: readonly string[]
@@ -61,10 +64,12 @@ export type DataRetentionCleanupOptions = {
   terminalGooglePlayAcknowledgments?: OptionalRetentionLimits<MembershipOperationalCleanupOptions>
   terminalStripeEventWork?: OptionalRetentionLimits<PaymentOperationCleanupOptions>
   abandonedMembershipPurchaseIntents?: OptionalRetentionLimits<PaymentOperationCleanupOptions>
-  paymentLedgers?: OptionalRetentionLimits<{
-    maxBatches?: number
-    recordIds?: readonly string[]
-  }>
+  paymentLedgers?: OptionalRetentionLimits<
+    PaymentLedgerCleanupOptions & {
+      maxBatches?: number
+      recordIds?: readonly string[]
+    }
+  >
   emailAddressLoginTokens?: OptionalRetentionLimits<ExpiryCleanupOptions>
   phoneNumberLoginTokens?: OptionalRetentionLimits<ExpiryCleanupOptions>
   expiredUserSessions?: OptionalRetentionLimits<ExpiryCleanupOptions>

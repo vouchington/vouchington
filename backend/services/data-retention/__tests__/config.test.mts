@@ -10,6 +10,7 @@ import {
   getClassifierRetentionDays,
   getCopyrightTrustedFlaggerChangeRetentionDays,
   getDataRetentionLimits,
+  getLongWindowLockRetryLimit,
   getMcpCallAuditRetentionDays,
   getPartitionStatusProbeLimit,
   getSesBounceRetentionDays,
@@ -131,6 +132,7 @@ describe('getDataRetentionLimits', () => {
       'ses_bounce_retention_days',
       'ai_retention_page_size',
       'ai_retention_max_pages_per_run',
+      'long_window_lock_retry_limit',
     ] as const) {
       expect(Number.isInteger(DEFAULT_DATA_RETENTION_CONFIG[field])).toBe(true)
       expect(DEFAULT_DATA_RETENTION_CONFIG[field]).toBeGreaterThan(0)
@@ -154,6 +156,20 @@ describe('getDataRetentionLimits', () => {
       ai_retention_max_pages_per_run: 3,
     })
     expect(getAIRetentionPageLimits()).toEqual({ batchSize: 7, maxBatches: 3 })
+  })
+
+  it('bounds long-window lock contention retries from DynamicConfig', () => {
+    expect(getLongWindowLockRetryLimit()).toBe(
+      DEFAULT_DATA_RETENTION_CONFIG.long_window_lock_retry_limit,
+    )
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, { long_window_lock_retry_limit: 6 })
+    expect(getLongWindowLockRetryLimit()).toBe(6)
+    overrideDynamicConfigFieldsForTest(dataRetentionConfig, {
+      long_window_lock_retry_limit: DATA_RETENTION_MAX_VALUES.long_window_lock_retry_limit + 1,
+    })
+    expect(getLongWindowLockRetryLimit()).toBe(
+      DEFAULT_DATA_RETENTION_CONFIG.long_window_lock_retry_limit,
+    )
   })
 
   it('bounds durable AI rerun outcome retention to the configured window', () => {

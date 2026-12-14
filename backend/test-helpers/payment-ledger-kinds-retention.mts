@@ -24,6 +24,7 @@ export async function createCompletedFiscalLedgerOperation(
   kind: FiscalLedgerKind,
   completedAt: Date,
   caseState: FiscalLedgerCaseState = 'closed',
+  caseCollisionAt?: Date,
 ): Promise<FiscalLedgerOperation> {
   const user = await createLocalTestUser()
   const applicationId = `fiscal-kind-${randomUUID()}`
@@ -75,6 +76,7 @@ export async function createCompletedFiscalLedgerOperation(
       stripePriceId: `price-${randomUUID()}`,
       qualifyingAmountMinorUnits: 100,
       refundCapMinorUnits: 100,
+      collisionAt: caseCollisionAt,
     })
     if (kind === 'ineligible_purchase_reversal')
       await associateTestReversalCaseWithOperation(caseId, id)

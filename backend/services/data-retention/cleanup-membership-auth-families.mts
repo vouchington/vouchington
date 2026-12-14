@@ -67,10 +67,19 @@ export async function cleanupMembershipAuthFamilies(
         withLimits(options.abandonedMembershipPurchaseIntents),
       )
     : { deleted: 0, hasMore: false, cursorId: null }
-  const paymentLedgers = active('paymentLedgers')
+  const paymentLedgersActive = options.families
+    ? active('paymentLedgers')
+    : options.cadence !== 'daily'
+  const paymentLedgers = paymentLedgersActive
     ? await cleanupPaymentLedgers(
         withLimits(options.paymentLedgers),
         options.paymentLedgers?.recordIds,
+        {
+          families: options.paymentLedgers?.families,
+          maxLockRetries: options.paymentLedgers?.maxLockRetries,
+          deferDependentFamilies:
+            options.paymentLedgers?.deferDependentFamilies ?? options.cadence === 'monthly',
+        },
       )
     : []
   const emailAddressLoginTokens = active('emailAddressLoginTokens')

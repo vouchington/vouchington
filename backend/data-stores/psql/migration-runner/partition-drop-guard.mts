@@ -5,11 +5,7 @@ import {
 import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
 
-export type PartitionDropRefusal =
-  | 'no-declared-retention'
-  | 'inside-retention'
-  | 'legal-hold'
-  | 'in-flight'
+export type PartitionDropRefusal = 'no-declared-retention' | 'inside-retention' | 'in-flight'
 export type PartitionDropStatusReason = PartitionDropRefusal | 'check-pending'
 
 export type PartitionDropCandidate = {
@@ -30,20 +26,9 @@ export function getPartitionDropAgeRefusal(
   referenceDate: Date,
 ): PartitionDropRefusal | null {
   const minimum = policy?.minimumRetentionDays
-  const minimumMonths = policy?.minimumRetentionMonths
   if (!candidate.upperBound || !Number.isFinite(candidate.upperBound.getTime()))
     return 'no-declared-retention'
   if (!Number.isFinite(referenceDate.getTime())) return 'no-declared-retention'
-  if (minimumMonths !== undefined) {
-    if (!Number.isSafeInteger(minimumMonths) || minimumMonths < 0) return 'no-declared-retention'
-    const cutoff = Date.UTC(
-      referenceDate.getUTCFullYear(),
-      referenceDate.getUTCMonth() - minimumMonths,
-      1,
-    )
-    if (!Number.isFinite(cutoff)) return 'no-declared-retention'
-    return candidate.upperBound.getTime() > cutoff ? 'inside-retention' : null
-  }
   if (minimum == null || !Number.isFinite(minimum) || minimum < 0) return 'no-declared-retention'
   const cutoff = referenceDate.getTime() - minimum * 86_400_000
   return candidate.upperBound.getTime() > cutoff ? 'inside-retention' : null

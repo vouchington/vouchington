@@ -14,9 +14,7 @@ import {
 function retires(policy: PartitionDropPolicy | undefined): policy is PartitionDropPolicy {
   return (
     policy !== undefined &&
-    (policy.minimumRetentionDays !== null ||
-      policy.minimumRetentionMonths !== undefined ||
-      policy.preDetachReferenceCleanups !== undefined)
+    (policy.minimumRetentionDays !== null || policy.preDetachReferenceCleanups !== undefined)
   )
 }
 

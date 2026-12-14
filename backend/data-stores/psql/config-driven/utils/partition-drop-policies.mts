@@ -16,8 +16,6 @@ import {
 export type PartitionDropPolicy = {
   /** Null refuses every drop until the table owner specifies a minimum. */
   minimumRetentionDays: number | null
-  /** Calendar-month minimum for monthly legal history; overrides approximate day windows. */
-  minimumRetentionMonths?: number
   legalBasis?: string
   /** Inbound FKs cleared before the detach, without a lock; the schema test requires coverage. */
   preDetachReferenceCleanups?: readonly PreDetachReferenceCleanup[]

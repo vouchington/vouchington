@@ -7,7 +7,6 @@ import type { QueryExecutor } from '../types.mts'
 import { guardAndRetireMonthlyPartition } from './guard-and-retire-monthly-partition.mts'
 import { getPartitionDropAgeRefusal, type PartitionDropCandidate } from './partition-drop-guard.mts'
 import {
-  listAttachedMonthlyDropCandidate,
   listMonthlyDropCandidates,
   type PartitionCleanupPage,
   type PartitionCleanupCursor,
@@ -23,21 +22,10 @@ export async function cleanupPartitions(
     limit?: number
     after?: PartitionCleanupCursor
     query?: QueryExecutor
-    target?: { table: string; monthStart: Date }
   },
 ): Promise<PartitionCleanupPage> {
   const retireOne = (candidate: PartitionDropCandidate) =>
     retireMonthlyPartitionCandidate(candidate, referenceDate)
-  if (options.target) {
-    const candidates = await listAttachedMonthlyDropCandidate(
-      options.target.table,
-      options.target.monthStart,
-      options.query ?? write,
-    )
-    // no-mistakes-disable-next-line query-reached-per-item: an operator target selects a single attached child and retires it in its own transaction.
-    const outcomes = await retirePartitionsSequentially(candidates, retireOne)
-    return { outcomes, hasMore: false }
-  }
   const page = await listMonthlyDropCandidates(
     options.query ?? write,
     options.limit ?? DEFAULT_PARTITION_CLEANUP_LIMIT,

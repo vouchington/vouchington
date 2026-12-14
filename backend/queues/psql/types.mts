@@ -104,6 +104,14 @@ export type PsqlPartitionJobData = {
   }
 }
 
+export const PAYMENT_LEDGER_RETENTION_FAMILIES = [
+  'stripe_event',
+  'membership_operation',
+  'membership_reversal_case',
+] as const
+
+export type PaymentLedgerRetentionFamily = (typeof PAYMENT_LEDGER_RETENTION_FAMILIES)[number]
+
 export type CopyrightHistoryFamily = 'repeatReviews' | 'deliveryReplay'
 export type CopyrightHistoryCursor = { id: string; outcomeAt?: string }
 export type CopyrightHistorySweep = {
@@ -112,7 +120,13 @@ export type CopyrightHistorySweep = {
   after?: CopyrightHistoryCursor
 }
 
+export type MonthlyRetentionContinuation = {
+  historyKinds: string[]
+  paymentLedgerFamilies: PaymentLedgerRetentionFamily[]
+}
+
 export type PsqlRetentionJobData = {
+  cadence?: 'monthly'
   copyrightHistoryFamily?: CopyrightHistoryFamily
   continuation?: {
     runId: string
@@ -122,6 +136,7 @@ export type PsqlRetentionJobData = {
     /** A copyright continuation runs only these pending families, without another daily sweep. */
     copyrightFamilies?: CopyrightRetentionFamily[]
     copyrightHistory?: CopyrightHistorySweep
+    monthlyRetention?: MonthlyRetentionContinuation
     activePostModerationKinds: PostModerationRetentionKind[]
     /** Bounded final-purge cursor; the continuation job is sensitive because it names a user. */
     userPurge?: { userId: string; communityId: string; afterModeratorId: string }

@@ -48,22 +48,17 @@ flowchart TD
   J --> K[If warranted, add explicit yearly UUIDv7 ranges]
 ```
 
-## Existing monthly tables
-
-The monthly declarations outside the crawl tables are covered by temporary, issue-linked
-allowances in the [registry test](../../../backend/data-stores/psql/__tests__/schema-growth-registry.test.mts).
-Each conversion removes its allowance. Until conversion, those tables still use the existing
-monthly lifecycle in [partition retirement](../../../backend/data-stores/psql/migration-runner/).
-
 ## Audit history row retention
 
-Membership changes and review-dispute changes retire through bounded monthly row sweeps in
-`runDataRetentionCleanup`. Membership changes use a regular table to enforce provider event
-uniqueness, with a cutoff seven years after the end of the change's UTC calendar year.
-Review-dispute changes start with one DEFAULT partition. The configured 36-month default,
-legal holds, and the six-month complaint-access window after disposition govern expiry.
-Both sweeps use the existing account fence to order each batch against hold placement before
-checking for open holds in the delete.
+Membership changes, review-dispute changes, and multi-year fiscal payment ledgers (7-year
+membership operations, reversal cases, refund attributions, and lineage bindings; 8-year Stripe
+events) retire through bounded monthly row sweeps on the `data-retention-cleanup-monthly` schedule,
+with bounded in-run retries when a page hits PostgreSQL lock contention. Membership changes use a
+regular table to enforce provider event uniqueness, with a cutoff seven years after the end of the
+change's UTC calendar year. Review-dispute changes start with one DEFAULT partition. The configured
+36-month default, legal holds, and the six-month complaint-access window after disposition govern
+expiry. Both audit history sweeps use the existing account fence to order each batch against hold
+placement before checking for open holds in the delete.
 
 Whole-range age retirement is unsuitable for
 [`moderation_appeal_resolution_runs`](https://github.com/vouchington/vouchington/pull/5884) and
@@ -79,8 +74,9 @@ references against the effective retirement policy and rejects unused retained e
 ## Content history row retention
 
 Post revisions and clearance and community-review history expire after 72 months. Topic revisions
-expire after 12 months. A bounded monthly sweep preserves clearance and community-review changes
-for post authors under an open legal hold. Both tables stamp the author when a change is written.
+expire after 12 months. These sweeps run on the monthly `data-retention-cleanup-monthly` schedule
+with bounded in-run lock-contention retries, preserving clearance and community-review changes for
+post authors under an open legal hold. Both tables stamp the author when a change is written.
 Current clearance remains on the post, and deleting clearance history clears the optional training
 feedback pointer through its foreign key.
 

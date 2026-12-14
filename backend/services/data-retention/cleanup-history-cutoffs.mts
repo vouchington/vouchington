@@ -14,7 +14,21 @@ import { getReviewDisputeHistoryRetentionMonths } from './review-dispute-history
 
 const MEMBERSHIP_HISTORY_RETENTION_YEARS = 7
 
-const MONTHLY_HISTORY_KINDS = new Set<HistoryKind>([
+/** Long-window history sweeps that run on the monthly cadence with bounded in-run lock retries. */
+export const MONTHLY_HISTORY_KINDS: readonly HistoryKind[] = [
+  'membership_changes',
+  'review_dispute_lifecycle_changes',
+  'post_revisions',
+  'topic_revisions',
+  'post_clearance_changes',
+  'community_post_review_changes',
+  'membership_refund_attributions',
+  'membership_lineage_bindings',
+] as const
+
+const MONTHLY_HISTORY_KIND_SET = new Set<HistoryKind>(MONTHLY_HISTORY_KINDS)
+
+const REFERENCE_MONTH_HISTORY_KINDS = new Set<HistoryKind>([
   'membership_changes',
   'review_dispute_lifecycle_changes',
   'post_revisions',
@@ -23,8 +37,12 @@ const MONTHLY_HISTORY_KINDS = new Set<HistoryKind>([
   'community_post_review_changes',
 ])
 
+export function isMonthlyHistoryKind(kind: HistoryKind): boolean {
+  return MONTHLY_HISTORY_KIND_SET.has(kind)
+}
+
 export function getHistoryReferenceMonth(kind: HistoryKind, now: Date): string | null {
-  return MONTHLY_HISTORY_KINDS.has(kind) ? `${now.toISOString().slice(0, 7)}-01` : null
+  return REFERENCE_MONTH_HISTORY_KINDS.has(kind) ? `${now.toISOString().slice(0, 7)}-01` : null
 }
 
 export function historyCutoffFor(kind: HistoryKind, now: Date): Date {

@@ -20,7 +20,7 @@ function removeContinuationOnFinish(rootJobId: string, steps: number[]) {
 describe('monthly partition cleanup continuation', () => {
   it('starts the first continuation from the original job and freezes its reference date', async () => {
     const jobId = `partition-cleanup-${randomUUID()}`
-    const next = { priority: 2, partition: 'topic_revisions__p_2025_09' }
+    const next = { priority: 2, partition: 'rss_feed_crawls__p_2025_09' }
     const cleanup = vi
       .fn<typeof cleanupPartitionsService>()
       .mockResolvedValue({ outcomes: [], hasMore: true, nextCursor: next })
@@ -53,7 +53,7 @@ describe('monthly partition cleanup continuation', () => {
             rootJobId,
             step: 1,
             referenceDate: 'invalid-date',
-            after: { priority: 2, partition: 'topic_revisions__p_2025_09' },
+            after: { priority: 2, partition: 'rss_feed_crawls__p_2025_09' },
           },
         },
         { cleanupPartitions: cleanup },
@@ -68,7 +68,7 @@ describe('monthly partition cleanup continuation', () => {
     {
       missing: 'job ID',
       jobId: undefined,
-      nextCursor: { priority: 2, partition: 'topic_revisions__p_2025_09' },
+      nextCursor: { priority: 2, partition: 'rss_feed_crawls__p_2025_09' },
     },
     {
       missing: 'cursor',
@@ -94,8 +94,8 @@ describe('monthly partition cleanup continuation', () => {
       max_partitions_per_run: 1,
     })
     onTestFinished(restore)
-    const after = { priority: 2, partition: 'topic_revisions__p_2025_09' }
-    const next = { priority: 2, partition: 'topic_revisions__p_2025_10' }
+    const after = { priority: 2, partition: 'rss_feed_crawls__p_2025_09' }
+    const next = { priority: 2, partition: 'rss_feed_crawls__p_2025_10' }
     const cleanup = vi
       .fn<typeof cleanupPartitionsService>()
       .mockResolvedValueOnce({ outcomes: [], hasMore: true, nextCursor: next })

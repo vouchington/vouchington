@@ -75,7 +75,7 @@ export const dataRetentionRegistryEntry = defineDynamicConfigNamespace({
     },
     partition_status_probe_limit: {
       description:
-        'Maximum eligible partition children checked for holds or in-flight rows in one admin status request. Remaining children are marked check-pending and rechecked during cleanup.',
+        'Maximum eligible partition children checked for in-flight rows in one admin status request. Remaining children are marked check-pending and rechecked during cleanup.',
       minValue: 1,
       maxValue: DATA_RETENTION_MAX_VALUES.partition_status_probe_limit,
       integer: true,
@@ -150,6 +150,13 @@ export const dataRetentionRegistryEntry = defineDynamicConfigNamespace({
         'Minimum age of a successor before deleting its previous post moderation version, and age before clearing current automated pass evidence.',
       minValue: 90,
       maxValue: DATA_RETENTION_MAX_VALUES.post_moderation_retention_days,
+      integer: true,
+    },
+    long_window_lock_retry_limit: {
+      description:
+        'Maximum in-run retries when a monthly long-window retention page hits PostgreSQL lock contention.',
+      minValue: 1,
+      maxValue: DATA_RETENTION_MAX_VALUES.long_window_lock_retry_limit,
       integer: true,
     },
   },
