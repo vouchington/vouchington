@@ -1,10 +1,5 @@
 import type { PlannedCase } from './run-types.mts'
-import {
-  assertClassifierAdmissionInputs,
-  loadPrompts,
-  type ClassifierEvalPrimitive,
-  type Prompt,
-} from './admission-classifiers.mts'
+import { assertClassifierAdmissionInputs, loadPrompts } from './admission-classifiers.mts'
 import { loadEffectiveBoundsForPrompts } from './bounds.mts'
 import { listPersonalKeys, personalModels } from './provider-keys.mts'
 import createHttpError from 'http-errors'
@@ -31,8 +26,6 @@ type Request = {
       attempts: number
     }
 )
-
-export { loadPrompts, type ClassifierEvalPrimitive, type Prompt }
 
 export async function requestEvalRun(actor: string, request: Request, enqueue = enqueueEvalJob) {
   await using query = await beginTransaction()

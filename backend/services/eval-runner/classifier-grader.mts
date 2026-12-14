@@ -1,4 +1,4 @@
-import type { ClassifierEvalPrimitive } from '@services/evals/admission'
+import type { ClassifierEvalPrimitive } from '@services/evals/admission-classifiers'
 import { boundsForCandidate } from '@services/evals/bounds'
 import type { EffectiveBounds } from '@services/evals/run-types'
 import { readChoiceOutput, readScoreOutput, readScores } from './classifier-scores.mts'

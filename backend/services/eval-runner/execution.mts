@@ -1,7 +1,7 @@
 import { gradeClassifierOutput } from './classifier-grader.mts'
 import { buildClassifierEvalRequest } from './classifier-requests.mts'
 import { gradeTopics, prepareTopicRequest } from './topics.mts'
-import type { ClassifierEvalPrimitive, Prompt } from '@services/evals/admission'
+import type { ClassifierEvalPrimitive, Prompt } from '@services/evals/admission-classifiers'
 import type { planRequests } from './rounds.mts'
 import type { EvalSnapshot } from './render.mts'
 import type { JsonBatchResult } from '@modules/model-providers'

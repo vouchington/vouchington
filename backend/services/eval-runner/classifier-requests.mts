@@ -1,4 +1,4 @@
-import type { ClassifierEvalPrimitive } from '@services/evals/admission'
+import type { ClassifierEvalPrimitive } from '@services/evals/admission-classifiers'
 import type { GenerateJsonRequest } from '@vouchington/ai/providers'
 import { choiceSchema, resolveScoreCriteria, schema, scoreSchema } from './classifier-schemas.mts'
 import { readChoiceOutput, readScoreOutput, readScores } from './classifier-scores.mts'

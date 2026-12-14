@@ -8,7 +8,7 @@ import {
   renderClassifierChoiceQuestion,
   sanitizeClassifierExternalContentParts,
 } from '@agents/classifiers/safe-content'
-import type { ClassifierEvalPrimitive } from '@services/evals/admission'
+import type { ClassifierEvalPrimitive } from '@services/evals/admission-classifiers'
 import {
   POST_CLASSIFIER_PROMPT,
   POST_CLASSIFIER_POLICY_PROMPT,

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { structuredDecisionUsageRecord } from '@agents/_shared/structured-decision-billing-hooks'
 import { renderFixedClassifierRequest } from '@agents/classifiers/safe-content'
-import type { ClassifierEvalPrimitive } from '@services/evals/admission'
+import type { ClassifierEvalPrimitive } from '@services/evals/admission-classifiers'
 import { resolveScoreCriteria } from './classifier-schemas.mts'
 import { renderEvalClassifier, type EvalSnapshot } from './render.mts'
 import type { JsonBatchResult } from '@modules/model-providers'
