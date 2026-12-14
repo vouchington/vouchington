@@ -210,3 +210,36 @@
         disallowedActionPrefixes:
           - docker/
           - 'vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@'
+
+- name: dev shell scripts guard empty arrays under nounset on macOS Bash 3.2
+  rule: bash-empty-array-nounset
+  scope: repository
+  options:
+    unanalyzable: advise
+    files:
+      - dev/audit-rename
+      - dev/benchmark-topic-metrics
+      - dev/check-fresh-base
+      - dev/check-web-init
+      - dev/check-worktree-ports
+      - dev/ci-local
+      - dev/claude-cloud
+      - dev/cleanup
+      - dev/config-inventory
+      - dev/db-clean
+      - dev/initialize
+      - dev/otel-down
+      - dev/otel-up
+      - dev/prepare-services
+      - dev/rebase-onto-main
+      - dev/reset
+      - dev/reset-worktree
+      - dev/servers
+      - dev/service-window
+      - dev/status
+      - dev/stop-services
+      - dev/teardown
+      - dev/unstick-locks
+      - dev/valkey-logs
+      - 'dev/**/*.sh'
+      - 'ci/**/*.sh'
