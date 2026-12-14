@@ -7,6 +7,7 @@ import {
 } from '@vouchington/explain-plan'
 import { assertViewerAliasIndexRead } from './plan-custom/topic-viewer-bounded-inputs.mts'
 import { assertCutoffPage } from './plan-cutoff-page.mts'
+import { constrainsKeys } from './plan-index-condition.mts'
 import { baseRelationName } from './plan-nodes.mts'
 import { extractQueryName } from '@voucha/test-helpers/explain-analyze'
 import { getScenarioContract, type PlanExpectation } from './plan-expectations.mts'
@@ -14,28 +15,6 @@ import { getScenarioContract, type PlanExpectation } from './plan-expectations.m
 type MaxProcessedRows = Extract<PlanExpectation, { kind: 'maxProcessedRows' }>
 type UsesIndexes = Extract<PlanExpectation, { kind: 'usesIndexes' }>
 type BoundedIndexRead = Extract<PlanExpectation, { kind: 'boundedIndexRead' }>
-
-// The scenario bounds the array input. Generic plans show a bind, custom plans a
-// typed array literal. An array taken from another row has no such guarantee.
-const ARRAY_LOOKUP = String.raw`ANY\s*\((?:\$\d+|'\{\}'::\w+\[\])\)`
-const SCALAR_LOOKUP = String.raw`\$\d+|''(?:::\w+)?|\d+|\w+\.\w+|\(InitPlan \d+\)\.col\d+`
-const LOOKUP_TERM = new RegExp(
-  String.raw`^\(*(?:\w+\.)?(\w+)\s*=\s*(?:${ARRAY_LOOKUP}|${SCALAR_LOOKUP})\)*$`,
-  'u',
-)
-
-function constrainsKeys(condition: unknown, keys: readonly string[]): boolean {
-  if (typeof condition !== 'string') return false
-  // Hide literal contents before looking for conjunctions or column names.
-  const terms = condition
-    .replace(/'(?:[^']|'')*'/gu, literal =>
-      literal.startsWith("'{") && literal.endsWith("}'") ? "'{}'" : "''",
-    )
-    .split(/\s+AND\s+/u)
-  if (terms.some(term => /\bOR\b/u.test(term))) return false
-  const constrained = new Set(terms.map(term => LOOKUP_TERM.exec(term)?.[1]))
-  return keys.every(key => constrained.has(key))
-}
 
 export function assertRequiredQueryNames(
   scenario: string,
