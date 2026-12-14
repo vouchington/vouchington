@@ -74,7 +74,7 @@ export function gradeClassifierOutput(
   }
 
   for (const label of expected) {
-    if (!(label in candidate_scores)) missed.push(label)
+    if (!Object.hasOwn(candidate_scores, label)) missed.push(label)
   }
 
   return {

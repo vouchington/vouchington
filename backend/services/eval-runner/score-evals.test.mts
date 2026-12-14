@@ -15,7 +15,11 @@ import {
   makeOpenAIStructuredDecisionBody,
   makeStructuredDecisionResponse,
 } from '@voucha/test-helpers/structured-decisions-fixtures'
+import { assertClassifierAdmissionInputs } from '@services/evals/admission-classifiers'
+import { freezeClassifierCandidates } from '@services/evals/case-candidates'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { gradeClassifierOutput } from './classifier-grader.mts'
+import { resolveScoreCriteria } from './classifier-schemas.mts'
 import { runEvalDecision } from './decisions.mts'
 import { processEvalJob, requestEvalRun } from './index.mts'
 
@@ -194,5 +198,51 @@ describe('score classifier evals', () => {
     ).results
     expect(batchAttempts.map(a => a.passed)).toEqual([true, null, true])
     expect(batchAttempts[1]?.error_kind).toBe('invalid_output')
+  })
+
+  it('rejects score criteria outside the Decisions 0-based contract and checks own expected labels', () => {
+    for (const criteria of [
+      [
+        { value: 10, description: 'low' },
+        { value: 20, description: 'high' },
+      ],
+      [
+        { value: 0, description: 'low' },
+        { value: 2, description: 'high' },
+      ],
+      [
+        { value: -1e308, description: 'low' },
+        { value: 1e308, description: 'high' },
+      ],
+      [
+        { value: 0, description: 'same' },
+        { value: 1, description: 'same' },
+      ],
+    ]) {
+      expect(() => resolveScoreCriteria({ criteria })).toThrow(TypeError)
+      expect(() =>
+        freezeClassifierCandidates([{ key: 'k', title: 't', body: 'b', criteria }]),
+      ).toThrow('Invalid score criteria')
+      expect(() =>
+        assertClassifierAdmissionInputs(
+          [{ primitive: 'score', prompt: 'Score {{candidate}}' }],
+          [{ candidate_snapshot: [{ key: 'k', criteria }], expected_labels: ['k'] }],
+        ),
+      ).toThrow('Invalid score criteria')
+    }
+
+    const graded = gradeClassifierOutput(
+      'noul',
+      {
+        id: randomUUID(),
+        input_snapshot: { title: 'T', body: 'B' },
+        candidate_snapshot: [],
+        expected_labels: ['toString'],
+      },
+      { scores: [] },
+      { default: { lower: 0.25, upper: 0.75 }, candidates: {} },
+    )
+    expect(graded.passed).toBe(false)
+    expect(graded.detail.missed).toEqual(['toString'])
   })
 })

@@ -20,32 +20,50 @@ type EffectiveBoundRow = {
   upper: number
 }
 
+type TokenSets = {
+  candidateIds: Set<string>
+  topicIds: Set<string>
+  storyIds: Set<string>
+  topicSlugs: Set<string>
+}
+
+function ownEntry(
+  record: Record<string, EffectiveBounds['candidates'][string]> | undefined,
+  key: string,
+) {
+  return record && Object.hasOwn(record, key) ? record[key] : undefined
+}
+
 export function boundsForCandidate(
   bounds: EffectiveBounds,
   key: string,
   candidateId?: string,
 ): ThresholdBounds {
-  const byId = candidateId === undefined ? undefined : bounds.candidates[candidateId]
-  if (byId) return { lower: byId.lower, upper: byId.upper }
-  const byKey = bounds.candidates[key]
+  const byId = candidateId !== undefined ? ownEntry(bounds.by_candidate_id, candidateId) : undefined
+  if (byId && (byId.candidate_id === undefined || byId.candidate_id === candidateId)) {
+    return { lower: byId.lower, upper: byId.upper }
+  }
+  const byKey = ownEntry(bounds.candidates, key)
   if (byKey && (candidateId === undefined || byKey.candidate_id === candidateId)) {
     return { lower: byKey.lower, upper: byKey.upper }
   }
   return bounds.default
 }
 
-function addLookupToken(key: string, uuids: Set<string>, slugs: Set<string>) {
+function addLookupToken(key: string, tokens: TokenSets) {
   if (isUUID(key)) {
-    uuids.add(key)
+    tokens.candidateIds.add(key)
+    tokens.topicIds.add(key)
+    tokens.storyIds.add(key)
     return
   }
-  const colon = key.indexOf(':')
-  if (colon === -1) return
-  const prefix = key.slice(0, colon)
-  const suffix = key.slice(colon + 1)
-  if (!suffix || (prefix !== 'topic' && prefix !== 'story')) return
-  if (isUUID(suffix)) uuids.add(suffix)
-  else if (prefix === 'topic') slugs.add(suffix)
+  const match = /^(topic|story):(.+)$/.exec(key)
+  if (!match) return
+  if (match[1] === 'story') {
+    if (isUUID(match[2]!)) tokens.storyIds.add(match[2]!)
+  } else {
+    ;(isUUID(match[2]!) ? tokens.topicIds : tokens.topicSlugs).add(match[2]!)
+  }
 }
 
 function rowMatchesCandidate(row: EffectiveBoundRow, candidate: SnapshotCandidateRef): boolean {
@@ -55,19 +73,6 @@ function rowMatchesCandidate(row: EffectiveBoundRow, candidate: SnapshotCandidat
   if (row.topic_slug) candidates.push(`topic:${row.topic_slug}`)
   if (row.story_id) candidates.push(row.story_id, `story:${row.story_id}`)
   return candidates.includes(candidate.key)
-}
-
-function resolveEntryKey(
-  candidate: SnapshotCandidateRef,
-  row: EffectiveBoundRow,
-  keyOnlyKeys: ReadonlySet<string>,
-  explicitIdsByKey: ReadonlyMap<string, ReadonlySet<string>>,
-): string {
-  if (candidate.candidateId === undefined) return candidate.key
-  if (keyOnlyKeys.has(candidate.key) || (explicitIdsByKey.get(candidate.key)?.size ?? 0) > 1) {
-    return row.candidate_id
-  }
-  return candidate.key
 }
 
 /** Resolve prompt defaults and active candidate overrides in effect when a run is admitted. */
@@ -91,28 +96,35 @@ export async function loadEffectiveBoundsForPrompts(input: {
     return result
 
   const descriptors = new Map<string, SnapshotCandidateRef>()
-  const keyOnlyKeys = new Set<string>()
-  const explicitIdsByKey = new Map<string, Set<string>>()
-  const uuids = new Set<string>()
-  const slugs = new Set<string>()
+  const keyBinding = new Map<string, string | null>()
+  const tokens: TokenSets = {
+    candidateIds: new Set<string>(),
+    topicIds: new Set<string>(),
+    storyIds: new Set<string>(),
+    topicSlugs: new Set<string>(),
+  }
   for (const row of input.cases) {
     for (const candidate of row.candidate_snapshot) {
       descriptors.set(`${candidate.key}\0${candidate.candidateId ?? ''}`, candidate)
       if (candidate.candidateId === undefined) {
-        keyOnlyKeys.add(candidate.key)
+        keyBinding.set(candidate.key, null)
+        addLookupToken(candidate.key, tokens)
       } else {
-        const ids = explicitIdsByKey.get(candidate.key) ?? new Set<string>()
-        ids.add(candidate.candidateId)
-        explicitIdsByKey.set(candidate.key, ids)
-        if (isUUID(candidate.candidateId)) uuids.add(candidate.candidateId)
+        const prev = keyBinding.get(candidate.key)
+        keyBinding.set(
+          candidate.key,
+          prev === undefined || prev === candidate.candidateId ? candidate.candidateId : null,
+        )
+        if (isUUID(candidate.candidateId)) tokens.candidateIds.add(candidate.candidateId)
       }
-      addLookupToken(candidate.key, uuids, slugs)
     }
   }
-  if (!uuids.size && !slugs.size) return result
+  const tokenCount =
+    tokens.candidateIds.size + tokens.topicIds.size + tokens.storyIds.size + tokens.topicSlugs.size
+  if (!tokenCount) return result
 
   const promptIds = input.prompts.map(prompt => prompt.id)
-  const limit = Math.max(1, input.prompts.length * descriptors.size)
+  const limit = Math.max(1, input.prompts.length * tokenCount)
   const { rows } = await input.query<EffectiveBoundRow>(
     `/* evalEffectiveBounds */
      SELECT t.prompt_version_id,
@@ -142,25 +154,43 @@ export async function loadEffectiveBoundsForPrompts(input: {
        AND c.deleted_at IS NULL
        AND (
          c.id = ANY($4::uuid[])
-         OR c.topic_id = ANY($4::uuid[])
-         OR c.story_id = ANY($4::uuid[])
-         OR topic.slug = ANY($5::text[])
+         OR c.topic_id = ANY($5::uuid[])
+         OR c.story_id = ANY($6::uuid[])
+         OR topic.slug = ANY($7::text[])
        )
-     LIMIT $6`,
-    [input.classifierId, input.communityId, promptIds, [...uuids], [...slugs], limit],
+     LIMIT $8`,
+    [
+      input.classifierId,
+      input.communityId,
+      promptIds,
+      [...tokens.candidateIds],
+      [...tokens.topicIds],
+      [...tokens.storyIds],
+      [...tokens.topicSlugs],
+      limit,
+    ],
   )
 
   for (const row of rows) {
     const bounds = result.get(row.prompt_version_id)
     if (!bounds) continue
+    const entry = {
+      lower: row.lower,
+      upper: row.upper,
+      candidate_id: row.candidate_id,
+      threshold_id: row.threshold_id,
+    }
     for (const candidate of descriptors.values()) {
       if (!rowMatchesCandidate(row, candidate)) continue
-      const entryKey = resolveEntryKey(candidate, row, keyOnlyKeys, explicitIdsByKey)
-      bounds.candidates[entryKey] = {
-        lower: row.lower,
-        upper: row.upper,
-        candidate_id: row.candidate_id,
-        threshold_id: row.threshold_id,
+      if (candidate.candidateId !== undefined) {
+        bounds.by_candidate_id ??= {}
+        bounds.by_candidate_id[row.candidate_id] = entry
+      }
+      if (
+        candidate.candidateId === undefined ||
+        keyBinding.get(candidate.key) === candidate.candidateId
+      ) {
+        bounds.candidates[candidate.key] = entry
       }
     }
   }

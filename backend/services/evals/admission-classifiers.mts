@@ -2,6 +2,7 @@ import { write, type QueryExecutor } from '@data-stores/psql'
 import type { ModelSelection } from '@modules/model-providers'
 import { resolvePromptModel } from '@modules/model-providers/prompt-model'
 import assert from 'http-assert'
+import { isValidScoreCriteria, type ScoreCriterion } from './case-candidates.mts'
 
 export type ClassifierEvalPrimitive = 'noul' | 'choice' | 'score'
 
@@ -49,7 +50,7 @@ export type AdmissionPrompt = {
 }
 
 export type AdmissionCase = {
-  candidate_snapshot: { key: string; candidateId?: string }[]
+  candidate_snapshot: { key: string; candidateId?: string; criteria?: readonly ScoreCriterion[] }[]
   expected_labels: string[]
 }
 
@@ -67,7 +68,20 @@ export function assertClassifierAdmissionInputs(
     400,
     'Unsupported classifier primitive',
   )
-  if (prompts[0]?.primitive !== 'choice') return
+  const primitive = prompts[0]?.primitive
+  if (primitive === 'score') {
+    for (const row of cases) {
+      for (const candidate of row.candidate_snapshot) {
+        assert(
+          candidate.criteria === undefined || isValidScoreCriteria(candidate.criteria),
+          400,
+          'Invalid score criteria',
+        )
+      }
+    }
+    return
+  }
+  if (primitive !== 'choice') return
   assert(
     prompts.every(prompt => !prompt.prompt.includes('{{candidate}}')),
     400,

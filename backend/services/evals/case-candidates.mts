@@ -20,6 +20,26 @@ export type FrozenClassifierCandidate = {
   criteria?: ScoreCriterion[]
 }
 
+export function isValidScoreCriteria(criteria: unknown): criteria is readonly ScoreCriterion[] {
+  if (!Array.isArray(criteria) || criteria.length < 2) return false
+  const seenDescriptions = new Set<string>()
+  for (const [index, item] of criteria.entries()) {
+    const criterion = item as Partial<ScoreCriterion> | null
+    if (
+      !criterion ||
+      typeof criterion !== 'object' ||
+      criterion.value !== index ||
+      typeof criterion.description !== 'string' ||
+      !criterion.description.trim() ||
+      seenDescriptions.has(criterion.description)
+    ) {
+      return false
+    }
+    seenDescriptions.add(criterion.description)
+  }
+  return true
+}
+
 export function freezeClassifierCandidates(
   candidates: readonly ClassifierCandidateInput[],
 ): FrozenClassifierCandidate[] {
@@ -29,24 +49,8 @@ export function freezeClassifierCandidates(
     }
     let frozenCriteria: ScoreCriterion[] | undefined
     if (criteria !== undefined) {
-      const items: readonly unknown[] = criteria
-      assert(items.length >= 2, 400, 'Score criteria require at least two ordered levels')
-      frozenCriteria = items.map((item, index) => {
-        const criterion = item as Partial<ScoreCriterion> | null
-        const prev = index > 0 ? (items[index - 1] as ScoreCriterion) : undefined
-        assert(
-          criterion !== null &&
-            typeof criterion === 'object' &&
-            typeof criterion.value === 'number' &&
-            Number.isFinite(criterion.value) &&
-            typeof criterion.description === 'string' &&
-            criterion.description.trim().length > 0 &&
-            (prev === undefined || criterion.value > prev.value),
-          400,
-          'Invalid score criteria',
-        )
-        return { value: criterion.value, description: criterion.description }
-      })
+      assert(isValidScoreCriteria(criteria), 400, 'Invalid score criteria')
+      frozenCriteria = criteria.map(({ value, description }) => ({ value, description }))
     }
     return {
       key,

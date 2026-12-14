@@ -68,7 +68,11 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
     PlannedCase & {
       source_visibility: string
       has_questions: boolean
-      candidate_snapshot: { key: string; candidateId?: string }[]
+      candidate_snapshot: {
+        key: string
+        candidateId?: string
+        criteria?: { value: number; description: string }[]
+      }[]
       expected_labels: string[]
     }
   >(

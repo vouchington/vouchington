@@ -129,16 +129,16 @@ describe('noul classifier evals', () => {
       results: [run],
     } = await listEvalRuns(admin.id, evalSetId)
     expect(run?.status).toBe('completed')
+    const expectedBound = {
+      lower: 0.2,
+      upper: 0.8,
+      candidate_id: fixture.topicCandidateId,
+      threshold_id: thresholdId,
+    }
     expect(run?.arms[0]?.effective_bounds).toEqual({
       default: { lower: 0.25, upper: 0.75 },
-      candidates: {
-        [fixture.topicCandidateId]: {
-          lower: 0.2,
-          upper: 0.8,
-          candidate_id: fixture.topicCandidateId,
-          threshold_id: thresholdId,
-        },
-      },
+      candidates: { [fixture.topicCandidateId]: expectedBound },
+      by_candidate_id: { [fixture.topicCandidateId]: expectedBound },
     })
     expect(run?.arms[1]?.effective_bounds).toEqual({
       default: { lower: 0.25, upper: 0.75 },
@@ -248,7 +248,7 @@ describe('noul classifier evals', () => {
     })
 
     const run = (await listEvalRuns(admin.id, evalSetId)).results[0]!
-    expect(run.arms[0]?.effective_bounds?.candidates).toMatchObject({
+    expect(run.arms[0]?.effective_bounds?.by_candidate_id).toMatchObject({
       [fixture.topicCandidateId]: { lower: 0.2, upper: 0.7 },
       [secondCandidateId]: { lower: 0.2, upper: 0.9 },
     })

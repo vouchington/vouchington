@@ -10,24 +10,24 @@ export function resolveScoreCriteria(candidate: {
 }): readonly ScoreCriterion[] {
   if (candidate.criteria === undefined) return DEFAULT_SCORE_CRITERIA
   const items: readonly unknown[] = candidate.criteria
-  if (items.length < 2) {
+  if (!Array.isArray(items) || items.length < 2) {
     throw new TypeError('Invalid score criteria')
   }
+  const seenDescriptions = new Set<string>()
   const validated: ScoreCriterion[] = []
   for (const [index, item] of items.entries()) {
     const criterion = item as Partial<ScoreCriterion> | null
-    const prev = index > 0 ? validated[index - 1]! : undefined
     if (
       !criterion ||
       typeof criterion !== 'object' ||
-      typeof criterion.value !== 'number' ||
-      !Number.isFinite(criterion.value) ||
+      criterion.value !== index ||
       typeof criterion.description !== 'string' ||
       !criterion.description.trim() ||
-      (prev !== undefined && criterion.value <= prev.value)
+      seenDescriptions.has(criterion.description)
     ) {
       throw new TypeError('Invalid score criteria')
     }
+    seenDescriptions.add(criterion.description)
     validated.push({ value: criterion.value, description: criterion.description })
   }
   return validated

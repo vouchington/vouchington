@@ -247,7 +247,8 @@ describe('eval execution', () => {
     const c2 = randomUUID()
     const bounds = {
       default: { lower: 0.25, upper: 0.75 },
-      candidates: {
+      candidates: {},
+      by_candidate_id: {
         [c1]: { lower: 0.2, upper: 0.7, candidate_id: c1, threshold_id: randomUUID() },
         [c2]: { lower: 0.2, upper: 0.9, candidate_id: c2, threshold_id: randomUUID() },
       },

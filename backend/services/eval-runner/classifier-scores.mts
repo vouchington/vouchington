@@ -104,12 +104,11 @@ export function readScoreOutput(value: unknown, snapshot: EvalSnapshot) {
     if (typeof rawScore !== 'number' || !Number.isFinite(rawScore))
       throw new TypeError('Invalid classifier score')
     const criteria = criteriaByKey.get(id) ?? DEFAULT_SCORE_CRITERIA
-    const min = criteria[0]!.value
-    const max = criteria.at(-1)!.value
-    if (rawScore < min || rawScore > max) throw new TypeError('Classifier score out of range')
+    const max = criteria.length - 1
+    if (rawScore < 0 || rawScore > max) throw new TypeError('Classifier score out of range')
     seen.add(id)
     rawScores.set(id, rawScore)
-    normalizedScores.set(id, (rawScore - min) / (max - min))
+    normalizedScores.set(id, rawScore / max)
   }
   if (candidates.size > 0 && candidates.size !== normalizedScores.size)
     throw new TypeError('Incomplete classifier scores')

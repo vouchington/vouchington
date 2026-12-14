@@ -68,7 +68,7 @@ CREATE TABLE eval_run_arms (
     OR (
       jsonb_typeof(effective_bounds) = 'object'
       AND effective_bounds ?& ARRAY['default', 'candidates']
-      AND effective_bounds - ARRAY['default', 'candidates'] = '{}'
+      AND effective_bounds - ARRAY['default', 'candidates', 'by_candidate_id'] = '{}'
       AND jsonb_typeof(effective_bounds->'default') = 'object'
       AND (effective_bounds->'default') ?& ARRAY['lower', 'upper']
       AND (effective_bounds->'default') - ARRAY['lower', 'upper'] = '{}'
@@ -78,6 +78,7 @@ CREATE TABLE eval_run_arms (
       AND (effective_bounds->'default'->>'upper')::double precision <= 1
       AND (effective_bounds->'default'->>'lower')::double precision < (effective_bounds->'default'->>'upper')::double precision
       AND jsonb_typeof(effective_bounds->'candidates') = 'object'
+      AND (NOT (effective_bounds ? 'by_candidate_id') OR jsonb_typeof(effective_bounds->'by_candidate_id') = 'object')
     )
   ),
   CONSTRAINT fk_eval_run_arms__run FOREIGN KEY (eval_run_id, eval_set_id, classifier_id)

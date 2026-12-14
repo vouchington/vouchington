@@ -16,6 +16,7 @@ export type CandidateThresholdBounds = ThresholdBounds & {
 export type EffectiveBounds = {
   default: ThresholdBounds
   candidates: Record<string, CandidateThresholdBounds>
+  by_candidate_id?: Record<string, CandidateThresholdBounds>
 }
 
 type Arm = {
@@ -79,6 +80,11 @@ export function assertRunPlan(run: Run, attempts: Attempt[]) {
       assertValidBounds(arm.effective_bounds.default)
       for (const candidateBounds of Object.values(arm.effective_bounds.candidates)) {
         assertValidBounds(candidateBounds)
+      }
+      if (arm.effective_bounds.by_candidate_id !== undefined) {
+        for (const candidateBounds of Object.values(arm.effective_bounds.by_candidate_id)) {
+          assertValidBounds(candidateBounds)
+        }
       }
     }
   }
