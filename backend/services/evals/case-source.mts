@@ -3,7 +3,10 @@ import { firstVisibleRssTextField } from '@modules/utils'
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
-import type { DirectSource } from './cases.mts'
+export type DirectSource =
+  | { kind: 'custom'; title: string; body: string }
+  | { kind: 'post'; id: string }
+
 export async function loadRssInput(id: string) {
   const { rows } = await write<{ fields: unknown[]; revision: string }>(sql`/* evalRssBody */
       SELECT jsonb_build_array(data->'content:encoded', data->'content', data->'description', data->'summary',

@@ -1,7 +1,7 @@
 import { captureAutotaggerCandidateTopicIds } from '@services/autotagger/candidates'
 import { readAutotaggerCandidateTopics } from '@services/autotagger/read-candidate-topics'
 import { write } from '@data-stores/psql'
-import { addEvalCase } from '@services/evals/cases'
+import { addEvalCase } from '@services/evals'
 
 /** Resolve the live slate only after case authorization, before storing the snapshot. */
 export function addEvalCaseWithTopics(

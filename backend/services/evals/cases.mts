@@ -1,5 +1,5 @@
 import { validatePrecisionFloor } from './precision-floor.mts'
-import { caseSource, loadRssInput } from './case-source.mts'
+import { caseSource, loadRssInput, type DirectSource } from './case-source.mts'
 import type { PlannedCase } from './run-types.mts'
 import { admitCasePilot } from './admission.mts'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
@@ -18,7 +18,6 @@ type SetInput = {
   graderKind: 'classifier' | 'topics' | 'story_choice' | 'story_post'
 }
 type Snapshot = { title: string; body: string }
-export type DirectSource = ({ kind: 'custom' } & Snapshot) | { kind: 'post'; id: string }
 type CaseInput = {
   evalSetId: string
   source: DirectSource | { kind: 'rss'; id: string }

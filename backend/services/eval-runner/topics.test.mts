@@ -163,7 +163,7 @@ describe('topic sets', () => {
                 result: {
                   ...response(),
                   provider,
-                  output: item.request.parse({ topic_ids: [topic.id] }),
+                  output: item.request.parse({ topic_ids: [topic.id, topic.id] }),
                 },
               },
             ]),
@@ -184,6 +184,7 @@ describe('topic sets', () => {
       expect(results[0]).toMatchObject({
         passed: true,
         candidate_scores: {},
+        raw_output: { topic_ids: [topic.id, topic.id] },
         grader_detail: { selected: [topic.id] },
       })
       const score = await scoreEvalRun(run!, [promptVersionId], run!.planned_cases, results)
