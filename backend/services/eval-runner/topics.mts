@@ -57,7 +57,8 @@ export async function prepareTopicRequest(
     },
     maxOutputTokens: 4096,
     parse(value) {
-      return { topic_ids: selections(value) }
+      selections(value)
+      return value
     },
   }
 }
