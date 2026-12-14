@@ -1541,11 +1541,11 @@
   },
   "topic-rating-stats-large|2|calculateTopicRatingStats:force_custom_plan|force_custom_plan": {
     "measured": 123608,
-    "reason": "Most execution buffers came from Index Scan posts__default"
+    "reason": "Exact per-topic aggregate over 7,000 review candidates and 7,502 vote records for one output row. A LIMIT would omit users. An incremental projection would need to track the latest eligible review and ballot per user, review precedence, account deletion and live vote weights."
   },
   "topic-rating-stats-large|2|calculateTopicRatingStats:force_generic_plan|force_generic_plan": {
     "measured": 178346,
-    "reason": "Most execution buffers came from Index Scan posts__default"
+    "reason": "Exact per-topic aggregate over 7,000 review candidates and 7,502 vote records for one output row. A LIMIT would omit users. An incremental projection would need to track the latest eligible review and ballot per user, review precedence, account deletion and live vote weights."
   },
   "topic-recommendation-update-write|0|updateTopicRecommendation:force_custom_plan|force_custom_plan": {
     "measured": 304,
