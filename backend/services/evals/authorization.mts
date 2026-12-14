@@ -56,7 +56,7 @@ export async function authorizeEvalSet(
      SELECT e.id, e.classifier_id, c.primitive AS classifier_primitive, e.community_id,
        e.precision_floor, e.grader_kind, e.archived_at
      FROM eval_sets e JOIN classifiers c ON c.id = e.classifier_id
-     WHERE e.id = $1`,
+     WHERE e.id = $1 AND e.calibration_field IS NULL`,
     [evalSetId],
   )
   const set = rows[0]

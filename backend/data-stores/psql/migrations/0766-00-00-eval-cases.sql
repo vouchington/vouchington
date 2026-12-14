@@ -5,10 +5,17 @@ CREATE TYPE eval_source_visibilities AS ENUM ('public', 'restricted', 'private',
 CREATE TABLE eval_sets (
   id uuid DEFAULT uuidv7() CONSTRAINT pk_eval_sets PRIMARY KEY,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
-  classifier_id uuid NOT NULL,
+  classifier_id uuid,
   archived_at timestamptz,
   community_id uuid,
-  grader_kind eval_grader_kinds NOT NULL,
+  grader_kind eval_grader_kinds,
+  calibration_field text CONSTRAINT uq_eval_sets__calibration_field UNIQUE,
+  CONSTRAINT chk_eval_sets__kind CHECK (
+    CASE WHEN calibration_field IS NULL THEN classifier_id IS NOT NULL AND grader_kind IS NOT NULL
+    ELSE classifier_id IS NULL AND grader_kind IS NULL AND community_id IS NULL
+      AND calibration_field IN ('topic_distance','story_distance','spam_similarity','ban_evasion_similarity','search_distance')
+    END
+  ),
   precision_floor double precision NOT NULL DEFAULT 0.8
     CONSTRAINT chk_eval_sets__precision_floor CHECK (precision_floor BETWEEN 0 AND 1),
   created_by_id uuid,
@@ -29,6 +36,7 @@ COMMENT ON COLUMN eval_sets.id IS 'UUIDv7 assigned when the suite is created.';
 COMMENT ON COLUMN eval_sets.created_at IS 'Suite creation time from its UUIDv7.';
 COMMENT ON COLUMN eval_sets.classifier_id IS 'Classifier whose prompt versions can compete in this suite.';
 COMMENT ON COLUMN eval_sets.community_id IS 'Owning community. NULL identifies an administrator-only global suite.';
+COMMENT ON COLUMN eval_sets.calibration_field IS 'Global embedding calibration set, independent of prompt runs. Cases retain item keys and model metadata only.';
 COMMENT ON COLUMN eval_sets.grader_kind IS 'How to compare attempt output with the expected labels.';
 COMMENT ON COLUMN eval_sets.precision_floor IS 'Minimum precision for each suggested classifier threshold.';
 COMMENT ON COLUMN eval_sets.created_by_id IS 'Suite creator, cleared at account deletion.';

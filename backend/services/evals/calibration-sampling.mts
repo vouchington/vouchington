@@ -1,0 +1,134 @@
+import { STORY_WINDOW_DAYS } from '@voucha/config'
+import { itemHasDiscoverableSourceSql } from '@modules/feed-query-builders/discoverability-sql'
+import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
+import { EMBEDDING_DIMENSION, GEMINI_EMBEDDING_2_MODEL_ID } from '@services/embeddings/config'
+import { write } from '@data-stores/psql'
+import sql from 'sql-template-strings'
+import { getEvalConfig } from './config.mts'
+
+export type Field = Parameters<typeof getEmbeddingThreshold>[0]
+export type Candidate = {
+  anchor: string
+  target: string
+  distance: number
+  rank: number
+  hint: boolean | null
+}
+export const model = { name: GEMINI_EMBEDDING_2_MODEL_ID, dimension: EMBEDDING_DIMENSION }
+
+export function sampleBands(rows: Candidate[], cutoff: number, size: number) {
+  const near: Candidate[] = []
+  const below: Candidate[] = []
+  const above: Candidate[] = []
+  const seen = new Set<string>()
+  for (const row of rows) {
+    if (!Number.isFinite(row.distance)) continue
+    const key = [row.anchor, row.target].toSorted().join('/')
+    if (seen.has(key)) continue
+    seen.add(key)
+    if (Math.abs(row.distance - cutoff) <= 0.05) near.push(row)
+    else if (row.distance < cutoff) below.push(row)
+    else above.push(row)
+  }
+  const result: Candidate[] = []
+  for (
+    let i = 0;
+    i < Math.max(near.length, below.length, above.length) && result.length < size;
+    i++
+  ) {
+    for (const row of [near[2 * i], near[2 * i + 1], below[i], above[i]]) {
+      if (row && result.length < size) result.push(row)
+    }
+  }
+  return result
+}
+
+export function source(field: Field) {
+  switch (field) {
+    case 'story_distance':
+      return {
+        table: 'rss_feed_items',
+        text: "data->>'title'",
+        extra: ' AND story_locked_at IS NULL',
+      }
+    case 'topic_distance':
+    case 'search_distance':
+      return { table: 'topics', text: 'name', extra: ' AND merged_into_topic_id IS NULL' }
+    case 'ban_evasion_similarity':
+    case 'spam_similarity':
+      return { table: 'posts', text: "concat_ws(' ',title,markdown)", extra: '' }
+  }
+}
+
+function hint(field: Field) {
+  switch (field) {
+    case 'story_distance':
+      return 'CASE WHEN a.story_id IS NOT NULL AND b.story_id IS NOT NULL THEN a.story_id=b.story_id END'
+    case 'spam_similarity':
+      return `(SELECT r.resolution_action='actioned' FROM moderation_reports r
+ WHERE r.post_id IN (a.id,b.id) AND r.reason='spam' AND r.resolution_action IN ('actioned','dismissed')
+ ORDER BY r.id DESC LIMIT 1)`
+    case 'ban_evasion_similarity':
+      return `(SELECT r.resolution_action='actioned' FROM community_members m
+ JOIN moderation_reports r ON r.community_id=m.community_id AND r.reported_user_id=m.user_id
+ JOIN users u ON u.id=r.reporter_user_id AND u.username='ban-evasion'
+ WHERE m.community_id=a.community_id AND m.user_id=a.created_by_id
+ AND m.suspected_ban_evader_source_user_id=b.created_by_id AND r.resolution_action IN ('actioned','dismissed')
+ ORDER BY r.id DESC LIMIT 1)`
+    case 'search_distance':
+    case 'topic_distance':
+      return 'NULL::boolean'
+  }
+}
+
+export async function candidates(field: Field) {
+  const { table, extra } = source(field)
+  const size = getEvalConfig().maxCases
+  const current = getEmbeddingThreshold(field)
+  const eligible = `deleted_at IS NULL AND gemini_embedding_2_embedding IS NOT NULL${extra}`
+  const window =
+    field === 'story_distance'
+      ? sql` AND `.append(itemHasDiscoverableSourceSql('c.id')).append(sql`
+ AND (c.story_id IS NULL OR s.id IS NOT NULL)
+ AND CASE WHEN s.published_at IS NULL THEN c.published_at BETWEEN
+ a.published_at - ${STORY_WINDOW_DAYS} * interval '1 day' AND a.published_at + ${STORY_WINDOW_DAYS} * interval '1 day'
+ ELSE a.published_at BETWEEN s.published_at AND s.published_at + ${STORY_WINDOW_DAYS} * interval '1 day' END`)
+      : sql``
+  const join =
+    field === 'story_distance'
+      ? ' LEFT JOIN stories s ON s.id=c.story_id AND s.deleted_at IS NULL'
+      : ''
+  const filter =
+    field === 'ban_evasion_similarity'
+      ? ' AND created_by_id<>a.created_by_id AND community_id=a.community_id'
+      : field === 'spam_similarity'
+        ? ' AND created_by_id<>a.created_by_id'
+        : ''
+  const { rows } = await write<Candidate>(
+    sql`/* calibrationCandidates */
+ WITH anchors AS MATERIALIZED (SELECT * FROM `
+      .append(table)
+      .append(` WHERE ${eligible}`)
+      .append(
+        field === 'story_distance'
+          ? sql` AND `.append(itemHasDiscoverableSourceSql('rss_feed_items.id'))
+          : sql``,
+      )
+      .append(
+        sql`
+ ORDER BY id DESC LIMIT ${field === 'search_distance' ? 1 : Math.ceil(Math.sqrt(size))})
+ SELECT a.id AS anchor,b.id AS target,b.distance,
+ (row_number() OVER (PARTITION BY a.id ORDER BY b.distance,b.id))::int AS rank,`
+          .append(hint(field))
+          .append(` AS hint
+ FROM anchors a CROSS JOIN LATERAL (
+ SELECT c.*,c.gemini_embedding_2_embedding <=> a.gemini_embedding_2_embedding AS distance FROM ${table} c${join}
+ WHERE c.id<>a.id AND c.deleted_at IS NULL AND c.gemini_embedding_2_embedding IS NOT NULL${extra}${filter}`)
+          .append(window)
+          .append(` ORDER BY distance,c.id LIMIT `).append(sql`${size}) b
+ ORDER BY rank,anchor`),
+      ),
+  )
+  if (field === 'search_distance') return rows.filter(row => Number.isFinite(row.distance))
+  return sampleBands(rows, field.endsWith('_similarity') ? 1 - current : current, size)
+}
