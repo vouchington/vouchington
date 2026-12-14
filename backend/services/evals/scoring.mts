@@ -1,3 +1,4 @@
+import { topicMetrics } from './topic-metrics.mts'
 import { bootstrap } from './bootstrap.mts'
 import type { Attempt, PlannedCase, Run } from './run-types.mts'
 
@@ -34,7 +35,9 @@ function wilson(passes: number, attempts: number) {
   }
 }
 
-type Result = Pick<Attempt, 'eval_case_id' | 'prompt_version_id' | 'passed' | 'attempt_number'>
+type Result = Pick<Attempt, 'eval_case_id' | 'prompt_version_id' | 'passed' | 'attempt_number'> & {
+  grader_detail?: unknown
+}
 
 function scoreCase(
   row: PlannedCase,
@@ -112,7 +115,8 @@ export async function scoreEvalRun(
       const score = scoreCase(row, rows, planned, sampling)
       return index === 0 ? score : { ...score, verdict: null, needed: null }
     })
-    return { promptVersionId, cases: scores }
+    const topics = topicMetrics(roster.flatMap(row => observations.get(row.id) ?? []))
+    return { promptVersionId, cases: scores, ...(topics.length ? { topics } : {}) }
   })
   // Keep the same case mix across arms, including for the paired resampling.
   const excluded = new Set(

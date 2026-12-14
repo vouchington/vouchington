@@ -1,0 +1,64 @@
+import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
+import { firstVisibleRssTextField } from '@modules/utils'
+import { write } from '@data-stores/psql'
+import assert from 'http-assert'
+import sql from 'sql-template-strings'
+import type { DirectSource } from './cases.mts'
+export async function loadRssInput(id: string) {
+  const { rows } = await write<{ fields: unknown[]; revision: string }>(sql`/* evalRssBody */
+      SELECT jsonb_build_array(data->'content:encoded', data->'content', data->'description', data->'summary',
+        data->'media:description') AS fields, xmin::text AS revision
+      FROM rss_feed_items WHERE id = ${id} AND deleted_at IS NULL`)
+  const item = rows[0]
+  assert(item, 409, 'RSS source unavailable')
+  return {
+    kind: 'rss' as const,
+    id,
+    body: firstVisibleRssTextField(item.fields),
+    revision: item.revision,
+  }
+}
+
+// Project classifier inputs explicitly. In particular, never serialize a post, RSS payload,
+// candidate object or user-supplied snapshot wholesale.
+export function caseSource(source: DirectSource | Awaited<ReturnType<typeof loadRssInput>>) {
+  if (source.kind === 'custom') {
+    return sql`SELECT ${source.title}::text, ${source.body}::text, 'custom'::eval_source_visibilities,
+      NULL::uuid, NULL::uuid, NULL::uuid, '{}'::jsonb`
+  }
+  if (source.kind === 'rss') {
+    // Keep the title and body from the same revision if a feed refresh overlaps capture.
+    return sql`SELECT COALESCE(data->>'title', ''), ${source.body}::text,
+      'public'::eval_source_visibilities, NULL::uuid, id, NULL::uuid,
+      jsonb_build_object('rss_media_type',COALESCE(data->>'media_type','article'))
+      FROM rss_feed_items WHERE id = ${source.id} AND deleted_at IS NULL
+        AND xmin::text = ${source.revision}`
+  }
+  return sql`SELECT p.title, p.markdown,
+    CASE WHEN c.visibility = 'private' THEN 'private'
+         WHEN p.privacy <> 'public' OR p.broadcast <> 'everyone' OR p.approved_at IS NULL
+           OR root.privacy <> 'public' OR root.broadcast <> 'everyone' OR root.approved_at IS NULL
+           OR NOT `.append(
+    buildDirectPostEligibilityFilter('p', 'root', {
+      currentUserId: null,
+      isModerationStaff: false,
+    }),
+  ).append(sql`
+         THEN 'restricted' ELSE 'public' END::eval_source_visibilities,
+    p.id, NULL::uuid, c.id,
+    CASE WHEN cardinality(extra.texts)>0 THEN jsonb_build_object('moderation_texts',extra.texts)
+      ELSE '{}'::jsonb END
+    FROM posts p JOIN posts root ON root.id = COALESCE(p.root_post_id, p.id)
+    JOIN view_posts v ON v.id=p.id
+    CROSS JOIN LATERAL (
+      SELECT array_remove(ARRAY[NULLIF(concat_ws(chr(10),v.experience_bonus_requirements,
+        v.experience_outcome_text),'')],NULL) || ARRAY(
+          SELECT 'Image ' || n || ' caption: ' || btrim(image->>'caption')
+          FROM json_array_elements(v.images) WITH ORDINALITY AS images(image,n)
+          WHERE btrim(image->>'caption') <> '' ORDER BY n
+        ) AS texts
+    ) extra
+    LEFT JOIN communities c ON c.id = COALESCE(p.community_id, root.community_id)
+    WHERE p.id = ${source.id} AND p.deleted_at IS NULL AND root.deleted_at IS NULL
+      AND c.deleted_at IS NULL`)
+}

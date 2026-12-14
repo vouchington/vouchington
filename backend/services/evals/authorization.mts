@@ -38,9 +38,10 @@ export async function authorizeEvalSet(
     classifier_id: string
     community_id: string | null
     precision_floor: number
+    grader_kind: string
   }>(
     `/* authorizeEvalSet */
-     SELECT classifier_id, community_id, precision_floor FROM eval_sets WHERE id = $1`,
+     SELECT classifier_id, community_id, precision_floor, grader_kind FROM eval_sets WHERE id = $1`,
     [evalSetId],
   )
   const set = rows[0]

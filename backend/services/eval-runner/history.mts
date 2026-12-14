@@ -13,7 +13,7 @@ export async function loadCases(job: EvalJob, partial = false) {
   const caseIds = plannedCases.map(row => row.id)
   const { rows } = await write<Snapshot>(
     `/* loadFrozenEvalCases */
-     SELECT id, input_snapshot, candidate_snapshot, expected_labels, priority,
+     SELECT (SELECT grader_kind FROM eval_sets WHERE id = $1) AS grader_kind, id, input_snapshot, candidate_snapshot, expected_labels, priority,
        is_required AS required, source_visibility
      FROM eval_cases WHERE eval_set_id = $1 AND id = ANY($2::uuid[])
        AND ($3::boolean OR source_visibility IN ('custom','public'))
@@ -79,7 +79,10 @@ export async function closeRefusedJob(job: EvalJob) {
 export async function checkpointImmediateStep(job: EvalJob) {
   if (!(await checkpointEvalJob(job, 0))) return
   const { phase, arms, armIndex } = job.progress
-  if (phase === 'ready' && (job.progress.keyId !== null || arms[armIndex]?.provider === 'openai')) {
+  if (
+    phase === 'ready' &&
+    (job.progress.keyId !== null || arms[armIndex]?.is_production_equivalent)
+  ) {
     await awaitReportedEnqueueAdmission(() => enqueueEvalContinuation(job.id, job.revision))
   }
 }

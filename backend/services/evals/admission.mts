@@ -99,7 +99,7 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
     `/* evalRunnerCases */
      SELECT c.id, c.source_visibility, c.priority, c.is_required AS required, jsonb_array_length(c.candidate_snapshot)>0 AS has_questions
      FROM eval_cases c JOIN eval_sets s ON s.id = c.eval_set_id
-     WHERE c.eval_set_id = $1 AND s.grader_kind = 'classifier'
+     WHERE c.eval_set_id = $1 AND (s.grader_kind = 'classifier' OR (s.grader_kind = 'topics' AND s.community_id IS NULL))
        AND ($2::uuid IS NULL OR c.id = $2)
      ORDER BY c.id LIMIT $3`,
     [evalSetId, pilotCaseId ?? null, maxCases + 1],
@@ -136,7 +136,8 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
         prompt_version_id: id,
         provider: personal?.provider ?? provider,
         model: personal ? personalModels[personal.provider] : model,
-        is_production_equivalent: !personal && provider === 'openai',
+        is_production_equivalent:
+          set.grader_kind === 'classifier' && !personal && provider === 'openai',
         provider_batch_ids: [],
       })),
       plannedCases: rows.map(({ id, priority, required }) => ({ id, priority, required })),
@@ -147,7 +148,7 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
       round: 1,
       attempts: [],
       phase: 'ready',
-      completeSuite: limited && !pilot,
+      completeSuite: (limited || set.grader_kind === 'topics') && !pilot,
     },
     query,
   )

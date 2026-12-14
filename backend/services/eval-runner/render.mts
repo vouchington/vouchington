@@ -12,7 +12,7 @@ import type { getEvalCaseForRun } from '@services/evals/cases'
 
 export type EvalSnapshot = Pick<
   Awaited<ReturnType<typeof getEvalCaseForRun>>,
-  'id' | 'input_snapshot' | 'candidate_snapshot' | 'expected_labels'
+  'id' | 'grader_kind' | 'input_snapshot' | 'candidate_snapshot' | 'expected_labels'
 >
 
 /** Both transports score the same frozen subject and ordered predicates. */
