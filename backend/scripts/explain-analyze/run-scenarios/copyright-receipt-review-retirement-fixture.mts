@@ -11,6 +11,7 @@ const slotStepMs = 60_000
 const receiptRelation = 'copyright_notice_email_intakes'
 export const reviewedRecommendationRelation =
   'copyright_notice_email_intake_recommendation_identities'
+export const receiptReviewHistoryRelation = 'copyright_notice_email_intake_reviews'
 
 export function makeOldCandidates(timestamp: number, count: number, oldStride: number) {
   const reviewedBaseMs = timestamp + count * oldStride * slotStepMs + 86_400_000
@@ -169,6 +170,18 @@ async function inspectOutcome(
     ORDER BY copyright_notice_email_intake_id`)
   assert.deepEqual(
     evidence.map(row => row.id),
+    observedIds.filter(id => !retiredIds.has(id)),
+  )
+  const { rows: history } = await query<{
+    id: string
+  }>(sql`/* inspectCopyrightReceiptReviewHistory */
+    SELECT copyright_notice_email_intake_id AS id
+    FROM copyright_notice_email_intake_reviews
+    WHERE copyright_notice_email_intake_id = ANY(${observedIds}::uuid[])
+      AND id < fn_min_uuidv7(CURRENT_TIMESTAMP)
+    ORDER BY copyright_notice_email_intake_id`)
+  assert.deepEqual(
+    history.map(row => row.id),
     observedIds.filter(id => !retiredIds.has(id)),
   )
 }

@@ -137,9 +137,4 @@ export const COPYRIGHT_CASE_PURGE_PATH_4 = [
     [['copyright_notice_targets', ['copyright_notice_id'], ['id'], ['id'], ['id'], ['id']]],
     null,
   ],
-  [
-    'copyright_territorial_decisions',
-    [['copyright_territorial_decisions', ['copyright_notice_id'], ['id'], ['id'], ['id'], ['id']]],
-    null,
-  ],
 ] as const

@@ -1,17 +1,9 @@
 /** Shared bootstrap, maintenance, and retirement configuration for partitioned tables. */
 
 import type { MonthlyPartitionTableConfig } from '@vouchington/postgres/partitions'
-import {
-  COPYRIGHT_HISTORY_PARTITION_TABLES,
-  CRAWL_PARTITION_TABLES,
-  RSS_PARTITION_TABLES,
-} from './partition-config-monthly.mts'
+import { CRAWL_PARTITION_TABLES, RSS_PARTITION_TABLES } from './partition-config-monthly.mts'
 
-export {
-  COPYRIGHT_HISTORY_PARTITION_TABLES,
-  CRAWL_PARTITION_TABLES,
-  RSS_PARTITION_TABLES,
-} from './partition-config-monthly.mts'
+export { CRAWL_PARTITION_TABLES, RSS_PARTITION_TABLES } from './partition-config-monthly.mts'
 
 /** UUIDv7 post tables start with a default child and split on demand. */
 export const POST_PARTITION_TABLES: string[] = [
@@ -65,5 +57,4 @@ export const USER_KEY_PARTITION_TABLES: string[] = [
 export const ALL_MONTHLY_PARTITION_TABLES: MonthlyPartitionTableConfig[] = [
   ...CRAWL_PARTITION_TABLES,
   ...RSS_PARTITION_TABLES,
-  ...COPYRIGHT_HISTORY_PARTITION_TABLES,
 ]

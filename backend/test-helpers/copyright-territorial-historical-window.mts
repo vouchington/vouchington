@@ -83,10 +83,6 @@ export async function createTestHistoricalEuDecisionWindow(
     'No action was taken',
     `${labels.publicExplanationPurpose}:${noticeId}`,
   )
-  await transaction(sql`/* createTestHistoricalEuDecisionWindow:decisionIdentity */
-    INSERT INTO copyright_territorial_decision_identities
-      (id, copyright_notice_id, jurisdiction)
-    VALUES (${decisionId}, ${noticeId}, 'eu_dsa')`)
   await transaction(sql`/* createTestHistoricalEuDecisionWindow:decision */
     INSERT INTO copyright_territorial_decisions (
       id, copyright_notice_id, jurisdiction, decided_at, decided_by_id, outcome, automation_disclosure,

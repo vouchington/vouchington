@@ -110,6 +110,9 @@ Drain moderation-summary jobs with the old release and schema before applying th
   marked, so the queue is not a second source of truth.
 - **Retention runs in every deployed environment** so staging exposes retention failures before
   production.
+- **Case-free copyright history uses two monthly data-retention jobs.** Repeat-infringer reviews
+  and delivery replay history continue by keyset. Each family retries separately, and the next
+  monthly run can recover a lost continuation by scanning the rows that remain.
 - **Hostname unblocking stays fenced until cleanup completes,** so a newly accepted relation cannot
   race an older block operation and be deleted by it.
 - **Blocklist membership rebuilds wait out replica lag.** URL and email blocklist rebuilds read the

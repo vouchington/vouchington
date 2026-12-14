@@ -36,8 +36,8 @@ describe('monthly partition retirement locks', () => {
     const parentError = await guardAndRetireMonthlyPartition(
       transaction,
       {
-        table: 'unknown_monthly_table',
-        partition: 'unknown_monthly_table__p_1999_12',
+        table: 'copyright_repeat_infringer_reviews',
+        partition: 'copyright_repeat_infringer_reviews__p_1999_12',
         upperBound: new Date('2000-01-01T00:00:00.000Z'),
       },
       { minimumRetentionDays: 30 },
@@ -46,7 +46,7 @@ describe('monthly partition retirement locks', () => {
     expect(parentError).toBeInstanceOf(UnsupportedMonthlyPartitionLockError)
     expect(parentError).toMatchObject({
       code: 'unsupported_monthly_partition_parent',
-      target: 'unknown_monthly_table',
+      target: 'copyright_repeat_infringer_reviews',
     })
     expect(statements).toEqual([])
   })

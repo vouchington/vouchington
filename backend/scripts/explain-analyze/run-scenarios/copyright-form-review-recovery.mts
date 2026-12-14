@@ -14,7 +14,7 @@ export async function runCopyrightFormReviewRecoveryScenarios() {
   assert.equal(limit, 100)
   const analyze = `/* analyzeCopyrightFormReviewRecovery */
     ANALYZE copyright_notice_form_intake_reviews, copyright_notice_form_intakes,
-      copyright_notice_submissions, copyright_notice_submission_assessment_identities`
+      copyright_notice_submissions, copyright_notice_submission_assessments`
   try {
     await using transaction = await beginTransaction()
     const fixture = await seedCopyrightFormReviewRecovery(transaction, 2 * limit + 1)

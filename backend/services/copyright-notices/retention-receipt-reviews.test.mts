@@ -1,4 +1,9 @@
+import {
+  readStandaloneCopyrightEmailReview,
+  seedStandaloneCopyrightEmailReview,
+} from '@voucha/test-helpers/copyright-caseless-history'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
 import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/index'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
@@ -27,6 +32,7 @@ let oldReview: Date
 const retirementCutoff = new Date('1900-01-01T00:00:00.000Z')
 
 describe('standalone copyright receipt review expiry', () => {
+  useCopyrightOperationalCursorReservation()
   useCopyrightIntakeEnvironment()
   useCopyrightEvidenceBucket()
   beforeEach(async () => {
@@ -125,6 +131,7 @@ describe('standalone copyright receipt review expiry', () => {
       reviewerId: reviewer.id,
       reviewedAt: oldReview,
     })
+    const historyId = await seedStandaloneCopyrightEmailReview(receipt.id, reviewer.id)
     const nextReviewedAt = new Date(oldReview.getTime() + 86_400_000)
     const next = await seedCopyrightReceiptReview({
       reviewerId: reviewer.id,
@@ -136,6 +143,7 @@ describe('standalone copyright receipt review expiry', () => {
       maxBatches: 1,
     })
     expect(result.retired).toBe(1)
+    await expect(readStandaloneCopyrightEmailReview(historyId)).resolves.toBe(false)
     expect(await readCopyrightReceiptReview(receipt.id)).toMatchObject({
       amazon_ses_message_id: receipt.sesMessageId,
       review_decision: null,

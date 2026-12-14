@@ -235,18 +235,6 @@
     "measured": 6954,
     "reason": "Most execution buffers came from ModifyTable copyright_email_receipt_preservation_holds"
   },
-  "copyright-receipt-review-retirement-continuation|2|deleteRetiredCopyrightReviewedRecommendations:force_custom_plan|force_custom_plan": {
-    "measured": 97933,
-    "reason": "Most execution buffers came from Index Scan copyright_notice_email_reviewed_recommendations"
-  },
-  "copyright-receipt-review-retirement-continuation|2|deleteRetiredCopyrightReviewedRecommendations:force_generic_plan|force_generic_plan": {
-    "measured": 15728,
-    "reason": "Most execution buffers came from Index Scan copyright_notice_email_reviewed_recommendations"
-  },
-  "copyright-receipt-review-retirement-continuation|3|retireCopyrightReceiptReviewPage:force_custom_plan|force_custom_plan": {
-    "measured": 265,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_intake_receipts"
-  },
   "copyright-receipt-review-retirement-first-page|1|deleteExpiredCopyrightReceiptPreservationHolds:force_custom_plan|force_custom_plan": {
     "measured": 33453,
     "reason": "Most execution buffers came from ModifyTable copyright_email_receipt_preservation_holds"
@@ -254,18 +242,6 @@
   "copyright-receipt-review-retirement-first-page|1|deleteExpiredCopyrightReceiptPreservationHolds:force_generic_plan|force_generic_plan": {
     "measured": 7059,
     "reason": "Most execution buffers came from ModifyTable copyright_email_receipt_preservation_holds"
-  },
-  "copyright-receipt-review-retirement-first-page|2|deleteRetiredCopyrightReviewedRecommendations:force_custom_plan|force_custom_plan": {
-    "measured": 98021,
-    "reason": "Most execution buffers came from Index Scan copyright_notice_email_reviewed_recommendations"
-  },
-  "copyright-receipt-review-retirement-first-page|2|deleteRetiredCopyrightReviewedRecommendations:force_generic_plan|force_generic_plan": {
-    "measured": 15754,
-    "reason": "Most execution buffers came from Index Scan copyright_notice_email_reviewed_recommendations"
-  },
-  "copyright-receipt-review-retirement-first-page|3|retireCopyrightReceiptReviewPage:force_custom_plan|force_custom_plan": {
-    "measured": 266,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_intake_receipts"
   },
   "copyright-unlinked-email-recommendation-retention-at-cap|0|deleteUnlinkedCopyrightEmailRecommendations:force_custom_plan|force_custom_plan": {
     "measured": 5038,

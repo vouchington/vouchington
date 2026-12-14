@@ -10,6 +10,7 @@ import {
 import { psql } from '../queues.mts'
 import { MATERIALIZED_VIEW_REFRESH_SCHEDULES } from './materialized-view-refresh-schedules.mts'
 import type { PsqlJobPayloads } from '../types.mts'
+import { copyrightHistoryRetentionSchedules } from './copyright-history-retention.mts'
 import {
   CREATE_PARTITIONS_JOB_NAME,
   CREATE_PARTITIONS_SCHEDULER_ID,
@@ -63,10 +64,10 @@ const MATERIALIZED_VIEW_SCHEDULE_OPTS = {
   ...SCHEDULE_OPTS,
   ordering: { key: 'mv_refresh', concurrency: 1 },
 } satisfies JobOptions
-
 export const scheduledJobManifest = defineScheduledJobManifest(QUEUE_NAME, [
   moderationRetentionSchedule,
   moderationTransparencyReleaseSchedule,
+  ...copyrightHistoryRetentionSchedules(DATA_RETENTION_SCHEDULE_OPTS),
   ...MATERIALIZED_VIEW_REFRESH_SCHEDULES.map(([schedulerId, pattern, viewName, label]) => ({
     schedulerId,
     repeat: { pattern },

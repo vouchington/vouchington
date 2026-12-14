@@ -30,18 +30,6 @@ export async function seedCopyrightStatutoryRestorationSubmissions(
     ],
   )
   await tx(
-    `/* seedCopyrightStatutoryRestoration:assessmentIdentities */
-      INSERT INTO copyright_notice_submission_assessment_identities
-        (id, copyright_notice_id, copyright_notice_submission_id)
-      SELECT id, notice, submission FROM unnest($1::uuid[], $2::uuid[], $3::uuid[])
-        AS fixture(id, notice, submission)`,
-    [
-      cases.map(row => row.assessment),
-      cases.map(row => row.notice),
-      cases.map(row => row.submission),
-    ],
-  )
-  await tx(
     `/* seedCopyrightStatutoryRestoration:assessments */
       WITH assessments AS (
         INSERT INTO copyright_notice_submission_assessments

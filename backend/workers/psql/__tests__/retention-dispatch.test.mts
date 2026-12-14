@@ -8,14 +8,18 @@ function job(data: unknown) {
 }
 
 describe('PostgreSQL retention dispatcher', () => {
-  it('skips daily admission for copyright-only continuation results', async () => {
+  it.each([
+    { continuation: { copyrightFamilies: ['copyrightGuestCapabilities'] } },
+    { copyrightHistoryFamily: 'deliveryReplay' },
+    { continuation: { copyrightHistory: { family: 'repeatReviews' } } },
+  ])('skips daily admission for isolated copyright retention jobs (%j)', async data => {
     const admitPending = vi.fn<() => Promise<void>>()
     const dispatch = createPsqlRetentionDispatcher({
       processRetained: vi.fn<() => Promise<unknown>>(),
       processDefault: async () => ({ copyrightGuestCapabilities: { hasMore: false } }),
       admitPending,
     })
-    await dispatch(job({ continuation: { copyrightFamilies: ['copyrightGuestCapabilities'] } }))
+    await dispatch(job(data))
     expect(admitPending).not.toHaveBeenCalled()
   })
 

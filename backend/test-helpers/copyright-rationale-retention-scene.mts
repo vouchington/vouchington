@@ -1,5 +1,9 @@
 import type { CopyrightRationaleRetentionProbe } from './copyright-rationale-retention-scene-types.mts'
 import { beginTransaction } from '@data-stores/psql'
+import {
+  seedTestCopyrightRationaleAttempt,
+  seedTestLinkedCopyrightRationaleIntake,
+} from './data-stores/psql/copyright-decision-rationale.mts'
 import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
@@ -23,17 +27,6 @@ export async function withCopyrightRationaleRetentionScene(
       /* rationaleRetentionAccount */ INSERT INTO users DEFAULT VALUES RETURNING id`)
     return rows[0]!.id
   }
-  async function rationale(owner: { noticeId?: string; reviewId?: string; accountId?: string }) {
-    const id = uuidv7({ msecs: oldAt.getTime() })
-    await query(sql`/* rationaleRetentionAttempt */
-      INSERT INTO copyright_decision_rationales
-        (id, copyright_notice_id, copyright_repeat_infringer_review_identity_id,
-         account_user_id, recorded_by_id, tool_name, rationale_ciphertext)
-      VALUES (${id}, ${owner.noticeId ?? null}, ${owner.reviewId ?? null},
-        ${owner.accountId ?? null}, ${actorId}, 'replay_copyright_intent',
-        ${encryptSecret('old attempted rationale', `copyright-decision-rationale:${id}`)})`)
-    return id
-  }
   async function createCase(jurisdiction: Jurisdiction) {
     const claimantId = await newAccount()
     const { rows } = await query<{ id: string }>(sql`/* rationaleRetentionCase */
@@ -45,8 +38,11 @@ export async function withCopyrightRationaleRetentionScene(
     const noticeId = rows[0]!.id
     const decisionId = uuidv7()
     await query(sql`/* rationaleRetentionDecisionIdentity */
-      INSERT INTO copyright_territorial_decision_identities (id, copyright_notice_id, jurisdiction)
-      VALUES (${decisionId}, ${noticeId}, ${jurisdiction})`)
+      INSERT INTO copyright_territorial_decisions (
+        id, copyright_notice_id, jurisdiction, decided_by_id, outcome, automation_disclosure,
+        rationale_ciphertext, public_explanation_ciphertext
+      ) VALUES (${decisionId}, ${noticeId}, ${jurisdiction}, ${actorId}, 'no_action', 'human',
+        ${encryptSecret('final reason', `${territorialLabels(jurisdiction).decisionPurpose}:${noticeId}`)}, 'final explanation')`)
     await query(sql`/* rationaleRetentionCaseCurrentResult */
       UPDATE copyright_notices SET current_territorial_decision_identity_id = ${decisionId},
         territorial_decision_outcome = 'no_action', territorial_decided_at = CURRENT_TIMESTAMP,
@@ -54,20 +50,28 @@ export async function withCopyrightRationaleRetentionScene(
         territorial_rationale_ciphertext = ${encryptSecret('final reason', `${territorialLabels(jurisdiction).decisionPurpose}:${noticeId}`)},
         territorial_public_explanation_ciphertext = 'final explanation'
       WHERE id = ${noticeId}`)
-    return { noticeId, claimantId, rationaleId: await rationale({ noticeId }) }
+    const intakeId = await seedTestLinkedCopyrightRationaleIntake(query, {
+      noticeId,
+      actorId,
+      oldAt,
+    })
+    return {
+      noticeId,
+      claimantId,
+      rationaleId: await seedTestCopyrightRationaleAttempt(query, actorId, oldAt, { noticeId }),
+      intakeRationaleId: await seedTestCopyrightRationaleAttempt(query, actorId, oldAt, {
+        intakeId,
+      }),
+    }
   }
   async function createReview() {
     const accountId = await newAccount()
     const reviewIdentityId = uuidv7()
-    const reviewEventId = uuidv7()
-    await query(sql`/* rationaleRetentionReviewIdentity */
-      INSERT INTO copyright_repeat_infringer_review_identities (id, account_user_id)
-      VALUES (${reviewIdentityId}, ${accountId})`)
     await query(sql`/* rationaleRetentionReviewEvent */
       INSERT INTO copyright_repeat_infringer_reviews
-        (id, account_user_id, copyright_repeat_infringer_review_identity_id,
+        (id, account_user_id,
          opened_at, outcome, outcome_at, outcome_by_id, rationale_ciphertext)
-      VALUES (${reviewEventId}, ${accountId}, ${reviewIdentityId}, ${oldAt},
+      VALUES (${reviewIdentityId}, ${accountId}, ${oldAt},
         'no_action', ${oldAt}, ${actorId},
         ${encryptSecret('review reason', `copyright-repeat-infringer-review:${reviewIdentityId}`)})`)
     await query(sql`/* rationaleRetentionReviewCurrentResult */
@@ -78,16 +82,19 @@ export async function withCopyrightRationaleRetentionScene(
         ${encryptSecret('review reason', `copyright-repeat-infringer-review:${reviewIdentityId}`)})`)
     return {
       reviewIdentityId,
-      reviewEventId,
-      rationaleId: await rationale({ reviewId: reviewIdentityId }),
+      reviewEventId: reviewIdentityId,
+      rationaleId: await seedTestCopyrightRationaleAttempt(query, actorId, oldAt, {
+        reviewId: reviewIdentityId,
+      }),
     }
   }
   async function createAccountTermination() {
     const accountId = await newAccount()
     const reviewId = uuidv7()
     await query(sql`/* rationaleRetentionTerminationIdentity */
-      INSERT INTO copyright_repeat_infringer_review_identities (id, account_user_id)
-      VALUES (${reviewId}, ${accountId})`)
+      INSERT INTO copyright_repeat_infringer_reviews
+        (id, account_user_id, opened_at, outcome, outcome_at, outcome_by_id, rationale_ciphertext)
+      VALUES (${reviewId}, ${accountId}, ${oldAt}, 'terminate', ${oldAt}, ${actorId}, 'termination reason')`)
     await query(sql`/* rationaleRetentionTerminationOwner */
       INSERT INTO copyright_repeat_infringer_account_states
         (account_user_id, is_termination_in_effect, effective_termination_review_identity_id,
@@ -99,7 +106,10 @@ export async function withCopyrightRationaleRetentionScene(
         ${encryptSecret('effective termination explanation', `copyright-repeat-infringer-review:${reviewId}`)},
         ${reviewId}, 'terminate', ${oldAt}, ${actorId},
         ${encryptSecret('current termination explanation', `copyright-repeat-infringer-review:${reviewId}`)})`)
-    return { accountId, rationaleId: await rationale({ accountId }) }
+    return {
+      accountId,
+      rationaleId: await seedTestCopyrightRationaleAttempt(query, actorId, oldAt, { accountId }),
+    }
   }
   async function hold(accountId: string) {
     const { rows } = await query<{ id: string }>(sql`/* rationaleRetentionHold */

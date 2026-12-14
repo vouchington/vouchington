@@ -95,28 +95,6 @@ export const COPYRIGHT_CASE_PURGE_PATH_5 = [
     null,
   ],
   [
-    'copyright_territorial_redress_decision_identities',
-    [
-      [
-        'copyright_territorial_redress_requests',
-        ['copyright_notice_id'],
-        ['id'],
-        ['id'],
-        ['id'],
-        ['id'],
-      ],
-      [
-        'copyright_territorial_redress_decision_identities',
-        ['copyright_territorial_redress_request_id'],
-        ['id'],
-        ['id'],
-        ['id'],
-        ['id'],
-      ],
-    ],
-    null,
-  ],
-  [
     'copyright_territorial_redress_requests',
     [
       [
@@ -131,10 +109,15 @@ export const COPYRIGHT_CASE_PURGE_PATH_5 = [
     null,
   ],
   [
-    'copyright_notice_submission_assessment_identities',
+    'copyright_territorial_decisions',
+    [['copyright_territorial_decisions', ['copyright_notice_id'], ['id'], ['id'], ['id'], ['id']]],
+    null,
+  ],
+  [
+    'copyright_notice_submission_assessments',
     [
       [
-        'copyright_notice_submission_assessment_identities',
+        'copyright_notice_submission_assessments',
         ['copyright_notice_id'],
         ['id'],
         ['id'],
@@ -145,23 +128,29 @@ export const COPYRIGHT_CASE_PURGE_PATH_5 = [
     null,
   ],
   [
-    'copyright_notice_submissions',
-    [['copyright_notice_submissions', ['copyright_notice_id'], ['id'], ['id'], ['id'], ['id']]],
-    "kind <> 'notice' OR child.source_kind = 'staff'",
-  ],
-  [
-    'copyright_territorial_decision_identities',
+    'copyright_notice_form_screenings',
     [
+      ['copyright_notice_form_intakes', ['copyright_notice_id'], ['id'], ['id'], ['id'], ['id']],
       [
-        'copyright_territorial_decision_identities',
-        ['copyright_notice_id'],
+        'copyright_notice_form_screenings',
+        ['copyright_notice_form_intake_id'],
         ['id'],
         ['id'],
         ['id'],
         ['id'],
       ],
     ],
-    'NOT EXISTS (SELECT 1 FROM copyright_notices notice WHERE notice.id = child.copyright_notice_id AND notice.current_territorial_decision_identity_id = child.id)',
+    null,
+  ],
+  [
+    'copyright_notice_form_intakes',
+    [['copyright_notice_form_intakes', ['copyright_notice_id'], ['id'], ['id'], ['id'], ['id']]],
+    "NOT EXISTS (SELECT 1 FROM copyright_notice_submissions replay WHERE replay.id = child.copyright_notice_submission_id AND replay.kind = 'notice')",
+  ],
+  [
+    'copyright_notice_submissions',
+    [['copyright_notice_submissions', ['copyright_notice_id'], ['id'], ['id'], ['id'], ['id']]],
+    "kind <> 'notice' OR child.source_kind = 'staff'",
   ],
   [
     'copyright_trusted_flagger_matches',
