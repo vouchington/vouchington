@@ -120,7 +120,8 @@ export function EmbeddingCalibration() {
                       key={row.id}
                       value={row.id}
                     >
-                      {row.label} · {row.left_text.slice(0, 40)} / {row.right_text.slice(0, 40)}
+                      {row.label} · {row.left_text?.slice(0, 40) ?? 'Untitled'} /{' '}
+                      {row.right_text?.slice(0, 40) ?? 'Untitled'}
                     </option>
                   ),
               )}
