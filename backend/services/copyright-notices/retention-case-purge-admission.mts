@@ -35,6 +35,15 @@ export function copyrightCasePurgeAdmissionStatement(
     LIMIT ${pageSize}`)
 }
 
+/** Read each case with pending storage claims once, regardless of its object count. */
+export function copyrightClaimRecoveryStatement(afterClaim: string | undefined, pageSize: number) {
+  const claimCursor = afterClaim ? sql`AND case_purge_key > ${afterClaim}::uuid` : sql``
+  return sql`/* admitCopyrightCaseObjectClaimRecovery */
+    SELECT DISTINCT case_purge_key AS notice_id FROM copyright_notice_storage_objects
+    WHERE case_purge_key IS NOT NULL `.append(claimCursor).append(sql`
+    ORDER BY case_purge_key LIMIT ${pageSize}`)
+}
+
 /** One index-ordered admission page; blockers are checked under the case worker's legal gates. */
 export async function admitCopyrightCasePurgePage(data: CopyrightCasePurgeAdmissionData): Promise<{
   hasMore: boolean
@@ -50,13 +59,8 @@ export async function admitCopyrightCasePurgePage(data: CopyrightCasePurgeAdmiss
   if (depth >= getCopyrightCasePurgeMaxPending())
     return { hasMore: true, next: data, admitted: 0, stalled: true }
   if (!data.after) {
-    const afterClaim = data.claimsAfter
-    const claimCursor = afterClaim ? sql`AND case_purge_key > ${afterClaim}::uuid` : sql``
     const { rows: claims } = await read<{ notice_id: string }>(
-      sql`/* admitCopyrightCaseObjectClaimRecovery */
-        SELECT DISTINCT case_purge_key AS notice_id FROM copyright_notice_storage_objects
-        WHERE case_purge_key IS NOT NULL `.append(claimCursor).append(sql`
-        ORDER BY case_purge_key LIMIT ${pageSize}`),
+      copyrightClaimRecoveryStatement(data.claimsAfter, pageSize),
     )
     if (claims.length > 0) await enqueueCopyrightCasePurgeBatch(claims.map(row => row.notice_id))
     const lastClaim = claims.at(-1)

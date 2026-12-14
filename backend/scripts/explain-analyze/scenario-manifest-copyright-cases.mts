@@ -1,4 +1,8 @@
 export const COPYRIGHT_CASES_SCENARIO_IDS: readonly string[] = [
+  'copyright-case-purge-admission',
+  'copyright-case-purge-eligibility',
+  'copyright-case-purge-claim-recovery',
+  'copyright-case-purge-parties',
   'copyright-review-target-breaches',
   'copyright-claimant-decision-flags',
   'copyright-claimant-misuse-case-page',

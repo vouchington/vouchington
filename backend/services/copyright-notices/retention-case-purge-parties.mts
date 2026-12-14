@@ -5,7 +5,7 @@ import sql from 'sql-template-strings'
 type CaseParty = { user_id: string; is_incident_party: boolean }
 
 /** Include durable parties and all live sources that can add a preservation interest. */
-async function readCopyrightCasePartyPage(
+export async function readCopyrightCasePartyPage(
   query: TransactionQuery,
   noticeId: string,
   afterId: string | null,

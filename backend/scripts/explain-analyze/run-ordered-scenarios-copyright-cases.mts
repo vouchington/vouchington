@@ -1,3 +1,4 @@
+import { runCopyrightCasePurgeScenarios } from './run-scenarios/copyright-case-purge.mts'
 import { runEvalScenarios } from './run-scenarios/evals.mts'
 import { runClassifierHumanVoteComparisonScenarios } from './run-scenarios/classifier-human-vote-comparison.mts'
 import { runClassifierRangeRetirementScenario } from './run-scenarios/classifier-range-retirement.mts'
@@ -16,6 +17,7 @@ export const COPYRIGHT_CASES_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runCopyrightStatementFactsScenarios,
   runCopyrightDeliveryBatchScenarios,
   runCopyrightStuckRunCapacityScenarios,
+  runCopyrightCasePurgeScenarios,
   runCopyrightStaffEmailQueueScenario,
   runCopyrightAgentDispatchCapacityScenarios,
   runClaimantMisuseWindowScenarios,
