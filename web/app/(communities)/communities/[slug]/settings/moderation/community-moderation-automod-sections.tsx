@@ -1,3 +1,4 @@
+import { PersonalEvals } from '@/components/communities/personal-evals'
 import { CommunityClassifierSlotPanel } from '@/components/communities/community-classifier-slot-panel'
 import type { ReactNode } from 'react'
 import { CommunityAgentPromptHistory } from '@/components/communities/community-agent-prompt-history'
@@ -35,6 +36,12 @@ export function CommunityModerationAutomodSections({
           key={community.slug}
           slug={community.slug}
           slot={panels.classifierSlot}
+        />
+      )}
+      {panels.personalEvalsEnabled && panels.classifierSlot && (
+        <PersonalEvals
+          key={`eval:${community.slug}`}
+          slug={community.slug}
         />
       )}
       <CommunityAutomodActionForm

@@ -1,5 +1,8 @@
 export const dynamic = 'force-dynamic'
 
+import { getMyEvalKeys } from '@/lib/api/server/api-keys'
+import { Suspense } from 'react'
+import { EvalKeySettings } from '@/components/my/eval-key-removal'
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { PrivacyForm } from '@/components/my/privacy-form'
@@ -13,6 +16,9 @@ export default async function PrivacyPage() {
   const t = await getTranslations()
   const currentUser = await getCurrentUser()
   if (!currentUser) redirect('/login')
+  const keys = getMyEvalKeys()
+    .then(response => response.results)
+    .catch(() => null)
 
   return (
     <div className='space-y-6'>
@@ -39,6 +45,12 @@ export default async function PrivacyPage() {
           should_receive_third_party_marketing: currentUser.should_receive_third_party_marketing,
         }}
       />
+      <Suspense
+        fallback={null}
+        key={currentUser.id}
+      >
+        <EvalKeySettings keysPromise={keys} />
+      </Suspense>
     </div>
   )
 }

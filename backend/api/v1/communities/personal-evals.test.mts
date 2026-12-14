@@ -190,6 +190,7 @@ describe('personal eval controls', () => {
       .expect(200)
     expect(run.text).not.toContain(key)
     const queued = await request.get(path).expect(200)
+    expect(queued.body.sets[0].source_visibilities).toEqual(['custom'])
     expect(queued.body.sets[0].preview).toContain('Mentions dogs')
     expect(queued.body.runs).toMatchObject([
       { id: run.body.id, status: 'queued', model: 'gemini-3.5-flash' },

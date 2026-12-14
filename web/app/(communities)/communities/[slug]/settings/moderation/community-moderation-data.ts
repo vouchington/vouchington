@@ -88,6 +88,9 @@ export async function loadCommunityModerationPanels(
   }
 
   return {
+    personalEvalsEnabled:
+      classifierSlotResult.status === 'fulfilled' &&
+      classifierSlotResult.value.personal_evals_enabled === true,
     classifierSlot:
       classifierSlotResult.status === 'fulfilled'
         ? classifierSlotResult.value.classifier_slot

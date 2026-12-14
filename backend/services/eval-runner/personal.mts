@@ -29,11 +29,12 @@ export async function personalOptions(currentUserId: string, communityId: string
     id: string
     prompt_id: string
     preview: string | null
+    source_visibilities: string[]
     model_class: string
     model_version: string | null
   }>(
     `/* personalEvalOptions */
- SELECT s.id,p.id AS prompt_id,p.model_class,p.model_version,
+ SELECT s.id,p.id AS prompt_id,p.model_class,p.model_version,summary.source_visibilities,
  (SELECT left(concat_ws(' · ',nullif(c.candidate_snapshot->0->>'body',''),
  nullif(c.input_snapshot->>'title',''),c.input_snapshot->>'body'), 240)
  FROM eval_cases c LEFT JOIN posts post ON post.id=c.source_post_id
@@ -42,12 +43,15 @@ export async function personalOptions(currentUserId: string, communityId: string
  AND c.source_deleted_at IS NULL AND post.deleted_at IS NULL AND item.deleted_at IS NULL
  ORDER BY c.id LIMIT 1) AS preview
  FROM eval_sets s JOIN classifier_prompt_versions p ON p.classifier_id=s.classifier_id
+ CROSS JOIN LATERAL (
+   SELECT array_agg(DISTINCT c.source_visibility::text ORDER BY c.source_visibility::text) AS source_visibilities
+   FROM eval_cases c WHERE c.eval_set_id=s.id
+   HAVING count(*) BETWEEN 1 AND $4
+     AND bool_and(c.source_visibility IN ('public','custom')
+       AND (strpos(p.prompt,'{{candidate}}')=0 OR jsonb_array_length(c.candidate_snapshot)>0))
+ ) summary
  WHERE s.community_id=$1 AND s.grader_kind='classifier' AND s.id<$2
  AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
- AND (SELECT count(*) BETWEEN 1 AND $4
-      AND bool_and(c.source_visibility IN ('public','custom')
-        AND (strpos(p.prompt,'{{candidate}}')=0 OR jsonb_array_length(c.candidate_snapshot)>0))
-      FROM eval_cases c WHERE c.eval_set_id=s.id)
  ORDER BY s.id DESC LIMIT $3`,
     [
       communityId,
@@ -62,12 +66,15 @@ export async function personalOptions(currentUserId: string, communityId: string
     keys,
     runs: await recentPersonalRuns(currentUserId, communityId),
     models: personalModels,
-    sets: page.results.map(({ id, preview, prompt_id, model_class, model_version }) => ({
-      id,
-      preview,
-      prompt_id,
-      production: resolvePromptModel(model_class, model_version).model,
-    })),
+    sets: page.results.map(
+      ({ id, preview, source_visibilities, prompt_id, model_class, model_version }) => ({
+        id,
+        preview,
+        source_visibilities,
+        prompt_id,
+        production: resolvePromptModel(model_class, model_version).model,
+      }),
+    ),
   }
 }
 

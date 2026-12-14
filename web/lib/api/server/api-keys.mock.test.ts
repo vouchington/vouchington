@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { serverApi } from './instance'
-import { getMyApiKeys } from './api-keys'
+import { getMyApiKeys, getMyEvalKeys } from './api-keys'
 
 type ServerApi = typeof import('./instance').serverApi
 
@@ -13,6 +13,11 @@ vi.mock(
 describe('API key server helpers', () => {
   beforeEach(() => vi.clearAllMocks())
 
+  it('loads only the signed-in owner’s personal eval credentials', async () => {
+    vi.mocked(serverApi.get).mockResolvedValueOnce({ results: [] })
+    expect(await getMyEvalKeys()).toEqual({ results: [] })
+    expect(serverApi.get).toHaveBeenCalledWith('/api/v1/my/eval-provider-keys')
+  })
   it('forwards the continuation cursor, limit, and headers', async () => {
     const page = {
       results: [],
