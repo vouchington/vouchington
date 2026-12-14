@@ -8,6 +8,7 @@ import { assertViewerAliasIndexRead } from './plan-custom/topic-viewer-bounded-i
 import { assertCutoffPage } from './plan-cutoff-page.mts'
 import { constrainsKeys } from './plan-index-condition.mts'
 import { baseRelationName } from './plan-nodes.mts'
+import { assertLimitedProbeRead } from './plan-limited-probe.mts'
 import { assertUuidPageDelete } from './plan-uuid-page-delete.mts'
 import type { PlanExpectation } from './plan-expectations.mts'
 
@@ -28,6 +29,8 @@ export function assertBoundedIndexRead(
   if (expectation.cutoffPage)
     return assertCutoffPage(result.name, nodes, reads, index, keys, expectation.cutoffPage)
   if (deleteByUuidPage) return assertUuidPageDelete(result, nodes, reads, expectation)
+  if (expectation.limitedProbe)
+    return assertLimitedProbeRead(result.name, nodes, reads, relation, index, keys)
   if (mergedPage) {
     const merge = nodes.find(node => node['Node Type'] === 'Merge Append')
     const limits = merge?.Plans

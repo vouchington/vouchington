@@ -17,7 +17,6 @@ export const OVERSIZED_GATED_TABLES = {
   moderation_appeal_resolution_runs: 104000,
   moderation_report_judgement_runs: 104000,
   moderation_reports: 47000,
-  oauth_access_tokens: 31000,
   post_review_topic_ratings: 37000,
   post_topic_alias_sources: 63000,
   posts: 137000,
@@ -59,7 +58,6 @@ export const SAMPLE_CONTRIBUTORS: Readonly<
   moderation_appeal_resolution_runs: ['feeds-search'],
   moderation_report_judgement_runs: ['feeds-search'],
   moderation_reports: ['notifications-memberships'],
-  oauth_access_tokens: ['posts-moderation'],
   post_review_topic_ratings: ['topics-retention'],
   post_topic_alias_sources: ['topics-retention'],
   posts: [
