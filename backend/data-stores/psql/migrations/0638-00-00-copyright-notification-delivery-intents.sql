@@ -218,3 +218,25 @@ CREATE INDEX IF NOT EXISTS idx_copyright_notice_delivery_work_items__recoverable
   WHERE state IN ('pending', 'claimed');
 
 COMMENT ON COLUMN copyright_notice_delivery_work_items.lease_token IS 'Opaque worker ownership token rotated on each claim or reclaim; completion and failure compare it for equality. It identifies no durable row.';
+
+-- Shared with the 0634 delete guard trigger and deleteExpiredCaselessCopyrightLifecycle; defined here after copyright_notice_delivery_work_items exists so PostgreSQL inlines the SQL function.
+CREATE FUNCTION fn_copyright_caseless_lifecycle_retirement_eligible(event_id uuid, delivery_id uuid)
+RETURNS TABLE (eligible boolean) LANGUAGE sql STABLE AS $$
+  SELECT true
+  FROM copyright_notice_delivery_work_items delivery
+  JOIN copyright_notice_email_intakes intake
+    ON intake.id = delivery.copyright_notice_email_intake_id
+  WHERE event_id < fn_min_uuidv7((CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - interval '6 years') AT TIME ZONE 'UTC')
+    AND delivery.id = delivery_id
+    AND delivery.copyright_notice_id IS NULL
+    AND intake.copyright_notice_id IS NULL
+    AND intake.erased_at IS NOT NULL
+    AND delivery.state NOT IN ('pending', 'claimed')
+    AND NOT EXISTS (
+      SELECT 1 FROM copyright_email_receipt_preservation_holds held
+      WHERE held.copyright_notice_email_intake_id = intake.id
+        AND (held.released_at IS NULL OR held.released_at >
+          (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - interval '6 years') AT TIME ZONE 'UTC')
+    );
+$$;
+COMMENT ON FUNCTION fn_copyright_caseless_lifecycle_retirement_eligible(uuid, uuid) IS 'Inlinable six-year caseless lifecycle retirement predicate shared by deleteExpiredCaselessCopyrightLifecycle and the immutability delete guard trigger.';
