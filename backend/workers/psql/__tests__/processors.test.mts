@@ -1,3 +1,6 @@
+import type { cleanupExperienceSeries as sweepSeries } from '@services/data-retention/cleanup-experience-series'
+import { runDataRetentionCleanup } from '@services/data-retention'
+import { getDataRetentionLimits } from '@services/data-retention/config'
 import { seedExperienceSeriesCleanup } from '@voucha/test-helpers/experience-series-cleanup'
 import { randomBytes } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -37,6 +40,24 @@ describe('processPsql', () => {
     })
 
     expect(processor).toHaveBeenCalledOnce()
+  })
+
+  it('schedules the bounded series sweep on an unscoped daily run', async () => {
+    const cleanupExperienceSeries = vi
+      .fn<typeof sweepSeries>()
+      .mockResolvedValue({ scanned: 0, deleted: 0 })
+    // Keep the other daily families off the shared database.
+    const runCleanup = vi.fn<typeof runDataRetentionCleanup>((limits, options) =>
+      runDataRetentionCleanup(limits, { ...options, families: [] }),
+    )
+    await processPsql('dataRetentionCleanup', undefined, {
+      runDataRetentionCleanup: runCleanup,
+      cleanupExperienceSeries,
+    })
+    expect(runCleanup).toHaveBeenCalledExactlyOnceWith(getDataRetentionLimits(), {
+      cadence: 'daily',
+    })
+    expect(cleanupExperienceSeries).toHaveBeenCalledExactlyOnceWith(getDataRetentionLimits())
   })
 
   it('runs the selected retention family against owned rows', async () => {

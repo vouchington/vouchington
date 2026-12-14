@@ -49,6 +49,8 @@ import { processCopyrightHistoryRetention } from './processors/copyright-history
 import { processMonthlyDataRetention } from './processors/monthly-data-retention.mts'
 
 type ProcessPsqlDependencies = PartitionCleanupDependencies & {
+  runDataRetentionCleanup: typeof runDataRetentionCleanup
+  cleanupExperienceSeries: typeof cleanupExperienceSeries
   createPartitions: typeof createMonthlyPartitions
   refreshMaterializedView: typeof refreshMaterializedView
   runConfigDriven: typeof runConfigDriven
@@ -136,21 +138,22 @@ export default async function processPsql(
                 }
               : {}),
           })
-        : await runDataRetentionCleanup(getDataRetentionLimits(), {
-            ...options?.retention,
-            cadence,
-          })
+        : await (dependencies?.runDataRetentionCleanup ?? runDataRetentionCleanup)(
+            getDataRetentionLimits(),
+            { ...options?.retention, cadence },
+          )
       const aiFamilies = AI_RETENTION_FAMILIES.filter(family => result[family].hasMore)
       if (aiFamilies.length > 0) {
         await enqueueAIRetentionContinuations(aiFamilies)
       }
       await admitDataRetentionContinuations(result, data?.continuation, jobId)
       await startAgentModerationRetentionContinuation(result.agentModerations.continuation, jobId)
-      // Cleanup continuations rerun the same bounded families, so only the first run chains vote pages.
+      // Only initial runs chain vote pages. The global series sweep also requires an unscoped run.
       if (!data?.continuation) {
-        // The global series sweep belongs only to an unscoped daily run.
         if (options?.retention?.families === undefined)
-          await cleanupExperienceSeries(getDataRetentionLimits())
+          await (dependencies?.cleanupExperienceSeries ?? cleanupExperienceSeries)(
+            getDataRetentionLimits(),
+          )
         await enqueueVoteRetentionContinuationIfNeeded(result, jobId)
       }
       return result
