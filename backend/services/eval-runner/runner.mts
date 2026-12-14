@@ -44,7 +44,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
   const cases = await loadCases(job)
   if (p.pilot && p.attempts.length) return publish(job)
   const planned = planRequests(p, cases)
-  if (p.keyId !== null || prompt.provider === 'openai') {
+  if (p.keyId !== null || arm.is_production_equivalent) {
     if (await scoreDecisions(job, prompt, planned, deps)) await advanceRound(job, cases)
     return
   }

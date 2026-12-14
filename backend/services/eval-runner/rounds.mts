@@ -63,7 +63,7 @@ export function nextStep(progress: Progress, cases: Snapshot[]) {
     if (
       observed.has(arm.prompt_version_id) ||
       (progress.keyId === null &&
-        arm.provider !== 'openai' &&
+        !arm.is_production_equivalent &&
         arm.provider_batch_ids.length < progress.round - 1)
     )
       continue

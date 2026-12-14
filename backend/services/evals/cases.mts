@@ -1,7 +1,7 @@
+import { topicOutputBudget } from './topic-budget.mts'
 import { validatePrecisionFloor } from './precision-floor.mts'
+import { caseSource, loadRssInput, type DirectSource } from './case-source.mts'
 import type { PlannedCase } from './run-types.mts'
-import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
-import { firstVisibleRssTextField } from '@modules/utils'
 import { admitCasePilot } from './admission.mts'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import { enqueueEvalJob } from '@queues/background/enqueues/evals'
@@ -19,18 +19,20 @@ type SetInput = {
   graderKind: 'classifier' | 'topics' | 'story_choice' | 'story_post'
 }
 type Snapshot = { title: string; body: string }
-type DirectSource = ({ kind: 'custom' } & Snapshot) | { kind: 'post'; id: string }
 type CaseInput = {
   evalSetId: string
   source: DirectSource | { kind: 'rss'; id: string }
   expectedLabels: readonly string[]
+  acceptableLabels?: readonly string[]
+  forbiddenLabels?: readonly string[]
   priority: PlannedCase['priority']
   required: boolean
   candidates?: (Snapshot & { key: string })[]
 }
 export type EvalCase = PlannedCase & {
   input_snapshot: Snapshot & { rss_media_type?: string; moderation_texts?: string[] }
-  candidate_snapshot: NonNullable<CaseInput['candidates']>
+  grader_kind?: string
+  candidate_snapshot: (Snapshot & { key: string; topicRole?: 'acceptable' | 'forbidden' })[]
   expected_labels: string[]
   source_visibility: 'public' | 'restricted' | 'private' | 'custom'
 }
@@ -39,6 +41,11 @@ export async function createEvalSet(currentUserId: string, input: SetInput) {
   await authorizeEvalScope(currentUserId, input.communityId)
   const { precisionFloor = 0.8 } = input
   validatePrecisionFloor(precisionFloor)
+  assert(
+    input.graderKind !== 'topics' || input.communityId === null,
+    400,
+    'Topics require a global set',
+  )
   // lock-reason: prevents: restoring creator identity after deletion; writer: deleteUser.
   const { rows } = await write<{ id: string }>(sql`/* createEvalSet */
     INSERT INTO eval_sets (classifier_id, community_id, grader_kind, created_by_id, precision_floor)
@@ -50,75 +57,61 @@ export async function createEvalSet(currentUserId: string, input: SetInput) {
   return rows[0].id
 }
 
-async function loadRssInput(id: string) {
-  const { rows } = await write<{ fields: unknown[]; revision: string }>(sql`/* evalRssBody */
-      SELECT jsonb_build_array(data->'content:encoded', data->'content', data->'description', data->'summary',
-        data->'media:description') AS fields, xmin::text AS revision
-      FROM rss_feed_items WHERE id = ${id} AND deleted_at IS NULL`)
-  const item = rows[0]
-  assert(item, 409, 'RSS source unavailable')
-  return {
-    kind: 'rss' as const,
-    id,
-    body: firstVisibleRssTextField(item.fields),
-    revision: item.revision,
-  }
-}
+type Capture = (
+  source: Exclude<CaseInput['source'], { kind: 'custom' }>,
+) => Promise<{ topicId: string; name: string }[]>
 
-// Project classifier inputs explicitly. In particular, never serialize a post, RSS payload,
-// candidate object or user-supplied snapshot wholesale.
-function caseSource(source: DirectSource | Awaited<ReturnType<typeof loadRssInput>>) {
-  if (source.kind === 'custom') {
-    return sql`SELECT ${source.title}::text, ${source.body}::text, 'custom'::eval_source_visibilities,
-      NULL::uuid, NULL::uuid, NULL::uuid, '{}'::jsonb`
+async function freezeTopics(
+  input: CaseInput,
+  capture?: Capture,
+): Promise<EvalCase['candidate_snapshot']> {
+  const { source, expectedLabels, acceptableLabels = [], forbiddenLabels = [] } = input
+  let candidates = input.candidates ?? []
+  if (source.kind !== 'custom') {
+    assert(!candidates.length, 400, 'Source topics are captured automatically')
+    assert(capture, 400, 'Topic capture required')
+    const topics = await capture(source)
+    candidates = topics.map(({ topicId, name }) => ({ key: topicId, title: name, body: '' }))
   }
-  if (source.kind === 'rss') {
-    // Keep the title and body from the same revision if a feed refresh overlaps capture.
-    return sql`SELECT COALESCE(data->>'title', ''), ${source.body}::text,
-      'public'::eval_source_visibilities, NULL::uuid, id, NULL::uuid,
-      jsonb_build_object('rss_media_type',COALESCE(data->>'media_type','article'))
-      FROM rss_feed_items WHERE id = ${source.id} AND deleted_at IS NULL
-        AND xmin::text = ${source.revision}`
-  }
-  return sql`SELECT p.title, p.markdown,
-    CASE WHEN c.visibility = 'private' THEN 'private'
-         WHEN p.privacy <> 'public' OR p.broadcast <> 'everyone' OR p.approved_at IS NULL
-           OR root.privacy <> 'public' OR root.broadcast <> 'everyone' OR root.approved_at IS NULL
-           OR NOT `.append(
-    buildDirectPostEligibilityFilter('p', 'root', {
-      currentUserId: null,
-      isModerationStaff: false,
-    }),
-  ).append(sql`
-         THEN 'restricted' ELSE 'public' END::eval_source_visibilities,
-    p.id, NULL::uuid, c.id,
-    CASE WHEN cardinality(extra.texts)>0 THEN jsonb_build_object('moderation_texts',extra.texts)
-      ELSE '{}'::jsonb END
-    FROM posts p JOIN posts root ON root.id = COALESCE(p.root_post_id, p.id)
-    JOIN view_posts v ON v.id=p.id
-    CROSS JOIN LATERAL (
-      SELECT array_remove(ARRAY[NULLIF(concat_ws(chr(10),v.experience_bonus_requirements,
-        v.experience_outcome_text),'')],NULL) || ARRAY(
-          SELECT 'Image ' || n || ' caption: ' || btrim(image->>'caption')
-          FROM json_array_elements(v.images) WITH ORDINALITY AS images(image,n)
-          WHERE btrim(image->>'caption') <> '' ORDER BY n
-        ) AS texts
-    ) extra
-    LEFT JOIN communities c ON c.id = COALESCE(p.community_id, root.community_id)
-    WHERE p.id = ${source.id} AND p.deleted_at IS NULL AND root.deleted_at IS NULL
-      AND c.deleted_at IS NULL`)
+  assert(topicOutputBudget(candidates), 400, 'Topic selection exceeds the response budget')
+  const keys = new Set(candidates.map(c => c.key))
+  assert(
+    keys.size &&
+      keys.size === candidates.length &&
+      candidates.every(c => /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(c.key) && c.title.trim()),
+    400,
+    'Invalid topic candidates',
+  )
+  const labels = [...expectedLabels, ...acceptableLabels, ...forbiddenLabels]
+  assert(
+    new Set(labels).size === labels.length && labels.every(key => keys.has(key)),
+    400,
+    'Topic labels must be disjoint candidate IDs',
+  )
+  const acceptable = new Set(acceptableLabels)
+  const forbidden = new Set(forbiddenLabels)
+  return candidates.map(({ key, title }) => ({
+    key,
+    title,
+    body: '',
+    topicRole: acceptable.has(key) ? 'acceptable' : forbidden.has(key) ? 'forbidden' : undefined,
+  }))
 }
 
 export async function addEvalCase(
   currentUserId: string,
   input: CaseInput,
   enqueue = enqueueEvalJob,
+  capture?: Capture,
 ) {
   const set = await authorizeEvalSet(currentUserId, input.evalSetId)
   const { community_id } = set
   const { maxCases } = getEvalConfig()
   const source = input.source.kind === 'rss' ? await loadRssInput(input.source.id) : input.source
-  const candidates = (input.candidates ?? []).map(({ key, title, body }) => ({ key, title, body }))
+  const candidates =
+    set.grader_kind === 'topics'
+      ? await freezeTopics(input, capture)
+      : (input.candidates ?? []).map(({ key, title, body }) => ({ key, title, body }))
   // Best-effort admission. Concurrent additions can each see room under the same limit.
   // lock-reason: prevents: restoring curator identity after deletion; writer: deleteUser.
   const statement = sql`/* addEvalCase */
@@ -187,7 +180,7 @@ export async function getEvalCaseForRun(
   const config = getEvalConfig()
   const { rows } = await write<EvalCase>(
     `/* getEvalCaseForRun */
-     SELECT e.id, e.input_snapshot, e.candidate_snapshot, e.expected_labels,
+     SELECT e.id, s.grader_kind, e.input_snapshot, e.candidate_snapshot, e.expected_labels,
        e.priority, e.is_required AS required, e.source_visibility
      FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id
      WHERE e.eval_set_id = $1 AND e.id = $2

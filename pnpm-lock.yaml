@@ -7294,6 +7294,9 @@ importers:
       '@agents/_shared':
         specifier: workspace:^
         version: link:../../agents/_shared
+      '@agents/autotagger':
+        specifier: workspace:^
+        version: link:../../agents/autotagger
       '@agents/classifiers':
         specifier: workspace:^
         version: link:../../agents/classifiers
@@ -7315,6 +7318,9 @@ importers:
       '@services/ai-usage':
         specifier: workspace:^
         version: link:../ai-usage
+      '@services/autotagger':
+        specifier: workspace:^
+        version: link:../autotagger
       '@services/classifiers':
         specifier: workspace:^
         version: link:../classifiers

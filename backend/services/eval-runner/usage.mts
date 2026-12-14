@@ -42,7 +42,7 @@ function gradeSynchronousAttempt(input: AttemptInput) {
 // Persist the attempt and only the billing fields before any ledger I/O.
 export async function saveRunnerAttempt(job: EvalJob, input: AttemptInput, record?: UsageWriter) {
   const p = job.progress
-  if (p.keyId === null && !p.pilot && p.arms[p.armIndex]!.provider !== 'openai') {
+  if (p.keyId === null && !p.pilot && !p.arms[p.armIndex]!.is_production_equivalent) {
     const attempt = await finishEvalAttempt(input)
     p.attempts.push(attempt)
     return attempt

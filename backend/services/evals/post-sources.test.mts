@@ -25,7 +25,7 @@ async function suite() {
   const evalSetId = await createEvalSet(admin.id, {
     classifierId,
     communityId: null,
-    graderKind: 'topics',
+    graderKind: 'classifier',
   })
   const capture = (id: string) =>
     addEvalCase(admin.id, {

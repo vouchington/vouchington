@@ -1,8 +1,8 @@
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import assert from 'node:assert/strict'
-import { requestEvalRun, processEvalJob } from '@services/eval-runner'
+import { addEvalCaseWithTopics, requestEvalRun, processEvalJob } from '@services/eval-runner'
 import { write } from '@data-stores/psql'
-import { addEvalCase, createEvalSet, getEvalCaseForRun, listEvalCases } from '@services/evals'
+import { createEvalSet, getEvalCaseForRun, listEvalCases } from '@services/evals'
 import { captureEvalHistory } from './eval-history.mts'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -36,7 +36,7 @@ export async function runEvalScenarios(): Promise<void> {
     await seedEvalCases(setIds)
     // Offline plan capture exercises admission without spending a moderator's quota.
     const admin = await createTestUser({ administrator: true })
-    const caseId = await addEvalCase(admin.id, {
+    const caseId = await addEvalCaseWithTopics(admin.id, {
       evalSetId,
       source: { kind: 'rss', id: await loadClassifierComparisonRssFeedItemId() },
       expectedLabels: ['technology'],
