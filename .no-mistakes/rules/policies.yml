@@ -3796,3 +3796,7 @@
     fixtures:
       - { module: playwright/helpers/test.mts, export: test }
     allowlist: []
+
+- name: zsh scripts do not assign to readonly status
+  rule: zsh-readonly-parameter
+  scope: repository
