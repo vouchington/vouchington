@@ -4,9 +4,15 @@ import {
   deleteReferralAttributionsByIds,
   insertAnonymousReferralAttributionForSessionAt,
 } from '@voucha/test-helpers'
+import { withMergedTopicMetrics } from '@voucha/test-helpers/entities/topic-coverage'
 import { getNetworkEffects } from './get-network-effects.mts'
 
 describe('getNetworkEffects', () => {
+  it('excludes a merged source with retained ratings from topic coverage', async () => {
+    const effects = await withMergedTopicMetrics(() => getNetworkEffects('all', new Date()))
+    expect(effects.topic_coverage_rate).toBe(0.5)
+  })
+
   it('counts a pair in the period of its earliest attribution only', async () => {
     const referrer = await createTestUserDirect()
     const now = new Date()
