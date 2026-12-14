@@ -4,6 +4,11 @@ import { authorizeEvalSet } from './authorization.mts'
 import type { Attempt, EffectiveBounds } from './run-types.mts'
 import { evalThresholds } from './thresholds.mts'
 
+export type FrozenRunCandidate = {
+  key: string
+  candidateId?: string
+}
+
 type ThresholdArmRow = {
   run_id: string
   attempts_per_arm: number
@@ -20,6 +25,7 @@ type ThresholdObservationRow = Pick<
 > & {
   is_production_equivalent: boolean
   expected_labels: string[]
+  candidate_snapshot: FrozenRunCandidate[]
 }
 
 /** Load stored run attempts and compute precision/recall threshold curves for one evaluated arm. */
@@ -56,7 +62,8 @@ export async function loadRunThresholdChart(
   const { rows } = await write<ThresholdObservationRow>(
     `/* evalRunThresholdObservations */
      SELECT $3::uuid AS prompt_version_id, $4::boolean AS is_production_equivalent,
-       a.eval_case_id, a.has_passed AS passed, a.candidate_scores, c.expected_labels
+       a.eval_case_id, a.has_passed AS passed, a.candidate_scores, c.expected_labels,
+       c.candidate_snapshot
      FROM eval_attempts a
      JOIN eval_cases c ON c.eval_set_id = a.eval_set_id AND c.id = a.eval_case_id
      WHERE a.eval_run_arm_id = $1 AND a.eval_set_id = $2
@@ -66,9 +73,19 @@ export async function loadRunThresholdChart(
   )
 
   const casesById = new Map<string, string[]>()
+  const frozenByToken = new Map<string, FrozenRunCandidate>()
   for (const row of rows) {
     if (!casesById.has(row.eval_case_id)) {
       casesById.set(row.eval_case_id, row.expected_labels)
+      for (const candidate of row.candidate_snapshot) {
+        const token = `${candidate.key}\0${candidate.candidateId ?? ''}`
+        if (!frozenByToken.has(token)) {
+          frozenByToken.set(token, {
+            key: candidate.key,
+            ...(candidate.candidateId !== undefined ? { candidateId: candidate.candidateId } : {}),
+          })
+        }
+      }
     }
   }
   const cases = Array.from(casesById, ([id, expected_labels]) => ({ id, expected_labels }))
@@ -86,6 +103,7 @@ export async function loadRunThresholdChart(
     promptVersionId: arm.prompt_version_id,
     effectiveBounds: arm.effective_bounds,
     isProductionEquivalent: arm.is_production_equivalent,
+    frozenCandidates: [...frozenByToken.values()],
     ...chart,
   }
 }
