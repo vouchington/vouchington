@@ -194,8 +194,41 @@ describe('story choice eval grader', () => {
           { key: 'none', probability: 0.1 },
         ],
       },
+      {
+        scores: [
+          { key: 'story:s1', probability: 0.6 },
+          { key: 'rss_feed_item:i2', probability: 0.03 },
+          { key: 'none', probability: 0.35 },
+        ],
+      },
+      {
+        scores: [
+          { key: 'story:s1', probability: 0.5 },
+          { key: 'rss_feed_item:i2', probability: 0.5 },
+          { key: 'none', probability: 0.02 },
+        ],
+      },
     ]) {
       expect(() => gradeStoryChoice(snapshot, invalid, 0.65)).toThrow(Error)
+    }
+  })
+
+  it('accepts rounded distributions at the 0.99 and 1.01 tolerance boundaries', () => {
+    for (const scores of [
+      [
+        { key: 'story:s1', probability: 0.6 },
+        { key: 'rss_feed_item:i2', probability: 0.04 },
+        { key: 'none', probability: 0.35 },
+      ],
+      [
+        { key: 'story:s1', probability: 0.5 },
+        { key: 'rss_feed_item:i2', probability: 0.5 },
+        { key: 'none', probability: 0.01 },
+      ],
+    ]) {
+      expect(
+        gradeStoryChoice(snapshot, { scores }, 0.65).candidate_scores['story:s1'],
+      ).toBeGreaterThan(0.4)
     }
   })
 

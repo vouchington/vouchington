@@ -144,7 +144,8 @@ export function readStoryChoiceScores(value: unknown, snapshot: EvalSnapshot) {
   }
   let total = noneProbability
   for (const score of candidateScores.values()) total += score
-  if (Math.abs(total - 1) > PROBABILITY_SUM_TOLERANCE) {
+  const roundingAllowance = (candidateScores.size + 1) * Number.EPSILON
+  if (Math.abs(total - 1) > PROBABILITY_SUM_TOLERANCE + roundingAllowance) {
     throw new TypeError('Story choice probabilities must sum to one')
   }
   return {
