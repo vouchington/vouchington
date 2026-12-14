@@ -26,21 +26,14 @@ export function makeMockPage(overrides: Record<string, unknown> = {}) {
   // Playwright resolves page.route() handlers LIFO: only the most-recently
   // registered handler runs, and it must call continue()/abort()/fulfill() or
   // fallback() to hand off. fireRoute() mirrors that by invoking the last one.
-  const routeHandlers: Array<(route: unknown) => unknown> = []
-  const webSocketRouteHandlers: Array<(ws: unknown) => unknown> = []
+  type RegisterRoute = (pattern: string, handler: (route: unknown) => unknown) => void
+  const route = vi.fn<RegisterRoute>()
+  const routeWebSocket = vi.fn<RegisterRoute>()
   return {
-    route: vi.fn<VitestLooseMock>((_pattern: string, handler: (route: unknown) => unknown) => {
-      routeHandlers.push(handler)
-    }),
-    _routeHandlers: routeHandlers,
-    fireRoute: (route: unknown) => routeHandlers.at(-1)?.(route),
-    routeWebSocket: vi.fn<VitestLooseMock>(
-      (_pattern: string, handler: (ws: unknown) => unknown) => {
-        webSocketRouteHandlers.push(handler)
-      },
-    ),
-    _webSocketRouteHandlers: webSocketRouteHandlers,
-    fireWebSocketRoute: (ws: unknown) => webSocketRouteHandlers.at(-1)?.(ws),
+    route,
+    fireRoute: (request: unknown) => route.mock.calls.at(-1)?.[1](request),
+    routeWebSocket,
+    fireWebSocketRoute: (ws: unknown) => routeWebSocket.mock.calls.at(-1)?.[1](ws),
     setDefaultTimeout: vi.fn<VitestLooseMock>(),
     goto: vi.fn<VitestLooseMock>().mockResolvedValue({ status: () => 200 }),
     url: vi.fn<VitestLooseMock>().mockReturnValue('https://example.com'),
@@ -91,7 +84,6 @@ export async function useAdblockerCachePath({ unwritable = false } = {}) {
  * Every other timer is untouched.
  */
 export function skipHydrationWait() {
-  const delays: number[] = []
   const realSetTimeout = globalThis.setTimeout
   const spy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((
     callback: () => void,
@@ -99,11 +91,11 @@ export function skipHydrationWait() {
     ...args: unknown[]
   ) => {
     if (delay === CSR_HYDRATION_WAIT_MS) {
-      delays.push(delay)
       return realSetTimeout(callback, 0)
     }
     return Reflect.apply(realSetTimeout, globalThis, [callback, delay, ...args])
   }) as typeof setTimeout)
   onTestFinished(() => spy.mockRestore())
-  return delays
+  return () =>
+    spy.mock.calls.flatMap(([, delay]) => (delay === CSR_HYDRATION_WAIT_MS ? [delay] : []))
 }

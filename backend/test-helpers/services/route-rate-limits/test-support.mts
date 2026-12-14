@@ -7,7 +7,7 @@ import type { RateLimitIdentities } from '../../../services/route-rate-limits/ty
 export function createRouteRateLimitKeyCleanup(
   deleteKeys: typeof deleteRouteRateLimitKeys = deleteRouteRateLimitKeys,
 ) {
-  const ownedScopes: Array<{
+  let ownedScopes: Array<{
     routeKey: string
     identities: Readonly<RateLimitIdentities>
   }> = []
@@ -15,18 +15,19 @@ export function createRouteRateLimitKeyCleanup(
   return {
     async resetAndOwn(routeKey: string, identities: RateLimitIdentities): Promise<void> {
       const ownedIdentities = { ...identities }
-      ownedScopes.push({ routeKey, identities: ownedIdentities })
+      ownedScopes = [...ownedScopes, { routeKey, identities: ownedIdentities }]
       await deleteKeys(routeKey, ownedIdentities)
     },
     async cleanup(): Promise<void> {
-      const scopes = ownedScopes.splice(0)
+      const scopes = ownedScopes
+      ownedScopes = []
       const results = await Promise.allSettled(
         scopes.map(({ routeKey, identities }) => deleteKeys(routeKey, identities)),
       )
       const errors: unknown[] = []
       for (const [index, result] of results.entries()) {
         if (result.status === 'fulfilled') continue
-        ownedScopes.push(scopes[index])
+        ownedScopes = [...ownedScopes, scopes[index]]
         errors.push(result.reason)
       }
       if (errors.length > 0) {

@@ -259,7 +259,7 @@ describe('crawlWithBrowser', () => {
     process.env.LIGHTPANDA_TOKEN = 'test-token'
     f.connectTo(makeMockBrowser(makeMockPage()))
     await crawlWithBrowserForTest('https://example.com')
-    expect(f.hydrationDelays).toEqual([5000])
+    expect(f.hydrationDelays()).toEqual([5000])
   })
 
   it('captures the post-redirect landed URL as finalUrl', async () => {

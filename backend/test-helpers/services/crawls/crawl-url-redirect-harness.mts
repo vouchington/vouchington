@@ -34,9 +34,8 @@ export function useCrawlUrlRedirectHarness(): CrawlUrlRedirectHarness {
 
   let currentUser: PrivateUser | undefined
   type CrawlScope = {
-    crawls: Array<ReturnType<typeof crawlUrl>>
-    writes: Array<Promise<void>>
-    cleaning: boolean
+    trackCrawl: (crawl: ReturnType<typeof crawlUrl>) => void
+    trackWrite: (write: Promise<void>) => void
   }
   const ownedCrawls = new AsyncLocalStorage<CrawlScope>()
   let currentScope: CrawlScope | undefined
@@ -47,26 +46,35 @@ export function useCrawlUrlRedirectHarness(): CrawlUrlRedirectHarness {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    const scope: CrawlScope = { crawls: [], writes: [], cleaning: false }
+    let crawls: Array<ReturnType<typeof crawlUrl>> = []
+    let writes: Promise<void>[] = []
+    const scope: CrawlScope = {
+      trackCrawl(crawl) {
+        crawls = [...crawls, crawl]
+      },
+      trackWrite(write) {
+        writes = [...writes, write]
+      },
+    }
     currentScope = scope
     const recordFailure = dnsFailures.recordHostnameDnsFailure
     const failureSpy = vi
       .spyOn(dnsFailures, 'recordHostnameDnsFailure')
       .mockImplementation((...args) => {
         const result = recordFailure(...args)
-        ownedCrawls.getStore()?.writes.push(result)
+        ownedCrawls.getStore()?.trackWrite(result)
         return result
       })
     let cleanup: Promise<void> | undefined
     const drainOwnedCrawls = async (): Promise<void> => {
-      scope.cleaning = true
+      if (currentScope === scope) currentScope = undefined
       // Expected crawl rejections are asserted by the caller; still drain their real work.
-      await Promise.allSettled(scope.crawls)
-      const writes = await Promise.allSettled(scope.writes)
+      await Promise.allSettled(crawls)
+      const writeResults = await Promise.allSettled(writes)
       const restored = await Promise.allSettled([
         Promise.resolve().then(() => failureSpy.mockRestore()),
       ])
-      const failures = [...writes, ...restored].flatMap(result =>
+      const failures = [...writeResults, ...restored].flatMap(result =>
         result.status === 'rejected' ? [result.reason] : [],
       )
       if (failures.length > 0) {
@@ -79,7 +87,7 @@ export function useCrawlUrlRedirectHarness(): CrawlUrlRedirectHarness {
   function crawlUrlForTest(...args: Parameters<typeof crawlUrl>) {
     const [urlId, hopCount = 0, visitedUrls = new Set<string>(), options] = args
     const scope = currentScope
-    if (!scope || scope.cleaning) throw new Error('Crawl test scope is not accepting work')
+    if (!scope) throw new Error('Crawl test scope is not accepting work')
     const crawl = ownedCrawls.run(scope, () =>
       crawlUrl(urlId, hopCount, visitedUrls, {
         ...options,
@@ -91,7 +99,7 @@ export function useCrawlUrlRedirectHarness(): CrawlUrlRedirectHarness {
         },
       }),
     )
-    scope.crawls.push(crawl)
+    scope.trackCrawl(crawl)
     return crawl
   }
 
