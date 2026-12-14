@@ -4,6 +4,7 @@
     "**/.claude/skills/**",
     "coverage-full/**",
     "email-templates/__snapshots__/*.html",
+    ".no-mistakes/postgres-locks.json",
     "web/tsconfig.json",
     "localization/catalog/**",
     "localization/normalized-fixture/**"
