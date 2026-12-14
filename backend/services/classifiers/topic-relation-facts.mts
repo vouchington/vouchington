@@ -25,6 +25,21 @@ export async function readActiveClassifierTopicIds(
   return new Set(rows.map(row => row.id))
 }
 
+type SubjectTopicRelationTable =
+  | 'relation__post__category__topic'
+  | 'relation__rss_feed_item__category__topic'
+
+function assertSubjectTopicRelationTable(
+  relationTable: string,
+): asserts relationTable is SubjectTopicRelationTable {
+  if (
+    relationTable !== 'relation__post__category__topic' &&
+    relationTable !== 'relation__rss_feed_item__category__topic'
+  ) {
+    throw new Error(`Invalid entityRelationTable: ${relationTable}`)
+  }
+}
+
 /**
  * The given topics the subject already has a relation row for, live or soft-deleted. A deleted row
  * counts: someone removed that tag on purpose, so a later classifier must not bring it back.
@@ -35,6 +50,7 @@ export async function readRelatedSubjectTopicIds(
   subjectId: string,
   topicIds: readonly string[],
 ): Promise<ReadonlySet<string>> {
+  assertSubjectTopicRelationTable(relationTable)
   const ids = [...topicIds]
   let rows: Array<{ topic_id: string }>
   switch (relationTable) {
@@ -54,8 +70,6 @@ export async function readRelatedSubjectTopicIds(
           AND relation.object_id = ANY(${ids}::uuid[])
       `))
       break
-    default:
-      throw new Error(`Invalid entityRelationTable: ${relationTable}`)
   }
   return new Set(rows.map(row => row.topic_id))
 }
@@ -67,6 +81,7 @@ export async function readActiveSubjectTopicRelations(
   subjectId: string,
   topicIds: readonly string[],
 ): Promise<ActiveSubjectTopicRelation[]> {
+  assertSubjectTopicRelationTable(relationTable)
   const ids = [...topicIds]
   let rows: Array<{ id: string; topic_id: string; net_score: number }>
   switch (relationTable) {
@@ -94,8 +109,6 @@ export async function readActiveSubjectTopicRelations(
       `,
       ))
       break
-    default:
-      throw new Error(`Invalid entityRelationTable: ${relationTable}`)
   }
   return rows.map(row => ({ id: row.id, topicId: row.topic_id, netScore: row.net_score }))
 }
