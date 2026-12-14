@@ -1,6 +1,12 @@
+import type { StoryPostAgentResult } from '@agents/story-post'
+import { MODEL_PRICES } from '@modules/model-providers/pricing-table'
+import type { BilledModelResponse } from '@vouchington/ai/providers'
+import { getUsageCostMicrounits } from '@vouchington/ai/usage'
 import { recordAiUsage } from '@services/ai-usage/record'
 import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import { finishEvalAttempt, safeGradeEvalAttempt, type AttemptInput } from './execution.mts'
+import type { EvalSnapshot } from './render.mts'
+import type { StoryPostDeterministicResult } from './story-post-deterministic.mts'
 
 export type UsageWriter = typeof recordAiUsage
 
@@ -14,8 +20,10 @@ export async function flushUsage(job: EvalJob, record: UsageWriter = recordAiUsa
     ...bill,
     createdAt: new Date(bill.receivedAt),
     replayResponseId: bill.responseId,
-    agentSlug: p.keyId === null ? 'eval' : 'eval-byo',
+    agentSlug: bill.agentSlug ?? (p.keyId === null ? 'eval' : 'eval-byo'),
     communityId: job.community_id,
+    promptVersionId: bill.promptVersionId,
+    resolvedModel: bill.resolvedModel,
   })
   p.pendingUsage = undefined
 }
@@ -53,4 +61,63 @@ export async function saveRunnerAttempt(job: EvalJob, input: AttemptInput, recor
     }
   }
   return attempt
+}
+
+export async function savePendingJudgeAttempt(
+  job: EvalJob,
+  input: {
+    snapshot: EvalSnapshot
+    promptVersionId: string
+    attemptNumber: number
+    communityId: string | null
+    deterministic: StoryPostDeterministicResult
+    billed: BilledModelResponse & { output: StoryPostAgentResult }
+  },
+  record: UsageWriter = recordAiUsage,
+): Promise<boolean> {
+  const p = job.progress
+  const { billed, deterministic } = input
+  const cost = getUsageCostMicrounits(billed, MODEL_PRICES)
+  const { checks, metrics } = deterministic
+  p.pendingJudge ??= []
+  p.pendingJudge.push({
+    prompt_version_id: input.promptVersionId,
+    eval_case_id: input.snapshot.id,
+    attempt_number: input.attemptNumber,
+    raw_output: deterministic.output,
+    cost_microunits: cost ?? 0,
+    unpriced: cost === null,
+    deterministic: { checks, metrics },
+    judgeCostMicrounits: 0,
+    judgeUnpriced: false,
+    votes: [],
+  })
+
+  if (p.keyId === null && !p.pilot && !p.arms[p.armIndex]!.is_production_equivalent) {
+    await record({
+      ...billed,
+      replayResponseId: billed.responseId,
+      agentSlug: 'eval',
+      communityId: input.communityId,
+    })
+    return true
+  }
+
+  p.phase = 'judging'
+  const { responseId, provider, model, serviceTier, transport, usage } = billed
+  p.pendingUsage = {
+    responseId,
+    provider,
+    model,
+    serviceTier,
+    transport,
+    usage,
+    receivedAt: new Date().toISOString(),
+    agentSlug: 'eval',
+  }
+  try {
+    return await checkpointEvalJob(job, 600)
+  } finally {
+    await flushUsage(job, record)
+  }
 }

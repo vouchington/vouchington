@@ -9,6 +9,32 @@ type EvalJudgeConfig = {
   model: string
 }
 
+export type EvalJudgeVote =
+  | {
+      vote: number
+      passed: boolean
+      checks: Record<string, { pass: boolean; reason: string }>
+    }
+  | {
+      vote: number
+      passed: null
+      error_kind: 'provider' | 'invalid_output' | 'timeout' | 'spend_cap'
+      detail?: Record<string, unknown>
+    }
+
+export type PendingJudgeAttempt = {
+  prompt_version_id: string
+  eval_case_id: string
+  attempt_number: number
+  raw_output: { title: string; ai_summary_markdown: string }
+  cost_microunits: number
+  unpriced: boolean
+  deterministic: Record<string, unknown>
+  judgeCostMicrounits: number
+  judgeUnpriced: boolean
+  votes: EvalJudgeVote[]
+}
+
 export type Progress = {
   arms: Run['arms']
   plannedCases: Run['planned_cases']
@@ -22,10 +48,16 @@ export type Progress = {
   attempts: Attempt[]
   judge?: EvalJudgeConfig
   judgeCostMicrounits?: number
-  pendingUsage?: BilledModelResponse & { receivedAt: string }
+  pendingJudge?: PendingJudgeAttempt[]
+  pendingUsage?: BilledModelResponse & {
+    receivedAt: string
+    agentSlug?: 'eval' | 'eval-byo' | 'eval-judge'
+    promptVersionId?: string
+    resolvedModel?: string
+  }
   pending?: Record<string, { id: string; caseId: string; ordinal: number }[]>
   refusal?: string
-  phase: 'ready' | 'submitting' | 'polling'
+  phase: 'ready' | 'submitting' | 'polling' | 'judging'
 }
 
 export type EvalJob = {

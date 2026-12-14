@@ -1,6 +1,9 @@
 import { gradeClassifierOutput } from './classifier-grader.mts'
 import { buildClassifierEvalRequest } from './classifier-requests.mts'
 import { gradeStoryChoice, prepareStoryChoiceRequest } from './story-choice.mts'
+import { buildStoryPostGraderDetail } from './story-post.mts'
+import { evaluateStoryPostDeterministic } from './story-post-deterministic.mts'
+import { prepareStoryPostRequest } from './story-post-requests.mts'
 import { gradeTopics, prepareTopicRequest } from './topics.mts'
 import type { ClassifierEvalPrimitive, Prompt } from '@services/evals/admission-classifiers'
 import type { planRequests } from './rounds.mts'
@@ -39,6 +42,8 @@ export async function prepareEvalRequest(
     return prepareTopicRequest(prompt, snapshot, safetyIdentifier)
   if (snapshot.grader_kind === 'story_choice')
     return prepareStoryChoiceRequest(prompt, snapshot, safetyIdentifier)
+  if (snapshot.grader_kind === 'story_post')
+    return prepareStoryPostRequest(prompt, snapshot, safetyIdentifier)
   return buildClassifierEvalRequest(prompt, snapshot, safetyIdentifier, communityPrompt, primitive)
 }
 
@@ -131,6 +136,16 @@ export function gradeEvalAttempt(input: AttemptInput): Attempt {
       passed,
       error_kind: null,
       grader_detail: { ...detail, unpriced: cost === null },
+    }
+  }
+  if (snapshot.grader_kind === 'story_post') {
+    const { passed, output, checks, metrics } = evaluateStoryPostDeterministic(snapshot, raw_output)
+    return {
+      ...attempt,
+      raw_output: output,
+      passed,
+      error_kind: null,
+      grader_detail: buildStoryPostGraderDetail({ checks, metrics }, null, cost === null),
     }
   }
   if (!input.bounds) throw new TypeError('Missing classifier bounds')

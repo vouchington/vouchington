@@ -21,9 +21,12 @@ import {
 import assert from 'http-assert'
 import { nextStep, planRequests } from './rounds.mts'
 import { loadPrompts } from '@services/evals/admission-classifiers'
+import { loadJudgePrompt } from '@services/evals/judge-prompt'
 import { classifierEvalContext, prepareBatchItems } from './execution.mts'
+import { evaluateStoryPostDeterministic } from './story-post-deterministic.mts'
+import { judgePendingAttempts } from './story-post-judge.mts'
 
-import { flushUsage, saveRunnerAttempt } from './usage.mts'
+import { flushUsage, savePendingJudgeAttempt, saveRunnerAttempt } from './usage.mts'
 import { scoreDecisions } from './synchronous.mts'
 
 async function advance(job: EvalJob, deps: Dependencies) {
@@ -40,8 +43,21 @@ async function advance(job: EvalJob, deps: Dependencies) {
     409,
     'Eval prompt changed',
   )
+  const judgePrompt = p.judge ? await loadJudgePrompt(p.judge.prompt_version_id) : undefined
+  assert(
+    !p.judge ||
+      (judgePrompt &&
+        judgePrompt.provider === p.judge.provider &&
+        judgePrompt.model === p.judge.model),
+    409,
+    'Eval judge prompt changed',
+  )
   const selection = { provider: prompt.provider, model: prompt.model }
   const cases = await loadCases(job)
+  if (p.pendingJudge?.length) {
+    if (await judgePendingAttempts(job, judgePrompt!, cases, deps)) await advanceRound(job, cases)
+    return
+  }
   if (p.pilot && p.attempts.length) return publish(job)
   const planned = planRequests(p, cases)
   if (p.keyId !== null || arm.is_production_equivalent) {
@@ -98,6 +114,36 @@ async function advance(job: EvalJob, deps: Dependencies) {
   const { primitive, bounds } = classifierEvalContext(arm, prompt)
   /* oxlint-disable no-await-in-loop -- bound usage writes to one connection at a time */
   for (const { snapshot, ordinal, id } of planned) {
+    const entryResult: JsonBatchResult<unknown> = results.get(id) ?? {
+      error: requests.has(snapshot.id) ? 'provider' : 'invalid_output',
+    }
+    let runnerResult = entryResult
+    if (snapshot.grader_kind === 'story_post' && 'result' in entryResult) {
+      let deterministic: ReturnType<typeof evaluateStoryPostDeterministic> | undefined
+      try {
+        deterministic = evaluateStoryPostDeterministic(snapshot, entryResult.result.output)
+      } catch (err) {
+        if (!(err instanceof TypeError || err instanceof RangeError)) throw err
+        runnerResult = { error: 'invalid_output', billed: entryResult.result }
+      }
+      if (deterministic?.passed) {
+        // no-mistakes-disable-next-line query-reached-per-item: each billed response has an independent idempotent usage claim, serialized within the bounded case and attempt limits
+        const recorded = await savePendingJudgeAttempt(
+          job,
+          {
+            snapshot,
+            promptVersionId: arm.prompt_version_id,
+            attemptNumber: ordinal,
+            communityId: set.community_id,
+            deterministic,
+            billed: { ...entryResult.result, output: deterministic.output },
+          },
+          deps.recordUsage,
+        )
+        if (!recorded) return
+        continue
+      }
+    }
     // no-mistakes-disable-next-line query-reached-per-item: each billed response has an independent idempotent usage claim, serialized within the bounded case and attempt limits
     const saved = await saveRunnerAttempt(
       job,
@@ -110,15 +156,19 @@ async function advance(job: EvalJob, deps: Dependencies) {
         primitive,
         bounds,
         detail: p.refusal ? { reason: p.refusal } : requests.has(snapshot.id) ? failure : undefined,
-        result: results.get(id) ?? {
-          error: requests.has(snapshot.id) ? 'provider' : 'invalid_output',
-        },
+        result: runnerResult,
       },
       deps.recordUsage,
     )
     if (!saved) return
   }
   /* oxlint-enable no-await-in-loop */
+  if (p.pendingJudge?.length) {
+    p.phase = 'judging'
+    if (!(await checkpointEvalJob(job, 600))) return
+    if (await judgePendingAttempts(job, judgePrompt!, cases, deps)) await advanceRound(job, cases)
+    return
+  }
   return advanceRound(job, cases)
 }
 

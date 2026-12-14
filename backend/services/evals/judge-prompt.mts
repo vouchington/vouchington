@@ -4,14 +4,14 @@ import assert from 'http-assert'
 
 const STORY_POST_JUDGE_SLUG = 'story-post-judge'
 
-type LoadedJudgePrompt = {
+export type LoadedJudgePrompt = {
   id: string
   prompt: string
   provider: 'openai' | 'anthropic' | 'gemini'
   model: string
 }
 
-async function loadJudgePrompt(
+export async function loadJudgePrompt(
   promptVersionId?: string,
   query: QueryExecutor = write,
 ): Promise<LoadedJudgePrompt> {

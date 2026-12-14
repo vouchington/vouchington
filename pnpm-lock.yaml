@@ -7309,6 +7309,9 @@ importers:
       '@agents/story-clustering':
         specifier: workspace:^
         version: link:../../agents/story-clustering
+      '@agents/story-post':
+        specifier: workspace:^
+        version: link:../../agents/story-post
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql

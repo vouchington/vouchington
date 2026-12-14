@@ -24,6 +24,7 @@
     "@agents/autotagger": "workspace:^",
     "@agents/classifiers": "workspace:^",
     "@agents/story-clustering": "workspace:^",
+    "@agents/story-post": "workspace:^",
     "@data-stores/psql": "workspace:^",
     "@modules/model-providers": "workspace:^",
     "@modules/on-error": "workspace:^",
