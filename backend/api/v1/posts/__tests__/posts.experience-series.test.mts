@@ -52,26 +52,8 @@ describe('experience series', () => {
     const request = createRequest()
     await request.authenticateAs(author)
 
-    async function createExperience(number: number, anchor?: string) {
-      const response = await request.post('/api/v1/posts').send({
-        post_type: 'experience',
-        title: `Series experience ${number}`,
-        markdown: 'I received an update and checked the status of my application.',
-        experience_template_key: null,
-        follow_up_to_post_id: anchor,
-        structured_data: {
-          topic_ids: [number % 2 ? firstTopic : secondTopic],
-          outcome_text: 'Received an update',
-          application_date: '2026-11-02',
-        },
-      })
-      expect({ status: response.status, body: response.body }).toMatchObject({ status: 201 })
-      const postId = response.body.post.id as string
-      await approveTestPost(postId)
-      return postId
-    }
-
-    const first = await createExperience(0)
+    const createExperience = experienceCreator(request, firstTopic)
+    const first = await createExperience('Series experience 0', undefined, secondTopic)
     const anonymous = createRequest()
     const standalone = await anonymous
       .get(`/api/v1/posts?post_types=experience&creator=${author.id}&limit=1`)
@@ -79,10 +61,10 @@ describe('experience series', () => {
     expect(standalone.body.posts[first].experience_series_preview).toBeUndefined()
     expect(standalone.headers['cache-control']).toMatch(/^public(?:,|$)/)
 
-    const second = await createExperience(1, first)
+    const second = await createExperience('Series experience 1', first)
     const members = [first, second, ...(await seedExperienceSeriesMembers(first, author.id, 11))]
     // The author can pick any earlier member. It still appends to the existing series.
-    const followUp = await createExperience(13, second)
+    const followUp = await createExperience('Series experience 13', second)
     members.push(followUp)
     await request.delete(`/api/v1/posts/${members[3]}`).expect(204)
     const anchor = members[7]
@@ -140,27 +122,7 @@ describe('experience series', () => {
       subscriberRequest.authenticateAs(subscriber),
       saverRequest.authenticateAs(saver),
     ])
-    async function createExperience(title: string, anchor?: string) {
-      const { body } = await authorRequest
-        .post('/api/v1/posts')
-        .send({
-          post_type: 'experience',
-          title,
-          markdown: 'I received an update about my application.',
-          experience_template_key: null,
-          follow_up_to_post_id: anchor,
-          structured_data: {
-            topic_ids: [topic],
-            outcome_text: 'Received an update',
-            application_date: '2026-11-02',
-          },
-        })
-        .expect(201)
-      const id = body.post.id as string
-      await approveTestPost(id)
-      return id
-    }
-
+    const createExperience = experienceCreator(authorRequest, topic)
     const first = await createExperience('My application report')
     const second = await createExperience('The application is under review', first)
     const firstSeries = `/api/v1/bookmarks/experience_series/${first}`
@@ -214,6 +176,38 @@ describe('experience series', () => {
     ])
     expect(await exportSeriesBookmarkTargets(subscriber.id, 'subscribe')).toEqual([null])
   })
+
+  it.each(['oldest', 'newest'] as const)(
+    'keeps the subscription until retention when the %s member is deleted first',
+    async order => {
+      const [author, subscriber] = await Promise.all([
+        createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+        createTestUserWithAge(CONTRIBUTING_USER_AGE_MS),
+      ])
+      const authorRequest = createRequest()
+      const subscriberRequest = createRequest()
+      const [topic] = await Promise.all([
+        insertTestTopic({
+          name: `Deletion series ${author.id}`,
+          slug: `series-deletion-${author.id}`,
+          createdById: author.id,
+        }),
+        authorRequest.authenticateAs(author),
+        subscriberRequest.authenticateAs(subscriber),
+      ])
+      const createExperience = experienceCreator(authorRequest, topic)
+      const original = await createExperience('My application report')
+      const update = await createExperience('My application update', original)
+      await subscriberRequest
+        .put(`/api/v1/bookmarks/experience_series/${original}/subscribe`)
+        .expect(200)
+      const [removed, remaining] = order === 'oldest' ? [original, update] : [update, original]
+      await authorRequest.delete(`/api/v1/posts/${removed}`).expect(204)
+      expect(await exportSeriesBookmarkTargets(subscriber.id, 'subscribe')).toEqual([remaining])
+      await authorRequest.delete(`/api/v1/posts/${remaining}`).expect(204)
+      expect(await exportSeriesBookmarkTargets(subscriber.id, 'subscribe')).toEqual([null])
+    },
+  )
 
   it('restricts follow-ups to the author and preserves anonymity', async () => {
     const [author, stranger] = await Promise.all([
@@ -278,5 +272,28 @@ async function readBookmarkExport(userId: string) {
     return parseCsvRows(await readFile(join(exportDir, 'bookmarks.csv'), 'utf8'))
   } finally {
     await rm(dir, { recursive: true, force: true })
+  }
+}
+
+function experienceCreator(authorRequest: ReturnType<typeof createRequest>, topic: string) {
+  return async function createExperience(title: string, anchor?: string, topicId = topic) {
+    const { body } = await authorRequest
+      .post('/api/v1/posts')
+      .send({
+        post_type: 'experience',
+        title,
+        markdown: 'I received an update about my application.',
+        experience_template_key: null,
+        follow_up_to_post_id: anchor,
+        structured_data: {
+          topic_ids: [topicId],
+          outcome_text: 'Received an update',
+          application_date: '2026-11-02',
+        },
+      })
+      .expect(201)
+    const id = body.post.id as string
+    await approveTestPost(id)
+    return id
   }
 }

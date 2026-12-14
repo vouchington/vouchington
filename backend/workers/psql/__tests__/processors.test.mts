@@ -1,3 +1,7 @@
+import type { cleanupExperienceSeries as sweepSeries } from '@services/data-retention/cleanup-experience-series'
+import { runDataRetentionCleanup } from '@services/data-retention'
+import { getDataRetentionLimits } from '@services/data-retention/config'
+import { seedExperienceSeriesCleanup } from '@voucha/test-helpers/experience-series-cleanup'
 import { randomBytes } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createTestUser, insertTestPost } from '@voucha/test-helpers'
@@ -38,6 +42,24 @@ describe('processPsql', () => {
     expect(processor).toHaveBeenCalledOnce()
   })
 
+  it('schedules the bounded series sweep on an unscoped daily run', async () => {
+    const cleanupExperienceSeries = vi
+      .fn<typeof sweepSeries>()
+      .mockResolvedValue({ scanned: 0, deleted: 0 })
+    // Keep the other daily families off the shared database.
+    const runCleanup = vi.fn<typeof runDataRetentionCleanup>((limits, options) =>
+      runDataRetentionCleanup(limits, { ...options, families: [] }),
+    )
+    await processPsql('dataRetentionCleanup', undefined, {
+      runDataRetentionCleanup: runCleanup,
+      cleanupExperienceSeries,
+    })
+    expect(runCleanup).toHaveBeenCalledExactlyOnceWith(getDataRetentionLimits(), {
+      cadence: 'daily',
+    })
+    expect(cleanupExperienceSeries).toHaveBeenCalledExactlyOnceWith(getDataRetentionLimits())
+  })
+
   it('runs the selected retention family against owned rows', async () => {
     const expiresAt = new Date('2000-01-01T00:00:00Z')
     const ownedId = await insertTestOAuthAuthorization({ expiresAt })
@@ -45,6 +67,10 @@ describe('processPsql', () => {
     onTestFinished(() =>
       deleteTestOAuthAuthorizationFixtures({ authorizationIds: [ownedId, outsideId] }),
     )
+    await using series = await seedExperienceSeriesCleanup()
+    await series.addInterests(series.live)
+    await series.deleteMember()
+    await series.query.commit()
     const outsideBefore = await getTestOAuthAuthorization(outsideId)
 
     const result = await processPsql('dataRetentionCleanup', undefined, undefined, undefined, {
@@ -61,6 +87,7 @@ describe('processPsql', () => {
     expect(result).toMatchObject({ expiredOAuthAuthorizations: { deleted: 1, hasMore: false } })
     expect(await getTestOAuthAuthorization(ownedId)).toBeNull()
     expect(await getTestOAuthAuthorization(outsideId)).toEqual(outsideBefore)
+    expect(await series.countLiveInterests()).toEqual({ follows: 2, subscriptions: 2 })
   })
 
   it('reconciles post vote drift against real posts', async () => {
