@@ -4,7 +4,7 @@ import sql from 'sql-template-strings'
 export const COPYRIGHT_CASE_RETENTION_MONTHS = 72
 export const COPYRIGHT_CASE_COMPLAINT_MONTHS = 6
 
-/** Indexed root and active case-hold proof, repeated under the notice lock on every page. */
+/** Indexed root and active case-hold eligibility check under the case row lock. */
 export function copyrightCasePurgeEligibilitySql(noticeId: string, now: Date = new Date()) {
   return sql`/* readCopyrightCasePurgeEligibility */
     SELECT notice.id, notice.jurisdiction, notice.last_legal_activity_at,

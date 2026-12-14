@@ -10,7 +10,7 @@ import {
   type CopyrightSweepPageOptions,
 } from './sweep-id-pages.mts'
 
-/** One keyset page of blocked restore intents. Candidate selection is not authority: each is rechecked after owning its trigger-written generation. */
+/** One keyset page of blocked restore intents. Candidate selection is not authority: each is rechecked after acquiring the case row lock. */
 export function searchBlockedCopyrightHoldRestorationIntentIds(
   options: CopyrightSweepPageOptions & QueryOptions,
 ): Promise<CopyrightSweepIdPage> {

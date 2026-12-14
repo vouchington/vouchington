@@ -23,13 +23,13 @@ obligations. The runbook owns the activation procedure.
 - A delivery worker can never decide that a counter-notice is compliant or that a hold is
   qualifying.
 
-Email thread assignment uses the references known when an intake is admitted. A later arriving
-message may extend or make that graph ambiguous without rewriting an immutable case link. The
-retained receipt prevents erased private evidence from being admitted again on replay.
-Parsing and reference admission share one atomic boundary, so replay can finish an interrupted
-derivation without recreating retired facts. Staff manual-fallback promotion waits for parsing to
-finish, including a failed parse. Retained ancestry preserves historical evidence, but retired
-sources cannot authorize a new thread assignment or private evidence processing.
+Inbound emails are parsed and matched directly against sent case mail: parsing commits on the intake
+record first, then reply matching compares `In-Reply-To` and `References` headers against
+outbound case messages that have already been sent (`amazon_ses_message_id` on sent email
+delivery items). An unmatched or ambiguous reply stays unlinked for staff review and manual
+association; staff manual-fallback promotion waits for parsing to finish, including a failed
+parse. The retained SES replay key on the intake row prevents erased private evidence from
+being admitted again on replay.
 
 ## Current screening authority
 
@@ -133,8 +133,9 @@ pending, without offering an ordinary notice-assessment confirmation or reversal
 A nonqualifying assessment or final hold resolution releases only the filing ground. Restoration
 uses the current placement revision, including a placement removed and later reattached, and waits
 for every overlapping unassessed filing, qualifying hold, and ordinary notice ground to clear.
-Court admission and restoration use ordinary transactions and acquire the blocker-generation row
-that their legal writes actually update before work items or placement effects. Authority and lease
+Court admission and restoration acquire the case row lock (`copyright_notices` `FOR UPDATE`)
+before writing work items or placement effects, and restoration recovery uses serialization
+conflict detection on top of that lock. Authority and lease
 conditions are read again after a wait. A restriction-ending transaction locks affected placements
 in identity order before ending its own ground, then reads remaining grounds in a fresh statement.
 That check-then-act lock is retained even when another ground keeps availability unchanged; only a

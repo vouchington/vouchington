@@ -43,7 +43,7 @@ export async function createDeterministicCopyrightCorrespondencesInTransaction(
   )
 }
 
-/** Caller owns the case generations; the clock UPDATE locks written notices in identity order. */
+/** Caller holds the case row locks; the clock UPDATE updates written notices in identity order. */
 export async function createDeterministicCopyrightCorrespondencesWithLockedGenerations(
   inputs: readonly [DeterministicCorrespondenceInput, ...DeterministicCorrespondenceInput[]],
   transaction: TransactionQuery,

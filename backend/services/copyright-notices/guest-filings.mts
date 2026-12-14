@@ -80,7 +80,7 @@ export async function appendCopyrightGuestFiling(input: {
     ) VALUES (${input.noticeId}, ${guestFilingEvent(input.kind)}, ${submissionId})
   `
   if (input.kind === 'court_or_ccb_hold') {
-    // The generation row is owned before the real lifecycle clock. The same-case source
+    // The case row lock is held before advancing the lifecycle clock. The same-case source
     // FK is checked at commit after the preallocated submission identity has been inserted.
     await transaction(sql`/* appendCopyrightGuestFiling:deferSource */
       SET CONSTRAINTS fk_copyright_lifecycle_events__submission_notice DEFERRED

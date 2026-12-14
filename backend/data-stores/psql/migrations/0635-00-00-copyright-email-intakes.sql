@@ -440,8 +440,8 @@ COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_submission_id IS
 COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_message_id IS 'Inbound case correspondence created by admission.';
 COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_reviewed_at IS 'Time staff decided this matched email.';
 COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_reviewed_by_id IS 'Retained identity of staff who decided this matched email.';
-COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_rationale_ciphertext IS 'Encrypted current staff correspondence rationale, erasable after case retention.';
-COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_manual_fallback_reason_ciphertext IS 'Encrypted current reason staff proceeded without an agent recommendation, erasable after case retention.';
+COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_rationale_ciphertext IS 'Encrypted current staff correspondence rationale retained with the linked case until purge.';
+COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_manual_fallback_reason_ciphertext IS 'Encrypted current reason staff proceeded without an agent recommendation, retained with the linked case until purge.';
 
 COMMENT ON COLUMN copyright_notice_email_intakes.is_awaiting_review IS 'The initial review or correspondence disposition is pending.';
 COMMENT ON COLUMN copyright_notice_email_intakes.has_failed_rejection_reply IS 'A rejection delivery failed or bounced.';

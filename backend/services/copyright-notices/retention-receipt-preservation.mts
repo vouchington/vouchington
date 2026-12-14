@@ -43,7 +43,7 @@ export async function placeCopyrightEmailReceiptPreservationHold(
       409,
       'Only a final standalone email receipt can receive this hold',
     )
-    // The standalone predicate and final explanation participate in the same SSI snapshot.
+    // The intake row lock above serializes these checks with review retirement.
     const { rows: links } = await query(sql`/* requireStandaloneCopyrightReceiptPreservation */
     SELECT 1 FROM copyright_notice_email_intakes
     WHERE id = ${receiptId} AND copyright_notice_id IS NOT NULL

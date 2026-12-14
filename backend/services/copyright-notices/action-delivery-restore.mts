@@ -39,7 +39,7 @@ export async function completeUnavailableRestore(input: {
   ])
 }
 
-/** The other-ground predicate and every resulting effect share the caller’s generation-ordered transaction. */
+/** The other-ground predicate and every resulting effect share the caller’s case-locked transaction. */
 export async function retainRestoreWhenOtherRestrictionsActive(input: {
   intentId: string
   legal: LockedCopyrightActionDelivery

@@ -82,7 +82,7 @@ COMMENT ON COLUMN copyright_dsa_statement_submissions.updated_at IS 'Last durabl
 
 COMMENT ON TABLE copyright_dsa_statement_submission_attempts IS 'Append-only outcome ledger; the rows after the latest replay determine retry budget for the current round, and dead_lettered_at on the submission marks dead-lettered rounds.
 Retention window: Deleted with its parent copyright case, 72 calendar months after the case latest legal activity (COPYRIGHT_CASE_RETENTION_MONTHS). An open case preservation hold, or an open legal preservation hold on a case party, blocks the purge.
-Retention owner: Copyright case purge (runCopyrightCasePurgePage)';
+Retention owner: Copyright case purge (purgeCopyrightCase)';
 COMMENT ON COLUMN copyright_dsa_statement_submission_attempts.id IS 'UUIDv7 immutable attempt identifier.';
 COMMENT ON COLUMN copyright_dsa_statement_submission_attempts.copyright_dsa_statement_submission_id IS 'Parent durable statement submission.';
 COMMENT ON COLUMN copyright_dsa_statement_submission_attempts.attempt_number IS 'Monotone sequence across retries and replay rounds for this submission.';

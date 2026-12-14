@@ -44,7 +44,7 @@ export async function rejectCopyrightEmailCorrespondence(input: {
     input.recommendationId,
     'Matched copyright email correspondence not found',
   )
-  // Rejection writes the case generation through its review and lifecycle triggers.
+  // Rejection advances the case legal clock through its review and lifecycle triggers.
   await lockCopyrightCaseForWrite(owners[0].copyright_notice_id, transaction)
   // lock-reason: prevents: case and intake lock inversion; writer: email recommendation publication.
   // The correspondence foreign key would otherwise wait on the case while holding the intake.

@@ -54,9 +54,6 @@ COMMENT ON TABLE copyright_staydown_matches IS 'An upload that matched a staydow
 COMMENT ON COLUMN copyright_staydown_matches.copyright_staydown_entry_id IS 'The registered image the upload matched; it leads to the case staff review.';
 COMMENT ON COLUMN copyright_staydown_matches.image_id IS 'Retained identity of the matching image: the new upload for a perceptual match, or the existing image the upload deduplicated to for an exact match.';
 
--- Every producer of a staff or business blocker invalidates the case's paged retention proof.
--- A KEY SHARE case lock fences the sweep's FOR UPDATE without upgrading the FK lock held
--- by concurrent child inserts. The generation UPSERT serializes writers for one case.
 COMMENT ON COLUMN copyright_staydown_matches.uploaded_by_id IS 'The user who uploaded the matching bytes.';
 COMMENT ON COLUMN copyright_staydown_matches.match_kind IS 'exact (same SHA-256) or perceptual (dHash within the documented Hamming distance).';
 COMMENT ON COLUMN copyright_staydown_matches.hamming_distance IS 'Bit difference between the two perceptual hashes; 0 for an exact match.';
