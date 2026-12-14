@@ -48,6 +48,9 @@ export function gradeClassifierOutput(
   }
 
   const expected = new Set(snapshot.expected_labels)
+  const candidateIds = new Map(
+    snapshot.candidate_snapshot.map(candidate => [candidate.key, candidate.candidateId]),
+  )
   const selected: string[] = []
   const rejected: string[] = []
   const neutral: string[] = []
@@ -55,7 +58,7 @@ export function gradeClassifierOutput(
   const unexpected: string[] = []
 
   for (const [key, score] of Object.entries(candidate_scores)) {
-    const { lower, upper } = boundsForCandidate(bounds, key)
+    const { lower, upper } = boundsForCandidate(bounds, key, candidateIds.get(key))
     const isExpected = expected.has(key)
     if (score > upper) {
       selected.push(key)

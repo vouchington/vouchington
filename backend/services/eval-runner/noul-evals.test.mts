@@ -1,11 +1,17 @@
+import { randomUUID } from 'node:crypto'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { setClassifierCandidateThreshold } from '@services/classifiers/change-classifier-candidate-threshold'
 import { addEvalCase, createEvalSet, listEvalAttempts, listEvalRuns } from '@services/evals'
 import { evalConfig } from '@services/evals/config'
 import { createClassifierFixture } from '@voucha/test-helpers/data-stores/psql/classifiers'
-import { createEvalPrompt, makeEvalDue } from '@voucha/test-helpers/data-stores/psql/eval-runner'
+import {
+  addTopicCandidate,
+  createEvalPrompt,
+  makeEvalDue,
+} from '@voucha/test-helpers/data-stores/psql/eval-runner'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { createTestTopic } from '@voucha/test-helpers/entities/create-test-entities'
 import { response } from '@voucha/test-helpers/entities/eval-worker'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import {
@@ -171,5 +177,91 @@ describe('noul classifier evals', () => {
       })
     ).results
     expect(batchAttempts.map(a => a.passed)).toEqual([true, true])
+  })
+
+  it('keeps distinct effective bounds across cases that reuse the same candidate key', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    const admin = await createTestUser({ administrator: true })
+    const fixture = await createClassifierFixture()
+    await fixture.activateClassifierConfigurations()
+    const secondTopic = await createTestTopic({ user: admin, name: `Second ${randomUUID()}` })
+    const secondCandidateId = await addTopicCandidate(
+      fixture.classifierId,
+      secondTopic.id,
+      fixture.promptVersionId,
+    )
+    expect(
+      await setClassifierCandidateThreshold(
+        admin.id,
+        { classifierId: fixture.classifierId, candidateId: fixture.topicCandidateId },
+        { lower: 0.2, upper: 0.7 },
+      ),
+    ).toMatchObject({ outcome: 'changed' })
+    expect(
+      await setClassifierCandidateThreshold(
+        admin.id,
+        { classifierId: fixture.classifierId, candidateId: secondCandidateId },
+        { lower: 0.2, upper: 0.9 },
+      ),
+    ).toMatchObject({ outcome: 'changed' })
+
+    const evalSetId = await createEvalSet(admin.id, {
+      classifierId: fixture.classifierId,
+      communityId: null,
+      graderKind: 'classifier',
+    })
+    onTestFinished(async () => {
+      await removeEvalSet(evalSetId)
+    })
+
+    const addSharedCase = (title: string, candidateId: string) =>
+      addEvalCase(admin.id, {
+        evalSetId,
+        source: { kind: 'custom', title, body: title },
+        priority: 'medium',
+        required: false,
+        expectedLabels: ['shared'],
+        candidates: [{ key: 'shared', candidateId, title: 'Topic', body: 'Matches topic?' }],
+      })
+    const caseA = await addSharedCase('Case A', fixture.topicCandidateId)
+    const caseB = await addSharedCase('Case B', secondCandidateId)
+
+    const job = await requestEvalRun(admin.id, {
+      evalSetId,
+      promptVersionIds: [fixture.promptVersionId],
+      attempts: 3,
+    })
+    const fetch = vi.fn<StructuredDecisionFetch>(async () =>
+      makeStructuredDecisionResponse(
+        makeOpenAIStructuredDecisionBody({
+          answers: [{ name: 'shared', type: 'predicate', probability: 0.8 }],
+        }),
+      ),
+    )
+    await processEvalJob(job, {
+      checkCap: async () => null,
+      decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
+    })
+
+    const run = (await listEvalRuns(admin.id, evalSetId)).results[0]!
+    expect(run.arms[0]?.effective_bounds?.candidates).toMatchObject({
+      [fixture.topicCandidateId]: { lower: 0.2, upper: 0.7 },
+      [secondCandidateId]: { lower: 0.2, upper: 0.9 },
+    })
+    expect(run.arms[0]?.effective_bounds?.candidates.shared).toBeUndefined()
+    const aAttempts = await listEvalAttempts(admin.id, {
+      evalSetId,
+      runId: run.id,
+      promptVersionId: fixture.promptVersionId,
+      caseId: caseA,
+    })
+    const bAttempts = await listEvalAttempts(admin.id, {
+      evalSetId,
+      runId: run.id,
+      promptVersionId: fixture.promptVersionId,
+      caseId: caseB,
+    })
+    expect(aAttempts.results[0]?.passed).toBe(true)
+    expect(bAttempts.results[0]?.passed).toBe(false)
   })
 })

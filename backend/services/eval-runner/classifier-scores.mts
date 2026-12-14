@@ -78,7 +78,7 @@ export function readChoiceOutput(value: unknown, snapshot: EvalSnapshot) {
     if (id === 'none') noneProbability = probability
     else scores.set(id, probability)
   }
-  if (scores.size !== candidates.size) {
+  if (scores.size !== candidates.size || noneProbability === undefined) {
     throw new TypeError('Incomplete choice classifier scores')
   }
   return {

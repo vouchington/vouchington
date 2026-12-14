@@ -22,19 +22,39 @@ type EffectiveBoundRow = {
   upper: number
 }
 
-export function boundsForCandidate(bounds: EffectiveBounds, key: string): ThresholdBounds {
-  return bounds.candidates[key] ?? bounds.default
+export function boundsForCandidate(
+  bounds: EffectiveBounds,
+  key: string,
+  candidateId?: string,
+): ThresholdBounds {
+  if (candidateId !== undefined) {
+    const byId = bounds.candidates[candidateId]
+    if (byId) return { lower: byId.lower, upper: byId.upper }
+  }
+  const byKey = bounds.candidates[key]
+  if (byKey && (candidateId === undefined || byKey.candidate_id === candidateId)) {
+    return { lower: byKey.lower, upper: byKey.upper }
+  }
+  return bounds.default
 }
 
 function collectCandidateLookups(
   cases: readonly { candidate_snapshot: readonly SnapshotCandidateRef[] }[],
 ) {
   const descriptors = new Map<string, SnapshotCandidateRef>()
+  const keyTargets = new Map<string, string | null>()
+  const ambiguousKeys = new Set<string>()
   const uuids = new Set<string>()
   const slugs = new Set<string>()
 
   for (const row of cases) {
     for (const candidate of row.candidate_snapshot) {
+      const target = candidate.candidateId ?? null
+      if (!keyTargets.has(candidate.key)) {
+        keyTargets.set(candidate.key, target)
+      } else if (keyTargets.get(candidate.key) !== target) {
+        ambiguousKeys.add(candidate.key)
+      }
       const lookupKey = `${candidate.key}\0${candidate.candidateId ?? ''}`
       if (!descriptors.has(lookupKey)) {
         descriptors.set(lookupKey, candidate)
@@ -57,6 +77,7 @@ function collectCandidateLookups(
 
   return {
     descriptors: [...descriptors.values()],
+    ambiguousKeys,
     uuids: [...uuids],
     slugs: [...slugs],
   }
@@ -102,7 +123,7 @@ export async function loadEffectiveBoundsForPrompts(input: {
     return result
   }
 
-  const { descriptors, uuids, slugs } = collectCandidateLookups(input.cases)
+  const { descriptors, ambiguousKeys, uuids, slugs } = collectCandidateLookups(input.cases)
   if (uuids.length === 0 && slugs.length === 0) return result
 
   const promptIds = input.prompts.map(prompt => prompt.id)
@@ -149,7 +170,13 @@ export async function loadEffectiveBoundsForPrompts(input: {
     if (!bounds) continue
     for (const candidate of descriptors) {
       if (!rowMatchesCandidate(row, candidate)) continue
-      bounds.candidates[candidate.key] = {
+      const entryKey = ambiguousKeys.has(candidate.key)
+        ? candidate.candidateId !== undefined
+          ? row.candidate_id
+          : undefined
+        : candidate.key
+      if (!entryKey) continue
+      bounds.candidates[entryKey] = {
         lower: row.lower,
         upper: row.upper,
         candidate_id: row.candidate_id,

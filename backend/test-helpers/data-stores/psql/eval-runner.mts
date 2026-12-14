@@ -1,14 +1,16 @@
+import { randomUUID } from 'node:crypto'
 import { write } from '@data-stores/psql'
 
 export async function createEvalPrompt(
   classifierId: string,
   provider: 'anthropic' | 'openai' | 'gemini' = 'anthropic',
+  prompt = 'Select matching topics.',
 ) {
   const { rows } = await write<{ id: string }>(
     `/* createEvalPrompt */
      INSERT INTO classifier_prompt_versions
        (classifier_id,prompt,model_class,model_version,default_lower_threshold,default_upper_threshold)
-     VALUES ($1,'Select matching topics.',$2,$3,0.25,0.75) RETURNING id`,
+     VALUES ($1,$4,$2,$3,0.25,0.75) RETURNING id`,
     [
       classifierId,
       provider === 'gemini'
@@ -17,9 +19,87 @@ export async function createEvalPrompt(
           ? 'openai/luna'
           : 'claude/haiku',
       provider === 'openai' ? '6' : null,
+      prompt,
     ],
   )
   return rows[0]!.id
+}
+
+export async function createScoreClassifierFixture(topicId: string) {
+  const {
+    rows: [classifier],
+  } = await write<{ id: string }>(
+    `/* createScoreClassifierFixture */
+     INSERT INTO classifiers (slug, primitive, candidate_kind, activated_at)
+     VALUES ($1, 'score', 'topic', CURRENT_TIMESTAMP)
+     RETURNING id`,
+    [`score-classifier-${randomUUID()}`],
+  )
+  const classifierId = classifier!.id
+  const {
+    rows: [prompt],
+  } = await write<{ id: string }>(
+    `/* createScoreClassifierPrompt */
+     INSERT INTO classifier_prompt_versions (
+       classifier_id, prompt, model_class, model_version,
+       default_lower_threshold, default_upper_threshold, activated_at
+     ) VALUES ($1, 'Score {{candidate}}.', 'openai/luna', '6', 0.2500, 0.7500, CURRENT_TIMESTAMP)
+     RETURNING id`,
+    [classifierId],
+  )
+  const promptVersionId = prompt!.id
+  const {
+    rows: [candidate],
+  } = await write<{ id: string }>(
+    `/* createScoreClassifierCandidate */
+     INSERT INTO classifier_candidates (classifier_id, candidate_kind, topic_id)
+     VALUES ($1, 'topic', $2)
+     RETURNING id`,
+    [classifierId, topicId],
+  )
+  const candidateId = candidate!.id
+  await write(
+    `/* createScoreClassifierThreshold */
+     INSERT INTO classifier_candidate_thresholds (classifier_id, candidate_id, prompt_version_id)
+     VALUES ($1, $2, $3)`,
+    [classifierId, candidateId, promptVersionId],
+  )
+  const {
+    rows: [batchPrompt],
+  } = await write<{ id: string }>(
+    `/* createScoreClassifierBatchPrompt */
+     INSERT INTO classifier_prompt_versions (
+       classifier_id, prompt, model_class, model_version,
+       default_lower_threshold, default_upper_threshold
+     ) VALUES ($1, 'Score {{candidate}}.', 'claude/haiku', NULL, 0.2500, 0.7500)
+     RETURNING id`,
+    [classifierId],
+  )
+  return { classifierId, promptVersionId, batchPromptVersionId: batchPrompt!.id, candidateId }
+}
+
+export async function addTopicCandidate(
+  classifierId: string,
+  topicId: string,
+  promptVersionId: string,
+) {
+  const {
+    rows: [candidate],
+  } = await write<{ id: string }>(
+    `/* addEvalTopicCandidate */
+     INSERT INTO classifier_candidates (classifier_id, candidate_kind, topic_id)
+     VALUES ($1, 'topic', $2)
+     RETURNING id`,
+    [classifierId, topicId],
+  )
+  const candidateId = candidate!.id
+  await write(
+    `/* addEvalTopicCandidateThreshold */
+     INSERT INTO classifier_candidate_thresholds (classifier_id, candidate_id, prompt_version_id)
+     VALUES ($1, $2, $3)`,
+    [classifierId, candidateId, promptVersionId],
+  )
+  return candidateId
 }
 
 export async function makeEvalDue(id: string) {

@@ -1,10 +1,9 @@
-import { write } from '@data-stores/psql'
 import type { pollJsonBatch } from '@modules/model-providers/batch'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { addEvalCase, createEvalSet, listEvalAttempts, listEvalRuns } from '@services/evals'
 import { evalConfig } from '@services/evals/config'
 import { createClassifierFixture } from '@voucha/test-helpers/data-stores/psql/classifiers'
-import { makeEvalDue } from '@voucha/test-helpers/data-stores/psql/eval-runner'
+import { createEvalPrompt, makeEvalDue } from '@voucha/test-helpers/data-stores/psql/eval-runner'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { response } from '@voucha/test-helpers/entities/eval-worker'
@@ -33,21 +32,16 @@ describe('choice classifier evals', () => {
       await removeEvalSet(evalSetId)
     })
 
-    const insertChoicePrompt = async (prompt: string) =>
-      (
-        await write<{ id: string }>(
-          `/* insertChoicePrompt */
-           INSERT INTO classifier_prompt_versions (
-             classifier_id, prompt, model_class, model_version,
-             default_lower_threshold, default_upper_threshold
-           ) VALUES ($1, $2, 'claude/haiku', NULL, 0.25, 0.75)
-           RETURNING id`,
-          [fixture.storyClassifierId, prompt],
-        )
-      ).rows[0]!.id
-
-    const invalidChoicePrompt = await insertChoicePrompt('Invalid {{candidate}} prompt.')
-    const draftChoicePrompt = await insertChoicePrompt('Pick the matching candidate story or none.')
+    const invalidChoicePrompt = await createEvalPrompt(
+      fixture.storyClassifierId,
+      'anthropic',
+      'Invalid {{candidate}} prompt.',
+    )
+    const draftChoicePrompt = await createEvalPrompt(
+      fixture.storyClassifierId,
+      'anthropic',
+      'Pick the matching candidate story or none.',
+    )
 
     const storyKey = `story:${fixture.storyId}`
     const candidates = [

@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { addEvalCase, createEvalSet, listEvalAttempts, listEvalRuns } from '@services/evals'
 import { evalConfig } from '@services/evals/config'
-import { makeEvalDue } from '@voucha/test-helpers/data-stores/psql/eval-runner'
+import {
+  createScoreClassifierFixture,
+  makeEvalDue,
+} from '@voucha/test-helpers/data-stores/psql/eval-runner'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createTestTopic } from '@voucha/test-helpers/entities/create-test-entities'
@@ -16,60 +18,6 @@ import {
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { runEvalDecision } from './decisions.mts'
 import { processEvalJob, requestEvalRun } from './index.mts'
-
-async function createScoreClassifierFixture(owner: Awaited<ReturnType<typeof createTestUser>>) {
-  const topic = await createTestTopic({ user: owner, name: `Score topic ${randomUUID()}` })
-  const {
-    rows: [classifier],
-  } = await write<{ id: string }>(
-    `/* createScoreClassifierFixture */
-     INSERT INTO classifiers (slug, primitive, candidate_kind, activated_at)
-     VALUES ($1, 'score', 'topic', CURRENT_TIMESTAMP)
-     RETURNING id`,
-    [`score-classifier-${randomUUID()}`],
-  )
-  const classifierId = classifier!.id
-  const {
-    rows: [prompt],
-  } = await write<{ id: string }>(
-    `/* createScoreClassifierPrompt */
-     INSERT INTO classifier_prompt_versions (
-       classifier_id, prompt, model_class, model_version,
-       default_lower_threshold, default_upper_threshold, activated_at
-     ) VALUES ($1, 'Score {{candidate}}.', 'openai/luna', '6', 0.2500, 0.7500, CURRENT_TIMESTAMP)
-     RETURNING id`,
-    [classifierId],
-  )
-  const promptVersionId = prompt!.id
-  const {
-    rows: [candidate],
-  } = await write<{ id: string }>(
-    `/* createScoreClassifierCandidate */
-     INSERT INTO classifier_candidates (classifier_id, candidate_kind, topic_id)
-     VALUES ($1, 'topic', $2)
-     RETURNING id`,
-    [classifierId, topic.id],
-  )
-  const candidateId = candidate!.id
-  await write(
-    `/* createScoreClassifierThreshold */
-     INSERT INTO classifier_candidate_thresholds (classifier_id, candidate_id, prompt_version_id)
-     VALUES ($1, $2, $3)`,
-    [classifierId, candidateId, promptVersionId],
-  )
-  const {
-    rows: [batchPrompt],
-  } = await write<{ id: string }>(
-    `/* createScoreClassifierBatchPrompt */
-     INSERT INTO classifier_prompt_versions (
-       classifier_id, prompt, model_class, model_version,
-       default_lower_threshold, default_upper_threshold
-     ) VALUES ($1, 'Score {{candidate}}.', 'claude/haiku', NULL, 0.2500, 0.7500)
-     RETURNING id`,
-    [classifierId],
-  )
-  return { classifierId, promptVersionId, batchPromptVersionId: batchPrompt!.id, candidateId }
-}
 
 function makeScoreAnswer(threeLevel: number, defaultScale: number) {
   return [
@@ -101,8 +49,9 @@ describe('score classifier evals', () => {
   it('grades score classifiers across default and custom multi-level criteria', async () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
     const admin = await createTestUser({ administrator: true })
+    const topic = await createTestTopic({ user: admin, name: `Score topic ${randomUUID()}` })
     const { classifierId, promptVersionId, batchPromptVersionId, candidateId } =
-      await createScoreClassifierFixture(admin)
+      await createScoreClassifierFixture(topic.id)
 
     const evalSetId = await createEvalSet(admin.id, {
       classifierId,

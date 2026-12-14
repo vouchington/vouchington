@@ -219,4 +219,53 @@ describe('eval execution', () => {
     })
     expect(await findAiUsageRecordForCommunity(community.id, 'eval')).toBeNull()
   })
+
+  it('rejects choice outputs omitting the none score as invalid_output', async () => {
+    const base = example()
+    const attempt = await finishEvalAttempt({
+      ...base,
+      primitive: 'choice',
+      snapshot: { ...base.snapshot, grader_kind: 'classifier' },
+      result: {
+        result: {
+          ...response(),
+          output: {
+            choice: 'a',
+            scores: [
+              { key: 'a', probability: 0.9 },
+              { key: 'b', probability: 0.1 },
+            ],
+          },
+        },
+      },
+    })
+    expect(attempt).toMatchObject({ error_kind: 'invalid_output', passed: null, raw_output: null })
+  })
+
+  it('resolves distinct effective bounds when cases reuse a key for different candidates', async () => {
+    const c1 = randomUUID()
+    const c2 = randomUUID()
+    const bounds = {
+      default: { lower: 0.25, upper: 0.75 },
+      candidates: {
+        [c1]: { lower: 0.2, upper: 0.7, candidate_id: c1, threshold_id: randomUUID() },
+        [c2]: { lower: 0.2, upper: 0.9, candidate_id: c2, threshold_id: randomUUID() },
+      },
+    }
+    const base = example()
+    const run = (candidateId: string) =>
+      finishEvalAttempt({
+        ...base,
+        bounds,
+        snapshot: {
+          ...base.snapshot,
+          grader_kind: 'classifier',
+          expected_labels: ['a'],
+          candidate_snapshot: [{ key: 'a', candidateId, title: 'T', body: 'B' }],
+        },
+        result: { result: { ...response(), output: { scores: [{ key: 'a', probability: 0.8 }] } } },
+      })
+    expect((await run(c1)).passed).toBe(true)
+    expect((await run(c2)).passed).toBe(false)
+  })
 })
