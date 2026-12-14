@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
 import { listEvalAttempts, listEvalRuns, recordEvalRun, scoreEvalRun } from '@services/evals'
+import { getEvalSetThresholds } from '@services/evals/precision-floor'
 import * as jobs from '@services/evals/job-store'
-import { evalThresholds } from '@services/evals/thresholds'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { classifierComparisonPromptVersions } from '../seed-data/classifier-human-vote-comparison.mts'
@@ -76,7 +76,7 @@ export async function captureEvalHistory(
   await runAndCapture(
     'eval-attempt-page',
     async () => {
-      const page = await listEvalAttempts(seedUser.id, {
+      const { results, has_next_page } = await listEvalAttempts(seedUser.id, {
         evalSetId,
         runId,
         promptVersionId,
@@ -85,18 +85,22 @@ export async function captureEvalHistory(
       })
       // A page of exclusively positive examples cannot calibrate a negative bound.
       const labels = [{ id: caseId, expected_labels: ['technology'] }]
-      const chart = evalThresholds(promptVersionId, labels, page.results, 1)
+      const chart = await getEvalSetThresholds(
+        seedUser.id,
+        evalSetId,
+        promptVersionId,
+        labels,
+        results,
+      )
       assert.equal(chart.upper[0]?.correct, 2)
       assert.equal(chart.reason, 'insufficient_evidence')
-      assert.equal(page.has_next_page, true)
+      assert.equal(has_next_page, true)
       // A paginated history response must never look like a full measurement.
-      const partial = await scoreEvalRun(run, [promptVersionId], run.planned_cases, page.results)
+      const partial = await scoreEvalRun(run, [promptVersionId], run.planned_cases, results)
       assert.equal(partial.verdict, 'undecided')
       assert.equal(partial.arms[0]!.rates, null)
-      assert.deepEqual(
-        page.results.map(row => row.attempt_number),
-        [3, 2],
-      )
+      const numbers = results.map(row => row.attempt_number)
+      assert.deepEqual(numbers, [3, 2])
     },
     undefined,
     'listEvalAttempts',
