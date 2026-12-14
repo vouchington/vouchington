@@ -3,7 +3,7 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { evalConfig } from '@services/evals/config'
-import { createEvalSet, recordEvalRun } from '@services/evals'
+import { recordEvalRun } from '@services/evals'
 import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
 
 describe('eval management', () => {
@@ -23,11 +23,13 @@ describe('eval management', () => {
     const fixture = await createClassifierFixture()
     await fixture.activateClassifierConfigurations()
     const { classifierId, promptVersionId, topicCandidateId } = fixture
-    const setId = await createEvalSet(user.id, {
-      classifierId,
-      communityId: null,
-      graderKind: 'classifier',
-    })
+    const {
+      body: { id: setId },
+    } = await request.post('/api/v1/evals').send({ classifier: fixture.classifierSlug }).expect(200)
+    await request
+      .post(`/api/v1/evals/${classifierId}/runs`)
+      .send({ promptVersionIds: [promptVersionId] })
+      .expect(404)
     const sets = await request.get('/api/v1/evals').expect(200)
     expect(sets.body.results).toContainEqual(
       expect.objectContaining({ id: setId, prompt_id: promptVersionId }),
@@ -45,6 +47,13 @@ describe('eval management', () => {
         required: true,
       })
       .expect(200)
+    await request
+      .patch(`${path}/cases/${id}`)
+      .send({ priority: 'low', required: false })
+      .expect(200)
+    expect((await request.get(`${path}/cases`).expect(200)).body.results[0]).toMatchObject({
+      priority: 'low',
+    })
     const runId = await recordEvalRun(
       user.id,
       {
@@ -96,6 +105,7 @@ describe('eval management', () => {
       (await request.get(`${detail}/${promptVersionId}/thresholds`).expect(200)).body.suggestion,
     ).toEqual({ lower: 0.0501, upper: 0.9499 })
     await request.get(`${detail}/${classifierId}/thresholds`).expect(404)
+    await request.post(`${detail}/${promptVersionId}/promote`).expect(409)
     const applied = await request
       .post(`${detail}/${promptVersionId}/thresholds`)
       .send({ candidateId: topicCandidateId })

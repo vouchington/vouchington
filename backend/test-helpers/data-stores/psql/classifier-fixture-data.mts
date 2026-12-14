@@ -11,6 +11,7 @@ import { insertTestStory } from '../../entities/stories.mts'
 import { createTestUser } from '../../entities/users.mts'
 
 export type ClassifierFixtureData = {
+  classifierSlug: string
   classifierId: string
   promptVersionId: string
   topicCandidateId: string
@@ -126,6 +127,7 @@ export async function createClassifierFixtureData(): Promise<ClassifierFixtureDa
   `)
 
   return {
+    classifierSlug: `classifier-${suffix}`,
     classifierId,
     promptVersionId,
     topicCandidateId,
