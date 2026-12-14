@@ -3,7 +3,6 @@ import { beginTransaction } from '@voucha/test-helpers'
 import type { QueryExecutor } from '../types.mts'
 import {
   getMonthlyPartitionUpperBound,
-  getPartitionDropAgeRefusal,
   getPartitionDropRefusal,
   getPartitionDropStatusRefusals,
 } from './partition-drop-guard.mts'

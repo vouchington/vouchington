@@ -15,7 +15,7 @@ import { psql } from '@queues/psql/queues'
 import type { PsqlJob, PsqlRetentionJobData } from '@queues/psql/types'
 import { runDataRetentionCleanup } from '@services/data-retention'
 import { dataRetentionConfig } from '@services/data-retention/config'
-import { getMinUuidv7ForDate } from '@modules/utils'
+import { getMinUuidv7ForDate } from '../../../modules/utils/ids.mts'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import processPsql from '../processors.mts'
 import { admitsDailyRetentionResults } from '../processors/retention-dispatch.mts'
@@ -29,7 +29,7 @@ describe('monthly data retention processor', () => {
       admitsDailyRetentionResults({
         name: DATA_RETENTION_JOB_NAME,
         data: { cadence: 'monthly' },
-      } as PsqlJob),
+      } as unknown as PsqlJob),
     ).toBe(false)
     expect(
       admitsDailyRetentionResults({
@@ -44,7 +44,7 @@ describe('monthly data retention processor', () => {
             monthlyRetention: { historyKinds: ['post_revisions'], paymentLedgerFamilies: [] },
           },
         },
-      } as PsqlJob),
+      } as unknown as PsqlJob),
     ).toBe(false)
   })
 
