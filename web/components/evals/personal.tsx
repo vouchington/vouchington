@@ -5,11 +5,12 @@ import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import type { Model } from './use-eval-workspace'
 import { getFormText } from '@/lib/form-data'
-import { saveEvalKey, removeEvalKey, personalSuite } from '@/lib/api/client/evals'
+import { personalEvals } from '@/lib/api/client/personal-evals'
 
 export function Personal({ model }: { model: Model }) {
   const { workspace, communityId, change, perform, reload } = model
   if (!communityId || !workspace.can_write) return null
+  const api = personalEvals(communityId)
   return (
     <section className='space-y-3'>
       {!workspace.slot && (
@@ -30,7 +31,7 @@ export function Personal({ model }: { model: Model }) {
           <Button
             key={key.id}
             type='button'
-            onClick={() => change(() => removeEvalKey(key.id), 'Key removed.')}
+            onClick={() => change(() => api.remove(key.id), 'Key removed.')}
           >
             Remove {key.provider} · {key.last_four}
           </Button>
@@ -40,8 +41,7 @@ export function Personal({ model }: { model: Model }) {
           action={data =>
             change(
               () =>
-                saveEvalKey(
-                  communityId,
+                api.save(
                   getFormText(data, 'provider') ?? '',
                   getFormText(data, 'key')?.trim() ?? '',
                 ),
@@ -74,10 +74,9 @@ export function Personal({ model }: { model: Model }) {
           className='grid gap-2'
           action={data =>
             perform(async () => {
-              const { id } = await personalSuite(
-                communityId,
-                getFormText(data, 'text') ?? '',
+              const { id } = await api.create(
                 getFormText(data, 'rule') ?? '',
+                getFormText(data, 'text') ?? '',
                 data.has('matches'),
               )
               await reload(id)

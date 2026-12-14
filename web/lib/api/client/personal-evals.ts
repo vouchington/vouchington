@@ -28,11 +28,14 @@ export function eligibleSets(sets: PersonalOptions['sets']) {
 export function personalEvals(slug: string) {
   return {
     create: (rule: string, text: string, matches: boolean) =>
-      clientApi.post(`/api/v1/communities/${encodeURIComponent(slug)}/personal-evals/suites`, {
-        rule,
-        text,
-        matches,
-      }),
+      clientApi.post<{ id: string }>(
+        `/api/v1/communities/${encodeURIComponent(slug)}/personal-evals/suites`,
+        {
+          rule,
+          text,
+          matches,
+        },
+      ),
     load: (before?: string) =>
       clientApi.get<PersonalOptions>(
         `/api/v1/communities/${encodeURIComponent(slug)}/personal-evals`,

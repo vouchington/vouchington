@@ -13,7 +13,6 @@ const { mockGetMyApiKeys, mockGetMyOAuthApps, mockGetScopeCatalog } = vi.hoisted
   mockGetScopeCatalog: vi.fn<VitestLooseMock>(),
 }))
 
-vi.mock(import('@/lib/api/server/evals'), () => ({ getMyEvalKeys: async () => ({ results: [] }) }))
 vi.mock(import('@/lib/api/server'), () => ({
   getMyApiKeys: mockGetMyApiKeys,
   getMyOAuthApps: mockGetMyOAuthApps,

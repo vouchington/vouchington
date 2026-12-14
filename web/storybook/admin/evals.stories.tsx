@@ -18,3 +18,14 @@ const meta = {
 } satisfies Meta<typeof EvalWorkspace>
 export default meta
 export const Empty: StoryObj<typeof meta> = {}
+export const ModeratorWithoutSlot: StoryObj<typeof meta> = {
+  args: {
+    communityId: 'example',
+    initial: {
+      ...meta.args.initial,
+      administrator: false,
+      slot: false,
+      keys: [{ id: 'example', provider: 'openai', last_four: '1234' }],
+    },
+  },
+}

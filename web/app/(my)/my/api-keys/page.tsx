@@ -1,6 +1,4 @@
 export const dynamic = 'force-dynamic'
-import { getMyEvalKeys } from '@/lib/api/server/evals'
-import { RevokeEvalKeys } from '@/components/evals/revoke'
 
 import { ApiKeysManager } from '@/components/my/api-keys-manager'
 import { OAuthAppsManager } from '@/components/my/oauth-apps-manager'
@@ -13,11 +11,10 @@ export const metadata = createNoIndexMetadata('API Keys')
 
 export default async function ApiKeysPage() {
   const t = await getTranslations()
-  const [apiKeys, scopeCatalog, oauthApps, evalKeys] = await Promise.all([
+  const [apiKeys, scopeCatalog, oauthApps] = await Promise.all([
     getMyApiKeys(),
     getScopeCatalog(),
     getMyOAuthApps(),
-    getMyEvalKeys(),
   ])
   return (
     <div className='space-y-6'>
@@ -29,7 +26,6 @@ export default async function ApiKeysPage() {
         initialData={apiKeys}
         scopeCatalog={scopeCatalog}
       />
-      {evalKeys.results.length > 0 && <RevokeEvalKeys initial={evalKeys.results} />}
       <OAuthAppsManager
         initialData={oauthApps}
         scopeCatalog={scopeCatalog}

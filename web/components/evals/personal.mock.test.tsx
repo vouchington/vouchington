@@ -2,8 +2,6 @@ import { get, post, put, remove } from '@/test-helpers/lib/api/eval-requests'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import ModeratorEvalsPage from '@/app/(communities)/communities/[slug]/settings/moderation/evals/page'
-import { getMyEvalKeys } from '@/lib/api/server/evals'
-import { RevokeEvalKeys } from './revoke'
 
 const { user, community, slot } = vi.hoisted(() => ({
   user: vi.fn<VitestLooseMock>(),
@@ -74,16 +72,5 @@ describe('moderator evaluations', () => {
     fireEvent.click(screen.getByText(/Remove openai/))
     expect(await screen.findByText('Key removed.')).toBeVisible()
     expect(remove).toHaveBeenCalledWith('/api/v1/my/eval-provider-keys/k')
-  })
-  it('retains a key on failed revocation and removes it after retry', async () => {
-    get.mockResolvedValueOnce({ results: keys })
-    const initial = await getMyEvalKeys()
-    render(<RevokeEvalKeys initial={initial.results} />)
-    remove.mockRejectedValueOnce(new Error('offline'))
-    fireEvent.click(screen.getByText(/Remove openai/))
-    expect(await screen.findByText(/Key removal failed/)).toBeVisible()
-    fireEvent.click(screen.getByText(/Remove openai/))
-    expect(await screen.findByText('Key removed.')).toBeVisible()
-    expect(screen.queryByText(/Remove openai/)).toBeNull()
   })
 })
