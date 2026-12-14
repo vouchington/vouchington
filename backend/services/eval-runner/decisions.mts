@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { structuredDecisionUsageRecord } from '@agents/_shared/structured-decision-billing-hooks'
 import { renderFixedClassifierRequest } from '@agents/classifiers/safe-content'
+import type { ClassifierEvalPrimitive } from '@services/evals/admission'
+import { resolveScoreCriteria } from './classifier-schemas.mts'
 import { renderEvalClassifier, type EvalSnapshot } from './render.mts'
 import type { JsonBatchResult } from '@modules/model-providers'
 import {
@@ -21,6 +23,7 @@ export async function prepareEvalDecision(
   prompt: string,
   snapshot: EvalSnapshot,
   communityPrompt = false,
+  primitive: ClassifierEvalPrimitive = 'noul',
 ): Promise<StructuredDecisionRequest> {
   const candidates = snapshot.candidate_snapshot
   if (!candidates.length) throw new TypeError('Missing Decisions predicates')
@@ -28,11 +31,36 @@ export async function prepareEvalDecision(
     prompt,
     snapshot,
     communityPrompt,
+    primitive,
   )
+  if (primitive === 'choice') {
+    return {
+      state: external,
+      questions: [
+        {
+          id: 'choice',
+          type: 'choice',
+          question: questions[0]!,
+          criteria: [...candidates.map(candidate => candidate.key), 'none'],
+        },
+      ],
+    }
+  }
   const rendered =
     policy === null
       ? { state: external, questions }
       : renderFixedClassifierRequest(policy, questions, external)
+  if (primitive === 'score') {
+    return {
+      state: rendered.state,
+      questions: rendered.questions.map((question, index) => ({
+        id: candidates[index]!.key,
+        type: 'score',
+        question,
+        criteria: [...resolveScoreCriteria(candidates[index]!)],
+      })),
+    }
+  }
   return {
     state: rendered.state,
     questions: rendered.questions.map((question, index) => ({
@@ -87,6 +115,32 @@ export async function runEvalDecision(
   try {
     const response = await client.decide(request, signal)
     if (!billed) throw new Error('Decisions did not report usage')
+    const kind = request.questions[0]?.type
+    if (kind === 'choice') {
+      const answer = response.answers[0]
+      if (response.answers.length !== 1 || answer?.type !== 'choice') {
+        throw new TypeError('Expected a choice classifier answer')
+      }
+      return {
+        result: {
+          ...billed,
+          output: {
+            choice: answer.choice,
+            scores: Object.entries(answer.probabilities).map(([key, probability]) => ({
+              key,
+              probability,
+            })),
+          },
+        },
+      }
+    }
+    if (kind === 'score') {
+      const scores = response.answers.map(answer => {
+        if (answer.type !== 'score') throw new TypeError('Expected a score classifier answer')
+        return { key: answer.id, score: answer.score }
+      })
+      return { result: { ...billed, output: { scores } } }
+    }
     const scores = response.answers.map(answer => {
       if (answer.type !== 'noul') throw new TypeError('Expected a classifier predicate')
       return { key: answer.id, probability: answer.probability }

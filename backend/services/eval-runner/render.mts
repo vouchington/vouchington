@@ -1,14 +1,20 @@
 import {
+  type ClassifierExternalContentPart,
   type ClassifierSafeText,
+  classifierStructuralText,
   isClassifierChoiceKey,
+  joinClassifierSafeText,
   renderClassifierCandidateQuestion,
+  renderClassifierChoiceQuestion,
   sanitizeClassifierExternalContentParts,
 } from '@agents/classifiers/safe-content'
+import type { ClassifierEvalPrimitive } from '@services/evals/admission'
 import {
   POST_CLASSIFIER_PROMPT,
   POST_CLASSIFIER_POLICY_PROMPT,
 } from '@voucha/types/entities/post-classifier'
 import type { getEvalCaseForRun } from '@services/evals/cases'
+import { resolveScoreCriteria } from './classifier-schemas.mts'
 
 export type EvalSnapshot = Pick<
   Awaited<ReturnType<typeof getEvalCaseForRun>>,
@@ -20,6 +26,7 @@ export async function renderEvalClassifier(
   prompt: string,
   snapshot: EvalSnapshot,
   communityPrompt: boolean,
+  primitive: ClassifierEvalPrimitive = 'noul',
 ): Promise<{
   external: ClassifierSafeText
   questions: ClassifierSafeText[]
@@ -27,16 +34,74 @@ export async function renderEvalClassifier(
 }> {
   const { candidate_snapshot: candidates, input_snapshot: subject } = snapshot
   const placeholders = prompt.split('{{candidate}}').length - 1
-  if (!prompt.trim() || placeholders > 1 || (placeholders && !candidates.length))
+  if (
+    !prompt.trim() ||
+    placeholders > 1 ||
+    (placeholders && !candidates.length) ||
+    (primitive === 'choice' && (placeholders || !candidates.length))
+  ) {
     throw new TypeError('Invalid classifier questions')
+  }
   if (candidates.length > 400) throw new RangeError('Too many Decisions questions')
   const keys = new Set<string>()
-  for (const { key, title, body } of candidates) {
-    if (!isClassifierChoiceKey(key) || keys.has(key) || !(title.trim() || body.trim()))
+  for (const candidate of candidates) {
+    const { key, title, body } = candidate
+    if (
+      !isClassifierChoiceKey(key) ||
+      (primitive === 'choice' && key === 'none') ||
+      keys.has(key) ||
+      !(title.trim() || body.trim())
+    ) {
       throw new TypeError('Invalid frozen classifier candidate')
+    }
+    if (primitive === 'score') resolveScoreCriteria(candidate)
     keys.add(key)
   }
   const extra = (subject.moderation_texts ?? []).map(content => ({ content }))
+  if (primitive === 'choice') {
+    const incomingParts = [
+      { content: subject.title, isTitle: true },
+      { content: subject.body, isRssHtml: Boolean(subject.rss_media_type) },
+      ...(communityPrompt ? extra : []),
+    ].filter(part => part.content)
+    const [incomingContent, ...candidateContents] = await Promise.all([
+      sanitizeClassifierExternalContentParts(
+        incomingParts,
+        '\n\n',
+        subject.rss_media_type
+          ? { source: 'rss_feed', contentType: subject.rss_media_type }
+          : { source: 'post', contentType: 'user_post' },
+      ),
+      ...candidates.map(({ title, body }) => {
+        const parts: ClassifierExternalContentPart[] = [
+          ...(title.trim() ? [{ content: title, isTitle: true }] : []),
+          ...(body.trim() ? [{ content: body, isRssHtml: Boolean(subject.rss_media_type) }] : []),
+        ]
+        return sanitizeClassifierExternalContentParts(
+          parts,
+          '\n',
+          subject.rss_media_type
+            ? { source: 'rss_feed', contentType: subject.rss_media_type }
+            : { source: 'post', contentType: 'candidate' },
+        )
+      }),
+    ])
+    const incomingBlock = joinClassifierSafeText(
+      [classifierStructuralText('Incoming content\n'), incomingContent!],
+      '',
+    )
+    const candidateBlocks = candidates.map(({ key }, index) =>
+      joinClassifierSafeText(
+        [classifierStructuralText(`Candidate key: ${key}\n`), candidateContents[index]!],
+        '',
+      ),
+    )
+    return {
+      external: joinClassifierSafeText([incomingBlock, ...candidateBlocks], '\n\n---\n\n'),
+      questions: [renderClassifierChoiceQuestion(prompt)],
+      policy: null,
+    }
+  }
   const external =
     placeholders || subject.rss_media_type
       ? await sanitizeClassifierExternalContentParts(

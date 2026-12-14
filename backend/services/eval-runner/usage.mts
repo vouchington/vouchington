@@ -1,7 +1,6 @@
-import { isStructuredDecisionError } from '@vouchington/ai/structured-decisions'
 import { recordAiUsage } from '@services/ai-usage/record'
 import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
-import { finishEvalAttempt, gradeEvalAttempt, type AttemptInput } from './execution.mts'
+import { finishEvalAttempt, safeGradeEvalAttempt, type AttemptInput } from './execution.mts'
 
 export type UsageWriter = typeof recordAiUsage
 
@@ -21,23 +20,6 @@ export async function flushUsage(job: EvalJob, record: UsageWriter = recordAiUsa
   p.pendingUsage = undefined
 }
 
-function gradeSynchronousAttempt(input: AttemptInput) {
-  try {
-    return gradeEvalAttempt(input)
-  } catch (err) {
-    if (
-      !('result' in input.result) ||
-      !(err instanceof TypeError || err instanceof RangeError || isStructuredDecisionError(err))
-    )
-      throw err
-    // A response that cannot be graded is still billable. Keep no malformed output.
-    return gradeEvalAttempt({
-      ...input,
-      result: { error: 'invalid_output', billed: input.result.result },
-    })
-  }
-}
-
 // Unlike a batch receipt, a synchronous response cannot be retrieved again.
 // Persist the attempt and only the billing fields before any ledger I/O.
 export async function saveRunnerAttempt(job: EvalJob, input: AttemptInput, record?: UsageWriter) {
@@ -47,7 +29,7 @@ export async function saveRunnerAttempt(job: EvalJob, input: AttemptInput, recor
     p.attempts.push(attempt)
     return attempt
   }
-  const attempt = gradeSynchronousAttempt(input)
+  const attempt = safeGradeEvalAttempt(input)
   p.attempts.push(attempt)
   p.phase = 'ready'
   const billed = 'result' in input.result ? input.result.result : input.result.billed

@@ -19,7 +19,7 @@ function example() {
     },
     promptVersionId: randomUUID(),
     attemptNumber: 1,
-    threshold: 0.7,
+    bounds: { default: { lower: 0.25, upper: 0.75 }, candidates: {} },
     byo: false,
     communityId: null,
   }
@@ -109,14 +109,14 @@ describe('eval execution', () => {
     expect(request.parse(output)).toEqual(output)
   })
 
-  it('grades the exact selected set, retaining all probabilities and community billing', async () => {
+  it('grades the exact selected set with strict bounds, retaining all probabilities and community billing', async () => {
     const input = example()
     const community = await insertTestCommunity({ createdById: (await createTestUser()).id })
     const request = await prepareEvalRequest('Apply policy', input.snapshot)
     const output = request.parse({
       scores: [
-        { key: 'b', probability: 0.69 },
-        { key: 'a', probability: 0.7 },
+        { key: 'b', probability: 0.2 },
+        { key: 'a', probability: 0.8 },
       ],
     })
     const attempt = await finishEvalAttempt({
@@ -128,19 +128,33 @@ describe('eval execution', () => {
       eval_case_id: input.snapshot.id,
       prompt_version_id: input.promptVersionId,
       passed: true,
-      candidate_scores: { a: 0.7, b: 0.69 },
+      candidate_scores: { a: 0.8, b: 0.2 },
       cost_microunits: 20,
     })
     expect(await findAiUsageRecordForCommunity(community.id, 'eval')).toMatchObject({
       cost_microunits: '20',
       model: 'gpt-6-luna',
     })
-    const extra = await finishEvalAttempt({
-      ...input,
-      threshold: 0.6,
-      result: { result: { ...response(), output } },
-    })
-    expect(extra.passed).toBe(false)
+    for (const borderline of [
+      [
+        { key: 'a', probability: 0.75 },
+        { key: 'b', probability: 0.2 },
+      ],
+      [
+        { key: 'a', probability: 0.8 },
+        { key: 'b', probability: 0.25 },
+      ],
+      [
+        { key: 'a', probability: 0.8 },
+        { key: 'b', probability: 0.8 },
+      ],
+    ]) {
+      const failed = await finishEvalAttempt({
+        ...input,
+        result: { result: { ...response(), output: { scores: borderline } } },
+      })
+      expect(failed.passed).toBe(false)
+    }
   })
 
   it('retains batch error coordinates and codes on a failed attempt', async () => {

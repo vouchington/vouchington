@@ -21,7 +21,7 @@ import {
 import assert from 'http-assert'
 import { nextStep, planRequests } from './rounds.mts'
 import { loadPrompts } from '@services/evals/admission'
-import { prepareBatchItems } from './execution.mts'
+import { classifierEvalContext, prepareBatchItems } from './execution.mts'
 
 import { flushUsage, saveRunnerAttempt } from './usage.mts'
 import { scoreDecisions } from './synchronous.mts'
@@ -94,6 +94,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
       return
     }
   }
+  const { primitive, bounds } = classifierEvalContext(arm, prompt)
   /* oxlint-disable no-await-in-loop -- bound usage writes to one connection at a time */
   for (const { snapshot, ordinal, id } of planned) {
     // no-mistakes-disable-next-line query-reached-per-item: each billed response has an independent idempotent usage claim, serialized within the bounded case and attempt limits
@@ -105,7 +106,8 @@ async function advance(job: EvalJob, deps: Dependencies) {
         attemptNumber: ordinal,
         communityId: set.community_id,
         byo: false,
-        threshold: prompt.threshold,
+        primitive,
+        bounds,
         detail: p.refusal ? { reason: p.refusal } : requests.has(snapshot.id) ? failure : undefined,
         result: results.get(id) ?? {
           error: requests.has(snapshot.id) ? 'provider' : 'invalid_output',

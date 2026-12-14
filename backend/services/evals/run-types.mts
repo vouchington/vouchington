@@ -6,12 +6,25 @@ export type PlannedCase = {
   required: boolean
 }
 
+export type ThresholdBounds = { lower: number; upper: number }
+
+export type CandidateThresholdBounds = ThresholdBounds & {
+  candidate_id?: string
+  threshold_id?: string
+}
+
+export type EffectiveBounds = {
+  default: ThresholdBounds
+  candidates: Record<string, CandidateThresholdBounds>
+}
+
 type Arm = {
   prompt_version_id: string
   provider: 'typesafe' | 'openai' | 'anthropic' | 'gemini'
   model: string
   provider_batch_ids: string[]
   is_production_equivalent: boolean
+  effective_bounds?: EffectiveBounds | null
 }
 
 export type Attempt = {
@@ -61,9 +74,25 @@ export function assertRunPlan(run: Run, attempts: Attempt[]) {
     'Invalid eval roster',
   )
   assert(run.arms.length > 0, 400, 'Missing eval arms')
+  for (const arm of run.arms) {
+    if (arm.effective_bounds != null) {
+      assertValidBounds(arm.effective_bounds.default)
+      for (const candidateBounds of Object.values(arm.effective_bounds.candidates)) {
+        assertValidBounds(candidateBounds)
+      }
+    }
+  }
   assert(
     attempts.every(a => a.attempt_number <= run.attempts_per_arm),
     400,
     'Invalid repetition',
+  )
+}
+
+function assertValidBounds({ lower, upper }: ThresholdBounds) {
+  assert(
+    Number.isFinite(lower) && Number.isFinite(upper) && lower >= 0 && upper <= 1 && lower < upper,
+    400,
+    'Invalid classifier bounds',
   )
 }

@@ -1,3 +1,8 @@
+import {
+  freezeClassifierCandidates,
+  type ClassifierCandidateInput,
+  type FrozenClassifierCandidate,
+} from './case-candidates.mts'
 import { topicOutputBudget } from './topic-budget.mts'
 import { validatePrecisionFloor } from './precision-floor.mts'
 import { caseSource, loadRssInput, type DirectSource } from './case-source.mts'
@@ -11,6 +16,8 @@ import sql from 'sql-template-strings'
 import { authorizeEvalScope, authorizeEvalSet } from './authorization.mts'
 import { getEvalConfig } from './config.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
+
+export type { ScoreCriterion } from './case-candidates.mts'
 
 type SetInput = {
   classifierId: string
@@ -27,12 +34,12 @@ type CaseInput = {
   forbiddenLabels?: readonly string[]
   priority: PlannedCase['priority']
   required: boolean
-  candidates?: (Snapshot & { key: string })[]
+  candidates?: ClassifierCandidateInput[]
 }
 export type EvalCase = PlannedCase & {
   input_snapshot: Snapshot & { rss_media_type?: string; moderation_texts?: string[] }
   grader_kind?: string
-  candidate_snapshot: (Snapshot & { key: string; topicRole?: 'acceptable' | 'forbidden' })[]
+  candidate_snapshot: FrozenClassifierCandidate[]
   expected_labels: string[]
   source_visibility: 'public' | 'restricted' | 'private' | 'custom'
 }
@@ -105,13 +112,12 @@ export async function addEvalCase(
   capture?: Capture,
 ) {
   const set = await authorizeEvalSet(currentUserId, input.evalSetId)
-  const { community_id } = set
   const { maxCases } = getEvalConfig()
   const source = input.source.kind === 'rss' ? await loadRssInput(input.source.id) : input.source
   const candidates =
     set.grader_kind === 'topics'
       ? await freezeTopics(input, capture)
-      : (input.candidates ?? []).map(({ key, title, body }) => ({ key, title, body }))
+      : freezeClassifierCandidates(input.candidates ?? [])
   // Best-effort admission. Concurrent additions can each see room under the same limit.
   // lock-reason: prevents: restoring curator identity after deletion; writer: deleteUser.
   const statement = sql`/* addEvalCase */
@@ -124,8 +130,8 @@ export async function addEvalCase(
       visibility, post_id, item_id, ${input.expectedLabels}, ${input.priority}, ${input.required},
       ${currentUserId}, ${JSON.stringify(candidates)}::jsonb
     FROM source CROSS JOIN fn_lock_active_user_for_mutation(${currentUserId})
-    WHERE (${community_id}::uuid IS NULL OR visibility IN ('public', 'custom')
-      OR community_id = ${community_id})
+    WHERE (${set.community_id}::uuid IS NULL OR visibility IN ('public', 'custom')
+      OR community_id = ${set.community_id})
       AND (SELECT count(*) FROM (SELECT 1 FROM eval_cases
         WHERE eval_set_id = ${input.evalSetId} LIMIT ${maxCases}) existing) < ${maxCases}
     RETURNING id`)
@@ -134,7 +140,7 @@ export async function addEvalCase(
   assert(rows[0], 409, 'Source unavailable for this set or case limit reached')
   const caseId = rows[0].id
   const jobId =
-    community_id && !set.administrator
+    set.community_id && !set.administrator
       ? await admitCasePilot({ query, currentUserId, input, set, caseId })
       : undefined
   await query.commit()
