@@ -51528,6 +51528,29 @@
         "type": "object"
       }
     },
+    "POST:/api/v1/embedding-calibration": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "action": { "type": "string", "enum": ["read", "sample", "label"] },
+          "field": {
+            "type": "string",
+            "enum": [
+              "story_distance",
+              "topic_distance",
+              "spam_similarity",
+              "ban_evasion_similarity",
+              "search_distance"
+            ]
+          },
+          "id": { "type": "string", "format": "uuid" },
+          "label": { "type": "string", "enum": ["same", "different", "skip"] },
+          "threshold": { "type": "number", "minimum": 0, "maximum": 2 }
+        },
+        "required": ["field", "action"],
+        "type": "object"
+      }
+    },
     "POST:/api/v1/evals": {
       "body": {
         "additionalProperties": false,

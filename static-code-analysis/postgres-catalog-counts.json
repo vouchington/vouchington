@@ -2385,6 +2385,7 @@
     "eval_sets.idx_eval_sets__community",
     "eval_sets.idx_eval_sets__creator",
     "eval_sets.pk_eval_sets",
+    "eval_sets.uq_eval_sets__calibration_field",
     "eval_sets.uq_eval_sets__id_classifier",
     "experience_series.idx_experience_series__author_user_id",
     "experience_series.pk_experience_series",

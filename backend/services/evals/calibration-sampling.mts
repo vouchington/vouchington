@@ -116,7 +116,7 @@ export async function candidates(field: Field) {
       )
       .append(
         sql`
- ORDER BY id DESC LIMIT ${field === 'search_distance' ? 1 : Math.ceil(Math.sqrt(size))})
+ ORDER BY id DESC LIMIT ${field === 'search_distance' ? Math.max(1, Math.floor(size / 20)) : Math.ceil(Math.sqrt(size))})
  SELECT a.id AS anchor,b.id AS target,b.distance,
  (row_number() OVER (PARTITION BY a.id ORDER BY b.distance,b.id))::int AS rank,`
           .append(hint(field))
@@ -129,6 +129,7 @@ export async function candidates(field: Field) {
  ORDER BY rank,anchor`),
       ),
   )
-  if (field === 'search_distance') return rows.filter(row => Number.isFinite(row.distance))
+  if (field === 'search_distance')
+    return rows.filter(row => Number.isFinite(row.distance)).slice(0, size)
   return sampleBands(rows, field.endsWith('_similarity') ? 1 - current : current, size)
 }

@@ -32,10 +32,16 @@ async function sample(actor: string, field: Field) {
  INSERT INTO eval_sets(calibration_field,created_by_id,precision_floor)
  VALUES (${field},${actor},${floors[field]}) ON CONFLICT(calibration_field)
  DO UPDATE SET calibration_field=excluded.calibration_field RETURNING id`)
+  const snapshot = JSON.stringify(pairs.map(pair => ({ ...pair, model })))
+  await query(sql`/* refreshCalibrationCases */
+ UPDATE eval_cases e SET candidate_snapshot=jsonb_build_array(pair)
+ FROM jsonb_array_elements(${snapshot}::jsonb) pair
+ WHERE e.eval_set_id=${set!.id} AND e.candidate_snapshot->0->>'anchor'=pair->>'anchor'
+ AND e.candidate_snapshot->0->>'target'=pair->>'target'`)
   await query(sql`/* addCalibrationCases */
  INSERT INTO eval_cases(eval_set_id,input_snapshot,source_visibility,expected_labels,priority,is_required,added_by_id,candidate_snapshot)
  SELECT ${set!.id},'{"title":"","body":""}','custom','{}','medium',false,${actor},jsonb_build_array(pair)
- FROM jsonb_array_elements(${JSON.stringify(pairs.map(pair => ({ ...pair, model })))}::jsonb) pair
+ FROM jsonb_array_elements(${snapshot}::jsonb) pair
  WHERE NOT EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=${set!.id}
  AND e.candidate_snapshot->0->>'anchor'=pair->>'anchor' AND e.candidate_snapshot->0->>'target'=pair->>'target')
  LIMIT greatest(0,${getEvalConfig().maxCases}-(SELECT count(*) FROM eval_cases WHERE eval_set_id=${set!.id}))`)
