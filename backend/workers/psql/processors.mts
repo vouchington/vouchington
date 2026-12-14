@@ -148,7 +148,9 @@ export default async function processPsql(
       await startAgentModerationRetentionContinuation(result.agentModerations.continuation, jobId)
       // Cleanup continuations rerun the same bounded families, so only the first run chains vote pages.
       if (!data?.continuation) {
-        await cleanupExperienceSeries(getDataRetentionLimits())
+        // The global series sweep belongs only to an unscoped daily run.
+        if (options?.retention?.families === undefined)
+          await cleanupExperienceSeries(getDataRetentionLimits())
         await enqueueVoteRetentionContinuationIfNeeded(result, jobId)
       }
       return result

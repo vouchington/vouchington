@@ -1,3 +1,4 @@
+import { seedExperienceSeriesCleanup } from '@voucha/test-helpers/experience-series-cleanup'
 import { randomBytes } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createTestUser, insertTestPost } from '@voucha/test-helpers'
@@ -45,6 +46,10 @@ describe('processPsql', () => {
     onTestFinished(() =>
       deleteTestOAuthAuthorizationFixtures({ authorizationIds: [ownedId, outsideId] }),
     )
+    await using series = await seedExperienceSeriesCleanup()
+    await series.addInterests(series.live)
+    await series.deleteMember()
+    await series.query.commit()
     const outsideBefore = await getTestOAuthAuthorization(outsideId)
 
     const result = await processPsql('dataRetentionCleanup', undefined, undefined, undefined, {
@@ -61,6 +66,7 @@ describe('processPsql', () => {
     expect(result).toMatchObject({ expiredOAuthAuthorizations: { deleted: 1, hasMore: false } })
     expect(await getTestOAuthAuthorization(ownedId)).toBeNull()
     expect(await getTestOAuthAuthorization(outsideId)).toEqual(outsideBefore)
+    expect(await series.countLiveInterests()).toEqual({ follows: 2, subscriptions: 2 })
   })
 
   it('reconciles post vote drift against real posts', async () => {
