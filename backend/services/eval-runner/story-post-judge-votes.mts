@@ -54,6 +54,24 @@ export function finalizeCappedPending(pendingJudge: PendingJudgeAttempt[]): Atte
   })
 }
 
+export function applyJudgeVote(
+  item: PendingJudgeAttempt,
+  rest: PendingJudgeAttempt[],
+  vote: EvalJudgeVote,
+  microunits = 0,
+  unpriced = false,
+): { pendingJudge: PendingJudgeAttempt[]; finalized?: Attempt } {
+  const updated: PendingJudgeAttempt = {
+    ...item,
+    judgeUnpriced: item.judgeUnpriced || unpriced,
+    judgeCostMicrounits: item.judgeCostMicrounits + microunits,
+    votes: [...item.votes, vote],
+  }
+  const decision = decideStoryPostJudgeVotes(updated.votes)
+  if (decision.status === 'continue') return { pendingJudge: [updated, ...rest] }
+  return { pendingJudge: rest, finalized: finalizePendingAttempt(updated, decision) }
+}
+
 export function toJudgeVote(
   voteNumber: number,
   result: JsonBatchResult<unknown>,

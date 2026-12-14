@@ -14,15 +14,16 @@ import { getUsageCostMicrounits } from '@vouchington/ai/usage'
 import type { Dependencies } from './dispatch.mts'
 import { evalPilotFailure } from './execution.mts'
 import { reportFailure } from './failures.mts'
-import { checkpointImmediateStep } from './history.mts'
+import { advanceRound, checkpointImmediateStep } from './history.mts'
 import type { EvalSnapshot } from './render.mts'
 import { decideStoryPostJudgeVotes } from './story-post.mts'
 import {
+  applyJudgeVote,
   finalizeCappedPending,
   finalizePendingAttempt,
   toJudgeVote,
 } from './story-post-judge-votes.mts'
-import { prepareStoryPostJudgeRequest } from './story-post-requests.mts'
+import { loadActiveJudgePrompt, prepareStoryPostJudgeRequest } from './story-post-requests.mts'
 import { flushUsage } from './usage.mts'
 
 /** Grade pending story-post generations via a majority of 3 judge votes, stopping early once 2 agree. */
@@ -48,25 +49,14 @@ export async function judgePendingAttempts(
     const [item, ...rest]: PendingJudgeAttempt[] = p.pendingJudge
     if (!item) break
     if (p.phase === 'submitting') {
-      const updated: PendingJudgeAttempt = {
-        ...item,
-        votes: [
-          ...item.votes,
-          {
-            vote: item.votes.length + 1,
-            passed: null as null,
-            error_kind: 'provider' as const,
-            detail: { stage: 'judge', code: 'replayed_fenced_call' },
-          },
-        ],
-      }
-      const replayDecision = decideStoryPostJudgeVotes(updated.votes)
-      if (replayDecision.status === 'continue') {
-        p.pendingJudge = [updated, ...rest]
-      } else {
-        p.pendingJudge = rest
-        p.attempts = [...p.attempts, finalizePendingAttempt(updated, replayDecision)]
-      }
+      const outcome = applyJudgeVote(item, rest, {
+        vote: item.votes.length + 1,
+        passed: null,
+        error_kind: 'provider',
+        detail: { stage: 'judge', code: 'replayed_fenced_call' },
+      })
+      p.pendingJudge = outcome.pendingJudge
+      if (outcome.finalized) p.attempts = [...p.attempts, outcome.finalized]
       p.phase = p.pendingJudge.length ? 'judging' : 'graded'
       // no-mistakes-disable-next-line query-reached-per-item: fence replayed judge attempt before continuing
       if (!(await checkpointEvalJob(job, 600))) return false
@@ -143,20 +133,16 @@ export async function judgePendingAttempts(
     const billed = 'result' in result ? result.result : result.billed
     const voteCost = billed ? getUsageCostMicrounits(billed, MODEL_PRICES) : 0
     const microunits = voteCost ?? 0
-    const updated: PendingJudgeAttempt = {
-      ...item,
-      judgeUnpriced: item.judgeUnpriced || voteCost === null,
-      judgeCostMicrounits: item.judgeCostMicrounits + microunits,
-      votes: [...item.votes, toJudgeVote(item.votes.length + 1, result, detail)],
-    }
+    const outcome = applyJudgeVote(
+      item,
+      rest,
+      toJudgeVote(item.votes.length + 1, result, detail),
+      microunits,
+      voteCost === null,
+    )
     p.judgeCostMicrounits = (p.judgeCostMicrounits ?? 0) + microunits
-    const decision = decideStoryPostJudgeVotes(updated.votes)
-    if (decision.status === 'continue') {
-      p.pendingJudge = [updated, ...rest]
-    } else {
-      p.pendingJudge = rest
-      p.attempts = [...p.attempts, finalizePendingAttempt(updated, decision)]
-    }
+    p.pendingJudge = outcome.pendingJudge
+    if (outcome.finalized) p.attempts = [...p.attempts, outcome.finalized]
     p.phase = p.pendingJudge.length ? 'judging' : 'graded'
     if (billed) {
       p.pendingUsage = {
@@ -184,5 +170,27 @@ export async function judgePendingAttempts(
   }
   /* oxlint-enable no-await-in-loop */
   p.phase = 'graded'
+  return true
+}
+
+/** Resume, start, or advance round after story-post judging; returns true if handled. */
+export async function handleStoryPostJudge(
+  job: EvalJob,
+  cases: Parameters<typeof advanceRound>[1],
+  deps: Dependencies,
+  start = false,
+): Promise<boolean> {
+  const p = job.progress
+  if (!p.pendingJudge?.length) {
+    if (start || p.phase !== 'graded') return false
+    await advanceRound(job, cases)
+    return true
+  }
+  if (start) {
+    p.phase = 'judging'
+    if (!(await checkpointEvalJob(job, 600))) return true
+  }
+  const judgePrompt = await loadActiveJudgePrompt(p.judge)
+  if (await judgePendingAttempts(job, judgePrompt!, cases, deps)) await advanceRound(job, cases)
   return true
 }

@@ -6,7 +6,10 @@ import { recordAiUsage } from '@services/ai-usage/record'
 import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import { finishEvalAttempt, safeGradeEvalAttempt, type AttemptInput } from './execution.mts'
 import type { EvalSnapshot } from './render.mts'
-import type { StoryPostDeterministicResult } from './story-post-deterministic.mts'
+import {
+  evaluateStoryPostDeterministic,
+  type StoryPostDeterministicResult,
+} from './story-post-deterministic.mts'
 
 export type UsageWriter = typeof recordAiUsage
 
@@ -120,4 +123,36 @@ export async function savePendingJudgeAttempt(
   } finally {
     await flushUsage(job, record)
   }
+}
+
+export async function saveBatchAttemptResult(
+  job: EvalJob,
+  input: AttemptInput,
+  record?: UsageWriter,
+) {
+  let runnerResult = input.result
+  if (input.snapshot.grader_kind === 'story_post' && 'result' in input.result) {
+    let deterministic: StoryPostDeterministicResult | undefined
+    try {
+      deterministic = evaluateStoryPostDeterministic(input.snapshot, input.result.result.output)
+    } catch (err) {
+      if (!(err instanceof TypeError || err instanceof RangeError)) throw err
+      runnerResult = { error: 'invalid_output', billed: input.result.result }
+    }
+    if (deterministic?.passed) {
+      return savePendingJudgeAttempt(
+        job,
+        {
+          snapshot: input.snapshot,
+          promptVersionId: input.promptVersionId,
+          attemptNumber: input.attemptNumber,
+          communityId: input.communityId,
+          deterministic,
+          billed: { ...input.result.result, output: deterministic.output },
+        },
+        record,
+      )
+    }
+  }
+  return Boolean(await saveRunnerAttempt(job, { ...input, result: runnerResult }, record))
 }

@@ -5,7 +5,10 @@ import {
   STORY_POST_SCHEMA,
   type StoryPostAgentResult,
 } from '@agents/story-post'
+import { loadJudgePrompt } from '@services/evals/judge-prompt'
+import type { EvalJob } from '@services/evals/job-store'
 import type { GenerateJsonRequest } from '@vouchington/ai/providers'
+import assert from 'http-assert'
 import type { EvalSnapshot } from './render.mts'
 import {
   parseStoryPostJudgeVote,
@@ -90,4 +93,15 @@ export async function prepareStoryPostJudgeRequest(
     promptCacheKey: `story-post-judge-${judgePrompt.id}`,
     parse: parseStoryPostJudgeVote,
   }
+}
+
+export async function loadActiveJudgePrompt(judge: EvalJob['progress']['judge']) {
+  if (!judge) return undefined
+  const judgePrompt = await loadJudgePrompt(judge.prompt_version_id)
+  assert(
+    judgePrompt.provider === judge.provider && judgePrompt.model === judge.model,
+    409,
+    'Eval judge prompt changed',
+  )
+  return judgePrompt
 }
