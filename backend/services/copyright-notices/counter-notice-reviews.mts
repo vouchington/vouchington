@@ -137,9 +137,9 @@ export async function reviewCopyrightCounterNotice(input: {
   await transaction(sql`/* reviewCopyrightCounterNotice:record */
     INSERT INTO copyright_notice_counter_notice_reviews (
       copyright_notice_submission_id, copyright_notice_submission_assessment_identity_id,
-      copyright_notice_deadline_id, reviewed_at, reviewed_by_id, is_accepted, rationale_ciphertext
+      copyright_notice_deadline_id, reviewed_at, reviewed_by_id, is_accepted, is_ai_assisted, rationale_ciphertext
     ) VALUES (${input.submissionId}, ${assessment.id}, ${deadlineId}, ${reviewedAt},
-      ${input.currentUser.id}, ${input.is_accepted},
+      ${input.currentUser.id}, ${input.is_accepted}, ${aiAssisted},
       ${encryptSecret(input.rationale, `copyright-counter-review:${input.submissionId}`)})
   `)
   await transaction(sql`/* reviewCopyrightCounterNotice:event */

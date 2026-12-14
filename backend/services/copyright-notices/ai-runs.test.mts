@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { COPYRIGHT_COUNTER_NOTICE_GUIDANCE_ELEMENTS } from '@ts-shared/utils/copyright-submission-guidance'
+import { beginTransaction } from '@voucha/test-helpers'
 import { createParsedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-intake-fixtures'
 import {
   COPYRIGHT_AI_RUN_TABLES,
@@ -26,6 +27,7 @@ import {
   markCopyrightSubmissionGuidanceRunFailed,
 } from './submission-guidance-runs.mts'
 import { appendCopyrightSubmissionGuidance } from './submission-guidance.mts'
+import { copyrightSubmissionHasGuidance } from './ai-assistance-disclosure.mts'
 
 type Table = (typeof COPYRIGHT_AI_RUN_TABLES)[keyof typeof COPYRIGHT_AI_RUN_TABLES]
 
@@ -161,15 +163,36 @@ describe.each(flows)('copyright AI run: $name', flow => {
     expect(replacement).not.toBe(runId)
   })
 
-  it('rejects a completion without a result and more than one terminal timestamp', async () => {
+  it('records completion without a second result and rejects overlapping terminal timestamps', async () => {
     const subjectId = await flow.subject()
     const runId = (await flow.admit(subjectId))!
     await expect(
-      setTestCopyrightAiRunTimestamps(flow.table, runId, 'completed_at = now()'),
-    ).rejects.toMatchObject({ code: '23514' })
-    await expect(
       setTestCopyrightAiRunTimestamps(flow.table, runId, 'failed_at = now(), expired_at = now()'),
     ).rejects.toMatchObject({ code: '23514' })
-    expect(await readTestCopyrightAiRun(flow.table, runId)).toMatchObject({ status: 'active' })
+    await expect(
+      setTestCopyrightAiRunTimestamps(flow.table, runId, 'completed_at = now()'),
+    ).resolves.toBeUndefined()
+    expect(await readTestCopyrightAiRun(flow.table, runId)).toMatchObject({
+      status: 'succeeded',
+      has_result: false,
+    })
+  })
+})
+
+describe('copyright decision disclosures', () => {
+  it('discloses assistance only after submission guidance has output', async () => {
+    const flow = flows.find(item => item.table === COPYRIGHT_AI_RUN_TABLES.guidance)!
+    const submissionId = await flow.subject()
+    const hasGuidance = async () => {
+      await using query = await beginTransaction()
+      return await copyrightSubmissionHasGuidance(submissionId, query)
+    }
+    const initial = (await flow.admit(submissionId))!
+    await expect(hasGuidance()).resolves.toBe(false)
+    await flow.fail(initial)
+    await expect(hasGuidance()).resolves.toBe(false)
+    const later = (await flow.admit(submissionId))!
+    await expect(flow.succeed(submissionId, later)).resolves.toBe(true)
+    await expect(hasGuidance()).resolves.toBe(true)
   })
 })

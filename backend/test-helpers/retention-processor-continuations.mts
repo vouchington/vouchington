@@ -10,12 +10,7 @@ import { seedOldClassifierDefaultDecision } from './classifier-default-retention
 import { seedDeletedSubjectClassifierRequest } from './classifier-request-retention.mts'
 import { seedClassifierRunPayloadsAt } from './classifier-retention.mts'
 import { createSyntheticFixture } from './data-stores/psql/classifier-runs/synthetic-classifier.mts'
-import { createCopyrightNoticeSchemaFixture } from './data-stores/psql/copyright-notice-schema.mts'
-import { createRetentionSignedInForm } from './services/copyright-notices/retention-signed-in-form.mts'
-import {
-  positionCopyrightOperationalCursor,
-  seedCopyrightFormScreeningAttemptPair,
-} from './copyright-operational-retention.mts'
+import { createCopyrightRetentionContinuationFixture } from './copyright-retention-continuation.mts'
 
 export async function createContinuationRunFixture() {
   const setup = await createSyntheticFixture()
@@ -85,24 +80,8 @@ export async function readContinuationRequestIds(ids: readonly string[]) {
 }
 
 export async function createDailyCopyrightContinuationFixture() {
-  const notice = await createCopyrightNoticeSchemaFixture()
-  const intake = await createRetentionSignedInForm(notice.actorUserId)
-  const first = await seedCopyrightFormScreeningAttemptPair(intake.id)
-  const second = await seedCopyrightFormScreeningAttemptPair(intake.id)
-  const outside = await seedCopyrightFormScreeningAttemptPair(intake.id)
-  const { rows } = await read<{ terminal_at: Date }>(sql`/* dailyCopyrightContinuationClock */
-    SELECT max(failed_at) AS terminal_at FROM copyright_notice_form_screening_attempts
-    WHERE id = ANY(${[first.priorId, first.latestId, second.priorId, second.latestId, outside.priorId, outside.latestId]}::uuid[])`)
-  await positionCopyrightOperationalCursor(
-    'form_screening_attempts',
-    first.priorId,
-    outside.priorId,
-  )
-  return {
-    ids: [first.priorId, second.priorId],
-    outsideId: outside.priorId,
-    now: new Date(rows[0]!.terminal_at.getTime() + 181 * 86_400_000),
-  }
+  const { firstId, secondId, outsideId, now } = await createCopyrightRetentionContinuationFixture()
+  return { ids: [firstId, secondId], outsideId, now }
 }
 
 /** Recreate one completed effect so a restarted family would visibly delete it. */

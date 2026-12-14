@@ -158,6 +158,7 @@ describe('claimant copyright decision notices', () => {
     const resumeRejection = Promise.withResolvers<void>()
     const recoveryStarted = Promise.withResolvers<void>()
     const pending: Promise<unknown>[] = []
+    let decisionWritePaused = false
     const reset = interceptPostgresTransactionsForTest(
       transaction =>
         new Proxy(transaction, {
@@ -166,8 +167,9 @@ describe('claimant copyright decision notices', () => {
             const text = typeof statement === 'string' ? statement : statement.text
             const values = typeof statement === 'string' ? (parameters ?? []) : statement.values
             if (
-              text.includes('recoverRejectedCopyrightFormReviewEffect:lock') &&
-              values.includes(`copyright-form-review:${notice.intake.id}`)
+              decisionWritePaused &&
+              text.includes('lockCopyrightFormReview:caseId') &&
+              values.includes(notice.intake.id)
             )
               recoveryStarted.resolve()
             const result = await Reflect.apply(target, thisArgument, args)
@@ -175,6 +177,7 @@ describe('claimant copyright decision notices', () => {
               text.includes('appendCopyrightSubmissionAssessment:currentResult') &&
               values.includes(notice.intake.copyright_notice_submission_id)
             ) {
+              decisionWritePaused = true
               assessed.resolve()
               await resumeRejection.promise
             }

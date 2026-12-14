@@ -14,9 +14,9 @@ import {
 import { getCopyrightNoticePrivateAggregate } from './services/copyright-notices/private-aggregate.mts'
 
 export const COPYRIGHT_AI_RUN_TABLES = {
-  appeal: 'copyright_notice_appeal_recommendation_runs',
-  guidance: 'copyright_notice_submission_guidance_runs',
-  email: 'copyright_notice_email_intake_recommendation_runs',
+  appeal: 'copyright_notice_appeal_recommendations',
+  guidance: 'copyright_notice_submission_guidance',
+  email: 'copyright_notice_email_intake_recommendation_identities',
 } as const
 
 /** One case carrying an appeal and a counter-notice, the two subjects of per-submission AI runs. */
@@ -84,12 +84,12 @@ export async function readTestCopyrightAiRun(table: RunTable, runId: string) {
   const { rows } = await read<{ status: string; completed: boolean; has_result: boolean }>(
     table === COPYRIGHT_AI_RUN_TABLES.appeal
       ? `/* readTestCopyrightAiRun */ SELECT status, completed_at IS NOT NULL AS completed,
-          copyright_notice_appeal_recommendation_id IS NOT NULL AS has_result FROM copyright_notice_appeal_recommendation_runs WHERE id = $1`
+          rationale_ciphertext IS NOT NULL AS has_result FROM copyright_notice_appeal_recommendations WHERE id = $1`
       : table === COPYRIGHT_AI_RUN_TABLES.guidance
         ? `/* readTestCopyrightAiRun */ SELECT status, completed_at IS NOT NULL AS completed,
-          copyright_notice_submission_guidance_id IS NOT NULL AS has_result FROM copyright_notice_submission_guidance_runs WHERE id = $1`
+          guidance_ciphertext IS NOT NULL AS has_result FROM copyright_notice_submission_guidance WHERE id = $1`
         : `/* readTestCopyrightAiRun */ SELECT status, completed_at IS NOT NULL AS completed,
-          copyright_notice_email_intake_recommendation_id IS NOT NULL AS has_result FROM copyright_notice_email_intake_recommendation_runs WHERE id = $1`,
+          structured_output_ciphertext IS NOT NULL AS has_result FROM copyright_notice_email_intake_recommendation_identities WHERE id = $1`,
     [runId],
   )
   return rows[0] ?? null
@@ -104,12 +104,12 @@ export async function insertTestCopyrightAiRun(
 ) {
   await write(
     table === COPYRIGHT_AI_RUN_TABLES.appeal
-      ? `/* insertTestCopyrightAiRun */ INSERT INTO copyright_notice_appeal_recommendation_runs
+      ? `/* insertTestCopyrightAiRun */ INSERT INTO copyright_notice_appeal_recommendations
           (id, copyright_notice_submission_id, failed_at) VALUES ($1, $2, $3)`
       : table === COPYRIGHT_AI_RUN_TABLES.guidance
-        ? `/* insertTestCopyrightAiRun */ INSERT INTO copyright_notice_submission_guidance_runs
+        ? `/* insertTestCopyrightAiRun */ INSERT INTO copyright_notice_submission_guidance
           (id, copyright_notice_submission_id, failed_at) VALUES ($1, $2, $3)`
-        : `/* insertTestCopyrightAiRun */ INSERT INTO copyright_notice_email_intake_recommendation_runs
+        : `/* insertTestCopyrightAiRun */ INSERT INTO copyright_notice_email_intake_recommendation_identities
           (id, copyright_notice_email_intake_id, failed_at) VALUES ($1, $2, $3)`,
     [id, subjectId, failed ? new Date() : null],
   )
@@ -119,12 +119,12 @@ export async function insertTestCopyrightAiRun(
 async function readLatestTestRunId(table: RunTable, subjectId: string) {
   const { rows } = await read<{ id: string }>(
     table === COPYRIGHT_AI_RUN_TABLES.appeal
-      ? `/* readLatestTestRunId */ SELECT id FROM copyright_notice_appeal_recommendation_runs
+      ? `/* readLatestTestRunId */ SELECT id FROM copyright_notice_appeal_recommendations
           WHERE copyright_notice_submission_id = $1 ORDER BY id DESC LIMIT 1`
       : table === COPYRIGHT_AI_RUN_TABLES.guidance
-        ? `/* readLatestTestRunId */ SELECT id FROM copyright_notice_submission_guidance_runs
+        ? `/* readLatestTestRunId */ SELECT id FROM copyright_notice_submission_guidance
           WHERE copyright_notice_submission_id = $1 ORDER BY id DESC LIMIT 1`
-        : `/* readLatestTestRunId */ SELECT id FROM copyright_notice_email_intake_recommendation_runs
+        : `/* readLatestTestRunId */ SELECT id FROM copyright_notice_email_intake_recommendation_identities
           WHERE copyright_notice_email_intake_id = $1 ORDER BY id DESC LIMIT 1`,
     [subjectId],
   )
@@ -150,10 +150,10 @@ export async function setTestCopyrightAiRunTimestamps(
     sql`/* setTestCopyrightAiRunTimestamps */ UPDATE `
       .append(
         table === COPYRIGHT_AI_RUN_TABLES.appeal
-          ? 'copyright_notice_appeal_recommendation_runs'
+          ? 'copyright_notice_appeal_recommendations'
           : table === COPYRIGHT_AI_RUN_TABLES.guidance
-            ? 'copyright_notice_submission_guidance_runs'
-            : 'copyright_notice_email_intake_recommendation_runs',
+            ? 'copyright_notice_submission_guidance'
+            : 'copyright_notice_email_intake_recommendation_identities',
       )
       .append(
         assignment === 'completed_at = now()'

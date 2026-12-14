@@ -68,7 +68,7 @@ BEGIN
     SELECT target.copyright_notice_id INTO case_id FROM copyright_notice_targets target
     WHERE target.id = (source_row ->> 'copyright_notice_target_id')::uuid;
   ELSIF source_table IN (
-    'copyright_notice_form_screenings', 'copyright_notice_form_screening_attempts',
+    'copyright_notice_form_screenings', 'copyright_notice_form_screening_executions',
     'copyright_notice_form_intake_reviews') THEN
     SELECT intake.copyright_notice_id INTO case_id FROM copyright_notice_form_intakes intake
     WHERE intake.id = (source_row ->> 'copyright_notice_form_intake_id')::uuid;
@@ -181,7 +181,7 @@ BEGIN
     'copyright_notice_delivery_work_items', 'copyright_notice_guest_capabilities',
     'copyright_notice_email_correspondence_reviews',
     'copyright_notice_target_images', 'copyright_notice_form_screenings',
-    'copyright_notice_form_screening_attempts', 'copyright_notice_form_intake_reviews',
+    'copyright_notice_form_screening_executions', 'copyright_notice_form_intake_reviews',
     'copyright_territorial_redress_decisions', 'copyright_notice_appeal_reviews',
     'copyright_notice_counter_notice_reviews', 'copyright_staydown_entries',
     'copyright_staydown_matches', 'copyright_notice_email_intake_reviews',

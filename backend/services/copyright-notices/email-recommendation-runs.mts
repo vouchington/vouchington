@@ -1,12 +1,5 @@
 import { read, withPrimaryReads, write } from '@data-stores/psql'
-import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
-
-/**
- * Per-attempt AI runs for email-intake recommendations. The immutable recommendation stays
- * success-only evidence; its retained identity is what a completed run references, so retiring an
- * old recommendation partition never blocks on a run.
- */
 
 /** Idempotent batch admission: maps each receipt to its new run or its existing active run; a receipt that is erased or already has its recommendation is absent, so a replayed SES job never buys a second model call. */
 export async function admitCopyrightEmailRecommendationRuns(
@@ -18,7 +11,7 @@ export async function admitCopyrightEmailRecommendationRuns(
     id: string
     subject_id: string
   }>(sql`/* admitCopyrightEmailRecommendationRuns */
-    INSERT INTO copyright_notice_email_intake_recommendation_runs (copyright_notice_email_intake_id)
+    INSERT INTO copyright_notice_email_intake_recommendation_identities (copyright_notice_email_intake_id)
     SELECT intake.id FROM copyright_notice_email_intakes intake
     WHERE intake.id = ANY(${intakeIds}::uuid[]) AND intake.erased_at IS NULL
       AND intake.raw_storage_object_id IS NOT NULL AND intake.is_awaiting_review
@@ -32,7 +25,7 @@ export async function admitCopyrightEmailRecommendationRuns(
   if (existing.length === 0) return runs
   const { rows: active } = await withPrimaryReads(() =>
     read<{ id: string; subject_id: string }>(sql`/* getActiveCopyrightEmailRecommendationRuns */
-      SELECT id, copyright_notice_email_intake_id AS subject_id FROM copyright_notice_email_intake_recommendation_runs
+      SELECT id, copyright_notice_email_intake_id AS subject_id FROM copyright_notice_email_intake_recommendation_identities
       WHERE copyright_notice_email_intake_id = ANY(${existing}::uuid[])
         AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
         AND EXISTS (SELECT 1 FROM copyright_notice_email_intakes intake
@@ -53,39 +46,23 @@ export async function isCopyrightEmailRecommendationRunActive(runId: string): Pr
   const { rows } = await withPrimaryReads(() =>
     read<{ exists: boolean }>(sql`/* isCopyrightEmailRecommendationRunActive */
       SELECT EXISTS (
-        SELECT 1 FROM copyright_notice_email_intake_recommendation_runs
+        SELECT 1 FROM copyright_notice_email_intake_recommendation_identities
         WHERE id = ${runId} AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
       ) AS exists`),
   )
   return rows[0]?.exists ?? false
 }
 
-/** Success wins: only a still-active run completes, in the same transaction as its result. */
-export async function completeCopyrightEmailRecommendationRun(
-  query: TransactionQuery,
-  runId: string,
-  intakeId: string,
-  recommendationId: string,
-): Promise<boolean> {
-  const { rows } = await query<{ id: string }>(sql`/* completeCopyrightEmailRecommendationRun */
-    UPDATE copyright_notice_email_intake_recommendation_runs
-    SET completed_at = clock_timestamp(), copyright_notice_email_intake_recommendation_id = ${recommendationId}
-    WHERE id = ${runId} AND copyright_notice_email_intake_id = ${intakeId}
-      AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
-    RETURNING id`)
-  return rows.length === 1
-}
-
 /** Definitive terminal failure only; never retries or provider deferrals. */
 export async function markCopyrightEmailRecommendationRunFailed(runId: string): Promise<void> {
   await write(sql`/* markCopyrightEmailRecommendationRunFailed */
-    UPDATE copyright_notice_email_intake_recommendation_runs SET failed_at = clock_timestamp()
+    UPDATE copyright_notice_email_intake_recommendation_identities SET failed_at = clock_timestamp()
     WHERE id = ${runId} AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL`)
 }
 
 /** The input no longer applies (erased receipt or missing source); no result will be written. */
 export async function markCopyrightEmailRecommendationRunExpired(runId: string): Promise<void> {
   await write(sql`/* markCopyrightEmailRecommendationRunExpired */
-    UPDATE copyright_notice_email_intake_recommendation_runs SET expired_at = clock_timestamp()
+    UPDATE copyright_notice_email_intake_recommendation_identities SET expired_at = clock_timestamp()
     WHERE id = ${runId} AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL`)
 }

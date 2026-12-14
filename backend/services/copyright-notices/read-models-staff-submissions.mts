@@ -45,8 +45,8 @@ export async function selectStaffSubmissions(
         recommendation.id AS recommendation_id, recommendation.recommendation, recommendation.rationale_ciphertext,
         run.id AS run_id, run.status AS run_status
       FROM copyright_notice_submissions submission
-      LEFT JOIN LATERAL (SELECT id, recommendation, rationale_ciphertext FROM copyright_notice_appeal_recommendations WHERE copyright_notice_submission_id = submission.id ORDER BY id DESC LIMIT 1) recommendation ON true
-      LEFT JOIN LATERAL (SELECT id, status FROM copyright_notice_appeal_recommendation_runs WHERE copyright_notice_submission_id = submission.id ORDER BY id DESC LIMIT 1) run ON true
+      LEFT JOIN LATERAL (SELECT id, recommendation, rationale_ciphertext FROM copyright_notice_appeal_recommendations WHERE copyright_notice_submission_id = submission.id AND rationale_ciphertext IS NOT NULL ORDER BY id DESC LIMIT 1) recommendation ON true
+      LEFT JOIN LATERAL (SELECT id, status FROM copyright_notice_appeal_recommendations WHERE copyright_notice_submission_id = submission.id ORDER BY id DESC LIMIT 1) run ON true
       LEFT JOIN copyright_notice_appeal_reviews review ON review.copyright_notice_submission_id = submission.id
       WHERE submission.copyright_notice_id = ANY(${noticeIds}::uuid[]) AND submission.kind = 'appeal' AND review.id IS NULL
       ORDER BY submission.received_at ASC, submission.id ASC
@@ -63,9 +63,9 @@ export async function selectStaffSubmissions(
       FROM copyright_notice_submissions submission
       LEFT JOIN LATERAL (
         SELECT guidance_ciphertext FROM copyright_notice_submission_guidance
-        WHERE copyright_notice_submission_id = submission.id ORDER BY id DESC LIMIT 1
+        WHERE copyright_notice_submission_id = submission.id AND guidance_ciphertext IS NOT NULL ORDER BY id DESC LIMIT 1
       ) guidance ON true
-      LEFT JOIN LATERAL (SELECT id, status FROM copyright_notice_submission_guidance_runs WHERE copyright_notice_submission_id = submission.id ORDER BY id DESC LIMIT 1) run ON true
+      LEFT JOIN LATERAL (SELECT id, status FROM copyright_notice_submission_guidance WHERE copyright_notice_submission_id = submission.id ORDER BY id DESC LIMIT 1) run ON true
       LEFT JOIN copyright_notice_counter_notice_reviews review ON review.copyright_notice_submission_id = submission.id
       WHERE submission.copyright_notice_id = ANY(${noticeIds}::uuid[]) AND submission.kind = 'counter_notice' AND review.id IS NULL
       ORDER BY submission.received_at ASC, submission.id ASC

@@ -34,10 +34,6 @@ export function copyrightHistoryHoldProbe(table: string, partitionName: string):
       `JOIN copyright_notice_submissions submission ON submission.copyright_notice_id = preserved.notice_id
        JOIN ${partition} candidate_row ON candidate_row.copyright_notice_submission_id = submission.id`,
     ],
-    copyright_notice_email_intake_recommendations: [
-      `JOIN copyright_notice_email_intakes link ON link.copyright_notice_id = preserved.notice_id
-       JOIN ${partition} candidate_row ON candidate_row.copyright_notice_email_intake_id = link.id`,
-    ],
     copyright_notice_email_intake_reviews: [
       `JOIN copyright_notice_email_intakes link ON link.copyright_notice_id = preserved.notice_id
        JOIN ${partition} candidate_row ON candidate_row.copyright_notice_email_intake_id = link.id`,

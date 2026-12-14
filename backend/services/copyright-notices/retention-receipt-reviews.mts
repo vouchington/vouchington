@@ -85,10 +85,12 @@ export async function retireCopyrightReceiptReviewPage(
         )`)
     return rowCount ?? 0
   })
-  // Delete the legal copy while its receipt still carries the facts checked by the trigger.
+  // Erase reviewed ciphertext while the intake still carries the facts checked by the trigger.
   await transaction(sql`/* deleteRetiredCopyrightReviewedRecommendations */
-    DELETE FROM copyright_notice_email_reviewed_recommendations
+    UPDATE copyright_notice_email_intake_recommendation_identities
+    SET structured_output_ciphertext = NULL, is_retained_for_review = false
     WHERE copyright_notice_email_intake_id = ANY(${ids}::uuid[])
+      AND is_retained_for_review
       AND fn_copyright_receipt_review_retirement_eligible(copyright_notice_email_intake_id)`)
   const { rows } = await transaction<{
     retired: boolean

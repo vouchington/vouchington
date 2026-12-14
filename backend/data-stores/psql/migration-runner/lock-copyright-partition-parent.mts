@@ -1,6 +1,6 @@
 import type { QueryExecutor } from '../types.mts'
 
-async function lockCopyrightDecisionParent(
+export async function lockCopyrightMonthlyParent(
   transaction: QueryExecutor,
   table: string,
 ): Promise<boolean> {
@@ -25,21 +25,6 @@ async function lockCopyrightDecisionParent(
         '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_submission_assessments IN ACCESS EXCLUSIVE MODE',
       )
       return true
-    case 'copyright_notice_email_intake_recommendations':
-      await transaction(
-        '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_email_intake_recommendations IN ACCESS EXCLUSIVE MODE',
-      )
-      return true
-    default:
-      return false
-  }
-}
-
-async function lockCopyrightReviewParent(
-  transaction: QueryExecutor,
-  table: string,
-): Promise<boolean> {
-  switch (table) {
     case 'copyright_notice_email_intake_reviews':
       await transaction(
         '/* cleanupPartitions:lockParent */ LOCK TABLE copyright_notice_email_intake_reviews IN ACCESS EXCLUSIVE MODE',
@@ -68,12 +53,4 @@ async function lockCopyrightReviewParent(
     default:
       return false
   }
-}
-
-export async function lockCopyrightMonthlyParent(
-  transaction: QueryExecutor,
-  table: string,
-): Promise<boolean> {
-  if (await lockCopyrightDecisionParent(transaction, table)) return true
-  return lockCopyrightReviewParent(transaction, table)
 }

@@ -201,9 +201,10 @@ export. See [account data export](../users/ACCOUNT-DATA-EXPORT.md#copyright-reco
 
 ## Evidence retention
 
-The daily operational cleanup expires screening attempts and unused guest capabilities. The current
-action and delivery work items keep the attempt count and latest failure details. Appeal and counter-notice retry keys are stored only as digests. Exact replay
-remains available while the case exists.
+The daily operational cleanup expires unused guest capabilities. Form screening retries replace the
+attempt on the current execution record, which is removed with its case. Action and delivery work
+items keep the attempt count and latest failure details. Appeal and counter-notice retry keys are
+stored only as digests. Exact replay remains available while the case exists.
 
 Each inbound email has one intake record. A reply can link automatically when its headers match
 mail sent for an existing case. Staff can link a reply without a match from the email queue.

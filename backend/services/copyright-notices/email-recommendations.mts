@@ -3,7 +3,6 @@ import { encryptSecret } from '@modules/token-secrets'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
-import { completeCopyrightEmailRecommendationRun } from './email-recommendation-runs.mts'
 import { copyrightEmailIntakePurpose } from './email-intakes.mts'
 
 type CopyrightEmailRecommendationInput = {
@@ -67,62 +66,39 @@ async function appendWithCurrentLink(
       WHERE id = ${noticeId} AND evidence_erased_at IS NOT NULL LIMIT 1`)
     if (erased[0]) return false
   }
-  const recommendationId = uuidv7()
   const outputCiphertext = encryptSecret(
     JSON.stringify(input.structuredOutput),
     copyrightEmailIntakePurpose(intake.amazon_ses_message_id),
   )
-  const { rows: insertedIdentity } = await transaction<{ id: string }>(sql`
-    /* appendCopyrightEmailIntakeRecommendation:identity */
-    INSERT INTO copyright_notice_email_intake_recommendation_identities
-      (id, copyright_notice_email_intake_id, input_sha256, prompt_version)
-    VALUES (${recommendationId}, ${input.intakeId}, ${input.inputSha256}, ${input.promptVersion})
-    ON CONFLICT (copyright_notice_email_intake_id, input_sha256, prompt_version)
-    DO NOTHING RETURNING id`)
-  if (insertedIdentity.length === 0) {
-    if (input.runId) {
-      const { rows: existing } = await transaction<{ id: string }>(sql`
-        /* appendCopyrightEmailIntakeRecommendation:existing */
-        SELECT id FROM copyright_notice_email_intake_recommendation_identities
-        WHERE copyright_notice_email_intake_id = ${input.intakeId}
-          AND input_sha256 = ${input.inputSha256} AND prompt_version = ${input.promptVersion}`)
-      const existingId = existing[0]?.id
-      if (
-        existingId &&
-        (await completeCopyrightEmailRecommendationRun(
-          transaction,
-          input.runId,
-          input.intakeId,
-          existingId,
-        ))
-      )
-        await transaction.commit()
-    }
-    return false
+  const { rows: existing } = await transaction<{ id: string }>(sql`
+    /* appendCopyrightEmailIntakeRecommendation:existing */
+    SELECT id FROM copyright_notice_email_intake_recommendation_identities
+    WHERE copyright_notice_email_intake_id = ${input.intakeId}
+      AND input_sha256 = ${input.inputSha256} AND prompt_version = ${input.promptVersion}`)
+  const prior = existing[0]
+  if (prior && !input.runId) return false
+  const recommendationId = input.runId ?? uuidv7()
+  const result = input.runId
+    ? await transaction(sql`/* completeCopyrightEmailRecommendationRun */
+      UPDATE copyright_notice_email_intake_recommendation_identities
+      SET completed_at = clock_timestamp(), input_sha256 = ${prior ? null : input.inputSha256},
+        prompt_version = ${prior ? null : input.promptVersion}, model = ${prior ? null : input.model},
+        structured_output_ciphertext = ${prior ? null : outputCiphertext}
+      WHERE id = ${input.runId} AND copyright_notice_email_intake_id = ${input.intakeId}
+        AND status = 'active'`)
+    : await transaction(sql`/* appendCopyrightEmailIntakeRecommendation */
+      INSERT INTO copyright_notice_email_intake_recommendation_identities
+        (id, copyright_notice_email_intake_id, input_sha256, prompt_version, model,
+          structured_output_ciphertext, completed_at)
+      VALUES (${recommendationId}, ${input.intakeId}, ${input.inputSha256}, ${input.promptVersion},
+        ${input.model}, ${outputCiphertext}, clock_timestamp())`)
+  if (result.rowCount !== 1) return false
+  if (!prior) {
+    await transaction(sql`/* appendCopyrightEmailIntakeRecommendation:current */
+      UPDATE copyright_notice_email_intakes SET
+        recommendation_completed_at = CURRENT_TIMESTAMP, current_recommendation_identity_id = ${recommendationId}
+      WHERE id = ${input.intakeId} AND erased_at IS NULL AND is_awaiting_review`)
   }
-  await transaction(sql`/* appendCopyrightEmailIntakeRecommendation */
-    INSERT INTO copyright_notice_email_intake_recommendations (
-      id, copyright_notice_email_intake_id, input_sha256, prompt_version, model,
-      structured_output_ciphertext
-    ) VALUES (${recommendationId}, ${input.intakeId}, ${input.inputSha256}, ${input.promptVersion},
-      ${input.model}, ${outputCiphertext})
-  `)
-  await transaction(sql`/* appendCopyrightEmailIntakeRecommendation:current */
-    UPDATE copyright_notice_email_intakes SET
-      recommendation_completed_at = CURRENT_TIMESTAMP,
-      current_recommendation_identity_id = ${recommendationId},
-      current_recommendation_output_ciphertext = ${outputCiphertext}
-    WHERE id = ${input.intakeId} AND erased_at IS NULL AND is_awaiting_review`)
-  if (
-    input.runId &&
-    !(await completeCopyrightEmailRecommendationRun(
-      transaction,
-      input.runId,
-      input.intakeId,
-      recommendationId,
-    ))
-  )
-    return false
   await transaction.commit()
-  return true
+  return !prior
 }

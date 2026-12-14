@@ -29,6 +29,7 @@ export const AFTER_RETENTION_SCENARIO_IDS: readonly string[] = [
   'moderation-report-post-context-at-cap',
   'moderation-report-post-indicators-at-cap',
   'copyright-ai-run-retention-at-cap',
+  'copyright-unreviewed-email-output-page',
   'copyright-unlinked-email-recommendation-retention-at-cap',
   'copyright-receipt-review-retirement-first-page',
   'copyright-receipt-review-retirement-continuation',

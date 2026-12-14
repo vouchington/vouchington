@@ -1,11 +1,5 @@
 import { read, withPrimaryReads, write } from '@data-stores/psql'
-import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
-
-/**
- * Per-attempt AI runs for appeal recommendations. The immutable recommendation stays success-only
- * evidence; the run row carries the terminal status clients follow.
- */
 
 /** Idempotent batch admission: maps each subject to its new run or its existing active run; a subject that no longer accepts a run is absent. */
 export async function admitCopyrightAppealRecommendationRuns(
@@ -17,7 +11,7 @@ export async function admitCopyrightAppealRecommendationRuns(
     id: string
     subject_id: string
   }>(sql`/* admitCopyrightAppealRecommendationRuns */
-    INSERT INTO copyright_notice_appeal_recommendation_runs (copyright_notice_submission_id)
+    INSERT INTO copyright_notice_appeal_recommendations (copyright_notice_submission_id)
     SELECT submission.id FROM copyright_notice_submissions submission
     WHERE submission.id = ANY(${submissionIds}::uuid[]) AND submission.kind = 'appeal'
       AND NOT EXISTS (
@@ -33,7 +27,7 @@ export async function admitCopyrightAppealRecommendationRuns(
   if (existing.length === 0) return runs
   const { rows: active } = await withPrimaryReads(() =>
     read<{ id: string; subject_id: string }>(sql`/* getActiveCopyrightAppealRecommendationRuns */
-      SELECT id, copyright_notice_submission_id AS subject_id FROM copyright_notice_appeal_recommendation_runs
+      SELECT id, copyright_notice_submission_id AS subject_id FROM copyright_notice_appeal_recommendations
       WHERE copyright_notice_submission_id = ANY(${existing}::uuid[])
         AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL`),
   )
@@ -51,25 +45,11 @@ export async function isCopyrightAppealRecommendationRunActive(runId: string): P
   const { rows } = await withPrimaryReads(() =>
     read<{ exists: boolean }>(sql`/* isCopyrightAppealRecommendationRunActive */
       SELECT EXISTS (
-        SELECT 1 FROM copyright_notice_appeal_recommendation_runs
+        SELECT 1 FROM copyright_notice_appeal_recommendations
         WHERE id = ${runId} AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
       ) AS exists`),
   )
   return rows[0]?.exists ?? false
-}
-
-/** Success wins: only a still-active run completes, in the same transaction as its result. */
-export async function completeCopyrightAppealRecommendationRun(
-  query: TransactionQuery,
-  runId: string,
-  recommendationId: string,
-): Promise<boolean> {
-  const { rows } = await query<{ id: string }>(sql`/* completeCopyrightAppealRecommendationRun */
-    UPDATE copyright_notice_appeal_recommendation_runs
-    SET completed_at = clock_timestamp(), copyright_notice_appeal_recommendation_id = ${recommendationId}
-    WHERE id = ${runId} AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
-    RETURNING id`)
-  return rows.length === 1
 }
 
 /** An identical stored result (same submission and prompt version) completes the run. */
@@ -80,14 +60,12 @@ export async function completeCopyrightAppealRecommendationRunFromExisting(
 ): Promise<boolean> {
   const { rows } = await write<{ id: string }>(
     sql`/* completeCopyrightAppealRecommendationRunFromExisting */
-    UPDATE copyright_notice_appeal_recommendation_runs run
-    SET completed_at = clock_timestamp(), copyright_notice_appeal_recommendation_id = existing.id
-    FROM (
-      SELECT id FROM copyright_notice_appeal_recommendations
-      WHERE copyright_notice_submission_id = ${submissionId} AND prompt_version = ${promptVersion}
-      ORDER BY id DESC LIMIT 1
-    ) existing
-    WHERE run.id = ${runId}
+    UPDATE copyright_notice_appeal_recommendations run
+    SET completed_at = clock_timestamp()
+    WHERE run.id = ${runId} AND run.copyright_notice_submission_id = ${submissionId}
+      AND EXISTS (SELECT 1 FROM copyright_notice_appeal_recommendations existing
+        WHERE existing.copyright_notice_submission_id = ${submissionId}
+          AND existing.prompt_version = ${promptVersion})
       AND run.completed_at IS NULL AND run.failed_at IS NULL AND run.expired_at IS NULL
     RETURNING run.id`,
   )
@@ -97,13 +75,13 @@ export async function completeCopyrightAppealRecommendationRunFromExisting(
 /** Definitive terminal failure only; never retries or provider deferrals. */
 export async function markCopyrightAppealRecommendationRunFailed(runId: string): Promise<void> {
   await write(sql`/* markCopyrightAppealRecommendationRunFailed */
-    UPDATE copyright_notice_appeal_recommendation_runs SET failed_at = clock_timestamp()
+    UPDATE copyright_notice_appeal_recommendations SET failed_at = clock_timestamp()
     WHERE id = ${runId} AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL`)
 }
 
 /** The input no longer applies (erased or missing subject); no result will be written. */
 export async function markCopyrightAppealRecommendationRunExpired(runId: string): Promise<void> {
   await write(sql`/* markCopyrightAppealRecommendationRunExpired */
-    UPDATE copyright_notice_appeal_recommendation_runs SET expired_at = clock_timestamp()
+    UPDATE copyright_notice_appeal_recommendations SET expired_at = clock_timestamp()
     WHERE id = ${runId} AND completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL`)
 }

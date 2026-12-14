@@ -215,11 +215,13 @@ open. A held-back dispatch stays pending and the first sweep after
 enablement sends it. To stop automated withholding during an incident, turn
 [`automaticProvisionalWithholding`](#automatic-provisional-withholding) off; the intake switch does not.
 
-### AI run ledger
+### AI execution records
 
-A per-attempt `*_runs` row is operational state, never evidence; retention and case purge delete
-it. The run tables stay unpartitioned because the one-active-run-per-subject partial unique
-index cannot carry a UUIDv7 partition key, and admission must stay free of locks and counters.
+Appeal recommendations, submission guidance, and email recommendations store execution status
+with the result. A partial unique index permits one active run per subject. Daily cleanup removes
+old admissions without a result or replay identity. Form screening keeps the current attempt and
+lease on the intake's work item. A counter-notice review records whether it saw guidance, so
+subsequent delivery uses the same disclosure as the original decision.
 
 ### Recording an emailed filing while intake is off
 
@@ -410,10 +412,12 @@ and no filing on the case is unassessed; it pages again after resolution if rest
 
 ## Copyright email recommendation retention
 
-A staff decision that selects an AI recommendation records the exact original ciphertext as legal
-evidence of what staff reviewed. The operational output is erased with the source even when staff
-reviewed it. A standalone receipt keeps the encrypted reviewed recommendation for six calendar
-years after its latest applicable review, receipt, delivery, or preservation-release date. An open
+The recommendation row holds one encrypted output. Staff selection marks that same ciphertext
+as evidence and protects it from operational cleanup. On linked intakes, daily cleanup erases
+unselected output after the configured AI run window (90 days by default) from completion.
+Unlinked intakes erase unselected output with the source. A standalone receipt keeps the
+encrypted reviewed recommendation for six calendar years after its latest applicable review,
+receipt, delivery, or preservation-release date. An open
 hold or another legal dependency can keep it longer. A case keeps the encrypted recommendation
 through its six-calendar-year legal clock and any hold that blocks purge. The legal retirement or
 purge page erases the ciphertext when that record becomes eligible. Opaque SES receipt identifiers

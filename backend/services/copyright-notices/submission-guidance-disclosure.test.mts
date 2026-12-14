@@ -1,5 +1,5 @@
 import { appendTestCopyrightNoticeSubmission } from '@voucha/test-helpers/copyright-notice-submissions'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { listNotifications } from '@services/notifications'
 import { createCopyrightCounterNotice, reviewCopyrightCounterNotice } from './index.mts'
 import { appendCopyrightSubmissionGuidance } from './submission-guidance.mts'
@@ -92,6 +92,10 @@ async function getIntent(
   return intent
 }
 
+function latestInAppStatus(noticeId: string, submissionId: string) {
+  return getIntent(noticeId, submissionId, 'status_update', 'in_app', true)
+}
+
 describe('copyright submission guidance disclosure', () => {
   it('adds the shared sentence to accepted email outcome and forwarded counter-notice only when guidance existed at review', async () => {
     const guided = await admitTestSubmissionGuidanceEmailCounter()
@@ -176,13 +180,7 @@ describe('copyright submission guidance disclosure', () => {
   it('adds disclosure to decision in-app updates, never to filing receipts, including late guidance', async () => {
     const fixture = await createTestSubmissionGuidanceCounterCase()
     const counter = await createCounter(fixture)
-    const receipt = await getIntent(
-      fixture.noticeId,
-      counter.submission.id,
-      'status_update',
-      'in_app',
-      true,
-    )
+    const receipt = await latestInAppStatus(fixture.noticeId, counter.submission.id)
     await addCounterGuidance(counter.submission.id, 14)
     await deliverCopyrightInAppNotification(receipt.id)
     const receiptNotifications = await listNotifications(fixture.fixture.actorUserId)
@@ -192,19 +190,20 @@ describe('copyright submission guidance disclosure', () => {
     expect(receiptNotification).toBeDefined()
     expect(receiptNotification?.params).not.toHaveProperty('ai_assisted')
 
-    await reviewCopyrightCounterNotice({
-      submissionId: counter.submission.id,
-      currentUser: fixture.moderator,
-      is_accepted: false,
-      rationale: 'The declarations need review.',
-    })
-    const decision = await getIntent(
-      fixture.noticeId,
-      counter.submission.id,
-      'status_update',
-      'in_app',
-      true,
-    )
+    // The database has already committed guidance while the reviewer's clock lags behind.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(Date.now() - 60_000)
+      await reviewCopyrightCounterNotice({
+        submissionId: counter.submission.id,
+        currentUser: fixture.moderator,
+        is_accepted: false,
+        rationale: 'The declarations need review.',
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+    const decision = await latestInAppStatus(fixture.noticeId, counter.submission.id)
     await deliverCopyrightInAppNotification(decision.id)
     const decisionNotifications = await listNotifications(fixture.fixture.actorUserId)
     const decisionNotification = Object.values(decisionNotifications.notifications).find(
@@ -221,13 +220,7 @@ describe('copyright submission guidance disclosure', () => {
       rationale: 'The declarations need review.',
     })
     await addCounterGuidance(lateCounter.submission.id, 15)
-    const lateDecision = await getIntent(
-      lateFixture.noticeId,
-      lateCounter.submission.id,
-      'status_update',
-      'in_app',
-      true,
-    )
+    const lateDecision = await latestInAppStatus(lateFixture.noticeId, lateCounter.submission.id)
     await deliverCopyrightInAppNotification(lateDecision.id)
     const lateNotifications = await listNotifications(lateFixture.fixture.actorUserId)
     const lateNotification = Object.values(lateNotifications.notifications).find(

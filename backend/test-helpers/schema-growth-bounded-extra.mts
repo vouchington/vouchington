@@ -90,7 +90,7 @@ export const EXTRA_BOUNDED_TABLES = new Map<string, string>([
     'At most one current generation per live hostname; successful eviction deletes it, hostname deletion cascades it, and bounded cache-TTL pruning removes abandoned work.',
   ],
   [
-    'copyright_notice_form_screening_work_items',
+    'copyright_notice_form_screening_executions',
     'One current execution per intake; completing or failing an attempt deletes its current work.',
   ],
   [

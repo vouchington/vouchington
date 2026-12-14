@@ -72,7 +72,7 @@ export async function seedCopyrightFormDispatch(
   assert.equal(results.rowCount, effectCount)
   const attempts = await query(
     `/* seedCopyrightFormDispatch:attempts */
-     INSERT INTO copyright_notice_form_screening_attempts
+     INSERT INTO copyright_notice_form_screening_executions
        (copyright_notice_form_intake_id, attempt_number, started_at, execution_started_at,
         completed_at, copyright_notice_form_screening_id)
      SELECT intake_id, 1, CURRENT_TIMESTAMP - interval '1 hour',
@@ -87,9 +87,9 @@ export async function seedCopyrightFormDispatch(
   assert.equal(attempts.rowCount, count)
   const leases = await query(
     `/* seedCopyrightFormDispatch:activeLeases */
-     UPDATE copyright_notice_form_screening_work_items
-     SET lease_token = uuidv7(), leased_at = CURRENT_TIMESTAMP,
-       lease_expires_at = CURRENT_TIMESTAMP + interval '1 hour', attempt_count = 1
+     UPDATE copyright_notice_form_screening_executions
+     SET execution_token = uuidv7(), execution_started_at = CURRENT_TIMESTAMP,
+       lease_expires_at = CURRENT_TIMESTAMP + interval '1 hour'
      WHERE copyright_notice_form_intake_id = ANY($1::uuid[])`,
     [screeningIntakes.slice(0, history)],
   )
@@ -105,8 +105,7 @@ export async function seedCopyrightFormDispatch(
       copyright_notices: count,
       copyright_notice_submissions: count,
       copyright_notice_form_intakes: count,
-      copyright_notice_form_screening_attempts: count,
-      copyright_notice_form_screening_work_items: screeningCount,
+      copyright_notice_form_screening_executions: count,
       copyright_notice_form_screenings: effectCount,
       copyright_notice_targets: count,
       copyright_notice_target_images: count,

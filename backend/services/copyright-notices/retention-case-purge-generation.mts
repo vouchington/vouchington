@@ -22,7 +22,7 @@ const generationProducers = new Set([
   'copyright_notice_email_correspondence_reviews',
   'copyright_notice_target_images',
   'copyright_notice_form_screenings',
-  'copyright_notice_form_screening_attempts',
+  'copyright_notice_form_screening_executions',
   'copyright_notice_form_intake_reviews',
   'copyright_territorial_redress_decisions',
   'copyright_notice_appeal_reviews',

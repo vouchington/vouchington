@@ -64,7 +64,6 @@ export const EXTRA_UNBOUNDED_TABLES = [
   'copyright_notice_form_intakes',
   'copyright_notice_form_intake_reviews',
   'copyright_notice_form_screenings',
-  'copyright_notice_form_screening_attempts',
   'copyright_notice_guest_capabilities',
   'copyright_notice_storage_objects',
   'copyright_notice_legal_hold_assessments',

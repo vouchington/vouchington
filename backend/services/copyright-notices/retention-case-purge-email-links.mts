@@ -20,7 +20,7 @@ export async function clearCopyrightCaseEmailIntake(
       sender_email_ciphertext = NULL, sender_name_ciphertext = NULL,
       subject_ciphertext = NULL, body_ciphertext = NULL, message_id_ciphertext = NULL,
       reply_references_ciphertext = NULL, error_ciphertext = NULL, attachments = NULL,
-      current_recommendation_identity_id = NULL, current_recommendation_output_ciphertext = NULL,
+      current_recommendation_identity_id = NULL,
       recommendation_completed_at = NULL, review_decision = NULL, reviewed_at = NULL,
       reviewed_by_id = NULL, review_rationale_ciphertext = NULL,
       has_failed_rejection_reply = false, has_failed_information_reply = false
