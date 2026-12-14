@@ -1,4 +1,3 @@
-/* oxlint-disable react-doctor/async-parallel -- retention phases stay in dependent cleanup order. */
 import {
   cleanupObsoleteAgentModerations,
   type AgentModerationCleanupContinuation,
@@ -83,7 +82,12 @@ async function runRetentionPhases(
     ? await cleanupHackerNewsReferences()
     : { deleted: 0, hasMore: false }
   const bindingHistoryKind = 'membership_lineage_bindings'
-  // ast-grep-ignore: no-three-sequential-awaits -- binding history follows account purge and payment ledger retirement.
+  const bindingHistoryRequested =
+    (options.families?.includes('histories') ?? true) &&
+    (options.histories?.kinds !== undefined
+      ? options.histories.kinds.includes(bindingHistoryKind)
+      : options.cadence !== 'daily')
+  // ast-grep-ignore: no-three-sequential-awaits -- binding history follows account purge, refund attribution, and payment ledger retirement.
   const { histories, ...account } = await cleanupExpiredAccountFamilies(
     limits,
     options,
@@ -91,16 +95,18 @@ async function runRetentionPhases(
     historyFailures,
   )
   const membership = await cleanupMembershipAuthFamilies(limits, options)
-  const bindingHistoryActive =
-    (options.families?.includes('histories') ?? true) &&
-    (options.histories?.kinds !== undefined
-      ? options.histories.kinds.includes(bindingHistoryKind)
-      : options.cadence !== 'daily') &&
-    !(options.cadence === 'monthly' && membership.paymentLedgers.some(page => page.hasMore))
   const bindingHistories = await cleanupHistories(
     {
       ...applyRetentionLimits(limits, options.histories),
-      kinds: bindingHistoryActive ? [bindingHistoryKind] : [],
+      kinds:
+        bindingHistoryRequested &&
+        !(
+          options.cadence === 'monthly' &&
+          (membership.paymentLedgers.some(page => page.hasMore) ||
+            histories.membership_refund_attributions.hasMore)
+        )
+          ? [bindingHistoryKind]
+          : [],
     },
     historyFailures,
   )

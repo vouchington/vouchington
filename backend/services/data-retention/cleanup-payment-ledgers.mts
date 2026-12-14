@@ -24,6 +24,7 @@ export type PaymentLedgerCleanupPage = {
 export type PaymentLedgerCleanupOptions = {
   families?: readonly PaymentLedgerFamily[]
   maxLockRetries?: number
+  deferDependentFamilies?: boolean
 }
 
 /** Oldest expired UUIDs are reconsidered on each monthly pass; no permanent replay row survives. */
@@ -49,9 +50,18 @@ export async function cleanupPaymentLedgers(
   const maxLockRetries = options?.maxLockRetries ?? getLongWindowLockRetryLimit()
   const results: PaymentLedgerCleanupPage[] = []
   for (const family of families) {
+    if (
+      options?.deferDependentFamilies &&
+      family === 'membership_reversal_case' &&
+      results.some(entry => entry.family === 'membership_operation' && entry.hasMore)
+    ) {
+      results.push({ family, scanned: 0, deleted: 0, hasMore: false })
+      continue
+    }
     const result: PaymentLedgerCleanupPage = { family, scanned: 0, deleted: 0, hasMore: false }
+    /* oxlint-disable no-await-in-loop -- each bounded transaction commits before the next oldest-id page. */
     for (let batch = 0; batch < (recordIds ? 1 : limits.maxBatches); batch++) {
-      // oxlint-disable-next-line no-await-in-loop -- each bounded transaction commits before the next oldest-id page.
+      // no-mistakes-disable-next-line query-reached-per-item: each ledger family commits at most maxBatches transactions, with at most batchSize + 1 candidate rows read and batchSize physical rows deleted per page.
       const page = await retryOnLockContention(maxLockRetries, async (_attempt, isFinalAttempt) => {
         const outcome = await cleanupPaymentLedgerPage(
           family,
@@ -61,12 +71,13 @@ export async function cleanupPaymentLedgers(
           isFinalAttempt,
         )
         return { result: outcome, retry: outcome.contended }
-      }) // no-mistakes-disable-line query-reached-per-item: each ledger family commits at most maxBatches transactions, with at most batchSize + 1 candidate rows read and batchSize physical rows deleted per page.
+      })
       result.scanned += page.scanned
       result.deleted += page.deleted
       result.hasMore = page.hasMore
       if (!page.hasMore) break
     }
+    /* oxlint-enable no-await-in-loop */
     results.push(result)
   }
   return results

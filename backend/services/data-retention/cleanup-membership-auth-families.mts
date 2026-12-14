@@ -77,6 +77,8 @@ export async function cleanupMembershipAuthFamilies(
         {
           families: options.paymentLedgers?.families,
           maxLockRetries: options.paymentLedgers?.maxLockRetries,
+          deferDependentFamilies:
+            options.paymentLedgers?.deferDependentFamilies ?? options.cadence === 'monthly',
         },
       )
     : []

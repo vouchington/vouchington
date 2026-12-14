@@ -52,13 +52,19 @@ export async function processMonthlyDataRetention(
       families: requestedLedgerFamilies,
     },
   })
-  const pendingLedgerFamilies = result.paymentLedgers.flatMap(page =>
-    page.hasMore ? [page.family] : [],
-  )
+  const pendingLedgerFamilies = requestedLedgerFamilies.filter(family => {
+    if (result.paymentLedgers.some(page => page.family === family && page.hasMore)) return true
+    return (
+      family === 'membership_reversal_case' &&
+      result.paymentLedgers.some(page => page.family === 'membership_operation' && page.hasMore)
+    )
+  })
   const ledgersHaveMore = pendingLedgerFamilies.length > 0
   const pendingHistoryKinds = requestedHistoryKinds.filter(kind =>
     kind === BINDING_HISTORY_KIND
-      ? ledgersHaveMore || result.histories[kind].hasMore
+      ? ledgersHaveMore ||
+        result.histories.membership_refund_attributions.hasMore ||
+        result.histories[kind].hasMore
       : result.histories[kind].hasMore,
   )
   if (pendingHistoryKinds.length > 0 || pendingLedgerFamilies.length > 0) {
