@@ -1,7 +1,7 @@
-"""Collect a UTC day's test plan reports and carry forward six weeks in one JSONL file."""
+"""Collect a UTC day's test plan reports and carry forward up to six weeks in one JSONL file."""
 
 from argparse import ArgumentParser
-from collections import defaultdict
+from collections import defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, time, timedelta, timezone
 from io import BytesIO
@@ -24,6 +24,8 @@ MAX_RUN_PAGES = 400
 LISTING_LIMIT = 8 * 1024 * 1024
 REPORT_LIMIT = 2 * 1024 * 1024
 DIGEST_LIMIT = 256 * 1024 * 1024
+# Leave room for the checkpoint header and ZIP overhead.
+REPORT_WINDOW_BYTES = 240 * 1024 * 1024
 
 
 class GitHub:
@@ -190,8 +192,12 @@ def previous_digest(github, branch, current_run_id):
     return None
 
 
-def write_line(output, value):
-    output.write(json.dumps(value, ensure_ascii=True, separators=(",", ":")).encode() + b"\n")
+def encode_line(value):
+    return json.dumps(value, ensure_ascii=True, separators=(",", ":")).encode() + b"\n"
+
+
+def write_line(output, line):
+    output.write(line)
     if output.tell() > DIGEST_LIMIT:
         raise ValueError("combined digest exceeds the size limit")
 
@@ -248,22 +254,47 @@ def collect(github, previous, now, output):
             print(f"REST budget limited collection. Deferred {len(pending) - budget} reports from {boundary}")
         artifacts = [item for _, _, item in pending[:budget]]
 
-    write_line(output, header)
-    carried = 0
+    # An inclusive start cannot describe a partially retained timestamp.
+    window = deque()
+    size = 0
+
+    def retain(created, line):
+        nonlocal size
+        window.append((created, line))
+        size += len(line)
+        while size > REPORT_WINDOW_BYTES:
+            oldest = window[0][0]
+            if oldest == created:
+                raise ValueError("reports at one timestamp exceed the digest window")
+            while window[0][0] == oldest:
+                size -= len(window.popleft()[1])
+            header["start"] = window[0][0].isoformat()
+
+    history = []
     if lines is not None:
         with lines:
             for line in lines:
                 record = json.loads(line)
-                if datetime.fromisoformat(record["createdAt"]) >= start:
-                    write_line(output, record)
-                    carried += 1
+                created = datetime.fromisoformat(record["createdAt"])
+                if created >= start:
+                    history.append((created, encode_line(record)))
+    # Prior archives may be unordered. New downloads follow sorted pending order.
+    history.sort(key=lambda row: row[0])
+    carried = len(history)
+    for created, line in history:
+        retain(created, line)
+    history.clear()
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         added = 0
         for record in pool.map(lambda artifact: download_report(github, artifact), artifacts):
-            write_line(output, record)
+            retain(datetime.fromisoformat(record["createdAt"]), encode_line(record))
             added += 1
-    print(f"Collected {added} new reports and carried forward {carried} reports")
+
+    write_line(output, encode_line(header))
+    for _, line in window:
+        write_line(output, line)
+    print(f"Retained {len(window)} of {carried + added} reports including {added} downloads")
 
 
 def main():

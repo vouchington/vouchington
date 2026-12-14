@@ -60,7 +60,10 @@ selection time.
 [Test plan digest](../../.github/workflows/test-plan-digest.yml) collects reports from
 the previous UTC day, using the prior successful digest to catch up after a missed
 schedule. Download the newest successful run's `test-plan-digest` artifact
-for up to six weeks of history in one JSONL file. The first line contains the covered UTC
+for up to six weeks of history in one JSONL file. The collector keeps the newest 240 MiB
+of report lines across prior and newly downloaded reports. It drops the oldest creation
+timestamps first, keeping uploads with the same timestamp together. The complete file
+still has a 256 MiB limit. The first line contains the covered UTC
 interval (`start` inclusive, `end` exclusive). When REST quota runs low, the job saves
 the oldest reports first and sets `end` to the first deferred creation time. If reports
 share that timestamp, optional `afterId` includes reports at `end` through that artifact

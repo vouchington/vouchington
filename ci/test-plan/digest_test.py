@@ -81,6 +81,43 @@ class DigestTest(unittest.TestCase):
         })
         self.assertEqual([carried["artifactId"], added["artifactId"]], [2, 3])
 
+    def test_byte_window_drops_whole_oldest_timestamp_when_combining(self):
+        previous = b"\n".join([
+            b'{"start":"2026-12-08T00:00:00Z","end":"2026-12-09T00:00:00Z"}',
+            b'{"createdAt":"2026-12-08T15:00:00Z","artifactId":3}',
+            b'{"createdAt":"2026-12-08T12:00:00Z","artifactId":1}',
+            b'{"createdAt":"2026-12-08T12:00:00Z","artifactId":2}',
+        ])
+        github = Mock(remaining=1000)
+        github.artifacts.return_value = [artifact(4, "2026-12-09T02:00:00Z")]
+        github.download.return_value = archive(
+            "test-plan-report.json", '{"run":{"id":"104"}}'
+        )
+        # Three individual reports fit, but keeping just one of the tied pair
+        # would incorrectly claim complete coverage from noon.
+        with archive("test-plan-digest.jsonl", previous) as bundled, BytesIO() as result:
+            with patch.object(digest, "REPORT_WINDOW_BYTES", 200):
+                digest.collect(github, bundled, datetime.fromisoformat("2026-12-10T00:00:00Z"), result)
+            header, *records = map(json.loads, result.getvalue().splitlines())
+        self.assertEqual(header["start"], "2026-12-08T15:00:00+00:00")
+        self.assertEqual(header["end"], "2026-12-10T00:00:00+00:00")
+        self.assertEqual([record["artifactId"] for record in records], [3, 4])
+
+    def test_window_can_roll_past_new_downloads_in_one_collection(self):
+        github = Mock(remaining=1000)
+        github.artifacts.return_value = [
+            artifact(2, "2026-12-09T02:00:00Z"),
+            artifact(1, "2026-12-09T01:00:00Z"),
+        ]
+        github.download.side_effect = lambda number, limit: archive(
+            "test-plan-report.json", json.dumps({"run": {"id": str(number + 100)}})
+        )
+        with patch.object(digest, "REPORT_WINDOW_BYTES", 100), BytesIO() as result:
+            digest.collect(github, None, datetime.fromisoformat("2026-12-10T00:00:00Z"), result)
+            header, newest = map(json.loads, result.getvalue().splitlines())
+        self.assertEqual(header["start"], "2026-12-09T02:00:00+00:00")
+        self.assertEqual(newest["artifactId"], 2)
+
     @patch("digest.urlopen")
     def test_quota_boundary_resumes_inside_a_timestamp(self, urlopen):
         start = datetime.fromisoformat("2026-12-12T00:00:00Z")
