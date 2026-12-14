@@ -67,7 +67,6 @@ export interface CommunityClassifierSlot {
 export interface CommunityClassifierSlotResponseBody {
   personal_evals_enabled?: boolean
   classifier_slot: CommunityClassifierSlot | null
-  personal_evals_enabled?: boolean
 }
 
 export interface CommunityAutomodSettingsResponseBody {
