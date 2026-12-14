@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import assert from 'node:assert/strict'
 import {
+  addEvalCaseWithStoryCandidates,
   addEvalCaseWithTopics,
   applyClassifierEvalThreshold,
   processEvalJob,
@@ -14,6 +15,7 @@ import {
   listEvalCases,
   listEvalRuns,
   loadRunThresholdChart,
+  updateEvalCaseExpectedLabels,
 } from '@services/evals'
 import { captureEvalHistory } from './eval-history.mts'
 import { evalConfig } from '@services/evals/config'
@@ -33,6 +35,7 @@ const PAGE_SIZE = 10
 
 export async function runEvalScenarios(): Promise<void> {
   const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
+    admin_enabled: true,
     moderator_enabled: true,
     max_cases: ROWS_PER_SET + 1,
     runs_per_set: ROWS_PER_SET + 1,
@@ -105,6 +108,21 @@ export async function runEvalScenarios(): Promise<void> {
       undefined,
       'loadFrozenEvalCases',
     )
+    const storySetId = await createEvalSet(admin.id, {
+      classifierId: classifierComparisonClassifiers.community,
+      communityId: null,
+      graderKind: 'story_choice',
+    })
+    setIds.push(storySetId)
+    const storyCaseId = await addEvalCaseWithStoryCandidates(admin.id, {
+      evalSetId: storySetId,
+      source: { kind: 'custom', title: 'Incoming item', body: 'Story event' },
+      expectedLabels: ['story:s1'],
+      candidates: [{ key: 'story:s1', title: 'Candidate story', body: 'Story details' }],
+      priority: 'medium',
+      required: false,
+    })
+    await updateEvalCaseExpectedLabels(admin.id, storySetId, storyCaseId, ['none'])
   } finally {
     restore()
     await write('/* clearEvalScenarios */ DELETE FROM eval_sets WHERE id = ANY($1::uuid[])', [

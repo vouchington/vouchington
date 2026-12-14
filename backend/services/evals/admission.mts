@@ -85,7 +85,7 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
        c.candidate_snapshot, c.expected_labels
      FROM eval_cases c JOIN eval_sets s ON s.id = c.eval_set_id
      WHERE c.eval_set_id = $1
-       AND (s.grader_kind = 'classifier' OR (s.grader_kind IN ('topics', 'story_post') AND s.community_id IS NULL))
+       AND (s.grader_kind = 'classifier' OR (s.grader_kind IN ('topics', 'story_choice', 'story_post') AND s.community_id IS NULL))
        AND ($2::uuid IS NULL OR c.id = $2)
      ORDER BY c.id LIMIT $3`,
     [evalSetId, pilotCaseId ?? null, maxCases + 1],
@@ -108,10 +108,11 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
       'Personal keys require public content or custom text',
     )
   if (
-    set.grader_kind === 'classifier' &&
-    prompts.some(prompt =>
-      personal ? prompt.prompt.includes('{{candidate}}') : prompt.provider === 'openai',
-    )
+    set.grader_kind === 'story_choice' ||
+    (set.grader_kind === 'classifier' &&
+      prompts.some(prompt =>
+        personal ? prompt.prompt.includes('{{candidate}}') : prompt.provider === 'openai',
+      ))
   ) {
     assert(
       rows.every(row => row.has_questions),
@@ -144,11 +145,14 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
         provider: personal?.provider ?? provider,
         model: personal ? personalModels[personal.provider] : model,
         is_production_equivalent:
-          set.grader_kind === 'classifier' && !personal && provider === 'openai',
+          (set.grader_kind === 'classifier' || set.grader_kind === 'story_choice') &&
+          !personal &&
+          provider === 'openai',
         provider_batch_ids: [],
         ...(boundsByPrompt ? { effective_bounds: boundsByPrompt.get(id) ?? null } : {}),
       })),
       plannedCases: rows.map(({ id, priority, required }) => ({ id, priority, required })),
+      expectedLabels: Object.fromEntries(rows.map(row => [row.id, row.expected_labels])),
       planned,
       pilot,
       keyId: personal?.id ?? null,

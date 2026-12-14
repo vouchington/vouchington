@@ -1,5 +1,6 @@
 import { gradeClassifierOutput } from './classifier-grader.mts'
 import { buildClassifierEvalRequest } from './classifier-requests.mts'
+import { gradeStoryChoice, prepareStoryChoiceRequest } from './story-choice.mts'
 import { gradeTopics, prepareTopicRequest } from './topics.mts'
 import type { ClassifierEvalPrimitive, Prompt } from '@services/evals/admission-classifiers'
 import type { planRequests } from './rounds.mts'
@@ -36,6 +37,8 @@ export async function prepareEvalRequest(
 ): Promise<GenerateJsonRequest<unknown>> {
   if (snapshot.grader_kind === 'topics')
     return prepareTopicRequest(prompt, snapshot, safetyIdentifier)
+  if (snapshot.grader_kind === 'story_choice')
+    return prepareStoryChoiceRequest(prompt, snapshot, safetyIdentifier)
   return buildClassifierEvalRequest(prompt, snapshot, safetyIdentifier, communityPrompt, primitive)
 }
 
@@ -131,6 +134,21 @@ export function gradeEvalAttempt(input: AttemptInput): Attempt {
     }
   }
   if (!input.bounds) throw new TypeError('Missing classifier bounds')
+  if (snapshot.grader_kind === 'story_choice') {
+    const { candidate_scores, passed, detail } = gradeStoryChoice(
+      snapshot,
+      raw_output,
+      input.bounds.default.lower,
+    )
+    return {
+      ...attempt,
+      raw_output,
+      candidate_scores,
+      passed,
+      error_kind: null,
+      grader_detail: { ...detail, unpriced: cost === null },
+    }
+  }
   const { passed, candidate_scores, detail } = gradeClassifierOutput(
     input.primitive ?? 'noul',
     snapshot,

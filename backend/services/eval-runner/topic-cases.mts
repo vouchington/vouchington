@@ -9,14 +9,16 @@ export function addEvalCaseWithTopics(
   input: Parameters<typeof addEvalCase>[1],
   enqueue?: Parameters<typeof addEvalCase>[2],
 ) {
-  return addEvalCase(currentUserId, input, enqueue, async source => {
-    const ids = await captureAutotaggerCandidateTopicIds(
-      write,
-      source.kind === 'post'
-        ? { postId: source.id, rssFeedItemId: null }
-        : { postId: null, rssFeedItemId: source.id },
-    )
-    const topics = await readAutotaggerCandidateTopics(ids ?? [])
-    return topics
+  return addEvalCase(currentUserId, input, enqueue, {
+    topics: async source => {
+      const ids = await captureAutotaggerCandidateTopicIds(
+        write,
+        source.kind === 'post'
+          ? { postId: source.id, rssFeedItemId: null }
+          : { postId: null, rssFeedItemId: source.id },
+      )
+      const topics = await readAutotaggerCandidateTopics(ids ?? [])
+      return topics
+    },
   })
 }

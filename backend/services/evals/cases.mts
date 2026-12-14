@@ -1,26 +1,34 @@
+import { beginTransaction, write } from '@data-stores/psql'
 import {
   freezeClassifierCandidates,
   type ClassifierCandidateInput,
   type FrozenClassifierCandidate,
 } from './case-candidates.mts'
-import { validatePrecisionFloor } from './precision-floor.mts'
-import { caseSource, loadRssInput, type DirectSource } from './case-source.mts'
-import type { PlannedCase } from './run-types.mts'
-import { admitCasePilot } from './admission.mts'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import { enqueueEvalJob } from '@queues/background/enqueues/evals'
-import { beginTransaction, write } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
+import { admitCasePilot } from './admission.mts'
 import { authorizeEvalScope, authorizeEvalSet } from './authorization.mts'
+import { caseSource, loadRssInput, type DirectSource } from './case-source.mts'
 import { getEvalConfig } from './config.mts'
+import {
+  freezeStoryChoice,
+  type StoryChoiceCandidate,
+  type StoryChoiceCapture,
+} from './freeze-candidates.mts'
+export { updateEvalCaseExpectedLabels } from './case-labels.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
+import { validatePrecisionFloor } from './precision-floor.mts'
+import type { PlannedCase } from './run-types.mts'
 import {
   freezeStoryPost,
   type StoryPostCapture,
   type StoryPostCaptureResult,
 } from './story-post-case.mts'
 import { freezeTopics, type TopicCapture } from './topic-case.mts'
+
+export type { StoryChoiceCandidate }
 
 export type { ScoreCriterion } from './case-candidates.mts'
 
@@ -34,17 +42,22 @@ type Snapshot = { title: string; body: string }
 type CaseInput = {
   evalSetId: string
   source: DirectSource | { kind: 'rss'; id: string } | { kind: 'story'; id: string }
-  expectedLabels: readonly string[]
+  expectedLabels?: readonly string[]
   acceptableLabels?: readonly string[]
   forbiddenLabels?: readonly string[]
   priority: PlannedCase['priority']
   required: boolean
-  candidates?: ClassifierCandidateInput[]
+  candidates?: (ClassifierCandidateInput | StoryChoiceCandidate)[]
 }
 export type EvalCase = PlannedCase & {
-  input_snapshot: Snapshot & { rss_media_type?: string; moderation_texts?: string[] }
+  input_snapshot: Snapshot & {
+    rss_media_type?: string
+    moderation_texts?: string[]
+    rss_feed_title?: string
+    published_at?: string
+  }
   grader_kind?: string
-  candidate_snapshot: FrozenClassifierCandidate[]
+  candidate_snapshot: (FrozenClassifierCandidate & Partial<StoryChoiceCandidate>)[]
   expected_labels: string[]
   source_visibility: 'public' | 'restricted' | 'private' | 'custom'
 }
@@ -54,9 +67,12 @@ export async function createEvalSet(currentUserId: string, input: SetInput) {
   const { precisionFloor = 0.8 } = input
   validatePrecisionFloor(precisionFloor)
   assert(
-    input.graderKind !== 'topics' || input.communityId === null,
+    (input.graderKind !== 'topics' && input.graderKind !== 'story_choice') ||
+      input.communityId === null,
     400,
-    'Topics require a global set',
+    input.graderKind === 'story_choice'
+      ? 'Story choice requires a global set'
+      : 'Topics require a global set',
   )
   assert(
     input.graderKind !== 'story_post' || input.communityId === null,
@@ -80,6 +96,7 @@ export async function addEvalCase(
   enqueue = enqueueEvalJob,
   capture?: TopicCapture,
   captureStoryPost?: StoryPostCapture,
+  captureStoryChoice?: StoryChoiceCapture,
 ) {
   const set = await authorizeEvalSet(currentUserId, input.evalSetId)
   const { maxCases } = getEvalConfig()
@@ -89,19 +106,52 @@ export async function addEvalCase(
     'Story sources require a story_post eval set',
   )
   let candidates: EvalCase['candidate_snapshot']
+  let expectedLabels: readonly string[]
   let storyCapture: StoryPostCaptureResult | undefined
+  let feedTitle: string | undefined
+  let publishedAt: string | undefined
   if (set.grader_kind === 'topics') {
-    candidates = await freezeTopics(input, capture)
+    assert(input.expectedLabels !== undefined, 400, 'Expected labels required')
+    expectedLabels = input.expectedLabels
+    candidates = await freezeTopics(
+      { ...input, expectedLabels, candidates: input.candidates as { key: string; title: string; body: string }[] },
+      capture,
+    )
   } else if (set.grader_kind === 'story_post') {
-    const frozen = await freezeStoryPost(input, captureStoryPost)
+    assert(input.expectedLabels !== undefined, 400, 'Expected labels required')
+    expectedLabels = input.expectedLabels
+    const frozen = await freezeStoryPost(
+      { ...input, expectedLabels, candidates: input.candidates as { key: string; title: string; body: string }[] },
+      captureStoryPost,
+    )
     candidates = frozen.candidates
     storyCapture = frozen.captured
+  } else if (set.grader_kind === 'story_choice') {
+    const frozen = await freezeStoryChoice(
+      {
+        ...input,
+        source: input.source as DirectSource | { kind: 'rss'; id: string },
+      },
+      captureStoryChoice,
+    )
+    candidates = frozen.candidates
+    expectedLabels = frozen.expectedLabels
+    feedTitle = frozen.feedTitle
+    publishedAt = frozen.publishedAt
   } else {
-    candidates = freezeClassifierCandidates(input.candidates ?? [])
+    assert(input.expectedLabels !== undefined, 400, 'Expected labels required')
+    expectedLabels = input.expectedLabels
+    candidates = freezeClassifierCandidates(
+      (input.candidates ?? []) as ClassifierCandidateInput[],
+    )
   }
   const source =
     input.source.kind === 'rss'
-      ? await loadRssInput(input.source.id)
+      ? await loadRssInput(input.source.id, {
+          storyChoice: set.grader_kind === 'story_choice',
+          feedTitle,
+          publishedAt,
+        })
       : input.source.kind === 'story'
         ? {
             kind: 'custom' as const,
@@ -126,7 +176,7 @@ export async function addEvalCase(
     statement.append(sql`jsonb_build_object('title', title, 'body', body) || context`)
   }
   statement.append(sql`,
-      visibility, post_id, item_id, ${input.expectedLabels}, ${input.priority}, ${input.required},
+      visibility, post_id, item_id, ${expectedLabels}, ${input.priority}, ${input.required},
       ${currentUserId}, ${JSON.stringify(candidates)}::jsonb
     FROM source CROSS JOIN fn_lock_active_user_for_mutation(${currentUserId})
     WHERE (${set.community_id}::uuid IS NULL OR visibility IN ('public', 'custom')

@@ -5,12 +5,13 @@ export async function createEvalPrompt(
   classifierId: string,
   provider: 'anthropic' | 'openai' | 'gemini' = 'anthropic',
   prompt = 'Select matching topics.',
+  thresholds: { lower: number; upper: number } = { lower: 0.25, upper: 0.75 },
 ) {
   const { rows } = await write<{ id: string }>(
     `/* createEvalPrompt */
      INSERT INTO classifier_prompt_versions
        (classifier_id,prompt,model_class,model_version,default_lower_threshold,default_upper_threshold)
-     VALUES ($1,$4,$2,$3,0.25,0.75) RETURNING id`,
+     VALUES ($1,$4,$2,$3,$5,$6) RETURNING id`,
     [
       classifierId,
       provider === 'gemini'
@@ -20,6 +21,8 @@ export async function createEvalPrompt(
           : 'claude/haiku',
       provider === 'openai' ? '6' : null,
       prompt,
+      thresholds.lower,
+      thresholds.upper,
     ],
   )
   return rows[0]!.id

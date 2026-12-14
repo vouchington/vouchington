@@ -42,6 +42,7 @@ async function readStoryRepresentatives(
       WHERE subject.id = ${subjectItemId}
         AND story.id IS NOT NULL
         AND candidate.story_id = wanted.story_id
+        AND candidate.id != subject.id
         AND candidate.deleted_at IS NULL
       ORDER BY
         (candidate.gemini_embedding_2_embedding <=> subject.gemini_embedding_2_embedding)

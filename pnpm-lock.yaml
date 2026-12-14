@@ -7306,6 +7306,9 @@ importers:
       '@agents/classifiers':
         specifier: workspace:^
         version: link:../../agents/classifiers
+      '@agents/story-clustering':
+        specifier: workspace:^
+        version: link:../../agents/story-clustering
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
@@ -7318,6 +7321,9 @@ importers:
       '@modules/structured-decisions':
         specifier: workspace:^
         version: link:../../modules/structured-decisions
+      '@modules/utils':
+        specifier: workspace:^
+        version: link:../../modules/utils
       '@queues/background':
         specifier: workspace:^
         version: link:../../queues/background
@@ -7336,6 +7342,12 @@ importers:
       '@services/evals':
         specifier: workspace:^
         version: link:../evals
+      '@services/rss-feed-items':
+        specifier: workspace:^
+        version: link:../rss-feed-items
+      '@services/stories':
+        specifier: workspace:^
+        version: link:../stories
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types

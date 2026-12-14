@@ -95,6 +95,20 @@ async function findNeighbors(
   return rows
 }
 
+function dedupeNeighborCandidates(neighbors: readonly NeighborRow[]): StoryRunCandidate[] {
+  const seenStories = new Set<string>()
+  const candidates: StoryRunCandidate[] = []
+  for (const neighbor of neighbors) {
+    if (neighbor.story_id === null) {
+      candidates.push({ kind: 'rss_feed_item', rssFeedItemId: neighbor.id })
+    } else if (!seenStories.has(neighbor.story_id)) {
+      seenStories.add(neighbor.story_id)
+      candidates.push({ kind: 'story', storyId: neighbor.story_id })
+    }
+  }
+  return candidates
+}
+
 /**
  * Chooses what one run asks about, once, when its receipt is first reserved, before the item's row
  * lock is taken (a pure read; the reservation keeps the result only while the item's content and
@@ -112,15 +126,35 @@ export async function captureStoryClusteringCandidates(
   const item = await readClusterableItem(query, subject.rssFeedItemId)
   if (!item) return null
   const neighbors = await findNeighbors(query, subject.rssFeedItemId, item.published_at)
-  const seenStories = new Set<string>()
-  const candidates: StoryRunCandidate[] = []
-  for (const neighbor of neighbors) {
-    if (neighbor.story_id === null) {
-      candidates.push({ kind: 'rss_feed_item', rssFeedItemId: neighbor.id })
-    } else if (!seenStories.has(neighbor.story_id)) {
-      seenStories.add(neighbor.story_id)
-      candidates.push({ kind: 'story', storyId: neighbor.story_id })
-    }
-  }
+  const candidates = dedupeNeighborCandidates(neighbors)
   return candidates.length > 0 ? candidates : null
+}
+
+/**
+ * Captures the retrieval slate for an eval case at the moment an admin adds an RSS item, including
+ * items that are already clustered or story-locked so historical items can be evaluated.
+ */
+export async function captureStoryClusteringEvalCandidates(
+  query: QueryExecutor,
+  rssFeedItemId: string,
+): Promise<{
+  currentStoryId: string | null
+  candidates: readonly StoryRunCandidate[]
+} | null> {
+  const { rows } = await query<{ published_at: Date; active_story_id: string | null }>(
+    sql`/* readStoryClusteringEvalItem */
+    SELECT item.published_at,
+      CASE WHEN s.id IS NOT NULL THEN item.story_id ELSE NULL END AS active_story_id
+    FROM rss_feed_items item
+    LEFT JOIN stories s ON s.id = item.story_id AND s.deleted_at IS NULL
+    WHERE item.id = ${rssFeedItemId} AND item.deleted_at IS NULL
+      AND item.gemini_embedding_2_embedding IS NOT NULL`,
+  )
+  const item = rows[0]
+  if (!item) return null
+  const neighbors = await findNeighbors(query, rssFeedItemId, item.published_at)
+  return {
+    currentStoryId: item.active_story_id,
+    candidates: dedupeNeighborCandidates(neighbors),
+  }
 }
