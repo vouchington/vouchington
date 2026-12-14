@@ -8,6 +8,8 @@ CREATE TABLE eval_sets (
   classifier_id uuid NOT NULL,
   community_id uuid,
   grader_kind eval_grader_kinds NOT NULL,
+  precision_floor double precision NOT NULL DEFAULT 0.8
+    CONSTRAINT chk_eval_sets__precision_floor CHECK (precision_floor BETWEEN 0 AND 1),
   created_by_id uuid,
   CONSTRAINT uq_eval_sets__id_classifier UNIQUE (id, classifier_id)
 );
@@ -27,6 +29,7 @@ COMMENT ON COLUMN eval_sets.created_at IS 'Suite creation time from its UUIDv7.'
 COMMENT ON COLUMN eval_sets.classifier_id IS 'Classifier whose prompt versions can compete in this suite.';
 COMMENT ON COLUMN eval_sets.community_id IS 'Owning community. NULL identifies an administrator-only global suite.';
 COMMENT ON COLUMN eval_sets.grader_kind IS 'How to compare attempt output with the expected labels.';
+COMMENT ON COLUMN eval_sets.precision_floor IS 'Minimum precision for each suggested classifier threshold.';
 COMMENT ON COLUMN eval_sets.created_by_id IS 'Suite creator, cleared at account deletion.';
 
 CREATE TABLE eval_cases (

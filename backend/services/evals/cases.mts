@@ -1,3 +1,4 @@
+import { validatePrecisionFloor } from './precision-floor.mts'
 import type { PlannedCase } from './run-types.mts'
 import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
 import { firstVisibleRssTextField } from '@modules/utils'
@@ -14,6 +15,7 @@ import { evalPage, evalPageSize } from './pagination.mts'
 type SetInput = {
   classifierId: string
   communityId: string | null
+  precisionFloor?: number
   graderKind: 'classifier' | 'topics' | 'story_choice' | 'story_post'
 }
 type Snapshot = { title: string; body: string }
@@ -35,10 +37,12 @@ export type EvalCase = PlannedCase & {
 
 export async function createEvalSet(currentUserId: string, input: SetInput) {
   await authorizeEvalScope(currentUserId, input.communityId)
+  const { precisionFloor = 0.8 } = input
+  validatePrecisionFloor(precisionFloor)
   // lock-reason: prevents: restoring creator identity after deletion; writer: deleteUser.
   const { rows } = await write<{ id: string }>(sql`/* createEvalSet */
-    INSERT INTO eval_sets (classifier_id, community_id, grader_kind, created_by_id)
-    SELECT id, ${input.communityId}, ${input.graderKind}, ${currentUserId}
+    INSERT INTO eval_sets (classifier_id, community_id, grader_kind, created_by_id, precision_floor)
+    SELECT id, ${input.communityId}, ${input.graderKind}, ${currentUserId}, ${precisionFloor}
     FROM classifiers CROSS JOIN fn_lock_active_user_for_mutation(${currentUserId})
     WHERE id = ${input.classifierId} AND deleted_at IS NULL
     RETURNING id`)
