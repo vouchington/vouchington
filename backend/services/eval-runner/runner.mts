@@ -23,6 +23,7 @@ import { nextStep, planRequests } from './rounds.mts'
 import { loadPrompts } from '@services/evals/admission-classifiers'
 import { classifierEvalContext, prepareBatchItems } from './execution.mts'
 import { handleStoryPostJudge } from './story-post-judge.mts'
+import { loadActiveJudgePrompt } from './story-post-requests.mts'
 
 import { flushUsage, saveBatchAttemptResult } from './usage.mts'
 import { scoreDecisions } from './synchronous.mts'
@@ -41,9 +42,10 @@ async function advance(job: EvalJob, deps: Dependencies) {
     409,
     'Eval prompt changed',
   )
+  const judgePrompt = await loadActiveJudgePrompt(p.judge)
   const selection = { provider: prompt.provider, model: prompt.model }
   const cases = await loadCases(job)
-  if (await handleStoryPostJudge(job, cases, deps)) return
+  if (await handleStoryPostJudge(job, cases, deps, judgePrompt)) return
   if (p.pilot && p.attempts.length) return publish(job)
   const planned = planRequests(p, cases)
   if (p.keyId !== null || arm.is_production_equivalent) {
@@ -122,7 +124,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
     if (!saved) return
   }
   /* oxlint-enable no-await-in-loop */
-  if (await handleStoryPostJudge(job, cases, deps, true)) return
+  if (await handleStoryPostJudge(job, cases, deps, judgePrompt, true)) return
   return advanceRound(job, cases)
 }
 

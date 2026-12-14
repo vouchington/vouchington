@@ -23,7 +23,7 @@ import {
   finalizePendingAttempt,
   toJudgeVote,
 } from './story-post-judge-votes.mts'
-import { loadActiveJudgePrompt, prepareStoryPostJudgeRequest } from './story-post-requests.mts'
+import { prepareStoryPostJudgeRequest } from './story-post-requests.mts'
 import { flushUsage } from './usage.mts'
 
 /** Grade pending story-post generations via a majority of 3 judge votes, stopping early once 2 agree. */
@@ -178,6 +178,7 @@ export async function handleStoryPostJudge(
   job: EvalJob,
   cases: Parameters<typeof advanceRound>[1],
   deps: Dependencies,
+  judgePrompt: LoadedJudgePrompt | undefined,
   start = false,
 ): Promise<boolean> {
   const p = job.progress
@@ -190,7 +191,6 @@ export async function handleStoryPostJudge(
     p.phase = 'judging'
     if (!(await checkpointEvalJob(job, 600))) return true
   }
-  const judgePrompt = await loadActiveJudgePrompt(p.judge)
   if (await judgePendingAttempts(job, judgePrompt!, cases, deps)) await advanceRound(job, cases)
   return true
 }

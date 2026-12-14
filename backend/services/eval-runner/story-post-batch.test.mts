@@ -229,45 +229,46 @@ describe('story_post batch runs, failure handling, and rubric scoring', () => {
     },
   )
 
-  it('closes cleanly without calling judge when custom judge prompt is retired mid-run', async () => {
-    const { admin, promptVersionId, evalSetId, caseId } = await createStoryPostSuite('anthropic')
-    const customJudgeId = await createStoryPostTestJudgePrompt('6')
-    onTestFinished(async () => {
-      await removeEvalSet(evalSetId)
-      await removeClassifierPromptVersion(customJudgeId)
-    })
-    const jobId = await requestEvalRun(admin.id, {
-      evalSetId,
-      promptVersionIds: [promptVersionId],
-      attempts: 3,
-      judgePromptVersionId: customJudgeId,
-    })
-    await processEvalJob(jobId, { checkCap: async () => null, submit: async () => 'paid-batch' })
-    await retireEvalPrompt(customJudgeId)
-    await makeEvalDue(jobId)
-    const judge = vi.fn<() => Promise<JudgeMock>>(async () => judgeResponse())
-    await processEvalJob(jobId, {
-      poll: async (_, __, items) =>
-        new Map(
-          items.map(item => [
-            item.id,
-            { result: { ...response('anthropic'), output: validGeneration } },
-          ]),
-        ),
-      judge,
-    })
-    expect(judge).not.toHaveBeenCalled()
-    const {
-      results: [run],
-    } = await listEvalRuns(admin.id, evalSetId)
-    expect(run!.status).toBe('cancelled')
-    expect(Number(run!.agent_cost_microunits)).toBeGreaterThan(0)
-    const { results: attempts } = await listEvalAttempts(admin.id, {
-      evalSetId,
-      runId: run!.id,
-      promptVersionId,
-      caseId,
-    })
-    expect(attempts.every(a => a.raw_output === null && a.error_kind === 'cancelled')).toBe(true)
-  })
+  it.each([
+    ['valid generation', validGeneration],
+    ['deterministic failure', { title: 'Short', ai_summary_markdown: 'Too short.' }],
+  ] as const)(
+    'closes cleanly without calling judge when custom judge prompt is retired mid-run (%s)',
+    async (_label, output) => {
+      const { admin, promptVersionId, evalSetId, caseId } = await createStoryPostSuite('anthropic')
+      const customJudgeId = await createStoryPostTestJudgePrompt('6')
+      onTestFinished(async () => {
+        await removeEvalSet(evalSetId)
+        await removeClassifierPromptVersion(customJudgeId)
+      })
+      const jobId = await requestEvalRun(admin.id, {
+        evalSetId,
+        promptVersionIds: [promptVersionId],
+        attempts: 3,
+        judgePromptVersionId: customJudgeId,
+      })
+      await processEvalJob(jobId, { checkCap: async () => null, submit: async () => 'paid-batch' })
+      await retireEvalPrompt(customJudgeId)
+      await makeEvalDue(jobId)
+      const judge = vi.fn<() => Promise<JudgeMock>>(async () => judgeResponse())
+      await processEvalJob(jobId, {
+        poll: async (_, __, items) =>
+          new Map(items.map(item => [item.id, { result: { ...response('anthropic'), output } }])),
+        judge,
+      })
+      expect(judge).not.toHaveBeenCalled()
+      const {
+        results: [run],
+      } = await listEvalRuns(admin.id, evalSetId)
+      expect(run!.status).toBe('cancelled')
+      expect(Number(run!.agent_cost_microunits)).toBeGreaterThan(0)
+      const { results: attempts } = await listEvalAttempts(admin.id, {
+        evalSetId,
+        runId: run!.id,
+        promptVersionId,
+        caseId,
+      })
+      expect(attempts.every(a => a.raw_output === null && a.error_kind === 'cancelled')).toBe(true)
+    },
+  )
 })
