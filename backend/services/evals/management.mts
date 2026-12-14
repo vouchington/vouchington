@@ -7,6 +7,7 @@ import { readSlotTarget } from './community-slot-inventory.mts'
 import { moderatorEvalsEnabled } from './moderator-evals-config.mts'
 import { listPersonalKeys } from './provider-keys.mts'
 import { createEvalSet } from './cases.mts'
+import { updateEvalSetPrecisionFloor } from './precision-floor.mts'
 import type { PlannedCase } from './run-types.mts'
 
 export async function listEvalSets(actor: string, community: string | null, before?: string) {
@@ -61,11 +62,11 @@ export async function createClassifierSet(actor: string, communityId: string | n
 }
 
 export async function editSet(actor: string, id: string, floor: number | null) {
+  if (floor !== null) return updateEvalSetPrecisionFloor(actor, id, floor)
   await authorizeEvalSet(actor, id)
   const result = await write(
-    `/* editEvalSet */ UPDATE eval_sets SET precision_floor=coalesce($2,precision_floor),
- archived_at=CASE WHEN $2::float8 IS NULL THEN CURRENT_TIMESTAMP END WHERE id=$1 AND archived_at IS NULL`,
-    [id, floor],
+    `/* archiveEvalSet */ UPDATE eval_sets SET archived_at=CURRENT_TIMESTAMP WHERE id=$1 AND archived_at IS NULL`,
+    [id],
   )
   assert(result.rowCount, 404, 'Eval set unavailable')
 }
