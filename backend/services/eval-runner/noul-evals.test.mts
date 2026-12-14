@@ -83,9 +83,10 @@ describe('noul classifier evals', () => {
         { name: 'other', type: 'predicate', probability: 0.25 },
       ],
     ]
+    let answerIndex = 0
     const fetch = vi.fn<StructuredDecisionFetch>(async () =>
       makeStructuredDecisionResponse(
-        makeOpenAIStructuredDecisionBody({ answers: answersQueue.shift() }),
+        makeOpenAIStructuredDecisionBody({ answers: answersQueue[answerIndex++] }),
       ),
     )
 

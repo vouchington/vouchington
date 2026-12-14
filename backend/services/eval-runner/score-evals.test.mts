@@ -95,9 +95,10 @@ describe('score classifier evals', () => {
       makeScoreAnswer(1.5, 0.2), // 0.75 === upper -> neutral -> fail
       makeScoreAnswer(1.9, 0.25), // 0.25 === lower -> neutral -> fail
     ]
+    let scoreIndex = 0
     const fetch = vi.fn<StructuredDecisionFetch>(async () =>
       makeStructuredDecisionResponse(
-        makeOpenAIStructuredDecisionBody({ answers: scoreQueue.shift() }),
+        makeOpenAIStructuredDecisionBody({ answers: scoreQueue[scoreIndex++] }),
       ),
     )
 
