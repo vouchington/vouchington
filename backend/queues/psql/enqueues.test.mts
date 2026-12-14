@@ -19,7 +19,7 @@ describe('classifier partition admissions', () => {
       rootJobId: randomUUID(),
       step: 1,
       referenceDate: '2026-10-28T00:00:00.000Z',
-      after: { priority: 2, partition: 'topic_revisions__p_2025_09' },
+      after: { priority: 2, partition: 'rss_feed_crawls__p_2025_09' },
     }
     const continuedId = `psql__partition-cleanup__${continuation.rootJobId}__${continuation.step}`
     await enqueueCleanupPartitionsContinuation(continuation)
