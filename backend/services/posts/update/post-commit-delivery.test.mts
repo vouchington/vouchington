@@ -26,7 +26,7 @@ describe('finalizePostUpdateAndDeliver', () => {
   it('returns the transaction-captured post and sends one update event', async () => {
     const input = await fixture()
     const originalAdd = entitiesListeners.add
-    const calls: unknown[] = []
+    const calls = vi.fn<(data: unknown) => void>()
     const spy = vi.spyOn(entitiesListeners, 'add').mockImplementation((name, data, options) => {
       if (
         name === ENTITY_LISTENERS_POST_UPDATED_JOB.name &&
@@ -35,12 +35,15 @@ describe('finalizePostUpdateAndDeliver', () => {
         'id' in data &&
         data.id === input.updatedPost.id
       )
-        calls.push(data)
+        calls(data)
       return originalAdd.call(entitiesListeners, name, data, options)
     })
     onTestFinished(() => spy.mockRestore())
     await expect(finalizePostUpdateAndDeliver(input)).resolves.toBe(input.updatedPost)
-    expect(calls).toEqual([{ id: input.updatedPost.id, contentChanged: true }])
+    expect(calls).toHaveBeenCalledExactlyOnceWith({
+      id: input.updatedPost.id,
+      contentChanged: true,
+    })
   })
 
   it('reports cache failure without rejecting a committed post update', async () => {
@@ -57,7 +60,7 @@ describe('finalizePostUpdateAndDeliver', () => {
       return originalDelete.call(ValkeyCache, groups)
     })
     const originalAdd = entitiesListeners.add
-    const calls: unknown[] = []
+    const calls = vi.fn<(data: unknown) => void>()
     const queueSpy = vi
       .spyOn(entitiesListeners, 'add')
       .mockImplementation((name, data, options) => {
@@ -68,7 +71,7 @@ describe('finalizePostUpdateAndDeliver', () => {
           'id' in data &&
           data.id === input.updatedPost.id
         )
-          calls.push(data)
+          calls(data)
         return originalAdd.call(entitiesListeners, name, data, options)
       })
     onTestFinished(() => {
@@ -78,7 +81,10 @@ describe('finalizePostUpdateAndDeliver', () => {
     await expect(
       finalizePostUpdateAndDeliver({ ...input, changes: {}, contentChanged: false }),
     ).resolves.toBe(input.updatedPost)
-    expect(calls).toEqual([{ id: input.updatedPost.id, contentChanged: false }])
+    expect(calls).toHaveBeenCalledExactlyOnceWith({
+      id: input.updatedPost.id,
+      contentChanged: false,
+    })
     expect(sentryCaptureExceptionMock.mock.calls.filter(([err]) => err === error)).toHaveLength(1)
   })
 
@@ -145,17 +151,17 @@ describe('finalizePostUpdateAndDeliver', () => {
   it('preserves bloom work and suppresses update admission when the captured decision is false', async () => {
     const input = await fixture()
     const originalBloom = entityCacheBloomFilters.posts.addOrThrow
-    const bloomCalls: string[][] = []
+    const bloomCalls = vi.fn<(keys: string[]) => void>()
     const bloomSpy = vi
       .spyOn(entityCacheBloomFilters.posts, 'addOrThrow')
       .mockImplementation(keys => {
         if (!keys.includes(input.updatedPost.slug!))
           return originalBloom.call(entityCacheBloomFilters.posts, keys)
-        bloomCalls.push(keys)
+        bloomCalls(keys)
         return Promise.resolve()
       })
     const originalAdd = entitiesListeners.add
-    const queueCalls: unknown[] = []
+    const queueCalls = vi.fn<(data: unknown) => void>()
     const queueSpy = vi
       .spyOn(entitiesListeners, 'add')
       .mockImplementation((name, data, options) => {
@@ -166,7 +172,7 @@ describe('finalizePostUpdateAndDeliver', () => {
           'id' in data &&
           data.id === input.updatedPost.id
         )
-          queueCalls.push(data)
+          queueCalls(data)
         return originalAdd.call(entitiesListeners, name, data, options)
       })
     onTestFinished(() => {
@@ -178,7 +184,7 @@ describe('finalizePostUpdateAndDeliver', () => {
       changes: { slug: input.updatedPost.slug! },
       shouldEnqueuePostUpdated: false,
     })
-    expect(bloomCalls).toEqual([[input.updatedPost.slug]])
-    expect(queueCalls).toEqual([])
+    expect(bloomCalls).toHaveBeenCalledExactlyOnceWith([input.updatedPost.slug])
+    expect(queueCalls).not.toHaveBeenCalled()
   })
 })

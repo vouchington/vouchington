@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { settlePostCommitEffects } from './post-commit-completion.mts'
 import { drainOwnedTestAction } from '../../test-helpers/post-commit-completion.mts'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
@@ -47,10 +47,10 @@ describe('settlePostCommitEffects', () => {
     const scope = new AsyncLocalStorage<symbol>()
     const owner = Symbol('owned raw rejection')
     const priorReport = sentryCaptureExceptionMock.getMockImplementation()
-    const ownedReports: unknown[] = []
+    const report = vi.fn<(error: unknown) => void>()
     sentryCaptureExceptionMock.mockImplementation((error, ...args) => {
       if (scope.getStore() !== owner) return priorReport?.(error, ...args)
-      ownedReports.push(error)
+      report(error)
       throw new Error('Owned reporter failed')
     })
     onTestFinished(() => {
@@ -69,11 +69,12 @@ describe('settlePostCommitEffects', () => {
         ]),
       ),
     ).resolves.toBeUndefined()
-    expect(ownedReports).toHaveLength(1)
+    expect(report).toHaveBeenCalledTimes(1)
+    const reported = report.mock.calls[0][0]
     expect(
-      sentryCaptureExceptionMock.mock.calls.filter(([error]) => error === ownedReports[0]),
+      sentryCaptureExceptionMock.mock.calls.filter(([error]) => error === reported),
     ).toHaveLength(1)
-    expect(ownedReports[0]).toMatchObject({
+    expect(reported).toMatchObject({
       message: 'Post-commit effect failed',
       cause: undefined,
     })

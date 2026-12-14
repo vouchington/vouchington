@@ -50,8 +50,7 @@ export async function validateCreatePostInput(
 ): Promise<CreatePostDefaults> {
   assert(creator, 422, 'Creator is required')
   if (Array.isArray(updates.categories)) assertManualCategoryInputLimit(updates.categories.length)
-  updates.post_type ||= 'discussion'
-  const postType = updates.post_type
+  const postType = updates.post_type || 'discussion'
   assert(isSupportedPostType(postType), 422, 'Unsupported post_type')
   assertReviewExperienceLinkInput(postType, updates.review_experience_ids)
   assert(

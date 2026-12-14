@@ -194,9 +194,8 @@ describe('create.generated', () => {
   })
 
   it('createPost defaults to discussion type', async () => {
-    const post = await createPost(user, WEB_PROVENANCE, {
-      title: 'Default Type Post',
-    })
+    const input = Object.freeze({ title: 'Default Type Post' })
+    const post = await createPost(user, WEB_PROVENANCE, input)
     expect(post.post_type).toBe('discussion')
   })
 

@@ -1370,6 +1370,27 @@
       }
     },
     {
+      "files": ["**/backend/services/posts/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["**/backend/services/posts/search/__tests__/dominant-fixture-*.test.mts"],
+      "rules": {
+        // Frozen fixture snapshots. Attempt writes to prove callbacks cannot change which posts teardown deletes.
+        "no-mistakes/no-object-mutation": [
+          "error",
+          { "allow": ["mutablePostIds", "mutableSnapshot"] }
+        ]
+      }
+    },
+    {
+      "files": ["**/backend/services/posts/__tests__/create.generated*.test.mts"],
+      "rules": {
+        // Bloom filter isolation. Swap the shared posts filter for a private Valkey filter during create and update tests, then restore it in finally.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["entityCacheBloomFilters"] }]
+      }
+    },
+    {
       "files": ["**/backend/services/crawls/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

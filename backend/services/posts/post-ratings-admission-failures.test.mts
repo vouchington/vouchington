@@ -104,7 +104,7 @@ describe('post-rating admission failures', () => {
         review_topic_ratings: [{ topic_id: topicId, rating: 5 }],
       })
       const feed = source === 'queue' ? await insertTestRssFeedDirect({ topicId }) : undefined
-      const siblingAdmissions: ReturnType<typeof entitiesListeners.add>[] = []
+      const recordSibling = vi.fn<(admission: ReturnType<typeof entitiesListeners.add>) => void>()
       const originalAdd = entitiesListeners.add
       const siblingSpy = vi
         .spyOn(entitiesListeners, 'add')
@@ -117,13 +117,13 @@ describe('post-rating admission failures', () => {
             'id' in data &&
             data.id === post.id
           )
-            siblingAdmissions.push(admission)
+            recordSibling(admission)
           return admission
         })
       onTestFinished(async () => {
         try {
           await removeEnqueuedJobs(
-            siblingAdmissions.map(admission => admission.catch(() => [])),
+            recordSibling.mock.calls.map(([admission]) => admission.catch(() => [])),
             ENTITY_LISTENERS_POST_UPDATED_JOB.name,
           )
         } finally {
@@ -179,8 +179,10 @@ describe('post-rating admission failures', () => {
       expect((await getPostByAny(post.id))?.review_topic_ratings).toMatchObject([
         { topic_id: topicId, rating: 3 },
       ])
-      expect(siblingAdmissions).toHaveLength(1)
-      expect(await readEnqueuedJob(entitiesListeners, await siblingAdmissions[0])).toMatchObject({
+      expect(recordSibling).toHaveBeenCalledTimes(1)
+      expect(
+        await readEnqueuedJob(entitiesListeners, await recordSibling.mock.calls[0][0]),
+      ).toMatchObject({
         name: ENTITY_LISTENERS_POST_UPDATED_JOB.name,
         data: { id: post.id },
       })
