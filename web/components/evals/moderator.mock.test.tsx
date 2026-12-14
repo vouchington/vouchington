@@ -1,29 +1,15 @@
+import { get, post, put, remove } from '@/test-helpers/lib/api/eval-requests'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import ModeratorEvalsPage from '@/app/(communities)/communities/[slug]/settings/moderation/evals/page'
 import { getMyEvalKeys } from '@/lib/api/server/evals'
 import { RevokeEvalKeys } from './revoke'
 
-const { get, post, put, remove, user, community, slot } = vi.hoisted(() => ({
-  get: vi.fn<VitestLooseMock>(),
-  post: vi.fn<VitestLooseMock>(),
-  put: vi.fn<VitestLooseMock>(),
-  remove: vi.fn<VitestLooseMock>(),
+const { user, community, slot } = vi.hoisted(() => ({
   user: vi.fn<VitestLooseMock>(),
   community: vi.fn<VitestLooseMock>(),
   slot: vi.fn<VitestLooseMock>(),
 }))
-vi.mock(
-  import('@/lib/api/client/instance'),
-  () =>
-    ({
-      clientApi: { get, post, put, delete: remove },
-    }) as unknown as typeof import('@/lib/api/client/instance'),
-)
-vi.mock(
-  import('@/lib/api/server/instance'),
-  () => ({ serverApi: { get } }) as unknown as typeof import('@/lib/api/server/instance'),
-)
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: user }))
 vi.mock(
   import('@/lib/api/server'),
