@@ -14,32 +14,27 @@ export type AiRerunOutcomeCleanupOptions = {
 }
 
 export function cleanupReportJudgementRuns(options: AiRerunOutcomeCleanupOptions) {
-  const cutoffId = getMinUuidv7ForDate(
-    getRetentionCutoffDate(normalizeRetentionDays(options.retentionDays, 90), options.now),
-  )
-  // no-mistakes-disable-next-line query-reached-per-item: Each UUID-ordered DELETE removes one capped page of old report judgment runs. Only a full page justifies another DELETE.
-  return runBoundedBatches(options, batchSize =>
-    deleteReportJudgementRunBatch(cutoffId, batchSize, options.runIds, options.query),
-  )
+  return cleanupAiRerunOutcomes(options, deleteReportJudgementRunBatch)
 }
 
 export function cleanupAppealResolutionRuns(options: AiRerunOutcomeCleanupOptions) {
-  const cutoffId = getMinUuidv7ForDate(
-    getRetentionCutoffDate(normalizeRetentionDays(options.retentionDays, 90), options.now),
-  )
-  // no-mistakes-disable-next-line query-reached-per-item: Each DELETE caps terminal appeal runs after filtering out the runs behind saved and requested drafts. A full page is the signal to repeat.
-  return runBoundedBatches(options, batchSize =>
-    deleteAppealResolutionRunBatch(cutoffId, batchSize, options.runIds, options.query),
-  )
+  return cleanupAiRerunOutcomes(options, deleteAppealResolutionRunBatch)
 }
 
 export function cleanupReviewDisputeResolutionRuns(options: AiRerunOutcomeCleanupOptions) {
+  return cleanupAiRerunOutcomes(options, deleteReviewDisputeResolutionRunBatch)
+}
+
+function cleanupAiRerunOutcomes(
+  options: AiRerunOutcomeCleanupOptions,
+  deleteBatch: typeof deleteReportJudgementRunBatch,
+) {
   const cutoffId = getMinUuidv7ForDate(
     getRetentionCutoffDate(normalizeRetentionDays(options.retentionDays, 90), options.now),
   )
-  // no-mistakes-disable-next-line query-reached-per-item: Each DELETE caps terminal dispute runs and rechecks the draft references before removal. A full page is the signal to repeat.
+  // Each DELETE drains one UUID-ordered page. Only a full page can trigger another batch.
   return runBoundedBatches(options, batchSize =>
-    deleteReviewDisputeResolutionRunBatch(cutoffId, batchSize, options.runIds, options.query),
+    deleteBatch(cutoffId, batchSize, options.runIds, options.query),
   )
 }
 
