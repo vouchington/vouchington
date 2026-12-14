@@ -1,3 +1,4 @@
+import { createBackgroundResponseSession } from '@agents/_shared/record-response-background-hooks'
 import { assertGeminiEnabled } from '@services/ai-usage/gemini-rollout'
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { getEvalConfig } from '@services/evals/config'
@@ -113,6 +114,17 @@ export async function judgePendingAttempts(
     // no-mistakes-disable-next-line query-reached-per-item: fence each paid judge vote before provider dispatch
     if (!(await checkpointEvalJob(job, 600))) return false
     const signal = AbortSignal.timeout(p.pilot ? pilotTimeoutSeconds * 1000 : 30_000)
+    const bgSession =
+      !deps.judge && judgeSelection.provider === 'openai'
+        ? createBackgroundResponseSession({
+            agentSlug: 'eval-judge',
+            promptVersionId: judgePrompt.id,
+            resolvedModel: judgePrompt.model,
+            communityId: job.community_id,
+            postId: null,
+            createdAt: new Date(),
+          })
+        : undefined
     let result: JsonBatchResult<unknown>
     let detail: ReturnType<typeof reportFailure> | undefined
     count++
@@ -121,7 +133,8 @@ export async function judgePendingAttempts(
         result = { result: await deps.judge(judgeSelection, request, { signal }) }
       } else {
         if (judgeSelection.provider === 'gemini') await assertGeminiEnabled()
-        result = { result: await createJsonProvider(judgeSelection).generate(request, { signal }) }
+        const invoke = () => createJsonProvider(judgeSelection).generate(request, { signal })
+        result = { result: await (bgSession ? bgSession.run(invoke) : invoke()) }
       }
     } catch (err) {
       detail = reportFailure(job, 'judge', err)
@@ -163,7 +176,10 @@ export async function judgePendingAttempts(
       // no-mistakes-disable-next-line query-reached-per-item: persist each judge vote and pending usage before flushing ledger
       if (!(await checkpointEvalJob(job, 600))) return false
     } finally {
-      if (billed) await flushUsage(job, deps.recordUsage)
+      if (billed) {
+        await flushUsage(job, deps.recordUsage)
+        await bgSession?.settle()
+      }
     }
   }
   /* oxlint-enable no-await-in-loop */
