@@ -35,17 +35,12 @@ export function createCrawlUrlErrorMocks() {
 }
 
 export async function withRecordedDnsFailure<T>(run: () => Promise<T>): Promise<T> {
-  const record = dnsFailures.recordHostnameDnsFailure
-  const pending: Promise<unknown>[] = []
-  const spy = vi
-    .spyOn(dnsFailures, 'recordHostnameDnsFailure')
-    .mockImplementation((hostnameId, resolveCanary) => {
-      const result = record(hostnameId, resolveCanary)
-      pending.push(result)
-      return result
-    })
+  const spy = vi.spyOn(dnsFailures, 'recordHostnameDnsFailure')
   const [runResult] = await Promise.allSettled([Promise.resolve().then(run)])
   // Drain every real DNS-counter write before restoring the callthrough observer.
+  const pending = spy.mock.results.flatMap<Promise<unknown>>(result =>
+    result.type === 'return' ? [result.value] : [],
+  )
   const results = await Promise.allSettled(pending)
   const restored = await Promise.allSettled([Promise.resolve().then(() => spy.mockRestore())])
   const failures = [...results, ...restored].flatMap(result =>

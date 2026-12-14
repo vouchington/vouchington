@@ -5,17 +5,17 @@ import { vi } from 'vitest'
  * a reader for everything written so far, so a test can prove private text never reached a log.
  */
 export function captureTestLogOutput(): () => string {
-  const chunks: string[] = []
+  const write = vi.fn<(chunk: string) => void>()
   const record = (chunk: unknown) => {
-    chunks.push(typeof chunk === 'string' ? chunk : Buffer.from(chunk as Uint8Array).toString())
+    write(typeof chunk === 'string' ? chunk : Buffer.from(chunk as Uint8Array).toString())
     return true
   }
   vi.spyOn(process.stdout, 'write').mockImplementation(record)
   vi.spyOn(process.stderr, 'write').mockImplementation(record)
   for (const method of ['log', 'info', 'warn', 'error', 'debug'] as const) {
     vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
-      chunks.push(args.map(String).join(' '))
+      write(args.map(String).join(' '))
     })
   }
-  return () => chunks.join('\n')
+  return () => write.mock.calls.map(([chunk]) => chunk).join('\n')
 }

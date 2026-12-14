@@ -13,21 +13,28 @@ export function trackAgentQueueAdds(): {
   admissions: Promise<unknown>[]
   calls: RecordedAgentAdd[]
 } {
+  const record = vi.fn<(job: RecordedAgentAdd) => void>()
+  const admitted = vi.fn<(promise: Promise<unknown>) => void>()
   const add = ai_agents.add
   const addBulk = ai_agents.addBulk
-  const admissions: Promise<unknown>[] = []
-  const calls: RecordedAgentAdd[] = []
   vi.spyOn(ai_agents, 'add').mockImplementation((...args: Parameters<typeof add>) => {
-    calls.push({ name: args[0], data: args[1] })
+    record({ name: args[0], data: args[1] })
     const admission = Reflect.apply(add, ai_agents, args) as ReturnType<typeof add>
-    admissions.push(admission)
+    admitted(admission)
     return admission
   })
   vi.spyOn(ai_agents, 'addBulk').mockImplementation((...args: Parameters<typeof addBulk>) => {
-    for (const job of args[0]) calls.push({ name: job.name, data: job.data })
+    for (const job of args[0]) record({ name: job.name, data: job.data })
     const admission = Reflect.apply(addBulk, ai_agents, args) as ReturnType<typeof addBulk>
-    admissions.push(admission)
+    admitted(admission)
     return admission
   })
-  return { admissions, calls }
+  return {
+    get admissions() {
+      return admitted.mock.calls.map(([promise]) => promise)
+    },
+    get calls() {
+      return record.mock.calls.map(([job]) => job)
+    },
+  }
 }

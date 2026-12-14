@@ -70,13 +70,16 @@ export function useAutomaticProvisionalWithholding(fields: ConfigFields = {}): v
  * per test. Call it inside a describe block.
  */
 export function useAutomaticWithholdingSwitch(): (fields?: ConfigFields) => Promise<void> {
-  const restores: Array<() => void> = []
+  let restores: Array<() => void> = []
 
   afterEach(() => {
-    for (const restore of restores.splice(0).toReversed()) restore()
+    const pending = restores
+    restores = []
+    for (const restore of pending) restore()
   })
 
   return async (fields = {}) => {
-    restores.push(await enableAutomaticProvisionalWithholdingForTest(fields))
+    const restore = await enableAutomaticProvisionalWithholdingForTest(fields)
+    restores = [restore, ...restores]
   }
 }

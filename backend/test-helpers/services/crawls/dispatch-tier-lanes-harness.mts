@@ -47,7 +47,7 @@ export function useDispatchTierLanesHarness() {
 
   async function createTestUrl(hostname: string, pathname: string, id: string) {
     await setTestRobotsTxtCache(hostname, 'User-agent: *\nAllow: /')
-    if (!ownedHostnames.includes(hostname)) ownedHostnames.push(hostname)
+    if (!ownedHostnames.includes(hostname)) ownedHostnames = [...ownedHostnames, hostname]
     const url = await insertTestUrlDirect(user.id, `https://${hostname}${pathname}`, { id })
     expect(url).toBeTruthy()
     await updateUrlHostname(url!.hostname.id, { is_crawlable: true })
@@ -60,7 +60,7 @@ export function useDispatchTierLanesHarness() {
   return {
     getUser: () => user,
     trackHostname: (hostname: string) => {
-      if (!ownedHostnames.includes(hostname)) ownedHostnames.push(hostname)
+      if (!ownedHostnames.includes(hostname)) ownedHostnames = [...ownedHostnames, hostname]
     },
     ownedUrlWindow,
     createTestUrl,

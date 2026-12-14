@@ -1424,6 +1424,17 @@
       }
     },
     {
+      "files": ["**/backend/test-helpers/services/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["**/backend/test-helpers/services/oauth/authorization-completion*.mts"],
+      "rules": {
+        // OAuth fixture ownership. The test and its helpers register IDs on one cleanup object so teardown deletes only their own accounts and authorizations.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["cleanup"] }]
+      }
+    },
+    {
       "files": ["**/backend/services/copyright-notices/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
