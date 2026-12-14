@@ -15,3 +15,11 @@ Reading a plan:
 - `groups[].type: "direct"` holds test files that were themselves changed. A source-only plan does not include its colocated test; append directly modified tests.
 - A two-node reason whose `via` is `["test"]` is the paired source-to-test relationship. Longer reasons with `dependency` steps are broader graph dependents; inspect them with `tests why` before treating a distant test as the source's primary contract.
 - "Same-package contract" is a Vouchington review heuristic, not a planner group: prefer returned tests under the changed source's nearest `package.json`, but keep cross-package results whose dependency path describes a real public contract.
+
+## Model quality
+
+The development seed (`pnpm run db:seed`) loads the repository goldens into global eval sets. The DB runner grades topic selections and classifier decisions. Seeding never starts a provider call. Rerunning the seed preserves existing sets and curator edits.
+
+The autotagger agent and tagging classifier share the same topic examples. The post classifier uses its production question IDs. Marketplace and self-promotion cases have high priority because they affect solicitation enforcement. Other post moderation cases have medium priority, and discovery tags have low priority.
+
+Vitest owns the mock call-efficiency tests and provider smoke tests. Keep their shared golden fixtures when changing eval coverage.

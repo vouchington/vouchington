@@ -1795,7 +1795,6 @@
       backend-aws: [backend-credentialed]
       backend-openai: [backend-credentialed]
       backend-lightpanda: [backend-credentialed]
-      backend-evals-anthropic: [backend-credentialed]
       web: [web]
       web-storybook: [storybook]
       web-storybook-browser: [storybook]
@@ -2408,10 +2407,6 @@
       # its uploads; steps sum to 38m, cap 20m is below it.
       - job: '.github/workflows/explain-analyze.yml#seed-explain'
         maxMinutes: 20
-      # Dispatch-only evals; steps sum to 23m, cap 20m is below it. The eval step is
-      # allowed 4m after the shared backend setup.
-      - job: '.github/workflows/evals-backend.yml#backend-evals'
-        maxMinutes: 20
       # Nightly and dispatch-only paid live providers, one job each. Each cap is below its step
       # sum: the database-backed jobs sum to 22-23m (cap 15m).
       # Lightpanda sums to 13m with a 10m cap, within the default allowance.
@@ -2568,7 +2563,6 @@
         ]
       .github/workflows/dispatch-completed-deploy.yml: [dispatch]
       .github/workflows/docs-publish.yml: [detect-changes, docs-deploy-intent, gate, publish]
-      .github/workflows/evals-backend.yml: [backend-evals, prepare-postgres]
       .github/workflows/explain-analyze.yml:
         [explain-analyze, explain-analyze-gates, prepare-postgres, seed-explain]
       .github/workflows/forward-clock.yml: [prep, report, suites]
@@ -2689,8 +2683,6 @@
         - '.github/workflows/explain-analyze.yml#seed-explain'
       - - '.github/workflows/explain-analyze.yml#seed-explain'
         - '.github/workflows/explain-analyze.yml#explain-analyze'
-      - - '.github/workflows/evals-backend.yml#prepare-postgres'
-        - '.github/workflows/evals-backend.yml#backend-evals'
       - - '.github/workflows/tests-backend-live-providers.yml#prepare-postgres'
         - '.github/workflows/tests-backend-live-providers.yml#backend-anthropic'
       - - '.github/workflows/tests-backend-live-providers.yml#prepare-postgres'
@@ -2737,7 +2729,6 @@
         - '.github/workflows/tests-postgres-schema.yml#prepare-postgres'
         - '.github/workflows/checks-backend-smoke.yml#prepare-postgres'
         - '.github/workflows/explain-analyze.yml#prepare-postgres'
-        - '.github/workflows/evals-backend.yml#prepare-postgres'
         - '.github/workflows/tests-backend-live-providers.yml#prepare-postgres'
       .github/workflows/checks-backend-smoke.yml:
         - '.github/workflows/main-tests.yml#backend-smoke'
@@ -2836,7 +2827,6 @@
       .github/workflows/cancel-replaced-merge-group-runs.yml: 'the reusable callee owns the concurrency group'
       .github/workflows/cleanup-artifacts.yml: 'the reusable callee owns the concurrency group'
       .github/workflows/pnpm-dedupe.yml: 'the reusable callee owns the concurrency group'
-      .github/workflows/evals-backend.yml: 'parallel-safe idempotent manual evals'
       .github/workflows/explain-analyze.yml: 'parallel-safe idempotent manual tests'
       .github/workflows/initialize-smoke-test.yml: 'parallel-safe idempotent manual tests'
       .github/workflows/main-tests.yml: 'each suite job holds its own concurrency group; no workflow-level lock couples them'
