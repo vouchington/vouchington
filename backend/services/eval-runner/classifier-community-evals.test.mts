@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { write } from '@data-stores/psql'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { claimCommunityClassifierSlot } from '@services/classifiers/community-slots'
 import { addEvalCase, createEvalSet, listEvalRuns, loadRunThresholdChart } from '@services/evals'
@@ -7,6 +6,7 @@ import { evalConfig } from '@services/evals/config'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import { createTestMembership } from '@voucha/test-helpers'
 import { createClassifierFixture } from '@voucha/test-helpers/data-stores/psql/classifiers'
+import { findEvalJobIdForSet } from '@voucha/test-helpers/data-stores/psql/eval-runner'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
@@ -126,13 +126,8 @@ describe('shared global and per-community classifier evals', () => {
         }),
       ),
     )
-    const {
-      rows: [pilotRow],
-    } = await write<{ id: string }>(
-      `/* findCommunityPilotJob */ SELECT id FROM eval_jobs WHERE eval_set_id = $1 LIMIT 1`,
-      [communitySetId],
-    )
-    await processEvalJob(pilotRow!.id, {
+    const pilotJobId = await findEvalJobIdForSet(communitySetId)
+    await processEvalJob(pilotJobId!, {
       checkCap: async () => null,
       decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
     })
