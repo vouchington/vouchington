@@ -14,6 +14,7 @@ import { response as evalResponse } from '@voucha/test-helpers/entities/eval-wor
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { createTestRssFeed } from '@voucha/test-helpers/rss-feed-create'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import type { Dependencies } from './dispatch.mts'
 import type { prepareEvalDecision, runEvalDecision } from './decisions.mts'
 import { addEvalCaseWithStoryCandidates, processEvalJob, requestEvalRun } from './index.mts'
 
@@ -193,14 +194,11 @@ describe('story choice eval runs (real PG)', () => {
         promptVersionIds: [promptVersionId],
         attempts: 3,
       })
-      const inputs: string[] = []
-      await processEvalJob(job, {
-        checkCap: async () => null,
-        submit: async (_, items) => {
-          inputs.push(...items.map(item => item.request.input))
-          return `${provider}-story-batch`
-        },
-      })
+      const submit = vi.fn<NonNullable<Dependencies['submit']>>(
+        async () => `${provider}-story-batch`,
+      )
+      await processEvalJob(job, { checkCap: async () => null, submit })
+      const inputs = submit.mock.calls.flatMap(([, items]) => items.map(item => item.request.input))
       expect(inputs).toHaveLength(2)
       expect(inputs[0]).toContain('Candidate key: story:s1')
 
