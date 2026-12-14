@@ -22,12 +22,14 @@ vi.mock(
   () => navMockModule as unknown as typeof import('next/navigation'),
 )
 
-const mockAuthState = vi.hoisted(() => ({ isAuthenticated: true }))
+const mockUseAuth = vi.hoisted(() =>
+  vi.fn<() => { isAuthenticated: boolean }>(() => ({ isAuthenticated: true })),
+)
 vi.mock(
   import('@/lib/auth/context'),
   () =>
     ({
-      useAuth: () => ({ isAuthenticated: mockAuthState.isAuthenticated }),
+      useAuth: mockUseAuth,
     }) as unknown as typeof import('@/lib/auth/context'),
 )
 
@@ -135,7 +137,7 @@ vi.mock(import('@/lib/rss-item-nav-context'), () => ({
 }))
 
 // vi.hoisted bindings cannot be exported from their declarations.
-export { mockAuthState, mockSubmitRssFeedItemVote }
+export { mockUseAuth, mockSubmitRssFeedItemVote }
 
 export const MOCK_ITEM: RssFeedItem = makeRssFeedItem({
   id: 'item-1',

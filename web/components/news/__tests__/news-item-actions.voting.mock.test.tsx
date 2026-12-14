@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 vi.mock(import('@/components/feed/manage-categories-menu-item'), () => ({
   ManageCategoriesMenuItem: () => <span hidden />,
@@ -6,7 +6,7 @@ vi.mock(import('@/components/feed/manage-categories-menu-item'), () => ({
 
 import {
   MOCK_ITEM,
-  mockAuthState,
+  mockUseAuth,
   mockSubmitRssFeedItemVote,
   renderNewsItemActions,
 } from '@/test-helpers/components/news/news-item-actions-voting.mock-support'
@@ -52,13 +52,15 @@ describe('NewsItemActions voting', () => {
   })
 
   it('passes signedOut=true when user is not logged in', async () => {
-    mockAuthState.isAuthenticated = false
+    mockUseAuth.mockReturnValue({ isAuthenticated: false })
+    onTestFinished(() => {
+      mockUseAuth.mockReset()
+    })
     renderNewsItemActions()
 
     await waitFor(() => {
       expect(screen.getByTestId('signed-out').textContent).toBe('true')
     })
-    mockAuthState.isAuthenticated = true
   })
 
   it("threads electionVote.choice='vouch' to ScoreVote's existingVoteChoice", async () => {
