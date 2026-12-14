@@ -1,5 +1,6 @@
 import { write, beginTransaction } from '@data-stores/psql'
 import assert from 'http-assert'
+import createHttpError from 'http-errors'
 import { authorizeEvalScope, authorizeEvalSet } from './authorization.mts'
 import { getEvalConfig } from './config.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
@@ -87,6 +88,15 @@ export async function editCase(
   assert(result.rowCount, 404, 'Eval case unavailable')
 }
 
+function isActivePromptConflict(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const pgError = error as { code?: string; constraint?: string }
+  return (
+    pgError.code === '23505' &&
+    pgError.constraint === 'idx_classifier_prompt_versions__classifier_active'
+  )
+}
+
 export async function promoteEvalPrompt(
   actor: string,
   id: string,
@@ -96,12 +106,11 @@ export async function promoteEvalPrompt(
   const set = await authorizeEvalSet(actor, id)
   await using query = await beginTransaction()
   assert(set.administrator && !set.community_id && !set.archived_at, 403, 'Administrator required')
-  // lock-reason: prevents: competing activations leaving two active versions; writer: promoteEvalPrompt.
   const target = await query(
     `/* evaluatedPrompt */ SELECT p.id FROM classifiers c JOIN classifier_prompt_versions p ON p.classifier_id=c.id
  JOIN eval_run_arms a ON a.prompt_version_id=p.id JOIN eval_runs r ON r.id=a.eval_run_id
  WHERE c.id=$1 AND c.deleted_at IS NULL AND p.id=$2 AND p.deleted_at IS NULL AND p.activated_at IS NULL
- AND a.eval_set_id=$3 AND a.eval_run_id=$4 AND a.is_production_equivalent AND r.status='completed' FOR UPDATE OF c,p`,
+ AND a.eval_set_id=$3 AND a.eval_run_id=$4 AND a.is_production_equivalent AND r.status='completed'`,
     [set.classifier_id, promptId, id, runId],
   )
   assert(target.rowCount, 409, 'Prompt cannot be promoted')
@@ -109,9 +118,17 @@ export async function promoteEvalPrompt(
     `/* retireEvalPrompt */ UPDATE classifier_prompt_versions SET deactivated_at=CURRENT_TIMESTAMP,updated_by_id=$2 WHERE classifier_id=$1 AND activated_at IS NOT NULL AND deactivated_at IS NULL AND deleted_at IS NULL`,
     [set.classifier_id, actor],
   )
-  await query(
-    `/* activateEvalPrompt */ UPDATE classifier_prompt_versions SET activated_at=CURRENT_TIMESTAMP,updated_by_id=$2 WHERE id=$1`,
-    [promptId, actor],
-  )
+  try {
+    const activated = await query(
+      `/* activateEvalPrompt */ UPDATE classifier_prompt_versions SET activated_at=CURRENT_TIMESTAMP,updated_by_id=$2 WHERE id=$1 AND activated_at IS NULL AND deactivated_at IS NULL AND deleted_at IS NULL`,
+      [promptId, actor],
+    )
+    assert(activated.rowCount, 409, 'Prompt cannot be promoted')
+  } catch (err) {
+    if (isActivePromptConflict(err)) {
+      throw createHttpError(409, 'Prompt cannot be promoted')
+    }
+    throw err
+  }
   await query.commit()
 }
