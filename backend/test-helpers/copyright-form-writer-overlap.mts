@@ -8,6 +8,7 @@ import {
 export async function runOverlappingCopyrightFormWriters<Holder, Waiter>(input: {
   intakeId: string
   holderMarker: string
+  waiterMarker?: string
   holder: () => Promise<Holder>
   waiter: () => Promise<Waiter>
 }): Promise<[Holder, Waiter]> {
@@ -22,7 +23,7 @@ export async function runOverlappingCopyrightFormWriters<Holder, Waiter>(input: 
           holderProcessId: await getTestPostgresBackendProcessId(transaction),
           pool: 'write',
           lock: { kind: 'transaction' },
-          queryMarker: 'lockCopyrightActionGenerationForWrite',
+          queryMarker: input.waiterMarker ?? '/* lockCopyrightFormReview */',
           releaseHolder: async () => {},
         },
         input.waiter,

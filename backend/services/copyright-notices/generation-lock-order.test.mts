@@ -8,7 +8,7 @@ import {
   lockNoticeRowAsHolder,
   lockRejectionRowsAsHolder,
 } from '@voucha/test-helpers/copyright-generation-order-holder-writes'
-import { runWhileCopyrightGenerationsHeld } from '@voucha/test-helpers/copyright-generation-order-race'
+import { runWhileCopyrightCasesLocked } from '@voucha/test-helpers/copyright-generation-order-race'
 import { createTestCopyrightFormIntakeReview } from '@voucha/test-helpers/data-stores/psql/copyright-form-reviews'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
 import { createRetentionParsedEmail } from '@voucha/test-helpers/services/copyright-notices/retention-parsed-email'
@@ -21,11 +21,10 @@ import { recoverMissingDecisionAssessments } from './enforcement-recovery.mts'
 import type { CopyrightDeliveryIntentInput } from './delivery-types.mts'
 
 /**
- * Every writer owns its case generation row first. Each test holds the generation like such a
- * writer, proves the operation queues on it before any notice, submission or link lock, then
- * locks those rows itself. Any other acquisition order is a lock cycle.
+ * Each test holds a case row, waits for the contender there, and then locks the associated
+ * submission or intake itself. Acquiring those rows before the case would create a lock cycle.
  */
-describe('copyright generation-first lock order', () => {
+describe('copyright case-first lock order', () => {
   useCopyrightIntakeEnvironment()
 
   async function createAcceptedFormDecision() {
@@ -82,7 +81,7 @@ describe('copyright generation-first lock order', () => {
     }
   }
 
-  it('locks the generation before the case and intake when rejecting email correspondence', async () => {
+  it('locks the case before the intake when rejecting email correspondence', async () => {
     const moderator = await createTestUser({ extraRoles: ['moderator'] })
     const notice = await createRetentionMinimalCase()
     const intake = await createRetentionParsedEmail(`reject-order-${randomUUID()}`, {
@@ -93,7 +92,7 @@ describe('copyright generation-first lock order', () => {
       noticeId: notice.noticeId,
       linkKind: 'thread',
     })
-    const result = await runWhileCopyrightGenerationsHeld({
+    const result = await runWhileCopyrightCasesLocked({
       heldNoticeIds: [notice.noticeId],
       start: () =>
         rejectCopyrightEmailCorrespondence({
@@ -109,13 +108,13 @@ describe('copyright generation-first lock order', () => {
     expect(result).toEqual({ noticeId: notice.noticeId, isDuplicate: false })
   })
 
-  it('recovers a missing assessment after owning the generation, not notice and submission locks', async () => {
+  it('locks the case before recovering a missing assessment', async () => {
     const { noticeId, submissionId } = await createAcceptedFormDecision()
     const user = await createTestUser()
-    const page = await runWhileCopyrightGenerationsHeld({
+    const page = await runWhileCopyrightCasesLocked({
       heldNoticeIds: [noticeId],
       start: () => recoverMissingDecisionAssessments({ ids: [submissionId], limit: 1 }),
-      // A delivery writer that owns the generation next references the submission by foreign key.
+      // A delivery writer that owns the case next references the submission by foreign key.
       holderWrites: async holder => {
         await createCopyrightDeliveryIntents([intent(noticeId, user.id, submissionId)], holder)
       },
@@ -123,10 +122,11 @@ describe('copyright generation-first lock order', () => {
     expect(page.results).toEqual([submissionId])
   })
 
-  it('appends an assessment after owning the generation, before notice and submission locks', async () => {
+  it('locks the case before appending an assessment', async () => {
     const { moderator, noticeId, submissionId } = await createAcceptedFormDecision()
-    const assessment = await runWhileCopyrightGenerationsHeld({
+    const assessment = await runWhileCopyrightCasesLocked({
       heldNoticeIds: [noticeId],
+      waitMarker: '/* lockCopyrightCaseForSubmission */',
       start: () =>
         appendCopyrightSubmissionAssessment({
           submissionId,
@@ -139,28 +139,28 @@ describe('copyright generation-first lock order', () => {
     expect(assessment.copyright_notice_submission_id).toBe(submissionId)
   })
 
-  it('creates a multi-case delivery batch holding only generations until it writes', async () => {
+  it('locks the cases in order before inserting a delivery batch', async () => {
     const first = await createAcceptedFormDecision()
     const second = await createAcceptedFormDecision()
     const user = await createTestUser()
     const [low, high] = [first, second].toSorted((a, b) => a.noticeId.localeCompare(b.noticeId))
-    const intents = await runWhileCopyrightGenerationsHeld({
-      heldNoticeIds: [high!.noticeId],
+    const intents = await runWhileCopyrightCasesLocked({
+      heldNoticeIds: [low!.noticeId],
       start: async () => {
         await using transaction = await beginTransaction()
         const created = await createCopyrightDeliveryIntents(
-          [low!, high!].map(item => intent(item.noticeId, user.id, item.submissionId)),
+          [high!, low!].map(item => intent(item.noticeId, user.id, item.submissionId)),
           transaction,
         )
         await transaction.commit()
         return created
       },
-      // The holder locks the notice the batch must not have key-shared before its generation.
-      holderWrites: holder => lockNoticeRowAsHolder(holder, low!.noticeId),
+      // The second case must still be free while the batch waits on the first in ID order.
+      holderWrites: holder => lockNoticeRowAsHolder(holder, high!.noticeId),
     })
     expect(intents.map(created => created.copyright_notice_id)).toEqual([
-      low!.noticeId,
       high!.noticeId,
+      low!.noticeId,
     ])
   })
 })

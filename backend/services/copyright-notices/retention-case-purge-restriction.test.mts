@@ -9,7 +9,10 @@ import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injec
 import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
 import { getTestPostgresBackendProcessId } from '@voucha/test-helpers/postgres-lock-wait'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
-import { runIsolatedCopyrightCasePurgePage } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-isolation'
+import { beginBoundedTransaction } from '@voucha/test-helpers'
+import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
+import { cutCopyrightCasePointerPage } from './retention-case-purge-pointers.mts'
+import { markTestCopyrightNoticeErased } from '@voucha/test-helpers/copyright-email-manual-association'
 import { readTestOwnedCopyrightSweepIds } from '@voucha/test-helpers/services/copyright-notices/sweep-ids'
 import { recordEuCopyrightStatementOfReasons } from './eu-reasons.mts'
 import { getEuParticipantNoticeDetail } from './read-models-territorial.mts'
@@ -46,30 +49,33 @@ describe('copyright case purge during restriction enforcement', () => {
       (await getEuParticipantNoticeDetail(noticeId, claimant, 'claimant', null))?.eu?.complaint
     expect(await readComplaint()).toMatchObject({ decision: { staff_disposition: 'maintain' } })
 
-    const purgeNow = new Date('2100-01-01T12:00:00.000Z')
-    const erased = await runIsolatedCopyrightCasePurgePage(
-      {
-        noticeId,
-        phase: 'evidence',
-        phaseIndex: 2,
-        afterId: null,
-        legalClockAt: null,
-        proofVersion: null,
-      },
-      purgeNow,
-    )
-    const predecessors = await runIsolatedCopyrightCasePurgePage(erased.data, purgeNow)
-    // Capture the owed assessment before phase 1 clears it, as the enforcement worker can.
     await expect(
       readTestOwnedCopyrightSweepIds(searchPendingCopyrightEnforcementAssessmentIds, assessmentId),
     ).resolves.toEqual([assessmentId])
-    const submissions = await runIsolatedCopyrightCasePurgePage(predecessors.data, purgeNow)
-    expect(submissions.data).toMatchObject({ phase: 'pointers', phaseIndex: 2 })
+    await using preparation = await beginBoundedTransaction({
+      connectionTimeoutMs: 5_000,
+      statementTimeoutMs: 20_000,
+    })
+    await lockCopyrightCaseForWrite(noticeId, preparation)
+    await markTestCopyrightNoticeErased(noticeId, preparation)
+    await cutCopyrightCasePointerPage(preparation, noticeId, 1, 20, null)
+    await preparation.commit()
+
+    const cutRedressPointer = async () => {
+      await using query = await beginBoundedTransaction({
+        connectionTimeoutMs: 5_000,
+        statementTimeoutMs: 20_000,
+      })
+      await lockCopyrightCaseForWrite(noticeId, query)
+      const result = await cutCopyrightCasePointerPage(query, noticeId, 2, 20, null)
+      await query.commit()
+      return result
+    }
 
     const restrictionReady = Promise.withResolvers<number>()
     const resumeRestriction = Promise.withResolvers<void>()
     const restore = afterPostgresTransactionQueryForTest(
-      '/* lockCopyrightActionGenerationForWrite */',
+      '/* lockCopyrightCaseForWrite */',
       values => values.includes(noticeId),
       async transaction => {
         restrictionReady.resolve(await getTestPostgresBackendProcessId(transaction))
@@ -98,19 +104,19 @@ describe('copyright case purge during restriction enforcement', () => {
           holderProcessId: await restrictionReady.promise,
           pool: 'write',
           lock: { kind: 'transaction' },
-          queryMarker: 'cutCopyrightCaseRedressPointers',
+          queryMarker: '/* lockCopyrightCaseForWrite */',
           releaseHolder: async () => {
             resumeRestriction.resolve()
           },
         },
         async waitForPurge => {
-          const purge = runIsolatedCopyrightCasePurgePage(submissions.data, purgeNow)
+          const purge = cutRedressPointer()
           await waitForPurge(purge)
           resumeRestriction.resolve()
           return purge
         },
       )
-      expect(page.data).toMatchObject({ phase: 'pointers', phaseIndex: 3 })
+      expect(page).toMatchObject({ nextPhaseIndex: 3, cut: 1 })
       expect(await restriction).toEqual([
         { status: 'rejected', reason: expect.objectContaining({ status: 422 }) },
       ])

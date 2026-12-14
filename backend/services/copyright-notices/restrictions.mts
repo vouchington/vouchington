@@ -1,5 +1,6 @@
+import { lockCopyrightRepeatInfringerReviewAccounts } from './repeat-infringer-locks.mts'
 import { lockCopyrightPlacementTransitions } from './action-delivery-placement-locking.mts'
-import { lockCopyrightActionGenerationForWrite } from './action-delivery-generation.mts'
+import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import { insertCopyrightActionIntent } from './action-intent-insertion.mts'
 import { beginTransaction } from '@data-stores/psql'
 import assert from 'http-assert'
@@ -30,7 +31,8 @@ export async function acceptCopyrightNoticeAndImposeRestriction(input: {
   )
   const target = targetRows[0]
   assert(target, 404, 'Copyright notice target not found')
-  await lockCopyrightActionGenerationForWrite(input.noticeId, transaction)
+  await lockCopyrightRepeatInfringerReviewAccounts(input.noticeId, transaction)
+  await lockCopyrightCaseForWrite(input.noticeId, transaction)
   const { rows: currentTargets } = await transaction<{ id: string; placement_revision: number }>(
     sql`/* acceptCopyrightNoticeAndImposeRestriction:recheckTarget */
     SELECT id, placement_revision

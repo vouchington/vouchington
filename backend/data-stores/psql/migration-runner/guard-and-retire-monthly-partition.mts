@@ -22,13 +22,6 @@ export async function guardAndRetireMonthlyPartition(
 ): Promise<PartitionDropRefusal | null> {
   const table = assertSafeSqlIdentifier(candidate.table)
   const partition = assertSafeSqlIdentifier(candidate.partition)
-  // Party writers update this generation before appending history. Fence them first so the
-  // final hold probe cannot miss an already-held account newly joining a case.
-  if (policy?.copyrightHistory) {
-    await transaction(
-      '/* cleanupPartitions:lockCopyrightParties */ LOCK TABLE copyright_notice_thread_party_generations IN SHARE MODE',
-    )
-  }
   // Ordinary DETACH needs ACCESS EXCLUSIVE on the parent, so take that final mode before the child
   // to avoid a lock-upgrade deadlock with concurrent readers and writers.
   await lockMonthlyPartitionParent(transaction, table)

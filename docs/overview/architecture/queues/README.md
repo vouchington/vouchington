@@ -158,6 +158,13 @@ already frozen that invoice's cap. This rare commit-order inversion is accepted:
 not rewrite a financial snapshot or increase an already allocated refund. Staff can inspect
 the retained evidence rather than treating provider timestamps as a global commit order.
 
+## Copyright case purge
+
+The PSQL worker commits relational erasure and storage claims together. Each activation processes
+one version page for one object. The active job yields with its original case ID until no claims
+remain. A failed delete leaves the claim for the normal retry policy. Monthly admission rediscovers
+claims after exhausted retries. Pausing deletion leaves pending claims intact.
+
 ## Legal cache removal
 
 Copyright withholds await legal cache eviction before marking the action complete. Failures

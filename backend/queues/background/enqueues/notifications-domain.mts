@@ -9,10 +9,7 @@ export const NOTIFICATIONS_DOMAIN = defineBackgroundDomain({
 
 export type EmptyNotificationsJobData = Record<string, never>
 export type CopyrightCasePurgeAdmissionData = {
-  pendingAccountAfterId?: string
-  pendingAccountsComplete?: boolean
-  caseCandidatesComplete?: boolean
-  orphanAfterId?: string
+  claimsAfter?: string
   after?: {
     jurisdiction: 'eu_dsa' | 'uk' | 'us_dmca'
     lastLegalActivityAt: string

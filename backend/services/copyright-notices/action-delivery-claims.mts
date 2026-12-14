@@ -1,7 +1,7 @@
 import { beginTransaction } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
-import { lockCopyrightActionGenerationForWrite } from './action-delivery-generation.mts'
+import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import type { CopyrightActionIntentRecord } from './types.mts'
 
 const MAX_ATTEMPTS = 5
@@ -30,7 +30,7 @@ export async function claimCopyrightActionIntent(
     )
   `)
   if (!eligible[0]) return null
-  await lockCopyrightActionGenerationForWrite(eligible[0].copyright_notice_id, transaction)
+  await lockCopyrightCaseForWrite(eligible[0].copyright_notice_id, transaction)
   const { rowCount: exhausted } = await transaction(sql`/* claimCopyrightActionIntent:exhausted */
     UPDATE copyright_notice_action_work_items
     SET completed_at = ${now}, completed_at_reason = 'failed',

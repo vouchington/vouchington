@@ -68,9 +68,7 @@ describe('reciprocal final user purges', () => {
       expect(next.result).toEqual({ deleted: 1, hasMore: false })
       const final = await Promise.all(scene.targets.map(readTestPurgeSceneState))
       expect(final.map(state => state.user)).toEqual([null, null])
-      expect(final.every(state => state.pending && state.clock?.purged_at instanceof Date)).toBe(
-        true,
-      )
+      expect(final.every(state => state.clock?.purged_at instanceof Date)).toBe(true)
       // The held account is untouched.
       expect(await readTestPurgeSceneState(scene.held)).toEqual(scene.heldBefore)
     },

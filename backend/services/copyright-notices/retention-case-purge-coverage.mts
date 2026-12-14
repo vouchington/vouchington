@@ -1,5 +1,5 @@
 import type { TransactionQuery } from '@data-stores/psql'
-import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
+import type { CopyrightCasePurgeState } from '../../queues/psql/types.mts'
 import {
   COPYRIGHT_CASE_GLOBAL_REPORT_FAMILIES,
   readCopyrightCaseGlobalReportCoveragePage,
@@ -12,15 +12,15 @@ import { enterCopyrightCasePurgePhase } from './retention-case-purge-phase-state
 
 export async function verifyCopyrightCaseReportCoveragePage(
   query: TransactionQuery,
-  data: CopyrightCasePurgeJobData,
+  data: CopyrightCasePurgeState,
   jurisdiction: string,
   pageSize: number,
-): Promise<{ data: CopyrightCasePurgeJobData; hasMore: boolean }> {
+): Promise<{ data: CopyrightCasePurgeState; hasMore: boolean }> {
   const globalFamily = COPYRIGHT_CASE_GLOBAL_REPORT_FAMILIES[data.phaseIndex]
   const euIndex = data.phaseIndex - COPYRIGHT_CASE_GLOBAL_REPORT_FAMILIES.length
   const euFamily = EU_REPORT_FACT_FAMILIES[euIndex]
   if (!globalFamily && (!euFamily || jurisdiction !== 'eu_dsa'))
-    return { data: enterCopyrightCasePurgePhase(data, 'evidence'), hasMore: true }
+    return { data: enterCopyrightCasePurgePhase(data, 'pointers'), hasMore: true }
   const page = globalFamily
     ? await readCopyrightCaseGlobalReportCoveragePage(
         query,

@@ -31,44 +31,61 @@ export async function seedPurgeCases(): Promise<string> {
       UNION ALL
       SELECT ($3::text || lpad(n::text, 12, '0'))::uuid, 'other', NOW() - INTERVAL '2800 days'
         FROM generate_series(1, 300) AS n
-    ) cases ON CONFLICT DO NOTHING`,
+    ) cases WHERE NOT EXISTS (SELECT 1 FROM copyright_notices existing WHERE existing.id = cases.id)`,
     [dueId, recentPrefix, otherPrefix, seedUser.id],
   )
-  // Finished purges leave no marker, so 20,000 identities carry none; three crashed ones leave the
-  // pending marker that the recovery reads through its partial index.
-  await write(
-    `/* seedExplainCopyrightPurgeFinished */
-    INSERT INTO retained_copyright_notice_identities (id)
-    SELECT (substr($1::text, 1, 24) || lpad(n::text, 12, '0'))::uuid
-    FROM generate_series(1, 20000) AS n ON CONFLICT DO NOTHING`,
-    [seedUuid(0, 'c2')],
-  )
-  await write(
-    `/* seedExplainCopyrightPurgeResidual */
-    INSERT INTO retained_copyright_notice_identities (id, case_deleted_at)
-    SELECT unnest($1::uuid[]), NOW() ON CONFLICT DO NOTHING`,
-    [[1, 2, 3].map(index => seedUuid(index, 'c1'))],
-  )
   await seedDueCaseEvidence(dueId)
-  // Prove keyed generation reads against unrelated cases without depending on update bloat.
+  const parties = Array.from({ length: 201 }, (_, i) => seedUuid(i, 'c2'))
   await write(
-    `/* seedExplainCopyrightPurgeGenerations */
-     WITH fixture_cases AS MATERIALIZED (
-       SELECT id FROM copyright_notices
-       WHERE claimant_user_id = $1::uuid AND policy_version = 'explain-fixture'
-     ), party_generations AS (
-       INSERT INTO copyright_notice_thread_party_generations (copyright_notice_id)
-       SELECT id FROM fixture_cases ON CONFLICT (copyright_notice_id) DO NOTHING
-     )
-     INSERT INTO copyright_notice_thread_blocker_generations (copyright_notice_id)
-     SELECT id FROM fixture_cases ON CONFLICT (copyright_notice_id) DO NOTHING`,
-    [seedUser.id],
+    `/* seedCopyrightPurgePartyUsers */
+    INSERT INTO retained_user_identities (id)
+    SELECT unnest($1::uuid[]) ON CONFLICT DO NOTHING`,
+    [parties],
   )
   await write(
-    `/* seedExplainCopyrightPurgeCases:analyze */
-    ANALYZE copyright_notices, retained_copyright_notice_identities,
-      copyright_notice_thread_party_generations, copyright_notice_thread_blocker_generations`,
+    `/* seedCopyrightPurgeParties */
+    INSERT INTO copyright_notice_party_identities (copyright_notice_id, account_user_id)
+    SELECT $1, unnest($2::uuid[]) ON CONFLICT DO NOTHING`,
+    [dueId, parties],
   )
+  // Keep the party lookup selective even when the due case spans several keyset pages.
+  await write(
+    `/* seedCopyrightPurgeUnrelatedParties */
+    INSERT INTO copyright_notice_party_identities (copyright_notice_id, account_user_id)
+    SELECT ($1::text || lpad(n::text, 12, '0'))::uuid, party.id
+    FROM generate_series(1, 100) AS n CROSS JOIN unnest($2::uuid[]) AS party(id)
+    ON CONFLICT DO NOTHING`,
+    [recentPrefix, parties.slice(0, 100)],
+  )
+  await write(
+    `/* seedCopyrightPurgeOtherSubmissions */
+    INSERT INTO copyright_notice_submissions
+      (id, copyright_notice_id, kind, received_at, source_kind, body_ciphertext)
+    SELECT ($1::text || lpad(n::text, 12, '0'))::uuid,
+      ($2::text || lpad((1 + n % 300)::text, 12, '0'))::uuid,
+      'supplement', NOW(), 'staff', 'explain'
+    FROM generate_series(1, 10000) AS n ON CONFLICT DO NOTHING`,
+    [seedUuid(0, 'c3').slice(0, 24), recentPrefix],
+  )
+  await write(
+    `/* seedCopyrightPurgeOtherHolds */
+    INSERT INTO copyright_case_preservation_holds (id, copyright_notice_id, kind, placed_by_id)
+    SELECT ($1::text || lpad(n::text, 12, '0'))::uuid,
+      ($2::text || lpad(n::text, 12, '0'))::uuid, 'court_request', $3::uuid
+    FROM generate_series(1, 300) AS n ON CONFLICT DO NOTHING`,
+    [seedUuid(0, 'c8').slice(0, 24), recentPrefix, seedUser.id],
+  )
+  await write(
+    `/* seedCopyrightPurgeClaims */
+    INSERT INTO copyright_notice_storage_objects (storage_key, is_deletion_claimed, case_purge_key)
+    SELECT 'explain-claim-' || n, true, keys.id
+    FROM unnest($1::uuid[]) WITH ORDINALITY AS keys(id,n)
+    ON CONFLICT (storage_key) DO NOTHING`,
+    [Array.from({ length: 100 }, (_, i) => seedUuid(Math.floor(i / 2), 'c1'))],
+  )
+  await write(`/* seedExplainCopyrightPurgeCases:analyze */
+    ANALYZE copyright_notices, copyright_notice_storage_objects, copyright_notice_party_identities,
+      copyright_notice_submissions, copyright_case_preservation_holds`)
   return dueId
 }
 

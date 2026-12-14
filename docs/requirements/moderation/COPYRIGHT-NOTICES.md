@@ -225,35 +225,35 @@ the hold that was placed, and starts a new six-year window.
 
 Final case and redress outcomes remain on their owners while those owners exist. The six-year policy includes EU and UK lifecycle and staff-review history and
 records advisor review with owner approval.
-Detailed lifecycle, assessment, recommendation, and review history expires through guarded monthly partition
-retirement after the owner-approved six-year window. Recommendation history also expires when
-its private intake was erased earlier; retained review provenance cannot keep the full agent
-output indefinitely. Retained identities preserve protocol
-references without authorizing deleted records. Form intakes are created with a required notice
-foreign key, so there is no unlinked form-intake state to sweep.
+The case purge removes detailed lifecycle, assessment, recommendation, and review history with
+the case. While a restriction, incident, or hold keeps the case active, its detailed history and
+encrypted staff rationales remain available. Retained identities preserve protocol references
+without authorizing deleted records. Form intakes have a required case foreign key.
 
 GDPR and UK GDPR need real deletion or anonymisation when the legal period ends. The US side must
 keep records while repeat-infringer review, restoration, limitation, or litigation work remains.
 The approved case clock retains each jurisdiction for six calendar years after its latest legal
 activity, including the final decision's complaint window. A new legal fact or hold release advances
-that clock. Detailed history has its own guarded partition retirement until the case is purged.
+that clock. A monthly job checks the parties and case under lock. It deletes case records in child-first
+order and commits claims for evidence objects whose last references it removes. It deletes the
+claimed object versions after that commit. A failed deletion leaves its claim available for retry.
 
 - Staff may preserve a case for overlapping written litigation threats or court and regulator
-  requests, including after evidence deletion has started. Each page checks the current hold and
-  account state before removing anything else.
+  requests. Hold placement waits for an active purge on the same case. A hold that wins the lock keeps the
+  case and its objects. Once the case purge commits, the case is gone and object deletion can finish.
 - A party account's hold release and final deletion extend the case clock even after the account's
   shorter audit history has expired. The retained account identity carries these dates without
   granting access to the deleted account.
 - Open queue work, a deadline, active restriction, operative incident, pending delivery, live guest
   capability, unresolved complaint or dispute, pending thread-linked reply, or preservation hold
   prevents case purge. Frozen statutory reports keep their published nonpersonal figures.
-- The case job removes every version and delete marker of exclusive evidence objects before it
-  deletes case rows. It keeps the initial replay anchors until the atomic case deletion, so an
-  identical application request still replays its original result while the case exists and can
-  start a new case after purge. The erased intake row retains its SES key so a replay cannot recreate the email.
-- Each job run reads and deletes a bounded page. A failed or interrupted page is retried from its
-  stable job identity; a new hold or legal fact restarts verification. The existing operator switch
-  can pause the purge during an incident. See the [runbook](../../runbooks/copyright-notices.md#copyright-case-purge).
+- The job keeps the initial replay anchors until the atomic case deletion. An identical application
+  request still replays its original result while the case exists and can start a new case after
+  purge. The erased intake row retains its SES key so a replay cannot recreate the email.
+- A deadline bounds the single transaction. A rollback leaves the case and evidence intact, and a
+  retry rechecks holds and eligibility from the beginning. After commit, retries resume the claimed
+  object deletions. See the [runbook](../../runbooks/copyright-notices.md#copyright-case-purge) for
+  the evidence deletion pause and recovery steps.
 
 ## Activation gates
 

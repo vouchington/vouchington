@@ -5,7 +5,7 @@ import type { PrivateUser } from '@services/users/types'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
-import type { LockedCopyrightGeneration } from './action-delivery-generation.mts'
+import type { LockedCopyrightCase } from './case-write-lock.mts'
 import { appendCopyrightSubmissionAssessmentInTransaction } from './compliance.mts'
 import { getAutomaticEnforcementSince } from './automatic-withholding-since.mts'
 import { enforceCopyrightAssessment } from './enforce-assessment.mts'
@@ -108,7 +108,7 @@ async function getOrCreateHumanAssessment(
   currentUser: PrivateUser,
   is_accepted: boolean,
   transaction: Awaited<ReturnType<typeof beginTransaction>>,
-  locked: LockedCopyrightGeneration,
+  locked: LockedCopyrightCase,
 ): Promise<string> {
   const existing = await getCurrentAssessment(submissionId, transaction)
   if (
