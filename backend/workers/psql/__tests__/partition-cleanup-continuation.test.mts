@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { MAX_DRAIN_STATEMENTS_PER_TABLE } from '@data-stores/psql/migration-runner/drain-monthly-partition-sql'
+import { buildDrainStatements } from '@data-stores/psql/migration-runner/drain-monthly-partition-sql'
 import {
   PARTITION_DRAIN_LIMITS,
   getPartitionDrainOptions,
@@ -138,7 +138,9 @@ describe('monthly partition cleanup continuation', () => {
   })
 
   it('enforces the minimum crawls drain budget when loading DynamicConfig options', () => {
-    expect(PARTITION_DRAIN_LIMITS.minBatches).toBe(MAX_DRAIN_STATEMENTS_PER_TABLE)
+    expect(PARTITION_DRAIN_LIMITS.minBatches).toBe(
+      buildDrainStatements('crawls', 'crawls__p_2026_01').length,
+    )
 
     const restoreTooLow = overrideDynamicConfigFieldsForTest(partitionCleanupConfig, {
       drain_max_batches: 3,

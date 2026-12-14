@@ -56,8 +56,6 @@ const CRAWL_POINTER_CLEAR_TARGETS = [
   ],
 ] as const
 
-export const MAX_DRAIN_STATEMENTS_PER_TABLE = CRAWL_POINTER_CLEAR_TARGETS.length + 1
-
 export function buildDrainStatements(
   table: 'crawl_chunks' | 'crawls',
   partition: string,
