@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
 import { makeRssFeedItem, makeRssFeedItemTopic } from '@/test-helpers/api-responses'
@@ -15,12 +15,14 @@ vi.mock(
   () => navMockModule as unknown as typeof import('next/navigation'),
 )
 
-const mockAuthState = vi.hoisted(() => ({ isAuthenticated: true }))
+const mockUseAuth = vi.hoisted(() =>
+  vi.fn<() => { isAuthenticated: boolean }>(() => ({ isAuthenticated: true })),
+)
 vi.mock(
   import('@/lib/auth/context'),
   () =>
     ({
-      useAuth: () => ({ isAuthenticated: mockAuthState.isAuthenticated }),
+      useAuth: mockUseAuth,
     }) as unknown as typeof import('@/lib/auth/context'),
 )
 
@@ -198,7 +200,10 @@ describe('NewsItemActions hide/save buttons and leading/trailing actions', () =>
   })
 
   it('does not render an empty modal footer desktop actions wrapper', () => {
-    mockAuthState.isAuthenticated = false
+    mockUseAuth.mockReturnValue({ isAuthenticated: false })
+    onTestFinished(() => {
+      mockUseAuth.mockReset()
+    })
     const { container } = render(
       <NewsItemActions
         item={MOCK_ITEM}
@@ -211,7 +216,6 @@ describe('NewsItemActions hide/save buttons and leading/trailing actions', () =>
     expect(
       container.querySelector('[data-pw="rss-feed-item-modal-more-actions-button"]'),
     ).toBeNull()
-    mockAuthState.isAuthenticated = true
   })
   it('renders community discussions menu when community target is provided', () => {
     render(

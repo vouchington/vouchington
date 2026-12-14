@@ -11,12 +11,14 @@ vi.mock(
     }) as unknown as typeof import('@/components/shared/username-required-dialog'),
 )
 
-const mockAuthState = vi.hoisted(() => ({ isAuthenticated: true }))
+const mockUseAuth = vi.hoisted(() =>
+  vi.fn<() => { isAuthenticated: boolean }>(() => ({ isAuthenticated: true })),
+)
 vi.mock(
   import('@/lib/auth/context'),
   () =>
     ({
-      useAuth: () => mockAuthState,
+      useAuth: mockUseAuth,
     }) as unknown as typeof import('@/lib/auth/context'),
 )
 
@@ -49,10 +51,10 @@ function makePost(id: string, title: string) {
 
 describe('NewsDiscussMenu', () => {
   afterEach(() => {
-    mockAuthState.isAuthenticated = true
+    mockUseAuth.mockReset()
   })
   it('returns null when totalActions === 0 (signed-out, no posts)', () => {
-    mockAuthState.isAuthenticated = false
+    mockUseAuth.mockReturnValue({ isAuthenticated: false })
     const { container } = render(
       <NewsDiscussMenu
         relatedPosts={[]}
@@ -63,7 +65,7 @@ describe('NewsDiscussMenu', () => {
   })
 
   it('shows label "3 Posts" when n=3', () => {
-    mockAuthState.isAuthenticated = false
+    mockUseAuth.mockReturnValue({ isAuthenticated: false })
     render(
       <NewsDiscussMenu
         relatedPosts={[makePost('p1', 'P1'), makePost('p2', 'P2'), makePost('p3', 'P3')]}
@@ -89,7 +91,7 @@ describe('NewsDiscussMenu', () => {
   })
 
   it('collapses to single post link button when 1 post and no other actions', () => {
-    mockAuthState.isAuthenticated = false
+    mockUseAuth.mockReturnValue({ isAuthenticated: false })
     const { container } = render(
       <NewsDiscussMenu
         relatedPosts={[makePost('p1', 'My Discussion')]}
@@ -115,7 +117,7 @@ describe('NewsDiscussMenu', () => {
   })
 
   it('renders post links when signed-out and has posts', () => {
-    mockAuthState.isAuthenticated = false
+    mockUseAuth.mockReturnValue({ isAuthenticated: false })
     render(
       <NewsDiscussMenu
         relatedPosts={[makePost('p1', 'Signed-out Post')]}

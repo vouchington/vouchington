@@ -1,6 +1,6 @@
 import {
   MOCK_ITEM,
-  mockAuthState,
+  mockUseAuth,
 } from '@/test-helpers/components/news/news-item-actions-buttons.mock-support'
 
 import { afterEach, describe, expect, it } from 'vitest'
@@ -10,7 +10,7 @@ import { NewsItemActions } from '../news-item-actions'
 
 describe('NewsItemActions hide/save buttons and leading/trailing actions', () => {
   afterEach(() => {
-    mockAuthState.isAuthenticated = true
+    mockUseAuth.mockReset()
   })
 
   it('always renders NewsDiscussMenu', () => {
@@ -35,7 +35,7 @@ describe('NewsItemActions hide/save buttons and leading/trailing actions', () =>
   })
 
   it('does NOT render HideButton when not logged in', () => {
-    mockAuthState.isAuthenticated = false
+    mockUseAuth.mockReturnValue({ isAuthenticated: false })
     render(
       <NewsItemActions
         item={MOCK_ITEM}

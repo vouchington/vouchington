@@ -12,14 +12,7 @@ interface CapturedActionsProps {
   communityDiscussionUrls?: NewsCommunityDiscussionUrl[]
 }
 
-interface CapturedCommunityActionProps {
-  fixedCommunity?: { slug: string }
-}
-
-const { capturedActions, capturedCommunityActions } = vi.hoisted(() => ({
-  capturedActions: [] as CapturedActionsProps[],
-  capturedCommunityActions: [] as CapturedCommunityActionProps[],
-}))
+const captureActions = vi.hoisted(() => vi.fn<(props: CapturedActionsProps) => void>())
 
 vi.mock(
   import('next/navigation'),
@@ -127,14 +120,13 @@ vi.mock(import('@/lib/api/client/elections'), () => ({
 
 vi.mock(import('../news-item-actions'), () => ({
   NewsItemActions: (props: CapturedActionsProps) => {
-    capturedActions.push(props)
+    captureActions(props)
     return <div data-testid={`actions-${props.item.id}`} />
   },
 }))
 
 vi.mock(import('@/components/news/news-community-discussion-action'), () => ({
-  NewsCommunityDiscussionAction: (props: CapturedCommunityActionProps) => {
-    capturedCommunityActions.push(props)
+  NewsCommunityDiscussionAction: () => {
     return <div data-testid='community-discussion-menu-action' />
   },
 }))
@@ -171,9 +163,6 @@ const story: Story = {
 
 describe('NewsItemCluster community discussion actions', () => {
   it('passes all visible story URLs to expanded story item actions', () => {
-    capturedActions.length = 0
-    capturedCommunityActions.length = 0
-
     render(
       <NewsItemCluster
         primary={makeItem('primary')}
@@ -190,7 +179,9 @@ describe('NewsItemCluster community discussion actions', () => {
       />,
     )
 
-    const relatedActions = capturedActions.find(props => props.item.id === 'related')
+    const relatedActions = captureActions.mock.calls.find(
+      ([props]) => props.item.id === 'related',
+    )?.[0]
     expect(relatedActions?.communityDiscussionUrls).toEqual([
       { id: 'url-primary', url: 'https://example.com/primary' },
       { id: 'url-related', url: 'https://example.com/related' },
