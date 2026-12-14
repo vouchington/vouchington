@@ -13,6 +13,7 @@ import {
 } from '@voucha/test-helpers/copyright-trusted-flaggers'
 import { createCopyrightFormFixture } from '@voucha/test-helpers/copyright-route-fixtures'
 import { createCopyrightFormIntake } from '@services/copyright-notices'
+import { listCopyrightStaffQueuePage } from '@services/copyright-notices/staff-queue-page'
 import { copyrightConfig } from '@services/copyright-notices/config'
 import { withdrawCopyrightJurisdictionPolicyApproval } from '@services/copyright-notices/jurisdiction-policy'
 import {
@@ -114,60 +115,61 @@ describe('trusted-flagger staff queue priority', () => {
     })
 
     const ownedIds = [unmatched, boosted, outOfArea, missed]
-    await withCopyrightStaffQueueHttp(
-      moderator,
-      async ({ read, rejectPriorCursor, assertInterleaving }) => {
-        restoreConfig = overrideDynamicConfigFieldsForTest(copyrightConfig, {
-          trustedFlaggerPriority: false,
-        })
-        await assertInterleaving(unmatched, interleavingControl, boosted, false)
-        const off = await read(ownedIds, false, 100)
-        expect(off.copyright_notices.map(item => item.id)).toEqual([
-          missed,
-          unmatched,
-          boosted,
-          outOfArea,
-        ])
+    // Other tests commit notices between urgency tiers. Scope cross-tier reads to
+    // these fixtures so each unrelated notice cannot add another page.
+    const noticeIds = [...ownedIds, interleavingControl]
+    restoreConfig = overrideDynamicConfigFieldsForTest(copyrightConfig, {
+      trustedFlaggerPriority: false,
+    })
+    const off = await listCopyrightStaffQueuePage(moderator, { noticeIds, limit: noticeIds.length })
+    expect(off.copyright_notices.map(item => item.id)).toEqual([
+      missed,
+      unmatched,
+      interleavingControl,
+      boosted,
+      outOfArea,
+    ])
 
-        restoreConfig()
-        restoreConfig = overrideDynamicConfigFieldsForTest(copyrightConfig, {
-          trustedFlaggerPriority: true,
-        })
-        const on = await read(ownedIds, true, 100)
-        expect(on.copyright_notices.map(item => item.id)).toEqual([
-          missed,
-          boosted,
-          unmatched,
-          outOfArea,
-        ])
-        expect(on.copyright_notices[0]).toMatchObject({ id: missed, reasons: ['deadline_missed'] })
-        expect(on.copyright_notices[1]).toMatchObject({
-          id: boosted,
-          reasons: ['territorial_notice_review'],
-        })
-        const effects = await Promise.all(ownedIds.map(readTestTrustedFlaggerNoticeEffects))
-        for (const effect of effects) {
-          expect(effect).toEqual({
-            hasDecision: false,
-            hasRestriction: false,
-          })
-        }
+    restoreConfig()
+    restoreConfig = overrideDynamicConfigFieldsForTest(copyrightConfig, {
+      trustedFlaggerPriority: true,
+    })
+    const on = await listCopyrightStaffQueuePage(moderator, { noticeIds, limit: noticeIds.length })
+    const expected = [missed, boosted, unmatched, interleavingControl, outOfArea]
+    expect(on.copyright_notices.map(item => item.id)).toEqual(expected)
+    expect(on.copyright_notices[0]).toMatchObject({ id: missed, reasons: ['deadline_missed'] })
+    expect(on.copyright_notices[1]).toMatchObject({
+      id: boosted,
+      reasons: ['territorial_notice_review'],
+    })
+    const effects = await Promise.all(ownedIds.map(readTestTrustedFlaggerNoticeEffects))
+    for (const effect of effects) {
+      expect(effect).toEqual({
+        hasDecision: false,
+        hasRestriction: false,
+      })
+    }
 
-        const walk = await read(ownedIds, true, 1)
-        const walked = walk.copyright_notices.map(item => item.id)
-        expect(walked).toEqual([missed, boosted, unmatched, outOfArea])
-        expect(new Set(walked).size).toBe(walked.length)
-        expect(walk.observedIds).toContain(interleavingControl)
+    let after: string | undefined
+    for (const id of expected) {
+      const page = await listCopyrightStaffQueuePage(moderator, { noticeIds, limit: 1, after })
+      expect(page.copyright_notices.map(item => item.id)).toEqual([id])
+      expect(page.page_info.has_next_page).toBe(id !== outOfArea)
+      after = page.page_info.end_cursor ?? undefined
+    }
 
-        const priorCursor = encodeScopedTierPreciseUuidCursor(
-          '2026-01-01T00:00:00.000000Z',
-          2,
-          crypto.randomUUID(),
-          priorQueueCursorScope,
-        )
-        await rejectPriorCursor(priorCursor)
-      },
-    )
+    await withCopyrightStaffQueueHttp(moderator, async ({ read, rejectPriorCursor }) => {
+      const page = await read([boosted], true, 1)
+      expect(page.observedIds).toEqual([boosted])
+
+      const priorCursor = encodeScopedTierPreciseUuidCursor(
+        '2026-01-01T00:00:00.000000Z',
+        2,
+        crypto.randomUUID(),
+        priorQueueCursorScope,
+      )
+      await rejectPriorCursor(priorCursor)
+    })
     expect(await withdrawCopyrightJurisdictionPolicyApproval(administrator, approval.id)).toEqual({
       id: expect.any(String),
     })
