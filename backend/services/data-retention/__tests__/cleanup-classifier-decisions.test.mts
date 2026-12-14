@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { OwnedTransaction } from '@data-stores/psql'
 import type { SQLStatement } from 'sql-template-strings'
 import {
@@ -8,15 +8,15 @@ import {
 
 describe('classifier decision parent retention', () => {
   it('keeps calls and batches while any live run, result, or child still references them', async () => {
-    const statements: SQLStatement[] = []
-    const query = (async (statement: SQLStatement) => {
-      statements.push(statement)
-      return { rowCount: 0, rows: [] }
-    }) as unknown as OwnedTransaction
+    const execute = vi
+      .fn<(statement: SQLStatement) => Promise<{ rowCount: number; rows: never[] }>>()
+      .mockResolvedValue({ rowCount: 0, rows: [] })
+    const query = execute as unknown as OwnedTransaction
     const ids = ['00000000-0000-7000-8000-000000000001']
 
     expect(await deleteOldClassifierCalls(query, ids)).toBe(0)
     expect(await deleteOldClassifierBatches(query, ids)).toBe(0)
+    const statements = execute.mock.calls.map(([statement]) => statement)
     expect(statements).toHaveLength(2)
     const [calls, batches] = statements
     for (const statement of [calls!, batches!]) {

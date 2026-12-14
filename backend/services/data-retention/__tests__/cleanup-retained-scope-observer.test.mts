@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { v7 } from 'uuid'
 import { electedRelationMetadata } from '@services/users/relation-impact-targets'
 import { hasTestRetainedIdentityRoot, insertTestRetainedIdentityRoot } from '@voucha/test-helpers'
@@ -24,13 +24,10 @@ async function observe<T>(
   run: () => Promise<T>,
   observer?: (event: SharedDbScopeEvent) => void,
 ): Promise<{ result: T; events: SharedDbScopeEvent[] }> {
-  const events: SharedDbScopeEvent[] = []
-  const dispose = sharedDbScopeGuard.installObserver(event => {
-    events.push(event)
-    observer?.(event)
-  })
+  const record = vi.fn<(event: SharedDbScopeEvent) => void>(event => observer?.(event))
+  const dispose = sharedDbScopeGuard.installObserver(record)
   try {
-    return { result: await run(), events }
+    return { result: await run(), events: record.mock.calls.map(([event]) => event) }
   } finally {
     dispose()
   }

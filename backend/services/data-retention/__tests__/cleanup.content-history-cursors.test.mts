@@ -51,12 +51,12 @@ async function prepareFamily(kind: ContentHistoryKind, start: number) {
   const prior = await snapshotHistoryCursorForTest(kind)
   onTestFinished(() => restoreHistoryCursorForTest(kind, prior))
   await restoreHistoryCursorForTest(kind, null)
-  const ids: string[] = []
+  let ids: string[] = []
   onTestFinished(() => cleanupHistoryFixtureIds(kind, ids))
   const insert = await contentWriter(kind)
   async function add(offset: number) {
     const id = await insert(new Date(start + offset))
-    ids.push(id)
+    ids = [...ids, id]
     return id
   }
   const first = await add(1)

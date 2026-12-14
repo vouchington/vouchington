@@ -54,7 +54,7 @@ async function deleteCompletedImportPage(
      FROM import_retention_cursors WHERE family = $1::import_retention_families FOR UPDATE`,
     [family],
   )
-  const cursor = cursorRows[0]!
+  let cursor = cursorRows[0]!
   let batchId = family === 'admin' ? cursor.admin_batch_id : cursor.rss_batch_id
 
   async function updateCursor(): Promise<void> {
@@ -106,12 +106,14 @@ async function deleteCompletedImportPage(
       await query.commit()
       return { deleted: 0, hasMore: false, continuation: null }
     }
-    resetImportRetentionCursor(family, cursor)
+    cursor = resetImportRetentionCursor(family, cursor)
     await updateCursor()
   }
   let deleted = 0
   if (cursor.phase === 'discoveries') {
-    deleted = await deleteImportDiscoveryPage(query, batchId, cursor, batchSize)
+    const discovery = await deleteImportDiscoveryPage(query, batchId, cursor, batchSize)
+    deleted = discovery.deleted
+    cursor = discovery.cursor
   } else if (cursor.phase === 'rows') {
     const { rows } = await query<{ id: string }>(
       family === 'admin'
@@ -136,11 +138,10 @@ async function deleteCompletedImportPage(
         [batchId, page.map(row => row.id)],
       )
       deleted = rowCount ?? 0
-      cursor.cursor_row_id = page.at(-1)!.id
+      cursor = { ...cursor, cursor_row_id: page.at(-1)!.id }
     }
     if (rows.length <= batchSize) {
-      cursor.phase = 'batch'
-      cursor.cursor_row_id = null
+      cursor = { ...cursor, phase: 'batch', cursor_row_id: null }
     }
   } else {
     const { rowCount } = await query(
@@ -157,7 +158,7 @@ async function deleteCompletedImportPage(
     )
     deleted = rowCount ?? 0
     if (deleted > 0) batchId = null
-    resetImportRetentionCursor(family, cursor)
+    cursor = resetImportRetentionCursor(family, cursor)
   }
   await updateCursor()
   let hasMore = batchId !== null

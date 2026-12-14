@@ -1297,6 +1297,26 @@
   },
   "overrides": [
     {
+      "files": ["**/backend/services/data-retention/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": [
+        "**/backend/services/data-retention/{cleanup-batches,cleanup-soft-deleted-user,cleanup-user-preserved-rows}.mts"
+      ],
+      "rules": {
+        // User purge stages debit one shared row limit so later stages and candidates cannot spend the same allowance twice.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["budget"] }]
+      }
+    },
+    {
+      "files": ["**/backend/services/data-retention/cleanup-histories*.mts"],
+      "rules": {
+        // Both history passes append to the run's error list so a later prerequisite failure cannot hide earlier failures.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["deferredFailures"] }]
+      }
+    },
+    {
       "files": ["**/backend/services/eval-runner/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

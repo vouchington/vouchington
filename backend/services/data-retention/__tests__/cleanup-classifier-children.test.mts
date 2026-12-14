@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { OwnedTransaction } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import type { SQLStatement } from 'sql-template-strings'
@@ -18,15 +18,20 @@ type Progress = {
 }
 
 function capturePage(progress: Progress, pageRows: Record<string, unknown>[], deleted: number) {
-  const statements: SQLStatement[] = []
-  const query = (async (statement: SQLStatement) => {
-    statements.push(statement)
-    if (statement.text.includes('readClassifierChildCursor')) return { rows: [progress] }
-    if (statement.text.includes('listClassifier')) return { rows: pageRows }
-    if (statement.text.includes('deleteTerminal')) return { rowCount: deleted, rows: [] }
-    return { rows: [], rowCount: 0 }
-  }) as unknown as OwnedTransaction
-  return { query, statements }
+  const query = vi.fn<(statement: SQLStatement) => Promise<{ rows: unknown[]; rowCount?: number }>>(
+    async statement => {
+      if (statement.text.includes('readClassifierChildCursor')) return { rows: [progress] }
+      if (statement.text.includes('listClassifier')) return { rows: pageRows }
+      if (statement.text.includes('deleteTerminal')) return { rowCount: deleted, rows: [] }
+      return { rows: [], rowCount: 0 }
+    },
+  )
+  return {
+    query: query as unknown as OwnedTransaction,
+    get statements() {
+      return query.mock.calls.map(([statement]) => statement)
+    },
+  }
 }
 
 function statementFor(statements: SQLStatement[], marker: string): SQLStatement {

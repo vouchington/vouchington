@@ -7,7 +7,7 @@ export async function deleteImportDiscoveryPage(
   batchId: string,
   cursor: Cursor,
   batchSize: number,
-): Promise<number> {
+): Promise<{ deleted: number; cursor: Cursor }> {
   let deleted = 0
   const { rows } = await query<{ import_row_id: string; discovery_url_id: string }>(
     `/* selectImportDiscoveryRetentionPage */
@@ -25,7 +25,6 @@ export async function deleteImportDiscoveryPage(
   )
   const page = rows.slice(0, batchSize)
   if (page.length > 0) {
-    const last = page.at(-1)!
     const { rowCount } = await query(
       `/* deleteImportDiscoveryRetentionPage */
          DELETE FROM user_rss_feed_import_row_discoveries
@@ -35,13 +34,17 @@ export async function deleteImportDiscoveryPage(
       [batchId, page.map(row => row.import_row_id), page.map(row => row.discovery_url_id)],
     )
     deleted = rowCount ?? 0
-    cursor.cursor_row_id = last.import_row_id
-    cursor.cursor_discovery_url_id = last.discovery_url_id
   }
-  if (rows.length <= batchSize) {
-    cursor.phase = 'rows'
-    cursor.cursor_row_id = null
-    cursor.cursor_discovery_url_id = null
+  const last = page.at(-1)
+  return {
+    deleted,
+    cursor:
+      last && rows.length > batchSize
+        ? {
+            ...cursor,
+            cursor_row_id: last.import_row_id,
+            cursor_discovery_url_id: last.discovery_url_id,
+          }
+        : { ...cursor, phase: 'rows', cursor_row_id: null, cursor_discovery_url_id: null },
   }
-  return deleted
 }
