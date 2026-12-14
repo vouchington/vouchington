@@ -10,12 +10,16 @@ import {
 } from '@/lib/api/client/embedding-calibration'
 import { EmbeddingCurve } from './embedding-curve'
 
+const shortcuts = new Map<string, 'same' | 'different' | 'skip'>([
+  ['s', 'same'],
+  ['d', 'different'],
+  ['k', 'skip'],
+])
 export function EmbeddingCalibration() {
   const [field, setField] = useState<Field>('story_distance')
   const [data, setData] = useState<Report>()
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
-  const review = useRef<HTMLSelectElement>(null)
   const busy = useRef(false)
   const [editing, setEditing] = useState('')
   const pair = data?.rows.find(row => !row.stale && (editing ? row.id === editing : !row.label))
@@ -46,17 +50,12 @@ export function EmbeddingCalibration() {
         event.metaKey ||
         event.ctrlKey ||
         event.repeat ||
-        (event.target instanceof HTMLSelectElement && event.target !== review.current) ||
+        event.target instanceof HTMLSelectElement ||
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement
       )
         return
-      const shortcuts: Record<string, 'same' | 'different' | 'skip'> = {
-        s: 'same',
-        d: 'different',
-        k: 'skip',
-      }
-      const label = shortcuts[event.key]
+      const label = shortcuts.get(event.key)
       if (label) {
         event.preventDefault()
         void perform({ action: 'label', id: pair.id, label })
@@ -98,35 +97,35 @@ export function EmbeddingCalibration() {
             Sample pairs
           </Button>
           {data.rows.some(row => row.stale) && (
-            <p>
-              The model or item changed. Sample again to refresh scores. Unchanged items keep their
-              labels.
-            </p>
+            <p>Stale scores are excluded. Sample again to refresh them.</p>
           )}
-          <label className='block'>
-            Review a label{' '}
-            <select
-              className='max-w-full'
-              ref={review}
-              value={editing}
-              onChange={event => setEditing(event.target.value)}
-            >
-              <option value=''>Next unlabelled pair</option>
+          <details>
+            <summary className='cursor-pointer'>Review a label</summary>
+            <div className='max-h-48 overflow-y-auto'>
+              <Button
+                variant='outline'
+                onClick={() => setEditing('')}
+              >
+                Next unlabelled pair
+              </Button>
               {data.rows.map(
                 row =>
                   row.label &&
                   !row.stale && (
-                    <option
+                    <button
+                      type='button'
                       key={row.id}
-                      value={row.id}
+                      aria-pressed={editing === row.id}
+                      className='block w-full break-words border-b p-2 text-left aria-pressed:bg-muted'
+                      onClick={() => setEditing(row.id)}
                     >
                       {row.label} · {row.left_text?.slice(0, 40) ?? 'Untitled'} /{' '}
                       {row.right_text?.slice(0, 40) ?? 'Untitled'}
-                    </option>
+                    </button>
                   ),
               )}
-            </select>
-          </label>
+            </div>
+          </details>
           {pair && (
             <section className='space-y-3'>
               <div className='grid gap-3 sm:grid-cols-2'>
