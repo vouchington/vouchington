@@ -72,17 +72,17 @@ export async function retireCopyrightReceiptReviewPage(
   // no-mistakes-disable-next-line query-reached-per-item: each capped delete drains child holds while their final review facts still exist for the hold trigger.
   await drainBatchedWrite(batchSize, async limit => {
     const { rowCount } = await transaction(sql`/* deleteExpiredCopyrightReceiptPreservationHolds */
-      -- no-mistakes-bound postgres-bounded-statements rows<=5000: The limited subquery selects hold primary keys. The page validates the batch size before running any SQL.
+      WITH expired_holds AS (
+        SELECT hold.id
+        FROM copyright_email_receipt_preservation_holds hold
+        WHERE hold.copyright_notice_email_intake_id = ANY(${ids}::uuid[])
+          AND hold.released_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - make_interval(years => 6)) AT TIME ZONE 'UTC'
+          AND fn_copyright_receipt_review_retirement_eligible(hold.copyright_notice_email_intake_id)
+        LIMIT ${limit}
+      )
       DELETE FROM copyright_email_receipt_preservation_holds
-      WHERE copyright_notice_email_intake_id = ANY(${ids}::uuid[])
-        AND id IN (
-          SELECT hold.id
-          FROM copyright_email_receipt_preservation_holds hold
-          WHERE hold.copyright_notice_email_intake_id = ANY(${ids}::uuid[])
-            AND hold.released_at <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - make_interval(years => 6)) AT TIME ZONE 'UTC'
-            AND fn_copyright_receipt_review_retirement_eligible(hold.copyright_notice_email_intake_id)
-          LIMIT ${limit}
-        )`)
+      WHERE id IN (SELECT id FROM expired_holds)
+        AND copyright_notice_email_intake_id = ANY(${ids}::uuid[])`)
     return rowCount ?? 0
   })
   // Filter the locked page before probing either child index. Recheck in each statement
