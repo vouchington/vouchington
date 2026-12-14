@@ -30,7 +30,6 @@ export async function getExistingHashtagSources(
 ): Promise<ExistingHashtagSource[]> {
   const { rows } = await write<ExistingHashtagSource>(
     `/* getExistingHashtagSources */
-      -- no-mistakes-bound postgres-bounded-statements rows<=60: Post validation enforces MAX_MANUAL_TAGS = 20. The unique (post_id, topic_alias_id, source) key allows one row for each of the three source kinds per alias.
       SELECT contributor_user_id, source, topic_alias_id, authored_token
       FROM post_topic_alias_sources
       WHERE post_id = $1`,
