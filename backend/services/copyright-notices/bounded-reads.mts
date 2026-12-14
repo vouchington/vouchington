@@ -49,7 +49,7 @@ export async function selectSubmissionTargetIds(
   submissionId: string,
 ): Promise<string[]> {
   const targets = await selectSubmissionTargetIdsBySubmission(query, [submissionId])
-  return targets.get(submissionId) ?? []
+  return targets.values().next().value ?? []
 }
 
 export async function selectSubmissionTargetIdsBySubmission(

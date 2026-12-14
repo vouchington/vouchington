@@ -245,7 +245,7 @@ describe('copyright submission moderator reviews', () => {
       input: { notice: { restrictedTargetCount: 2 } },
     })
     const review = {
-      submissionId: counter.submission.id,
+      submissionId: counter.submission.id.toUpperCase(),
       currentUser: fixture.moderator,
       is_accepted: true,
       rationale: 'The structured counter-notice is formally complete.',
