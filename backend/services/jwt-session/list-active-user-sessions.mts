@@ -10,15 +10,17 @@ export async function listActiveUserSessions(
 ) {
   const limit = options.limit ?? 25
   const query = sql`/* listActiveUserSessions */
-    WITH active AS MATERIALIZED (
-      SELECT id, user_id, device_id, device_name, user_agent_string_id,
+    WITH active AS (
+      SELECT id, device_id, device_name, user_agent_string_id,
         ip_address, created_at, last_seen_at, expires_at
       FROM user_sessions
       WHERE user_id = ${currentUserId} AND revoked_at IS NULL
         AND expires_at > CURRENT_TIMESTAMP
       ORDER BY expires_at, id LIMIT ${sessionLimitsMaxValues.active_sessions_per_user}
-    ), page AS MATERIALIZED (
-      SELECT s.* FROM active s
+    ), page AS (
+      SELECT s.id, s.device_id, s.device_name, s.user_agent_string_id,
+        s.ip_address, s.created_at, s.last_seen_at, s.expires_at
+      FROM active s
   `
   if (options.after) {
     query.append(sql` WHERE (s.last_seen_at < ${options.after.timestamp}::timestamptz
