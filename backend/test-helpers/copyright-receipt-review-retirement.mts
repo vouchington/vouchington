@@ -38,6 +38,9 @@ export async function seedCopyrightReceiptReview(input: {
   await transaction.commit()
   onTestFinished(async () => {
     await using cleanup = await beginTransaction()
+    // Erase the fixture row so an `erased: false` test never leaves an unlinked intake with a raw
+    // storage object for a later full-retention test on the same shard.
+    await eraseReceiptFixture(cleanup, id)
     await cleanup(sql`/* deferOwnedCopyrightReceiptReview:permit */
       SELECT set_config('app.copyright_receipt_review_retirement', 'on', true)`)
     await cleanup(sql`/* deferOwnedCopyrightReceiptReview */
@@ -168,7 +171,11 @@ async function eraseReceiptFixture(transaction: TransactionQuery, intakeId: stri
     sql`/* eraseReceiptFixture:permit */ SET LOCAL app.copyright_retention_erasure = 'on'`,
   )
   await transaction(sql`/* eraseReceiptFixture:mark */
-    UPDATE copyright_notice_email_intakes SET erased_at = reviewed_at WHERE id = ${intakeId}`)
+    UPDATE copyright_notice_email_intakes
+    SET erased_at = COALESCE(reviewed_at, CURRENT_TIMESTAMP)
+    WHERE id = ${intakeId} AND erased_at IS NULL`)
   await transaction(sql`/* eraseReceiptFixture:clear */
-    UPDATE copyright_notice_email_intakes SET raw_storage_object_id = NULL WHERE id = ${intakeId}`)
+    UPDATE copyright_notice_email_intakes
+    SET raw_storage_object_id = NULL
+    WHERE id = ${intakeId} AND raw_storage_object_id IS NOT NULL`)
 }

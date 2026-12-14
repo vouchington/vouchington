@@ -25,6 +25,7 @@ export type DataRetentionCleanupOptions = {
   /** Omitted runs every family; selected families keep their normal ordering and page limits. */
   families?: readonly DataRetentionCleanupFamily[]
   copyrightGuestCapabilityIds?: readonly string[]
+  copyrightUnlinkedEmailIntakeIds?: readonly string[]
   copyrightNow?: Date
   /** Continuations name the membership families that exceeded the previous run's cap. */
   activeMembershipFamilies?: readonly string[]

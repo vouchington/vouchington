@@ -27,6 +27,7 @@ export async function runCopyrightOperationalRetentionCleanup(
     activeFamilies?: readonly CopyrightRetentionFamily[]
     limits?: DataRetentionLimits
     guestCapabilityIds?: readonly string[]
+    unlinkedEmailIntakeIds?: readonly string[]
     now?: Date
   } = {},
 ): Promise<CopyrightRetentionCleanupResult> {
@@ -49,6 +50,8 @@ export async function runCopyrightOperationalRetentionCleanup(
       childLimit: limits.batchSize,
       maxBatches: limits.maxBatches,
       retentionDays: readDataRetentionField('copyright_unlinked_email_intake_days'),
+      intakeIds: options.unlinkedEmailIntakeIds,
+      now: options.now,
     })
   if (active('copyrightReceiptReviews'))
     result.copyrightReceiptReviews = await sweepCopyrightReceiptReviews(limits)
