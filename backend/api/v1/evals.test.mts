@@ -4,7 +4,13 @@ import { createTestUser } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { evalConfig } from '@services/evals/config'
 import { recordEvalRun } from '@services/evals'
+import { promoteEvalPrompt } from '@services/evals/management'
+import { beforePostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
+import {
+  createEvalPrompt,
+  retireEvalPrompt,
+} from '../../test-helpers/data-stores/psql/eval-runner.mts'
 
 describe('eval management', () => {
   it('hides the disabled admin scope', async () => {
@@ -116,5 +122,75 @@ describe('eval management', () => {
     const other = createRequest()
     await other.authenticateAs(await createTestUser())
     await other.get(detail).expect(404)
+  })
+  it('maps concurrent promotion conflict (23505) to 409 and promotes cleanly afterwards', async () => {
+    await evalConfig.waitForInitialization()
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    const user = await createTestUser({ administrator: true })
+    const request = createRequest()
+    await request.authenticateAs(user)
+    const fixture = await createClassifierFixture()
+    await fixture.activateClassifierConfigurations()
+    const draftA = await createEvalPrompt(fixture.classifierId)
+    const draftB = await createEvalPrompt(fixture.classifierId)
+    const {
+      body: { id: setId },
+    } = await request.post('/api/v1/evals').send({ classifier: fixture.classifierSlug }).expect(200)
+    const path = `/api/v1/evals/${setId}`
+    const {
+      body: { id: caseId },
+    } = await request
+      .post(`${path}/cases`)
+      .send({
+        source: { kind: 'custom', title: 'Race', body: 'Example' },
+        candidates: [],
+        expectedLabels: ['yes'],
+        priority: 'high',
+        required: true,
+      })
+      .expect(200)
+    const arm = (prompt_version_id: string) => ({
+      prompt_version_id,
+      provider: 'anthropic' as const,
+      model: 'fixture',
+      provider_batch_ids: [],
+      is_production_equivalent: true,
+    })
+    const runId = await recordEvalRun(
+      user.id,
+      {
+        eval_set_id: setId,
+        is_complete_suite: true,
+        planned_cases: [{ id: caseId, priority: 'high', required: true }],
+        attempts_per_arm: 1,
+        status: 'completed',
+        byo_key_id: null,
+        agent_cost_microunits: 0,
+        judge_cost_microunits: 0,
+        arms: [arm(draftA), arm(draftB)],
+      },
+      [],
+    )
+    await retireEvalPrompt(fixture.promptVersionId)
+    const detail = `${path}/runs/${runId}`
+    const restore = beforePostgresTransactionQueryForTest(
+      '/* activateEvalPrompt */',
+      values => values[0] === draftA,
+      async () => {
+        await promoteEvalPrompt(user.id, setId, runId, draftB)
+      },
+    )
+    onTestFinished(restore)
+    await expect(promoteEvalPrompt(user.id, setId, runId, draftA)).rejects.toMatchObject({
+      status: 409,
+    })
+    restore()
+    expect((await request.get('/api/v1/evals').expect(200)).body.results).toContainEqual(
+      expect.objectContaining({ id: setId, prompt_id: draftB }),
+    )
+    await request.post(`${detail}/${draftA}/promote`).expect(200)
+    expect((await request.get('/api/v1/evals').expect(200)).body.results).toContainEqual(
+      expect.objectContaining({ id: setId, prompt_id: draftA }),
+    )
   })
 })
