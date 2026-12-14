@@ -50,7 +50,7 @@ export const workDynamicConfigRegistryEntries = [
       },
       drain_max_batches: {
         description: 'Maximum unlocked drain batches run per retiring partition per job.',
-        minValue: 1,
+        minValue: PARTITION_DRAIN_LIMITS.minBatches,
         maxValue: PARTITION_DRAIN_LIMITS.maxBatches,
         integer: true,
       },

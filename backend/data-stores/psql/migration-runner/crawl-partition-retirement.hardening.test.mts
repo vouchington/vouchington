@@ -84,7 +84,7 @@ describe('crawl partition retirement hardening', () => {
     await expect(
       retireMonthlyPartitionCandidate(crawlsCandidate, RETIRE_REFERENCE_DATE, beginSpy, {
         query: fixture.unlockedQuery,
-        drain: { batchSize: 1, maxBatches: 2 },
+        drain: { batchSize: 1, maxBatches: 4 },
       }),
     ).resolves.toEqual({
       table: 'crawls',
@@ -98,7 +98,7 @@ describe('crawl partition retirement hardening', () => {
     await expect(
       retireMonthlyPartitionCandidate(crawlsCandidate, RETIRE_REFERENCE_DATE, fixture.begin, {
         query: fixture.unlockedQuery,
-        drain: { batchSize: 10, maxBatches: 10 },
+        drain: { batchSize: 1, maxBatches: 4 },
       }),
     ).resolves.toMatchObject({ outcome: 'dropped' })
     await expect(fixture.tableExists('crawls__p_2020_01')).resolves.toBe(false)

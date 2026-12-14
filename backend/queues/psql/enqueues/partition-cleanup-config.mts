@@ -6,6 +6,7 @@ import type { JobOptions } from 'glide-mq'
 export const PARTITION_CLEANUP_MAX_PARTITIONS = 50
 export const PARTITION_DRAIN_LIMITS = {
   batchSize: 5_000,
+  minBatches: 4,
   maxBatches: 50,
 } as const
 export const partitionCleanupConfig = new DynamicConfig({
@@ -32,15 +33,21 @@ export function getPartitionCleanupLimit(): number {
 }
 
 export function getPartitionDrainOptions(): { batchSize: number; maxBatches: number } {
+  const configuredMaxBatches = getBoundedPositiveIntegerField(
+    partitionCleanupConfig,
+    'drain_max_batches',
+    {
+      defaultValue: 10,
+      maxValue: PARTITION_DRAIN_LIMITS.maxBatches,
+    },
+  )
   return {
     batchSize: getBoundedPositiveIntegerField(partitionCleanupConfig, 'drain_batch_size', {
       defaultValue: 1_000,
       maxValue: PARTITION_DRAIN_LIMITS.batchSize,
     }),
-    maxBatches: getBoundedPositiveIntegerField(partitionCleanupConfig, 'drain_max_batches', {
-      defaultValue: 10,
-      maxValue: PARTITION_DRAIN_LIMITS.maxBatches,
-    }),
+    maxBatches:
+      configuredMaxBatches >= PARTITION_DRAIN_LIMITS.minBatches ? configuredMaxBatches : 10,
   }
 }
 

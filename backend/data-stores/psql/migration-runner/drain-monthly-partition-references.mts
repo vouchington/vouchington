@@ -24,9 +24,14 @@ export function hasPreDetachReferenceDrain(table: string): boolean {
   return table === 'crawl_chunks' || table === 'crawls'
 }
 
-function assertBoundedPositiveInteger(name: string, value: number, max: number): number {
-  if (!Number.isSafeInteger(value) || value < 1 || value > max) {
-    throw new RangeError(`${name} must be a positive safe integer <= ${max}`)
+function assertBoundedPositiveInteger(
+  name: string,
+  value: number,
+  min: number,
+  max: number,
+): number {
+  if (!Number.isSafeInteger(value) || value < min || value > max) {
+    throw new RangeError(`${name} must be a safe integer between ${min} and ${max}`)
   }
   return value
 }
@@ -43,8 +48,7 @@ export async function drainMonthlyPartitionReferences(
   if (!hasPreDetachReferenceDrain(candidate.table)) {
     return { pending: false, affectedRows: 0, batchesRun: 0 }
   }
-  const batchSize = assertBoundedPositiveInteger('batchSize', options.batchSize ?? 1_000, 5_000)
-  const maxBatches = assertBoundedPositiveInteger('maxBatches', options.maxBatches ?? 10, 50)
+  const batchSize = assertBoundedPositiveInteger('batchSize', options.batchSize ?? 1_000, 1, 5_000)
   const table = assertSafeSqlIdentifier(candidate.table) as 'crawl_chunks' | 'crawls'
   const partition = assertSafeSqlIdentifier(candidate.partition)
   const parsed = parseMonthlyPartitionName(partition)
@@ -59,6 +63,12 @@ export async function drainMonthlyPartitionReferences(
   const fromId = timestampToUuidv7LowerBound(Date.UTC(parsed.year, parsed.month - 1, 1))
   const toId = timestampToUuidv7LowerBound(Date.UTC(parsed.year, parsed.month, 1))
   const statements = buildDrainStatements(table, partition)
+  const maxBatches = assertBoundedPositiveInteger(
+    'maxBatches',
+    options.maxBatches ?? 10,
+    statements.length,
+    50,
+  )
   const params = [fromId, toId, batchSize]
 
   async function runAt(

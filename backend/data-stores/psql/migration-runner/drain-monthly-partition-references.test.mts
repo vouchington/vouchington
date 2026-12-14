@@ -64,6 +64,9 @@ describe('drainMonthlyPartitionReferences', () => {
       drainMonthlyPartitionReferences(query, crawlsCandidate, { batchSize: 0 }),
     ).rejects.toThrow('batchSize')
     await expect(
+      drainMonthlyPartitionReferences(query, crawlsCandidate, { maxBatches: 3 }),
+    ).rejects.toThrow('maxBatches')
+    await expect(
       drainMonthlyPartitionReferences(query, crawlsCandidate, { maxBatches: 51 }),
     ).rejects.toThrow('maxBatches')
     await expect(
@@ -121,13 +124,20 @@ describe('drainMonthlyPartitionReferences', () => {
   })
 
   it('marks pending when maxBatches expires at step boundary with remaining steps', async () => {
-    const { query } = mockDrainQuery(false, 0)
+    const { spy, query } = mockDrainQuery(false, 0)
+    spy.mockResolvedValueOnce({
+      rows: [{ has_more: true, affected: 1 }],
+      rowCount: 1,
+      command: 'SELECT',
+      oid: 0,
+      fields: [],
+    })
 
     const result = await drainMonthlyPartitionReferences(query, crawlsCandidate, {
       batchSize: 10,
-      maxBatches: 2,
+      maxBatches: 4,
     })
 
-    expect(result).toEqual({ pending: true, affectedRows: 0, batchesRun: 2 })
+    expect(result).toEqual({ pending: true, affectedRows: 1, batchesRun: 4 })
   })
 })

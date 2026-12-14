@@ -1,7 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { partitionCleanupConfig } from '@queues/psql/enqueues/partition-cleanup-config'
+import { MAX_DRAIN_STATEMENTS_PER_TABLE } from '@data-stores/psql/migration-runner/drain-monthly-partition-sql'
+import {
+  PARTITION_DRAIN_LIMITS,
+  getPartitionDrainOptions,
+  partitionCleanupConfig,
+} from '@queues/psql/enqueues/partition-cleanup-config'
 import { psql } from '@queues/psql/queues'
 import type { cleanupPartitions as cleanupPartitionsService } from '@data-stores/psql/migration-runner/monthly-partitions'
 import processPsql from '../processors.mts'
@@ -130,5 +135,22 @@ describe('monthly partition cleanup continuation', () => {
       'partition-cleanup-next',
     )
     expect(await psql.getJob(continuationJobId(continuation.rootJobId, 3))).toBeFalsy()
+  })
+
+  it('enforces the minimum crawls drain budget when loading DynamicConfig options', () => {
+    expect(PARTITION_DRAIN_LIMITS.minBatches).toBe(MAX_DRAIN_STATEMENTS_PER_TABLE)
+
+    const restoreTooLow = overrideDynamicConfigFieldsForTest(partitionCleanupConfig, {
+      drain_max_batches: 3,
+    })
+    onTestFinished(restoreTooLow)
+    expect(getPartitionDrainOptions().maxBatches).toBe(10)
+    restoreTooLow()
+
+    const restoreAtMin = overrideDynamicConfigFieldsForTest(partitionCleanupConfig, {
+      drain_max_batches: 4,
+    })
+    onTestFinished(restoreAtMin)
+    expect(getPartitionDrainOptions().maxBatches).toBe(4)
   })
 })
