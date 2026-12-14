@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import { POST_CLASSIFIER_REMOTE_QUESTIONS } from '@voucha/types/entities/post-classifier'
 import {
   autotaggerGoldenFixtures,
@@ -59,24 +59,26 @@ export async function seedGoldenEvals(ids = setIds) {
   const posts = postClassifierGoldenFixtures.map(goldenCase)
   if (topics.length * 2 + posts.length > 100)
     throw new RangeError('Golden eval seed exceeds 100 cases')
-  await using query = await beginTransaction()
-  for (const [slug, kind, cases] of [
-    ['autotagger-agent', 'topics', topics],
-    ['tagging', 'classifier', topics],
-    ['post-classifier', 'classifier', posts],
-  ] as const) {
-    await query(sql`/* seedGoldenEvals */
-      WITH suite AS (
-        INSERT INTO eval_sets (id, classifier_id, grader_kind)
-        VALUES (${ids[slug]}, (SELECT id FROM classifiers WHERE slug = ${slug} AND deleted_at IS NULL), ${kind})
-        ON CONFLICT (id) DO NOTHING RETURNING id
-      )
-      INSERT INTO eval_cases (eval_set_id, input_snapshot, candidate_snapshot, source_visibility,
-        expected_labels, priority, is_required)
-      SELECT suite.id, c.input_snapshot, c.candidate_snapshot, 'custom', c.expected_labels,
-        c.priority, false
-      FROM suite CROSS JOIN jsonb_to_recordset(${JSON.stringify(cases)}::jsonb) AS c(
-        input_snapshot jsonb, candidate_snapshot jsonb, expected_labels text[], priority eval_case_priorities)`)
-  }
-  await query.commit()
+  const suites = [
+    { id: ids['autotagger-agent'], slug: 'autotagger-agent', kind: 'topics', cases: topics },
+    { id: ids.tagging, slug: 'tagging', kind: 'classifier', cases: topics },
+    { id: ids['post-classifier'], slug: 'post-classifier', kind: 'classifier', cases: posts },
+  ]
+  await write(sql`/* seedGoldenEvals */
+    WITH seeds AS (
+      SELECT id, slug, kind, cases FROM jsonb_to_recordset(${JSON.stringify(suites)}::jsonb)
+        AS seed(id uuid, slug text, kind eval_grader_kinds, cases jsonb)
+    ), inserted AS (
+      INSERT INTO eval_sets (id, classifier_id, grader_kind)
+      SELECT seeds.id, c.id, seeds.kind FROM seeds
+      LEFT JOIN classifiers c ON c.slug = seeds.slug AND c.deleted_at IS NULL
+      ON CONFLICT (id) DO NOTHING RETURNING id
+    )
+    INSERT INTO eval_cases (eval_set_id, input_snapshot, candidate_snapshot, source_visibility,
+      expected_labels, priority, is_required)
+    SELECT inserted.id, e.input_snapshot, e.candidate_snapshot, 'custom', e.expected_labels,
+      e.priority, false
+    FROM inserted JOIN seeds ON seeds.id = inserted.id
+    CROSS JOIN LATERAL jsonb_to_recordset(seeds.cases) AS e(
+      input_snapshot jsonb, candidate_snapshot jsonb, expected_labels text[], priority eval_case_priorities)`)
 }
