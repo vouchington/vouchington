@@ -1,5 +1,6 @@
 import { SEED_PREFIX, runAndCapture, seedTopicId, seedUser } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
+import { withRollbackFixture } from './rollback-fixture.mts'
 import {
   getCommunityModmailInbox,
   getConversationsByCreatedById,
@@ -77,7 +78,13 @@ export async function runTopicAliasSearchScenarios(): Promise<void> {
       { kind: 'maxProcessedRows', relation: 'topics', max: 40 },
     ],
   })
-  await runAndCapture('search-topic-aliases-unfiltered', () => searchTopicAliases({ limit: 25 }))
+  await withRollbackFixture(async transaction => {
+    // Standalone hashtags sort before the linked aliases and must not consume the page budget.
+    await transaction(`/* seedUnlinkedAliasPrefix */
+      INSERT INTO topic_aliases (alias)
+      SELECT '000-unlinked-' || n FROM generate_series(1, 256) AS fixture(n)`)
+    await runAndCapture('search-topic-aliases-unfiltered', () => searchTopicAliases({ limit: 25 }))
+  })
 }
 
 export async function runEntityTailScenarios(): Promise<void> {

@@ -31,7 +31,6 @@ export const OVERSIZED_GATED_TABLES = {
   rss_feed_item_categories: 58000,
   rss_feed_item_sources: 80000,
   rss_feed_items: 92000,
-  topic_aliases: 105000,
   topics: 53000,
   url_crawl_states: 35000,
   url_hostnames: 538000,
@@ -102,7 +101,6 @@ export const SAMPLE_CONTRIBUTORS: Readonly<
     'posts-moderation',
     'topics-retention',
   ],
-  topic_aliases: ['embeddings-capacity'],
   topics: [
     'copyright-recovery',
     'embeddings-capacity',

@@ -9,3 +9,10 @@ export const activePostAliases = {
 } as const
 
 export const aliasPostIndex = 'relation__post__category__topic_alias__object_id_subject_id_idx'
+
+export const topicAliasById = {
+  kind: 'boundedIndexRead',
+  relation: 'topic_aliases',
+  index: 'topic_aliases_pkey',
+  keys: ['id'],
+} as const

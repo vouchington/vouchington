@@ -1,3 +1,4 @@
+import { topicAliasById } from './post-alias-indexes.mts'
 import assert from 'node:assert/strict'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { searchTopHashtags } from '@services/topics/top-hashtags'
@@ -107,6 +108,7 @@ export async function runTopHashtagCapacityScenario(): Promise<void> {
         // The tied continuation visits 501 ranked rows before reaching its one remaining match.
         { kind: 'maxInputRows', nodeType: 'WindowAgg', max: 501 },
         { kind: 'queryBinds', token: 'LIMIT LEAST' },
+        topicAliasById,
         { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 501 },
         { kind: 'noSeqScan', relation: 'topic_aliases' },
         {
