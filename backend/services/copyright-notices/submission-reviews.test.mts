@@ -1,4 +1,6 @@
 import { appendTestCopyrightFormScreening } from '@voucha/test-helpers/copyright-form-screenings'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { copyrightSweepConfig } from './work-limits.mts'
 import { describe, expect, it } from 'vitest'
 import {
   createTestUser,
@@ -7,10 +9,7 @@ import {
   insertTestPostImage,
   removeTestPostImage,
 } from '@voucha/test-helpers'
-import {
-  readCopyrightNoticeTargetId,
-  readCopyrightNoticeTargetIds,
-} from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
+import { readCopyrightNoticeTargetIds } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
 import {
   copyrightAppealRecommendations,
   createCopyrightAppeal,
@@ -75,19 +74,18 @@ async function createRestrictedFixture(targetCount = 1, detachBeforeScreening = 
     model: 'test-model',
   })
   if (detachBeforeScreening) {
-    for (const imageId of imageIds) {
-      await removeTestPostImage(postId, imageId)
-    }
+    for (const imageId of imageIds) await removeTestPostImage(postId, imageId)
   }
   await applyNonSpamSignedInCopyrightFormScreening(intake.intake.copyright_notice_submission_id)
   const aggregate = await getCopyrightNoticePrivateAggregate(intake.intake.copyright_notice_id)
   if (!aggregate?.restrictions[0]) throw new Error('fixture restriction missing')
+  const targetIds = await readCopyrightNoticeTargetIds(intake.intake.copyright_notice_id)
   return {
     poster,
     moderator,
     noticeId: intake.intake.copyright_notice_id,
-    targetId: await readCopyrightNoticeTargetId(intake.intake.copyright_notice_id),
-    targetIds: await readCopyrightNoticeTargetIds(intake.intake.copyright_notice_id),
+    targetId: targetIds[0]!,
+    targetIds,
     restrictionId: aggregate.restrictions[0].id,
     restrictionIds: aggregate.restrictions.map(restriction => restriction.id),
   }
@@ -192,7 +190,7 @@ describe('copyright submission moderator reviews', () => {
     ).rejects.toMatchObject({ status: 409 })
   })
 
-  it('requires one decision for every active restriction named by an appeal', async () => {
+  it('requires a decision for every appealed restriction', async ({ onTestFinished }) => {
     const fixture = await createRestrictedFixture(2)
     const appeal = await createCopyrightAppeal(
       fixture.poster,
@@ -200,6 +198,10 @@ describe('copyright submission moderator reviews', () => {
       crypto.randomUUID(),
       { reason: 'I created both images.', targetIds: fixture.targetIds },
     )
+    onTestFinished(overrideDynamicConfigFieldsForTest(copyrightSweepConfig, { batch_size: 1 }))
+    const participant = await getCopyrightParticipantNoticeDetail(fixture.noticeId, fixture.poster)
+    expect(participant?.respondable_target_ids).toEqual(fixture.targetIds)
+    expect(participant?.submissions.map(row => row.id)).toContain(appeal.submission.id)
     await expect(
       reviewCopyrightAppeal({
         submissionId: appeal.submission.id,

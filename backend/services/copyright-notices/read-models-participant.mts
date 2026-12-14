@@ -36,15 +36,17 @@ export async function getCopyrightParticipantNoticeDetail(
   )
   if (!detail) return null
   await using transaction = await beginTransaction()
-  const [submissions, respondableTargetIds] = await Promise.all([
-    selectParticipantNoticeSubmissions(
-      noticeId,
-      currentUser.id,
-      viewerRole === 'staff',
-      transaction,
-    ),
-    selectParticipantRespondableTargetIds(noticeId, currentUser.id, transaction),
-  ])
+  const submissions = await selectParticipantNoticeSubmissions(
+    noticeId,
+    currentUser.id,
+    viewerRole === 'staff',
+    transaction,
+  )
+  const respondableTargetIds = await selectParticipantRespondableTargetIds(
+    noticeId,
+    currentUser.id,
+    transaction,
+  )
   const statements = await selectCopyrightParticipantStatements(
     noticeId,
     currentUser.id,

@@ -45,27 +45,11 @@ export async function drainBatchedWrite(
 }
 
 export async function selectSubmissionTargetIds(
-  query: QueryExecutor,
+  query: TransactionQuery,
   submissionId: string,
 ): Promise<string[]> {
-  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last target ID; callers need the complete target scope for the submission.
-  const rows = await collectKeysetPages<{ copyright_notice_target_id: string }>(
-    getCopyrightSweepLimits().batchSize,
-    async (after, limit) => {
-      const afterTargetId = after?.copyright_notice_target_id ?? null
-      const { rows: page } = await query<{ copyright_notice_target_id: string }>(sql`
-        /* selectCopyrightSubmissionTargetIds */
-        SELECT copyright_notice_target_id
-        FROM copyright_notice_submission_targets
-        WHERE copyright_notice_submission_id = ${submissionId}
-          AND (${afterTargetId}::uuid IS NULL OR copyright_notice_target_id > ${afterTargetId}::uuid)
-        ORDER BY copyright_notice_target_id ASC
-        LIMIT ${limit}
-      `)
-      return page
-    },
-  )
-  return rows.map(row => row.copyright_notice_target_id)
+  const targets = await selectSubmissionTargetIdsBySubmission(query, [submissionId])
+  return targets.get(submissionId) ?? []
 }
 
 export async function selectSubmissionTargetIdsBySubmission(
@@ -99,27 +83,20 @@ export async function selectParticipantNoticeSubmissions(
   isStaff: boolean,
   transaction: TransactionQuery,
 ): Promise<ParticipantNoticeSubmissionSummary[]> {
-  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last (received_at, id) pair so the participant detail includes all visible submissions.
-  return collectKeysetPages<ParticipantNoticeSubmissionSummary>(
-    getCopyrightSweepLimits().batchSize,
-    async (after, limit) => {
-      const { rows } = await transaction<ParticipantNoticeSubmissionSummary>(
-        sql`/* getCopyrightParticipantNoticeDetail:submissions */
-          SELECT id, kind, received_at, source_kind
-          FROM copyright_notice_submissions
-          WHERE copyright_notice_id = ${noticeId}
-            AND (${isStaff} OR submitted_by_id = ${userId})
-            AND (
-              ${after?.id ?? null}::uuid IS NULL
-              OR (received_at, id) > (${after?.received_at ?? null}::timestamptz, ${after?.id ?? null}::uuid)
-            )
-          ORDER BY received_at ASC, id ASC
-          LIMIT ${limit}
-        `,
-      )
-      return rows
-    },
-  )
+  const submissions: ParticipantNoticeSubmissionSummary[] = []
+  for await (const row of createAsyncGeneratorFromCursor<ParticipantNoticeSubmissionSummary>(
+    sql`/* getCopyrightParticipantNoticeDetail:submissions */
+      SELECT id, kind, received_at, source_kind
+      FROM copyright_notice_submissions
+      WHERE copyright_notice_id = ${noticeId}
+        AND (${isStaff} OR submitted_by_id = ${userId})
+      ORDER BY received_at ASC, id ASC
+    `,
+    { client: transaction.client, batchSize: getCopyrightSweepLimits().batchSize },
+  )) {
+    submissions.push(row)
+  }
+  return submissions
 }
 
 export async function selectParticipantRespondableTargetIds(
@@ -127,27 +104,23 @@ export async function selectParticipantRespondableTargetIds(
   userId: string,
   transaction: TransactionQuery,
 ): Promise<string[]> {
-  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last target ID so late-page placement parties are included in the respondable scope.
-  const rows = await collectKeysetPages<{ id: string }>(
-    getCopyrightSweepLimits().batchSize,
-    async (after, limit) => {
-      const afterId = after?.id ?? null
-      const targetSql = sql`/* getCopyrightParticipantNoticeDetail:respondableTargets */
-        SELECT DISTINCT target.id
-        FROM copyright_notice_targets target
-        CROSS JOIN LATERAL `
-      targetSql.append(copyrightPlacementPartiesSql('respond'))
-      targetSql.append(sql` party
-        WHERE target.copyright_notice_id = ${noticeId}
-          AND party.user_id = ${userId}
-          AND (${afterId}::uuid IS NULL OR target.id > ${afterId}::uuid)
-        ORDER BY target.id ASC
-        LIMIT ${limit}`)
-      const { rows: page } = await transaction<{ id: string }>(targetSql)
-      return page
-    },
-  )
-  return rows.map(row => row.id)
+  const targetSql = sql`/* getCopyrightParticipantNoticeDetail:respondableTargets */
+    SELECT DISTINCT target.id
+    FROM copyright_notice_targets target
+    CROSS JOIN LATERAL `
+  targetSql.append(copyrightPlacementPartiesSql('respond'))
+  targetSql.append(sql` party
+    WHERE target.copyright_notice_id = ${noticeId}
+      AND party.user_id = ${userId}
+    ORDER BY target.id ASC`)
+  const ids: string[] = []
+  for await (const row of createAsyncGeneratorFromCursor<{ id: string }>(targetSql, {
+    client: transaction.client,
+    batchSize: getCopyrightSweepLimits().batchSize,
+  })) {
+    ids.push(row.id)
+  }
+  return ids
 }
 
 export async function selectNoticeTargetUrls(
