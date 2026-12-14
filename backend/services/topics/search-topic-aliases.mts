@@ -25,7 +25,7 @@ export const searchTopicAliases = async ({
   const limit = Math.max(1, Math.min(100, rawLimit ?? 24))
   const trimmedPrefix = prefixQuery?.trim() ?? ''
   const values: (string | number)[] = []
-  const filters: string[] = []
+  const filters = ['topic_aliases.topic_id IS NOT NULL']
 
   if (trimmedPrefix.length > 0) {
     const rawPrefixParam = `$${values.push(trimmedPrefix)}::text`
@@ -54,6 +54,7 @@ export const searchTopicAliases = async ({
   }
 
   const limitParam = values.push(limit + 1)
+  // Keep topic hydration keyed so generic plans cannot join and sort every linked alias.
   const query = `/* searchTopicAliases */
     SELECT
       topic_aliases.topic_id,
@@ -65,10 +66,13 @@ export const searchTopicAliases = async ({
         'topic_type', topics.topic_type
       ) AS topic
     FROM topic_aliases
-    JOIN topics
-      ON topics.id = topic_aliases.topic_id
-      AND topics.deleted_at IS NULL
-    ${filters.length > 0 ? `WHERE ${filters.join('\n      AND ')}` : ''}
+    JOIN LATERAL (
+      SELECT id, name, slug, topic_type
+      FROM topics
+      WHERE topics.id = topic_aliases.topic_id AND topics.deleted_at IS NULL
+      LIMIT 1
+    ) topics ON TRUE
+    WHERE ${filters.join('\n      AND ')}
     ORDER BY topic_aliases.alias COLLATE "C"
     LIMIT $${limitParam}
   `
