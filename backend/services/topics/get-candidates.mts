@@ -63,17 +63,22 @@ export function buildTopicByAnyCandidates(idOrSlug: string): {
     `
   } else if (isSlug(normalizedInput)) {
     values[0] = normalizedInput
+    // Resolve the unique slug once before the active and redirect branches. Filtering
+    // on merge state inside the lookup also admits the partial trigram index.
     candidatesSql = `
+      WITH slug_match AS MATERIALIZED (
+        SELECT id, slug, topic_type, merged_into_topic_id
+        FROM topics
+        WHERE slug = $1 AND deleted_at IS NULL
+      )
       SELECT
         t.id,
         NULL::uuid AS source_topic_id,
         NULL::text AS source_topic_slug,
         NULL::text AS source_topic_type,
         0 AS priority
-      FROM topics t
-      WHERE t.slug = $1
-        AND t.deleted_at IS NULL
-        AND t.merged_into_topic_id IS NULL
+      FROM slug_match t
+      WHERE t.merged_into_topic_id IS NULL
 
       UNION ALL
 
@@ -83,11 +88,9 @@ export function buildTopicByAnyCandidates(idOrSlug: string): {
         source_topic.slug AS source_topic_slug,
         source_topic.topic_type::text AS source_topic_type,
         1 AS priority
-      FROM topics source_topic
+      FROM slug_match source_topic
       JOIN topics destination_topic ON destination_topic.id = source_topic.merged_into_topic_id
-      WHERE source_topic.slug = $1
-        AND source_topic.deleted_at IS NULL
-        AND source_topic.merged_into_topic_id IS NOT NULL
+      WHERE source_topic.merged_into_topic_id IS NOT NULL
         AND destination_topic.deleted_at IS NULL
         AND destination_topic.merged_into_topic_id IS NULL
 
