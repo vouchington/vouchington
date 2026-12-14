@@ -39,12 +39,21 @@ async function sample(actor: string, field: Field) {
  AND e.candidate_snapshot->0->>'target'=pair->>'target'
  AND e.candidate_snapshot->0->'first_hash'=pair->'first_hash'
  AND e.candidate_snapshot->0->'second_hash'=pair->'second_hash'
- WHEN MATCHED THEN UPDATE SET candidate_snapshot=jsonb_build_array(pair),
+ WHEN MATCHED THEN UPDATE SET archived_at=NULL, candidate_snapshot=jsonb_build_array(pair),
  expected_labels=CASE WHEN e.expected_labels[1]='skip' THEN '{}'::text[] ELSE e.expected_labels END
  WHEN NOT MATCHED BY TARGET THEN INSERT
  (eval_set_id,input_snapshot,source_visibility,expected_labels,priority,is_required,added_by_id,candidate_snapshot)
  VALUES (${set!.id},'{"title":"","body":""}','custom','{}','medium',false,${actor},jsonb_build_array(pair))
+ WHEN NOT MATCHED BY SOURCE AND e.eval_set_id=${set!.id}
+ AND e.expected_labels[1] IN ('same','different')
+ THEN UPDATE SET archived_at=coalesce(e.archived_at,CURRENT_TIMESTAMP)
  WHEN NOT MATCHED BY SOURCE AND e.eval_set_id=${set!.id} THEN DELETE`)
+  // Reserve one sample of displaced human verdicts. Never count these as current retrievals.
+  const reserve = getEvalConfig().maxCases
+  await query(sql`/* trimDisplacedCalibrationLabels */
+ DELETE FROM eval_cases WHERE eval_set_id=${set!.id} AND archived_at IS NOT NULL
+ AND id NOT IN (SELECT id FROM eval_cases WHERE eval_set_id=${set!.id}
+ AND archived_at IS NOT NULL ORDER BY archived_at DESC,id DESC LIMIT ${reserve})`)
   await query.commit()
 }
 
@@ -71,7 +80,7 @@ export async function calibration(actor: string, input: CalibrationAction) {
  FROM eval_sets s, `
     statement.append(`${items} a, ${items} b`)
     statement.append(sql`
- WHERE s.id=e.eval_set_id AND s.calibration_field=${field} AND e.id=${id}
+ WHERE s.id=e.eval_set_id AND s.calibration_field=${field} AND e.id=${id} AND e.archived_at IS NULL
  AND e.candidate_snapshot->0->'model'=${JSON.stringify(model)}::jsonb
  AND a.id=(e.candidate_snapshot->0->>'anchor')::uuid AND b.id=(e.candidate_snapshot->0->>'target')::uuid
  AND a.digest=e.candidate_snapshot->0->>'first_hash' AND b.digest=e.candidate_snapshot->0->>'second_hash'
