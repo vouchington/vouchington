@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { v7 as uuidv7 } from 'uuid'
-import { read } from '@data-stores/psql'
-import { applyFactRelationsForTest } from '../../test-helpers/data-stores/psql/classifier-runs/fact-relations.mts'
+import {
+  applyFactRelationsForTest,
+  readActiveSubjectTopicRelationsForTest,
+  readRelatedSubjectTopicIdsForTest,
+} from '../../test-helpers/data-stores/psql/classifier-runs/fact-relations.mts'
 import {
   createHumanTopicRelation,
   readLiveSubjectTopicIds,
@@ -14,10 +17,6 @@ import {
 import { softDeleteScoredPostTopicCategoryRelation } from '../../test-helpers/entities/entity-relations-posts.mts'
 import { softDeleteTopic } from '../../test-helpers/entities/topics/deletion.mts'
 import { createSystemUser, createTestUser } from '../../test-helpers/entities/users.mts'
-import {
-  readActiveSubjectTopicRelations,
-  readRelatedSubjectTopicIds,
-} from './topic-relation-facts.mts'
 
 async function createCase() {
   const [agent, human] = await Promise.all([
@@ -123,10 +122,10 @@ describe('applyTopicFactRelations (real PG)', () => {
 
   it('refuses an invalid entity relation table name', async () => {
     await expect(
-      readRelatedSubjectTopicIds(read, 'not_a_relation_table', uuidv7(), [uuidv7()]),
+      readRelatedSubjectTopicIdsForTest('not_a_relation_table', uuidv7(), [uuidv7()]),
     ).rejects.toThrow('Invalid entityRelationTable')
     await expect(
-      readActiveSubjectTopicRelations(read, 'not_a_relation_table', uuidv7(), [uuidv7()]),
+      readActiveSubjectTopicRelationsForTest('not_a_relation_table', uuidv7(), [uuidv7()]),
     ).rejects.toThrow('Invalid entityRelationTable')
   })
 })
