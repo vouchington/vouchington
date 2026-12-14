@@ -53,16 +53,29 @@ export type Run = {
   byo_key_id: string | null
   agent_cost_microunits: number
   judge_cost_microunits: number
+  judge_prompt_version_id?: string | null
+  judge_provider?: Arm['provider'] | null
+  judge_model?: string | null
   arms: Arm[]
 }
 
-export type HistoryRow = Omit<Run, 'agent_cost_microunits' | 'judge_cost_microunits'> & {
+export type HistoryRow = Omit<
+  Run,
+  | 'agent_cost_microunits'
+  | 'judge_cost_microunits'
+  | 'judge_prompt_version_id'
+  | 'judge_provider'
+  | 'judge_model'
+> & {
   id: string
   created_at: Date
   community_id: string | null
   requested_by_id: string | null
   agent_cost_microunits: string
   judge_cost_microunits: string
+  judge_prompt_version_id: string | null
+  judge_provider: Arm['provider'] | null
+  judge_model: string | null
 }
 
 export function assertRunPlan(run: Run, attempts: Attempt[]) {
@@ -92,6 +105,17 @@ export function assertRunPlan(run: Run, attempts: Attempt[]) {
     attempts.every(a => a.attempt_number <= run.attempts_per_arm),
     400,
     'Invalid repetition',
+  )
+  const judgeFields = [
+    run.judge_prompt_version_id ?? null,
+    run.judge_provider ?? null,
+    run.judge_model ?? null,
+  ]
+  const setCount = judgeFields.filter(value => value !== null).length
+  assert(
+    setCount === 0 || (setCount === 3 && judgeFields[2]!.trim().length > 0),
+    400,
+    'Judge metadata must be completely set or omitted',
   )
 }
 

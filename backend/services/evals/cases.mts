@@ -3,7 +3,6 @@ import {
   type ClassifierCandidateInput,
   type FrozenClassifierCandidate,
 } from './case-candidates.mts'
-import { topicOutputBudget } from './topic-budget.mts'
 import { validatePrecisionFloor } from './precision-floor.mts'
 import { caseSource, loadRssInput, type DirectSource } from './case-source.mts'
 import type { PlannedCase } from './run-types.mts'
@@ -16,6 +15,12 @@ import sql from 'sql-template-strings'
 import { authorizeEvalScope, authorizeEvalSet } from './authorization.mts'
 import { getEvalConfig } from './config.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
+import {
+  freezeStoryPost,
+  type StoryPostCapture,
+  type StoryPostCaptureResult,
+} from './story-post-case.mts'
+import { freezeTopics, type TopicCapture } from './topic-case.mts'
 
 export type { ScoreCriterion } from './case-candidates.mts'
 
@@ -28,7 +33,7 @@ type SetInput = {
 type Snapshot = { title: string; body: string }
 type CaseInput = {
   evalSetId: string
-  source: DirectSource | { kind: 'rss'; id: string }
+  source: DirectSource | { kind: 'rss'; id: string } | { kind: 'story'; id: string }
   expectedLabels: readonly string[]
   acceptableLabels?: readonly string[]
   forbiddenLabels?: readonly string[]
@@ -53,6 +58,11 @@ export async function createEvalSet(currentUserId: string, input: SetInput) {
     400,
     'Topics require a global set',
   )
+  assert(
+    input.graderKind !== 'story_post' || input.communityId === null,
+    400,
+    'Story post evals require a global set',
+  )
   // lock-reason: prevents: restoring creator identity after deletion; writer: deleteUser.
   const { rows } = await write<{ id: string }>(sql`/* createEvalSet */
     INSERT INTO eval_sets (classifier_id, community_id, grader_kind, created_by_id, precision_floor)
@@ -64,60 +74,41 @@ export async function createEvalSet(currentUserId: string, input: SetInput) {
   return rows[0].id
 }
 
-type Capture = (
-  source: Exclude<CaseInput['source'], { kind: 'custom' }>,
-) => Promise<{ topicId: string; name: string }[]>
-
-async function freezeTopics(
-  input: CaseInput,
-  capture?: Capture,
-): Promise<EvalCase['candidate_snapshot']> {
-  const { source, expectedLabels, acceptableLabels = [], forbiddenLabels = [] } = input
-  let candidates = input.candidates ?? []
-  if (source.kind !== 'custom') {
-    assert(!candidates.length, 400, 'Source topics are captured automatically')
-    assert(capture, 400, 'Topic capture required')
-    const topics = await capture(source)
-    candidates = topics.map(({ topicId, name }) => ({ key: topicId, title: name, body: '' }))
-  }
-  assert(topicOutputBudget(candidates), 400, 'Topic selection exceeds the response budget')
-  const keys = new Set(candidates.map(c => c.key))
-  assert(
-    keys.size &&
-      keys.size === candidates.length &&
-      candidates.every(c => /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(c.key) && c.title.trim()),
-    400,
-    'Invalid topic candidates',
-  )
-  const labels = [...expectedLabels, ...acceptableLabels, ...forbiddenLabels]
-  assert(
-    new Set(labels).size === labels.length && labels.every(key => keys.has(key)),
-    400,
-    'Topic labels must be disjoint candidate IDs',
-  )
-  const acceptable = new Set(acceptableLabels)
-  const forbidden = new Set(forbiddenLabels)
-  return candidates.map(({ key, title }) => ({
-    key,
-    title,
-    body: '',
-    topicRole: acceptable.has(key) ? 'acceptable' : forbidden.has(key) ? 'forbidden' : undefined,
-  }))
-}
-
 export async function addEvalCase(
   currentUserId: string,
   input: CaseInput,
   enqueue = enqueueEvalJob,
-  capture?: Capture,
+  capture?: TopicCapture,
+  captureStoryPost?: StoryPostCapture,
 ) {
   const set = await authorizeEvalSet(currentUserId, input.evalSetId)
   const { maxCases } = getEvalConfig()
-  const source = input.source.kind === 'rss' ? await loadRssInput(input.source.id) : input.source
-  const candidates =
-    set.grader_kind === 'topics'
-      ? await freezeTopics(input, capture)
-      : freezeClassifierCandidates(input.candidates ?? [])
+  assert(
+    set.grader_kind === 'story_post' || input.source.kind !== 'story',
+    400,
+    'Story sources require a story_post eval set',
+  )
+  let candidates: EvalCase['candidate_snapshot']
+  let storyCapture: StoryPostCaptureResult | undefined
+  if (set.grader_kind === 'topics') {
+    candidates = await freezeTopics(input, capture)
+  } else if (set.grader_kind === 'story_post') {
+    const frozen = await freezeStoryPost(input, captureStoryPost)
+    candidates = frozen.candidates
+    storyCapture = frozen.captured
+  } else {
+    candidates = freezeClassifierCandidates(input.candidates ?? [])
+  }
+  const source =
+    input.source.kind === 'rss'
+      ? await loadRssInput(input.source.id)
+      : input.source.kind === 'story'
+        ? {
+            kind: 'custom' as const,
+            title: storyCapture!.title,
+            body: storyCapture!.publishedAt,
+          }
+        : input.source
   // Best-effort admission. Concurrent additions can each see room under the same limit.
   // lock-reason: prevents: restoring curator identity after deletion; writer: deleteUser.
   const statement = sql`/* addEvalCase */
@@ -126,7 +117,15 @@ export async function addEvalCase(
   statement.append(sql`)
     INSERT INTO eval_cases (eval_set_id, input_snapshot, source_visibility, source_post_id,
       source_rss_feed_item_id, expected_labels, priority, is_required, added_by_id, candidate_snapshot)
-    SELECT ${input.evalSetId}, jsonb_build_object('title', title, 'body', body) || context,
+    SELECT ${input.evalSetId}, `)
+  if (storyCapture && input.source.kind === 'post') {
+    statement.append(
+      sql`jsonb_build_object('title', ${storyCapture.title}::text, 'body', ${storyCapture.publishedAt}::text)`,
+    )
+  } else {
+    statement.append(sql`jsonb_build_object('title', title, 'body', body) || context`)
+  }
+  statement.append(sql`,
       visibility, post_id, item_id, ${input.expectedLabels}, ${input.priority}, ${input.required},
       ${currentUserId}, ${JSON.stringify(candidates)}::jsonb
     FROM source CROSS JOIN fn_lock_active_user_for_mutation(${currentUserId})

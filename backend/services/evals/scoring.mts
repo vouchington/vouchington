@@ -1,3 +1,4 @@
+import { storyPostMetrics } from './story-post-metrics.mts'
 import { topicMetrics } from './topic-metrics.mts'
 import { bootstrap } from './bootstrap.mts'
 import type { Attempt, PlannedCase, Run } from './run-types.mts'
@@ -76,7 +77,9 @@ function scoreCase(
 /** Supply the full planned roster, with the arm under test first. Rates are fractions. */
 export async function scoreEvalRun(
   run: Pick<Run, 'status' | 'attempts_per_arm' | 'is_complete_suite'> & {
-    arms: readonly Pick<Run['arms'][number], 'prompt_version_id' | 'provider'>[]
+    arms: readonly (Pick<Run['arms'][number], 'prompt_version_id' | 'provider'> & {
+      is_production_equivalent?: boolean
+    })[]
   },
   promptVersionIds: readonly string[],
   cases: readonly PlannedCase[],
@@ -97,9 +100,11 @@ export async function scoreEvalRun(
     if (!arm) throw new Error('Unknown eval arm')
     const sampling = run.is_complete_suite
       ? 'fixed'
-      : arm.provider === 'openai'
-        ? 'synchronous'
-        : 'batch'
+      : arm.is_production_equivalent === false
+        ? 'batch'
+        : arm.provider === 'openai'
+          ? 'synchronous'
+          : 'batch'
     const observations = Map.groupBy(
       results.filter(r => r.prompt_version_id === promptVersionId),
       r => r.eval_case_id,
@@ -115,8 +120,15 @@ export async function scoreEvalRun(
       const score = scoreCase(row, rows, planned, sampling)
       return index === 0 ? score : { ...score, verdict: null, needed: null }
     })
-    const topics = topicMetrics(roster.flatMap(row => observations.get(row.id) ?? []))
-    return { promptVersionId, cases: scores, ...(topics.length ? { topics } : {}) }
+    const armObservations = roster.flatMap(row => observations.get(row.id) ?? [])
+    const topics = topicMetrics(armObservations)
+    const rubric = storyPostMetrics(armObservations)
+    return {
+      promptVersionId,
+      cases: scores,
+      ...(topics.length ? { topics } : {}),
+      ...(rubric.length ? { rubric } : {}),
+    }
   })
   // Keep the same case mix across arms, including for the paired resampling.
   const excluded = new Set(
