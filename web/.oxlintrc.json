@@ -96,6 +96,11 @@
       "rules": { "no-mistakes/no-object-assign-error": "error" }
     },
     {
+      "files": ["**/*.{ts,tsx}"],
+      "excludeFiles": ["**/*.test.{ts,tsx}", "test-helpers/**", "storybook/**"],
+      "rules": { "no-mistakes/no-locale-less-date-format": "error" }
+    },
+    {
       "files": ["storybook/**"],
       "rules": { "no-mistakes/no-object-assign-error": "off" }
     },
