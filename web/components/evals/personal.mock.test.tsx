@@ -1,13 +1,18 @@
 import { get, post, put, remove } from '@/test-helpers/lib/api/eval-requests'
-import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
-import ModeratorEvalsPage from '@/app/(communities)/communities/[slug]/settings/moderation/evals/page'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import ModeratorEvalsPage, {
+  generateMetadata,
+} from '@/app/(communities)/communities/[slug]/settings/moderation/evals/page'
 
-const { user, community, slot } = vi.hoisted(() => ({
+const { user, community, slot, mockOnError, mockOnSuccess } = vi.hoisted(() => ({
   user: vi.fn<VitestLooseMock>(),
   community: vi.fn<VitestLooseMock>(),
   slot: vi.fn<VitestLooseMock>(),
+  mockOnError: vi.fn<VitestLooseMock>(),
+  mockOnSuccess: vi.fn<VitestLooseMock>(),
 }))
+vi.mock(import('@/lib/on-error'), () => ({ default: mockOnError, onSuccess: mockOnSuccess }))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: user }))
 vi.mock(
   import('@/lib/api/server'),
@@ -22,55 +27,126 @@ vi.mock(
 )
 const keys = [{ id: 'k', provider: 'openai', last_four: '5678' }]
 const page = () => ModeratorEvalsPage({ params: Promise.resolve({ slug: 'news' }) })
+const metadata = () => generateMetadata({ params: Promise.resolve({ slug: 'news' }) })
 function fill(name: RegExp, value: string) {
   fireEvent.change(screen.getByLabelText(name), { target: { value } })
 }
 describe('moderator evaluations', () => {
-  it('preserves login destination and hides evaluations from members', async () => {
+  beforeEach(() => {
+    mockOnError.mockReset()
+    mockOnSuccess.mockReset()
+  })
+  it('preserves login destination and hides evaluations and title from unauthorized viewers', async () => {
     user.mockResolvedValueOnce(null)
     await expect(page()).rejects.toThrow(/NEXT_REDIRECT/)
+    user.mockResolvedValueOnce(null)
+    await expect(metadata()).resolves.toEqual({})
     user.mockResolvedValueOnce({ id: 'u' })
     community.mockResolvedValueOnce({ membership: { role: 'member' } })
     await expect(page()).rejects.toThrow(/404/)
     expect(slot).not.toHaveBeenCalled()
+    user.mockResolvedValueOnce({ id: 'u' })
+    community.mockResolvedValueOnce({ membership: { role: 'member' } })
+    await expect(metadata()).resolves.toEqual({})
+    user.mockResolvedValueOnce({ id: 'u' })
+    community.mockResolvedValueOnce({
+      membership: { role: 'moderator' },
+      community: { id: 'c', slug: 'news' },
+    })
+    slot.mockResolvedValueOnce({ personal_evals_enabled: false })
+    await expect(metadata()).resolves.toEqual({})
+    user.mockResolvedValueOnce({ id: 'u' })
+    community.mockResolvedValueOnce({
+      membership: { role: 'moderator' },
+      community: { id: 'c', slug: 'news' },
+    })
+    slot.mockResolvedValueOnce({ personal_evals_enabled: true })
+    get.mockResolvedValueOnce({ keys, slot: false, can_write: true, results: [], page_info: {} })
+    await expect(metadata()).resolves.toMatchObject({ title: 'Classifier evaluations' })
   })
-  it('allows personal examples and key management without a slot', async () => {
+  it('allows personal examples, personal runs, and key management without a slot', async () => {
     user.mockResolvedValue({ id: 'u' })
     community.mockResolvedValue({
       membership: { role: 'moderator' },
       community: { id: 'c', slug: 'news' },
     })
     slot.mockResolvedValue({ personal_evals_enabled: true })
-    get.mockResolvedValue({
-      keys,
-      slot: false,
-      can_write: true,
-      results: [],
-      page_info: { end_cursor: null },
+    const suite = {
+      id: 's',
+      classifier: 'community-moderation',
+      created_at: '2026-01-01',
+      prompt_id: 'active',
+      versions: [],
+      precision_floor: 0.8,
+      has_cases: true,
+      personal_allowed: true,
+      can_calibrate: false,
+    }
+    const pageInfo = { has_next_page: false, start_cursor: null, end_cursor: null }
+    let created = false
+    get.mockImplementation(async (path: string) => {
+      if (path === '/api/v1/evals') {
+        return {
+          keys,
+          slot: false,
+          can_write: true,
+          results: created ? [suite] : [],
+          page_info: pageInfo,
+        }
+      }
+      if (path === '/api/v1/evals/s/cases') {
+        return {
+          page_info: pageInfo,
+          results: [
+            {
+              id: 'c',
+              input_snapshot: { title: '', body: 'News' },
+              priority: 'medium',
+              required: true,
+              expected_labels: [],
+            },
+          ],
+        }
+      }
+      return { results: [], page_info: pageInfo }
     })
-    post.mockResolvedValue({ id: 's' })
+    post.mockImplementation(async (path: string) => {
+      if (path === '/api/v1/communities/c/personal-evals/suites') created = true
+      return { id: 's' }
+    })
     render(await page())
     expect(screen.getByText(/No active slot/)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Start full run' })).toBeNull()
     fill(/Custom text/, 'News')
     fill(/^Rule/, 'Relevant?')
     fireEvent.click(screen.getByText('Create custom set'))
-    expect(await screen.findByText(/Custom example saved/)).toBeVisible()
+    await waitFor(() =>
+      expect(mockOnSuccess).toHaveBeenCalledWith(
+        'Custom example saved. Choose a personal key to start the run.',
+      ),
+    )
     expect(post).toHaveBeenCalledWith('/api/v1/communities/c/personal-evals/suites', {
       text: 'News',
       rule: 'Relevant?',
       matches: false,
     })
+    fireEvent.click(await screen.findByRole('button', { name: 'Run with openai · 5678' }))
+    await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Personal run queued.'))
+    expect(post).toHaveBeenCalledWith('/api/v1/evals/s/runs', {
+      promptVersionIds: ['active'],
+      pilotCaseId: undefined,
+      byoKeyId: 'k',
+    })
     fireEvent.click(screen.getByText('Personal provider keys'))
     fill(/API key/, 'example')
     fireEvent.click(screen.getByText('Save key'))
-    expect(await screen.findByText('Key saved.')).toBeVisible()
+    await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Key saved.'))
     expect(put).toHaveBeenCalledWith('/api/v1/communities/c/personal-evals', {
       provider: 'openai',
       api_key: 'example',
     })
     fireEvent.click(screen.getByText(/Remove openai/))
-    expect(await screen.findByText('Key removed.')).toBeVisible()
+    await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Key removed.'))
     expect(remove).toHaveBeenCalledWith('/api/v1/my/eval-provider-keys/k')
   })
 })
