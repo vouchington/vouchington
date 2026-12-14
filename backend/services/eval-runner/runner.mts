@@ -1,5 +1,7 @@
+import { dispatch, type Dependencies } from './dispatch.mts'
+import type { JsonBatchResult } from '@modules/model-providers'
+import { recoverVertexReceipt, evalProvider } from './provider.mts'
 import { personalModels } from '@services/evals/provider-keys'
-import { getEvalConfig } from '@services/evals/config'
 import {
   checkpointImmediateStep,
   advanceRound,
@@ -7,17 +9,11 @@ import {
   loadCases,
   publish,
 } from './history.mts'
-import type { submitJsonBatch, pollJsonBatch } from '@modules/model-providers/batch'
-import {
-  createJsonProvider,
-  type generateJson,
-  type JsonBatchResult,
-} from '@modules/model-providers'
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { authorizeEvalSet } from '@services/evals/authorization'
 import { claimEvalJob, checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import {
-  reportFailure,
+  type reportFailure,
   reconcileRefusal,
   unavailableReceipt,
   isAdmissionFailure,
@@ -25,16 +21,10 @@ import {
 import assert from 'http-assert'
 import { nextStep, planRequests } from './rounds.mts'
 import { loadPrompts } from '@services/evals/admission'
-import { evalPilotFailure, prepareBatchItems } from './execution.mts'
+import { prepareBatchItems } from './execution.mts'
 
 import { flushUsage, saveRunnerAttempt } from './usage.mts'
-import { scoreDecisions, type DecisionDependencies } from './synchronous.mts'
-
-type Dependencies = DecisionDependencies & {
-  submit?: typeof submitJsonBatch<unknown>
-  poll?: typeof pollJsonBatch<unknown>
-  pilot?: typeof generateJson<unknown>
-}
+import { scoreDecisions } from './synchronous.mts'
 
 async function advance(job: EvalJob, deps: Dependencies) {
   const p = job.progress
@@ -59,13 +49,14 @@ async function advance(job: EvalJob, deps: Dependencies) {
     return
   }
   const { requests, items } = await prepareBatchItems(prompt, actor, cases, planned)
-  const provider = createJsonProvider(selection)
   let results = new Map<string, JsonBatchResult<unknown>>()
   let failure: ReturnType<typeof reportFailure> | undefined
   if (p.phase === 'polling') {
     const receipt = arm.provider_batch_ids.at(-1)!
     const polled = await (
-      deps.poll ? deps.poll(selection, receipt, items) : provider.poll(receipt, items)
+      deps.poll
+        ? deps.poll(selection, receipt, items)
+        : evalProvider(job, arm, selection).poll(receipt, items)
     ).catch(unavailableReceipt)
     if (polled === null) {
       await checkpointEvalJob(job, 60)
@@ -93,34 +84,10 @@ async function advance(job: EvalJob, deps: Dependencies) {
       else await publish(job)
       return
     }
-    // A lost response is ambiguous. Fence the paid call first and never resubmit it on replay.
-    p.phase = 'submitting'
-    if (!(await checkpointEvalJob(job, 600))) return
-    const signal = p.pilot
-      ? AbortSignal.timeout(getEvalConfig().pilotTimeoutSeconds * 1000)
-      : undefined
-    try {
-      if (!p.pilot) {
-        const receipt = await (deps.submit ? deps.submit(selection, items) : provider.submit(items))
-        arm.provider_batch_ids.push(receipt)
-        p.pending ??= {}
-        p.pending[arm.prompt_version_id] = planned.flatMap(({ id, snapshot, ordinal }) =>
-          requests.has(snapshot.id) ? [{ id, caseId: snapshot.id, ordinal }] : [],
-        )
-        p.phase = 'polling'
-      } else {
-        const item = items[0]!
-        results.set(item.id, {
-          result: await (deps.pilot
-            ? deps.pilot(selection, item.request, { signal })
-            : provider.generate(item.request, { signal })),
-        })
-      }
-    } catch (err) {
-      failure = reportFailure(job, p.pilot ? 'pilot' : 'submit', err)
-      for (const item of items) results.set(item.id, evalPilotFailure(err, signal))
-    }
-    if (p.phase === 'polling') {
+    const dispatched = await dispatch(job, deps, selection, { items, requests }, planned, results)
+    if (dispatched === null) return
+    failure = dispatched
+    if (arm.provider_batch_ids.length === p.round) {
       nextStep(p, cases)
       if (job.progress.phase === 'ready') await checkpointImmediateStep(job)
       else await checkpointEvalJob(job, 60)
@@ -157,6 +124,7 @@ export async function processEvalJob(id: string, deps: Dependencies = {}) {
   if (!job) return
   const p = job.progress
   await flushUsage(job, deps.recordUsage)
+  if (!(await recoverVertexReceipt(job))) return
   if (!p.refusal) {
     try {
       assert(!job.timed_out, 408, 'Eval deadline exceeded')

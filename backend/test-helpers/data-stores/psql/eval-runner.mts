@@ -2,7 +2,7 @@ import { write } from '@data-stores/psql'
 
 export async function createEvalPrompt(
   classifierId: string,
-  provider: 'anthropic' | 'openai' = 'anthropic',
+  provider: 'anthropic' | 'openai' | 'gemini' = 'anthropic',
 ) {
   const { rows } = await write<{ id: string }>(
     `/* createEvalPrompt */
@@ -11,7 +11,11 @@ export async function createEvalPrompt(
      VALUES ($1,'Select matching topics.',$2,$3,0.25,0.75) RETURNING id`,
     [
       classifierId,
-      provider === 'openai' ? 'openai/luna' : 'claude/haiku',
+      provider === 'gemini'
+        ? 'gemini/flash'
+        : provider === 'openai'
+          ? 'openai/luna'
+          : 'claude/haiku',
       provider === 'openai' ? '6' : null,
     ],
   )

@@ -3,6 +3,7 @@ import type { ModelSelection } from './types.mts'
 
 // Newest first within each family. Provider aliases are opaque, not sortable versions.
 const releases = [
+  { family: 'gemini/flash', version: '3.5', provider: 'gemini', model: 'gemini-3.5-flash' },
   { family: 'claude/haiku', version: '5.5', provider: 'anthropic', model: 'claude-haiku-5-5' },
   { family: 'openai/luna', version: '6', provider: 'openai', model: 'gpt-6-luna' },
 ] as const
