@@ -50,14 +50,12 @@ export function EmbeddingCalibration() {
         event.target instanceof HTMLTextAreaElement
       )
         return
-      const label =
-        event.key === 's'
-          ? 'same'
-          : event.key === 'd'
-            ? 'different'
-            : event.key === 'k'
-              ? 'skip'
-              : null
+      const shortcuts: Record<string, 'same' | 'different' | 'skip'> = {
+        s: 'same',
+        d: 'different',
+        k: 'skip',
+      }
+      const label = shortcuts[event.key]
       if (label) {
         event.preventDefault()
         void perform({ action: 'label', id: pair.id, label })
@@ -144,7 +142,7 @@ export function EmbeddingCalibration() {
                           ? 'Item B'
                           : 'Item A'}
                     </h3>
-                    {text}
+                    {text || 'Untitled'}
                   </article>
                 ))}
               </div>
@@ -158,6 +156,9 @@ export function EmbeddingCalibration() {
               <div className='flex flex-wrap gap-2'>
                 {(['same', 'different', 'skip'] as const).map((label, i) => (
                   <Button
+                    ref={button => {
+                      if (editing && i === 0) button?.focus()
+                    }}
                     key={label}
                     variant='outline'
                     onClick={() => perform({ action: 'label', id: pair.id, label })}
