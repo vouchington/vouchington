@@ -1335,7 +1335,7 @@
       }
     },
     {
-      "files": ["**/backend/services/eval-runner/{synchronous,usage}.mts"],
+      "files": ["**/backend/services/eval-runner/{story-post-judge,synchronous,usage}.mts"],
       "rules": {
         // Synchronous billing. Fence each paid call on the claimed job, save its attempt and pending charge together, then clear the charge only after the ledger write succeeds.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["p"] }]

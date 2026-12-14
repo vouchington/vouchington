@@ -60,19 +60,23 @@ export async function closeRefusedJob(job: EvalJob) {
   const ids = new Set(cases.map(c => c.id))
   const attempts = [
     ...p.attempts.filter(a => ids.has(a.eval_case_id)),
-    ...(p.pendingJudge ?? [])
-      .filter(item => ids.has(item.eval_case_id))
-      .map(item => ({
-        prompt_version_id: item.prompt_version_id,
-        eval_case_id: item.eval_case_id,
-        attempt_number: item.attempt_number,
-        cost_microunits: item.cost_microunits,
-        passed: null,
-        error_kind: 'cancelled' as const,
-        raw_output: null,
-        candidate_scores: {},
-        grader_detail: { reason: p.refusal },
-      })),
+    ...(p.pendingJudge ?? []).flatMap(item =>
+      ids.has(item.eval_case_id)
+        ? [
+            {
+              prompt_version_id: item.prompt_version_id,
+              eval_case_id: item.eval_case_id,
+              attempt_number: item.attempt_number,
+              cost_microunits: item.cost_microunits,
+              passed: null,
+              error_kind: 'cancelled' as const,
+              raw_output: null,
+              candidate_scores: {},
+              grader_detail: { reason: p.refusal },
+            },
+          ]
+        : [],
+    ),
   ]
   const arm = p.arms[p.armIndex]!
   const first = cases[0]

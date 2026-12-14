@@ -57,7 +57,7 @@ export type Progress = {
   }
   pending?: Record<string, { id: string; caseId: string; ordinal: number }[]>
   refusal?: string
-  phase: 'ready' | 'submitting' | 'polling' | 'judging'
+  phase: 'ready' | 'submitting' | 'polling' | 'judging' | 'graded'
 }
 
 export type EvalJob = {

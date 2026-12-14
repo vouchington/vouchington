@@ -1,7 +1,11 @@
 import { assertGeminiEnabled } from '@services/ai-usage/gemini-rollout'
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { getEvalConfig } from '@services/evals/config'
-import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
+import {
+  checkpointEvalJob,
+  type EvalJob,
+  type PendingJudgeAttempt,
+} from '@services/evals/job-store'
 import type { LoadedJudgePrompt } from '@services/evals/judge-prompt'
 import { createJsonProvider, type JsonBatchResult } from '@modules/model-providers'
 import { MODEL_PRICES } from '@modules/model-providers/pricing-table'
@@ -29,9 +33,8 @@ export async function judgePendingAttempts(
 ): Promise<boolean> {
   const p = job.progress
   if (!p.pendingJudge) p.pendingJudge = []
-  const pending = p.pendingJudge
-  if (!pending.length) {
-    p.phase = 'ready'
+  if (!p.pendingJudge.length) {
+    p.phase = 'graded'
     return true
   }
   const caseById = new Map(cases.map(snapshot => [snapshot.id, snapshot]))
@@ -40,29 +43,38 @@ export async function judgePendingAttempts(
   let count = 0
 
   /* oxlint-disable no-await-in-loop -- serialize judge votes, checkpointing each paid call against replay */
-  while (pending.length > 0) {
-    const item = pending[0]!
+  while (p.pendingJudge.length > 0) {
+    const [item, ...rest]: PendingJudgeAttempt[] = p.pendingJudge
+    if (!item) break
     if (p.phase === 'submitting') {
-      item.votes.push({
-        vote: item.votes.length + 1,
-        passed: null,
-        error_kind: 'provider',
-        detail: { stage: 'judge', code: 'replayed_fenced_call' },
-      })
-      const replayDecision = decideStoryPostJudgeVotes(item.votes)
-      if (replayDecision.status !== 'continue') {
-        pending.shift()
-        p.attempts.push(finalizePendingAttempt(item, replayDecision))
+      const updated: PendingJudgeAttempt = {
+        ...item,
+        votes: [
+          ...item.votes,
+          {
+            vote: item.votes.length + 1,
+            passed: null as null,
+            error_kind: 'provider' as const,
+            detail: { stage: 'judge', code: 'replayed_fenced_call' },
+          },
+        ],
       }
-      p.phase = pending.length ? 'judging' : 'ready'
+      const replayDecision = decideStoryPostJudgeVotes(updated.votes)
+      if (replayDecision.status === 'continue') {
+        p.pendingJudge = [updated, ...rest]
+      } else {
+        p.pendingJudge = rest
+        p.attempts = [...p.attempts, finalizePendingAttempt(updated, replayDecision)]
+      }
+      p.phase = p.pendingJudge.length ? 'judging' : 'graded'
       // no-mistakes-disable-next-line query-reached-per-item: fence replayed judge attempt before continuing
       if (!(await checkpointEvalJob(job, 600))) return false
       continue
     }
     const existingDecision = decideStoryPostJudgeVotes(item.votes)
     if (existingDecision.status !== 'continue') {
-      pending.shift()
-      p.attempts.push(finalizePendingAttempt(item, existingDecision))
+      p.pendingJudge = rest
+      p.attempts = [...p.attempts, finalizePendingAttempt(item, existingDecision)]
       continue
     }
     if (count >= decisionsPageSize) {
@@ -72,22 +84,23 @@ export async function judgePendingAttempts(
       return false
     }
     if (await (deps.checkCap ?? assertDailySpendCapNotBreached)('eval')) {
-      finalizeCappedPending(pending, p.attempts)
+      p.attempts = [...p.attempts, ...finalizeCappedPending(p.pendingJudge)]
       p.pendingJudge = []
-      p.phase = 'ready'
+      p.phase = 'graded'
       return true
     }
     const snapshot = caseById.get(item.eval_case_id)
     if (!snapshot) {
-      pending.shift()
-      p.attempts.push(
+      p.pendingJudge = rest
+      p.attempts = [
+        ...p.attempts,
         finalizePendingAttempt(item, {
           ...existingDecision,
           status: 'failed',
           error_kind: 'grader',
           stoppedEarly: true,
         }),
-      )
+      ]
       continue
     }
     const request = await prepareStoryPostJudgeRequest(
@@ -116,17 +129,22 @@ export async function judgePendingAttempts(
     }
     const billed = 'result' in result ? result.result : result.billed
     const voteCost = billed ? getUsageCostMicrounits(billed, MODEL_PRICES) : 0
-    if (voteCost === null) item.judgeUnpriced = true
     const microunits = voteCost ?? 0
-    item.judgeCostMicrounits += microunits
-    p.judgeCostMicrounits = (p.judgeCostMicrounits ?? 0) + microunits
-    item.votes.push(toJudgeVote(item.votes.length + 1, result, detail))
-    const decision = decideStoryPostJudgeVotes(item.votes)
-    if (decision.status !== 'continue') {
-      pending.shift()
-      p.attempts.push(finalizePendingAttempt(item, decision))
+    const updated: PendingJudgeAttempt = {
+      ...item,
+      judgeUnpriced: item.judgeUnpriced || voteCost === null,
+      judgeCostMicrounits: item.judgeCostMicrounits + microunits,
+      votes: [...item.votes, toJudgeVote(item.votes.length + 1, result, detail)],
     }
-    p.phase = pending.length ? 'judging' : 'ready'
+    p.judgeCostMicrounits = (p.judgeCostMicrounits ?? 0) + microunits
+    const decision = decideStoryPostJudgeVotes(updated.votes)
+    if (decision.status === 'continue') {
+      p.pendingJudge = [updated, ...rest]
+    } else {
+      p.pendingJudge = rest
+      p.attempts = [...p.attempts, finalizePendingAttempt(updated, decision)]
+    }
+    p.phase = p.pendingJudge.length ? 'judging' : 'graded'
     if (billed) {
       p.pendingUsage = {
         responseId: billed.responseId,
@@ -149,6 +167,6 @@ export async function judgePendingAttempts(
     }
   }
   /* oxlint-enable no-await-in-loop */
-  p.phase = 'ready'
+  p.phase = 'graded'
   return true
 }

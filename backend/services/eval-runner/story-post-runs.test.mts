@@ -18,6 +18,7 @@ import {
   createStoryPostTestClassifier,
   createStoryPostTestJudgePrompt,
   listRecentEvalUsageSlugs,
+  makeEvalDue,
   removeClassifierPromptVersion,
   removeStoryPostTestClassifier,
 } from '@voucha/test-helpers/data-stores/psql/eval-runner'
@@ -79,6 +80,31 @@ async function createStoryPostSuite() {
     required: true,
   })
   return { admin, classifierId, promptVersionId, evalSetId, caseId }
+}
+
+async function runPilotJob(
+  adminId: string,
+  evalSetId: string,
+  promptVersionId: string,
+  caseId: string,
+  deps: Parameters<typeof processEvalJob>[1],
+) {
+  const jobId = await requestEvalRun(adminId, {
+    evalSetId,
+    promptVersionIds: [promptVersionId],
+    pilotCaseId: caseId,
+  })
+  await processEvalJob(jobId, { checkCap: async () => null, ...deps })
+  const {
+    results: [run],
+  } = await listEvalRuns(adminId, evalSetId)
+  const { results: attempts } = await listEvalAttempts(adminId, {
+    evalSetId,
+    runId: run!.id,
+    promptVersionId,
+    caseId,
+  })
+  return { run: run!, attempts }
 }
 
 describe('story_post eval cases and pilot judge runs', () => {
@@ -162,35 +188,20 @@ describe('story_post eval cases and pilot judge runs', () => {
 
   it('stops early at 2 agreeing judge votes and records judge version and separate cost', async () => {
     const { admin, promptVersionId, evalSetId, caseId } = await createStoryPostSuite()
-    const jobId = await requestEvalRun(admin.id, {
-      evalSetId,
-      promptVersionIds: [promptVersionId],
-      pilotCaseId: caseId,
-    })
     const judge = vi.fn<() => Promise<JudgeMock>>(async () => judgeResponse())
-    await processEvalJob(jobId, {
-      checkCap: async () => null,
+    const { run, attempts } = await runPilotJob(admin.id, evalSetId, promptVersionId, caseId, {
       pilot: async () => ({ ...response('anthropic'), output: validGeneration }),
       judge,
     })
     expect(judge).toHaveBeenCalledTimes(2)
-    const {
-      results: [run],
-    } = await listEvalRuns(admin.id, evalSetId)
     expect(run).toMatchObject({
       status: 'completed',
       judge_provider: 'openai',
       judge_model: 'gpt-6-luna',
     })
-    expect(run!.judge_prompt_version_id).toEqual(expect.any(String))
-    expect(Number(run!.agent_cost_microunits)).toBeGreaterThan(0)
-    expect(Number(run!.judge_cost_microunits)).toBeGreaterThan(0)
-    const { results: attempts } = await listEvalAttempts(admin.id, {
-      evalSetId,
-      runId: run!.id,
-      promptVersionId,
-      caseId,
-    })
+    expect(run.judge_prompt_version_id).toEqual(expect.any(String))
+    expect(Number(run.agent_cost_microunits)).toBeGreaterThan(0)
+    expect(Number(run.judge_cost_microunits)).toBeGreaterThan(0)
     expect(attempts).toMatchObject([
       {
         passed: true,
@@ -207,29 +218,17 @@ describe('story_post eval cases and pilot judge runs', () => {
 
   it('runs a 3rd tiebreak vote and grades failed critical rules as failed', async () => {
     const { admin, promptVersionId, evalSetId, caseId } = await createStoryPostSuite()
-    const jobId = await requestEvalRun(admin.id, {
-      evalSetId,
-      promptVersionIds: [promptVersionId],
-      pilotCaseId: caseId,
-    })
     const judge = vi
       .fn<() => Promise<JudgeMock>>()
       .mockResolvedValueOnce(judgeResponse())
       .mockResolvedValueOnce(judgeResponse({ grounded_in_sources: false }))
       .mockResolvedValueOnce(judgeResponse({ neutral_tone: false }))
-    await processEvalJob(jobId, {
-      checkCap: async () => null,
+    const { attempts } = await runPilotJob(admin.id, evalSetId, promptVersionId, caseId, {
       pilot: async () => ({ ...response('anthropic'), output: validGeneration }),
       judge,
     })
     expect(judge).toHaveBeenCalledTimes(3)
-    const {
-      results: [run],
-    } = await listEvalRuns(admin.id, evalSetId)
-    const {
-      results: [attempt],
-    } = await listEvalAttempts(admin.id, { evalSetId, runId: run!.id, promptVersionId, caseId })
-    expect(attempt).toMatchObject({
+    expect(attempts[0]).toMatchObject({
       passed: false,
       grader_detail: { judge: { passes: 1, failures: 2, total_votes: 3, stopped_early: false } },
     })
@@ -237,14 +236,11 @@ describe('story_post eval cases and pilot judge runs', () => {
 
   it('skips the judge completely when deterministic checks fail', async () => {
     const { admin, promptVersionId, evalSetId, caseId } = await createStoryPostSuite()
-    const jobId = await requestEvalRun(admin.id, {
-      evalSetId,
-      promptVersionIds: [promptVersionId],
-      pilotCaseId: caseId,
-    })
     const judge = vi.fn<() => Promise<JudgeMock>>(async () => judgeResponse())
-    await processEvalJob(jobId, {
-      checkCap: async () => null,
+    const {
+      run,
+      attempts: [attempt],
+    } = await runPilotJob(admin.id, evalSetId, promptVersionId, caseId, {
       pilot: async () => ({
         ...response('anthropic'),
         output: {
@@ -255,14 +251,8 @@ describe('story_post eval cases and pilot judge runs', () => {
       judge,
     })
     expect(judge).not.toHaveBeenCalled()
-    const {
-      results: [run],
-    } = await listEvalRuns(admin.id, evalSetId)
-    expect(run!.judge_cost_microunits).toBe('0')
-    expect(Number(run!.agent_cost_microunits)).toBeGreaterThan(0)
-    const {
-      results: [attempt],
-    } = await listEvalAttempts(admin.id, { evalSetId, runId: run!.id, promptVersionId, caseId })
+    expect(run.judge_cost_microunits).toBe('0')
+    expect(Number(run.agent_cost_microunits)).toBeGreaterThan(0)
     expect(attempt).toMatchObject({
       passed: false,
       grader_detail: {
@@ -271,5 +261,40 @@ describe('story_post eval cases and pilot judge runs', () => {
         judge: null,
       },
     })
+  })
+
+  it('advances without duplicate generation when reclaim follows final judge checkpoint', async () => {
+    const { admin, promptVersionId, evalSetId, caseId } = await createStoryPostSuite()
+    const jobId = await requestEvalRun(admin.id, {
+      evalSetId,
+      promptVersionIds: [promptVersionId],
+      pilotCaseId: caseId,
+    })
+    const pilot = vi.fn<NonNullable<NonNullable<Parameters<typeof processEvalJob>[1]>['pilot']>>(
+      async () => ({ ...response('anthropic'), output: validGeneration }),
+    )
+    const judge = vi.fn<() => Promise<JudgeMock>>(async () => judgeResponse())
+    let judgeUsageCalls = 0
+    await expect(
+      processEvalJob(jobId, {
+        checkCap: async () => null,
+        pilot,
+        judge,
+        recordUsage: async entry => {
+          if (entry.agentSlug === 'eval-judge' && ++judgeUsageCalls === 2)
+            throw new Error('ledger error')
+        },
+      }),
+    ).rejects.toThrow('ledger error')
+    expect(pilot).toHaveBeenCalledTimes(1)
+    await makeEvalDue(jobId)
+    await processEvalJob(jobId, {
+      checkCap: async () => null,
+      pilot,
+      judge,
+      recordUsage: async () => {},
+    })
+    expect(pilot).toHaveBeenCalledTimes(1)
+    expect((await listEvalRuns(admin.id, evalSetId)).results[0]!.status).toBe('completed')
   })
 })

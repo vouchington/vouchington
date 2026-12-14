@@ -38,25 +38,20 @@ export function finalizePendingAttempt(
   }
 }
 
-export function finalizeCappedPending(
-  pendingJudge: PendingJudgeAttempt[],
-  attempts: Attempt[],
-): void {
-  for (const item of pendingJudge) {
+export function finalizeCappedPending(pendingJudge: PendingJudgeAttempt[]): Attempt[] {
+  return pendingJudge.map(item => {
     const votes: EvalJudgeVote[] = [
       ...item.votes,
       { vote: item.votes.length + 1, passed: null, error_kind: 'spend_cap' },
     ]
     const decision = decideStoryPostJudgeVotes(votes)
-    attempts.push(
-      finalizePendingAttempt(
-        { ...item, votes },
-        decision.status === 'continue'
-          ? { ...decision, status: 'failed', error_kind: 'spend_cap', stoppedEarly: true }
-          : decision,
-      ),
+    return finalizePendingAttempt(
+      { ...item, votes },
+      decision.status === 'continue'
+        ? { ...decision, status: 'failed', error_kind: 'spend_cap', stoppedEarly: true }
+        : decision,
     )
-  }
+  })
 }
 
 export function toJudgeVote(

@@ -118,6 +118,26 @@ describe('story_post deterministic checks and rubric voting', () => {
       true,
     ],
     [
+      'grounded markdown link with double-quoted title',
+      {
+        title: validOutput.title,
+        ai_summary_markdown:
+          'Officials approved the plan ([source](https://example.com/grid-plan "Full report")) this week.',
+      },
+      'links',
+      true,
+    ],
+    [
+      'grounded angled markdown link with single-quoted title',
+      {
+        title: validOutput.title,
+        ai_summary_markdown:
+          "Officials approved the plan ([source](<https://example.com/grid-plan> 'Full report')) this week.",
+      },
+      'links',
+      true,
+    ],
+    [
       'grounded bare url',
       {
         title: validOutput.title,

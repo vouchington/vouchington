@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { OpenAIDeps } from './clients.mts'
 import { generateJson } from './generate.mts'
 
 const missingKeyRequest = {
@@ -25,5 +26,26 @@ describe('default OpenAI JSON client', () => {
     } finally {
       vi.unstubAllEnvs()
     }
+  })
+
+  it('forwards caller abort signal through the platform OpenAI response creator', async () => {
+    const controller = new AbortController()
+    const createOpenAIResponse = vi.fn<NonNullable<OpenAIDeps['createOpenAIResponse']>>(
+      async () =>
+        ({
+          id: 'resp-timeout-check',
+          model: 'gpt-6-luna',
+          output_text: '{}',
+          usage: { input_tokens: 1, output_tokens: 1 },
+        }) as unknown as Awaited<ReturnType<NonNullable<OpenAIDeps['createOpenAIResponse']>>>,
+    )
+    await generateJson({ provider: 'openai', model: 'gpt-6-luna' }, missingKeyRequest, {
+      signal: controller.signal,
+      deps: { createOpenAIResponse },
+    })
+    expect(createOpenAIResponse).toHaveBeenCalledWith(
+      expect.objectContaining({ model: 'gpt-6-luna' }),
+      expect.objectContaining({ signal: controller.signal }),
+    )
   })
 })

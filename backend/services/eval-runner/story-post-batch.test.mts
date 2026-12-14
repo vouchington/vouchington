@@ -126,22 +126,30 @@ describe('story_post batch runs, failure handling, and rubric scoring', () => {
       pilotCaseId: caseId,
     })
     const claimed = (await claimEvalJob(replayJob))!
-    claimed.progress.phase = 'submitting'
-    claimed.progress.pendingJudge = [
+    await checkpointEvalJob(
       {
-        prompt_version_id: promptVersionId,
-        eval_case_id: caseId,
-        attempt_number: 1,
-        raw_output: validGeneration,
-        cost_microunits: 10,
-        unpriced: false,
-        deterministic: { checks: {}, metrics: {} },
-        judgeCostMicrounits: 5,
-        judgeUnpriced: false,
-        votes: [{ vote: 1, passed: true, checks: judgeResponse().output.checks }],
+        ...claimed,
+        progress: {
+          ...claimed.progress,
+          phase: 'submitting',
+          pendingJudge: [
+            {
+              prompt_version_id: promptVersionId,
+              eval_case_id: caseId,
+              attempt_number: 1,
+              raw_output: validGeneration,
+              cost_microunits: 10,
+              unpriced: false,
+              deterministic: { checks: {}, metrics: {} },
+              judgeCostMicrounits: 5,
+              judgeUnpriced: false,
+              votes: [{ vote: 1, passed: true, checks: judgeResponse().output.checks }],
+            },
+          ],
+        },
       },
-    ]
-    await checkpointEvalJob(claimed, 0)
+      0,
+    )
     const replayJudge = vi.fn<() => Promise<JudgeMock>>(async () => judgeResponse())
     await processEvalJob(replayJob, { checkCap: async () => null, judge: replayJudge })
     expect(replayJudge).toHaveBeenCalledTimes(1)

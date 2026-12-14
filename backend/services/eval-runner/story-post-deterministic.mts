@@ -53,26 +53,32 @@ function normalizeHttpUrl(raw: string): string | null {
   }
 }
 
-function extractUrls(text: string): string[] {
-  const urls: string[] = []
-  const noMarkdown = text.replace(/!?\[[^\]]*\]\(([^)]*)\)/g, (_, href: string) => {
-    const t = href.trim()
-    urls.push(t.startsWith('<') && t.endsWith('>') ? t.slice(1, -1).trim() : t)
-    return ' '
-  })
-  const noAutolinks = noMarkdown.replace(
-    /<([a-zA-Z][a-zA-Z0-9+.-]*:[^>\s]*)>/g,
-    (_, target: string) => {
-      urls.push(target.trim())
-      return ' '
-    },
+function extractMarkdownDestination(raw: string): string {
+  const trimmed = raw.trim()
+  const angled = trimmed.match(
+    /^<([^>\r\n]*)>(?:\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^)\\])*\)))?$/,
   )
-  for (const m of noAutolinks.matchAll(
-    /(?:https?:\/\/[^\s<>()[\]]+|(?:www\.|(?:javascript|data|vbscript|mailto):)\S+)/gi,
-  )) {
-    urls.push(m[0].replace(/[.,;:!?'")\]}]+$/u, ''))
-  }
-  return urls
+  if (angled) return angled[1]!.trim()
+  const bareWithTitle = trimmed.match(
+    /^(\S+)\s+(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^)\\])*\))$/,
+  )
+  return bareWithTitle ? bareWithTitle[1]! : trimmed
+}
+
+const MD_LINK_RE = /!?\[[^\]]*\]\(([^)\r\n]*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')?[^)\r\n]*)\)/g
+const AUTOLINK_RE = /<([a-zA-Z][a-zA-Z0-9+.-]*:[^>\s]*)>/g
+const BARE_URL_RE =
+  /(?:https?:\/\/[^\s<>()[\]]+|(?:www\.|(?:javascript|data|vbscript|mailto):)\S+)/gi
+
+function extractUrls(text: string): string[] {
+  const mdUrls = [...text.matchAll(MD_LINK_RE)].map(m => extractMarkdownDestination(m[1]!))
+  const noMarkdown = text.replace(MD_LINK_RE, ' ')
+  const autoUrls = [...noMarkdown.matchAll(AUTOLINK_RE)].map(m => m[1]!.trim())
+  const noAutolinks = noMarkdown.replace(AUTOLINK_RE, ' ')
+  const bareUrls = [...noAutolinks.matchAll(BARE_URL_RE)].map(m =>
+    m[0].replace(/[.,;:!?'")\]}]+$/u, ''),
+  )
+  return [...mdUrls, ...autoUrls, ...bareUrls]
 }
 
 function checkLinks(snapshot: EvalSnapshot, output: StoryPostAgentResult) {

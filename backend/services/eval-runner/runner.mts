@@ -58,6 +58,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
     if (await judgePendingAttempts(job, judgePrompt!, cases, deps)) await advanceRound(job, cases)
     return
   }
+  if (p.phase === 'graded') return advanceRound(job, cases)
   if (p.pilot && p.attempts.length) return publish(job)
   const planned = planRequests(p, cases)
   if (p.keyId !== null || arm.is_production_equivalent) {
