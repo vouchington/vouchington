@@ -1,3 +1,4 @@
+import { topicOutputBudget } from '@services/evals/topic-budget'
 import { buildAutotaggerAgentInput } from '@agents/autotagger/agent-instructions'
 import {
   isClassifierChoiceKey,
@@ -29,6 +30,8 @@ export async function prepareTopicRequest(
   const { input_snapshot: subject, candidate_snapshot: candidates } = snapshot
   if (!prompt.trim() || !candidates.length || candidates.some(c => !isClassifierChoiceKey(c.key)))
     throw new TypeError('Invalid topic case')
+  const maxOutputTokens = topicOutputBudget(candidates)
+  if (!maxOutputTokens) throw new RangeError('Topic selection exceeds the response budget')
   const state = await sanitizeClassifierExternalContentParts(
     [
       { content: subject.title, isTitle: true },
@@ -55,7 +58,7 @@ export async function prepareTopicRequest(
       required: ['topic_ids'],
       properties: { topic_ids: { type: 'array', items: { type: 'string' } } },
     },
-    maxOutputTokens: 4096,
+    maxOutputTokens,
     parse(value) {
       selections(value)
       return value

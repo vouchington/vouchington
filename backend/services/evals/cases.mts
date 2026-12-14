@@ -1,3 +1,4 @@
+import { topicOutputBudget } from './topic-budget.mts'
 import { validatePrecisionFloor } from './precision-floor.mts'
 import { caseSource, loadRssInput, type DirectSource } from './case-source.mts'
 import type { PlannedCase } from './run-types.mts'
@@ -72,6 +73,7 @@ async function freezeTopics(
     const topics = await capture(source)
     candidates = topics.map(({ topicId, name }) => ({ key: topicId, title: name, body: '' }))
   }
+  assert(topicOutputBudget(candidates), 400, 'Topic selection exceeds the response budget')
   const keys = new Set(candidates.map(c => c.key))
   assert(
     keys.size &&

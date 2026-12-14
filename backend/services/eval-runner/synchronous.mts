@@ -45,7 +45,8 @@ export async function scoreDecisions(
   /* oxlint-disable no-await-in-loop -- serialize paid calls and fence each one before dispatch */
   for (const { snapshot, ordinal, id } of planned) {
     if (observed.has(id)) continue
-    if (ordinal > 2 && decided(snapshot, p.planned, grades.get(snapshot.id))) continue
+    if (!p.completeSuite && ordinal > 2 && decided(snapshot, p.planned, grades.get(snapshot.id)))
+      continue
     if (!capped && count++ >= decisionsPageSize) {
       // no-mistakes-disable-next-line query-reached-per-item: one checkpoint per page, immediately followed by return
       await checkpointImmediateStep(job)
