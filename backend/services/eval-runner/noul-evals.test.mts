@@ -214,17 +214,20 @@ describe('noul classifier evals', () => {
       await removeEvalSet(evalSetId)
     })
 
-    const addSharedCase = (title: string, candidateId: string) =>
+    const addSharedCase = (title: string, candidateId?: string) =>
       addEvalCase(admin.id, {
         evalSetId,
         source: { kind: 'custom', title, body: title },
         priority: 'medium',
         required: false,
-        expectedLabels: ['shared'],
-        candidates: [{ key: 'shared', candidateId, title: 'Topic', body: 'Matches topic?' }],
+        expectedLabels: [fixture.topicCandidateId],
+        candidates: [
+          { key: fixture.topicCandidateId, candidateId, title: 'Topic', body: 'Matches topic?' },
+        ],
       })
     const caseA = await addSharedCase('Case A', fixture.topicCandidateId)
-    const caseB = await addSharedCase('Case B', secondCandidateId)
+    const caseB = await addSharedCase('Case B')
+    const caseC = await addSharedCase('Case C', secondCandidateId)
 
     const job = await requestEvalRun(admin.id, {
       evalSetId,
@@ -234,7 +237,7 @@ describe('noul classifier evals', () => {
     const fetch = vi.fn<StructuredDecisionFetch>(async () =>
       makeStructuredDecisionResponse(
         makeOpenAIStructuredDecisionBody({
-          answers: [{ name: 'shared', type: 'predicate', probability: 0.8 }],
+          answers: [{ name: fixture.topicCandidateId, type: 'predicate', probability: 0.8 }],
         }),
       ),
     )
@@ -248,20 +251,17 @@ describe('noul classifier evals', () => {
       [fixture.topicCandidateId]: { lower: 0.2, upper: 0.7 },
       [secondCandidateId]: { lower: 0.2, upper: 0.9 },
     })
-    expect(run.arms[0]?.effective_bounds?.candidates.shared).toBeUndefined()
-    const aAttempts = await listEvalAttempts(admin.id, {
-      evalSetId,
-      runId: run.id,
-      promptVersionId: fixture.promptVersionId,
-      caseId: caseA,
-    })
-    const bAttempts = await listEvalAttempts(admin.id, {
-      evalSetId,
-      runId: run.id,
-      promptVersionId: fixture.promptVersionId,
-      caseId: caseB,
-    })
-    expect(aAttempts.results[0]?.passed).toBe(true)
-    expect(bAttempts.results[0]?.passed).toBe(false)
+    const firstAttemptPassed = async (id: string) =>
+      (
+        await listEvalAttempts(admin.id, {
+          evalSetId,
+          runId: run.id,
+          promptVersionId: fixture.promptVersionId,
+          caseId: id,
+        })
+      ).results[0]?.passed
+    expect(await firstAttemptPassed(caseA)).toBe(true)
+    expect(await firstAttemptPassed(caseB)).toBe(true)
+    expect(await firstAttemptPassed(caseC)).toBe(false)
   })
 })

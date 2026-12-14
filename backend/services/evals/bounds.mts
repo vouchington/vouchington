@@ -3,14 +3,12 @@ import { isUUID } from '@modules/utils/ids'
 import type { EffectiveBounds, ThresholdBounds } from './run-types.mts'
 
 type SnapshotCandidateRef = { key: string; candidateId?: string }
-
 type BoundPromptRef = {
   id: string
   candidate_kind: string
   lower_threshold: number
   upper_threshold: number
 }
-
 type EffectiveBoundRow = {
   prompt_version_id: string
   candidate_id: string
@@ -27,10 +25,8 @@ export function boundsForCandidate(
   key: string,
   candidateId?: string,
 ): ThresholdBounds {
-  if (candidateId !== undefined) {
-    const byId = bounds.candidates[candidateId]
-    if (byId) return { lower: byId.lower, upper: byId.upper }
-  }
+  const byId = candidateId === undefined ? undefined : bounds.candidates[candidateId]
+  if (byId) return { lower: byId.lower, upper: byId.upper }
   const byKey = bounds.candidates[key]
   if (byKey && (candidateId === undefined || byKey.candidate_id === candidateId)) {
     return { lower: byKey.lower, upper: byKey.upper }
@@ -38,68 +34,40 @@ export function boundsForCandidate(
   return bounds.default
 }
 
-function collectCandidateLookups(
-  cases: readonly { candidate_snapshot: readonly SnapshotCandidateRef[] }[],
-) {
-  const descriptors = new Map<string, SnapshotCandidateRef>()
-  const keyTargets = new Map<string, string | null>()
-  const ambiguousKeys = new Set<string>()
-  const uuids = new Set<string>()
-  const slugs = new Set<string>()
-
-  for (const row of cases) {
-    for (const candidate of row.candidate_snapshot) {
-      const target = candidate.candidateId ?? null
-      if (!keyTargets.has(candidate.key)) {
-        keyTargets.set(candidate.key, target)
-      } else if (keyTargets.get(candidate.key) !== target) {
-        ambiguousKeys.add(candidate.key)
-      }
-      const lookupKey = `${candidate.key}\0${candidate.candidateId ?? ''}`
-      if (!descriptors.has(lookupKey)) {
-        descriptors.set(lookupKey, candidate)
-      }
-      if (candidate.candidateId && isUUID(candidate.candidateId)) {
-        uuids.add(candidate.candidateId)
-      }
-      if (isUUID(candidate.key)) {
-        uuids.add(candidate.key)
-      } else if (candidate.key.startsWith('topic:')) {
-        const suffix = candidate.key.slice('topic:'.length)
-        if (isUUID(suffix)) uuids.add(suffix)
-        else if (suffix.length > 0) slugs.add(suffix)
-      } else if (candidate.key.startsWith('story:')) {
-        const suffix = candidate.key.slice('story:'.length)
-        if (isUUID(suffix)) uuids.add(suffix)
-      }
-    }
+function addLookupToken(key: string, uuids: Set<string>, slugs: Set<string>) {
+  if (isUUID(key)) {
+    uuids.add(key)
+    return
   }
-
-  return {
-    descriptors: [...descriptors.values()],
-    ambiguousKeys,
-    uuids: [...uuids],
-    slugs: [...slugs],
-  }
+  const colon = key.indexOf(':')
+  if (colon === -1) return
+  const prefix = key.slice(0, colon)
+  const suffix = key.slice(colon + 1)
+  if (!suffix || (prefix !== 'topic' && prefix !== 'story')) return
+  if (isUUID(suffix)) uuids.add(suffix)
+  else if (prefix === 'topic') slugs.add(suffix)
 }
 
 function rowMatchesCandidate(row: EffectiveBoundRow, candidate: SnapshotCandidateRef): boolean {
   if (candidate.candidateId !== undefined) return candidate.candidateId === row.candidate_id
-  if (candidate.key === row.candidate_id) return true
-  if (
-    row.topic_id !== null &&
-    (candidate.key === row.topic_id || candidate.key === `topic:${row.topic_id}`)
-  ) {
-    return true
+  const candidates = [row.candidate_id]
+  if (row.topic_id) candidates.push(row.topic_id, `topic:${row.topic_id}`)
+  if (row.topic_slug) candidates.push(`topic:${row.topic_slug}`)
+  if (row.story_id) candidates.push(row.story_id, `story:${row.story_id}`)
+  return candidates.includes(candidate.key)
+}
+
+function resolveEntryKey(
+  candidate: SnapshotCandidateRef,
+  row: EffectiveBoundRow,
+  keyOnlyKeys: ReadonlySet<string>,
+  explicitIdsByKey: ReadonlyMap<string, ReadonlySet<string>>,
+): string {
+  if (candidate.candidateId === undefined) return candidate.key
+  if (keyOnlyKeys.has(candidate.key) || (explicitIdsByKey.get(candidate.key)?.size ?? 0) > 1) {
+    return row.candidate_id
   }
-  if (row.topic_slug !== null && candidate.key === `topic:${row.topic_slug}`) return true
-  if (
-    row.story_id !== null &&
-    (candidate.key === row.story_id || candidate.key === `story:${row.story_id}`)
-  ) {
-    return true
-  }
-  return false
+  return candidate.key
 }
 
 /** Resolve prompt defaults and active candidate overrides in effect when a run is admitted. */
@@ -119,15 +87,32 @@ export async function loadEffectiveBoundsForPrompts(input: {
       },
     ]),
   )
-  if (input.prompts.length === 0 || input.prompts[0]!.candidate_kind === 'community_prompt') {
+  if (!input.prompts.length || input.prompts[0]!.candidate_kind === 'community_prompt')
     return result
-  }
 
-  const { descriptors, ambiguousKeys, uuids, slugs } = collectCandidateLookups(input.cases)
-  if (uuids.length === 0 && slugs.length === 0) return result
+  const descriptors = new Map<string, SnapshotCandidateRef>()
+  const keyOnlyKeys = new Set<string>()
+  const explicitIdsByKey = new Map<string, Set<string>>()
+  const uuids = new Set<string>()
+  const slugs = new Set<string>()
+  for (const row of input.cases) {
+    for (const candidate of row.candidate_snapshot) {
+      descriptors.set(`${candidate.key}\0${candidate.candidateId ?? ''}`, candidate)
+      if (candidate.candidateId === undefined) {
+        keyOnlyKeys.add(candidate.key)
+      } else {
+        const ids = explicitIdsByKey.get(candidate.key) ?? new Set<string>()
+        ids.add(candidate.candidateId)
+        explicitIdsByKey.set(candidate.key, ids)
+        if (isUUID(candidate.candidateId)) uuids.add(candidate.candidateId)
+      }
+      addLookupToken(candidate.key, uuids, slugs)
+    }
+  }
+  if (!uuids.size && !slugs.size) return result
 
   const promptIds = input.prompts.map(prompt => prompt.id)
-  const limit = Math.max(1, input.prompts.length * descriptors.length)
+  const limit = Math.max(1, input.prompts.length * descriptors.size)
   const { rows } = await input.query<EffectiveBoundRow>(
     `/* evalEffectiveBounds */
      SELECT t.prompt_version_id,
@@ -162,20 +147,15 @@ export async function loadEffectiveBoundsForPrompts(input: {
          OR topic.slug = ANY($5::text[])
        )
      LIMIT $6`,
-    [input.classifierId, input.communityId, promptIds, uuids, slugs, limit],
+    [input.classifierId, input.communityId, promptIds, [...uuids], [...slugs], limit],
   )
 
   for (const row of rows) {
     const bounds = result.get(row.prompt_version_id)
     if (!bounds) continue
-    for (const candidate of descriptors) {
+    for (const candidate of descriptors.values()) {
       if (!rowMatchesCandidate(row, candidate)) continue
-      const entryKey = ambiguousKeys.has(candidate.key)
-        ? candidate.candidateId !== undefined
-          ? row.candidate_id
-          : undefined
-        : candidate.key
-      if (!entryKey) continue
+      const entryKey = resolveEntryKey(candidate, row, keyOnlyKeys, explicitIdsByKey)
       bounds.candidates[entryKey] = {
         lower: row.lower,
         upper: row.upper,
