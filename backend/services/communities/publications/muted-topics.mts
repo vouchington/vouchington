@@ -36,15 +36,11 @@ export async function assertCommunityPostTopicsNotMuted(
         ))
       )
       AND mt.subject_id = ${communityId}
-    ) OR EXISTS (
-    SELECT 1
+    ) OR COALESCE((
+    -- Start from this post's active aliases. Starting at a muted topic can
+    -- visit every alias of that topic before finding one on the post.
+    SELECT TRUE
     FROM relation__post__category__topic_alias pca
-    JOIN topic_aliases alias ON alias.id = pca.object_id
-    JOIN `)
-  mutedPostsQuery.append(`${mutedTopicsTable} mt`)
-  mutedPostsQuery.append(sql`
-      ON mt.object_id = alias.topic_id
-      AND mt.deleted_at IS NULL
     WHERE pca.subject_id = ${postId}
       AND pca.deleted_at IS NULL
       AND (
@@ -57,8 +53,15 @@ export async function assertCommunityPostTopicsNotMuted(
           WHERE source.post_id = pca.subject_id AND source.topic_alias_id = pca.object_id
         ))
       )
-      AND mt.subject_id = ${communityId}
-    ) AS is_muted
+      AND COALESCE((SELECT TRUE FROM `)
+  mutedPostsQuery.append(mutedTopicsTable)
+  mutedPostsQuery.append(sql` mt
+        WHERE mt.subject_id = ${communityId}
+          AND mt.object_id = (SELECT alias.topic_id FROM topic_aliases alias WHERE alias.id = pca.object_id)
+          AND mt.deleted_at IS NULL
+        LIMIT 1), FALSE)
+    ORDER BY pca.created_at DESC, pca.object_id DESC
+    LIMIT 1), FALSE) AS is_muted
     `)
   const { rows } = await read<{ is_muted: boolean }>(mutedPostsQuery, options)
   assert(!rows[0]!.is_muted, 422, 'Post topics are muted in this community')

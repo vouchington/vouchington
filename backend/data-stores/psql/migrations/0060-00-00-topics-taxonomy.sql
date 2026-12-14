@@ -732,10 +732,11 @@ CREATE INDEX IF NOT EXISTS idx_topic_aliases__topic_id
 ON topic_aliases (topic_id, alias)
 WHERE topic_id IS NOT NULL;
 
--- prefix range, ordering, and keyset cursor for alias autocomplete in byte order
+-- Autocomplete walks linked aliases in byte order, skipping standalone hashtags.
 -- (CHECK (alias = LOWER(alias)) keeps alias lowercase; topic_aliases_alias_key enforces uniqueness)
 CREATE INDEX IF NOT EXISTS idx_topic_aliases__alias_c
-ON topic_aliases (alias COLLATE "C") INCLUDE (topic_id);
+ON topic_aliases (alias COLLATE "C") INCLUDE (topic_id)
+WHERE topic_id IS NOT NULL;
 
 -- full text search for aliases
 CREATE INDEX IF NOT EXISTS idx_topic_aliases__search_vector

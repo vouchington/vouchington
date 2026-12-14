@@ -9,6 +9,15 @@ import {
 
 import { assertTopicViewerRawPrefixesBounded } from './topic-viewer-raw-prefixes.mts'
 
+// The partial expression index excludes deleted and nonpositive votes before either seek.
+export const viewerAliasIndexRead = {
+  kind: 'boundedIndexRead',
+  relation: 'relation__post__category__topic_alias',
+  index: 'relation__post__category__topic_alias__defa_case_subject_id_idx',
+  keys: ['object_id'],
+  viewerAliasWalk: true,
+} as const
+
 const INPUTS = [
   {
     cte: 'viewer_alias_inputs',
@@ -74,4 +83,27 @@ export function assertTopicViewerInputsAreBounded(result: ExplainResult): void {
       `${result.name} must bound keyed reads of topic viewer inputs: ${missing.map(input => input.relation).join(', ')}`,
     )
   assertTopicViewerRawPrefixesBounded(result.name, nodes, inputCap, result.query_text)
+}
+
+export function assertViewerAliasIndexRead(
+  result: ExplainResult,
+  nodes: readonly PlanNode[],
+  reads: readonly PlanNode[],
+  relation: string,
+  index: string,
+): void {
+  // The viewer gate proves both LIMIT 1 seeks and the outer input cap. A second
+  // read outside that walk cannot borrow its proof, even on the same index.
+  assertTopicViewerInputsAreBounded(result)
+  const walk = nodes.find(node => node['Subplan Name'] === 'CTE viewer_alias_relation_key_walk')
+  const seeks = new Set(collectPlanNodes(walk))
+  if (
+    relation !== viewerAliasIndexRead.relation ||
+    index !== viewerAliasIndexRead.index ||
+    reads.length === 0 ||
+    reads.some(node => !seeks.has(node) || node['Index Name'] !== index)
+  )
+    throw new Error(
+      `${result.name} must read ${relation} only through the viewer seeks on ${index}`,
+    )
 }

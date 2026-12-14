@@ -28,25 +28,28 @@ describe('eval worker', () => {
     expect(await productionEffects(postId)).toEqual(before)
   })
 
-  it('records cap refusal without calling the provider', async () => {
-    const { id, request, history } = await setup()
-    const job = await requestEvalRun(id, { ...request, attempts: 3 })
-    const submit = vi.fn<() => Promise<string>>(async () => 'unexpected')
-    await processEvalJob(job, {
-      submit,
-      checkCap: async () => ({
-        reason: 'cap_exceeded',
-        totalMicrounits: 2,
-        dailyCapMicrounits: 1,
-        day: '2026-10-10',
-      }),
-    })
-    expect(submit).not.toHaveBeenCalled()
-    const { run, attempts } = await history()
-    expect(run.status).toBe('failed')
-    expect(attempts).toHaveLength(2)
-    expect(attempts.every(a => a.error_kind === 'spend_cap')).toBe(true)
-  })
+  it.each(['anthropic', 'gemini'] as const)(
+    'records cap refusal without calling %s',
+    async provider => {
+      const { id, request, history } = await setup(false, provider)
+      const job = await requestEvalRun(id, { ...request, attempts: 3 })
+      const submit = vi.fn<() => Promise<string>>(async () => 'unexpected')
+      await processEvalJob(job, {
+        submit,
+        checkCap: async () => ({
+          reason: 'cap_exceeded',
+          totalMicrounits: 2,
+          dailyCapMicrounits: 1,
+          day: '2026-10-10',
+        }),
+      })
+      expect(submit).not.toHaveBeenCalled()
+      const { run, attempts } = await history()
+      expect(run.status).toBe('failed')
+      expect(attempts).toHaveLength(2)
+      expect(attempts.every(a => a.error_kind === 'spend_cap')).toBe(true)
+    },
+  )
 
   it('recovers a pending batch and preserves successes alongside a missing result', async () => {
     const { id, request, history, postId } = await setup()

@@ -5,9 +5,7 @@ import sql from 'sql-template-strings'
  * FK cycles cut after report and evidence proof, before child-first deletion. Most current-result
  * fields have an append-only history row that survives the cut and is deleted in the child pages:
  * submission assessments live in `copyright_notice_submission_assessments`, staff redress results
- * in `copyright_territorial_redress_decisions`, and recommendations in
- * `copyright_notice_email_intake_recommendations`. The exact reviewed ciphertext stays in
- * `copyright_notice_email_reviewed_recommendations` until its legal purge page. Two cuts lose
+ * in `copyright_territorial_redress_decisions`, and recommendations retain their ciphertext on their identity until legal purge. Two cuts lose
  * information. On a case a hold keeps, `supersedes_decision_id` is the decision supersession chain
  * being cut: the decision rows
  * survive and order by id and `decided_at`, but the explicit link is gone. And
@@ -26,6 +24,11 @@ export const COPYRIGHT_CASE_POINTER_CUTS = [
   ],
   ['copyright_territorial_redress_requests', ['current_staff_decision_identity_id']],
   ['copyright_notice_email_intakes', ['current_recommendation_identity_id']],
+  [
+    'copyright_notices',
+    ['current_territorial_decision_identity_id', 'territorial_authorizing_assessment_identity_id'],
+  ],
+  ['copyright_notice_submission_assessments', ['supersedes_assessment_id']],
 ] as const
 export const COPYRIGHT_CASE_POINTER_PHASE_COUNT = COPYRIGHT_CASE_POINTER_CUTS.length
 
@@ -50,7 +53,7 @@ export async function cutCopyrightCasePointerPage(
         SELECT id FROM copyright_territorial_decisions
         WHERE copyright_notice_id = ${noticeId}::uuid
           AND supersedes_decision_id IS NOT NULL
-        ORDER BY id LIMIT ${limit} FOR UPDATE
+        ORDER BY id LIMIT ${limit}
       ), changed AS (
         UPDATE copyright_territorial_decisions decision
         SET supersedes_decision_id = NULL
@@ -67,7 +70,7 @@ export async function cutCopyrightCasePointerPage(
           copyright_notice_guest_capability_id IS NOT NULL
           OR current_assessment_identity_id IS NOT NULL
           OR current_assessment_form_screening_id IS NOT NULL)
-        ORDER BY id LIMIT ${limit} FOR UPDATE
+        ORDER BY id LIMIT ${limit}
       ), changed AS (
         UPDATE copyright_notice_submissions submission SET
           copyright_notice_guest_capability_id = NULL,
@@ -87,7 +90,7 @@ export async function cutCopyrightCasePointerPage(
       SELECT id FROM copyright_territorial_redress_requests
       WHERE copyright_notice_id = ${noticeId}::uuid
         AND current_staff_decision_identity_id IS NOT NULL
-      ORDER BY id LIMIT ${limit} FOR UPDATE
+      ORDER BY id LIMIT ${limit}
     ), changed AS (
       UPDATE copyright_territorial_redress_requests request SET
         staff_disposition = NULL,
@@ -101,23 +104,49 @@ export async function cutCopyrightCasePointerPage(
     return { nextPhaseIndex: cut < limit ? 3 : 2, cut, nextAfterId: null }
   }
 
+  if (table === 'copyright_notices') {
+    await query(sql`/* cutCopyrightCaseCurrentTerritorialDecision */
+      UPDATE copyright_notices SET
+        current_territorial_decision_identity_id = NULL,
+        territorial_authorizing_assessment_identity_id = NULL,
+        territorial_decision_outcome = NULL,
+        territorial_decided_at = NULL,
+        territorial_decided_by_id = NULL,
+        territorial_rationale_ciphertext = NULL,
+        territorial_public_explanation_ciphertext = NULL
+      WHERE id = ${noticeId}::uuid`)
+    return { nextPhaseIndex: phaseIndex + 1, cut: 0, nextAfterId: null }
+  }
+  if (table === 'copyright_notice_submission_assessments') {
+    const { rowCount } = await query(sql`/* cutCopyrightCaseAssessmentPredecessors */
+      WITH page AS MATERIALIZED (
+        SELECT id FROM copyright_notice_submission_assessments
+        WHERE copyright_notice_id = ${noticeId}::uuid
+          AND supersedes_assessment_id IS NOT NULL
+        ORDER BY id LIMIT ${limit}
+      )
+      UPDATE copyright_notice_submission_assessments assessment
+      SET supersedes_assessment_id = NULL
+      FROM page WHERE assessment.id = page.id`)
+    const cut = rowCount ?? 0
+    return { nextPhaseIndex: cut < limit ? phaseIndex + 1 : phaseIndex, cut, nextAfterId: null }
+  }
+
   const cursor = afterId ? sql` AND link.id > ${afterId}::uuid` : sql``
   const { rows: page } = await query<{ id: string; intake_id: string }>(
     sql`/* readCopyrightCaseIntakePointerPage */
-      SELECT link.id, intake.id AS intake_id
-      FROM copyright_notice_email_intake_notice_links link
-      JOIN copyright_notice_email_intakes intake
-        ON intake.id = link.copyright_notice_email_intake_id
+      SELECT link.id, link.id AS intake_id
+      FROM copyright_notice_email_intakes link
       WHERE link.copyright_notice_id = ${noticeId}::uuid`
       .append(cursor)
-      .append(sql` ORDER BY link.id LIMIT ${limit} FOR UPDATE OF intake NOWAIT`),
+      .append(sql` ORDER BY link.id LIMIT ${limit} FOR UPDATE OF link NOWAIT`),
   )
   const intakeIds = page.map(row => row.intake_id)
   if (intakeIds.length > 0)
     await query(sql`/* cutCopyrightCaseIntakeRecommendationPointers */
       UPDATE copyright_notice_email_intakes SET
         current_recommendation_identity_id = NULL,
-        current_recommendation_output_ciphertext = NULL,
+
         recommendation_completed_at = NULL
       WHERE id = ANY(${intakeIds}::uuid[])
         AND current_recommendation_identity_id IS NOT NULL`)

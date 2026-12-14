@@ -1,3 +1,4 @@
+import { activePostAliases, topicAliasById } from './post-alias-indexes.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import { getPostFeedIds, getPostIds } from '../run-services.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
@@ -15,8 +16,6 @@ const MAX_POST_ROWS = 1200
 const MAX_ALIAS_RELATION_ROWS = 1200
 const MAX_FEED_POST_ROWS = 15_000
 const MAX_FEED_MEMBERSHIP_ROWS = 30_000
-// The post-keyed alias relation resolves one alias id; topic_id only checks that row's owner.
-const TOPIC_ALIAS_INDEX = 'topic_aliases_pkey'
 
 type TopicFixture = 'sparse' | 'dense'
 
@@ -47,7 +46,8 @@ function registerTopicSemiJoinScenario(
         relation: 'relation__post__category__topic_alias',
         max: MAX_ALIAS_RELATION_ROWS,
       },
-      { kind: 'usesIndexes', indexes: [TOPIC_ALIAS_INDEX] },
+      { kind: 'usesIndexes', indexes: [topicAliasById.index] },
+      activePostAliases,
       { kind: 'usesIndexes', indexes: [...aliasRelationLeaves], anyOf: true },
     ],
     allowEmptyResult,
@@ -72,8 +72,10 @@ function registerMultiTopicFeedScenario(id: string, aliasRelationLeaves: readonl
         relation: 'relation__post__category__topic_alias',
         max: MAX_FEED_MEMBERSHIP_ROWS,
       },
+      topicAliasById,
       { kind: 'maxProcessedRows', relation: 'topic_aliases', max: MAX_FEED_MEMBERSHIP_ROWS },
       { kind: 'maxBitmapIndexRows', max: MAX_FEED_MEMBERSHIP_ROWS },
+      activePostAliases,
       { kind: 'usesIndexes', indexes: [...aliasRelationLeaves], anyOf: true },
     ],
     forbidSequentialScans: [
@@ -138,10 +140,7 @@ async function captureTopicPair(
 }
 
 export async function runPostTopicSemiJoinScenarios(transaction: TransactionQuery): Promise<void> {
-  // Each page probes the alias relation by post id: the key-led leaves, not a topic-side read.
   const aliasRelationLeaves = await partitionIndexLeavesOf([
-    'relation__post__category__topic_alias_pkey',
-    'relation__post__category__topic_alias_subject_id_id_key',
     'idx_relation__post__category__topic_alias__subject__newest',
     'idx_relation__post__category__topic_alias__subject__best',
   ])

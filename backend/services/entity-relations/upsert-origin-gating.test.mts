@@ -1,7 +1,8 @@
+import { trackBulkEnqueues } from '@voucha/test-helpers/services/entity-relations/bulk-enqueues'
 import { afterEach, describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import { upsertEntityRelation } from './upsert.mts'
 import { entityRelationMetadatum, type EntityRelationMetadata } from './metadata.mts'
-import { createTestUser, readAllQueueJobs, removeEnqueuedJobs } from '@voucha/test-helpers'
+import { createTestUser, readAllQueueJobs } from '@voucha/test-helpers'
 import { background } from '@queues/background/queues'
 import {
   backgroundQueue as activitypub,
@@ -25,18 +26,17 @@ describe('upsertEntityRelation origin gating (Phase C3 loop prevention)', () => 
     )!
   })
 
-  const pendingEnqueues: Promise<unknown>[] = []
+  let enqueues: ReturnType<typeof trackBulkEnqueues>
 
-  beforeEach(async () => {
-    pendingEnqueues.length = 0
+  beforeEach(() => {
     vi.restoreAllMocks()
     // Notifications and ActivityPub share the background queue, so one spy sees both.
-    trackBulkEnqueue(background, pendingEnqueues)
+    enqueues = trackBulkEnqueues()
   })
 
   afterEach(async () => {
-    await removeEnqueuedJobs(pendingEnqueues, 'activitypub.distributeActivity')
-    await removeBlueskyReconcileJobs(pendingEnqueues)
+    await enqueues.remove('activitypub.distributeActivity')
+    await enqueues.remove('bluesky-follow-propagation.reconcileFollow')
     vi.restoreAllMocks()
   })
 
@@ -71,7 +71,7 @@ describe('upsertEntityRelation origin gating (Phase C3 loop prevention)', () => 
       origin: 'remote',
     })
 
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const jobs = await readAllQueueJobs(background)
     expect(hasFollowJobFor(jobs, followee.id)).toBe(false)
   })
@@ -81,7 +81,7 @@ describe('upsertEntityRelation origin gating (Phase C3 loop prevention)', () => 
 
     await upsertEntityRelation(follower, userFollowUserMetadata, follower, [followee])
 
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const jobs = await readAllQueueJobs(background)
     expect(hasFollowJobFor(jobs, followee.id)).toBe(true)
   })
@@ -96,7 +96,7 @@ describe('upsertEntityRelation origin gating (Phase C3 loop prevention)', () => 
       origin: 'remote',
     })
 
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const jobs = await readAllQueueJobs(activitypub)
     expect(hasFollowDistributeJobFor(jobs, followee.id)).toBe(false)
   })
@@ -106,7 +106,7 @@ describe('upsertEntityRelation origin gating (Phase C3 loop prevention)', () => 
 
     await upsertEntityRelation(follower, userFollowUserMetadata, follower, [followee])
 
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const jobs = await readAllQueueJobs(activitypub)
     expect(hasFollowDistributeJobFor(jobs, followee.id)).toBe(true)
   })
@@ -131,7 +131,7 @@ describe('upsertEntityRelation origin gating (Phase C3 loop prevention)', () => 
       origin: 'remote',
     })
 
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const jobs = await readAllQueueJobs(blueskyFollowPropagation)
     expect(hasBlueskyReconcileJobFor(jobs, followee.id)).toBe(false)
   })
@@ -141,30 +141,8 @@ describe('upsertEntityRelation origin gating (Phase C3 loop prevention)', () => 
 
     await upsertEntityRelation(follower, userFollowUserMetadata, follower, [followee])
 
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const jobs = await readAllQueueJobs(blueskyFollowPropagation)
     expect(hasBlueskyReconcileJobFor(jobs, followee.id)).toBe(true)
   })
 })
-
-// The Bluesky reconcile jobs share the background queue with every other domain, so a test removes
-// only the jobs its own enqueues created instead of emptying the queue.
-async function removeBlueskyReconcileJobs(pending: Promise<unknown>[]): Promise<void> {
-  await removeEnqueuedJobs(pending, 'bluesky-follow-propagation.reconcileFollow')
-}
-
-function trackBulkEnqueue(
-  queue: { addBulk: (jobs: { name: string; data: unknown }[]) => Promise<unknown> },
-  pending: Promise<unknown>[],
-): void {
-  const addBulk = queue.addBulk
-  vi.spyOn(queue, 'addBulk').mockImplementation(jobs => {
-    const enqueued = addBulk.call(queue, jobs)
-    pending.push(enqueued)
-    return enqueued
-  })
-}
-
-async function settleEnqueues(pending: Promise<unknown>[]): Promise<void> {
-  await Promise.all(pending)
-}

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createJsonProvider } from './json-provider.mts'
 
 const replay = await vi.hoisted(async () => {
-  const { createProviderReplay } = await import('vouchington-tooling/provider-replay')
+  const { createProviderReplay } = await import('@vouchington/server-utils/provider-replay')
   const transport = createProviderReplay({ chunkBytes: 11 })
   const { getLongRunningExternalFetch } = await import('@modules/utils')
   // Let the SDK check FormData against the actual Undici transport. Only the data URL is local.
@@ -18,13 +18,13 @@ const replay = await vi.hoisted(async () => {
 
 vi.mock(import('@anthropic-ai/sdk'), async importOriginal => {
   const actual = await importOriginal()
-  const { replayClient } = await import('vouchington-tooling/provider-replay')
+  const { replayClient } = await import('@vouchington/server-utils/provider-replay')
   return { ...actual, default: replayClient(actual.default, replay) }
 })
 
 vi.mock(import('openai'), async importOriginal => {
   const actual = await importOriginal()
-  const { replayClient } = await import('vouchington-tooling/provider-replay')
+  const { replayClient } = await import('@vouchington/server-utils/provider-replay')
   return { ...actual, default: replayClient(actual.default, replay) }
 })
 

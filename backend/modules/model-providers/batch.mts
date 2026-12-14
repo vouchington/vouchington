@@ -2,7 +2,6 @@ import { assertPersonalCredential } from './generate.mts'
 import { BatchDownload } from './batch-download.mts'
 import { computeOutputText } from '@vouchington/ai/openai'
 import {
-  type BilledModelResponse,
   type ModelCallResult,
   buildAnthropicJsonParams,
   buildOpenAIJsonParams,
@@ -14,6 +13,9 @@ import { getOpenAIClient, toStreamingFile } from '@modules/openai-utils/client'
 import { describeBatchError, type BatchDiagnostic } from './batch-diagnostic.mts'
 import { getAnthropicClient } from './anthropic-client.mts'
 import {
+  platformVertex,
+  type VertexBatchTransport,
+  type JsonBatchResult,
   assertBatchProvider,
   assertBatchSubmission,
   type JsonBatchItem,
@@ -21,15 +23,7 @@ import {
 import { openAIBatchRows } from './openai-batch-rows.mts'
 import type { ModelSelection } from './types.mts'
 
-export type { JsonBatchItem } from './batch-validation.mts'
-export type JsonBatchResult<T> =
-  | { result: ModelCallResult<T> }
-  | {
-      error: 'provider' | 'invalid_output' | 'timeout' | 'cancelled'
-      billed?: BilledModelResponse
-      diagnostic?: BatchDiagnostic
-    }
-
+export type { JsonBatchItem, JsonBatchResult, VertexBatchTransport } from './batch-validation.mts'
 const endpoint = '/v1/responses'
 const options = { maxRetries: 0, timeout: 60_000 }
 // Allow the full processing window plus a day for reconciliation.
@@ -41,10 +35,12 @@ export async function submitJsonBatch<T>(
   selection: ModelSelection,
   items: readonly JsonBatchItem<T>[],
   apiKey?: string,
+  vertex?: VertexBatchTransport,
 ): Promise<string> {
   assertBatchSubmission(selection, items)
   assertPersonalCredential(apiKey)
   const { model } = selection
+  if (selection.provider === 'gemini') return platformVertex(vertex, apiKey).submit(model, items)
   if (selection.provider === 'anthropic') {
     const requests = items.map(({ id, request }) => ({
       custom_id: id,
@@ -102,9 +98,12 @@ export async function pollJsonBatch<T>(
   batchId: string,
   items: readonly JsonBatchItem<T>[],
   apiKey?: string,
+  vertex?: VertexBatchTransport,
 ): Promise<Map<string, JsonBatchResult<T>> | null> {
   assertBatchProvider(selection)
   assertPersonalCredential(apiKey)
+  if (selection.provider === 'gemini')
+    return platformVertex(vertex, apiKey).poll(selection.model, batchId, items)
   const requests = new Map(items.map(item => [item.id, item.request]))
   const results = new Map<string, JsonBatchResult<T>>()
   let missing: 'provider' | 'timeout' | 'cancelled' = 'provider'

@@ -1,3 +1,4 @@
+import { lockCopyrightRepeatInfringerReviewAccounts } from './repeat-infringer-locks.mts'
 import { beginTransaction } from '@data-stores/psql'
 import { lockCopyrightNoticeForLegalWrite } from './last-legal-activity.mts'
 import type { PrivateUser } from '@services/users/types'
@@ -48,6 +49,10 @@ export async function reviewCopyrightAppeal(
     WHERE id = ${input.submissionId} AND kind = 'appeal'
   `)
   assert(appealNotices[0], 404, 'Copyright appeal not found')
+  await lockCopyrightRepeatInfringerReviewAccounts(
+    appealNotices[0].copyright_notice_id,
+    transaction,
+  )
   const lockedNotice = await lockCopyrightNoticeForLegalWrite(
     transaction,
     appealNotices[0].copyright_notice_id,
@@ -69,6 +74,7 @@ export async function reviewCopyrightAppeal(
       SELECT id FROM copyright_notice_appeal_recommendations
       WHERE id = ${input.recommendationId}
         AND copyright_notice_submission_id = ${input.submissionId}
+        AND rationale_ciphertext IS NOT NULL
     `)
     assert(rows[0], 422, 'Appeal recommendation does not belong to this appeal')
   }

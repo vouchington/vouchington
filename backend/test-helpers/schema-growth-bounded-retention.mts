@@ -8,9 +8,9 @@ export const RETENTION_BOUNDED_TABLES = new Map<string, string>([
     'Parent-keyed AI rerun outcomes retire through the configured bounded daily retention walk; queue cleanup does not own their lifecycle.',
   ]),
   ...[
-    'copyright_notice_appeal_recommendation_runs',
-    'copyright_notice_submission_guidance_runs',
-    'copyright_notice_email_intake_recommendation_runs',
+    'copyright_notice_appeal_recommendations',
+    'copyright_notice_submission_guidance',
+    'copyright_notice_email_intake_recommendation_identities',
   ].map((table): [string, string] => [
     table,
     'Terminal copyright AI runs retire through the configured bounded daily retention walk. Admission needs a partial unique index on the subject, which a partition key would forbid.',
@@ -18,10 +18,6 @@ export const RETENTION_BOUNDED_TABLES = new Map<string, string>([
   [
     'copyright_notice_operational_retention_cursors',
     'The finite copyright operational-retention family enum permits one durable keyset cursor per family.',
-  ],
-  [
-    'copyright_notice_retention_generations',
-    'The checked singleton records one global legal-preservation change generation.',
   ],
   [
     'ai_usage_provider_response_keys',

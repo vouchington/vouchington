@@ -4,26 +4,18 @@ import sql from 'sql-template-strings'
 /** The identity and history row are one assessment creation step. */
 async function createRecoveredCopyrightAssessmentHistory(
   transaction: TransactionQuery,
-  noticeId: string,
   submissionId: string,
   reviewedAt: Date,
   reviewedById: string,
   previousAssessmentId: string | null,
 ): Promise<string> {
-  const { rows: identityRows } = await transaction<{ id: string }>(sql`
-    /* recoverRejectedCopyrightFormReviewEffect:identity */
-    INSERT INTO copyright_notice_submission_assessment_identities (
-      copyright_notice_id, copyright_notice_submission_id
-    ) VALUES (${noticeId}, ${submissionId}) RETURNING id
-  `)
-  const assessmentId = identityRows[0]!.id
   const { rows: recoveredAssessment } = await transaction<{ id: string }>(sql`
     /* recoverRejectedCopyrightFormReviewEffect:assessment */
     INSERT INTO copyright_notice_submission_assessments (
-      id, copyright_notice_submission_id, assessed_at, assessed_by_id,
+      copyright_notice_submission_id, assessed_at, assessed_by_id,
       is_substantially_compliant, supersedes_assessment_id
     ) VALUES (
-      ${assessmentId}, ${submissionId}, ${reviewedAt}, ${reviewedById}, false,
+      ${submissionId}, ${reviewedAt}, ${reviewedById}, false,
       ${previousAssessmentId}
     ) RETURNING id
   `)
@@ -51,7 +43,7 @@ async function recordRecoveredCopyrightAssessmentResult(
   await transaction(sql`/* recoverRejectedCopyrightFormReviewEffect:event */
     INSERT INTO copyright_notice_lifecycle_changes (
       copyright_notice_id, change_type, changed_by_id,
-      copyright_notice_submission_assessment_identity_id, recovery_source
+      copyright_notice_submission_assessment_id, recovery_source
     ) VALUES (
       ${noticeId}, 'submission_assessed', ${reviewedById},
       ${assessmentId}, 'durable_review'
@@ -69,7 +61,6 @@ export async function persistRecoveredCopyrightAssessment(
 ): Promise<string> {
   const assessmentId = await createRecoveredCopyrightAssessmentHistory(
     transaction,
-    noticeId,
     submissionId,
     reviewedAt,
     reviewedById,

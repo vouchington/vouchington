@@ -1,3 +1,4 @@
+import { GoogleBatchApiError } from './google-http.mts'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -54,6 +55,8 @@ function* requestLines<T>({ requests, model }: GeminiTextBatch<T>) {
   }
 }
 
+export class UnconfirmedVertexSubmission extends Error {}
+
 /**
  * Persist the caller's unique submission id first. A lost receipt can be reconciled with
  * findVertexBatch("text-" + id). Never resubmit a paid job on a transport failure.
@@ -72,13 +75,24 @@ export async function submitGeminiTextBatch<T>(batch: GeminiTextBatch<T>, endpoi
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
-  const job = await createVertexBatch(
-    `text-${batch.id}`,
-    gcsUri(key),
-    gcsUri(`${prefix}output/`),
-    batch.model,
-  )
-  return job.name
+  try {
+    const job = await createVertexBatch(
+      `text-${batch.id}`,
+      gcsUri(key),
+      gcsUri(`${prefix}output/`),
+      batch.model,
+    )
+    return job.name
+  } catch (err) {
+    if (
+      err instanceof GoogleBatchApiError &&
+      err.status >= 400 &&
+      err.status < 500 &&
+      err.status !== 408
+    )
+      throw err
+    throw new UnconfirmedVertexSubmission('Vertex batch acceptance unknown', { cause: err })
+  }
 }
 
 type GeminiTextResult<T> =

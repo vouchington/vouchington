@@ -66,8 +66,8 @@ export async function readCopyrightEmailParseFailureForTest(
 ): Promise<string | null> {
   const { rows } = await read<{ status: string; error_ciphertext: string | null }>(sql`
     /* readCopyrightEmailParseFailureForTest */
-    SELECT status, error_ciphertext FROM copyright_notice_email_intake_parses
-    WHERE copyright_notice_email_intake_id = ${intakeId}`)
+    SELECT parse_status AS status, error_ciphertext FROM copyright_notice_email_intakes
+    WHERE id = ${intakeId}`)
   const row = rows[0]
   if (row?.status !== 'failed' || !row.error_ciphertext) return null
   return decryptSecret(row.error_ciphertext, copyrightEmailIntakePurpose(sesMessageId))
@@ -83,8 +83,8 @@ export async function readCopyrightEmailThreadHeadersForTest(
     reply_references_ciphertext: string | null
   }>(sql`/* readCopyrightEmailThreadHeadersForTest */
     SELECT message_id_ciphertext, reply_references_ciphertext
-    FROM copyright_notice_email_intake_parses
-    WHERE copyright_notice_email_intake_id = ${intakeId} AND status = 'succeeded'`)
+    FROM copyright_notice_email_intakes
+    WHERE id = ${intakeId} AND parse_status = 'succeeded'`)
   const purpose = copyrightEmailIntakePurpose(sesMessageId)
   const row = rows[0]!
   const reply = decryptCopyrightEmailReplyHeaders(row.reply_references_ciphertext, purpose)
@@ -93,17 +93,4 @@ export async function readCopyrightEmailThreadHeadersForTest(
     inReplyTo: reply.inReplyTo,
     references: reply.references,
   }
-}
-
-/** The reference kind by which `replyIntakeId` resolved `ancestorIntakeId` as a thread ancestor. */
-export async function readCopyrightEmailAncestorKindForTest(
-  replyIntakeId: string,
-  ancestorIntakeId: string,
-): Promise<string | undefined> {
-  const { rows } = await read<{ reference_kind: string }>(sql`
-    /* readCopyrightEmailAncestorKindForTest */
-    SELECT reference_kind FROM copyright_notice_email_message_ancestors
-    WHERE reply_message_intake_receipt_id = ${replyIntakeId}
-      AND ancestor_message_intake_receipt_id = ${ancestorIntakeId}`)
-  return rows[0]?.reference_kind
 }

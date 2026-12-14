@@ -25,7 +25,7 @@ import { recordEuCopyrightSupervisedComplaint } from './eu-supervised-complaint.
 import { readCopyrightCaseGlobalReportCoveragePage } from './retention-case-purge-report-coverage.mts'
 import { deleteCopyrightCaseEmailThreadLinkPage } from './retention-case-purge-email-links.mts'
 import { verifyCopyrightCaseReportCoveragePage } from './retention-case-purge-coverage.mts'
-import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
+import type { CopyrightCasePurgeState } from '../../queues/psql/types.mts'
 
 describe('copyright case report coverage', () => {
   useCopyrightIntakeEnvironment()
@@ -36,13 +36,11 @@ describe('copyright case report coverage', () => {
       decidedAt: new Date(period.start.getTime() + 86_400_000),
     })
     await publishCopyrightCaseReportPeriod(period, new Date('2000-01-01T00:00:00Z'))
-    const data: CopyrightCasePurgeJobData = {
+    const data: CopyrightCasePurgeState = {
       noticeId: scene.noticeId,
       phase: 'coverage',
       phaseIndex: 2,
       afterId: null,
-      legalClockAt: null,
-      proofVersion: null,
     }
     await using before = await beginTransaction()
     expect(await verifyCopyrightCaseReportCoveragePage(before, data, 'eu_dsa', 1)).toEqual({
@@ -146,7 +144,7 @@ describe('copyright case report coverage', () => {
     }
   })
 
-  it('removes one exclusive thread intake per page while retaining its delivery receipt', async () => {
+  it('clears one exclusive thread intake per page while retaining its SES replay key', async () => {
     const scene = await createRetentionMinimalCase()
     const first = await createUnparsedCopyrightEmailIntake()
     const second = await createUnparsedCopyrightEmailIntake()
@@ -166,12 +164,12 @@ describe('copyright case report coverage', () => {
     expect(await readCopyrightCaseThreadPurgeState(first.id)).toEqual({
       intake: false,
       link: false,
-      receipt: true,
+      replayKey: true,
     })
     expect(await readCopyrightCaseThreadPurgeState(second.id)).toEqual({
       intake: true,
       link: true,
-      receipt: true,
+      replayKey: true,
     })
     await using next = await beginTransaction()
     expect(await deleteCopyrightCaseEmailThreadLinkPage(next, scene.noticeId)).toBe(true)
@@ -180,11 +178,11 @@ describe('copyright case report coverage', () => {
     expect(await readCopyrightCaseThreadPurgeState(second.id)).toEqual({
       intake: false,
       link: false,
-      receipt: true,
+      replayKey: true,
     })
   })
 
-  it('propagates an intake deletion failure and lets the owner roll back both thread rows', async () => {
+  it('rolls back the pointer and case link if clearing the intake fails', async () => {
     const scene = await createRetentionMinimalCase()
     const intake = await createUnparsedCopyrightEmailIntake()
     expect(
@@ -194,13 +192,13 @@ describe('copyright case report coverage', () => {
         linkKind: 'thread',
       }),
     ).toBe(true)
-    const failure = new Error('injected final intake deletion failure')
+    const failure = new Error('injected final intake clear failure')
     await using query = await beginTransaction()
     await expect(
       deleteCopyrightCaseEmailThreadLinkPage(
         rejectQuery(
           query,
-          statement => statement.includes('/* deleteCopyrightCaseEmailThreadIntake */'),
+          statement => statement.includes('/* clearCopyrightCaseEmailIntake */'),
           failure,
         ),
         scene.noticeId,
@@ -210,7 +208,7 @@ describe('copyright case report coverage', () => {
     expect(await readCopyrightCaseThreadPurgeState(intake.id)).toEqual({
       intake: true,
       link: true,
-      receipt: true,
+      replayKey: true,
     })
   })
 })

@@ -2455,6 +2455,9 @@ importers:
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
+      '@vouchington/server-utils':
+        specifier: ^0.2.0
+        version: 0.2.0
       openai:
         specifier: ^7.71.0
         version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.1)(zod@4.6.7)
@@ -7294,6 +7297,9 @@ importers:
       '@agents/_shared':
         specifier: workspace:^
         version: link:../../agents/_shared
+      '@agents/autotagger':
+        specifier: workspace:^
+        version: link:../../agents/autotagger
       '@agents/classifiers':
         specifier: workspace:^
         version: link:../../agents/classifiers
@@ -7315,9 +7321,15 @@ importers:
       '@services/ai-usage':
         specifier: workspace:^
         version: link:../ai-usage
+      '@services/autotagger':
+        specifier: workspace:^
+        version: link:../autotagger
       '@services/classifiers':
         specifier: workspace:^
         version: link:../classifiers
+      '@services/embeddings-batch':
+        specifier: workspace:^
+        version: link:../embeddings-batch
       '@services/evals':
         specifier: workspace:^
         version: link:../evals

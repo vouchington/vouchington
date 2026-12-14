@@ -8,28 +8,10 @@ import { timeSeed } from '../seed-diagnostics.mts'
 import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 
 const slotStepMs = 60_000
-const receiptRelation = 'copyright_notice_email_intake_receipts'
-export const reviewedRecommendationRelation = 'copyright_notice_email_reviewed_recommendations'
-
-export function seedReviews(candidates: readonly Candidate[], recentIds: string[]) {
-  const oldIds = candidates.map(candidate => candidate.id)
-  const oldReviewedAts = candidates.map(candidate => candidate.reviewedAt)
-  return timeSeed('seedReviews', [receiptRelation], () =>
-    write(sql`/* seedCopyrightReceiptReviewCapacity */
-    INSERT INTO copyright_notice_email_intake_receipts
-      (id, amazon_ses_message_id, raw_sha256, raw_storage_key_sha256, raw_byte_size,
-       erased_at, review_decision, reviewed_at, reviewed_by_id, review_rationale_ciphertext)
-    SELECT id, 'explain-retirement-' || id::text, sha256(id::text::bytea), sha256(id::text::bytea), 12,
-      reviewed_at, 'rejected', reviewed_at, ${seedUser.id}::uuid, 'v1:fixture'
-    FROM (
-      SELECT id, reviewed_at
-      FROM unnest(${oldIds}::uuid[], ${oldReviewedAts}::timestamptz[]) AS old(id, reviewed_at)
-      UNION ALL
-      SELECT id, CURRENT_TIMESTAMP - interval '1 year' FROM unnest(${recentIds}::uuid[]) AS recent(id)
-    ) AS fixture
-    ORDER BY hashtext(id::text)`),
-  )
-}
+const receiptRelation = 'copyright_notice_email_intakes'
+export const reviewedRecommendationRelation =
+  'copyright_notice_email_intake_recommendation_identities'
+export const receiptReviewHistoryRelation = 'copyright_notice_email_intake_reviews'
 
 export function makeOldCandidates(timestamp: number, count: number, oldStride: number) {
   const reviewedBaseMs = timestamp + count * oldStride * slotStepMs + 86_400_000
@@ -50,28 +32,21 @@ export function makeOldCandidates(timestamp: number, count: number, oldStride: n
 }
 
 export function seedReviewedRecommendations(receiptIds: readonly string[]) {
-  const relations = [
-    receiptRelation,
-    'copyright_notice_email_intake_recommendation_identities',
-    reviewedRecommendationRelation,
-  ]
-  return timeSeed('seedReviewedRecommendations', relations, async () => {
-    // New stats replace any cached seq-scan receipt FK plan built when receipts were few (#7415).
-    await write(`/* analyzeCopyrightReceiptReviewSeed */ ANALYZE ${receiptRelation}`)
-    return write(sql`/* seedCopyrightReceiptReviewedRecommendationCapacity */
-    WITH identities AS (
-      INSERT INTO copyright_notice_email_intake_recommendation_identities
-        (id, copyright_notice_email_intake_receipt_id, input_sha256, prompt_version)
-      SELECT id, id, sha256(uuid_send(id)), 'explain-reviewed-v1'
-      FROM unnest(${receiptIds}::uuid[]) AS fixture(id)
-      RETURNING id
+  return timeSeed(
+    'seedReviewedRecommendations',
+    [receiptRelation, reviewedRecommendationRelation],
+    async () => {
+      await write(`/* analyzeCopyrightReceiptReviewSeed */ ANALYZE ${receiptRelation}`)
+      return write(sql`/* seedCopyrightReceiptReviewedRecommendationCapacity */
+    INSERT INTO copyright_notice_email_intake_recommendation_identities (
+      id, copyright_notice_email_intake_id, input_sha256, prompt_version, model,
+      structured_output_ciphertext, completed_at, is_retained_for_review
     )
-    INSERT INTO copyright_notice_email_reviewed_recommendations (
-      copyright_notice_email_intake_receipt_id, copyright_notice_email_intake_recommendation_id,
-      structured_output_ciphertext
-    )
-    SELECT id, id, 'v1:fixture' FROM identities`)
-  })
+    SELECT id, id, sha256(uuid_send(id)), 'explain-reviewed-v1', 'explain-model',
+      'v1:fixture', CURRENT_TIMESTAMP, true
+    FROM unnest(${receiptIds}::uuid[]) AS fixture(id)`)
+    },
+  )
 }
 
 /** Replay receipts and their protected holds cannot be deleted. Defer only owned due fixtures. */
@@ -80,7 +55,7 @@ export async function deferDueReviews(oldIds: readonly string[]): Promise<void> 
   await transaction(sql`/* enableCopyrightReceiptCapacityCleanup */
     SELECT set_config('app.copyright_receipt_review_retirement', 'on', true)`)
   await transaction(sql`/* deferCopyrightReceiptCapacityCleanup */
-    UPDATE copyright_notice_email_intake_receipts
+    UPDATE copyright_notice_email_intakes
     SET review_retirement_check_at = CURRENT_TIMESTAMP + interval '1 day'
     WHERE id = ANY(${oldIds}::uuid[]) AND review_decision IS NOT NULL
       AND review_retirement_check_at < CURRENT_TIMESTAMP + interval '1 day'`)
@@ -112,7 +87,7 @@ export function seedHolds(
   return timeSeed('seedHolds', ['copyright_email_receipt_preservation_holds'], () =>
     write(sql`/* seedCopyrightReceiptHoldCapacity */
     INSERT INTO copyright_email_receipt_preservation_holds
-      (id, copyright_notice_email_intake_receipt_id, kind, placed_by_id, released_at, released_by_id)
+      (id, copyright_notice_email_intake_id, kind, placed_by_id, released_at, released_by_id)
     SELECT hold_id, receipt_id, 'court_request', ${seedUser.id}::uuid, released_at,
       CASE WHEN released_at IS NOT NULL THEN ${seedUser.id}::uuid END
     FROM (
@@ -165,7 +140,7 @@ async function inspectOutcome(
     SELECT id, review_decision AS decision, reviewed_at IS NULL AS "reviewTimeCleared",
       reviewed_by_id AS reviewer, review_rationale_ciphertext AS rationale,
       review_retirement_check_at > CURRENT_TIMESTAMP AS deferred
-    FROM copyright_notice_email_intake_receipts WHERE id = ANY(${observedIds}::uuid[]) ORDER BY id`)
+    FROM copyright_notice_email_intakes WHERE id = ANY(${observedIds}::uuid[]) ORDER BY id`)
   assert.deepEqual(
     reviews,
     observed.map(({ id }) => ({
@@ -179,7 +154,7 @@ async function inspectOutcome(
   )
   const { rows: holds } = await query<{ id: string }>(sql`/* inspectCopyrightReceiptHoldCapacity */
     SELECT id FROM copyright_email_receipt_preservation_holds
-    WHERE copyright_notice_email_intake_receipt_id = ANY(${observedIds}::uuid[]) ORDER BY id`)
+    WHERE copyright_notice_email_intake_id = ANY(${observedIds}::uuid[]) ORDER BY id`)
   assert.deepEqual(
     holds.map(hold => hold.id),
     observed.flatMap(candidate =>
@@ -189,12 +164,24 @@ async function inspectOutcome(
   const { rows: evidence } = await query<{
     id: string
   }>(sql`/* inspectCopyrightReviewedRecommendations */
-    SELECT copyright_notice_email_intake_receipt_id AS id
-    FROM copyright_notice_email_reviewed_recommendations
-    WHERE copyright_notice_email_intake_receipt_id = ANY(${observedIds}::uuid[])
-    ORDER BY copyright_notice_email_intake_receipt_id`)
+    SELECT copyright_notice_email_intake_id AS id
+    FROM copyright_notice_email_intake_recommendation_identities
+    WHERE copyright_notice_email_intake_id = ANY(${observedIds}::uuid[]) AND is_retained_for_review
+    ORDER BY copyright_notice_email_intake_id`)
   assert.deepEqual(
     evidence.map(row => row.id),
+    observedIds.filter(id => !retiredIds.has(id)),
+  )
+  const { rows: history } = await query<{
+    id: string
+  }>(sql`/* inspectCopyrightReceiptReviewHistory */
+    SELECT copyright_notice_email_intake_id AS id
+    FROM copyright_notice_email_intake_reviews
+    WHERE copyright_notice_email_intake_id = ANY(${observedIds}::uuid[])
+      AND id < fn_min_uuidv7(CURRENT_TIMESTAMP)
+    ORDER BY copyright_notice_email_intake_id`)
+  assert.deepEqual(
+    history.map(row => row.id),
     observedIds.filter(id => !retiredIds.has(id)),
   )
 }

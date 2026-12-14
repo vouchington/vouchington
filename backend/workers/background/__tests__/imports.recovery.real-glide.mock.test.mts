@@ -63,7 +63,7 @@ describe('import recovery on a real shared queue', () => {
     )
     onTestFinished(() => deleteStaleRssFeedImportBatchForTest(user.id, importId))
     const rowIds = await getRssFeedImportRowIds(importId)
-    const started: string[] = []
+    const started = vi.fn<(id: string) => void>()
     const allRowsRan = Promise.withResolvers<void>()
     let dispatcherBroken = true
 
@@ -79,13 +79,13 @@ describe('import recovery on a real shared queue', () => {
           return dispatchUserRssFeedImport(job.data as { importId: string; cursor?: number })
         },
         [IMPORTS_PROCESS_USER_RSS_FEED_IMPORT_ROW_JOB.name]: job => {
-          started.push((job.data as UserRssFeedImportRowData).rowId)
-          if (started.length === rowIds.length) allRowsRan.resolve()
+          started((job.data as UserRssFeedImportRowData).rowId)
+          if (started.mock.calls.length === rowIds.length) allRowsRan.resolve()
         },
       },
     })
     const dispatchJobId = `${USER_RSS_FEED_IMPORT_DISPATCH_ID_PREFIX}__${importId}__start`
-    const added: string[] = []
+    const added = vi.fn<(id: string) => void>()
     // The production release of a start id held by a finished record, over this harness's queue.
     const enqueueDispatches = (ids: string[]) =>
       enqueueBulkReactivatingFinished({
@@ -108,7 +108,7 @@ describe('import recovery on a real shared queue', () => {
               },
             )
             if (job) {
-              added.push(id)
+              added(id)
               jobs.push(job)
             }
           }
@@ -124,18 +124,18 @@ describe('import recovery on a real shared queue', () => {
       { jobId: dispatchJobId, attempts: 1, removeOnComplete: true, removeOnFail: false },
     )
     await expect(harness.settled(failing)).resolves.toBe('failed')
-    expect(started).toEqual([])
+    expect(started).not.toHaveBeenCalled()
 
     dispatcherBroken = false
     await recoverStalledUserRssFeedImports({ staleAfterMs: 1, enqueueDispatches })
     await allRowsRan.promise
 
-    expect(added).toEqual([importId])
-    expect(started.toSorted()).toEqual(rowIds.toSorted())
+    expect(added).toHaveBeenCalledExactlyOnceWith(importId)
+    expect(started.mock.calls.map(([id]) => id).toSorted()).toEqual(rowIds.toSorted())
 
     // The sweep marked the import as just touched, so the next one leaves it alone.
     await recoverStalledUserRssFeedImports({ enqueueDispatches })
-    expect(added).toEqual([importId])
+    expect(added).toHaveBeenCalledExactlyOnceWith(importId)
   })
 
   it('re-dispatches a stalled import once, then leaves it alone until it stalls again', async () => {

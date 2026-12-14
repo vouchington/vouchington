@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/index'
 import {
   readReviewedCopyrightEmailRecommendation,
@@ -9,6 +10,7 @@ import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyri
 import {
   copyrightReceiptReviewFixturePriority,
   readCopyrightReceiptReview,
+  readCopyrightReceiptReviewDatabaseTime,
   seedCopyrightReceiptReview,
 } from '@voucha/test-helpers/copyright-receipt-review-retirement'
 import { sweepCopyrightReceiptReviews } from './retention-receipt-reviews.mts'
@@ -27,6 +29,7 @@ describe('copyright receipt review retirement limits', () => {
 })
 
 describe('mixed-outcome copyright receipt review retirement pages', () => {
+  useCopyrightOperationalCursorReservation()
   useCopyrightIntakeEnvironment()
   useCopyrightEvidenceBucket()
   beforeEach(async () => {
@@ -47,13 +50,13 @@ describe('mixed-outcome copyright receipt review retirement pages', () => {
     await seedReviewedCopyrightEmailRecommendation(retirable.id)
     await seedReviewedCopyrightEmailRecommendation(deferred.id)
     await placeCopyrightEmailReceiptPreservationHold(reviewer, deferred.id, 'court_request')
-    const beforeSweep = Date.now()
+    const beforeSweep = await readCopyrightReceiptReviewDatabaseTime()
     const result = await sweepCopyrightReceiptReviews({
       now: retirementCutoff,
       batchSize: 2,
       maxBatches: 1,
     })
-    const afterSweep = Date.now()
+    const afterSweep = await readCopyrightReceiptReviewDatabaseTime()
     expect(result).toEqual({ scanned: 2, retired: 1, hasMore: true })
     expect(await readReviewedCopyrightEmailRecommendation(retirable.id)).toBeNull()
     expect(await readReviewedCopyrightEmailRecommendation(deferred.id)).toMatchObject({

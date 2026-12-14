@@ -1,5 +1,4 @@
 import type { QueryExecutor } from '../types.mts'
-import { lockCopyrightMonthlyParent } from './lock-copyright-partition-parent.mts'
 
 export class UnsupportedMonthlyPartitionLockError extends Error {
   readonly code = 'unsupported_monthly_partition_parent'
@@ -39,6 +38,5 @@ export async function lockMonthlyPartitionParent(
   table: string,
 ): Promise<void> {
   if (await lockCrawlMonthlyParent(transaction, table)) return
-  if (await lockCopyrightMonthlyParent(transaction, table)) return
   throw new UnsupportedMonthlyPartitionLockError(table)
 }

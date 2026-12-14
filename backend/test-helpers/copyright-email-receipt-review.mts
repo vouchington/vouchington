@@ -11,7 +11,7 @@ export async function readCopyrightEmailReceiptReview(intakeId: string) {
   }>(sql`/* readCopyrightEmailReceiptReview */
     SELECT amazon_ses_message_id, review_decision, reviewed_by_id,
       review_rationale_ciphertext
-    FROM copyright_notice_email_intake_receipts
+    FROM copyright_notice_email_intakes
     WHERE id = ${intakeId}`)
   return rows[0] ?? null
 }

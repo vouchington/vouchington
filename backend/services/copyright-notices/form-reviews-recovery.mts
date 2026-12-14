@@ -1,3 +1,4 @@
+import { lockCopyrightFormReview } from './form-review-lock.mts'
 import { beginTransaction, write, type QueryOptions } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { createCopyrightClaimantDecisionNoticeInTransaction } from './claimant-decision-notices.mts'
@@ -36,7 +37,7 @@ export function searchRecoverableCopyrightFormReviewIntakeIds(
           NOT (submission.current_assessment_is_substantially_compliant IS NOT DISTINCT FROM false
             AND submission.current_assessed_by_id IS NOT NULL) OR EXISTS (
             SELECT 1 FROM copyright_restrictions restriction
-            JOIN copyright_notice_submission_assessment_identities authority
+            JOIN copyright_notice_submission_assessments authority
               ON authority.id = restriction.authorizing_assessment_id
             WHERE authority.copyright_notice_submission_id = submission.id
               AND restriction.is_authorizing_assessment_automated
@@ -45,7 +46,7 @@ export function searchRecoverableCopyrightFormReviewIntakeIds(
           )
         ) OR review.reviewed_by_id IS NULL AND EXISTS (
           SELECT 1 FROM copyright_restrictions restriction
-          JOIN copyright_notice_submission_assessment_identities authority
+          JOIN copyright_notice_submission_assessments authority
             ON authority.id = restriction.authorizing_assessment_id
           WHERE authority.copyright_notice_submission_id = submission.id
             AND restriction.is_authorizing_assessment_automated
@@ -63,9 +64,7 @@ export function searchRecoverableCopyrightFormReviewIntakeIds(
 /** Replays the durable effects of one moderator rejection after a post-commit interruption. */
 export async function recoverRejectedCopyrightFormReviewEffect(intakeId: string): Promise<void> {
   await using transaction = await beginTransaction()
-  await transaction(sql`/* recoverRejectedCopyrightFormReviewEffect:lock */
-    SELECT pg_advisory_xact_lock(hashtextextended(${`copyright-form-review:${intakeId}`}, 0))
-  `)
+  if (!(await lockCopyrightFormReview(intakeId, transaction))) return
   const { rows } = await transaction<{
     notice_id: string
     submission_id: string
@@ -88,7 +87,6 @@ export async function recoverRejectedCopyrightFormReviewEffect(intakeId: string)
       ON review.copyright_notice_form_intake_id = intake.id
       AND NOT review.is_accepted
     WHERE intake.id = ${intakeId}
-    FOR UPDATE OF notice, submission, intake, review
   `)
   const state = rows[0]
   if (!state) {

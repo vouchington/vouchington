@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import '@voucha/test-helpers/entity-url-guard-registrations'
 import {
   beginTransaction,
@@ -102,13 +102,16 @@ describe('writeEntityRelations transaction', () => {
       objectType: 'topic',
       predicate: 'category',
     })
-    const written = { relationId: undefined as string | undefined }
+    const onWritten = vi.fn<(id: string) => void>()
     await expect(
-      rollbackCategoryRelationWrite(creator, post, topic, relation, written),
+      rollbackCategoryRelationWrite(creator, post, topic, relation, onWritten),
     ).rejects.toThrow('rollback relation transaction')
 
     expect(await getEntityRelation(relation.table_name, post.id, topic.id)).toEqual([])
-    await expect(getEntityRelationVoteStorageRows([written.relationId!])).resolves.toEqual([])
+    expect(onWritten).toHaveBeenCalledExactlyOnceWith(expect.any(String))
+    await expect(getEntityRelationVoteStorageRows([onWritten.mock.calls[0]![0]])).resolves.toEqual(
+      [],
+    )
   })
 
   it('keeps a prevalidated related-URL insert inside the caller transaction', async () => {
@@ -138,7 +141,7 @@ async function rollbackCategoryRelationWrite(
   post: Awaited<ReturnType<typeof createTestPost>>,
   topic: Awaited<ReturnType<typeof createTestTopic>>,
   relation: ReturnType<typeof getEntityRelationMetadataOrThrow>,
-  written: { relationId?: string },
+  onWritten: (id: string) => void,
 ): Promise<void> {
   await using query = await beginTransaction()
   const [writtenRelation] = await writeEntityRelations(
@@ -147,7 +150,7 @@ async function rollbackCategoryRelationWrite(
     [{ subject: { id: post.id }, object: { id: topic.id } }],
     { query },
   )
-  written.relationId = writtenRelation!.id
+  onWritten(writtenRelation!.id!)
   throw new Error('rollback relation transaction')
 }
 

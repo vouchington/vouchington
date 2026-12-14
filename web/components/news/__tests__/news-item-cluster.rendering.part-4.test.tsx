@@ -2,10 +2,10 @@ import {
   makeItem,
   makePost,
   makeStory,
-  mockAuthState,
+  mockUseAuth,
 } from '@/test-helpers/components/news/news-item-cluster.mock-support'
 import { render } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { NewsItemCluster } from '../news-item-cluster'
 
 const primary = makeItem('item-1', 'Primary Article')
@@ -39,7 +39,10 @@ describe('NewsItemCluster rendering — Discuss the full story CTA', () => {
   })
 
   it('does not show button when not logged in', () => {
-    mockAuthState.isAuthenticated = false
+    mockUseAuth.mockReturnValue({ isAuthenticated: false })
+    onTestFinished(() => {
+      mockUseAuth.mockReset()
+    })
     const { container } = render(
       <NewsItemCluster
         primary={primary}
@@ -49,7 +52,6 @@ describe('NewsItemCluster rendering — Discuss the full story CTA', () => {
       />,
     )
     expect(container.querySelector('[data-pw="news-item-cluster-discuss-story"]')).toBeNull()
-    mockAuthState.isAuthenticated = true
   })
 
   it('does not show button when storyItems is empty', () => {

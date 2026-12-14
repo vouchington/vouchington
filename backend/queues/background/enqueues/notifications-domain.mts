@@ -9,10 +9,7 @@ export const NOTIFICATIONS_DOMAIN = defineBackgroundDomain({
 
 export type EmptyNotificationsJobData = Record<string, never>
 export type CopyrightCasePurgeAdmissionData = {
-  pendingAccountAfterId?: string
-  pendingAccountsComplete?: boolean
-  caseCandidatesComplete?: boolean
-  orphanAfterId?: string
+  claimsAfter?: string
   after?: {
     jurisdiction: 'eu_dsa' | 'uk' | 'us_dmca'
     lastLegalActivityAt: string
@@ -96,7 +93,6 @@ export const COPYRIGHT_ACTION_RECONCILE_STAGES = [
   'blocked',
   'restorations',
   'actions',
-  'email_queue',
 ] as const
 export type CopyrightActionReconcileStage = (typeof COPYRIGHT_ACTION_RECONCILE_STAGES)[number]
 

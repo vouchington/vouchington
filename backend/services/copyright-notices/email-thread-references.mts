@@ -1,20 +1,4 @@
-import { decryptSecret, encryptSecret, hashToken } from '@modules/token-secrets'
-
-export const COPYRIGHT_EMAIL_THREAD_REFERENCE_PURPOSE = 'copyright-email-thread-reference'
-
-type CopyrightEmailThreadReferenceKind = 'message_id' | 'in_reply_to' | 'references'
-
-export type CopyrightEmailThreadReferenceRow = {
-  lookup_digest: string
-  reference_kind: CopyrightEmailThreadReferenceKind
-}
-
-export type CopyrightEmailThreadInput = {
-  intakeId: string
-  messageId: string | null
-  inReplyTo: string[]
-  references: string[]
-}
+import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 
 export type CopyrightEmailReplyHeaders = {
   inReplyTo: string[]
@@ -46,28 +30,6 @@ export function decryptCopyrightEmailReplyHeaders(
     references?: unknown
   }
   return { inReplyTo: stringList(parsed.inReplyTo), references: stringList(parsed.references) }
-}
-
-export function buildCopyrightEmailThreadReferenceRows(input: {
-  messageId: string | null
-  inReplyTo: string[]
-  references: string[]
-}): CopyrightEmailThreadReferenceRow[] {
-  const rows: CopyrightEmailThreadReferenceRow[] = []
-  const seen = new Set<string>()
-  const add = (kind: CopyrightEmailThreadReferenceKind, value: string) => {
-    const normalized = normalizeCopyrightEmailReference(value)
-    if (!normalized) return
-    const lookupToken = hashToken(COPYRIGHT_EMAIL_THREAD_REFERENCE_PURPOSE, normalized)
-    const key = `${kind}:${lookupToken}`
-    if (seen.has(key)) return
-    seen.add(key)
-    rows.push({ lookup_digest: lookupToken, reference_kind: kind })
-  }
-  if (input.messageId) add('message_id', input.messageId)
-  for (const value of input.inReplyTo) add('in_reply_to', value)
-  for (const value of input.references) add('references', value)
-  return rows
 }
 
 /** Plaintext reply tokens, in header order, used to explain a case match. */

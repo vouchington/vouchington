@@ -1,3 +1,5 @@
+import { evalVertex } from '@voucha/test-helpers/gemini-eval'
+import { findAiUsageRecordForCommunity } from '@voucha/test-helpers/entities/ai-usage'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
   createTestUser,
@@ -18,7 +20,7 @@ import type { runEvalDecision } from './decisions.mts'
 import { requestEvalRun, processEvalJob } from './index.mts'
 
 describe('community eval quota', () => {
-  async function setup() {
+  async function setup(provider: 'anthropic' | 'gemini' = 'anthropic') {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
     const { id } = await createTestUser()
@@ -45,9 +47,12 @@ describe('community eval quota', () => {
       candidates: [{ key: 'a', title: 'Topic', body: 'Text' }],
     }
     const add = () => addEvalCase(id, input, enqueue)
-    const request = { evalSetId, promptVersionIds: [await createEvalPrompt(fixture.classifierId)] }
+    const request = {
+      evalSetId,
+      promptVersionIds: [await createEvalPrompt(fixture.classifierId, provider)],
+    }
     const claim = () => claimCommunityClassifierSlot(id, communityId)
-    return { id, claim, add, enqueue, request }
+    return { communityId, id, claim, add, enqueue, request }
   }
 
   it('rolls back moderator case creation when the slot gate is disabled', async () => {
@@ -129,5 +134,25 @@ describe('community eval quota', () => {
     await expect(run()).rejects.toMatchObject(exhausted)
     const admin = await createTestUser({ administrator: true })
     await expect(run(admin.id)).resolves.toEqual(expect.any(String))
+  })
+
+  it('bills one complete three-attempt Gemini batch to the community', async () => {
+    const { communityId, id, claim, add, enqueue, request } = await setup('gemini')
+    expect(await claim()).toBe('ok')
+    const caseId = await add()
+    const { answer } = evalVertex()
+    const job = await requestEvalRun(id, { ...request, attempts: 3 }, enqueue)
+    await processEvalJob(job, { checkCap: async () => null })
+    expect(answer.mock.calls.flat()).toEqual([1, 2, 3].map(n => `${caseId}_${n}`))
+    await makeEvalDue(job)
+    await processEvalJob(job)
+    const { results } = await listEvalRuns(id, request.evalSetId)
+    expect(results).toMatchObject([{ status: 'completed', is_complete_suite: true }])
+    expect(results[0]!.arms[0]!.provider_batch_ids).toHaveLength(1)
+    expect(await findAiUsageRecordForCommunity(communityId, 'eval')).toMatchObject({
+      community_id: communityId,
+      model_provider: 'gemini',
+      service_tier_id: 'batch',
+    })
   })
 })

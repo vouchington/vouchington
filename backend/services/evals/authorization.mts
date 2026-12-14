@@ -34,9 +34,14 @@ export async function authorizeEvalSet(
   evalSetId: string,
   query: QueryExecutor = write,
 ) {
-  const { rows } = await query<{ classifier_id: string; community_id: string | null }>(
+  const { rows } = await query<{
+    classifier_id: string
+    community_id: string | null
+    precision_floor: number
+    grader_kind: string
+  }>(
     `/* authorizeEvalSet */
-     SELECT classifier_id, community_id FROM eval_sets WHERE id = $1`,
+     SELECT classifier_id, community_id, precision_floor, grader_kind FROM eval_sets WHERE id = $1`,
     [evalSetId],
   )
   const set = rows[0]

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import {
   ENTITY_RELATION_BLOCKED_HOSTNAME_GUARD_UNREGISTERED,
@@ -69,18 +69,14 @@ describe('entity-relations guard registries', () => {
 
   it('executes and replaces an owned blocked-hostname callback without sharing registration', async () => {
     const registry = createBlockedHostnameGuardRegistry()
-    const firstCalls: Parameters<BlockedHostnameGuard>[] = []
-    const replacementCalls: Parameters<BlockedHostnameGuard>[] = []
-    registry.registerBlockedHostnameGuard(async (...args) => {
-      firstCalls.push(args)
-    })
+    const first = vi.fn<BlockedHostnameGuard>().mockResolvedValue(undefined)
+    const replacement = vi.fn<BlockedHostnameGuard>().mockResolvedValue(undefined)
+    registry.registerBlockedHostnameGuard(first)
     await registry.getRegisteredBlockedHostnameGuard()(['url-1'])
-    registry.registerBlockedHostnameGuard(async (...args) => {
-      replacementCalls.push(args)
-    })
+    registry.registerBlockedHostnameGuard(replacement)
     await registry.getRegisteredBlockedHostnameGuard()(['url-2'])
-    expect(firstCalls).toEqual([[['url-1']]])
-    expect(replacementCalls).toEqual([[['url-2']]])
+    expect(first.mock.calls).toEqual([[['url-1']]])
+    expect(replacement.mock.calls).toEqual([[['url-2']]])
     expectCodedError(
       () => createBlockedHostnameGuardRegistry().getRegisteredBlockedHostnameGuard(),
       ENTITY_RELATION_BLOCKED_HOSTNAME_GUARD_UNREGISTERED,
@@ -89,18 +85,14 @@ describe('entity-relations guard registries', () => {
 
   it('executes and replaces an owned bookmark callback without sharing registration', async () => {
     const registry = createBookmarkBloomHandlerRegistry()
-    const firstCalls: Parameters<BookmarkBloomHandler>[] = []
-    const replacementCalls: Parameters<BookmarkBloomHandler>[] = []
-    registry.registerBookmarkBloomHandler(async (...args) => {
-      firstCalls.push(args)
-    })
+    const first = vi.fn<BookmarkBloomHandler>().mockResolvedValue(undefined)
+    const replacement = vi.fn<BookmarkBloomHandler>().mockResolvedValue(undefined)
+    registry.registerBookmarkBloomHandler(first)
     await registry.getRegisteredBookmarkBloomHandler()('user-1', 'bookmarks', ['url-1'])
-    registry.registerBookmarkBloomHandler(async (...args) => {
-      replacementCalls.push(args)
-    })
+    registry.registerBookmarkBloomHandler(replacement)
     await registry.getRegisteredBookmarkBloomHandler()('user-2', 'bookmarks', ['url-2'])
-    expect(firstCalls).toEqual([['user-1', 'bookmarks', ['url-1']]])
-    expect(replacementCalls).toEqual([['user-2', 'bookmarks', ['url-2']]])
+    expect(first.mock.calls).toEqual([['user-1', 'bookmarks', ['url-1']]])
+    expect(replacement.mock.calls).toEqual([['user-2', 'bookmarks', ['url-2']]])
     expectCodedError(
       () => createBookmarkBloomHandlerRegistry().getRegisteredBookmarkBloomHandler(),
       ENTITY_RELATION_BOOKMARK_BLOOM_HANDLER_UNREGISTERED,
@@ -111,19 +103,15 @@ describe('entity-relations guard registries', () => {
     const registry = createPostRelatedUrlsGuardRegistry()
     const creator = await createTestUser()
     const options = {}
-    const firstCalls: Parameters<PostRelatedUrlsGuard>[] = []
-    const replacementCalls: Parameters<PostRelatedUrlsGuard>[] = []
-    registry.registerPostRelatedUrlsGuard(async (...args) => {
-      firstCalls.push(args)
-    })
+    const first = vi.fn<PostRelatedUrlsGuard>().mockResolvedValue(undefined)
+    const replacement = vi.fn<PostRelatedUrlsGuard>().mockResolvedValue(undefined)
+    registry.registerPostRelatedUrlsGuard(first)
     await registry.getRegisteredPostRelatedUrlsGuard()(creator, 'post-1', ['url-1'], options)
-    registry.registerPostRelatedUrlsGuard(async (...args) => {
-      replacementCalls.push(args)
-    })
+    registry.registerPostRelatedUrlsGuard(replacement)
     await registry.getRegisteredPostRelatedUrlsGuard()(creator, 'post-2', ['url-2'])
-    expect(firstCalls).toEqual([[creator, 'post-1', ['url-1'], options]])
-    expect(firstCalls[0]?.[3]).toBe(options)
-    expect(replacementCalls).toEqual([[creator, 'post-2', ['url-2']]])
+    expect(first.mock.calls).toEqual([[creator, 'post-1', ['url-1'], options]])
+    expect(first.mock.calls[0]?.[3]).toBe(options)
+    expect(replacement.mock.calls).toEqual([[creator, 'post-2', ['url-2']]])
     expectCodedError(
       () => createPostRelatedUrlsGuardRegistry().getRegisteredPostRelatedUrlsGuard(),
       ENTITY_RELATION_POST_RELATED_URLS_GUARD_UNREGISTERED,
@@ -133,19 +121,15 @@ describe('entity-relations guard registries', () => {
   it('executes and replaces an owned referral-link callback without sharing registration', async () => {
     const registry = createReferralLinkGuardRegistry()
     const options = {}
-    const firstCalls: Parameters<ReferralLinkGuard>[] = []
-    const replacementCalls: Parameters<ReferralLinkGuard>[] = []
-    registry.registerReferralLinkGuard(async (...args) => {
-      firstCalls.push(args)
-    })
+    const first = vi.fn<ReferralLinkGuard>().mockResolvedValue(undefined)
+    const replacement = vi.fn<ReferralLinkGuard>().mockResolvedValue(undefined)
+    registry.registerReferralLinkGuard(first)
     await registry.getRegisteredReferralLinkGuard()(['url-1'], options)
-    registry.registerReferralLinkGuard(async (...args) => {
-      replacementCalls.push(args)
-    })
+    registry.registerReferralLinkGuard(replacement)
     await registry.getRegisteredReferralLinkGuard()(['url-2'])
-    expect(firstCalls).toEqual([[['url-1'], options]])
-    expect(firstCalls[0]?.[1]).toBe(options)
-    expect(replacementCalls).toEqual([[['url-2']]])
+    expect(first.mock.calls).toEqual([[['url-1'], options]])
+    expect(first.mock.calls[0]?.[1]).toBe(options)
+    expect(replacement.mock.calls).toEqual([[['url-2']]])
     expectCodedError(
       () => createReferralLinkGuardRegistry().getRegisteredReferralLinkGuard(),
       ENTITY_RELATION_REFERRAL_LINK_GUARD_UNREGISTERED,

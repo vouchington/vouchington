@@ -17,11 +17,6 @@ import {
   rejectNextBackgroundJobAddBulkForTest,
 } from '@voucha/test-helpers/injected-failures'
 import { searchRecoverableCopyrightFormReviewIntakeIds } from '@services/copyright-notices'
-import {
-  deleteCopyrightStaffEmailQueueRowsForTest,
-  readCopyrightStaffEmailQueueRowIdsForTest,
-} from '@voucha/test-helpers/copyright-staff-email-queue-projection'
-import { createParsedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-intake-fixtures'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { copyrightActionReconcileProcessors as stages } from './copyright-action-reconcile.mts'
 
@@ -270,19 +265,5 @@ describe('copyright action reconcile stage jobs', () => {
           (job.data as { intentId?: string }).intentId === action.intent.id,
       ),
     ).toEqual([])
-  })
-
-  it('restores only the selected staff email queue projection rows', async () => {
-    const owned = await createParsedCopyrightEmailIntake()
-    const neighbor = await createParsedCopyrightEmailIntake()
-    const ids = [owned.id, neighbor.id]
-    await deleteCopyrightStaffEmailQueueRowsForTest(ids)
-
-    await expect(stages.email_queue({}, [owned.id])).resolves.toEqual({
-      enqueued: 0,
-      hasMore: false,
-    })
-
-    await expect(readCopyrightStaffEmailQueueRowIdsForTest(ids)).resolves.toEqual([owned.id])
   })
 })

@@ -14,7 +14,9 @@ describe('post search SQL composition', () => {
           limit: 26,
           ...(mode !== 'plain' && {
             semantic_search_query: 'fixture',
-            semanticSearchEmbedding: [1, ...Array<number>(1535).fill(0)],
+            semanticSearchEmbedding: Array.from({ length: 1536 }, (_, index) =>
+              index === 0 ? 1 : 0,
+            ),
           }),
           ...(mode === 'hybrid' && { text_search_query: 'fixture' }),
         })

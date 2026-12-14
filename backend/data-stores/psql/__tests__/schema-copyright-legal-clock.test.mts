@@ -18,7 +18,6 @@ const caseTables = {
   // The writing service advances the clock after taking the notice lock.
   copyright_repeat_infringer_incidents: 'advance',
   copyright_territorial_decisions: 'advance',
-  copyright_territorial_decision_identities: 'advance',
   copyright_territorial_redress_requests: 'advance',
   copyright_eu_supervised_complaints: 'advance',
   copyright_eu_dispute_settlement_referrals: 'advance',
@@ -32,11 +31,8 @@ const caseTables = {
   // Not a legal fact: delivery, email intake handling, operational retention, audit, matching.
   copyright_notice_delivery_work_items: 'not a legal fact',
   copyright_notice_email_intake_reviews: 'not a legal fact',
-  copyright_notice_email_intake_notice_links: 'not a legal fact',
+  copyright_notice_email_intakes: 'not a legal fact',
   copyright_notice_email_correspondence_reviews: 'not a legal fact',
-  copyright_notice_thread_retention_activities: 'not a legal fact',
-  copyright_notice_thread_party_generations: 'not a legal fact',
-  copyright_notice_thread_blocker_generations: 'not a legal fact',
   copyright_decision_rationales: 'not a legal fact',
   copyright_trusted_flagger_matches: 'not a legal fact',
   notifications: 'not a legal fact',

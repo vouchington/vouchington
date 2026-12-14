@@ -19,8 +19,8 @@ import {
 type Target = { userId: string; witnessId: string; notificationId: string }
 
 export async function readTestPurgeAccountState(userId: string) {
-  const { rows } = await write<{ pending: boolean; notifications: number; push_intents: number }>(
-    `/* readTestPurgeAccountState */ SELECT identity.is_copyright_case_clock_sync_pending AS pending,
+  const { rows } = await write<{ notifications: number; push_intents: number }>(
+    `/* readTestPurgeAccountState */ SELECT
       (SELECT count(*)::integer FROM notifications WHERE user_id=identity.id) AS notifications,
       (SELECT count(*)::integer FROM notification_push_intents WHERE user_id=identity.id) AS push_intents
     FROM retained_user_identities identity WHERE identity.id=$1::uuid`,
@@ -32,7 +32,6 @@ export async function readTestPurgeAccountState(userId: string) {
     references: await readTestUserPurgeReferences(userId),
     clock: await readTestRetainedUserLegalClocks(userId),
     holds: await readPreservationHoldsForTest(userId),
-    pending: rows[0].pending,
     notifications: { notifications: rows[0].notifications, push_intents: rows[0].push_intents },
   }
 }

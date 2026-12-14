@@ -215,11 +215,13 @@ open. A held-back dispatch stays pending and the first sweep after
 enablement sends it. To stop automated withholding during an incident, turn
 [`automaticProvisionalWithholding`](#automatic-provisional-withholding) off; the intake switch does not.
 
-### AI run ledger
+### AI execution records
 
-A per-attempt `*_runs` row is operational state, never evidence; retention and case purge delete
-it. The run tables stay unpartitioned because the one-active-run-per-subject partial unique
-index cannot carry a UUIDv7 partition key, and admission must stay free of locks and counters.
+Appeal recommendations, submission guidance, and email recommendations store execution status
+with the result. A partial unique index permits one active run per subject. Daily cleanup removes
+old admissions without a result or replay identity. Form screening keeps the current attempt and
+lease on the intake's work item. A counter-notice review records whether it saw guidance, so
+subsequent delivery uses the same disclosure as the original decision.
 
 ### Recording an emailed filing while intake is off
 
@@ -410,10 +412,12 @@ and no filing on the case is unassessed; it pages again after resolution if rest
 
 ## Copyright email recommendation retention
 
-A staff decision that selects an AI recommendation records the exact original ciphertext as legal
-evidence of what staff reviewed. The operational output is erased with the source even when staff
-reviewed it. A standalone receipt keeps the encrypted reviewed recommendation for six calendar
-years after its latest applicable review, receipt, delivery, or preservation-release date. An open
+The recommendation row holds one encrypted output. Staff selection marks that same ciphertext
+as evidence and protects it from operational cleanup. On linked intakes, daily cleanup erases
+unselected output after the configured AI run window (90 days by default) from completion.
+Unlinked intakes erase unselected output with the source. A standalone receipt keeps the
+encrypted reviewed recommendation for six calendar years after its latest applicable review,
+receipt, delivery, or preservation-release date. An open
 hold or another legal dependency can keep it longer. A case keeps the encrypted recommendation
 through its six-calendar-year legal clock and any hold that blocks purge. The legal retirement or
 purge page erases the ciphertext when that record becomes eligible. Opaque SES receipt identifiers
@@ -422,19 +426,29 @@ and digests remain reserved for replay deduplication.
 ## Copyright case purge
 
 The [retention policy](../requirements/moderation/COPYRIGHT-NOTICES.md) owns the case clock and what
-blocks a purge. A hold that lands after a purge has started stops further deletion pages, but it does not restore
-pointer cuts already made. Most cut fields keep their facts in append-only history rows, so the legal
-record survives. Two cuts lose information: a decision no longer records which decision it
-superseded (the decisions still order by id and decision time), and a submission no longer records
-which guest capability filed it. This limit is accepted.
+blocks a purge. A hold that takes the case lock first blocks the purge. If the purge takes the lock
+first, a hold request waits. If the purge commits, the hold request returns 404 because the case
+is gone. The transaction includes every pointer cut, case row deletion, and new object deletion
+claim. A rollback preserves the whole case and its objects.
 
-The worker needs `s3:ListBucketVersions`, `s3:DeleteObjectVersion`, and `s3:DeleteObject` on the
-copyright evidence bucket. Check these permissions and resolve failed worker pages before expecting
-old cases to drain. To pause case deletion during an incident or legal review, set
-`evidenceRetentionDeletion` to `false`; restore it to `true` once the issue is resolved. A pause does
-not restore deleted evidence. Place a [preservation hold](#dmca-512h-subpoenas) before deleting a case
-if new legal process requires it. Email intakes that were never linked to a case follow their own
-retention review.
+After commit each worker activation removes one page of versions and delete markers from one claimed
+object. The same job resumes while more versions or objects remain. It needs
+`s3:ListBucketVersions`, `s3:DeleteObjectVersion`, and `s3:DeleteObject` on the copyright evidence
+bucket. A failed storage operation keeps the claim for retry, even after the case is gone.
+
+If a preservation request arrives during a purge, set `evidenceRetentionDeletion` to `false`
+immediately. The worker checks the switch before committing the case transaction and before each
+object deletion page. A page already in progress can still finish. Check whether the case remains
+and place a [preservation hold](#dmca-512h-subpoenas) if it does. If the case is gone, tell the
+legal owner that deletion has started and keep the pause in place while they review the remaining
+objects. Restore the switch once the incident is resolved. Email intakes that were never linked to
+a case follow their own retention review.
+
+If a case repeatedly exceeds the transaction deadline, stop manual retries and escalate the case
+to the database operator. Check the failed worker's query timing for contention and case size.
+Retry after clearing contention. For a case that exceeds the deadline without contention, have the
+database operator prepare a targeted purge in a maintenance window that retains the hold checks
+and commits object claims with the row deletions. Keep the case intact until that plan is reviewed.
 
 ### Intake delivery after source erasure
 

@@ -18,12 +18,14 @@ vi.mock(
   () => navMockModule as unknown as typeof import('next/navigation'),
 )
 
-const mockAuthState = vi.hoisted(() => ({ isAuthenticated: true }))
+const mockUseAuth = vi.hoisted(() =>
+  vi.fn<() => { isAuthenticated: boolean }>(() => ({ isAuthenticated: true })),
+)
 vi.mock(
   import('@/lib/auth/context'),
   () =>
     ({
-      useAuth: () => ({ isAuthenticated: mockAuthState.isAuthenticated }),
+      useAuth: mockUseAuth,
     }) as unknown as typeof import('@/lib/auth/context'),
 )
 
@@ -149,7 +151,7 @@ vi.mock(
     }) as unknown as typeof import('@/components/feed/manage-categories-menu-item'),
 )
 
-export { mockAuthState }
+export { mockUseAuth }
 
 export const MOCK_ITEM: RssFeedItem = makeRssFeedItem({
   id: 'item-1',

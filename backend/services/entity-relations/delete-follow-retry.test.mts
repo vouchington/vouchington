@@ -1,13 +1,9 @@
+import { trackBulkEnqueues } from '@voucha/test-helpers/services/entity-relations/bulk-enqueues'
 import { afterEach, describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import { upsertEntityRelation } from './upsert.mts'
 import { softDeleteEntityRelation } from './delete.mts'
 import { entityRelationMetadatum, type EntityRelationMetadata } from './metadata.mts'
-import {
-  createTestUser,
-  insertTestLocalFollow,
-  readAllQueueJobs,
-  removeEnqueuedJobs,
-} from '@voucha/test-helpers'
+import { createTestUser, insertTestLocalFollow, readAllQueueJobs } from '@voucha/test-helpers'
 import {
   backgroundQueue as activitypub,
   backgroundQueue as blueskyFollowPropagation,
@@ -29,17 +25,16 @@ describe('softDeleteEntityRelation follow-unfollow retry idempotency', () => {
     )!
   })
 
-  const pendingEnqueues: Promise<unknown>[] = []
+  let enqueues: ReturnType<typeof trackBulkEnqueues>
 
-  beforeEach(async () => {
-    pendingEnqueues.length = 0
+  beforeEach(() => {
     vi.restoreAllMocks()
-    trackBulkEnqueue(activitypub, pendingEnqueues)
+    enqueues = trackBulkEnqueues()
   })
 
   afterEach(async () => {
-    await removeEnqueuedJobs(pendingEnqueues, 'activitypub.distributeActivity')
-    await removeBlueskyReconcileJobs(pendingEnqueues)
+    await enqueues.remove('activitypub.distributeActivity')
+    await enqueues.remove('bluesky-follow-propagation.reconcileFollow')
     vi.restoreAllMocks()
   })
 
@@ -81,7 +76,7 @@ describe('softDeleteEntityRelation follow-unfollow retry idempotency', () => {
 
     await softDeleteEntityRelation(follower, userFollowUserMetadata, follower, [followee])
 
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const jobs = await readAllQueueJobs(activitypub)
     expect(undoFollowJobsFor(jobs, follower.id, followee.id)).toHaveLength(0)
   })
@@ -92,7 +87,7 @@ describe('softDeleteEntityRelation follow-unfollow retry idempotency', () => {
 
     await upsertEntityRelation(follower, userFollowUserMetadata, follower, [followee])
     await softDeleteEntityRelation(follower, userFollowUserMetadata, follower, [followee])
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const previousUndoCount = undoFollowJobsFor(
       await readAllQueueJobs(activitypub),
       follower.id,
@@ -102,7 +97,7 @@ describe('softDeleteEntityRelation follow-unfollow retry idempotency', () => {
     // Retry the identical unfollow while the relation is already inactive.
     await softDeleteEntityRelation(follower, userFollowUserMetadata, follower, [followee])
 
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const jobs = await readAllQueueJobs(activitypub)
     expect(undoFollowJobsFor(jobs, follower.id, followee.id)).toHaveLength(previousUndoCount)
   })
@@ -112,14 +107,14 @@ describe('softDeleteEntityRelation follow-unfollow retry idempotency', () => {
     const followee = await createTestUser()
 
     await upsertEntityRelation(follower, userFollowUserMetadata, follower, [followee])
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     let jobs = await readAllQueueJobs(activitypub)
     const originalActivityId = followActivitiesFor(jobs, follower.id, followee.id)[0]?.activityId
     expect(originalActivityId).toBeDefined()
 
     await softDeleteEntityRelation(follower, userFollowUserMetadata, follower, [followee])
 
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     jobs = await readAllQueueJobs(activitypub)
     expect(undoFollowJobsFor(jobs, follower.id, followee.id)).toHaveLength(1)
     const undo = (
@@ -138,7 +133,7 @@ describe('softDeleteEntityRelation follow-unfollow retry idempotency', () => {
 
     await softDeleteEntityRelation(follower, userFollowUserMetadata, follower, [followee])
 
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const activityPubJobs = await readAllQueueJobs(activitypub)
     expect(undoFollowJobsFor(activityPubJobs, follower.id, followee.id)).toHaveLength(1)
 
@@ -150,25 +145,3 @@ describe('softDeleteEntityRelation follow-unfollow retry idempotency', () => {
     ).toHaveLength(1)
   })
 })
-
-// The Bluesky reconcile jobs share the background queue with every other domain, so a test removes
-// only the jobs its own enqueues created instead of emptying the queue.
-async function removeBlueskyReconcileJobs(pending: Promise<unknown>[]): Promise<void> {
-  await removeEnqueuedJobs(pending, 'bluesky-follow-propagation.reconcileFollow')
-}
-
-function trackBulkEnqueue(
-  queue: { addBulk: (jobs: { name: string; data: unknown }[]) => Promise<unknown> },
-  pending: Promise<unknown>[],
-): void {
-  const addBulk = queue.addBulk
-  vi.spyOn(queue, 'addBulk').mockImplementation(jobs => {
-    const enqueued = addBulk.call(queue, jobs)
-    pending.push(enqueued)
-    return enqueued
-  })
-}
-
-async function settleEnqueues(pending: Promise<unknown>[]): Promise<void> {
-  await Promise.all(pending)
-}

@@ -1,5 +1,5 @@
 import type { TransactionQuery } from '@data-stores/psql/types'
-import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
+import type { CopyrightCasePurgeState } from '../../queues/psql/types.mts'
 import sql from 'sql-template-strings'
 import { COPYRIGHT_CASE_PURGE_PHASES } from './retention-case-purge-order.mts'
 import { COPYRIGHT_CASE_CHILD_BLOCKERS } from './retention-case-purge-blockers.mts'
@@ -27,7 +27,7 @@ async function runCopyrightCaseChildPage(
   query: TransactionQuery,
   noticeId: string,
   phaseIndex: number,
-  inputFrames: CopyrightCasePurgeJobData['childFrames'],
+  inputFrames: CopyrightCasePurgeState['childFrames'],
   limit: number,
   verifyOnly: boolean,
 ): Promise<ChildPage> {
@@ -91,21 +91,18 @@ async function runCopyrightCaseChildPage(
   const order = cursorColumns.join(', ')
   const reverseOrder = cursorColumns.map(column => `${column} DESC`).join(', ')
   const blocker = COPYRIGHT_CASE_CHILD_BLOCKERS[phase[0]] ?? 'false'
-  // A unique-key probe per page row keeps generic plans from scanning the whole child table.
+  // The inner LIMIT bounds the child rows before evaluating any blocker.
   const statement = verifyOnly
     ? `/* verifyCopyrightCaseChildPage */
     WITH page AS MATERIALIZED (
-      SELECT ${candidates} FROM ${identifier(edge[0])} child
-      WHERE ${where}${after.clause}
-      ORDER BY ${order} LIMIT $${values.length + after.values.length + 1}
-    ), checked AS MATERIALIZED (
-      SELECT checked_row.blocked FROM page
-      CROSS JOIN LATERAL (
-        SELECT (${blocker}) AS blocked FROM ${identifier(edge[0])} child
-        WHERE ${join} LIMIT 1
-      ) checked_row
+      SELECT ${candidates}, (${blocker}) AS blocked
+      FROM (
+        SELECT child.* FROM ${identifier(edge[0])} child
+        WHERE ${where}${after.clause}
+        ORDER BY ${order} LIMIT $${values.length + after.values.length + 1}
+      ) child
     ) SELECT (SELECT count(*)::integer FROM page) AS processed,
-      COALESCE((SELECT bool_or(blocked) FROM checked), false) AS blocked,
+      COALESCE((SELECT bool_or(blocked) FROM page), false) AS blocked,
       (SELECT row_to_json(last_row) FROM (
         SELECT ${cursorColumns.join(', ')} FROM page ORDER BY ${reverseOrder} LIMIT 1
       ) last_row) AS last_key`
@@ -114,7 +111,6 @@ async function runCopyrightCaseChildPage(
       SELECT ${candidates} FROM ${identifier(edge[0])} child
       WHERE ${where}${after.clause}${childPredicate(phase)}
       ORDER BY ${order} LIMIT $${values.length + after.values.length + 1}
-      FOR UPDATE OF child
     ), deleted AS (
       DELETE FROM ${identifier(edge[0])} child USING candidates page
       WHERE ${join} RETURNING 1
@@ -147,7 +143,7 @@ export async function deleteCopyrightCaseChildPage(
   query: TransactionQuery,
   noticeId: string,
   phaseIndex: number,
-  frames: CopyrightCasePurgeJobData['childFrames'],
+  frames: CopyrightCasePurgeState['childFrames'],
   limit: number,
 ) {
   const page = await runCopyrightCaseChildPage(query, noticeId, phaseIndex, frames, limit, false)
@@ -162,7 +158,7 @@ export function verifyCopyrightCaseChildPage(
   query: TransactionQuery,
   noticeId: string,
   phaseIndex: number,
-  frames: CopyrightCasePurgeJobData['childFrames'],
+  frames: CopyrightCasePurgeState['childFrames'],
   limit: number,
 ) {
   return runCopyrightCaseChildPage(query, noticeId, phaseIndex, frames, limit, true)

@@ -39,8 +39,8 @@ describe('overlapping copyright form writers', () => {
     if (!attempt || !targetId) throw new Error('Missing screening fixture')
     await runOverlappingCopyrightFormWriters({
       intakeId: intake.id,
-      holderMarker: 'completeCopyrightFormScreening:lockNotice',
-      waiterMarker: 'lockAssessmentForm:fence',
+      holderMarker: 'completeCopyrightFormScreening:attempt',
+      waiterMarker: '/* lockCopyrightCaseForWrite */',
       holder: () =>
         completeCopyrightFormScreening(attempt, {
           intakeId: intake.id,
@@ -80,7 +80,6 @@ describe('overlapping copyright form writers', () => {
     await runOverlappingCopyrightFormWriters({
       intakeId: intake.id,
       holderMarker: 'recoverRejectedCopyrightFormReviewEffect:state',
-      waiterMarker: 'reviewCopyrightFormIntake:lock',
       holder: () => recoverRejectedCopyrightFormReviewEffect(intake.id),
       waiter: () =>
         reviewCopyrightFormIntake({

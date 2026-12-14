@@ -91,17 +91,14 @@ export async function readClassifierRunUsage(
       batch.scope_community_id,
       (SELECT count(*)::int FROM classifier_decision_calls call
         WHERE call.batch_id = run.decision_batch_id) AS shard_count,
-      (SELECT count(*)::int FROM (
-        -- no-mistakes-disable-next-line postgres-bounded-statements -- The enclosing run page is capped by usage_report_max_runs and each branch selects results for one decision batch. The usage report needs the exact candidate total across result families.
-        SELECT 1 FROM topic_classifier_results result
-          WHERE result.batch_id = run.decision_batch_id
-        UNION ALL
-        SELECT 1 FROM story_classifier_results result
-          WHERE result.batch_id = run.decision_batch_id
-        UNION ALL
-        SELECT 1 FROM community_prompt_classifier_results result
-          WHERE result.batch_id = run.decision_batch_id
-      ) results) AS candidate_count,
+      (
+        (SELECT count(*) FROM topic_classifier_results result
+          WHERE result.batch_id = run.decision_batch_id) +
+        (SELECT count(*) FROM story_classifier_results result
+          WHERE result.batch_id = run.decision_batch_id) +
+        (SELECT count(*) FROM community_prompt_classifier_results result
+          WHERE result.batch_id = run.decision_batch_id)
+      )::int AS candidate_count,
       CASE
         WHEN run.completed_at IS NOT NULL THEN 'completed'
         WHEN run.terminal_failure_kind IS NOT NULL THEN 'failed:' || run.terminal_failure_kind

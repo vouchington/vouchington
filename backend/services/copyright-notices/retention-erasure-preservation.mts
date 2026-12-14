@@ -24,8 +24,8 @@ function rationaleRetentionAccounts(ids: readonly string[]) {
   return sql`
     SELECT COALESCE(rationale.account_user_id, review.account_user_id)
     FROM copyright_decision_rationales rationale
-    LEFT JOIN copyright_repeat_infringer_review_identities review
-      ON review.id = rationale.copyright_repeat_infringer_review_identity_id
+    LEFT JOIN copyright_repeat_infringer_reviews review
+      ON review.id = rationale.copyright_repeat_infringer_review_id
     WHERE rationale.id = ANY(${ids}::uuid[])
 
     UNION ALL
@@ -37,8 +37,8 @@ function rationaleRetentionAccounts(ids: readonly string[]) {
       UNION
       SELECT link.copyright_notice_id
       FROM copyright_decision_rationales rationale
-      JOIN copyright_notice_email_intake_notice_links link
-        ON link.copyright_notice_email_intake_id = rationale.copyright_notice_email_intake_receipt_id
+      JOIN copyright_notice_email_intakes link
+        ON link.id = rationale.copyright_notice_email_intake_id
       WHERE rationale.id = ANY(${ids}::uuid[])
     ) selected
     JOIN copyright_notices notice ON notice.id = selected.notice_id AND notice.jurisdiction IN ('eu_dsa', 'uk')

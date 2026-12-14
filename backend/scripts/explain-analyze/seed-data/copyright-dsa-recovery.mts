@@ -65,11 +65,7 @@ export async function seedCopyrightDsaRecovery(
       (id, copyright_notice_id, kind, received_at, source_kind, body_ciphertext)
     VALUES (${filing}, ${notice}, 'notice', ${from}, 'staff', 'v1:explain-body')
   `)
-  await query(sql`/* seedExplainDsaRecoveryAssessmentIdentity */
-    INSERT INTO copyright_notice_submission_assessment_identities
-      (id, copyright_notice_id, copyright_notice_submission_id)
-    VALUES (${assessment}, ${notice}, ${filing})
-  `)
+
   await query(sql`/* seedExplainDsaRecoveryAssessment */
     INSERT INTO copyright_notice_submission_assessments
       (id, copyright_notice_submission_id, assessed_at, assessed_by_id, is_substantially_compliant)

@@ -54,6 +54,10 @@
   },
   "overrides": [
     {
+      "files": ["components/news/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["components/comments/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
@@ -90,6 +94,11 @@
       "files": ["**/*.{ts,mts,tsx}"],
       "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}"],
       "rules": { "no-mistakes/no-object-assign-error": "error" }
+    },
+    {
+      "files": ["**/*.{ts,tsx}"],
+      "excludeFiles": ["**/*.test.{ts,tsx}", "test-helpers/**", "storybook/**"],
+      "rules": { "no-mistakes/no-locale-less-date-format": "error" }
     },
     {
       "files": ["storybook/**"],

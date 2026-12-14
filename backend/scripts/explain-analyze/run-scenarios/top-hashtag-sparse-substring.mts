@@ -1,3 +1,4 @@
+import { topicAliasById } from './post-alias-indexes.mts'
 import assert from 'node:assert/strict'
 import { searchTopHashtags } from '@services/topics/top-hashtags'
 import { getTopicsWorkLimit, topicsWorkMaxValues } from '@services/topics/work-limits'
@@ -38,6 +39,7 @@ export async function runSparseTopHashtagScenario(): Promise<void> {
       expectations: [
         { kind: 'maxInputRows', nodeType: 'WindowAgg', max: inspectedRowCap },
         { kind: 'queryBinds', token: 'LIMIT LEAST' },
+        topicAliasById,
         { kind: 'maxProcessedRows', relation: 'topic_aliases', max: inspectedRowCap },
         { kind: 'maxBitmapIndexRows', max: 0 },
         { kind: 'noSeqScan', relation: 'topic_aliases' },

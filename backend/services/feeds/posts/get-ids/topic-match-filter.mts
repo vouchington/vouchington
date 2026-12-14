@@ -22,10 +22,11 @@ export function buildDirectTopicsFilter() {
     .append(sql`
     OR COALESCE((SELECT TRUE FROM `)
     .append(POST_TOPIC_ALIAS_CATEGORY_RELATION_TABLE).append(sql` relation
-      JOIN topic_aliases alias ON alias.id = relation.object_id
-        AND COALESCE(alias.topic_id IN (SELECT topic_id FROM followed_topics), FALSE)
       WHERE relation.subject_id = eligible_posts.id
         AND relation.deleted_at IS NULL AND relation.votes_score_net > 0
+        AND COALESCE((SELECT alias.topic_id FROM topic_aliases alias
+          WHERE alias.id = relation.object_id) IN (SELECT topic_id FROM followed_topics), FALSE)
+      ORDER BY relation.created_at DESC, relation.object_id DESC
       LIMIT 1), FALSE)`)
   return filter
 }

@@ -64,52 +64,26 @@ export type AIRetentionFamily = (typeof AI_RETENTION_FAMILIES)[number]
 export type AIRetentionContinuationData = { family: AIRetentionFamily }
 
 export const COPYRIGHT_RETENTION_FAMILIES = [
-  'copyrightFormScreeningAttempts',
-  'copyrightActionAttempts',
-  'copyrightDeliveryAttempts',
   'copyrightGuestCapabilities',
   'copyrightUnlinkedEmailIntakes',
   'copyrightReceiptReviews',
-  'copyrightCaseThreads',
-  'copyrightOrphanEmailThreadTokens',
   'copyrightAiRuns',
 ] as const
 
 export type CopyrightRetentionFamily = (typeof COPYRIGHT_RETENTION_FAMILIES)[number]
 
-export type CopyrightCasePurgeJobData = {
+export type CopyrightCasePurgeJobData = { noticeId: string }
+
+export type CopyrightCasePurgeState = {
   noticeId: string
-  phase:
-    | 'parties'
-    | 'verify_parties'
-    | 'verify_children'
-    | 'coverage'
-    | 'evidence'
-    | 'pointers'
-    | 'children'
-    | 'final'
-    | 'residual_parties'
+  phase: 'verify_children' | 'coverage' | 'pointers' | 'children' | 'final' | 'residual_parties'
   phaseIndex: number
   afterId: string | null
-  legalClockAt: string | null
-  proofVersion: string | null
-  evidenceOwner?: {
-    objectId: string
-    generation: string
-    family: 'artifacts' | 'intakes'
-    afterId: string | null
-  }
   /** The selected FK ancestors and primary-key cursors for one child path. */
   childFrames?: Array<{
     values: Record<string, string | number>
     after: Record<string, string | number> | null
   }>
-}
-
-export type CopyrightAccountClockSyncJobData = {
-  accountUserId: string
-  afterNoticeId: string | null
-  sourceVersion: string | null
 }
 
 /** UTC calendar boundaries for one operator-managed, half-open UUIDv7 batch range. */
@@ -130,7 +104,16 @@ export type PsqlPartitionJobData = {
   }
 }
 
+export type CopyrightHistoryFamily = 'repeatReviews' | 'deliveryReplay'
+export type CopyrightHistoryCursor = { id: string; outcomeAt?: string }
+export type CopyrightHistorySweep = {
+  family: CopyrightHistoryFamily
+  before: string
+  after?: CopyrightHistoryCursor
+}
+
 export type PsqlRetentionJobData = {
+  copyrightHistoryFamily?: CopyrightHistoryFamily
   continuation?: {
     runId: string
     step: number
@@ -138,6 +121,7 @@ export type PsqlRetentionJobData = {
     activeMembershipFamilies: string[]
     /** A copyright continuation runs only these pending families, without another daily sweep. */
     copyrightFamilies?: CopyrightRetentionFamily[]
+    copyrightHistory?: CopyrightHistorySweep
     activePostModerationKinds: PostModerationRetentionKind[]
     /** Bounded final-purge cursor; the continuation job is sensitive because it names a user. */
     userPurge?: { userId: string; communityId: string; afterModeratorId: string }
@@ -181,7 +165,6 @@ export type PsqlJobPayloads = {
   reconcileVoteDrift: { afterId?: string }
   releaseModerationTransparencyDays: Record<string, never>
   'copyright.case-purge': CopyrightCasePurgeJobData
-  'copyright.account-clock-sync': CopyrightAccountClockSyncJobData
 }
 
 export type PsqlJob = NamedQueueJob<PsqlJobPayloads>

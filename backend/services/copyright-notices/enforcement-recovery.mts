@@ -7,7 +7,7 @@ import {
 } from './sweep-id-pages.mts'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { lockCopyrightActionGenerationsForWrite } from './action-delivery-generation.mts'
+import { lockCopyrightCasesForWrite } from './case-write-lock.mts'
 
 /**
  * Recreates the compliant assessment of a durable is_accepted form or email review that a post-commit
@@ -61,11 +61,9 @@ export async function recoverMissingDecisionAssessments(
         FROM copyright_notice_submissions submission
         CROSS JOIN LATERAL (
           SELECT receipt.reviewed_by_id
-          FROM copyright_notice_email_intake_notice_links link
-          JOIN copyright_notice_email_intake_receipts receipt
-            ON receipt.id = link.copyright_notice_email_intake_id
-          WHERE link.copyright_notice_id = submission.copyright_notice_id
-            AND link.link_kind = 'initial'
+          FROM copyright_notice_email_intakes receipt
+          WHERE receipt.copyright_notice_id = submission.copyright_notice_id
+            AND receipt.link_kind = 'initial'
             AND receipt.review_decision = 'approved'
           LIMIT 1
         ) matched
@@ -93,7 +91,7 @@ export async function recoverMissingDecisionAssessments(
     // Own the generations this page writes first, in case-id order like every other writer, then
     // lock only the submissions it updates. The separate insert statement observes their commits.
     // ast-grep-ignore: no-three-sequential-awaits -- The generation lock must be held before the submission row lock, and the insert must observe both; all run on one transaction client, so they cannot be parallelized.
-    await lockCopyrightActionGenerationsForWrite(
+    await lockCopyrightCasesForWrite(
       [...new Set(page.map(row => row.copyright_notice_id))].toSorted(),
       transaction,
     )
@@ -113,23 +111,14 @@ export async function recoverMissingDecisionAssessments(
           AND submission.current_assessment_identity_id IS NOT NULL
       )
       ORDER BY submission_id LIMIT ${limit}
-    ), identities AS (
-      INSERT INTO copyright_notice_submission_assessment_identities (
-        copyright_notice_id, copyright_notice_submission_id
-      )
-      SELECT submission.copyright_notice_id, candidate.submission_id
-      FROM candidates candidate
-      JOIN copyright_notice_submissions submission ON submission.id = candidate.submission_id
-      RETURNING id, copyright_notice_submission_id
     ), inserted AS (
       INSERT INTO copyright_notice_submission_assessments (
-        id, copyright_notice_submission_id, assessed_at, assessed_by_id,
+        copyright_notice_submission_id, assessed_at, assessed_by_id,
         is_substantially_compliant, copyright_notice_form_screening_id
       )
-      SELECT identity.id, candidate.submission_id, CURRENT_TIMESTAMP,
+      SELECT candidate.submission_id, CURRENT_TIMESTAMP,
         candidate.assessed_by_id, true, candidate.screening_id
       FROM candidates candidate
-      JOIN identities identity ON identity.copyright_notice_submission_id = candidate.submission_id
       RETURNING id, copyright_notice_submission_id, assessed_by_id,
         assessed_at, copyright_notice_form_screening_id
     ), current_results AS (
@@ -144,7 +133,7 @@ export async function recoverMissingDecisionAssessments(
     )
     INSERT INTO copyright_notice_lifecycle_changes (
       copyright_notice_id, change_type, changed_by_id,
-      copyright_notice_submission_assessment_identity_id, recovery_source
+      copyright_notice_submission_assessment_id, recovery_source
     )
     SELECT current_results.copyright_notice_id, 'submission_assessed', current_results.assessed_by_id,
       current_results.id, 'durable_decision'

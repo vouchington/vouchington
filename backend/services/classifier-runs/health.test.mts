@@ -116,10 +116,14 @@ describe('classifier run health: the oldest pending request (real PG)', () => {
 })
 
 describe('classifier run health: terminal counts (real PG)', () => {
-  it('counts recent runs by how they ended and by failure kind, missing key included', async () => {
+  it('counts completed and incomplete runs even when every failure kind occurs', async () => {
     const setup = await createSyntheticFixture()
     await reserveCompletedSyntheticRun(setup)
     await reserveEndedSyntheticRun(setup, 'client-unavailable')
+    await reserveEndedSyntheticRun(setup, 'attempts-exhausted')
+    await reserveEndedSyntheticRun(setup, 'context-rejected')
+    await reserveEndedSyntheticRun(setup, 'invalid-result')
+    await reserveEndedSyntheticRun(setup, 'sweep-bound-exceeded')
     await reserveEndedSyntheticRun(setup, 'provider-error')
     await reserveEndedSyntheticRun(setup, 'provider-error')
     await reserveSyntheticRun(setup)
@@ -131,8 +135,15 @@ describe('classifier run health: terminal counts (real PG)', () => {
       completed: 1,
       superseded: 0,
       incomplete: 1,
-      failed: { 'client-unavailable': 1, 'provider-error': 2 },
-      failedTotal: 3,
+      failed: {
+        'client-unavailable': 1,
+        'attempts-exhausted': 1,
+        'context-rejected': 1,
+        'invalid-result': 1,
+        'sweep-bound-exceeded': 1,
+        'provider-error': 2,
+      },
+      failedTotal: 7,
     })
   })
 

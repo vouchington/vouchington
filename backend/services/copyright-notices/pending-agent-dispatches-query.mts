@@ -35,18 +35,14 @@ export function buildPendingFormScreeningDispatchesQuery(
     ) intake
     LEFT JOIN LATERAL (
       SELECT CASE WHEN attempt.state = 'failed' OR (attempt.state = 'pending' AND (
-        attempt.execution_started_at IS NULL OR EXISTS (
-          SELECT 1 FROM copyright_notice_form_screening_work_items work
-          WHERE work.copyright_notice_form_intake_id = intake.id
-            AND work.attempt_id = attempt.id AND work.lease_expires_at <= clock_timestamp()
-        )
+        attempt.execution_started_at IS NULL OR attempt.lease_expires_at <= clock_timestamp()
       )) THEN (
         SELECT notice.evidence_erased_at IS NULL
         FROM copyright_notices notice WHERE notice.id = intake.copyright_notice_id
       ) ELSE false END AS is_pending
-      FROM copyright_notice_form_screening_attempts attempt
+      FROM copyright_notice_form_screening_executions attempt
       WHERE attempt.copyright_notice_form_intake_id = intake.id
-      ORDER BY attempt.attempt_number DESC LIMIT 1
+      LIMIT 1
     ) execution ON true
     WHERE execution.is_pending OR intake.reached_scan_cap
     ORDER BY intake.copyright_notice_submission_id
@@ -57,22 +53,9 @@ export function buildPendingCopyrightEmailDispatchesQuery() {
   return sql`/* getPendingCopyrightAgentDispatches */
     SELECT intake.id
     FROM copyright_notice_email_intakes intake
-    JOIN copyright_notice_email_intake_receipts receipt
-      ON receipt.id = intake.id AND receipt.erased_at IS NULL
-    JOIN copyright_notice_email_intake_parses parse
-      ON parse.copyright_notice_email_intake_id = intake.id AND parse.status = 'succeeded'
-    WHERE intake.raw_storage_object_id IS NOT NULL
-      AND intake.recommendation_completed_at IS NULL
-      AND receipt.review_decision IS NULL
-    AND NOT EXISTS (
-      SELECT 1 FROM copyright_notice_email_intake_notice_links link
-      WHERE link.copyright_notice_email_intake_id = intake.id
-        AND link.correspondence_action IN ('admitted', 'rejected')
-    )
-    AND NOT EXISTS (
-      SELECT 1 FROM copyright_notice_email_intake_notice_links link
-      JOIN copyright_notices erased
-        ON erased.id = link.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
-      WHERE link.copyright_notice_email_intake_id = intake.id
-    )`
+    WHERE intake.parse_status = 'succeeded' AND intake.raw_storage_object_id IS NOT NULL
+      AND intake.recommendation_completed_at IS NULL AND intake.erased_at IS NULL
+      AND intake.is_awaiting_review
+      AND NOT EXISTS (SELECT 1 FROM copyright_notices erased
+        WHERE erased.id = intake.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL)`
 }

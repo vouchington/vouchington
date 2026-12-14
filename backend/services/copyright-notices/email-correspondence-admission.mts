@@ -1,4 +1,3 @@
-import { lockCopyrightActionGenerationForWrite } from './action-delivery-generation.mts'
 import {
   enqueueBulkApplyCopyrightActions,
   enqueueBulkApplyMediaDeliveryRegistryRecords,
@@ -89,18 +88,16 @@ export async function admitCopyrightEmailCorrespondence(input: {
   await using transaction = await beginTransaction()
   const { rows: owners } = await transaction<{ copyright_notice_id: string }>(sql`
     /* admitCopyrightEmailCorrespondence:identity */
-    SELECT copyright_notice_id FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_email_intake_id = ${intakeId} AND link_kind = 'thread'
+    SELECT copyright_notice_id FROM copyright_notice_email_intakes
+    WHERE id = ${intakeId} AND link_kind = 'thread'
   `)
   assertEmailReviewSource(owners[0], recommendationId, missingCorrespondence)
-  await lockCopyrightActionGenerationForWrite(owners[0].copyright_notice_id, transaction)
-  // Resolve current case facts after the trigger-written generation row is owned.
-  // Only the link receives an explicit lock because its admission result is updated.
+  // lock-reason: prevents: case and intake lock inversion; writer: email recommendation publication.
+  // The correspondence foreign key would otherwise wait on the case while holding the intake.
   const { rows: notices } = await transaction<{ jurisdiction: string }>(sql`
     /* admitCopyrightEmailCorrespondence:lockNotice */
-    SELECT notice.jurisdiction FROM copyright_notice_email_intake_notice_links link
-    JOIN copyright_notices notice ON notice.id = link.copyright_notice_id
-    WHERE link.copyright_notice_email_intake_id = ${intakeId} AND link.link_kind = 'thread'
+    SELECT jurisdiction FROM copyright_notices
+    WHERE id = ${owners[0].copyright_notice_id} AND evidence_erased_at IS NULL FOR UPDATE
   `)
   assert(notices[0], 404, missingCorrespondence)
   const { rows } =
@@ -110,15 +107,12 @@ export async function admitCopyrightEmailCorrespondence(input: {
       intake.raw_storage_object_id,
       intake.raw_sha256, intake.raw_media_type_id,
         (SELECT mime_type FROM media_types WHERE id = intake.raw_media_type_id) AS raw_mime_type, intake.raw_byte_size,
-      link.copyright_notice_id AS notice_id, parse.body_ciphertext
+      intake.copyright_notice_id AS notice_id, intake.body_ciphertext
     FROM copyright_notice_email_intakes intake
     LEFT JOIN copyright_notice_storage_objects object ON object.id = intake.raw_storage_object_id
-    JOIN copyright_notice_email_intake_notice_links link
-      ON link.copyright_notice_email_intake_id = intake.id AND link.link_kind = 'thread'
-    JOIN copyright_notice_email_intake_parses parse
-      ON parse.copyright_notice_email_intake_id = intake.id AND parse.status = 'succeeded'
-    WHERE intake.id = ${intakeId}
-    FOR UPDATE OF link
+    WHERE intake.id = ${intakeId} AND intake.link_kind = 'thread' AND intake.erased_at IS NULL AND intake.parse_status = 'succeeded'
+      AND intake.copyright_notice_id = ${owners[0].copyright_notice_id}
+    FOR UPDATE OF intake
   `)
   const pending = rows[0]
   assertEmailReviewSource(pending, recommendationId, missingCorrespondence)
@@ -130,8 +124,8 @@ export async function admitCopyrightEmailCorrespondence(input: {
     SELECT correspondence_submission_id AS submission_id,
       correspondence_message_id AS correspondence_id,
       correspondence_action AS action
-    FROM copyright_notice_email_intake_notice_links
-    WHERE copyright_notice_email_intake_id = ${intakeId}
+    FROM copyright_notice_email_intakes
+    WHERE id = ${intakeId}
       AND correspondence_action IN ('admitted', 'rejected')
   `)
   const prior = admittedRows[0]

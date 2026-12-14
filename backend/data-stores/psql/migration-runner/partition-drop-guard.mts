@@ -4,7 +4,6 @@ import {
 } from '@vouchington/postgres/partitions'
 import type { PartitionDropPolicy } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
-import { copyrightHistoryHoldProbe } from './copyright-history-hold-probe.mts'
 
 export type PartitionDropRefusal =
   | 'no-declared-retention'
@@ -73,9 +72,6 @@ export async function getPartitionDropStatusRefusals(
     if (!policy) continue
     const partition = assertSafeSqlIdentifier(candidate.partition)
     const checks: string[] = []
-    if (policy.copyrightHistory) {
-      checks.push(`WHEN ${copyrightHistoryHoldProbe(candidate.table, partition)} THEN 'legal-hold'`)
-    }
     const inFlightChecks = (policy.inFlightPredicates ?? []).map(
       predicate => `EXISTS (SELECT 1 FROM ${partition} WHERE ${predicate} LIMIT 1)`,
     )
@@ -115,11 +111,6 @@ export async function getPartitionDropRefusal(
 
   const partition = assertSafeSqlIdentifier(candidate.partition)
 
-  if (policy.copyrightHistory) {
-    const { rows } = await query(`/* getPartitionDropRefusal:copyrightLegalHold */
-      SELECT 1 WHERE ${copyrightHistoryHoldProbe(candidate.table, partition)}`)
-    if (rows.length > 0) return 'legal-hold'
-  }
   const inFlightPredicates = policy.inFlightPredicates ?? []
   async function hasInFlightAt(index: number): Promise<boolean> {
     const predicate = inFlightPredicates[index]

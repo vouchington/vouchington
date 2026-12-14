@@ -53,7 +53,7 @@ describe('ban history worker continuation', () => {
       createMatchingPost(member.id),
       createMatchingPost(bannedUser.id),
     ])
-    const embedding = [1, ...Array<number>(1535).fill(0)]
+    const embedding = Array.from({ length: 1536 }, (_, index) => (index === 0 ? 1 : 0))
     await Promise.all([
       addDummyEmbeddingToPost(sourcePostId, { embedding }),
       addDummyEmbeddingToPost(candidatePostId, { embedding }),

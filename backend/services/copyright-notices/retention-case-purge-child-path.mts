@@ -1,6 +1,6 @@
-import type { CopyrightCasePurgeJobData } from '../../queues/psql/types.mts'
+import type { CopyrightCasePurgeState } from '../../queues/psql/types.mts'
 
-export type Frame = NonNullable<CopyrightCasePurgeJobData['childFrames']>[number]
+export type Frame = NonNullable<CopyrightCasePurgeState['childFrames']>[number]
 export type Edge = readonly [
   table: string,
   fkColumns: readonly string[],

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Job } from 'glide-mq'
-import { afterAll, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   insertPausedQueueDomainControlForTest,
@@ -13,10 +13,9 @@ import { createBackgroundProcessor } from '../processors.mts'
 const PAUSE_RECHECK_MS = 1_234
 
 // Synthetic domains keep these pause rows away from registered domains other tests run workers for.
-const createdDomains: string[] = []
 function newDomain(): BackgroundDomain {
   const domain = `test-${randomUUID()}`
-  createdDomains.push(domain)
+  onTestFinished(() => removeQueueDomainControlsForTest([domain]))
   return domain as BackgroundDomain
 }
 
@@ -38,8 +37,6 @@ function setUp(deferral: BackgroundJobDefinition['deferral'], domain: Background
 }
 
 describe('background processor domain pause', () => {
-  afterAll(() => removeQueueDomainControlsForTest(createdDomains))
-
   it('parks the whole group of a paused group-deferral domain without running the handler', async () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(backgroundQueueConfig, {

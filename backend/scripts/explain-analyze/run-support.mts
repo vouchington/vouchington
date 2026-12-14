@@ -22,7 +22,7 @@ import {
   assertScenarioFunctionCalls,
 } from './plan-gates.mts'
 import { reportPlanAdvisory } from './plan-advisory.mts'
-import { assertRequiredQueryNames } from './plan-max-processed-rows.mts'
+import { assertRequiredQueryNames } from './plan-uuid-page-delete.mts'
 import { ensureScenarioContract } from './plan-expectations.mts'
 import { seedUuid } from './seed-data/common.mts'
 import type { TransactionQuery } from '@data-stores/psql'

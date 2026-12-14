@@ -1,3 +1,4 @@
+import { trackBulkEnqueues } from '@voucha/test-helpers/services/entity-relations/bulk-enqueues'
 import { runEntityRelationNotificationTestTransaction } from '@voucha/test-helpers/data-stores/psql/entity-relation-notification-transactions'
 import { getEntityRelationMetadataOrThrow } from './metadata.mts'
 import { upsertEntityRelation } from './upsert.mts'
@@ -34,18 +35,17 @@ describe('entity-relation notification transaction ownership', () => {
       predicate: 'category',
     })
 
-    const pendingEnqueues: Promise<unknown>[] = []
-    trackBulkEnqueue(background, pendingEnqueues)
+    const enqueues = trackBulkEnqueues()
     try {
       await runEntityRelationNotificationTestTransaction(async rollback => {
         await upsertEntityRelation(creator, relation, post, [topic], {
           query: rollback,
           deferNotificationReconcile: true,
         })
-        await settleEnqueues(pendingEnqueues)
+        await enqueues.settle()
         expect(hasPostNotification(await readAllQueueJobs(background), post.id)).toBe(false)
       })
-      await settleEnqueues(pendingEnqueues)
+      await enqueues.settle()
       expect(hasPostNotification(await readAllQueueJobs(background), post.id)).toBe(false)
       expect(
         await getEntityRelations('post', post.id, 'category', 'topic', {
@@ -63,26 +63,10 @@ describe('entity-relation notification transaction ownership', () => {
         },
         { commit: true },
       )
-      await settleEnqueues(pendingEnqueues)
+      await enqueues.settle()
       expect(hasPostNotification(await readAllQueueJobs(background), post.id)).toBe(true)
     } finally {
       vi.restoreAllMocks()
     }
   })
 })
-
-function trackBulkEnqueue(
-  queue: { addBulk: (jobs: { name: string; data: unknown }[]) => Promise<unknown> },
-  pending: Promise<unknown>[],
-): void {
-  const addBulk = queue.addBulk
-  vi.spyOn(queue, 'addBulk').mockImplementation(jobs => {
-    const enqueued = addBulk.call(queue, jobs)
-    pending.push(enqueued)
-    return enqueued
-  })
-}
-
-async function settleEnqueues(pending: Promise<unknown>[]): Promise<void> {
-  await Promise.all(pending)
-}

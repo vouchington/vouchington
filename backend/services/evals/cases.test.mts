@@ -40,7 +40,7 @@ async function createSuite() {
   const evalSetId = await createEvalSet(admin.id, {
     classifierId,
     communityId: null,
-    graderKind: 'topics',
+    graderKind: 'classifier',
   })
   return { admin, classifierId, evalSetId, rssFeedItemId, communityId, activatePrompt }
 }
@@ -193,7 +193,7 @@ describe('eval cases', () => {
 
   it.each(['admin', 'moderator'])('isolates the disabled %s gate', async gate => {
     const { admin, classifierId, evalSetId, communityId } = await createSuite()
-    const global = { classifierId, communityId: null, graderKind: 'topics' } as const
+    const global = { classifierId, communityId: null, graderKind: 'classifier' } as const
     const community = { ...global, communityId }
     const communitySetId = await createEvalSet(admin.id, community)
     const source = { kind: 'custom', title: 'Test', body: 'Body' } as const

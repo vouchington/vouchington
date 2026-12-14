@@ -22,10 +22,7 @@ export async function insertGuestLifecycleCounterDeadline(input: {
         ${input.bodyCiphertext}
       ) RETURNING id
     ), assessment_identity AS (
-      INSERT INTO copyright_notice_submission_assessment_identities (
-        copyright_notice_id, copyright_notice_submission_id
-      ) SELECT ${input.noticeId}, id FROM counter_notice
-      RETURNING id, copyright_notice_submission_id
+      SELECT uuidv7() AS id, id AS copyright_notice_submission_id FROM counter_notice
     ), assessment AS (
       INSERT INTO copyright_notice_submission_assessments (
         id, copyright_notice_submission_id, assessed_at, assessed_by_id, is_substantially_compliant
@@ -34,7 +31,7 @@ export async function insertGuestLifecycleCounterDeadline(input: {
       RETURNING id, copyright_notice_submission_id
     ), deadline AS (
       INSERT INTO copyright_notice_deadlines (
-      copyright_notice_id, qualifying_counter_notice_assessment_identity_id, earliest_restoration_at,
+      copyright_notice_id, qualifying_counter_notice_assessment_id, earliest_restoration_at,
       escalation_at, restoration_deadline_at
     ) SELECT ${input.noticeId}, id, ${input.earliestRestorationAt}, ${input.escalationAt},
       ${input.restorationDeadlineAt}
@@ -60,11 +57,8 @@ export async function insertGuestLifecycleRestriction(input: {
 }): Promise<void> {
   await write(sql`/* insertGuestLifecycleRestriction */
     WITH assessment_identity AS (
-      INSERT INTO copyright_notice_submission_assessment_identities (
-        copyright_notice_id, copyright_notice_submission_id
-      ) SELECT copyright_notice_id, id FROM copyright_notice_submissions
+      SELECT uuidv7() AS id, id AS copyright_notice_submission_id FROM copyright_notice_submissions
         WHERE id = ${input.submissionId}
-      RETURNING id, copyright_notice_submission_id
     ), assessment AS (
       INSERT INTO copyright_notice_submission_assessments (
         id, copyright_notice_submission_id, assessed_at, assessed_by_id, is_substantially_compliant

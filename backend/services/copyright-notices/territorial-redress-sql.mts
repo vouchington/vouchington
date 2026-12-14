@@ -79,7 +79,6 @@ export function selectExistingTerritorialRedressDecision(redressId: string) {
 }
 
 export function insertTerritorialRedressDecision(
-  decisionId: string,
   redressId: string,
   actorId: string,
   disposition: string,
@@ -87,8 +86,8 @@ export function insertTerritorialRedressDecision(
 ) {
   return sql`/* recordTerritorialCopyrightRedressDecision */
     INSERT INTO copyright_territorial_redress_decisions (
-      id, copyright_territorial_redress_request_id, decided_by_id, staff_disposition,
+      copyright_territorial_redress_request_id, decided_by_id, staff_disposition,
       rationale_ciphertext
-    ) VALUES (${decisionId}, ${redressId}, ${actorId}, ${disposition}, ${rationaleCiphertext})
+    ) VALUES (${redressId}, ${actorId}, ${disposition}, ${rationaleCiphertext})
     RETURNING id, decided_at, staff_disposition`
 }

@@ -90,6 +90,8 @@ describe('cleanupAnalyticsLocalFiles', () => {
 
     await expect(
       runDataRetentionCleanup(limits, {
+        copyrightGuestCapabilityIds: [],
+        copyrightUnlinkedEmailIntakeIds: [],
         voteBallotIdsByTable: {},
         userAgentStringIds: [],
         retainedIdentityRootIds: {},
@@ -133,6 +135,8 @@ describe('cleanupAnalyticsLocalFiles', () => {
         agentModerations: { ...emptyWindow, postIds: [] },
       }),
     ).resolves.toMatchObject({
+      copyrightGuestCapabilities: { scanned: 0, deleted: 0, hasMore: false },
+      copyrightUnlinkedEmailIntakes: { scanned: 0, erased: 0, hasMore: false },
       retainedIdentityRoots: [],
       retainedRelationIdentities: [],
       retainedMediaBindings: { scanned: 0, deleted: 0, hasMore: false },

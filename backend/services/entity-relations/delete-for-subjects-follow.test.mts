@@ -1,13 +1,9 @@
+import { trackBulkEnqueues } from '@voucha/test-helpers/services/entity-relations/bulk-enqueues'
 import { afterEach, describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import { upsertEntityRelationsForSubjects } from './upsert-for-subjects.mts'
 import { softDeleteEntityRelationsForSubjects } from './delete.mts'
 import { entityRelationMetadatum, type EntityRelationMetadata } from './metadata.mts'
-import {
-  createTestUser,
-  insertTestLocalFollow,
-  readAllQueueJobs,
-  removeEnqueuedJobs,
-} from '@voucha/test-helpers'
+import { createTestUser, insertTestLocalFollow, readAllQueueJobs } from '@voucha/test-helpers'
 import {
   backgroundQueue as activitypub,
   backgroundQueue as blueskyFollowPropagation,
@@ -30,17 +26,16 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
     )!
   })
 
-  const pendingEnqueues: Promise<unknown>[] = []
+  let enqueues: ReturnType<typeof trackBulkEnqueues>
 
-  beforeEach(async () => {
-    pendingEnqueues.length = 0
+  beforeEach(() => {
     vi.restoreAllMocks()
-    trackBulkEnqueue(activitypub, pendingEnqueues)
+    enqueues = trackBulkEnqueues()
   })
 
   afterEach(async () => {
-    await removeEnqueuedJobs(pendingEnqueues, 'activitypub.distributeActivity')
-    await removeBlueskyReconcileJobs(pendingEnqueues)
+    await enqueues.remove('activitypub.distributeActivity')
+    await enqueues.remove('bluesky-follow-propagation.reconcileFollow')
     vi.restoreAllMocks()
   })
 
@@ -78,8 +73,8 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
       [followerA, followerB],
       followee,
     )
-    await settleEnqueues(pendingEnqueues)
-    await removeBlueskyReconcileJobs(pendingEnqueues)
+    await enqueues.settle()
+    await enqueues.remove('bluesky-follow-propagation.reconcileFollow')
 
     // Includes a subject that was never following `followee` — the RETURNING-gated filter must
     // skip it, not emit a spurious UndoFollow/reconcile for a relation that never existed.
@@ -89,7 +84,7 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
       [followerA, followerB, neverFollowed],
       followee,
     )
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const apJobs = await activityJobsFor(followee.id, [
       followerA.id,
       followerB.id,
@@ -116,9 +111,9 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
       [follower],
       followee,
     )
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const priorActivityJobIds = new Set((await readAllQueueJobs(activitypub)).map(job => job.id))
-    await removeBlueskyReconcileJobs(pendingEnqueues)
+    await enqueues.remove('bluesky-follow-propagation.reconcileFollow')
 
     // Retry the identical bulk unfollow while the relation is already inactive.
     await softDeleteEntityRelationsForSubjects(
@@ -128,7 +123,7 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
       followee,
     )
 
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const apJobs = (await readAllQueueJobs(activitypub)).filter(
       job => !priorActivityJobIds.has(job.id),
     )
@@ -143,8 +138,8 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
     const follower: PrivateUser = await createTestUser()
 
     await upsertEntityRelationsForSubjects(followee, userFollowUserMetadata, [follower], followee)
-    await settleEnqueues(pendingEnqueues)
-    await removeBlueskyReconcileJobs(pendingEnqueues)
+    await enqueues.settle()
+    await enqueues.remove('bluesky-follow-propagation.reconcileFollow')
 
     await softDeleteEntityRelationsForSubjects(
       followee,
@@ -156,7 +151,7 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
       },
     )
 
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const apJobs = await activityJobsFor(followee.id, [follower.id])
     expect(undoFollowPairs(apJobs).has(`${follower.id}__${followee.id}`)).toBe(false)
 
@@ -175,8 +170,8 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
       [upsertedFollower],
       followee,
     )
-    await settleEnqueues(pendingEnqueues)
-    await removeBlueskyReconcileJobs(pendingEnqueues)
+    await enqueues.settle()
+    await enqueues.remove('bluesky-follow-propagation.reconcileFollow')
 
     await softDeleteEntityRelationsForSubjects(
       followee,
@@ -185,7 +180,7 @@ describe('softDeleteEntityRelationsForSubjects follow federation + Bluesky propa
       followee,
     )
 
-    await settleEnqueues(pendingEnqueues)
+    await enqueues.settle()
     const apJobs = await activityJobsFor(followee.id, [defaultFollower.id, upsertedFollower.id])
     expect(undoFollowPairs(apJobs)).toEqual(
       new Set([`${defaultFollower.id}__${followee.id}`, `${upsertedFollower.id}__${followee.id}`]),
@@ -208,26 +203,4 @@ async function activityJobsFor(followeeId: string, followerIds: string[]) {
     >
     return followers.has(data.sourceUserId) && data.targetUserId === followeeId
   })
-}
-
-// The Bluesky reconcile jobs share the background queue with every other domain, so a test removes
-// only the jobs its own enqueues created instead of emptying the queue.
-async function removeBlueskyReconcileJobs(pending: Promise<unknown>[]): Promise<void> {
-  await removeEnqueuedJobs(pending, 'bluesky-follow-propagation.reconcileFollow')
-}
-
-function trackBulkEnqueue(
-  queue: { addBulk: (jobs: { name: string; data: unknown }[]) => Promise<unknown> },
-  pending: Promise<unknown>[],
-): void {
-  const addBulk = queue.addBulk
-  vi.spyOn(queue, 'addBulk').mockImplementation(jobs => {
-    const enqueued = addBulk.call(queue, jobs)
-    pending.push(enqueued)
-    return enqueued
-  })
-}
-
-async function settleEnqueues(pending: Promise<unknown>[]): Promise<void> {
-  await Promise.all(pending)
 }

@@ -25,10 +25,14 @@ describe('copyright restore serialization', () => {
     )
     expect(await isTestCopyrightPlacementWithheld(first.target.placement_id)).toBe(true)
 
-    const settled = await raceCopyrightPlacementRestores(first.target.placement_id, [
-      () => processCopyrightActionIntent(first.restore.id, now),
-      () => processCopyrightActionIntent(second.restore.id, now),
-    ])
+    const settled = await raceCopyrightPlacementRestores(
+      first.target.placement_id,
+      [
+        () => processCopyrightActionIntent(first.restore.id, now),
+        () => processCopyrightActionIntent(second.restore.id, now),
+      ],
+      [first.notice.id, second.notice.id],
+    )
     expect(settled).toEqual([
       { status: 'fulfilled', value: 'applied' },
       { status: 'fulfilled', value: 'applied' },

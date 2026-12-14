@@ -1,9 +1,9 @@
 import {
   MOCK_ITEM,
-  mockAuthState,
+  mockUseAuth,
 } from '@/test-helpers/components/news/news-item-actions-buttons.mock-support'
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { render, screen } from '@testing-library/react'
 import { NewsItemActions } from '../news-item-actions'
@@ -23,7 +23,10 @@ describe('NewsItemActions hide/save buttons and leading/trailing actions', () =>
   })
 
   it('does NOT render SaveButton when not logged in', () => {
-    mockAuthState.isAuthenticated = false
+    mockUseAuth.mockReturnValue({ isAuthenticated: false })
+    onTestFinished(() => {
+      mockUseAuth.mockReset()
+    })
     render(
       <NewsItemActions
         item={MOCK_ITEM}
@@ -32,7 +35,6 @@ describe('NewsItemActions hide/save buttons and leading/trailing actions', () =>
     )
 
     expect(screen.queryByTestId('save-button')).toBeNull()
-    mockAuthState.isAuthenticated = true
   })
 
   it('passes initialActive=true to SaveButton when viewerBookmarks.save is true', () => {

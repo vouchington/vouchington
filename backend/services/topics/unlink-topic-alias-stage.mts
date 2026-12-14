@@ -38,8 +38,8 @@ export async function stageTopicAliasUnlinkPage(
       const { rows } = await write<RelationRow>(
         `/* stageTopicAliasUnlinkPostRelations */
          SELECT subject_id, id FROM relation__post__category__topic_alias
-         WHERE object_id = $1::uuid
-         ORDER BY subject_id LIMIT $2`,
+         WHERE object_id = ANY(ARRAY[$1::uuid])
+         ORDER BY object_id, subject_id LIMIT $2`,
         [page.topicAliasId, limit],
         options,
       )

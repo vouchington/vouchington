@@ -19,37 +19,27 @@ import { getApiErrorMessage } from '@vouchington/api-client'
 import { VouchaLogo } from '@/components/brand/voucha-logo'
 import { ContentContainer } from '@/components/layout/content-container'
 import { NavbarSearchButton, NavbarWriteButton } from './navbar/topbar-actions'
+import {
+  LazyCommandSearch,
+  LazyKeyboardShortcutsDialog,
+  searchPreloadHandlers,
+  usePreloadNavbarDialogs,
+  LazyWriteDialog,
+  writePreloadHandlers,
+} from './navbar/lazy-dialogs'
 import { IntentSwitcher } from './navbar/intent-switcher'
 import { useNavbarKeyboardShortcuts } from './navbar/use-keyboard-shortcuts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ProfileMenuUser } from '@/lib/auth/client-auth-user'
-import type { CommandSearch as CommandSearchComponent } from '@/components/command-search'
 import type { InboxButton as InboxButtonComponent } from '@/components/notifications/inbox-button'
 import type { ProfileMenu as ProfileMenuComponent } from './navbar/profile-menu'
-import type { WriteDialog as WriteDialogComponent } from './navbar/write-dialog'
-import type { KeyboardShortcutsDialog as KeyboardShortcutsDialogComponent } from '@/components/keyboard-shortcuts-dialog'
 
-const CommandSearch = dynamic<ComponentProps<typeof CommandSearchComponent>>(
-  () => import('@/components/command-search').then(m => m.CommandSearch),
-  { loading: () => null },
-)
 const InboxButton = dynamic<ComponentProps<typeof InboxButtonComponent>>(() =>
   import('@/components/notifications/inbox-button').then(m => m.InboxButton),
 )
 const ProfileMenu = dynamic<ComponentProps<typeof ProfileMenuComponent>>(() =>
   import('./navbar/profile-menu').then(m => m.ProfileMenu),
 )
-const WriteDialog = dynamic<ComponentProps<typeof WriteDialogComponent>>(
-  () => import('./navbar/write-dialog').then(m => m.WriteDialog),
-  {
-    loading: () => null,
-  },
-)
-const KeyboardShortcutsDialog = dynamic<ComponentProps<typeof KeyboardShortcutsDialogComponent>>(
-  () => import('@/components/keyboard-shortcuts-dialog').then(m => m.KeyboardShortcutsDialog),
-  { loading: () => null },
-)
-
 export function Navbar({
   onLoggedOut,
   profileMenuUser,
@@ -82,6 +72,8 @@ export function Navbar({
       toast.error(getApiErrorMessage(err, t('extracted.components.navbar.failedToLogOut_c746b6a2')))
     }
   }
+
+  usePreloadNavbarDialogs(isAuthenticated)
 
   useNavbarKeyboardShortcuts({
     isAuthenticated,
@@ -118,7 +110,10 @@ export function Navbar({
           </Link>
           <IntentSwitcher variant='navbar' />
           <div className='flex min-w-0 flex-1 items-center justify-end gap-2'>
-            <NavbarSearchButton onOpenSearch={() => setSearchOpen(true)} />
+            <NavbarSearchButton
+              onOpenSearch={() => setSearchOpen(true)}
+              preloadHandlers={searchPreloadHandlers}
+            />
 
             {isAuthenticated && currentUser && profileMenuUser ? (
               <>
@@ -138,7 +133,10 @@ export function Navbar({
                   </Link>
                 </Button>
                 <InboxButton />
-                <NavbarWriteButton onOpenWrite={() => setWriteOpen(true)} />
+                <NavbarWriteButton
+                  onOpenWrite={() => setWriteOpen(true)}
+                  preloadHandlers={writePreloadHandlers}
+                />
 
                 <ProfileMenu
                   user={profileMenuUser}
@@ -166,7 +164,7 @@ export function Navbar({
 
       {searchOpen && (
         <ErrorBoundary fallback={<DialogLoadError onOpenChange={setSearchOpen} />}>
-          <CommandSearch
+          <LazyCommandSearch
             open={searchOpen}
             onOpenChange={setSearchOpen}
             isAdmin={currentUser?.roles.includes('administrator') ?? false}
@@ -177,7 +175,7 @@ export function Navbar({
 
       {shortcutsOpen && (
         <ErrorBoundary fallback={<DialogLoadError onOpenChange={setShortcutsOpen} />}>
-          <KeyboardShortcutsDialog
+          <LazyKeyboardShortcutsDialog
             open={shortcutsOpen}
             onOpenChange={setShortcutsOpen}
           />
@@ -186,7 +184,7 @@ export function Navbar({
 
       {isAuthenticated && writeOpen && (
         <ErrorBoundary fallback={<DialogLoadError onOpenChange={setWriteOpen} />}>
-          <WriteDialog
+          <LazyWriteDialog
             open={writeOpen}
             onOpenChange={setWriteOpen}
           />
