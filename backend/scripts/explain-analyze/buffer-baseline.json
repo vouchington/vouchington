@@ -1585,11 +1585,11 @@
   },
   "topic-viewer-counts-dense|0|getTopicViewerCounts:force_custom_plan|force_custom_plan": {
     "measured": 40165,
-    "reason": "Most execution buffers came from Index Scan posts__default"
+    "reason": "One viewer-specific aggregate checks visibility across 1,000 review and 1,000 experience inputs in the dense fixture. Lowering the input limit changes counts and cap flags. Avoiding those probes would require maintaining viewer-specific eligibility as post and relationship state changes."
   },
   "topic-viewer-counts-dense|0|getTopicViewerCounts:force_generic_plan|force_generic_plan": {
     "measured": 40165,
-    "reason": "Most execution buffers came from Index Scan posts__default"
+    "reason": "One viewer-specific aggregate checks visibility across 1,000 review and 1,000 experience inputs in the dense fixture. Lowering the input limit changes counts and cap flags. Avoiding those probes would require maintaining viewer-specific eligibility as post and relationship state changes."
   },
   "topic-viewer-counts-many-aliases|0|getTopicViewerCounts:force_custom_plan|force_custom_plan": {
     "measured": 15020,
