@@ -14,6 +14,10 @@
       'backend/scripts/native-mv-contracts/hashtag-eligibility.mts',
       'backend/scripts/native-mv-contracts/hashtag-search-rss.mts',
       'backend/scripts/native-mv-contracts/trending-http.mts',
+      # Playwright test helpers only clean up seeded test rows per scenario.
+      'playwright/tests/**',
+      # Dev-only login helper mints personas and deep links locally.
+      'backend/scripts/login-as/**',
     ]
   options:
     exemptCappedCursorPageReads: true
@@ -77,10 +81,6 @@
           file: backend/services/entity-relation-actions/create.mts,
           callee: 'refreshEntityRelationVoteStatsFromPrimaryWithFallback',
         }
-      # Dev-only login helper: loops the requested extraRoles, a short fixed persona role list, for one locally minted user (login-as/run.mts:96).
-      - { file: backend/scripts/login-as/run.mts, callee: 'addUserRole' }
-      # Dev-only login helper: mints one deep link per persona of the closed ALL_PERSONAS list (login-as/run.mts:121).
-      - { file: backend/scripts/login-as/run.mts, callee: 'mintDeepLink' }
       # Closed set: one export cursor per user bookmark relation of the static entityRelationMetadatum list (stream-bookmarks.mts:18); each cursor streams its own table.
       - {
           file: backend/services/account-data-requests/stream-bookmarks.mts,
@@ -316,12 +316,6 @@
       - {
           file: backend/workers/openai-moderation/processors/openai-moderation-omni-single.mts,
           callee: 'checkPostClearance',
-        }
-      # Playwright test helper: cleans up the few discussion posts the test created (discussionIds.map, tag-voting-helpers.mts:25); test-only, not production code.
-      - { file: playwright/tests/tags/tag-voting-helpers.mts, callee: 'deleteTestPost' }
-      - {
-          file: playwright/tests/tags/tag-voting-helpers.mts,
-          callee: 'softDeleteScoredPostTopicCategoryRelation',
         }
       # Chunk loop: Promise.all over chunkArray chunks of sql_batch_size (getRssFeedItemsWorkLimit) guids, one SELECT per chunk.
       - { file: backend/services/rss-feed-items/upsert-existing.mts, callee: 'read', line: 16 }
