@@ -130,18 +130,15 @@ export async function getEuParticipantNoticeDetail(
     viewerRole === 'staff',
     transaction,
   )
-  const submissions = await selectParticipantNoticeSubmissions(
-    noticeId,
-    currentUser.id,
-    viewerRole === 'staff',
-    transaction,
-  )
-  const statements = await selectCopyrightParticipantStatements(
-    noticeId,
-    currentUser.id,
-    viewerRole,
-    transaction,
-  )
+  const [submissions, statements] = await Promise.all([
+    selectParticipantNoticeSubmissions(
+      noticeId,
+      currentUser.id,
+      viewerRole === 'staff',
+      transaction,
+    ),
+    selectCopyrightParticipantStatements(noticeId, currentUser.id, viewerRole, transaction),
+  ])
   await transaction.commit()
   return {
     ...(acceptedDetail ?? {
