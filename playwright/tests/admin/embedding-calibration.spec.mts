@@ -53,7 +53,10 @@ test('confirm a pair and apply the measured topic cutoff', async ({ page }) => {
     await page.getByRole('button', { name: 'Sample pairs' }).click()
     owned = (await (await sample).json()).setId
     await expect(page.getByRole('button', { name: 'Same (S)' })).toBeEnabled()
-    await page.keyboard.press('s')
+    await page.keyboard.press('d')
+    const review = page.getByRole('combobox', { name: 'Review a label' })
+    await review.selectOption({ index: 1 })
+    await page.getByRole('button', { name: 'Same (S)' }).click()
     const suggestion = page.getByText(/^Suggested /)
     await expect(suggestion).toBeVisible()
     const value = Number((await suggestion.innerText()).split(' ')[1])

@@ -16,7 +16,8 @@ export function EmbeddingCalibration() {
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
   const busy = useRef(false)
-  const pair = data?.rows.find(row => !row.label && !row.stale)
+  const [editing, setEditing] = useState('')
+  const pair = data?.rows.find(row => !row.stale && (editing ? row.id === editing : !row.label))
   async function perform(change: Change, next = field) {
     if (busy.current) return
     busy.current = true
@@ -26,6 +27,7 @@ export function EmbeddingCalibration() {
       const report = await fetchCalibration(next, change)
       setField(next)
       setData(report)
+      setEditing('')
       if (change.action === 'apply') setMessage('Threshold saved.')
     } catch {
       setMessage('Unable to update calibration. Check available embeddings and refresh.')
@@ -98,10 +100,32 @@ export function EmbeddingCalibration() {
           </Button>
           {data.rows.some(row => row.stale) && (
             <p>
-              Scores from an earlier model are stale. Sample again to refresh matching pairs and
-              retain labels.
+              The model or item changed. Sample again to refresh scores. Unchanged items keep their
+              labels.
             </p>
           )}
+          <label className='block'>
+            Review a label{' '}
+            <select
+              className='max-w-full'
+              value={editing}
+              onChange={event => setEditing(event.target.value)}
+            >
+              <option value=''>Next unlabelled pair</option>
+              {data.rows.map(
+                row =>
+                  row.label &&
+                  !row.stale && (
+                    <option
+                      key={row.id}
+                      value={row.id}
+                    >
+                      {row.label} · {row.left_text.slice(0, 40)} / {row.right_text.slice(0, 40)}
+                    </option>
+                  ),
+              )}
+            </select>
+          </label>
           {pair && (
             <section className='space-y-3'>
               <div className='grid gap-3 sm:grid-cols-2'>
