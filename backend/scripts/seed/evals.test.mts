@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { createRequest } from '@voucha/test-helpers/api/server'
+import { createTestUser } from '@voucha/test-helpers/entities/users'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { evalConfig } from '@services/evals/config'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { readGoldenCases } from '@voucha/test-helpers/data-stores/psql/eval-cases'
 import {
   autotaggerGoldenFixtures,
@@ -9,13 +13,29 @@ import { seedGoldenEvals } from './evals.mts'
 
 describe('seedGoldenEvals', () => {
   it('seeds each global suite once with the expected runner keys and priorities', async () => {
+    await evalConfig.waitForInitialization()
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    const request = createRequest()
+    await request.authenticateAs(await createTestUser({ administrator: true }))
+    // Page immediately above this test's sets even on a populated shared database.
+    const prefix = randomUUID().slice(0, -1)
     const ids = {
-      'autotagger-agent': randomUUID(),
-      tagging: randomUUID(),
-      'post-classifier': randomUUID(),
+      'autotagger-agent': `${prefix}1`,
+      tagging: `${prefix}2`,
+      'post-classifier': `${prefix}3`,
     }
     await seedGoldenEvals(ids)
     await seedGoldenEvals(ids)
+    const { body } = await request.get(`/api/v1/evals?before=${prefix}4`).expect(200)
+    expect(body.results).toContainEqual(
+      expect.objectContaining({
+        id: ids['autotagger-agent'],
+        classifier: 'autotagger-agent',
+        has_cases: true,
+        prompt_id: expect.any(String),
+        can_calibrate: false,
+      }),
+    )
     const topics = await readGoldenCases(ids['autotagger-agent'])
     const tagging = await readGoldenCases(ids.tagging)
     const posts = await readGoldenCases(ids['post-classifier'])
