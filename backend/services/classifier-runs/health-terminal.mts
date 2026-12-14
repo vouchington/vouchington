@@ -1,4 +1,5 @@
 import { read } from '@data-stores/psql'
+import { GENERATED_FINITE_VALUES, type FiniteValue } from '@data-stores/psql/finite-values/index'
 import { getMinUuidv7ForDate } from '@vouchington/uuid-v7'
 import sql from 'sql-template-strings'
 import type { ClassifierRunHealthScope } from './health-unrequested.mts'
@@ -17,9 +18,13 @@ export type ClassifierTerminalCounts = {
   failedTotal: number
 }
 
-type OutcomeRow = { outcome: string; total: number }
-
-const FAILED_PREFIX = 'failed:'
+type OutcomeRow = {
+  failure_kind: FiniteValue<'classifier_run_terminal_failure_kinds'> | null
+  total: number
+  completed: number
+  superseded: number
+  incomplete: number
+}
 
 export async function readClassifierTerminalCounts(
   classifier: string,
@@ -30,14 +35,10 @@ export async function readClassifierTerminalCounts(
   // Replica lag delays this alarm by at most one reconcile tick and never hides a run that is
   // already terminal on the writer.
   const statement = sql`/* readClassifierTerminalCounts */
-    SELECT CASE
-        WHEN run.completed_at IS NOT NULL THEN 'completed'
-        WHEN run.terminal_failure_kind IS NOT NULL THEN ${FAILED_PREFIX}::text || run.terminal_failure_kind
-        WHEN run.superseded_at IS NOT NULL THEN 'superseded'
-        ELSE 'incomplete'
-      END AS outcome,
-      count(*)::int AS total
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- the 24-hour UUIDv7 reservation window must count every run of this classifier to keep terminal health alarms accurate
+    SELECT run.terminal_failure_kind AS failure_kind, count(*)::int AS total,
+      count(*) FILTER (WHERE run.completed_at IS NOT NULL)::int AS completed,
+      count(*) FILTER (WHERE run.completed_at IS NULL AND run.superseded_at IS NOT NULL)::int AS superseded,
+      count(*) FILTER (WHERE run.completed_at IS NULL AND run.superseded_at IS NULL)::int AS incomplete
     FROM classifier_runs run
     WHERE run.classifier_id = (SELECT id FROM classifiers WHERE slug = ${classifier})
       AND run.id >= ${since}`
@@ -49,7 +50,9 @@ export async function readClassifierTerminalCounts(
       AND (run.post_id = ANY(${scope.postIds ?? []}::uuid[])
         OR run.rss_feed_item_id = ANY(${scope.rssFeedItemIds ?? []}::uuid[]))`)
   statement.append(sql`
-    GROUP BY 1
+    GROUP BY run.terminal_failure_kind
+    -- One group per enum value plus the NULL group for runs without a failure.
+    LIMIT ${GENERATED_FINITE_VALUES.classifier_run_terminal_failure_kinds.length + 1}
   `)
   const { rows } = await read<OutcomeRow>(statement)
   const counts: ClassifierTerminalCounts = {
@@ -59,12 +62,14 @@ export async function readClassifierTerminalCounts(
     failed: {},
     failedTotal: 0,
   }
-  for (const { outcome, total } of rows) {
-    if (outcome.startsWith(FAILED_PREFIX)) {
-      counts.failed[outcome.slice(FAILED_PREFIX.length)] = total
-      counts.failedTotal += total
-    } else if (outcome === 'completed' || outcome === 'superseded' || outcome === 'incomplete') {
-      counts[outcome] = total
+  for (const row of rows) {
+    if (row.failure_kind !== null) {
+      counts.failed[row.failure_kind] = row.total
+      counts.failedTotal += row.total
+    } else {
+      counts.completed = row.completed
+      counts.superseded = row.superseded
+      counts.incomplete = row.incomplete
     }
   }
   return counts
