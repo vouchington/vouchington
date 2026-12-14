@@ -25,7 +25,11 @@ function candidateMatchesTarget(
   effectiveBounds: EffectiveBounds | null,
 ): boolean {
   if (candidate.candidateId !== undefined) return candidate.candidateId === targetId
-  return effectiveBounds?.candidates[candidate.key]?.candidate_id === targetId
+  return (
+    effectiveBounds !== null &&
+    Object.hasOwn(effectiveBounds.candidates, candidate.key) &&
+    effectiveBounds.candidates[candidate.key]?.candidate_id === targetId
+  )
 }
 
 function resolveExclusiveCandidateKeys(
