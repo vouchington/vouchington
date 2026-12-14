@@ -57,24 +57,6 @@ suites. A rerun replaces the raw report for the same run. Historical shadow repo
 later test outcomes against full-suite JUnit artifacts. The gate report records the plan at
 selection time.
 
-[Test plan digest](../../.github/workflows/test-plan-digest.yml) collects reports from
-the previous UTC day, using the prior successful digest to catch up after a missed
-schedule. Download the newest successful run's `test-plan-digest` artifact
-for up to six weeks of history in one JSONL file. The first line contains the covered UTC
-interval (`start` inclusive, `end` exclusive). When REST quota runs low, the job saves
-the oldest reports first and sets `end` to the first deferred creation time. If reports
-share that timestamp, optional `afterId` includes reports at `end` through that artifact
-ID. At midnight, `afterId: 0` marks a deferral before the first report at that time.
-The next schedule or manual dispatch resumes there. Each remaining line contains the
-source artifact ID, its creation time, and its report.
-
-A partial checkpoint expires after seven days. To recover from a complete boundary
-that old, the collector checks Backend and Web workflow runs against retained reports.
-For runs without a report and for reruns, it checks the plan job's upload steps across
-attempts. A missing or expired upload, incomplete listing, or insufficient quota to
-verify coverage stops collection before the checkpoint advances. Every upload expires
-in seven days, so the daily job carries forward the previous digest's history.
-
 ## Static first on pull requests
 
 On pull requests, static analysis must pass before the expensive suites start. These include
