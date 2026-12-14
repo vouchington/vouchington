@@ -93,7 +93,7 @@
     "syncpack:fix": "syncpack fix && syncpack format",
     "repo-file-policy": "node static-code-analysis/run-node-checks.mts --checks repo-file-policy && vouchington trivy-policy --cleanup-url-prefix https://github.com/vouchington/vouchington/issues/ && vouchington docker-image-mirror --allow-registry ghcr.io/vouchington/dependency- --require-digest",
     "config-inventory-policy": "node static-code-analysis/run-node-checks.mts --checks config-inventory-policy",
-    "dependency-license-policy": "node static-code-analysis/run-node-checks.mts --checks dependency-license-policy",
+    "dependency-license-policy": "node static-code-analysis/dependency-license-policy/check-fixtures.mts && node static-code-analysis/run-node-checks.mts --checks dependency-license-policy",
     "db:no-mistakes-catalog": "node backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.mts",
     "no-mistakes": "node dev/run-no-mistakes.mts",
     "dep-cruise": "pnpm run dep-cruise:backend && pnpm run dep-cruise:web && pnpm run dep-cruise:lambdas && pnpm run dep-cruise:scripts && node static-code-analysis/run-vitest-setup-cruise.mts",
