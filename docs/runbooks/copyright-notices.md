@@ -431,7 +431,8 @@ first, a hold request waits. If the purge commits, the hold request returns 404 
 is gone. The transaction includes every pointer cut, case row deletion, and new object deletion
 claim. A rollback preserves the whole case and its objects.
 
-After commit the worker removes all versions and delete markers for each claimed object. It needs
+After commit each worker activation removes one page of versions and delete markers from one claimed
+object. The same job resumes while more versions or objects remain. It needs
 `s3:ListBucketVersions`, `s3:DeleteObjectVersion`, and `s3:DeleteObject` on the copyright evidence
 bucket. A failed storage operation keeps the claim for retry, even after the case is gone.
 

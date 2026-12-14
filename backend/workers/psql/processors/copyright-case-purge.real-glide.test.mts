@@ -5,10 +5,7 @@ import {
   getCopyrightCasePurgeJobOptions,
 } from '@queues/psql/config'
 import type { CopyrightCasePurgeJobData } from '@queues/psql/types'
-import {
-  workerQueueConnection,
-  workerQueuePrefix,
-} from '../../data-stores/valkey-core/glide-mq-client.mts'
+import { workerQueueConnection, workerQueuePrefix } from '@data-stores/valkey-core/glide-mq-client'
 import { startRealGlideBackgroundLifecycle } from '@voucha/test-helpers/real-glide-background-lifecycle'
 import { useAutomaticProvisionalWithholding } from '@voucha/test-helpers/services/copyright-notices/automatic-withholding'
 import { createRetentionEmailCase } from '@voucha/test-helpers/services/copyright-notices/retention-email-case'
@@ -19,7 +16,8 @@ import {
   settleCopyrightCasePurgeFixtureActions,
   useCopyrightCasePurgePageSize,
 } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
-import { purgeCopyrightCase } from './retention-case-purge-page.mts'
+import { purgeCopyrightCase } from '@services/copyright-notices/retention-case-purge-page'
+import { processCopyrightCasePurge } from './copyright-case-purge.mts'
 import type { Job } from 'glide-mq'
 
 describe('copyright case purge job', () => {
@@ -37,8 +35,7 @@ describe('copyright case purge job', () => {
     const worker = await startRealGlideBackgroundLifecycle({
       queueNamePrefix: 'copyright_case_purge',
       connection: { connection: workerQueueConnection, prefix: workerQueuePrefix },
-      processor: job =>
-        purgeCopyrightCase((job as Job<CopyrightCasePurgeJobData>).data.noticeId, now),
+      processor: job => processCopyrightCasePurge(job as Job<CopyrightCasePurgeJobData>, now),
     })
     try {
       const job = await worker.add(
@@ -49,6 +46,7 @@ describe('copyright case purge job', () => {
         { noticeId: entry.noticeId },
       )
       expect(job.id).toBe(copyrightCasePurgeJobId(entry.noticeId))
+      await worker.activated(job, 4)
       await expect(worker.settled(job)).resolves.toBe('completed')
       expect(await readCopyrightCasePurgeFixture(entry.noticeId)).toMatchObject({
         live: false,

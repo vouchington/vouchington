@@ -67,7 +67,10 @@ describe('copyright case purge shared evidence ownership', () => {
       artifactCount: 2,
     })
 
-    await expect(purgeCopyrightCase(second.noticeId, PURGE_NOW)).resolves.toBe(true)
+    // One private object and two pages of the shared object are three activations.
+    await expect(purgeCopyrightCase(second.noticeId, PURGE_NOW)).resolves.toBe('more')
+    await expect(purgeCopyrightCase(second.noticeId, PURGE_NOW)).resolves.toBe('more')
+    await expect(purgeCopyrightCase(second.noticeId, PURGE_NOW)).resolves.toBe(false)
     await assertSharedObjectDeleted(sharedKey, await bucket.countVersions(sharedKey))
     await assertKeyReused(sharedKey)
   }, 30_000)

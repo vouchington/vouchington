@@ -9,16 +9,20 @@ import {
 } from './retention-case-purge-parties.mts'
 import { lockCopyrightNoticeForLegalWrite } from './last-legal-activity.mts'
 import sql from 'sql-template-strings'
-import { deleteClaimedCopyrightCaseObjects } from './retention-case-purge-evidence.mts'
+import { deleteClaimedCopyrightCaseObjectPage } from './retention-case-purge-evidence.mts'
 import { runLockedPage } from './retention-case-purge-phases.mts'
 
 type EligibleNotice = { id: string; jurisdiction: string; last_legal_activity_at: Date }
 
 /** Commit case erasure before issuing any object-storage deletes. */
-export async function purgeCopyrightCase(noticeId: string, now = new Date()): Promise<boolean> {
+export async function purgeCopyrightCase(
+  noticeId: string,
+  now = new Date(),
+): Promise<boolean | 'more'> {
   if (!(await isCopyrightEvidenceRetentionDeletionEnabled())) return false
   const purged = await commitCopyrightCasePurge(noticeId, now)
-  await deleteClaimedCopyrightCaseObjects(noticeId, getCopyrightCasePurgePageSize())
+  if (await deleteClaimedCopyrightCaseObjectPage(noticeId, getCopyrightCasePurgePageSize()))
+    return 'more'
   return purged
 }
 

@@ -24,7 +24,7 @@ describe('blocked restoration recovery versus case purge', () => {
   it('cannot reopen an original restore after purge wins its authority snapshot', async () => {
     await setPageSize(100)
     const scene = await createCopyrightRecoveryPurgeScene()
-    let purgeCompleted = false
+    let purgeCompleted: boolean | 'more' = false
     const restore = afterPostgresTransactionQueryForTest(
       '/* recoverBlockedCopyrightHoldRestoration:notice */',
       values => values.includes(scene.restore.id),
