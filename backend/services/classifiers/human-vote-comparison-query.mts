@@ -34,58 +34,6 @@ export function comparisonCellRows(rows: readonly ComparisonQueryRow[]): Compari
   return rows.filter((row): row is ComparisonRow => row.bucket !== null)
 }
 
-/** The per-subject category relation and its ballot ledger. Fixed names, never request input. */
-const SUBJECT_RELATIONS = [
-  {
-    subjectColumn: 'post_id',
-    relation: 'relation__post__category__topic',
-    votes: 'relation__post__category__topic__votes',
-  },
-  {
-    subjectColumn: 'rss_feed_item_id',
-    relation: 'relation__rss_feed_item__category__topic',
-    votes: 'relation__rss_feed_item__category__topic__votes',
-  },
-] as const
-
-/**
- * The human outcome of one decision: the sign of the summed latest ballots of its non-system voters
- * on the subject's live topic relation. Each voter counts once through their newest ballot, and a
- * newest ballot that is a clear counts as no ballot. System users (the classifier's own actor and
- * other platform accounts) are never joined, so they cannot appear as human votes.
- */
-function humanOutcomeSelect(subject: (typeof SUBJECT_RELATIONS)[number]): string {
-  return `
-    SELECT decision.bucket, decision.classifier_vote, decision.probability, decision.lower,
-      decision.upper, human.outcome AS human_outcome, human.voters
-    FROM decisions decision
-    CROSS JOIN LATERAL (
-      SELECT CASE
-        WHEN sum(ballot.score) IS NULL THEN 'none'
-        WHEN sum(ballot.score) > 0 THEN 'up'
-        WHEN sum(ballot.score) < 0 THEN 'down'
-        ELSE 'neutral'
-      END AS outcome,
-      COALESCE(array_agg(ballot.user_id), '{}'::uuid[]) AS voters
-      FROM ${subject.relation} relation
-      CROSS JOIN LATERAL (
-        SELECT latest.user_id, latest.score
-        FROM (
-          SELECT DISTINCT ON (vote.user_id) vote.user_id, vote.score
-          FROM ${subject.votes} vote
-          JOIN users voter ON voter.id = vote.user_id AND voter.platform_account_kind IS NULL
-          WHERE vote.entity_relation_id = relation.id
-          ORDER BY vote.user_id, vote.id DESC
-        ) latest
-        WHERE latest.score IS NOT NULL
-      ) ballot
-      WHERE relation.subject_id = decision.${subject.subjectColumn}
-        AND relation.object_id = decision.topic_id
-        AND relation.deleted_at IS NULL
-    ) human
-    WHERE decision.${subject.subjectColumn} IS NOT NULL`
-}
-
 /**
  * The report statement. The window is a UUIDv7 id range on `classifier_decision_batches`, so the
  * classifier, community, post and feed-item filters all resolve through an index that starts with
@@ -110,14 +58,18 @@ export function buildHumanVoteComparisonQuery(
     maxBatches,
   ]
   const filters: string[] = []
-  const addFilter = (column: string, value: string | undefined) => {
-    if (value === undefined) return
-    values.push(value)
-    filters.push(`AND batch.${column} = $${values.length}::uuid`)
+  if (options.communityId !== undefined) {
+    values.push(options.communityId)
+    filters.push(`AND batch.scope_community_id = $${values.length}::uuid`)
   }
-  addFilter('scope_community_id', options.communityId)
-  addFilter('post_id', options.postId)
-  addFilter('rss_feed_item_id', options.rssFeedItemId)
+  if (options.postId !== undefined) {
+    values.push(options.postId)
+    filters.push(`AND batch.post_id = $${values.length}::uuid`)
+  }
+  if (options.rssFeedItemId !== undefined) {
+    values.push(options.rssFeedItemId)
+    filters.push(`AND batch.rss_feed_item_id = $${values.length}::uuid`)
+  }
 
   const text = `/* classifierHumanVoteComparison */
     WITH selected_batches AS (
@@ -147,7 +99,63 @@ export function buildHumanVoteComparisonQuery(
       JOIN topic_classifier_results result ON result.batch_id = batch.id
         AND result.batch_id >= $2::uuid AND result.batch_id < $3::uuid
     ), outcomes AS (
-      ${SUBJECT_RELATIONS.map(humanOutcomeSelect).join('\n      UNION ALL\n')}
+      SELECT decision.bucket, decision.classifier_vote, decision.probability, decision.lower,
+        decision.upper, human.outcome AS human_outcome, human.voters
+      FROM decisions decision
+      CROSS JOIN LATERAL (
+        SELECT CASE
+          WHEN sum(ballot.score) IS NULL THEN 'none'
+          WHEN sum(ballot.score) > 0 THEN 'up'
+          WHEN sum(ballot.score) < 0 THEN 'down'
+          ELSE 'neutral'
+        END AS outcome,
+        COALESCE(array_agg(ballot.user_id), '{}'::uuid[]) AS voters
+        FROM relation__post__category__topic relation
+        CROSS JOIN LATERAL (
+          SELECT latest.user_id, latest.score
+          FROM (
+            SELECT DISTINCT ON (vote.user_id) vote.user_id, vote.score
+            FROM relation__post__category__topic__votes vote
+            JOIN users voter ON voter.id = vote.user_id AND voter.platform_account_kind IS NULL
+            WHERE vote.entity_relation_id = relation.id
+            ORDER BY vote.user_id, vote.id DESC
+          ) latest
+          WHERE latest.score IS NOT NULL
+        ) ballot
+        WHERE relation.subject_id = decision.post_id
+          AND relation.object_id = decision.topic_id
+          AND relation.deleted_at IS NULL
+      ) human
+      WHERE decision.post_id IS NOT NULL
+      UNION ALL
+      SELECT decision.bucket, decision.classifier_vote, decision.probability, decision.lower,
+        decision.upper, human.outcome AS human_outcome, human.voters
+      FROM decisions decision
+      CROSS JOIN LATERAL (
+        SELECT CASE
+          WHEN sum(ballot.score) IS NULL THEN 'none'
+          WHEN sum(ballot.score) > 0 THEN 'up'
+          WHEN sum(ballot.score) < 0 THEN 'down'
+          ELSE 'neutral'
+        END AS outcome,
+        COALESCE(array_agg(ballot.user_id), '{}'::uuid[]) AS voters
+        FROM relation__rss_feed_item__category__topic relation
+        CROSS JOIN LATERAL (
+          SELECT latest.user_id, latest.score
+          FROM (
+            SELECT DISTINCT ON (vote.user_id) vote.user_id, vote.score
+            FROM relation__rss_feed_item__category__topic__votes vote
+            JOIN users voter ON voter.id = vote.user_id AND voter.platform_account_kind IS NULL
+            WHERE vote.entity_relation_id = relation.id
+            ORDER BY vote.user_id, vote.id DESC
+          ) latest
+          WHERE latest.score IS NOT NULL
+        ) ballot
+        WHERE relation.subject_id = decision.rss_feed_item_id
+          AND relation.object_id = decision.topic_id
+          AND relation.deleted_at IS NULL
+      ) human
+      WHERE decision.rss_feed_item_id IS NOT NULL
     ), cells AS (
       SELECT bucket, classifier_vote, human_outcome,
         count(*)::int AS decisions,

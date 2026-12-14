@@ -1,5 +1,4 @@
-import { assertWhitelistedSqlIdentifier, type QueryExecutor } from '@data-stores/psql'
-import { entityRelationElectionTables } from '@services/elections-votes/entity-relation/target'
+import type { QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export type ActiveSubjectTopicRelation = {
@@ -36,21 +35,28 @@ export async function readRelatedSubjectTopicIds(
   subjectId: string,
   topicIds: readonly string[],
 ): Promise<ReadonlySet<string>> {
-  const statement = sql`/* readRelatedClassifierSubjectTopics */
-    SELECT DISTINCT relation.object_id AS topic_id
-    FROM `
-  statement.append(
-    assertWhitelistedSqlIdentifier(
-      relationTable,
-      entityRelationElectionTables,
-      'entityRelationTable',
-    ),
-  )
-  statement.append(sql` relation
-    WHERE relation.subject_id = ${subjectId}::uuid
-      AND relation.object_id = ANY(${[...topicIds]}::uuid[])
-  `)
-  const { rows } = await query<{ topic_id: string }>(statement)
+  const ids = [...topicIds]
+  let rows: Array<{ topic_id: string }>
+  switch (relationTable) {
+    case 'relation__post__category__topic':
+      ;({ rows } = await query<{ topic_id: string }>(sql`/* readRelatedClassifierSubjectTopics */
+        SELECT DISTINCT relation.object_id AS topic_id
+        FROM relation__post__category__topic relation
+        WHERE relation.subject_id = ${subjectId}::uuid
+          AND relation.object_id = ANY(${ids}::uuid[])
+      `))
+      break
+    case 'relation__rss_feed_item__category__topic':
+      ;({ rows } = await query<{ topic_id: string }>(sql`/* readRelatedClassifierSubjectTopics */
+        SELECT DISTINCT relation.object_id AS topic_id
+        FROM relation__rss_feed_item__category__topic relation
+        WHERE relation.subject_id = ${subjectId}::uuid
+          AND relation.object_id = ANY(${ids}::uuid[])
+      `))
+      break
+    default:
+      throw new Error(`Invalid entityRelationTable: ${relationTable}`)
+  }
   return new Set(rows.map(row => row.topic_id))
 }
 
@@ -61,22 +67,35 @@ export async function readActiveSubjectTopicRelations(
   subjectId: string,
   topicIds: readonly string[],
 ): Promise<ActiveSubjectTopicRelation[]> {
-  const statement = sql`/* readActiveClassifierSubjectTopicRelations */
-    SELECT relation.id, relation.object_id AS topic_id, relation.votes_score_net AS net_score
-    FROM `
-  statement.append(
-    assertWhitelistedSqlIdentifier(
-      relationTable,
-      entityRelationElectionTables,
-      'entityRelationTable',
-    ),
-  )
-  statement.append(sql` relation
-    WHERE relation.subject_id = ${subjectId}::uuid
-      AND relation.object_id = ANY(${[...topicIds]}::uuid[])
-      AND relation.deleted_at IS NULL
-    ORDER BY relation.id
-  `)
-  const { rows } = await query<{ id: string; topic_id: string; net_score: number }>(statement)
+  const ids = [...topicIds]
+  let rows: Array<{ id: string; topic_id: string; net_score: number }>
+  switch (relationTable) {
+    case 'relation__post__category__topic':
+      ;({ rows } = await query<{ id: string; topic_id: string; net_score: number }>(
+        sql`/* readActiveClassifierSubjectTopicRelations */
+        SELECT relation.id, relation.object_id AS topic_id, relation.votes_score_net AS net_score
+        FROM relation__post__category__topic relation
+        WHERE relation.subject_id = ${subjectId}::uuid
+          AND relation.object_id = ANY(${ids}::uuid[])
+          AND relation.deleted_at IS NULL
+        ORDER BY relation.id
+      `,
+      ))
+      break
+    case 'relation__rss_feed_item__category__topic':
+      ;({ rows } = await query<{ id: string; topic_id: string; net_score: number }>(
+        sql`/* readActiveClassifierSubjectTopicRelations */
+        SELECT relation.id, relation.object_id AS topic_id, relation.votes_score_net AS net_score
+        FROM relation__rss_feed_item__category__topic relation
+        WHERE relation.subject_id = ${subjectId}::uuid
+          AND relation.object_id = ANY(${ids}::uuid[])
+          AND relation.deleted_at IS NULL
+        ORDER BY relation.id
+      `,
+      ))
+      break
+    default:
+      throw new Error(`Invalid entityRelationTable: ${relationTable}`)
+  }
   return rows.map(row => ({ id: row.id, topicId: row.topic_id, netScore: row.net_score }))
 }
