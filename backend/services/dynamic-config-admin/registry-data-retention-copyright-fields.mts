@@ -18,7 +18,8 @@ export const dataRetentionCopyrightFields = {
     integer: true,
   },
   copyright_ai_run_days: {
-    description: 'Keep terminal copyright AI runs for this many days.',
+    description:
+      'Keep unreviewed output on linked email intakes and payloadless AI admissions without a stored result for this many days.',
     minValue: 1,
     maxValue: DATA_RETENTION_MAX_VALUES.copyright_ai_run_days,
     integer: true,

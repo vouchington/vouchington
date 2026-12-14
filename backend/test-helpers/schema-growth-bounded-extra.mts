@@ -91,7 +91,7 @@ export const EXTRA_BOUNDED_TABLES = new Map<string, string>([
   ],
   [
     'copyright_notice_form_screening_executions',
-    'One current execution per intake; completing or failing an attempt deletes its current work.',
+    'One consolidated execution row per form intake (updated in place on completion, failure, or retry) that remains until the parent case is purged.',
   ],
   [
     'media_delivery_registry_projection_work_items',

@@ -7,14 +7,18 @@ export const RETENTION_BOUNDED_TABLES = new Map<string, string>([
     table,
     'Parent-keyed AI rerun outcomes retire through the configured bounded daily retention walk; queue cleanup does not own their lifecycle.',
   ]),
-  ...[
+  [
     'copyright_notice_appeal_recommendations',
+    'Payloadless AI admissions retire through the configured daily copyright_ai_run_days walk; payload-bearing recommendations remain until case purge. Admission needs a partial unique index on the subject, which a partition key would forbid.',
+  ],
+  [
     'copyright_notice_submission_guidance',
+    'Payloadless AI admissions retire through the configured daily copyright_ai_run_days walk; payload-bearing guidance remains until case purge. Admission needs a partial unique index on the subject, which a partition key would forbid.',
+  ],
+  [
     'copyright_notice_email_intake_recommendation_identities',
-  ].map((table): [string, string] => [
-    table,
-    'Terminal copyright AI runs retire through the configured bounded daily retention walk. Admission needs a partial unique index on the subject, which a partition key would forbid.',
-  ]),
+    'Payloadless AI admissions retire in the daily copyright_ai_run_days walk, unreviewed ciphertext on linked intakes clears in place after that window, reviewed standalone outputs clear at six-year receipt retirement, and case-linked rows purge with the case. Admission needs a partial unique index on the subject, which a partition key would forbid.',
+  ],
   [
     'copyright_notice_operational_retention_cursors',
     'The finite copyright operational-retention family enum permits one durable keyset cursor per family.',
