@@ -126,9 +126,9 @@ describe('territorial decision history purge', () => {
     expect(await isCopyrightRationaleRetentionEligibleNow(oldRationale)).toBe(false)
     const [decision] = await readTerritorialDecisionPredecessors(noticeId)
     if (!decision) throw new Error('Missing territorial decision history')
-    const partitions = await readTerritorialPurgeDecisionPartitions(decision.id, redress.id)
-    expect(partitions.decision).toBe('copyright_territorial_decisions_default')
-    expect(partitions.redress).toBe('copyright_territorial_redress_decisions_default')
+    const relations = await readTerritorialPurgeDecisionPartitions(decision.id, redress.id)
+    expect(relations.decision).toBe('copyright_territorial_decisions')
+    expect(relations.redress).toBe('copyright_territorial_redress_decisions')
 
     const targets = [
       [
@@ -157,9 +157,7 @@ describe('territorial decision history purge', () => {
         ).rejects.toMatchObject({ code: '23514' })
       }
     }
-    expect(await readTerritorialPurgeDecisionPartitions(decision.id, redress.id)).toEqual(
-      partitions,
-    )
+    expect(await readTerritorialPurgeDecisionPartitions(decision.id, redress.id)).toEqual(relations)
 
     await settleTerritorialCaseDeliveries(noticeId)
     await publishCopyrightCasePurgeCoverage(noticeId)

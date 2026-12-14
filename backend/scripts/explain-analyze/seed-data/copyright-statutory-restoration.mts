@@ -17,7 +17,7 @@ export async function seedCopyrightStatutoryRestoration(tx: TransactionQuery) {
   const now = new Date('2001-02-01T00:00:00.000Z')
   const stamp = Date.UTC(1970, 0, 6) + randomInt(86_400_000)
   const id = (offset: number, index = 0) => seedUuidAtTimestamp(stamp + offset, index)
-  // Detailed assessment history is monthly partitioned by UUID timestamp.
+  // Place assessments at current time so their UUID timestamps follow insertion order.
   const assessmentTimestamp = Date.now()
   const assessmentIndex = randomInt(1_000_000) * (backlogCount + caseCount)
   const image = id(0)

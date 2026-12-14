@@ -24,7 +24,7 @@ export function planCopyrightPendingEnforcement(pendingCount: number) {
       seedUuidAtTimestamp(timestamp, count * group + index),
     )
   const [notices, submissions, intakes, screenings] = [ids(0), ids(1), ids(2), ids(3)]
-  // Assessment history uses monthly partitions with twelve months of initial lookback.
+  // Keep assessments ten months back so all rows fit within the twelve-month cap lookback.
   const today = new Date()
   const historyTimestamp =
     Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 10, 2) + randomInt(86_400_000)

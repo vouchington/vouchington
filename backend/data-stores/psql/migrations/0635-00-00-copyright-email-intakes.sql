@@ -341,9 +341,7 @@ CREATE TABLE copyright_notice_email_intake_reviews (
   CONSTRAINT fk_copyright_email_reviews__recommendation_intake
     FOREIGN KEY (copyright_notice_email_intake_id, copyright_notice_email_intake_recommendation_id)
     REFERENCES copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_id, id) ON DELETE RESTRICT
-) PARTITION BY RANGE (id);
-
-CREATE TABLE copyright_notice_email_intake_reviews_default PARTITION OF copyright_notice_email_intake_reviews DEFAULT;
+);
 
 CREATE INDEX idx_copyright_notice_email_intake_reviews__intake ON copyright_notice_email_intake_reviews(copyright_notice_email_intake_id, id DESC);
 CREATE INDEX idx_copyright_notice_email_intake_reviews__promoted_notice

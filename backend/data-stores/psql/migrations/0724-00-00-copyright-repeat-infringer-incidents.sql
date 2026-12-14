@@ -64,9 +64,7 @@ CREATE TABLE copyright_repeat_infringer_dispositions (
   rationale_ciphertext text NOT NULL CONSTRAINT chk_copyright_repeat_infringer_dispositio__rationale_ciphertext CHECK (char_length(rationale_ciphertext) BETWEEN 1 AND 65536),
   recorded_at timestamptz NOT NULL,
   recorded_by_id uuid REFERENCES retained_user_identities(id) ON DELETE RESTRICT,
-  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL) PARTITION BY RANGE (id);
-
-CREATE TABLE copyright_repeat_infringer_dispositions_default PARTITION OF copyright_repeat_infringer_dispositions DEFAULT;
+  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL);
 
 CREATE INDEX idx_copyright_repeat_infringer_dispositions__incident
   ON copyright_repeat_infringer_dispositions(copyright_repeat_infringer_incident_id, id);
@@ -86,9 +84,7 @@ CREATE TABLE copyright_repeat_infringer_reviews (
     (outcome IS NULL AND outcome_at IS NULL AND outcome_by_id IS NULL AND rationale_ciphertext IS NULL)
     OR (outcome IS NOT NULL AND outcome_at IS NOT NULL AND rationale_ciphertext IS NOT NULL)
   )
-) PARTITION BY RANGE (id);
-
-CREATE TABLE copyright_repeat_infringer_reviews_default PARTITION OF copyright_repeat_infringer_reviews DEFAULT;
+);
 
 CREATE TABLE copyright_repeat_infringer_account_states (
   account_user_id uuid PRIMARY KEY REFERENCES retained_user_identities(id) ON DELETE RESTRICT,

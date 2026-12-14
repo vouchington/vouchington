@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { readTestDecisionHistoryPartitions } from '@voucha/test-helpers/partition-monthly-decision-history'
 import { listTestMonthlyDropCandidates } from '@voucha/test-helpers/monthly-partition-candidates'
 
-describe('copyright history partitions', () => {
-  it('creates only DEFAULT children for copyright history and excludes them from monthly retirement', async () => {
+describe('copyright history tables', () => {
+  it('keeps copyright history tables unpartitioned and excludes them from monthly retirement', async () => {
     const tables = [
       'copyright_notice_email_correspondence_reviews',
       'copyright_notice_email_intake_reviews',
@@ -16,7 +16,7 @@ describe('copyright history partitions', () => {
       'copyright_territorial_redress_decisions',
     ]
     const rows = await readTestDecisionHistoryPartitions(tables)
-    expect(rows).toEqual(tables.map(name => ({ name, bounds: 'DEFAULT' })))
+    expect(rows).toEqual([])
     const candidates = await listTestMonthlyDropCandidates()
     expect(candidates.filter(candidate => tables.includes(candidate.table))).toEqual([])
   })
