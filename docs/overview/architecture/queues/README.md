@@ -110,6 +110,10 @@ Drain moderation-summary jobs with the old release and schema before applying th
   marked, so the queue is not a second source of truth.
 - **Retention runs in every deployed environment** so staging exposes retention failures before
   production.
+- **Long-window retention runs on a monthly schedule.** Multi-year payment ledgers, Stripe events,
+  and 12-to-84-month history sweeps run on `data-retention-cleanup-monthly` with bounded in-run
+  lock-contention retries and `data-retention-monthly__*` continuations, keeping daily
+  `data-retention-cleanup-daily` runs focused on short-window families.
 - **Case-free copyright history uses two monthly data-retention jobs.** Repeat-infringer reviews
   and delivery replay history continue by keyset. Each family retries separately, and the next
   monthly run can recover a lost continuation by scanning the rows that remain.
