@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  dialogImportReads,
   mockPathname,
   navbarUnderTest,
   setNavbarUser,
@@ -38,6 +39,97 @@ describe('Navbar sidebar trigger visibility', () => {
 
 const searchButtonName = /Search\.\.\. (?:⌘|Ctrl) K, Open search/
 const spanishSearchButtonName = /Buscar\.\.\. (?:⌘|Ctrl) K, Abrir búsqueda/
+
+describe('Navbar dialog preloading', () => {
+  beforeEach(() => {
+    setNavbarUser(null)
+    mockPathname.mockReturnValue('/')
+    dialogImportReads.commandSearch.mockClear()
+    dialogImportReads.writeDialog.mockClear()
+  })
+
+  it('preloads the dialog chunks once the browser is idle, without mounting the dialogs', async () => {
+    setNavbarUser(testUser)
+    const idleCallbacks: Array<() => void> = []
+    vi.stubGlobal('requestIdleCallback', (callback: () => void) => idleCallbacks.push(callback))
+    vi.stubGlobal('cancelIdleCallback', vi.fn<VitestLooseMock>())
+    try {
+      render(navbarUnderTest(NavbarComponent))
+      expect(dialogImportReads.commandSearch).not.toHaveBeenCalled()
+      expect(dialogImportReads.writeDialog).not.toHaveBeenCalled()
+
+      await act(async () => {
+        for (const callback of idleCallbacks) callback()
+        await flushPendingDynamicImports()
+      })
+
+      expect(dialogImportReads.commandSearch).toHaveBeenCalled()
+      expect(dialogImportReads.writeDialog).toHaveBeenCalled()
+      expect(screen.queryByTestId('command-search')).toBeNull()
+      expect(screen.queryByTestId('write-dialog')).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('falls back to a timer when requestIdleCallback is unavailable', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('requestIdleCallback', undefined)
+    try {
+      render(navbarUnderTest(NavbarComponent))
+      expect(dialogImportReads.commandSearch).not.toHaveBeenCalled()
+      await act(async () => {
+        await vi.runOnlyPendingTimersAsync()
+      })
+      expect(dialogImportReads.commandSearch).toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    }
+  })
+
+  it('preloads search on hover, focus and pointer down of its trigger', async () => {
+    vi.stubGlobal('requestIdleCallback', () => 0)
+    vi.stubGlobal('cancelIdleCallback', vi.fn<VitestLooseMock>())
+    try {
+      render(navbarUnderTest(NavbarComponent))
+      const searchButton = screen.getByRole('button', { name: searchButtonName })
+      for (const fire of [
+        () => fireEvent.pointerEnter(searchButton),
+        () => fireEvent.focus(searchButton),
+        () => fireEvent.pointerDown(searchButton),
+      ]) {
+        dialogImportReads.commandSearch.mockClear()
+        await act(async () => {
+          fire()
+          await flushPendingDynamicImports()
+        })
+        expect(dialogImportReads.commandSearch).toHaveBeenCalled()
+      }
+      expect(screen.queryByTestId('command-search')).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('preloads the write dialog on hover of the write button', async () => {
+    setNavbarUser(testUser)
+    vi.stubGlobal('requestIdleCallback', () => 0)
+    vi.stubGlobal('cancelIdleCallback', vi.fn<VitestLooseMock>())
+    try {
+      render(navbarUnderTest(NavbarComponent))
+      expect(dialogImportReads.writeDialog).not.toHaveBeenCalled()
+      await act(async () => {
+        fireEvent.pointerEnter(screen.getByRole('button', { name: 'Write' }))
+        await flushPendingDynamicImports()
+      })
+      expect(dialogImportReads.writeDialog).toHaveBeenCalled()
+      expect(screen.queryByTestId('write-dialog')).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
 
 describe('Navbar layout', () => {
   beforeEach(() => {

@@ -2,6 +2,7 @@
 
 import { PenSquare, Search } from 'lucide-react'
 
+import type { dialogPreloadHandlers } from '@/lib/preload-dialog'
 import { Button } from '@/components/ui/button'
 import { Kbd, KbdGroup } from '@/components/ui/kbd'
 import { useIsMac } from '@/hooks/use-is-mac'
@@ -9,9 +10,10 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface NavbarSearchButtonProps {
   onOpenSearch: () => void
+  preloadHandlers?: ReturnType<typeof dialogPreloadHandlers>
 }
 
-export function NavbarSearchButton({ onOpenSearch }: NavbarSearchButtonProps) {
+export function NavbarSearchButton({ onOpenSearch, preloadHandlers }: NavbarSearchButtonProps) {
   const t = useTranslations()
   const isMac = useIsMac()
   const searchText = t('extracted.navbar.topbarActions.search_7f553822')
@@ -28,6 +30,7 @@ export function NavbarSearchButton({ onOpenSearch }: NavbarSearchButtonProps) {
       data-pw='navbar-search-button'
       className='group relative min-w-11 max-w-sm flex-none justify-center p-0 hover:bg-transparent sm:h-8 sm:flex-1 sm:justify-start sm:p-0'
       aria-label={accessibleName}
+      {...preloadHandlers}
       onClick={onOpenSearch}
     >
       <span
@@ -53,9 +56,10 @@ export function NavbarSearchButton({ onOpenSearch }: NavbarSearchButtonProps) {
 
 interface NavbarWriteButtonProps {
   onOpenWrite: () => void
+  preloadHandlers?: ReturnType<typeof dialogPreloadHandlers>
 }
 
-export function NavbarWriteButton({ onOpenWrite }: NavbarWriteButtonProps) {
+export function NavbarWriteButton({ onOpenWrite, preloadHandlers }: NavbarWriteButtonProps) {
   const t = useTranslations()
   return (
     <Button
@@ -63,6 +67,7 @@ export function NavbarWriteButton({ onOpenWrite }: NavbarWriteButtonProps) {
       size='touchSm'
       aria-label={t('extracted.navbar.topbarActions.write_3f00927a')}
       data-pw='navbar-write-button'
+      {...preloadHandlers}
       onClick={onOpenWrite}
     >
       <PenSquare className='h-4 w-4 sm:mr-2' />
