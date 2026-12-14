@@ -112,16 +112,16 @@ export function EmbeddingCalibration() {
                 row =>
                   row.label &&
                   !row.stale && (
-                    <button
-                      type='button'
+                    <Button
+                      variant='ghost'
                       key={row.id}
                       aria-pressed={editing === row.id}
-                      className='block w-full break-words border-b p-2 text-left aria-pressed:bg-muted'
+                      className='block h-auto w-full whitespace-normal break-words border-b p-2 text-left aria-pressed:bg-muted'
                       onClick={() => setEditing(row.id)}
                     >
                       {row.label} · {row.left_text?.slice(0, 40) ?? 'Untitled'} /{' '}
                       {row.right_text?.slice(0, 40) ?? 'Untitled'}
-                    </button>
+                    </Button>
                   ),
               )}
             </div>

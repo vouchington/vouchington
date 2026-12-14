@@ -1,3 +1,5 @@
+import { Label } from '@/components/ui/label'
+import { NativeSelect } from '@/components/ui/select'
 import { useState } from 'react'
 import type { Field, Point, Report } from '@/lib/api/client/embedding-calibration'
 
@@ -114,17 +116,17 @@ export function EmbeddingCurve({ field, data }: { field: Field; data: Report }) 
           </g>
         ))}
       </svg>
-      <label>
+      <Label>
         Inspect threshold{' '}
-        <select
+        <NativeSelect
           value={point.threshold}
           onChange={event => setSelected(Number(event.target.value))}
         >
           {data.points.map(p => (
             <option key={p.threshold}>{p.threshold}</option>
           ))}
-        </select>
-      </label>
+        </NativeSelect>
+      </Label>
       <p>
         Precision {point.correct}/{point.predicted} · {measurement(point.precision)} · Recall{' '}
         {point.correct}/{point.relevant} · {measurement(point.recall)} · 95% intervals
