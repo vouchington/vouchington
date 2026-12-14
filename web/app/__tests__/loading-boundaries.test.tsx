@@ -15,11 +15,13 @@ import SourcesLoading from '@/app/(topics)/sources/loading'
 import SpendingCategoriesLoading from '@/app/(topics)/spending-categories/loading'
 import TopicsLoading from '@/app/(topics)/topics/loading'
 import WebSearchLoading from '@/app/(topics)/web-search/loading'
+import DisputesLoading from '@/app/(reports)/disputes/loading'
 import VideosLoading from '@/app/(videos)/videos/loading'
 import ChannelsLoading from '@/app/channels/loading'
 import NewsLoading from '@/app/news/loading'
 import NewsSourcesLoading from '@/app/news-sources/loading'
 import { AsideSkeleton } from '@/components/asides/aside-skeleton'
+import { DisputesListSkeleton } from '@/components/disputes/disputes-list-skeleton'
 import { DomainListSkeleton } from '@/components/domains/domain-list-skeleton'
 import { FeedSkeleton } from '@/components/feed/feed-skeleton'
 import { NewsListSkeleton } from '@/components/news/news-list-skeleton'
@@ -118,6 +120,7 @@ const skeletons: Array<{
   name: string
 }> = [
   { component: AsideSkeleton, count: 4, name: 'aside' },
+  { component: DisputesListSkeleton, count: 27, name: 'disputes list' },
   { component: DomainListSkeleton, count: 14, name: 'domain list' },
   { component: FeedSkeleton, count: 6, name: 'feed' },
   { component: NewsListSkeleton, count: 22, name: 'news list' },
@@ -140,6 +143,12 @@ describe('list-route loading boundaries', () => {
       expect(element.props.showFooter).toBe(showFooter)
     },
   )
+
+  it('renders the disputes list skeleton for the disputes route', () => {
+    const element = DisputesLoading()
+
+    expect(element.type).toBe(DisputesListSkeleton)
+  })
 
   it.each(skeletons)(
     'renders $count shared primitives in the $name skeleton',
