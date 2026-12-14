@@ -121,6 +121,63 @@ describe('classifier threshold application guards', () => {
       }),
     ).toMatchObject({ outcome: 'changed' })
 
+    // A candidate created after the run has no frozen binding even if key-only scores match its topic.
+    const lateTopic = await createTestTopic({ user: admin, name: `Late topic ${randomUUID()}` })
+    await addEvalCase(admin.id, {
+      evalSetId,
+      source: { kind: 'custom', title: 'Late', body: 'Late body' },
+      priority: 'medium',
+      required: false,
+      expectedLabels: [`topic:${lateTopic.id}`],
+      candidates: [{ key: `topic:${lateTopic.id}`, title: 'Late', body: 'Late?' }],
+    })
+    const lateJob = await requestEvalRun(admin.id, {
+      evalSetId,
+      promptVersionIds: [fixture.promptVersionId],
+      attempts: 3,
+    })
+    const lateFetch = vi.fn<StructuredDecisionFetch>(async (_url, init) => {
+      const body = JSON.parse(init?.body as string) as { input: string }
+      const lateScore = body.input.includes('Late body') ? 0.92 : 0.1
+      return makeStructuredDecisionResponse(
+        makeOpenAIStructuredDecisionBody({
+          answers: body.input.includes('Late body')
+            ? [{ name: `topic:${lateTopic.id}`, type: 'predicate', probability: lateScore }]
+            : [
+                { name: fixture.topicCandidateId, type: 'predicate', probability: 0.9 },
+                { name: secondCandidateId, type: 'predicate', probability: 0.1 },
+              ],
+        }),
+      )
+    })
+    await processEvalJob(lateJob, {
+      checkCap: async () => null,
+      decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch: lateFetch }),
+    })
+    const lateRun = (await listEvalRuns(admin.id, evalSetId)).results[0]!
+    const lateCandidateId = await addTopicCandidate(
+      fixture.classifierId,
+      lateTopic.id,
+      fixture.promptVersionId,
+    )
+    await expect(
+      applyClassifierEvalThreshold(admin.id, {
+        evalSetId,
+        runId: lateRun.id,
+        promptVersionId: fixture.promptVersionId,
+        candidateId: lateCandidateId,
+      }),
+    ).rejects.toMatchObject({ status: 409 })
+    expect(
+      await applyClassifierEvalThreshold(admin.id, {
+        evalSetId,
+        runId: lateRun.id,
+        promptVersionId: fixture.promptVersionId,
+        candidateId: lateCandidateId,
+        override: { lower: 0.3, upper: 0.8 },
+      }),
+    ).toMatchObject({ outcome: 'changed' })
+
     // Omitting candidateKey calibrates solely from Candidate A's scores (not pooled with B).
     const appliedA = await applyClassifierEvalThreshold(admin.id, {
       evalSetId,

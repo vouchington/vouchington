@@ -1,6 +1,7 @@
 import { write } from '@data-stores/psql'
 import { setClassifierCandidateThreshold } from '@services/classifiers/change-classifier-candidate-threshold'
 import type { ClassifierThresholdOverride } from '@services/classifiers/threshold-validation'
+import type { EffectiveBounds } from '@services/evals/run-types'
 import { loadRunThresholdChart, type FrozenRunCandidate } from '@services/evals/threshold-charts'
 import assert from 'http-assert'
 
@@ -16,28 +17,26 @@ export type ApplyClassifierEvalThresholdInput = {
 type TargetRow = {
   candidate_id: string
   active_prompt_version_id: string | null
-  topic_id: string | null
-  story_id: string | null
-  topic_slug: string | null
 }
 
-function candidateMatchesTarget(candidate: FrozenRunCandidate, target: TargetRow): boolean {
-  if (candidate.candidateId !== undefined) return candidate.candidateId === target.candidate_id
-  const tokens = [target.candidate_id]
-  if (target.topic_id) tokens.push(target.topic_id, `topic:${target.topic_id}`)
-  if (target.topic_slug) tokens.push(`topic:${target.topic_slug}`)
-  if (target.story_id) tokens.push(target.story_id, `story:${target.story_id}`)
-  return tokens.includes(candidate.key)
+function candidateMatchesTarget(
+  candidate: FrozenRunCandidate,
+  targetId: string,
+  effectiveBounds: EffectiveBounds | null,
+): boolean {
+  if (candidate.candidateId !== undefined) return candidate.candidateId === targetId
+  return effectiveBounds?.candidates[candidate.key]?.candidate_id === targetId
 }
 
 function resolveExclusiveCandidateKeys(
   frozenCandidates: readonly FrozenRunCandidate[],
-  target: TargetRow,
+  targetId: string,
+  effectiveBounds: EffectiveBounds | null,
 ) {
   const matched = new Set<string>()
   const other = new Set<string>()
   for (const candidate of frozenCandidates) {
-    if (candidateMatchesTarget(candidate, target)) matched.add(candidate.key)
+    if (candidateMatchesTarget(candidate, targetId, effectiveBounds)) matched.add(candidate.key)
     else other.add(candidate.key)
   }
   const exclusiveKeys: string[] = []
@@ -67,20 +66,13 @@ export async function applyClassifierEvalThreshold(
   const { rows } = await write<TargetRow>(
     `/* verifyClassifierEvalThresholdTarget */
      SELECT c.id AS candidate_id,
-       p.id AS active_prompt_version_id,
-       c.topic_id,
-       c.story_id,
-       topic.slug AS topic_slug
+       p.id AS active_prompt_version_id
      FROM classifier_candidates c
      LEFT JOIN classifier_prompt_versions p
        ON p.classifier_id = c.classifier_id
        AND p.activated_at IS NOT NULL
        AND p.deactivated_at IS NULL
        AND p.deleted_at IS NULL
-     LEFT JOIN topics topic
-       ON topic.id = c.topic_id
-       AND topic.deleted_at IS NULL
-       AND topic.merged_into_topic_id IS NULL
      WHERE c.id = $1
        AND c.classifier_id = $2
        AND c.community_id IS NOT DISTINCT FROM $3::uuid
@@ -98,7 +90,11 @@ export async function applyClassifierEvalThreshold(
     }
   }
 
-  const { matched, exclusiveKeys } = resolveExclusiveCandidateKeys(chart.frozenCandidates, target)
+  const { matched, exclusiveKeys } = resolveExclusiveCandidateKeys(
+    chart.frozenCandidates,
+    target.candidate_id,
+    chart.effectiveBounds,
+  )
   if (input.candidateKey !== undefined) {
     assert(exclusiveKeys.includes(input.candidateKey), 400, 'Candidate key does not match target')
   }
