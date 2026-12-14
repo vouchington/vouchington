@@ -15,6 +15,7 @@ export function EmbeddingCalibration() {
   const [data, setData] = useState<Report>()
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
+  const review = useRef<HTMLSelectElement>(null)
   const busy = useRef(false)
   const [editing, setEditing] = useState('')
   const pair = data?.rows.find(row => !row.stale && (editing ? row.id === editing : !row.label))
@@ -45,7 +46,7 @@ export function EmbeddingCalibration() {
         event.metaKey ||
         event.ctrlKey ||
         event.repeat ||
-        event.target instanceof HTMLSelectElement ||
+        (event.target instanceof HTMLSelectElement && event.target !== review.current) ||
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement
       )
@@ -106,6 +107,7 @@ export function EmbeddingCalibration() {
             Review a label{' '}
             <select
               className='max-w-full'
+              ref={review}
               value={editing}
               onChange={event => setEditing(event.target.value)}
             >
@@ -156,9 +158,6 @@ export function EmbeddingCalibration() {
               <div className='flex flex-wrap gap-2'>
                 {(['same', 'different', 'skip'] as const).map((label, i) => (
                   <Button
-                    ref={button => {
-                      if (editing && i === 0) button?.focus()
-                    }}
                     key={label}
                     variant='outline'
                     onClick={() => perform({ action: 'label', id: pair.id, label })}
