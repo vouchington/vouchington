@@ -1356,7 +1356,7 @@ COMMENT ON COLUMN copyright_notice_evidence_artifacts.sha256 IS 'SHA-256 digest 
 COMMENT ON COLUMN copyright_notice_evidence_artifacts.media_type_id IS 'Untrusted declared or detected media type used only for quarantined processing.';
 COMMENT ON COLUMN copyright_notice_evidence_artifacts.byte_size IS 'Preserved artifact byte length for bounds and integrity checks.';
 
-COMMENT ON TABLE copyright_notice_lifecycle_changes IS 'Monthly append-only legal workflow audit trail; final results and activity clocks live on their owners.
+COMMENT ON TABLE copyright_notice_lifecycle_changes IS 'Append-only legal workflow audit trail; final results and activity clocks live on their owners.
 Retention window: case-owned rows remain until case purge. Standalone rows retire after six calendar years and applicable preservation holds.
 Retention owner: copyright case purge and caseless history retirement';
 COMMENT ON COLUMN copyright_notice_lifecycle_changes.copyright_notice_id IS 'Legal case whose transition or correspondence event was recorded; NULL only for a replayed email-intake reply, which belongs to no case.';
