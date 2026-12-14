@@ -4,58 +4,44 @@ import { createCopyrightNoticeSchemaFixture } from './data-stores/psql/copyright
 import { createRetentionSignedInForm } from './services/copyright-notices/retention-signed-in-form.mts'
 import {
   positionCopyrightOperationalCursor,
-  seedCopyrightExecutionAttemptPair,
   seedCopyrightFormScreeningAttemptPair,
 } from './copyright-operational-retention.mts'
 
-/** Two deletable pages, with eligible excluded action and form attempts inside the cursor windows. */
+const DAY_MS = 86_400_000
+
+/** Two eligible pages with an excluded attempt between their UUIDs. */
 export async function createCopyrightRetentionContinuationFixture() {
   const notice = await createCopyrightNoticeSchemaFixture()
-  const first = await seedCopyrightExecutionAttemptPair('action', notice.actionIntentId)
-  const outside = await seedCopyrightExecutionAttemptPair('action', notice.actionIntentId)
-  const second = await seedCopyrightExecutionAttemptPair('action', notice.actionIntentId)
   const intake = await createRetentionSignedInForm(notice.actorUserId)
-  const form = await seedCopyrightFormScreeningAttemptPair(intake.id)
-  const { rows } = await read<{ terminal_at: Date }>(sql`/* copyrightRetentionContinuationClock */
-    SELECT GREATEST(
-      (SELECT max(completed_at) FROM copyright_notice_action_attempt_results
-        WHERE attempt_id = ANY(${[first.priorId, outside.priorId, second.priorId]}::uuid[])),
-      (SELECT failed_at FROM copyright_notice_form_screening_attempts WHERE id = ${form.priorId})
-    ) AS terminal_at
-  `)
-  await positionCopyrightOperationalCursor('action_attempts', first.priorId, second.priorId)
-  await positionCopyrightOperationalCursor('form_screening_attempts', form.priorId)
+  const priorTerminalAt = new Date()
+  const first = await seedCopyrightFormScreeningAttemptPair(intake.id, { priorTerminalAt })
+  const outside = await seedCopyrightFormScreeningAttemptPair(intake.id, { priorTerminalAt })
+  const second = await seedCopyrightFormScreeningAttemptPair(intake.id, { priorTerminalAt })
+  await positionCopyrightOperationalCursor('form_screening_attempts', first.priorId, second.priorId)
   return {
     firstId: first.priorId,
     secondId: second.priorId,
     outsideId: outside.priorId,
     latestId: second.latestId,
-    formOutsideId: form.priorId,
-    now: new Date(rows[0]!.terminal_at.getTime() + 181 * 24 * 60 * 60 * 1_000),
+    now: new Date(priorTerminalAt.getTime() + 181 * DAY_MS),
     async readOutsideState() {
-      const { rows: snapshots } = await read(sql`/* copyrightRetentionContinuationOutsideState */
-        SELECT to_jsonb(attempt) AS action_attempt, to_jsonb(result) AS action_result,
-          (SELECT to_jsonb(form_attempt) FROM copyright_notice_form_screening_attempts form_attempt
-            WHERE form_attempt.id = ${form.priorId}) AS form_attempt
-        FROM copyright_notice_action_attempts attempt
-        JOIN copyright_notice_action_attempt_results result ON result.attempt_id = attempt.id
-        WHERE attempt.id = ${outside.priorId}
-      `)
-      return snapshots
+      const { rows } = await read(sql`/* copyrightRetentionContinuationOutsideState */
+        SELECT id, state, failed_at FROM copyright_notice_form_screening_attempts
+        WHERE id = ${outside.priorId}`)
+      return rows
     },
   }
 }
 
-/** An old superseded action attempt for proving an inactive family performs no cleanup. */
+/** An old superseded screening attempt for proving an inactive family performs no cleanup. */
 export async function createCopyrightInactiveRetentionFixture() {
   const notice = await createCopyrightNoticeSchemaFixture()
-  const outside = await seedCopyrightExecutionAttemptPair('action', notice.actionIntentId)
-  const { rows } = await read<{ completed_at: Date }>(sql`/* copyrightInactiveRetentionClock */
-    SELECT completed_at FROM copyright_notice_action_attempt_results
-    WHERE attempt_id = ${outside.latestId}
-  `)
+  const intake = await createRetentionSignedInForm(notice.actorUserId)
+  const priorTerminalAt = new Date()
+  const outside = await seedCopyrightFormScreeningAttemptPair(intake.id, { priorTerminalAt })
+  await positionCopyrightOperationalCursor('form_screening_attempts', outside.priorId)
   return {
     outsideId: outside.priorId,
-    now: new Date(rows[0]!.completed_at.getTime() + 181 * 24 * 60 * 60 * 1_000),
+    now: new Date(priorTerminalAt.getTime() + 181 * DAY_MS),
   }
 }

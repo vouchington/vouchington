@@ -103,22 +103,6 @@
     "measured": 1981,
     "reason": "Most execution buffers came from CTE Scan"
   },
-  "copyright-action-attempt-retention-at-cap|1|deleteExpiredCopyrightExecutionResults:force_custom_plan|force_custom_plan": {
-    "measured": 256,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_action_attempt_results"
-  },
-  "copyright-action-attempt-retention-at-cap|1|deleteExpiredCopyrightExecutionResults:force_generic_plan|force_generic_plan": {
-    "measured": 256,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_action_attempt_results"
-  },
-  "copyright-action-attempt-retention-at-cap|2|deleteExpiredCopyrightExecutionAttempts:force_custom_plan|force_custom_plan": {
-    "measured": 386,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_action_attempts"
-  },
-  "copyright-action-attempt-retention-at-cap|2|deleteExpiredCopyrightExecutionAttempts:force_generic_plan|force_generic_plan": {
-    "measured": 386,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_action_attempts"
-  },
   "copyright-agent-dispatch-appeal-first|0|getPendingCopyrightSubmissionDispatches:first:force_custom_plan|force_custom_plan": {
     "measured": 3023,
     "reason": "Most execution buffers came from Result"
@@ -222,22 +206,6 @@
   "copyright-decision-assessment-recovery-first|0|recoverMissingCopyrightDecisionAssessments:first:force_generic_plan|force_generic_plan": {
     "measured": 331,
     "reason": "Most execution buffers came from Index Scan copyright_notice_submissions"
-  },
-  "copyright-delivery-attempt-retention-at-cap|1|deleteExpiredCopyrightExecutionResults:force_custom_plan|force_custom_plan": {
-    "measured": 256,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_delivery_attempt_results"
-  },
-  "copyright-delivery-attempt-retention-at-cap|1|deleteExpiredCopyrightExecutionResults:force_generic_plan|force_generic_plan": {
-    "measured": 256,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_delivery_attempt_results"
-  },
-  "copyright-delivery-attempt-retention-at-cap|2|deleteExpiredCopyrightExecutionAttempts:force_custom_plan|force_custom_plan": {
-    "measured": 386,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_delivery_attempts"
-  },
-  "copyright-delivery-attempt-retention-at-cap|2|deleteExpiredCopyrightExecutionAttempts:force_generic_plan|force_generic_plan": {
-    "measured": 386,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_delivery_attempts"
   },
   "copyright-dsa-recovery-continuation|0|searchRecoverableDsaStatementSubmissionIds:continuation:force_custom_plan|force_custom_plan": {
     "measured": 1500,

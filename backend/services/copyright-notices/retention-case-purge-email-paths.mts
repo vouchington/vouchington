@@ -25,42 +25,8 @@ function receiptDeliveryChild(table: string, fkColumn: string): Phase {
   return [table, [link, work, [table, [fkColumn], ['id'], ['id'], ['id'], ['id']]], null]
 }
 
-const attempt: Edge = [
-  'copyright_notice_delivery_attempts',
-  ['work_item_id'],
-  ['id'],
-  ['id'],
-  ['id'],
-  ['id'],
-]
-
 /** Exclusive linked-intake ciphertext branches, after case-owned correspondence is drained. */
 export const COPYRIGHT_CASE_EMAIL_PRIVATE_PATHS: readonly Phase[] = [
-  [
-    'copyright_notice_delivery_attempt_results',
-    [
-      link,
-      [
-        'copyright_notice_delivery_work_items',
-        ['copyright_notice_email_intake_id'],
-        ['id'],
-        ['id'],
-        ['id'],
-        ['id'],
-      ],
-      attempt,
-      [
-        'copyright_notice_delivery_attempt_results',
-        ['attempt_id'],
-        ['id'],
-        ['attempt_id'],
-        ['attempt_id'],
-        ['attempt_id'],
-      ],
-    ],
-    null,
-  ],
-  receiptDeliveryChild('copyright_notice_delivery_attempts', 'work_item_id'),
   receiptDeliveryChild(
     'copyright_notice_delivery_recipients',
     'copyright_notice_delivery_work_item_id',

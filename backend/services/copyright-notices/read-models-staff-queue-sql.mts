@@ -31,13 +31,15 @@ export function copyrightStaffQueueKeysSql({
       JOIN copyright_notice_submissions submission ON submission.id = intake.copyright_notice_submission_id
       LEFT JOIN copyright_notice_form_intake_reviews review ON review.copyright_notice_form_intake_id = intake.id
       WHERE review.id IS NULL
-        AND (submission.source_kind = 'guest_form' OR NOT EXISTS (
-          SELECT 1 FROM copyright_notice_form_screening_attempts execution
-          WHERE execution.copyright_notice_form_intake_id = intake.id
-            AND fn_current_copyright_form_screening(submission.id, execution.copyright_notice_form_screening_id)
-            AND submission.current_assessment_form_screening_id = execution.copyright_notice_form_screening_id
-            AND submission.current_assessment_is_substantially_compliant
-        ))
+        AND CASE
+          WHEN submission.source_kind = 'guest_form'
+            OR submission.current_assessment_form_screening_id IS NULL
+            OR submission.current_assessment_is_substantially_compliant IS NOT TRUE
+          THEN true
+          ELSE NOT fn_current_copyright_form_screening(
+            submission.id, submission.current_assessment_form_screening_id
+          )
+        END
       UNION ALL
       SELECT receipt.copyright_notice_id, 'territorial_notice_review', receipt.received_at
       FROM copyright_territorial_notice_receipts receipt
