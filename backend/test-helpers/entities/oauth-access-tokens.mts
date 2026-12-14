@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto'
-import { write } from '@data-stores/psql'
+import { read, write } from '@data-stores/psql'
+import { hashToken } from '@modules/token-secrets'
+import { OAUTH_SECRET_PURPOSES } from '../../services/oauth-authorization-server/constants.mts'
 
 /** Seed access token rows with explicit `last_used_at` timestamps for a grant. */
 export async function seedTestOAuthAccessTokens(
@@ -27,5 +29,33 @@ export async function seedTestOAuthAccessTokens(
        last_used_at
      )`,
     [grantIds, tokenHashes, resources, lastUsedAt],
+  )
+}
+
+/** Read current heap tuple location (`ctid`) and `last_used_at` for one raw access token. */
+export async function getTestOAuthAccessTokenWriteState(
+  rawToken: string,
+): Promise<{ ctid: string; last_used_at: Date | null } | null> {
+  const { rows } = await read<{ ctid: string; last_used_at: Date | null }>(
+    `/* getTestOAuthAccessTokenWriteState */
+     SELECT ctid::text AS ctid, last_used_at
+     FROM oauth_access_tokens
+     WHERE token_hash = $1`,
+    [hashToken(OAUTH_SECRET_PURPOSES.accessToken, rawToken)],
+  )
+  return rows[0] ?? null
+}
+
+/** Set `last_used_at` directly for one raw access token to test interval expiry. */
+export async function setTestOAuthAccessTokenLastUsedAt(
+  rawToken: string,
+  lastUsedAt: Date | null,
+): Promise<void> {
+  await write(
+    `/* setTestOAuthAccessTokenLastUsedAt */
+     UPDATE oauth_access_tokens
+     SET last_used_at = $2
+     WHERE token_hash = $1`,
+    [hashToken(OAUTH_SECRET_PURPOSES.accessToken, rawToken), lastUsedAt],
   )
 }
