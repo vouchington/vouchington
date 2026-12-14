@@ -1,5 +1,6 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes, createHash } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { seedTestOAuthAccessTokens } from '@voucha/test-helpers/entities/oauth-access-tokens'
 import { setTestOAuthClientVerified } from '@voucha/test-helpers/entities/oauth-client-management'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import { v7 as uuidv7 } from 'uuid'
@@ -138,6 +139,29 @@ describe('user OAuth grant management', () => {
     ).rejects.toMatchObject({ code: 'invalid_grant' })
     const remaining = await listUserOAuthGrants(user.id, { limit: 100 })
     expect(remaining.results.map(candidate => candidate.id)).not.toContain(grant.id)
+  })
+
+  it('picks the latest non-null access token last_used_at across multiple tokens per grant', async () => {
+    const multiTokenUser = await createTestUserDirect()
+    const usedFlow = await createTestApprovedOAuthAuthorization(multiTokenUser)
+    const usedGrant = await findGrantForClient(multiTokenUser.id, usedFlow.client.client_id)
+    const unusedFlow = await createTestApprovedOAuthAuthorization(multiTokenUser)
+    const unusedGrant = await findGrantForClient(multiTokenUser.id, unusedFlow.client.client_id)
+
+    const olderUsedAt = new Date('2025-01-01T00:00:00.000Z')
+    const newestUsedAt = new Date('2025-01-02T12:34:56.000Z')
+    await seedTestOAuthAccessTokens([
+      { grantId: usedGrant.id, resource: TEST_OAUTH_RESOURCE, lastUsedAt: olderUsedAt },
+      { grantId: usedGrant.id, resource: TEST_OAUTH_RESOURCE, lastUsedAt: newestUsedAt },
+      { grantId: usedGrant.id, resource: TEST_OAUTH_RESOURCE, lastUsedAt: null },
+      { grantId: unusedGrant.id, resource: TEST_OAUTH_RESOURCE, lastUsedAt: null },
+    ])
+
+    const listed = await listUserOAuthGrants(multiTokenUser.id, { limit: 100 })
+    expect(listed.results.find(grant => grant.id === usedGrant.id)?.last_used_at).toEqual(
+      newestUsedAt,
+    )
+    expect(listed.results.find(grant => grant.id === unusedGrant.id)?.last_used_at).toBeNull()
   })
 })
 

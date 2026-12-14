@@ -41,9 +41,12 @@ export async function listUserOAuthGrants(
        ON client.id = oauth_grant.client_id
       AND client.revoked_at IS NULL
      LEFT JOIN LATERAL (
-       SELECT MAX(access.last_used_at) AS last_used_at
+       SELECT access.last_used_at
        FROM oauth_access_tokens AS access
        WHERE access.grant_id = oauth_grant.id
+         AND access.last_used_at IS NOT NULL
+       ORDER BY access.last_used_at DESC NULLS LAST
+       LIMIT 1
      ) AS token_use ON TRUE
      WHERE oauth_grant.user_id = $1
        AND oauth_grant.revoked_at IS NULL
