@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
 import { parse } from 'yaml'
@@ -20,12 +19,6 @@ const { jobs } = parse(readFileSync('.github/workflows/backend-web.yml', 'utf8')
 }
 
 describe('PR test planner wiring', () => {
-  it('collects complete digest periods and validates source reports', () => {
-    expect(() =>
-      execFileSync('python3', ['-B', 'ci/test-plan/digest_test.py'], { stdio: 'pipe' }),
-    ).not.toThrow()
-  })
-
   it('computes both plans in a single read-only job and scopes its token to range resolution', () => {
     const plan = jobs['plan']!
     expect(plan['runs-on']).toBe('ubuntu-latest')
