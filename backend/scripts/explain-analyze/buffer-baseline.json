@@ -653,35 +653,35 @@
   },
   "post-embedding-ban-evasion-recovery-at-cap|1|markSkippedPostBanEvasionEmbeddings:force_custom_plan|force_custom_plan": {
     "measured": 72334,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-embedding-ban-evasion-recovery-at-cap|1|markSkippedPostBanEvasionEmbeddings:force_generic_plan|force_generic_plan": {
     "measured": 71113,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-embedding-ban-evasion-recovery-at-cap|3|markEnqueuedPostBanEvasionEmbeddings:force_custom_plan|force_custom_plan": {
     "measured": 69245,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-embedding-ban-evasion-recovery-at-cap|3|markEnqueuedPostBanEvasionEmbeddings:force_generic_plan|force_generic_plan": {
     "measured": 71340,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-embedding-ban-evasion-recovery-at-cap|5|markSkippedPostBanEvasionEmbeddings:force_custom_plan|force_custom_plan": {
     "measured": 69971,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-embedding-ban-evasion-recovery-at-cap|5|markSkippedPostBanEvasionEmbeddings:force_generic_plan|force_generic_plan": {
     "measured": 76811,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-embedding-ban-evasion-recovery-at-cap|7|markEnqueuedPostBanEvasionEmbeddings:force_custom_plan|force_custom_plan": {
     "measured": 71381,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-embedding-ban-evasion-recovery-at-cap|7|markEnqueuedPostBanEvasionEmbeddings:force_generic_plan|force_generic_plan": {
     "measured": 80074,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-facets-text|0|buildCountQuery:text:force_custom_plan|force_custom_plan": {
     "measured": 32246,
