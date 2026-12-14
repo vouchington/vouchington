@@ -49,7 +49,6 @@ export async function checkAutomaticWithholdingCaps(
     SELECT count(*)::int AS total
     FROM copyright_notices notice
     JOIN copyright_notice_submissions submission ON submission.copyright_notice_id = notice.id
-    -- no-mistakes-disable-next-line postgres-required-predicates: The claimant cap counts decisions by assessed_at. A UUID insertion cutoff could miss an assessment inside the window.
     JOIN copyright_notice_submission_assessments assessment
       ON assessment.copyright_notice_submission_id = submission.id
     WHERE notice.claimant_user_id = ${input.claimantId}
@@ -74,7 +73,6 @@ export async function checkAutomaticWithholdingCaps(
     JOIN copyright_notice_targets target ON target.placement_id = image_placement.placement_id
     JOIN copyright_notice_submissions submission
       ON submission.copyright_notice_id = target.copyright_notice_id
-    -- no-mistakes-disable-next-line postgres-required-predicates: Each poster counts distinct assessments in the assessed_at window, even when their insertion UUIDs fall in another partition.
     JOIN copyright_notice_submission_assessments assessment
       ON assessment.copyright_notice_submission_id = submission.id
     WHERE post.created_by_id = ANY(${posterIds}::uuid[])
