@@ -82,7 +82,7 @@ describe('copyright generation-first lock order', () => {
     }
   }
 
-  it('rejects email correspondence after owning the generation, not an unwritten notice lock', async () => {
+  it('locks the generation before the case and intake when rejecting email correspondence', async () => {
     const moderator = await createTestUser({ extraRoles: ['moderator'] })
     const notice = await createRetentionMinimalCase()
     const intake = await createRetentionParsedEmail(`reject-order-${randomUUID()}`, {

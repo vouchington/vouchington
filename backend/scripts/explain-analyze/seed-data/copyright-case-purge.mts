@@ -107,30 +107,16 @@ async function seedDueCaseEvidence(dueId: string): Promise<void> {
     [submissionId, artifactObjectId, mediaTypeId],
   )
   await write(
-    `/* seedExplainCopyrightPurgeCases:emailReceipt */
-    INSERT INTO copyright_notice_email_intake_receipts
-      (id, amazon_ses_message_id, raw_sha256, raw_storage_key_sha256, raw_byte_size)
-    VALUES ($1::uuid, 'explain-purge-email', decode(repeat('33', 32), 'hex'),
-      sha256(convert_to('explain-purge-email', 'UTF8')), 1) ON CONFLICT (id) DO NOTHING`,
-    [emailId],
-  )
-  await write(
     `/* seedExplainCopyrightPurgeCases:email */
     INSERT INTO copyright_notice_email_intakes
       (id, amazon_ses_message_id, received_at, raw_storage_object_id, raw_sha256,
-       raw_media_type_id, raw_byte_size, spf_verdict, dkim_verdict, dmarc_verdict, spam_verdict,
-       virus_verdict)
+       raw_storage_key_sha256, raw_media_type_id, raw_byte_size, spf_verdict, dkim_verdict, dmarc_verdict, spam_verdict,
+       virus_verdict, copyright_notice_id, link_kind)
     VALUES ($1::uuid, 'explain-purge-email', NOW() - INTERVAL '2700 days', $2::uuid,
-      decode(repeat('33', 32), 'hex'), $3::bigint, 1,'pass', 'pass', 'pass', 'pass', 'pass')
+      decode(repeat('33', 32), 'hex'), sha256(convert_to('explain-purge-email', 'UTF8')),
+      $3::bigint, 1, 'pass', 'pass', 'pass', 'pass', 'pass', $4::uuid, 'initial')
     ON CONFLICT (id) DO NOTHING`,
-    [emailId, emailObjectId, mediaTypeId],
-  )
-  await write(
-    `/* seedExplainCopyrightPurgeCases:emailLink */
-    INSERT INTO copyright_notice_email_intake_notice_links
-      (copyright_notice_email_intake_id, copyright_notice_id, link_kind)
-    VALUES ($1::uuid, $2::uuid, 'initial') ON CONFLICT DO NOTHING`,
-    [emailId, dueId],
+    [emailId, emailObjectId, mediaTypeId, dueId],
   )
   // Filing the submission and link advanced the case's legal activity to now; the case must stay due.
   await write(

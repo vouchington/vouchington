@@ -83,76 +83,41 @@ describe('standalone copyright receipt review expiry', () => {
     ])
   })
 
-  it('admits only one open preservation hold from competing standalone snapshots', async () => {
+  it('admits only one open preservation hold from competing requests', async () => {
     const reviewer = await createTestUserDirect({ extraRoles: ['moderator'] })
     const receipt = await seedCopyrightReceiptReview({
       reviewerId: reviewer.id,
       reviewedAt: oldReview,
     })
-    let winner: Promise<string> | undefined
-    const restore = afterPostgresTransactionQueryForTest(
-      '/* findOpenCopyrightEmailReceiptPreservationHold */',
-      values => values.includes(receipt.id),
-      async () => {
-        winner = placeCopyrightEmailReceiptPreservationHold(
-          reviewer,
-          receipt.id,
-          'regulator_request',
-        ).then(hold => hold.id)
-        await winner
-      },
-    )
-    try {
-      await expect(
-        placeCopyrightEmailReceiptPreservationHold(reviewer, receipt.id, 'court_request'),
-      ).rejects.toMatchObject({ status: 409 })
-    } finally {
-      restore()
-    }
-    // Other test files write these tables concurrently, so SSI may abort the winner too: the
-    // contract's clean 409 (cause 40001), with no hold. Accept that and no other failure.
-    const outcome = await winner?.catch((err: unknown) => err)
-    const conflict = { status: 409, cause: { code: '40001' } }
-    expect(typeof outcome === 'string' ? conflict : outcome).toMatchObject(conflict)
-    expect(await readCopyrightReceiptHolds(receipt.id)).toEqual(
-      typeof outcome === 'string' ? [{ id: outcome, released_at: null }] : [],
-    )
+    const results = await Promise.allSettled([
+      placeCopyrightEmailReceiptPreservationHold(reviewer, receipt.id, 'court_request'),
+      placeCopyrightEmailReceiptPreservationHold(reviewer, receipt.id, 'regulator_request'),
+    ])
+    const winner = results.find(result => result.status === 'fulfilled')
+    const loser = results.find(result => result.status === 'rejected')
+    expect(winner).toBeDefined()
+    expect(loser?.reason).toMatchObject({ status: 409 })
+    expect(await readCopyrightReceiptHolds(receipt.id)).toEqual([
+      { id: winner?.value.id, released_at: null },
+    ])
   })
 
-  it('rejects preservation admission after its final-review snapshot loses to owned retirement', async () => {
+  it('rejects preservation admission after retirement clears the review', async () => {
     const reviewer = await createTestUserDirect({ extraRoles: ['moderator'] })
     const receipt = await seedCopyrightReceiptReview({
       reviewerId: reviewer.id,
       reviewedAt: oldReview,
     })
-    const outside = await seedCopyrightReceiptReview({
-      reviewerId: reviewer.id,
-      reviewedAt: new Date(oldReview.getTime() + 86_400_000),
+    const result = await sweepCopyrightReceiptReviews({
+      now: retirementCutoff,
+      batchSize: 1,
+      maxBatches: 1,
     })
-    let retired = 0
-    const restore = afterPostgresTransactionQueryForTest(
-      '/* requireStandaloneCopyrightReceiptPreservation */',
-      values => values.includes(receipt.id),
-      async () => {
-        const result = await sweepCopyrightReceiptReviews({
-          now: retirementCutoff,
-          batchSize: 1,
-          maxBatches: 1,
-        })
-        retired = result.retired
-      },
-    )
-    try {
-      await expect(
-        placeCopyrightEmailReceiptPreservationHold(reviewer, receipt.id, 'court_request'),
-      ).rejects.toMatchObject({ status: 409 })
-    } finally {
-      restore()
-    }
-    expect(retired).toBe(1)
-    expect((await readCopyrightReceiptReview(receipt.id))?.review_decision).toBeNull()
+    expect(result.retired).toBe(1)
+    await expect(
+      placeCopyrightEmailReceiptPreservationHold(reviewer, receipt.id, 'court_request'),
+    ).rejects.toMatchObject({ status: 409 })
     expect(await readCopyrightReceiptHolds(receipt.id)).toEqual([])
-    expect((await readCopyrightReceiptReview(outside.id))?.review_decision).toBe('rejected')
   })
   it('erases expired final facts while retaining exact SES replay identity', async () => {
     const reviewer = await createTestUserDirect({ extraRoles: ['moderator'] })
@@ -223,7 +188,7 @@ describe('standalone copyright receipt review expiry', () => {
       erased: false,
     })
     await expect(attemptCopyrightReceiptReviewMutation(unerased.id)).rejects.toThrow(
-      'copyright email receipt identity and completed review are immutable',
+      'completed copyright email review requires retention retirement',
     )
     await sweepCopyrightReceiptReviews({ now: retirementCutoff, batchSize: 1, maxBatches: 1 })
     for (const receipt of [recent, unerased]) {

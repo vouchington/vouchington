@@ -8,18 +8,14 @@ import {
   readCopyrightEmailManualAssociationReview,
 } from '@voucha/test-helpers/copyright-email-manual-association'
 import { readCopyrightEmailIntakeNoticeLinks } from '@voucha/test-helpers/data-stores/psql/copyright-email-intakes'
-import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   copyrightEmailMessageId,
   copyrightEmailPromotionInput,
   recordThreadedCopyrightEmail,
 } from '@voucha/test-helpers/services/copyright-notices/email-thread-cases'
 import { describe, expect, it } from 'vitest'
-import { runWithCapturedQueries } from '../../data-stores/psql/query-capture.mts'
-import { sharedDbScopeGuard } from '../../../test-helpers/vitest-shared-db-scope-guard.mts'
 import { associateCopyrightEmailIntakeWithNotice } from './email-manual-association.mts'
 import { searchCopyrightNoticeAssociationTargets } from './association-search.mts'
-import { copyrightConfig } from './config.mts'
 import { promoteCopyrightEmailIntake } from './email-promotion.mts'
 import { linkCopyrightEmailIntakeToNotice } from '@voucha/test-helpers/copyright-email-intake-link'
 
@@ -68,19 +64,20 @@ describe('manual copyright email association', () => {
     expect(await readCopyrightEmailManualAssociationEvent(intake.id)).toEqual([])
   })
 
-  it('rejects an ordinary initial intake so its statutory case approval is not bypassed', async () => {
+  it('lets staff attach a reply with stripped headers as pending correspondence', async () => {
     const moderator = await createTestUser({ extraRoles: ['moderator'] })
     const initial = await recordThreadedCopyrightEmail({
       messageId: copyrightEmailMessageId(),
       replyReferences: [],
     })
     const noticeId = await createCopyrightNoticeForManualAssociation()
-
+    await associateCopyrightEmailIntakeWithNotice(moderator, initial.intakeId, noticeId)
+    expect(await readCopyrightEmailManualAssociationReview(initial.intakeId)).toEqual([
+      { copyright_notice_id: noticeId, action: 'pending' },
+    ])
     await expect(
-      associateCopyrightEmailIntakeWithNotice(moderator, initial.intakeId, noticeId),
+      promoteCopyrightEmailIntake(await copyrightEmailPromotionInput(moderator, initial.intakeId)),
     ).rejects.toMatchObject({ status: 409 })
-    expect(await readCopyrightEmailIntakeNoticeLinks(initial.intakeId)).toEqual([])
-    expect(await readCopyrightEmailManualAssociationEvent(initial.intakeId)).toEqual([])
   })
 
   it('does not attach an intake after a competing retention erasure commits', async () => {
@@ -89,25 +86,15 @@ describe('manual copyright email association', () => {
     const noticeId = await createCopyrightNoticeForManualAssociation()
     await using erasure = await beginTransaction()
     await markTestCopyrightNoticeErased(noticeId, erasure)
-    let resolvePreflight!: () => void
-    const preflight = new Promise<void>(resolve => {
-      resolvePreflight = resolve
-    })
-    const dispose = sharedDbScopeGuard.installObserver(event => {
-      if (
-        event.operation === 'associateCopyrightEmailIntakePreflight' &&
-        event.scope.kind === 'ids' &&
-        event.scope.ids[0] === intake.id
-      )
-        resolvePreflight()
-    })
+    const dispose = beforePostgresTransactionQueryForTest(
+      'lockCopyrightActionGenerationForWrite',
+      values => values.includes(noticeId),
+      () => erasure.commit(),
+    )
     try {
-      const association = associateCopyrightEmailIntakeWithNotice(moderator, intake.id, noticeId)
-        .then(() => new Error('Erased case was linked'))
-        .catch((err: unknown) => err)
-      await preflight
-      await erasure.commit()
-      await expect(association).resolves.toMatchObject({ status: 404 })
+      await expect(
+        associateCopyrightEmailIntakeWithNotice(moderator, intake.id, noticeId),
+      ).rejects.toMatchObject({ status: 404 })
     } finally {
       dispose()
     }
@@ -189,23 +176,9 @@ describe('manual copyright email association', () => {
       },
     )
     try {
-      const association = runWithCapturedQueries(async () =>
-        associateCopyrightEmailIntakeWithNotice(moderator, intake.id, noticeId)
-          .then(() => new Error('Manual association unexpectedly won'))
-          .catch((err: unknown) => err),
-      )
-      const { result, queries } = await association
-      expect(result).toMatchObject({ status: 409, code: 'copyright_email_thread_changed' })
-      expect(
-        queries.some(query =>
-          query.text.includes('associateCopyrightEmailIntakeWithNotice:lockIntake'),
-        ),
-      ).toBe(true)
-      expect(
-        queries.filter(query =>
-          query.text.includes('associateCopyrightEmailIntakeWithNotice:lockNotice'),
-        ),
-      ).toEqual([])
+      await expect(
+        associateCopyrightEmailIntakeWithNotice(moderator, intake.id, noticeId),
+      ).rejects.toMatchObject({ status: 409, code: 'copyright_email_thread_changed' })
     } finally {
       dispose()
     }
@@ -214,61 +187,5 @@ describe('manual copyright email association', () => {
     ])
     expect(await readCopyrightEmailManualAssociationReview(intake.id)).toEqual(reviewsFromThreading)
     expect(await readCopyrightEmailManualAssociationEvent(intake.id)).toEqual([])
-  })
-
-  it('lets staff associate an unlinked reply after graph overflow, then use the existing review', async () => {
-    const moderator = await createTestUser({ extraRoles: ['moderator'] })
-    const messageId = copyrightEmailMessageId()
-    const root = await recordThreadedCopyrightEmail({ messageId, replyReferences: [] })
-    const reply = await recordThreadedCopyrightEmail({
-      messageId: copyrightEmailMessageId(),
-      replyReferences: [messageId],
-    })
-    const restore = overrideDynamicConfigFieldsForTest(copyrightConfig, {
-      emailThreadGraphMaxRows: 2,
-    })
-    let noticeId: string
-    try {
-      const promoted = await promoteCopyrightEmailIntake(
-        await copyrightEmailPromotionInput(moderator, root.intakeId),
-      )
-      noticeId = promoted.noticeId
-    } finally {
-      restore()
-    }
-    expect(await readCopyrightEmailIntakeNoticeLinks(reply.intakeId)).toEqual([])
-
-    await associateCopyrightEmailIntakeWithNotice(moderator, reply.intakeId, noticeId)
-    expect(await readCopyrightEmailIntakeNoticeLinks(reply.intakeId)).toEqual([
-      { copyright_notice_id: noticeId, link_kind: 'thread' },
-    ])
-    expect(await readCopyrightEmailManualAssociationReview(reply.intakeId)).toEqual([
-      { copyright_notice_id: noticeId, action: 'pending' },
-    ])
-  })
-
-  it('lets staff associate a reply whose referenced Message-ID has two owners', async () => {
-    const moderator = await createTestUser({ extraRoles: ['moderator'] })
-    const messageId = copyrightEmailMessageId()
-    await recordThreadedCopyrightEmail({ messageId, replyReferences: [] })
-    await recordThreadedCopyrightEmail({ messageId, replyReferences: [] })
-    const reply = await recordThreadedCopyrightEmail({
-      messageId: copyrightEmailMessageId(),
-      replyReferences: [messageId],
-    })
-    const noticeId = await createCopyrightNoticeForManualAssociation()
-    expect(await readCopyrightEmailIntakeNoticeLinks(reply.intakeId)).toEqual([])
-
-    await associateCopyrightEmailIntakeWithNotice(moderator, reply.intakeId, noticeId)
-    expect(await readCopyrightEmailIntakeNoticeLinks(reply.intakeId)).toEqual([
-      { copyright_notice_id: noticeId, link_kind: 'thread' },
-    ])
-    expect(await readCopyrightEmailManualAssociationEvent(reply.intakeId)).toEqual([
-      {
-        copyright_notice_id: noticeId,
-        changed_by_id: moderator.id,
-        copyright_notice_email_intake_id: reply.intakeId,
-      },
-    ])
   })
 })

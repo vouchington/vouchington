@@ -19,7 +19,7 @@ export async function seedCopyrightDeliveryErasedSources(query: TransactionQuery
     `/* seedCopyrightDeliveryErasedSources:work */
     WITH work AS (
       INSERT INTO copyright_notice_delivery_work_items
-        (id, copyright_notice_email_intake_receipt_id, recipient_role, delivery_kind,
+        (id, copyright_notice_email_intake_id, recipient_role, delivery_kind,
          channel, idempotency_key, body_ciphertext, available_at,
          leased_at, lease_expires_at, delivery_attempted_at, attempt_count)
       SELECT id, id, 'correspondent', 'email_intake_rejected',
@@ -43,7 +43,7 @@ export async function seedCopyrightDeliveryErasedSources(query: TransactionQuery
   // guard with a retained pointer and a delivery whose transport state still matches.
   await query(
     `/* seedCopyrightDeliveryErasedSources:markers */
-    UPDATE copyright_notice_email_intake_receipts SET erased_at = CURRENT_TIMESTAMP
+    UPDATE copyright_notice_email_intakes SET erased_at = CURRENT_TIMESTAMP
     WHERE id = ANY($1::uuid[])`,
     [erasedIds],
   )
@@ -55,7 +55,8 @@ export async function seedCopyrightDeliveryErasedSources(query: TransactionQuery
   )
   await query(
     `/* seedCopyrightDeliveryErasedSources:erasedIntakes */
-    DELETE FROM copyright_notice_email_intakes WHERE id = ANY($1::uuid[])`,
+    UPDATE copyright_notice_email_intakes SET raw_storage_object_id = NULL
+    WHERE id = ANY($1::uuid[])`,
     [retiredIds],
   )
   await query(
@@ -75,8 +76,7 @@ export async function seedCopyrightDeliveryErasedSources(query: TransactionQuery
     liveId,
     seededRows: {
       copyright_notice_delivery_work_items: ids.length,
-      copyright_notice_email_intake_receipts: ids.length,
-      copyright_notice_email_intakes: ids.length - retiredIds.length,
+      copyright_notice_email_intakes: ids.length,
     },
     readClaimState: (id: string) =>
       query<{ id: string; state: string; attempt_count: number; has_lease: boolean }>(
@@ -90,6 +90,5 @@ export async function seedCopyrightDeliveryErasedSources(query: TransactionQuery
 
 export async function analyzeCopyrightDeliveryErasedSources(query: QueryExecutor): Promise<void> {
   await query(`/* analyzeCopyrightDeliverySources */
-  ANALYZE copyright_notice_delivery_work_items, copyright_notice_email_intake_receipts,
-    copyright_notice_email_intakes`)
+  ANALYZE copyright_notice_delivery_work_items, copyright_notice_email_intakes`)
 }

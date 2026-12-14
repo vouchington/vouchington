@@ -19,22 +19,20 @@ export async function runCopyrightEmailDispatchPages(
   const firstPending = email.pendingIds.slice(0, pageSize)
   const nextPending = email.pendingIds.slice(pageSize, 2 * pageSize)
   const pages = [
-    { suffix: 'first', expected: [], endId: email.firstWindowEndId, eligibilityReads: 0 },
+    { suffix: 'first', expected: [], endId: email.firstWindowEndId },
     {
       suffix: 'continuation',
       expected: firstPending,
       endId: firstPending.at(-1)!,
-      eligibilityReads: 201,
     },
     {
       suffix: 'pending-continuation',
       expected: nextPending,
       endId: nextPending.at(-1)!,
-      eligibilityReads: 101,
     },
   ]
   const cursor: { after?: string } = {}
-  for (const { suffix, expected, endId, eligibilityReads } of pages) {
+  for (const { suffix, expected, endId } of pages) {
     const scenario = `copyright-agent-dispatch-email-${suffix}`
     registerScenarioContract(scenario, {
       seededRows: email.seededRows,
@@ -42,21 +40,13 @@ export async function runCopyrightEmailDispatchPages(
         { kind: 'queryBinds', token: 'LEAST' },
         {
           kind: 'usesIndexes',
-          indexes: ['uq_copyright_notice_email_intake_parses__intake_id'],
+          indexes: ['idx_cpyrght_ntc_eml_intks__parsed_id'],
           noSort: true,
         },
         { kind: 'maxBitmapIndexRows', max: 0 },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'copyright_notice_email_intakes',
-          max: eligibilityReads,
-        },
-        {
-          kind: 'maxProcessedRows',
-          relation: 'copyright_notice_email_intake_receipts',
-          max: eligibilityReads,
-        },
-        { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intake_parses', max: 1_000 },
+        // The parsed-row walk now reads eligibility from the same row.
+        { kind: 'maxProcessedRows', relation: 'copyright_notice_email_intakes', max: 1_000 },
+        { kind: 'noSeqScan', relation: 'copyright_notices' },
       ],
     })
     await runAndCapture(

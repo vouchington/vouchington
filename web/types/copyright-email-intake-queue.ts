@@ -1,9 +1,4 @@
-export type CopyrightEmailReviewPath =
-  | 'ancestor_notice_conflict'
-  | 'duplicate_message_id'
-  | 'initial'
-  | 'matched_thread'
-  | 'unresolved_thread'
+export type CopyrightEmailReviewPath = 'initial' | 'matched_thread' | 'unresolved_thread'
 
 export type CopyrightEmailIntakeQueueItem = {
   id: string

@@ -142,7 +142,7 @@ describe('staff email queue membership follows each real writer', () => {
     await eraseCopyrightEmailIntakeThroughRetention(deleted.id)
 
     await expect(readCopyrightIntakeRetentionState(deleted.id)).resolves.toMatchObject({
-      intakeExists: false,
+      intakeExists: true,
     })
     await expect(queuedAmong(moderator, ids)).resolves.toEqual([live.id])
   })

@@ -2,7 +2,6 @@ import { readTestCopyrightDeliveryAttempts } from '@voucha/test-helpers/copyrigh
 import { describe, expect, it } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
 import { useCopyrightOperationalCursorReservation } from '@voucha/test-helpers/copyright-operational-cursor-reservation'
-import { positionCopyrightOperationalCursor } from '@voucha/test-helpers/copyright-operational-retention'
 import {
   commitCopyrightEmailReceiptErasureMarker,
   readCopyrightIntakeRetentionState,
@@ -42,7 +41,7 @@ async function declineWithFailedReply() {
 describe('unlinked source erasure during reply replay', () => {
   useCopyrightOperationalCursorReservation()
   useCopyrightEvidenceBucket()
-  it('retires the failed reply and refuses a replay once the erasure marker has committed', async () => {
+  it('refuses replay as soon as the marker commits, then retires the failed reply', async () => {
     const { intakeId, intentId } = await declineWithFailedReply()
     const currentUser = await createStaff()
     const failed = await readTestCopyrightDeliveryIntentReplayFacts(intentId)
@@ -59,9 +58,8 @@ describe('unlinked source erasure during reply replay', () => {
       state: 'failed',
       intake_source_retired_at: expect.any(Date),
     }
-    await expect(readTestCopyrightDeliveryIntentReplayFacts(intentId)).resolves.toEqual(retired)
+    await expect(readTestCopyrightDeliveryIntentReplayFacts(intentId)).resolves.toEqual(failed)
     await expect(readTestCopyrightDeliveryIntentReplayEvents(intentId)).resolves.toEqual([])
-    await positionCopyrightOperationalCursor('unlinked_email_intakes', intakeId)
     await sweepCopyrightUnlinkedEmailUntilCommitted(intakeId, {
       now: new Date(Date.now() + 91 * 86_400_000),
       retentionDays: 90,
@@ -69,7 +67,7 @@ describe('unlinked source erasure during reply replay', () => {
       maxTicks: 6,
     })
     await expect(readCopyrightIntakeRetentionState(intakeId)).resolves.toMatchObject({
-      intakeExists: false,
+      intakeExists: true,
       receiptExists: true,
     })
     await expect(readTestCopyrightDeliveryIntentReplayFacts(intentId)).resolves.toEqual(retired)

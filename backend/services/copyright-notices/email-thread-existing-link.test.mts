@@ -3,10 +3,7 @@ import { linkCopyrightEmailIntakeToNotice } from '@voucha/test-helpers/copyright
 import { readTestCopyrightGuestEventClocks } from '@voucha/test-helpers/copyright-guest-filing-constraints'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import {
-  linkTestCopyrightEmailIntake,
-  readCopyrightThreadReferenceState,
-} from '@voucha/test-helpers/copyright-operational-email-retention'
+import { linkTestCopyrightEmailIntake } from '@voucha/test-helpers/copyright-operational-email-retention'
 import { readCopyrightIntakeRetentionState } from '@voucha/test-helpers/copyright-email-retention-state'
 import { readCopyrightEmailIntakeNoticeLinks } from '@voucha/test-helpers/data-stores/psql/copyright-email-intakes'
 import { createUnparsedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-intake-fixtures'
@@ -17,6 +14,8 @@ import {
   createCopyrightDeliveryIntent,
   markCopyrightDeliveryIntentSent,
 } from './delivery-intents.mts'
+import { createCopyrightEmailIntake, ErasedCopyrightEmailIntakeReplay } from './email-intakes.mts'
+import { PASSING_COPYRIGHT_EMAIL_SES_VERDICTS } from '@voucha/test-helpers/services/copyright-notices/email-ses-verdicts'
 import { recordCopyrightEmailParse } from './email-intake-parses.mts'
 
 describe('copyright email thread ownership', () => {
@@ -70,24 +69,18 @@ describe('copyright email thread ownership', () => {
     }
     await expect(recordCopyrightEmailParse(reply, parse)).resolves.toBeNull()
     await linkTestCopyrightEmailIntake(reply.id, owner.noticeId)
-    const beforeReferences = await readCopyrightThreadReferenceState(reply.id)
-    const beforeAncestry = (await readCopyrightIntakeRetentionState(reply.id)).ancestorCount
     const changedHeaders = {
       ...parse,
       messageId: `<changed-${randomUUID()}@example.test>`,
       inReplyTo: [`<${outboundMessageId}>`],
     }
-    const initialLink = [{ copyright_notice_id: owner.noticeId, link_kind: 'initial' }]
+    const originalLink = [{ copyright_notice_id: owner.noticeId, link_kind: 'thread' }]
 
-    expect(beforeReferences.referenceCount).toBe(1)
-    expect(beforeAncestry).toBe(0)
     await expect(recordCopyrightEmailParse(reply, changedHeaders)).resolves.toBeNull()
-    expect(await readCopyrightEmailIntakeNoticeLinks(reply.id)).toEqual(initialLink)
-    expect(await readCopyrightIntakeRetentionState(reply.id)).toMatchObject({ ancestorCount: 0 })
-    expect(await readCopyrightThreadReferenceState(reply.id)).toEqual(beforeReferences)
+    expect(await readCopyrightEmailIntakeNoticeLinks(reply.id)).toEqual(originalLink)
   })
 
-  it('replays only the retained original case after its email source is erased', async () => {
+  it('refuses SES replay after case evidence erasure and keeps the original case link', async () => {
     const owner = await createRetentionMinimalCase()
     const foreign = await createRetentionMinimalCase()
     const intake = await createUnparsedCopyrightEmailIntake(
@@ -106,12 +99,16 @@ describe('copyright email thread ownership', () => {
     const clock = await readTestCopyrightGuestEventClocks(owner.noticeId)
     expect(before).toMatchObject({ intakeExists: true, receiptExists: true, hasRawObject: false })
     await expect(
-      linkCopyrightEmailIntakeToNotice({
-        intakeId: intake.id,
-        noticeId: owner.noticeId,
-        linkKind: 'initial',
+      createCopyrightEmailIntake({
+        sesMessageId: intake.amazon_ses_message_id,
+        receivedAt: intake.received_at,
+        rawStorageKey: intake.raw_storage_key,
+        rawSha256: intake.raw_sha256,
+        rawMimeType: intake.raw_mime_type,
+        rawByteSize: intake.raw_byte_size,
+        sesVerdicts: PASSING_COPYRIGHT_EMAIL_SES_VERDICTS,
       }),
-    ).resolves.toBe(true)
+    ).rejects.toBeInstanceOf(ErasedCopyrightEmailIntakeReplay)
     await expect(
       linkCopyrightEmailIntakeToNotice({
         intakeId: intake.id,

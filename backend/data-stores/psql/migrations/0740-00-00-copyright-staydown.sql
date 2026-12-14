@@ -89,9 +89,9 @@ BEGIN
     WHERE entry.id = (source_row ->> 'copyright_staydown_entry_id')::uuid;
   ELSIF source_table = 'copyright_notice_email_intake_reviews' THEN
     SELECT link.copyright_notice_id INTO case_id
-    FROM copyright_notice_email_intake_notice_links link
-    WHERE link.copyright_notice_email_intake_id =
-      (source_row ->> 'copyright_notice_email_intake_receipt_id')::uuid;
+    FROM copyright_notice_email_intakes link
+    WHERE link.id =
+      (source_row ->> 'copyright_notice_email_intake_id')::uuid;
   ELSIF source_table = 'copyright_notice_delivery_recipients' THEN
     SELECT work_item.copyright_notice_id INTO case_id
     FROM copyright_notice_delivery_work_items work_item
@@ -177,7 +177,7 @@ BEGIN
     'copyright_notice_submissions', 'copyright_notice_submission_assessments',
     'copyright_notice_legal_hold_assessments', 'copyright_notice_legal_hold_resolutions',
     'copyright_notice_action_work_items', 'copyright_notice_deadlines',
-    'copyright_notice_email_intake_notice_links', 'copyright_repeat_infringer_incidents',
+    'copyright_repeat_infringer_incidents',
     'copyright_notice_delivery_work_items', 'copyright_notice_guest_capabilities',
     'copyright_notice_email_correspondence_reviews',
     'copyright_notice_target_images', 'copyright_notice_form_screenings',
@@ -200,3 +200,11 @@ COMMENT ON COLUMN copyright_staydown_matches.match_kind IS 'exact (same SHA-256)
 COMMENT ON COLUMN copyright_staydown_matches.hamming_distance IS 'Bit difference between the two perceptual hashes; 0 for an exact match.';
 COMMENT ON COLUMN copyright_staydown_matches.reviewed_at IS 'When a moderator marked the match reviewed; null while it waits in the staff queue.';
 COMMENT ON COLUMN copyright_staydown_matches.reviewed_by_id IS 'The moderator who reviewed the match; null while unreviewed or once that account is erased.';
+
+CREATE TRIGGER trigger_copyright_email_intake_thread_blocker_generation
+  AFTER UPDATE OF copyright_notice_id, correspondence_action ON copyright_notice_email_intakes
+  FOR EACH ROW WHEN (
+    OLD.copyright_notice_id IS DISTINCT FROM NEW.copyright_notice_id
+    OR OLD.correspondence_action IS DISTINCT FROM NEW.correspondence_action
+  )
+  EXECUTE FUNCTION fn_update_copyright_thread_blocker_generation();

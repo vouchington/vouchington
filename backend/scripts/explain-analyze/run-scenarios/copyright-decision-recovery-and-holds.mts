@@ -60,19 +60,13 @@ async function captureRecoveryPage(
       },
       {
         kind: 'maxProcessedRows',
-        relation: 'copyright_notice_email_intake_notice_links',
-        max: emailRows,
-      },
-      {
-        kind: 'maxProcessedRows',
-        relation: 'copyright_notice_email_intake_receipts',
+        relation: 'copyright_notice_email_intakes',
         max: emailRows,
       },
       { kind: 'maxInputRows', nodeType: 'Sort', max: 0 },
       { kind: 'noSeqScan', relation: 'copyright_notice_form_intakes' },
       { kind: 'noSeqScan', relation: 'copyright_notice_form_intake_reviews' },
-      { kind: 'noSeqScan', relation: 'copyright_notice_email_intake_notice_links' },
-      { kind: 'noSeqScan', relation: 'copyright_notice_email_intake_receipts' },
+      { kind: 'noSeqScan', relation: 'copyright_notice_email_intakes' },
     ],
   })
   let endCursor: string | null = null

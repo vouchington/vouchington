@@ -46,7 +46,6 @@ export const DEFAULT_DATA_RETENTION_CONFIG = {
   copyright_delivery_attempt_days: 180,
   copyright_guest_capability_days: 90,
   copyright_unlinked_email_intake_days: 90,
-  copyright_email_thread_reply_days: 180,
   copyright_ai_run_days: 90,
   copyright_trusted_flagger_change_retention_days:
     COPYRIGHT_TRUSTED_FLAGGER_CHANGE_RETENTION_DAYS.default,
@@ -82,7 +81,6 @@ export const DATA_RETENTION_MAX_VALUES: DataRetentionConfig = {
   copyright_delivery_attempt_days: 3_650,
   copyright_guest_capability_days: 3_650,
   copyright_unlinked_email_intake_days: 3_650,
-  copyright_email_thread_reply_days: 3_650,
   copyright_ai_run_days: 3_650,
   copyright_trusted_flagger_change_retention_days:
     COPYRIGHT_TRUSTED_FLAGGER_CHANGE_RETENTION_DAYS.maximum,

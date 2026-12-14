@@ -27,14 +27,6 @@
     "routes": ["POST /api/v1/topics/:referralProgramId/referral-program/validations"]
   },
   {
-    "annotation": "associateCopyrightEmailIntakeWithNotice:decision",
-    "maxCount": null,
-    "reason": "Manual association rereads link and review state after the intake row lock and again after the notice row lock, so a link or review committed while it waited rejects the association",
-    "permanent": true,
-    "code": "backend/services/copyright-notices/email-manual-association.mts:52",
-    "routes": ["POST /api/v1/copyright-email-intakes/:id/notice-associations"]
-  },
-  {
     "annotation": "canViewPostsBatch",
     "maxCount": null,
     "reason": "The voter visibility precheck admits the ballot; after the vote commits, one batched anonymous visibility check gates the conditional federated Like or UndoLike for the voted post and root. It cannot reuse the voter's access result or move before the commit",

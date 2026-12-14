@@ -5,8 +5,7 @@ import { seedUser } from '../run-support.mts'
 import { seedUuidAtTimestamp } from './common.mts'
 export const RECOVERY_ANALYZE_SQL = `/* analyzeCopyrightDecisionRecovery */
   ANALYZE copyright_notices, copyright_notice_submissions, copyright_notice_form_intakes,
-    copyright_notice_form_intake_reviews, copyright_notice_email_intake_receipts,
-    copyright_notice_email_intake_notice_links`
+    copyright_notice_form_intake_reviews, copyright_notice_email_intakes`
 
 const RECOVERY_ASSESSED_PER_ARM = 8_000
 const RECOVERY_UNASSESSED_PER_ARM = 1_500
@@ -46,7 +45,6 @@ export async function seedCopyrightDecisionRecovery(transaction: TransactionQuer
   const emailNotices = [...interleavedEmailNotices, ...tailEmailNotices]
   const emailSubs = [...interleavedEmailSubs, ...tailEmailSubs]
   const emailReceipts = makeTimestampedIds(baseMs + 800_000, emailNotices.length)
-  const emailLinks = makeTimestampedIds(baseMs + 900_000, emailNotices.length)
   const emailAssessIds = makeTimestampedIds(baseMs + 1_000_000, RECOVERY_ASSESSED_PER_ARM)
   const mediaTypeId = await upsertMediaTypes('message/rfc822', { query: transaction })
 
@@ -99,29 +97,17 @@ export async function seedCopyrightDecisionRecovery(transaction: TransactionQuer
     [emailReceipts],
   )
   await transaction(
-    `/* seedRec:receipts */ INSERT INTO copyright_notice_email_intake_receipts
-      (id, amazon_ses_message_id, raw_byte_size, raw_sha256, raw_storage_key_sha256, review_decision,
-        reviewed_at, reviewed_by_id, review_rationale_ciphertext, review_retirement_check_at)
-      SELECT id, 'explain-rec-' || id::text, 1024, sha256(uuid_send(id)), sha256(uuid_send(id)), 'approved',
-        CURRENT_TIMESTAMP - interval '4 days', $2::uuid, 'v1:rat', CURRENT_TIMESTAMP + interval '30 days'
-      FROM unnest($1::uuid[]) AS t(id)`,
-    [emailReceipts, seedUser.id],
-  )
-  await transaction(
     `/* seedRec:emailIntakes */ INSERT INTO copyright_notice_email_intakes
-      (id, amazon_ses_message_id, received_at, raw_storage_object_id, raw_sha256, raw_media_type_id,
-        raw_byte_size, spf_verdict, dkim_verdict, dmarc_verdict, spam_verdict, virus_verdict)
+      (id, amazon_ses_message_id, received_at, raw_storage_object_id, raw_sha256, raw_storage_key_sha256,
+       raw_media_type_id, raw_byte_size, spf_verdict, dkim_verdict, dmarc_verdict, spam_verdict, virus_verdict,
+       review_decision, reviewed_at, reviewed_by_id, review_rationale_ciphertext, review_retirement_check_at,
+       copyright_notice_id, link_kind)
       SELECT id, 'explain-rec-' || id::text, CURRENT_TIMESTAMP - interval '5 days', id, sha256(uuid_send(id)),
-        $2::bigint, 1024, 'pass', 'pass', 'pass', 'pass', 'pass'
-      FROM unnest($1::uuid[]) AS t(id)`,
-    [emailReceipts, mediaTypeId],
-  )
-  await transaction(
-    `/* seedRec:emailLinks */ INSERT INTO copyright_notice_email_intake_notice_links
-      (id, copyright_notice_email_intake_id, copyright_notice_id, link_kind)
-      SELECT id, receipt_id, notice_id, 'initial'
-      FROM unnest($1::uuid[], $2::uuid[], $3::uuid[]) AS t(id, receipt_id, notice_id)`,
-    [emailLinks, emailReceipts, emailNotices],
+        sha256(convert_to('explain-rec/' || id::text, 'UTF8')), $3::bigint, 1024, 'pass', 'pass',
+        'pass', 'pass', 'pass', 'approved', CURRENT_TIMESTAMP - interval '4 days', $4::uuid,
+        'v1:rat', CURRENT_TIMESTAMP + interval '30 days', notice_id, 'initial'
+      FROM unnest($1::uuid[], $2::uuid[]) AS t(id, notice_id)`,
+    [emailReceipts, emailNotices, mediaTypeId, seedUser.id],
   )
   await transaction(
     `/* seedRec:extraStaff */ INSERT INTO copyright_notice_submissions
@@ -178,8 +164,7 @@ export async function seedCopyrightDecisionRecovery(transaction: TransactionQuer
       copyright_notice_submissions: formSubs.length + emailSubs.length + RECOVERY_EXTRA_STAFF,
       copyright_notice_form_intakes: formNotices.length,
       copyright_notice_form_intake_reviews: formNotices.length,
-      copyright_notice_email_intake_receipts: emailNotices.length,
-      copyright_notice_email_intake_notice_links: emailNotices.length,
+      copyright_notice_email_intakes: emailNotices.length,
     },
   }
 }
