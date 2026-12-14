@@ -1942,6 +1942,28 @@
   rule: test-no-dependency-pins
   scope: repository
 
+- name: tests and test helpers avoid oversized inline fixtures
+  rule: test-fixture-size-cap
+  scope: repository
+  options:
+    threshold: 1000
+    exemptions: [1536]
+    eachCalls: [it.each, test.each]
+    eachTableMode: all-elements
+    scopes:
+      tests:
+        - '**/*.test.ts'
+        - '**/*.test.tsx'
+        - '**/*.test.mts'
+        - '**/*.spec.ts'
+        - '**/*.spec.tsx'
+        - '**/*.spec.mts'
+      helpers:
+        - '**/test-helpers/**/*.ts'
+        - '**/test-helpers/**/*.mts'
+        - 'test-helpers/**/*.ts'
+        - 'test-helpers/**/*.mts'
+
 - name: composite-action steps use only supported keys
   rule: github-actions-composite-step-schema
   scope: repository

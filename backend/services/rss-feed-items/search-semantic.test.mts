@@ -16,7 +16,7 @@ import { upsertRssFeedItems } from './upsert.mts'
 
 // Query and fixture vectors stay distinct so HNSW traversal remains realistic.
 const MOCK_EMBEDDING = makeRandomEmbedding()
-const TIE_QUERY_EMBEDDING = [1, ...Array<number>(1535).fill(0)]
+const TIE_QUERY_EMBEDDING = Array.from({ length: 1536 }, (_, index) => (index === 0 ? 1 : 0))
 const ZERO_EMBEDDING = Array<number>(1536).fill(0)
 const getCachedSearchEmbeddingMock = vi.fn<VitestLooseMock>()
 const dependencies = { getCachedSearchEmbedding: getCachedSearchEmbeddingMock }
