@@ -1591,18 +1591,6 @@
       "count": 1
     },
     {
-      "file": "backend/services/classifiers/topic-relation-facts.mts",
-      "key": "71987adbe2268aa8ca8d1eac480e6a2c#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
-      "file": "backend/services/classifiers/topic-relation-facts.mts",
-      "key": "87bcb06eb0d1c5a176d91d6529dd4470#1",
-      "reason": "executor SQL could not be resolved",
-      "count": 1
-    },
-    {
       "file": "backend/services/comments/ancestors.mts",
       "key": "59123c0fd20343aeadead454d68287b7#1",
       "reason": "executor SQL could not be resolved",

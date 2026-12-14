@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { v7 as uuidv7 } from 'uuid'
-import { applyFactRelationsForTest } from '../../test-helpers/data-stores/psql/classifier-runs/fact-relations.mts'
+import {
+  applyFactRelationsForTest,
+  readActiveSubjectTopicRelationsForTest,
+  readRelatedSubjectTopicIdsForTest,
+} from '../../test-helpers/data-stores/psql/classifier-runs/fact-relations.mts'
 import {
   createHumanTopicRelation,
   readLiveSubjectTopicIds,
@@ -114,5 +118,14 @@ describe('applyTopicFactRelations (real PG)', () => {
     await expect(applyFactRelationsForTest(human.id, [first], [first], subject)).rejects.toThrow(
       'require a system actor',
     )
+  })
+
+  it('refuses an invalid entity relation table name', async () => {
+    await expect(
+      readRelatedSubjectTopicIdsForTest('not_a_relation_table', uuidv7(), [uuidv7()]),
+    ).rejects.toThrow('Invalid entityRelationTable')
+    await expect(
+      readActiveSubjectTopicRelationsForTest('not_a_relation_table', uuidv7(), [uuidv7()]),
+    ).rejects.toThrow('Invalid entityRelationTable')
   })
 })
