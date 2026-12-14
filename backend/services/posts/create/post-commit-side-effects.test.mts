@@ -29,7 +29,7 @@ describe('applyPostCommitSideEffects', () => {
     expect(Boolean(post.slug)).toBe(hasSlug)
     const input = { post }
     const original = entitiesListeners.add
-    const calls: unknown[] = []
+    const calls = vi.fn<(data: unknown) => void>()
     const spy = vi.spyOn(entitiesListeners, 'add').mockImplementation((name, data, options) => {
       if (
         name === ENTITY_LISTENERS_POST_CREATED_JOB.name &&
@@ -38,12 +38,12 @@ describe('applyPostCommitSideEffects', () => {
         'id' in data &&
         data.id === input.post.id
       )
-        calls.push(data)
+        calls(data)
       return original.call(entitiesListeners, name, data, options)
     })
     onTestFinished(() => spy.mockRestore())
     await applyPostCommitSideEffects(input)
-    expect(calls).toEqual([{ id: input.post.id }])
+    expect(calls).toHaveBeenCalledExactlyOnceWith({ id: input.post.id })
   })
 
   it('settles both started bloom and listener operations before returning', async () => {

@@ -55,7 +55,7 @@ describe('create.link-post-crawl', () => {
       url: `https://example.com/${randomUUID()}`,
     })
     expect(post.url_id).toBeTruthy()
-    ownedUrlIds.push(post.url_id!)
+    ownedUrlIds = [post.url_id!]
 
     expect(await crawledUrlIds(ownedUrlIds)).toContain(post.url_id)
   })
@@ -64,7 +64,7 @@ describe('create.link-post-crawl', () => {
     const canonicalUrlId = await createTestUrlWithHostname()
     const { urlString } = await createTestRedirectUrl({ canonicalUrlId })
     const sourceUrlId = (await getUrlByAnyCached(urlString))!.id
-    ownedUrlIds.push(canonicalUrlId, sourceUrlId)
+    ownedUrlIds = [canonicalUrlId, sourceUrlId]
 
     const post = await createPost(user, WEB_PROVENANCE, {
       post_type: 'link',
@@ -86,7 +86,7 @@ describe('create.link-post-crawl', () => {
     const { urlString } = await createTestRedirectUrl({ canonicalUrlId })
     const sourceUrlId = (await getUrlByAnyCached(urlString))!.id
     const otherUrlId = await createTestUrlWithHostname()
-    ownedUrlIds.push(canonicalUrlId, sourceUrlId, otherUrlId)
+    ownedUrlIds = [canonicalUrlId, sourceUrlId, otherUrlId]
     const post = await createPost(user, WEB_PROVENANCE, { post_type: 'link', url: urlString })
     const relation = getEntityRelationMetadataOrThrow({
       subjectType: 'post',
@@ -103,7 +103,7 @@ describe('create.link-post-crawl', () => {
 
   it('AC#2: enqueues recovery crawl work for a link post created with a pre-existing url_id', async () => {
     const urlId = await createTestUrlWithHostname()
-    ownedUrlIds.push(urlId)
+    ownedUrlIds = [urlId]
     const crawled = watchRecoveryCrawl(urlId)
 
     const post = await createPost(user, WEB_PROVENANCE, {

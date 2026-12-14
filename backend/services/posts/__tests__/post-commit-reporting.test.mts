@@ -79,7 +79,7 @@ describe('post-commit failure reporting ownership', () => {
     const { post } = await createPostCompletionFixture()
     const failure = new Error('Owned update admission failure')
     const original = entitiesListeners.add
-    const admittedCalls: { name: string; data: unknown }[] = []
+    const admitted = vi.fn<(name: string, data: unknown) => void>()
     const spy = vi.spyOn(entitiesListeners, 'add')
     spy.mockImplementation((name, data, options) => {
       if (
@@ -89,7 +89,7 @@ describe('post-commit failure reporting ownership', () => {
         'id' in data &&
         data.id === post.id
       ) {
-        admittedCalls.push({ name, data })
+        admitted(name, data)
         return Promise.reject(failure)
       }
       return original.call(entitiesListeners, name, data, options)
@@ -104,12 +104,10 @@ describe('post-commit failure reporting ownership', () => {
           shouldEnqueuePostUpdated: true,
         }),
       ).resolves.toBe(post)
-      expect(admittedCalls).toEqual([
-        {
-          name: ENTITY_LISTENERS_POST_UPDATED_JOB.name,
-          data: { id: post.id, contentChanged: false },
-        },
-      ])
+      expect(admitted).toHaveBeenCalledExactlyOnceWith(ENTITY_LISTENERS_POST_UPDATED_JOB.name, {
+        id: post.id,
+        contentChanged: false,
+      })
       expect(sentryCaptureExceptionMock.mock.calls.filter(([err]) => err === failure)).toHaveLength(
         1,
       )

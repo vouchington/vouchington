@@ -35,13 +35,13 @@ describe('discuss-in-community-invariants', () => {
       const discussInCommunity = await createPost(creator, WEB_PROVENANCE, {
         title: 'Discuss source',
         markdown: 'community discussion',
-        post_type: 'discussion',
         community_id: community.id,
         parent_post_id: source.id,
         broadcast: 'everyone',
         privacy: 'public',
       })
 
+      expect(discussInCommunity.post_type).toBe('discussion')
       expect(discussInCommunity.community_id).toBe(community.id)
       expect(discussInCommunity.parent_post_id).toBe(source.id)
       expect(discussInCommunity.root_post_id).toBeNull()

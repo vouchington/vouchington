@@ -53,7 +53,7 @@ export const preparePostWithCommunityReviews = async (
   let resolvedUrlStrings: string[] = []
   let resolvedUrlHostnameId: string | undefined
   let sourceUrlId: string | undefined
-  let updates: CreatePostInput = input
+  let updates: CreatePostInput = { ...input, post_type: defaults.postType }
   const delegated = options.delegated
   const cooldownEnabled = !options.query && postTypeCooldownApplies(defaults.postType)
   const createInTransaction = async (query: TransactionQuery) => {
@@ -68,7 +68,7 @@ export const preparePostWithCommunityReviews = async (
     const queryOptions = { query }
     if (delegated) await assertDelegatedPostActorActive(creator.id, queryOptions)
     const delegatedParent = delegated
-      ? await prepareDelegatedCreateScope(query, creator, input, defaults.postType)
+      ? await prepareDelegatedCreateScope(query, creator, updates, defaults.postType)
       : undefined
     if (defaults.postType === 'link' && updates.url && !updates.url_id) {
       if (assessment && 'err' in assessment) throw assessment.err

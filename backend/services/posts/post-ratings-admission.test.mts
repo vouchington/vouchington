@@ -68,7 +68,7 @@ describe.each(['entity', 'rss'] as const)('post-rating %s admission', port => {
                 'rssFeedId' in data &&
                 data.rssFeedId === feed?.id,
             )
-      const siblingAdmissions: ReturnType<typeof entitiesListeners.add>[] = []
+      const recordSibling = vi.fn<(admission: ReturnType<typeof entitiesListeners.add>) => void>()
       const originalAdd = entitiesListeners.add
       const siblingSpy =
         port === 'rss'
@@ -81,7 +81,7 @@ describe.each(['entity', 'rss'] as const)('post-rating %s admission', port => {
                 'id' in data &&
                 data.id === post.id
               )
-                siblingAdmissions.push(admission)
+                recordSibling(admission)
               return admission
             })
           : undefined
@@ -99,7 +99,7 @@ describe.each(['entity', 'rss'] as const)('post-rating %s admission', port => {
             await operation?.catch(() => undefined)
             if (entered) await removeEnqueuedJobs([gate.admitted.catch(() => [])], name)
             await removeEnqueuedJobs(
-              siblingAdmissions.map(admission => admission.catch(() => [])),
+              recordSibling.mock.calls.map(([admission]) => admission.catch(() => [])),
               ENTITY_LISTENERS_POST_UPDATED_JOB.name,
             )
           } finally {
@@ -139,7 +139,7 @@ describe.each(['entity', 'rss'] as const)('post-rating %s admission', port => {
               ],
         )
         expect(settled).toBe(false)
-        expect(siblingAdmissions).toHaveLength(port === 'rss' ? 1 : 0)
+        expect(recordSibling).toHaveBeenCalledTimes(port === 'rss' ? 1 : 0)
 
         gate.release()
         const admitted = await gate.admitted
@@ -153,7 +153,7 @@ describe.each(['entity', 'rss'] as const)('post-rating %s admission', port => {
             name,
             data: port === 'entity' ? { id: post.id } : { rssFeedId: feed?.id },
           },
-          ...siblingAdmissions.map(admission => ({
+          ...recordSibling.mock.calls.map(([admission]) => ({
             queue: entitiesListeners,
             admission,
             name: ENTITY_LISTENERS_POST_UPDATED_JOB.name,
