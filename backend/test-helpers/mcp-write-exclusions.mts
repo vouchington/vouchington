@@ -17,6 +17,21 @@ export const writeExclusions: readonly WriteExclusion[] = [
   ...accountExclusions,
   ...exclusions(
     'recorded-no-tool',
+    'Classifier evaluation management is limited to the admin and moderator web workspaces.',
+    [
+      'POST /evals',
+      'PATCH /evals/:setId',
+      'DELETE /evals/:setId',
+      'POST /evals/:setId/cases',
+      'PATCH /evals/:setId/cases/:caseId',
+      'DELETE /evals/:setId/cases/:caseId',
+      'POST /evals/:setId/runs',
+      'POST /evals/:setId/runs/:runId/:promptId/promote',
+      'POST /evals/:setId/runs/:runId/:promptId/thresholds',
+    ],
+  ),
+  ...exclusions(
+    'recorded-no-tool',
     'Only the first-party series management list issues viewer-specific IDs. MCP has no corresponding list.',
     ['DELETE /my/experience-series/:id/:predicate'],
   ),
