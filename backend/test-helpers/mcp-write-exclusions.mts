@@ -17,6 +17,11 @@ export const writeExclusions: readonly WriteExclusion[] = [
   ...accountExclusions,
   ...exclusions(
     'recorded-no-tool',
+    'Only administrators in the web evaluation workspace can confirm pairs and apply embedding thresholds.',
+    ['POST /embedding-calibration'],
+  ),
+  ...exclusions(
+    'recorded-no-tool',
     'Classifier evaluation management is limited to the admin and moderator web workspaces.',
     [
       'POST /evals',
