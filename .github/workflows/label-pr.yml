@@ -18,6 +18,6 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
-    uses: vouchington/vouchington-tooling/.github/workflows/label-pr.yml@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
+    uses: vouchington/vouchington-tooling/.github/workflows/label-pr.yml@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
     with:
       configuration-path: .github/labeler.yml

@@ -67,7 +67,7 @@ jobs:
           fetch-depth: 1
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
@@ -349,7 +349,7 @@ jobs:
         if: ${{ inputs.publish_coverage }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
         with:
           suite: backend-shard-${{ matrix.shard }}
       - name: Upload full backend-shard-${{ matrix.shard }} LCOV to GitHub (attempt 2)
@@ -357,7 +357,7 @@ jobs:
         if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
         with:
           suite: backend-shard-${{ matrix.shard }}
           name-suffix: -retry
@@ -454,7 +454,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout-4.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@bb6977d8821e9bb44549b2d9cd82a98bd2639618 # v5.0.3
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
