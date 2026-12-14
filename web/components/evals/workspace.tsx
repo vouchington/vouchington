@@ -105,19 +105,23 @@ export function EvalWorkspace({ initial, communityId }: Props) {
                 change(() => evals.floor(suite.id, Number(data.get('floor'))), 'Precision updated.')
               }
             >
-              <Label>
-                Minimum precision{' '}
-                <Input
-                  name='floor'
-                  type='number'
-                  min='0'
-                  max='1'
-                  step='0.0001'
-                  defaultValue={suite.precision_floor}
-                  required
-                />
-              </Label>
-              <Button type='submit'>Save minimum</Button>
+              {suite.grader_kind === 'classifier' && (
+                <>
+                  <Label>
+                    Minimum precision{' '}
+                    <Input
+                      name='floor'
+                      type='number'
+                      min='0'
+                      max='1'
+                      step='0.0001'
+                      defaultValue={suite.precision_floor}
+                      required
+                    />
+                  </Label>
+                  <Button type='submit'>Save minimum</Button>
+                </>
+              )}
               <Button
                 type='button'
                 onClick={() => change(() => evals.archive(suite.id), 'Set archived.')}
@@ -134,13 +138,16 @@ export function EvalWorkspace({ initial, communityId }: Props) {
               change={change}
             />
           )}
-          {write && workspace.slot && (workspace.administrator || suite.prompt_id) && (
-            <AddCase
-              key={`add-${suite.id}`}
-              pilot={!workspace.administrator}
-              add={model.addCase}
-            />
-          )}
+          {write &&
+            suite.grader_kind === 'classifier' &&
+            workspace.slot &&
+            (workspace.administrator || suite.prompt_id) && (
+              <AddCase
+                key={`add-${suite.id}`}
+                pilot={!workspace.administrator}
+                add={model.addCase}
+              />
+            )}
           <h3 className='font-semibold'>Cases</h3>
           {selection.examples.results.map(example => (
             <CaseRow

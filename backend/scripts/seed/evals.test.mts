@@ -31,6 +31,7 @@ describe('seedGoldenEvals', () => {
       expect.objectContaining({
         id: ids['autotagger-agent'],
         classifier: 'autotagger-agent',
+        grader_kind: 'topics',
         has_cases: true,
         prompt_id: expect.any(String),
         can_calibrate: false,

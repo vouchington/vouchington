@@ -80,6 +80,7 @@ describe('moderator evaluations', () => {
       precision_floor: 0.8,
       has_cases: true,
       personal_allowed: true,
+      grader_kind: 'classifier',
       can_calibrate: false,
     }
     const pageInfo = { has_next_page: false, start_cursor: null, end_cursor: null }

@@ -27,7 +27,7 @@ export function RunControls({
     <div className='space-y-3'>
       {blocked && <p>{blocked}</p>}
       {!active && <p>No active prompt for this classifier.</p>}
-      {!suite.has_cases && <p>Add a case to start a run.</p>}
+      {!suite.has_cases && suite.grader_kind === 'classifier' && <p>Add a case to start a run.</p>}
       {!blocked && suite.has_cases && (active || suite.versions.length > 0) && (
         <form
           className='flex flex-wrap items-center gap-2'

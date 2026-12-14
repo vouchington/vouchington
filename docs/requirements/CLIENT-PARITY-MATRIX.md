@@ -1124,7 +1124,7 @@ are pending on Swift and .NET (`pending: true`).
 - Admin sets, cases, prompt comparisons, threshold calibration and promotion are web-only for Swift and .NET under the admin eval flag.
 - Community sets, pilots, quota and personal runs are web-only for Swift and .NET under the moderator eval flag.
 
-The new operations under `/api/v1/evals` leave existing client payloads unchanged.
+GET `/api/v1/evals` includes `grader_kind` for each suite. Global topic suites support runs on seeded cases. The classifier case form and threshold controls apply only to classifier suites. Swift and .NET support remains pending.
 
 ### Embedding calibration
 

@@ -66,20 +66,22 @@ export function History({ model }: { model: Model }) {
           />
           {report.run.arms.map((arm, i) => (
             <div key={arm.prompt_version_id}>
-              <Button
-                type='button'
-                onClick={() =>
-                  perform(async () =>
-                    setReport({
-                      ...report,
-                      prompt: arm.prompt_version_id,
-                      curve: await evals.curve(suite.id, report.run.id, arm.prompt_version_id),
-                    }),
-                  )
-                }
-              >
-                Thresholds · {arm.model} · Arm {i + 1}
-              </Button>
+              {suite.grader_kind === 'classifier' && (
+                <Button
+                  type='button'
+                  onClick={() =>
+                    perform(async () =>
+                      setReport({
+                        ...report,
+                        prompt: arm.prompt_version_id,
+                        curve: await evals.curve(suite.id, report.run.id, arm.prompt_version_id),
+                      }),
+                    )
+                  }
+                >
+                  Thresholds · {arm.model} · Arm {i + 1}
+                </Button>
+              )}
               {write &&
                 global &&
                 arm.is_production_equivalent &&

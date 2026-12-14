@@ -5,6 +5,7 @@ export type Page<T> = {
 export type Suite = {
   id: string
   classifier: string
+  grader_kind: 'classifier' | 'topics'
   created_at: string
   prompt_id: string | null
   versions: { id: string; created_at: string }[]

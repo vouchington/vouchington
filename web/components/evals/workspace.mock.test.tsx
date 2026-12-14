@@ -24,6 +24,7 @@ const workspace = {
       versions: [{ id: 'draft', created_at }],
       precision_floor: 0.9,
       has_cases: true,
+      grader_kind: 'classifier',
       can_calibrate: true,
     },
   ],
@@ -106,6 +107,30 @@ describe('admin evaluations', () => {
   beforeEach(() => {
     mockOnError.mockReset()
     mockOnSuccess.mockReset()
+  })
+  it('runs topic cases without offering classifier inputs or thresholds', async () => {
+    get.mockImplementation(async (path: string) =>
+      path === root
+        ? {
+            ...workspace,
+            results: [
+              {
+                ...workspace.results[0],
+                classifier: 'autotagger-agent',
+                grader_kind: 'topics',
+                can_calibrate: false,
+              },
+            ],
+          }
+        : responses[path],
+    )
+    render(await AdminEvalsPage())
+    await click(/^autotagger-agent/)
+    expect(screen.getByRole('button', { name: 'Start full run' })).toBeEnabled()
+    expect(screen.queryByLabelText(/Classifier question/)).toBeNull()
+    expect(screen.queryByLabelText(/Minimum precision/)).toBeNull()
+    await click(/Full run · completed/)
+    expect(screen.queryByRole('button', { name: /Thresholds/ })).toBeNull()
   })
   it('edits examples and resets expected answers only after saving', async () => {
     await open()
