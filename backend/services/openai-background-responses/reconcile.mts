@@ -56,8 +56,10 @@ async function recordBestEffort(
   usage: OpenAIUsageLike,
   response: TerminalResponse,
 ): Promise<void> {
+  const replayId = candidate.responseId.trim()
   try {
     await recordAiUsage({
+      ...(replayId.length >= 1 && replayId.length <= 100 ? { replayResponseId: replayId } : {}),
       agentSlug: candidate.agentSlug,
       promptVersionId: candidate.promptVersionId,
       resolvedModel: candidate.resolvedModel,

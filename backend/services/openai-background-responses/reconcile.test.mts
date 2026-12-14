@@ -8,6 +8,7 @@ import {
   makeSdkTextResponse,
 } from '@voucha/test-helpers/modules/openai-utils/responses'
 import { Responses, type Response } from 'openai/resources/responses/responses'
+import { recordAiUsage } from '@services/ai-usage'
 import { withReservedAiUsageDay } from '@voucha/test-helpers/with-reserved-ai-usage-day'
 import { reconcileBackgroundResponse } from './reconcile.mts'
 
@@ -113,4 +114,42 @@ describe('saved background response reconciliation', () => {
     retrieve.mockRejectedValueOnce(failure)
     await expect(reconcileBackgroundResponse(candidate(), 'worker')).rejects.toBe(failure)
   })
+
+  it.each(['usage-first', 'reconcile-first'] as const)(
+    'deduplicates recovered usage across normal billing (%s)',
+    async order =>
+      withReservedAiUsageDay(1_000_000, async () => {
+        const row = { ...candidate(), agentSlug: `eval-judge-${randomUUID()}` }
+        const usage = makeUsage()
+        retrieve.mockResolvedValueOnce(makeSdkTextResponse('done', { id: row.responseId, usage }))
+        const recordNormal = () =>
+          recordAiUsage({
+            replayResponseId: row.responseId,
+            agentSlug: row.agentSlug,
+            provider: 'openai',
+            transport: 'direct',
+            model: 'gpt-6-luna',
+            serviceTier: 'standard',
+            usage: {
+              inputTokens: 11,
+              cacheReadTokens: 0,
+              cacheWrite5mTokens: 0,
+              cacheWrite1hTokens: 0,
+              outputTokens: 7,
+              reasoningOutputTokens: 0,
+            },
+            createdAt: row.createdAt,
+          })
+        if (order === 'usage-first') {
+          await recordNormal()
+          await reconcileBackgroundResponse(row, 'worker')
+        } else {
+          await reconcileBackgroundResponse(row, 'worker')
+          await recordNormal()
+        }
+        await expect(
+          countAiUsageRecordsForAgent(row.agentSlug, { inputTokens: 11, outputTokens: 7 }),
+        ).resolves.toBe(1)
+      }),
+  )
 })
