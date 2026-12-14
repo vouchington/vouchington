@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createJsonProvider } from './json-provider.mts'
 
 const replay = await vi.hoisted(async () => {
-  const { createProviderReplay } = await import('vouchington-tooling/provider-replay')
+  const { createProviderReplay } = await import('@vouchington/server-utils/provider-replay')
   return createProviderReplay()
 })
 vi.mock(import('openai'), async importOriginal => {
   const actual = await importOriginal()
-  const { replayClient } = await import('vouchington-tooling/provider-replay')
+  const { replayClient } = await import('@vouchington/server-utils/provider-replay')
   return { ...actual, default: replayClient(actual.default, replay) }
 })
 
