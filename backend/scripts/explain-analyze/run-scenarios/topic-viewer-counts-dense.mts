@@ -1,5 +1,6 @@
 import { getTopicsWorkLimit, topicsWorkConfig } from '@services/topics/work-limits'
 import { getTopicViewerCounts } from '@services/topics/metrics'
+import { viewerAliasIndexRead } from '../plan-custom/topic-viewer-bounded-inputs.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import {
@@ -22,6 +23,7 @@ export async function runDenseTopicViewerCountsScenario(): Promise<void> {
       { kind: 'maxProcessedRows', relation: 'posts', max: 7_000 },
       { kind: 'maxProcessedRows', relation: 'post_review_topic_ratings', max: 2_001 },
       { kind: 'maxProcessedRows', relation: 'post_experience_topics', max: 2_001 },
+      viewerAliasIndexRead,
       { kind: 'custom', name: 'topicViewerBoundedInputs' },
     ],
     seededRows: {

@@ -1,3 +1,4 @@
+import { aliasPostIndex } from './post-alias-indexes.mts'
 import assert from 'node:assert/strict'
 import type { TransactionQuery } from '@data-stores/psql'
 import { unlinkTopicAlias } from '@services/topics/delete-topic-aliases'
@@ -35,6 +36,7 @@ export async function captureAliasUnlinkControlScenarios(
   registerScenarioContract('publication-alias-unlink-next-page', {
     expectations: [
       { kind: 'maxProcessedRows', relation: 'post_topic_alias_sources', max: 1 },
+      { kind: 'usesIndexes', indexes: [aliasPostIndex] },
       { kind: 'maxProcessedRows', relation: 'relation__post__category__topic_alias', max: 1 },
       { kind: 'maxProcessedRows', relation: 'rss_feed_item_categories', max: 1 },
       {
@@ -58,6 +60,7 @@ export async function captureAliasUnlinkControlScenarios(
   registerScenarioContract('publication-alias-unlink-hashtag-finalize-guard', {
     expectations: [
       { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 2 },
+      { kind: 'usesIndexes', indexes: [aliasPostIndex] },
       { kind: 'maxProcessedRows', relation: 'relation__post__category__topic_alias', max: 1 },
       { kind: 'maxProcessedRows', relation: 'rss_feed_item_categories', max: 1 },
       {

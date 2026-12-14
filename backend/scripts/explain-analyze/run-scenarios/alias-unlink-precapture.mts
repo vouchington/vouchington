@@ -1,3 +1,4 @@
+import { aliasPostIndex } from './post-alias-indexes.mts'
 import assert from 'node:assert/strict'
 import { beginTransaction, write } from '@data-stores/psql'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -45,7 +46,7 @@ const phases = [
   {
     phase: 'post_relations',
     relation: 'relation__post__category__topic_alias',
-    index: 'relation__post__category__topic_alias__object_id_subject_id_idx',
+    index: aliasPostIndex,
     deleteName: 'deletePostRelations remove',
     key: 'postIds',
   },
@@ -65,7 +66,6 @@ const phases = [
   },
 ] as const
 
-/** Capture the actual bounded pre-read and conditional write for each unlink phase. */
 export async function captureAliasUnlinkPrecaptureScenarios(): Promise<void> {
   let restore: (() => void) | undefined
   try {
@@ -167,6 +167,7 @@ export async function captureAliasUnlinkPrecaptureScenarios(): Promise<void> {
       expectations: [
         { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 2 },
         { kind: 'maxProcessedRows', relation: 'post_topic_alias_sources', max: 1 },
+        { kind: 'usesIndexes', indexes: [aliasPostIndex] },
         { kind: 'maxProcessedRows', relation: 'relation__post__category__topic_alias', max: 1 },
         { kind: 'maxProcessedRows', relation: 'rss_feed_item_categories', max: 1 },
         {

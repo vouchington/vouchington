@@ -115,16 +115,19 @@ export function appendEligiblePostsSelect(
         JOIN excluded_topics ON excluded_topics.topic_id = post_review_topic_ratings.topic_id
         WHERE post_review_topic_ratings.post_id = posts.id
       )
-      AND NOT EXISTS (
-        SELECT 1
-        FROM `)
+      -- Keep the alias exclusion on this delivery. A plain anti-join can hash
+      -- every post's aliases before checking the first delivery.
+      AND (NOT EXISTS (SELECT 1 FROM excluded_topics) OR NOT COALESCE((
+        SELECT TRUE FROM `)
     .append(POST_TOPIC_ALIAS_CATEGORY_RELATION_TABLE).append(sql` post_alias
-        JOIN topic_aliases ON topic_aliases.id = post_alias.object_id
-        JOIN excluded_topics ON excluded_topics.topic_id = topic_aliases.topic_id
         WHERE post_alias.subject_id = posts.id
           AND post_alias.deleted_at IS NULL
           AND post_alias.votes_score_net > 0
-      )
+          AND COALESCE((SELECT alias.topic_id FROM topic_aliases alias
+            WHERE alias.id = post_alias.object_id) IN (SELECT topic_id FROM excluded_topics), FALSE)
+        ORDER BY post_alias.created_at DESC, post_alias.object_id DESC
+        LIMIT 1
+      ), FALSE))
       AND `)
   query.append(
     includeSeriesFollowUps

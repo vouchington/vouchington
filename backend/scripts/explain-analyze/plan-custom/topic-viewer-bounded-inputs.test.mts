@@ -1,8 +1,12 @@
-import type { ExplainResult } from '@vouchington/explain-plan'
+import { collectPlanNodes, type ExplainResult } from '@vouchington/explain-plan'
 import { describe, expect, it } from 'vitest'
 import { getTopicsWorkLimit } from '@services/topics/work-limits'
 import { buildTopicViewerDiscussionInputs } from '@services/topics/metrics-viewer-discussions'
-import { assertTopicViewerInputsAreBounded } from './topic-viewer-bounded-inputs.mts'
+import { gatedRelationReads } from '../statistics-sample-guard.mts'
+import {
+  assertTopicViewerInputsAreBounded,
+  viewerAliasIndexRead,
+} from './topic-viewer-bounded-inputs.mts'
 
 type Node = Record<string, unknown>
 const specs = [
@@ -85,24 +89,25 @@ function fixture(): ExplainResult {
     timestamp: '2026-01-01T00:00:00.000Z',
   }
 }
-function nodes(result: ExplainResult): Node[] {
-  const all: Node[] = []
-  function visit(value: unknown): void {
-    if (!value || typeof value !== 'object') return
-    const node = value as Node
-    if (node['Node Type']) all.push(node)
-    if (Array.isArray(node.Plans)) node.Plans.forEach(visit)
-    visit(node.Plan)
-  }
-  visit(result.plan)
-  return all
-}
+const nodes = (result: ExplainResult): Node[] => collectPlanNodes(result.plan)
 const aliasWalk = (result: ExplainResult) =>
   nodes(result).find(node => node['Subplan Name'] === 'CTE viewer_alias_relation_key_walk')!
 
 describe('bounded viewer input plans', () => {
-  it('accepts owned raw bounds and first/next keyed seeks', () => {
-    expect(() => assertTopicViewerInputsAreBounded(fixture())).not.toThrow()
+  it('only exempts the two indexed alias seeks inside the bounded walk', () => {
+    const result = fixture()
+    const { relation, index } = viewerAliasIndexRead
+    const contract = {
+      expectations: [{ kind: 'maxProcessedRows', relation, max: 1_000 }, viewerAliasIndexRead],
+    } as const
+    const reads = nodes(result).filter(node => node['Relation Name'] === relation)
+    for (const read of reads) read['Index Name'] = index
+    expect(gatedRelationReads(result, contract)).toEqual([])
+    reads[1]!['Index Name'] = 'wrong_index'
+    expect(() => gatedRelationReads(result, contract)).toThrow(index)
+    reads[1]!['Index Name'] = index
+    ;(nodes(result)[0]!.Plans as Node[]).push({ ...reads[0] })
+    expect(() => gatedRelationReads(result, contract)).toThrow(index)
   })
   it.each(specs)('rejects %s emitting more rows than the configured input cap', cte => {
     const result = fixture()

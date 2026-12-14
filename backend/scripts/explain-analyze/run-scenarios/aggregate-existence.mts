@@ -1,3 +1,4 @@
+import { activePostAliases } from './post-alias-indexes.mts'
 import assert from 'node:assert/strict'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import { searchHostnameIdsNeedingCrawlerRefresh } from '@services/crawlers/refresh'
@@ -9,6 +10,7 @@ import { runAndCapture, seedUser } from '../run-support.mts'
 const hostnameId = seedUuid(880_000, 'ed')
 const communityId = seedUuid(880_001, 'ed')
 const postId = seedUuid(880_002, 'ed')
+const aliasPostId = seedUuid(880_004, 'ed')
 const crawlerId = seedUuid(880_003, 'ed')
 const crawlerNoiseCount = 1000
 const crawlerNoiseIds = Array.from({ length: crawlerNoiseCount }, (_, index) =>
@@ -45,9 +47,16 @@ async function seedExistenceFixtures(transaction: TransactionQuery): Promise<voi
   )
   await transaction(
     `/* seedExistencePost */ INSERT INTO posts (id, created_by_id, post_type, title, markdown, created_via, gemini_embedding_2_content_sha256, llm_moderation_content_sha256)
-    VALUES ($1::uuid, $2::uuid, 'review', 'EXPLAIN existence', 'Review text', 'system', decode(repeat('00',32),'hex'), decode(repeat('00',32),'hex'))
+    SELECT id, $2::uuid, 'review', 'EXPLAIN existence', 'Review text', 'system', decode(repeat('00',32),'hex'), decode(repeat('00',32),'hex') FROM unnest($1::uuid[]) AS input(id)
     ON CONFLICT (id) DO NOTHING`,
-    [postId, seedUser.id],
+    [[postId, aliasPostId], seedUser.id],
+  )
+  // A direct hit short-circuits the alias probe. Exercise both paths independently.
+  await transaction(
+    `/* seedExistenceAliasCategory */ INSERT INTO relation__post__category__topic_alias
+       (subject_id, object_id, votes_score_up, votes_count_up)
+     SELECT $1::uuid, id, 1, 1 FROM topic_aliases WHERE alias = 'seed-alias-0'`,
+    [aliasPostId],
   )
   await transaction(
     `/* seedExistenceCategory */ INSERT INTO relation__post__category__topic (subject_id, object_id, votes_score_up, votes_count_up)
@@ -106,6 +115,7 @@ async function captureExistenceScenarios(transaction: TransactionQuery): Promise
   registerScenarioContract('community-muted-topic-exists', {
     expectations: [
       { kind: 'maxProcessedRows', relation: 'relation__post__category__topic', max: 1 },
+      activePostAliases,
       { kind: 'maxProcessedRows', relation: 'relation__post__category__topic_alias', max: 1 },
       { kind: 'maxProcessedRows', relation: 'relation__community__mute__topic', max: 1 },
       { kind: 'maxProcessedRows', relation: 'topic_aliases', max: 1 },
@@ -114,16 +124,17 @@ async function captureExistenceScenarios(transaction: TransactionQuery): Promise
   await runAndCapture(
     'community-muted-topic-exists',
     async () => {
-      await assert.rejects(
-        () =>
-          assertCommunityPostTopicsNotMuted(
-            postId,
-            communityId,
-            { readOnly: false, query: transaction },
-            'finalized',
-          ),
-        { status: 422 },
-      )
+      for (const candidate of [postId, aliasPostId])
+        await assert.rejects(
+          () =>
+            assertCommunityPostTopicsNotMuted(
+              candidate,
+              communityId,
+              { readOnly: false, query: transaction },
+              'finalized',
+            ),
+          { status: 422 },
+        )
     },
     undefined,
     'assertCommunityPostTopicsNotMuted',

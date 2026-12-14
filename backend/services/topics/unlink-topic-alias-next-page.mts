@@ -38,8 +38,8 @@ export async function selectTopicAliasUnlinkNextPage(
       (
         SELECT 'post_relations' AS phase, relation.id::text AS page_cursor, 2 AS ord
         FROM relation__post__category__topic_alias relation
-        WHERE relation.object_id = $1::uuid
-        ORDER BY relation.subject_id
+        WHERE relation.object_id = ANY(ARRAY[$1::uuid])
+        ORDER BY relation.object_id, relation.subject_id
         LIMIT 1
       )
       UNION ALL

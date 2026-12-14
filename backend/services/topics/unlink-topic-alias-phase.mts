@@ -42,8 +42,9 @@ export async function finalizeTopicAliasUnlink(
       SET unlink_requested_at = NULL, unlink_topic_id = NULL
       WHERE id = $1::uuid
         AND unlink_requested_at IS NOT NULL
+        -- Keep object_id in the index order even for a single alias.
         AND (SELECT subject_id FROM relation__post__category__topic_alias
-          WHERE object_id = $1::uuid ORDER BY subject_id LIMIT 1) IS NULL
+          WHERE object_id = ANY(ARRAY[$1::uuid]) ORDER BY object_id, subject_id LIMIT 1) IS NULL
         AND (SELECT rss_feed_item_id FROM rss_feed_item_categories
           WHERE topic_alias_id = $1::uuid
           ORDER BY rss_feed_item_id DESC, category_identity_id DESC LIMIT 1) IS NULL
@@ -62,7 +63,7 @@ export async function finalizeTopicAliasUnlink(
       AND (SELECT post_id FROM post_topic_alias_sources
         WHERE topic_alias_id = $1::uuid ORDER BY post_id DESC, id DESC LIMIT 1) IS NULL
       AND (SELECT subject_id FROM relation__post__category__topic_alias
-        WHERE object_id = $1::uuid ORDER BY subject_id LIMIT 1) IS NULL
+        WHERE object_id = ANY(ARRAY[$1::uuid]) ORDER BY object_id, subject_id LIMIT 1) IS NULL
       AND (SELECT rss_feed_item_id FROM rss_feed_item_categories
         WHERE topic_alias_id = $1::uuid
         ORDER BY rss_feed_item_id DESC, category_identity_id DESC LIMIT 1) IS NULL

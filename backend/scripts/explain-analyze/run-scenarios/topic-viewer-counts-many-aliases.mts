@@ -1,5 +1,6 @@
 import { beginTransaction, write } from '@data-stores/psql'
 import { getTopicViewerCounts } from '@services/topics/metrics'
+import { viewerAliasIndexRead } from '../plan-custom/topic-viewer-bounded-inputs.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
 import { SEEDED_ROWS_BY_RELATION } from '../plan-seeded-rows.mts'
@@ -28,6 +29,7 @@ export async function runManyAliasTopicViewerCountsScenario(): Promise<void> {
         { kind: 'maxProcessedRows', relation: 'posts', max: 7_000 },
         { kind: 'maxProcessedRows', relation: 'post_review_topic_ratings', max: 1_000 },
         { kind: 'maxProcessedRows', relation: 'post_experience_topics', max: 1_000 },
+        viewerAliasIndexRead,
         { kind: 'custom', name: 'topicViewerBoundedInputs' },
       ],
       seededRows: {
