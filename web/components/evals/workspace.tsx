@@ -16,7 +16,6 @@ export function EvalWorkspace({ initial, communityId }: Props) {
     workspace,
     selection,
     setSelection,
-    notice,
     pending,
     cursor,
     suite,
@@ -31,7 +30,7 @@ export function EvalWorkspace({ initial, communityId }: Props) {
       disabled={pending}
       className='space-y-4'
     >
-      <output className='font-medium'>{pending ? 'Working…' : notice}</output>
+      <output className='font-medium'>{pending ? 'Working…' : ''}</output>
       {write ? (
         <form
           className='flex flex-wrap items-center gap-3'

@@ -2,6 +2,8 @@
 import { getFormText } from '@/lib/form-data'
 import { clientApi } from './instance'
 import type { Workspace, Example, Page, HistoryItem, Detail, Curve } from '@/types/evals'
+export class EvalValidationError extends Error {}
+
 const root = '/api/v1/evals'
 export const evals = {
   sets: (communityId?: string, before?: string) =>
@@ -17,9 +19,9 @@ export const evals = {
     const value = (getFormText(data, 'source') ?? '').trim()
     const first = (getFormText(data, 'rules') ?? '').trim()
     const second = (getFormText(data, 'second') ?? '').trim()
-    if (!first || !value) throw new Error('Enter a source and classifier question.')
+    if (!first || !value) throw new EvalValidationError('Enter a source and classifier question.')
     if (!second && data.has('match1'))
-      throw new Error('Enter a second question for the second match.')
+      throw new EvalValidationError('Enter a second question for the second match.')
     const rules = second ? [first, second] : [first]
     return clientApi.post(`${root}/${id}/cases`, {
       source:

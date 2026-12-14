@@ -1,9 +1,14 @@
 import { get, post, patch, remove } from '@/test-helpers/lib/api/eval-requests'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import AdminEvalsPage from '@/app/admin/evals/page'
 import { evals } from '@/lib/api/client/evals'
 
+const { mockOnError, mockOnSuccess } = vi.hoisted(() => ({
+  mockOnError: vi.fn<VitestLooseMock>(),
+  mockOnSuccess: vi.fn<VitestLooseMock>(),
+}))
+vi.mock(import('@/lib/on-error'), () => ({ default: mockOnError, onSuccess: mockOnSuccess }))
 vi.mock(import('@/lib/auth/require-admin'), () => ({ requireAdmin: vi.fn<VitestLooseMock>() }))
 
 const created_at = '2026-01-01'
@@ -98,6 +103,10 @@ async function open() {
   await click(/^news/)
 }
 describe('admin evaluations', () => {
+  beforeEach(() => {
+    mockOnError.mockReset()
+    mockOnSuccess.mockReset()
+  })
   it('edits examples and resets expected answers only after saving', async () => {
     await open()
     fill(/Source ID/, 'post')
@@ -150,9 +159,20 @@ describe('admin evaluations', () => {
     fill(/Classifier slug/, 'news')
     await click(/Create set/)
     expect(post).toHaveBeenCalledWith(root, expect.objectContaining({ classifier: 'news' }))
+    expect(mockOnSuccess).toHaveBeenCalledWith('Set created.')
     post.mockRejectedValueOnce(Object.assign(new Error(), { code: 'EVAL_QUOTA_EXHAUSTED' }))
     await click(/Start full run/)
-    expect(await screen.findByText(/Quota exhausted/)).toBeVisible()
+    await waitFor(() =>
+      expect(mockOnError).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.objectContaining({
+          fallback: expect.stringMatching(/Quota exhausted/),
+          displayMessageByCode: expect.objectContaining({
+            EVAL_QUOTA_EXHAUSTED: expect.stringMatching(/Quota exhausted/),
+          }),
+        }),
+      ),
+    )
   })
   it('rejects incomplete questions and sends custom text with paired answers', async () => {
     const data = new FormData()

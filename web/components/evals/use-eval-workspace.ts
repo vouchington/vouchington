@@ -1,14 +1,26 @@
 'use client'
 import { useState, useTransition } from 'react'
-import { evals } from '@/lib/api/client/evals'
+import onError, { onSuccess } from '@/lib/on-error'
+import { evals, EvalValidationError } from '@/lib/api/client/evals'
 import type { Workspace, Suite, Example, Page, HistoryItem, Detail, Curve } from '@/types/evals'
 
-function feedback(error: unknown) {
-  const code = error instanceof Error && 'code' in error ? error.code : null
-  if (code === 'EVAL_QUOTA_EXHAUSTED')
-    return 'Quota exhausted. Use a personal key for public posts or custom text.'
-  if (code === 'EVAL_SLOT_REQUIRED') return 'An active classifier slot is required.'
-  return error instanceof Error ? error.message : 'Unable to complete this request. Try again.'
+function reportEvalError(err: unknown) {
+  const code = err instanceof Error && 'code' in err ? err.code : null
+  if (code === 'EVAL_QUOTA_EXHAUSTED') {
+    const message = 'Quota exhausted. Use a personal key for public posts or custom text.'
+    onError(err, { fallback: message, displayMessageByCode: { EVAL_QUOTA_EXHAUSTED: message } })
+    return
+  }
+  if (code === 'EVAL_SLOT_REQUIRED') {
+    const message = 'An active classifier slot is required.'
+    onError(err, { fallback: message, displayMessageByCode: { EVAL_SLOT_REQUIRED: message } })
+    return
+  }
+  if (err instanceof EvalValidationError) {
+    onError(err, { fallback: err.message, skipSentry: true })
+    return
+  }
+  onError(err, { fallback: 'Unable to complete this request. Try again.' })
 }
 
 type Selection = { suite: Suite; examples: Page<Example>; history: Page<HistoryItem> }
@@ -23,7 +35,6 @@ export function useEvalWorkspace({
   const [workspace, setWorkspace] = useState(initial)
   const [selection, setSelection] = useState<Selection>()
   const [report, setReport] = useState<Report>()
-  const [notice, setNotice] = useState('')
   const [pending, start] = useTransition()
   const [cursor, setCursor] = useState<string>()
   const suite = selection?.suite
@@ -31,13 +42,12 @@ export function useEvalWorkspace({
   const global = workspace.administrator && !communityId
 
   function perform(task: () => Promise<unknown>, success = '') {
-    setNotice('')
     start(async () => {
       try {
-        await task()
-        setNotice(success)
+        const outcome = await task()
+        if (success && outcome !== false) onSuccess(success)
       } catch (err) {
-        setNotice(feedback(err))
+        reportEvalError(err)
       }
     })
   }
@@ -62,10 +72,11 @@ export function useEvalWorkspace({
       await task()
       try {
         await reload(suite?.id, cursor)
-      } catch {
-        setNotice('')
-        throw new Error(`${message} Refresh to see the latest data.`)
+      } catch (err) {
+        onError(err, { fallback: `${message} Refresh to see the latest data.` })
+        return false
       }
+      return true
     }, message)
   }
   function addCase(form: HTMLFormElement) {
@@ -86,7 +97,6 @@ export function useEvalWorkspace({
     setSelection,
     report,
     setReport,
-    notice,
     pending,
     cursor,
     suite,

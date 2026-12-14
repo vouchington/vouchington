@@ -3,7 +3,7 @@ import { NativeSelect } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { getFormText } from '@/lib/form-data'
-import { evals } from '@/lib/api/client/evals'
+import { evals, EvalValidationError } from '@/lib/api/client/evals'
 import type { Workspace, Suite } from '@/types/evals'
 
 export function RunControls({
@@ -35,7 +35,9 @@ export function RunControls({
             const prompt = getFormText(data, 'prompt') ?? ''
             change(() => {
               if (data.has('compare') && active === prompt)
-                throw new Error('Choose a draft to compare against the active prompt.')
+                throw new EvalValidationError(
+                  'Choose a draft to compare against the active prompt.',
+                )
               return evals.start(
                 suite.id,
                 data.has('compare') && active && active !== prompt ? [prompt, active] : [prompt],
