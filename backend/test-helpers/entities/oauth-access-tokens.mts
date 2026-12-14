@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
-import { read, write } from '@data-stores/psql'
+import { beginTransaction, read, write } from '@data-stores/psql'
 import { hashToken } from '@modules/token-secrets'
+import { waitForBlockedTestWriters } from '../postgres-lock-wait.mts'
 import { OAUTH_SECRET_PURPOSES } from '../../services/oauth-authorization-server/constants.mts'
 
 /** Seed access token rows with explicit `last_used_at` timestamps for a grant. */
@@ -58,4 +59,41 @@ export async function setTestOAuthAccessTokenLastUsedAt(
      WHERE token_hash = $1`,
     [hashToken(OAUTH_SECRET_PURPOSES.accessToken, rawToken), lastUsedAt],
   )
+}
+
+/** Revoke one access token inside a paused transaction until `waitAndCommit` commits it. */
+export async function startPausedTestOAuthAccessTokenRevocation(rawToken: string): Promise<{
+  waitAndCommit: (marker: string) => Promise<void>
+  release: () => void
+  completed: Promise<void>
+}> {
+  const locked = Promise.withResolvers<void>()
+  const decision = Promise.withResolvers<'commit' | 'abort'>()
+  let waitFn: ((marker: string) => Promise<void>) | undefined
+  const completed = (async () => {
+    await using query = await beginTransaction()
+    await query(
+      `/* startPausedTestOAuthAccessTokenRevocation */
+       UPDATE oauth_access_tokens
+       SET revoked_at = CURRENT_TIMESTAMP
+       WHERE token_hash = $1`,
+      [hashToken(OAUTH_SECRET_PURPOSES.accessToken, rawToken)],
+    )
+    waitFn = marker => waitForBlockedTestWriters(query, marker, 1)
+    locked.resolve()
+    if ((await decision.promise) === 'abort') return
+    await query.commit()
+  })()
+  void completed.catch(locked.reject)
+  await locked.promise
+  if (!waitFn) throw new Error('Test revocation did not acquire PostgreSQL lock')
+  return {
+    waitAndCommit: async marker => {
+      await waitFn!(marker)
+      decision.resolve('commit')
+      await completed
+    },
+    release: () => decision.resolve('abort'),
+    completed,
+  }
 }

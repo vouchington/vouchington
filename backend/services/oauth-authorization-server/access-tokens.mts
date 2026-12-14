@@ -11,6 +11,13 @@ export function isOAuthAccessToken(rawToken: string): boolean {
   return rawToken.startsWith(OAUTH_ACCESS_TOKEN_PREFIX)
 }
 
+type AccessTokenCandidateRow = OAuthAccessPrincipal & {
+  owner_user_id: string | null
+  session_id: string | null
+  needs_touch: boolean
+  touched_row: boolean
+}
+
 // A token authenticates only to the canonical resource it was issued for.
 export async function validateOAuthAccessToken(
   rawToken: string,
@@ -23,9 +30,45 @@ export async function validateOAuthAccessToken(
     query,
   )
   const lastUsedWriteIntervalSeconds = getOAuthAccessTokenLastUsedWriteIntervalSeconds()
-  const result = await query<
-    OAuthAccessPrincipal & { owner_user_id: string | null; session_id: string | null }
-  >(
+  let principal = await readAndTouchAccessToken(
+    tokenHash,
+    audience,
+    lastUsedWriteIntervalSeconds,
+    query,
+  )
+  if (principal?.needs_touch && !principal.touched_row) {
+    // Re-read authority in a fresh READ COMMITTED snapshot when a concurrent writer changed the
+    // token row while touched waited for the row lock (for example, direct token revocation).
+    principal = await readAndTouchAccessToken(tokenHash, audience, null, query)
+  }
+  if (
+    !principal ||
+    (principal.session_id !== null && (await isSessionRevoked(principal.session_id))) ||
+    !activeParticipantIds.has(principal.user_id) ||
+    (principal.owner_user_id && !activeParticipantIds.has(principal.owner_user_id))
+  ) {
+    await query.commit()
+    return null
+  }
+  await query.commit()
+  return {
+    oauth_client_id: principal.oauth_client_id,
+    client_id: principal.client_id,
+    grant_id: principal.grant_id,
+    user_id: principal.user_id,
+    resource: principal.resource,
+    scopes: principal.scopes,
+    expires_at: principal.expires_at,
+  }
+}
+
+async function readAndTouchAccessToken(
+  tokenHash: string,
+  audience: OAuthResourceAudience,
+  lastUsedWriteIntervalSeconds: number | null,
+  query: TransactionQuery,
+): Promise<AccessTokenCandidateRow | undefined> {
+  const result = await query<AccessTokenCandidateRow>(
     `/* validateOAuthAccessToken */
      WITH candidate AS MATERIALIZED (
        SELECT
@@ -84,6 +127,8 @@ export async function validateOAuthAccessToken(
        SET last_used_at = CURRENT_TIMESTAMP
        FROM candidate
        WHERE access.id = candidate.access_token_id
+         AND $4::integer IS NOT NULL
+         AND access.revoked_at IS NULL
          AND (
            candidate.last_used_at IS NULL
            OR candidate.last_used_at <= CURRENT_TIMESTAMP - make_interval(secs => $4::integer)
@@ -92,6 +137,7 @@ export async function validateOAuthAccessToken(
            access.last_used_at IS NULL
            OR access.last_used_at <= CURRENT_TIMESTAMP - make_interval(secs => $4::integer)
          )
+       RETURNING access.id
      )
      SELECT
        candidate.oauth_client_id,
@@ -102,7 +148,15 @@ export async function validateOAuthAccessToken(
        candidate.session_id,
        candidate.resource,
        candidate.scopes,
-       candidate.expires_at
+       candidate.expires_at,
+       (
+         $4::integer IS NOT NULL
+         AND (
+           candidate.last_used_at IS NULL
+           OR candidate.last_used_at <= CURRENT_TIMESTAMP - make_interval(secs => $4::integer)
+         )
+       ) AS needs_touch,
+       EXISTS (SELECT 1 FROM touched) AS touched_row
      FROM candidate`,
     [
       tokenHash,
@@ -111,26 +165,7 @@ export async function validateOAuthAccessToken(
       lastUsedWriteIntervalSeconds,
     ],
   )
-  const principal = result.rows[0]
-  if (
-    !principal ||
-    (principal.session_id !== null && (await isSessionRevoked(principal.session_id))) ||
-    !activeParticipantIds.has(principal.user_id) ||
-    (principal.owner_user_id && !activeParticipantIds.has(principal.owner_user_id))
-  ) {
-    await query.commit()
-    return null
-  }
-  await query.commit()
-  return {
-    oauth_client_id: principal.oauth_client_id,
-    client_id: principal.client_id,
-    grant_id: principal.grant_id,
-    user_id: principal.user_id,
-    resource: principal.resource,
-    scopes: principal.scopes,
-    expires_at: principal.expires_at,
-  }
+  return result.rows[0]
 }
 
 async function readAccessTokenParticipants(

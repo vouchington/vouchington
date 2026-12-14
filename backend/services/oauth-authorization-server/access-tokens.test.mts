@@ -8,6 +8,7 @@ import {
 import {
   getTestOAuthAccessTokenWriteState,
   setTestOAuthAccessTokenLastUsedAt,
+  startPausedTestOAuthAccessTokenRevocation,
 } from '@voucha/test-helpers/entities/oauth-access-tokens'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import { issueTestOAuthTokens } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
@@ -118,5 +119,26 @@ describe('validateOAuthAccessToken last_used_at write throttling', () => {
     const afterSecond = await getTestOAuthAccessTokenWriteState(tokens.access_token)
 
     expect(afterSecond?.ctid).not.toBe(afterFirst?.ctid)
+  })
+
+  it('rejects a token if concurrent revocation commits while the last_used_at update waits', async () => {
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(oauthAuthorizationServerConfig, {
+        access_token_last_used_write_interval_seconds: 3600,
+      }),
+    )
+    const user = await createTestUserDirect()
+    const tokens = await issueTestOAuthTokens(user)
+    const pausedRevocation = await startPausedTestOAuthAccessTokenRevocation(tokens.access_token)
+    try {
+      const validation = validateOAuthAccessToken(tokens.access_token, 'user')
+      await pausedRevocation.waitAndCommit('/* validateOAuthAccessToken */')
+      await expect(validation).resolves.toBeNull()
+      const state = await getTestOAuthAccessTokenWriteState(tokens.access_token)
+      expect(state?.last_used_at).toBeNull()
+    } finally {
+      pausedRevocation.release()
+      await pausedRevocation.completed
+    }
   })
 })
