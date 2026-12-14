@@ -3,7 +3,7 @@ import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { authorizeEvalScope } from './authorization.mts'
-import { getEvalConfig } from './config.mts'
+import { evalLimits, getEvalConfig } from './config.mts'
 import { candidates, model, source, type Field, type Candidate } from './calibration-sampling.mts'
 
 const floors = {
@@ -51,9 +51,16 @@ async function sample(actor: string, field: Field) {
   // Reserve one sample of displaced human verdicts. Never count these as current retrievals.
   const reserve = getEvalConfig().maxCases
   await query(sql`/* trimDisplacedCalibrationLabels */
- DELETE FROM eval_cases WHERE eval_set_id=${set!.id} AND archived_at IS NOT NULL
- AND id NOT IN (SELECT id FROM eval_cases WHERE eval_set_id=${set!.id}
- AND archived_at IS NOT NULL ORDER BY archived_at DESC,id DESC LIMIT ${reserve})`)
+ WITH retained AS MATERIALIZED (
+   SELECT id FROM eval_cases WHERE eval_set_id=${set!.id} AND archived_at IS NOT NULL
+   ORDER BY archived_at DESC,id DESC LIMIT ${reserve}
+ )
+ DELETE FROM eval_cases WHERE id IN (
+   SELECT displaced.id FROM eval_cases displaced
+   WHERE displaced.eval_set_id=${set!.id} AND displaced.archived_at IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM retained WHERE retained.id=displaced.id)
+   ORDER BY displaced.id LIMIT ${2 * evalLimits.max_cases.maxValue}
+ )`)
   await query.commit()
 }
 
