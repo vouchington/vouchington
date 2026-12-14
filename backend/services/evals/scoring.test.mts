@@ -180,4 +180,114 @@ describe('eval scoring', () => {
     )
     expect(score.arms[0]!.rates).toBeNull()
   })
+
+  it('aggregates deterministic and judge rubric check rates for story_post runs', async () => {
+    const storyCases = cases.slice(0, 1)
+    const score = await scoreEvalRun(
+      {
+        ...run,
+        attempts_per_arm: 3,
+        arms: [
+          { prompt_version_id: 'test', provider: 'anthropic', is_production_equivalent: false },
+        ],
+      },
+      ['test'],
+      storyCases,
+      [
+        {
+          prompt_version_id: 'test',
+          eval_case_id: '0',
+          attempt_number: 1,
+          passed: true,
+          grader_detail: {
+            kind: 'story_post',
+            deterministic: {
+              checks: {
+                title_length: { pass: true, critical: true },
+                summary_length: { pass: true },
+              },
+            },
+            judge: {
+              checks: {
+                grounded_in_sources: { passes: 2, total: 2, critical: true },
+                concise_summary_structure: { passes: 0, total: 2, critical: false },
+                no_publication_in_title: { passes: 2, total: 3 },
+              },
+            },
+          },
+        },
+        {
+          prompt_version_id: 'test',
+          eval_case_id: '0',
+          attempt_number: 2,
+          passed: false,
+          grader_detail: {
+            kind: 'story_post',
+            deterministic: {
+              checks: {
+                title_length: { pass: true, critical: true },
+                summary_length: { pass: false },
+              },
+            },
+            judge: {
+              checks: {
+                grounded_in_sources: { passes: 0, total: 2, critical: true },
+                concise_summary_structure: { passes: 2, total: 2, critical: false },
+                no_publication_in_title: { passes: 1, total: 3 },
+              },
+            },
+          },
+        },
+        {
+          prompt_version_id: 'test',
+          eval_case_id: '0',
+          attempt_number: 3,
+          passed: null,
+          grader_detail: { kind: 'other' },
+        },
+      ],
+    )
+    expect(score.arms[0]!.rubric).toEqual([
+      {
+        rule: 'title_length',
+        source: 'deterministic',
+        critical: true,
+        passed: 2,
+        total: 2,
+        rate: 1,
+      },
+      {
+        rule: 'summary_length',
+        source: 'deterministic',
+        critical: true,
+        passed: 1,
+        total: 2,
+        rate: 0.5,
+      },
+      {
+        rule: 'grounded_in_sources',
+        source: 'judge',
+        critical: true,
+        passed: 1,
+        total: 2,
+        rate: 0.5,
+      },
+      {
+        rule: 'concise_summary_structure',
+        source: 'judge',
+        critical: false,
+        passed: 1,
+        total: 2,
+        rate: 0.5,
+      },
+      {
+        rule: 'no_publication_in_title',
+        source: 'judge',
+        critical: true,
+        passed: 1,
+        total: 2,
+        rate: 0.5,
+      },
+    ])
+  })
 })
