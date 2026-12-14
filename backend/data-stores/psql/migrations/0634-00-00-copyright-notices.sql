@@ -643,7 +643,7 @@ CREATE TABLE copyright_notice_lifecycle_changes (
 
 
 CREATE TYPE copyright_notice_operational_retention_kinds AS ENUM (
-  'guest_capabilities'
+  'guest_capabilities', 'email_recommendation_outputs'
 );
 CREATE FUNCTION fn_update_copyright_action_work() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

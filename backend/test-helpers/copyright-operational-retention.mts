@@ -1,7 +1,7 @@
 import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
-type OperationalKind = 'guest_capabilities'
+type OperationalKind = 'guest_capabilities' | 'email_recommendation_outputs'
 
 function offsetUuid(id: string, offset: bigint): string {
   const value = BigInt(`0x${id.replaceAll('-', '')}`) + offset

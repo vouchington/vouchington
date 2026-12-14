@@ -259,6 +259,9 @@ CREATE INDEX idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__active_id
   ON copyright_notice_email_intake_recommendation_identities(id) WHERE status = 'active';
 CREATE INDEX idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__payloadless_id
   ON copyright_notice_email_intake_recommendation_identities(id) WHERE input_sha256 IS NULL;
+CREATE INDEX idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__unreviewed
+  ON copyright_notice_email_intake_recommendation_identities(id)
+  WHERE structured_output_ciphertext IS NOT NULL AND NOT is_retained_for_review;
 CREATE INDEX idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__intake_output
   ON copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_id, id)
   WHERE structured_output_ciphertext IS NOT NULL;

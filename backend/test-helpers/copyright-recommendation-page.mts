@@ -57,3 +57,19 @@ export async function deleteCopyrightRecommendationPageForTest(
   await transaction.commit()
   return deleted
 }
+
+/** Create a completed output at a known age without changing the current recommendation. */
+export async function seedTestCopyrightEmailOutput(
+  intakeId: string,
+  id: string,
+  reviewed: boolean,
+) {
+  await using transaction = await beginTransaction()
+  await transaction(sql`/* seedTestCopyrightEmailOutput */
+    INSERT INTO copyright_notice_email_intake_recommendation_identities (
+      id, copyright_notice_email_intake_id, input_sha256, prompt_version, model,
+      structured_output_ciphertext, completed_at, is_retained_for_review
+    ) VALUES (${id}, ${intakeId}, ${randomBytes(32)}, 'retention-test-v1', 'test-model',
+      'v1:advisory', uuid_extract_timestamp(${id}::uuid), ${reviewed})`)
+  await transaction.commit()
+}

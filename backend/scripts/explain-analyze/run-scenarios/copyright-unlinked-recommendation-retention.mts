@@ -1,3 +1,4 @@
+import { copyrightOperationalPageStatement } from '@services/copyright-notices/operational-retention'
 import assert from 'node:assert/strict'
 import {
   getTransactionClient,
@@ -35,6 +36,39 @@ export async function runCopyrightUnlinkedRecommendationRetentionScenario(): Pro
     const { rows } = await query<{ recommendations: number }>(
       `/* countCopyrightUnlinkedRecommendationRetention */
        SELECT COUNT(*)::int AS recommendations FROM ${recommendationRelation}`,
+    )
+    const pageScenario = 'copyright-unreviewed-email-output-page'
+    registerScenarioContract(pageScenario, {
+      seededRows: { [recommendationRelation]: rows[0]!.recommendations },
+      expectations: [
+        {
+          kind: 'usesIndexes',
+          indexes: ['idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__unreviewed'],
+          noSort: true,
+        },
+        { kind: 'maxProcessedRows', relation: recommendationRelation, max: recommendationPageSize },
+      ],
+    })
+    await runAndCapture(
+      pageScenario,
+      async () => {
+        const upper = targetRecommendations.at(-1)!
+        const page = await query<{ id: string }>(
+          copyrightOperationalPageStatement(
+            'email_recommendation_outputs',
+            targetRecommendations[0]!,
+            upper,
+            upper,
+            recommendationPageSize,
+          ),
+        )
+        const expected = targetRecommendations.slice(1, recommendationPageSize + 1)
+        const actual = page.rows.map(row => row.id)
+        assert.deepEqual(actual, expected)
+      },
+      undefined,
+      'scanCopyrightUnreviewedEmailOutputs',
+      { transaction: query },
     )
     registerScenarioContract(scenario, {
       allowEmptyResult: true, // The UPDATE has no RETURNING clause.
