@@ -155,7 +155,7 @@ describe('updatePost — manual tag-add cap (#8246)', () => {
     }
   })
 
-  it('caps the deduplicated final union of experience, category, and hashtag topics', async () => {
+  it('rejects a fourth category when an explicit topic is also an experience topic', async () => {
     const restore = overrideDynamicConfigFieldsForTest(manualTagLimitConfig, { free: 3 })
     try {
       const suffix = createRandomString(8).toLowerCase()
@@ -167,6 +167,10 @@ describe('updatePost — manual tag-add cap (#8246)', () => {
         title: `Combined category cap ${suffix}`,
         experience_template_key: 'credit_card',
         structured_data: makeStructuredData([topicA!, topicB!]),
+        categories: [
+          { type: 'topic', topic_id: topicA! },
+          { type: 'hashtag', hashtag: `combined-${suffix}` },
+        ],
       })
 
       await expect(
