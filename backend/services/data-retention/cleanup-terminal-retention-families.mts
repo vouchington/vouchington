@@ -42,6 +42,7 @@ export async function cleanupTerminalRetentionFamilies(
   const copyright = await runCopyrightOperationalRetentionCleanup({
     limits,
     guestCapabilityIds: options.copyrightGuestCapabilityIds,
+    unlinkedEmailIntakeIds: options.copyrightUnlinkedEmailIntakeIds,
     now: options.copyrightNow,
     activeFamilies:
       options.activeCopyrightFamilies?.filter(active) ??
