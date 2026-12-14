@@ -30,7 +30,7 @@ describe('transactional emails beside a flooded email-digests domain through rea
   })
 
   it('completes a login token while the digest sends are still waiting for the worker', async () => {
-    const started: string[] = []
+    const started = vi.fn<(id: string) => void>()
     const firstStarted = Promise.withResolvers<void>()
     const release = Promise.withResolvers<void>()
     harness = await startBackgroundHarness({
@@ -38,7 +38,7 @@ describe('transactional emails beside a flooded email-digests domain through rea
       createProcessor: createBackgroundProcessor,
       bodies: {
         [EMAIL_DIGESTS_SEND_FOLLOW_TOPICS_JOB.name]: async job => {
-          started.push(job.id)
+          started(job.id)
           firstStarted.resolve()
           await release.promise
         },
@@ -71,11 +71,11 @@ describe('transactional emails beside a flooded email-digests domain through rea
 
       // The digest worker is held by the first send, with every other send still queued.
       await expect(transactional.settled(login)).resolves.toBe('completed')
-      expect(started).toHaveLength(1)
+      expect(started).toHaveBeenCalledTimes(1)
 
       release.resolve()
       await Promise.all(digests.map(job => harness!.settled(job)))
-      expect(started).toHaveLength(DIGEST_SENDS)
+      expect(started).toHaveBeenCalledTimes(DIGEST_SENDS)
     } finally {
       // A failed assertion must not leave a handler holding the worker open.
       release.resolve()

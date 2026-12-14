@@ -29,7 +29,7 @@ describe('per-job lock through real GlideMQ', () => {
 
   // no-mistakes-timeout-reason: one-second per-job lock spans several stall checks past the 5s default
   it('does not reclaim a job as stalled while it heartbeats past several stall checks', async () => {
-    const handled: string[] = []
+    const handled = vi.fn<(id: string) => void>()
     const heartbeatWindowOver = Promise.withResolvers<void>()
     harness = await startBackgroundHarness({
       connection,
@@ -38,7 +38,7 @@ describe('per-job lock through real GlideMQ', () => {
       workerOptions: { stalledInterval: STALL_INTERVAL_MS },
       bodies: {
         [SES_INBOUND_PROCESS_JOB.name]: async job => {
-          handled.push(job.id)
+          handled(job.id)
           await heartbeatWindowOver.promise
         },
         [OPENAI_MODERATION_IMAGE_JOB.name]: () => heartbeatWindowOver.resolve(),
@@ -60,7 +60,7 @@ describe('per-job lock through real GlideMQ', () => {
 
     await expect(harness.settled(longJob, HEARTBEAT_DEADLINE_MS)).resolves.toBe('completed')
 
-    expect(handled).toEqual([longJob.id])
+    expect(handled).toHaveBeenCalledExactlyOnceWith(longJob.id)
     expect(harness.stalledJobIds).toEqual([])
   }, 15_000)
 })

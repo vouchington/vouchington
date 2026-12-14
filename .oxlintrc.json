@@ -1297,6 +1297,17 @@
   },
   "overrides": [
     {
+      "files": ["**/backend/workers/background/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["**/backend/workers/background/workers/create-worker*.mts"],
+      "rules": {
+        // Worker lifecycle. Wrap close on the registered worker so shutdown always closes its pause watcher, even if the worker fails to close.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["worker"] }]
+      }
+    },
+    {
       "files": ["**/backend/api/v1/**/*.{mts,ts,js,mjs,cjs,cts,tsx,jsx}"],
       // Suspension suites have a dedicated no-object-mutation override.
       "excludeFiles": ["**/backend/api/v1/**/*.{suspended*,suspension-*}.test.mts"],
