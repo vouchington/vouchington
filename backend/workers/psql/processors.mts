@@ -46,6 +46,7 @@ import {
   type CopyrightRetentionScope,
 } from './processors/copyright-retention.mts'
 import { processCopyrightHistoryRetention } from './processors/copyright-history-retention.mts'
+import { processMonthlyDataRetention } from './processors/monthly-data-retention.mts'
 
 type ProcessPsqlDependencies = PartitionCleanupDependencies & {
   createPartitions: typeof createMonthlyPartitions
@@ -98,13 +99,18 @@ export default async function processPsql(
       await dataRetentionConfig.waitForInitialization()
       if (data?.copyrightHistoryFamily || data?.continuation?.copyrightHistory)
         return processCopyrightHistoryRetention(data, jobId, options?.copyright?.limits)
+      if (data?.cadence === 'monthly' || data?.continuation?.monthlyRetention)
+        return processMonthlyDataRetention(data, jobId, options?.retention)
       const copyrightFamilies = data?.continuation?.copyrightFamilies
       if (copyrightFamilies) {
         return processCopyrightRetentionContinuation(data!.continuation!, options?.copyright)
       }
+      const cadence =
+        options?.retention?.cadence ?? (options?.retention?.families ? undefined : 'daily')
       const result = data?.continuation
         ? await runDataRetentionCleanup(getDataRetentionLimits(), {
             ...options?.retention,
+            cadence,
             activeCopyrightFamilies: [],
             classifierRecords: {
               ...options?.retention?.classifierRecords,
@@ -130,7 +136,10 @@ export default async function processPsql(
                 }
               : {}),
           })
-        : await runDataRetentionCleanup(getDataRetentionLimits(), options?.retention)
+        : await runDataRetentionCleanup(getDataRetentionLimits(), {
+            ...options?.retention,
+            cadence,
+          })
       const aiFamilies = AI_RETENTION_FAMILIES.filter(family => result[family].hasMore)
       if (aiFamilies.length > 0) {
         await enqueueAIRetentionContinuations(aiFamilies)

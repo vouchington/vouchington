@@ -19,13 +19,14 @@ export async function runCursorCleanupPage(options: {
   kind: CursorPageKind
   pageSize: number
   recordIds?: readonly string[]
+  allowAdvanceOnContention?: boolean
   permitDelete: (query: CursorTransaction) => Promise<unknown>
   selectPage: (query: CursorTransaction, cursorId: string | null) => Promise<CursorPageRow[]>
   lockDue: (query: CursorTransaction, dueId: string) => Promise<string | undefined>
   drainChildren: (query: CursorTransaction, rowId: string) => Promise<number>
   deleteRoot: (query: CursorTransaction, rowId: string) => Promise<number>
 }) {
-  const { kind, pageSize, recordIds } = options
+  const { kind, pageSize, recordIds, allowAdvanceOnContention = true } = options
   await using query = await beginTransaction()
   await options.permitDelete(query)
   const cursorId = recordIds ? null : await readPaymentCleanupCursor(query, kind)
@@ -34,6 +35,9 @@ export async function runCursorCleanupPage(options: {
   const dueIndex = page.findIndex(row => row.due)
   const dueId = dueIndex < 0 ? undefined : page[dueIndex]!.id
   const rowId = dueId ? await options.lockDue(query, dueId) : undefined
+  if (dueId && !rowId && !allowAdvanceOnContention) {
+    return { scanned: 0, deleted: 0, hasMore: false, contended: true }
+  }
   let deleted = 0
   let rootDeleted = 0
   if (rowId) {
@@ -51,5 +55,5 @@ export async function runCursorCleanupPage(options: {
       hasMore ? (page[(rowId ? dueIndex : page.length) - 1]?.id ?? cursorId) : null,
     )
   await query.commit()
-  return { scanned: page.length, deleted, hasMore }
+  return { scanned: page.length, deleted, hasMore, contended: false }
 }

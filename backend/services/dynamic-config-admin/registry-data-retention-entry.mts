@@ -152,5 +152,12 @@ export const dataRetentionRegistryEntry = defineDynamicConfigNamespace({
       maxValue: DATA_RETENTION_MAX_VALUES.post_moderation_retention_days,
       integer: true,
     },
+    long_window_lock_retry_limit: {
+      description:
+        'Maximum in-run retries when a monthly long-window retention page hits PostgreSQL lock contention.',
+      minValue: 1,
+      maxValue: DATA_RETENTION_MAX_VALUES.long_window_lock_retry_limit,
+      integer: true,
+    },
   },
 })

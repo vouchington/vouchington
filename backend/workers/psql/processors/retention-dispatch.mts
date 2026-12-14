@@ -11,11 +11,13 @@ type DailyCompletion = Parameters<
   ReturnType<typeof createOperationalTombstoneRetentionHandlers>['admitPending']
 >[0]
 
-/** Copyright-only continuations carry no daily federation or tombstone results to admit from. */
+/** Copyright and monthly continuations carry no daily federation or tombstone results to admit from. */
 export function admitsDailyRetentionResults(job: PsqlJob): boolean {
   return (
     job.name === DATA_RETENTION_JOB_NAME &&
+    job.data.cadence !== 'monthly' &&
     !job.data.copyrightHistoryFamily &&
+    !job.data.continuation?.monthlyRetention &&
     !job.data.continuation?.copyrightHistory &&
     !job.data.continuation?.copyrightFamilies
   )

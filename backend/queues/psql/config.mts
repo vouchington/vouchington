@@ -37,6 +37,7 @@ export const REFERRAL_PROGRAM_LINK_COUNTS_VIEW = 'mv_referral_program_link_count
 export const CREATE_PARTITIONS_SCHEDULER_ID = 'create-partitions-monthly'
 export const CLEANUP_PARTITIONS_SCHEDULER_ID = 'cleanup-partitions-daily'
 export const DATA_RETENTION_SCHEDULER_ID = 'data-retention-cleanup-daily'
+export const MONTHLY_DATA_RETENTION_SCHEDULER_ID = 'data-retention-cleanup-monthly'
 export const REFRESH_RSS_FEED_CRAWL_TIERS_SCHEDULER_ID = 'refresh-rss-feed-crawl-tiers'
 export const REFRESH_TOP_HASHTAGS_SCHEDULER_ID = 'refresh-top-hashtags'
 export const REFRESH_PLATFORM_STATS_SCHEDULER_ID = 'refresh-platform-stats'
@@ -55,6 +56,8 @@ export const CREATE_PARTITIONS_CRON = '0 0 1 * *'
 export const CLEANUP_PARTITIONS_CRON = '0 2 * * *'
 // Daily at 4:00 AM UTC
 export const DATA_RETENTION_CRON = '0 4 * * *'
+// Monthly on the 1st at 04:30 UTC
+export const MONTHLY_DATA_RETENTION_CRON = '30 4 1 * *'
 // Daily at 1:00 AM UTC
 export const REFRESH_RSS_FEED_CRAWL_TIERS_CRON = '0 1 * * *'
 // Hourly safety-net refresh. Content changes enqueue the same view with a debounce.

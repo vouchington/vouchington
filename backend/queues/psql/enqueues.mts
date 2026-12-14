@@ -73,12 +73,14 @@ const enqueueRetentionJob = createEnqueueFunction<
 })
 
 export const enqueueDataRetentionCleanup = (
-  data: Pick<PsqlRetentionJobData, 'copyrightHistoryFamily'> = {},
+  data: Pick<PsqlRetentionJobData, 'cadence' | 'copyrightHistoryFamily'> = {},
 ): EnqueueReturnType =>
   enqueueRetentionJob(data, {
     priority: PRIORITY_DEFAULT,
     ordering: DATA_RETENTION_ORDERING,
-    ...(data.copyrightHistoryFamily ? DATA_RETENTION_RETRY_OPTIONS : {}),
+    ...(data.copyrightHistoryFamily || data.cadence === 'monthly'
+      ? DATA_RETENTION_RETRY_OPTIONS
+      : {}),
   })
 
 type DataRetentionContinuationInput = {
@@ -88,7 +90,9 @@ type DataRetentionContinuationInput = {
 const dataRetentionContinuationJobId = ({ continuation }: DataRetentionContinuationInput) =>
   continuation.copyrightFamilies || continuation.copyrightHistory
     ? `data-retention-copyright__${continuation.runId}__${continuation.step}`
-    : `data-retention-cleanup__${continuation.runId}__${continuation.step}`
+    : continuation.monthlyRetention
+      ? `data-retention-monthly__${continuation.runId}__${continuation.step}`
+      : `data-retention-cleanup__${continuation.runId}__${continuation.step}`
 
 const enqueueBulkDataRetentionCleanupContinuations = createBulkEnqueueFunction({
   queue: psql,

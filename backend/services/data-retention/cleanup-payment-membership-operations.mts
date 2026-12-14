@@ -13,11 +13,13 @@ export function cleanupMembershipOperationPage(
   pageSize: number,
   fiscalCutoff: Date,
   recordIds?: readonly string[],
+  allowAdvanceOnContention = true,
 ) {
   return runCursorCleanupPage({
     kind: 'membership_operation_ledger',
     pageSize,
     recordIds,
+    allowAdvanceOnContention,
     permitDelete: query =>
       query(
         sql`/* permitExpiredMembershipOperationDelete */ SET LOCAL app.billing_retention_delete = 'on'`,

@@ -2,6 +2,7 @@ import { cleanupExpiredOAuthAuthorizations } from './cleanup-oauth-authorization
 import { cleanupExpiredOAuthAuthorizationServerArtifacts } from './cleanup-oauth-authorization-server.mts'
 import { cleanupSoftDeletedUsers } from './cleanup-soft-deleted-users.mts'
 import { cleanupHistories } from './cleanup-histories.mts'
+import { isMonthlyHistoryKind } from './cleanup-history-cutoffs.mts'
 import { HISTORY_KINDS } from './cleanup-histories-candidates.mts'
 import { cleanupOAuthFriendEdgeWork } from './cleanup-oauth-friend-edges.mts'
 import { cleanupOrphanedOAuthAccounts } from './cleanup-orphaned-oauth-accounts.mts'
@@ -68,7 +69,11 @@ export async function cleanupExpiredAccountFamilies(
       ...withLimits(options.histories),
       kinds: active('histories')
         ? (options.histories?.kinds ?? HISTORY_KINDS).filter(
-            kind => kind !== 'membership_lineage_bindings',
+            kind =>
+              kind !== 'membership_lineage_bindings' &&
+              (options.cadence !== 'daily' ||
+                options.histories?.kinds !== undefined ||
+                !isMonthlyHistoryKind(kind)),
           )
         : [],
     },

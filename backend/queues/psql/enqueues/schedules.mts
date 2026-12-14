@@ -11,6 +11,7 @@ import { psql } from '../queues.mts'
 import { MATERIALIZED_VIEW_REFRESH_SCHEDULES } from './materialized-view-refresh-schedules.mts'
 import type { PsqlJobPayloads } from '../types.mts'
 import { copyrightHistoryRetentionSchedules } from './copyright-history-retention.mts'
+import { monthlyDataRetentionSchedule } from './monthly-data-retention.mts'
 import {
   CREATE_PARTITIONS_JOB_NAME,
   CREATE_PARTITIONS_SCHEDULER_ID,
@@ -165,6 +166,7 @@ export const scheduledJobManifest = defineScheduledJobManifest(QUEUE_NAME, [
       },
     ],
   },
+  monthlyDataRetentionSchedule(DATA_RETENTION_SCHEDULE_OPTS),
   {
     schedulerId: RECONCILE_VOTE_DRIFT_SCHEDULER_ID,
     repeat: { pattern: RECONCILE_VOTE_DRIFT_CRON },

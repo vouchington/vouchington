@@ -12,11 +12,13 @@ export function cleanupMembershipReversalCasePage(
   pageSize: number,
   fiscalCutoff: Date,
   recordIds?: readonly string[],
+  allowAdvanceOnContention = true,
 ) {
   return runCursorCleanupPage({
     kind: 'membership_reversal_case_ledger',
     pageSize,
     recordIds,
+    allowAdvanceOnContention,
     permitDelete: query =>
       query(
         sql`/* permitExpiredMembershipReversalCaseDelete */ SET LOCAL app.billing_retention_delete = 'on'`,

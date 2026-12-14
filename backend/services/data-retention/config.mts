@@ -48,6 +48,7 @@ export const DEFAULT_DATA_RETENTION_CONFIG = {
     COPYRIGHT_TRUSTED_FLAGGER_CHANGE_RETENTION_DAYS.default,
   config_history_retained_revisions_per_key: 50,
   agent_prompt_history_retained_revisions_per_community: 200,
+  long_window_lock_retry_limit: 3,
 } satisfies Record<string, number>
 
 export type DataRetentionConfig = Record<keyof typeof DEFAULT_DATA_RETENTION_CONFIG, number>
@@ -80,6 +81,7 @@ export const DATA_RETENTION_MAX_VALUES: DataRetentionConfig = {
     COPYRIGHT_TRUSTED_FLAGGER_CHANGE_RETENTION_DAYS.maximum,
   config_history_retained_revisions_per_key: 500,
   agent_prompt_history_retained_revisions_per_community: 2_000,
+  long_window_lock_retry_limit: 10,
 }
 
 const DATA_RETENTION_FIELD_TYPES = Object.fromEntries(
@@ -172,4 +174,8 @@ export function getCopyrightTrustedFlaggerChangeRetentionDays(): number {
     COPYRIGHT_TRUSTED_FLAGGER_CHANGE_RETENTION_DAYS.minimum,
     readDataRetentionField('copyright_trusted_flagger_change_retention_days'),
   )
+}
+
+export function getLongWindowLockRetryLimit(): number {
+  return readDataRetentionField('long_window_lock_retry_limit')
 }

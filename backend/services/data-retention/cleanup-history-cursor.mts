@@ -12,6 +12,7 @@ export type HistoryCleanupOptions = {
   kinds?: readonly HistoryKind[]
   batchSize?: number
   maxBatches: number
+  maxLockRetries?: number
   now?: Date
   /** Isolates a test's synthetic UUIDv7 range without changing the production checkpoint. */
   lowerBoundDate?: Date
