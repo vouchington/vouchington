@@ -6,7 +6,7 @@ import type { QueryOptions } from '@data-stores/psql/types'
 import type { PrivateUser } from '@services/users/types'
 import { writeEntityRelations } from '@services/entity-relations/write-relations'
 import { getEntityRelationMetadataOrThrow } from '@services/entity-relations/metadata'
-import { getPostsWorkLimit } from '../work-limits.mts'
+import { getRelationTypeLimit } from '@services/entity-relations/relation-limits-config'
 import sql from 'sql-template-strings'
 
 export async function getPostRecoverySourceUrlIds(
@@ -26,28 +26,38 @@ export async function getPostRecoverySourceUrlIds(
   return creationSourceUrlId ? [creationSourceUrlId] : []
 }
 
+type RelatedUrlRow = { id: string; object_id: string }
+
 export async function getPostRelatedUrlIds(
   postId: string,
   options: QueryOptions = {},
 ): Promise<string[]> {
   const runQuery = options.readOnly === false ? write : read
-  // Concurrent admissions can exceed the write limit. Read one extra link so a
-  // recovery checkpoint can never acknowledge a truncated set of effects.
-  const budget = getPostsWorkLimit('recovery_related_url_cap')
-  const { rows } = await runQuery<{ object_id: string }>(
-    sql`/* getPostRelatedUrlIds */
-      SELECT object_id
-      FROM relation__post__related__url
-      WHERE subject_id = ${postId}
-        AND deleted_at IS NULL
-        AND votes_score_net > 0
-      LIMIT ${budget + 1}`,
-    options,
-  )
-  if (rows.length > budget) {
-    throw new RangeError('Post related URL recovery exceeded its row budget')
+  // Admission is best effort and can be lowered. Use it only to size each page.
+  // Descend by relation UUIDv7 so newer links do not extend this post's recovery.
+  const pageSize = getRelationTypeLimit('relation__post__related__url')
+  if (pageSize === null) throw new Error('Missing post related URL limit')
+  const ids: string[] = []
+  let beforeId: string | null = null
+  while (true) {
+    const cursor: string | null = beforeId
+    // oxlint-disable-next-line no-await-in-loop -- the last relation id determines the next page
+    const { rows }: { rows: RelatedUrlRow[] } = await runQuery<RelatedUrlRow>(
+      sql`/* getPostRelatedUrlIds */
+        SELECT id, object_id
+        FROM relation__post__related__url
+        WHERE subject_id = ${postId}
+          AND deleted_at IS NULL
+          AND votes_score_net > 0
+          AND (${cursor}::uuid IS NULL OR id < ${cursor}::uuid)
+        ORDER BY id DESC
+        LIMIT ${pageSize + 1}`,
+      options,
+    )
+    ids.push(...rows.slice(0, pageSize).map(row => row.object_id))
+    if (rows.length <= pageSize) return ids
+    beforeId = rows[pageSize - 1]!.id
   }
-  return rows.map(row => row.object_id)
 }
 
 export async function persistPostSourceUrlRelation(

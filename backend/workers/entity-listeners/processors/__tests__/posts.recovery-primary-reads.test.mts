@@ -8,7 +8,6 @@ import {
   getPostRelatedUrlIds,
   getPostRecoverySourceUrlIds,
 } from '@services/posts/create/source-url-relation'
-import { postsWorkConfig } from '@services/posts/work-limits'
 import { getPostStoryByPostId } from '@services/stories/get-post-stories'
 import {
   createTestUserDirect,
@@ -70,7 +69,7 @@ describe('post-created recovery primary reads', () => {
     await expect(getPostRecoverySourceUrlIds(postWithSource)).resolves.toEqual([sourceUrl.id])
   })
 
-  it('recovers retained links at the work cap and rejects partial recovery above it', async () => {
+  it('recovers all retained links across pages after the admission limit drops to one', async () => {
     const user = await createTestUserDirect()
     const postId = await insertTestPost({
       title: 'Retained story links',
@@ -88,18 +87,8 @@ describe('post-created recovery primary reads', () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(relationLimitsConfig, { post_related_url: 1 }),
     )
-    await postsWorkConfig.waitForInitialization()
-    const restore = overrideDynamicConfigFieldsForTest(postsWorkConfig, {
-      recovery_related_url_cap: 2,
-    })
-    onTestFinished(restore)
     const recovered = await getPostRelatedUrlIds(postId, { readOnly: false })
     expect(recovered.toSorted()).toEqual([first, second].toSorted())
-    restore()
-    onTestFinished(
-      overrideDynamicConfigFieldsForTest(postsWorkConfig, { recovery_related_url_cap: 1 }),
-    )
-    await expect(getPostRelatedUrlIds(postId, { readOnly: false })).rejects.toThrow(RangeError)
   })
 
   it('propagates a recovered story enqueue failure for checkpoint retry', async () => {
