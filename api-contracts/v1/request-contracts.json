@@ -45168,6 +45168,25 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/embedding-calibration": {
+      "query": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "story_distance",
+              "topic_distance",
+              "spam_similarity",
+              "ban_evasion_similarity",
+              "search_distance"
+            ]
+          }
+        },
+        "required": ["field"],
+        "type": "object"
+      }
+    },
     "GET:/api/v1/evals": {
       "query": {
         "additionalProperties": false,
@@ -51525,6 +51544,46 @@
           }
         },
         "required": ["entityType", "entityId", "predicate", "objectType"],
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/embedding-calibration/samples": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "story_distance",
+              "topic_distance",
+              "spam_similarity",
+              "ban_evasion_similarity",
+              "search_distance"
+            ]
+          }
+        },
+        "required": ["field"],
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/embedding-calibration/labels": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "story_distance",
+              "topic_distance",
+              "spam_similarity",
+              "ban_evasion_similarity",
+              "search_distance"
+            ]
+          },
+          "id": { "type": "string", "format": "uuid" },
+          "label": { "type": "string", "enum": ["same", "different", "skip"] }
+        },
+        "required": ["field", "id", "label"],
         "type": "object"
       }
     },

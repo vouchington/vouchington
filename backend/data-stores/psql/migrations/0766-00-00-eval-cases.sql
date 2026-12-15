@@ -5,10 +5,17 @@ CREATE TYPE eval_source_visibilities AS ENUM ('public', 'restricted', 'private',
 CREATE TABLE eval_sets (
   id uuid DEFAULT uuidv7() CONSTRAINT pk_eval_sets PRIMARY KEY,
   created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
-  classifier_id uuid NOT NULL,
+  classifier_id uuid,
   archived_at timestamptz,
   community_id uuid,
-  grader_kind eval_grader_kinds NOT NULL,
+  grader_kind eval_grader_kinds,
+  calibration_field text CONSTRAINT uq_eval_sets__calibration_field UNIQUE,
+  CONSTRAINT chk_eval_sets__kind CHECK (
+    CASE WHEN calibration_field IS NULL THEN classifier_id IS NOT NULL AND grader_kind IS NOT NULL
+    ELSE classifier_id IS NULL AND grader_kind IS NULL AND community_id IS NULL
+      AND calibration_field IN ('topic_distance','story_distance','spam_similarity','ban_evasion_similarity','search_distance')
+    END
+  ),
   precision_floor double precision NOT NULL DEFAULT 0.8
     CONSTRAINT chk_eval_sets__precision_floor CHECK (precision_floor BETWEEN 0 AND 1),
   created_by_id uuid,
@@ -29,6 +36,7 @@ COMMENT ON COLUMN eval_sets.id IS 'UUIDv7 assigned when the suite is created.';
 COMMENT ON COLUMN eval_sets.created_at IS 'Suite creation time from its UUIDv7.';
 COMMENT ON COLUMN eval_sets.classifier_id IS 'Classifier whose prompt versions can compete in this suite.';
 COMMENT ON COLUMN eval_sets.community_id IS 'Owning community. NULL identifies an administrator-only global suite.';
+COMMENT ON COLUMN eval_sets.calibration_field IS 'Global embedding calibration set, independent of prompt runs. Cases retain item keys and model metadata only.';
 COMMENT ON COLUMN eval_sets.grader_kind IS 'How to compare attempt output with the expected labels.';
 COMMENT ON COLUMN eval_sets.precision_floor IS 'Minimum precision for each suggested classifier threshold.';
 COMMENT ON COLUMN eval_sets.created_by_id IS 'Suite creator, cleared at account deletion.';
@@ -49,6 +57,21 @@ CREATE TABLE eval_cases (
   added_by_id uuid,
   is_revision_case BOOLEAN NOT NULL DEFAULT FALSE,
   has_candidates BOOLEAN NOT NULL DEFAULT FALSE,
+  calibration_anchor uuid,
+  calibration_target uuid,
+  calibration_anchor_hash bytea,
+  calibration_target_hash bytea,
+  calibration_model text,
+  calibration_rank integer,
+  calibration_is_match_hint boolean,
+  CONSTRAINT uq_eval_cases__calibration_pair UNIQUE
+    (eval_set_id, calibration_anchor, calibration_target, calibration_anchor_hash, calibration_target_hash),
+  CONSTRAINT chk_eval_cases__calibration_pair CHECK (
+    num_nonnulls(calibration_anchor, calibration_target, calibration_anchor_hash, calibration_target_hash,
+      calibration_model, calibration_rank) IN (0, 6)
+    AND length(calibration_anchor_hash) = 32 AND length(calibration_target_hash) = 32
+    AND calibration_rank > 0 AND calibration_anchor <> calibration_target
+  ),
   candidate_snapshot jsonb NOT NULL DEFAULT '[]',
   CONSTRAINT uq_eval_cases__set_id UNIQUE (eval_set_id, id),
   CONSTRAINT chk_eval_cases__source CHECK (
@@ -94,6 +117,13 @@ COMMENT ON COLUMN eval_cases.is_required IS 'Whether failure prevents the suite 
 COMMENT ON COLUMN eval_cases.added_by_id IS 'Curator, cleared at account deletion. Never inferred from source authorship.';
 COMMENT ON COLUMN eval_cases.is_revision_case IS 'Captured from community prompt revisions with revision IDs as score keys.';
 COMMENT ON COLUMN eval_cases.has_candidates IS 'Whether admission froze a nonempty candidate slate.';
+COMMENT ON COLUMN eval_cases.calibration_anchor IS 'Source item UUID for this ordered pair, interpreted by the set field.';
+COMMENT ON COLUMN eval_cases.calibration_target IS 'Retrieved item UUID for this ordered pair, interpreted by the set field.';
+COMMENT ON COLUMN eval_cases.calibration_anchor_hash IS 'SHA-256 of the input used for the anchor vector at sampling.';
+COMMENT ON COLUMN eval_cases.calibration_target_hash IS 'SHA-256 of the input used for the target vector at sampling.';
+COMMENT ON COLUMN eval_cases.calibration_model IS 'Embedding model and dimension at sampling, used to flag stale scores.';
+COMMENT ON COLUMN eval_cases.calibration_rank IS 'One-based retrieval position of the target for this anchor.';
+COMMENT ON COLUMN eval_cases.calibration_is_match_hint IS 'Pair evidence suggests a match (true) or mismatch (false). NULL means no evidence. Never a human verdict.';
 COMMENT ON COLUMN eval_cases.candidate_snapshot IS 'Ordered story choices at capture time, independent of later retrieval.';
 
 -- A physical purge can also detach an item that never went through post soft deletion.
