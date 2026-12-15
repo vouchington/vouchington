@@ -1,9 +1,30 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { copyrightSweepConfig } from './work-limits.mts'
+import { getCopyrightPublicNoticeDetail } from './read-models.mts'
 import { createTestUser } from '@voucha/test-helpers'
 import { createSignedInCopyrightForm } from '@voucha/test-helpers/services/copyright-notices/screened-form'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
 import { reviewCopyrightFormIntake } from './form-reviews.mts'
 import { getCopyrightParticipantNoticeDetail } from './read-models-participant.mts'
+
+describe('public notice detail', () => {
+  useCopyrightIntakeEnvironment()
+  it('returns distinct targets in ID order across cursor batches', async () => {
+    const notice = await createSignedInCopyrightForm(2)
+    await reviewCopyrightFormIntake({
+      intakeId: notice.intake.id,
+      currentUser: await createTestUser({ extraRoles: ['moderator'] }),
+      is_accepted: true,
+      rationale: 'Complete notice.',
+    })
+    onTestFinished(overrideDynamicConfigFieldsForTest(copyrightSweepConfig, { batch_size: 1 }))
+    const detail = await getCopyrightPublicNoticeDetail(notice.intake.copyright_notice_id)
+    const ids = detail?.targets.map(target => target.id) ?? []
+    expect(new Set(ids).size).toBe(2)
+    expect(ids).toEqual(ids.toSorted())
+  })
+})
 
 describe('private participant statement projection', () => {
   useCopyrightIntakeEnvironment()
