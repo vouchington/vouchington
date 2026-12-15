@@ -228,13 +228,15 @@ describe('shared global and per-community classifier evals', () => {
       status: 'completed',
       is_complete_suite: true,
     })
+
+    // Set-scoped calls deny unauthorized viewers with 404 so callers cannot probe whether a set exists.
     await expect(
       loadRunThresholdChart(outsider.id, {
         evalSetId: communitySetId,
         runId: communityRun.id,
         promptVersionId: fixture.communityPromptVersionId,
       }),
-    ).rejects.toMatchObject({ status: 403 })
+    ).rejects.toMatchObject({ status: 404 })
     await expect(
       addEvalCase(moderator.id, {
         evalSetId: globalSetId,
@@ -243,6 +245,6 @@ describe('shared global and per-community classifier evals', () => {
         required: false,
         expectedLabels: [],
       }),
-    ).rejects.toMatchObject({ status: 403 })
+    ).rejects.toMatchObject({ status: 404 })
   })
 })
