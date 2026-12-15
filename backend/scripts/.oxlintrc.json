@@ -97,6 +97,10 @@
   },
   "overrides": [
     {
+      "files": ["data-retention/**/*.{mts,ts,js,mjs,cjs,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["explain-analyze/**/*.{mts,ts,js,mjs,cjs,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
