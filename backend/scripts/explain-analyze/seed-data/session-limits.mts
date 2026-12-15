@@ -21,8 +21,14 @@ export async function seedSessionLimits(): Promise<void> {
     `/* seedSessionLimits */ INSERT INTO user_sessions
        (id, user_id, device_id, authentication_origin, user_agent_string_id, expires_at, revoked_at)
      SELECT id, user_id, id, 'web', $3::uuid,
-       CASE WHEN ordinal > $4 AND ordinal <= $4 + $5
-         THEN CURRENT_TIMESTAMP - INTERVAL '1 day' ELSE CURRENT_TIMESTAMP + INTERVAL '30 days' END,
+       CASE
+         WHEN ordinal > $4 AND ordinal <= $4 + $5 THEN CURRENT_TIMESTAMP - INTERVAL '1 day'
+         -- A shared expiry makes the global expiry index look heap-ordered to ANALYZE.
+         -- Interleave other users' expiries ahead of the target user's active sessions.
+         WHEN ordinal > $4 + $5 + $6
+           THEN CURRENT_TIMESTAMP + (1 + ordinal % 29) * INTERVAL '1 day'
+         ELSE CURRENT_TIMESTAMP + INTERVAL '30 days'
+       END,
        CASE WHEN ordinal > $4 + $5 AND ordinal <= $4 + $5 + $6
          THEN CURRENT_TIMESTAMP ELSE NULL END
      FROM unnest($1::uuid[], $2::uuid[]) WITH ORDINALITY AS input(id, user_id, ordinal)
