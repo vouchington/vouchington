@@ -47,6 +47,7 @@ export async function scoreDecisions(
   /* oxlint-disable no-await-in-loop -- serialize paid calls and fence each one before dispatch */
   for (const { snapshot, ordinal, id } of planned) {
     if (observed.has(id)) continue
+    observed.add(id)
     if (!p.completeSuite && ordinal > 2 && decided(snapshot, p.planned, grades.get(snapshot.id)))
       continue
     if (!capped && count++ >= decisionsPageSize) {
@@ -144,7 +145,7 @@ export async function scoreDecisions(
         }
       }
     }
-    // no-mistakes-disable-next-line query-reached-per-item: each synchronous response has a separate idempotent ledger claim before the next paid request
+    // no-mistakes-disable-next-line query-reached-per-item: persist each synchronous response before the next paid request
     const attempt = await saveRunnerAttempt(
       job,
       {

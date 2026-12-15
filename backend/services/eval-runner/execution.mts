@@ -85,13 +85,15 @@ export function safeGradeEvalAttempt(input: AttemptInput): Attempt {
   }
 }
 
-export async function finishEvalAttempt(input: AttemptInput): Promise<Attempt> {
+export async function finishEvalAttempt(
+  input: AttemptInput,
+  record = recordAiUsage,
+): Promise<Attempt> {
   const { result } = input
   const billed = 'result' in result ? result.result : result.billed
   if (billed) {
-    await recordAiUsage({
+    await record({
       ...billed,
-      replayResponseId: billed.responseId,
       agentSlug: input.byo ? 'eval-byo' : 'eval',
       communityId: input.communityId,
     })

@@ -1,4 +1,4 @@
-import { read, write } from '@data-stores/psql'
+import { read, write, type QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { MODEL_PRICES } from '@modules/model-providers/pricing-table'
 import type { ModelUsage } from '@vouchington/ai/providers'
@@ -15,8 +15,6 @@ export interface RecordAiUsageOptions {
   classifierRunId?: string | null
   /** Milliseconds from the request leaving to the response body being read, when measured. */
   latencyMs?: number | null
-  /** Batch results can be polled repeatedly. Claim the response and its usage in one statement. */
-  replayResponseId?: string
   agentSlug: string
   promptVersionId?: string
   resolvedModel?: string
@@ -40,22 +38,25 @@ export interface RecordAiUsageOptions {
   createdAt?: Date
 }
 
-export async function recordAiUsage(options: RecordAiUsageOptions): Promise<void> {
-  const tierId = await registerAiUsageTier(options.serviceTier)
-  await insertAiUsage(options, tierId)
+export async function recordAiUsage(
+  options: RecordAiUsageOptions,
+  query?: QueryExecutor,
+): Promise<void> {
+  const tierId = await registerAiUsageTier(options.serviceTier, query)
+  await insertAiUsage(options, tierId, query ?? write)
 }
 
-async function registerAiUsageTier(serviceTier: string): Promise<string> {
-  const { rows: existing } = await read<{ id: string }>(sql`/* findAiUsageTier */
+async function registerAiUsageTier(serviceTier: string, query?: QueryExecutor): Promise<string> {
+  const { rows: existing } = await (query ?? read)<{ id: string }>(sql`/* findAiUsageTier */
     SELECT id FROM ai_service_tiers WHERE service_tier = ${serviceTier}
   `)
   if (existing[0]?.id) return existing[0].id
-  const { rows: inserted } = await write<{ id: string }>(sql`/* registerAiUsageTier */
+  const { rows: inserted } = await (query ?? write)<{ id: string }>(sql`/* registerAiUsageTier */
     INSERT INTO ai_service_tiers (service_tier) VALUES (${serviceTier})
     ON CONFLICT (service_tier) DO NOTHING
     RETURNING id`)
   if (inserted[0]?.id) return inserted[0].id
-  const { rows: raced } = await write<{ id: string }>(sql`/* findRegisteredAiUsageTier */
+  const { rows: raced } = await (query ?? write)<{ id: string }>(sql`/* findRegisteredAiUsageTier */
     SELECT id FROM ai_service_tiers WHERE service_tier = ${serviceTier}
   `)
   const id = raced[0]?.id
@@ -63,7 +64,11 @@ async function registerAiUsageTier(serviceTier: string): Promise<string> {
   return id
 }
 
-async function insertAiUsage(options: RecordAiUsageOptions, tierId: string): Promise<void> {
+async function insertAiUsage(
+  options: RecordAiUsageOptions,
+  tierId: string,
+  query: QueryExecutor,
+): Promise<void> {
   const {
     communityId,
     postId,
@@ -81,19 +86,7 @@ async function insertAiUsage(options: RecordAiUsageOptions, tierId: string): Pro
     { provider, model, serviceTier, usage },
     MODEL_PRICES,
   )
-  const statement = sql`/* recordAiUsage */
-    WITH proposed AS (
-      SELECT uuidv7(COALESCE(${createdAt ?? null}::timestamptz - clock_timestamp(), INTERVAL '0')) AS ai_usage_record_id
-    )`
-  if (options.replayResponseId !== undefined) {
-    statement.append(sql`, claimed AS (
-        INSERT INTO ai_usage_provider_response_keys (response_id, ai_usage_record_id)
-        SELECT ${options.replayResponseId}, ai_usage_record_id FROM proposed
-        ON CONFLICT (response_id) DO NOTHING
-        RETURNING ai_usage_record_id
-      )`)
-  }
-  statement.append(sql`
+  await query(sql`/* recordAiUsage */
     INSERT INTO ai_usage_records (
       id,
       community_id,
@@ -117,7 +110,8 @@ async function insertAiUsage(options: RecordAiUsageOptions, tierId: string): Pro
       cost_microunits,
       currency_code
     )
-    SELECT ai_usage_record_id,
+    VALUES (
+      uuidv7(COALESCE(${createdAt ?? null}::timestamptz - clock_timestamp(), INTERVAL '0')),
       ${communityId ?? null},
       ${postId ?? null},
       ${classifierRunId ?? null},
@@ -137,7 +131,6 @@ async function insertAiUsage(options: RecordAiUsageOptions, tierId: string): Pro
       ${latencyMs ?? null},
       ${costMicrounits === null ? 'unpriced' : 'priced'},
       ${costMicrounits},
-      ${costMicrounits === null ? null : 'usd'}`)
-  statement.append(options.replayResponseId === undefined ? ' FROM proposed' : ' FROM claimed')
-  await write(statement)
+      ${costMicrounits === null ? null : 'usd'}
+    )`)
 }

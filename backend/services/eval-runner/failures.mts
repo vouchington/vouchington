@@ -1,3 +1,4 @@
+import { collectBatchUsage, flushUsage } from './usage.mts'
 import { GoogleBatchApiError } from '@services/embeddings-batch/google-http'
 import onError from '@modules/on-error'
 import type { pollJsonBatch } from '@modules/model-providers/batch'
@@ -88,25 +89,31 @@ export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch
     poll ? poll(selection, batch, items) : evalProvider(job, arm, selection).poll(batch, items)
   ).catch(unavailableReceipt)
   if (results !== null) {
+    const record = collectBatchUsage(job)
     for (const { id, caseId, ordinal } of entries) {
       const row = results?.get(id)
       const billed = row && ('result' in row ? row.result : row.billed)
       /* oxlint-disable no-await-in-loop -- bound ledger writes to one connection */
-      // no-mistakes-disable-next-line query-reached-per-item: serialize the idempotent ledger claim for each paid response
-      const attempt = await finishEvalAttempt({
-        snapshot: { ...snapshot, id: caseId },
-        promptVersionId: arm.prompt_version_id,
-        attemptNumber: ordinal,
-        communityId: job.community_id,
-        byo: false,
-        result: { error: results ? 'cancelled' : 'provider', billed },
-        bounds: arm.effective_bounds ?? undefined,
-        detail: { reason: results ? p.refusal : 'receipt_unavailable' },
-      })
+      // no-mistakes-disable-next-line query-reached-per-item: grade each bounded receipt entry before checkpointing
+      const attempt = await finishEvalAttempt(
+        {
+          snapshot: { ...snapshot, id: caseId },
+          promptVersionId: arm.prompt_version_id,
+          attemptNumber: ordinal,
+          communityId: job.community_id,
+          byo: false,
+          result: { error: results ? 'cancelled' : 'provider', billed },
+          bounds: arm.effective_bounds ?? undefined,
+          detail: { reason: results ? p.refusal : 'receipt_unavailable' },
+        },
+        record,
+      )
       /* oxlint-enable no-await-in-loop */
       p.attempts.push(attempt)
     }
     p.pending = { ...pending, [arm.prompt_version_id]: [] }
+    if (!(await checkpointEvalJob(job, 600))) return false
+    if (!(await flushUsage(job))) return false
     if (!hasPendingReceipts(p)) return true
   }
   await checkpointEvalJob(job, results === null ? 60 : 0)

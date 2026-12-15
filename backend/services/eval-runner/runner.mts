@@ -25,7 +25,7 @@ import { classifierEvalContext, prepareBatchItems } from './execution.mts'
 import { handleStoryPostJudge } from './story-post-judge.mts'
 import { loadActiveJudgePrompt } from './story-post-requests.mts'
 
-import { flushUsage, saveBatchAttemptResult } from './usage.mts'
+import { collectBatchUsage, flushUsage, saveBatchAttemptResult } from './usage.mts'
 import { scoreDecisions } from './synchronous.mts'
 
 async function advance(job: EvalJob, deps: Dependencies) {
@@ -102,12 +102,13 @@ async function advance(job: EvalJob, deps: Dependencies) {
     }
   }
   const { primitive, bounds } = classifierEvalContext(arm, prompt)
+  const record = p.pilot ? deps.recordUsage : collectBatchUsage(job)
   /* oxlint-disable no-await-in-loop -- bound usage writes to one connection at a time */
   for (const { snapshot, ordinal, id } of planned) {
     const entryResult: JsonBatchResult<unknown> = results.get(id) ?? {
       error: requests.has(snapshot.id) ? 'provider' : 'invalid_output',
     }
-    // no-mistakes-disable-next-line query-reached-per-item: each billed response has an independent idempotent usage claim, serialized within the bounded case and attempt limits
+    // no-mistakes-disable-next-line query-reached-per-item: a pilot must checkpoint its paid attempt before publication
     const saved = await saveBatchAttemptResult(
       job,
       {
@@ -121,11 +122,16 @@ async function advance(job: EvalJob, deps: Dependencies) {
         detail: p.refusal ? { reason: p.refusal } : requests.has(snapshot.id) ? failure : undefined,
         result: entryResult,
       },
-      deps.recordUsage,
+      record,
     )
     if (!saved) return
   }
   /* oxlint-enable no-await-in-loop */
+  if (!p.pilot) {
+    p.phase = p.pendingJudge?.length ? 'judging' : 'graded'
+    if (!(await checkpointEvalJob(job, 600))) return
+    if (!(await flushUsage(job, deps.recordUsage))) return
+  }
   if (await handleStoryPostJudge(job, cases, deps, judgePrompt, true)) return
   return advanceRound(job, cases)
 }
@@ -134,7 +140,7 @@ export async function processEvalJob(id: string, deps: Dependencies = {}) {
   const job = await claimEvalJob(id)
   if (!job) return
   const p = job.progress
-  await flushUsage(job, deps.recordUsage)
+  if (!(await flushUsage(job, deps.recordUsage))) return
   if (!(await recoverVertexReceipt(job))) return
   if (!p.refusal) {
     try {
