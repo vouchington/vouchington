@@ -34,6 +34,7 @@ export async function insertEvalSet(
         OR slug = ${'classifierSlug' in input ? input.classifierSlug : null})
         AND deleted_at IS NULL
         AND (${input.communityId}::uuid IS NULL OR candidate_kind = 'community_prompt')
+      LIMIT 1
     ), inserted AS (
       INSERT INTO eval_sets (classifier_id, community_id, grader_kind, created_by_id, precision_floor)
       SELECT id, ${input.communityId}, ${input.graderKind}, ${currentUserId}, ${precisionFloor}
