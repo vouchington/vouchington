@@ -1,22 +1,12 @@
 import { write } from '@data-stores/psql'
 
-// The submission UUIDv7 survives publication, unlike the worker's run ID.
-export function runReference(id: string) {
-  const milliseconds = Number.parseInt(id.slice(0, 13).replace('-', ''), 16)
-  return new Date(milliseconds).toISOString().replace('T', ' ')
-}
-
-export function suiteLabel(slug: string, created: string) {
-  return [slug.replaceAll('-', ' ').trim(), created].filter(Boolean).join(' · ')
-}
-
 // Read active and published runs in one snapshot so publication cannot hide or
 // duplicate a job. Return counts only, never worker progress or provider output.
 export async function recentPersonalRuns(currentUserId: string, communityId: string) {
   const { rows } = await write<{
     id: string
-    slug: string
-    created: string
+    classifier_slug: string
+    created_at: Date
     set_id: string
     model: string
     status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
@@ -35,7 +25,7 @@ export async function recentPersonalRuns(currentUserId: string, communityId: str
    WHERE r.requested_by_id=$1 AND r.community_id=$2 AND r.byo_key_id IS NOT NULL AND r.job_id IS NOT NULL
    ORDER BY id DESC LIMIT 10
  )
- SELECT cl.slug,to_char(s.created_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS.MS"Z"') AS created,r.job_id AS id,r.eval_set_id AS set_id,r.status,coalesce(r.model,arm.model) AS model,
+ SELECT cl.slug AS classifier_slug,s.created_at,r.job_id AS id,r.eval_set_id AS set_id,r.status,coalesce(r.model,arm.model) AS model,
    counts.passed, counts.failed, counts.errors
  FROM recent r JOIN eval_sets s ON s.id=r.eval_set_id JOIN classifiers cl ON cl.id=s.classifier_id LEFT JOIN eval_run_arms arm ON arm.eval_run_id=r.id
  CROSS JOIN LATERAL (
@@ -47,9 +37,5 @@ export async function recentPersonalRuns(currentUserId: string, communityId: str
  ORDER BY r.id DESC LIMIT 10`,
     [currentUserId, communityId],
   )
-  return rows.map(({ slug, created, ...run }) => ({
-    ...run,
-    label: suiteLabel(slug, created),
-    reference: runReference(run.id),
-  }))
+  return rows
 }

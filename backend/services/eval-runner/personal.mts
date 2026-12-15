@@ -1,4 +1,4 @@
-import { recentPersonalRuns, runReference, suiteLabel } from './personal-history.mts'
+import { recentPersonalRuns } from './personal-history.mts'
 import { addCommunityRevisionCase, type RevisionCaseInput } from '@services/evals'
 import { getEvalConfig } from '@services/evals/config'
 import { evalPage, evalPageSize } from '@services/evals/pagination'
@@ -35,15 +35,15 @@ export async function personalOptions(currentUserId: string, communityId: string
   const { rows } = await write<{
     id: string
     prompt_id: string
-    slug: string
-    created: string
+    classifier_slug: string
+    created_at: Date
     preview: string | null
     source_visibilities: string[]
     model_class: string
     model_version: string | null
   }>(
     `/* personalEvalOptions */
- SELECT s.id,cl.slug,to_char(s.created_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS.MS"Z"') AS created,p.id AS prompt_id,p.model_class,p.model_version,summary.source_visibilities,
+ SELECT s.id,cl.slug AS classifier_slug,s.created_at,p.id AS prompt_id,p.model_class,p.model_version,summary.source_visibilities,
  (SELECT left(concat_ws(' · ',nullif(c.candidate_snapshot->0->>'body',''),
  nullif(c.input_snapshot->>'title',''),c.input_snapshot->>'body'), 240)
  FROM eval_cases c LEFT JOIN posts post ON post.id=c.source_post_id
@@ -79,8 +79,8 @@ export async function personalOptions(currentUserId: string, communityId: string
     sets: page.results.map(
       ({
         id,
-        slug,
-        created,
+        classifier_slug,
+        created_at,
         preview,
         source_visibilities,
         prompt_id,
@@ -88,7 +88,8 @@ export async function personalOptions(currentUserId: string, communityId: string
         model_version,
       }) => ({
         id,
-        label: suiteLabel(slug, created),
+        classifier_slug,
+        created_at,
         preview,
         source_visibilities,
         prompt_id,
@@ -120,13 +121,12 @@ export async function startPersonalRun(
   )
   const set = rows[0]
   assert(set, 404, 'Eval set unavailable')
-  const id = await requestEvalRun(currentUserId, {
+  return requestEvalRun(currentUserId, {
     evalSetId: setId,
     promptVersionIds: [set.prompt_id],
     attempts: 3,
     byoKeyId: keyId,
   })
-  return { id, reference: runReference(id) }
 }
 
 // Create both rows atomically so a failed case never strands an empty suite.

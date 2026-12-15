@@ -21,9 +21,9 @@ vi.mock(import('@/lib/api/client/personal-evals'), async original => ({
 const options = {
   runs: [
     {
-      id: 'previous',
-      label: 'Community moderation · 12:30',
-      reference: '12:35',
+      id: '01900000-0000-7000-8000-000000000001',
+      classifier_slug: 'community-moderation',
+      created_at: '2026-12-15T12:30:00.000Z',
       set_id: 'suite-aaaaaaaaaaaa',
       model: 'gemini-3.5-flash',
       status: 'completed',
@@ -38,7 +38,8 @@ const options = {
     {
       source_visibilities: ['custom'],
       id: 'suite-aaaaaaaaaaaa',
-      label: 'Community moderation · 12:30',
+      classifier_slug: 'community-moderation',
+      created_at: '2026-12-15T12:30:00.000Z',
       preview: 'Mentions dogs · A cat',
       provider: 'gemini',
       production: 'gemini-3.5-flash',
@@ -54,7 +55,7 @@ async function click(name: string) {
 describe('Personal evals', () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    post.mockResolvedValue({ id: 'job-id', reference: '12:40' })
+    post.mockResolvedValue({ id: '01900000-0000-7000-8000-000000000002' })
     get.mockResolvedValue(options)
   })
   it('shows the empty state when no suites are available', async () => {
@@ -81,7 +82,8 @@ describe('Personal evals', () => {
         {
           source_visibilities: ['public', 'custom'],
           id: 'suite-bbbbbbbbbbbb',
-          label: 'Community moderation · 12:31',
+          classifier_slug: 'community-moderation',
+          created_at: '2026-12-15T12:30:00.000Z',
           preview: null,
           provider: 'gemini',
           production: 'gemini-3.5-flash',
@@ -95,7 +97,7 @@ describe('Personal evals', () => {
       await screen.findByText('This run uses gemini-decision-1. Production uses gemini-3.5-flash.'),
     ).toBeVisible()
     await click('Older suites')
-    await click('Run suite Community moderation · 12:31')
+    await click('Run suite community moderation · 2026-12-15 12:30:00.000Z · #2')
     expect(await screen.findByText('Eval queued.')).toBeVisible()
     expect(post).toHaveBeenCalledWith('suite-bbbbbbbbbbbb', 'credential')
   })
@@ -123,11 +125,14 @@ describe('Personal evals', () => {
     const preview = await screen.findByText('Mentions dogs · A cat')
     expect(preview).toHaveAttribute('lang', '')
     expect(preview).toHaveAttribute('dir', 'auto')
-    expect(screen.getByText(/Community moderation · 12:30 · Passed: 2/)).toBeVisible()
+    expect(
+      screen.getByText(/community moderation · 2026-12-15 12:30:00.000Z · Passed: 2/),
+    ).toBeVisible()
     get.mockRejectedValueOnce(new Error('offline'))
-    await click('Run suite Community moderation · 12:30')
+    await click('Run suite community moderation · 2026-12-15 12:30:00.000Z')
     expect(await screen.findByText('Eval queued.')).toBeVisible()
-    expect(screen.getByText('Run 12:40')).toBeVisible()
+    expect(screen.getByText(/^Run .* · #2$/)).toBeVisible()
+    expect(screen.getByText(/^Run .* · #1 · gemini/)).toBeVisible()
     expect(screen.getByText(/Couldn’t refresh/)).toBeVisible()
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
@@ -137,7 +142,7 @@ describe('Personal evals', () => {
     post.mockRejectedValueOnce(new Error('sensitive'))
     render(<PersonalEvals slug='books' />)
     await click('Personal eval keys')
-    await click('Run suite Community moderation · 12:30')
+    await click('Run suite community moderation · 2026-12-15 12:30:00.000Z')
     expect(await screen.findByText(/Couldn’t complete/)).toBeVisible()
     expect(screen.queryByText('Eval queued.')).toBeNull()
     expect(captureException).toHaveBeenCalledOnce()
