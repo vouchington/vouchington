@@ -11,23 +11,13 @@ vi.mock(
     }) as unknown as typeof import('../instance'),
 )
 
+import { MockEventSource } from '../../../../test-helpers/lib/api/client/images'
 import { clientApi } from '../instance'
 import { ImageBlockedError, uploadImageFile } from '../images'
 
+const eventSource = vi.fn<typeof MockEventSource>(MockEventSource)
 const mockPost = vi.mocked(clientApi.post)
 const mockGet = vi.mocked(clientApi.get)
-
-// Records unexpected subscriptions so deduplicated uploads can assert none were opened.
-class MockEventSource {
-  static instances: MockEventSource[] = []
-
-  readonly url: string
-
-  constructor(url: string) {
-    this.url = url
-    MockEventSource.instances.push(this)
-  }
-}
 
 const UPLOAD_URL_POST = {
   upload: {
@@ -44,8 +34,7 @@ function makeCompletePost(overrides: { id: string; upload_status: string }) {
 
 describe('uploadImageFile — same-user dedup terminal states from REST probe', () => {
   beforeEach(() => {
-    MockEventSource.instances = []
-    vi.stubGlobal('EventSource', MockEventSource)
+    vi.stubGlobal('EventSource', eventSource.mockClear())
     vi.stubGlobal(
       'fetch',
       vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 200 })),
@@ -75,7 +64,7 @@ describe('uploadImageFile — same-user dedup terminal states from REST probe', 
     const id = await uploadImageFile(file)
 
     expect(id).toBe('existing-id')
-    expect(MockEventSource.instances.some(e => e.url.includes('existing-id'))).toBe(false)
+    expect(eventSource.mock.calls.some(([url]) => url.includes('existing-id'))).toBe(false)
   })
 
   it('returns immediately when the REST probe reports upload complete and moderation pending', async () => {
@@ -96,7 +85,7 @@ describe('uploadImageFile — same-user dedup terminal states from REST probe', 
     const id = await uploadImageFile(file)
 
     expect(id).toBe('existing-id')
-    expect(MockEventSource.instances.some(e => e.url.includes('existing-id'))).toBe(false)
+    expect(eventSource.mock.calls.some(([url]) => url.includes('existing-id'))).toBe(false)
   })
 
   it('throws ImageBlockedError when the REST probe shows the deduped image is blocked', async () => {

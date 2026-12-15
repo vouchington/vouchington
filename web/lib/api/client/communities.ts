@@ -147,20 +147,16 @@ export async function loadMyCommunities(
   onAvailableCommunities?: MyCommunitiesListener,
 ): Promise<Community[]> {
   const response = await searchMyCommunities(MY_COMMUNITIES_PAGE_LIMIT, after)
-  const previousCount = available.length
-  for (const result of response.results) {
+  const page = response.results.flatMap(result => {
     const community = response.communities[result.id]
-    if (community && !community.archived_at) {
-      available.push(community)
-    }
-  }
-  if (available.length > previousCount) {
-    onAvailableCommunities?.([...available])
-  }
+    return community && !community.archived_at ? [community] : []
+  })
+  const communities = available.concat(page)
+  if (page.length > 0) onAvailableCommunities?.([...communities])
   const nextAfter = response.page_info.has_next_page
     ? (response.page_info.end_cursor ?? undefined)
     : undefined
-  return nextAfter ? loadMyCommunities(nextAfter, available, onAvailableCommunities) : available
+  return nextAfter ? loadMyCommunities(nextAfter, communities, onAvailableCommunities) : communities
 }
 
 export function fetchCommunityPinnedPosts(

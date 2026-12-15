@@ -31,10 +31,10 @@ describe('streamImportProgress', () => {
   it('calls onProgress with status endpoint progress', async () => {
     vi.stubGlobal('fetch', vi.fn<VitestLooseMock>().mockResolvedValue(importResponse()))
 
-    const received: ImportProgress[] = []
-    await streamImportProgress('import-1', progress => received.push(progress))
+    const received = vi.fn<(progress: ImportProgress) => void>()
+    await streamImportProgress('import-1', received)
 
-    expect(received).toEqual([
+    expect(received.mock.calls.map(([value]) => value)).toEqual([
       { batchId: 'import-1', completed: 2, failed: 0, skipped: 0, total: 2, done: true },
     ])
   })
@@ -46,9 +46,9 @@ describe('streamImportProgress', () => {
         .fn<typeof fetch>()
         .mockResolvedValue(importResponse({ completed: 1, failed: 1, skipped: 2, total: 4 })),
     )
-    const received: ImportProgress[] = []
-    await streamImportProgress('import-1', progress => received.push(progress))
-    expect(received).toEqual([
+    const received = vi.fn<(progress: ImportProgress) => void>()
+    await streamImportProgress('import-1', received)
+    expect(received.mock.calls.map(([value]) => value)).toEqual([
       { batchId: 'import-1', completed: 1, failed: 1, skipped: 2, total: 4, done: true },
     ])
   })
@@ -67,8 +67,8 @@ describe('streamImportProgress', () => {
       .mockResolvedValueOnce(importResponse())
     vi.stubGlobal('fetch', mockFetch)
 
-    const progress: ImportProgress[] = []
-    await streamImportProgress('import-1', value => progress.push(value))
+    const progress = vi.fn<(value: ImportProgress) => void>()
+    await streamImportProgress('import-1', progress)
 
     expect(mockFetch.mock.calls.map(([url]) => url)).toEqual([
       '/api/v1/my/import/rss-feeds/import-1',
@@ -76,7 +76,7 @@ describe('streamImportProgress', () => {
       '/api/v1/my/import/rss-feeds/import-1',
     ])
     expect(mockFetch.mock.calls[2]?.[1]).toBe(mockFetch.mock.calls[0]?.[1])
-    expect(progress).toHaveLength(1)
+    expect(progress).toHaveBeenCalledTimes(1)
   })
 
   it('throws ApiError on a non-transient response', async () => {
@@ -103,15 +103,15 @@ describe('streamImportProgress', () => {
       .mockResolvedValueOnce(importResponse())
     vi.stubGlobal('fetch', mockFetch)
 
-    const received: ImportProgress[] = []
-    const promise = streamImportProgress('import-1', progress => received.push(progress))
+    const received = vi.fn<(progress: ImportProgress) => void>()
+    const promise = streamImportProgress('import-1', received)
     const handled = promise.catch((err: unknown) => err)
     await firstPoll.promise
     await vi.advanceTimersByTimeAsync(2000)
     await expect(handled).resolves.toBeUndefined()
 
     expect(mockFetch).toHaveBeenCalledTimes(2)
-    expect(received).toEqual([
+    expect(received.mock.calls.map(([value]) => value)).toEqual([
       { batchId: 'import-1', completed: 2, failed: 0, skipped: 0, total: 2, done: true },
     ])
   })
@@ -157,15 +157,15 @@ describe('streamImportProgress', () => {
       .mockResolvedValueOnce(importResponse({ completed: 2, total: 2, done: true }))
     vi.stubGlobal('fetch', mockFetch)
 
-    const received: ImportProgress[] = []
+    const received = vi.fn<(progress: ImportProgress) => void>()
     const firstProgress = Promise.withResolvers<void>()
     const promise = streamImportProgress('import-1', progress => {
-      received.push(progress)
+      received(progress)
       firstProgress.resolve()
     })
 
     await firstProgress.promise
-    expect(received).toEqual([
+    expect(received.mock.calls.map(([value]) => value)).toEqual([
       { batchId: 'import-1', completed: 1, failed: 0, skipped: 0, total: 2, done: false },
     ])
 
@@ -173,7 +173,7 @@ describe('streamImportProgress', () => {
     await promise
 
     expect(mockFetch).toHaveBeenCalledTimes(2)
-    expect(received).toEqual([
+    expect(received.mock.calls.map(([value]) => value)).toEqual([
       { batchId: 'import-1', completed: 1, failed: 0, skipped: 0, total: 2, done: false },
       { batchId: 'import-1', completed: 2, failed: 0, skipped: 0, total: 2, done: true },
     ])

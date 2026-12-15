@@ -50,12 +50,12 @@ describe('browser bot challenge', () => {
   })
 
   it('serializes concurrent challenges so only one dialog is active', async () => {
-    const activeDialogCounts: number[] = []
+    const recordDialogCount = vi.fn<(count: number) => void>()
     let renderCount = 0
     window.turnstile = turnstile({
       render: vi.fn<TurnstileApi['render']>((_container, options) => {
         renderCount += 1
-        activeDialogCounts.push(document.querySelectorAll('[role="dialog"]').length)
+        recordDialogCount(document.querySelectorAll('[role="dialog"]').length)
         const proof = renderCount === 1 ? 'first-proof' : 'second-proof'
         queueMicrotask(() => options.callback?.(proof))
         return `widget-${renderCount}`
@@ -66,7 +66,7 @@ describe('browser bot challenge', () => {
     const second = requestBotChallengeToken('bot-challenge.mutation')
     await expect(first).resolves.toBe('first-proof')
     await expect(second).resolves.toBe('second-proof')
-    expect(activeDialogCounts).toEqual([1, 1])
+    expect(recordDialogCount.mock.calls).toEqual([[1], [1]])
   })
 
   it('restores focus when the user cancels the dialog', async () => {

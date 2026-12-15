@@ -30,7 +30,6 @@ const mockGet = vi.mocked(clientApi.get)
 describe('images', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    MockEventSource.instances = []
     vi.stubGlobal('EventSource', MockEventSource)
   })
 
