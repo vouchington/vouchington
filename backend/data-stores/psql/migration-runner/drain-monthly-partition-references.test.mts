@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
+import { PARTITION_DROP_POLICIES } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
 import {
   drainMonthlyPartitionReferences,
   hasPreDetachReferenceDrain,
 } from './drain-monthly-partition-references.mts'
+import { buildDrainStatements } from './drain-monthly-partition-sql.mts'
 
 function mockDrainQuery(hasMore: boolean, affected: number) {
   const spy = vi.fn<
@@ -139,5 +141,31 @@ describe('drainMonthlyPartitionReferences', () => {
     })
 
     expect(result).toEqual({ pending: true, affectedRows: 1, batchesRun: 4 })
+  })
+
+  it('generates drain statements from policy cleanups and rejects unsafe identifiers', () => {
+    expect(buildDrainStatements('rss_feed_crawls', 'rss_feed_crawls__p_2026_01')).toEqual([])
+    expect(buildDrainStatements('unknown_table', 'unknown_table__p_2026_01')).toEqual([])
+
+    for (const [table, partition] of [
+      ['crawl_chunks', 'crawl_chunks__p_2026_01'],
+      ['crawls', 'crawls__p_2026_01'],
+    ] as const) {
+      const statements = buildDrainStatements(table, partition)
+      const expectedAnnotations = (
+        PARTITION_DROP_POLICIES[table]?.preDetachReferenceCleanups ?? []
+      ).map(cleanup => cleanup.drainAnnotation)
+      expect(expectedAnnotations.length).toBeGreaterThan(0)
+      expect(statements.map(sql => /^\/\*\s*([^*]+?)\s*\*\//.exec(sql)?.[1])).toEqual(
+        expectedAnnotations,
+      )
+    }
+
+    expect(() => buildDrainStatements('crawls;SELECT 1', 'crawls__p_2026_01')).toThrow(
+      'Unsafe SQL identifier',
+    )
+    expect(() => buildDrainStatements('crawls', 'crawls__p_2026_01;SELECT 1')).toThrow(
+      'Unsafe SQL identifier',
+    )
   })
 })

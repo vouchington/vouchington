@@ -17,6 +17,8 @@ export type PartitionDropPolicy = {
   /** Null refuses every drop until the table owner specifies a minimum. */
   minimumRetentionDays: number | null
   legalBasis?: string
+  /** UUIDv7 range partition key column on the parent table; required when `preDetachReferenceCleanups` is set. */
+  partitionKeyColumn?: string
   /** Inbound FKs cleared before the detach, without a lock; the schema test requires coverage. */
   preDetachReferenceCleanups?: readonly PreDetachReferenceCleanup[]
   /** Each predicate must have a matching partial index on the partition parent. */
@@ -40,9 +42,11 @@ const MONTHLY_POLICIES: PolicyEntry[] = ALL_MONTHLY_PARTITION_TABLES.map(config 
     legalBasis: 'docs/overview/architecture/partitioning-strategy.md',
     preDetachReferenceCleanups: PRE_DETACH_REFERENCE_CLEANUPS[config.table],
     ...(config.table === 'crawls' && {
+      partitionKeyColumn: 'id',
       inFlightPredicates: ['completed_at IS NULL', 'has_pending_embeddings = TRUE'],
     }),
     ...(config.table === 'crawl_chunks' && {
+      partitionKeyColumn: 'crawl_id',
       inFlightPredicates: ['gemini_embedding_2_embedding_created_at IS NULL'],
     }),
   },
