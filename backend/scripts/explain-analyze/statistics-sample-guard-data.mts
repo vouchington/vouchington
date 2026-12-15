@@ -26,7 +26,6 @@ export const OVERSIZED_GATED_TABLES = {
   relation__topic__publisher_type__topic: 201000,
   relation__user__follow__rss_feed: 34000,
   relation__user__proxy_follow__community: 41000,
-  remote_actors: 100000,
   rss_feed_item_categories: 58000,
   rss_feed_item_sources: 80000,
   rss_feed_items: 92000,
@@ -82,7 +81,6 @@ export const SAMPLE_CONTRIBUTORS: Readonly<
   relation__topic__publisher_type__topic: ['embeddings-capacity', 'notifications-memberships'],
   relation__user__follow__rss_feed: ['feeds-search'],
   relation__user__proxy_follow__community: ['feeds-search'],
-  remote_actors: ['feeds-search'],
   rss_feed_item_categories: ['topics-retention'],
   rss_feed_item_sources: [
     'embeddings-capacity',

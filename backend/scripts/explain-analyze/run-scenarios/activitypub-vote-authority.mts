@@ -49,6 +49,13 @@ export async function runActivityPubVoteAuthorityScenarios(): Promise<void> {
     expectations: [
       { kind: 'maxProcessedRows', relation: 'users', max: 2 },
       { kind: 'maxProcessedRows', relation: 'remote_actors', max: 2 },
+      {
+        kind: 'boundedIndexRead',
+        relation: 'remote_actors',
+        index: 'remote_actors_pkey',
+        keys: ['id'],
+        lookupQueries: ['reserveRemoteFollowCycle', 'markRemoteFollowUndone'],
+      },
       { kind: 'maxProcessedRows', relation: 'activitypub_remote_follow_activities', max: 2 },
     ],
   })

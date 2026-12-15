@@ -1,3 +1,4 @@
+import { extractQueryName } from '@voucha/test-helpers/explain-analyze'
 import {
   type ExplainResult,
   type PlanNode,
@@ -24,6 +25,13 @@ export function assertBoundedIndexRead(
 ): void {
   const { relation, index, alternateIndex, keys, page, mergedPage, deleteByUuidPage } = expectation
   const reads = nodes.filter(node => baseRelationName(node) === relation)
+  if (expectation.lookupQueries) {
+    const name = extractQueryName(result.query_text)
+    if (!name || !expectation.lookupQueries.includes(name)) {
+      if (reads.length > 0) throw new Error(`${result.name} unexpectedly reads ${relation}`)
+      return
+    }
+  }
   if (expectation.viewerAliasWalk)
     return assertViewerAliasIndexRead(result, nodes, reads, relation, index)
   if (expectation.cutoffPage)

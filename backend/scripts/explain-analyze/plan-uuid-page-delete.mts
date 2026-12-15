@@ -14,8 +14,9 @@ export function assertRequiredQueryNames(
   modes: readonly ExplainPlanCacheMode[],
 ): void {
   for (const expectation of getScenarioContract(scenario).expectations) {
-    if (expectation.kind !== 'boundedIndexRead' || !expectation.deleteByUuidPage) continue
-    const names = [expectation.deleteByUuidPage]
+    if (expectation.kind !== 'boundedIndexRead') continue
+    const names: string[] = [...(expectation.lookupQueries ?? [])]
+    if (expectation.deleteByUuidPage) names.push(expectation.deleteByUuidPage)
     if (expectation.lockedPage) names.push(expectation.lockedPage.name)
     for (const name of names) {
       for (const mode of modes) {
