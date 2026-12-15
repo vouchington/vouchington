@@ -38,9 +38,8 @@ export async function getPostRelatedUrlIds(
   const pageSize = getRelationTypeLimit('relation__post__related__url')
   if (pageSize === null) throw new Error('Missing post related URL limit')
   const ids: string[] = []
-  let beforeId: string | null = null
+  let beforeId = 'ffffffff-ffff-ffff-ffff-ffffffffffff'
   while (true) {
-    const cursor: string | null = beforeId
     // oxlint-disable-next-line no-await-in-loop -- the last relation id determines the next page
     const { rows }: { rows: RelatedUrlRow[] } = await runQuery<RelatedUrlRow>(
       sql`/* getPostRelatedUrlIds */
@@ -49,7 +48,10 @@ export async function getPostRelatedUrlIds(
         WHERE subject_id = ${postId}
           AND deleted_at IS NULL
           AND votes_score_net > 0
-          AND (${cursor}::uuid IS NULL OR id < ${cursor}::uuid)
+          -- The tuple favors the post-scoped index over the global id index. The scalar
+          -- bound lets PostgreSQL seek directly to the next id within this post.
+          AND id < ${beforeId}::uuid
+          AND (subject_id, id) < (${postId}::uuid, ${beforeId}::uuid)
         ORDER BY id DESC
         LIMIT ${pageSize + 1}`,
       options,

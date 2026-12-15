@@ -5,12 +5,15 @@ import { getPostRelatedUrlIds } from '@services/posts/create/source-url-relation
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
+import { partitionIndexNames } from './story-post-url-prefix-setup.mts'
 import { contentHash } from '../seed-data/common.mts'
 
 // Default post_related_url limit in entity-relations/relation-limits-config.mts.
-const ACTIVE_LINKS = 1_000
+const PAGE_SIZE = 1_000
+const ACTIVE_LINKS = 2 * PAGE_SIZE
 
 export async function runPostCreatedRecoveryCapacity(): Promise<void> {
+  const indexes = await partitionIndexNames('idx_relation__post__related__url__subject__recovery')
   try {
     await using transaction = await beginTransaction()
     const fixture = await seedRecoveryLinks(transaction)
@@ -24,7 +27,14 @@ export async function runPostCreatedRecoveryCapacity(): Promise<void> {
         {
           kind: 'maxProcessedRows',
           relation: 'relation__post__related__url',
-          max: ACTIVE_LINKS,
+          max: PAGE_SIZE + 1,
+        },
+        {
+          kind: 'usesIndexes',
+          indexes,
+          anyOf: true,
+          noSort: true,
+          maxRows: PAGE_SIZE + 1,
         },
       ],
     })
@@ -40,7 +50,7 @@ export async function runPostCreatedRecoveryCapacity(): Promise<void> {
       },
       undefined,
       queryName,
-      { exactCapturedNames: [queryName], transaction },
+      { exactCapturedNames: [queryName, queryName], transaction },
     )
   } finally {
     await write(

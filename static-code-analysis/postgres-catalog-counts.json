@@ -3353,6 +3353,7 @@
     "relation__post__related__url.idx_relation__post__related__url__subject__best_positive",
     "relation__post__related__url.idx_relation__post__related__url__subject__newest",
     "relation__post__related__url.idx_relation__post__related__url__subject__projection_source",
+    "relation__post__related__url.idx_relation__post__related__url__subject__recovery",
     "relation__post__related__url.idx_relation__post__related__url__trending_topics",
     "relation__post__related__url.idx_relation__post__related__url__votes_score_sort__id",
     "relation__post__related__url.relation__post__related__url_pkey",
