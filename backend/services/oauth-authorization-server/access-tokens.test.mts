@@ -11,7 +11,11 @@ import {
   startPausedTestOAuthAccessTokenRevocation,
 } from '@voucha/test-helpers/entities/oauth-access-tokens'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
-import { issueTestOAuthTokens } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
+import { revokeTestOAuthGrant } from '@voucha/test-helpers/entities/oauth-authorization-server'
+import {
+  issueTestOAuthTokens,
+  issueTestOAuthTokensForClient,
+} from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 import { isOAuthAccessToken, validateOAuthAccessToken } from './access-tokens.mts'
 import {
   getOAuthAccessTokenLastUsedWriteIntervalSeconds,
@@ -121,6 +125,19 @@ describe('validateOAuthAccessToken last_used_at write throttling', () => {
     expect(afterSecond?.ctid).not.toBe(afterFirst?.ctid)
   })
 
+  it('does not record usage for the wrong audience', async () => {
+    const tokens = await issueTestOAuthTokens(await createTestUserDirect())
+    await expect(validateOAuthAccessToken(tokens.access_token, 'admin')).resolves.toBeNull()
+    expect((await getTestOAuthAccessTokenWriteState(tokens.access_token))?.last_used_at).toBeNull()
+  })
+
+  it('rolls back a staged touch when the grant is revoked', async () => {
+    const { tokens, clientId } = await issueTestOAuthTokensForClient(await createTestUserDirect())
+    await revokeTestOAuthGrant(clientId)
+    await expect(validateOAuthAccessToken(tokens.access_token, 'user')).resolves.toBeNull()
+    expect((await getTestOAuthAccessTokenWriteState(tokens.access_token))?.last_used_at).toBeNull()
+  })
+
   it('rejects a token if concurrent revocation commits while the last_used_at update waits', async () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(oauthAuthorizationServerConfig, {
@@ -132,7 +149,8 @@ describe('validateOAuthAccessToken last_used_at write throttling', () => {
     const pausedRevocation = await startPausedTestOAuthAccessTokenRevocation(tokens.access_token)
     try {
       const validation = validateOAuthAccessToken(tokens.access_token, 'user')
-      await pausedRevocation.waitAndCommit('/* validateOAuthAccessToken */')
+      await pausedRevocation.waitForWriters('/* validateOAuthAccessToken participants */', 1)
+      await pausedRevocation.commit()
       await expect(validation).resolves.toBeNull()
       const state = await getTestOAuthAccessTokenWriteState(tokens.access_token)
       expect(state?.last_used_at).toBeNull()

@@ -61,15 +61,16 @@ export async function setTestOAuthAccessTokenLastUsedAt(
   )
 }
 
-/** Revoke one access token inside a paused transaction until `waitAndCommit` commits it. */
+/** Revoke one access token inside a paused transaction until commit or release. */
 export async function startPausedTestOAuthAccessTokenRevocation(rawToken: string): Promise<{
-  waitAndCommit: (marker: string) => Promise<void>
+  waitForWriters: (marker: string, count: number) => Promise<void>
+  commit: () => Promise<void>
   release: () => void
   completed: Promise<void>
 }> {
   const locked = Promise.withResolvers<void>()
   const decision = Promise.withResolvers<'commit' | 'abort'>()
-  let waitFn: ((marker: string) => Promise<void>) | undefined
+  let waitFn: ((marker: string, count: number) => Promise<void>) | undefined
   const completed = (async () => {
     await using query = await beginTransaction()
     await query(
@@ -79,7 +80,7 @@ export async function startPausedTestOAuthAccessTokenRevocation(rawToken: string
        WHERE token_hash = $1`,
       [hashToken(OAUTH_SECRET_PURPOSES.accessToken, rawToken)],
     )
-    waitFn = marker => waitForBlockedTestWriters(query, marker, 1)
+    waitFn = (marker, count) => waitForBlockedTestWriters(query, marker, count)
     locked.resolve()
     if ((await decision.promise) === 'abort') return
     await query.commit()
@@ -88,8 +89,8 @@ export async function startPausedTestOAuthAccessTokenRevocation(rawToken: string
   await locked.promise
   if (!waitFn) throw new Error('Test revocation did not acquire PostgreSQL lock')
   return {
-    waitAndCommit: async marker => {
-      await waitFn!(marker)
+    waitForWriters: waitFn,
+    commit: async () => {
       decision.resolve('commit')
       await completed
     },
