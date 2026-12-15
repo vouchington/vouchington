@@ -103,10 +103,11 @@ export async function runEvalDecision(
   options: Options = {},
 ): Promise<JsonBatchResult<unknown>> {
   let billed: BilledModelResponse | undefined
+  const transport = model === 'gemini-decision-1' ? 'gemini' : 'openai'
   const client = createStructuredDecisionClient({
-    transport: 'openai',
+    transport,
     model,
-    apiKey: structuredDecisionApiKey('openai', options.apiKey),
+    apiKey: structuredDecisionApiKey(transport, options.apiKey),
     fetch: options.fetch,
     hooks: {
       beforeAttempt: options.beforeAttempt,

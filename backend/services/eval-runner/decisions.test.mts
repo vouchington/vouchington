@@ -1,3 +1,5 @@
+import { createProviderReplay } from '@vouchington/server-utils/provider-replay'
+import { loadRecordedResponse } from '../../test-helpers/recorded-response.mts'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import {
   makeOpenAIStructuredDecisionBody,
@@ -20,6 +22,49 @@ function frozenCase() {
 }
 
 describe('classifier Decisions evals', () => {
+  it('sends Gemini input and keyed questions and records direct input usage', async () => {
+    // Scrubbed quickstart response from https://aistudio.google.com/docs/decisions-api.md
+    const replay = createProviderReplay()
+    replay.respondWith(loadRecordedResponse('gemini/decisions.http'))
+    const request = await prepareEvalDecision('Check {{candidate}}', {
+      ...frozenCase(),
+      candidate_snapshot: [
+        { key: 'is_damaged', title: 'Damage', body: 'Did the item arrive damaged?' },
+      ],
+    })
+    const result = await runEvalDecision('gemini-decision-1', request, {
+      fetch: async (url, init) => {
+        expect(init?.headers).toMatchObject({ 'x-goog-api-key': 'gemini-test' })
+        const response = await replay.fetch(url, {
+          method: init?.method,
+          body: typeof init?.body === 'string' ? init.body : undefined,
+        })
+        return makeStructuredDecisionResponse(await response.json(), response.status)
+      },
+      apiKey: 'gemini-test',
+    })
+    replay.assertDrained()
+    expect(replay.requests[0]?.url).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/decisions',
+    )
+    expect(replay.requests[0]?.json()).toEqual({
+      model: 'gemini-decision-1',
+      input: request.state,
+      questions: Object.fromEntries(
+        request.questions.map(q => [q.id, { type: 'noul', instructions: q.question }]),
+      ),
+    })
+    expect(result).toMatchObject({
+      result: {
+        provider: 'gemini',
+        transport: 'direct',
+        model: 'gemini-decision-1',
+        serviceTier: 'gemini-api',
+        usage: { inputTokens: 100, outputTokens: 0 },
+        output: { scores: [{ key: 'is_damaged', probability: 0.99 }] },
+      },
+    })
+  })
   it('submits the frozen subject and versioned predicates and uses Decisions billing', async () => {
     const request = await prepareEvalDecision('Does it discuss {{candidate}}?', frozenCase())
     const fetch = vi.fn<StructuredDecisionFetch>().mockResolvedValue(

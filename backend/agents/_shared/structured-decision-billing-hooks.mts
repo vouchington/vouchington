@@ -76,9 +76,13 @@ export function structuredDecisionUsageRecord(response: StructuredDecisionBilled
       id: typeof response.id === 'string' ? response.id : undefined,
       model: typeof response.model === 'string' ? response.model : undefined,
       usage: openai ? { ...response.usage, output_tokens: 0 } : response.usage,
-      service_tier: openai ? ('default' as const) : undefined,
+      service_tier: openai
+        ? ('default' as const)
+        : response.transport === 'gemini'
+          ? ('gemini-api' as const)
+          : undefined,
     },
-    provider: openai ? 'openai' : 'typesafe',
-    transport: openai ? 'direct' : response.transport,
+    provider: response.transport,
+    transport: response.transport === 'typesafe' ? 'typesafe' : 'direct',
   }
 }
