@@ -1,9 +1,11 @@
+import { captureTotalsRetentionDelete } from '@voucha/test-helpers/retention-delete-plan'
+import { collectPlanNodes, type ExplainResult } from '@vouchington/explain-plan'
+import { hackerNewsTotalsDelete } from './hacker-news-totals-delete.mts'
 import { imageIdRead } from './plan-index-reads.mts'
-import type { ExplainResult } from '@vouchington/explain-plan'
 import { describe, expect, it } from 'vitest'
 import { registerScenarioContract } from './plan-expectations.mts'
 import { assertRequiredPlanShape } from './plan-gates.mts'
-import { assertRequiredQueryNames } from './plan-uuid-page-delete.mts'
+import { assertRequiredQueryNames, assertUuidPageDelete } from './plan-uuid-page-delete.mts'
 import { gatedRelationReads } from './statistics-sample-guard.mts'
 
 const scenario = 'activitypub-follow-identity-constraints'
@@ -266,5 +268,17 @@ describe('uuidRangePage boundedIndexRead', () => {
       Plans: [{ 'Node Type': 'Sort', Plans: [rangeScan('((id > $1) AND (id < $2))')] }],
     })
     expect(() => assertRequiredPlanShape(sorted)).toThrow('bounded on id (> and <)')
+  })
+})
+
+describe('Hacker News totals deletion', () => {
+  it('requires the totals delete to limit the supplied URL page before probing the primary key', () => {
+    const project = { 'Node Type': 'ProjectSet', Plans: [{ 'Node Type': 'Result' }] }
+    function check(page: Record<string, unknown>) {
+      const { result, reads } = captureTotalsRetentionDelete(page)
+      assertUuidPageDelete(result, collectPlanNodes(result.plan), reads, hackerNewsTotalsDelete)
+    }
+    expect(() => check({ 'Node Type': 'Limit', Plans: [project] })).not.toThrow()
+    expect(() => check(project)).toThrow(hackerNewsTotalsDelete.index)
   })
 })

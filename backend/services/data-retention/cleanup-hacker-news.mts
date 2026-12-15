@@ -80,9 +80,9 @@ async function cleanupHackerNewsReferenceBatch(
   )
   await query(
     `/* deleteExpiredHackerNewsTotals */
-      -- no-mistakes-bound postgres-bounded-statements rows<=5000: url_id is the primary key and the locked ids come from the retention_batch_size page (hacker-news-work-config hard max 5000).
-      DELETE FROM url_hacker_news_totals WHERE url_id = ANY((SELECT $1::uuid[])::uuid[])`,
-    [ids],
+      DELETE FROM url_hacker_news_totals
+      WHERE url_id = ANY(ARRAY(SELECT unnest($1::uuid[]) LIMIT $2))`,
+    [ids, batchSize],
   )
   const changedIds = page.rows.flatMap(row => (row.present ? [row.url_id] : []))
   if (changedIds.length)

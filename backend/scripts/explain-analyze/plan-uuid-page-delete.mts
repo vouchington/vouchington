@@ -1,3 +1,4 @@
+import { isUuidPage } from './hacker-news-totals-delete.mts'
 import {
   collectPlanNodes,
   type ExplainResult,
@@ -75,10 +76,8 @@ export function assertUuidPageDelete(
     target !== nodes[0] ||
     target?.['Node Type'] !== 'ModifyTable' ||
     target['Operation'] !== 'Delete' ||
-    init?.['Node Type'] !== 'Result' ||
-    init.Plans !== undefined ||
     !namedDelete ||
-    !result.query_text.trimEnd().endsWith('ANY((SELECT $1::uuid[])::uuid[])') ||
+    !isUuidPage(init, result.query_text.trimEnd(), name) ||
     keys.length !== 1 ||
     scan?.['Node Type'] !== 'Index Scan' ||
     !planNodeUsesIndex(scan, index) ||
