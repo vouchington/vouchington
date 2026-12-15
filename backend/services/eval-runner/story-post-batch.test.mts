@@ -6,14 +6,13 @@ import { claimEvalJob, checkpointEvalJob } from '@services/evals/job-store'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
+import { makeEvalDue, retireEvalPrompt } from '@voucha/test-helpers/data-stores/psql/eval-runner'
 import {
   createStoryPostTestClassifier,
   createStoryPostTestJudgePrompt,
-  makeEvalDue,
   removeClassifierPromptVersion,
   removeStoryPostTestClassifier,
-  retireEvalPrompt,
-} from '@voucha/test-helpers/data-stores/psql/eval-runner'
+} from '@voucha/test-helpers/data-stores/psql/eval-runner-story-post'
 import { response } from '@voucha/test-helpers/entities/eval-worker'
 import { addEvalCaseWithStoryPost, processEvalJob, requestEvalRun } from './index.mts'
 import { STORY_POST_RUBRIC, type StoryPostRubricRuleKey } from './story-post.mts'

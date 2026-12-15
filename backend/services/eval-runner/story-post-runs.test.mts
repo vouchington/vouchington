@@ -14,14 +14,14 @@ import {
 } from '@voucha/test-helpers/entities/test-entities'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
+import { makeEvalDue } from '@voucha/test-helpers/data-stores/psql/eval-runner'
 import {
   createStoryPostTestClassifier,
   createStoryPostTestJudgePrompt,
   listRecentEvalUsageSlugs,
-  makeEvalDue,
   removeClassifierPromptVersion,
   removeStoryPostTestClassifier,
-} from '@voucha/test-helpers/data-stores/psql/eval-runner'
+} from '@voucha/test-helpers/data-stores/psql/eval-runner-story-post'
 import { response } from '@voucha/test-helpers/entities/eval-worker'
 import { addEvalCaseWithStoryPost, processEvalJob, requestEvalRun } from './index.mts'
 import { STORY_POST_RUBRIC, type StoryPostRubricRuleKey } from './story-post.mts'
