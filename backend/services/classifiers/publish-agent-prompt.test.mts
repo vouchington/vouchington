@@ -41,6 +41,9 @@ describe('agent prompt publication', () => {
         modelClass: 'openai/luna',
         modelVersion: slug === 'story-post' ? '6' : null,
       }
+      await expect(publishAgentPrompt({ ...input, prompt: '  \n' }, query)).rejects.toThrow(
+        'nonblank instructions',
+      )
       await expect(publishAgentPrompt({ ...input, modelVersion: '99' }, query)).rejects.toThrow(
         RangeError,
       )
