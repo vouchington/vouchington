@@ -168,7 +168,7 @@
     "syncpack": "^15.4.0",
     "tsrs": "^7.1.0-rc.1",
     "vitest": "^5.1.2",
-    "vouchington-tooling": "^5.0.3",
+    "vouchington-tooling": "^6.0.0",
     "yaml": "^2.9.1",
     "zod": "^4.6.6"
   },
