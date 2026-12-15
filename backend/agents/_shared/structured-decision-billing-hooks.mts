@@ -82,7 +82,17 @@ export function structuredDecisionUsageRecord(response: StructuredDecisionBilled
           ? ('gemini-api' as const)
           : undefined,
     },
-    provider: response.transport,
-    transport: response.transport === 'typesafe' ? 'typesafe' : 'direct',
+    provider:
+      response.transport === 'openrouter'
+        ? typeof response.model === 'string' && response.model.startsWith('google/')
+          ? 'gemini'
+          : typeof response.model === 'string' && response.model.startsWith('typesafe/')
+            ? 'typesafe'
+            : 'openai'
+        : response.transport,
+    transport:
+      response.transport === 'typesafe' || response.transport === 'openrouter'
+        ? response.transport
+        : 'direct',
   }
 }

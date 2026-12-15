@@ -16,6 +16,19 @@ export function createTransportRequest(
   request: StructuredDecisionRequest,
   model?: string,
 ): DecisionTransportRequest {
+  if (transport === 'openrouter') {
+    if (
+      !model ||
+      !/^(?:openai\/gpt-6-luna-decisions|google\/gemini-decision-1|typesafe\/jev-1\.1[34])$/.test(
+        model,
+      )
+    )
+      throw new RangeError('Unsupported OpenRouter decision model')
+    return buildDecisionTransportRequest(
+      { url: 'https://openrouter.ai/api/v1/decisions', provider: 'OpenRouter', model, apiKey },
+      request,
+    )
+  }
   if (transport === 'gemini') {
     return {
       url: 'https://generativelanguage.googleapis.com/v1beta/decisions',
@@ -81,6 +94,7 @@ export function structuredDecisionApiKey(
   transport: StructuredDecisionTransport,
   override?: string,
 ): string {
+  if (transport === 'openrouter') return override ?? ''
   if (transport === 'typesafe')
     throw new Error(`Structured decisions have no API key source for provider '${transport}'`)
   if (transport === 'gemini') return override ?? process.env.GEMINI_API_KEY ?? ''

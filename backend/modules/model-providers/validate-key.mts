@@ -7,9 +7,21 @@ import type { ModelSelection } from './types.mts'
 /* no-mistakes: integration=openai */
 /* no-mistakes: integration=anthropic */
 /* no-mistakes: integration=google */
-export async function validatePersonalCredential({ provider, model }: ModelSelection, key: string) {
+export async function validatePersonalCredential(
+  { provider, model }: ModelSelection | { provider: 'openrouter'; model?: never },
+  key: string,
+) {
   const signal = AbortSignal.timeout(10000)
   try {
+    if (provider === 'openrouter') {
+      const response = await fetch('https://openrouter.ai/api/v1/key', {
+        headers: { authorization: `Bearer ${key}` },
+        signal,
+        redirect: 'error',
+      })
+      await response.body?.cancel()
+      return response.ok || rejected(response.status)
+    }
     if (provider === 'anthropic') {
       await getAnthropicClient(key).models.retrieve(model, {}, { signal, maxRetries: 0 })
       return true

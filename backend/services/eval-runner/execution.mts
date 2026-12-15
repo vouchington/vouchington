@@ -1,4 +1,3 @@
-import { buildClassifierEvalRequest } from './classifier-requests.mts'
 import { gradeEvaluatedOutput } from './grade-attempt.mts'
 import { prepareStoryChoiceRequest } from './story-choice.mts'
 import { prepareStoryPostRequest } from './story-post-requests.mts'
@@ -28,13 +27,11 @@ export function classifierEvalContext(
   }
 }
 
-/** Render the same sanitized external content as a live classifier, without loading a subject. */
+/** Only generation graders can submit JSON requests. */
 export async function prepareEvalRequest(
   prompt: string,
   snapshot: EvalSnapshot,
   safetyIdentifier?: string,
-  communityPrompt = false,
-  primitive: ClassifierEvalPrimitive = 'noul',
 ): Promise<GenerateJsonRequest<unknown>> {
   if (snapshot.grader_kind === 'topics')
     return prepareTopicRequest(prompt, snapshot, safetyIdentifier)
@@ -42,7 +39,7 @@ export async function prepareEvalRequest(
     return prepareStoryChoiceRequest(prompt, snapshot, safetyIdentifier)
   if (snapshot.grader_kind === 'story_post')
     return prepareStoryPostRequest(prompt, snapshot, safetyIdentifier)
-  return buildClassifierEvalRequest(prompt, snapshot, safetyIdentifier, communityPrompt, primitive)
+  throw new TypeError('Classifier evals require Decisions')
 }
 
 export function evalPilotFailure(error: unknown, signal?: AbortSignal): JsonBatchResult<unknown> {
@@ -143,21 +140,13 @@ export async function prepareBatchItems(
   cases: EvalSnapshot[],
   planned: ReturnType<typeof planRequests>,
 ) {
-  const primitive: ClassifierEvalPrimitive =
-    prompt.primitive === 'choice' || prompt.primitive === 'score' ? prompt.primitive : 'noul'
   const requests = new Map<string, Awaited<ReturnType<typeof prepareEvalRequest>>>()
   const active = new Set(planned.map(item => item.snapshot.id))
   for (const snapshot of cases) {
     if (!active.has(snapshot.id)) continue
     try {
       // oxlint-disable-next-line no-await-in-loop -- render each case once, bounding candidate fan-out
-      const request = await prepareEvalRequest(
-        prompt.prompt,
-        snapshot,
-        actor,
-        prompt.community_prompt,
-        primitive,
-      )
+      const request = await prepareEvalRequest(prompt.prompt, snapshot, actor)
       requests.set(snapshot.id, request)
     } catch (err) {
       if (!(err instanceof TypeError || err instanceof RangeError)) throw err

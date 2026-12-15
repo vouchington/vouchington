@@ -13,6 +13,7 @@ export async function setup(
   custom = false,
   provider: 'openai' | 'anthropic' | 'gemini' = 'anthropic',
   required = false,
+  graderKind: 'classifier' | 'story_choice' = 'classifier',
 ) {
   onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
   const admin = await createTestUser({ administrator: true })
@@ -22,16 +23,17 @@ export async function setup(
   const evalSetId = await createEvalSet(id, {
     classifierId,
     communityId: null,
-    graderKind: 'classifier',
+    graderKind,
   })
   onTestFinished(async () => {
     await removeEvalSet(evalSetId)
   })
   const caseId = await addEvalCase(id, {
     evalSetId,
-    source: custom
-      ? { kind: 'custom', title: 'Sample', body: 'Frozen input' }
-      : { kind: 'post', id: postId },
+    source:
+      custom || graderKind === 'story_choice'
+        ? { kind: 'custom', title: 'Sample', body: 'Frozen input' }
+        : { kind: 'post', id: postId },
     priority: 'medium',
     required,
     expectedLabels: ['a'],
@@ -69,5 +71,24 @@ export function response(provider: 'openai' | 'anthropic' = 'anthropic') {
       reasoningOutputTokens: 0,
     },
     output: { scores: [{ key: 'a', probability: 0.9 }] },
+  }
+}
+
+export function setupBatch(
+  custom = false,
+  provider: 'anthropic' | 'gemini' | 'openai' = 'anthropic',
+  required = false,
+) {
+  return setup(custom, provider, required, 'story_choice')
+}
+export function storyResponse(provider: 'anthropic' | 'openai' = 'anthropic') {
+  return {
+    ...response(provider),
+    output: {
+      scores: [
+        { key: 'a', probability: 0.9 },
+        { key: 'none', probability: 0.1 },
+      ],
+    },
   }
 }

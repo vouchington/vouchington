@@ -1,7 +1,7 @@
 import { dispatch, type Dependencies } from './dispatch.mts'
 import type { JsonBatchResult } from '@modules/model-providers'
 import { recoverVertexReceipt, evalProvider } from './provider.mts'
-import { personalModels } from '@services/evals/provider-keys'
+import { evalSelection } from '@services/evals/provider-keys'
 import {
   checkpointImmediateStep,
   advanceRound,
@@ -34,24 +34,26 @@ async function advance(job: EvalJob, deps: Dependencies) {
   const set = await authorizeEvalSet(actor, job.eval_set_id)
   const arm = p.arms[p.armIndex]!
   const [prompt] = await loadPrompts(set.classifier_id, [arm.prompt_version_id])
+  assert(prompt, 409, 'Eval prompt unavailable')
+  const key = p.keyId === null ? undefined : arm.model.includes('/') ? 'openrouter' : arm.provider
+  assert(key !== 'typesafe', 409, 'Invalid eval credential')
+  const expected = evalSelection(set.grader_kind, prompt.provider, prompt.model, key)
   assert(
-    prompt &&
-      (p.keyId === null
-        ? prompt.model === arm.model && prompt.provider === arm.provider
-        : arm.provider !== 'typesafe' && personalModels[arm.provider] === arm.model),
+    expected.model === arm.model && expected.provider === arm.provider,
     409,
     'Eval prompt changed',
   )
   const judgePrompt = await loadActiveJudgePrompt(p.judge)
-  const selection = { provider: prompt.provider, model: prompt.model }
   const cases = await loadCases(job)
   if (await handleStoryPostJudge(job, cases, deps, judgePrompt)) return
   if (p.pilot && p.attempts.length) return publish(job)
   const planned = planRequests(p, cases)
-  if (p.keyId !== null || arm.is_production_equivalent) {
+  if (set.grader_kind === 'classifier' || p.keyId !== null || arm.is_production_equivalent) {
     if (await scoreDecisions(job, prompt, planned, deps)) await advanceRound(job, cases)
     return
   }
+  assert(prompt.provider !== 'typesafe', 400, 'Unsupported batch provider')
+  const selection = { provider: prompt.provider, model: prompt.model }
   const { requests, items } = await prepareBatchItems(prompt, actor, cases, planned)
   let results = new Map<string, JsonBatchResult<unknown>>()
   let failure: ReturnType<typeof reportFailure> | undefined

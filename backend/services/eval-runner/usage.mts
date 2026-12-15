@@ -1,3 +1,4 @@
+import { isDecisionArm } from './rounds.mts'
 import type { StoryPostAgentResult } from '@agents/story-post'
 import { MODEL_PRICES } from '@modules/model-providers/pricing-table'
 import type { BilledModelResponse } from '@vouchington/ai/providers'
@@ -35,7 +36,7 @@ export async function flushUsage(job: EvalJob, record: UsageWriter = recordAiUsa
 // Persist the attempt and only the billing fields before any ledger I/O.
 export async function saveRunnerAttempt(job: EvalJob, input: AttemptInput, record?: UsageWriter) {
   const p = job.progress
-  if (p.keyId === null && !p.pilot && !p.arms[p.armIndex]!.is_production_equivalent) {
+  if (p.keyId === null && !p.pilot && !isDecisionArm(p.arms[p.armIndex]!)) {
     const attempt = await finishEvalAttempt(input)
     p.attempts.push(attempt)
     return attempt
@@ -96,7 +97,7 @@ export async function savePendingJudgeAttempt(
     votes: [],
   })
 
-  if (p.keyId === null && !p.pilot && !p.arms[p.armIndex]!.is_production_equivalent) {
+  if (p.keyId === null && !p.pilot && !isDecisionArm(p.arms[p.armIndex]!)) {
     await record({
       ...billed,
       replayResponseId: billed.responseId,

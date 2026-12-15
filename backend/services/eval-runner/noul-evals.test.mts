@@ -8,12 +8,10 @@ import { createClassifierFixture } from '@voucha/test-helpers/data-stores/psql/c
 import {
   addTopicCandidate,
   createEvalPrompt,
-  makeEvalDue,
 } from '@voucha/test-helpers/data-stores/psql/eval-runner'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createTestTopic } from '@voucha/test-helpers/entities/create-test-entities'
-import { response } from '@voucha/test-helpers/entities/eval-worker'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import {
   makeOpenAIStructuredDecisionBody,
@@ -63,7 +61,7 @@ describe('noul classifier evals', () => {
       ],
     })
 
-    const draftPrompt = await createEvalPrompt(fixture.classifierId, 'anthropic')
+    const draftPrompt = await createEvalPrompt(fixture.classifierId, 'openai')
     const job = await requestEvalRun(admin.id, {
       evalSetId,
       promptVersionIds: [fixture.promptVersionId, draftPrompt],
@@ -87,45 +85,20 @@ describe('noul classifier evals', () => {
     let answerIndex = 0
     const fetch = vi.fn<StructuredDecisionFetch>(async () =>
       makeStructuredDecisionResponse(
-        makeOpenAIStructuredDecisionBody({ answers: answersQueue[answerIndex++] }),
+        makeOpenAIStructuredDecisionBody({
+          answers: answersQueue[[0, 1, 0, 0, 2][answerIndex++]!],
+        }),
       ),
     )
 
-    // Round 1: OpenAI (1 pass, 1 fail -> undecided) then Anthropic (2 passes -> decided).
-    await processEvalJob(job, {
+    const deps = {
       checkCap: async () => null,
-      decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
-    })
-    await processEvalJob(job, {
-      checkCap: async () => null,
-      submit: async () => 'noul-batch-1',
-    })
-    await makeEvalDue(job)
-    await processEvalJob(job, {
-      poll: async (_, __, items) =>
-        new Map(
-          items.map(item => [
-            item.id,
-            {
-              result: {
-                ...response('anthropic'),
-                output: item.request.parse({
-                  scores: [
-                    { key: fixture.topicCandidateId, probability: 0.9 },
-                    { key: 'other', probability: 0.1 },
-                  ],
-                }),
-              },
-            },
-          ]),
-        ),
-    })
-    // Round 2: OpenAI attempt 3 (other=0.25 === lower -> fails) and publishes.
-    await processEvalJob(job, {
-      checkCap: async () => null,
-      decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
-    })
-
+      decide: (model: string, req: Parameters<typeof runEvalDecision>[1]) =>
+        runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
+    }
+    await processEvalJob(job, deps)
+    await processEvalJob(job, deps)
+    await processEvalJob(job, deps)
     const {
       results: [run],
     } = await listEvalRuns(admin.id, evalSetId)
@@ -170,7 +143,7 @@ describe('noul classifier evals', () => {
       missed: [fixture.topicCandidateId],
     })
 
-    const batchAttempts = (
+    const draftAttempts = (
       await listEvalAttempts(admin.id, {
         evalSetId,
         runId: run!.id,
@@ -178,7 +151,7 @@ describe('noul classifier evals', () => {
         caseId,
       })
     ).results
-    expect(batchAttempts.map(a => a.passed)).toEqual([true, true])
+    expect(draftAttempts.map(a => a.passed)).toEqual([true, true])
   })
 
   it('keeps distinct effective bounds across cases that reuse the same candidate key', async () => {

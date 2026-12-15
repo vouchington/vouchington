@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { evalVertex } from '@voucha/test-helpers/gemini-eval'
-import { setup } from '@voucha/test-helpers/entities/eval-worker'
+import { setupBatch as setup } from '@voucha/test-helpers/entities/eval-worker'
 import { hasTestAiUsageResponseKey } from '@voucha/test-helpers/entities/ai-usage-rollups'
 import {
   makeEvalDue,

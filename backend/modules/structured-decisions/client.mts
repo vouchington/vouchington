@@ -152,7 +152,12 @@ async function decodeBilledResponse(
     }
     await options.hooks.onBilledResponse({
       id: record(raw) ? raw.id : undefined,
-      model: record(raw) ? raw.model : undefined,
+      model:
+        options.transport === 'openrouter'
+          ? options.dispatch.body.model
+          : record(raw)
+            ? raw.model
+            : undefined,
       usage,
       transport: options.transport,
       requestStartedAt: options.requestStartedAt,
@@ -166,7 +171,7 @@ async function decodeBilledResponse(
   return decodeResult(raw, options.request, {
     fallbackProvider: options.dispatch.provider,
     isExpectedModel: model =>
-      options.transport === 'gemini'
+      options.transport === 'gemini' || options.transport === 'openrouter'
         ? model === options.dispatch.body.model
         : TYPESAFE_MODEL.test(model),
     isExpectedProvider: () => true,

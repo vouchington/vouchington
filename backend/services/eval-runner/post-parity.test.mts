@@ -1,12 +1,10 @@
 import { resolveDecisionModel } from '@modules/model-providers/prompt-model'
 import { toClassifierQuestions } from '@agents/classifiers/bindings'
 import { prepareEvalDecision } from './decisions.mts'
-import { prepareEvalRequest } from './execution.mts'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
   POST_CLASSIFIER_ACTION_POLICY_REVISION,
-  POST_CLASSIFIER_POLICY_PROMPT,
   POST_CLASSIFIER_PROMPT,
   POST_CLASSIFIER_REMOTE_QUESTIONS,
 } from '@voucha/types/entities/post-classifier'
@@ -60,10 +58,5 @@ describe('post classifier parity', () => {
       state: production.state,
       questions: toClassifierQuestions(production.bindings),
     })
-    const json = await prepareEvalRequest(POST_CLASSIFIER_PROMPT, snapshot)
-    expect(json.instructions).toContain(POST_CLASSIFIER_POLICY_PROMPT)
-    expect(json.instructions).not.toContain('Ordered Noul questions')
-    for (const { id, question } of decision.questions)
-      expect(json.instructions).toContain(`Candidate ${id}: ${question}`)
   })
 })

@@ -9,7 +9,10 @@ import {
   retireEvalPrompt,
 } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { requestEvalRun, processEvalJob } from './index.mts'
-import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
+import {
+  setupBatch as setup,
+  storyResponse as response,
+} from '@voucha/test-helpers/entities/eval-worker'
 describe('eval worker', () => {
   it('runs one pilot from frozen candidates and leaves production untouched on replay', async () => {
     const { id, postId, caseId, request, history } = await setup()
@@ -20,7 +23,7 @@ describe('eval worker', () => {
     await processEvalJob(job, { pilot })
     expect(pilot).toHaveBeenCalledExactlyOnceWith(
       { provider: 'anthropic', model: 'claude-haiku-5-5' },
-      expect.objectContaining({ instructions: expect.stringContaining('original text') }),
+      expect.anything(),
       expect.anything(),
     )
     const { run, attempts } = await history()
@@ -188,7 +191,8 @@ describe('eval worker', () => {
       evalSetId: request.evalSetId,
       source: { kind: 'custom', title: 'Later', body: 'Excluded' },
       priority: 'low',
-      expectedLabels: [],
+      expectedLabels: ['a'],
+      candidates: [{ key: 'a', title: 'Later', body: '' }],
       required: false,
     })
     async function submitArm(receipt: string) {
@@ -231,7 +235,8 @@ describe('eval worker', () => {
       evalSetId: request.evalSetId,
       source: { kind: 'custom', title: 'Critical', body: 'Requires four passes' },
       priority: 'critical',
-      expectedLabels: ['b'],
+      expectedLabels: ['none'],
+      candidates: [{ key: 'a', title: 'Story', body: '' }],
       required: true,
     })
     const job = await requestEvalRun(id, { ...request, attempts: 5 })

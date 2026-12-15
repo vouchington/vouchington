@@ -80,17 +80,25 @@ function decisionBill(value: StructuredDecisionBilledResponse): BilledModelRespo
   // Decisions may omit an id. This synchronous call is never re-polled, so each such
   // physical request gets a distinct usage key even if the response fails strict decoding.
   const id = response.id?.trim()
+  const usage = openAIUsageToModelUsage(response.usage)
+  // OpenRouter's usage.cost includes any discounts. Fall back to the Decisions catalog
+  // (https://openrouter.ai/api/v1/models?output_modalities=decisions, 2026-12-15).
+  if (transport === 'openrouter' && usage.reportedCostUsd === undefined) {
+    usage.reportedCostUsd = usage.inputTokens * (provider === 'typesafe' ? 0.000000042 : 0.0000001)
+  }
   return {
     provider,
     transport,
     responseId: id && id.length <= 100 ? id : randomUUID(),
     model: response.model ?? 'unknown-model',
-    serviceTier: response.service_tier ?? 'unknown-tier',
-    usage: openAIUsageToModelUsage(response.usage),
+    serviceTier:
+      transport === 'openrouter' ? 'standard' : (response.service_tier ?? 'unknown-tier'),
+    usage,
   }
 }
 
 type Options = {
+  timeoutMs?: number
   apiKey?: string
   fetch?: StructuredDecisionFetch
   beforeAttempt?: StructuredDecisionAttemptHooks['beforeAttempt']
@@ -103,7 +111,11 @@ export async function runEvalDecision(
   options: Options = {},
 ): Promise<JsonBatchResult<unknown>> {
   let billed: BilledModelResponse | undefined
-  const transport = model === 'gemini-decision-1' ? 'gemini' : 'openai'
+  const transport = model.includes('/')
+    ? 'openrouter'
+    : model === 'gemini-decision-1'
+      ? 'gemini'
+      : 'openai'
   const client = createStructuredDecisionClient({
     transport,
     model,
@@ -116,7 +128,7 @@ export async function runEvalDecision(
       },
     },
   })
-  const signal = AbortSignal.timeout(30_000)
+  const signal = AbortSignal.timeout(options.timeoutMs ?? 30_000)
   try {
     const response = await client.decide(request, signal)
     if (!billed) throw new Error('Decisions did not report usage')

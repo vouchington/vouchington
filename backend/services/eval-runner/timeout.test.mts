@@ -4,7 +4,10 @@ import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { describe, expect, it, vi } from 'vitest'
 import { claimEvalJob, listDueEvalJobs } from '@services/evals/job-store'
-import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
+import {
+  setupBatch as setup,
+  storyResponse as response,
+} from '@voucha/test-helpers/entities/eval-worker'
 import { ageEvalJob } from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
 import { makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { requestEvalRun, processEvalJob } from './index.mts'

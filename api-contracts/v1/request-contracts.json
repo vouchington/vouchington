@@ -53226,7 +53226,7 @@
         "additionalProperties": false,
         "properties": {
           "api_key": { "maxLength": 512, "minLength": 12, "type": "string" },
-          "provider": { "enum": ["anthropic", "openai", "gemini"], "type": "string" }
+          "provider": { "enum": ["anthropic", "openai", "gemini", "openrouter"], "type": "string" }
         },
         "required": ["provider", "api_key"],
         "type": "object"

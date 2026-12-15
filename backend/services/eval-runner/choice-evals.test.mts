@@ -1,13 +1,12 @@
-import type { pollJsonBatch } from '@modules/model-providers/batch'
+import { geminiTextConfig } from '@services/ai-usage/gemini-config'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { addEvalCase, listEvalAttempts, listEvalRuns } from '@services/evals'
 import { createEvalSet } from '@services/evals/sets'
 import { evalConfig } from '@services/evals/config'
 import { createClassifierFixture } from '@voucha/test-helpers/data-stores/psql/classifiers'
-import { createEvalPrompt, makeEvalDue } from '@voucha/test-helpers/data-stores/psql/eval-runner'
+import { createEvalPrompt } from '@voucha/test-helpers/data-stores/psql/eval-runner'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { response } from '@voucha/test-helpers/entities/eval-worker'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import {
   makeOpenAIStructuredDecisionBody,
@@ -18,7 +17,7 @@ import { prepareEvalDecision, runEvalDecision } from './decisions.mts'
 import { processEvalJob, requestEvalRun } from './index.mts'
 
 describe('choice classifier evals', () => {
-  it('grades choice classifiers across Decisions and JSON batch paths including none', async () => {
+  it('grades choice classifiers across OpenAI and Gemini Decisions including none', async () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const fixture = await createClassifierFixture()
@@ -35,12 +34,12 @@ describe('choice classifier evals', () => {
 
     const invalidChoicePrompt = await createEvalPrompt(
       fixture.storyClassifierId,
-      'anthropic',
+      'gemini',
       'Invalid {{candidate}} prompt.',
     )
     const draftChoicePrompt = await createEvalPrompt(
       fixture.storyClassifierId,
-      'anthropic',
+      'gemini',
       'Pick the matching candidate story or none.',
     )
 
@@ -136,76 +135,48 @@ describe('choice classifier evals', () => {
     const matchPilotRun = await runOpenAIPilot(matchCaseId, storyKey, [0.82, 0.1, 0.08])
     const nonePilotRun = await runOpenAIPilot(emptyNoneCaseId, 'none', [0.12, 0.1, 0.78])
 
-    const batchJob = await requestEvalRun(admin.id, {
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    const draftJob = await requestEvalRun(admin.id, {
       evalSetId,
       promptVersionIds: [draftChoicePrompt],
       attempts: 3,
     })
-    const pollBatch: NonNullable<typeof pollJsonBatch<unknown>> = async (_, __, items) =>
-      new Map(
-        items.map(item => {
-          if (item.id.startsWith(matchCaseId)) {
-            return [
-              item.id,
-              {
-                result: {
-                  ...response('anthropic'),
-                  output: item.request.parse({
-                    choice: 'story-other',
-                    scores: [
-                      { key: storyKey, probability: 0.3 },
-                      { key: 'story-other', probability: 0.6 },
-                      { key: 'none', probability: 0.1 },
-                    ],
-                  }),
-                },
-              },
-            ]
-          }
-          if (item.id.startsWith(explicitNoneCaseId)) {
-            const pick = item.id.endsWith('_1') ? 'none' : storyKey
-            return [
-              item.id,
-              {
-                result: {
-                  ...response('anthropic'),
-                  output: item.request.parse({
-                    choice: pick,
-                    scores: [
-                      { key: storyKey, probability: pick === storyKey ? 0.7 : 0.1 },
-                      { key: 'story-other', probability: 0.2 },
-                      { key: 'none', probability: pick === 'none' ? 0.8 : 0.1 },
-                    ],
-                  }),
-                },
-              },
-            ]
-          }
-          return [
-            item.id,
-            {
-              result: {
-                ...response('anthropic'),
-                output: {
-                  choice: 'unknown-candidate',
-                  scores: [
-                    { key: storyKey, probability: 0.5 },
-                    { key: 'story-other', probability: 0.5 },
-                  ],
-                },
-              },
+    let explicit = 0
+    const fetch = vi.fn<StructuredDecisionFetch>(async (_url, init) => {
+      const { input } = JSON.parse(typeof init?.body === 'string' ? init.body : '')
+      const valid = input.includes('Also new')
+      const none = valid && explicit++ === 0
+      const choice = none
+        ? 'none'
+        : valid
+          ? storyKey
+          : input.includes('Incoming news')
+            ? 'story-other'
+            : 'unknown'
+      return makeStructuredDecisionResponse({
+        usage: { total_input_tokens: 100 },
+        answers: {
+          choice: {
+            type: 'choice',
+            choice,
+            confidence: 0.8,
+            probabilities: {
+              [storyKey]: choice === storyKey ? 0.8 : 0.1,
+              'story-other': choice === 'story-other' ? 0.8 : 0.1,
+              none: none ? 0.8 : 0.1,
             },
-          ]
-        }),
-      )
-
-    await processEvalJob(batchJob, { checkCap: async () => null, submit: async () => 'choice-1' })
-    await makeEvalDue(batchJob)
-    await processEvalJob(batchJob, { poll: pollBatch })
-    await processEvalJob(batchJob, { checkCap: async () => null, submit: async () => 'choice-2' })
-    await makeEvalDue(batchJob)
-    await processEvalJob(batchJob, { poll: pollBatch })
-    const batchRun = (await listEvalRuns(admin.id, evalSetId)).results[0]!
+          },
+        },
+      })
+    })
+    const deps = {
+      checkCap: async () => null,
+      decide: (model: string, req: Awaited<ReturnType<typeof prepareEvalDecision>>) =>
+        runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
+    }
+    await processEvalJob(draftJob, deps)
+    await processEvalJob(draftJob, deps)
+    const draftRun = (await listEvalRuns(admin.id, evalSetId)).results[0]!
 
     expect(matchPilotRun.arms[0]?.effective_bounds?.candidates[storyKey]).toMatchObject({
       lower: 0.25,
@@ -241,13 +212,13 @@ describe('choice classifier evals', () => {
       },
     })
     expect(
-      (await getAttempts(batchRun.id, draftChoicePrompt, matchCaseId)).map(a => a.passed),
+      (await getAttempts(draftRun.id, draftChoicePrompt, matchCaseId)).map(a => a.passed),
     ).toEqual([false, false])
     expect(
-      (await getAttempts(batchRun.id, draftChoicePrompt, explicitNoneCaseId)).map(a => a.passed),
+      (await getAttempts(draftRun.id, draftChoicePrompt, explicitNoneCaseId)).map(a => a.passed),
     ).toEqual([false, false, true])
     expect(
-      (await getAttempts(batchRun.id, draftChoicePrompt, emptyNoneCaseId)).map(a => a.error_kind),
+      (await getAttempts(draftRun.id, draftChoicePrompt, emptyNoneCaseId)).map(a => a.error_kind),
     ).toEqual(['invalid_output', 'invalid_output', 'invalid_output'])
   })
 })

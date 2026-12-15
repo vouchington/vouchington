@@ -49,38 +49,3 @@ export const schema = {
     },
   },
 }
-
-export const choiceSchema = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['choice', 'scores'],
-  properties: {
-    choice: { type: 'string' },
-    scores: {
-      type: 'array',
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['key', 'probability'],
-        properties: { key: { type: 'string' }, probability: { type: 'number' } },
-      },
-    },
-  },
-}
-
-export const scoreSchema = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['scores'],
-  properties: {
-    scores: {
-      type: 'array',
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['key', 'score'],
-        properties: { key: { type: 'string' }, score: { type: 'number' } },
-      },
-    },
-  },
-}
