@@ -1,4 +1,14 @@
 import { write } from '@data-stores/psql'
+import sql, { type SQLStatement } from 'sql-template-strings'
+
+export async function readEvalCaseSourceProjection(source: SQLStatement) {
+  const { rows } = await write(
+    sql`/* readEvalCaseSourceProjection */ SELECT title, body, context FROM (`
+      .append(source)
+      .append(sql`) AS source(title, body, visibility, post_id, item_id, community_id, context)`),
+  )
+  return rows
+}
 
 export async function readStoredEvalCase(caseId: string) {
   const { rows } = await write<{ suite: unknown; fixture: unknown }>(

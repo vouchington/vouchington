@@ -11,15 +11,18 @@ export async function loadRssInput(
   id: string,
   options?: { storyChoice?: boolean; feedTitle?: string; publishedAt?: string },
 ) {
-  const { rows } = await write<{ fields: unknown[]; revision: string }>(
+  const { rows } = await write<{ fields: unknown[]; title: string; media_type: string }>(
     options?.storyChoice
       ? sql`/* evalRssBody */
           SELECT jsonb_build_array(data->'description', data->'media:description') AS fields,
-            xmin::text AS revision
+            COALESCE(data->>'title', '') AS title,
+            COALESCE(data->>'media_type', 'article') AS media_type
           FROM rss_feed_items WHERE id = ${id} AND deleted_at IS NULL`
       : sql`/* evalRssBody */
           SELECT jsonb_build_array(data->'content:encoded', data->'content', data->'description', data->'summary',
-            data->'media:description') AS fields, xmin::text AS revision
+            data->'media:description') AS fields,
+            COALESCE(data->>'title', '') AS title,
+            COALESCE(data->>'media_type', 'article') AS media_type
           FROM rss_feed_items WHERE id = ${id} AND deleted_at IS NULL`,
   )
   const item = rows[0]
@@ -27,8 +30,9 @@ export async function loadRssInput(
   return {
     kind: 'rss' as const,
     id,
+    title: item.title,
     body: firstVisibleRssTextField(item.fields),
-    revision: item.revision,
+    mediaType: item.media_type,
     feedTitle: options?.feedTitle,
     publishedAt: options?.publishedAt,
   }
@@ -46,16 +50,15 @@ export function caseSource(source: DirectSource | Awaited<ReturnType<typeof load
       ))`
   }
   if (source.kind === 'rss') {
-    // Keep the title and body from the same revision if a feed refresh overlaps capture.
-    return sql`SELECT COALESCE(data->>'title', ''), ${source.body}::text,
+    // Insert the captured inputs together and recheck that the source is still live.
+    return sql`SELECT ${source.title}::text, ${source.body}::text,
       'public'::eval_source_visibilities, NULL::uuid, id, NULL::uuid,
       jsonb_strip_nulls(jsonb_build_object(
-        'rss_media_type', COALESCE(data->>'media_type', 'article'),
+        'rss_media_type', ${source.mediaType}::text,
         'published_at', ${source.publishedAt ?? null}::text,
         'rss_feed_title', ${source.feedTitle ?? null}::text
       ))
-      FROM rss_feed_items WHERE id = ${source.id} AND deleted_at IS NULL
-        AND xmin::text = ${source.revision}`
+      FROM rss_feed_items WHERE id = ${source.id} AND deleted_at IS NULL`
   }
   return sql`SELECT p.title, p.markdown,
     CASE WHEN c.visibility = 'private' THEN 'private'
