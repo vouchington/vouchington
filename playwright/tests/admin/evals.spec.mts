@@ -80,7 +80,7 @@ test('calibrate an active classifier from a bound suite', async ({ page }) => {
     await page.getByLabel('Expected match', { exact: true }).check()
     await page.getByRole('button', { name: 'Add case' }).click()
     await expect(page.getByText(`Expected labels · ${fixture.topicCandidateId}`)).toBeVisible()
-    await page.getByLabel('Source', { exact: true }).selectOption('custom')
+    await page.getByRole('combobox', { name: /^Source/ }).selectOption('custom')
     await page.getByLabel('Source ID or text').fill('Unrelated announcement')
     await page.getByLabel('Candidate key (optional)').fill(fixture.topicCandidateId)
     await page.getByLabel('Classifier question').fill('Does this post discuss the topic?')
