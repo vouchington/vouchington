@@ -1,4 +1,4 @@
-import { assertGeminiEnabled } from '@services/ai-usage/gemini-rollout'
+import { runPlatformDecision } from './platform-decision.mts'
 import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 import { createJsonProvider, type JsonBatchResult } from '@modules/model-providers'
 import { claimPersonalCall, evalKeyProvider } from '@services/evals/provider-keys'
@@ -95,18 +95,7 @@ export async function scoreDecisions(
             prompt.community_prompt,
             primitive,
           )
-          if (keyId === null)
-            dispatch = async () => {
-              if (arm.provider === 'gemini') {
-                await assertGeminiEnabled()
-                if (p.pilot)
-                  return (deps.decide ?? runEvalDecision)(arm.model, request, {
-                    timeoutMs: getEvalConfig().pilotTimeoutSeconds * 1000,
-                    fetch: deps.decisionFetch,
-                  })
-              }
-              return (deps.decide ?? runEvalDecision)(arm.model, request)
-            }
+          if (keyId === null) dispatch = () => runPlatformDecision(arm, request, p.pilot, deps)
           else {
             const provider = evalKeyProvider(arm)
             assert(
