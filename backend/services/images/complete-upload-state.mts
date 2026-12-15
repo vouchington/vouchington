@@ -70,7 +70,9 @@ export async function claimImageUpload(
     `/* claimImageUpload:update */
     UPDATE images
     SET upload_started_at = CURRENT_TIMESTAMP
-    WHERE id = $1 AND created_by_id = $2
+    WHERE id = $1
+      -- Keep ownership as a recheck so the update cannot walk the creator's upload history.
+      AND (created_by_id = $2) IS TRUE
       AND deleted_at IS NULL
       AND upload_started_at IS NULL
       AND upload_completed_at IS NULL
@@ -107,9 +109,11 @@ export async function persistPromotedImageKey(
     UPDATE images
     SET s3_key = $1,
         upload_promoted_at = CURRENT_TIMESTAMP
-    WHERE id = $2 AND created_by_id = $3
+    WHERE id = $2
+      -- Seek the image by ID and recheck both promotion preconditions on that row.
+      AND (created_by_id = $3 AND sha_256 = $4) IS TRUE
       AND deleted_at IS NULL AND upload_started_at IS NOT NULL
-      AND upload_completed_at IS NULL AND upload_failed_at IS NULL AND sha_256 = $4
+      AND upload_completed_at IS NULL AND upload_failed_at IS NULL
       AND EXISTS (SELECT 1 FROM users WHERE users.id = $3 AND users.deleted_at IS NULL)
     RETURNING id, s3_key, sha_256, upload_started_at, upload_promoted_at, upload_completed_at, upload_failed_at
   `,
