@@ -1,11 +1,13 @@
+import { geminiTextConfig } from '@services/ai-usage/gemini-config'
 import { once } from 'node:events'
 import { ModelProviderError } from '@vouchington/ai/providers'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, onTestFinished } from 'vitest'
 import { claimEvalJob, listDueEvalJobs } from '@services/evals/job-store'
 import {
   setupBatch as setup,
+  setup as setupClassifier,
   storyResponse as response,
 } from '@voucha/test-helpers/entities/eval-worker'
 import { ageEvalJob } from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
@@ -13,6 +15,24 @@ import { makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts
 import { requestEvalRun, processEvalJob } from './index.mts'
 
 describe('eval pilot deadline', () => {
+  it('applies the configured pilot deadline to platform Gemini Decisions', async () => {
+    const { id, request, caseId, history } = await setupClassifier(true, 'gemini')
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { pilot_timeout_seconds: 1 }))
+    vi.stubEnv('GEMINI_API_KEY', 'synthetic-test-key')
+    onTestFinished(() => {
+      vi.unstubAllEnvs()
+    })
+    const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })
+    await processEvalJob(job, {
+      checkCap: async () => null,
+      decisionFetch: async (_, init) => {
+        await once(init!.signal!, 'abort')
+        throw new Error('request interrupted')
+      },
+    })
+    expect((await history()).attempts).toMatchObject([{ error_kind: 'timeout' }])
+  })
   it('aborts a stalled request and publishes a timeout within the original claim', async () => {
     const { id, request, caseId, history } = await setup(true)
     const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })

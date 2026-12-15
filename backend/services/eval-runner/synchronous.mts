@@ -97,7 +97,14 @@ export async function scoreDecisions(
           )
           if (keyId === null)
             dispatch = async () => {
-              if (arm.provider === 'gemini') await assertGeminiEnabled()
+              if (arm.provider === 'gemini') {
+                await assertGeminiEnabled()
+                if (p.pilot)
+                  return (deps.decide ?? runEvalDecision)(arm.model, request, {
+                    timeoutMs: getEvalConfig().pilotTimeoutSeconds * 1000,
+                    fetch: deps.decisionFetch,
+                  })
+              }
               return (deps.decide ?? runEvalDecision)(arm.model, request)
             }
           else {
