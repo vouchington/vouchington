@@ -145,6 +145,7 @@ describe('drainMonthlyPartitionReferences', () => {
 
   it('generates drain statements from policy cleanups and rejects unsafe identifiers', () => {
     expect(buildDrainStatements('rss_feed_crawls', 'rss_feed_crawls__p_2026_01')).toEqual([])
+    expect(buildDrainStatements('unknown_table', 'unknown_table__p_2026_01')).toEqual([])
 
     for (const [table, partition] of [
       ['crawl_chunks', 'crawl_chunks__p_2026_01'],

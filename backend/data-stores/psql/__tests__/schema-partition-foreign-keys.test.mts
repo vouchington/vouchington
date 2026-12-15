@@ -122,6 +122,11 @@ describe('partition foreign keys', () => {
 
       const cleanups = policy.preDetachReferenceCleanups ?? []
       for (const cleanup of cleanups) {
+        const parentColumns =
+          cleanup.action === 'set-null'
+            ? [policy.partitionKeyColumn]
+            : cleanup.columns.map(([, parentCol]) => parentCol)
+        expect(parentColumns).toContain(policy.partitionKeyColumn)
         const actualPk = pkMap.get(cleanup.table) ?? []
         expect(actualPk).toEqual(cleanup.keyColumns ? [...cleanup.keyColumns] : [])
       }

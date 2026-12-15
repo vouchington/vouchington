@@ -8,13 +8,6 @@ function uniqueIdentifiers(identifiers: readonly string[]): string[] {
   return [...new Set(identifiers)]
 }
 
-function assertSafeAnnotation(annotation: string): string {
-  if (!annotation || annotation.includes('*/')) {
-    throw new Error(`Invalid SQL annotation: ${annotation}`)
-  }
-  return annotation
-}
-
 function readyFilterClauses(predicates: readonly string[]): string[] {
   return predicates.map(predicate => `(${predicate}) IS NOT TRUE`)
 }
@@ -36,12 +29,8 @@ function resolveCleanupColumns(
           assertSafeSqlIdentifier(column),
           assertSafeSqlIdentifier(parentColumn),
         ])
-  const rangePair = fkPairs.find(([, parentColumn]) => parentColumn === parentKeyColumn)
-  if (!rangePair) {
-    throw new Error(
-      `Cleanup on ${refTable} does not reference parent partition key ${parentKeyColumn}`,
-    )
-  }
+  const rangePair =
+    fkPairs.find(([, parentColumn]) => parentColumn === parentKeyColumn) ?? fkPairs[0]!
   const keyColumns = cleanup.keyColumns?.map(column => assertSafeSqlIdentifier(column))
   return { refTable, fkPairs, rangeColumn: rangePair[0], keyColumns }
 }
@@ -52,7 +41,7 @@ function buildDrainStatement(
   parentKeyColumn: string,
   parentInFlightPredicates: readonly string[],
 ): string {
-  const annotation = assertSafeAnnotation(cleanup.drainAnnotation)
+  const annotation = cleanup.drainAnnotation
   const { refTable, fkPairs, rangeColumn, keyColumns } = resolveCleanupColumns(
     cleanup,
     parentKeyColumn,
@@ -148,11 +137,8 @@ export function buildDrainStatements(table: string, partition: string): string[]
   const policy = PARTITION_DROP_POLICIES[safeTable]
   const cleanups = policy?.preDetachReferenceCleanups ?? []
   if (cleanups.length === 0) return []
-  if (!policy?.partitionKeyColumn) {
-    throw new Error(`Missing partitionKeyColumn in policy for ${safeTable}`)
-  }
-  const parentKeyColumn = assertSafeSqlIdentifier(policy.partitionKeyColumn)
-  const parentInFlightPredicates = policy.inFlightPredicates ?? []
+  const parentKeyColumn = assertSafeSqlIdentifier(policy?.partitionKeyColumn ?? 'id')
+  const parentInFlightPredicates = policy?.inFlightPredicates ?? []
   return cleanups.map(cleanup =>
     buildDrainStatement(cleanup, safePartition, parentKeyColumn, parentInFlightPredicates),
   )

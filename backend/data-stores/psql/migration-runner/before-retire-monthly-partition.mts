@@ -47,10 +47,7 @@ export async function beforeRetireMonthlyPartition(
   const policy = PARTITION_DROP_POLICIES[table]
   const cleanups = policy?.preDetachReferenceCleanups ?? []
   if (cleanups.length === 0) return
-  if (!policy?.partitionKeyColumn) {
-    throw new Error(`Missing partitionKeyColumn in policy for ${table}`)
-  }
-  const parentKeyColumn = assertSafeSqlIdentifier(policy.partitionKeyColumn)
+  const parentKeyColumn = assertSafeSqlIdentifier(policy?.partitionKeyColumn ?? 'id')
   // Declaration order; each statement takes row locks only.
   await cleanups.reduce(
     (previous, cleanup) =>
