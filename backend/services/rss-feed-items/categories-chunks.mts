@@ -114,8 +114,7 @@ async function updateMatchedCategoriesChunk(
 ): Promise<CategoryTopicMutation[]> {
   const { rows } = await query<CategoryTopicMutation>(
     `/* updateMatchedCategories */
-      -- no-mistakes-bound postgres-bounded-statements rows<=10000: orderedCategoryChunks limits category_sql_batch_size to 10000. Each input resolves at most one identity and the update matches the complete item-category primary key.
-      WITH updates AS (
+      WITH resolved AS (
         SELECT input.rss_feed_item_id, identity.id AS category_identity_id,
           input.topic_id, input.topic_alias_id
         FROM unnest($1::uuid[], $2::text[], $3::uuid[], $4::uuid[])
@@ -125,16 +124,20 @@ async function updateMatchedCategoriesChunk(
           WHERE category_text = LOWER(TRIM(input.category_text))
           LIMIT 1
         ) identity
-      ), changed AS (
-        UPDATE rss_feed_item_categories category
-        SET topic_id = COALESCE(updates.topic_id, category.topic_id),
-            topic_alias_id = COALESCE(updates.topic_alias_id, category.topic_alias_id)
-        FROM unnest(ARRAY(SELECT updates FROM updates)) AS updates(
+      ), updates AS (
+        SELECT rss_feed_item_id, category_identity_id, topic_id, topic_alias_id
+        FROM unnest(ARRAY(SELECT resolved FROM resolved)) AS pairs(
           rss_feed_item_id uuid,
           category_identity_id uuid,
           topic_id uuid,
           topic_alias_id uuid
         )
+        LIMIT $5
+      ), changed AS (
+        UPDATE rss_feed_item_categories category
+        SET topic_id = COALESCE(updates.topic_id, category.topic_id),
+            topic_alias_id = COALESCE(updates.topic_alias_id, category.topic_alias_id)
+        FROM updates
         WHERE category.rss_feed_item_id = updates.rss_feed_item_id
           AND category.category_identity_id = updates.category_identity_id
           AND (category.topic_id IS DISTINCT FROM COALESCE(updates.topic_id, category.topic_id)
@@ -151,6 +154,7 @@ async function updateMatchedCategoriesChunk(
       toUpdate.map(u => u.category),
       toUpdate.map(u => u.topicId ?? null),
       toUpdate.map(u => u.topicAliasId ?? null),
+      toUpdate.length,
     ],
   )
   return rows
