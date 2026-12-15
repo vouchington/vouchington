@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { ai_agents } from '@queues/ai-agents/queues'
-import { getPostRecoverySourceUrlIds } from '@services/posts/create/source-url-relation'
+import { relationLimitsConfig } from '@services/entity-relations/relation-limits-config'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import {
+  getPostRelatedUrlIds,
+  getPostRecoverySourceUrlIds,
+} from '@services/posts/create/source-url-relation'
 import { getPostStoryByPostId } from '@services/stories/get-post-stories'
 import {
   createTestUserDirect,
@@ -12,7 +17,7 @@ import {
   observeTestPostgresQueryPools,
 } from '@voucha/test-helpers'
 import { createEntityRelationWithElection } from '@voucha/test-helpers/entities/dispatch'
-import { insertTestUrlDirect } from '@voucha/test-helpers/entities/urls'
+import { createTestUrlWithHostname, insertTestUrlDirect } from '@voucha/test-helpers/entities/urls'
 import { recoverPostCreatedEffects } from '../post-created-recovery.mts'
 
 describe('post-created recovery primary reads', () => {
@@ -62,6 +67,28 @@ describe('post-created recovery primary reads', () => {
     })
     await createEntityRelationWithElection(postWithSource, relatedUrl.id, user.id, 1)
     await expect(getPostRecoverySourceUrlIds(postWithSource)).resolves.toEqual([sourceUrl.id])
+  })
+
+  it('recovers both positive story links after the admission limit drops to one', async () => {
+    const user = await createTestUserDirect()
+    const postId = await insertTestPost({
+      title: 'Retained story links',
+      slug: randomUUID(),
+      createdById: user.id,
+      markdown: '',
+      postType: 'story',
+    })
+    const first = await createTestUrlWithHostname()
+    const second = await createTestUrlWithHostname()
+    await createEntityRelationWithElection(postId, first, user.id, 1)
+    await createEntityRelationWithElection(postId, second, user.id, 1)
+
+    await relationLimitsConfig.waitForInitialization()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(relationLimitsConfig, { post_related_url: 1 }),
+    )
+    const recovered = await getPostRelatedUrlIds(postId, { readOnly: false })
+    expect(recovered.toSorted()).toEqual([first, second].toSorted())
   })
 
   it('propagates a recovered story enqueue failure for checkpoint retry', async () => {

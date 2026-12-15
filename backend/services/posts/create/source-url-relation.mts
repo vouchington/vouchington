@@ -6,6 +6,7 @@ import type { QueryOptions } from '@data-stores/psql/types'
 import type { PrivateUser } from '@services/users/types'
 import { writeEntityRelations } from '@services/entity-relations/write-relations'
 import { getEntityRelationMetadataOrThrow } from '@services/entity-relations/metadata'
+import { relationLimitsMaxValues } from '@services/entity-relations/relation-limits-config'
 import sql from 'sql-template-strings'
 
 export async function getPostRecoverySourceUrlIds(
@@ -33,11 +34,12 @@ export async function getPostRelatedUrlIds(
   const { rows } = await runQuery<{ object_id: string }>(
     sql`/* getPostRelatedUrlIds */
       SELECT object_id
-      -- no-mistakes-disable-next-line postgres-bounded-statements: post-created recovery needs every current positive related URL to replay all recovery effects, including URL changes after creation; new active rows are bounded by the post_related_url write cap (hard maximum 10000), while retained preexisting over-cap rows must also receive every effect, so truncation would skip effects
       FROM relation__post__related__url
       WHERE subject_id = ${postId}
         AND deleted_at IS NULL
-        AND votes_score_net > 0`,
+        AND votes_score_net > 0
+      -- Lowering the admission limit leaves existing live links eligible for recovery.
+      LIMIT ${relationLimitsMaxValues.post_related_url}`,
     options,
   )
   return rows.map(row => row.object_id)
