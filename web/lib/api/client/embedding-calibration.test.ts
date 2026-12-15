@@ -5,9 +5,8 @@ import { fetchCalibration } from './embedding-calibration'
 describe('embedding calibration client', () => {
   it('sends the selected similarity threshold without converting it to a distance', async () => {
     await fetchCalibration('spam_similarity', { action: 'apply', threshold: 0.98 })
-    expect(post).toHaveBeenCalledWith('/api/v1/embedding-calibration', {
+    expect(post).toHaveBeenCalledWith('/api/v1/embedding-calibration/applied-thresholds', {
       field: 'spam_similarity',
-      action: 'apply',
       threshold: 0.98,
     })
   })

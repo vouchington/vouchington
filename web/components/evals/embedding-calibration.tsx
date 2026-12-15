@@ -1,4 +1,5 @@
 'use client'
+import onError from '@/lib/on-error'
 import { useEffect, useState, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -8,6 +9,7 @@ import {
   type Field,
   type Report,
 } from '@/lib/api/client/embedding-calibration'
+import { StalePairs } from './stale-pairs'
 import { EmbeddingCurve } from './embedding-curve'
 
 const shortcuts = new Map<string, 'same' | 'different' | 'skip'>([
@@ -34,8 +36,10 @@ export function EmbeddingCalibration() {
       setData(report)
       setEditing('')
       if (change.action === 'apply') setMessage('Threshold saved.')
-    } catch {
-      setMessage('Unable to update calibration. Check available embeddings and refresh.')
+    } catch (err) {
+      const fallback = 'Unable to update calibration. Check available embeddings and refresh.'
+      onError(err, { fallback })
+      setMessage(fallback)
     } finally {
       busy.current = false
       setPending(false)
@@ -96,9 +100,7 @@ export function EmbeddingCalibration() {
           >
             Sample pairs
           </Button>
-          {data.rows.some(row => row.stale) && (
-            <p>Stale scores are excluded. Sample again to refresh them.</p>
-          )}
+          <StalePairs rows={data.rows} />
           <details>
             <summary className='cursor-pointer'>Review a label</summary>
             <div className='max-h-48 overflow-y-auto'>

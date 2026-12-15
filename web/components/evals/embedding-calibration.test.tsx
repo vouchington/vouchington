@@ -1,4 +1,4 @@
-import { post } from '@/test-helpers/lib/api/eval-requests'
+import { get, post } from '@/test-helpers/lib/api/eval-requests'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { EmbeddingCalibration } from './embedding-calibration'
@@ -51,23 +51,25 @@ function click(name: string | RegExp) {
 
 describe('embedding calibration workspace', () => {
   beforeEach(() => {
+    get.mockReset()
     post.mockReset()
   })
   it('confirms a sample by key, inspects both cutoffs and applies the suggestion', async () => {
+    get.mockResolvedValueOnce({ ...report, size: 0, rows: [], suggestion: null })
     post
-      .mockResolvedValueOnce({ ...report, size: 0, rows: [], suggestion: null })
       .mockResolvedValueOnce({ ...report, size: 0, rows: [pair], suggestion: null })
       .mockResolvedValueOnce(report)
       .mockResolvedValueOnce({ ...report, current: 0.3 })
     render(<EmbeddingCalibration />)
     click('Story clustering')
     await screen.findByText('Sample pairs')
+    expect(get).toHaveBeenCalledWith(path, { searchParams: { field: 'story_distance' } })
     click('Sample pairs')
+    expect(post).toHaveBeenCalledWith(`${path}/samples`, { field: 'story_distance' })
     await screen.findByText('River')
     fireEvent.keyDown(document, { key: 's' })
     await screen.findByText(/Missed by threshold · River/)
-    expect(post).toHaveBeenLastCalledWith(path, {
-      action: 'label',
+    expect(post).toHaveBeenLastCalledWith(`${path}/labels`, {
       field: 'story_distance',
       label: 'same',
       id: 'pair',
@@ -78,28 +80,27 @@ describe('embedding calibration workspace', () => {
     expect(screen.getByText('Errors (1)')).toBeVisible()
     click('Apply suggestion')
     await screen.findByText('Threshold saved.')
-    expect(post).toHaveBeenLastCalledWith(path, {
-      action: 'apply',
+    expect(post).toHaveBeenLastCalledWith(`${path}/applied-thresholds`, {
       field: 'story_distance',
       threshold: 0.3,
     })
   })
   it('reopens a decision and preserves the review when a write fails', async () => {
-    post
-      .mockResolvedValueOnce({
-        ...report,
-        rows: [...report.rows, { ...pair, id: 'old', stale: true }],
-      })
-      .mockRejectedValueOnce(new Error('conflict'))
+    get.mockResolvedValueOnce({
+      ...report,
+      rows: [...report.rows, { ...pair, id: 'old', stale: true }],
+    })
+    post.mockRejectedValueOnce(new Error('conflict'))
     render(<EmbeddingCalibration />)
     click('Search ranking')
     await screen.findByText(/Expected results in top 5/)
+    fireEvent.click(screen.getByText(/Stale scores/))
+    expect(screen.getByText('River · Stream')).toBeVisible()
     fireEvent.click(screen.getByText('Review a label'))
     click(/same · River/)
     click('Different (D)')
     await screen.findByText(/Unable to update/)
-    expect(post).toHaveBeenLastCalledWith(path, {
-      action: 'label',
+    expect(post).toHaveBeenLastCalledWith(`${path}/labels`, {
       field: 'search_distance',
       label: 'different',
       id: 'pair',

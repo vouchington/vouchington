@@ -43,5 +43,18 @@ export type Change =
   | { action: 'label'; id: string; label: 'same' | 'different' | 'skip' }
   | { action: 'apply'; threshold: number }
 export function fetchCalibration(field: Field, change: Change) {
-  return clientApi.post<Report>('/api/v1/embedding-calibration', { field, ...change })
+  const root = '/api/v1/embedding-calibration'
+  switch (change.action) {
+    case 'read':
+      return clientApi.get<Report>(root, { searchParams: { field } })
+    case 'sample':
+      return clientApi.post<Report>(`${root}/samples`, { field })
+    case 'label':
+      return clientApi.post<Report>(`${root}/labels`, { field, id: change.id, label: change.label })
+    case 'apply':
+      return clientApi.post<Report>(`${root}/applied-thresholds`, {
+        field,
+        threshold: change.threshold,
+      })
+  }
 }
