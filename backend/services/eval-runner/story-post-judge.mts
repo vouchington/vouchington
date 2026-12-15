@@ -156,14 +156,11 @@ export async function judgePendingAttempts(
         },
       ]
     }
-    try {
-      // no-mistakes-disable-next-line query-reached-per-item: persist each judge vote and pending usage before flushing ledger
-      if (!(await checkpointPaidAttempt(job, deps.recordUsage))) return false
-    } finally {
-      if (billed) {
-        await bgSession?.settle()
-      }
-    }
+    // no-mistakes-disable-next-line query-reached-per-item: persist each vote before releasing its recovery registration
+    if (
+      !(await checkpointPaidAttempt(job, deps.recordUsage, billed ? bgSession?.settle : undefined))
+    )
+      return false
   }
   /* oxlint-enable no-await-in-loop */
   if (p.pendingJudge.length > 0) {

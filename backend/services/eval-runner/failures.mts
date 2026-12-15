@@ -1,4 +1,4 @@
-import { collectBatchUsage, flushUsage } from './usage.mts'
+import { collectBatchUsage, checkpointPaidAttempt, type UsageWriter } from './usage.mts'
 import { GoogleBatchApiError } from '@services/embeddings-batch/google-http'
 import onError from '@modules/on-error'
 import type { pollJsonBatch } from '@modules/model-providers/batch'
@@ -43,7 +43,11 @@ export function unavailableReceipt(error: unknown): undefined {
 
 // After refusal no more content may leave the service. Poll one existing receipt
 // per claim using only its original request ids and discard all returned content.
-export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch<unknown>) {
+export async function reconcileRefusal(
+  job: EvalJob,
+  poll?: typeof pollJsonBatch<unknown>,
+  writer?: UsageWriter,
+) {
   const p = job.progress
   const pending = p.pending ?? {}
   const arm = p.arms.find(a => pending[a.prompt_version_id]?.length)
@@ -112,8 +116,7 @@ export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch
       p.attempts.push(attempt)
     }
     p.pending = { ...pending, [arm.prompt_version_id]: [] }
-    if (!(await checkpointEvalJob(job, 600))) return false
-    if (!(await flushUsage(job))) return false
+    if (!(await checkpointPaidAttempt(job, writer))) return false
     if (!hasPendingReceipts(p)) return true
   }
   await checkpointEvalJob(job, results === null ? 60 : 0)

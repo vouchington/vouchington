@@ -25,7 +25,8 @@ import { classifierEvalContext, prepareBatchItems } from './execution.mts'
 import { handleStoryPostJudge } from './story-post-judge.mts'
 import { loadActiveJudgePrompt } from './story-post-requests.mts'
 
-import { collectBatchUsage, flushUsage, saveBatchAttemptResult } from './usage.mts'
+import { saveCompletedReceipt } from './receipt.mts'
+import { flushUsage } from './usage.mts'
 import { scoreDecisions } from './synchronous.mts'
 
 async function advance(job: EvalJob, deps: Dependencies) {
@@ -101,37 +102,18 @@ async function advance(job: EvalJob, deps: Dependencies) {
       return
     }
   }
-  const { primitive, bounds } = classifierEvalContext(arm, prompt)
-  const record = p.pilot ? deps.recordUsage : collectBatchUsage(job)
-  /* oxlint-disable no-await-in-loop -- bound usage writes to one connection at a time */
-  for (const { snapshot, ordinal, id } of planned) {
-    const entryResult: JsonBatchResult<unknown> = results.get(id) ?? {
-      error: requests.has(snapshot.id) ? 'provider' : 'invalid_output',
-    }
-    // no-mistakes-disable-next-line query-reached-per-item: a pilot must checkpoint its paid attempt before publication
-    const saved = await saveBatchAttemptResult(
-      job,
-      {
-        snapshot,
-        promptVersionId: arm.prompt_version_id,
-        attemptNumber: ordinal,
-        communityId: set.community_id,
-        byo: false,
-        primitive,
-        bounds,
-        detail: p.refusal ? { reason: p.refusal } : requests.has(snapshot.id) ? failure : undefined,
-        result: entryResult,
-      },
-      record,
-    )
-    if (!saved) return
-  }
-  /* oxlint-enable no-await-in-loop */
-  if (!p.pilot) {
-    p.phase = p.pendingJudge?.length ? 'judging' : 'graded'
-    if (!(await checkpointEvalJob(job, 600))) return
-    if (!(await flushUsage(job, deps.recordUsage))) return
-  }
+  const saved = await saveCompletedReceipt(
+    job,
+    planned,
+    {
+      requests,
+      results,
+      failure,
+      ...classifierEvalContext(arm, prompt),
+    },
+    deps.recordUsage,
+  )
+  if (!saved) return
   if (await handleStoryPostJudge(job, cases, deps, judgePrompt, true)) return
   return advanceRound(job, cases)
 }
@@ -153,6 +135,6 @@ export async function processEvalJob(id: string, deps: Dependencies = {}) {
       p.refusal = err.message
     }
   }
-  if (!(await reconcileRefusal(job, deps.poll))) return
+  if (!(await reconcileRefusal(job, deps.poll, deps.recordUsage))) return
   await closeRefusedJob(job)
 }

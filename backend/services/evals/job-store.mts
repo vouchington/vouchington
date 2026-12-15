@@ -172,8 +172,18 @@ export async function checkpointEvalJob(
       job.revision,
       storedProgress(job.progress).json,
       delaySeconds,
-      hasPendingReceipts(job.progress),
+      // A cancelled run still owes terminal history after its last charge posts.
+      job.timed_out || Boolean(job.progress.refusal) || hasPendingReceipts(job.progress),
     ],
   )
   return rowCount === 1
+}
+
+export async function evalRequesterDeleted(job: EvalJob, query: QueryExecutor = write) {
+  const { rowCount } = await query(
+    `/* activeEvalRequester */
+     SELECT id FROM users WHERE id = $1 AND deleted_at IS NULL`,
+    [job.requested_by_id],
+  )
+  return rowCount === 0
 }

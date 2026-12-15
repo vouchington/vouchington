@@ -15,36 +15,7 @@ import {
 import { makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { describe, expect, it, vi } from 'vitest'
 import { processEvalJob, requestEvalRun } from './index.mts'
-import type { Dependencies } from './dispatch.mts'
 import type { runEvalDecision } from './decisions.mts'
-
-describe('batch usage recovery', () => {
-  it('posts both charges without polling a completed receipt again after a write failure', async () => {
-    const { id, request, history } = await setupBatch()
-    const job = await requestEvalRun(id, { ...request, attempts: 3 })
-    const submit = vi.fn<NonNullable<Dependencies['submit']>>(async () => 'batch-1')
-    const paid = storyResponse()
-    const poll = vi.fn<NonNullable<Dependencies['poll']>>(
-      async (_, _receipt, items) => new Map(items.map(item => [item.id, { result: paid }])),
-    )
-    const agentSlug = `eval-test-${randomUUID()}`
-    const recordUsage = vi.fn<typeof recordAiUsage>(async (entry, query) => {
-      await recordAiUsage({ ...entry, agentSlug }, query)
-      if (recordUsage.mock.calls.length === 2) throw new Error('second write failed')
-    })
-    const deps = { submit, poll, recordUsage, checkCap: async () => null }
-    await processEvalJob(job, deps)
-    await makeEvalDue(job)
-    await expect(processEvalJob(job, deps)).rejects.toThrow('second write failed')
-    expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(0)
-    await makeEvalDue(job)
-    await processEvalJob(job, deps)
-    expect(submit).toHaveBeenCalledOnce()
-    expect(poll).toHaveBeenCalledOnce()
-    expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(2)
-    expect((await history()).run.status).toBe('completed')
-  })
-})
 
 describe('synchronous usage recovery', () => {
   it('records incurred spend even when deletion removes the job during the call', async () => {

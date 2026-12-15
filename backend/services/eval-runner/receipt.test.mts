@@ -1,0 +1,106 @@
+import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
+import { claimEvalJob, listDueEvalJobs, checkpointEvalJob } from '@services/evals/job-store'
+import { ageEvalJob } from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
+import { randomUUID } from 'node:crypto'
+import { countAiUsageRecordsForAgent } from '@voucha/test-helpers'
+import { deleteUser } from '../users/delete.mts'
+import { recordAiUsage } from '@services/ai-usage/record'
+import {
+  setup,
+  response,
+  setupBatch,
+  storyResponse,
+} from '@voucha/test-helpers/entities/eval-worker'
+import { makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts'
+import { describe, expect, it, vi } from 'vitest'
+import { processEvalJob, requestEvalRun } from './index.mts'
+import type { Dependencies } from './dispatch.mts'
+
+describe('batch usage recovery', () => {
+  it('records the entire receipt when deletion removes the job during polling', async () => {
+    const { admin, request } = await setupBatch()
+    const job = await requestEvalRun(admin.id, { ...request, attempts: 3 })
+    await processEvalJob(job, { submit: async () => 'paid', checkCap: async () => null })
+    await makeEvalDue(job)
+    const agentSlug = `eval-test-${randomUUID()}`
+    await processEvalJob(job, {
+      poll: async (_, _receipt, items) => {
+        await deleteUser(admin, admin)
+        return new Map(items.map(item => [item.id, { result: storyResponse() }]))
+      },
+      recordUsage: (entry, query) => recordAiUsage({ ...entry, agentSlug }, query),
+    })
+    expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(2)
+  })
+
+  it('posts both charges without polling a completed receipt again after a write failure', async () => {
+    const { id, request, history } = await setupBatch()
+    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const submit = vi.fn<NonNullable<Dependencies['submit']>>(async () => 'batch-1')
+    const paid = storyResponse()
+    const poll = vi.fn<NonNullable<Dependencies['poll']>>(
+      async (_, _receipt, items) => new Map(items.map(item => [item.id, { result: paid }])),
+    )
+    const agentSlug = `eval-test-${randomUUID()}`
+    const recordUsage = vi.fn<typeof recordAiUsage>(async (entry, query) => {
+      await recordAiUsage({ ...entry, agentSlug }, query)
+      if (recordUsage.mock.calls.length === 2) throw new Error('second write failed')
+    })
+    const deps = { submit, poll, recordUsage, checkCap: async () => null }
+    await processEvalJob(job, deps)
+    await makeEvalDue(job)
+    await expect(processEvalJob(job, deps)).rejects.toThrow('second write failed')
+    expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(0)
+    await makeEvalDue(job)
+    await processEvalJob(job, deps)
+    expect(submit).toHaveBeenCalledOnce()
+    expect(poll).toHaveBeenCalledOnce()
+    expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(2)
+    expect((await history()).run.status).toBe('completed')
+  })
+})
+
+describe('paid eval checkpoints', () => {
+  it('posts a synchronous result even when its first checkpoint fails', async () => {
+    const { id, request, caseId } = await setup(true, 'openai')
+    const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })
+    const agentSlug = `eval-test-${randomUUID()}`
+    const decide = vi.fn<NonNullable<Dependencies['decide']>>(async () => ({
+      result: response('openai'),
+    }))
+    const deps = {
+      decide,
+      checkCap: async () => null,
+      recordUsage: ((entry, query) =>
+        recordAiUsage({ ...entry, agentSlug }, query)) satisfies typeof recordAiUsage,
+    }
+    const restore = rejectPostgresWriteForTest(
+      '/* checkpointEvalJob',
+      new Error('checkpoint failed'),
+      values => values[0] === job && String(values[2]).includes('pendingUsage'),
+    )
+    try {
+      await expect(processEvalJob(job, deps)).rejects.toThrow('checkpoint failed')
+    } finally {
+      restore()
+    }
+    expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(1)
+    await makeEvalDue(job)
+    await processEvalJob(job, deps)
+    expect(decide).toHaveBeenCalledOnce()
+    expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(1)
+  })
+
+  it('keeps expired cancellation history publishable after the final receipt clears', async () => {
+    const { id, request, history } = await setupBatch()
+    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    await processEvalJob(job, { submit: async () => 'paid', checkCap: async () => null })
+    const expired = await ageEvalJob(job)
+    const claim = (await claimEvalJob(expired))!
+    const progress = { ...claim.progress, pending: {}, refusal: 'Eval deadline exceeded' }
+    await checkpointEvalJob({ ...claim, progress }, 0)
+    expect(await listDueEvalJobs(25)).toContain(expired)
+    await processEvalJob(expired)
+    expect((await history()).run.status).toBe('cancelled')
+  })
+})

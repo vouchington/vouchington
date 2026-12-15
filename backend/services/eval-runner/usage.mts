@@ -5,13 +5,10 @@ import type { BilledModelResponse } from '@vouchington/ai/providers'
 import { getUsageCostMicrounits } from '@vouchington/ai/usage'
 import { beginTransaction } from '@data-stores/psql'
 import { recordAiUsage } from '@services/ai-usage/record'
-import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
+import { checkpointEvalJob, evalRequesterDeleted, type EvalJob } from '@services/evals/job-store'
 import { finishEvalAttempt, safeGradeEvalAttempt, type AttemptInput } from './execution.mts'
 import type { EvalSnapshot } from './render.mts'
-import {
-  evaluateStoryPostDeterministic,
-  type StoryPostDeterministicResult,
-} from './story-post-deterministic.mts'
+import type { StoryPostDeterministicResult } from './story-post-deterministic.mts'
 
 export type UsageWriter = typeof recordAiUsage
 
@@ -32,43 +29,66 @@ export function collectBatchUsage(job: EvalJob): UsageWriter {
   }
 }
 
-export async function flushUsage(job: EvalJob, record: UsageWriter = recordAiUsage) {
-  const p = job.progress
-  const bills = p.pendingUsage
-  if (!bills?.length) return true
-  const cleared = { ...job, progress: { ...p, pendingUsage: undefined } }
-  await using query = await beginTransaction()
-  if (!(await checkpointEvalJob(cleared, 600, { query }))) return false
+async function postCharges(job: EvalJob, record: UsageWriter, query?: Parameters<UsageWriter>[1]) {
   /* oxlint-disable no-await-in-loop -- one transaction connection for the bounded receipt */
-  for (const bill of bills) {
+  for (const bill of job.progress.pendingUsage ?? []) {
     // no-mistakes-disable-next-line query-reached-per-item: each physical request has an independent usage row
     await record(
       {
         ...bill,
         createdAt: new Date(bill.receivedAt),
-        agentSlug: bill.agentSlug ?? (p.keyId === null ? 'eval' : 'eval-byo'),
+        agentSlug: bill.agentSlug ?? (job.progress.keyId === null ? 'eval' : 'eval-byo'),
         communityId: job.community_id,
       },
       query,
     )
   }
   /* oxlint-enable no-await-in-loop */
-  await query.commit()
-  p.pendingUsage = undefined
-  return true
 }
 
-export async function checkpointPaidAttempt(job: EvalJob, record: UsageWriter = recordAiUsage) {
-  if (await checkpointEvalJob(job, 600)) return flushUsage(job, record)
-  // Deletion during a synchronous call leaves no job to recover the charge.
-  const bill = job.progress.pendingUsage?.[0]
-  if (bill)
-    await record({
-      ...bill,
-      createdAt: new Date(bill.receivedAt),
-      agentSlug: bill.agentSlug ?? (job.progress.keyId === null ? 'eval' : 'eval-byo'),
-      communityId: job.community_id,
-    })
+export async function flushUsage(job: EvalJob, record: UsageWriter = recordAiUsage) {
+  const p = job.progress
+  if (!p.pendingUsage?.length) return true
+  const cleared = { ...job, progress: { ...p, pendingUsage: undefined } }
+  await using query = await beginTransaction()
+  const saved = await checkpointEvalJob(cleared, 600, { query })
+  if (!saved && !(await evalRequesterDeleted(job, query))) return false
+  await postCharges(job, record, query)
+  await query.commit()
+  p.pendingUsage = undefined
+  return saved
+}
+
+export async function checkpointPaidAttempt(
+  job: EvalJob,
+  record: UsageWriter = recordAiUsage,
+  settle?: () => Promise<void>,
+) {
+  let saved: boolean
+  try {
+    saved = await checkpointEvalJob(job, 600)
+  } catch (err) {
+    // The checkpoint acknowledgement may have been lost. Commit the result
+    // and charges together under the same revision before propagating the error.
+    if (await flushUsage(job, record)) await settle?.()
+    throw err
+  }
+  if (saved) {
+    await settle?.()
+    return flushUsage(job, record)
+  }
+  // A deleted requester has no job to recover the receipt. A newer worker
+  // still owns its batch, but cannot recover an in-flight synchronous response.
+  const p = job.progress
+  if (
+    p.pilot ||
+    p.keyId !== null ||
+    isDecisionArm(p.arms[p.armIndex]!) ||
+    (await evalRequesterDeleted(job))
+  ) {
+    await postCharges(job, record)
+    await settle?.()
+  }
   return false
 }
 
@@ -157,34 +177,8 @@ export async function savePendingJudgeAttempt(
   return checkpointPaidAttempt(job, record)
 }
 
-export async function saveBatchAttemptResult(
-  job: EvalJob,
-  input: AttemptInput,
-  record?: UsageWriter,
-) {
-  let runnerResult = input.result
-  if (input.snapshot.grader_kind === 'story_post' && 'result' in input.result) {
-    let deterministic: StoryPostDeterministicResult | undefined
-    try {
-      deterministic = evaluateStoryPostDeterministic(input.snapshot, input.result.result.output)
-    } catch (err) {
-      if (!(err instanceof TypeError || err instanceof RangeError)) throw err
-      runnerResult = { error: 'invalid_output', billed: input.result.result }
-    }
-    if (deterministic?.passed) {
-      return savePendingJudgeAttempt(
-        job,
-        {
-          snapshot: input.snapshot,
-          promptVersionId: input.promptVersionId,
-          attemptNumber: input.attemptNumber,
-          communityId: input.communityId,
-          deterministic,
-          billed: { ...input.result.result, output: deterministic.output },
-        },
-        record,
-      )
-    }
-  }
-  return Boolean(await saveRunnerAttempt(job, { ...input, result: runnerResult }, record))
+export function checkpointGradedBatch(job: EvalJob, writer?: UsageWriter) {
+  const p = job.progress
+  p.phase = p.pendingJudge?.length ? 'judging' : 'graded'
+  return checkpointPaidAttempt(job, writer)
 }
