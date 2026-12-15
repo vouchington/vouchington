@@ -23,15 +23,53 @@ export interface BoundedIndexRead {
   }
   /** These statements must probe the index in every mode. Siblings must omit the relation. */
   lookupQueries?: readonly [string, ...string[]]
+  captureIndex?: number
   viewerAliasWalk?: true
   deleteByUuidPage?: string
   lockedPage?: { name: string; index: string; keys: readonly string[] }
   cutoffPage?: 'first' | 'continuation' | 'locked' | 'exclusive' | 'delete' | 'window' | 'forward'
   mergedPage?: { after: string; branches: number }
   limitedProbe?: true
+  uuidRangePage?: true
+  ctePagedWrite?: {
+    cte: string
+    operation: 'Update' | 'Delete'
+    targetIndex: string
+    targetIndexes?: readonly string[]
+    targetKey: string
+    candidateBound: 'eq' | 'lt'
+    optionalSiblingRelation?: boolean
+  }
+  unnestPagedWrite?: { operation: 'Update' | 'Delete' }
   keys: readonly string[]
   /** A nonunique prefix needs a direct Limit and, for later pages, an indexed seek. */
   page?: 'first' | { after: readonly [string, ...string[]] }
+}
+
+export function assertBoundedIndexReadContract(
+  id: string,
+  expectation: BoundedIndexRead,
+  relationCaps: ReadonlySet<string>,
+  expectations: readonly { kind: string; relation?: string; captureIndex?: number }[],
+): void {
+  const hasScopedCap =
+    expectation.captureIndex !== undefined &&
+    expectation.lookupQueries?.length === 1 &&
+    expectations.some(
+      cap =>
+        cap.kind === 'maxProcessedRows' &&
+        cap.relation === expectation.relation &&
+        cap.captureIndex === expectation.captureIndex,
+    )
+  if (
+    !expectation.index.trim() ||
+    expectation.keys.length === 0 ||
+    expectation.keys.some(key => !/^[a-z_][a-z0-9_]*$/.test(key)) ||
+    (!relationCaps.has(expectation.relation) && !hasScopedCap)
+  )
+    throw new Error(
+      `${id} needs a named index, lookup keys and an unscoped maxProcessedRows cap for ${expectation.relation}`,
+    )
 }
 
 /** Return the scans to check, or null for a verified sibling or single-row insert. */

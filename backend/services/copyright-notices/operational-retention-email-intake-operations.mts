@@ -8,7 +8,7 @@ export async function deleteCopyrightEmailRecommendationPage(
   intakeId: string,
   remaining: number,
 ): Promise<number> {
-  // Parameterize the ordered receipt lookup and update the bounded page by primary key.
+  // Materialize the receipt ID so custom plans keep the intake-scoped index instead of walking __unreviewed.
   const { rowCount } = await transaction(sql`/* deleteUnlinkedCopyrightEmailRecommendations */
     WITH receipt AS MATERIALIZED (SELECT ${intakeId}::uuid AS id),
     page AS MATERIALIZED (
@@ -17,7 +17,7 @@ export async function deleteCopyrightEmailRecommendationPage(
         SELECT id FROM copyright_notice_email_intake_recommendation_identities
         WHERE copyright_notice_email_intake_id = receipt.id
           AND structured_output_ciphertext IS NOT NULL AND NOT is_retained_for_review
-        ORDER BY id LIMIT ${remaining}
+        ORDER BY id LIMIT (SELECT ${remaining}::int)
       ) candidate
     )
     UPDATE copyright_notice_email_intake_recommendation_identities recommendation

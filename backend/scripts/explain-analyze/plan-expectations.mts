@@ -1,4 +1,4 @@
-import type { BoundedIndexRead } from './plan-index-reads.mts'
+import { assertBoundedIndexReadContract, type BoundedIndexRead } from './plan-index-reads.mts'
 import type { ExplainPlanCacheMode } from '@vouchington/explain-plan'
 import { EXPLAIN_SCENARIO_MANIFEST } from './scenario-manifest.mts'
 import { SEEDED_ROWS_BY_RELATION } from './plan-seeded-rows.mts'
@@ -146,16 +146,8 @@ function assertExpectationKinds(id: string, contract: ScenarioPlanContract): voi
   for (const expectation of contract.expectations)
     if (!kinds.has(expectation.kind))
       throw new Error(`Unknown plan expectation kind: ${expectation.kind} in ${id}`)
-    else if (
-      expectation.kind === 'boundedIndexRead' &&
-      (!expectation.index.trim() ||
-        expectation.keys.length === 0 ||
-        expectation.keys.some(key => !/^[a-z_][a-z0-9_]*$/.test(key)) ||
-        !relationCaps.has(expectation.relation))
-    )
-      throw new Error(
-        `${id} needs a named index, lookup keys and an unscoped maxProcessedRows cap for ${expectation.relation}`,
-      )
+    else if (expectation.kind === 'boundedIndexRead')
+      assertBoundedIndexReadContract(id, expectation, relationCaps, contract.expectations)
     else if (expectation.kind === 'custom' && !isKnownCustomPlanCheck(expectation.name))
       throw new Error(`Unknown custom plan check: ${expectation.name} in ${id}`)
     else if (
