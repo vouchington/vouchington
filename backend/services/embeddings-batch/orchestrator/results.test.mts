@@ -9,10 +9,10 @@ import { getBatchResultSource } from './result-source.mts'
 import { streamBatchResults } from './results.mts'
 
 describe('Vertex result generation-pinned GCS streams', () => {
-  const batches: string[] = []
+  let batches: string[] = []
   async function insertBatch(outputGcsUri?: string, records = 2) {
     const id = mintUuidv7()
-    batches.push(id)
+    batches = [...batches, id]
     await insertTestEmbeddingsBatch({
       id,
       records,
@@ -21,7 +21,11 @@ describe('Vertex result generation-pinned GCS streams', () => {
     })
     return id
   }
-  afterEach(() => cleanupTestEmbeddingsBatches(batches.splice(0)))
+  afterEach(async () => {
+    const ids = batches
+    batches = []
+    await cleanupTestEmbeddingsBatches(ids)
+  })
 
   it('rejects absent output and a foreign bucket before HTTP', async () => {
     const fixture = createVertexHttpFixture()

@@ -68,6 +68,7 @@ export async function snapshotVertexOutput(
       storedBytes += object.size
       if (storedBytes > maxBytes)
         throw new Error('Vertex result metadata exceeded the admitted byte bound')
+      // oxlint-disable-next-line no-mistakes/no-object-mutation -- Append each pinned shard once across GCS pages to avoid quadratic copying before freezing the manifest.
       objects.push(Object.freeze(object))
     }
     token = listing.nextPageToken

@@ -19,11 +19,11 @@ import {
 } from '@voucha/test-helpers/entities/gemini-embeddings-batches'
 import { createBatch } from './create.mts'
 
-const directories: string[] = []
-const batches: string[] = []
+let directories: string[] = []
+let batches: string[] = []
 async function files(ids: string[]) {
   const directory = await mkdtemp(join(tmpdir(), 'vertex-submit-'))
-  directories.push(directory)
+  directories = [...directories, directory]
   const input = join(directory, 'input.jsonl')
   const locks = join(directory, 'locks.csv')
   await writeFile(input, '{}\n')
@@ -33,10 +33,12 @@ async function files(ids: string[]) {
 
 describe('Vertex batch submission', () => {
   afterEach(async () => {
-    await cleanupTestEmbeddingsBatches(batches.splice(0))
-    await Promise.all(
-      directories.splice(0).map(directory => rm(directory, { recursive: true, force: true })),
-    )
+    const ids = batches
+    batches = []
+    await cleanupTestEmbeddingsBatches(ids)
+    const paths = directories
+    directories = []
+    await Promise.all(paths.map(directory => rm(directory, { recursive: true, force: true })))
   })
   it.each(['topics', 'posts', 'rss_feed_items', 'crawl_chunks', 'images'] as const)(
     'persists typed %s locks and a canonical Vertex resource name',
@@ -69,7 +71,7 @@ describe('Vertex batch submission', () => {
           {},
           {},
           async batchId => {
-            batches.push(batchId)
+            batches = [...batches, batchId]
           },
           () => true,
         ),
@@ -103,7 +105,7 @@ describe('Vertex batch submission', () => {
           {},
           {},
           async id => {
-            batches.push(id)
+            batches = [...batches, id]
           },
           () => true,
         ),
@@ -136,7 +138,7 @@ describe('Vertex batch submission', () => {
           {},
           async id => {
             candidate = id
-            batches.push(id)
+            batches = [...batches, id]
           },
           () => true,
         ),
@@ -174,7 +176,7 @@ describe('Vertex batch submission', () => {
           {},
           async id => {
             candidate = id
-            batches.push(id)
+            batches = [...batches, id]
           },
           () => true,
           { query: rejectVertexReceipt() },

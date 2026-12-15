@@ -9,7 +9,15 @@ import type { BatchResultSource } from './result-source.mts'
 export async function* streamBatchResults(
   source: BatchResultSource,
 ): AsyncGenerator<VertexBatchResultLine> {
-  const budget = { bytes: 0, maxBytes: resultByteLimit(source.records, source.maxLineBytes) }
+  const maxBytes = resultByteLimit(source.records, source.maxLineBytes)
+  let totalBytes = 0
+  async function* withByteBudget(stream: AsyncIterable<Uint8Array>) {
+    for await (const bytes of stream) {
+      totalBytes += bytes.byteLength
+      if (totalBytes > maxBytes) throw new Error('Vertex results exceeded the admitted byte bound')
+      yield bytes
+    }
+  }
   let rows = 0
   for (const object of source.objects) {
     // oxlint-disable-next-line no-await-in-loop -- consume one pinned shard at a time to bound memory.
@@ -19,9 +27,9 @@ export async function* streamBatchResults(
     try {
       // oxlint-disable-next-line no-await-in-loop -- each shard is streamed sequentially to bound memory.
       for await (const line of boundedLines(
-        withByteBudget(stream, budget),
+        withByteBudget(stream),
         source.maxLineBytes ?? MAX_RESULT_LINE_BYTES,
-        budget.maxBytes,
+        maxBytes,
       )) {
         if (!line.trim()) continue
         if (++rows > source.records)
@@ -31,17 +39,5 @@ export async function* streamBatchResults(
     } finally {
       stream.destroy()
     }
-  }
-}
-
-async function* withByteBudget(
-  source: AsyncIterable<Uint8Array>,
-  budget: { bytes: number; maxBytes: number },
-) {
-  for await (const bytes of source) {
-    budget.bytes += bytes.byteLength
-    if (budget.bytes > budget.maxBytes)
-      throw new Error('Vertex results exceeded the admitted byte bound')
-    yield bytes
   }
 }

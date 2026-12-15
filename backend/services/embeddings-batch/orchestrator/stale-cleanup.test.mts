@@ -19,11 +19,11 @@ describe('runStaleCleanup', () => {
   let providerState: string
   let cancelStatus: number
   let requests: number
-  const createdBatchIds: string[] = []
+  let createdBatchIds: string[] = []
 
   function batchId() {
     const id = mintUuidv7()
-    createdBatchIds.push(id)
+    createdBatchIds = [...createdBatchIds, id]
     return id
   }
 
@@ -58,7 +58,9 @@ describe('runStaleCleanup', () => {
   })
 
   afterEach(async () => {
-    await cleanupTestEmbeddingsBatches(createdBatchIds.splice(0))
+    const ids = createdBatchIds
+    createdBatchIds = []
+    await cleanupTestEmbeddingsBatches(ids)
   })
 
   it('bounds stale provider work and continues past batches still awaiting result ingestion', async () => {

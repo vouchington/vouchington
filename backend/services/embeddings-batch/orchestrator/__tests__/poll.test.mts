@@ -21,7 +21,7 @@ function replyState(state: string) {
     .reply(200, options => ({ name: options.path.slice(4), state }))
     .persist()
 }
-const createdBatchIds: string[] = []
+let createdBatchIds: string[] = []
 
 describe('processBatch', () => {
   beforeEach(() => {
@@ -29,12 +29,14 @@ describe('processBatch', () => {
   })
 
   afterEach(async () => {
-    await cleanupTestEmbeddingsBatches(createdBatchIds.splice(0))
+    const ids = createdBatchIds
+    createdBatchIds = []
+    await cleanupTestEmbeddingsBatches(ids)
   })
 
   function batchId() {
     const id = mintUuidv7()
-    createdBatchIds.push(id)
+    createdBatchIds = [...createdBatchIds, id]
     return id
   }
 
