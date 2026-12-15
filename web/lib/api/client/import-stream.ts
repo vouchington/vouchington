@@ -80,24 +80,24 @@ export async function streamImportProgress(
 
   await new Promise<void>((resolve, reject) => {
     let inFlight = false
-    const state: { interval?: ReturnType<typeof setInterval> } = {}
+    let interval: ReturnType<typeof setInterval>
     const onAbort = () => {
-      clearInterval(state.interval)
+      clearInterval(interval)
       reject(new DOMException('Aborted', 'AbortError'))
     }
-    state.interval = setInterval(() => {
+    interval = setInterval(() => {
       if (inFlight) return
       inFlight = true
       poll()
         .then(done => {
           inFlight = false
           if (!done) return
-          clearInterval(state.interval)
+          clearInterval(interval)
           signal?.removeEventListener('abort', onAbort)
           resolve()
         })
         .catch((err: unknown) => {
-          clearInterval(state.interval)
+          clearInterval(interval)
           signal?.removeEventListener('abort', onAbort)
           reject(err instanceof Error ? err : new Error('Import stream failed'))
         })

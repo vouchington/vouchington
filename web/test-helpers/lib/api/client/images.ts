@@ -8,7 +8,6 @@ type ESListener = (event: MessageEvent) => void
 
 export class MockEventSource {
   static readonly CLOSED = 2
-  static instances: MockEventSource[] = []
 
   readonly url: string
   readonly listeners = new Map<string, Set<ESListener>>()
@@ -18,7 +17,6 @@ export class MockEventSource {
 
   constructor(url: string) {
     this.url = url
-    MockEventSource.instances.push(this)
   }
 
   addEventListener(type: string, fn: ESListener) {

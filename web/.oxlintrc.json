@@ -54,7 +54,10 @@
   },
   "overrides": [
     {
-      "files": ["components/posts/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "files": [
+        "components/posts/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "lib/api/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {

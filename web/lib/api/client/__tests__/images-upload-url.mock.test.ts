@@ -11,47 +11,15 @@ vi.mock(
     }) as unknown as typeof import('../instance'),
 )
 
+import { MockEventSource } from '../../../../test-helpers/lib/api/client/images'
 import { clientApi } from '../instance'
 import { uploadImageFile } from '../images'
 
 const mockPost = vi.mocked(clientApi.post)
 const mockGet = vi.mocked(clientApi.get)
 
-// Minimal EventSource mock matching the SSE image-state stream.
-type ESListener = (event: MessageEvent) => void
-class MockEventSource {
-  static instances: MockEventSource[] = []
-  readonly url: string
-  readonly listeners = new Map<string, Set<ESListener>>()
-  closed = false
-
-  constructor(url: string) {
-    this.url = url
-    MockEventSource.instances.push(this)
-  }
-
-  addEventListener(type: string, fn: ESListener) {
-    if (!this.listeners.has(type)) this.listeners.set(type, new Set())
-    this.listeners.get(type)!.add(fn)
-  }
-
-  removeEventListener(type: string, fn: ESListener) {
-    this.listeners.get(type)?.delete(fn)
-  }
-
-  close() {
-    this.closed = true
-  }
-
-  emit(type: string, data: unknown) {
-    const event = new MessageEvent(type, { data: JSON.stringify(data) })
-    this.listeners.get(type)?.forEach(fn => fn(event))
-  }
-}
-
 describe('uploadImageFile upload URLs', () => {
   beforeEach(() => {
-    MockEventSource.instances = []
     vi.stubGlobal('EventSource', MockEventSource)
   })
 

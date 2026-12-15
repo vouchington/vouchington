@@ -20,14 +20,14 @@ import {
   MockEventSource,
 } from '../../../../test-helpers/lib/api/client/images'
 
+const eventSource = vi.fn<typeof MockEventSource>(MockEventSource)
 const mockPost = vi.mocked(clientApi.post)
 const mockGet = vi.mocked(clientApi.get)
 
 describe('images', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    MockEventSource.instances = []
-    vi.stubGlobal('EventSource', MockEventSource)
+    vi.stubGlobal('EventSource', eventSource.mockClear())
   })
 
   afterEach(() => {
@@ -66,7 +66,7 @@ describe('images', () => {
       })
 
       // No SSE connection should have been opened for the cross-user image.
-      expect(MockEventSource.instances.some(e => e.url.includes('existing-id'))).toBe(false)
+      expect(eventSource.mock.calls.some(([url]) => url.includes('existing-id'))).toBe(false)
     })
 
     it('fails cross-user dedup when retryable probe failure falls through to REST polling 404', async () => {
@@ -147,7 +147,7 @@ describe('images', () => {
 
       const id = await uploadPromise
       expect(id).toBe('existing-id')
-      expect(MockEventSource.instances.some(e => e.url.includes('existing-id'))).toBe(false)
+      expect(eventSource.mock.calls.some(([url]) => url.includes('existing-id'))).toBe(false)
     })
 
     it('returns a same-user deduped image after REST polling reports upload complete', async () => {
@@ -185,7 +185,7 @@ describe('images', () => {
 
       const file = new File(['x'], 'a.png', { type: 'image/png' })
       await expect(uploadImageFile(file)).resolves.toBe('existing-id')
-      expect(MockEventSource.instances.some(e => e.url.includes('existing-id'))).toBe(false)
+      expect(eventSource.mock.calls.some(([url]) => url.includes('existing-id'))).toBe(false)
     })
   })
 })
