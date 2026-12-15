@@ -80,12 +80,14 @@ app.route('/api/v1/evals/:setId/runs/:runId/:promptId/thresholds').get(async (ct
 
   validateRequestContract(ctx, 'GET:/api/v1/evals/:setId/runs/:runId/:promptId/thresholds', {
     path: ctx.params,
+    query: ctx.query,
   })
   const setId = validateUUIDParam(ctx, 'setId')
   const runId = validateUUIDParam(ctx, 'runId')
   const promptId = validateUUIDParam(ctx, 'promptId')
+  const candidateId = ctx.query.candidateId as string | undefined
 
-  ctx.json((await evalRunThresholds(user.id, setId, runId, promptId)).curve)
+  ctx.json((await evalRunThresholds(user.id, setId, runId, promptId, candidateId)).curve)
 })
 app.route('/api/v1/evals/:setId/runs/:runId/:promptId/promote').post(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'POST:/api/v1/evals/:setId/runs/:runId/:promptId/promote')

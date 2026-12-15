@@ -45269,6 +45269,17 @@
         },
         "required": ["setId", "runId", "promptId"],
         "type": "object"
+      },
+      "query": {
+        "additionalProperties": false,
+        "properties": {
+          "candidateId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
       }
     },
     "GET:/api/v1/fediverse/instances": {

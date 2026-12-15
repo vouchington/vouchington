@@ -84,28 +84,41 @@ export async function evalRunDetail(actor: string, setId: string, runId: string)
   }
 }
 
-function resolveCandidateCalibrationKey(
+function boundCandidateId(
+  candidate: Observation['candidate_snapshot'][number],
+  effectiveBounds: EffectiveBounds | null | undefined,
+): string | undefined {
+  if (candidate.candidateId !== undefined) return candidate.candidateId
+  const candidates = effectiveBounds?.candidates
+  return candidates && Object.hasOwn(candidates, candidate.key)
+    ? candidates[candidate.key]?.candidate_id
+    : undefined
+}
+
+function filterRowsForCandidate(
   rows: readonly Observation[],
   effectiveBounds: EffectiveBounds | null | undefined,
   candidateId: string,
-): string | undefined {
-  const matched = new Set<string>()
-  const other = new Set<string>()
-  let hasBoundCandidates = false
-  for (const row of rows) {
+): { filtered: Observation[]; matchedScores: number } {
+  let matchedScores = 0
+  const filtered = rows.map(row => {
+    const matchedKeys = new Set<string>()
+    const otherKeys = new Set<string>()
     for (const candidate of row.candidate_snapshot) {
-      const boundId =
-        candidate.candidateId ?? effectiveBounds?.candidates[candidate.key]?.candidate_id
+      const boundId = boundCandidateId(candidate, effectiveBounds)
       if (boundId === undefined) continue
-      hasBoundCandidates = true
-      if (boundId === candidateId) matched.add(candidate.key)
-      else other.add(candidate.key)
+      if (boundId === candidateId) matchedKeys.add(candidate.key)
+      else otherKeys.add(candidate.key)
     }
-  }
-  if (!hasBoundCandidates) return undefined
-  const exclusive = [...matched].filter(key => !other.has(key))
-  assert(exclusive.length === 1, 409, 'Threshold unavailable for this candidate and prompt')
-  return exclusive[0]
+    const candidate_scores: Record<string, number> = {}
+    for (const [key, score] of Object.entries(row.candidate_scores)) {
+      if (!matchedKeys.has(key) || otherKeys.has(key)) continue
+      candidate_scores[key] = score
+      matchedScores++
+    }
+    return { ...row, candidate_scores }
+  })
+  return { filtered, matchedScores }
 }
 
 export async function evalRunThresholds(
@@ -116,19 +129,44 @@ export async function evalRunThresholds(
   candidateId?: string,
 ) {
   const { scope, run, rows } = await observations(actor, setId, runId, promptId)
-  const arm = run.arms.find(a => a.prompt_version_id === promptId)
-  const candidateKey =
-    candidateId !== undefined
-      ? resolveCandidateCalibrationKey(rows, arm?.effective_bounds, candidateId)
-      : undefined
+  const effectiveBounds = run.arms.find(a => a.prompt_version_id === promptId)?.effective_bounds
+  const boundCandidateIds = new Set<string>()
+  for (const row of rows) {
+    for (const candidate of row.candidate_snapshot) {
+      const boundId = boundCandidateId(candidate, effectiveBounds)
+      if (boundId !== undefined) boundCandidateIds.add(boundId)
+    }
+  }
+  let scopedRows: readonly Observation[] = rows
+  let suppressSuggestion = false
+  if (boundCandidateIds.size > 0) {
+    if (candidateId !== undefined) {
+      const { filtered, matchedScores } = filterRowsForCandidate(rows, effectiveBounds, candidateId)
+      assert(matchedScores > 0, 409, 'Threshold unavailable for this candidate and prompt')
+      scopedRows = filtered
+    } else if (boundCandidateIds.size === 1) {
+      const onlyCandidateId = [...boundCandidateIds][0]!
+      scopedRows = filterRowsForCandidate(rows, effectiveBounds, onlyCandidateId).filtered
+    } else {
+      suppressSuggestion = true
+    }
+  }
+  const curve = evalThresholds(
+    promptId,
+    scopedRows.map(row => ({ id: row.eval_case_id, expected_labels: row.expected_labels })),
+    scopedRows,
+    scope.precision_floor,
+  )
   return {
     scope,
-    curve: evalThresholds(
-      promptId,
-      rows.map(row => ({ id: row.eval_case_id, expected_labels: row.expected_labels })),
-      rows,
-      scope.precision_floor,
-      candidateKey !== undefined ? { candidateKey } : undefined,
-    ),
+    curve: suppressSuggestion
+      ? {
+          lower: curve.lower,
+          upper: curve.upper,
+          precisionFloor: curve.precisionFloor,
+          suggestion: null,
+          reason: 'candidate_required' as const,
+        }
+      : curve,
   }
 }

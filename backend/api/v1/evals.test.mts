@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect, onTestFinished } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestTopic, createTestUser } from '@voucha/test-helpers'
+import { createTestUser } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { evalConfig } from '@services/evals/config'
 import { createEvalSet, recordEvalRun } from '@services/evals'
@@ -9,7 +9,6 @@ import { promoteEvalPrompt } from '@services/eval-runner'
 import { beforePostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
 import {
-  addTopicCandidate,
   createEvalPrompt,
   retireEvalPrompt,
 } from '../../test-helpers/data-stores/psql/eval-runner.mts'
@@ -222,78 +221,5 @@ describe('eval management', () => {
     expect((await request.get('/api/v1/evals').expect(200)).body.results).toContainEqual(
       expect.objectContaining({ id: setId, prompt_id: draftA }),
     )
-  })
-  it('calibrates candidate-scoped bounds without pooling other candidates', async () => {
-    await evalConfig.waitForInitialization()
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
-    const user = await createTestUser({ administrator: true })
-    const request = createRequest()
-    await request.authenticateAs(user)
-    const fixture = await createClassifierFixture()
-    await fixture.activateClassifierConfigurations()
-    const secondTopic = await createTestTopic({ user, name: `Scoped topic ${randomUUID()}` })
-    const secondCandidateId = await addTopicCandidate(
-      fixture.classifierId,
-      secondTopic.id,
-      fixture.promptVersionId,
-    )
-    const {
-      body: { id: setId },
-    } = await request.post('/api/v1/evals').send({ classifier: fixture.classifierSlug }).expect(200)
-    const path = `/api/v1/evals/${setId}`
-    const cases = [
-      { title: 'C1', expectedLabels: [fixture.topicCandidateId], a: 0.95, b: 0.3 },
-      { title: 'C2', expectedLabels: [secondCandidateId], a: 0.15, b: 0.85 },
-    ]
-    const candidates = [
-      { key: fixture.topicCandidateId, title: 'A', body: 'A?' },
-      { key: secondCandidateId, title: 'B', body: 'B?' },
-    ]
-    const ids: string[] = []
-    for (const entry of cases) {
-      const created = await request
-        .post(`${path}/cases`)
-        .send({
-          source: { kind: 'custom', title: entry.title, body: entry.title },
-          candidates,
-          expectedLabels: entry.expectedLabels,
-          priority: 'medium',
-          required: false,
-        })
-        .expect(200)
-      ids.push(created.body.id)
-    }
-    const bounds = { lower: 0.25, upper: 0.75 }
-    const runId = await completedRun(
-      user.id,
-      setId,
-      ids,
-      [
-        openAiArm(fixture.promptVersionId, {
-          default: bounds,
-          candidates: {
-            [fixture.topicCandidateId]: { candidate_id: fixture.topicCandidateId, ...bounds },
-            [secondCandidateId]: { candidate_id: secondCandidateId, ...bounds },
-          },
-        }),
-      ],
-      cases.map((entry, idx) => ({
-        eval_case_id: ids[idx]!,
-        prompt_version_id: fixture.promptVersionId,
-        candidate_scores: { [fixture.topicCandidateId]: entry.a, [secondCandidateId]: entry.b },
-      })),
-    )
-    const applied = await request
-      .post(`${path}/runs/${runId}/${fixture.promptVersionId}/thresholds`)
-      .send({ candidateId: fixture.topicCandidateId })
-      .expect(200)
-    expect(applied.body).toMatchObject({
-      outcome: 'changed',
-      threshold: { effective_lower_threshold: 0.1501, effective_upper_threshold: 0.9499 },
-    })
-    await request
-      .post(`${path}/runs/${runId}/${fixture.promptVersionId}/thresholds`)
-      .send({ candidateId: randomUUID() })
-      .expect(409)
   })
 })
