@@ -31,8 +31,12 @@ export function EmbeddingCurve({ field, data }: { field: Field; data: Report }) 
   return (
     <section className='space-y-3'>
       <h3 className='font-semibold'>
-        Precision and recall across {similarity ? 'similarity' : 'distance'} thresholds
+        Sample precision and recall across {similarity ? 'similarity' : 'distance'} thresholds
       </h3>
+      <p>
+        Rates and suggestions describe this {data.rateScope} only. Performance across all pairs may
+        differ.
+      </p>
       <p>
         <span className='text-blue-600'>Precision</span> ·{' '}
         <span className='text-emerald-600'>Recall</span> · Solid line marks current · Dashed line

@@ -35,6 +35,7 @@ const current = {
   cleared: 0,
 }
 const report = {
+  rateScope: 'sample',
   current: 0.1,
   size: 1,
   floor: 0.8,
@@ -69,6 +70,7 @@ describe('embedding calibration workspace', () => {
     await screen.findByText('River')
     fireEvent.keyDown(document, { key: 's' })
     await screen.findByText(/Missed by threshold · River/)
+    expect(screen.getByText(/Rates and suggestions describe this sample only/)).toBeVisible()
     expect(post).toHaveBeenLastCalledWith(`${path}/labels`, {
       field: 'story_distance',
       label: 'same',

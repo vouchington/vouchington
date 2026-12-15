@@ -20,6 +20,7 @@ export type Point = {
   cleared: number | null
 }
 export type Report = {
+  rateScope: 'sample'
   current: number
   floor: number
   size: number

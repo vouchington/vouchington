@@ -8,7 +8,10 @@ export function StalePairs({ rows }: { rows: Report['rows'] }) {
       <summary>Stale scores are excluded. Sample again to refresh them.</summary>
       <ul>
         {stale.map(row => (
-          <li key={row.id}>
+          <li
+            key={row.id}
+            className='break-words'
+          >
             {row.left_text || 'Untitled'} · {row.right_text || 'Untitled'}
           </li>
         ))}
