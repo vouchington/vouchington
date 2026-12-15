@@ -17,18 +17,20 @@ export function storyOfficialItemIdSql({
   memberEligibility: SQLStatement
 }): SQLStatement {
   assertSafeSqlAlias(memberAlias)
+  // Resolve the story first so eligibility joins cannot probe every candidate for its official ID.
   const query = sql`(SELECT `
   query.append(`${memberAlias}.id
-    FROM stories story_official
+    FROM (
+      SELECT id, official_rss_feed_item_id FROM stories
+      WHERE id = `)
+  query.append(storyIdSql)
+  query.append(` AND deleted_at IS NULL AND official_rss_feed_item_id IS NOT NULL
+      LIMIT 1
+    ) story_official
     JOIN rss_feed_items ${memberAlias}
       ON ${memberAlias}.id = story_official.official_rss_feed_item_id
       AND ${memberAlias}.story_id = story_official.id
-    WHERE story_official.id = `)
-  query.append(storyIdSql)
-  query.append(`
-      AND story_official.deleted_at IS NULL
-      AND ${memberAlias}.deleted_at IS NULL
-      AND `)
+    WHERE ${memberAlias}.deleted_at IS NULL AND `)
   query.append(memberEligibility)
   query.append(`)`)
   return query
