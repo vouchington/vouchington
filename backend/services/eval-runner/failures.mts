@@ -98,7 +98,6 @@ export async function reconcileRefusal(
       const row = results?.get(id)
       const billed = row && ('result' in row ? row.result : row.billed)
       /* oxlint-disable no-await-in-loop -- bound ledger writes to one connection */
-      // no-mistakes-disable-next-line query-reached-per-item: grade each bounded receipt entry before checkpointing
       const attempt = await finishEvalAttempt(
         {
           snapshot: { ...snapshot, id: caseId },
@@ -116,7 +115,7 @@ export async function reconcileRefusal(
       p.attempts.push(attempt)
     }
     p.pending = { ...pending, [arm.prompt_version_id]: [] }
-    if (!(await checkpointPaidAttempt(job, writer))) return false
+    if (!(await checkpointPaidAttempt(job, 'batch', writer))) return false
     if (!hasPendingReceipts(p)) return true
   }
   await checkpointEvalJob(job, results === null ? 60 : 0)

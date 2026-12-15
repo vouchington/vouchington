@@ -156,11 +156,10 @@ export async function judgePendingAttempts(
         },
       ]
     }
+    const settle = billed ? bgSession?.settle : undefined
     // no-mistakes-disable-next-line query-reached-per-item: persist each vote before releasing its recovery registration
-    if (
-      !(await checkpointPaidAttempt(job, deps.recordUsage, billed ? bgSession?.settle : undefined))
-    )
-      return false
+    const saved = await checkpointPaidAttempt(job, 'synchronous', deps.recordUsage, settle)
+    if (!saved) return false
   }
   /* oxlint-enable no-await-in-loop */
   if (p.pendingJudge.length > 0) {

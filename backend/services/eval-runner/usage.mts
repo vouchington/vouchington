@@ -32,7 +32,6 @@ export function collectBatchUsage(job: EvalJob): UsageWriter {
 async function postCharges(job: EvalJob, record: UsageWriter, query?: Parameters<UsageWriter>[1]) {
   /* oxlint-disable no-await-in-loop -- one transaction connection for the bounded receipt */
   for (const bill of job.progress.pendingUsage ?? []) {
-    // no-mistakes-disable-next-line query-reached-per-item: each physical request has an independent usage row
     await record(
       {
         ...bill,
@@ -61,6 +60,7 @@ export async function flushUsage(job: EvalJob, record: UsageWriter = recordAiUsa
 
 export async function checkpointPaidAttempt(
   job: EvalJob,
+  source: 'synchronous' | 'batch',
   record: UsageWriter = recordAiUsage,
   settle?: () => Promise<void>,
 ) {
@@ -79,13 +79,7 @@ export async function checkpointPaidAttempt(
   }
   // A deleted requester has no job to recover the receipt. A newer worker
   // still owns its batch, but cannot recover an in-flight synchronous response.
-  const p = job.progress
-  if (
-    p.pilot ||
-    p.keyId !== null ||
-    isDecisionArm(p.arms[p.armIndex]!) ||
-    (await evalRequesterDeleted(job))
-  ) {
+  if (source === 'synchronous' || (await evalRequesterDeleted(job))) {
     await postCharges(job, record)
     await settle?.()
   }
@@ -117,7 +111,7 @@ export async function saveRunnerAttempt(job: EvalJob, input: AttemptInput, recor
         receivedAt: new Date().toISOString(),
       },
     ]
-    if (!(await checkpointPaidAttempt(job, record))) return
+    if (!(await checkpointPaidAttempt(job, 'synchronous', record))) return
   }
   return attempt
 }
@@ -174,11 +168,11 @@ export async function savePendingJudgeAttempt(
       agentSlug: 'eval',
     },
   ]
-  return checkpointPaidAttempt(job, record)
+  return checkpointPaidAttempt(job, 'synchronous', record)
 }
 
 export function checkpointGradedBatch(job: EvalJob, writer?: UsageWriter) {
   const p = job.progress
   p.phase = p.pendingJudge?.length ? 'judging' : 'graded'
-  return checkpointPaidAttempt(job, writer)
+  return checkpointPaidAttempt(job, 'batch', writer)
 }

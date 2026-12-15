@@ -1,3 +1,4 @@
+import { checkpointPaidAttempt } from './usage.mts'
 import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
 import { claimEvalJob, listDueEvalJobs, checkpointEvalJob } from '@services/evals/job-store'
 import { ageEvalJob } from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
@@ -89,6 +90,29 @@ describe('paid eval checkpoints', () => {
     await processEvalJob(job, deps)
     expect(decide).toHaveBeenCalledOnce()
     expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(1)
+  })
+
+  it('records a synchronous judge vote when cleanup removes the full batch job', async () => {
+    const { id, request } = await setupBatch()
+    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const expired = await ageEvalJob(job)
+    const claim = (await claimEvalJob(expired))!
+    await listDueEvalJobs(25)
+    const { model, provider, transport, serviceTier, usage } = storyResponse()
+    const bill = {
+      model,
+      provider,
+      transport,
+      serviceTier,
+      usage,
+      receivedAt: new Date().toISOString(),
+      agentSlug: 'eval-judge' as const,
+    }
+    const progress = { ...claim.progress, pendingUsage: [bill] }
+    const record = vi.fn<typeof recordAiUsage>()
+    expect(await checkpointPaidAttempt({ ...claim, progress }, 'synchronous', record)).toBe(false)
+    expect(record).toHaveBeenCalledOnce()
+    expect(record.mock.calls[0]?.[0]).toMatchObject({ agentSlug: 'eval-judge', usage })
   })
 
   it('keeps expired cancellation history publishable after the final receipt clears', async () => {
