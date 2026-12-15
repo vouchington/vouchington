@@ -72,6 +72,7 @@ export async function seedGoldenEvals(ids = setIds) {
       INSERT INTO eval_sets (id, classifier_id, grader_kind)
       SELECT seeds.id, c.id, seeds.kind FROM seeds
       LEFT JOIN classifiers c ON c.slug = seeds.slug AND c.deleted_at IS NULL
+      ORDER BY seeds.id ASC NULLS LAST
       ON CONFLICT (id) DO NOTHING RETURNING id
     )
     INSERT INTO eval_cases (eval_set_id, input_snapshot, candidate_snapshot, source_visibility,
