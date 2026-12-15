@@ -80,6 +80,14 @@ export const geminiBatchRegistryEntry = defineDynamicConfigNamespace({
       'stale_ttl_hours',
       'Hours after which an in-progress Vertex batch job is considered stale and cancelled.',
     ),
+    ingestion_backoff_attempt_cap: geminiField(
+      'ingestion_backoff_attempt_cap',
+      'Maximum recorded paid ingestion failures per entity used for exponential backoff.',
+    ),
+    ingestion_backoff_max_hours: geminiField(
+      'ingestion_backoff_max_hours',
+      'Maximum cooldown in hours after a paid batch exhausts result ingestion attempts.',
+    ),
   },
   validate: validateGeminiBatchConfig,
 })

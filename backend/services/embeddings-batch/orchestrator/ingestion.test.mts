@@ -15,8 +15,11 @@ import { insertBatchTopicMembership } from '@voucha/test-helpers/gemini-batch-in
 import { applyTopicBatchUpdates } from '../entities/topics.mts'
 import {
   createWorkerResultEntity,
+  getWorkerResultBackoff,
   insertWorkerResultMembership,
 } from '@voucha/test-helpers/gemini-worker-results'
+import { geminiEmbeddingsBatchConfig } from '@services/embeddings/batch/config'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { streamPendingImages } from '../entities/images.mts'
 import { completeBatchIngestion, processBatch } from './poll.mts'
 import { ingestBatchResults } from './ingestion.mts'
@@ -95,48 +98,71 @@ describe('durable batch ingestion', () => {
     expect(await getTestBatchEntities(id)).toHaveLength(1)
   })
 
-  it('skips recently failed images on replay and readmits expired failures', async () => {
-    const recent = await createWorkerResultEntity('images')
-    const expired = await createWorkerResultEntity('images')
-    const id = mintUuidv7()
-    const oldId = mintUuidv7()
-    onTestFinished(() => cleanupTestEmbeddingsBatches([id, oldId]))
-    const yesterday = new Date(Date.now() - 25 * 3600000)
-    await insertTestEmbeddingsBatch({
-      id,
-      jobType: 'images',
-      vertexState: 'JOB_STATE_SUCCEEDED',
-      completedAt: null,
+  it('backs off repeated paid failures up to the configured caps while other images stay eligible', async () => {
+    overrideDynamicConfigFieldsForTest(geminiEmbeddingsBatchConfig, {
+      ingestion_backoff_attempt_cap: 2,
+      ingestion_backoff_max_hours: 36,
     })
-    await insertTestEmbeddingsBatch({
-      id: oldId,
-      jobType: 'images',
-      vertexState: 'JOB_STATE_FAILED',
-      submittedAt: yesterday,
-      failedAt: yesterday,
-    })
-    await insertWorkerResultMembership(id, recent)
-    await insertWorkerResultMembership(oldId, expired)
-    await expect(
-      ingestBatchResults(
+    const bad = await createWorkerResultEntity('images')
+    const healthy = await createWorkerResultEntity('images')
+    const batchIds = [mintUuidv7(), mintUuidv7(), mintUuidv7()]
+    onTestFinished(() => cleanupTestEmbeddingsBatches(batchIds))
+    const fail = async () => {
+      throw new Error('missing output')
+    }
+    const backoffs = []
+    // Submit fixtures directly to exercise successive paid failures without waiting out each cooldown.
+    for (const id of batchIds) {
+      await insertTestEmbeddingsBatch({
         id,
-        async () => {
-          throw new Error('missing output')
-        },
-        true,
-      ),
-    ).rejects.toThrow('result ingestion failed')
-    const imageIds = [recent.id, expired.id]
+        jobType: 'images',
+        vertexState: 'JOB_STATE_SUCCEEDED',
+        completedAt: null,
+      })
+      await insertWorkerResultMembership(id, bad)
+      await expect(ingestBatchResults(id, fail, true)).rejects.toThrow('result ingestion failed')
+      backoffs.push(await getWorkerResultBackoff(id, bad.id))
+    }
+    expect(backoffs).toEqual([
+      { failed_ingestion_attempts: 1, delay_hours: 24 },
+      { failed_ingestion_attempts: 2, delay_hours: 36 },
+      { failed_ingestion_attempts: 2, delay_hours: 36 },
+    ])
     const pending: string[] = []
     for await (const row of streamPendingImages({
-      imageIds,
+      imageIds: [bad.id, healthy.id],
       cursor: {
         sweepStartedAt: new Date(Date.now() + 60000).toISOString(),
-        pendingImageIds: [recent.id],
+        pendingImageIds: [bad.id],
       },
     }))
       pending.push(row.id)
-    expect(pending).toEqual([expired.id])
+    expect(pending).toEqual([healthy.id])
+  })
+
+  it('readmits an image once its retained failure cooldown expires', async () => {
+    const image = await createWorkerResultEntity('images')
+    const id = mintUuidv7()
+    onTestFinished(() => cleanupTestEmbeddingsBatches([id]))
+    const failedAt = new Date(Date.now() - 25 * 3600000)
+    await insertTestEmbeddingsBatch({
+      id,
+      jobType: 'images',
+      vertexState: 'JOB_STATE_FAILED',
+      submittedAt: failedAt,
+      failedAt,
+    })
+    await insertWorkerResultMembership(id, image, new Date(failedAt.getTime() + 24 * 3600000))
+    const pending: string[] = []
+    for await (const row of streamPendingImages({
+      imageIds: [image.id],
+      cursor: {
+        sweepStartedAt: new Date(Date.now() + 60000).toISOString(),
+        pendingImageIds: [image.id],
+      },
+    }))
+      pending.push(row.id)
+    expect(pending).toEqual([image.id])
   })
 
   it('does not overwrite completion when another final attempt fails', async () => {

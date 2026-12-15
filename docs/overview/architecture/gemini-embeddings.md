@@ -59,10 +59,14 @@ Persisted row counts and fixed byte and line limits bound the work. Dynamic conf
 can lower the admitted row count.
 
 When ingestion exhausts its queue attempts after provider success, the batch fails and keeps
-its membership until terminal batch retention. Pending scans skip each member for 24 hours
-from failure, then automatically reconsider any still missing embeddings. Idempotent hash-keyed writes make repeated
-deliveries harmless; membership suppresses duplicate work on a best-effort basis and does not claim
-exclusive entity ownership. The configured total batch lifetime also retires successful output
+its membership until terminal batch retention. Each membership records the entity's paid failure
+count and next eligible time. The default cooldown starts at 24 hours and doubles on subsequent
+paid failures, up to seven days. Dynamic configuration caps the count and delay. The count uses
+retained membership history. Validation can reject a whole output before identifying the bad
+record, so each member of that submission backs off independently. Pending scans can still pick
+other entities, and they reconsider missing embeddings once their cooldown expires. Idempotent
+hash-keyed writes make repeated deliveries harmless. Membership suppresses duplicate work on
+a best-effort basis. The configured total batch lifetime also retires successful output
 abandoned by a crashed or stalled worker; it does not cancel an already completed provider job.
 The existing daily data-retention sweep expires recomputable shared
 cache rows in bounded pages while entity vectors remain stored inline. If submission returns without a receipt, reconciliation checks the deterministic

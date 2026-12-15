@@ -108,7 +108,13 @@ CREATE TABLE IF NOT EXISTS gemini_embedding_batch_entities (
   crawl_id UUID,
   crawl_order_index INT,
   image_id UUID REFERENCES images(id) ON DELETE CASCADE,
+  failed_ingestion_attempts INT NOT NULL DEFAULT 0,
+  next_eligible_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT chk_gemini_embedding_batch_entities__retry_state CHECK (
+    (failed_ingestion_attempts = 0 AND next_eligible_at IS NULL)
+    OR (failed_ingestion_attempts BETWEEN 1 AND 16 AND next_eligible_at IS NOT NULL)
+  ),
   CONSTRAINT fk_gemini_embedding_batch_entities__crawl_chunk
     FOREIGN KEY (crawl_id, crawl_order_index) REFERENCES crawl_chunks(crawl_id, order_index) ON DELETE CASCADE,
   CONSTRAINT chk_gemini_embedding_batch_entities__entity_columns
@@ -204,6 +210,8 @@ COMMENT ON COLUMN gemini_embedding_batch_entities.rss_feed_item_id IS 'RSS feed 
 COMMENT ON COLUMN gemini_embedding_batch_entities.crawl_id IS 'Crawl containing the crawl chunk currently being processed in a Vertex embeddings batch.';
 COMMENT ON COLUMN gemini_embedding_batch_entities.crawl_order_index IS 'Order index of the crawl chunk currently being processed in a Vertex embeddings batch.';
 COMMENT ON COLUMN gemini_embedding_batch_entities.image_id IS 'Image currently being processed in a Vertex embeddings batch.';
+COMMENT ON COLUMN gemini_embedding_batch_entities.failed_ingestion_attempts IS 'Capped count of paid batches whose ingestion attempts exhausted for this entity, including this batch.';
+COMMENT ON COLUMN gemini_embedding_batch_entities.next_eligible_at IS 'When this failed membership stops suppressing paid batch submissions for its entity.';
 
 -- ==========================================================================
 -- 0070-00-00-autotagger-embeddings.sql
