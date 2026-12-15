@@ -52,7 +52,7 @@ function goldenCase(fixture: ClassifierGoldenFixture, suite: keyof typeof setIds
       title,
       body: '',
       ...(suite === 'autotagger-agent'
-        ? {}
+        ? { syntheticTopicSlug: key }
         : { acceptableBands: fixture.expected[name]!.acceptableBands }),
     })),
     expected_labels: positive.map(({ key }) => key),

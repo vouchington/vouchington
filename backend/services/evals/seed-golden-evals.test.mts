@@ -69,7 +69,12 @@ describe('seedGoldenEvals', () => {
       expected_labels: ['airport-lounges'],
       priority: 'low',
       candidate_snapshot: expect.arrayContaining([
-        { key: 'airport-lounges', title: 'Airport lounges', body: '' },
+        {
+          syntheticTopicSlug: 'airport-lounges',
+          key: 'airport-lounges',
+          title: 'Airport lounges',
+          body: '',
+        },
       ]),
     })
     const lounge = tagging.find(row => row.input_snapshot.rss_media_type)!

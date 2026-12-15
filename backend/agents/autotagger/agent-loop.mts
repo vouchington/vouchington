@@ -40,6 +40,7 @@ export type AutotaggerAgentLoopInput = {
   search: SearchTopics
   /** One billed model turn; the executor wires spend cap, attempt reservation and the ledger. */
   callTurn: (request: ToolTurnRequest, turn: number) => Promise<ToolTurnResult>
+  onInvalidSubmission?: () => void
   safetyIdentifier?: string
   /** The run's deadline, checked before every turn so a slow run stops billing at its lease. */
   signal?: AbortSignal
@@ -118,6 +119,7 @@ export async function runAutotaggerAgentLoop(
       if (call.name === SUBMIT_TOPICS_TOOL) {
         const submission = parseSubmission(call.input, candidates)
         if (submission.ok) return result('submitted', turn, submission.topicIds)
+        params.onInvalidSubmission?.()
         results.push({ callId: call.id, content: submission.error, isError: true })
         continue
       }

@@ -1,3 +1,4 @@
+import { scoreAgentTopics } from './agent-topics.mts'
 import { dispatch, type Dependencies } from './dispatch.mts'
 import type { JsonBatchResult } from '@modules/model-providers'
 import { recoverVertexReceipt, evalProvider } from './provider.mts'
@@ -49,6 +50,14 @@ async function advance(job: EvalJob, deps: Dependencies) {
   if (await handleStoryPostJudge(job, cases, deps, judgePrompt)) return
   if (p.pilot && p.attempts.length) return publish(job)
   const planned = planRequests(p, cases)
+  if (
+    set.grader_kind === 'topics' &&
+    cases.some(c => c.candidate_snapshot.some(topic => topic.syntheticTopicSlug))
+  ) {
+    const completed = await scoreAgentTopics(job, prompt, planned, deps)
+    if (completed) await advanceRound(completed, cases)
+    return
+  }
   if (set.grader_kind === 'classifier' || p.keyId !== null || arm.is_production_equivalent) {
     if (await scoreDecisions(job, prompt, planned, deps)) await advanceRound(job, cases)
     return

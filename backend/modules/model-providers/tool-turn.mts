@@ -10,12 +10,15 @@ import {
   type AnthropicDeps,
   type OpenAIDeps,
 } from './clients.mts'
-import { assertSupportedRequest } from './generate.mts'
+import { getAnthropicClient } from './anthropic-client.mts'
+import { getOpenAIClient } from '@modules/openai-utils/client'
+import { assertPersonalCredential, assertSupportedRequest } from './generate.mts'
 import { callGeminiToolTurn } from './gemini.mts'
 import { createGeminiApiClient, vertexGeminiClient } from './google-client.mts'
 import type { ModelSelection } from './types.mts'
 
 export type GenerateToolTurnOptions = {
+  apiKey?: string
   signal?: AbortSignal
   geminiApiKey?: string
   deps?: AnthropicDeps & OpenAIDeps & { geminiClient?: typeof vertexGeminiClient }
@@ -34,6 +37,10 @@ export async function generateToolTurn(
   request: ToolTurnRequest,
   options: GenerateToolTurnOptions = {},
 ): Promise<ToolTurnResult> {
+  assertPersonalCredential(options.apiKey)
+  assertPersonalCredential(options.geminiApiKey)
+  if (selection.provider === 'gemini' && options.apiKey !== undefined)
+    throw new TypeError('Use Gemini credentials for Gemini')
   const userKey = options.geminiApiKey !== undefined
   assertSupportedRequest(selection, {}, userKey)
   if (selection.provider === 'gemini') {
@@ -49,8 +56,28 @@ export async function generateToolTurn(
     )
   }
   if (selection.provider === 'anthropic') {
+    if (options.apiKey !== undefined) {
+      const client = getAnthropicClient(options.apiKey)
+      return callAnthropicToolTurn(
+        (params, opts) => client.messages.create(params, opts),
+        selection.model,
+        request,
+        options.signal,
+      )
+    }
     const createMessage = options.deps?.createMessage ?? createAnthropicMessage
     return callAnthropicToolTurn(createMessage, selection.model, request, options.signal)
+  }
+  if (options.apiKey !== undefined) {
+    const client = getOpenAIClient(options.apiKey)
+    return callOpenAIToolTurn(
+      (params, opts) =>
+        client.responses.create({ ...params, store: false }, { ...opts, signal: options.signal }),
+      selection.model,
+      'direct',
+      request,
+      options.signal,
+    )
   }
   const create = openAIResponseCreator(options.deps)
   return callOpenAIToolTurn(create, selection.model, 'direct', request, options.signal)

@@ -13,6 +13,7 @@ import type { DecisionDependencies } from './synchronous.mts'
 export type Dependencies = DecisionDependencies & {
   submit?: typeof submitJsonBatch<unknown>
   poll?: typeof pollJsonBatch<unknown>
+  toolTurn?: typeof import('@modules/model-providers/tool-turn').generateToolTurn
   pilot?: typeof generateJson<unknown>
   judge?: typeof generateJson<unknown>
 }

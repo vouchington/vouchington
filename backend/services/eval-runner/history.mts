@@ -101,10 +101,11 @@ export async function closeRefusedJob(job: EvalJob) {
   await publish({ ...job, progress: { ...p, attempts, pendingJudge: [] } })
 }
 
-export async function checkpointImmediateStep(job: EvalJob) {
+export async function checkpointImmediateStep(job: EvalJob, agentTopics = false) {
   if (!(await checkpointEvalJob(job, 0))) return
   const { phase, arms, armIndex } = job.progress
   if (
+    agentTopics ||
     phase === 'judging' ||
     (phase === 'ready' && (job.progress.keyId !== null || isDecisionArm(arms[armIndex]!)))
   ) {
