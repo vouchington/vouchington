@@ -1,3 +1,5 @@
+import { TOPIC_MERGE_DESTINATION_INACTIVE } from '@modules/on-error/error-codes'
+import { createCodedError } from '@vouchington/sentry'
 import type { TopicMergeOperationRow } from './merge-operation-types.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import { invalidateResolvedTopicKeysStrict } from '@services/entity-cache/invalidate-strict'
@@ -26,7 +28,13 @@ export async function finalizeTopicMergeEffects(
     [destinationId],
   )
   const destination = rows[0]
-  if (!destination) throw new Error('Reserved topic merge destination is inactive')
+  if (!destination) {
+    throw createCodedError(
+      500,
+      'Reserved topic merge destination is inactive',
+      TOPIC_MERGE_DESTINATION_INACTIVE,
+    )
+  }
   await invalidateResolvedTopicKeysStrict([
     sourceId,
     normalizeKey(operation.source_slug),

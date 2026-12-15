@@ -1,3 +1,4 @@
+import { TOPIC_MERGE_DESTINATION_INACTIVE } from '@modules/on-error/error-codes'
 import { describe, expect, it, vi } from 'vitest'
 import { v7 as uuidv7 } from 'uuid'
 import { beginTransaction, createTestTopic, createTestUser } from '@voucha/test-helpers'
@@ -41,7 +42,7 @@ describe('final topic merge effects', () => {
           { rowId: null, subjectId: null, objectId: null },
           1,
         ),
-      ).rejects.toThrow('Reserved topic merge destination is inactive')
+      ).rejects.toMatchObject({ code: TOPIC_MERGE_DESTINATION_INACTIVE, status: 500 })
       expect(invalidate).not.toHaveBeenCalled()
       expect(updateAliases).not.toHaveBeenCalled()
       expect(updateTopic).not.toHaveBeenCalled()
