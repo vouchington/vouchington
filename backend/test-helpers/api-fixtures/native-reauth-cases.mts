@@ -39,7 +39,6 @@ export const nativeReAuthApiFixtureCases: ApiFixtureCase[] = [
   },
   {
     id: 'native.auth.re-auth.email.tokens',
-    pending: true,
     method: 'POST',
     path: '/api/v1/auth/mfa/re-auth/email/tokens',
     route: { routeTemplate: '/api/v1/auth/mfa/re-auth/email/tokens' },

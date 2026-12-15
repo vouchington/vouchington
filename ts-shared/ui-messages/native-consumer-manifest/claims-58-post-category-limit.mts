@@ -5,6 +5,5 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_58_POST_CATEGORY_LIMIT = [
   {
     key: 'shared.postCategoryLimit',
     consumers: ['dotnet', 'swift'],
-    pending: true,
   },
 ] as const satisfies readonly NativeConsumerManifestEntry[]

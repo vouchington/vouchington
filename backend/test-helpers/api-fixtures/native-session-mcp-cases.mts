@@ -44,7 +44,6 @@ export const nativeSessionMcpApiFixtureCases: ApiFixtureCase[] = [
   },
   {
     id: 'native.auth.email-address.tokens',
-    pending: true,
     method: 'POST',
     path: '/api/v1/auth/native/email-address/tokens',
     route: { routeTemplate: '/api/v1/auth/native/email-address/tokens' },
