@@ -42,6 +42,7 @@ export async function scoreDecisions(
   const { primitive, bounds } = classifierEvalContext(arm, prompt)
   const { decisionsPageSize } = getEvalConfig()
   let count = 0
+  let hasNextPage = false
   let capped = false
   /* oxlint-disable no-await-in-loop -- serialize paid calls and fence each one before dispatch */
   for (const { snapshot, ordinal, id } of planned) {
@@ -49,9 +50,8 @@ export async function scoreDecisions(
     if (!p.completeSuite && ordinal > 2 && decided(snapshot, p.planned, grades.get(snapshot.id)))
       continue
     if (!capped && count++ >= decisionsPageSize) {
-      // no-mistakes-disable-next-line query-reached-per-item: one checkpoint per page, immediately followed by return
-      await checkpointImmediateStep(job)
-      return false
+      hasNextPage = true
+      break
     }
     let result: JsonBatchResult<unknown> = { error: 'provider' }
     let detail: ReturnType<typeof reportFailure> | undefined
@@ -145,5 +145,9 @@ export async function scoreDecisions(
     if (capped) attempt.error_kind = 'spend_cap'
   }
   /* oxlint-enable no-await-in-loop */
+  if (hasNextPage) {
+    await checkpointImmediateStep(job)
+    return false
+  }
   return true
 }
