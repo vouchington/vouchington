@@ -1,4 +1,5 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { createAsyncGeneratorFromCursor, type TransactionQuery } from '@data-stores/psql'
+import { getPostPublicationWorkLimit } from '@services/post-publication/work-limits'
 import { recordPostPublicationChange } from '@services/post-publication'
 import type { Post, UpdatePostChanges } from '../types.mts'
 import { preparePostEditCooldown } from '../create/posting-cooldown-topics.mts'
@@ -27,8 +28,9 @@ async function getPreviousPostPublicationTopicIds(
 ): Promise<string[]> {
   if (!shouldLoad) return []
 
-  // no-mistakes-disable-next-line postgres-bounded-statements -- Each arm starts from the edited post’s ID and topic joins use identity keys. Publication needs every prior topic to invalidate all affected projections, including linked categories with uncapped fan-out.
-  const { rows } = await query<{ topic_id: string }>(
+  // Linked categories can fan out beyond one capture batch. Invalidate every prior topic.
+  const topicIds: string[] = []
+  for await (const row of createAsyncGeneratorFromCursor<{ topic_id: string }>(
     `/* updatePost:previousPublicationTopics */
     SELECT DISTINCT topic_id FROM (
       SELECT topic_id FROM post_explicit_topic_categories WHERE post_id = $1
@@ -47,10 +49,13 @@ async function getPreviousPostPublicationTopicIds(
         AND relation.deleted_at IS NULL
         AND relation.votes_score_net > 0
         AND aliases.topic_id IS NOT NULL
-    ) topics`,
+    ) topics ORDER BY topic_id`,
     [postId],
-  )
-  return rows.map(row => row.topic_id)
+    { client: query.client, batchSize: getPostPublicationWorkLimit('capture_batch_size') },
+  )) {
+    topicIds.push(row.topic_id)
+  }
+  return topicIds
 }
 
 export async function recordPostUpdatePublicationChanges(
