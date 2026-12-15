@@ -39,6 +39,7 @@
     "@vouchington/ai": "^0.5.0"
   },
   "devDependencies": {
+    "@modules/eval-goldens": "workspace:^",
     "@services/classifiers": "workspace:^",
     "@voucha/test-helpers": "workspace:^",
     "@vouchington/uuid-v7": "^0.0.0",

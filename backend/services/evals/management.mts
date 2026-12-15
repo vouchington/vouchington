@@ -19,6 +19,7 @@ export async function listEvalSets(
   const { rows } = await write<{
     id: string
     classifier: string
+    grader_kind: 'classifier' | 'topics'
     created_at: Date
     prompt_id: string | null
     precision_floor: number
@@ -28,15 +29,16 @@ export async function listEvalSets(
     versions: { id: string; created_at: string }[]
   }>(
     `/* listEvalSets */
- SELECT s.id,s.created_at,c.slug AS classifier,p.id AS prompt_id,s.precision_floor,
- (s.community_id IS NULL AND c.candidate_kind IN ('topic','story')) AS can_calibrate,
+ SELECT s.id,s.created_at,s.grader_kind,c.slug AS classifier,p.id AS prompt_id,s.precision_floor,
+ (s.community_id IS NULL AND s.grader_kind='classifier' AND c.candidate_kind IN ('topic','story')) AS can_calibrate,
  ARRAY(SELECT jsonb_build_object('id',v.id,'created_at',v.created_at) FROM classifier_prompt_versions v WHERE v.classifier_id=c.id AND v.deleted_at IS NULL AND v.activated_at IS NULL AND s.community_id IS NULL ORDER BY v.id DESC LIMIT 10) AS versions,
  EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL) AS has_cases,
  NOT EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL AND e.source_visibility NOT IN ('public','custom')) AS personal_allowed
  FROM eval_sets s JOIN classifiers c ON c.id=s.classifier_id
  LEFT JOIN classifier_prompt_versions p ON p.classifier_id=c.id AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
  WHERE (s.community_id=$1 OR ($1::uuid IS NULL AND s.community_id IS NULL)) AND s.archived_at IS NULL
- AND s.grader_kind='classifier' AND s.id<$2 AND c.deleted_at IS NULL ORDER BY s.id DESC LIMIT $3`,
+ AND (s.grader_kind='classifier' OR (s.grader_kind='topics' AND s.community_id IS NULL))
+ AND s.id<$2 AND c.deleted_at IS NULL ORDER BY s.id DESC LIMIT $3`,
     [community, before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff', limit + 1],
   )
   const limited = community !== null && !administrator

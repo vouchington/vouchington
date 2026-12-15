@@ -23,3 +23,23 @@ export async function setEvalCaseCandidates(caseId: string, candidates: unknown[
     [caseId, JSON.stringify(candidates)],
   )
 }
+
+export async function readGoldenCases(setId: string) {
+  const { rows } = await write<{
+    slug: string
+    grader_kind: string
+    input_snapshot: { body: string; rss_media_type?: string }
+    expected_labels: string[]
+    priority: string
+    candidate_snapshot: { key: string; title: string }[]
+  }>(
+    `/* readGoldenCases */
+    SELECT c.slug, s.grader_kind, e.input_snapshot, e.expected_labels, e.priority, e.candidate_snapshot
+    FROM eval_sets s JOIN classifiers c ON c.id = s.classifier_id
+    JOIN eval_cases e ON e.eval_set_id = s.id
+    WHERE s.id = $1 AND s.community_id IS NULL AND e.source_visibility = 'custom'
+    LIMIT 100`,
+    [setId],
+  )
+  return rows
+}

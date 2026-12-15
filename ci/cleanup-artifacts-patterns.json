@@ -18,7 +18,6 @@
     "backend-modules-junit",
     "backend-credentialed-junit",
     "backend-live-junit-*",
-    "backend-evals-anthropic-junit",
     "lambdas-junit",
     "postgres-schema-junit",
     "tooling-junit",

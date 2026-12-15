@@ -315,6 +315,9 @@ importers:
         specifier: ^0.5.0
         version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
+      '@modules/eval-goldens':
+        specifier: workspace:^
+        version: link:../../modules/eval-goldens
       '@services/classifiers':
         specifier: workspace:^
         version: link:../../services/classifiers
@@ -1632,6 +1635,9 @@ importers:
       '@services/captcha':
         specifier: workspace:^
         version: link:../../services/captcha
+      '@services/evals':
+        specifier: workspace:^
+        version: link:../../services/evals
       '@services/fediverse-instances':
         specifier: workspace:^
         version: link:../../services/fediverse-instances
@@ -2384,6 +2390,8 @@ importers:
       '@vouchington/csv':
         specifier: ^0.0.1
         version: 0.0.1
+
+  backend/modules/eval-goldens: {}
 
   backend/modules/feed-query-builders:
     dependencies:
@@ -7382,6 +7390,9 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
+      '@modules/eval-goldens':
+        specifier: workspace:^
+        version: link:../../modules/eval-goldens
       '@modules/feed-query-builders':
         specifier: workspace:^
         version: link:../../modules/feed-query-builders
@@ -7409,6 +7420,9 @@ importers:
       '@voucha/config':
         specifier: workspace:^
         version: link:../../config
+      '@voucha/types':
+        specifier: workspace:^
+        version: link:../../types
       '@vouchington/ai':
         specifier: ^0.5.0
         version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))
@@ -13234,6 +13248,9 @@ importers:
       '@jongleberry/vurst-markdown':
         specifier: ^0.5.1
         version: 0.5.1
+      '@modules/eval-goldens':
+        specifier: workspace:^
+        version: link:../modules/eval-goldens
       '@modules/feed-query-builders':
         specifier: workspace:^
         version: link:../modules/feed-query-builders

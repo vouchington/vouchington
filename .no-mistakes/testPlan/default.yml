@@ -100,12 +100,6 @@ vitest:
           - backend-aws
           - backend-openai
           - backend-anthropic
-          - backend-evals-anthropic
-      - name: vitest-config-backend-evals
-        paths:
-          - test-helpers/vitest-config/backend-evals-*.mts
-        targets:
-          - backend-evals-anthropic
       - name: vitest-config-cloudflare-worker
         paths:
           - test-helpers/vitest-config/cloudflare-worker-projects.mts

@@ -32,7 +32,7 @@ Gating coverage of the request we build and the response we handle comes from re
 - Record or hand-write the wire response as a `curl -si`-style file under `backend/test-helpers/provider-fixtures/<provider>/`, replay it through the provider SDK's own transport hook with `createProviderReplay()`, and assert our behavior: the request (model, parameters, headers we set), how we parse the result, and the usage and failure policy. Do not assert an upstream error message, the URL the SDK builds, or an SDK call count.
 - Name the fixture test so it does not match a live-provider glob (for example `create-response.replay.no-data.mock.test.mts`), or the credentialed project collects it and the unit projects drop it.
 - Retain live checks that assert behavior this repository owns. Delete checks that assert only a provider or SDK primitive once the application contract is covered by recorded responses.
-- Live-provider tests and evals are different files. A test proves the provider call works: one call, one fixture, structural assertions, in a file that matches its provider glob. An eval judges model quality across a fixture set (the golden regression sets); it is named `*.<provider>.eval.test.mts`, is owned by an `backend-evals-*` Vitest project instead of the credentialed ones, and runs only when someone dispatches `evals-backend.yml`. An eval has a per-call deadline that names the stalled fixture but no retry, so a manual run surfaces a stall. Neither is a fixture candidate.
+- Live-provider tests check the shape of one provider response. Keep them in the provider project. To measure model quality, run the seeded sets in the [database eval runner](reference-explain-test-selection-and-vitest-ownership.md#model-quality).
 
 ## Contents
 

@@ -110,7 +110,6 @@ export const backendDataProjects: TestProjectConfiguration[] = [
         '**/*.real-glide.test.mts',
         ...backendNoDataUnitTestFiles,
         ...backendSentrySetupTestFiles,
-        '**/*.eval.test.mts',
         '**/*.anthropic*.test.mts',
         '**/*.openai*.test.mts',
         '**/*.s3.test.mts',

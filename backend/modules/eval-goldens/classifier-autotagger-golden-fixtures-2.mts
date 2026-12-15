@@ -1,5 +1,8 @@
-import type { ClassifierGoldenFixture } from './classifier-golden-set.mts'
-import { autotaggerCandidateSlate, expectations } from './classifier-golden-expectations.mts'
+import {
+  type ClassifierGoldenFixture,
+  autotaggerCandidateSlate,
+  expectations,
+} from './classifier-golden-expectations.mts'
 
 export const classifierAutotaggerGoldenFixtures2: readonly ClassifierGoldenFixture[] = [
   {

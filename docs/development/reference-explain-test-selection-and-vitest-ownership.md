@@ -15,3 +15,22 @@ Reading a plan:
 - `groups[].type: "direct"` holds test files that were themselves changed. A source-only plan does not include its colocated test; append directly modified tests.
 - A two-node reason whose `via` is `["test"]` is the paired source-to-test relationship. Longer reasons with `dependency` steps are broader graph dependents; inspect them with `tests why` before treating a distant test as the source's primary contract.
 - "Same-package contract" is a Vouchington review heuristic, not a planner group: prefer returned tests under the changed source's nearest `package.json`, but keep cross-package results whose dependency path describes a real public contract.
+
+## Model quality
+
+Run `pnpm run db:seed:evals` from a checkout with the target database configured and migrations complete. This standalone command works in any environment. It only inserts global sets and cases. It makes no model calls, queues no runs and changes no flags. The development seed (`pnpm run db:seed`) does not load these suites.
+
+### Staging verification
+
+1. After staging migrations, run a one-off task from the deployed API image with the command override `["seed-golden-evals.mts"]`. Keep the API entrypoint and staging database configuration. Wait for exit code zero.
+2. On a fresh database, verify that the inserted count equals twice the length of `autotaggerGoldenFixtures` plus the length of `postClassifierGoldenFixtures` in `@modules/eval-goldens`. The command inserts cases only for newly created sets. A second run reports zero and leaves existing sets, archived cases and curator edits untouched. After a schema reset, run it again.
+3. Enable `evals.admin_enabled` in staging. As an administrator, open `/admin/evals` and verify that `autotagger-agent` and `tagging` each match the autotagger fixture count and `post-classifier` matches the post classifier fixture count.
+4. Start a full run once for each set with its active prompt. These separate runs make provider calls. Check that each run completes and record the three run IDs for the milestone. Production seeding is an explicit one-off operation and does not enable evaluations.
+
+### What the suites measure
+
+The autotagger agent and tagging classifier share the same topic examples. The post classifier uses its production question IDs. Marketplace and self-promotion cases have high priority because they affect solicitation enforcement. Other post moderation cases have medium priority, and discovery tags have low priority.
+
+The two classifier suites store binary expected labels. The classifier grader fails neutral scores for both positive and negative labels. The autotagger agent suite grades a single JSON topic selection. It does not exercise topic search or submission through the production tool loop.
+
+Vitest owns the mock call-efficiency tests and provider smoke tests. Keep their shared golden fixtures when changing eval coverage.

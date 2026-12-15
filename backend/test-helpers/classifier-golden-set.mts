@@ -1,3 +1,4 @@
+import type { ClassifierGoldenFixture } from '@modules/eval-goldens'
 import { randomUUID } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
 import {
@@ -6,22 +7,6 @@ import {
 } from '@modules/structured-decisions'
 import { countedClientWithSignal, type CallCounter } from './classifier-golden-call-counter.mts'
 import { callWithDeadline, ProviderCallDeadlineError } from './provider-call-deadline.mts'
-
-export type ClassifierDecisionBand = 'below-lower' | 'between' | 'at-or-above-upper'
-
-export type ClassifierGoldenExpectation = {
-  acceptableBands: readonly ClassifierDecisionBand[]
-  rationale: string
-}
-
-export type ClassifierGoldenFixture = {
-  id: string
-  subjectKind: 'post' | 'rss-feed-item'
-  state: string
-  candidateSlate: 'production-post-classifier-catalog' | readonly string[]
-  rationale: string
-  expected: Readonly<Record<string, ClassifierGoldenExpectation>>
-}
 
 export type ClassifierGoldenCandidate = {
   key: string
@@ -182,10 +167,7 @@ export async function runClassifierGoldenSet(
   if (failures.length > 0) throw new Error(failures.join('\n'))
 }
 
-function decisionBand(
-  probability: number,
-  thresholds: { lower: number; upper: number },
-): ClassifierDecisionBand {
+function decisionBand(probability: number, thresholds: { lower: number; upper: number }) {
   if (probability < thresholds.lower) return 'below-lower'
   if (probability >= thresholds.upper) return 'at-or-above-upper'
   return 'between'

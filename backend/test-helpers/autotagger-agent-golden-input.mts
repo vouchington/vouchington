@@ -5,7 +5,7 @@ import {
   buildPostClassifierState,
   buildRssFeedItemClassifierState,
 } from '../agents/autotagger/content.mts'
-import type { ClassifierGoldenFixture } from './classifier-golden-set.mts'
+import type { ClassifierGoldenFixture } from '@modules/eval-goldens'
 
 /** What the production autotagger agent is given for a golden fixture's synthetic candidate slate. */
 export async function prepareAutotaggerAgentFixture(fixture: ClassifierGoldenFixture) {

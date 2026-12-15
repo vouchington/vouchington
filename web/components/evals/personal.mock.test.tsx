@@ -80,6 +80,7 @@ describe('moderator evaluations', () => {
       precision_floor: 0.8,
       has_cases: true,
       personal_allowed: true,
+      grader_kind: 'classifier',
       can_calibrate: false,
     }
     const pageInfo = { has_next_page: false, start_cursor: null, end_cursor: null }
@@ -130,7 +131,9 @@ describe('moderator evaluations', () => {
       rule: 'Relevant?',
       matches: false,
     })
-    fireEvent.click(await screen.findByRole('button', { name: 'Run with openai · 5678' }))
+    const run = await screen.findByRole('button', { name: 'Run with openai · 5678' })
+    await waitFor(() => expect(run).toBeEnabled())
+    fireEvent.click(run)
     await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Personal run queued.'))
     expect(post).toHaveBeenCalledWith('/api/v1/evals/s/runs', {
       promptVersionIds: ['active'],
@@ -138,6 +141,7 @@ describe('moderator evaluations', () => {
       byoKeyId: 'k',
     })
     fireEvent.click(screen.getByText('Personal provider keys'))
+    await waitFor(() => expect(screen.getByLabelText(/API key/)).toBeEnabled())
     fill(/API key/, 'example')
     fireEvent.click(screen.getByText('Save key'))
     await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Key saved.'))
@@ -145,6 +149,7 @@ describe('moderator evaluations', () => {
       provider: 'openai',
       api_key: 'example',
     })
+    await waitFor(() => expect(screen.getByText(/Remove openai/)).toBeEnabled())
     fireEvent.click(screen.getByText(/Remove openai/))
     await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Key removed.'))
     expect(remove).toHaveBeenCalledWith('/api/v1/my/eval-provider-keys/k')

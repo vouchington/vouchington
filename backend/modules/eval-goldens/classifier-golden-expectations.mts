@@ -1,7 +1,18 @@
-import type {
-  ClassifierDecisionBand,
-  ClassifierGoldenExpectation,
-} from './classifier-golden-set.mts'
+type ClassifierDecisionBand = 'below-lower' | 'between' | 'at-or-above-upper'
+
+type ClassifierGoldenExpectation = {
+  acceptableBands: readonly ClassifierDecisionBand[]
+  rationale: string
+}
+
+export type ClassifierGoldenFixture = {
+  id: string
+  subjectKind: 'post' | 'rss-feed-item'
+  state: string
+  candidateSlate: 'production-post-classifier-catalog' | readonly string[]
+  rationale: string
+  expected: Readonly<Record<string, ClassifierGoldenExpectation>>
+}
 
 const negativeBands: readonly ClassifierDecisionBand[] = ['below-lower', 'between']
 const positiveBands: readonly ClassifierDecisionBand[] = ['at-or-above-upper', 'between']
