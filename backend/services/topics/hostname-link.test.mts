@@ -5,6 +5,7 @@ import {
   getUrlHostnameTopicId,
   insertTestTopic,
   insertTestUrlHostname,
+  restoreTopic,
   softDeleteTopic,
 } from '@voucha/test-helpers'
 import { linkHostnameToSourceTopic, setTopicHostnameLink } from './hostname-link.mts'
@@ -13,7 +14,10 @@ import { resolveEmailDomainHostnameId } from '../email-address-validator/email-d
 import { getUrlHostnameByAny } from '../urls-hostnames/get.mts'
 import { caches } from '@services/entity-cache/caches'
 import { getUrlHostnameByAnyCached } from '../entity-fetch/get.mts'
-import { withCommittedPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
+import {
+  withCommittedPostgresTransactionForTest,
+  withPostgresTransactionForTest,
+} from '@voucha/test-helpers/postgres-transaction'
 import {
   failNextHostnameCacheDeleteForTest,
   getHostnameCacheInvalidationWorkForTest,
@@ -166,7 +170,7 @@ describe('hostname-link', () => {
     expect(hostnameTopicId).toBeNull()
   })
 
-  it('rejects a primary hostname change after source deletion without releasing the claim', async () => {
+  it('rejects a hostname move when a deleted source revives after the cleanup lookup', async () => {
     const user = await createTestUser({ administrator: true })
     const suffix = randomUUID()
     const topicId = await insertTestTopic({
@@ -180,7 +184,13 @@ describe('hostname-link', () => {
     await setTopicHostnameLink(topicId, oldId)
     await softDeleteTopic(topicId, user.id)
 
-    await expect(linkHostnameToSourceTopic(topicId, newId)).rejects.toMatchObject({ status: 409 })
+    await expect(
+      withPostgresTransactionForTest(
+        query => linkHostnameToSourceTopic(topicId, newId, { query }),
+        { marker: '/* clearOtherHostnameLinks */', complete: () => restoreTopic(topicId) },
+      ),
+    ).rejects.toMatchObject({ status: 409 })
+    expect((await getTopicByAny(topicId))?.hostname_id).toBe(oldId)
     expect(await getUrlHostnameTopicId(oldId)).toBe(topicId)
   })
 
