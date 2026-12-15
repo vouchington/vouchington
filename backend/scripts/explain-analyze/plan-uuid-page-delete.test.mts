@@ -1,3 +1,4 @@
+import { imageIdRead } from './plan-index-reads.mts'
 import type { ExplainResult } from '@vouchington/explain-plan'
 import { describe, expect, it } from 'vitest'
 import { registerScenarioContract } from './plan-expectations.mts'
@@ -121,5 +122,60 @@ describe('cutoff page deletes', () => {
     expect(check()).toEqual([])
     expect(() => check({ ...page, 'Index Cond': '(id > $1)' })).toThrow('limited exclusive seek')
     expect(() => check(page, scan)).toThrow('delete only the limited page')
+  })
+})
+
+describe('image reads', () => {
+  const cap = { kind: 'maxProcessedRows', relation: 'images', max: 4 } as const
+
+  it('allows a single owner probe and rejects image reads below the insert', () => {
+    const name = 'createImageUploadUrl'
+    const owner = { ...scan, 'Relation Name': 'users', 'Index Name': 'users_pkey' }
+    function check(...plans: Record<string, unknown>[]) {
+      const insert = {
+        'Node Type': 'ModifyTable',
+        'Relation Name': 'images',
+        Operation: 'Insert',
+        Plans: plans,
+      }
+      return gatedRelationReads(capture(name, insert), {
+        expectations: [cap, { ...imageIdRead, keyedWrite: { name, operation: 'InsertFromOwner' } }],
+      })
+    }
+    expect(check(owner)).toEqual([])
+    expect(() => check({ ...owner, 'Index Cond': '(id = ANY ($1))' })).toThrow('single owner')
+    expect(() => check(owner, { ...scan, 'Relation Name': 'images' })).toThrow('single owner')
+  })
+
+  it('requires both window bounds on the ordered cleanup seek', () => {
+    const cleanup = 'idx_images__recoverable_uploads'
+    const upper = '(ROW(upload_staged_at, id) <= ROW($2, $3))'
+    const after = '(ROW(upload_staged_at, id) > ROW($4, $5))'
+    function check(...bounds: string[]) {
+      const seek = {
+        ...scan,
+        'Relation Name': 'images',
+        'Parent Relationship': 'Outer',
+        'Index Name': cleanup,
+        'Index Cond': `((upload_staged_at < $1) AND ${bounds.join(' AND ')})`,
+      }
+      return gatedRelationReads(
+        capture('readUploadCleanupPage', { 'Node Type': 'Limit', Plans: [seek] }),
+        {
+          expectations: [
+            cap,
+            {
+              ...imageIdRead,
+              index: cleanup,
+              keys: ['upload_staged_at', 'id'],
+              cutoffPage: 'forward',
+            },
+          ],
+        },
+      )
+    }
+    expect(check(upper, after)).toEqual([])
+    expect(() => check(upper)).toThrow(cleanup)
+    expect(() => check(after)).toThrow(cleanup)
   })
 })

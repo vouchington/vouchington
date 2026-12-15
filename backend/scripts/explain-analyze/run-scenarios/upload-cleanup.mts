@@ -45,6 +45,15 @@ export async function runUploadCleanupScenarios(): Promise<void> {
       registerScenarioContract(scenario, {
         seededRows: { images: UPLOAD_CLEANUP_TOTAL_ROWS },
         expectations: [
+          {
+            kind: 'boundedIndexRead',
+            relation: 'images',
+            index: INDEXES[phase],
+            keys: ['upload_staged_at', 'id'],
+            cutoffPage: ({ upper: 'exclusive', first: 'window', forward: 'forward' } as const)[
+              kind
+            ],
+          },
           { kind: 'usesIndexes', indexes: [INDEXES[phase]], noSort: true },
           {
             kind: 'maxProcessedRows',

@@ -2,6 +2,13 @@ import { extractQueryName } from '@voucha/test-helpers/explain-analyze'
 import type { ExplainResult, PlanNode } from '@vouchington/explain-plan'
 import { baseRelationName } from './plan-nodes.mts'
 
+export const imageIdRead = {
+  kind: 'boundedIndexRead',
+  relation: 'images',
+  index: 'images_pkey',
+  keys: ['id'],
+} as const
+
 export interface BoundedIndexRead {
   kind: 'boundedIndexRead'
   relation: string
@@ -9,13 +16,17 @@ export interface BoundedIndexRead {
   alternateIndex?: string
   indexLeaves?: readonly string[]
   sessionPage?: { source: 'active' | 'selected'; updateLeaves?: readonly string[] }
-  keyedWrite?: { name: string; operation: 'Insert' | 'Update'; plainInsert?: true }
+  keyedWrite?: {
+    name: string
+    operation: 'Insert' | 'Update' | 'InsertFromOwner'
+    plainInsert?: true
+  }
   /** These statements must probe the index in every mode. Siblings must omit the relation. */
   lookupQueries?: readonly [string, ...string[]]
   viewerAliasWalk?: true
   deleteByUuidPage?: string
   lockedPage?: { name: string; index: string; keys: readonly string[] }
-  cutoffPage?: 'first' | 'continuation' | 'locked' | 'exclusive' | 'delete'
+  cutoffPage?: 'first' | 'continuation' | 'locked' | 'exclusive' | 'delete' | 'window' | 'forward'
   mergedPage?: { after: string; branches: number }
   limitedProbe?: true
   keys: readonly string[]
@@ -41,12 +52,27 @@ export function indexReadsToCheck(
   const write = expectation.keyedWrite
   if (write && extractQueryName(result.query_text) === write.name) {
     const target = nodes[0]
+    const fromOwner = write.operation === 'InsertFromOwner'
     if (
       target?.['Node Type'] !== 'ModifyTable' ||
       target !== reads[0] ||
-      target['Operation'] !== write.operation
+      target['Operation'] !== (fromOwner ? 'Insert' : write.operation)
     )
       throw new Error(`${result.name} expected ${write.operation} on ${relation}`)
+    // INSERT ... SELECT reads the active owner by unique ID. The image is only a target.
+    if (fromOwner) {
+      const source = nodes[1]
+      if (
+        reads.length !== 1 ||
+        nodes.length !== 2 ||
+        source?.['Relation Name'] !== 'users' ||
+        (source['Node Type'] !== 'Index Scan' && source['Node Type'] !== 'Index Only Scan') ||
+        typeof source['Index Cond'] !== 'string' ||
+        !/^\(id = (?:\$\d+|'[0-9a-f-]+'::uuid)\)$/u.test(source['Index Cond'])
+      )
+        throw new Error(`${result.name} needs a single owner lookup to insert into ${relation}`)
+      return null
+    }
     // A single VALUES row probes the conflict arbiter internally. UPDATE exposes its scan.
     if (write.operation === 'Insert') {
       const arbiters = target['Conflict Arbiter Indexes']

@@ -44,9 +44,15 @@ export function assertCutoffPage(
     typeof condition === 'string'
       ? condition.replace(/'[^']*'::(?:timestamp with time zone|uuid)|\$\d+/gu, '?')
       : ''
-  const cutoff = `(${keys[0]} ${locked || cutoffPage === 'exclusive' ? '<' : '<='} ?)`
-  const expected =
-    cutoffPage === 'continuation' ? `(${cutoff} AND (ROW(${keys.join(', ')}) > ROW(?, ?)))` : cutoff
+  const window = cutoffPage === 'window' || cutoffPage === 'forward'
+  const strict = locked || window || cutoffPage === 'exclusive'
+  const cutoff = `(${keys[0]} ${strict ? '<' : '<='} ?)`
+  const tuple = `ROW(${keys.join(', ')})`
+  const bounds = [cutoff]
+  if (window) bounds.push(`(${tuple} <= ROW(?, ?))`)
+  if (cutoffPage === 'continuation' || cutoffPage === 'forward')
+    bounds.push(`(${tuple} > ROW(?, ?))`)
+  const expected = bounds.length === 1 ? cutoff : `(${bounds.join(' AND ')})`
   if (
     reads.length !== 1 ||
     nodes.length !== (locked ? 3 : 2) ||

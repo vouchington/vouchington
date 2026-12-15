@@ -1,3 +1,4 @@
+import { imageIdRead } from '../plan-index-reads.mts'
 import { beginTransaction } from '@data-stores/psql'
 import { assertImagesReadyForSurface } from '@services/media-delivery-safety'
 import { lockPostImageAdmission } from '@services/posts/prepare-locked-image-update'
@@ -22,6 +23,7 @@ async function inRolledBackTransaction(work: (tx: Transaction) => Promise<unknow
 async function runImagesReadyForSurface(): Promise<void> {
   registerScenarioContract('image-ready-for-surface', {
     expectations: [
+      imageIdRead,
       { kind: 'usesIndexes', indexes: ['images_pkey'] },
       { kind: 'maxProcessedRows', relation: 'images', max: 12 },
     ],
@@ -38,6 +40,7 @@ async function runImagesReadyForSurface(): Promise<void> {
 async function runPostImageLock(): Promise<void> {
   registerScenarioContract('post-image-lock', {
     expectations: [
+      imageIdRead,
       { kind: 'usesIndexes', indexes: ['images_pkey'] },
       { kind: 'maxProcessedRows', relation: 'images', max: 12 },
     ],

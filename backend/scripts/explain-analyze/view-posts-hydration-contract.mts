@@ -1,3 +1,4 @@
+import { imageIdRead } from './plan-index-reads.mts'
 import { read } from '@data-stores/psql'
 import type { ScenarioPlanContract } from './plan-expectations.mts'
 import { seedUuid } from './seed-data/common.mts'
@@ -101,6 +102,7 @@ export async function getViewPostsHydrationContract(
     throw new Error('Post hydration fixtures must have all three child indexes')
   return {
     expectations: [
+      imageIdRead,
       ...Object.entries(measuredBudgets[scenario]).map(([relation, max]) => ({
         kind: 'maxProcessedRows' as const,
         relation,
