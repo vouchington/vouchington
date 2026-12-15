@@ -19,6 +19,7 @@ export type PlanExpectation =
       relation: string
       index: string
       alternateIndex?: string
+      keyedWrite?: { name: string; operation: 'Insert' | 'Update' }
       /** These statements must probe the index in every mode. Siblings must omit the relation. */
       lookupQueries?: readonly [string, ...string[]]
       viewerAliasWalk?: true
