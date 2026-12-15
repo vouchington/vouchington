@@ -3,9 +3,25 @@ import type { Attempt, Run } from './run-types.mts'
 // Classifiers store four decimal places. At equality the vote is neutral.
 const scale = 10_000
 
+export type ThresholdPoint = {
+  threshold: number
+  predicted: number
+  correct: number
+  relevant: number
+  precision: number
+  recall: number
+  f1: number
+}
+
 type LabelledScore = { score: number; positive: boolean }
 
-function curve(rows: LabelledScore[], side: 'lower' | 'upper') {
+export function validatePrecisionFloor(precisionFloor: number) {
+  if (!Number.isFinite(precisionFloor) || precisionFloor < 0 || precisionFloor > 1) {
+    throw new RangeError('Expected a precision floor between zero and one')
+  }
+}
+
+function curve(rows: LabelledScore[], side: 'lower' | 'upper'): ThresholdPoint[] {
   const lower = side === 'lower'
   const bins = new Map<number, { count: number; correct: number }>()
   let relevant = 0
@@ -44,8 +60,8 @@ function curve(rows: LabelledScore[], side: 'lower' | 'upper') {
 }
 
 // Curves run from strictest to most permissive, so an F1 tie keeps the stricter bound.
-function bestPoint(points: ReturnType<typeof curve>, floor: number) {
-  let best = null
+export function bestThresholdPoint(points: readonly ThresholdPoint[], floor: number) {
+  let best: ThresholdPoint | null = null
   for (const point of points) {
     if (point.correct === 0 || point.precision < floor) continue
     if (best === null || point.f1 > best.f1) best = point
@@ -64,9 +80,7 @@ export function evalThresholds(
   precisionFloor: number,
   options?: { candidateKey?: string },
 ) {
-  if (!Number.isFinite(precisionFloor) || precisionFloor < 0 || precisionFloor > 1) {
-    throw new RangeError('Expected a precision floor between zero and one')
-  }
+  validatePrecisionFloor(precisionFloor)
   const labels = new Map(cases.map(row => [row.id, new Set(row.expected_labels)]))
   const rows: LabelledScore[] = []
   for (const attempt of attempts) {
@@ -88,8 +102,8 @@ export function evalThresholds(
   const lower = curve(rows, 'lower')
   const upper = curve(rows, 'upper')
   const curves = { lower, upper, precisionFloor }
-  const negative = bestPoint(lower, precisionFloor)
-  const positive = bestPoint(upper, precisionFloor)
+  const negative = bestThresholdPoint(lower, precisionFloor)
+  const positive = bestThresholdPoint(upper, precisionFloor)
   if (!negative || !positive) {
     return { ...curves, suggestion: null, reason: 'insufficient_evidence' as const }
   }

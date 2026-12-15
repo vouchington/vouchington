@@ -4,14 +4,24 @@ import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 export type DirectSource =
-  | { kind: 'custom'; title: string; body: string }
+  | { kind: 'custom'; title: string; body: string; publishedAt?: string; feedTitle?: string }
   | { kind: 'post'; id: string }
 
-export async function loadRssInput(id: string) {
-  const { rows } = await write<{ fields: unknown[]; revision: string }>(sql`/* evalRssBody */
-      SELECT jsonb_build_array(data->'content:encoded', data->'content', data->'description', data->'summary',
-        data->'media:description') AS fields, xmin::text AS revision
-      FROM rss_feed_items WHERE id = ${id} AND deleted_at IS NULL`)
+export async function loadRssInput(
+  id: string,
+  options?: { storyChoice?: boolean; feedTitle?: string; publishedAt?: string },
+) {
+  const { rows } = await write<{ fields: unknown[]; revision: string }>(
+    options?.storyChoice
+      ? sql`/* evalRssBody */
+          SELECT jsonb_build_array(data->'description', data->'media:description') AS fields,
+            xmin::text AS revision
+          FROM rss_feed_items WHERE id = ${id} AND deleted_at IS NULL`
+      : sql`/* evalRssBody */
+          SELECT jsonb_build_array(data->'content:encoded', data->'content', data->'description', data->'summary',
+            data->'media:description') AS fields, xmin::text AS revision
+          FROM rss_feed_items WHERE id = ${id} AND deleted_at IS NULL`,
+  )
   const item = rows[0]
   assert(item, 409, 'RSS source unavailable')
   return {
@@ -19,6 +29,8 @@ export async function loadRssInput(id: string) {
     id,
     body: firstVisibleRssTextField(item.fields),
     revision: item.revision,
+    feedTitle: options?.feedTitle,
+    publishedAt: options?.publishedAt,
   }
 }
 
@@ -27,13 +39,21 @@ export async function loadRssInput(id: string) {
 export function caseSource(source: DirectSource | Awaited<ReturnType<typeof loadRssInput>>) {
   if (source.kind === 'custom') {
     return sql`SELECT ${source.title}::text, ${source.body}::text, 'custom'::eval_source_visibilities,
-      NULL::uuid, NULL::uuid, NULL::uuid, '{}'::jsonb`
+      NULL::uuid, NULL::uuid, NULL::uuid,
+      jsonb_strip_nulls(jsonb_build_object(
+        'published_at', ${source.publishedAt ?? null}::text,
+        'rss_feed_title', ${source.feedTitle ?? null}::text
+      ))`
   }
   if (source.kind === 'rss') {
     // Keep the title and body from the same revision if a feed refresh overlaps capture.
     return sql`SELECT COALESCE(data->>'title', ''), ${source.body}::text,
       'public'::eval_source_visibilities, NULL::uuid, id, NULL::uuid,
-      jsonb_build_object('rss_media_type',COALESCE(data->>'media_type','article'))
+      jsonb_strip_nulls(jsonb_build_object(
+        'rss_media_type', COALESCE(data->>'media_type', 'article'),
+        'published_at', ${source.publishedAt ?? null}::text,
+        'rss_feed_title', ${source.feedTitle ?? null}::text
+      ))
       FROM rss_feed_items WHERE id = ${source.id} AND deleted_at IS NULL
         AND xmin::text = ${source.revision}`
   }

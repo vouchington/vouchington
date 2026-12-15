@@ -1,13 +1,5 @@
 import { classifierCandidateKey } from '@agents/classifiers/bindings'
-import {
-  classifierChoiceKey,
-  classifierStructuralText,
-  joinClassifierSafeText,
-  renderClassifierChoiceQuestion,
-  sanitizeClassifierExternalContentParts,
-  type ClassifierExternalContentPart,
-  type ClassifierSafeText,
-} from '@agents/classifiers/safe-content'
+import { classifierChoiceKey, type ClassifierSafeText } from '@agents/classifiers/safe-content'
 import type {
   ChoiceClassifierBinding,
   ChoiceClassifierCriterion,
@@ -16,15 +8,21 @@ import type {
 import { firstVisibleRssTextField } from '@modules/utils'
 import type { StoryRunCandidate } from '@services/classifier-runs'
 import type { ViewRssFeedItem } from '@services/rss-feed-items/types'
+import {
+  buildStoryClusteringFrozenChoice,
+  STORY_CLUSTERING_NONE_KEY,
+  STORY_CLUSTERING_QUESTION_ID,
+  type FrozenStoryClusteringArticle,
+  type FrozenStoryClusteringCandidate,
+} from './frozen-choice.mts'
 
-/** The single Choice question one story-clustering decision asks: one call, one question. */
-const STORY_CLUSTERING_QUESTION_ID = 'story-clustering'
-
-/**
- * The criterion for "belongs to none of the labeled candidates". It is never bound to a candidate
- * and never produces a result row, so the selection infers it by the absence of a qualifying one.
- */
-const STORY_CLUSTERING_NONE_KEY = classifierChoiceKey('none')
+export {
+  buildStoryClusteringFrozenChoice,
+  STORY_CLUSTERING_NONE_KEY,
+  STORY_CLUSTERING_QUESTION_ID,
+  type FrozenStoryClusteringArticle,
+  type FrozenStoryClusteringCandidate,
+}
 
 /** One reserved candidate and the item whose content stands in for it in the prompt. */
 type StoryClusteringPromptCandidate = {
@@ -58,53 +56,17 @@ function toDecisionCandidate(candidate: StoryRunCandidate): ClassifierDecisionCa
       }
 }
 
-/** Trusted structural lines only: ids, criterion keys and timestamps, never feed-supplied text. */
-function structuralBlock(lines: readonly string[]): ClassifierSafeText {
-  return classifierStructuralText(lines.map(line => `${line}\n`).join(''))
-}
-
-/** The item's own feed title, title and description, sanitized and wrapped as external content. */
-async function sanitizedItemContent(item: ViewRssFeedItem): Promise<ClassifierSafeText> {
+function articleFromRssFeedItem(item: ViewRssFeedItem): FrozenStoryClusteringArticle {
   const description = firstVisibleRssTextField([
     item.data.description,
     item.data['media:description'],
   ])
-  const parts: (ClassifierExternalContentPart | null)[] = [
-    item.rss_feed.title ? { content: item.rss_feed.title, isTitle: true } : null,
-    item.data.title ? { content: item.data.title, isTitle: true } : null,
-    description ? { content: description, isRssHtml: true } : null,
-  ]
-  return sanitizeClassifierExternalContentParts(
-    parts.filter((part): part is ClassifierExternalContentPart => part !== null),
-    '\n',
-    { source: 'rss_feed_item', contentType: 'article' },
-  )
-}
-
-async function describeIncomingItem(item: ViewRssFeedItem): Promise<ClassifierSafeText> {
-  const structural = structuralBlock([
-    'Incoming article',
-    `Published: ${item.published_at.toISOString()}`,
-  ])
-  return joinClassifierSafeText([structural, await sanitizedItemContent(item)], '')
-}
-
-async function describeCandidate(
-  entry: StoryClusteringPromptCandidate,
-  criterion: string,
-): Promise<ClassifierSafeText> {
-  const published = entry.item?.published_at ?? entry.storyPublishedAt
-  const lines = [`Candidate key: ${criterion}`]
-  if (published) lines.push(`Published: ${published.toISOString()}`)
-  if (entry.candidate.kind === 'story') lines.push(`Existing story: ${entry.candidate.storyId}`)
-  if (!entry.item) {
-    lines.push('Content unavailable')
-    return structuralBlock(lines)
+  return {
+    feedTitle: item.rss_feed.title || null,
+    title: item.data.title || null,
+    body: description || null,
+    publishedAt: item.published_at.toISOString(),
   }
-  return joinClassifierSafeText(
-    [structuralBlock(lines), await sanitizedItemContent(entry.item)],
-    '',
-  )
 }
 
 /**
@@ -117,24 +79,36 @@ async function describeCandidate(
 export async function buildStoryClusteringBindings(
   input: StoryClusteringBindingsInput,
 ): Promise<StoryClusteringBindings> {
-  if (input.candidates.length === 0) {
-    throw new Error('Story clustering requires at least one candidate to build a Choice decision')
-  }
   const entries = input.candidates.map(entry => {
     const decisionCandidate = toDecisionCandidate(entry.candidate)
+    const key = classifierChoiceKey(classifierCandidateKey(decisionCandidate))
+    const article: FrozenStoryClusteringArticle = entry.item
+      ? articleFromRssFeedItem(entry.item)
+      : {
+          feedTitle: null,
+          title: null,
+          body: null,
+          publishedAt: entry.storyPublishedAt ? entry.storyPublishedAt.toISOString() : null,
+        }
     return {
-      entry,
       decisionCandidate,
-      criterion: classifierChoiceKey(classifierCandidateKey(decisionCandidate)),
+      frozen: {
+        ...article,
+        key,
+        candidateKind: entry.candidate.kind,
+        ...(entry.candidate.kind === 'story' ? { storyId: entry.candidate.storyId } : {}),
+        ...(entry.item ? {} : { unavailable: true }),
+      } satisfies FrozenStoryClusteringCandidate,
     }
   })
-  const [incomingBlock, ...candidateBlocks] = await Promise.all([
-    describeIncomingItem(input.incomingItem),
-    ...entries.map(({ entry, criterion }) => describeCandidate(entry, criterion)),
-  ])
-  const criteria: ChoiceClassifierCriterion[] = entries.map(({ decisionCandidate, criterion }) => ({
-    criterion,
-    candidate: decisionCandidate,
+  const { state, question } = await buildStoryClusteringFrozenChoice({
+    incoming: articleFromRssFeedItem(input.incomingItem),
+    candidates: entries.map(entry => entry.frozen),
+    promptTemplate: input.promptTemplate,
+  })
+  const criteria: ChoiceClassifierCriterion[] = entries.map((entry, index) => ({
+    criterion: question.criteria[index]!,
+    candidate: entry.decisionCandidate,
   }))
   criteria.push({ criterion: STORY_CLUSTERING_NONE_KEY, candidate: null })
   return {
@@ -142,10 +116,10 @@ export async function buildStoryClusteringBindings(
       {
         type: 'choice',
         questionId: STORY_CLUSTERING_QUESTION_ID,
-        question: renderClassifierChoiceQuestion(input.promptTemplate),
+        question: question.question,
         criteria,
       },
     ],
-    state: joinClassifierSafeText([incomingBlock!, ...candidateBlocks], '\n\n---\n\n'),
+    state,
   }
 }

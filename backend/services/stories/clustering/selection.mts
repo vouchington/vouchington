@@ -13,15 +13,51 @@ type StoryFamilyResult = Extract<
   { candidateKind: 'story' | 'rss_feed_item' }
 >
 
-function isCleared(result: PersistedClassifierDecisionResult): result is StoryFamilyResult {
-  if (result.candidateKind !== 'story' && result.candidateKind !== 'rss_feed_item') return false
-  return result.probability >= result.effectiveThresholds.lower
+function selectHighestCleared<T>(
+  entries: readonly T[],
+  getProbability: (entry: T) => number,
+  getKey: (entry: T) => string,
+  getLowerThreshold: (entry: T) => number,
+): T | null {
+  const cleared = entries.filter(entry => getProbability(entry) >= getLowerThreshold(entry))
+  if (cleared.length === 0) return null
+  return cleared.reduce((best, entry) => {
+    const probability = getProbability(entry)
+    const bestProbability = getProbability(best)
+    if (probability !== bestProbability) {
+      return probability > bestProbability ? entry : best
+    }
+    return getKey(entry) < getKey(best) ? entry : best
+  })
+}
+
+function isStoryFamilyResult(
+  result: PersistedClassifierDecisionResult,
+): result is StoryFamilyResult {
+  return result.candidateKind === 'story' || result.candidateKind === 'rss_feed_item'
 }
 
 function outcomeFor(result: StoryFamilyResult): StoryClusteringOutcome {
   return result.candidateKind === 'story'
     ? { kind: 'existing_story', storyId: result.storyId }
     : { kind: 'standalone', rssFeedItemId: result.rssFeedItemId }
+}
+
+/**
+ * Selects the winning candidate key from raw bound-candidate probabilities using a single lower
+ * threshold, matching `selectStoryClusteringOutcome` so offline eval grading cannot diverge.
+ */
+export function selectStoryChoiceKey(
+  scores: Readonly<Record<string, number>>,
+  lowerThreshold: number,
+): string {
+  const winner = selectHighestCleared(
+    Object.entries(scores),
+    ([, probability]) => probability,
+    ([key]) => key,
+    () => lowerThreshold,
+  )
+  return winner ? winner[0] : 'none'
 }
 
 /**
@@ -38,13 +74,11 @@ function outcomeFor(result: StoryFamilyResult): StoryClusteringOutcome {
 export function selectStoryClusteringOutcome(
   results: readonly PersistedClassifierDecisionResult[],
 ): StoryClusteringOutcome {
-  const cleared = results.filter(isCleared)
-  if (cleared.length === 0) return { kind: 'none' }
-  const winner = cleared.reduce((best, result) => {
-    if (result.probability !== best.probability) {
-      return result.probability > best.probability ? result : best
-    }
-    return classifierDecisionResultKey(result) < classifierDecisionResultKey(best) ? result : best
-  })
-  return outcomeFor(winner)
+  const winner = selectHighestCleared(
+    results.filter(isStoryFamilyResult),
+    result => result.probability,
+    classifierDecisionResultKey,
+    result => result.effectiveThresholds.lower,
+  )
+  return winner ? outcomeFor(winner) : { kind: 'none' }
 }

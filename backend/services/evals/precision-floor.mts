@@ -2,6 +2,7 @@ import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { authorizeEvalSet } from './authorization.mts'
+import { evalStoryChoiceThresholds } from './story-choice-thresholds.mts'
 import { evalThresholds } from './thresholds.mts'
 
 export function validatePrecisionFloor(value: number) {
@@ -32,5 +33,8 @@ export async function getEvalSetThresholds(
   attempts: Parameters<typeof evalThresholds>[2],
 ) {
   const set = await authorizeEvalSet(currentUserId, evalSetId)
+  if (set.grader_kind === 'story_choice') {
+    return evalStoryChoiceThresholds(promptVersionId, cases, attempts, set.precision_floor)
+  }
   return evalThresholds(promptVersionId, cases, attempts, set.precision_floor)
 }

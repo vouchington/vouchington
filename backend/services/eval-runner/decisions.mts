@@ -4,6 +4,7 @@ import { renderFixedClassifierRequest } from '@agents/classifiers/safe-content'
 import type { ClassifierEvalPrimitive } from '@services/evals/admission-classifiers'
 import { resolveScoreCriteria } from './classifier-schemas.mts'
 import { renderEvalClassifier, type EvalSnapshot } from './render.mts'
+import { prepareStoryChoiceDecision } from './story-choice.mts'
 import type { JsonBatchResult } from '@modules/model-providers'
 import {
   createStructuredDecisionClient,
@@ -25,6 +26,9 @@ export async function prepareEvalDecision(
   communityPrompt = false,
   primitive: ClassifierEvalPrimitive = 'noul',
 ): Promise<StructuredDecisionRequest> {
+  if (snapshot.grader_kind === 'story_choice') {
+    return prepareStoryChoiceDecision(prompt, snapshot)
+  }
   const candidates = snapshot.candidate_snapshot
   if (!candidates.length) throw new TypeError('Missing Decisions predicates')
   const { policy, external, questions } = await renderEvalClassifier(
@@ -117,8 +121,9 @@ export async function runEvalDecision(
     if (!billed) throw new Error('Decisions did not report usage')
     const kind = request.questions[0]?.type
     if (kind === 'choice') {
+      const question = request.questions[0]!
       const answer = response.answers[0]
-      if (response.answers.length !== 1 || answer?.type !== 'choice') {
+      if (response.answers.length !== 1 || answer?.type !== 'choice' || answer.id !== question.id) {
         throw new TypeError('Expected a choice classifier answer')
       }
       return {
@@ -126,10 +131,13 @@ export async function runEvalDecision(
           ...billed,
           output: {
             choice: answer.choice,
-            scores: Object.entries(answer.probabilities).map(([key, probability]) => ({
-              key,
-              probability,
-            })),
+            scores: question.criteria.map(criterion => {
+              const probability = answer.probabilities[criterion]
+              if (probability === undefined) {
+                throw new TypeError('Choice answer omitted a criterion probability')
+              }
+              return { key: criterion, probability }
+            }),
           },
         },
       }

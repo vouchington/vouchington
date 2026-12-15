@@ -120,4 +120,29 @@ describe('readStoryClusteringRepresentatives (real PG)', () => {
       readStoryClusteringRepresentatives({ postId: 'post-id', rssFeedItemId: null }, []),
     ).rejects.toThrow('require an RSS feed item subject')
   })
+
+  it('excludes the subject item when selecting a representative for a story it already belongs to', async () => {
+    const { incoming, story, member } = await setup()
+    await setTestItemStoryId(incoming.itemId, story.id)
+    const other = await member(0.85)
+
+    const [withCoMember] = await readStoryClusteringRepresentatives(incoming.subject, [
+      asStory(story.id),
+    ])
+    expect(withCoMember).toEqual({
+      candidate: asStory(story.id),
+      rssFeedItemId: other.itemId,
+      storyPublishedAt: PUBLISHED,
+    })
+
+    await softDeleteRssFeedItemForTest(other.itemId)
+    const [withoutCoMember] = await readStoryClusteringRepresentatives(incoming.subject, [
+      asStory(story.id),
+    ])
+    expect(withoutCoMember).toEqual({
+      candidate: asStory(story.id),
+      rssFeedItemId: null,
+      storyPublishedAt: PUBLISHED,
+    })
+  })
 })

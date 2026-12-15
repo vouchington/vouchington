@@ -21,7 +21,10 @@ export async function loadCases(job: EvalJob, partial = false) {
     [job.eval_set_id, caseIds, keyId === null, caseIds.length],
   )
   assert(partial || rows.length === caseIds.length, 403, 'Eval cases unavailable')
-  return rows
+  return rows.map(row => ({
+    ...row,
+    expected_labels: job.progress.expectedLabels?.[row.id] ?? row.expected_labels,
+  }))
 }
 
 export async function publish(job: EvalJob) {

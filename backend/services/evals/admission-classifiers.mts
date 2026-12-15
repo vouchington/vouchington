@@ -99,3 +99,32 @@ export function assertClassifierAdmissionInputs(
     )
   }
 }
+
+export function assertAdmissionCaseInputs(
+  graderKind: string,
+  prompts: readonly Prompt[],
+  cases: readonly (AdmissionCase & { source_visibility: string; has_questions: boolean })[],
+  hasPersonalKey: boolean,
+): void {
+  if (graderKind === 'classifier') assertClassifierAdmissionInputs(prompts, cases)
+  if (hasPersonalKey) {
+    assert(
+      cases.every(row => row.source_visibility === 'public' || row.source_visibility === 'custom'),
+      403,
+      'Personal keys require public content or custom text',
+    )
+  }
+  const needsQuestions =
+    graderKind === 'story_choice' ||
+    (graderKind === 'classifier' &&
+      prompts.some(prompt =>
+        hasPersonalKey ? prompt.prompt.includes('{{candidate}}') : prompt.provider === 'openai',
+      ))
+  if (needsQuestions) {
+    assert(
+      cases.every(row => row.has_questions),
+      400,
+      'Supply frozen candidate questions for every Decisions case',
+    )
+  }
+}
