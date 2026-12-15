@@ -4,11 +4,9 @@ import { configure } from '@testing-library/react'
 import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 import { vi } from 'vitest'
 import { Button } from '@/components/ui/button'
-import type { User } from '@/types/user'
 
 configure({ testIdAttribute: 'data-pw' })
 
-const mockPostCardUser: { current: User | null } = { current: null }
 const mockUseEmblaCarousel = vi.hoisted(() => vi.fn<VitestLooseMock>())
 
 vi.mock(
@@ -81,7 +79,6 @@ vi.mock(import('@/components/shared/shared-byline'), () => ({
 }))
 
 function resetPostCardRenderingDoubles() {
-  mockPostCardUser.current = null
   mockUseEmblaCarousel.mockReturnValue([
     vi.fn<VitestLooseMock>(),
     {
@@ -95,4 +92,4 @@ function resetPostCardRenderingDoubles() {
   ])
 }
 
-export { mockPostCardUser, resetPostCardRenderingDoubles }
+export { resetPostCardRenderingDoubles }

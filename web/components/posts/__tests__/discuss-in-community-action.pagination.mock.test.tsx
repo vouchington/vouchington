@@ -213,16 +213,16 @@ describe('DiscussInCommunityAction pagination loading', () => {
 
 async function loadFromSearchMyCommunities(
   after?: string,
-  available: Community[] = [],
+  previous: Community[] = [],
   onAvailableCommunities?: (communities: Community[]) => void,
 ): Promise<Community[]> {
   const response = await mockSearchMyCommunities(100, after)
-  const previousCount = available.length
+  const available = [...previous]
   for (const result of response.results) {
     const community = response.communities[result.id]
     if (community && !community.archived_at) available.push(community)
   }
-  if (available.length > previousCount) onAvailableCommunities?.([...available])
+  if (available.length > previous.length) onAvailableCommunities?.(available)
   const nextAfter = response.page_info.has_next_page
     ? (response.page_info.end_cursor ?? undefined)
     : undefined

@@ -23,12 +23,13 @@ export function usePostImageState(post?: Post) {
   }
 
   const removeImage = (index: number) => {
-    setImages(prev =>
-      prev.reduce<typeof prev>((acc, img, i) => {
-        if (i !== index) acc.push({ ...img, order_index: acc.length })
-        return acc
-      }, []),
-    )
+    setImages(prev => {
+      const remaining: typeof prev = []
+      for (const [i, image] of prev.entries()) {
+        if (i !== index) remaining.push({ ...image, order_index: remaining.length })
+      }
+      return remaining
+    })
   }
 
   const moveImage = (index: number, direction: -1 | 1) => {

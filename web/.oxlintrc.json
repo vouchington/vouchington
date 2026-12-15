@@ -54,6 +54,24 @@
   },
   "overrides": [
     {
+      "files": ["components/posts/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["components/posts/discussion-fields.tsx"],
+      "rules": {
+        // Consume the pending category focus request once so later list changes do not steal focus.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["pendingFocusIndexRef"] }]
+      }
+    },
+    {
+      "files": ["components/posts/post-form/submit-handler.ts"],
+      "rules": {
+        // Router push navigates to the submitted post or the saved post after a partial failure.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["router", "route"] }]
+      }
+    },
+    {
       "files": ["components/topics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

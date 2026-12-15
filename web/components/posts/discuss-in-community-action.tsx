@@ -52,9 +52,9 @@ export function DiscussInCommunityAction({
   async function loadCommunities() {
     if (hasLoadedCommunities || isLoading) return
     setIsLoading(true)
-    const availability = { hasAny: communities.length > 0 }
+    let hasAvailableCommunities = communities.length > 0
     const showAvailableCommunities = (available: Community[]) => {
-      availability.hasAny = available.length > 0
+      hasAvailableCommunities = available.length > 0
       setCommunities(available)
       setCommunitySlug(current =>
         current && available.some(community => community.slug === current)
@@ -68,7 +68,7 @@ export function DiscussInCommunityAction({
       setHasLoadedCommunities(true)
     } catch {
       toast.error(
-        availability.hasAny
+        hasAvailableCommunities
           ? t('extracted.posts.discussInCommunityAction.couldNotLoadEveryCommunity_017411ef')
           : t('extracted.posts.discussInCommunityAction.couldNotLoadYourCommunities_e6130bd4'),
       )

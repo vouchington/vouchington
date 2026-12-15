@@ -45,29 +45,25 @@ export function prepareDataForVertical(
   )
   if (!userFinancialProfile) return next
   const hasDraftMoney = [...MONEY_KEYS].some(key => next[key] != null)
-  next.currency ??= hasDraftMoney ? 'usd' : userFinancialProfile.currency
-
-  seedMissing(next, [
-    ['credit_score_range', userFinancialProfile.credit_score_range],
-    ...(vertical === 'credit_card'
-      ? ([
-          ['hard_inquiries_12m', userFinancialProfile.hard_inquiries_12m],
-          ['cards_opened_24m', userFinancialProfile.cards_opened_24m],
-          ['years_of_credit_history', userFinancialProfile.years_of_credit_history],
-        ] as Array<[string, unknown]>)
-      : []),
-  ])
-  if (next.currency === userFinancialProfile.currency) {
-    seedMissing(next, [
-      ['stated_income_range', userFinancialProfile.stated_income_range],
-      ...(vertical === 'credit_card'
-        ? ([['total_credit_limit_all_cards', userFinancialProfile.total_credit_limit]] as Array<
-            [string, unknown]
-          >)
-        : []),
-    ])
+  const currency = next.currency ?? (hasDraftMoney ? 'usd' : userFinancialProfile.currency)
+  const defaults = {
+    credit_score_range: userFinancialProfile.credit_score_range,
+    ...(vertical === 'credit_card' && {
+      hard_inquiries_12m: userFinancialProfile.hard_inquiries_12m,
+      cards_opened_24m: userFinancialProfile.cards_opened_24m,
+      years_of_credit_history: userFinancialProfile.years_of_credit_history,
+    }),
+    ...(currency === userFinancialProfile.currency && {
+      stated_income_range: userFinancialProfile.stated_income_range,
+      ...(vertical === 'credit_card' && {
+        total_credit_limit_all_cards: userFinancialProfile.total_credit_limit,
+      }),
+    }),
   }
-  return next
+  const missing = Object.entries(defaults).filter(
+    ([key, value]) => value != null && next[key] === undefined,
+  )
+  return { ...next, currency, ...Object.fromEntries(missing) }
 }
 
 export function changeStructuredDataCurrency(
@@ -82,12 +78,6 @@ export function changeStructuredDataCurrency(
           (key === 'stated_income_range' || key === 'total_credit_limit_all_cards')),
     ),
   )
-}
-
-function seedMissing(target: StructuredDataState, fields: Array<[string, unknown]>): void {
-  for (const [key, value] of fields) {
-    if (value != null && target[key] === undefined) target[key] = value
-  }
 }
 
 export type ExperienceTemplateValues = {
