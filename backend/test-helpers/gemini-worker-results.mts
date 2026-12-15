@@ -92,12 +92,17 @@ export async function readWorkerResultEntity(entity: WorkerResultEntity) {
   return rows[0]
 }
 
-export async function insertWorkerResultMembership(batchId: string, entity: WorkerResultEntity) {
+export async function insertWorkerResultMembership(
+  batchId: string,
+  entity: WorkerResultEntity,
+  nextEligibleAt: Date | null = null,
+) {
   const type = entity.jobType
   await write(
     `/* insertWorkerResultMembership */ INSERT INTO gemini_embedding_batch_entities
-     (batch_id, entity_type, crawl_id, crawl_order_index, topic_id, post_id, rss_feed_item_id, image_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+     (batch_id, entity_type, crawl_id, crawl_order_index, topic_id, post_id, rss_feed_item_id, image_id,
+      next_eligible_at, failed_ingestion_attempts)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
     [
       batchId,
       type,
@@ -107,6 +112,21 @@ export async function insertWorkerResultMembership(batchId: string, entity: Work
       type === 'posts' ? entity.rowId : null,
       type === 'rss_feed_items' ? entity.rowId : null,
       type === 'images' ? entity.rowId : null,
+      nextEligibleAt,
+      nextEligibleAt ? 1 : 0,
     ],
   )
+}
+
+export async function getWorkerResultBackoff(batchId: string, imageId: string) {
+  const { rows } = await read<{ failed_ingestion_attempts: number; delay_hours: number | null }>(
+    `/* getWorkerResultBackoff */
+    SELECT member.failed_ingestion_attempts,
+      (EXTRACT(EPOCH FROM (member.next_eligible_at - batch.failed_at)) / 3600)::int AS delay_hours
+    FROM gemini_embedding_batch_entities member
+    JOIN gemini_embedding_batches batch ON batch.id = member.batch_id
+    WHERE member.batch_id = $1 AND member.image_id = $2`,
+    [batchId, imageId],
+  )
+  return rows[0]
 }

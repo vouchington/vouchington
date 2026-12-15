@@ -33,6 +33,8 @@ const DEFAULTS = {
   backlog_threshold: 1000,
   // Vertex can queue work for 72 hours; finish or cancel before seven-day GCS expiry.
   stale_ttl_hours: 144,
+  ingestion_backoff_attempt_cap: 8,
+  ingestion_backoff_max_hours: 168,
   creation_retry_delay_ms: 60000,
   creation_lease_retry_delay_ms: 500,
   creation_lease_renewal_interval_ms: 10_000,
@@ -54,6 +56,8 @@ export const GEMINI_BATCH_MAX_VALUES: Record<keyof typeof DEFAULTS, number> = {
   max_image_scan_rows_per_run: 1000,
   backlog_threshold: 10_000_000,
   stale_ttl_hours: 144,
+  ingestion_backoff_attempt_cap: 16,
+  ingestion_backoff_max_hours: 168,
   creation_retry_delay_ms: 3600000,
   creation_lease_retry_delay_ms: 2000,
   creation_lease_renewal_interval_ms: 60_000,
@@ -77,6 +81,8 @@ export const geminiEmbeddingsBatchConfig = new DynamicConfig({
     max_image_scan_rows_per_run: 'number',
     backlog_threshold: 'number',
     stale_ttl_hours: 'number',
+    ingestion_backoff_attempt_cap: 'number',
+    ingestion_backoff_max_hours: 'number',
     creation_retry_delay_ms: 'number',
     creation_lease_retry_delay_ms: 'number',
     creation_lease_renewal_interval_ms: 'number',
@@ -113,6 +119,13 @@ export function getBacklogThreshold(): number {
 
 export function getStaleTtlHours(): number {
   return Math.max(MIN_GEMINI_BATCH_STALE_HOURS, positiveInteger('stale_ttl_hours'))
+}
+
+export function getIngestionBackoffLimits() {
+  return {
+    attempts: positiveInteger('ingestion_backoff_attempt_cap'),
+    hours: positiveInteger('ingestion_backoff_max_hours'),
+  }
 }
 
 export function getPendingEmbeddingScanLimits(images = false) {

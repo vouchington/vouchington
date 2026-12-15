@@ -1,4 +1,5 @@
 import { beginTransaction } from '@data-stores/psql'
+import { getIngestionBackoffLimits } from '@services/embeddings/batch/config'
 
 /** GlideMQ owns retry accounting; every result write is idempotent by canonical content hash. */
 export async function ingestBatchResults(
@@ -34,13 +35,42 @@ export async function failBatchIngestions(
     RETURNING id`,
     [batchIds, staleTtlHours ?? null],
   )
-  // Exhausted queue attempts retain membership for the pending scan's cooldown.
-  // Stale cleanup has already waited out the batch lifetime.
-  if (staleTtlHours !== undefined && failed.rowCount) {
+  const failedIds = failed.rows.map(row => row.id)
+  if (staleTtlHours !== undefined && failedIds.length) {
+    // Stale cleanup has already waited out the batch lifetime.
     await query(
       `/* failBatchIngestion membership */
       DELETE FROM gemini_embedding_batch_entities WHERE batch_id = ANY($1::uuid[])`,
-      [failed.rows.map(row => row.id)],
+      [failedIds],
+    )
+  } else if (failedIds.length) {
+    const { attempts, hours } = getIngestionBackoffLimits()
+    // The guarded transition above counts a paid batch once, even on duplicate queue delivery.
+    // Result validation can reject the entire output before identifying a particular bad record.
+    await query(
+      `/* recordBatchIngestionBackoff */
+      UPDATE gemini_embedding_batch_entities member
+      SET (failed_ingestion_attempts, next_eligible_at) = (
+        SELECT attempt, CURRENT_TIMESTAMP + LEAST($3::int, 24 * power(2, attempt - 1)) * INTERVAL '1 hour'
+        FROM (
+          SELECT LEAST($2::int, 1 + COALESCE((
+            SELECT previous.failed_ingestion_attempts
+            FROM gemini_embedding_batch_entities previous
+            WHERE previous.next_eligible_at IS NOT NULL
+              AND (
+                previous.topic_id = member.topic_id
+                OR previous.post_id = member.post_id
+                OR previous.rss_feed_item_id = member.rss_feed_item_id
+                OR (previous.crawl_id = member.crawl_id AND previous.crawl_order_index = member.crawl_order_index)
+                OR previous.image_id = member.image_id
+              )
+            ORDER BY previous.failed_ingestion_attempts DESC
+            LIMIT 1
+          ), 0)) AS attempt
+        ) backoff
+      )
+      WHERE member.batch_id = ANY($1::uuid[])`,
+      [failedIds, attempts, hours],
     )
   }
   await query.commit()

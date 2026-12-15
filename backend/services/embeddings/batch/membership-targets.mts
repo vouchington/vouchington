@@ -8,7 +8,7 @@ export function activeBatchMembershipExistsClause(
     SELECT 1 FROM gemini_embedding_batch_entities e
     JOIN gemini_embedding_batches b ON b.id = e.batch_id
     WHERE b.completed_at IS NULL AND b.cancelled_at IS NULL
-      AND (b.failed_at IS NULL OR b.failed_at > CURRENT_TIMESTAMP - INTERVAL '24 hours')
+      AND (b.failed_at IS NULL OR e.next_eligible_at > CURRENT_TIMESTAMP)
       AND ${membershipColumn(jobType)} = ${entitySql}
   )`
 }
