@@ -119,6 +119,26 @@ A retry that only requeues moderation or embedding keeps the original attributio
 without versioned prompts, including appeal resolution, dispute resolution and report judgement,
 use the developer's `ai-model-routing` setting.
 
+### Publish an agent prompt
+
+From the repository root with the target backend configured, inspect the active revision and
+effective model. Use either `story-post` or `autotagger-agent` for both commands.
+
+```sh
+node backend/scripts/publish-agent-prompt.mts --agent story-post
+node backend/scripts/publish-agent-prompt.mts --agent story-post --expected "$REVISION_ID" --file ./prompt.txt --model openai/luna --pin 6
+```
+
+Set `REVISION_ID` to the inspected `promptVersionId`. The file supplies the exact UTF-8 instructions,
+including any trailing newline. Omit `--pin` to follow the newest priced release in the class.
+The command validates the default model and atomically retires the specified active revision and
+inserts its replacement. A 409 means the revision changed or is inactive. Inspect again before
+retrying. Publication cannot reactivate a disabled prompt. To revert wording, publish the previous
+text as another revision. Existing receipts keep their original IDs and models.
+
+The returned `defaultSelection` is the revision default. Inspect again to check the effective
+model while an `ai-model-routing` override is set.
+
 ## Evidence and measurement
 
 D3's KPI is at most one billed model call per classifier scope, subject content version and
