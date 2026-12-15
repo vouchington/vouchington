@@ -18,14 +18,17 @@ export async function expireStuckCopyrightEmailRecommendationRunPage(
   options: QueryOptions = {},
 ): Promise<number> {
   const query = sql`/* expireStuckCopyrightEmailRecommendationRuns */
-    UPDATE copyright_notice_email_intake_recommendation_identities SET failed_at = clock_timestamp()
-    WHERE completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL
-      AND id IN (
-        SELECT id FROM copyright_notice_email_intake_recommendation_identities
-        WHERE id < ${cutoffId}::uuid
-          AND status = 'active'`
+    WITH candidates AS MATERIALIZED (
+      SELECT id FROM copyright_notice_email_intake_recommendation_identities
+      WHERE id < ${cutoffId}::uuid
+        AND status = 'active'`
   if (runIds) query.append(sql` AND id = ANY(${runIds}::uuid[])`)
-  query.append(sql` ORDER BY id LIMIT (SELECT ${batchSize}::int))
+  query.append(sql` ORDER BY id LIMIT (SELECT ${batchSize}::int)
+    )
+    UPDATE copyright_notice_email_intake_recommendation_identities
+    SET failed_at = clock_timestamp()
+    WHERE id = ANY(ARRAY(SELECT id FROM candidates))
+      AND status = 'active'
     RETURNING id`)
   return (await write<{ id: string }>(query, options)).rows.length
 }

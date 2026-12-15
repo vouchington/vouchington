@@ -264,7 +264,7 @@ CREATE INDEX idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__unreviewed
   WHERE structured_output_ciphertext IS NOT NULL AND NOT is_retained_for_review;
 CREATE INDEX idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__intake_output
   ON copyright_notice_email_intake_recommendation_identities(copyright_notice_email_intake_id, id)
-  WHERE structured_output_ciphertext IS NOT NULL;
+  WHERE structured_output_ciphertext IS NOT NULL AND NOT is_retained_for_review;
 COMMENT ON COLUMN copyright_notice_email_intake_recommendation_identities.is_retained_for_review IS 'True while an exact staff decision requires retaining this recommendation ciphertext.';
 COMMENT ON COLUMN copyright_notice_email_intake_recommendation_identities.structured_output_ciphertext IS 'Single encrypted agent output, nullable after operational or legal erasure.';
 COMMENT ON COLUMN copyright_notice_email_intake_recommendation_identities.model IS 'Model identifier recorded with a successfully generated result.';
