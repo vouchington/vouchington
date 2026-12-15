@@ -1,7 +1,12 @@
-import { beginTransaction, runWithTransaction, type TransactionQuery } from '@data-stores/psql'
+import {
+  createAsyncGeneratorFromCursor,
+  beginTransaction,
+  runWithTransaction,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { copyrightPlacementPublicVisibleSql } from '@services/media-delivery-safety/copyright-placement-public-visible-sql'
-import { collectKeysetPages } from './bounded-reads.mts'
+import { getCopyrightSweepLimits } from './work-limits.mts'
 import type {
   CopyrightPublicNotice,
   CopyrightPublicNoticeDetail,
@@ -10,7 +15,6 @@ import {
   copyrightTimelineEventTypesFor,
   type CopyrightTimelineAudience,
 } from './timeline-visibility.mts'
-import { getCopyrightSweepLimits } from './work-limits.mts'
 export type { CopyrightPublicNoticeDetail } from './read-models-notice-types.mts'
 
 export type CopyrightAcceptedNoticeCursorRow = CopyrightPublicNotice & {
@@ -107,62 +111,52 @@ export async function getCopyrightPublicNoticeDetail(
     return null
   }
   const notice = toCopyrightPublicNotice(noticeRow)
-  const pageSize = getCopyrightSweepLimits().batchSize
-  const [targets, timeline] = await Promise.all([
-    // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last target ID so public detail can include every target and its current restriction.
-    collectKeysetPages<CopyrightPublicNoticeDetail['targets'][number]>(
-      pageSize,
-      async (after, limit) => {
-        const afterId = after?.id ?? null
-        const targetsSql = sql`/* getCopyrightPublicNotice:targets */
-          SELECT target.id, COALESCE(surface.surface_kind::text, 'post-image') AS surface,
-            CASE WHEN `
-        targetsSql.append(copyrightPlacementPublicVisibleSql())
-        targetsSql.append(sql` THEN target.hosted_use_url ELSE NULL END AS hosted_use_url,
-            CASE
-              WHEN restriction.id IS NULL THEN 'pending'
-              WHEN restriction.lifted_at IS NULL THEN 'active'
-              ELSE 'lifted'
-            END AS restriction_status
-          FROM copyright_notice_targets target
-          LEFT JOIN image_surface_placements surface ON surface.placement_id = target.placement_id
-          LEFT JOIN LATERAL (
-            SELECT current_restriction.id, current_restriction.lifted_at
-            FROM copyright_restrictions current_restriction
-            WHERE current_restriction.copyright_notice_target_id = target.id
-            ORDER BY current_restriction.id DESC
-            LIMIT 1
-          ) restriction ON true
-          WHERE target.copyright_notice_id = ${noticeId}
-            AND (${afterId}::uuid IS NULL OR target.id > ${afterId}::uuid)
-          ORDER BY target.id ASC
-          LIMIT ${limit}
-        `)
-        const { rows } =
-          await transaction<CopyrightPublicNoticeDetail['targets'][number]>(targetsSql)
-        return rows
-      },
-    ),
-    // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last visible event ID so public detail can include the complete public timeline.
-    collectKeysetPages<CopyrightPublicNoticeDetail['timeline'][number]>(
-      pageSize,
-      async (after, limit) => {
-        const afterId = after?.id ?? null
-        const { rows } = await transaction<CopyrightPublicNoticeDetail['timeline'][number]>(
-          sql`/* getCopyrightPublicNotice:timeline */
-            SELECT id, change_type AS event_type, created_at
-            FROM copyright_notice_lifecycle_changes
-            WHERE copyright_notice_id = ${noticeId}
-              AND (${timelineEventTypes}::text[] IS NULL OR change_type = ANY(${timelineEventTypes}::copyright_notice_lifecycle_change_types[]))
-              AND (${afterId}::uuid IS NULL OR id > ${afterId}::uuid)
-            ORDER BY id ASC
-            LIMIT ${limit}
-          `,
-        )
-        return rows
-      },
-    ),
-  ])
+  const targetsSql = sql`/* getCopyrightPublicNotice:targets */
+    SELECT target.id, COALESCE(surface.surface_kind::text, 'post-image') AS surface,
+      CASE WHEN `
+  targetsSql.append(copyrightPlacementPublicVisibleSql())
+  targetsSql.append(sql` THEN target.hosted_use_url ELSE NULL END AS hosted_use_url,
+      CASE
+        WHEN restriction.id IS NULL THEN 'pending'
+        WHEN restriction.lifted_at IS NULL THEN 'active'
+        ELSE 'lifted'
+      END AS restriction_status
+    FROM copyright_notice_targets target
+    LEFT JOIN image_surface_placements surface ON surface.placement_id = target.placement_id
+    LEFT JOIN LATERAL (
+      SELECT current_restriction.id, current_restriction.lifted_at
+      FROM copyright_restrictions current_restriction
+      WHERE current_restriction.copyright_notice_target_id = target.id
+      ORDER BY current_restriction.id DESC
+      LIMIT 1
+    ) restriction ON true
+    WHERE target.copyright_notice_id = ${noticeId}
+    ORDER BY target.id ASC
+  `)
+  const targets: CopyrightPublicNoticeDetail['targets'] = []
+  for await (const row of createAsyncGeneratorFromCursor<
+    CopyrightPublicNoticeDetail['targets'][number]
+  >(targetsSql, {
+    client: transaction.client,
+    batchSize: getCopyrightSweepLimits().batchSize,
+  })) {
+    targets.push(row)
+  }
+  const timeline: CopyrightPublicNoticeDetail['timeline'] = []
+  for await (const row of createAsyncGeneratorFromCursor<
+    CopyrightPublicNoticeDetail['timeline'][number]
+  >(
+    sql`/* getCopyrightPublicNotice:timeline */
+        SELECT id, change_type AS event_type, created_at
+        FROM copyright_notice_lifecycle_changes
+        WHERE copyright_notice_id = ${noticeId}
+          AND (${timelineEventTypes}::text[] IS NULL OR change_type = ANY(${timelineEventTypes}::copyright_notice_lifecycle_change_types[]))
+        ORDER BY id ASC
+      `,
+    { client: transaction.client, batchSize: getCopyrightSweepLimits().batchSize },
+  )) {
+    timeline.push(row)
+  }
   await transaction.commit()
   return { ...notice, targets, timeline }
 }
