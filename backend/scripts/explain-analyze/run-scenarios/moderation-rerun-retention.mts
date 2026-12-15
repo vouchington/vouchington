@@ -1,3 +1,4 @@
+import { reportRetention } from './moderation-rerun-contract.mts'
 import assert from 'node:assert/strict'
 import type { TransactionQuery } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
@@ -104,6 +105,7 @@ async function runRetentionScenario(
   registerScenarioContract(scenario.id, {
     seededRows: { [scenario.relation]: COHORT_SIZE },
     expectations: [
+      ...(scenario.relation === reportRetention.relation ? [reportRetention] : []),
       { kind: 'queryBinds', token: 'LIMIT' },
       { kind: 'maxProcessedRows', relation: scenario.relation, max: 30 },
     ],

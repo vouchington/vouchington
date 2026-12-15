@@ -94,3 +94,32 @@ describe('keyed writes', () => {
     ).toThrow(index)
   })
 })
+
+describe('cutoff page deletes', () => {
+  it('requires both a limited cutoff seek and a delete keyed by that page', () => {
+    const page = { ...scan, 'Parent Relationship': 'Outer', 'Index Cond': '(id < $1)' }
+    const lookup = { ...scan, 'Index Cond': '((id = ANY ((InitPlan 1).col1)) AND (id < $3))' }
+    function check(source = page, deletion = lookup) {
+      return gatedRelationReads(
+        capture('deleteOldRuns', {
+          'Node Type': 'ModifyTable',
+          Operation: 'Delete',
+          'Relation Name': relation,
+          Plans: [
+            { 'Node Type': 'Limit', 'Subplan Name': 'InitPlan 1', Plans: [source] },
+            deletion,
+          ],
+        }),
+        {
+          expectations: [
+            { kind: 'maxProcessedRows', relation, max: 6 },
+            { kind: 'boundedIndexRead', relation, index, keys: ['id'], cutoffPage: 'delete' },
+          ],
+        },
+      )
+    }
+    expect(check()).toEqual([])
+    expect(() => check({ ...page, 'Index Cond': '(id > $1)' })).toThrow('limited exclusive seek')
+    expect(() => check(page, scan)).toThrow('delete only the limited page')
+  })
+})

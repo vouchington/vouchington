@@ -9,13 +9,13 @@ export interface BoundedIndexRead {
   alternateIndex?: string
   indexLeaves?: readonly string[]
   sessionPage?: { source: 'active' | 'selected'; updateLeaves?: readonly string[] }
-  keyedWrite?: { name: string; operation: 'Insert' | 'Update' }
+  keyedWrite?: { name: string; operation: 'Insert' | 'Update'; plainInsert?: true }
   /** These statements must probe the index in every mode. Siblings must omit the relation. */
   lookupQueries?: readonly [string, ...string[]]
   viewerAliasWalk?: true
   deleteByUuidPage?: string
   lockedPage?: { name: string; index: string; keys: readonly string[] }
-  cutoffPage?: 'first' | 'continuation' | 'locked'
+  cutoffPage?: 'first' | 'continuation' | 'locked' | 'exclusive' | 'delete'
   mergedPage?: { after: string; branches: number }
   limitedProbe?: true
   keys: readonly string[]
@@ -51,9 +51,9 @@ export function indexReadsToCheck(
     if (write.operation === 'Insert') {
       const arbiters = target['Conflict Arbiter Indexes']
       if (
-        !Array.isArray(arbiters) ||
-        arbiters.length !== 1 ||
-        arbiters[0] !== index ||
+        (write.plainInsert
+          ? target['Conflict Resolution'] !== undefined
+          : !Array.isArray(arbiters) || arbiters.length !== 1 || arbiters[0] !== index) ||
         nodes.length !== 2 ||
         nodes[1]?.['Node Type'] !== 'Result' ||
         reads.length !== 1
