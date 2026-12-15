@@ -88,7 +88,7 @@ describe('blocklist file diff', () => {
       writeFileSync(removedPath, '')
       await using query = await beginTransaction()
       await stageBothDiffFiles(query.client, addedPath, removedPath)
-      await persistDomainDiff(query, sourceId, 'url', 0)
+      await persistDomainDiff(query, sourceId, 'url')
       expect(await countBlacklistEntriesBySource(sourceId, { query })).toBe(3)
       await expect(listBlacklistDomainsBySource(sourceId, { query })).resolves.toEqual(
         [kept, present, added].toSorted(),

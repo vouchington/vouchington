@@ -6,7 +6,6 @@ export async function persistDomainDiff(
   query: TransactionQuery,
   sourceId: DomainBlacklistSourceId,
   sourceType: 'url' | 'email',
-  domainsRemoved: number,
 ): Promise<{ domainsAdded: number }> {
   await query(
     `/* syncDomainsWithDatabase */
@@ -37,7 +36,7 @@ export async function persistDomainDiff(
       `,
     [sourceId],
   )
-  await removeStagedMemberships(query, sourceId, domainsRemoved)
+  await removeStagedMemberships(query, sourceId)
   return { domainsAdded: Number(rows[0]?.count ?? 0) }
 }
 
@@ -78,42 +77,52 @@ async function persistInheritedParentBlocks(query: TransactionQuery): Promise<vo
   `)
 }
 
-// The source lock covers every page. Keep the staged rows for cache invalidation
-// and advance by staged domain even if a membership is already absent.
+// The block-lift trigger locks hostnames by UUID within each DELETE. Stage the
+// targets once so overlapping sources take those locks in the same order across
+// pages too. The original domain diff stays available for cache invalidation.
 async function removeStagedMemberships(
   query: TransactionQuery,
   sourceId: DomainBlacklistSourceId,
-  domainsRemoved: number,
 ): Promise<void> {
+  const { rowCount } = await query(
+    `/* syncDomainsWithDatabase:stageRemovalTargets */
+      CREATE TEMP TABLE tmp_domain_blacklist_removal_targets ON COMMIT DROP AS
+      SELECT membership.id, membership.url_hostname_id
+      FROM tmp_domain_blacklist_removed_domains staged
+      JOIN blocklisted_domains membership ON membership.domain = staged.domain
+      WHERE membership.source_id = $1`,
+    [sourceId],
+  )
+  if (!rowCount) return
+  await query(`/* syncDomainsWithDatabase:indexRemovalTargets */
+    CREATE UNIQUE INDEX ON tmp_domain_blacklist_removal_targets (url_hostname_id)`)
   const batchSize = getUrlsDomainsBlacklistWorkLimit('removal_batch_size')
-  const pageCount = Math.ceil(domainsRemoved / batchSize)
-  let after = ''
+  const pageCount = Math.ceil(rowCount / batchSize)
+  let after = '00000000-0000-0000-0000-000000000000'
   for (let page = 0; page < pageCount; page++) {
-    // oxlint-disable-next-line no-await-in-loop -- each page starts after the preceding page's last domain.
-    const result = await removeMembershipPage(query, sourceId, after, batchSize)
-    after = result.last_domain
+    // oxlint-disable-next-line no-await-in-loop -- each page starts after the preceding page's last hostname.
+    const result = await removeMembershipPage(query, after, batchSize)
+    after = result.url_hostname_id
   }
 }
 
 async function removeMembershipPage(
   query: TransactionQuery,
-  sourceId: DomainBlacklistSourceId,
   after: string,
   batchSize: number,
-): Promise<{ last_domain: string }> {
-  const { rows } = await query<{ last_domain: string }>(
+): Promise<{ url_hostname_id: string }> {
+  const { rows } = await query<{ url_hostname_id: string }>(
     `/* syncDomainsWithDatabase:removeMemberships */
-        WITH page AS (
-          SELECT staged.domain, membership.id FROM tmp_domain_blacklist_removed_domains staged
-          LEFT JOIN blocklisted_domains membership ON membership.source_id = $1 AND membership.domain = staged.domain
-          WHERE staged.domain > $2
-          ORDER BY staged.domain
-          LIMIT $3
-        ), removed AS (
-          DELETE FROM blocklisted_domains target USING page WHERE target.id = page.id
-        )
-        SELECT max(domain) AS last_domain FROM page`,
-    [sourceId, after, batchSize],
+      WITH page AS (
+        SELECT id, url_hostname_id FROM tmp_domain_blacklist_removal_targets
+        WHERE url_hostname_id > $1
+        ORDER BY url_hostname_id
+        LIMIT $2
+      ), removed AS (
+        DELETE FROM blocklisted_domains target USING page WHERE target.id = page.id
+      )
+      SELECT url_hostname_id FROM page ORDER BY url_hostname_id DESC LIMIT 1`,
+    [after, batchSize],
   )
   return rows[0]!
 }

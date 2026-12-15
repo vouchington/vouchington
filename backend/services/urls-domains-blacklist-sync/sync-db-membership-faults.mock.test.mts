@@ -99,8 +99,8 @@ describe('blocklist membership faults', () => {
     await insertTestDomainBlacklist(kept, name)
     const persist = vi
       .spyOn(domainDiff, 'persistDomainDiff')
-      .mockImplementation(async (query, id, sourceType, domainsRemoved) => {
-        await persistDomainDiff(query, id, sourceType, domainsRemoved)
+      .mockImplementation(async (query, id, sourceType) => {
+        await persistDomainDiff(query, id, sourceType)
         throw new Error('persist failed')
       })
     try {

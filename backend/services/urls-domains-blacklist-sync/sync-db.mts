@@ -175,14 +175,13 @@ async function applyPreparedDomainDiff(
      SELECT COUNT(*)::text AS count FROM tmp_domain_blacklist_removed_domains`,
     [sourceId],
   )
-  const domainsRemoved = Number(removedRows[0]?.count ?? 0)
-  const persisted = await persistDomainDiff(query, sourceId, sourceType, domainsRemoved)
+  const persisted = await persistDomainDiff(query, sourceId, sourceType)
   const inlineHostnameIds = await enqueueChangedHostnameCaches(query)
   return {
     result: {
       skipped: false,
       domainsAdded: persisted.domainsAdded,
-      domainsRemoved,
+      domainsRemoved: Number(removedRows[0]?.count ?? 0),
     },
     inlineHostnameIds,
   }
