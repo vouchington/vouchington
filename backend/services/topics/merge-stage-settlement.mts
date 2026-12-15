@@ -12,7 +12,7 @@ export async function processTopicMergeSettlementStagePage(
   operation: TopicMergeOperationRow,
   limit: number,
 ): Promise<TopicMergeStagePageResult | null> {
-  const { source_topic_id: source, destination_topic_id: destination } = operation
+  const { destination_topic_id: destination } = operation
   const position = operation.stage_table_position
   const advance = (stage: TopicMergeOperationRow['stage']) => ({
     progress: nextTopicMergeStage(operation, stage),
@@ -105,16 +105,7 @@ export async function processTopicMergeSettlementStagePage(
     return advance('effects')
   }
   if (operation.stage === 'effects') {
-    const page = await processTopicMergeEffectsPage(
-      query,
-      operation.id,
-      source,
-      destination,
-      operation.requested_by_id,
-      position,
-      cursor,
-      limit,
-    )
+    const page = await processTopicMergeEffectsPage(query, operation, position, cursor, limit)
     return {
       progress: {
         ...operation,
