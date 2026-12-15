@@ -91,19 +91,40 @@ describe('RSS category story-post publication', () => {
     user = createdUser!
   })
 
-  it('captures a story scope when category insertion maps a topic', async () => {
+  it('keeps standalone item impacts separate from story impacts in a mixed category batch', async () => {
     const { itemIds, story } = await createStoryPostWithItems()
     const topic = await createTestTopic({ user })
     const alias = `rss-category-insert-${Math.random().toString(36).slice(2)}`
     await createTestTopicAliasForCategoryMapping({ alias, topicId: topic.id })
 
-    const jobs = await captureAddedPublicationEffectsForScope(story.id, () =>
-      upsertRssFeedItemCategories([{ rss_feed_item_id: itemIds[0]!, categories: [alias] }]),
+    const standaloneIds = await Promise.all(
+      [1, 2].map(index => {
+        const itemData = { title: alias, link: `https://example.com/${alias}-${index}` }
+        return insertTestRssFeedItem({
+          rssFeedId: feedId,
+          urlId,
+          guid: `${alias}-${index}`,
+          itemData,
+          contentSha256: sha256(itemData),
+        })
+      }),
     )
-    expect(jobs.flatMap(job => job.keys)).toContainEqual({
+    const jobs = await captureAddedPublicationEffectsForScopes([story.id, topic.id], () =>
+      upsertRssFeedItemCategories(
+        [itemIds[0]!, ...standaloneIds].map(id => ({ rss_feed_item_id: id, categories: [alias] })),
+      ),
+    )
+    expect(jobs.filter(job => job.scope.id === story.id).flatMap(job => job.keys)).toContainEqual({
       kind: 'impact_topic',
       uuidValue: topic.id,
     })
+    expect(jobs.filter(job => job.scope.id === topic.id).map(job => job.continuation)).toEqual(
+      expect.arrayContaining(
+        standaloneIds.map(id =>
+          expect.objectContaining({ kind: 'topic_merge_item_sources', subjectIds: [id] }),
+        ),
+      ),
+    )
   })
 
   it('retains category topic impacts for a story that has no discussion post', async () => {
