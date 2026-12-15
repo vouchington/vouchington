@@ -163,8 +163,8 @@ export async function judgePendingAttempts(
       if (!(await checkpointEvalJob(job, 600))) return false
     } finally {
       if (billed) {
-        await bgSession?.settle()
         await flushUsage(job, deps.recordUsage)
+        await bgSession?.settle()
       }
     }
   }
