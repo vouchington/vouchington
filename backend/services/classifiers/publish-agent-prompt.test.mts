@@ -64,7 +64,7 @@ describe('agent prompt publication', () => {
         selection: { provider: 'openai', model: 'gpt-6-luna' },
       })
       onTestFinished(
-        overrideDynamicConfigFieldsForTest(modelRoutingConfig, { [field]: 'claude/haiku:5.5' }),
+        overrideDynamicConfigFieldsForTest(modelRoutingConfig, { [field]: 'claude/haiku' }),
       )
       expect((await getActiveAgentPrompt(slug, query)).selection.model).toBe('claude-haiku-5-5')
       expect(await promptReceipt(query, agentSlug, before.promptVersionId)).toEqual({
