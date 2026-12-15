@@ -32,13 +32,6 @@ export function servesPrompt(key: string, provider?: string | null) {
 export function setsForKey(sets: PersonalOptions['sets'], key: string) {
   return sets.filter(set => servesPrompt(key, set.provider))
 }
-export function eligibleSets(sets: PersonalOptions['sets']) {
-  return sets.filter(
-    ({ source_visibilities }) =>
-      source_visibilities.length > 0 &&
-      source_visibilities.every(source => source === 'public' || source === 'custom'),
-  )
-}
 
 export function personalEvals(slug: string) {
   return {

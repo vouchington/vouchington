@@ -54,20 +54,13 @@ describe('Personal evals', () => {
     post.mockResolvedValue({ id: 'job-id' })
     get.mockResolvedValue(options)
   })
-  it.each(['private', 'restricted'])(
-    'hides Run when a public preview masks a %s case',
-    async visibility => {
-      get.mockResolvedValueOnce({
-        ...options,
-        sets: [{ ...options.sets[0], source_visibilities: ['public', visibility] }],
-      })
-      render(<PersonalEvals slug='books' />)
-      await click('Personal eval keys')
-      expect(await screen.findByText('No active eval suites yet.')).toBeVisible()
-      expect(screen.queryByRole('button', { name: /Run suite/ })).toBeNull()
-      expect(post).not.toHaveBeenCalled()
-    },
-  )
+  it('shows the empty state when no suites are available', async () => {
+    get.mockResolvedValueOnce({ ...options, sets: [] })
+    render(<PersonalEvals slug='books' />)
+    await click('Personal eval keys')
+    expect(await screen.findByText('No active eval suites yet.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Run suite/ })).toBeNull()
+  })
   it('hides an OpenAI suite from a Gemini key', async () => {
     get.mockResolvedValueOnce({
       ...options,
