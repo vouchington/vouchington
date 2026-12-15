@@ -95,7 +95,9 @@ describe('moderator evaluations', () => {
     }))
     render(await page())
     fireEvent.click(screen.getByRole('button', { name: /news ·/ }))
-    expect(await screen.findByText('Start full run')).toBeVisible()
+    const ready = () => waitFor(() => expect(screen.getByLabelText(/^Prompt/)).toBeEnabled())
+    await ready()
+    expect(screen.getByText('Start full run')).toBeEnabled()
     fill(/Source ID or text/, 'Unsaved case')
     expect(screen.getByText(/Run with openai/)).toBeEnabled()
     const older = {
@@ -122,10 +124,12 @@ describe('moderator evaluations', () => {
       ],
     })
     fireEvent.click(screen.getByText('More versions'))
-    await waitFor(() => expect(screen.getByText('More versions')).toBeEnabled())
+    await screen.findByText(/2026-01-05T/)
+    await ready()
     get.mockResolvedValueOnce(older)
     fireEvent.click(screen.getByText('More versions'))
     await waitFor(() => expect(screen.queryByText('More versions')).toBeNull())
+    await ready()
     expect(get).toHaveBeenCalledWith('/api/v1/evals', {
       searchParams: { setId: 's', versionBefore: 'recent', communityId: 'c' },
     })
@@ -144,6 +148,7 @@ describe('moderator evaluations', () => {
       .mockResolvedValueOnce(older)
     fireEvent.click(screen.getByText('Add case and run pilot'))
     await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Case added and pilot queued.'))
+    await ready()
     expect(screen.getByLabelText(/^Prompt/)).toHaveValue('older')
     fill(/^Prompt/, 'active')
     fill(/^Prompt/, 'older')
@@ -156,6 +161,7 @@ describe('moderator evaluations', () => {
         'Run queued. Refresh results to check for completion.',
       ),
     )
+    await ready()
     expect(screen.getByLabelText(/^Prompt/)).toHaveValue('older')
     expect(get).toHaveBeenCalledWith('/api/v1/evals', {
       searchParams: { communityId: 'c', setId: 's', versionId: 'older' },
