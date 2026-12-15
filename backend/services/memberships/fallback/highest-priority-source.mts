@@ -67,6 +67,7 @@ export async function getHighestPriorityFallbackSource(
             AND fn_membership_grant_remaining_duration(grant_row.id) >= INTERVAL '1 millisecond'
           )
         )
+      -- membership_plan_slugs declaration order must match plan-ranking.mts.
       ORDER BY product.plan DESC,
         CASE source.source_kind WHEN 'direct' THEN 3 WHEN 'admin_grant' THEN 2 ELSE 1 END DESC,
         date_trunc('milliseconds', source_state.effective_at) DESC, source.id DESC
