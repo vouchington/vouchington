@@ -41,7 +41,6 @@ updates:
         patterns:
           - '@jongleberry/*'
           - '@vouchington/*'
-          - 'coverage-check'
           - 'eslint-plugin-no-mistakes'
           - 'eslint-plugin-vouchington'
           - 'gh-pr-attach-screenshots'

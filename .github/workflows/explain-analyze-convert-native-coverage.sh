@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-pnpm exec coverage-check native-v8-to-lcov \
---v8-dir backend/scripts/explain-analyze/output/pruning-v8 \
---source-root "$GITHUB_WORKSPACE" \
---output backend/scripts/explain-analyze/output/retirement-coverage/lcov.info \
+pnpm exec c8 report --reporter lcovonly --extension .mts \
+--temp-directory backend/scripts/explain-analyze/output/pruning-v8 \
+--reports-dir backend/scripts/explain-analyze/output/retirement-coverage \
 --include 'backend/data-stores/psql/migration-runner/before-retire-monthly-partition.mts' \
 --include 'backend/data-stores/psql/migrate.mts' \
 --include 'backend/services/data-retention/cleanup-text-embeddings.mts' \

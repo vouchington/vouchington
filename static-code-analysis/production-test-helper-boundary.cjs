@@ -3,7 +3,7 @@
 // Production contracts belong in `api-contracts/`, never in `api-fixtures/`.
 // Runtime modules also never depend on `ci/**`; CI tooling is not production code.
 const helperPath = '(?:^|/)test-helpers(?:/|$)|^@voucha/test-helpers(?:/|$)'
-const configConsumers = '^ci/(?:write-coverage-scope|check-storybook-browser-optimize-deps)\\.mts$'
+const configConsumers = '^ci/(?:coverage-area-rules|check-storybook-browser-optimize-deps)\\.mts$'
 const fixturePath = '(?:^|/)api-fixtures(?:/|$)|^@voucha/api-fixtures(?:/|$)'
 const runtimeInner =
   'backend/(?:api|services|workers|data-stores|modules|agents|mcp|queues|entrypoints|config|service-registrations|worker-runtime|rss|md|types)/|ts-shared/|email-templates/|cloudflare-worker/|web/|lambdas/'

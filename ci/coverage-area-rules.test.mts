@@ -1,72 +1,59 @@
-import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-
-import { parse } from 'yaml'
+import picomatch from 'picomatch'
 import { describe, expect, it } from 'vitest'
+import { areaCoverageRules } from './coverage-area-rules.mts'
 
-import { areaCoverageRules, assertRuleOwners, coverageAreas } from './coverage-area-rules.mts'
+const areas = ['backend', 'web', 'tooling', 'lambdas', 'cloudflare-worker']
+const rules = areas.flatMap(area =>
+  areaCoverageRules(area, 'base', 'head').rules.map(rule => ({
+    area,
+    ...rule,
+    matches: picomatch(rule.include, { ignore: rule.exclude }),
+  })),
+)
 
-type Rule = { paths: string; patch_coverage_min: number; area?: string }
-type Rules = { rules: Rule[] } & Record<string, unknown>
-
-const repoRules = parse(readFileSync('.coverage-rules.yml', 'utf8')) as Rules
-
-describe('coverage-area-rules', () => {
-  it('gives every positive repository rule exactly one known owning area', () => {
-    expect(() => assertRuleOwners(repoRules)).not.toThrow()
-    const owners = new Set(repoRules.rules.flatMap(rule => (rule.area ? [rule.area] : [])))
-    expect([...owners].toSorted()).toEqual([...coverageAreas].toSorted())
-  })
-
-  it.each(coverageAreas)('keeps only %s-owned thresholds, in first-match order', area => {
-    const result = areaCoverageRules(repoRules, area)
-
-    expect(result.scope).toEqual(repoRules.scope)
-    expect(result.rules.map(rule => rule.paths)).toEqual(repoRules.rules.map(rule => rule.paths))
-    expect(result.rules).toEqual(
-      repoRules.rules.map(rule => ({
-        paths: rule.paths,
-        patch_coverage_min: rule.area === area ? rule.patch_coverage_min : 0,
-      })),
-    )
-  })
-
-  it('lets a narrower rule owned by another area shadow a broader owned rule', () => {
-    const config = {
-      rules: [
-        { paths: 'lambdas/dev-server.mts', patch_coverage_min: 100, area: 'tooling' },
-        { paths: 'lambdas/**', patch_coverage_min: 100, area: 'lambdas' },
-      ],
-    }
-
-    expect(areaCoverageRules(config, 'lambdas').rules).toEqual([
-      { paths: 'lambdas/dev-server.mts', patch_coverage_min: 0 },
-      { paths: 'lambdas/**', patch_coverage_min: 100 },
+describe('PR patch coverage', () => {
+  it.each([
+    ['backend/api/handler.mts', 'backend', 95],
+    ['email-templates/welcome.tsx', 'backend', 100],
+    ['web/components/card.tsx', 'web', 80],
+    ['web/lib/api/client.ts', 'web', 100],
+    ['cloudflare-worker/index.mts', 'cloudflare-worker', 100],
+    ['lambdas/image-resize/main.mts', 'lambdas', 100],
+    ['lambdas/dev-server.mts', 'tooling', 100],
+    ['cloudflare-worker/scripts/wrangler/runtime.mts', 'tooling', 100],
+    ['ts-shared/utils/index.mts', 'tooling', 100],
+  ] as const)('checks %s in exactly one pool', (path, area, min) => {
+    expect(rules.filter(rule => rule.matches(path))).toMatchObject([
+      {
+        area,
+        rule: 'coverage-patch',
+        options: {
+          base: 'base',
+          head: 'head',
+          aggregate: 'diff',
+          min,
+          ignoreWhitespaceEol: true,
+          lcovFiles: ['coverage-artifacts/**/lcov.info'],
+        },
+      },
     ])
   })
 
   it.each([
-    ['a positive rule without an area', { paths: 'web/**', patch_coverage_min: 80 }],
-    [
-      'a positive rule with an unknown area',
-      { paths: 'web/**', patch_coverage_min: 80, area: 'docs' },
-    ],
-    ['a zero rule with an area', { paths: 'web/mocks/**', patch_coverage_min: 0, area: 'web' }],
-  ])('rejects %s', (_label, rule) => {
-    expect(() => areaCoverageRules({ rules: [rule] }, 'web')).toThrow(rule.paths)
+    'web/storybook/story.tsx',
+    'backend/scripts/check.mts',
+    'backend/dev.mts',
+    'backend/api/handler.test.mts',
+    'web/components/test-helpers/setup.ts',
+    'lambdas/image-resize/scripts/build.mts',
+    'web/types.d.ts',
+    'web/README.md',
+    'static-code-analysis/rule.mts',
+  ])('exempts %s', path => {
+    expect(rules.filter(rule => rule.matches(path))).toEqual([])
   })
 
-  it('prints the area rules as YAML and rejects an unknown area on the CLI', () => {
-    const printed = spawnSync(process.execPath, ['ci/coverage-area-rules.mts', 'lambdas'], {
-      encoding: 'utf8',
-    })
-    expect(printed.status).toBe(0)
-    expect(parse(printed.stdout)).toEqual(areaCoverageRules(repoRules, 'lambdas'))
-
-    const rejected = spawnSync(process.execPath, ['ci/coverage-area-rules.mts', 'docs'], {
-      encoding: 'utf8',
-    })
-    expect(rejected.status).toBe(2)
-    expect(rejected.stdout).toBe('')
+  it('rejects an unknown owner', () => {
+    expect(() => areaCoverageRules('docs', 'base', 'head')).toThrow('Unknown coverage area')
   })
 })

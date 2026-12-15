@@ -16,7 +16,6 @@ module.exports = {
       from: { pathNot: '^(vitest\\.config|test-helpers/vitest-config/|cloudflare-worker/)' },
       to: {
         couldNotResolve: true,
-        pathNot: '^coverage-check$',
       },
     },
     {
