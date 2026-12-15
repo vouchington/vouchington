@@ -69,18 +69,25 @@ type RequestCountRow = { classifier: string; total: number }
 
 async function readClassifierRequestCounts(
   window: ClassifierUsageWindow,
+  counts: RequestCountRow[] = [],
+  limit = getClassifierRunsWorkLimit('discovery_page_size'),
 ): Promise<Record<string, number>> {
   assertClassifierUsageWindow(window)
+  // Page the unique slugs after aggregation so each total covers the entire window.
+  const after = counts.at(-1)?.classifier ?? null
   // The report tolerates replica lag because it summarizes a closed time window.
   const { rows } = await read<RequestCountRow>(sql`/* readClassifierRequestCounts */
     SELECT classifier.slug AS classifier, count(*)::int AS total
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- aggregate every request in the validated UUIDv7 report window so classifier totals remain exact
     FROM classifier_run_requests request
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- each windowed request joins one classifier by primary key to include its slug in exact totals
     JOIN classifiers classifier ON classifier.id = request.classifier_id
     WHERE request.id >= ${getMinUuidv7ForDate(window.from)}
       AND request.id < ${getMinUuidv7ForDate(window.to)}
+      AND (${after}::text IS NULL OR classifier.slug > ${after})
     GROUP BY classifier.slug
+    ORDER BY classifier.slug
+    LIMIT ${limit}
   `)
-  return Object.fromEntries(rows.map(row => [row.classifier, row.total]))
+  counts.push(...rows)
+  if (rows.length === limit) return readClassifierRequestCounts(window, counts, limit)
+  return Object.fromEntries(counts.map(row => [row.classifier, row.total]))
 }
