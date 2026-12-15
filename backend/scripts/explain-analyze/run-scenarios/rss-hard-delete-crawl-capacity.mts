@@ -27,7 +27,6 @@ export async function runRssHardDeleteCrawlCapacityScenario(): Promise<void> {
     const first = ids[0]!
     const last = ids.at(-1)!
     registerScenarioContract(scenario, {
-      allowEmptyResult: true,
       expectations: [
         { kind: 'maxProcessedRows', relation: 'rss_feed_crawls', max: limit, captureIndex: 1 },
       ],
