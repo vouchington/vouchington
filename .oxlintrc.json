@@ -1294,6 +1294,17 @@
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
+      "files": ["**/backend/entrypoints/api/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["**/backend/entrypoints/api/serve*.mts"],
+      "rules": {
+        // The mounted GlideMQ dashboard reads its prefix-free URL from the live Node request stream.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["req"] }]
+      }
+    },
+    {
       "files": ["**/backend/services/data-retention/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

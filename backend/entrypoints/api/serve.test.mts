@@ -1,58 +1,53 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { registerProductionApiShutdownCallbacks } from './shutdown.mts'
 
 type AsyncCallback = () => Promise<void>
 
 describe('api serve shutdown callbacks', () => {
   it('wires production shutdown callbacks through native server-close methods', async () => {
-    const events: string[] = []
-    const shutdownCallbacks: AsyncCallback[] = []
+    const record = vi.fn<(event: string) => void>()
+    const addShutdownCallback = vi.fn<(callback: AsyncCallback) => number>().mockReturnValue(1)
     let drainCallback: AsyncCallback | undefined
     const server = {
       close: (callback: (error?: Error) => void) => {
-        events.push('close')
+        record('close')
         callback()
       },
       closeIdleConnections: () => {
-        events.push('closeIdleConnections')
+        record('closeIdleConnections')
       },
       closeAllConnections: () => {
-        events.push('closeAllConnections')
+        record('closeAllConnections')
       },
     } as unknown as Parameters<typeof registerProductionApiShutdownCallbacks>[0]
 
     registerProductionApiShutdownCallbacks(server, {
-      addShutdownCallback: callback => {
-        shutdownCallbacks.push(callback)
-        return shutdownCallbacks.length
-      },
+      addShutdownCallback,
       addDrainCallback: callback => {
         drainCallback = callback
         return 2
       },
       beginNativeShutdown: () => {
-        events.push('begin-native-shutdown')
+        record('begin-native-shutdown')
       },
       waitForNativeDrain: () => {
-        events.push('wait-for-native-drain')
+        record('wait-for-native-drain')
         return Promise.resolve()
       },
       log: () => {},
     })
 
-    expect(shutdownCallbacks).toHaveLength(1)
+    expect(addShutdownCallback).toHaveBeenCalledOnce()
     expect(drainCallback).toBeDefined()
 
-    for (const callback of shutdownCallbacks) {
-      await callback()
-    }
+    await addShutdownCallback.mock.calls[0]![0]()
     await drainCallback!()
 
     // `close`'s callback fires synchronously above (simulating an immediate, no-sockets
     // drain), but the Promise it resolves only settles as a microtask — so `closeIdleConnections`
     // still runs before `terminateHttpServer`'s awaited promise continues. The forced
     // `closeAllConnections()` fallback is on an unref'd real timer and never fires here.
-    expect(events).toEqual([
+    expect(record.mock.calls.map(([event]) => event)).toEqual([
       'close',
       'closeIdleConnections',
       'begin-native-shutdown',
@@ -61,7 +56,7 @@ describe('api serve shutdown callbacks', () => {
   })
 
   it('propagates a server.close error as a rejected terminate call', async () => {
-    const shutdownCallbacks: AsyncCallback[] = []
+    const addShutdownCallback = vi.fn<(callback: AsyncCallback) => number>().mockReturnValue(1)
     const closeError = new Error('close failed')
     const server = {
       close: (callback: (error?: Error) => void) => {
@@ -72,17 +67,14 @@ describe('api serve shutdown callbacks', () => {
     } as unknown as Parameters<typeof registerProductionApiShutdownCallbacks>[0]
 
     registerProductionApiShutdownCallbacks(server, {
-      addShutdownCallback: callback => {
-        shutdownCallbacks.push(callback)
-        return shutdownCallbacks.length
-      },
+      addShutdownCallback,
       addDrainCallback: () => 2,
       beginNativeShutdown: () => {},
       waitForNativeDrain: () => Promise.resolve(),
       log: () => {},
     })
 
-    expect(shutdownCallbacks).toHaveLength(1)
-    await expect(shutdownCallbacks[0]!()).rejects.toThrow(closeError)
+    expect(addShutdownCallback).toHaveBeenCalledOnce()
+    await expect(addShutdownCallback.mock.calls[0]![0]()).rejects.toThrow(closeError)
   })
 })

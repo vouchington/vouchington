@@ -1,3 +1,4 @@
+import { text } from 'node:stream/consumers'
 import { createServer, request as httpRequest, type Server } from 'node:http'
 import { describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SSE_CYCLE_DURATION_MS } from '@modules/sse-lifecycle'
@@ -25,13 +26,8 @@ describe('glidemq dashboard SSE cycle mount', () => {
       const req = httpRequest({ hostname: '127.0.0.1', port, path: '/api/events' }, response => {
         expect(response.statusCode).toBe(200)
         expect(response.headers['content-type']).toContain('text/event-stream')
-        const chunks: Buffer[] = []
-        response.on('data', chunk => {
-          chunks.push(Buffer.from(chunk))
-          firstChunk.resolve()
-        })
-        response.on('end', () => body.resolve(Buffer.concat(chunks).toString('utf8')))
-        response.on('error', body.reject)
+        response.once('data', () => firstChunk.resolve())
+        body.resolve(text(response))
       })
       req.on('error', body.reject)
       req.end()

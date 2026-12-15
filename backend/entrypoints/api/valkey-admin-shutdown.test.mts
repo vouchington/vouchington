@@ -36,16 +36,7 @@ function makeRuntime(): ValkeyAdminRuntime {
 }
 
 function makeIO() {
-  const stdout: string[] = []
-  const stderr: string[] = []
-  return {
-    stdout,
-    stderr,
-    io: {
-      stdout: (value: string) => stdout.push(value),
-      stderr: (value: string) => stderr.push(value),
-    },
-  }
+  return { stdout: vi.fn<(value: string) => void>(), stderr: vi.fn<(value: string) => void>() }
 }
 
 describe('Valkey admin result and shutdown contract', () => {
@@ -59,17 +50,17 @@ describe('Valkey admin result and shutdown contract', () => {
         ['diagnose'],
         { ENVIRONMENT: 'staging' },
         async () => runtime,
-        output.io,
+        output,
       ),
     ).toBe(1)
-    expect(output.stdout).toHaveLength(1)
-    expect(JSON.parse(output.stdout[0]!)).toMatchObject({
+    expect(output.stdout).toHaveBeenCalledOnce()
+    expect(JSON.parse(output.stdout.mock.calls[0]![0])).toMatchObject({
       schemaVersion: 1,
       operation: 'diagnose',
       environment: 'staging',
       ...DIAGNOSTIC_RESULT,
     })
-    expect(output.stderr).toEqual(['Valkey admin operation failed'])
+    expect(output.stderr).toHaveBeenCalledExactlyOnceWith('Valkey admin operation failed')
   })
 
   it('prevents operation result fields from overriding the evidence envelope', async () => {
@@ -89,11 +80,11 @@ describe('Valkey admin result and shutdown contract', () => {
         ['diagnose'],
         { ENVIRONMENT: 'staging' },
         async () => runtime,
-        output.io,
+        output,
         () => new Date('2026-08-01T12:00:00.000Z'),
       ),
     ).toBe(0)
-    expect(JSON.parse(output.stdout[0]!)).toMatchObject({
+    expect(JSON.parse(output.stdout.mock.calls[0]![0])).toMatchObject({
       schemaVersion: 1,
       operation: 'diagnose',
       environment: 'staging',
@@ -109,18 +100,18 @@ describe('Valkey admin result and shutdown contract', () => {
     runtime.shutdown = async () => {
       shutdown = true
     }
-    const stderr: string[] = []
+    const stderr = vi.fn<(value: string) => void>()
 
     expect(
       await runValkeyAdminCommand(['diagnose'], { ENVIRONMENT: 'staging' }, async () => runtime, {
         stdout() {
           outputFailure.throw(undefined)
         },
-        stderr: value => stderr.push(value),
+        stderr,
       }),
     ).toBe(1)
     expect(shutdown).toBe(true)
-    expect(stderr).toEqual(['Valkey admin operation failed'])
+    expect(stderr).toHaveBeenCalledExactlyOnceWith('Valkey admin operation failed')
   })
 
   it('shuts down data stores initialized before runtime loading fails', async () => {
@@ -137,12 +128,12 @@ describe('Valkey admin result and shutdown contract', () => {
           })
           throw new Error('runtime initialization failed')
         },
-        output.io,
+        output,
       ),
     ).toBe(1)
     expect(shutdown).toBe(true)
-    expect(output.stdout).toEqual([])
-    expect(output.stderr).toEqual(['Valkey admin operation failed'])
+    expect(output.stdout).not.toHaveBeenCalled()
+    expect(output.stderr).toHaveBeenCalledExactlyOnceWith('Valkey admin operation failed')
   })
 
   it('cancels during partial runtime initialization without starting the operation', async () => {
@@ -167,7 +158,7 @@ describe('Valkey admin result and shutdown contract', () => {
           await runtimeImport.promise
           return runtime
         },
-        output.io,
+        output,
         undefined,
         cancellation.signal,
       )
@@ -181,8 +172,8 @@ describe('Valkey admin result and shutdown contract', () => {
       expect(runtimeShutdown).toHaveBeenCalledOnce()
       expect(partialShutdown).not.toHaveBeenCalled()
       expect(standardShutdown).not.toHaveBeenCalled()
-      expect(output.stdout).toEqual([])
-      expect(output.stderr).toEqual(['Valkey admin operation failed'])
+      expect(output.stdout).not.toHaveBeenCalled()
+      expect(output.stderr).toHaveBeenCalledExactlyOnceWith('Valkey admin operation failed')
     } finally {
       cancellation.dispose()
     }
@@ -199,7 +190,7 @@ describe('Valkey admin result and shutdown contract', () => {
       ['diagnose'],
       { ENVIRONMENT: 'staging' },
       async () => runtime,
-      makeIO().io,
+      makeIO(),
       undefined,
       cancellation.signal,
     )
@@ -207,7 +198,7 @@ describe('Valkey admin result and shutdown contract', () => {
       ['flush', 'blooms', '--confirm', 'FLUSH staging VALKEY blooms'],
       { ENVIRONMENT: 'staging' },
       async () => runtime,
-      makeIO().io,
+      makeIO(),
       undefined,
       cancellation.signal,
     )
@@ -215,7 +206,7 @@ describe('Valkey admin result and shutdown contract', () => {
       ['flush', 'queues', '--confirm', 'FLUSH staging VALKEY queues'],
       { ENVIRONMENT: 'staging' },
       async () => runtime,
-      makeIO().io,
+      makeIO(),
       undefined,
       cancellation.signal,
     )
@@ -252,7 +243,7 @@ describe('Valkey admin result and shutdown contract', () => {
         ['diagnose'],
         { ENVIRONMENT: 'staging' },
         async () => runtime,
-        output.io,
+        output,
         undefined,
         cancellation.signal,
       )
@@ -262,7 +253,7 @@ describe('Valkey admin result and shutdown contract', () => {
       cancellation.abort(new Error('cancelled during operation'))
       await Promise.resolve()
       expect(runtimeShutdown).not.toHaveBeenCalled()
-      expect(output.stdout).toEqual([])
+      expect(output.stdout).not.toHaveBeenCalled()
 
       if (settlement === 'resolves') operation.resolve(DIAGNOSTIC_RESULT)
       else operation.reject(new Error('operation stopped after cancellation'))
@@ -275,13 +266,13 @@ describe('Valkey admin result and shutdown contract', () => {
       })
       await Promise.resolve()
       expect(settled).toBe(false)
-      expect(output.stdout).toEqual([])
+      expect(output.stdout).not.toHaveBeenCalled()
 
       shutdown.resolve()
       await expect(command).resolves.toBe(1)
       expect(runtimeShutdown).toHaveBeenCalledOnce()
-      expect(output.stdout).toEqual([])
-      expect(output.stderr).toEqual(['Valkey admin operation failed'])
+      expect(output.stdout).not.toHaveBeenCalled()
+      expect(output.stderr).toHaveBeenCalledExactlyOnceWith('Valkey admin operation failed')
     },
   )
 })

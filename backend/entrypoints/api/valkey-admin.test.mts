@@ -24,62 +24,59 @@ const DIAGNOSTIC_RESULT = {
   },
 }
 
-function makeRuntime(events: string[], operationError?: Error): ValkeyAdminRuntime {
+function makeRuntime(record: (event: string) => void, operationError?: Error): ValkeyAdminRuntime {
   return {
     async diagnose() {
-      events.push('diagnose')
+      record('diagnose')
       if (operationError) throw operationError
       return DIAGNOSTIC_RESULT
     },
     async flushConcern(concern, opts) {
-      events.push(`flush:${concern}:${opts.force}`)
+      record(`flush:${concern}:${opts.force}`)
       if (operationError) throw operationError
       return { concern, keysRemoved: 3 }
     },
     async flushQueues() {
-      events.push('flush:queues')
+      record('flush:queues')
       if (operationError) throw operationError
       return { concern: 'queues', keysRemoved: null }
     },
     async shutdown() {
-      events.push('shutdown')
+      record('shutdown')
     },
   }
 }
 
 function makeIO() {
-  const stdout: string[] = []
-  const stderr: string[] = []
+  const stdout = vi.fn<(value: string) => void>()
+  const stderr = vi.fn<(value: string) => void>()
   return {
-    stdout,
-    stderr,
-    io: {
-      stdout(value: string) {
-        stdout.push(value)
-      },
-      stderr(value: string) {
-        stderr.push(value)
-      },
+    get stdout() {
+      return stdout.mock.calls.map(([value]) => value)
     },
+    get stderr() {
+      return stderr.mock.calls.map(([value]) => value)
+    },
+    io: { stdout, stderr },
   }
 }
 
 async function runCommand(
   argv: Parameters<typeof runValkeyAdminCommand>[0],
   env: Parameters<typeof runValkeyAdminCommand>[1],
-  events: string[] = [],
 ) {
+  const record = vi.fn<(event: string) => void>()
   const output = makeIO()
   const exitCode = await runValkeyAdminCommand(
     argv,
     env,
     async () => {
-      events.push('load')
-      return makeRuntime(events)
+      record('load')
+      return makeRuntime(record)
     },
     output.io,
   )
-  return { ...output, exitCode, events }
+  return { ...output, exitCode, events: record.mock.calls.map(([event]) => event) }
 }
 
 async function expectRejectedCommand(
@@ -101,7 +98,7 @@ describe('Valkey admin command', () => {
       {},
       async () => {
         loads += 1
-        return makeRuntime([])
+        return makeRuntime(vi.fn())
       },
       output.io,
     )
@@ -142,8 +139,8 @@ describe('Valkey admin command', () => {
     const stdout = vi.spyOn(console, 'log').mockImplementation(() => {})
     const stderr = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
-      expect(await runValkeyAdminCommand(['--help'], {}, async () => makeRuntime([]))).toBe(0)
-      expect(await runValkeyAdminCommand([], {}, async () => makeRuntime([]))).toBe(2)
+      expect(await runValkeyAdminCommand(['--help'], {}, async () => makeRuntime(vi.fn()))).toBe(0)
+      expect(await runValkeyAdminCommand([], {}, async () => makeRuntime(vi.fn()))).toBe(2)
       expect(stdout).toHaveBeenCalledOnce()
       expect(stderr).toHaveBeenCalledOnce()
     } finally {
@@ -220,15 +217,15 @@ describe('Valkey admin command', () => {
   })
 
   it('writes one schema-version 1 diagnose JSON document before shutting down quietly', async () => {
-    const events: string[] = []
+    const record = vi.fn<(event: string) => void>()
     const output = makeIO()
     const exitCode = await runValkeyAdminCommand(
       ['diagnose'],
       { ENVIRONMENT: 'staging' },
-      async () => makeRuntime(events),
+      async () => makeRuntime(record),
       {
         stdout(value) {
-          events.push('stdout')
+          record('stdout')
           output.io.stdout(value)
         },
         stderr: output.io.stderr,
@@ -237,7 +234,7 @@ describe('Valkey admin command', () => {
     )
 
     expect(exitCode).toBe(0)
-    expect(events).toEqual(['diagnose', 'stdout', 'shutdown'])
+    expect(record.mock.calls.map(([event]) => event)).toEqual(['diagnose', 'stdout', 'shutdown'])
     expect(output.stderr).toEqual([])
     expect(output.stdout).toHaveLength(1)
     expect(JSON.parse(output.stdout[0]!)).toEqual({
@@ -278,21 +275,21 @@ describe('Valkey admin command', () => {
   })
 
   it('returns exit code 1, writes only stderr, and still shuts down after an operational failure', async () => {
-    const events: string[] = []
+    const record = vi.fn<(event: string) => void>()
     const output = makeIO()
     const exitCode = await runValkeyAdminCommand(
       ['diagnose'],
       { ENVIRONMENT: 'production' },
       async () =>
         makeRuntime(
-          events,
+          record,
           new Error('Unable to connect to rediss://admin:secret@valkey.voucha.ai:6380/0'),
         ),
       output.io,
     )
 
     expect(exitCode).toBe(1)
-    expect(events).toEqual(['diagnose', 'shutdown'])
+    expect(record.mock.calls.map(([event]) => event)).toEqual(['diagnose', 'shutdown'])
     expect(output.stdout).toEqual([])
     expect(output.stderr).toEqual(['Valkey admin operation failed'])
     expect(output.stderr.join('\n')).not.toContain('admin:secret')
