@@ -372,6 +372,7 @@ ON url_crawl_states (
   (COALESCE(last_fetch_succeeded_at, '-infinity'::timestamptz)),
   url_id
 )
+INCLUDE (last_fetch_succeeded_at)
 WHERE last_fetch_failed_at IS NULL
   OR last_fetch_failed_at < last_fetch_succeeded_at;
 

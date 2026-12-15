@@ -26,7 +26,6 @@ export const OVERSIZED_GATED_TABLES = {
   rss_feed_item_sources: 80000,
   rss_feed_items: 92000,
   topics: 53000,
-  url_crawl_states: 35000,
   url_hostnames: 538000,
   urls: 73000,
 }
@@ -96,7 +95,6 @@ export const SAMPLE_CONTRIBUTORS: Readonly<
     'posts-moderation',
     'topics-retention',
   ],
-  url_crawl_states: ['feeds-search'],
   url_hostnames: ['embeddings-capacity', 'notifications-memberships'],
   urls: ['feeds-search', 'topics-retention'],
 }

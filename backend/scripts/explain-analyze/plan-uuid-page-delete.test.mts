@@ -72,7 +72,11 @@ describe('keyed writes', () => {
       Plans: [{ 'Node Type': 'Result' }],
     }
     const update = { ...target, Operation: 'Update', Plans: [scan] }
-    function check(operation: 'Insert' | 'Update', node: Record<string, unknown>) {
+    function check(
+      operation: 'Insert' | 'Update',
+      node: Record<string, unknown>,
+      nestedUpdate?: true,
+    ) {
       return gatedRelationReads(capture(name, node), {
         expectations: [
           { kind: 'maxProcessedRows', relation, max: 4 },
@@ -81,7 +85,7 @@ describe('keyed writes', () => {
             relation,
             index,
             keys: ['id'],
-            keyedWrite: { name, operation },
+            keyedWrite: { name, operation, nestedUpdate },
           },
         ],
       })
@@ -90,6 +94,12 @@ describe('keyed writes', () => {
     expect(() => check('Insert', { ...insert, 'Conflict Arbiter Indexes': [] })).toThrow(index)
     expect(() => check('Insert', { ...insert, Plans: [scan] })).toThrow(index)
     expect(check('Update', update)).toEqual([])
+    const nested = { 'Node Type': 'CTE Scan', Plans: [update] }
+    expect(check('Update', nested, true)).toEqual([])
+    expect(() => check('Update', nested)).toThrow('expected Update')
+    expect(() =>
+      check('Update', { ...nested, Plans: [update, { ...scan, 'Index Cond': '(id > $1)' }] }, true),
+    ).toThrow(index)
     expect(() => check('Update', { ...update, Plans: [] })).toThrow(index)
     expect(() =>
       check('Update', { ...update, Plans: [scan, { ...scan, 'Index Cond': '(id > $1)' }] }),

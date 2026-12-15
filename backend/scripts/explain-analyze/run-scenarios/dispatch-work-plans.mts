@@ -1,3 +1,4 @@
+import { crawlStateByUrl, crawlStateLane } from '../crawl-state-indexes.mts'
 import {
   fetchRetryConfig,
   FETCH_RETRY_INTERVAL_DEFAULT_MS,
@@ -33,6 +34,7 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
     registerScenarioContract('dispatch-hostname-url-selectivity', {
       seededRows: crawl.seededRows,
       expectations: [
+        crawlStateLane('healthy'),
         { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_healthy'] },
         { kind: 'maxBitmapIndexRows', max: 1005 },
         { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 1005 },
@@ -43,6 +45,7 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
     registerScenarioContract('dispatch-hostname-url-failing-selectivity', {
       seededRows: crawl.seededRows,
       expectations: [
+        crawlStateLane('failing'),
         { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_failing'] },
         { kind: 'maxBitmapIndexRows', max: 105 },
         { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 105 },
@@ -59,6 +62,7 @@ export async function runDispatchWorkPlanScenarios(): Promise<void> {
       registerScenarioContract(id, {
         seededRows: crawl.seededRows,
         expectations: [
+          crawlStateByUrl,
           { kind: 'usesIndexes', indexes: ['url_crawl_states_pkey', 'urls_pkey'] },
           { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 1100 },
           { kind: 'maxProcessedRows', relation: 'urls', max: 60 },

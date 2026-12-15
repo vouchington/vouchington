@@ -20,6 +20,7 @@ export interface BoundedIndexRead {
     name: string
     operation: 'Insert' | 'Update' | 'InsertFromOwner'
     plainInsert?: true
+    nestedUpdate?: true
   }
   /** These statements must probe the index in every mode. Siblings must omit the relation. */
   lookupQueries?: readonly [string, ...string[]]
@@ -89,8 +90,9 @@ export function indexReadsToCheck(
   }
   const write = expectation.keyedWrite
   if (write && extractQueryName(result.query_text) === write.name) {
-    const target = nodes[0]
     const fromOwner = write.operation === 'InsertFromOwner'
+    // A data-modifying CTE can update a different relation from the statement root.
+    const target = write.operation === 'Update' && write.nestedUpdate ? reads[0] : nodes[0]
     if (
       target?.['Node Type'] !== 'ModifyTable' ||
       target !== reads[0] ||
