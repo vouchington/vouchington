@@ -1356,6 +1356,9 @@ importers:
       '@modules/structured-decisions':
         specifier: workspace:^
         version: link:../modules/structured-decisions
+      '@services/embeddings':
+        specifier: workspace:^
+        version: link:../services/embeddings
       '@services/openai-agents':
         specifier: workspace:^
         version: link:../services/openai-agents
