@@ -150,7 +150,7 @@ describe('story choice eval case capture and edits (real PG)', () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId } = await createClassifierFixture()
-    const promptVersionId = await createEvalPrompt(storyClassifierId, 'openai', {
+    const promptVersionId = await createEvalPrompt(storyClassifierId, 'openai', undefined, {
       lower: 0.65,
       upper: 0.95,
     })

@@ -9,7 +9,7 @@ import { selectStoryChoiceKey } from '@services/stories'
 import { storyChoiceOutputBudget } from '@services/evals/topic-budget'
 import type { GenerateJsonRequest } from '@vouchington/ai/providers'
 import { decodeAnswer, type StructuredDecisionRequest } from '@vouchington/ai/structured-decisions'
-import { schema } from './classifier-scores.mts'
+import { schema } from './classifier-schemas.mts'
 import type { EvalSnapshot } from './render.mts'
 
 const PROBABILITY_SUM_TOLERANCE = 0.01

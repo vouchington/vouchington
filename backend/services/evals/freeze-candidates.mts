@@ -1,4 +1,5 @@
 import assert from 'http-assert'
+import type { ClassifierCandidateInput, ScoreCriterion } from './case-candidates.mts'
 import type { DirectSource } from './case-source.mts'
 import type { PlannedCase } from './run-types.mts'
 import { storyChoiceOutputBudget, topicOutputBudget } from './topic-budget.mts'
@@ -22,11 +23,13 @@ export type CaseInput = {
   forbiddenLabels?: readonly string[]
   priority: PlannedCase['priority']
   required: boolean
-  candidates?: (StoryChoiceCandidate | (Snapshot & { key: string }))[]
+  candidates?: (ClassifierCandidateInput | StoryChoiceCandidate)[]
 }
 
 export type FrozenCandidateSnapshot = (StoryChoiceCandidate & {
   topicRole?: 'acceptable' | 'forbidden'
+  candidateId?: string
+  criteria?: ScoreCriterion[]
 })[]
 
 export type TopicCapture = (

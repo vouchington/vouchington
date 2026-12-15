@@ -22,7 +22,7 @@ async function createRunSuite(provider: 'openai' | 'anthropic' | 'gemini') {
   onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
   const admin = await createTestUser({ administrator: true })
   const { storyClassifierId } = await createClassifierFixture()
-  const promptVersionId = await createEvalPrompt(storyClassifierId, provider, {
+  const promptVersionId = await createEvalPrompt(storyClassifierId, provider, undefined, {
     lower: 0.65,
     upper: 0.95,
   })
