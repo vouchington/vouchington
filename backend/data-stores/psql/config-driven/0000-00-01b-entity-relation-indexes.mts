@@ -108,6 +108,10 @@ CREATE INDEX IF NOT EXISTS idx_relation__post__related__url__subject__best_posit
 ON relation__post__related__url (subject_id, votes_score_sort DESC, created_at DESC, object_id DESC)
 WHERE deleted_at IS NULL AND votes_score_net > 0;
 
+CREATE INDEX IF NOT EXISTS idx_relation__post__related__url__subject__recovery
+ON relation__post__related__url (subject_id, id) INCLUDE (object_id)
+WHERE deleted_at IS NULL AND votes_score_net > 0;
+
 CREATE INDEX IF NOT EXISTS idx_relation__post__related__url__subject__projection_source
 ON relation__post__related__url (subject_id, created_by_id, object_id)
 WHERE deleted_at IS NULL;

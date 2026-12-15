@@ -38,6 +38,8 @@ export const backgroundWorkRegistryEntries7 = {
       topic_walk_row_cap:
         'Maximum sort-index rows one topic-filtered post search page inspects before it returns a continuation cursor.',
       max_posts_per_url: 'Most related posts shown for each RSS feed item URL.',
+      recovery_related_url_page_size:
+        'Number of related URLs processed per page during post creation recovery.',
       review_succession_candidate_page_size:
         'Review succession candidate page size for posts processing.',
     },

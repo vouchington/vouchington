@@ -6,6 +6,7 @@ import type { QueryOptions } from '@data-stores/psql/types'
 import type { PrivateUser } from '@services/users/types'
 import { writeEntityRelations } from '@services/entity-relations/write-relations'
 import { getEntityRelationMetadataOrThrow } from '@services/entity-relations/metadata'
+import { getPostsWorkLimit } from '../work-limits.mts'
 import sql from 'sql-template-strings'
 
 export async function getPostRecoverySourceUrlIds(
@@ -25,22 +26,38 @@ export async function getPostRecoverySourceUrlIds(
   return creationSourceUrlId ? [creationSourceUrlId] : []
 }
 
+type RelatedUrlRow = { id: string; object_id: string }
+
 export async function getPostRelatedUrlIds(
   postId: string,
   options: QueryOptions = {},
 ): Promise<string[]> {
   const runQuery = options.readOnly === false ? write : read
-  const { rows } = await runQuery<{ object_id: string }>(
-    sql`/* getPostRelatedUrlIds */
-      SELECT object_id
-      -- no-mistakes-disable-next-line postgres-bounded-statements: post-created recovery needs every current positive related URL to replay all recovery effects, including URL changes after creation; new active rows are bounded by the post_related_url write cap (hard maximum 10000), while retained preexisting over-cap rows must also receive every effect, so truncation would skip effects
-      FROM relation__post__related__url
-      WHERE subject_id = ${postId}
-        AND deleted_at IS NULL
-        AND votes_score_net > 0`,
-    options,
-  )
-  return rows.map(row => row.object_id)
+  // Descend by relation UUIDv7 so newer links do not extend this post's recovery.
+  const pageSize = getPostsWorkLimit('recovery_related_url_page_size')
+  const ids: string[] = []
+  let beforeId = 'ffffffff-ffff-ffff-ffff-ffffffffffff'
+  while (true) {
+    // oxlint-disable-next-line no-await-in-loop -- the last relation id determines the next page
+    const { rows }: { rows: RelatedUrlRow[] } = await runQuery<RelatedUrlRow>(
+      sql`/* getPostRelatedUrlIds */
+        SELECT id, object_id
+        FROM relation__post__related__url
+        WHERE subject_id = ${postId}
+          AND deleted_at IS NULL
+          AND votes_score_net > 0
+          -- The tuple favors the post-scoped index over the global id index. The scalar
+          -- bound lets PostgreSQL seek directly to the next id within this post.
+          AND id < ${beforeId}::uuid
+          AND (subject_id, id) < (${postId}::uuid, ${beforeId}::uuid)
+        ORDER BY id DESC
+        LIMIT ${pageSize + 1}`,
+      options,
+    )
+    ids.push(...rows.slice(0, pageSize).map(row => row.object_id))
+    if (rows.length <= pageSize) return ids
+    beforeId = rows[pageSize - 1]!.id
+  }
 }
 
 export async function persistPostSourceUrlRelation(
