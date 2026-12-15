@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { ExplainResult } from '@vouchington/explain-plan'
+import { collectPlanNodes, type ExplainResult } from '@vouchington/explain-plan'
 import { registerScenarioContract } from './plan-expectations.mts'
-import { assertAnalyzablePlan } from './plan-gates.mts'
+import { assertMaxProcessedRows } from './plan-max-processed-rows.mts'
 import { gatedRelationReads } from './statistics-sample-guard.mts'
 
 function capture(scenario: string, node: Record<string, unknown>): ExplainResult {
@@ -21,9 +21,10 @@ describe('classifier slot refresh reads', () => {
     const scenario = 'mv-trending-communities-refresh-classifier-slots'
     const table = 'community_classifier_slots'
     const slotIndex = 'community_classifier_slots_user_number_key'
+    const cap = { kind: 'maxProcessedRows', relation: table, max: 9 } as const
     registerScenarioContract(scenario, {
       expectations: [
-        { kind: 'maxProcessedRows', relation: table, max: 9, enforce: true },
+        cap,
         {
           kind: 'boundedIndexRead',
           relation: table,
@@ -71,7 +72,8 @@ describe('classifier slot refresh reads', () => {
     expect(() =>
       gatedRelationReads(plan(bitmapProbe, { ...candidateScan, 'Actual Loops': 2 })),
     ).toThrow('at most one candidate scan')
-    expect(() => assertAnalyzablePlan(plan({ ...bitmapProbe, 'Actual Rows': 3 }))).toThrow(
+    const overCap = plan({ ...bitmapProbe, 'Actual Rows': 3 })
+    expect(() => assertMaxProcessedRows(overCap, collectPlanNodes(overCap.plan), cap)).toThrow(
       'processed 12 rows',
     )
   })

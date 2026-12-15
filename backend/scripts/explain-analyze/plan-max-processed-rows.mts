@@ -1,5 +1,6 @@
 import { assertSessionPage } from './plan-session-page.mts'
-import { assertBoundedRangeProbe, indexReadsToCheck } from './plan-index-reads.mts'
+import { indexReadsToCheck } from './plan-index-reads.mts'
+import { assertBoundedRangeProbe } from './plan-index-range-probe.mts'
 import {
   type ExplainResult,
   type PlanNode,

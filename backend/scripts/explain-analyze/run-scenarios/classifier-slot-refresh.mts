@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
+import { collectPlanNodes } from '@vouchington/explain-plan'
+import { repeatedResults, results } from '../capture-results.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
-import { runAndCapture } from '../run-support.mts'
+import { assertMaxProcessedRows } from '../plan-max-processed-rows.mts'
+import {
+  getCompletedScenarioIds,
+  getExplainPlanCacheModes,
+  runAndCapture,
+} from '../run-support.mts'
+import { continueAfterFailure } from '../scenario-failures.mts'
 import {
   CLASSIFIER_SLOT_REFRESH_ROWS,
   seedClassifierSlotRefresh,
@@ -12,6 +20,12 @@ import { withRollbackFixture } from './rollback-fixture.mts'
 const BOOST = 3
 const PLUS_SLOTS = 2
 const PRO_SLOTS = 5
+const slotReadCap = {
+  kind: 'maxProcessedRows',
+  relation: 'community_classifier_slots',
+  // One outer pass plus the sum of the six prefixes per owner.
+  max: CLASSIFIER_SLOT_REFRESH_ROWS * (1 + (SLOTS_PER_OWNER + 1) / 2),
+} as const
 const scenarios = [
   {
     id: 'mv-trending-communities-refresh-classifier-slots',
@@ -43,13 +57,7 @@ export async function runClassifierSlotRefreshScenarios(): Promise<void> {
       registerScenarioContract(id, {
         seededRows: { community_classifier_slots: CLASSIFIER_SLOT_REFRESH_ROWS },
         expectations: [
-          {
-            kind: 'maxProcessedRows',
-            relation: 'community_classifier_slots',
-            // One outer pass plus the sum of the six prefixes per owner.
-            max: CLASSIFIER_SLOT_REFRESH_ROWS * (1 + (SLOTS_PER_OWNER + 1) / 2),
-            enforce: true,
-          },
+          slotReadCap,
           {
             kind: 'boundedIndexRead',
             relation: 'community_classifier_slots',
@@ -83,6 +91,18 @@ export async function runClassifierSlotRefreshScenarios(): Promise<void> {
         ]
         assert.equal(boostedIds.length, eligibleIds.length, `${view} boosted community count`)
         assert.deepEqual(new Set(boostedIds), new Set(eligibleIds), `${view} boosted communities`)
+      })
+      if (!getCompletedScenarioIds().includes(id)) continue
+      await continueAfterFailure(id, async () => {
+        for (const pass of [results, repeatedResults]) {
+          for (const mode of getExplainPlanCacheModes()) {
+            const plan = pass.find(
+              result => result.scenario_id === id && result.plan_cache_mode === mode,
+            )
+            assert.ok(plan, `Missing ${id} capture for ${mode}`)
+            assertMaxProcessedRows(plan, collectPlanNodes(plan.plan), slotReadCap)
+          }
+        }
       })
     }
   })
