@@ -3,6 +3,8 @@
  * row each call leaves. Dedicated fixture tools isolate scope filtering and audit behavior.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as queryProfiles from '@voucha/test-helpers/query-profiles'
+import { startPausedTestOAuthAccessTokenRevocation } from '@voucha/test-helpers/entities/oauth-access-tokens'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
 import {
@@ -211,13 +213,28 @@ describe('POST /api/v1/admin/mcp tool calls', () => {
 
   it('gives concurrent calls their own correlation ids and rows', async () => {
     const { user, token } = await issueAdmin('mcp.admin:read')
-
-    const responses = await Promise.all(
+    using profiles = vi.spyOn(queryProfiles, 'createRequestQueryProfile')
+    const holder = await startPausedTestOAuthAccessTokenRevocation(token)
+    const calls = Promise.all(
       Array.from({ length: 8 }, (_, index) =>
         postAdminMcp(token, toolCall(READ_TOOL, { note: `n${index}` }, index + 1)),
       ),
     )
-
+    try {
+      // Force overlapping first uses, then roll back the fixture revocation.
+      await holder.waitForWriters('/* validateOAuthAccessToken', 2)
+    } finally {
+      holder.release()
+      await holder.completed
+    }
+    const responses = await calls
+    expect(profiles.mock.results).toHaveLength(8)
+    for (const result of profiles.mock.results) {
+      if (result.type !== 'return') throw new Error('Request profile creation failed')
+      const summary = result.value.summarize()
+      expect(summary.totalQueries).toBeGreaterThan(0)
+      expect(summary.repeats).toEqual([])
+    }
     const headerIds = responses.map(response => response.headers['x-correlation-id'] as string)
     expect(new Set(headerIds).size).toBe(8)
     const events = await readTestMcpCallAuditEvents(user.id)
