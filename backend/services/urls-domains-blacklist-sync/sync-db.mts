@@ -1,3 +1,4 @@
+import { urlsDomainsBlacklistWorkConfig } from '@services/urls-domains-blacklist/work-limits'
 import type { Response } from 'undici'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -33,6 +34,7 @@ export async function syncDomainsWithDatabase(
   sourceType: 'url' | 'email' = 'url',
   cacheHeaders?: MembershipCacheHeaders,
 ): Promise<SyncBlacklistSourceResult> {
+  await urlsDomainsBlacklistWorkConfig.waitForInitialization()
   await entityCacheWorkConfig.waitForInitialization()
   const directory = mkdtempSync(join(tmpdir(), BLOCKLIST_DIFF_DIRECTORY_PREFIX))
   const desiredPath = join(directory, 'desired')
@@ -173,13 +175,14 @@ async function applyPreparedDomainDiff(
      SELECT COUNT(*)::text AS count FROM tmp_domain_blacklist_removed_domains`,
     [sourceId],
   )
-  const persisted = await persistDomainDiff(query, sourceId, sourceType)
+  const domainsRemoved = Number(removedRows[0]?.count ?? 0)
+  const persisted = await persistDomainDiff(query, sourceId, sourceType, domainsRemoved)
   const inlineHostnameIds = await enqueueChangedHostnameCaches(query)
   return {
     result: {
       skipped: false,
       domainsAdded: persisted.domainsAdded,
-      domainsRemoved: Number(removedRows[0]?.count ?? 0),
+      domainsRemoved,
     },
     inlineHostnameIds,
   }

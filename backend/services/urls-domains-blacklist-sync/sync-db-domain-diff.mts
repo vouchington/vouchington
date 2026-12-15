@@ -1,3 +1,4 @@
+import { getUrlsDomainsBlacklistWorkLimit } from '@services/urls-domains-blacklist/work-limits'
 import type { TransactionQuery } from '@data-stores/psql'
 import type { DomainBlacklistSourceId } from '@services/urls-domains-blacklist/sources'
 
@@ -5,6 +6,7 @@ export async function persistDomainDiff(
   query: TransactionQuery,
   sourceId: DomainBlacklistSourceId,
   sourceType: 'url' | 'email',
+  domainsRemoved: number,
 ): Promise<{ domainsAdded: number }> {
   await query(
     `/* syncDomainsWithDatabase */
@@ -35,15 +37,7 @@ export async function persistDomainDiff(
       `,
     [sourceId],
   )
-  await query(
-    `/* syncDomainsWithDatabase */
-        -- no-mistakes-disable-next-line postgres-bounded-statements: source-version fencing applies the complete COPY-staged removal diff atomically for this source; the source feed has no row cap, and a LIMIT would retain removed memberships.
-        DELETE FROM blocklisted_domains d
-        USING tmp_domain_blacklist_removed_domains r
-        WHERE d.source_id = $1 AND d.domain = r.domain
-    `,
-    [sourceId],
-  )
+  await removeStagedMemberships(query, sourceId, domainsRemoved)
   return { domainsAdded: Number(rows[0]?.count ?? 0) }
 }
 
@@ -82,4 +76,44 @@ async function persistInheritedParentBlocks(query: TransactionQuery): Promise<vo
     INSERT INTO url_hostname_blocks (url_hostname_id, blocked_source)
     SELECT id, 'parent_hostname' FROM inherited_children ORDER BY id
   `)
+}
+
+// The source lock covers every page. Keep the staged rows for cache invalidation
+// and advance by staged domain even if a membership is already absent.
+async function removeStagedMemberships(
+  query: TransactionQuery,
+  sourceId: DomainBlacklistSourceId,
+  domainsRemoved: number,
+): Promise<void> {
+  const batchSize = getUrlsDomainsBlacklistWorkLimit('removal_batch_size')
+  const pageCount = Math.ceil(domainsRemoved / batchSize)
+  let after = ''
+  for (let page = 0; page < pageCount; page++) {
+    // oxlint-disable-next-line no-await-in-loop -- each page starts after the preceding page's last domain.
+    const result = await removeMembershipPage(query, sourceId, after, batchSize)
+    after = result.last_domain
+  }
+}
+
+async function removeMembershipPage(
+  query: TransactionQuery,
+  sourceId: DomainBlacklistSourceId,
+  after: string,
+  batchSize: number,
+): Promise<{ last_domain: string }> {
+  const { rows } = await query<{ last_domain: string }>(
+    `/* syncDomainsWithDatabase:removeMemberships */
+        WITH page AS (
+          SELECT staged.domain, membership.id FROM tmp_domain_blacklist_removed_domains staged
+          LEFT JOIN blocklisted_domains membership ON membership.source_id = $1 AND membership.domain = staged.domain
+          WHERE staged.domain > $2
+          ORDER BY staged.domain
+          LIMIT $3
+        ), removed AS (
+          DELETE FROM blocklisted_domains target USING page WHERE target.id = page.id
+        )
+        SELECT max(domain) AS last_domain FROM page`,
+    [sourceId, after, batchSize],
+  )
+  return rows[0]!
 }

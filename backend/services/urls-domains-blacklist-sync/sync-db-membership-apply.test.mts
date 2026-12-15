@@ -1,3 +1,5 @@
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { urlsDomainsBlacklistWorkConfig } from '@services/urls-domains-blacklist/work-limits'
 import { describe, expect, it } from 'vitest'
 import {
   createTestBlacklistSource,
@@ -11,6 +13,35 @@ import { getSourceCacheHeaders } from '@services/urls-domains-blacklist/sources'
 import { syncDomainsWithDatabase } from './sync-db.mts'
 
 describe('blocklist membership apply', () => {
+  it('removes every page of obsolete memberships and keeps the retained domain', async () => {
+    const suffix = sourceNameSuffix()
+    const kept = `kept-${suffix}.example`
+    const name = `paged-removal-${suffix}`
+    const sourceId = await createTestBlacklistSource({
+      type: 'url',
+      name,
+      url: 'https://example.com/paged.txt',
+    })
+    const restore = overrideDynamicConfigFieldsForTest(urlsDomainsBlacklistWorkConfig, {
+      removal_batch_size: 2,
+    })
+    try {
+      await syncDomainsWithDatabase(
+        sourceId,
+        new Response(
+          [kept, `a-${suffix}.example`, `b-${suffix}.example`, `c-${suffix}.example`].join('\n'),
+        ),
+        'url',
+      )
+      const result = await syncDomainsWithDatabase(sourceId, new Response(kept), 'url')
+      expect(result.domainsRemoved).toBe(3)
+      await expect(listBlacklistDomainsBySource(sourceId)).resolves.toEqual([kept])
+    } finally {
+      restore()
+      await deleteTestBlacklistSource(sourceId)
+    }
+  })
+
   it('counts domainsAdded from the rows the insert actually returns', async () => {
     const suffix = sourceNameSuffix()
     const kept = `kept-${suffix}.example`
