@@ -1,10 +1,8 @@
-import { gradeClassifierOutput } from './classifier-grader.mts'
 import { buildClassifierEvalRequest } from './classifier-requests.mts'
-import { gradeStoryChoice, prepareStoryChoiceRequest } from './story-choice.mts'
-import { buildStoryPostGraderDetail } from './story-post.mts'
-import { evaluateStoryPostDeterministic } from './story-post-deterministic.mts'
+import { gradeEvaluatedOutput } from './grade-attempt.mts'
+import { prepareStoryChoiceRequest } from './story-choice.mts'
 import { prepareStoryPostRequest } from './story-post-requests.mts'
-import { gradeTopics, prepareTopicRequest } from './topics.mts'
+import { prepareTopicRequest } from './topics.mts'
 import type { ClassifierEvalPrimitive, Prompt } from '@services/evals/admission-classifiers'
 import type { planRequests } from './rounds.mts'
 import type { EvalSnapshot } from './render.mts'
@@ -127,56 +125,15 @@ export function gradeEvalAttempt(input: AttemptInput): Attempt {
       grader_detail: Object.keys(detail).length ? detail : null,
     }
   }
-  const raw_output = result.result.output
-  if (snapshot.grader_kind === 'topics') {
-    const { passed, detail } = gradeTopics(snapshot, raw_output)
-    return {
-      ...attempt,
-      raw_output,
-      passed,
-      error_kind: null,
-      grader_detail: { ...detail, unpriced: cost === null },
-    }
-  }
-  if (snapshot.grader_kind === 'story_post') {
-    const { passed, output, checks, metrics } = evaluateStoryPostDeterministic(snapshot, raw_output)
-    return {
-      ...attempt,
-      raw_output: output,
-      passed,
-      error_kind: null,
-      grader_detail: buildStoryPostGraderDetail({ checks, metrics }, null, cost === null),
-    }
-  }
-  if (!input.bounds) throw new TypeError('Missing classifier bounds')
-  if (snapshot.grader_kind === 'story_choice') {
-    const { candidate_scores, passed, detail } = gradeStoryChoice(
-      snapshot,
-      raw_output,
-      input.bounds.default.lower,
-    )
-    return {
-      ...attempt,
-      raw_output,
-      candidate_scores,
-      passed,
-      error_kind: null,
-      grader_detail: { ...detail, unpriced: cost === null },
-    }
-  }
-  const { passed, candidate_scores, detail } = gradeClassifierOutput(
-    input.primitive ?? 'noul',
-    snapshot,
-    raw_output,
-    input.bounds,
-  )
   return {
     ...attempt,
-    raw_output,
-    candidate_scores,
-    grader_detail: { ...detail, unpriced: cost === null },
-    passed,
-    error_kind: null,
+    ...gradeEvaluatedOutput({
+      snapshot,
+      raw_output: result.result.output,
+      cost,
+      primitive: input.primitive,
+      bounds: input.bounds,
+    }),
   }
 }
 

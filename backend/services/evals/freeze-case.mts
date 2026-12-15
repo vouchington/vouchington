@@ -89,7 +89,9 @@ export async function freezeEvalCase(
           ...input,
           source: narrowedSource,
           expectedLabels,
-          candidates: input.candidates as { key: string; title: string; body: string }[] | undefined,
+          candidates: input.candidates as
+            | { key: string; title: string; body: string }[]
+            | undefined,
         },
         capture,
       )

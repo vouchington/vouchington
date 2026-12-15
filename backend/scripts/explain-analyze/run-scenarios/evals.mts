@@ -3,7 +3,6 @@ import { createTestUser } from '@voucha/test-helpers/entities/users'
 import assert from 'node:assert/strict'
 import {
   addEvalCaseWithStoryCandidates,
-  addEvalCaseWithStoryPost,
   addEvalCaseWithTopics,
   applyClassifierEvalThreshold,
   processEvalJob,
@@ -19,6 +18,7 @@ import {
   updateEvalCaseExpectedLabels,
 } from '@services/evals'
 import { captureEvalHistory } from './eval-history.mts'
+import { captureStoryPostScenario } from './eval-story-post.mts'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -124,25 +124,7 @@ export async function runEvalScenarios(): Promise<void> {
       required: false,
     })
     await updateEvalCaseExpectedLabels(admin.id, storySetId, storyCaseId, ['none'])
-    const { rows: storyClassifiers } = await write<{ id: string }>(
-      "/* storyPostClassifier */ SELECT id FROM classifiers WHERE slug = 'story-post' LIMIT 1",
-    )
-    if (storyClassifiers[0]) {
-      const storyPostSetId = await createEvalSet(admin.id, {
-        classifierId: storyClassifiers[0].id,
-        communityId: null,
-        graderKind: 'story_post',
-      })
-      setIds.push(storyPostSetId)
-      await addEvalCaseWithStoryPost(admin.id, {
-        evalSetId: storyPostSetId,
-        source: { kind: 'custom', title: 'Story', publishedAt: '2026-10-01T00:00:00Z' },
-        expectedLabels: [],
-        candidates: [{ key: 'article_1', title: 'Headline', body: 'Summary' }],
-        priority: 'medium',
-        required: false,
-      })
-    }
+    await captureStoryPostScenario(admin.id, id => setIds.push(id))
   } finally {
     restore()
     await write('/* clearEvalScenarios */ DELETE FROM eval_sets WHERE id = ANY($1::uuid[])', [

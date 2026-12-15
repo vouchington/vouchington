@@ -1,6 +1,6 @@
 import assert from 'http-assert'
 
-const CANDIDATE_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/
+export const CANDIDATE_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/
 
 /** Assert unique, non-empty candidate keys and non-blank titles; return the key set. */
 export function assertValidCandidateKeys(
