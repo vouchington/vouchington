@@ -184,21 +184,29 @@ describe('story_post deterministic checks and rubric voting', () => {
       'links',
       false,
     ],
+    [
+      'invalid url in markdown',
+      {
+        title: validOutput.title,
+        ai_summary_markdown: 'Officials shared a link ([bad](http://[::1)) in the meeting today.',
+      },
+      'links',
+      false,
+    ],
   ] as const)('evaluates %s', (_label, output, check, expected) => {
     expect(evaluateStoryPostDeterministic(baseSnapshot, output).checks[check].pass).toBe(expected)
   })
 
   it('parses output and judge votes strictly', () => {
-    expect(() => parseStoryPostEvalOutput({ title: 'T' })).toThrow(TypeError)
-    expect(() => parseStoryPostEvalOutput({ ...validOutput, extra: 1 })).toThrow(TypeError)
-    expect(() =>
-      parseStoryPostJudgeVote({ checks: { grounded_in_sources: { pass: true, reason: 'ok' } } }),
-    ).toThrow(TypeError)
-    expect(() =>
-      parseStoryPostJudgeVote({
-        checks: { ...makeChecks(), grounded_in_sources: { pass: true, reason: '   ' } },
-      }),
-    ).toThrow(TypeError)
+    for (const v of [[], { title: 'T' }, { ...validOutput, extra: 1 }])
+      expect(() => parseStoryPostEvalOutput(v)).toThrow(TypeError)
+    for (const v of [
+      [],
+      { checks: [] },
+      { checks: { grounded_in_sources: { pass: true, reason: 'ok' } } },
+      { checks: { ...makeChecks(), grounded_in_sources: { pass: true, reason: '   ' } } },
+    ])
+      expect(() => parseStoryPostJudgeVote(v)).toThrow(TypeError)
   })
 
   it('requires every critical rubric rule while tolerating non-critical failures', () => {

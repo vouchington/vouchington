@@ -82,9 +82,13 @@ describe('story_post batch runs, failure handling, and rubric scoring', () => {
       promptVersionIds: [promptVersionId],
       pilotCaseId: caseId,
     })
-    const errJudge = vi.fn<() => Promise<JudgeMock>>(async () => {
-      throw new Error('judge down')
-    })
+    const errJudge = vi
+      .fn<() => Promise<JudgeMock>>()
+      .mockResolvedValueOnce({
+        ...response('openai'),
+        output: { invalid: true },
+      } as unknown as JudgeMock)
+      .mockRejectedValueOnce(new Error('judge down'))
     await processEvalJob(errJob, {
       checkCap: async () => null,
       pilot: async () => ({ ...response('anthropic'), output: validGeneration }),
