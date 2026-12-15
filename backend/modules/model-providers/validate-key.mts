@@ -1,3 +1,4 @@
+import { getExternalFetch } from '@modules/utils/http'
 import { apiEgressProxyTransport } from '@modules/api-egress-proxy'
 import { getOpenAIClient } from '@modules/openai-utils/client'
 import { getAnthropicClient } from './anthropic-client.mts'
@@ -14,7 +15,7 @@ export async function validatePersonalCredential(
   const signal = AbortSignal.timeout(10000)
   try {
     if (provider === 'openrouter') {
-      const response = await fetch('https://openrouter.ai/api/v1/key', {
+      const response = await getExternalFetch()('https://openrouter.ai/api/v1/key', {
         headers: { authorization: `Bearer ${key}` },
         signal,
         redirect: 'error',
