@@ -7,13 +7,13 @@ import type { ElectionVote } from '@/types/posts'
 // ElectionVote has __entity_type, user_id, score, created_at
 
 // Capture electionVoteChoice passed down to each TopicCard
-const capturedCardProps: Record<string, unknown>[] = []
+const captureCardProps = vi.fn<(value: Record<string, unknown>) => void>()
 vi.mock(
   import('../topic-card'),
   () =>
     ({
       TopicCard: (props: Record<string, unknown>) => {
-        capturedCardProps.push(props)
+        captureCardProps(props)
         const topic = props.topic as { id: string; name: string } | undefined
         return <div data-testid={`topic-card-${topic?.id}`}>{topic?.name}</div>
       },
@@ -133,7 +133,7 @@ describe('TopicList', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    capturedCardProps.length = 0
+    captureCardProps.mockClear()
   })
 
   it('renders all topics in results', () => {
@@ -196,10 +196,14 @@ describe('TopicList', () => {
 
     render(<TopicList data={dataWithVotes} />)
 
-    const topic1Props = capturedCardProps.find(p => (p.topic as { id: string }).id === 'topic-1')
+    const topic1Props = captureCardProps.mock.calls.find(
+      ([p]) => (p.topic as { id: string }).id === 'topic-1',
+    )?.[0]
     expect(topic1Props?.electionVoteChoice).toBe('vouch')
 
-    const topic2Props = capturedCardProps.find(p => (p.topic as { id: string }).id === 'topic-2')
+    const topic2Props = captureCardProps.mock.calls.find(
+      ([p]) => (p.topic as { id: string }).id === 'topic-2',
+    )?.[0]
     expect(topic2Props?.electionVoteChoice).toBeUndefined()
   })
 
@@ -220,8 +224,8 @@ describe('TopicList', () => {
 
     expect(screen.getByText('Chase Sapphire Reserve')).toBeInTheDocument()
     expect(screen.queryByText('World of Hyatt')).toBeNull()
-    expect(capturedCardProps.at(-1)?.isFollowing).toBe(true)
-    expect(capturedCardProps.at(-1)?.isMuted).toBe(false)
+    expect(captureCardProps.mock.lastCall?.[0]?.isFollowing).toBe(true)
+    expect(captureCardProps.mock.lastCall?.[0]?.isMuted).toBe(false)
 
     const loadMore = mockReceiveLoadMore.mock.calls.at(-1)![0] as () => Promise<void>
     await act(async () => {
@@ -230,8 +234,8 @@ describe('TopicList', () => {
 
     expect(screen.getByText('Chase Sapphire Reserve')).toBeInTheDocument()
     expect(screen.getByText('World of Hyatt')).toBeInTheDocument()
-    expect(capturedCardProps.at(-1)?.isFollowing).toBe(false)
-    expect(capturedCardProps.at(-1)?.isMuted).toBe(false)
+    expect(captureCardProps.mock.lastCall?.[0]?.isFollowing).toBe(false)
+    expect(captureCardProps.mock.lastCall?.[0]?.isMuted).toBe(false)
   })
 
   it('resets accumulated pages when initialData changes (filter/sort update)', async () => {

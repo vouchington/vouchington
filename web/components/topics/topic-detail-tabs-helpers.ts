@@ -7,16 +7,6 @@ export interface TopicDetailTab {
   path: string
 }
 
-export function pushCrawlHistoryTab(
-  tabs: TopicDetailTab[],
-  canViewCrawlHistory: boolean | undefined,
-  isRssFeed: boolean,
-  label: string,
-  path: string,
-) {
-  if (isRssFeed && canViewCrawlHistory) tabs.push({ name: 'crawls', label, path })
-}
-
 interface PostTabOptions {
   countKey: keyof NonNullable<TopicMetrics['viewer_count']> & keyof TopicMetrics['count']
   label: string
@@ -26,11 +16,10 @@ interface PostTabOptions {
   uiLocale?: NumberFormatLocale
 }
 
-export function pushPostTab(
-  tabs: TopicDetailTab[],
+export function buildPostTab(
   metrics: Partial<TopicMetrics> | undefined,
   options: PostTabOptions,
-) {
+): TopicDetailTab | undefined {
   const publicCount = metrics?.count?.[options.countKey] ?? 0
   const viewerCount = metrics?.viewer_count?.[options.countKey] ?? 0
 
@@ -41,7 +30,7 @@ export function pushPostTab(
     return
   }
 
-  tabs.push({
+  return {
     name: options.name,
     label:
       publicCount > 0 || viewerCount > 0 || lowerBound
@@ -53,7 +42,7 @@ export function pushPostTab(
           )
         : options.label,
     path: options.path,
-  })
+  }
 }
 
 export function formatTabLabel(

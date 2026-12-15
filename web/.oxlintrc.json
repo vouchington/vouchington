@@ -54,6 +54,17 @@
   },
   "overrides": [
     {
+      "files": ["components/topics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["components/topics/topic-experience-timeline.tsx"],
+      "rules": {
+        // Timeline layout. Update the reused lane in place to avoid copying every lane for each overlapping point.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["laneEnds"] }]
+      }
+    },
+    {
       "files": ["components/news/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

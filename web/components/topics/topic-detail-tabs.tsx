@@ -8,8 +8,7 @@ import type { TopicMetrics, TopicTypes } from '@/types/topics'
 import {
   formatTabLabel,
   hasCappedPostCounts,
-  pushCrawlHistoryTab,
-  pushPostTab,
+  buildPostTab,
   type TopicDetailTab,
 } from './topic-detail-tabs-helpers'
 import { buildAdminTabItems } from './topic-admin-tab-items'
@@ -42,8 +41,7 @@ export function TopicDetailTabs({
   const uiLocale = useUiLocale()
   const t = useTranslations()
   const idOrSlug = topicSlug ?? topicId
-  const tabs: TopicDetailTab[] = []
-  pushPostTab(tabs, metrics, {
+  const experiences = buildPostTab(metrics, {
     countKey: 'experiences',
     label: t('extracted.topics.topicDetailTabs.experiences_1da65e3a'),
     name: 'experiences',
@@ -62,71 +60,76 @@ export function TopicDetailTabs({
   const isOnPostsRoute = isActiveSegment(pathname, 'posts')
   const postsLabel = t('extracted.topics.topicDetailTabs.posts_a80811cf')
   const lowerBound = hasCappedPostCounts(metrics)
-  if (totalPostCount > 0 || totalViewerCount > 0 || lowerBound || isOnPostsRoute) {
-    tabs.push({
-      name: 'posts',
-      label:
-        totalPostCount > 0 || totalViewerCount > 0 || lowerBound
-          ? formatTabLabel(
-              postsLabel,
-              totalPostCount,
-              totalViewerCount > totalPostCount || lowerBound,
-              uiLocale,
-            )
-          : postsLabel,
-      path: `/${topicType}/${idOrSlug}/posts`,
-    })
-  }
-  if (allowReviews !== false) {
-    pushPostTab(tabs, metrics, {
-      countKey: 'reviews',
-      label: t('extracted.topics.topicDetailTabs.reviews_84cb7871'),
-      name: 'reviews',
-      path: `/${topicType}/${idOrSlug}/reviews`,
-      isActive: isActiveSegment(pathname, 'reviews'),
-      uiLocale,
-    })
-  }
-  if (topicTypeName === 'referral_program' || referralProgramId != null) {
-    tabs.push({
-      name: 'referral-links',
-      label: t('extracted.topics.topicDetailTabs.referralLinks_4348d2ad'),
-      path: `/${topicType}/${idOrSlug}/referral-links`,
-    })
-  }
   const latestCount = metrics?.count?.latest ?? 0
   const latestLabel = t('extracted.topics.topicDetailTabs.latest_8730d3c2')
-  if (latestCount > 0 || isActiveSegment(pathname, 'latest') || topicTypeName === 'rss_feed') {
-    tabs.push({
-      name: 'latest',
-      label:
-        latestCount > 0 ? formatTabLabel(latestLabel, latestCount, false, uiLocale) : latestLabel,
-      path: `/${topicType}/${idOrSlug}/latest`,
-    })
-  }
-  pushCrawlHistoryTab(
-    tabs,
-    canViewCrawlHistory,
-    topicTypeName === 'rss_feed',
-    t('extracted.manageSource.crawlHistorySection.crawlHistory_a878daa5'),
-    `/${topicType}/${idOrSlug}/crawls`,
-  )
   const newsCount = metrics?.count?.news ?? 0
   const newsLabel = t('extracted.topics.topicDetailTabs.news_69752f23')
-  if (newsCount > 0 || isActiveSegment(pathname, 'news')) {
-    tabs.push({
-      name: 'news',
-      label: newsCount > 0 ? formatTabLabel(newsLabel, newsCount, false, uiLocale) : newsLabel,
-      path: `/${topicType}/${idOrSlug}/news`,
-    })
-  }
-  if (isAuthenticated) {
-    tabs.push({
-      name: 'manage-tags',
-      label: t('extracted.topics.topicDetailTabs.manageTags_7a3cc33f'),
-      path: `/${topicType}/${topicId}/tags/topic`,
-    })
-  }
+  const tabs = [
+    experiences,
+    totalPostCount > 0 || totalViewerCount > 0 || lowerBound || isOnPostsRoute
+      ? {
+          name: 'posts',
+          label:
+            totalPostCount > 0 || totalViewerCount > 0 || lowerBound
+              ? formatTabLabel(
+                  postsLabel,
+                  totalPostCount,
+                  totalViewerCount > totalPostCount || lowerBound,
+                  uiLocale,
+                )
+              : postsLabel,
+          path: `/${topicType}/${idOrSlug}/posts`,
+        }
+      : undefined,
+    allowReviews !== false
+      ? buildPostTab(metrics, {
+          countKey: 'reviews',
+          label: t('extracted.topics.topicDetailTabs.reviews_84cb7871'),
+          name: 'reviews',
+          path: `/${topicType}/${idOrSlug}/reviews`,
+          isActive: isActiveSegment(pathname, 'reviews'),
+          uiLocale,
+        })
+      : undefined,
+    topicTypeName === 'referral_program' || referralProgramId != null
+      ? {
+          name: 'referral-links',
+          label: t('extracted.topics.topicDetailTabs.referralLinks_4348d2ad'),
+          path: `/${topicType}/${idOrSlug}/referral-links`,
+        }
+      : undefined,
+    latestCount > 0 || isActiveSegment(pathname, 'latest') || topicTypeName === 'rss_feed'
+      ? {
+          name: 'latest',
+          label:
+            latestCount > 0
+              ? formatTabLabel(latestLabel, latestCount, false, uiLocale)
+              : latestLabel,
+          path: `/${topicType}/${idOrSlug}/latest`,
+        }
+      : undefined,
+    topicTypeName === 'rss_feed' && canViewCrawlHistory
+      ? {
+          name: 'crawls',
+          label: t('extracted.manageSource.crawlHistorySection.crawlHistory_a878daa5'),
+          path: `/${topicType}/${idOrSlug}/crawls`,
+        }
+      : undefined,
+    newsCount > 0 || isActiveSegment(pathname, 'news')
+      ? {
+          name: 'news',
+          label: newsCount > 0 ? formatTabLabel(newsLabel, newsCount, false, uiLocale) : newsLabel,
+          path: `/${topicType}/${idOrSlug}/news`,
+        }
+      : undefined,
+    isAuthenticated
+      ? {
+          name: 'manage-tags',
+          label: t('extracted.topics.topicDetailTabs.manageTags_7a3cc33f'),
+          path: `/${topicType}/${topicId}/tags/topic`,
+        }
+      : undefined,
+  ].filter((tab): tab is TopicDetailTab => tab !== undefined)
   if (tabs.length === 0 && !isAdmin) return null
   const isOnSettingsPath = isAdmin && isActivePath(pathname, `/${topicType}/${idOrSlug}/settings`)
 
