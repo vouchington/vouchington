@@ -8,9 +8,8 @@ import {
 } from '../response-helpers.mts'
 import { assertNotSuspended } from '@services/users'
 import { listEvalRuns } from '@services/evals'
-import { promoteEvalPrompt } from '@services/evals/management'
 import { evalRunDetail, evalRunThresholds } from '@services/evals/results'
-import { requestEvalRun } from '@services/eval-runner'
+import { promoteEvalPrompt, requestEvalRun } from '@services/eval-runner'
 
 import { setClassifierCandidateThreshold } from '@services/classifiers/change-classifier-candidate-threshold'
 app.route('/api/v1/evals/:setId/runs').get(async (ctx: Context) => {

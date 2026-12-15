@@ -48769,6 +48769,7 @@
     "PATCH:/api/v1/evals/:setId/cases/:caseId": {
       "body": {
         "additionalProperties": false,
+        "minProperties": 1,
         "properties": {
           "priority": {
             "enum": ["critical", "high", "medium", "low"]
@@ -48777,7 +48778,6 @@
             "type": "boolean"
           }
         },
-        "required": ["priority", "required"],
         "type": "object"
       },
       "path": {

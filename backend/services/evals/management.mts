@@ -1,6 +1,5 @@
-import { write, beginTransaction } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import assert from 'http-assert'
-import createHttpError from 'http-errors'
 import { authorizeEvalScope, authorizeEvalSet } from './authorization.mts'
 import { getEvalConfig } from './config.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
@@ -8,7 +7,6 @@ import { readSlotTarget } from './community-slot-inventory.mts'
 import { moderatorEvalsEnabled } from './moderator-evals-config.mts'
 import { listPersonalKeys } from './provider-keys.mts'
 import { createEvalSet } from './cases.mts'
-import { updateEvalSetPrecisionFloor } from './precision-floor.mts'
 import type { PlannedCase } from './run-types.mts'
 
 export async function listEvalSets(actor: string, community: string | null, before?: string) {
@@ -62,8 +60,7 @@ export async function createClassifierSet(actor: string, communityId: string | n
   })
 }
 
-export async function editSet(actor: string, id: string, floor: number | null) {
-  if (floor !== null) return updateEvalSetPrecisionFloor(actor, id, floor)
+export async function archiveEvalSet(actor: string, id: string) {
   await authorizeEvalSet(actor, id)
   const result = await write(
     `/* archiveEvalSet */ UPDATE eval_sets SET archived_at=CURRENT_TIMESTAMP WHERE id=$1 AND archived_at IS NULL`,
@@ -72,63 +69,48 @@ export async function editSet(actor: string, id: string, floor: number | null) {
   assert(result.rowCount, 404, 'Eval set unavailable')
 }
 
-export async function editCase(
+export async function updateEvalCase(
   actor: string,
   id: string,
   caseId: string,
-  change: Omit<PlannedCase, 'id'> | null,
+  change: Partial<Omit<PlannedCase, 'id'>>,
 ) {
   const set = await authorizeEvalSet(actor, id)
   assert(!set.archived_at, 404, 'Eval set unavailable')
   const result = await write(
-    `/* editEvalCase */ UPDATE eval_cases SET priority=coalesce($3,priority),is_required=coalesce($4,is_required),
- archived_at=CASE WHEN $4::boolean IS NULL THEN CURRENT_TIMESTAMP END WHERE eval_set_id=$1 AND id=$2 AND archived_at IS NULL`,
-    [id, caseId, change?.priority ?? null, change?.required ?? null],
+    `/* updateEvalCase */ UPDATE eval_cases SET priority=coalesce($3,priority),is_required=coalesce($4,is_required)
+ WHERE eval_set_id=$1 AND id=$2 AND archived_at IS NULL`,
+    [id, caseId, change.priority ?? null, change.required ?? null],
   )
   assert(result.rowCount, 404, 'Eval case unavailable')
 }
 
-function isActivePromptConflict(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false
-  const pgError = error as { code?: string; constraint?: string }
-  return (
-    pgError.code === '23505' &&
-    pgError.constraint === 'idx_classifier_prompt_versions__classifier_active'
+export async function archiveEvalCase(actor: string, id: string, caseId: string) {
+  const set = await authorizeEvalSet(actor, id)
+  assert(!set.archived_at, 404, 'Eval set unavailable')
+  const result = await write(
+    `/* archiveEvalCase */ UPDATE eval_cases SET archived_at=CURRENT_TIMESTAMP
+ WHERE eval_set_id=$1 AND id=$2 AND archived_at IS NULL`,
+    [id, caseId],
   )
+  assert(result.rowCount, 404, 'Eval case unavailable')
 }
 
-export async function promoteEvalPrompt(
+export async function assertPromotableEvalPrompt(
   actor: string,
   id: string,
   runId: string,
   promptId: string,
 ) {
   const set = await authorizeEvalSet(actor, id)
-  await using query = await beginTransaction()
   assert(set.administrator && !set.community_id && !set.archived_at, 403, 'Administrator required')
-  const target = await query(
-    `/* evaluatedPrompt */ SELECT p.id FROM classifiers c JOIN classifier_prompt_versions p ON p.classifier_id=c.id
- JOIN eval_run_arms a ON a.prompt_version_id=p.id JOIN eval_runs r ON r.id=a.eval_run_id
- WHERE c.id=$1 AND c.deleted_at IS NULL AND p.id=$2 AND p.deleted_at IS NULL AND p.activated_at IS NULL
- AND a.eval_set_id=$3 AND a.eval_run_id=$4 AND a.is_production_equivalent AND r.status='completed'`,
-    [set.classifier_id, promptId, id, runId],
+  const target = await write(
+    `/* evaluatedPrompt */ SELECT a.prompt_version_id FROM eval_run_arms a
+ JOIN eval_runs r ON r.id = a.eval_run_id
+ WHERE a.eval_set_id = $1 AND a.eval_run_id = $2 AND a.classifier_id = $3
+ AND a.prompt_version_id = $4 AND a.is_production_equivalent AND r.status = 'completed'`,
+    [id, runId, set.classifier_id, promptId],
   )
   assert(target.rowCount, 409, 'Prompt cannot be promoted')
-  await query(
-    `/* retireEvalPrompt */ UPDATE classifier_prompt_versions SET deactivated_at=CURRENT_TIMESTAMP,updated_by_id=$2 WHERE classifier_id=$1 AND activated_at IS NOT NULL AND deactivated_at IS NULL AND deleted_at IS NULL`,
-    [set.classifier_id, actor],
-  )
-  try {
-    const activated = await query(
-      `/* activateEvalPrompt */ UPDATE classifier_prompt_versions SET activated_at=CURRENT_TIMESTAMP,updated_by_id=$2 WHERE id=$1 AND activated_at IS NULL AND deactivated_at IS NULL AND deleted_at IS NULL`,
-      [promptId, actor],
-    )
-    assert(activated.rowCount, 409, 'Prompt cannot be promoted')
-  } catch (err) {
-    if (isActivePromptConflict(err)) {
-      throw createHttpError(409, 'Prompt cannot be promoted')
-    }
-    throw err
-  }
-  await query.commit()
+  return { classifierId: set.classifier_id }
 }

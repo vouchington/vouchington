@@ -8,7 +8,14 @@ import {
 } from '../response-helpers.mts'
 import { assertNotSuspended } from '@services/users'
 import { listEvalCases, addEvalCase } from '@services/evals'
-import { editSet, editCase, createClassifierSet, listEvalSets } from '@services/evals/management'
+import {
+  archiveEvalSet,
+  updateEvalCase,
+  archiveEvalCase,
+  createClassifierSet,
+  listEvalSets,
+} from '@services/evals/management'
+import { updateEvalSetPrecisionFloor } from '@services/evals/precision-floor'
 app.route('/api/v1/evals').get(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'GET:/api/v1/evals')
   ctx.set('Cache-Control', 'private, no-store')
@@ -48,7 +55,7 @@ app.route('/api/v1/evals/:setId').patch(async (ctx: Context) => {
   validateRequestContract(ctx, 'PATCH:/api/v1/evals/:setId', { path: ctx.params, body })
   const setId = validateUUIDParam(ctx, 'setId')
 
-  await editSet(user.id, setId, body.floor)
+  await updateEvalSetPrecisionFloor(user.id, setId, body.floor)
   ctx.json({ ok: true })
 })
 app.route('/api/v1/evals/:setId').delete(async (ctx: Context) => {
@@ -59,7 +66,7 @@ app.route('/api/v1/evals/:setId').delete(async (ctx: Context) => {
   validateRequestContract(ctx, 'DELETE:/api/v1/evals/:setId', { path: ctx.params })
   const setId = validateUUIDParam(ctx, 'setId')
 
-  await editSet(user.id, setId, null)
+  await archiveEvalSet(user.id, setId)
   ctx.json({ ok: true })
 })
 app.route('/api/v1/evals/:setId/cases').get(async (ctx: Context) => {
@@ -102,7 +109,7 @@ app.route('/api/v1/evals/:setId/cases/:caseId').patch(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'PATCH:/api/v1/evals/:setId/cases/:caseId')
   ctx.set('Cache-Control', 'private, no-store')
   assertNotSuspended(user)
-  const body = await parseJsonBody<NonNullable<Parameters<typeof editCase>[3]>>(ctx)
+  const body = await parseJsonBody<Parameters<typeof updateEvalCase>[3]>(ctx)
   validateRequestContract(ctx, 'PATCH:/api/v1/evals/:setId/cases/:caseId', {
     path: ctx.params,
     body,
@@ -110,7 +117,7 @@ app.route('/api/v1/evals/:setId/cases/:caseId').patch(async (ctx: Context) => {
   const setId = validateUUIDParam(ctx, 'setId')
   const caseId = validateUUIDParam(ctx, 'caseId')
 
-  await editCase(user.id, setId, caseId, body)
+  await updateEvalCase(user.id, setId, caseId, body)
   ctx.json({ ok: true })
 })
 app.route('/api/v1/evals/:setId/cases/:caseId').delete(async (ctx: Context) => {
@@ -122,6 +129,6 @@ app.route('/api/v1/evals/:setId/cases/:caseId').delete(async (ctx: Context) => {
   const setId = validateUUIDParam(ctx, 'setId')
   const caseId = validateUUIDParam(ctx, 'caseId')
 
-  await editCase(user.id, setId, caseId, null)
+  await archiveEvalCase(user.id, setId, caseId)
   ctx.json({ ok: true })
 })

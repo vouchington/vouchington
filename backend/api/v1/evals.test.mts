@@ -4,7 +4,7 @@ import { createTestUser } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { evalConfig } from '@services/evals/config'
 import { recordEvalRun } from '@services/evals'
-import { promoteEvalPrompt } from '@services/evals/management'
+import { promoteEvalPrompt } from '@services/eval-runner'
 import { beforePostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
 import {
@@ -60,6 +60,10 @@ describe('eval management', () => {
     expect((await request.get(`${path}/cases`).expect(200)).body.results[0]).toMatchObject({
       priority: 'low',
     })
+    await request.patch(`${path}/cases/${id}`).send({ priority: 'medium' }).expect(200)
+    expect((await request.get(`${path}/cases`).expect(200)).body.results).toEqual([
+      expect.objectContaining({ id, priority: 'medium', required: false }),
+    ])
     const runId = await recordEvalRun(
       user.id,
       {
@@ -174,7 +178,7 @@ describe('eval management', () => {
     await retireEvalPrompt(fixture.promptVersionId)
     const detail = `${path}/runs/${runId}`
     const restore = beforePostgresTransactionQueryForTest(
-      '/* activateEvalPrompt */',
+      '/* activateClassifierPromptVersion */',
       values => values[0] === draftA,
       async () => {
         await promoteEvalPrompt(user.id, setId, runId, draftB)
