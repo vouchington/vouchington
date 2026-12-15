@@ -1,11 +1,11 @@
 {
   "account-data-export-recovery|1|claimRecoverableDataRequests:deletedUsers:force_custom_plan|force_custom_plan": {
     "measured": 2434,
-    "reason": "Most execution buffers came from ModifyTable user_data_requests"
+    "reason": "Recovery marks 100 requests for deleted users as failed within the selected request page. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "account-data-export-recovery|1|claimRecoverableDataRequests:deletedUsers:force_generic_plan|force_generic_plan": {
     "measured": 2532,
-    "reason": "Most execution buffers came from ModifyTable user_data_requests"
+    "reason": "Recovery marks 100 requests for deleted users as failed within the selected request page. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "autotagger-agent-candidate-topics|0|captureAutotaggerAgentCandidateTopics:force_custom_plan|force_custom_plan": {
     "measured": 405,
@@ -65,11 +65,11 @@
   },
   "community-agent-prompt-slot-retained-root-cleanup|0|deleteUnreferencedRetainedIdentityPage:force_custom_plan|force_custom_plan": {
     "measured": 487,
-    "reason": "Most execution buffers came from CTE Scan"
+    "reason": "The bounded identity page checks every owner before deleting the unreferenced root. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "community-agent-prompt-slot-retained-root-cleanup|0|deleteUnreferencedRetainedIdentityPage:force_generic_plan|force_generic_plan": {
     "measured": 488,
-    "reason": "Most execution buffers came from CTE Scan"
+    "reason": "The bounded identity page checks every owner before deleting the unreferenced root. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "community-ban-referral-link-signal|0|checkReferralLinksToBannedPosts:force_custom_plan|force_custom_plan": {
     "measured": 567,
@@ -517,35 +517,35 @@
   },
   "oauth-facebook-friend-resolution-at-connect-cap|0|resolveFriendReferencePage:force_custom_plan|force_custom_plan": {
     "measured": 2315,
-    "reason": "Most execution buffers came from ModifyTable facebook_friends"
+    "reason": "The connection resolves 100 pending friend references in observation order. A separate existence check determines whether work remains. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "oauth-facebook-friend-resolution-at-connect-cap|0|resolveFriendReferencePage:force_generic_plan|force_generic_plan": {
     "measured": 2345,
-    "reason": "Most execution buffers came from ModifyTable facebook_friends"
+    "reason": "The connection resolves 100 pending friend references in observation order. A separate existence check determines whether work remains. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "oauth-github-friend-resolution-at-connect-cap|0|resolveFriendReferencePage:force_custom_plan|force_custom_plan": {
     "measured": 2317,
-    "reason": "Most execution buffers came from ModifyTable github_friends"
+    "reason": "The connection resolves 100 pending friend references in observation order. A separate existence check determines whether work remains. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "oauth-github-friend-resolution-at-connect-cap|0|resolveFriendReferencePage:force_generic_plan|force_generic_plan": {
     "measured": 2346,
-    "reason": "Most execution buffers came from ModifyTable github_friends"
+    "reason": "The connection resolves 100 pending friend references in observation order. A separate existence check determines whether work remains. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "oauth-x-friend-resolution-at-connect-cap|0|resolveFriendReferencePage:force_custom_plan|force_custom_plan": {
     "measured": 2317,
-    "reason": "Most execution buffers came from ModifyTable x_friends"
+    "reason": "The connection resolves 100 pending friend references in observation order. A separate existence check determines whether work remains. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "oauth-x-friend-resolution-at-connect-cap|0|resolveFriendReferencePage:force_generic_plan|force_generic_plan": {
     "measured": 2346,
-    "reason": "Most execution buffers came from ModifyTable x_friends"
+    "reason": "The connection resolves 100 pending friend references in observation order. A separate existence check determines whether work remains. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "post-create-images-at-cap|0|createPost:images:force_custom_plan|force_custom_plan": {
     "measured": 368,
-    "reason": "Most execution buffers came from ModifyTable post_images"
+    "reason": "Creating the post persists all 50 attached images in one statement. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "post-create-images-at-cap|0|createPost:images:force_generic_plan|force_generic_plan": {
     "measured": 402,
-    "reason": "Most execution buffers came from ModifyTable post_images"
+    "reason": "Creating the post persists all 50 attached images in one statement. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "post-discovery-community-best-sparse|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
     "measured": 254,
@@ -753,35 +753,35 @@
   },
   "post-image-placement-create-child-at-cap|0|syncPostImagePlacements:createChild:force_custom_plan|force_custom_plan": {
     "measured": 225,
-    "reason": "Most execution buffers came from ModifyTable image_placements"
+    "reason": "Placement synchronization creates 25 child placements for the selected images. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "post-image-placement-create-child-at-cap|0|syncPostImagePlacements:createChild:force_generic_plan|force_generic_plan": {
     "measured": 225,
-    "reason": "Most execution buffers came from ModifyTable image_placements"
+    "reason": "Placement synchronization creates 25 child placements for the selected images. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "post-image-placement-retain-bindings-at-cap|0|syncPostImagePlacements:retainBindings:force_custom_plan|force_custom_plan": {
     "measured": 395,
-    "reason": "Most execution buffers came from ModifyTable retained_image_placement_bindings"
+    "reason": "Placement synchronization retains 25 bindings for the selected images. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "post-image-placement-retain-bindings-at-cap|0|syncPostImagePlacements:retainBindings:force_generic_plan|force_generic_plan": {
     "measured": 394,
-    "reason": "Most execution buffers came from ModifyTable retained_image_placement_bindings"
+    "reason": "Placement synchronization retains 25 bindings for the selected images. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "post-replace-images-at-cap|1|setPostImages:insertImages:force_custom_plan|force_custom_plan": {
     "measured": 403,
-    "reason": "Most execution buffers came from ModifyTable post_images"
+    "reason": "Replacing the image set inserts all 50 attachments in one statement. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "post-replace-images-at-cap|1|setPostImages:insertImages:force_generic_plan|force_generic_plan": {
     "measured": 367,
-    "reason": "Most execution buffers came from ModifyTable post_images"
+    "reason": "Replacing the image set inserts all 50 attachments in one statement. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "post-review-ratings-write-at-cap|0|createPost:reviewRatings:force_custom_plan|force_custom_plan": {
     "measured": 1171,
-    "reason": "Most execution buffers came from ModifyTable post_review_topic_ratings"
+    "reason": "The post creation transaction persists the complete set of 100 review ratings. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "post-review-ratings-write-at-cap|0|createPost:reviewRatings:force_generic_plan|force_generic_plan": {
     "measured": 1169,
-    "reason": "Most execution buffers came from ModifyTable post_review_topic_ratings"
+    "reason": "The post creation transaction persists the complete set of 100 review ratings. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "post-search-following-new-heavy-follows|0|buildPostSearchQuery:following-new-heavy:force_generic_plan|force_generic_plan": {
     "measured": 271,
@@ -1041,35 +1041,35 @@
   },
   "retention-expired-oauth-authorizations|0|deleteExpiredOAuthAuthorizationBatch:force_custom_plan|force_custom_plan": {
     "measured": 254,
-    "reason": "Most execution buffers came from Index Scan oauth_authorizations"
+    "reason": "The worker deletes the first 50 expired authorizations in expiry and ID order and consumes the affected count. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "retention-expired-oauth-authorizations|0|deleteExpiredOAuthAuthorizationBatch:force_generic_plan|force_generic_plan": {
     "measured": 254,
-    "reason": "Most execution buffers came from Index Scan oauth_authorizations"
+    "reason": "The worker deletes the first 50 expired authorizations in expiry and ID order and consumes the affected count. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "rss-category-snapshot-write-at-fetch-cap|0|persistRssFeedItemSourceCategorySnapshots:force_custom_plan|force_custom_plan": {
     "measured": 5759,
-    "reason": "Most execution buffers came from ModifyTable rss_feed_item_source_category_snapshots"
+    "reason": "The fetch writes 500 source category snapshots or their reconciliation records together so each changed item can be reconciled. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "rss-category-snapshot-write-at-fetch-cap|0|persistRssFeedItemSourceCategorySnapshots:force_generic_plan|force_generic_plan": {
     "measured": 5850,
-    "reason": "Most execution buffers came from ModifyTable rss_feed_item_source_category_snapshots"
+    "reason": "The fetch writes 500 source category snapshots or their reconciliation records together so each changed item can be reconciled. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "rss-category-snapshot-write-at-fetch-cap|1|persistRssFeedItemCategorySnapshotReconciliations:force_custom_plan|force_custom_plan": {
     "measured": 5688,
-    "reason": "Most execution buffers came from ModifyTable rss_feed_item_category_snapshot_reconciliations"
+    "reason": "The fetch writes 500 source category snapshots or their reconciliation records together so each changed item can be reconciled. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "rss-category-snapshot-write-at-fetch-cap|1|persistRssFeedItemCategorySnapshotReconciliations:force_generic_plan|force_generic_plan": {
     "measured": 5728,
-    "reason": "Most execution buffers came from ModifyTable rss_feed_item_category_snapshot_reconciliations"
+    "reason": "The fetch writes 500 source category snapshots or their reconciliation records together so each changed item can be reconciled. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "rss-feed-category-invalidation-dense-sources|0|markRssFeedCategorySnapshotsForReconciliation:force_custom_plan|force_custom_plan": {
     "measured": 5535,
-    "reason": "Most execution buffers came from ModifyTable rss_feed_item_category_snapshot_reconciliations"
+    "reason": "Invalidating the feed schedules reconciliation for the selected page of 500 source snapshots. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "rss-feed-category-invalidation-dense-sources|0|markRssFeedCategorySnapshotsForReconciliation:force_generic_plan|force_generic_plan": {
     "measured": 5546,
-    "reason": "Most execution buffers came from ModifyTable rss_feed_item_category_snapshot_reconciliations"
+    "reason": "Invalidating the feed schedules reconciliation for the selected page of 500 source snapshots. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "rss-feed-category-upsert-at-cap|0|upsertRssFeedCategories:force_custom_plan|force_custom_plan": {
     "measured": 425,
@@ -1265,11 +1265,11 @@
   },
   "rss-ingest-identities-at-cap|0|upsertRssFeedItems:identities:force_custom_plan|force_custom_plan": {
     "measured": 3744,
-    "reason": "Most execution buffers came from ModifyTable rss_feed_item_guids"
+    "reason": "The feed importer writes 500 item identities in one bounded statement before it persists content. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "rss-ingest-identities-at-cap|0|upsertRssFeedItems:identities:force_generic_plan|force_generic_plan": {
     "measured": 3629,
-    "reason": "Most execution buffers came from ModifyTable rss_feed_item_guids"
+    "reason": "The feed importer writes 500 item identities in one bounded statement before it persists content. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "rss-item-feed-hydration-at-cap|0|getRssFeedItemsByIdBatch:force_custom_plan|force_custom_plan": {
     "measured": 150,
@@ -1325,11 +1325,11 @@
   },
   "session-limit-revoke-other|0|revokeOtherAuthenticatedSessions:force_custom_plan|force_custom_plan": {
     "measured": 18885,
-    "reason": "Most execution buffers came from ModifyTable user_sessions"
+    "reason": "The seeded revocation selects 1,000 active sessions and updates 999 after excluding the current session. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "session-limit-revoke-other|0|revokeOtherAuthenticatedSessions:force_generic_plan|force_generic_plan": {
     "measured": 18889,
-    "reason": "Most execution buffers came from ModifyTable user_sessions"
+    "reason": "The seeded revocation selects 1,000 active sessions and updates 999 after excluding the current session. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "sitemap-post-day-page|0|buildPostsForDayQuery:force_custom_plan|force_custom_plan": {
     "measured": 402,
@@ -1405,11 +1405,11 @@
   },
   "story-projection-stale-receipts-at-cap|0|cleanupStaleStoryPostRelatedUrlProjectionReceipts:force_custom_plan|force_custom_plan": {
     "measured": 805,
-    "reason": "Most execution buffers came from Index Scan story_post_related_url_projection_receipts"
+    "reason": "The cleanup deletes 100 stale receipts for the selected post and generation. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "story-projection-stale-receipts-at-cap|0|cleanupStaleStoryPostRelatedUrlProjectionReceipts:force_generic_plan|force_generic_plan": {
     "measured": 609,
-    "reason": "Most execution buffers came from Index Scan story_post_related_url_projection_receipts"
+    "reason": "The cleanup deletes 100 stale receipts for the selected post and generation. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "story-search-best|0|buildPostSearchQuery:force_custom_plan|force_custom_plan": {
     "measured": 196,
@@ -1509,11 +1509,11 @@
   },
   "topic-merge-alias-move-at-cap|1|processTopicMergeAliasPage move:force_custom_plan|force_custom_plan": {
     "measured": 3209,
-    "reason": "Most execution buffers came from ModifyTable topic_aliases"
+    "reason": "The merge repoints the selected page of 64 aliases to the surviving topic. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "topic-merge-alias-move-at-cap|1|processTopicMergeAliasPage move:force_generic_plan|force_generic_plan": {
     "measured": 2699,
-    "reason": "Most execution buffers came from ModifyTable topic_aliases"
+    "reason": "The merge repoints the selected page of 64 aliases to the surviving topic. The statement returns no rows, so the gate charges the full batch to one row."
   },
   "topic-metrics-batch|0|getTopicMetricsByAnyBatch:force_custom_plan|force_custom_plan": {
     "measured": 939,
