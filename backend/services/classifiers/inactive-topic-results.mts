@@ -10,13 +10,15 @@ export async function readInactiveClassifierTopicIds(
   includeDeleted = true,
 ): Promise<ReadonlySet<string>> {
   if (topicIds.length === 0) return new Set()
-  const { rows } = await query<{ id: string; inactive: boolean }>(
-    sql`/* readInactiveClassifierTopicIds */ SELECT id,
-      (${includeDeleted} AND deleted_at IS NOT NULL) OR merged_into_topic_id IS NOT NULL AS inactive
-      -- no-mistakes-disable-next-line postgres-required-predicates: lifecycle classification must include inactive identities; missing IDs still fail foreign keys
-      FROM topics WHERE id = ANY(${[...topicIds]}::uuid[]) ORDER BY id`,
+  const { rows } = await query<{ id: string }>(
+    sql`/* readInactiveClassifierTopicIds */ SELECT id
+      -- no-mistakes-disable-next-line postgres-required-predicates: merged candidates always lose their results, while deleted candidates retain replay lineage when includeDeleted is false
+      FROM topics
+      WHERE id = ANY(${[...topicIds]}::uuid[])
+        AND (merged_into_topic_id IS NOT NULL OR (${includeDeleted} AND deleted_at IS NOT NULL))
+      ORDER BY id`,
   )
-  return new Set(rows.flatMap(row => (row.inactive ? [row.id] : [])))
+  return new Set(rows.map(row => row.id))
 }
 
 export function omitInactiveTopicInput(
