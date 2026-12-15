@@ -1,3 +1,4 @@
+import { reportExpiry } from './moderation-rerun-contract.mts'
 import assert from 'node:assert/strict'
 import type { TransactionQuery } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
@@ -34,6 +35,7 @@ export async function runStuckReportExpiryScenario(
   registerScenarioContract('report-stuck-run-expiry', {
     seededRows: { moderation_report_judgement_runs: COHORT_SIZE * 2 },
     expectations: [
+      reportExpiry,
       { kind: 'queryBinds', token: 'LIMIT' },
       { kind: 'maxProcessedRows', relation: 'moderation_report_judgement_runs', max: 30 },
     ],

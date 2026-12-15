@@ -12,6 +12,29 @@ export function assertCutoffPage(
   keys: readonly string[],
   cutoffPage: CutoffPage,
 ): void {
+  if (cutoffPage === 'delete') {
+    const [target, page, lookup] = reads
+    const limit = nodes.find(node => node['Subplan Name'] === 'InitPlan 1')
+    const condition = lookup?.['Index Cond']
+    if (
+      reads.length !== 3 ||
+      target !== nodes[0] ||
+      target?.['Node Type'] !== 'ModifyTable' ||
+      target.Operation !== 'Delete' ||
+      !limit ||
+      !page ||
+      !Array.isArray(limit.Plans) ||
+      limit.Plans.length !== 1 ||
+      limit.Plans[0] !== page ||
+      lookup?.['Node Type'] !== 'Index Scan' ||
+      !planNodeUsesIndex(lookup, index) ||
+      typeof condition !== 'string' ||
+      !condition.startsWith(`((${keys[0]} = ANY ((InitPlan 1).col1)) AND (${keys[0]} < `) ||
+      /\bOR\b/u.test(condition)
+    )
+      throw new Error(`${name} must delete only the limited page through ${index}`)
+    return assertCutoffPage(name, [limit, page], [page], index, keys, 'exclusive')
+  }
   const [root, lock] = nodes
   const [scan] = reads
   const locked = cutoffPage === 'locked'
@@ -21,7 +44,7 @@ export function assertCutoffPage(
     typeof condition === 'string'
       ? condition.replace(/'[^']*'::(?:timestamp with time zone|uuid)|\$\d+/gu, '?')
       : ''
-  const cutoff = `(${keys[0]} ${locked ? '<' : '<='} ?)`
+  const cutoff = `(${keys[0]} ${locked || cutoffPage === 'exclusive' ? '<' : '<='} ?)`
   const expected =
     cutoffPage === 'continuation' ? `(${cutoff} AND (ROW(${keys.join(', ')}) > ROW(?, ?)))` : cutoff
   if (
