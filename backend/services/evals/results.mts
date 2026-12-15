@@ -3,6 +3,7 @@ import assert from 'http-assert'
 import { assertGlobalAdminEvalSet } from './authorization.mts'
 import { readEvalHistory } from './history.mts'
 import { scoreEvalRun } from './scoring.mts'
+import { evalStoryChoiceThresholds } from './story-choice-thresholds.mts'
 import { evalThresholds } from './thresholds.mts'
 import type { Attempt, EffectiveBounds } from './run-types.mts'
 
@@ -150,12 +151,14 @@ function computeRunThresholdCurve(
   } else if (boundCandidateIds.size > 1) {
     suppressSuggestion = true
   }
-  const curve = evalThresholds(
-    promptId,
-    scopedRows.map(row => ({ id: row.eval_case_id, expected_labels: row.expected_labels })),
-    scopedRows,
-    scope.precision_floor,
-  )
+  const cases = scopedRows.map(row => ({
+    id: row.eval_case_id,
+    expected_labels: row.expected_labels,
+  }))
+  const curve =
+    scope.grader_kind === 'story_choice'
+      ? evalStoryChoiceThresholds(promptId, cases, scopedRows, scope.precision_floor)
+      : evalThresholds(promptId, cases, scopedRows, scope.precision_floor)
   return suppressSuggestion
     ? {
         lower: curve.lower,
