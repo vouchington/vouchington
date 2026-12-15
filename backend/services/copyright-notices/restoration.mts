@@ -61,7 +61,6 @@ export async function createEligibleCopyrightRestoreIntent(input: {
       AND counter_notice.kind = 'counter_notice'
       AND counter_notice.current_assessment_identity_id = assessment.id
       AND counter_notice.current_assessment_is_substantially_compliant
-    FOR UPDATE OF n, t, r, d
   `)
   const locked = rows[0]
   assert(locked, 404, 'Copyright notice restoration record not found')
@@ -103,7 +102,6 @@ export async function createEligibleCopyrightRestoreIntent(input: {
         AND h.received_by_designated_agent_at <= ${input.now}
       ORDER BY h.id ASC
       LIMIT 1
-      FOR UPDATE OF h
     `)
   // Each case becomes independently eligible. The delivery worker lifts this case's restriction
   // while keeping the placement withheld until every other active restriction is resolved.

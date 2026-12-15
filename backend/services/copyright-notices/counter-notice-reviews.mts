@@ -72,7 +72,6 @@ export async function reviewCopyrightCounterNotice(input: {
     FROM copyright_notice_submissions submission
     JOIN copyright_notices notice ON notice.id = submission.copyright_notice_id
     WHERE submission.id = ${input.submissionId} AND submission.kind = 'counter_notice'
-    FOR UPDATE OF submission
   `)
   const submission = submissionRows[0]
   assert(submission, 404, 'Copyright counter-notice not found')

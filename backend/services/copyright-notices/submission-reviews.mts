@@ -65,7 +65,6 @@ export async function reviewCopyrightAppeal(
     SELECT submission.copyright_notice_id, submission.submitted_by_id
     FROM copyright_notice_submissions submission
     WHERE submission.id = ${input.submissionId} AND submission.kind = 'appeal'
-    FOR UPDATE OF submission
   `)
   const appeal = appealRows[0]
   assert(appeal, 404, 'Copyright appeal not found')

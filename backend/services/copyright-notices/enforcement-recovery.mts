@@ -88,27 +88,21 @@ export async function recoverMissingDecisionAssessments(
       screening_id: string | null
     }>(candidateQuery)
     const page = rows.slice(0, limit)
-    // Lock the cases this page writes first, in case-id order like every other writer, then
-    // lock only the submissions it updates. The separate insert statement observes their commits.
-    // ast-grep-ignore: no-three-sequential-awaits -- The case row lock must be held before the submission row lock, and the insert must observe both; all run on one transaction client, so they cannot be parallelized.
+    // Lock the cases this page writes first, in case-id order like every other writer; the
+    // conditional insert statement observes their commits.
     await lockCopyrightCasesForWrite(
       [...new Set(page.map(row => row.copyright_notice_id))].toSorted(),
       transaction,
     )
-    await transaction(sql`/* recoverMissingCopyrightDecisionAssessments:lock */
-    SELECT id FROM copyright_notice_submissions
-    WHERE id = ANY(${page.map(row => row.id)}::uuid[])
-    ORDER BY id FOR NO KEY UPDATE
-  `)
     await transaction(sql`/* recoverMissingCopyrightDecisionAssessments:insert */
     WITH candidates AS (
       SELECT * FROM unnest(${page.map(row => row.id)}::uuid[],
         ${page.map(row => row.assessed_by_id)}::uuid[], ${page.map(row => row.screening_id)}::uuid[])
         AS candidate(submission_id, assessed_by_id, screening_id)
-      WHERE NOT EXISTS (
+      WHERE EXISTS (
         SELECT 1 FROM copyright_notice_submissions submission
         WHERE submission.id = candidate.submission_id
-          AND submission.current_assessment_identity_id IS NOT NULL
+          AND submission.current_assessment_identity_id IS NULL
       )
       ORDER BY submission_id LIMIT ${limit}
     ), inserted AS (

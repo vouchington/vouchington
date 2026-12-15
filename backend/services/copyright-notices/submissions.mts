@@ -124,7 +124,6 @@ async function createAuthenticatedCopyrightSubmission(
     WHERE target.copyright_notice_id = ${noticeId} AND target.id = ANY(${input.targetIds})
       AND party.user_id = ${currentUser.id}
     ORDER BY target.id
-    FOR UPDATE OF target
   `)
   const { rows: ownedTargetRows } = await transaction<{ id: string }>(ownershipStatement)
   assert(

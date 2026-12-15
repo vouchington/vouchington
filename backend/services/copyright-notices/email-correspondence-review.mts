@@ -1,5 +1,6 @@
 import { runSequentially } from '@modules/utils/run-sequentially'
 import type { TransactionQuery } from '@data-stores/psql/types'
+import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import type { CopyrightEmailCorrespondenceKind } from './email-correspondence-guards.mts'
 import { retainReviewedCopyrightEmailRecommendation } from './email-reviewed-recommendations.mts'
@@ -59,7 +60,9 @@ export async function recordAdmittedCopyrightCorrespondenceReview(
       correspondence_manual_fallback_reason_ciphertext = ${manualFallbackCiphertext}
     WHERE id = ${input.intakeId} AND erased_at IS NULL AND correspondence_action = 'pending'
     `,
-      ),
+      ).then(({ rowCount }) => {
+        assert(rowCount === 1, 409, 'Copyright email correspondence was already reviewed')
+      }),
   ])
 }
 
@@ -103,6 +106,8 @@ export async function recordRejectedCopyrightCorrespondenceReview(
       correspondence_manual_fallback_reason_ciphertext = ${manualFallbackCiphertext}
     WHERE id = ${input.intakeId} AND erased_at IS NULL AND correspondence_action = 'pending'
     `,
-      ),
+      ).then(({ rowCount }) => {
+        assert(rowCount === 1, 409, 'Copyright email correspondence was already reviewed')
+      }),
   ])
 }

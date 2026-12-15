@@ -15,11 +15,10 @@ export async function associateCopyrightEmailIntakeWithNotice(
   assert(currentUserCanReviewCopyrightNotices(currentUser), 403, 'Forbidden')
   await using transaction = await beginTransaction()
   await lockCopyrightCaseForWrite(noticeId, transaction)
-  // lock-reason: prevents: a newly linked email racing case purge; writer: the case purge.
   const { rows: notices } = await transaction<{ jurisdiction: string }>(sql`
     /* associateCopyrightEmailIntakeWithNotice:notice */
     SELECT jurisdiction FROM copyright_notices
-    WHERE id = ${noticeId} FOR UPDATE
+    WHERE id = ${noticeId}
   `)
   assert(notices[0], 404, 'Copyright notice not found')
   assert(
