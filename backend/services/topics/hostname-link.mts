@@ -50,28 +50,36 @@ async function clearOtherHostnameLinks(
   options: QueryOptions = {},
 ): Promise<void> {
   // Clears only the current primary hostname (via topics.hostname_id), not additional hostnames; skips if it equals the new primary.
-  await write(
+  const { rowCount } = await write(
     sql`/* clearOtherHostnameLinks */
-      UPDATE url_hostnames
-      SET topic_id = NULL
-      -- no-mistakes-disable-next-line postgres-required-predicates: topic lifecycle and hostname ownership fences protect this exact retained primary-pointer comparison until the old hostname is released; this lookup does not authorize the topic
-      WHERE id = (SELECT hostname_id FROM topics WHERE id = ${topicId})
-        AND topic_id = ${topicId}
-        AND (${hostnameId}::uuid IS NULL OR id <> ${hostnameId}::uuid)
+      WITH active_topic AS (
+        SELECT hostname_id FROM topics
+        WHERE id = ${topicId} AND deleted_at IS NULL AND merged_into_topic_id IS NULL
+      ), cleared AS (
+        UPDATE url_hostnames
+        SET topic_id = NULL
+        WHERE id = (SELECT hostname_id FROM active_topic)
+          AND topic_id = ${topicId}
+          AND (${hostnameId}::uuid IS NULL OR id <> ${hostnameId}::uuid)
+      )
+      SELECT 1 FROM active_topic
     `,
     options,
   )
+  // A revival before the next statement must not turn skipped cleanup into a successful move.
+  assert(rowCount === 1, 409, 'Topic was merged or deleted')
 }
 async function updateTopicHostnameId(
   topicId: string,
   hostnameId: string | null,
   query: TransactionQuery,
 ): Promise<void> {
-  await query(sql`/* updateTopicHostnameId */
+  const { rowCount } = await query(sql`/* updateTopicHostnameId */
       UPDATE topics
       SET hostname_id = ${hostnameId}::uuid
-      WHERE id = ${topicId}
+      WHERE id = ${topicId} AND deleted_at IS NULL AND merged_into_topic_id IS NULL
     `)
+  assert(rowCount === 1, 409, 'Topic was merged or deleted')
   if (hostnameId) {
     const { rows } = await query<{ id: string }>(sql`/* updateTopicHostnameId:promotePublic */
         UPDATE url_hostnames
