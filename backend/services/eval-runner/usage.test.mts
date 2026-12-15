@@ -1,13 +1,11 @@
+import { randomUUID } from 'node:crypto'
+import { countAiUsageRecordsForAgent } from '@voucha/test-helpers'
 import { deleteUser } from '../users/delete.mts'
 import { evalConfig } from '@services/evals/config'
 import { listDueEvalJobs } from '@services/evals/job-store'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { ageEvalJob } from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
 import { recordAiUsage } from '@services/ai-usage/record'
-import {
-  countTestAiUsageRows,
-  readTestAiUsageResponseKey,
-} from '@voucha/test-helpers/entities/ai-usage-rollups'
 import {
   setup,
   response,
@@ -24,15 +22,16 @@ describe('synchronous usage recovery', () => {
     const { admin, request, caseId } = await setup(true, 'openai')
     const job = await requestEvalRun(admin.id, { ...request, pilotCaseId: caseId })
     const paid = response('openai')
+    const recordUsage = vi.fn<typeof recordAiUsage>(recordAiUsage)
     await processEvalJob(job, {
+      recordUsage,
       checkCap: async () => null,
       decide: async () => {
         await deleteUser(admin, admin)
         return { result: paid }
       },
     })
-    const key = await readTestAiUsageResponseKey(paid.responseId)
-    expect(await countTestAiUsageRows([key!.ai_usage_record_id])).toBe(1)
+    expect(recordUsage).toHaveBeenCalledOnce()
   })
 
   it('recovers unposted usage during a rollout pause after normal cleanup age', async () => {
@@ -56,7 +55,7 @@ describe('synchronous usage recovery', () => {
       restore()
     }
     expect(decide).toHaveBeenCalledOnce()
-    expect(await readTestAiUsageResponseKey(paid.responseId)).not.toBeNull()
+    expect(recordUsage.mock.calls[1]?.[0]).toMatchObject({ usage: paid.usage })
     const { run, attempts } = await history()
     expect(run.status).toBe('cancelled')
     expect(attempts).toMatchObject([{ passed: true, raw_output: paid.output }])
@@ -77,15 +76,13 @@ describe('synchronous usage recovery', () => {
       const checkCap = vi.fn<() => Promise<null>>(async () => null)
       const deps = { decide, pilot, checkCap, recordUsage }
       await expect(processEvalJob(job, deps)).rejects.toThrow('ledger unavailable')
-      expect(await readTestAiUsageResponseKey(paid.responseId)).toBeNull()
+      expect(recordUsage).toHaveBeenCalledOnce()
       await makeEvalDue(job)
       await processEvalJob(job, deps)
       expect(checkCap).toHaveBeenCalledOnce()
       expect(decide.mock.calls.length + pilot.mock.calls.length).toBe(1)
       expect(recordUsage).toHaveBeenCalledTimes(2)
-      expect(recordUsage.mock.calls[1]).toEqual(recordUsage.mock.calls[0])
-      const key = await readTestAiUsageResponseKey(paid.responseId)
-      expect(await countTestAiUsageRows([key!.ai_usage_record_id])).toBe(1)
+      expect(recordUsage.mock.calls[1]?.[0]).toEqual(recordUsage.mock.calls[0]?.[0])
       const { run, attempts } = await history()
       expect(run.status).toBe('completed')
       expect(Number(run.agent_cost_microunits)).toBeGreaterThan(0)
@@ -113,7 +110,7 @@ describe('synchronous usage recovery', () => {
     await makeEvalDue(job)
     await processEvalJob(job, deps)
     expect(decide).toHaveBeenCalledTimes(2)
-    expect(await readTestAiUsageResponseKey(paid.responseId)).not.toBeNull()
+    expect(recordUsage.mock.calls[1]?.[0]).toMatchObject({ usage: paid.usage })
     const { run, attempts } = await history()
     expect(run.status).toBe('completed')
     expect(attempts).toMatchObject([
@@ -126,17 +123,19 @@ describe('synchronous usage recovery', () => {
     const { id, caseId, request, history } = await setup(true, 'openai')
     const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })
     const paid = response('openai')
+    const recordUsage = vi.fn<typeof recordAiUsage>(recordAiUsage)
     await processEvalJob(job, {
+      recordUsage,
       decide: async () => ({ result: { ...paid, output: { scores: [] } } }),
       checkCap: async () => null,
     })
-    expect(await readTestAiUsageResponseKey(paid.responseId)).not.toBeNull()
+    expect(recordUsage).toHaveBeenCalledOnce()
     expect((await history()).attempts).toMatchObject([
       { error_kind: 'invalid_output', raw_output: null },
     ])
   })
 
-  it('replays a billed invalid answer after a lost ledger acknowledgement before checking spend again', async () => {
+  it('rolls back a failed usage transaction and recovers before checking spend again', async () => {
     const { id, request, history } = await setup(true, 'openai')
     const job = await requestEvalRun(id, { ...request, attempts: 3 })
     const paid = response('openai')
@@ -144,23 +143,24 @@ describe('synchronous usage recovery', () => {
       .fn<typeof runEvalDecision>()
       .mockResolvedValueOnce({ error: 'invalid_output', billed: paid })
       .mockImplementation(async () => ({ result: response('openai') }))
+    const agentSlug = `eval-test-${randomUUID()}`
     const recordUsage = vi
       .fn<typeof recordAiUsage>(recordAiUsage)
-      .mockImplementationOnce(async options => {
-        await recordAiUsage(options)
+      .mockImplementationOnce(async (options, query) => {
+        await recordAiUsage({ ...options, agentSlug }, query)
         throw new Error('lost acknowledgement')
       })
+      .mockImplementationOnce((options, query) => recordAiUsage({ ...options, agentSlug }, query))
     const checkCap = vi.fn<() => Promise<null>>(async () => null)
     const deps = { decide, checkCap, recordUsage }
     await expect(processEvalJob(job, deps)).rejects.toThrow('lost acknowledgement')
-    const key = await readTestAiUsageResponseKey(paid.responseId)
-    expect(key).not.toBeNull()
+    expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(0)
     await makeEvalDue(job)
     await processEvalJob(job, deps)
     expect(recordUsage.mock.invocationCallOrder[1]).toBeLessThan(
       checkCap.mock.invocationCallOrder[1]!,
     )
-    expect(await readTestAiUsageResponseKey(paid.responseId)).toEqual(key)
+    expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(1)
     await processEvalJob(job, deps)
     expect(decide).toHaveBeenCalledTimes(3)
     const { attempts } = await history()

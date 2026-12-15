@@ -91,8 +91,7 @@ feedback pointer through its foreign key.
 ## Operational history row retention
 
 Operational histories start with one DEFAULT child and retire through bounded daily row sweeps.
-AI usage retains its configured 180-day default and preserves calls with response keys inside
-the 90-day replay window. The delete folds the rows it returns into the UTC community and global
+AI usage retains its configured 180-day default. The delete folds the rows it returns into the UTC community and global
 cost rollups in the same statement. MCP audit retains its configured 333-day default and active
 actor holds. Reporting events keep their 370-day window. Referral attributions retain the existing rule that a UTC month becomes eligible 30 days after it ends.
 

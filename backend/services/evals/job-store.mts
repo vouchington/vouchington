@@ -49,12 +49,12 @@ export type Progress = {
   judge?: EvalJudgeConfig
   judgeCostMicrounits?: number
   pendingJudge?: PendingJudgeAttempt[]
-  pendingUsage?: BilledModelResponse & {
+  pendingUsage?: (Omit<BilledModelResponse, 'responseId'> & {
     receivedAt: string
     agentSlug?: 'eval' | 'eval-byo' | 'eval-judge'
     promptVersionId?: string
     resolvedModel?: string
-  }
+  })[]
   pending?: Record<string, { id: string; caseId: string; ordinal: number }[]>
   refusal?: string
   phase: 'ready' | 'submitting' | 'polling' | 'judging' | 'graded'
@@ -73,7 +73,7 @@ export type EvalJob = {
 
 export function hasPendingReceipts(progress: Progress) {
   return (
-    Boolean(progress.pendingUsage) ||
+    Boolean(progress.pendingUsage?.length) ||
     Object.values(progress.pending ?? {}).some(entries => entries.length > 0)
   )
 }
@@ -172,8 +172,18 @@ export async function checkpointEvalJob(
       job.revision,
       storedProgress(job.progress).json,
       delaySeconds,
-      hasPendingReceipts(job.progress),
+      // A cancelled run still owes terminal history after its last charge posts.
+      job.timed_out || Boolean(job.progress.refusal) || hasPendingReceipts(job.progress),
     ],
   )
   return rowCount === 1
+}
+
+export async function evalRequesterDeleted(job: EvalJob, query: QueryExecutor = write) {
+  const { rowCount } = await query(
+    `/* activeEvalRequester */
+     SELECT id FROM users WHERE id = $1 AND deleted_at IS NULL`,
+    [job.requested_by_id],
+  )
+  return rowCount === 0
 }

@@ -114,7 +114,7 @@ export async function mutatePage(
     case 'mcp_call_audit_events':
     case 'reporting_source_day_events':
     case 'session_referral_attributions':
-      return deleteExpiredOperationalHistory(query, kind, ids, cutoff, now)
+      return deleteExpiredOperationalHistory(query, kind, ids, cutoff)
     case 'membership_refund_attributions':
       return deleteExpiredMembershipRefundAttributions(query, ids, cutoff)
     case 'membership_lineage_bindings':

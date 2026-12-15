@@ -40,8 +40,6 @@ export async function runAiUsageRetentionCapacityScenario() {
     seedUuidAtTimestamp(july.getTime() + i, i),
   )
   const recentId = seedUuidAtTimestamp(recent.getTime(), 0)
-  const responseKeyId = seedUuidAtTimestamp(recent.getTime(), 1)
-  const keptId = julyIds[0]!
   const ids = [...juneIds, ...julyIds, recentId]
   const {
     rows: [community],
@@ -64,14 +62,12 @@ export async function runAiUsageRetentionCapacityScenario() {
     communityId,
     prefix,
     tierId,
-    responseKeyId,
-    keptId,
     monthStarts,
     seededAmounts,
   })
 
   await write(`/* analyzeAiUsageRetentionCapacity */
-      ANALYZE ai_usage_records, ai_usage_provider_response_keys,
+      ANALYZE ai_usage_records,
         ai_usage_community_monthly_rollups, ai_usage_global_monthly_rollups`)
   registerScenarioContract(scenario, {
     expectations: [
@@ -93,7 +89,7 @@ export async function runAiUsageRetentionCapacityScenario() {
         julyIds.slice(0, BATCH_SIZE),
         cutoff,
       )
-      assert.equal(changed, BATCH_SIZE - 1)
+      assert.equal(changed, BATCH_SIZE)
       await query.rollback()
     },
     undefined,
@@ -115,7 +111,7 @@ export async function runAiUsageRetentionCapacityScenario() {
   )
   assert.deepEqual(result.histories.ai_usage_records, {
     scanned: BATCH_SIZE,
-    changed: BATCH_SIZE - 1,
+    changed: BATCH_SIZE,
     hasMore: true,
   })
   const { rows: remaining } = await write<{ id: string }>(sql`
@@ -124,13 +120,8 @@ export async function runAiUsageRetentionCapacityScenario() {
         `)
   assert.deepEqual(
     remaining.map(row => row.id),
-    [...juneIds, keptId, ...julyIds.slice(BATCH_SIZE), recentId],
+    [...juneIds, ...julyIds.slice(BATCH_SIZE), recentId],
   )
-  const { rows: keys } = await write<{ ai_usage_record_id: string }>(sql`
-          /* inspectAiUsageRetentionCapacity:responseKey */
-          SELECT ai_usage_record_id FROM ai_usage_provider_response_keys WHERE id = ${responseKeyId}
-        `)
-  assert.deepEqual(keys, [{ ai_usage_record_id: keptId }])
   const { rows: rollups } = await write<{
     count: number
     input: number
@@ -148,7 +139,7 @@ export async function runAiUsageRetentionCapacityScenario() {
             FROM ai_usage_community_monthly_rollups WHERE community_id = ${communityId}
           ) AS rollups ORDER BY scope, month_start_on
         `)
-  const expected = [seededAmounts[0]!, seededAmounts[1]! + BATCH_SIZE - 1].map(count => ({
+  const expected = [seededAmounts[0]!, seededAmounts[1]! + BATCH_SIZE].map(count => ({
     count,
     input: count * 20,
     output: count * 5,

@@ -63,19 +63,6 @@ CREATE TABLE IF NOT EXISTS ai_usage_records (
 ) PARTITION BY RANGE (id);
 CREATE TABLE IF NOT EXISTS ai_usage_records__default PARTITION OF ai_usage_records DEFAULT;
 
--- Global uniqueness cannot be enforced on response_id inside the range-partitioned ledger because
--- PostgreSQL requires every unique constraint on a partitioned parent to include its partition
--- key. This non-partitioned map is the durable idempotency gate for provider-reported usage.
-CREATE TABLE IF NOT EXISTS ai_usage_provider_response_keys (
-  id UUID PRIMARY KEY DEFAULT uuidv7(),
-  response_id TEXT UNIQUE NOT NULL,
-  created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
-  ai_usage_record_id UUID NOT NULL UNIQUE
-    REFERENCES ai_usage_records (id) ON DELETE CASCADE
-    DEFERRABLE INITIALLY DEFERRED,
-  CHECK (response_id = TRIM(response_id) AND char_length(response_id) BETWEEN 1 AND 100)
-);
-
 -- Fold the rows deleted in each retention batch in the same statement.
 CREATE TABLE IF NOT EXISTS ai_usage_community_monthly_rollups (
   id UUID PRIMARY KEY DEFAULT uuidv7(),
@@ -152,11 +139,8 @@ CREATE INDEX IF NOT EXISTS idx_ai_usage_records__prompt_version_id
   ON ai_usage_records (prompt_version_id) WHERE prompt_version_id IS NOT NULL;
 COMMENT ON COLUMN ai_usage_records.prompt_version_id IS 'Prompt revision used for this call, when generated from a versioned prompt.';
 COMMENT ON COLUMN ai_usage_records.resolved_model IS 'Concrete priced model requested for this prompt revision at dispatch.';
-COMMENT ON TABLE ai_usage_records IS 'Per-call LLM usage and cost. Bounded row retention folds deleted rows into the cost rollups and preserves usage with an unexpired response key.
-Retention window: Configured raw usage window, at least 180 days. Usage with a response key in its 90-day replay window survives.
-Retention owner: runDataRetentionCleanup.';
-COMMENT ON TABLE ai_usage_provider_response_keys IS 'Global idempotency map from a provider response or decision id to its single partitioned ai_usage_records row.
-Retention window: Keys protect records for 90 days from the key ID timestamp. Expired keys are removed when the corresponding usage row is deleted.
+COMMENT ON TABLE ai_usage_records IS 'Per-call LLM usage and cost. Bounded row retention folds deleted rows into the cost rollups.
+Retention window: Configured raw usage window, at least 180 days.
 Retention owner: runDataRetentionCleanup.';
 
 COMMENT ON COLUMN ai_usage_records.community_id IS 'The community the call is scoped to, if any; NULL for agents that run outside a community.';
@@ -177,8 +161,6 @@ COMMENT ON COLUMN ai_usage_records.latency_milliseconds IS 'Milliseconds from th
 COMMENT ON COLUMN ai_usage_records.pricing_status IS 'Whether pricing was known when this usage record was written.';
 COMMENT ON COLUMN ai_usage_records.cost_microunits IS 'Estimated cost in millionths of the major currency unit; NULL when unpriced.';
 COMMENT ON COLUMN ai_usage_records.currency_code IS 'USD for a priced estimated cost; NULL when unpriced.';
-COMMENT ON COLUMN ai_usage_provider_response_keys.response_id IS 'Unique provider response or decision id; it prevents duplicate ledger rows across UUIDv7 ledger partitions.';
-COMMENT ON COLUMN ai_usage_provider_response_keys.ai_usage_record_id IS 'The one ai_usage_records row reserved for this provider response or decision id.';
 
 CREATE INDEX IF NOT EXISTS idx_ai_usage_records__service_tier_id
   ON ai_usage_records (service_tier_id);

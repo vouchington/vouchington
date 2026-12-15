@@ -24,7 +24,7 @@ import {
   toJudgeVote,
 } from './story-post-judge-votes.mts'
 import { prepareStoryPostJudgeRequest } from './story-post-requests.mts'
-import { flushUsage } from './usage.mts'
+import { checkpointPaidAttempt } from './usage.mts'
 
 /** Grade pending story-post generations via a majority of 3 judge votes, stopping early once 2 agree. */
 export async function judgePendingAttempts(
@@ -142,28 +142,24 @@ export async function judgePendingAttempts(
     if (outcome.finalized) p.attempts = [...p.attempts, outcome.finalized]
     p.phase = p.pendingJudge.length ? 'judging' : 'graded'
     if (billed) {
-      p.pendingUsage = {
-        responseId: billed.responseId,
-        provider: billed.provider,
-        model: billed.model,
-        serviceTier: billed.serviceTier,
-        transport: billed.transport,
-        usage: billed.usage,
-        receivedAt: new Date().toISOString(),
-        agentSlug: 'eval-judge',
-        promptVersionId: judgePrompt.id,
-        resolvedModel: judgePrompt.model,
-      }
+      p.pendingUsage = [
+        {
+          provider: billed.provider,
+          model: billed.model,
+          serviceTier: billed.serviceTier,
+          transport: billed.transport,
+          usage: billed.usage,
+          receivedAt: new Date().toISOString(),
+          agentSlug: 'eval-judge',
+          promptVersionId: judgePrompt.id,
+          resolvedModel: judgePrompt.model,
+        },
+      ]
     }
-    try {
-      // no-mistakes-disable-next-line query-reached-per-item: persist each judge vote and pending usage before flushing ledger
-      if (!(await checkpointEvalJob(job, 600))) return false
-    } finally {
-      if (billed) {
-        await flushUsage(job, deps.recordUsage)
-        await bgSession?.settle()
-      }
-    }
+    const settle = billed ? bgSession?.settle : undefined
+    // no-mistakes-disable-next-line query-reached-per-item: persist each vote before releasing its recovery registration
+    const saved = await checkpointPaidAttempt(job, 'synchronous', deps.recordUsage, settle)
+    if (!saved) return false
   }
   /* oxlint-enable no-await-in-loop */
   if (p.pendingJudge.length > 0) {
@@ -188,10 +184,6 @@ export async function handleStoryPostJudge(
     if (start || p.phase !== 'graded') return false
     await advanceRound(job, cases)
     return true
-  }
-  if (start) {
-    p.phase = 'judging'
-    if (!(await checkpointEvalJob(job, 600))) return true
   }
   if (await judgePendingAttempts(job, judgePrompt!, cases, deps)) await advanceRound(job, cases)
   return true

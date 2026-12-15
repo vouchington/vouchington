@@ -26,4 +26,4 @@ COMMENT ON COLUMN eval_jobs.revision IS 'Fences stale workers after a new claim.
 COMMENT ON COLUMN eval_jobs.is_pilot IS 'Single-case pilot selected at admission.';
 COMMENT ON COLUMN eval_jobs.byo_key_id IS 'Frozen personal key identity, null for platform billing. Revocation must not switch a pending job to platform billing or a replacement credential.';
 COMMENT ON COLUMN eval_jobs.progress IS 'Case and prompt references, remote receipts and partial observations. Never contains credentials.';
-COMMENT ON COLUMN eval_jobs.has_pending_receipts IS 'Outstanding batch requests or unposted synchronous usage at the last progress checkpoint. Protects receipts from expiry.';
+COMMENT ON COLUMN eval_jobs.has_pending_receipts IS 'Outstanding batch requests, unposted usage or pending cancellation history. Protects settlement through publication.';

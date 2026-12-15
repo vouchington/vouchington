@@ -39,7 +39,7 @@ describe('recordAiUsage across providers and transports', () => {
     return findAiUsageRecordForPost(post.id, agentSlug)
   }
 
-  it('records a replayable provider response once across concurrent deliveries', async () => {
+  it('records both concurrent calls with identical usage', async () => {
     const agentSlug = `eval-test-${randomUUID()}`
     const options = {
       agentSlug,
@@ -48,11 +48,8 @@ describe('recordAiUsage across providers and transports', () => {
       model: 'gpt-6-luna',
       serviceTier: 'default',
       usage: usage({ inputTokens: 10, outputTokens: 5 }),
-      replayResponseId: randomUUID(),
     }
     await Promise.all([recordAiUsage(options), recordAiUsage(options)])
-    expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(1)
-    await recordAiUsage({ ...options, replayResponseId: randomUUID() })
     expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(2)
   })
 

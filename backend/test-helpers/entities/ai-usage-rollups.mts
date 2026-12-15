@@ -1,6 +1,5 @@
 import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { randomUUID } from 'node:crypto'
 
 export async function readTestAiUsageRollups(
   communityId: string,
@@ -54,13 +53,6 @@ export async function readTestAiUsageRollups(
   }
 }
 
-export async function countTestAiUsageRows(ids: readonly string[]): Promise<number> {
-  const { rows } = await write<{ count: string }>(sql`/* countTestAiUsageRows */
-    SELECT count(*)::text AS count FROM ai_usage_records WHERE id = ANY(${ids}::uuid[])
-  `)
-  return Number(rows[0]?.count ?? 0)
-}
-
 /** Remove only the usage contributed by the test's private community. */
 export async function cleanupTestAiUsageRollups(
   communityId: string,
@@ -104,30 +96,6 @@ export async function hasTestClassifierIdentity(id: string): Promise<boolean> {
     SELECT EXISTS (SELECT 1 FROM classifier_run_identities WHERE id = ${id}) AS present
   `)
   return rows[0]?.present ?? false
-}
-
-export async function insertTestAiUsageResponseKey(id: string, usageId: string): Promise<string> {
-  const responseId = `retention_${randomUUID()}`
-  await write(sql`/* insertTestAiUsageResponseKey */
-    INSERT INTO ai_usage_provider_response_keys (id, response_id, ai_usage_record_id)
-    VALUES (${id}, ${responseId}, ${usageId})
-  `)
-  return responseId
-}
-
-export async function hasTestAiUsageResponseKey(responseId: string): Promise<boolean> {
-  return (await readTestAiUsageResponseKey(responseId)) !== null
-}
-
-export async function readTestAiUsageResponseKey(
-  responseId: string,
-): Promise<{ id: string; ai_usage_record_id: string } | null> {
-  const { rows } = await write<{ id: string; ai_usage_record_id: string }>(sql`
-    /* readTestAiUsageResponseKey */
-    SELECT id, ai_usage_record_id FROM ai_usage_provider_response_keys
-    WHERE response_id = ${responseId}
-  `)
-  return rows[0] ?? null
 }
 
 export async function seedTestAiUsageCommunityRollup(

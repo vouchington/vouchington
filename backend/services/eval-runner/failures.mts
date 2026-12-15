@@ -1,3 +1,4 @@
+import { collectBatchUsage, checkpointPaidAttempt, type UsageWriter } from './usage.mts'
 import { GoogleBatchApiError } from '@services/embeddings-batch/google-http'
 import onError from '@modules/on-error'
 import type { pollJsonBatch } from '@modules/model-providers/batch'
@@ -42,7 +43,11 @@ export function unavailableReceipt(error: unknown): undefined {
 
 // After refusal no more content may leave the service. Poll one existing receipt
 // per claim using only its original request ids and discard all returned content.
-export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch<unknown>) {
+export async function reconcileRefusal(
+  job: EvalJob,
+  poll?: typeof pollJsonBatch<unknown>,
+  writer?: UsageWriter,
+) {
   const p = job.progress
   const pending = p.pending ?? {}
   const arm = p.arms.find(a => pending[a.prompt_version_id]?.length)
@@ -88,25 +93,29 @@ export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch
     poll ? poll(selection, batch, items) : evalProvider(job, arm, selection).poll(batch, items)
   ).catch(unavailableReceipt)
   if (results !== null) {
+    const record = collectBatchUsage(job)
     for (const { id, caseId, ordinal } of entries) {
       const row = results?.get(id)
       const billed = row && ('result' in row ? row.result : row.billed)
       /* oxlint-disable no-await-in-loop -- bound ledger writes to one connection */
-      // no-mistakes-disable-next-line query-reached-per-item: serialize the idempotent ledger claim for each paid response
-      const attempt = await finishEvalAttempt({
-        snapshot: { ...snapshot, id: caseId },
-        promptVersionId: arm.prompt_version_id,
-        attemptNumber: ordinal,
-        communityId: job.community_id,
-        byo: false,
-        result: { error: results ? 'cancelled' : 'provider', billed },
-        bounds: arm.effective_bounds ?? undefined,
-        detail: { reason: results ? p.refusal : 'receipt_unavailable' },
-      })
+      const attempt = await finishEvalAttempt(
+        {
+          snapshot: { ...snapshot, id: caseId },
+          promptVersionId: arm.prompt_version_id,
+          attemptNumber: ordinal,
+          communityId: job.community_id,
+          byo: false,
+          result: { error: results ? 'cancelled' : 'provider', billed },
+          bounds: arm.effective_bounds ?? undefined,
+          detail: { reason: results ? p.refusal : 'receipt_unavailable' },
+        },
+        record,
+      )
       /* oxlint-enable no-await-in-loop */
       p.attempts.push(attempt)
     }
     p.pending = { ...pending, [arm.prompt_version_id]: [] }
+    if (!(await checkpointPaidAttempt(job, 'batch', writer))) return false
     if (!hasPendingReceipts(p)) return true
   }
   await checkpointEvalJob(job, results === null ? 60 : 0)
