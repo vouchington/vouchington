@@ -82,7 +82,22 @@ const lunaStandard = [
 export const MODEL_PRICES = {
   // https://cloud.google.com/model-garden/pricing (2026-12-12), non-global Vertex US.
   gemini: {
-    // Gemini API prices are for user keys only. Only models with a standard row
+    // https://aistudio.google.com/docs/pricing — Decisions bills shared input once.
+    'gemini-decision-1': {
+      'gemini-api': [
+        {
+          maxPromptTokens: ANY_PROMPT,
+          rates: {
+            input: 100_000,
+            cacheRead: 100_000,
+            cacheWrite5m: null,
+            cacheWrite1h: null,
+            output: 0,
+          },
+        },
+      ],
+    },
+    // Only models with a standard row
     // can run on Vertex US. https://ai.google.dev/gemini-api/docs/pricing (2026-12-12)
     'gemini-3.1-pro-preview': {
       'gemini-api': [

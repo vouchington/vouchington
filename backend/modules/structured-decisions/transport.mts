@@ -16,6 +16,32 @@ export function createTransportRequest(
   request: StructuredDecisionRequest,
   model?: string,
 ): DecisionTransportRequest {
+  if (transport === 'gemini') {
+    return {
+      url: 'https://generativelanguage.googleapis.com/v1beta/decisions',
+      provider: 'Google',
+      headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
+      body: {
+        model: 'gemini-decision-1',
+        input: request.state,
+        questions: Object.fromEntries(
+          request.questions.map(q => [
+            q.id,
+            {
+              type: q.type,
+              instructions: q.question,
+              criteria:
+                q.type === 'choice'
+                  ? Object.fromEntries(q.criteria.map(value => [value, value]))
+                  : q.type === 'score'
+                    ? q.criteria.map(level => level.description)
+                    : undefined,
+            },
+          ]),
+        ),
+      },
+    }
+  }
   // OpenAI documents no `service_tier` (flex) for Decisions, so none is sent.
   if (transport === 'openai')
     return buildOpenAIDecisionRequest(
@@ -32,6 +58,7 @@ export function createTransportRequest(
     request,
   )
 }
+/* no-mistakes: integration=google */
 /* no-mistakes: integration=openai */
 /* no-mistakes: integration=typesafe */
 export async function fetchStructuredDecisionProvider(
@@ -56,5 +83,6 @@ export function structuredDecisionApiKey(
 ): string {
   if (transport === 'typesafe')
     throw new Error(`Structured decisions have no API key source for provider '${transport}'`)
+  if (transport === 'gemini') return override ?? process.env.GEMINI_API_KEY ?? ''
   return override ?? process.env.OPENAI_API_KEY ?? ''
 }

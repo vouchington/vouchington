@@ -80,6 +80,7 @@ async function attemptDecision(options: AttemptOptions): Promise<StructuredDecis
   try {
     response = await options.fetch(options.dispatch.url, {
       method: 'POST',
+      redirect: 'error',
       headers: options.dispatch.headers,
       body: JSON.stringify(options.dispatch.body),
       signal: options.signal,
@@ -129,6 +130,15 @@ async function decodeBilledResponse(
       { cause: err },
     )
   }
+  if (options.transport === 'gemini' && record(raw)) {
+    const usage = record(raw.usage) ? raw.usage : {}
+    raw = {
+      ...raw,
+      model: options.dispatch.body.model,
+      usage: { input_tokens: usage.total_input_tokens, output_tokens: 0 },
+      answers: record(raw.prompt_feedback) && raw.prompt_feedback.block_reason ? null : raw.answers,
+    }
+  }
   // Usage is only validated/reported when a caller actually wants billing recorded: a caller
   // that passes no `onBilledResponse` hook keeps the old lenient behavior (decode proceeds even
   // if `usage` is absent or malformed), since nothing downstream depends on it in that case.
@@ -155,7 +165,10 @@ async function decodeBilledResponse(
     })
   return decodeResult(raw, options.request, {
     fallbackProvider: options.dispatch.provider,
-    isExpectedModel: model => TYPESAFE_MODEL.test(model),
+    isExpectedModel: model =>
+      options.transport === 'gemini'
+        ? model === options.dispatch.body.model
+        : TYPESAFE_MODEL.test(model),
     isExpectedProvider: () => true,
   })
 }

@@ -20,6 +20,40 @@ function frozenCase() {
 }
 
 describe('classifier Decisions evals', () => {
+  it('sends Gemini input and keyed questions and records direct input usage', async () => {
+    const request = await prepareEvalDecision('Check {{candidate}}', frozenCase())
+    const fetch = vi.fn<StructuredDecisionFetch>().mockResolvedValue(
+      makeStructuredDecisionResponse({
+        answers: {
+          bread: { type: 'noul', noul: 0.96, confidence: 0.96 },
+          jam: { type: 'noul', noul: 0.04, confidence: 0.96 },
+        },
+        usage: { total_input_tokens: 1000 },
+      }),
+    )
+    const result = await runEvalDecision('gemini-decision-1', request, {
+      fetch,
+      apiKey: 'gemini-test',
+    })
+    const [url, init] = fetch.mock.calls[0]!
+    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/decisions')
+    expect(init?.headers).toMatchObject({ 'x-goog-api-key': 'gemini-test' })
+    expect(JSON.parse(String(init?.body))).toEqual({
+      model: 'gemini-decision-1',
+      input: request.state,
+      questions: Object.fromEntries(
+        request.questions.map(q => [q.id, { type: 'noul', instructions: q.question }]),
+      ),
+    })
+    expect(result).toMatchObject({
+      result: {
+        provider: 'gemini',
+        transport: 'direct',
+        model: 'gemini-decision-1',
+        serviceTier: 'gemini-api',
+      },
+    })
+  })
   it('submits the frozen subject and versioned predicates and uses Decisions billing', async () => {
     const request = await prepareEvalDecision('Does it discuss {{candidate}}?', frozenCase())
     const fetch = vi.fn<StructuredDecisionFetch>().mockResolvedValue(
