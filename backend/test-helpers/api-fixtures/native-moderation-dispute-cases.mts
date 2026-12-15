@@ -57,7 +57,6 @@ export const nativeModerationDisputeApiFixtureCases = [
   }),
   fixtureCase({
     id: 'native.moderation.disputes.update.default',
-    pending: true,
     backendResponseContractKey: 'PATCH:/api/v1/disputes/:id#staff',
     method: 'PATCH',
     path: `/api/v1/disputes/${disputeId}`,
@@ -77,7 +76,6 @@ export const nativeModerationDisputeApiFixtureCases = [
   }),
   fixtureCase({
     id: 'native.moderation.disputes.approval.default',
-    pending: true,
     backendResponseContractKey: 'POST:/api/v1/disputes/:id/approval#staff',
     method: 'POST',
     path: `/api/v1/disputes/${disputeId}/approval`,
@@ -93,7 +91,6 @@ export const nativeModerationDisputeApiFixtureCases = [
   }),
   fixtureCase({
     id: 'native.moderation.disputes.delivery.default',
-    pending: true,
     backendResponseContractKey: 'POST:/api/v1/disputes/:id/delivery#staff',
     method: 'POST',
     path: `/api/v1/disputes/${disputeId}/delivery`,
@@ -109,7 +106,6 @@ export const nativeModerationDisputeApiFixtureCases = [
   ...(['remove', 'annotate', 'dismiss'] as const).map(action =>
     fixtureCase({
       id: `native.moderation.disputes.resolution.${action}`,
-      pending: true,
       backendResponseContractKey: 'POST:/api/v1/disputes/:id/resolution#staff',
       method: 'POST',
       path: `/api/v1/disputes/${disputeId}/resolution`,

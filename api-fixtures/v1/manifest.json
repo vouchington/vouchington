@@ -103224,7 +103224,6 @@
       "method": "POST",
       "migratedFrom": [],
       "path": "/api/v1/auth/native/email-address/tokens",
-      "pending": true,
       "requestBody": {
         "emailAddress": "fixture@example.test"
       },
@@ -103443,7 +103442,6 @@
       "method": "POST",
       "migratedFrom": [],
       "path": "/api/v1/auth/mfa/re-auth/email/tokens",
-      "pending": true,
       "responseSchema": {
         "hash": "36d6b94061c5bf866969a0a40a0809664628a1306fcaaee22bdbf801804f360b",
         "key": "native.auth.re-auth.email.tokens"
@@ -105589,7 +105587,6 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/content-limits/content-limits.mts"],
       "path": "/api/v1/content-limits",
-      "pending": true,
       "responseSchema": {
         "hash": "e548367c2aa5c52b47affce1413c38e2c48c1425d9c69976beeb153794a551c2",
         "key": "native.content-limits.default"
@@ -111992,7 +111989,6 @@
       "method": "PATCH",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102",
-      "pending": true,
       "requestBody": {
         "public_response": "We reviewed your appeal and reduced the action."
       },
@@ -112020,7 +112016,6 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102/approval",
-      "pending": true,
       "responseSchema": {
         "hash": "df6e1fa6a6495fb4501716b9954c480b740f051d358a18842a8e13687735040d",
         "key": "native.moderation.appeals.approval.default"
@@ -112045,7 +112040,6 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102/delivery",
-      "pending": true,
       "responseSchema": {
         "hash": "49c680380e1863560d395281a3f6b5f415d350fb75a6a159a940cb48994ac3eb",
         "key": "native.moderation.appeals.delivery.default"
@@ -112070,7 +112064,6 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102/resolution",
-      "pending": true,
       "requestBody": {
         "action": "accept"
       },
@@ -112098,7 +112091,6 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102/resolution",
-      "pending": true,
       "requestBody": {
         "action": "reduce"
       },
@@ -112126,7 +112118,6 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102/resolution",
-      "pending": true,
       "requestBody": {
         "action": "deny"
       },
@@ -112178,7 +112169,6 @@
       "method": "GET",
       "migratedFrom": ["backend/api/v1/appeals/appeals.mts"],
       "path": "/api/v1/appeals/00000000-0000-7000-8000-000000000102",
-      "pending": true,
       "responseSchema": {
         "hash": "f24f38aff4ce61d4d910678e934b3105fac9f22bb2a220260c0df1de7b6e2ee5",
         "key": "native.moderation.appeals.detail.default"
@@ -112450,7 +112440,6 @@
       "method": "PATCH",
       "migratedFrom": ["backend/api/v1/disputes/disputes.mts"],
       "path": "/api/v1/disputes/00000000-0000-7000-8000-000000000201",
-      "pending": true,
       "requestBody": {
         "internal_notes": "Reviewed against the content policy.",
         "public_response": "We reviewed your dispute."
@@ -112479,7 +112468,6 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/disputes/disputes.mts"],
       "path": "/api/v1/disputes/00000000-0000-7000-8000-000000000201/approval",
-      "pending": true,
       "responseSchema": {
         "hash": "be2f2f4b6e46d6d49facab47dd39fe684ad36562b47506e696add0d5ddb84abb",
         "key": "native.moderation.disputes.approval.default"
@@ -112504,7 +112492,6 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/disputes/disputes.mts"],
       "path": "/api/v1/disputes/00000000-0000-7000-8000-000000000201/delivery",
-      "pending": true,
       "responseSchema": {
         "hash": "00ba8d272fa05ab6fa5b7fa80f70124aa3f4d419203f5433ee5b8e9815477d55",
         "key": "native.moderation.disputes.delivery.default"
@@ -112529,7 +112516,6 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/disputes/disputes.mts"],
       "path": "/api/v1/disputes/00000000-0000-7000-8000-000000000201/resolution",
-      "pending": true,
       "requestBody": {
         "action": "remove"
       },
@@ -112557,7 +112543,6 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/disputes/disputes.mts"],
       "path": "/api/v1/disputes/00000000-0000-7000-8000-000000000201/resolution",
-      "pending": true,
       "requestBody": {
         "action": "annotate",
         "body_text": "This review reflects a disputed experience."
@@ -112586,7 +112571,6 @@
       "method": "POST",
       "migratedFrom": ["backend/api/v1/disputes/disputes.mts"],
       "path": "/api/v1/disputes/00000000-0000-7000-8000-000000000201/resolution",
-      "pending": true,
       "requestBody": {
         "action": "dismiss"
       },

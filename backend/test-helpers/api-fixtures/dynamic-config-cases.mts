@@ -37,7 +37,6 @@ export const dynamicConfigApiFixtureCases: ApiFixtureCase[] = [
   }),
   fixtureCase({
     id: 'native.content-limits.default',
-    pending: true,
     method: 'GET',
     path: '/api/v1/content-limits',
     route: { routeTemplate: '/api/v1/content-limits' },
