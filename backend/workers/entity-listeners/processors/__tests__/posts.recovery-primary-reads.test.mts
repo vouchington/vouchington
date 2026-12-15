@@ -8,6 +8,7 @@ import {
   getPostRelatedUrlIds,
   getPostRecoverySourceUrlIds,
 } from '@services/posts/create/source-url-relation'
+import { postsWorkConfig } from '@services/posts/work-limits'
 import { getPostStoryByPostId } from '@services/stories/get-post-stories'
 import {
   createTestUserDirect,
@@ -69,7 +70,7 @@ describe('post-created recovery primary reads', () => {
     await expect(getPostRecoverySourceUrlIds(postWithSource)).resolves.toEqual([sourceUrl.id])
   })
 
-  it('recovers all retained links across pages after the admission limit drops to one', async () => {
+  it('recovers three retained links in two pages even when admission drops to one', async () => {
     const user = await createTestUserDirect()
     const postId = await insertTestPost({
       title: 'Retained story links',
@@ -80,15 +81,28 @@ describe('post-created recovery primary reads', () => {
     })
     const first = await createTestUrlWithHostname()
     const second = await createTestUrlWithHostname()
+    const third = await createTestUrlWithHostname()
     await createEntityRelationWithElection(postId, first, user.id, 1)
     await createEntityRelationWithElection(postId, second, user.id, 1)
+    await createEntityRelationWithElection(postId, third, user.id, 1)
 
     await relationLimitsConfig.waitForInitialization()
     onTestFinished(
       overrideDynamicConfigFieldsForTest(relationLimitsConfig, { post_related_url: 1 }),
     )
-    const recovered = await getPostRelatedUrlIds(postId, { readOnly: false })
-    expect(recovered.toSorted()).toEqual([first, second].toSorted())
+    await postsWorkConfig.waitForInitialization()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(postsWorkConfig, { recovery_related_url_page_size: 2 }),
+    )
+    const pageCompleted = vi.fn<() => void>()
+    const { result, pools } = await observeTestPostgresQueryPools(
+      '/* getPostRelatedUrlIds */',
+      () => getPostRelatedUrlIds(postId, { readOnly: false }),
+      pageCompleted,
+    )
+    expect(result.toSorted()).toEqual([first, second, third].toSorted())
+    expect(pools).toEqual(['write'])
+    expect(pageCompleted).toHaveBeenCalledTimes(2)
   })
 
   it('propagates a recovered story enqueue failure for checkpoint retry', async () => {

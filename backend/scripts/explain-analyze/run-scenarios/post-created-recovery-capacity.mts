@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
-import { relationLimitsConfig } from '@services/entity-relations/relation-limits-config'
+import { postsWorkConfig, postsWorkMaxValues } from '@services/posts/work-limits'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { getPostRelatedUrlIds } from '@services/posts/create/source-url-relation'
 import sql from 'sql-template-strings'
@@ -10,15 +10,14 @@ import { runAndCapture, seedUser } from '../run-support.mts'
 import { partitionIndexNames } from './story-post-url-prefix-setup.mts'
 import { contentHash } from '../seed-data/common.mts'
 
-// Default post_related_url limit in entity-relations/relation-limits-config.mts.
-const PAGE_SIZE = 1_000
+const PAGE_SIZE = postsWorkMaxValues.recovery_related_url_page_size
 const ACTIVE_LINKS = 2 * PAGE_SIZE
 
 export async function runPostCreatedRecoveryCapacity(): Promise<void> {
   const indexes = await partitionIndexNames('idx_relation__post__related__url__subject__recovery')
-  await relationLimitsConfig.waitForInitialization()
-  const restore = overrideDynamicConfigFieldsForTest(relationLimitsConfig, {
-    post_related_url: PAGE_SIZE,
+  await postsWorkConfig.waitForInitialization()
+  const restore = overrideDynamicConfigFieldsForTest(postsWorkConfig, {
+    recovery_related_url_page_size: PAGE_SIZE,
   })
   try {
     await using transaction = await beginTransaction()

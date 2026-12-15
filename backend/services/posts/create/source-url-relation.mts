@@ -6,7 +6,7 @@ import type { QueryOptions } from '@data-stores/psql/types'
 import type { PrivateUser } from '@services/users/types'
 import { writeEntityRelations } from '@services/entity-relations/write-relations'
 import { getEntityRelationMetadataOrThrow } from '@services/entity-relations/metadata'
-import { getRelationTypeLimit } from '@services/entity-relations/relation-limits-config'
+import { getPostsWorkLimit } from '../work-limits.mts'
 import sql from 'sql-template-strings'
 
 export async function getPostRecoverySourceUrlIds(
@@ -33,10 +33,8 @@ export async function getPostRelatedUrlIds(
   options: QueryOptions = {},
 ): Promise<string[]> {
   const runQuery = options.readOnly === false ? write : read
-  // Admission is best effort and can be lowered. Use it only to size each page.
   // Descend by relation UUIDv7 so newer links do not extend this post's recovery.
-  const pageSize = getRelationTypeLimit('relation__post__related__url')
-  if (pageSize === null) throw new Error('Missing post related URL limit')
+  const pageSize = getPostsWorkLimit('recovery_related_url_page_size')
   const ids: string[] = []
   let beforeId = 'ffffffff-ffff-ffff-ffff-ffffffffffff'
   while (true) {
