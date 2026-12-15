@@ -3,7 +3,7 @@ export type ContractSchema = {
   definitions: Record<string, ContractSchemaNode>
 }
 
-export type ContractSchemaNode =
+type ContractSchemaNode =
   | { type: 'unknown' }
   | { type: 'null' }
   | { type: 'boolean' }
@@ -27,19 +27,7 @@ export type ContractSchemaNode =
   | { type: 'intersection'; variants: ContractSchemaNode[] }
   | { type: 'ref'; name: string }
 
-export type ContractSchemaProperty = {
+type ContractSchemaProperty = {
   required: boolean
   schema: ContractSchemaNode
-}
-
-export type ExtractedResponseContract = {
-  source: string
-  schema: ContractSchema
-  hash: string
-}
-
-export type ContractValidationIssue = {
-  path: string
-  kind: 'missing-required' | 'unexpected' | 'type'
-  message: string
 }

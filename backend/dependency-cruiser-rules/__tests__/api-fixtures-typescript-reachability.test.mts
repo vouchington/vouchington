@@ -83,11 +83,6 @@ describe('no-api-fixtures-typescript-reachability', () => {
     ).toBe(true)
     expect(
       exemptions.some(pattern =>
-        pattern.test('backend/test-helpers/api-fixtures/virtual-program.mts'),
-      ),
-    ).toBe(false)
-    expect(
-      exemptions.some(pattern =>
         pattern.test('backend/test-helpers/api-fixtures/program-paths.mts'),
       ),
     ).toBe(false)
