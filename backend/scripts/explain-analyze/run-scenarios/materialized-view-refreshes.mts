@@ -5,6 +5,7 @@ import { TOPIC_SEED_COUNT } from '../seed-data/common.mts'
 import { RSS_FEED_WEEKLY_PROXY_LISTED_TOPIC_COUNT } from '../seed-data/rss-feed-weekly-proxy.mts'
 import { MATERIALIZED_VIEW_SCENARIOS } from '../materialized-view-scenarios.mts'
 import { runRssDispatchScenarios } from './rss-dispatch-scenarios.mts'
+import { runClassifierSlotRefreshScenarios } from './classifier-slot-refresh.mts'
 
 const SEEDED_TOPIC_ROW_BOUND = Math.ceil(
   Math.max(TOPIC_SEED_COUNT, RSS_FEED_WEEKLY_PROXY_LISTED_TOPIC_COUNT) * 1.2,
@@ -48,6 +49,7 @@ export async function runMaterializedViewRefreshScenarios(): Promise<void> {
       }
     })
   }
+  await runClassifierSlotRefreshScenarios()
   await runRssDispatchScenarios()
 }
 

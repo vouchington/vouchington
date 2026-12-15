@@ -26,7 +26,11 @@ export function constrainsKeys(condition: unknown, keys: readonly string[]): boo
   return keys.every(key => constrained.has(key))
 }
 
-export function constrainsBound(condition: unknown, key: string, operator: '>' | '<'): boolean {
+export function constrainsBound(
+  condition: unknown,
+  key: string,
+  operator: '>' | '<' | '<=',
+): boolean {
   const terms = splitAndTerms(condition)
   if (!terms) return false
   const escaped = key.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')

@@ -31,6 +31,8 @@ export interface BoundedIndexRead {
   cutoffPage?: 'first' | 'continuation' | 'locked' | 'exclusive' | 'delete' | 'window' | 'forward'
   mergedPage?: { after: string; branches: number }
   limitedProbe?: true
+  /** A full refresh can enumerate candidates once, then probe each candidate's indexed prefix. */
+  rangeProbe?: { upperBoundKey: string; allowSinglePassScan?: true }
   uuidRangePage?: true
   ctePagedWrite?: {
     cte: string
