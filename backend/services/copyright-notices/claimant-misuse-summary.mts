@@ -51,7 +51,7 @@ export async function readClaimantMisuseSummaries(
     FROM unnest(${claimantIds}::uuid[]) AS claimant(id)
     CROSS JOIN LATERAL (
       WITH candidates AS MATERIALIZED (
-        SELECT id FROM copyright_notices
+        SELECT id, received_at FROM copyright_notices
         WHERE claimant_user_id = ANY(ARRAY[claimant.id])
           `
   // Keep the seek on the claimant-prefixed index even for a generic cursor plan.
@@ -60,13 +60,13 @@ export async function readClaimantMisuseSummaries(
         ORDER BY claimant_user_id, id DESC
         LIMIT ${limit + 1}
       ), page AS MATERIALIZED (
-        SELECT id FROM candidates ORDER BY id DESC LIMIT ${limit}
+        SELECT id, received_at FROM candidates ORDER BY id DESC LIMIT ${limit}
       )
       SELECT array_agg(notice.id ORDER BY notice.id DESC) AS ids,
         (SELECT count(*) FROM candidates) > ${limit} AS has_more,
         count(*)::int AS notice_count,
-        min(receipt.received_at) AS oldest_notice_at,
-        max(receipt.received_at) AS newest_notice_at,
+        min(notice.received_at) AS oldest_notice_at,
+        max(notice.received_at) AS newest_notice_at,
         count(*) FILTER (WHERE EXISTS (
           SELECT 1 FROM copyright_claimant_misuse_events event
           WHERE event.copyright_notice_id = notice.id AND event.outcome = 'notice_withdrawn'
@@ -86,11 +86,6 @@ export async function readClaimantMisuseSummaries(
             AND event.outcome = 'restriction_reversed_by_appeal'
         ))::int AS restriction_reversed_by_appeal
       FROM page notice
-      CROSS JOIN LATERAL (
-        SELECT receipt.received_at FROM copyright_notices receipt
-        WHERE receipt.claimant_user_id = claimant.id AND receipt.id = notice.id
-        LIMIT 1
-      ) receipt
     ) summary
   `)
   const { rows } = await query<{

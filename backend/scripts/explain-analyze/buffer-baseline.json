@@ -176,28 +176,28 @@
     "reason": "Most execution buffers came from Result"
   },
   "copyright-claimant-misuse-case-page|0|readClaimantMisuseSummaries:force_custom_plan|force_custom_plan": {
-    "measured": 3857,
-    "reason": "Most execution buffers came from Index Scan copyright_notices"
+    "measured": 2816,
+    "reason": "Each claimant gets one summary for up to 1,000 notices. Four indexed outcome checks per notice count each outcome once even when evidence repeats. A shorter window would change counts and cursor boundaries."
   },
   "copyright-claimant-misuse-case-page|0|readClaimantMisuseSummaries:force_generic_plan|force_generic_plan": {
-    "measured": 3857,
-    "reason": "Most execution buffers came from Index Scan copyright_notices"
+    "measured": 2815,
+    "reason": "Each claimant gets one summary for up to 1,000 notices. Four indexed outcome checks per notice count each outcome once even when evidence repeats. A shorter window would change counts and cursor boundaries."
   },
   "copyright-claimant-misuse-near-oldest-window|0|readClaimantMisuseSummaries:force_custom_plan|force_custom_plan": {
-    "measured": 11016,
-    "reason": "Most execution buffers came from Index Scan copyright_notices"
+    "measured": 8038,
+    "reason": "Each claimant gets one summary for up to 1,000 notices. Four indexed outcome checks per notice count each outcome once even when evidence repeats. A shorter window would change counts and cursor boundaries."
   },
   "copyright-claimant-misuse-near-oldest-window|0|readClaimantMisuseSummaries:force_generic_plan|force_generic_plan": {
-    "measured": 11016,
-    "reason": "Most execution buffers came from Index Scan copyright_notices"
+    "measured": 8038,
+    "reason": "Each claimant gets one summary for up to 1,000 notices. Four indexed outcome checks per notice count each outcome once even when evidence repeats. A shorter window would change counts and cursor boundaries."
   },
   "copyright-claimant-misuse-older-window|0|readClaimantMisuseSummaries:force_custom_plan|force_custom_plan": {
-    "measured": 11016,
-    "reason": "Most execution buffers came from Index Scan copyright_notices"
+    "measured": 8038,
+    "reason": "Each claimant gets one summary for up to 1,000 notices. Four indexed outcome checks per notice count each outcome once even when evidence repeats. A shorter window would change counts and cursor boundaries."
   },
   "copyright-claimant-misuse-older-window|0|readClaimantMisuseSummaries:force_generic_plan|force_generic_plan": {
-    "measured": 11016,
-    "reason": "Most execution buffers came from Index Scan copyright_notices"
+    "measured": 8038,
+    "reason": "Each claimant gets one summary for up to 1,000 notices. Four indexed outcome checks per notice count each outcome once even when evidence repeats. A shorter window would change counts and cursor boundaries."
   },
   "copyright-decision-assessment-recovery-first|0|recoverMissingCopyrightDecisionAssessments:first:force_custom_plan|force_custom_plan": {
     "measured": 331,
