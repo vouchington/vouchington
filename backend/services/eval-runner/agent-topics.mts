@@ -18,7 +18,7 @@ import type { Dependencies } from './dispatch.mts'
 import { reportFailure } from './failures.mts'
 import { evalPilotFailure } from './execution.mts'
 import { checkpointPaidAttempt } from './usage.mts'
-import { checkpointImmediateStep } from './history.mts'
+import { advanceRound, type loadCases, checkpointImmediateStep } from './history.mts'
 import type { planRequests } from './rounds.mts'
 import { gradeTopics, prepareTopicInput } from './topics.mts'
 
@@ -27,7 +27,7 @@ class LostClaim extends Error {}
 
 // One bounded conversation per claim. A worker lost mid-conversation leaves an
 // interrupted attempt with its accrued charges and never repeats a paid turn.
-export async function scoreAgentTopics(
+async function scoreAgentTopics(
   job: EvalJob,
   prompt: Prompt,
   planned: ReturnType<typeof planRequests>,
@@ -195,4 +195,23 @@ export async function scoreAgentTopics(
   if (remaining.length === 1) return saved
   await checkpointImmediateStep(saved, true)
   return undefined
+}
+
+export async function handleAgentTopics(
+  job: EvalJob,
+  prompt: Prompt,
+  cases: Awaited<ReturnType<typeof loadCases>>,
+  planned: ReturnType<typeof planRequests>,
+  deps: Dependencies,
+) {
+  if (
+    !cases.some(
+      c =>
+        c.grader_kind === 'topics' && c.candidate_snapshot.some(topic => topic.syntheticTopicSlug),
+    )
+  )
+    return false
+  const completed = await scoreAgentTopics(job, prompt, planned, deps)
+  if (completed) await advanceRound(completed, cases)
+  return true
 }
