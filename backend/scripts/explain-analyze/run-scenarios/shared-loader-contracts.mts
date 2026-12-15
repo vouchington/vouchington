@@ -1,3 +1,4 @@
+import { imageIdRead } from '../plan-index-reads.mts'
 import type { ScenarioPlanContract } from '../plan-expectations.mts'
 // Maximum processed rows across both forced plan modes and both captures, plus 20% rounded up.
 const rowBudgets = {
@@ -76,10 +77,13 @@ const rowBudgets = {
 
 export function sharedLoaderContract(scenario: keyof typeof rowBudgets): ScenarioPlanContract {
   return {
-    expectations: Object.entries(rowBudgets[scenario]).map(([relation, max]) => ({
-      kind: 'maxProcessedRows',
-      relation,
-      max,
-    })),
+    expectations: [
+      ...('images' in rowBudgets[scenario] ? [imageIdRead] : []),
+      ...Object.entries(rowBudgets[scenario]).map(([relation, max]) => ({
+        kind: 'maxProcessedRows' as const,
+        relation,
+        max,
+      })),
+    ],
   }
 }

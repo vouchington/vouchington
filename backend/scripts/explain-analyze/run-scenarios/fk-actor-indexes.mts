@@ -45,6 +45,17 @@ export async function runFkActorIndexScenarios(): Promise<void> {
       expectations: [
         { kind: 'usesIndexes', indexes: [indexes[probe.relation]], noSort: true },
         { kind: 'maxProcessedRows', relation: probe.relation, max: 2 },
+        ...(probe.relation === 'images'
+          ? [
+              {
+                kind: 'boundedIndexRead' as const,
+                relation: probe.relation,
+                index: indexes.images,
+                keys: ['deleted_by_id'],
+                limitedProbe: true as const,
+              },
+            ]
+          : []),
         { kind: 'maxBitmapIndexRows', max: 2 },
       ],
     })

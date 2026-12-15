@@ -1,3 +1,4 @@
+import { imageIdRead } from '../plan-index-reads.mts'
 import { randomUUID } from 'node:crypto'
 import { beginTransaction } from '@data-stores/psql'
 import { insertImageUploadRecord } from '@services/images/create-upload-url'
@@ -27,6 +28,10 @@ export async function runContentAuthoritySnapshotScenarios(): Promise<void> {
   const authorId = author.rows[0].id
   registerScenarioContract('image-upload-owner-snapshot', {
     expectations: [
+      {
+        ...imageIdRead,
+        keyedWrite: { name: 'createImageUploadUrl', operation: 'InsertFromOwner' },
+      },
       { kind: 'maxProcessedRows', relation: 'users', max: 2 },
       { kind: 'maxProcessedRows', relation: 'images', max: 4 },
     ],
@@ -48,6 +53,12 @@ export async function runContentAuthoritySnapshotScenarios(): Promise<void> {
   )
   registerScenarioContract('image-claim-owner-snapshot', {
     expectations: [
+      {
+        ...imageIdRead,
+        alternateIndex: 'idx_images__upload_in_flight',
+        lookupQueries: ['claimImageUpload:read', 'claimImageUpload:update'],
+        keyedWrite: { name: 'claimImageUpload:update', operation: 'Update' },
+      },
       { kind: 'maxProcessedRows', relation: 'users', max: 2 },
       { kind: 'maxProcessedRows', relation: 'images', max: 4 },
     ],
@@ -73,6 +84,12 @@ export async function runContentAuthoritySnapshotScenarios(): Promise<void> {
   )
   registerScenarioContract('image-promotion-owner-snapshot', {
     expectations: [
+      {
+        ...imageIdRead,
+        alternateIndex: 'idx_images__upload_in_flight',
+        lookupQueries: ['persistPromotedImageKey:creator', 'persistPromotedImageKey:update'],
+        keyedWrite: { name: 'persistPromotedImageKey:update', operation: 'Update' },
+      },
       { kind: 'maxProcessedRows', relation: 'users', max: 2 },
       { kind: 'maxProcessedRows', relation: 'images', max: 4 },
     ],
@@ -86,7 +103,13 @@ export async function runContentAuthoritySnapshotScenarios(): Promise<void> {
   )
   registerScenarioContract('image-source-written-rows', {
     allowEmptyResult: true,
-    expectations: [{ kind: 'maxProcessedRows', relation: 'images', max: 4 }],
+    expectations: [
+      {
+        ...imageIdRead,
+        keyedWrite: { name: 'markImageUploadSourcesDeleted:update', operation: 'Update' },
+      },
+      { kind: 'maxProcessedRows', relation: 'images', max: 4 },
+    ],
   })
   await runAndCapture(
     'image-source-written-rows',
