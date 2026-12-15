@@ -54,10 +54,6 @@ export const aiUsageDynamicConfigRegistryEntries = [
       admin_enabled: {
         description: 'Enable global evaluations for administrators.',
       },
-      moderator_enabled: {
-        description:
-          'Enable community evaluations for moderators once cost controls are available.',
-      },
       pilots_per_case: {
         description: 'Platform pilots per community case.',
         integer: true,

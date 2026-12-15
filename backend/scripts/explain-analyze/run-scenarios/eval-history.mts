@@ -4,7 +4,7 @@ import { listEvalAttempts, listEvalRuns, recordEvalRun, scoreEvalRun } from '@se
 import { getEvalSetThresholds, updateEvalSetPrecisionFloor } from '@services/evals/precision-floor'
 import * as jobs from '@services/evals/job-store'
 import { registerScenarioContract } from '../plan-expectations.mts'
-import { runAndCapture, seedUser } from '../run-support.mts'
+import { runAndCapture } from '../run-support.mts'
 import { classifierComparisonPromptVersions } from '../seed-data/classifier-human-vote-comparison.mts'
 
 const promptVersionId = classifierComparisonPromptVersions.community
@@ -14,10 +14,10 @@ export async function captureEvalHistory(
   evalSetId: string,
   caseId: string,
   rowsPerSet: number,
+  id: string,
 ) {
-  const { id } = seedUser
   await seedEvalHistory(setIds, rowsPerSet)
-  const claim = await captureDueEvalJobs(setIds, evalSetId, caseId, rowsPerSet)
+  const claim = await captureDueEvalJobs(setIds, evalSetId, caseId, rowsPerSet, id)
   const run = {
     eval_set_id: evalSetId,
     attempts_per_arm: 3,
@@ -110,8 +110,9 @@ async function captureDueEvalJobs(
   evalSetId: string,
   caseId: string,
   rowsPerSet: number,
+  actorId: string,
 ) {
-  const id = await jobs.saveEvalJob(seedUser.id, evalSetId, {
+  const id = await jobs.saveEvalJob(actorId, evalSetId, {
     arms: [
       {
         prompt_version_id: promptVersionId,
@@ -136,8 +137,8 @@ async function captureDueEvalJobs(
   // A ready backlog interleaved with future polls distinguishes a due-index walk from a full sort.
   await write(
     `/* seedEvalJobs */
-     INSERT INTO eval_jobs (eval_set_id, requested_by_id, progress, due_at)
-     SELECT s.id, s.created_by_id, j.progress, now() + (n % 2) * interval '1 day'
+     INSERT INTO eval_jobs (eval_set_id, requested_by_id, is_pilot, byo_key_id, progress, due_at)
+     SELECT s.id, s.created_by_id, j.is_pilot, j.byo_key_id, j.progress, now() + (n % 2) * interval '1 day'
      FROM eval_sets s CROSS JOIN generate_series(1, $2::integer) n
      CROSS JOIN eval_jobs j WHERE s.id = ANY($1::uuid[]) AND j.id = $3`,
     [setIds, rowsPerSet, id],

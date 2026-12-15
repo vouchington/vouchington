@@ -37,6 +37,7 @@ export async function recordEvalRun(
   if (claim) {
     await consumeEvalJob({ query, claim, currentUserId, run, attempts })
   }
+  const communityPilot = set.community_id !== null && run.attempts_per_arm === 1
   const { rows } = await query<{ id: string }>(
     `/* recordEvalRun */
        INSERT INTO eval_runs (job_id, eval_set_id, classifier_id, community_id, requested_by_id,
@@ -58,7 +59,7 @@ export async function recordEvalRun(
         run.planned_cases.map(({ id, priority, required }) => ({ id, priority, required })),
       ),
       run.is_complete_suite,
-      run.byo_key_id ? (claim?.id ?? null) : null,
+      run.byo_key_id || communityPilot ? (claim?.id ?? null) : null,
       run.judge_prompt_version_id ?? null,
       run.judge_provider ?? null,
       run.judge_model ?? null,

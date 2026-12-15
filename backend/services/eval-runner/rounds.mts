@@ -1,4 +1,4 @@
-import type { getEvalCaseForRun } from '@services/evals/cases'
+import type { getEvalCaseForRun } from '@services/evals/case-reads'
 import { caseTarget } from '@services/evals/scoring'
 import type { Progress } from '@services/evals/job-store'
 

@@ -3,7 +3,7 @@ import { storedEvalKey } from '../../test-helpers/data-stores/psql/eval-keys.mts
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { describe, it, expect, onTestFinished, vi } from 'vitest'
-import { evalConfig } from './config.mts'
+import { moderatorEvalsConfig } from './moderator-evals-config.mts'
 import {
   savePersonalKey,
   listPersonalKeys,
@@ -13,7 +13,7 @@ import {
 
 describe('personal eval keys', () => {
   it('binds ciphertext to the owner and provider and rewraps on first use after rotation', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
     onTestFinished(() => {
       vi.unstubAllEnvs()
     })

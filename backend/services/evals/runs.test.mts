@@ -15,7 +15,8 @@ import { softDeleteTestRssFeedItem } from '../../test-helpers/entities/url-ranki
 import { deletePost } from '../posts/delete.mts'
 import { getPostByAny } from '../posts/get.mts'
 import { deleteUser } from '../users/delete.mts'
-import { addEvalCase, createEvalSet } from './cases.mts'
+import { addEvalCase } from './cases.mts'
+import { createEvalSet } from './sets.mts'
 import { saveEvalJob, claimEvalJob, checkpointEvalJob, listDueEvalJobs } from './job-store.mts'
 import { evalConfig } from './config.mts'
 import { listEvalAttempts, listEvalRuns, recordEvalRun } from './runs.mts'
@@ -239,7 +240,6 @@ describe('eval run history', () => {
     })
     const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
       admin_enabled: false,
-      moderator_enabled: false,
     })
     try {
       expect(await claimEvalJob(pending)).toBeUndefined()

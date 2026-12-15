@@ -15,7 +15,9 @@ import {
   prepareTopicRecommendation,
 } from '../topic-recommendations/index.mts'
 import { MODERATION_SYSTEM_USERNAME } from '../users/constants.mts'
-import { addEvalCase, createEvalSet, getEvalCaseForRun, listEvalCases } from './cases.mts'
+import { addEvalCase } from './cases.mts'
+import { createEvalSet } from './sets.mts'
+import { getEvalCaseForRun, listEvalCases } from './case-reads.mts'
 import { evalConfig } from './config.mts'
 
 async function suite() {

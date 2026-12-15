@@ -47,7 +47,6 @@ describe('eval receipt reconciliation', () => {
     const expired = await ageEvalJob(job)
     const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
       admin_enabled: false,
-      moderator_enabled: false,
     })
     try {
       expect(await listDueEvalJobs(25)).toContain(expired)
@@ -87,7 +86,6 @@ describe('eval receipt reconciliation', () => {
     await makeEvalDue(expired)
     const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
       admin_enabled: false,
-      moderator_enabled: false,
       receipt_retention_days: 7,
     })
     try {

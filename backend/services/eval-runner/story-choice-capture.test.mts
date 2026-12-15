@@ -1,14 +1,15 @@
+import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import { randomUUID } from 'node:crypto'
-import {
-  createEvalSet,
-  getEvalCaseForRun,
-  listEvalAttempts,
-  listEvalCases,
-  listEvalRuns,
-  updateEvalCaseExpectedLabels,
-} from '@services/evals'
+import { createEvalSet } from '@services/evals/sets'
+import { getEvalCaseForRun, listEvalCases } from '@services/evals/case-reads'
+import { listEvalAttempts, listEvalRuns } from '@services/evals'
+import { updateEvalCaseExpectedLabels } from '@services/evals/case-labels'
 import { evalConfig } from '@services/evals/config'
-import { insertTestStory, setTestItemStoryId } from '@voucha/test-helpers'
+import {
+  insertTestCommunityMember,
+  insertTestStory,
+  setTestItemStoryId,
+} from '@voucha/test-helpers'
 import { createClassifierFixture } from '@voucha/test-helpers/data-stores/psql/classifiers'
 import {
   createStoryClusteringItem,
@@ -29,11 +30,12 @@ describe('story choice eval case capture and edits (real PG)', () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
         admin_enabled: true,
-        moderator_enabled: true,
       }),
     )
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId, communityId } = await createClassifierFixture()
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
+    await insertTestCommunityMember({ communityId, userId: admin.id, role: 'moderator' })
     const evalSetId = await createEvalSet(admin.id, {
       classifierId: storyClassifierId,
       communityId: null,

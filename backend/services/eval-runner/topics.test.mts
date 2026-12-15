@@ -1,12 +1,8 @@
 import type { Dependencies } from './dispatch.mts'
 import { describe, it, expect, onTestFinished, vi } from 'vitest'
-import {
-  createEvalSet,
-  listEvalAttempts,
-  listEvalRuns,
-  scoreEvalRun,
-  updateEvalCaseExpectedLabels,
-} from '@services/evals'
+import { createEvalSet } from '@services/evals/sets'
+import { listEvalAttempts, listEvalRuns, scoreEvalRun } from '@services/evals'
+import { updateEvalCaseExpectedLabels } from '@services/evals/case-labels'
 import { autotaggerPaidLimitsConfig } from '@services/autotagger/limits-config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {

@@ -4,7 +4,9 @@ import { createClassifierFixture } from '../../test-helpers/data-stores/psql/cla
 import { readStoredEvalCase } from '../../test-helpers/data-stores/psql/eval-cases.mts'
 import { deleteTestUrlRankingItems } from '../../test-helpers/entities/url-ranking-batches.mts'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
-import { addEvalCase, createEvalSet, getEvalCaseForRun } from './cases.mts'
+import { addEvalCase } from './cases.mts'
+import { createEvalSet } from './sets.mts'
+import { getEvalCaseForRun } from './case-reads.mts'
 import { evalConfig } from './config.mts'
 
 describe('eval case migration', () => {

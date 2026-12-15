@@ -45,6 +45,8 @@ CREATE TABLE eval_cases (
   priority eval_case_priorities NOT NULL,
   is_required boolean NOT NULL,
   added_by_id uuid,
+  is_revision_case BOOLEAN NOT NULL DEFAULT FALSE,
+  has_candidates BOOLEAN NOT NULL DEFAULT FALSE,
   candidate_snapshot jsonb NOT NULL DEFAULT '[]',
   CONSTRAINT uq_eval_cases__set_id UNIQUE (eval_set_id, id),
   CONSTRAINT chk_eval_cases__source CHECK (
@@ -88,6 +90,8 @@ COMMENT ON COLUMN eval_cases.expected_labels IS 'Expected classifier labels, inc
 COMMENT ON COLUMN eval_cases.priority IS 'Weight and pass target used by the suite grader.';
 COMMENT ON COLUMN eval_cases.is_required IS 'Whether failure prevents the suite from passing.';
 COMMENT ON COLUMN eval_cases.added_by_id IS 'Curator, cleared at account deletion. Never inferred from source authorship.';
+COMMENT ON COLUMN eval_cases.is_revision_case IS 'Captured from community prompt revisions with revision IDs as score keys.';
+COMMENT ON COLUMN eval_cases.has_candidates IS 'Whether admission froze a nonempty candidate slate.';
 COMMENT ON COLUMN eval_cases.candidate_snapshot IS 'Ordered story choices at capture time, independent of later retrieval.';
 
 -- A physical purge can also detach an item that never went through post soft deletion.

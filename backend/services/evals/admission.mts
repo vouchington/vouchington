@@ -10,7 +10,7 @@ import { moderatorEvalsEnabled } from './moderator-evals-config.mts'
 import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import { enqueueEvalJob } from '@queues/background/enqueues/evals'
-import { authorizeEvalSet } from './authorization.mts'
+import { authorizeEvalSet, type AuthorizedEvalSet } from './authorization.mts'
 import { getEvalConfig } from './config.mts'
 import { saveEvalJob } from './job-store.mts'
 import { resolveRunJudge } from './judge-prompt.mts'
@@ -31,22 +31,22 @@ type Request = {
 
 export async function requestEvalRun(actor: string, request: Request, enqueue = enqueueEvalJob) {
   await using query = await beginTransaction()
-  const jobId = await admitEvalRun(actor, request, { query })
+  const set = await authorizeEvalSet(actor, request.evalSetId, { query })
+  const jobId = await admitEvalRun(actor, request, { query, set })
   await query.commit()
   await awaitReportedEnqueueAdmission(() => enqueue(jobId))
   return jobId
 }
 
-async function admitEvalRun(actor: string, request: Request, { query }: { query: QueryExecutor }) {
+async function admitEvalRun(
+  actor: string,
+  request: Request,
+  { query, set }: { query: QueryExecutor; set: AuthorizedEvalSet },
+) {
   const { evalSetId, promptVersionIds, pilotCaseId, byoKeyId } = request
-  const set = await authorizeEvalSet(actor, evalSetId, query)
   if (byoKeyId !== undefined) {
     assert(set.grader_kind !== 'story_post', 400, 'Story post evals do not support personal keys')
-    assert(
-      moderatorEvalsEnabled() && getEvalConfig().moderatorEnabled,
-      404,
-      'Personal eval keys unavailable',
-    )
+    assert(moderatorEvalsEnabled(), 404, 'Personal eval keys unavailable')
   }
   const personal =
     byoKeyId === undefined
@@ -63,7 +63,7 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
   )
   assert(promptVersionIds.length && promptVersionIds.length <= maxArms, 400, 'Invalid arm count')
   const { community_id: communityId } = set
-  const limited = communityId !== null && !set.administrator && !personal
+  const limited = communityId !== null && !personal
   if (pilot || limited || personal)
     assert(promptVersionIds.length === 1 && planned === (pilot ? 1 : 3), 400, 'Invalid eval scope')
   const prompts = await loadPrompts(set.classifier_id, promptVersionIds, query)
@@ -81,7 +81,7 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
   >(
     `/* evalRunnerCases */
      SELECT c.id, c.source_visibility, c.priority, c.is_required AS required,
-       jsonb_array_length(c.candidate_snapshot) > 0 AS has_questions,
+       c.has_candidates AS has_questions,
        c.candidate_snapshot, c.expected_labels
      FROM eval_cases c JOIN eval_sets s ON s.id = c.eval_set_id
      WHERE c.eval_set_id = $1
@@ -100,10 +100,9 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
     rows.every(row => row.has_questions),
   )
   if (limited) {
-    if (!moderatorEvalsEnabled() || !(await readSlotTarget({ query, communityId })).active) {
+    if (!(await readSlotTarget({ query, communityId })).active) {
       throw createHttpError(403, 'Active classifier slot required', { code: EVAL_SLOT_REQUIRED })
     }
-    assert(pilot || prompts[0]!.provider !== 'openai', 400, 'Community runs require a batch model')
   }
   const boundsByPrompt =
     set.grader_kind === 'classifier'
@@ -152,25 +151,25 @@ export async function admitCasePilot({
   query,
   currentUserId,
   input: { evalSetId },
-  set: { classifier_id: classifierId },
+  set,
   caseId,
 }: {
   query: QueryExecutor
   currentUserId: string
   input: { evalSetId: string }
-  set: { classifier_id: string }
+  set: AuthorizedEvalSet
   caseId: string
 }) {
   const prompts = await query<{ id: string }>(
     `/* evalPilotPrompt */
       SELECT id FROM classifier_prompt_versions WHERE classifier_id=$1
       AND activated_at IS NOT NULL AND deactivated_at IS NULL AND deleted_at IS NULL LIMIT 1`,
-    [classifierId],
+    [set.classifier_id],
   )
   assert(prompts.rows[0], 409, 'Activate a classifier prompt before adding a case')
   return admitEvalRun(
     currentUserId,
     { evalSetId, pilotCaseId: caseId, promptVersionIds: [prompts.rows[0].id] },
-    { query },
+    { query, set },
   )
 }

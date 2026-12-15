@@ -23,7 +23,6 @@ describe('evaluation configuration', () => {
   it('ships both eval gates off and rolls them out independently', () => {
     expect(evalConfig.defaultFields).toMatchObject({
       admin_enabled: false,
-      moderator_enabled: false,
       max_cases: 100,
       job_retention_days: 7,
       receipt_retention_days: 10,
@@ -33,7 +32,6 @@ describe('evaluation configuration', () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
         admin_enabled: true,
-        moderator_enabled: false,
       }),
     )
     expect(getEvalConfig()).toMatchObject({ adminEnabled: true, moderatorEnabled: false })

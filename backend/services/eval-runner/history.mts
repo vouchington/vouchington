@@ -4,7 +4,7 @@ import { nextStep } from './rounds.mts'
 import { hasPendingReceipts, checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import assert from 'http-assert'
 import { write } from '@data-stores/psql'
-import type { getEvalCaseForRun } from '@services/evals/cases'
+import type { getEvalCaseForRun } from '@services/evals/case-reads'
 import { recordEvalRun } from '@services/evals/runs'
 type Snapshot = Awaited<ReturnType<typeof getEvalCaseForRun>>
 

@@ -1,3 +1,4 @@
+import { readRevisionPilot } from '@services/evals/revision-pilot'
 import { currentUserCanManageCommunityAiAgents } from '@services/moderation'
 import type { PrivateUser } from '@services/users/types'
 import type { Context } from '@jongleberry/api-server'
@@ -34,6 +35,16 @@ app
       path: ctx.params,
       query: ctx.query,
     })
+    const { set_id, pilot_id } = ctx.query
+    if (set_id !== undefined || pilot_id !== undefined) {
+      ctx.assert(
+        typeof set_id === 'string' && typeof pilot_id === 'string',
+        400,
+        'Provide set_id and pilot_id',
+      )
+      ctx.json(await readRevisionPilot(user.id, community, set_id, pilot_id))
+      return
+    }
     ctx.json(await personalOptions(user.id, community, ctx.query.before as string | undefined))
   })
   .put(async (ctx: Context) => {
@@ -63,7 +74,7 @@ app.route('/api/v1/communities/:idOrSlug/personal-evals/suites').post(async (ctx
   const user = await requireAuth(ctx, 'POST:/api/v1/communities/:idOrSlug/personal-evals/suites')
   assertNotSuspended(user)
   const community = await scope(ctx, user)
-  const body = await parseJsonBody<{ text: string; rule: string; matches: boolean }>(ctx)
+  const body = await parseJsonBody<Parameters<typeof createPersonalSuite>[2]>(ctx)
   validateRequestContract(ctx, 'POST:/api/v1/communities/:idOrSlug/personal-evals/suites', {
     path: ctx.params,
     body,

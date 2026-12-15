@@ -1,4 +1,5 @@
-import { createEvalSet, listEvalAttempts, listEvalRuns } from '@services/evals'
+import { createEvalSet } from '@services/evals/sets'
+import { listEvalAttempts, listEvalRuns } from '@services/evals'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { createTestUser } from '@voucha/test-helpers'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
@@ -17,7 +18,6 @@ import {
   claimPersonalCall,
   removePersonalKey,
 } from '@services/evals/provider-keys'
-import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
 import { deleteUser } from '../users/delete.mts'
@@ -28,7 +28,6 @@ import { addEvalCaseWithTopics, processEvalJob, requestEvalRun } from './index.m
 async function personal(provider: 'gemini' | 'anthropic' | 'openai' = 'gemini') {
   const fixture = await setup(true)
   onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
-  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
   onTestFinished(() => {
     vi.unstubAllEnvs()
   })
@@ -116,7 +115,10 @@ describe('personal eval admission', () => {
     const { id, run } = await personal()
     const job = await requestEvalRun(id, run)
     const before = await personalProgress(job)
+    expect(before[0].progress).not.toHaveProperty('keyId')
+    expect(before[0].progress).not.toHaveProperty('pilot')
     const claim = (await claimEvalJob(job))!
+    expect(claim.progress).toMatchObject({ pilot: true, keyId: run.byoKeyId })
     await expect(
       claimPersonalCall({ ...claim, revision: claim.revision + 1 }, run.byoKeyId, 'gemini'),
     ).resolves.toBeUndefined()
@@ -125,6 +127,8 @@ describe('personal eval admission', () => {
       status: 403,
     })
     expect(await personalProgress(job)).toEqual(before)
+    await makeEvalDue(job)
+    expect((await claimEvalJob(job))?.progress.keyId).toBe(run.byoKeyId)
   })
   it.each(['private', 'restricted'])('rejects %s cases before enqueue', async visibility => {
     const { id, run, caseId, postId } = await personal()

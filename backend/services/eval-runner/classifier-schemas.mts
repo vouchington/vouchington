@@ -1,4 +1,4 @@
-import type { ScoreCriterion } from '@services/evals/cases'
+import type { ScoreCriterion } from '@services/evals/case-candidates'
 
 export const DEFAULT_SCORE_CRITERIA: readonly ScoreCriterion[] = [
   { value: 0, description: 'does not apply' },

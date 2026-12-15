@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { enqueueEvalJob, enqueueEvalReconciliation } from '@queues/background/enqueues/evals'
 import { background } from '@queues/background/queues'
 import { processEvalJob, requestEvalRun } from '@services/eval-runner'
-import { addEvalCase, createEvalSet, listEvalRuns, listEvalAttempts } from '@services/evals'
+import { addEvalCase, listEvalRuns, listEvalAttempts } from '@services/evals'
+import { createEvalSet } from '@services/evals/sets'
 import { evalConfig } from '@services/evals/config'
 import { claimEvalJob, checkpointEvalJob } from '@services/evals/job-store'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -94,7 +95,6 @@ describe('eval background work', () => {
     const { evalJobId } = await pendingPilot()
     const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
       admin_enabled: false,
-      moderator_enabled: false,
     })
     try {
       const tick = await readEnqueuedJob(background, await enqueueEvalReconciliation())
@@ -116,7 +116,6 @@ describe('eval background work', () => {
     const expiredId = await ageEvalJob(evalJobId)
     const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
       admin_enabled: false,
-      moderator_enabled: false,
     })
     try {
       await process(await readEnqueuedJob(background, await enqueueEvalReconciliation()))

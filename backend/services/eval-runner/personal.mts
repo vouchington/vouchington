@@ -1,3 +1,4 @@
+import { addCommunityRevisionCase, type RevisionCaseInput } from '@services/evals'
 import { getEvalConfig } from '@services/evals/config'
 import { evalPage, evalPageSize } from '@services/evals/pagination'
 import { getActiveClassifierConfigurationBySlugFromPrimary } from '@services/classifiers'
@@ -48,7 +49,7 @@ export async function personalOptions(currentUserId: string, communityId: string
    FROM eval_cases c WHERE c.eval_set_id=s.id
    HAVING count(*) BETWEEN 1 AND $4
      AND bool_and(c.source_visibility IN ('public','custom')
-       AND (strpos(p.prompt,'{{candidate}}')=0 OR jsonb_array_length(c.candidate_snapshot)>0))
+       AND (strpos(p.prompt,'{{candidate}}')=0 OR c.has_candidates))
  ) summary
  WHERE s.community_id=$1 AND s.grader_kind='classifier' AND s.id<$2
  AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
@@ -108,14 +109,16 @@ export async function startPersonalRun(
 export async function createPersonalSuite(
   currentUserId: string,
   communityId: string,
-  input: { rule: string; text: string; matches: boolean },
+  input: { rule: string; text: string; matches: boolean } | RevisionCaseInput,
 ) {
-  await authorizeEvalScope(currentUserId, communityId)
-  assert(input.text.trim() && input.rule.trim(), 400, 'Provide a rule and sample text')
+  if (!('revision_ids' in input)) await authorizeEvalScope(currentUserId, communityId)
   const classifier = await getActiveClassifierConfigurationBySlugFromPrimary(
     COMMUNITY_MODERATION_CLASSIFIER_SLUG,
   )
   assert(classifier?.candidateKind === 'community_prompt', 409, 'Community moderation unavailable')
+  if ('revision_ids' in input)
+    return addCommunityRevisionCase(currentUserId, communityId, classifier.classifierId, input)
+  assert(input.text.trim() && input.rule.trim(), 400, 'Provide a rule and sample text')
   // lock-reason: prevents: restoring creator identity after deletion; writer: deleteUser.
   const { rows } = await write<{ id: string }>(
     `/* createPersonalSuite */
@@ -125,8 +128,8 @@ export async function createPersonalSuite(
    RETURNING id
  )
  INSERT INTO eval_cases(eval_set_id,input_snapshot,source_visibility,expected_labels,priority,
- is_required,added_by_id,candidate_snapshot)
- SELECT id,$4::jsonb,'custom',$5::text[],'medium',true,$3,$6::jsonb FROM suite
+ is_required,added_by_id,has_candidates,candidate_snapshot)
+ SELECT id,$4::jsonb,'custom',$5::text[],'medium',true,$3,true,$6::jsonb FROM suite
  RETURNING eval_set_id AS id`,
     [
       classifier.classifierId,
@@ -158,19 +161,22 @@ async function recentPersonalRuns(currentUserId: string, communityId: string) {
    SELECT j.id AS job_id, j.id, j.eval_set_id, CASE WHEN j.revision=0 THEN 'queued' ELSE 'running' END AS status,
      j.progress->'arms'->0->>'model' AS model
    FROM eval_jobs j JOIN eval_sets s ON s.id=j.eval_set_id
-   WHERE j.requested_by_id=$1 AND s.community_id=$2 AND j.progress->>'keyId' IS NOT NULL
+   WHERE j.requested_by_id=$1 AND s.community_id=$2 AND j.byo_key_id IS NOT NULL
    UNION ALL
    SELECT r.job_id, r.id, r.eval_set_id, r.status::text, NULL FROM eval_runs r
    WHERE r.requested_by_id=$1 AND r.community_id=$2 AND r.byo_key_id IS NOT NULL AND r.job_id IS NOT NULL
    ORDER BY id DESC LIMIT 10
  )
  SELECT r.job_id AS id,r.eval_set_id AS set_id,r.status,coalesce(r.model,arm.model) AS model,
-   (count(*) FILTER (WHERE a.has_passed AND a.error_kind IS NULL))::int AS passed,
-   (count(*) FILTER (WHERE NOT a.has_passed AND a.error_kind IS NULL))::int AS failed,
-   count(a.error_kind)::int AS errors
+   counts.passed, counts.failed, counts.errors
  FROM recent r LEFT JOIN eval_run_arms arm ON arm.eval_run_id=r.id
- LEFT JOIN eval_attempts a ON a.eval_run_arm_id=arm.id
- GROUP BY r.job_id,r.id,r.eval_set_id,r.status,r.model,arm.model ORDER BY r.id DESC LIMIT 10`,
+ CROSS JOIN LATERAL (
+   SELECT (count(*) FILTER (WHERE a.has_passed AND a.error_kind IS NULL))::int AS passed,
+     (count(*) FILTER (WHERE NOT a.has_passed AND a.error_kind IS NULL))::int AS failed,
+     count(a.error_kind)::int AS errors
+   FROM eval_attempts a WHERE a.eval_run_arm_id=arm.id
+ ) counts
+ ORDER BY r.id DESC LIMIT 10`,
     [currentUserId, communityId],
   )
   return rows
