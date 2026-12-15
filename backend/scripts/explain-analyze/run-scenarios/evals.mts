@@ -101,7 +101,7 @@ export async function runEvalScenarios(): Promise<void> {
           },
         }),
       undefined,
-      'loadFrozenEvalCases',
+      'getEvalCasesForRun',
     )
     const storySetId = await createEvalSet(admin.id, {
       classifierId: classifierComparisonClassifiers.community,
@@ -180,6 +180,6 @@ async function captureEvalCases(evalSetId: string, caseId: string, actorId: stri
     'eval-runner-case',
     () => getEvalCaseForRun(evalSetId, caseId, 'platform'),
     undefined,
-    'getEvalCaseForRun',
+    'getEvalCasesForRun',
   )
 }

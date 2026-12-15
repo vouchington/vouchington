@@ -1,7 +1,8 @@
 import { storeCredential } from './personal.mts'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { createEvalSet } from '@services/evals/sets'
-import { listEvalAttempts, listEvalRuns } from '@services/evals'
+import { evalConfig } from '@services/evals/config'
+import { addEvalCase, listEvalAttempts, listEvalRuns } from '@services/evals'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { createTestUser } from '@voucha/test-helpers'
 import {
@@ -154,6 +155,33 @@ describe('personal eval admission', () => {
     await makeEvalDue(job)
     expect((await claimEvalJob(job))?.progress.keyId).toBe(run.byoKeyId)
   })
+  it.each(['restricted', 'private', 'disabled'])(
+    'refuses an admitted personal suite when %s before dispatch',
+    async reason => {
+      const { id, request, run, caseId, postId } = await personal()
+      const { evalSetId } = request
+      const second = await addEvalCase(id, {
+        evalSetId,
+        source: { kind: 'custom', title: 'Second', body: 'Frozen' },
+        priority: 'medium',
+        required: false,
+        expectedLabels: ['a'],
+        candidates: [{ key: 'a', title: 'Frozen topic', body: 'original text' }],
+      })
+      await restrictEvalSource(second, postId, 'public')
+      const job = await requestEvalRun(id, { ...request, attempts: 3, byoKeyId: run.byoKeyId })
+      const admin_enabled = reason !== 'disabled'
+      const restore = overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled })
+      onTestFinished(restore)
+      if (reason !== 'disabled') await restrictEvalSource(caseId, postId, reason)
+      const decisionFetch = vi.fn<StructuredDecisionFetch>()
+      await processEvalJob(job, { decisionFetch })
+      expect(decisionFetch).not.toHaveBeenCalled()
+      restore()
+      const expected = admin_enabled ? [{ status: 'cancelled' }] : []
+      expect((await listEvalRuns(id, evalSetId)).results).toMatchObject(expected)
+    },
+  )
   it.each(['private', 'restricted'])('rejects %s cases before enqueue', async visibility => {
     const { id, run, caseId, postId } = await personal()
     await restrictEvalSource(caseId, postId, visibility)

@@ -62,22 +62,42 @@ export async function listEvalCases(
 }
 
 /** Trusted runner only. Never use this projection for a display or export. */
+export async function getEvalCasesForRun(
+  evalSetId: string,
+  caseIds: readonly string[],
+  keySource: 'platform' | 'byo',
+) {
+  const ids = [...new Set(caseIds)].toSorted()
+  const cases: EvalCase[] = []
+  // A queued suite can outlive a reduction in the admission limit. Advance by
+  // requested keys so a missing or ineligible page cannot hide later cases.
+  const { maxCases } = getEvalConfig()
+  for (let start = 0; start < ids.length; start += maxCases) {
+    const page = ids.slice(start, start + maxCases)
+    const { adminEnabled, moderatorEnabled } = getEvalConfig()
+    // oxlint-disable-next-line no-await-in-loop -- keep one bounded page in flight
+    const { rows } = await write<EvalCase>(
+      `/* getEvalCasesForRun */
+       SELECT e.id, s.grader_kind, e.input_snapshot, e.candidate_snapshot, e.expected_labels,
+         e.priority, e.is_required AS required, e.source_visibility
+       FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id
+       WHERE e.eval_set_id = $1 AND e.id = ANY($2::uuid[]) AND e.id >= $3
+         AND ($4 = 'platform' OR e.source_visibility IN ('public', 'custom'))
+         AND CASE WHEN s.community_id IS NULL THEN $5::boolean ELSE $6::boolean END
+       ORDER BY e.id LIMIT $7`,
+      [evalSetId, page, page[0], keySource, adminEnabled, moderatorEnabled, page.length],
+    )
+    cases.push(...rows)
+  }
+  return cases
+}
+
 export async function getEvalCaseForRun(
   evalSetId: string,
   caseId: string,
   keySource: 'platform' | 'byo',
 ) {
-  const config = getEvalConfig()
-  const { rows } = await write<EvalCase>(
-    `/* getEvalCaseForRun */
-     SELECT e.id, s.grader_kind, e.input_snapshot, e.candidate_snapshot, e.expected_labels,
-       e.priority, e.is_required AS required, e.source_visibility
-     FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id
-     WHERE e.eval_set_id = $1 AND e.id = $2
-       AND ($3 = 'platform' OR e.source_visibility IN ('public', 'custom'))
-       AND CASE WHEN s.community_id IS NULL THEN $4::boolean ELSE $5::boolean END`,
-    [evalSetId, caseId, keySource, config.adminEnabled, config.moderatorEnabled],
-  )
+  const rows = await getEvalCasesForRun(evalSetId, [caseId], keySource)
   assert(rows[0], 403, 'Case unavailable for this run')
   return rows[0]
 }

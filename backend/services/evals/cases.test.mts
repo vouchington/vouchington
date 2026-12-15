@@ -24,7 +24,7 @@ import { getPostByAny } from '../posts/get.mts'
 import { deleteUser } from '../users/delete.mts'
 import { addEvalCase } from './cases.mts'
 import { createEvalSet } from './sets.mts'
-import { getEvalCaseForRun, listEvalCases } from './case-reads.mts'
+import { getEvalCaseForRun, getEvalCasesForRun, listEvalCases } from './case-reads.mts'
 import { evalConfig } from './config.mts'
 
 const grading = { expectedLabels: ['topic'], priority: 'high', required: true } as const
@@ -228,8 +228,7 @@ describe('eval cases', () => {
     await createTestMembership({ user_id: admin.id })
     expect(await claimCommunityClassifierSlot(admin.id, communityId)).toBe('ok')
     const communitySetId = await createEvalSet(admin.id, community)
-    const source = { kind: 'custom', title: 'Test', body: 'Body' } as const
-    const input = { source, ...grading }
+    const input = { source: { kind: 'custom', title: 'Test', body: 'Body' } as const, ...grading }
     const globalCase = await addEvalCase(admin.id, { evalSetId, ...input })
     const localId = await addEvalCase(
       admin.id,
@@ -247,13 +246,16 @@ describe('eval cases', () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: gate !== 'moderator' }),
     )
-    const off = scopes[gate === 'admin' ? 0 : 1]
-    const on = scopes[gate === 'admin' ? 1 : 0]
+    const [off, on] = gate === 'admin' ? scopes : ([scopes[1], scopes[0]] as const)
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
         admin_enabled: gate !== 'admin',
       }),
     )
+    await expect(getEvalCasesForRun(off.set, [off.id], 'byo')).resolves.toEqual([])
+    await expect(getEvalCasesForRun(on.set, [off.id, on.id], 'byo')).resolves.toMatchObject([
+      { id: on.id },
+    ])
     await expect(createEvalSet(admin.id, off.input)).rejects.toMatchObject({ status: 404 })
     await expect(listEvalCases(admin.id, off.set)).rejects.toMatchObject({ status: 404 })
     await expect(getEvalCaseForRun(off.set, off.id, 'platform')).rejects.toMatchObject({

@@ -1,7 +1,11 @@
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { evalConfig } from '@services/evals/config'
+import { claimEvalJob } from '@services/evals/job-store'
+import { loadCases } from './history.mts'
 import type { Dependencies } from './dispatch.mts'
 import { randomUUID } from 'node:crypto'
 import { addEvalCase, listEvalRuns, listEvalAttempts } from '@services/evals'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
   createEvalPrompt,
   makeEvalDue,
@@ -13,6 +17,16 @@ import {
   storyResponse as response,
 } from '@voucha/test-helpers/entities/eval-worker'
 describe('eval worker', () => {
+  it('excludes frozen cases when rollout stops after claim', async () => {
+    const { id, caseId, request } = await setup()
+    const job = await claimEvalJob(await requestEvalRun(id, { ...request, pilotCaseId: caseId }))
+    expect(job).toBeDefined()
+    await expect(loadCases(job!)).resolves.toMatchObject([{ id: caseId }])
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: false }))
+    await expect(loadCases(job!)).rejects.toMatchObject({ status: 403 })
+    await expect(loadCases(job!, true)).resolves.toEqual([])
+  })
+
   it('runs one pilot from frozen candidates on replay', async () => {
     const { id, caseId, request, history } = await setup()
     const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })

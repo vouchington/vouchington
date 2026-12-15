@@ -3,22 +3,16 @@ import { enqueueEvalContinuation } from '@queues/background/enqueues/evals'
 import { nextStep, isDecisionArm } from './rounds.mts'
 import { hasPendingReceipts, checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import assert from 'http-assert'
-import { write } from '@data-stores/psql'
-import type { getEvalCaseForRun } from '@services/evals/case-reads'
+import { getEvalCasesForRun } from '@services/evals/case-reads'
 import { recordEvalRun } from '@services/evals/runs'
-type Snapshot = Awaited<ReturnType<typeof getEvalCaseForRun>>
 
 export async function loadCases(job: EvalJob, partial = false) {
   const { plannedCases, keyId } = job.progress
   const caseIds = plannedCases.map(row => row.id)
-  const { rows } = await write<Snapshot>(
-    `/* loadFrozenEvalCases */
-     SELECT (SELECT grader_kind FROM eval_sets WHERE id = $1) AS grader_kind, id, input_snapshot, candidate_snapshot, expected_labels, priority,
-       is_required AS required, source_visibility
-     FROM eval_cases WHERE eval_set_id = $1 AND id = ANY($2::uuid[])
-       AND ($3::boolean OR source_visibility IN ('custom','public'))
-     ORDER BY id LIMIT $4`,
-    [job.eval_set_id, caseIds, keyId === null, caseIds.length],
+  const rows = await getEvalCasesForRun(
+    job.eval_set_id,
+    caseIds,
+    keyId === null ? 'platform' : 'byo',
   )
   assert(partial || rows.length === caseIds.length, 403, 'Eval cases unavailable')
   const targets = new Map(plannedCases.map(row => [row.id, row]))
