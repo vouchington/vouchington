@@ -1,6 +1,6 @@
-export type ClassifierDecisionBand = 'below-lower' | 'between' | 'at-or-above-upper'
+type ClassifierDecisionBand = 'below-lower' | 'between' | 'at-or-above-upper'
 
-export type ClassifierGoldenExpectation = {
+type ClassifierGoldenExpectation = {
   acceptableBands: readonly ClassifierDecisionBand[]
   rationale: string
 }

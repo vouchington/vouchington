@@ -1,4 +1,4 @@
-import type { ClassifierDecisionBand, ClassifierGoldenFixture } from '@modules/eval-goldens'
+import type { ClassifierGoldenFixture } from '@modules/eval-goldens'
 import { randomUUID } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
 import {
@@ -167,10 +167,7 @@ export async function runClassifierGoldenSet(
   if (failures.length > 0) throw new Error(failures.join('\n'))
 }
 
-function decisionBand(
-  probability: number,
-  thresholds: { lower: number; upper: number },
-): ClassifierDecisionBand {
+function decisionBand(probability: number, thresholds: { lower: number; upper: number }) {
   if (probability < thresholds.lower) return 'below-lower'
   if (probability >= thresholds.upper) return 'at-or-above-upper'
   return 'between'

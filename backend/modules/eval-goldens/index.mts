@@ -7,10 +7,7 @@ import { classifierPostGoldenFixtures5 } from './classifier-post-golden-fixtures
 import { classifierAutotaggerGoldenFixtures1 } from './classifier-autotagger-golden-fixtures-1.mts'
 import { classifierAutotaggerGoldenFixtures2 } from './classifier-autotagger-golden-fixtures-2.mts'
 
-export type {
-  ClassifierDecisionBand,
-  ClassifierGoldenFixture,
-} from './classifier-golden-expectations.mts'
+export type { ClassifierGoldenFixture } from './classifier-golden-expectations.mts'
 
 export const postClassifierGoldenFixtures: readonly ClassifierGoldenFixture[] = [
   classifierPostGoldenFixtures1,
