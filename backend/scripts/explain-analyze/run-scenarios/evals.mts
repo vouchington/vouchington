@@ -101,7 +101,7 @@ export async function runEvalScenarios(): Promise<void> {
           },
         }),
       undefined,
-      'getEvalCasesForRun',
+      'readEvalCasePage',
     )
     const storySetId = await createEvalSet(admin.id, {
       classifierId: classifierComparisonClassifiers.community,
@@ -180,7 +180,7 @@ async function captureEvalCases(evalSetId: string, caseId: string, actorId: stri
     'eval-runner-case',
     () => getEvalCaseForRun(evalSetId, caseId, 'platform'),
     undefined,
-    'getEvalCasesForRun',
+    'readEvalCasePage',
   )
   registerScenarioContract('eval-settlement-case', {
     seededRows,
@@ -190,6 +190,6 @@ async function captureEvalCases(evalSetId: string, caseId: string, actorId: stri
     'eval-settlement-case',
     () => getEvalCaseIdsForSettlement(evalSetId, [caseId], 'platform'),
     undefined,
-    'getEvalCaseIdsForSettlement',
+    'readEvalCasePage',
   )
 }

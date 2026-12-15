@@ -1,4 +1,3 @@
-import sql from 'sql-template-strings'
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import { authorizeEvalSet } from './authorization.mts'
@@ -62,70 +61,72 @@ export async function listEvalCases(
   return evalPage(rows, limit)
 }
 
-type CaseId = { id: string }
+type CaseRow = { id: string; snapshot: Omit<EvalCase, 'id'> | null }
 
-async function readCasePages<T extends CaseId>(
+async function readCasePages(
   evalSetId: string,
   caseIds: readonly string[],
   keySource: 'platform' | 'byo',
-  projection: ReturnType<typeof sql>,
-  scope: () => ReturnType<typeof sql>,
+  purpose: 'run' | 'settlement',
 ) {
   const ids = [...new Set(caseIds)].toSorted()
-  const cases: T[] = []
+  const cases: CaseRow[] = []
   // A queued suite can outlive a reduction in the admission limit. Advance by
   // requested keys so a missing or ineligible page cannot hide later cases.
   const { maxCases } = getEvalConfig()
   for (let start = 0; start < ids.length; start += maxCases) {
     const page = ids.slice(start, start + maxCases)
-    const query = sql``
-      .append(projection)
-      .append(sql`
-      FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id
-      WHERE e.eval_set_id = ${evalSetId} AND e.id = ANY(${page}::uuid[]) AND e.id >= ${page[0]}
-        AND (${keySource} = 'platform' OR e.source_visibility IN ('public', 'custom'))`)
-      .append(scope())
-      .append(sql` ORDER BY e.id LIMIT ${page.length}`)
+    const { adminEnabled, moderatorEnabled } = getEvalConfig()
     // oxlint-disable-next-line no-await-in-loop -- keep one bounded page in flight
-    const { rows } = await write<T>(query)
+    const { rows } = await write<CaseRow>( // no-mistakes-disable-line query-reached-per-item: one query per requested key page bounded by evals.max_cases (hard max 1000)
+      `/* readEvalCasePage */
+       SELECT e.id, CASE WHEN $7::boolean THEN NULL ELSE jsonb_build_object(
+         'grader_kind', s.grader_kind, 'input_snapshot', e.input_snapshot,
+         'candidate_snapshot', e.candidate_snapshot, 'expected_labels', e.expected_labels,
+         'priority', e.priority, 'required', e.is_required, 'source_visibility', e.source_visibility
+       ) END AS snapshot
+       FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id
+       WHERE e.eval_set_id = $1 AND e.id = ANY($2::uuid[]) AND e.id >= $3
+         AND ($4 = 'platform' OR e.source_visibility IN ('public', 'custom'))
+         AND ($7::boolean OR CASE WHEN s.community_id IS NULL THEN $5::boolean ELSE $6::boolean END)
+       ORDER BY e.id LIMIT $8`,
+      [
+        evalSetId,
+        page,
+        page[0],
+        keySource,
+        adminEnabled,
+        moderatorEnabled,
+        purpose === 'settlement',
+        page.length,
+      ],
+    )
     cases.push(...rows)
   }
   return cases
 }
 
 // Settlement must retain billed attempts during a rollout pause. Never load inputs here.
-export function getEvalCaseIdsForSettlement(
+export async function getEvalCaseIdsForSettlement(
   evalSetId: string,
   caseIds: readonly string[],
   keySource: 'platform' | 'byo',
 ) {
-  return readCasePages<CaseId>(
-    evalSetId,
-    caseIds,
-    keySource,
-    sql`/* getEvalCaseIdsForSettlement */ SELECT e.id`,
-    () => sql``,
-  )
+  const rows = await readCasePages(evalSetId, caseIds, keySource, 'settlement')
+  return rows.map(({ id }) => ({ id }))
 }
 
 /** Trusted runner only. Never use this projection for a display or export. */
-export function getEvalCasesForRun(
+export async function getEvalCasesForRun(
   evalSetId: string,
   caseIds: readonly string[],
   keySource: 'platform' | 'byo',
 ) {
-  return readCasePages<EvalCase>(
-    evalSetId,
-    caseIds,
-    keySource,
-    sql`/* getEvalCasesForRun */
-       SELECT e.id, s.grader_kind, e.input_snapshot, e.candidate_snapshot, e.expected_labels,
-         e.priority, e.is_required AS required, e.source_visibility`,
-    () => {
-      const { adminEnabled, moderatorEnabled } = getEvalConfig()
-      return sql` AND CASE WHEN s.community_id IS NULL THEN ${adminEnabled}::boolean ELSE ${moderatorEnabled}::boolean END`
-    },
-  )
+  const rows = await readCasePages(evalSetId, caseIds, keySource, 'run')
+  return rows.map(({ id, snapshot }) => {
+    assert(snapshot, 403, 'Case unavailable for this run')
+    return { id, ...snapshot }
+  })
 }
 
 export async function getEvalCaseForRun(
