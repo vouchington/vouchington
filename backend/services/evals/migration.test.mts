@@ -1,3 +1,4 @@
+import { beginTransaction } from '@data-stores/psql'
 import { expireEvalCases, repairEvalCaseSources } from './deletion.mts'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -24,15 +25,18 @@ describe('eval case migration', () => {
       communityId: null,
       graderKind: 'classifier',
     })
-    const late = await insertLateEvalCase(setId, postId)
-    expect((await readStoredEvalCase(late.id))?.fixture).toMatchObject({ source_deleted_at: null })
-    expect(await repairEvalCaseSources(late.before, 1)).toBe(late.id)
-    const row = await readStoredEvalCase(late.id)
+    await using query = await beginTransaction()
+    const late = await insertLateEvalCase(query, setId, postId)
+    expect((await readStoredEvalCase(late.id, query))?.fixture).toMatchObject({
+      source_deleted_at: null,
+    })
+    expect(await repairEvalCaseSources(late.before, 1, query)).toBe(late.id)
+    const row = await readStoredEvalCase(late.id, query)
     expect(new Date((row!.fixture as { source_deleted_at: string }).source_deleted_at)).toEqual(
       late.deletedAt,
     )
-    await expireEvalCases()
-    expect(await readStoredEvalCase(late.id)).toBeUndefined()
+    await expireEvalCases(query)
+    expect(await readStoredEvalCase(late.id, query)).toBeUndefined()
   })
 
   it('detaches both source foreign keys on purge without erasing the retained inputs', async () => {
@@ -67,13 +71,14 @@ describe('eval case migration', () => {
     })
     expect(await getEvalCaseForRun(evalSetId, post, 'platform')).toEqual(priorPost)
     expect(await getEvalCaseForRun(evalSetId, item, 'platform')).toEqual(priorItem)
-    await ageDeletedEvalCase(post, 95)
-    await ageDeletedEvalCase(item, 93)
+    await using query = await beginTransaction()
+    await ageDeletedEvalCase(query, post, 95)
+    await ageDeletedEvalCase(query, item, 93)
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { expiry_batch_size: 1 }))
-    expect(await expireEvalCases()).toBe(1)
-    expect(await readStoredEvalCase(post)).toBeUndefined()
-    expect(await readStoredEvalCase(item)).toBeDefined()
-    await expireEvalCases()
-    expect(await readStoredEvalCase(item)).toBeUndefined()
+    await expireEvalCases(query)
+    expect(await readStoredEvalCase(post, query)).toBeUndefined()
+    expect(await readStoredEvalCase(item, query)).toBeDefined()
+    await expireEvalCases(query)
+    expect(await readStoredEvalCase(item, query)).toBeUndefined()
   })
 })

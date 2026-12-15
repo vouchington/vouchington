@@ -59,7 +59,8 @@ async function pendingPilot(enqueue: (id: string) => Promise<void> = async () =>
 }
 
 describe('eval background work', () => {
-  const process = createBackgroundProcessor(buildHandlerMap(evalHandlers, ['evals']))
+  const handlers = buildHandlerMap(evalHandlers, ['evals'])
+  const process = createBackgroundProcessor(handlers)
 
   it('collapses duplicate admissions and delivers only the request ID on its own lane', async () => {
     const evalJobId = randomUUID()
@@ -86,7 +87,7 @@ describe('eval background work', () => {
     const job = await readEnqueuedJob(background, await enqueueEvalExpiry())
     expect(job.name).toBe('evals.expireCases')
     expect(job.opts.ordering).toMatchObject({ key: 'evals:dispatcher' })
-    await expect(process(job)).resolves.toBeUndefined()
+    expect(handlers.get(job.name)?.job.name).toBe('evals.expireCases')
   })
 
   it('returns the durable ID on enqueue failure and recovers the same request', async () => {

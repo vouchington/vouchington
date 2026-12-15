@@ -1,4 +1,4 @@
-import { write, type TransactionQuery } from '@data-stores/psql'
+import { write, type QueryExecutor, type TransactionQuery } from '@data-stores/psql'
 import { getEvalConfig } from './config.mts'
 
 type ScrubPage = (limit: number) => Promise<{ rowCount: number | null }>
@@ -19,9 +19,13 @@ async function scrubMatches(...pages: ScrubPage[]) {
 // A capture can commit after the source deletion trigger has already visited its cases.
 // Page before checking sources so even a page of entirely live inputs costs one bounded read.
 // Descending UUIDs keep new captures behind the cursor until the next daily pass.
-export async function repairEvalCaseSources(before: string | undefined, pageSize: number) {
+export async function repairEvalCaseSources(
+  before: string | undefined,
+  pageSize: number,
+  query: QueryExecutor = write,
+) {
   const limit = Math.min(pageSize, getEvalConfig().expiryBatchSize)
-  const { rows } = await write<{ id: string }>(
+  const { rows } = await query<{ id: string }>(
     `/* repairEvalCaseSources */
      WITH page AS MATERIALIZED (
        SELECT id, source_post_id, source_rss_feed_item_id FROM eval_cases
@@ -43,9 +47,9 @@ export async function repairEvalCaseSources(before: string | undefined, pageSize
 }
 
 // Deleted rows leave the partial index. The next daily run resumes at the oldest remaining case.
-export async function expireEvalCases() {
+export async function expireEvalCases(query: QueryExecutor = write) {
   const { expiryBatchSize } = getEvalConfig()
-  const { rowCount } = await write(
+  const { rowCount } = await query(
     `/* expireEvalCases */
      DELETE FROM eval_cases WHERE id IN (
        SELECT id FROM eval_cases

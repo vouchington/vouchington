@@ -1,5 +1,15 @@
-import { write } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
+import { write, type QueryExecutor, type TransactionQuery } from '@data-stores/psql'
+
+export async function readStoredEvalCase(caseId: string, query: QueryExecutor = write) {
+  const { rows } = await query<{ suite: unknown; fixture: unknown }>(
+    `/* readStoredEvalCase */
+     SELECT to_jsonb(s) AS suite, to_jsonb(e) AS fixture
+     FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id WHERE e.id = $1`,
+    [caseId],
+  )
+  return rows[0]
+}
 
 export async function readEvalCaseSourceProjection(source: SQLStatement) {
   const { rows } = await write(
@@ -8,16 +18,6 @@ export async function readEvalCaseSourceProjection(source: SQLStatement) {
       .append(sql`) AS source(title, body, visibility, post_id, item_id, community_id, context)`),
   )
   return rows
-}
-
-export async function readStoredEvalCase(caseId: string) {
-  const { rows } = await write<{ suite: unknown; fixture: unknown }>(
-    `/* readStoredEvalCase */
-     SELECT to_jsonb(s) AS suite, to_jsonb(e) AS fixture
-     FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id WHERE e.id = $1`,
-    [caseId],
-  )
-  return rows[0]
 }
 
 export async function setEvalRssSource(itemId: string, data: Record<string, string>) {
@@ -54,8 +54,8 @@ export async function readGoldenCases(setId: string) {
   return rows
 }
 
-export async function ageDeletedEvalCase(id: string, days: number) {
-  await write(
+export async function ageDeletedEvalCase(query: TransactionQuery, id: string, days: number) {
+  await query(
     `/* ageDeletedEvalCase */ UPDATE eval_cases SET source_deleted_at = CURRENT_TIMESTAMP - make_interval(days => $2)
      WHERE id = $1 AND source_deleted_at IS NOT NULL`,
     [id, days],
@@ -64,17 +64,17 @@ export async function ageDeletedEvalCase(id: string, days: number) {
 
 // Reproduce the commit order when the capture read a live source before deletion,
 // but inserted its frozen case after the deletion trigger finished.
-export async function insertLateEvalCase(setId: string, postId: string) {
+export async function insertLateEvalCase(query: TransactionQuery, setId: string, postId: string) {
   const {
     rows: [source],
-  } = await write<{ deleted_at: Date }>(
+  } = await query<{ deleted_at: Date }>(
     `/* deleteBeforeEvalCapture */ UPDATE posts SET deleted_at = CURRENT_TIMESTAMP - INTERVAL '91 days'
       WHERE id = $1 RETURNING deleted_at`,
     [postId],
   )
   const {
     rows: [late],
-  } = await write<{ id: string; before: string }>(
+  } = await query<{ id: string; before: string }>(
     `/* insertLateEvalCase */
       INSERT INTO eval_cases (eval_set_id, source_post_id, input_snapshot, source_visibility,
         expected_labels, priority, is_required)

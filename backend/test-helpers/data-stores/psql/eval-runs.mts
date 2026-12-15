@@ -1,8 +1,8 @@
 import { recordEvalRun } from '../../../services/evals/runs.mts'
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 
-export async function retainedEvalAttempts(caseId: string) {
-  const { rowCount } = await write(
+export async function retainedEvalAttempts(caseId: string, query: QueryExecutor = write) {
+  const { rowCount } = await query(
     '/* retainedEvalAttempts */ SELECT id FROM eval_attempts WHERE eval_case_id = $1 LIMIT 4',
     [caseId],
   )

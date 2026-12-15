@@ -1,6 +1,7 @@
-import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
+import { beginTransaction } from '@data-stores/psql'
 import { evalRunDetail } from './results.mts'
 import { expireEvalCases } from './deletion.mts'
+import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
 import { randomUUID } from 'node:crypto'
 import {
   editEvalCost,
@@ -101,11 +102,13 @@ describe('eval run history', () => {
         },
       ])
       const before = await evalRunDetail(id, evalSetId, runId)
-      await ageDeletedEvalCase(caseId, 89)
-      await expireEvalCases()
-      expect(await retainedEvalAttempts(caseId)).toBe(1)
-      await ageDeletedEvalCase(caseId, 90)
-      await expireEvalCases()
+      await using query = await beginTransaction()
+      await ageDeletedEvalCase(query, caseId, 89)
+      await expireEvalCases(query)
+      expect(await retainedEvalAttempts(caseId, query)).toBe(1)
+      await ageDeletedEvalCase(query, caseId, 90)
+      await expireEvalCases(query)
+      await query.commit()
       expect(await readStoredEvalCase(caseId)).toBeUndefined()
       expect(await retainedEvalAttempts(caseId)).toBe(0)
       expect((await evalRunDetail(id, evalSetId, runId)).score).toEqual(before.score)
