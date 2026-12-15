@@ -10,8 +10,7 @@ import {
 const publicViewCompositionError = `${inventoryPath}: implemented backend/direct.mts must compose view_public_post_eligibility`
 
 function getPublicViewErrors(direct: string): string[] {
-  const errors: string[] = []
-  checkPostPublicationReaderInventory(
+  const errors = checkPostPublicationReaderInventory(
     makeContext(
       {
         version: 1,
@@ -21,7 +20,6 @@ function getPublicViewErrors(direct: string): string[] {
       },
       { direct },
     ),
-    errors,
   )
   return errors
 }
@@ -30,8 +28,7 @@ describe('post-publication public-view validation', () => {
   beforeAll(() => initSqlAst())
 
   it('accepts a reader sourced directly from the eligibility view', () => {
-    const errors: string[] = []
-    checkPostPublicationReaderInventory(
+    const errors = checkPostPublicationReaderInventory(
       makeContext(
         {
           version: 1,
@@ -45,7 +42,6 @@ const query = sql\`SELECT COUNT(*) FROM view_public_post_eligibility\`
 read(query)`,
         },
       ),
-      errors,
     )
     expect(errors).toEqual([])
   })

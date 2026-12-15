@@ -10,15 +10,13 @@ describe('retired post-publication boundary classifications', () => {
   it.each(['public-boundary', 'direct-boundary', 'descendants-boundary', 'story-posts-boundary'])(
     'rejects retired %s classifications',
     classification => {
-      const errors: string[] = []
-      checkPostPublicationReaderInventory(
+      const errors = checkPostPublicationReaderInventory(
         makeContext({
           version: 1,
           canonical_builder: canonicalBuilder,
           implemented: [{ path: 'backend/direct.mts', classification }],
           classified_exceptions: [],
         }),
-        errors,
       )
       expect(errors).toContain(
         `${inventoryPath}: implemented has invalid classification ${classification}`,
@@ -27,8 +25,7 @@ describe('retired post-publication boundary classifications', () => {
   )
 
   it('does not require a classification for an anonymous response boundary', () => {
-    const errors: string[] = []
-    checkPostPublicationReaderInventory(
+    const errors = checkPostPublicationReaderInventory(
       makeContext(
         {
           version: 1,
@@ -40,7 +37,6 @@ describe('retired post-publication boundary classifications', () => {
           extra: ['backend/api/v1/posts/posts-routes/public-response.mts', 'return cachedPosts'],
         },
       ),
-      errors,
     )
     expect(errors).toEqual([])
   })

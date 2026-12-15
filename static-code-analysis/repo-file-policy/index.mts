@@ -77,17 +77,18 @@ export async function checkRepoFilePolicy(
   checkClientParityMatrixGuard(ctx.repoRoot, trackedFiles, errors)
   checkLifecycleScenarioContract(ctx.repoRoot, trackedFiles, errors)
   checkLocalLlmEndpointPolicyContract(ctx.repoRoot, trackedFiles, errors)
-  checkPostPublicationReaderInventory(ctx, errors)
-  checkPostPublicationWriterInventory(ctx, errors)
-  checkGhApiShellQuoting(ctx.repoRoot, trackedFiles, errors)
-  checkMiseGithubTokenGuard(ctx.repoRoot, trackedFiles, errors)
+  const readerErrors = checkPostPublicationReaderInventory(ctx)
+  const remainingErrors: string[] = []
+  checkPostPublicationWriterInventory(ctx, remainingErrors)
+  checkGhApiShellQuoting(ctx.repoRoot, trackedFiles, remainingErrors)
+  checkMiseGithubTokenGuard(ctx.repoRoot, trackedFiles, remainingErrors)
   const ghaWorkspacePolicy = await checkGhaWorkspacePolicy(ctx, {
     workflowDirectories: ['.github/workflows', 'ci/no-mistakes-workflows'],
   })
-  errors.push(...ghaWorkspacePolicy.errors)
-  checkLivingDocsPinGuard(ctx.repoRoot, trackedFiles, errors)
-  errors.push(...(await checkPublicSourceLiterals(ctx)).errors)
+  remainingErrors.push(...ghaWorkspacePolicy.errors)
+  checkLivingDocsPinGuard(ctx.repoRoot, trackedFiles, remainingErrors)
+  remainingErrors.push(...(await checkPublicSourceLiterals(ctx)).errors)
   if (trackedFileSet.has(webIdRouteSegmentAllowlistFile))
-    checkWebIdRouteSegments(trackedFiles, errors)
-  return { errors }
+    checkWebIdRouteSegments(trackedFiles, remainingErrors)
+  return { errors: [...errors, ...readerErrors, ...remainingErrors] }
 }

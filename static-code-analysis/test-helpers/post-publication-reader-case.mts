@@ -13,8 +13,7 @@ export type InventoryReaderCase = {
 }
 
 export function runInventoryReaderCase(testCase: InventoryReaderCase) {
-  const errors: string[] = []
-  checkPostPublicationReaderInventory(
+  const errors = checkPostPublicationReaderInventory(
     makeContext(
       {
         version: 1,
@@ -24,7 +23,6 @@ export function runInventoryReaderCase(testCase: InventoryReaderCase) {
       },
       testCase.direct === undefined ? {} : { direct: testCase.direct },
     ),
-    errors,
   )
   if (testCase.expected === null) {
     expect(errors).toEqual([])
