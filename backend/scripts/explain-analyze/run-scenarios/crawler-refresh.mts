@@ -1,3 +1,4 @@
+import { crawlStateLane } from '../crawl-state-indexes.mts'
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
 import { searchCrawlerRefreshUrlCandidatesByHostnameId } from '@services/crawlers/refresh'
@@ -124,6 +125,7 @@ export async function runCrawlerRefreshScenario(): Promise<void> {
   await seedCrawlerRefreshScenario()
   registerScenarioContract('crawler-refresh-candidates', {
     expectations: [
+      crawlStateLane('healthy'),
       { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_healthy'], noSort: true },
       { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 3 },
       { kind: 'maxProcessedRows', relation: 'urls', max: 3 },
@@ -152,6 +154,7 @@ export async function runCrawlerRefreshScenario(): Promise<void> {
   )
   registerScenarioContract('crawler-refresh-backlog', {
     expectations: [
+      crawlStateLane('failing'),
       { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_failing'], noSort: true },
       { kind: 'maxProcessedRows', relation: 'urls', max: 3 },
       { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 3 },

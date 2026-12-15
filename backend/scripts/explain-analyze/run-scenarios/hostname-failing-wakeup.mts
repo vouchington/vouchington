@@ -1,3 +1,4 @@
+import { crawlStateLane } from '../crawl-state-indexes.mts'
 import { withRollbackFixture } from './rollback-fixture.mts'
 import assert from 'node:assert/strict'
 import { dispatchCrawlHostnames } from '@services/crawls/dispatch-crawl-hostnames'
@@ -19,6 +20,7 @@ export async function runHostnameFailingWakeupScenario(sweepStartedAt: string): 
   const failingUrls = FAILING_WAKEUP_HOST_IDS.length * crawlWorkMaxValues.hostnameFailingProbeSize
   registerScenarioContract(scenario, {
     expectations: [
+      crawlStateLane('failing'),
       { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_failing'] },
       { kind: 'maxProcessedRows', relation: 'url_hostnames', max: 2 },
       { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: failingUrls },

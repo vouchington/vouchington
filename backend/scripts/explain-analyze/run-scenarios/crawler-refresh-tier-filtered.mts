@@ -1,3 +1,4 @@
+import { crawlStateLane } from '../crawl-state-indexes.mts'
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
 import {
@@ -39,6 +40,7 @@ export async function runCrawlerRefreshTierFilteredScenario(hostnameId: string):
   )
   registerScenarioContract('crawler-refresh-tier-filtered', {
     expectations: [
+      crawlStateLane('healthy'),
       { kind: 'usesIndexes', indexes: ['idx_url_crawl_states__hostname_healthy'], noSort: true },
       { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 15 },
       { kind: 'maxProcessedRows', relation: 'urls', max: 1 },

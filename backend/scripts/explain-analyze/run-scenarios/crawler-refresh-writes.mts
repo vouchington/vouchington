@@ -1,3 +1,4 @@
+import { crawlStateByUrl } from '../crawl-state-indexes.mts'
 import assert from 'node:assert/strict'
 import { beginTransaction, write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
@@ -19,9 +20,13 @@ export async function runCrawlerRefreshWriteScenarios(
       ON CONFLICT (id) DO NOTHING`,
     [crawlerId, hostnameId],
   )
-  for (const id of ['crawler-refresh-attempt-write', 'crawler-refresh-success-write'] as const) {
+  for (const [id, name] of [
+    ['crawler-refresh-attempt-write', 'createCrawl'],
+    ['crawler-refresh-success-write', 'updateCrawl'],
+  ] as const) {
     registerScenarioContract(id, {
       expectations: [
+        { ...crawlStateByUrl, keyedWrite: { name, operation: 'Update', nestedUpdate: true } },
         { kind: 'usesIndexes', indexes: ['url_crawl_states_pkey'] },
         { kind: 'maxProcessedRows', relation: 'url_crawl_states', max: 2 },
         { kind: 'maxProcessedRows', relation: 'urls', max: 0 },
