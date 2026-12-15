@@ -2,22 +2,18 @@ import type { TransactionQuery } from '@data-stores/psql'
 import { lockRetentionPreservationAccounts } from '@data-stores/psql/retention-preservation-lock'
 import sql from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@modules/utils'
-import { getRetentionCutoffDate } from './cleanup-options.mts'
 import type { OperationalHistoryKind } from './cleanup-operational-history-candidates.mts'
-
-const AI_USAGE_REPLAY_RETENTION_DAYS = 90
 
 export async function deleteExpiredOperationalHistory(
   query: TransactionQuery,
   kind: OperationalHistoryKind,
   ids: string[],
   cutoff: Date,
-  now: Date,
 ): Promise<number> {
   const cutoffId = getMinUuidv7ForDate(cutoff)
   switch (kind) {
     case 'ai_usage_records':
-      return foldExpiredAiUsage(query, ids, cutoffId, now)
+      return foldExpiredAiUsage(query, ids, cutoffId)
     case 'mcp_call_audit_events': {
       await lockRetentionPreservationAccounts(
         query,
@@ -62,20 +58,12 @@ async function foldExpiredAiUsage(
   query: TransactionQuery,
   ids: string[],
   cutoffId: string,
-  now: Date,
 ): Promise<number> {
-  const replayCutoffId = getMinUuidv7ForDate(
-    getRetentionCutoffDate(AI_USAGE_REPLAY_RETENTION_DAYS, now),
-  )
   const { rows } = await query<{ deleted: number }>(
     `/* foldExpiredAiUsage */
      WITH deleted AS (
        DELETE FROM ai_usage_records AS record
        WHERE record.id = ANY($1::uuid[]) AND record.id < $2::uuid
-         AND NOT EXISTS (
-           SELECT 1 FROM ai_usage_provider_response_keys AS response_key
-           WHERE response_key.ai_usage_record_id = record.id AND response_key.id >= $3::uuid
-         )
        RETURNING record.agent_slug, record.community_id, record.input_tokens, record.output_tokens,
          record.pricing_status, record.cost_microunits,
          date_trunc('month', record.created_at AT TIME ZONE 'UTC')::date AS month_start_on
@@ -120,7 +108,7 @@ async function foldExpiredAiUsage(
          cost_microunits = ai_usage_global_monthly_rollups.cost_microunits + EXCLUDED.cost_microunits
      )
      SELECT count(*)::int AS deleted FROM deleted`,
-    [ids, cutoffId, replayCutoffId],
+    [ids, cutoffId],
   )
   return rows[0]!.deleted
 }

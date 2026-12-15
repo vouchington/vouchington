@@ -24,10 +24,6 @@ export const RETENTION_BOUNDED_TABLES = new Map<string, string>([
     'The finite copyright operational-retention family enum permits one durable keyset cursor per family.',
   ],
   [
-    'ai_usage_provider_response_keys',
-    'An unexpired key protects its raw usage row. Monthly partition retirement clears keys before detach and restores protected keys with their rows in the same transaction.',
-  ],
-  [
     'stripe_event_processing_work_items',
     'Unfinished Stripe processing state remains while terminal work older than 30 days is deleted by bounded UUIDv7 keyset cleanup; stripe_events retain deduplication until their own fiscal retention.',
   ],

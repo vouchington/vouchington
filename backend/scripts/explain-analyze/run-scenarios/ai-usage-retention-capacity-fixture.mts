@@ -6,8 +6,6 @@ export async function seedAiUsageRetentionCapacity({
   communityId,
   prefix,
   tierId,
-  responseKeyId,
-  keptId,
   monthStarts,
   seededAmounts,
 }: {
@@ -15,8 +13,6 @@ export async function seedAiUsageRetentionCapacity({
   communityId: string
   prefix: string
   tierId: string
-  responseKeyId: string
-  keptId: string
   monthStarts: readonly string[]
   seededAmounts: readonly number[]
 }) {
@@ -30,11 +26,6 @@ export async function seedAiUsageRetentionCapacity({
       SELECT id, ${communityId}, ${prefix}, 'openai', 'direct', 'fixture', ${tierId},
         20, 5, 'priced', 2, 'usd'
       FROM unnest(${ids}::uuid[]) AS fixture(id) ORDER BY id ON CONFLICT (id) DO NOTHING
-    `)
-  await query(sql`
-      /* seedAiUsageRetentionCapacity:responseKey */
-      INSERT INTO ai_usage_provider_response_keys (id, response_id, ai_usage_record_id)
-      VALUES (${responseKeyId}, ${prefix}, ${keptId}) ON CONFLICT (id) DO NOTHING
     `)
   await query(sql`
       /* seedAiUsageRetentionCapacity:communityRollups */
