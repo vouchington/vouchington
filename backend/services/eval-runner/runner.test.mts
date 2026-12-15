@@ -24,7 +24,6 @@ describe('eval worker', () => {
     await expect(loadCases(job!)).resolves.toMatchObject([{ id: caseId }])
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: false }))
     await expect(loadCases(job!)).rejects.toMatchObject({ status: 403 })
-    await expect(loadCases(job!, true)).resolves.toEqual([])
   })
 
   it('runs one pilot from frozen candidates on replay', async () => {

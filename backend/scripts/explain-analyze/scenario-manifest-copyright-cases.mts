@@ -22,6 +22,7 @@ export const COPYRIGHT_CASES_SCENARIO_IDS: readonly string[] = [
   'classifier-human-vote-comparison-rss-feed-item',
   'eval-case-page',
   'eval-runner-case',
+  'eval-settlement-case',
   'eval-job-due-page',
   'eval-run-page',
   'eval-attempt-page',

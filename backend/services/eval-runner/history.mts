@@ -3,10 +3,10 @@ import { enqueueEvalContinuation } from '@queues/background/enqueues/evals'
 import { nextStep, isDecisionArm } from './rounds.mts'
 import { hasPendingReceipts, checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import assert from 'http-assert'
-import { getEvalCasesForRun } from '@services/evals/case-reads'
+import { getEvalCaseIdsForSettlement, getEvalCasesForRun } from '@services/evals/case-reads'
 import { recordEvalRun } from '@services/evals/runs'
 
-export async function loadCases(job: EvalJob, partial = false) {
+export async function loadCases(job: EvalJob) {
   const { plannedCases, keyId } = job.progress
   const caseIds = plannedCases.map(row => row.id)
   const rows = await getEvalCasesForRun(
@@ -14,7 +14,7 @@ export async function loadCases(job: EvalJob, partial = false) {
     caseIds,
     keyId === null ? 'platform' : 'byo',
   )
-  assert(partial || rows.length === caseIds.length, 403, 'Eval cases unavailable')
+  assert(rows.length === caseIds.length, 403, 'Eval cases unavailable')
   const targets = new Map(plannedCases.map(row => [row.id, row]))
   return rows.map(row => ({
     ...row,
@@ -52,7 +52,11 @@ export async function publish(job: EvalJob) {
 
 export async function closeRefusedJob(job: EvalJob) {
   const p = job.progress
-  const cases = await loadCases(job, true)
+  const cases = await getEvalCaseIdsForSettlement(
+    job.eval_set_id,
+    p.plannedCases.map(row => row.id),
+    p.keyId === null ? 'platform' : 'byo',
+  )
   const ids = new Set(cases.map(c => c.id))
   const attempts = [
     ...p.attempts.filter(a => ids.has(a.eval_case_id)),

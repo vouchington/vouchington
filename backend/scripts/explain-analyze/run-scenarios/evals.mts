@@ -10,7 +10,7 @@ import {
 } from '@services/eval-runner'
 import { write } from '@data-stores/psql'
 import { createEvalSet } from '@services/evals/sets'
-import { listEvalCases } from '@services/evals/case-reads'
+import { getEvalCaseIdsForSettlement, listEvalCases } from '@services/evals/case-reads'
 import { getEvalCaseForRun, listEvalRuns, loadRunThresholdChart } from '@services/evals'
 import { updateEvalCaseExpectedLabels } from '@services/evals/case-labels'
 import { captureEvalHistory } from './eval-history.mts'
@@ -181,5 +181,15 @@ async function captureEvalCases(evalSetId: string, caseId: string, actorId: stri
     () => getEvalCaseForRun(evalSetId, caseId, 'platform'),
     undefined,
     'getEvalCasesForRun',
+  )
+  registerScenarioContract('eval-settlement-case', {
+    seededRows,
+    expectations: [{ kind: 'maxProcessedRows', relation: 'eval_cases', max: 1 }],
+  })
+  await runAndCapture(
+    'eval-settlement-case',
+    () => getEvalCaseIdsForSettlement(evalSetId, [caseId], 'platform'),
+    undefined,
+    'getEvalCaseIdsForSettlement',
   )
 }
