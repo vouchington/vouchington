@@ -15,10 +15,9 @@ export async function runRssFeedDedupCapacity(): Promise<void> {
   const origin = 'https://seed-host-0.example.com'
   const hostnameId = seedUuid(0, '02')
   const scenarios = [
-    { id: 'rss-feed-dedup-by-url', tag: 'findExistingFeedByUrl', read: findExistingFeedByUrl },
+    { id: 'rss-feed-dedup-by-url', read: findExistingFeedByUrl },
     {
       id: 'rss-feed-dedup-by-url-id',
-      tag: 'findExistingFeedByUrlId',
       read: findExistingFeedByUrlId,
     },
   ]
@@ -72,7 +71,7 @@ export async function runRssFeedDedupCapacity(): Promise<void> {
         )
       },
       undefined,
-      scenario.tag,
+      'findExistingFeed',
       { transaction },
     )
   }
