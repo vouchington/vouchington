@@ -51,6 +51,22 @@ export async function runFollowCycleCasScenarios(): Promise<void> {
       allowEmptyResult: true,
       expectations: [
         { kind: 'maxProcessedRows', relation: 'relation__remote_actor__follow__user', max: 4 },
+        ...(id === 'activitypub-follow-confirm-tombstone'
+          ? []
+          : [
+              {
+                kind: 'boundedIndexRead',
+                relation: 'relation__remote_actor__follow__user',
+                index: 'relation__remote_actor__follow__user_pkey',
+                alternateIndex: 'idx_relation__remote_actor__follow__user__reverse_index',
+                keys: ['subject_id', 'object_id'],
+                lookupQueries: ['readRemoteFollowCyclePointer', 'installRemoteFollowCycle'],
+                keyedWrite: {
+                  name: 'installRemoteFollowCycle',
+                  operation: id === 'activitypub-follow-cas-insert' ? 'Insert' : 'Update',
+                },
+              } as const,
+            ]),
         { kind: 'maxProcessedRows', relation: 'activitypub_remote_follow_activities', max: 4 },
       ],
     })

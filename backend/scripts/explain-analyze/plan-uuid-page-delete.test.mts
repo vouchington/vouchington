@@ -58,3 +58,39 @@ describe('named index lookups', () => {
     )
   })
 })
+
+describe('keyed writes', () => {
+  it('checks the conflict arbiter and every scan below an update target', () => {
+    const name = 'installRemoteFollowCycle'
+    const target = { 'Node Type': 'ModifyTable', 'Relation Name': relation }
+    const insert = {
+      ...target,
+      Operation: 'Insert',
+      'Conflict Arbiter Indexes': [index],
+      Plans: [{ 'Node Type': 'Result' }],
+    }
+    const update = { ...target, Operation: 'Update', Plans: [scan] }
+    function check(operation: 'Insert' | 'Update', node: Record<string, unknown>) {
+      return gatedRelationReads(capture(name, node), {
+        expectations: [
+          { kind: 'maxProcessedRows', relation, max: 4 },
+          {
+            kind: 'boundedIndexRead',
+            relation,
+            index,
+            keys: ['id'],
+            keyedWrite: { name, operation },
+          },
+        ],
+      })
+    }
+    expect(check('Insert', insert)).toEqual([])
+    expect(() => check('Insert', { ...insert, 'Conflict Arbiter Indexes': [] })).toThrow(index)
+    expect(() => check('Insert', { ...insert, Plans: [scan] })).toThrow(index)
+    expect(check('Update', update)).toEqual([])
+    expect(() => check('Update', { ...update, Plans: [] })).toThrow(index)
+    expect(() =>
+      check('Update', { ...update, Plans: [scan, { ...scan, 'Index Cond': '(id > $1)' }] }),
+    ).toThrow(index)
+  })
+})
