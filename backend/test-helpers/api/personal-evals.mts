@@ -1,5 +1,5 @@
 import { onTestFinished } from 'vitest'
-import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
+import { moderatorEvalsConfig } from '../../services/evals/moderator-evals-config.mts'
 import {
   createTestUser,
   insertTestCommunity,
