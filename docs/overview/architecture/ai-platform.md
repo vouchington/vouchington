@@ -98,6 +98,11 @@ owns completion-time permissions and effects.
 
 ## Provider and removal boundaries
 
+Agents can select Anthropic, OpenAI or Gemini. Gemini text generation starts disabled.
+The usage recorder rejects Gemini calls until an operator enables `gemini-text.enabled`.
+Enabling it leaves direct routes on their configured provider (Anthropic by default)
+and preserves prompt revisions and overrides. Select Gemini separately to send it traffic.
+
 Fixed classifiers use OpenAI Decisions through the structured-decision boundary. The local C5
 detector performs no provider call. Each prompt revision owns a model class and an optional
 version. A blank version selects the newest priced release in that family at dispatch. Publish a
