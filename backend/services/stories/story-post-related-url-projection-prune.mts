@@ -22,10 +22,17 @@ export async function pruneStoryPostRelatedUrlsOutsidePrefix(
   )
   const { rows } = await query<{ id: string }>(
     `/* pruneStoryPostRelatedUrlsOutsidePrefix */
-      -- no-mistakes-disable-next-line postgres-bounded-statements: the relation write guard keeps this post's live story-teller rows at or under relationLimitsMaxValues.post_related_url; this pass must remove every projected URL outside the admitted prefix, and a LIMIT would leave outsiders attached
+      WITH outsiders AS (
+        SELECT id
+        FROM relation__post__related__url
+        WHERE subject_id = $1 AND deleted_at IS NULL AND created_by_id = $2
+          AND NOT (object_id = ANY(SELECT unnest($3::uuid[])))
+        LIMIT $6
+      )
       UPDATE relation__post__related__url AS relation
       SET deleted_at = CURRENT_TIMESTAMP, deleted_by_id = $2
-      WHERE relation.subject_id = $1
+      WHERE relation.id = ANY(ARRAY(SELECT id FROM outsiders))
+        AND relation.subject_id = $1
         AND relation.deleted_at IS NULL
         AND relation.created_by_id = $2
         AND $3::uuid[] IS NOT NULL
@@ -46,7 +53,14 @@ export async function pruneStoryPostRelatedUrlsOutsidePrefix(
             AND job.lease_expires_at > clock_timestamp()
         )
       RETURNING relation.id`,
-    [work.post_id, storyTellerId, admittedUrlIds, work.generation, work.lease_token],
+    [
+      work.post_id,
+      storyTellerId,
+      admittedUrlIds,
+      work.generation,
+      work.lease_token,
+      relationLimitsMaxValues.post_related_url,
+    ],
   )
   if (rows.length === 0) return { ok: true, pruned: false }
 
