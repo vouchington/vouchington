@@ -36,7 +36,9 @@ async function createParitySet(classifierSlug: string) {
     communityId: null,
     graderKind: 'classifier',
   })
-  onTestFinished(() => removeEvalSet(evalSetId))
+  onTestFinished(async () => {
+    await removeEvalSet(evalSetId)
+  })
   return { admin, evalSetId }
 }
 
