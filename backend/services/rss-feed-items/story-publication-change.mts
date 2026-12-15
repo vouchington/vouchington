@@ -31,10 +31,11 @@ export async function recordStoryPublicationChangesForCategoryTopics(
   const topicIdsByRssItem = new Map<string, Set<string>>()
   for (let offset = 0; offset < topicChanges.length; offset += STORY_CATEGORY_CHANGE_BATCH_SIZE) {
     const batch = topicChanges.slice(offset, offset + STORY_CATEGORY_CHANGE_BATCH_SIZE)
-    // no-mistakes-disable-next-line query-reached-per-item: each input chunk is capped by runtime configuration; combining chunks would exceed that bound.
+    // no-mistakes-disable-next-line query-reached-per-item: one read groups story and standalone item impacts per configured story_category_change_batch_size slice.
     const { rows } = await query<{
       post_ids: string[]
-      story_id: string
+      target_id: string
+      is_story: boolean
       topic_ids: string[]
     }>(
       `/* recordStoryPublicationChangesForCategoryTopics */
@@ -43,7 +44,8 @@ export async function recordStoryPublicationChangesForCategoryTopics(
         FROM unnest($1::uuid[], $2::uuid[], $3::uuid[])
           AS input(rss_feed_item_id, previous_topic_id, topic_id)
       )
-      SELECT item.story_id,
+      SELECT COALESCE(item.story_id, item.id) AS target_id,
+        item.story_id IS NOT NULL AS is_story,
         ARRAY_AGG(DISTINCT topic.topic_id) FILTER (WHERE topic.topic_id IS NOT NULL) AS topic_ids,
         COALESCE(
           ARRAY_AGG(DISTINCT post_story.post_id) FILTER (WHERE post_story.post_id IS NOT NULL),
@@ -53,9 +55,8 @@ export async function recordStoryPublicationChangesForCategoryTopics(
       JOIN rss_feed_items item ON item.id = category.rss_feed_item_id
       LEFT JOIN story_posts post_story ON post_story.story_id = item.story_id
       CROSS JOIN LATERAL unnest(ARRAY[category.previous_topic_id, category.topic_id]) AS topic(topic_id)
-      WHERE item.story_id IS NOT NULL
-      GROUP BY item.story_id
-      ORDER BY item.story_id`,
+      GROUP BY is_story, target_id
+      ORDER BY is_story, target_id`,
       [
         batch.map(change => change.rss_feed_item_id),
         batch.map(change => change.previous_topic_id),
@@ -63,40 +64,20 @@ export async function recordStoryPublicationChangesForCategoryTopics(
       ],
     )
     for (const row of rows) {
-      const impacts = impactsByStory.get(row.story_id) ?? {
+      if (!row.is_story) {
+        const itemId = row.target_id
+        const topicIds = topicIdsByRssItem.get(itemId) ?? new Set<string>()
+        for (const topicId of row.topic_ids ?? []) topicIds.add(topicId)
+        topicIdsByRssItem.set(itemId, topicIds)
+        continue
+      }
+      const impacts = impactsByStory.get(row.target_id) ?? {
         postIds: new Set<string>(),
         topicIds: new Set<string>(),
       }
       for (const postId of row.post_ids) impacts.postIds.add(postId)
       for (const topicId of row.topic_ids ?? []) impacts.topicIds.add(topicId)
-      impactsByStory.set(row.story_id, impacts)
-    }
-    // no-mistakes-disable-next-line query-reached-per-item: each input chunk is capped by runtime configuration; combining chunks would exceed that bound.
-    const feedImpacts = await query<{ rss_feed_item_id: string; topic_ids: string[] }>(
-      `/* recordUnclusteredRssFeedPublicationChangesForCategoryTopics */
-      WITH changed_categories AS (
-        SELECT rss_feed_item_id, previous_topic_id, topic_id
-        FROM unnest($1::uuid[], $2::uuid[], $3::uuid[])
-          AS input(rss_feed_item_id, previous_topic_id, topic_id)
-      )
-      SELECT item.id AS rss_feed_item_id,
-        ARRAY_AGG(DISTINCT topic.topic_id) FILTER (WHERE topic.topic_id IS NOT NULL) AS topic_ids
-      FROM changed_categories category
-      JOIN rss_feed_items item ON item.id = category.rss_feed_item_id
-      CROSS JOIN LATERAL unnest(ARRAY[category.previous_topic_id, category.topic_id]) AS topic(topic_id)
-      WHERE item.story_id IS NULL
-      GROUP BY item.id
-      ORDER BY item.id`,
-      [
-        batch.map(change => change.rss_feed_item_id),
-        batch.map(change => change.previous_topic_id),
-        batch.map(change => change.topic_id),
-      ],
-    )
-    for (const row of feedImpacts.rows) {
-      const topicIds = topicIdsByRssItem.get(row.rss_feed_item_id) ?? new Set<string>()
-      for (const topicId of row.topic_ids ?? []) topicIds.add(topicId)
-      topicIdsByRssItem.set(row.rss_feed_item_id, topicIds)
+      impactsByStory.set(row.target_id, impacts)
     }
   }
   await recordStoryTopicPublicationChanges(
