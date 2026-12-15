@@ -685,19 +685,19 @@
   },
   "post-facets-text|0|buildCountQuery:text:force_custom_plan|force_custom_plan": {
     "measured": 32246,
-    "reason": "Most execution buffers came from Index Scan users"
+    "reason": "The exact weekly total counts 10,081 eligible posts in the seeded search, including viewer visibility checks, and returns one row. Applying the result page limit before counting would understate the total. A bounded lookup would require counts maintained for the viewer and search filters."
   },
   "post-facets-text|0|buildCountQuery:text:force_generic_plan|force_generic_plan": {
     "measured": 32246,
-    "reason": "Most execution buffers came from Index Scan users"
+    "reason": "The exact weekly total counts 10,081 eligible posts in the seeded search, including viewer visibility checks, and returns one row. Applying the result page limit before counting would understate the total. A bounded lookup would require counts maintained for the viewer and search filters."
   },
   "post-facets|0|buildCountQuery:baseline:force_custom_plan|force_custom_plan": {
     "measured": 32813,
-    "reason": "Most execution buffers came from Index Scan users"
+    "reason": "The exact weekly total counts 10,081 eligible posts in the seeded search, including viewer visibility checks, and returns one row. Applying the result page limit before counting would understate the total. A bounded lookup would require counts maintained for the viewer and search filters."
   },
   "post-facets|0|buildCountQuery:baseline:force_generic_plan|force_generic_plan": {
     "measured": 32813,
-    "reason": "Most execution buffers came from Index Scan users"
+    "reason": "The exact weekly total counts 10,081 eligible posts in the seeded search, including viewer visibility checks, and returns one row. Applying the result page limit before counting would understate the total. A bounded lookup would require counts maintained for the viewer and search filters."
   },
   "post-feed-heavy-all|0|getPostFeedIds:heavy-all:force_generic_plan|force_generic_plan": {
     "measured": 4493,
