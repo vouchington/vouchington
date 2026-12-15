@@ -1,5 +1,6 @@
 /* oxlint-disable no-await-in-loop -- child families must be drained in FK order within one capped transaction. */
 import type { TransactionQuery } from '@data-stores/psql'
+import { DATA_RETENTION_MAX_VALUES } from './config.mts'
 import { getRetentionCutoffDate } from './cleanup-options.mts'
 import type {
   OperationalTombstoneCursor as Cursor,
@@ -98,12 +99,16 @@ export async function cleanupDeletedConversationPage(
        WHERE user_id = $1::uuid AND notification_id = $2::uuid
        ORDER BY user_id, notification_id, subscription_id
        LIMIT $3 FOR UPDATE SKIP LOCKED`,
-      [firstNotification.user_id, firstNotification.id, batchSize],
+      [
+        firstNotification.user_id,
+        firstNotification.id,
+        Math.min(batchSize, DATA_RETENTION_MAX_VALUES.batch_size),
+      ],
     )
     if (receiptPage.rows.length > 0) {
       await query(
         `/* deleteDeletedConversationNotificationReceiptPage */
-         -- no-mistakes-disable-next-line postgres-bounded-statements -- The preceding locked SELECT caps the subscription IDs at the caller batchSize. They complete the receipt primary key with user and notification IDs. The scalar array subquery preserves the measured index plan.
+         -- no-mistakes-bound postgres-bounded-statements rows<=5000: DATA_RETENTION_MAX_VALUES.batch_size caps the locked subscription IDs. Each completes one receipt primary key with the user and notification IDs.
          DELETE FROM notification_push_intent_subscription_receipts
          WHERE user_id = $1::uuid AND notification_id = $2::uuid
            -- Cost the lookup without exposing the whole locked page as constants.
