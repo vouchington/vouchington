@@ -138,7 +138,7 @@ describe('categories limits', () => {
     try {
       const random = Math.random().toString(36).slice(2, 15)
       const itemCount = 2
-      const categoriesPerItem = 2
+      const categoriesPerItem = 3
       const items = await upsertRssFeedItems(
         testRssFeedId,
         Array.from({ length: itemCount }, (_, index) => ({
@@ -161,14 +161,14 @@ describe('categories limits', () => {
         slug: `update-limit-topic-${random}`,
         hostname: `update-limit-${random}.example.com`,
       })
-      await createTopicAliases(topic.id, [categoryInputs[0]!.categories[0]!])
+      const aliases = categoryInputs.flatMap(input => input.categories)
+      await createTopicAliases(topic.id, aliases)
       await upsertRssFeedItemCategories(categoryInputs)
 
-      const categories = await getTestRssFeedItemCategories(items[0]!.id)
-      const matched = categories.find(
-        category => category.category_text === categoryInputs[0]!.categories[0]!,
+      const categories = await Promise.all(items.map(item => getTestRssFeedItemCategories(item.id)))
+      expect(categories.flat().map(category => category.topic_id)).toEqual(
+        Array.from({ length: aliases.length }, () => topic.id),
       )
-      expect(matched?.topic_id).toBe(topic.id)
     } finally {
       restoreBatchSize()
     }
