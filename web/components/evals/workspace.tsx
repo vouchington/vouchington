@@ -125,7 +125,7 @@ export function EvalWorkspace({ initial, communityId }: Props) {
               community={!!communityId}
               prompt={model.promptId}
               platformEligible={model.platformEligible}
-              choose={model.choose}
+              model={model}
               change={change}
             />
           )}

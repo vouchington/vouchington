@@ -79,13 +79,17 @@ describe('moderator evaluations', () => {
       has_cases: true,
       personal_allowed: true,
       prompt_id: 'active',
+      active_provider: 'openai',
       active_platform_eligible: true,
-      versions: [{ id: 'jev', created_at: '2026-01-02', platform_eligible: false }],
+      versions_next_cursor: 'recent',
+      versions: [
+        { id: 'recent', provider: 'gemini', created_at: '2026-02-01', platform_eligible: true },
+      ],
     }
     get.mockImplementation(async (path: string) => ({
       page_info: {},
       results: path === '/api/v1/evals' ? [suite] : [],
-      keys: [{ id: 'router', provider: 'openrouter', last_four: '1234' }],
+      keys: [...keys, { id: 'router', provider: 'openrouter', last_four: '1234' }],
       slot: true,
       can_write: true,
     }))
@@ -93,7 +97,25 @@ describe('moderator evaluations', () => {
     fireEvent.click(screen.getByRole('button', { name: /news ·/ }))
     expect(await screen.findByText('Start full run')).toBeVisible()
     fill(/Source ID or text/, 'Unsaved case')
+    expect(screen.getByText(/Run with openai/)).toBeEnabled()
+    get.mockResolvedValueOnce({
+      results: [
+        {
+          ...suite,
+          versions_next_cursor: null,
+          versions: [
+            { id: 'jev', provider: 'typesafe', created_at: '2026-01-02', platform_eligible: false },
+          ],
+        },
+      ],
+    })
+    fireEvent.click(screen.getByText('More versions'))
+    await waitFor(() => expect(screen.queryByText('More versions')).toBeNull())
+    expect(get).toHaveBeenCalledWith('/api/v1/evals', {
+      searchParams: { setId: 's', versionBefore: 'recent', communityId: 'c' },
+    })
     fill(/^Prompt/, 'jev')
+    expect(screen.queryByText(/Run with openai/)).toBeNull()
     expect(screen.getByLabelText(/Source ID or text/)).toBeDisabled()
     expect(screen.queryByText('Start full run')).toBeNull()
     expect(screen.getByText(/Platform runs and pilots/)).toBeVisible()
@@ -113,8 +135,11 @@ describe('moderator evaluations', () => {
       classifier: 'community-moderation',
       created_at: '2026-01-01',
       prompt_id: 'active',
+      active_provider: 'openai',
       active_platform_eligible: true,
-      versions: [{ id: 'draft', platform_eligible: true, created_at: '2026-01-02' }],
+      versions: [
+        { id: 'draft', provider: 'openai', platform_eligible: true, created_at: '2026-01-02' },
+      ],
       precision_floor: 0.8,
       has_cases: true,
       personal_allowed: true,

@@ -8,8 +8,10 @@ export type Suite = {
   grader_kind: 'classifier' | 'topics'
   created_at: string
   prompt_id: string | null
+  versions_next_cursor: string | null
+  active_provider: string | null
   active_platform_eligible: boolean
-  versions: { id: string; created_at: string; platform_eligible: boolean }[]
+  versions: { id: string; created_at: string; provider: string; platform_eligible: boolean }[]
   precision_floor: number
   can_calibrate: boolean
   has_cases: boolean

@@ -142,16 +142,20 @@ export function evalSelection(
     assert(key !== 'openrouter' && provider !== 'typesafe', 400, 'Unsupported grader provider')
     return key ? { provider: key, model: personalModels[key] } : { provider, model }
   }
-  const target = key && key !== 'openrouter' ? key : provider
-  assert(target !== 'anthropic', 400, 'Anthropic does not support Decisions')
+  assert(
+    !key || key === 'openrouter' || key === provider,
+    400,
+    'Key provider must match the selected prompt version',
+  )
+  assert(provider !== 'anthropic', 400, 'Anthropic does not support Decisions')
   if (key === 'openrouter') {
     const entry = openRouterDecisions.find(
       row =>
-        row.provider === target && (target !== 'typesafe' || row.model === `typesafe/${model}`),
+        row.provider === provider && (provider !== 'typesafe' || row.model === `typesafe/${model}`),
     )
     assert(entry, 400, 'Unsupported OpenRouter decision model')
     return entry
   }
-  assert(target !== 'typesafe', 400, 'Jev requires a personal OpenRouter key')
-  return { provider: target, model: target === 'gemini' ? 'gemini-decision-1' : 'gpt-6-luna' }
+  assert(provider !== 'typesafe', 400, 'Jev requires a personal OpenRouter key')
+  return { provider, model: provider === 'gemini' ? 'gemini-decision-1' : 'gpt-6-luna' }
 }

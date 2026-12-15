@@ -31,13 +31,14 @@ const options = {
     },
   ],
   keys: [{ provider: 'gemini', id: 'credential', last_four: '1234' }],
-  models: { gemini: 'gemini-3.5-flash' },
+  models: { gemini: 'gemini-decision-1' },
   sets: [
     {
       source_visibilities: ['custom'],
       id: 'suite-aaaaaaaaaaaa',
       preview: 'Mentions dogs · A cat',
-      production: 'gpt-6-luna',
+      provider: 'gemini',
+      production: 'gemini-3.5-flash',
     },
   ],
   next_cursor: 'cursor',
@@ -67,6 +68,16 @@ describe('Personal evals', () => {
       expect(post).not.toHaveBeenCalled()
     },
   )
+  it('hides an OpenAI suite from a Gemini key', async () => {
+    get.mockResolvedValueOnce({
+      ...options,
+      sets: [{ ...options.sets[0], provider: 'openai', production: 'gpt-6-luna' }],
+    })
+    render(<PersonalEvals slug='books' />)
+    await click('Personal eval keys')
+    expect(await screen.findByText(/1234/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Run suite/ })).toBeNull()
+  })
   it('warns about a different model and keeps suite identity after paging', async () => {
     get.mockResolvedValueOnce(options).mockResolvedValueOnce({
       ...options,
@@ -74,7 +85,8 @@ describe('Personal evals', () => {
         {
           source_visibilities: ['public', 'custom'],
           id: 'suite-bbbbbbbbbbbb',
-          production: 'gpt-6-luna',
+          provider: 'gemini',
+          production: 'gemini-3.5-flash',
         },
       ],
       next_cursor: null,
@@ -82,7 +94,7 @@ describe('Personal evals', () => {
     render(<PersonalEvals slug='books' />)
     await click('Personal eval keys')
     expect(
-      await screen.findByText('This run uses gemini-3.5-flash. Production uses gpt-6-luna.'),
+      await screen.findByText('This run uses gemini-decision-1. Production uses gemini-3.5-flash.'),
     ).toBeVisible()
     await click('Older suites')
     await click('Run suite bbbbbbbbbbbb')

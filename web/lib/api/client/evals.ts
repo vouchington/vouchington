@@ -8,6 +8,8 @@ const root = '/api/v1/evals'
 export const evals = {
   sets: (communityId?: string, before?: string) =>
     clientApi.get<Workspace>(root, { searchParams: { communityId, before } }),
+  versions: (setId: string, versionBefore: string, communityId?: string) =>
+    clientApi.get<Workspace>(root, { searchParams: { setId, versionBefore, communityId } }),
   create: (classifier: string, communityId?: string) =>
     clientApi.post<{ id: string }>(root, { classifier, communityId }),
   floor: (id: string, floor: number) => clientApi.patch(`${root}/${id}`, { floor }),

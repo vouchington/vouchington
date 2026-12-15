@@ -45198,6 +45198,14 @@
           "communityId": {
             "format": "uuid",
             "type": "string"
+          },
+          "setId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "versionBefore": {
+            "format": "uuid",
+            "type": "string"
           }
         },
         "required": [],

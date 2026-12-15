@@ -78,6 +78,27 @@ export function useEvalWorkspace({
       setReport(undefined)
     }
   }
+  function handleMoreVersions() {
+    if (!suite?.versions_next_cursor) return
+    const before = suite.versions_next_cursor
+    perform(async () => {
+      const page = await evals.versions(suite.id, before, communityId)
+      const next = page.results.find(row => row.id === suite.id)
+      if (!next) throw new EvalValidationError('Evaluation set unavailable.')
+      setSelection(current =>
+        current?.suite.id === suite.id && current.suite.versions_next_cursor === before
+          ? {
+              ...current,
+              suite: {
+                ...current.suite,
+                versions: [...current.suite.versions, ...next.versions],
+                versions_next_cursor: next.versions_next_cursor,
+              },
+            }
+          : current,
+      )
+    })
+  }
   function change(task: () => Promise<unknown>, message: string) {
     perform(async () => {
       await task()
@@ -105,6 +126,7 @@ export function useEvalWorkspace({
     addCase,
     promptId,
     platformEligible: !!platformEligible,
+    handleMoreVersions,
     choose: setChosen,
     workspace,
     selection,

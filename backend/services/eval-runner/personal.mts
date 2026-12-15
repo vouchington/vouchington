@@ -58,6 +58,7 @@ export async function personalOptions(currentUserId: string, communityId: string
  ) summary
  WHERE s.community_id=$1 AND s.archived_at IS NULL AND s.grader_kind='classifier' AND s.id<$2
  AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
+ AND p.model_class <> 'claude/haiku'
  ORDER BY s.id DESC LIMIT $3`,
     [
       communityId,
@@ -78,6 +79,7 @@ export async function personalOptions(currentUserId: string, communityId: string
         preview,
         source_visibilities,
         prompt_id,
+        provider: model_class.split('/')[0],
         production:
           model_class === 'typesafe/jev'
             ? `jev-${model_version?.trim() || '1.13'}`

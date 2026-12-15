@@ -28,6 +28,10 @@ app.route('/api/v1/evals').get(async (ctx: Context) => {
     user.id,
     (ctx.query.communityId as string | undefined) ?? null,
     before,
+    {
+      setId: ctx.query.setId as string | undefined,
+      before: ctx.query.versionBefore as string | undefined,
+    },
   )
   ctx.json({
     ...sets,

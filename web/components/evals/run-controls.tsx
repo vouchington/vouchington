@@ -1,3 +1,5 @@
+import { servesPrompt } from '@/lib/api/client/personal-evals'
+import type { Model } from './use-eval-workspace'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
@@ -11,7 +13,7 @@ export function RunControls({
   community,
   prompt,
   platformEligible,
-  choose,
+  model,
   change,
 }: {
   workspace: Workspace
@@ -19,10 +21,13 @@ export function RunControls({
   community: boolean
   prompt?: string
   platformEligible: boolean
-  choose: (value: { suite: string; id: string }) => void
+  model: Pick<Model, 'choose' | 'handleMoreVersions'>
   change: (task: () => Promise<unknown>, message: string) => void
 }) {
   const { prompt_id: active } = suite
+  const provider =
+    prompt === active ? suite.active_provider : suite.versions.find(v => v.id === prompt)?.provider
+  const keys = workspace.keys.filter(key => servesPrompt(key.provider, provider))
   const blocked = !workspace.slot
     ? 'No active classifier slot.'
     : workspace.quota
@@ -39,7 +44,7 @@ export function RunControls({
           <NativeSelect
             name='prompt'
             value={prompt}
-            onChange={event => choose({ suite: suite.id, id: event.target.value })}
+            onChange={event => model.choose({ suite: suite.id, id: event.target.value })}
           >
             {active && <option value={active}>Active</option>}
             {suite.versions.map(v => (
@@ -53,11 +58,16 @@ export function RunControls({
           </NativeSelect>
         </Label>
       )}
+      {suite.versions_next_cursor && (
+        <Button
+          type='button'
+          onClick={model.handleMoreVersions}
+        >
+          More versions
+        </Button>
+      )}
       {prompt && !platformEligible && (
-        <p>
-          Platform runs and pilots are unavailable for this version. Use a personal OpenRouter key
-          to run Jev.
-        </p>
+        <p>Platform runs and pilots are unavailable for this version.</p>
       )}
       {!blocked && platformEligible && suite.has_cases && prompt && (
         <form
@@ -88,14 +98,14 @@ export function RunControls({
         </form>
       )}
       {community &&
-        (!workspace.keys.length ? (
-          <p>No personal key saved. Add a provider key to run without using community quota.</p>
+        (!keys.length ? (
+          <p>No matching personal key saved for this version.</p>
         ) : !suite.personal_allowed ? (
           <p>Personal keys require public posts or custom text.</p>
         ) : (
           prompt &&
           suite.has_cases &&
-          workspace.keys.map(k => (
+          keys.map(k => (
             <Button
               type='button'
               key={k.id}

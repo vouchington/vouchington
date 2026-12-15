@@ -3,6 +3,7 @@ import { describe, it, expect, onTestFinished } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { paginationConfig } from '@services/pagination'
 import { evalConfig } from '@services/evals/config'
 import { createEvalSet, recordEvalRun } from '@services/evals'
 import { promoteEvalPrompt } from '@services/eval-runner'
@@ -83,6 +84,33 @@ describe('eval management', () => {
     const existing = await request.get(`/api/v1/evals/${setId}/cases`).expect(404)
     expect(existing.body.message).toBe('Eval set unavailable')
     expect(existing.body.message).toBe(missing.body.message)
+  })
+  it('pages prompt versions by descending ID within the requested set', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(paginationConfig, { default_limit: 1 }))
+    const user = await createTestUser({ administrator: true })
+    const request = createRequest()
+    await request.authenticateAs(user)
+    const fixture = await createClassifierFixture()
+    await fixture.activateClassifierConfigurations()
+    const setId = await createEvalSet(user.id, {
+      classifierId: fixture.classifierId,
+      communityId: null,
+      graderKind: 'classifier',
+    })
+    const older = await createEvalPrompt(fixture.classifierId, 'openai')
+    const newer = await createEvalPrompt(fixture.classifierId, 'gemini')
+    const page = async (versionBefore?: string) =>
+      (await request.get('/api/v1/evals').query({ setId, versionBefore }).expect(200)).body
+        .results[0]
+    expect(await page()).toMatchObject({
+      versions: [{ id: newer, provider: 'gemini' }],
+      versions_next_cursor: newer,
+    })
+    expect(await page(newer)).toMatchObject({
+      versions: [{ id: older, provider: 'openai' }],
+      versions_next_cursor: null,
+    })
   })
   it('scores a recorded pilot, calibrates only its own arm and retains archived evidence', async () => {
     await evalConfig.waitForInitialization()
