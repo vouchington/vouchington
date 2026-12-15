@@ -217,11 +217,11 @@
   },
   "copyright-expired-guest-capabilities-at-cap|0|deleteExpiredCopyrightGuestCapabilities:force_custom_plan|force_custom_plan": {
     "measured": 2509,
-    "reason": "Most execution buffers came from CTE Scan"
+    "reason": "The 500-ID page rechecks expiry and submission links before deleting 498 eligible capabilities. The caller needs one deletion count, so the gate charges all checks and writes to that row."
   },
   "copyright-expired-guest-capabilities-at-cap|0|deleteExpiredCopyrightGuestCapabilities:force_generic_plan|force_generic_plan": {
     "measured": 2509,
-    "reason": "Most execution buffers came from CTE Scan"
+    "reason": "The 500-ID page rechecks expiry and submission links before deleting 498 eligible capabilities. The caller needs one deletion count, so the gate charges all checks and writes to that row."
   },
   "copyright-pending-enforcement-first|0|searchPendingCopyrightEnforcementAssessmentIds:first:force_custom_plan|force_custom_plan": {
     "measured": 2403,
@@ -245,11 +245,11 @@
   },
   "copyright-unlinked-email-recommendation-retention-at-cap|0|deleteUnlinkedCopyrightEmailRecommendations:force_custom_plan|force_custom_plan": {
     "measured": 5038,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_intake_recommendations"
+    "reason": "The ordered receipt page deletes 500 unlinked recommendations while preserving review evidence. The caller uses the affected count, so the gate charges the whole batch to one row."
   },
   "copyright-unlinked-email-recommendation-retention-at-cap|0|deleteUnlinkedCopyrightEmailRecommendations:force_generic_plan|force_generic_plan": {
     "measured": 5038,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_email_intake_recommendations"
+    "reason": "The ordered receipt page deletes 500 unlinked recommendations while preserving review evidence. The caller uses the affected count, so the gate charges the whole batch to one row."
   },
   "crawl-hostnames-failing-wakeup|0|dispatchCrawlHostnames:force_custom_plan|force_custom_plan": {
     "measured": 1037,
@@ -277,27 +277,27 @@
   },
   "deleted-conversation-message-retention-at-cap|0|deleteConversationMessagePage:force_custom_plan|force_custom_plan": {
     "measured": 10482,
-    "reason": "Most execution buffers came from Index Scan conversation_messages__default"
+    "reason": "The worker must remove the entire 5,000-message page before it can finish cleaning up the conversation. The delete returns no rows, so one row carries the full batch cost."
   },
   "deleted-conversation-message-retention-at-cap|0|deleteConversationMessagePage:force_generic_plan|force_generic_plan": {
     "measured": 10482,
-    "reason": "Most execution buffers came from Index Scan conversation_messages__default"
+    "reason": "The worker must remove the entire 5,000-message page before it can finish cleaning up the conversation. The delete returns no rows, so one row carries the full batch cost."
   },
   "deleted-conversation-participant-retention-at-cap|0|deleteConversationParticipantPage:force_custom_plan|force_custom_plan": {
     "measured": 180,
-    "reason": "Most execution buffers came from Index Scan conversation_participants"
+    "reason": "The seeded cleanup removes all 50 participants for the selected conversation. The delete returns no rows, so one row carries the full batch cost."
   },
   "deleted-conversation-participant-retention-at-cap|0|deleteConversationParticipantPage:force_generic_plan|force_generic_plan": {
     "measured": 180,
-    "reason": "Most execution buffers came from Bitmap Heap Scan conversation_participants"
+    "reason": "The seeded cleanup removes all 50 participants for the selected conversation. The delete returns no rows, so one row carries the full batch cost."
   },
   "deleted-conversation-receipt-retention-at-cap|0|deleteDeletedConversationNotificationReceiptPage:force_custom_plan|force_custom_plan": {
     "measured": 5159,
-    "reason": "Most execution buffers came from ModifyTable notification_push_intent_subscription_receipts"
+    "reason": "The worker deletes the locked page of subscription receipts by notification and subscription keys before advancing cleanup. The delete returns no rows, so one row carries the full batch cost."
   },
   "deleted-conversation-receipt-retention-at-cap|0|deleteDeletedConversationNotificationReceiptPage:force_generic_plan|force_generic_plan": {
     "measured": 5159,
-    "reason": "Most execution buffers came from ModifyTable notification_push_intent_subscription_receipts"
+    "reason": "The worker deletes the locked page of subscription receipts by notification and subscription keys before advancing cleanup. The delete returns no rows, so one row carries the full batch cost."
   },
   "friend-trusted-hostnames|0|getFriendTrustedHostnames:force_custom_plan|force_custom_plan": {
     "measured": 240,
@@ -309,27 +309,27 @@
   },
   "hacker-news-retention-deletes-at-cap|1|deleteExpiredHackerNewsStories:force_custom_plan|force_custom_plan": {
     "measured": 6082,
-    "reason": "Most execution buffers came from ModifyTable url_hacker_news_stories"
+    "reason": "The 500-URL retention page deletes 6,000 stories by URL key. The delete returns no rows, so one row carries the full batch cost."
   },
   "hacker-news-retention-deletes-at-cap|1|deleteExpiredHackerNewsStories:force_generic_plan|force_generic_plan": {
     "measured": 6082,
-    "reason": "Most execution buffers came from ModifyTable url_hacker_news_stories"
+    "reason": "The 500-URL retention page deletes 6,000 stories by URL key. The delete returns no rows, so one row carries the full batch cost."
   },
   "hacker-news-retention-deletes-at-cap|2|deleteExpiredHackerNewsComments:force_custom_plan|force_custom_plan": {
     "measured": 9123,
-    "reason": "Most execution buffers came from ModifyTable url_hacker_news_comments"
+    "reason": "The 500-URL retention page deletes 9,000 comments by URL key. The delete returns no rows, so one row carries the full batch cost."
   },
   "hacker-news-retention-deletes-at-cap|2|deleteExpiredHackerNewsComments:force_generic_plan|force_generic_plan": {
     "measured": 9123,
-    "reason": "Most execution buffers came from ModifyTable url_hacker_news_comments"
+    "reason": "The 500-URL retention page deletes 9,000 comments by URL key. The delete returns no rows, so one row carries the full batch cost."
   },
   "hacker-news-retention-deletes-at-cap|3|deleteExpiredHackerNewsTotals:force_custom_plan|force_custom_plan": {
     "measured": 508,
-    "reason": "Most execution buffers came from ModifyTable url_hacker_news_totals"
+    "reason": "The 500-URL retention page deletes 500 totals by URL key. The delete returns no rows, so one row carries the full batch cost."
   },
   "hacker-news-retention-deletes-at-cap|3|deleteExpiredHackerNewsTotals:force_generic_plan|force_generic_plan": {
     "measured": 508,
-    "reason": "Most execution buffers came from ModifyTable url_hacker_news_totals"
+    "reason": "The 500-URL retention page deletes 500 totals by URL key. The delete returns no rows, so one row carries the full batch cost."
   },
   "hostname-exclusion-post-feed|0|getPostFeedIds:force_custom_plan|force_custom_plan": {
     "measured": 178,
