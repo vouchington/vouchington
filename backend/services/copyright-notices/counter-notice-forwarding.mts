@@ -6,8 +6,10 @@ import { createDeterministicCopyrightCorrespondenceInTransaction } from './corre
 import { createCopyrightDeliveryIntent } from './delivery-intents.mts'
 import { copyrightSubmissionPurpose } from './submissions.mts'
 import { COPYRIGHT_AI_ASSISTED_SENTENCE } from './statement-of-reasons-wording.mts'
-import { collectKeysetPages } from './bounded-reads.mts'
+import { createAsyncGeneratorFromCursor } from '@data-stores/psql'
 import { getCopyrightSweepLimits } from './work-limits.mts'
+
+type ForwardingTarget = { id: string; hosted_use_url: string }
 
 /** Called only by the qualifying-deadline transaction after human compliance review. */
 export async function createCounterNoticeForwardingInTransaction(
@@ -53,24 +55,19 @@ export async function createCounterNoticeForwardingInTransaction(
     goodFaithMisidentificationUnderPenaltyOfPerjury: boolean
     electronicSignature: string
   }
-  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last scoped target ID so forwarding includes every target covered by the assessment.
-  const targets = await collectKeysetPages<{ id: string; hosted_use_url: string }>(
-    getCopyrightSweepLimits().batchSize,
-    async (after, limit) => {
-      const { rows: page } = await transaction<{ id: string; hosted_use_url: string }>(
-        sql`/* createCounterNoticeForwardingInTransaction:targets */
+  const targets: ForwardingTarget[] = []
+  for await (const target of createAsyncGeneratorFromCursor<ForwardingTarget>(
+    sql`/* createCounterNoticeForwardingInTransaction:targets */
       SELECT target.id, target.hosted_use_url
       FROM copyright_notice_counter_notice_assessment_targets scoped
       JOIN copyright_notice_targets target ON target.id = scoped.copyright_notice_target_id
       WHERE scoped.copyright_notice_submission_assessment_id = ${input.assessmentId}
-        AND (${after?.id ?? null}::uuid IS NULL OR scoped.copyright_notice_target_id > ${after?.id ?? null}::uuid)
       ORDER BY scoped.copyright_notice_target_id
-      LIMIT ${limit}
     `,
-      )
-      return page
-    },
-  )
+    { client: transaction.client, batchSize: getCopyrightSweepLimits().batchSize },
+  )) {
+    targets.push(target)
+  }
   const correspondence = await createDeterministicCopyrightCorrespondenceInTransaction(
     {
       noticeId: row.notice_id,
@@ -114,7 +111,7 @@ function renderCounterNoticeForwarding(
     goodFaithMisidentificationUnderPenaltyOfPerjury: boolean
     electronicSignature: string
   },
-  targets: Array<{ id: string; hosted_use_url: string }>,
+  targets: ForwardingTarget[],
   earliestRestorationAt: Date,
 ): string {
   return [

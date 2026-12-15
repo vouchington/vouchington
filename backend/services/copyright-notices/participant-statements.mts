@@ -2,7 +2,7 @@ import type { CopyrightDeliveryIntentRecord } from './delivery-types.mts'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { decryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
-import { collectKeysetPages } from './bounded-reads.mts'
+import { createAsyncGeneratorFromCursor } from '@data-stores/psql'
 import { copyrightCorrespondencePurpose } from './correspondence.mts'
 import { getCopyrightSweepLimits } from './work-limits.mts'
 
@@ -29,34 +29,32 @@ export async function selectCopyrightParticipantStatements(
     correspondence_id: string
     body_ciphertext: string
   }
-  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last correspondence intent ID so the participant gets the full visible statement history.
-  const rows = await collectKeysetPages<StatementRow>(
-    getCopyrightSweepLimits().batchSize,
-    async (after, limit) => {
-      const afterId = after?.id ?? null
-      const { rows: page } =
-        await transaction<StatementRow>(sql`/* selectCopyrightParticipantStatements */
-        SELECT intent.id, intent.delivery_kind, intent.state, intent.sent_at, correspondence.id AS correspondence_id, correspondence.body_ciphertext
-        FROM copyright_notice_delivery_work_items intent
-        JOIN copyright_notice_correspondence_messages correspondence ON correspondence.id = intent.copyright_notice_correspondence_message_id
-        WHERE intent.copyright_notice_id = ${noticeId} AND intent.channel = 'email'
-          AND (${afterId}::uuid IS NULL OR intent.id > ${afterId}::uuid)
-          AND ((intent.recipient_role = 'poster' AND intent.recipient_user_id = ${userId}
-            AND intent.delivery_kind IN ('poster_restriction_notice', 'poster_review_notice', 'poster_restoration_notice', 'redress_decision_notice'))
-            OR (${role === 'claimant'} AND intent.recipient_role = 'claimant'
-              AND intent.delivery_kind IN ('claimant_decision_notice', 'redress_decision_notice')
-              AND EXISTS (SELECT 1 FROM copyright_notices notice WHERE notice.id = intent.copyright_notice_id AND notice.claimant_user_id = ${userId})))
-        ORDER BY intent.id ASC
-        LIMIT ${limit}
-      `)
-      return page
-    },
-  )
-  return rows.map(row => ({
-    id: row.id,
-    delivery_kind: row.delivery_kind,
-    state: row.state,
-    sent_at: row.sent_at,
-    text: decryptSecret(row.body_ciphertext, copyrightCorrespondencePurpose(row.correspondence_id)),
-  }))
+  const statements: CopyrightParticipantStatement[] = []
+  for await (const row of createAsyncGeneratorFromCursor<StatementRow>(
+    sql`/* selectCopyrightParticipantStatements */
+      SELECT intent.id, intent.delivery_kind, intent.state, intent.sent_at, correspondence.id AS correspondence_id, correspondence.body_ciphertext
+      FROM copyright_notice_delivery_work_items intent
+      JOIN copyright_notice_correspondence_messages correspondence ON correspondence.id = intent.copyright_notice_correspondence_message_id
+      WHERE intent.copyright_notice_id = ${noticeId} AND intent.channel = 'email'
+        AND ((intent.recipient_role = 'poster' AND intent.recipient_user_id = ${userId}
+          AND intent.delivery_kind IN ('poster_restriction_notice', 'poster_review_notice', 'poster_restoration_notice', 'redress_decision_notice'))
+          OR (${role === 'claimant'} AND intent.recipient_role = 'claimant'
+            AND intent.delivery_kind IN ('claimant_decision_notice', 'redress_decision_notice')
+            AND EXISTS (SELECT 1 FROM copyright_notices notice WHERE notice.id = intent.copyright_notice_id AND notice.claimant_user_id = ${userId})))
+      ORDER BY intent.id ASC
+    `,
+    { client: transaction.client, batchSize: getCopyrightSweepLimits().batchSize },
+  )) {
+    statements.push({
+      id: row.id,
+      delivery_kind: row.delivery_kind,
+      state: row.state,
+      sent_at: row.sent_at,
+      text: decryptSecret(
+        row.body_ciphertext,
+        copyrightCorrespondencePurpose(row.correspondence_id),
+      ),
+    })
+  }
+  return statements
 }
