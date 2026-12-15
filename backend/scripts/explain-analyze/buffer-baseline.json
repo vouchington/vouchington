@@ -229,19 +229,19 @@
   },
   "copyright-receipt-review-retirement-continuation|1|deleteExpiredCopyrightReceiptPreservationHolds:force_custom_plan|force_custom_plan": {
     "measured": 33454,
-    "reason": "Most execution buffers came from ModifyTable copyright_email_receipt_preservation_holds"
+    "reason": "The seeded 500-receipt page deletes 125 expired holds before clearing review facts. Each hold requires a retirement eligibility check while those facts are available. The delete returns no rows, so the gate charges the entire bounded batch to one row."
   },
   "copyright-receipt-review-retirement-continuation|1|deleteExpiredCopyrightReceiptPreservationHolds:force_generic_plan|force_generic_plan": {
     "measured": 6954,
-    "reason": "Most execution buffers came from ModifyTable copyright_email_receipt_preservation_holds"
+    "reason": "The seeded 500-receipt page deletes 125 expired holds before clearing review facts. Each hold requires a retirement eligibility check while those facts are available. The delete returns no rows, so the gate charges the entire bounded batch to one row."
   },
   "copyright-receipt-review-retirement-first-page|1|deleteExpiredCopyrightReceiptPreservationHolds:force_custom_plan|force_custom_plan": {
     "measured": 33453,
-    "reason": "Most execution buffers came from ModifyTable copyright_email_receipt_preservation_holds"
+    "reason": "The seeded 500-receipt page deletes 125 expired holds before clearing review facts. Each hold requires a retirement eligibility check while those facts are available. The delete returns no rows, so the gate charges the entire bounded batch to one row."
   },
   "copyright-receipt-review-retirement-first-page|1|deleteExpiredCopyrightReceiptPreservationHolds:force_generic_plan|force_generic_plan": {
     "measured": 7059,
-    "reason": "Most execution buffers came from ModifyTable copyright_email_receipt_preservation_holds"
+    "reason": "The seeded 500-receipt page deletes 125 expired holds before clearing review facts. Each hold requires a retirement eligibility check while those facts are available. The delete returns no rows, so the gate charges the entire bounded batch to one row."
   },
   "copyright-unlinked-email-recommendation-retention-at-cap|0|deleteUnlinkedCopyrightEmailRecommendations:force_custom_plan|force_custom_plan": {
     "measured": 5038,
