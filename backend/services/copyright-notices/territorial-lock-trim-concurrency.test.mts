@@ -103,4 +103,37 @@ describe('territorial copyright lock-trim concurrency invariants', () => {
     ).rejects.toMatchObject({ status: 403 })
     await expect(readClaimantCopyrightNoticeIds(claimant.id)).resolves.toEqual([])
   })
+
+  it('rejects territorial notice creation and rolls back the provisional notice when approval is withdrawn before the receipt insert', async () => {
+    const [administrator, claimant] = await Promise.all([
+      createTestUser({ administrator: true }),
+      createTestUser(),
+    ])
+    const approval = await recordCopyrightJurisdictionPolicyApproval(administrator, {
+      jurisdiction: 'uk',
+      policyVersion: `uk-${randomUUID().replaceAll('-', '').slice(0, 12)}`,
+    })
+    onTestFinished(async () => {
+      if ((await readOwnedPolicyWithdrawals(approval.id)).length === 0)
+        await withdrawCopyrightJurisdictionPolicyApproval(administrator, approval.id)
+    })
+    const key = randomUUID()
+    const restore = beforePostgresTransactionQueryForTest(
+      '/* receiveTerritorialCopyrightNotice:receipt */',
+      values => values.includes(key),
+      async () => {
+        await withdrawCopyrightJurisdictionPolicyApproval(administrator, approval.id)
+      },
+    )
+    onTestFinished(restore)
+
+    await expect(
+      receiveUkCopyrightNotice(
+        { user: claimant, identity: `user:${claimant.id}` },
+        key,
+        noticeRequest(),
+      ),
+    ).rejects.toMatchObject({ status: 403 })
+    await expect(readClaimantCopyrightNoticeIds(claimant.id)).resolves.toEqual([])
+  })
 })

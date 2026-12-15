@@ -83,6 +83,13 @@ async function readExistingTerritorialReceipt(
   }
 }
 
+async function rollbackTerritorialSavepoint(transaction: TransactionQuery): Promise<void> {
+  await transaction(sql`/* receiveTerritorialCopyrightNotice:rollbackSavepoint */
+    ROLLBACK TO SAVEPOINT territorial_notice_receipt`)
+  await transaction(sql`/* receiveTerritorialCopyrightNotice:releaseSavepoint */
+    RELEASE SAVEPOINT territorial_notice_receipt`)
+}
+
 export async function receiveTerritorialCopyrightNoticeInTransaction(
   requester: TerritorialNoticeRequester,
   jurisdiction: TerritorialCopyrightJurisdiction,
@@ -132,10 +139,7 @@ export async function receiveTerritorialCopyrightNoticeInTransaction(
   )
   const notice = notices[0]
   if (!notice) {
-    await transaction(sql`/* receiveTerritorialCopyrightNotice:rollbackNotice */
-      ROLLBACK TO SAVEPOINT territorial_notice_receipt`)
-    await transaction(sql`/* receiveTerritorialCopyrightNotice:releaseNotice */
-      RELEASE SAVEPOINT territorial_notice_receipt`)
+    await rollbackTerritorialSavepoint(transaction)
     assert(false, 403, territorialCopyrightUnavailableMessage(jurisdiction))
   }
   if (jurisdiction === 'eu_dsa') await recordCopyrightTrustedFlaggerMatch(notice.id, transaction)
@@ -158,10 +162,7 @@ export async function receiveTerritorialCopyrightNoticeInTransaction(
   )
   const receipt = receipts[0]
   if (!receipt) {
-    await transaction(sql`/* receiveTerritorialCopyrightNotice:rollbackDuplicate */
-      ROLLBACK TO SAVEPOINT territorial_notice_receipt`)
-    await transaction(sql`/* receiveTerritorialCopyrightNotice:releaseDuplicate */
-      RELEASE SAVEPOINT territorial_notice_receipt`)
+    await rollbackTerritorialSavepoint(transaction)
     const concurrent = await readExistingTerritorialReceipt(
       transaction,
       jurisdiction,
@@ -169,8 +170,8 @@ export async function receiveTerritorialCopyrightNoticeInTransaction(
       idempotencyKey,
       requestSha256,
     )
-    assert(concurrent, 409, 'Idempotency-Key was reused for a different request')
-    return concurrent
+    if (concurrent) return concurrent
+    assert(false, 403, territorialCopyrightUnavailableMessage(jurisdiction))
   }
   await transaction(sql`/* receiveTerritorialCopyrightNotice:release */
     RELEASE SAVEPOINT territorial_notice_receipt`)
