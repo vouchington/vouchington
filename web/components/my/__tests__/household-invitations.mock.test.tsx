@@ -11,16 +11,12 @@ import {
 } from '@/test-helpers/api-responses/household-invitations'
 import { deferred, makeMembership } from '@/test-helpers/components/my/household-manager'
 
-let mountedAutocompletes = 0
 vi.mock(import('next/navigation'), () => navMockModule)
 vi.mock(import('@/components/users/user-autocomplete'), () => ({
   UserAutocomplete: ({ onChange, disabled }) => (
     <button
       type='button'
       data-pw='autocomplete-instance'
-      ref={element => {
-        if (element) element.dataset.mounted = String(++mountedAutocompletes)
-      }}
       disabled={disabled}
       onClick={() => onChange('user-alex', 'alex')}
     >
@@ -140,10 +136,10 @@ describe('household invitation actions', () => {
         initialPage={makeHouseholdInvitationPage([])}
       />,
     )
-    const before = screen.getByRole('button', { name: 'Select alex' }).dataset.mounted
-    fireEvent.click(screen.getByRole('button', { name: 'Select alex' }))
+    const before = screen.getByRole('button', { name: 'Select alex' })
+    fireEvent.click(before)
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send invitation' })))
-    expect(screen.getByRole('button', { name: 'Select alex' }).dataset.mounted).not.toBe(before)
+    expect(screen.getByRole('button', { name: 'Select alex' })).not.toBe(before)
     expect(screen.getByRole('link', { name: '@alex' }).getAttribute('href')).toContain('alex')
   })
 

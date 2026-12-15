@@ -5,7 +5,7 @@ import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigatio
 import { BlueskyConnection } from '../bluesky-connection'
 
 const mocks = vi.hoisted(() => ({
-  fediverseEnabled: true,
+  fediverseEnabled: vi.fn<() => boolean>(),
   requestAuthentication: vi.fn<() => Promise<string | null>>(),
   beginBlueskyAccountLink: vi.fn<VitestLooseMock>(),
   disconnectBlueskyAccount: vi.fn<VitestLooseMock>(),
@@ -46,7 +46,7 @@ vi.mock(import('@/lib/api/client'), () => ({
 }))
 
 vi.mock(import('@/lib/feature-flags/use-feature-flags'), () => ({
-  useFeatureFlags: () => ({ fediverse: mocks.fediverseEnabled }),
+  useFeatureFlags: () => ({ fediverse: mocks.fediverseEnabled() }),
 }))
 
 const mockAccount = { did: 'did:plc:abc123xyz', handle: 'alice.bsky.social' }
@@ -61,7 +61,7 @@ describe('BlueskyConnection', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockNav.reset()
-    mocks.fediverseEnabled = true
+    mocks.fediverseEnabled.mockReturnValue(true)
     mocks.requestAuthentication.mockResolvedValue('reauth-token')
     window.history.replaceState(null, '', '/my/identity')
     setLocationAssign(mocks.locationAssign)
@@ -73,7 +73,7 @@ describe('BlueskyConnection', () => {
   })
 
   it('renders nothing when the fediverse flag is off', () => {
-    mocks.fediverseEnabled = false
+    mocks.fediverseEnabled.mockReturnValue(false)
     const { container } = render(<BlueskyConnection initialAccount={null} />)
     expect(container.firstChild).toBeNull()
   })
@@ -240,7 +240,7 @@ describe('BlueskyConnection', () => {
   })
 
   it('does not flash a toast when the flag is off, even with a callback query param', () => {
-    mocks.fediverseEnabled = false
+    mocks.fediverseEnabled.mockReturnValue(false)
     mockNav.setSearchParams('bluesky=linked')
     render(<BlueskyConnection initialAccount={null} />)
     expect(mocks.toastSuccess).not.toHaveBeenCalled()

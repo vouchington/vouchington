@@ -75,6 +75,31 @@
       }
     },
     {
+      "files": ["components/my/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": ["components/my/notification-settings-timezone-initialization.ts"],
+      "rules": {
+        // React refs prevent overlapping timezone saves and permit a retry after a failed save.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["resolved", "resolving"] }]
+      }
+    },
+    {
+      "files": ["components/my/landing-page-editor-persistence.ts"],
+      "rules": {
+        // Router push navigates back to the list after deleting a landing page.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["router"] }]
+      }
+    },
+    {
+      "files": ["components/my/import-export/source-file-input.tsx"],
+      "rules": {
+        // Clear the native input so choosing the same file again fires another change event.
+        "no-mistakes/no-object-mutation": ["error", { "allow": ["e.currentTarget"] }]
+      }
+    },
+    {
       "files": ["components/topics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

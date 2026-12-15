@@ -131,9 +131,11 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
           ) {
             return [saved, rendered]
           }
-          copyLoadedField(saved, field, loaded)
-          if (!dirtyDraftFields.current.has(field)) copyLoadedField(rendered, field, loaded)
-          return [saved, rendered]
+          const update = { [field]: loaded[field] }
+          return [
+            { ...saved, ...update },
+            dirtyDraftFields.current.has(field) ? rendered : { ...rendered, ...update },
+          ]
         },
         [{}, {}],
       )
@@ -188,11 +190,4 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
     handleDayToggle,
     timezoneOptions: getTimeZoneOptions(settings.moderation_email_timezone),
   }
-}
-function copyLoadedField<K extends NotificationSettingsField>(
-  target: Partial<Pick<NotificationSettingsState, K>>,
-  field: K,
-  source: NotificationSettingsState,
-) {
-  target[field] = source[field]
 }

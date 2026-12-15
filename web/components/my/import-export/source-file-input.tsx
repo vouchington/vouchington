@@ -32,10 +32,10 @@ export function SourceFileInput({ disabled, onFile }: Props) {
         accept='.opml,.xml,.csv'
         className='hidden'
         onChange={e => {
-          const file = (e.target as HTMLInputElement).files?.[0]
+          const file = e.currentTarget.files?.[0]
           if (!file) return
           onFile(file)
-          ;(e.target as HTMLInputElement).value = ''
+          e.currentTarget.value = ''
         }}
       />
     </>
