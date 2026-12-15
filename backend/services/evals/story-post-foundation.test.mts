@@ -7,6 +7,8 @@ import { insertTestPost } from '../../test-helpers/entities/posts.mts'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
 import { requestEvalRun } from './admission.mts'
 import { addEvalCase, createEvalSet, getEvalCaseForRun } from './cases.mts'
+import { moderatorEvalsConfig } from './moderator-evals-config.mts'
+import { insertTestCommunityMember } from '../../test-helpers/entities/communities.mts'
 import { evalConfig } from './config.mts'
 import { claimEvalJob } from './job-store.mts'
 
@@ -15,12 +17,13 @@ describe('story_post eval foundation', () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
         admin_enabled: true,
-        moderator_enabled: true,
       }),
     )
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { classifierId, promptVersionId, rssFeedItemId, storyId, communityId } =
       await createClassifierFixture()
+    await insertTestCommunityMember({ communityId, userId: admin.id, role: 'moderator' })
     const evalSetId = await createEvalSet(admin.id, {
       classifierId,
       communityId: null,
