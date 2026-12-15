@@ -98,17 +98,19 @@ describe('moderator evaluations', () => {
     expect(await screen.findByText('Start full run')).toBeVisible()
     fill(/Source ID or text/, 'Unsaved case')
     expect(screen.getByText(/Run with openai/)).toBeEnabled()
-    get.mockResolvedValueOnce({
+    const older = {
       results: [
         {
           ...suite,
           versions_next_cursor: null,
           versions: [
+            { id: 'older', provider: 'openai', created_at: '2026-01-03', platform_eligible: true },
             { id: 'jev', provider: 'typesafe', created_at: '2026-01-02', platform_eligible: false },
           ],
         },
       ],
-    })
+    }
+    get.mockResolvedValueOnce(older)
     fireEvent.click(screen.getByText('More versions'))
     await waitFor(() => expect(screen.queryByText('More versions')).toBeNull())
     expect(get).toHaveBeenCalledWith('/api/v1/evals', {
@@ -122,6 +124,21 @@ describe('moderator evaluations', () => {
     expect(screen.getByText(/Run with openrouter/)).toBeEnabled()
     fill(/^Prompt/, 'active')
     expect(screen.getByLabelText(/Source ID or text/)).toHaveValue('Unsaved case')
+    fill(/^Prompt/, 'older')
+    fill(/Classifier question/, 'Dogs?')
+    get
+      .mockResolvedValueOnce({ results: [suite], keys, slot: true, can_write: true, page_info: {} })
+      .mockResolvedValueOnce(older)
+    fireEvent.click(screen.getByText('Add case and run pilot'))
+    await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Case added and pilot queued.'))
+    expect(screen.getByLabelText(/^Prompt/)).toHaveValue('older')
+    fireEvent.click(screen.getByText('Start full run'))
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/api/v1/evals/s/runs',
+        expect.objectContaining({ promptVersionIds: ['older'] }),
+      ),
+    )
   })
   it('allows personal examples, personal runs, and key management without a slot', async () => {
     user.mockResolvedValue({ id: 'u' })

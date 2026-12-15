@@ -44,7 +44,7 @@ export function RunControls({
           <NativeSelect
             name='prompt'
             value={prompt}
-            onChange={event => model.choose({ suite: suite.id, id: event.target.value })}
+            onChange={event => model.choose(event.target.value)}
           >
             {active && <option value={active}>Active</option>}
             {suite.versions.map(v => (

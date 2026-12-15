@@ -38,7 +38,12 @@ export function useEvalWorkspace({
   const [pending, start] = useTransition()
   const [cursor, setCursor] = useState<string>()
   const suite = selection?.suite
-  const [chosen, setChosen] = useState<{ suite: string; id: string }>()
+  const [chosen, setChosen] = useState<{ suite: string; id: string; before?: string }>()
+  function choose(id: string) {
+    if (!suite) return
+    const index = suite.versions.findIndex(v => v.id === id)
+    setChosen({ suite: suite.id, id, before: suite.versions[index - 1]?.id })
+  }
   const promptId =
     suite &&
     chosen?.suite === suite.id &&
@@ -62,7 +67,24 @@ export function useEvalWorkspace({
       }
     })
   }
-  async function open(item: Suite) {
+  async function open(fresh: Suite) {
+    let item = fresh
+    // Revalidate the selected older version without replaying every intermediate page.
+    const selected = chosen?.suite === item.id ? chosen.id : undefined
+    const predecessor = chosen?.before
+    if (
+      selected &&
+      predecessor &&
+      item.versions_next_cursor &&
+      item.prompt_id !== selected &&
+      !item.versions.some(v => v.id === selected)
+    ) {
+      const page = await evals.versions(item.id, predecessor, communityId)
+      const pinned = page.results
+        .find(row => row.id === item.id)
+        ?.versions.find(v => v.id === selected)
+      if (pinned) item = { ...item, versions: [...item.versions, pinned] }
+    }
     const [examples, history] = await Promise.all([evals.cases(item.id), evals.history(item.id)])
     setSelection({ suite: item, examples, history })
     setReport(undefined)
@@ -91,7 +113,13 @@ export function useEvalWorkspace({
               ...current,
               suite: {
                 ...current.suite,
-                versions: [...current.suite.versions, ...next.versions],
+                versions: [
+                  ...current.suite.versions.filter(v => v.id >= before),
+                  ...next.versions,
+                  ...current.suite.versions.filter(
+                    v => next.versions_next_cursor && v.id < next.versions_next_cursor,
+                  ),
+                ],
                 versions_next_cursor: next.versions_next_cursor,
               },
             }
@@ -127,7 +155,7 @@ export function useEvalWorkspace({
     promptId,
     platformEligible: !!platformEligible,
     handleMoreVersions,
-    choose: setChosen,
+    choose,
     workspace,
     selection,
     setSelection,
