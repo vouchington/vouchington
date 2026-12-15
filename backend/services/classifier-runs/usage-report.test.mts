@@ -26,12 +26,17 @@ import {
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
 import { localOutcomeFor } from '@voucha/test-helpers/data-stores/psql/post-classifier/outcomes'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { classifierRunsWorkConfig } from './work-limits.mts'
+import { classifierRunsWorkConfig as config } from './work-limits.mts'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { startClassifierProviderAttempt } from './run-attempt.mts'
 import { supersedeStaleClassifierRun } from './run-supersession.mts'
 import { readClassifierRunUsage } from './usage-report-runs.mts'
 import { readClassifierUsageReport } from './usage-report.mts'
+
+async function useSingleClassifierPages() {
+  await config.waitForInitialization()
+  onTestFinished(overrideDynamicConfigFieldsForTest(config, { discovery_page_size: 1 }))
+}
 
 const questionCount = (setup: PostClassifierExecutionFixture) =>
   setup.lease.resolved.configuration.remote!.questions.length
@@ -227,9 +232,13 @@ describe('classifier usage report: one classifier over many runs (real PG)', () 
     await reserveCompletedSyntheticRun(setup)
     await reserveEndedSyntheticRun(setup, 'provider-error')
 
+    const other = await createSyntheticFixture()
+    await requestSyntheticRun(other)
+    await useSingleClassifierPages()
     const report = await readClassifierUsageReport(windowAroundNow())
 
     expect(report.requests[setup.slug]).toBe(2)
+    expect(report.requests[other.slug]).toBe(1)
     expect(report.classifiers).toContain(setup.slug)
     expect(report.groups.filter(group => group.classifier === setup.slug)).toEqual([
       expect.objectContaining({
@@ -253,11 +262,7 @@ describe('classifier usage report: one classifier over many runs (real PG)', () 
     const classifiersIn = async (from: number, to: number) =>
       (await readClassifierUsageReport({ from: new Date(from), to: new Date(to) })).classifiers
 
-    await classifierRunsWorkConfig.waitForInitialization()
-    const restore = overrideDynamicConfigFieldsForTest(classifierRunsWorkConfig, {
-      discovery_page_size: 1,
-    })
-    onTestFinished(restore)
+    await useSingleClassifierPages()
     const current = await classifiersIn(now - 120_000, now + 60_000)
     expect(current).toEqual(expect.arrayContaining([active.slug, retired.slug]))
     expect(new Set(current).size).toBe(current.length)
