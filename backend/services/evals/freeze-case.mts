@@ -44,6 +44,7 @@ export async function freezeEvalCase(
   capture?: TopicCapture,
   captureStoryPost?: StoryPostCapture,
   captureStoryChoice?: StoryChoiceCapture,
+  classifierPrimitive?: 'noul' | 'choice' | 'score',
 ) {
   assert(
     graderKind === 'story_post' || input.source.kind !== 'story',
@@ -113,6 +114,7 @@ export async function freezeEvalCase(
       expectedLabels = input.expectedLabels
       candidates = freezeClassifierCandidates(
         (input.candidates ?? []) as ClassifierCandidateInput[],
+        classifierPrimitive,
       )
     }
   }

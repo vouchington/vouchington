@@ -303,20 +303,33 @@ describe('eval cases', () => {
       source: { kind: 'custom', title: 'Title', body: 'Body' } as const,
       ...grading,
     }
-    await expect(
-      addEvalCase(admin.id, { ...base, candidates: [{ key: 'bad key', title: 'T', body: 'B' }] }),
-    ).rejects.toMatchObject({ status: 422 })
+    for (const candidates of [
+      [{ key: 'bad key', title: 'T', body: 'B' }],
+      [
+        { key: 'dup', title: 'A', body: 'A?' },
+        { key: 'dup', title: 'B', body: 'B?' },
+      ],
+      [{ key: 'ok', title: ' ', body: '' }],
+    ]) {
+      await expect(addEvalCase(admin.id, { ...base, candidates })).rejects.toMatchObject({
+        status: 422,
+      })
+    }
+    const { storyClassifierId } = await createClassifierFixture()
+    const choiceSetId = await createEvalSet(admin.id, {
+      classifierId: storyClassifierId,
+      communityId: null,
+      graderKind: 'classifier',
+    })
+    const choiceBase = { ...base, evalSetId: choiceSetId, expectedLabels: [] }
     await expect(
       addEvalCase(admin.id, {
-        ...base,
-        candidates: [
-          { key: 'dup', title: 'A', body: 'A?' },
-          { key: 'dup', title: 'B', body: 'B?' },
-        ],
+        ...choiceBase,
+        candidates: [{ key: 'none', title: 'T', body: 'B' }],
       }),
     ).rejects.toMatchObject({ status: 422 })
     await expect(
-      addEvalCase(admin.id, { ...base, candidates: [{ key: 'ok', title: ' ', body: '' }] }),
-    ).rejects.toMatchObject({ status: 422 })
+      addEvalCase(admin.id, { ...choiceBase, candidates: [{ key: 'a', title: 'T', body: 'B' }] }),
+    ).resolves.toEqual(expect.any(String))
   })
 })

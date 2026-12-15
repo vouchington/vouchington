@@ -123,4 +123,57 @@ describe('eval candidate bounds', () => {
       upper: 0.85,
     })
   })
+
+  it('binds key-only candidates without a threshold row using prompt defaults while skipping explicit IDs without overrides', async () => {
+    const idA = randomUUID()
+    const idB = randomUUID()
+    const promptId = randomUUID()
+    const queryMock = vi.fn<
+      (text: string, values?: unknown[]) => Promise<{ rows: MockBoundRow[] }>
+    >(async () => ({
+      rows: [
+        {
+          prompt_version_id: promptId,
+          candidate_id: idA,
+          threshold_id: null as unknown as string,
+          topic_id: null,
+          story_id: null,
+          topic_slug: null,
+          lower: 0.25,
+          upper: 0.75,
+        },
+        {
+          prompt_version_id: promptId,
+          candidate_id: idB,
+          threshold_id: null as unknown as string,
+          topic_id: null,
+          story_id: null,
+          topic_slug: null,
+          lower: 0.25,
+          upper: 0.75,
+        },
+      ],
+    }))
+
+    const bounds = (
+      await loadEffectiveBoundsForPrompts({
+        query: queryMock as unknown as QueryExecutor,
+        classifierId: randomUUID(),
+        communityId: null,
+        prompts: [
+          { id: promptId, candidate_kind: 'topic', lower_threshold: 0.25, upper_threshold: 0.75 },
+        ],
+        cases: [
+          {
+            candidate_snapshot: [{ key: idA }, { key: 'explicit', candidateId: idB }],
+          },
+        ],
+      })
+    ).get(promptId)!
+
+    expect(bounds.candidates).toEqual({
+      [idA]: { lower: 0.25, upper: 0.75, candidate_id: idA },
+    })
+    expect(bounds.by_candidate_id).toBeUndefined()
+  })
 })

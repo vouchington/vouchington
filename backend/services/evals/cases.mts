@@ -36,6 +36,7 @@ export async function addEvalCase(
     capture,
     captureStoryPost,
     captureStoryChoice,
+    set.classifier_primitive,
   )
   await using query = await beginTransaction()
   const { caseId, jobId } = await insertCase(

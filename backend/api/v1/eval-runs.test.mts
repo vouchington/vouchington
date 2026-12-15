@@ -5,8 +5,12 @@ import { createTestTopic, createTestUser } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { evalConfig } from '@services/evals/config'
 import { recordEvalRun } from '@services/evals'
+import { processEvalJob, requestEvalRun } from '@services/eval-runner'
 import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
-import { addTopicCandidate } from '../../test-helpers/data-stores/psql/eval-runner.mts'
+import {
+  addTopicCandidate,
+  createEvalPrompt,
+} from '../../test-helpers/data-stores/psql/eval-runner.mts'
 
 type RunInput = Parameters<typeof recordEvalRun>[1]
 function openAiArm(
@@ -85,25 +89,29 @@ async function createCases(
   return ids
 }
 
+async function setupSuite() {
+  await evalConfig.waitForInitialization()
+  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+  const user = await createTestUser({ administrator: true })
+  const request = createRequest()
+  await request.authenticateAs(user)
+  const fixture = await createClassifierFixture()
+  await fixture.activateClassifierConfigurations()
+  const {
+    body: { id: setId },
+  } = await request.post('/api/v1/evals').send({ classifier: fixture.classifierSlug }).expect(200)
+  return { user, request, fixture, setId, path: `/api/v1/evals/${setId}` }
+}
+
 describe('eval run threshold calibration', () => {
   it('scopes GET and POST thresholds by candidateId across aliases without pooling', async () => {
-    await evalConfig.waitForInitialization()
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
-    const user = await createTestUser({ administrator: true })
-    const request = createRequest()
-    await request.authenticateAs(user)
-    const fixture = await createClassifierFixture()
-    await fixture.activateClassifierConfigurations()
+    const { user, request, fixture, setId, path } = await setupSuite()
     const secondTopic = await createTestTopic({ user, name: `Scoped topic ${randomUUID()}` })
     const secondCandidateId = await addTopicCandidate(
       fixture.classifierId,
       secondTopic.id,
       fixture.promptVersionId,
     )
-    const {
-      body: { id: setId },
-    } = await request.post('/api/v1/evals').send({ classifier: fixture.classifierSlug }).expect(200)
-    const path = `/api/v1/evals/${setId}`
     const aliasKey = `topic:${randomUUID()}`
     const ids = await createCases(request, path, [
       {
@@ -176,17 +184,7 @@ describe('eval run threshold calibration', () => {
   })
 
   it('keeps unscoped GET threshold suggestions when a run binds a single candidate', async () => {
-    await evalConfig.waitForInitialization()
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
-    const user = await createTestUser({ administrator: true })
-    const request = createRequest()
-    await request.authenticateAs(user)
-    const fixture = await createClassifierFixture()
-    await fixture.activateClassifierConfigurations()
-    const {
-      body: { id: setId },
-    } = await request.post('/api/v1/evals').send({ classifier: fixture.classifierSlug }).expect(200)
-    const path = `/api/v1/evals/${setId}`
+    const { user, request, fixture, setId, path } = await setupSuite()
     const onlyCandidate = [{ key: fixture.topicCandidateId, title: 'A', body: 'A?' }]
     const ids = await createCases(request, path, [
       { title: 'Pos', candidates: onlyCandidate, expectedLabels: [fixture.topicCandidateId] },
@@ -229,5 +227,71 @@ describe('eval run threshold calibration', () => {
       .send({ candidateId: fixture.topicCandidateId })
       .expect(403)
     expect(archivedApply.body.message).toBe('Administrator required')
+  })
+
+  it('calibrates a newly promoted draft candidate before any threshold revision exists', async () => {
+    const { user, request, fixture, setId, path } = await setupSuite()
+    const draftId = await createEvalPrompt(fixture.classifierId, 'openai')
+    const onlyCandidate = [{ key: fixture.topicCandidateId, title: 'Topic', body: 'Topic?' }]
+    await createCases(request, path, [
+      {
+        title: 'Match body',
+        candidates: onlyCandidate,
+        expectedLabels: [fixture.topicCandidateId],
+      },
+      { title: 'Miss body', candidates: onlyCandidate, expectedLabels: [] },
+    ])
+    const jobId = await requestEvalRun(user.id, {
+      evalSetId: setId,
+      promptVersionIds: [draftId],
+      attempts: 3,
+    })
+    const usage = {
+      inputTokens: 100,
+      outputTokens: 20,
+      cacheReadTokens: 0,
+      cacheWrite5mTokens: 0,
+      cacheWrite1hTokens: 0,
+      reasoningOutputTokens: 0,
+    }
+    await processEvalJob(jobId, {
+      checkCap: async () => null,
+      decide: async (_model, req) => ({
+        result: {
+          provider: 'openai',
+          transport: 'direct',
+          model: 'gpt-6-luna',
+          responseId: randomUUID(),
+          serviceTier: 'default',
+          usage,
+          output: {
+            scores: [
+              {
+                key: fixture.topicCandidateId,
+                probability: req.state.includes('Match body') ? 0.95 : 0.15,
+              },
+            ],
+          },
+        },
+      }),
+    })
+    await request.post(`${path}/runs/${jobId}/${draftId}/promote`).expect(200)
+    const thresholdsUrl = `${path}/runs/${jobId}/${draftId}/thresholds`
+    const preview = await request
+      .get(thresholdsUrl)
+      .query({ candidateId: fixture.topicCandidateId })
+      .expect(200)
+    expect(preview.body.suggestion).toEqual({ lower: 0.1501, upper: 0.9499 })
+    const applied = await request
+      .post(thresholdsUrl)
+      .send({ candidateId: fixture.topicCandidateId })
+      .expect(200)
+    expect(applied.body).toMatchObject({
+      outcome: 'changed',
+      threshold: { effective_lower_threshold: 0.1501, effective_upper_threshold: 0.9499 },
+    })
+    const unrelatedId = randomUUID()
+    await request.get(thresholdsUrl).query({ candidateId: unrelatedId }).expect(409)
+    await request.post(thresholdsUrl).send({ candidateId: unrelatedId }).expect(409)
   })
 })
