@@ -25,8 +25,6 @@ import {
 import { navigateTo } from '../../helpers/hydration.mts'
 import { test, expect } from '../../helpers/test.mts'
 
-test.use({ storageState: { cookies: [], origins: [] } })
-
 test('signed-out moderators return to evaluations after login', async ({ page }) => {
   const slug = `eval-access-${randomSuffix()}`
   const owner = requireTestValue(await createTestUser({ username: slug }), 'Missing owner')
