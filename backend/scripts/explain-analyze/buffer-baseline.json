@@ -17,7 +17,7 @@
   },
   "bluesky-follower-receipts-delete|0|deleteBlueskyFollowReceipts:force_custom_plan|force_custom_plan": {
     "measured": 160,
-    "reason": "The seeded cleanup deletes 20 receipts after checking the linked account and expected record URIs. The delete has no RETURNING, so the full batch is charged to one row. The custom plan reached 140 buffers in both passes."
+    "reason": "The seeded cleanup deletes 20 receipts after checking the linked account and expected record URIs. The delete has no RETURNING, so the full batch is charged to one row. The recorded custom plan ceiling is 160 buffers."
   },
   "classifier-human-vote-comparison-classifier|0|classifierHumanVoteComparison:force_generic_plan|force_generic_plan": {
     "measured": 2027,
@@ -1365,11 +1365,11 @@
   },
   "story-post-related-url-prune-maximum|0|pruneStoryPostRelatedUrlsOutsidePrefix:force_custom_plan|force_custom_plan": {
     "measured": 616,
-    "reason": "Most execution buffers came from Bitmap Heap Scan relation__post__related__url__default"
+    "reason": "The write guard caps each post at 10,000 live related URLs. Pruning must check the entire post to remove every projected URL outside the admitted prefix while preserving manual changes. The maximum fixture returns one changed row, which bears the full scan cost."
   },
   "story-post-related-url-prune-maximum|0|pruneStoryPostRelatedUrlsOutsidePrefix:force_generic_plan|force_generic_plan": {
     "measured": 616,
-    "reason": "Most execution buffers came from Index Scan relation__post__related__url__default"
+    "reason": "The write guard caps each post at 10,000 live related URLs. Pruning must check the entire post to remove every projected URL outside the admitted prefix while preserving manual changes. The maximum fixture returns one changed row, which bears the full scan cost."
   },
   "story-projection-stale-receipts-at-cap|0|cleanupStaleStoryPostRelatedUrlProjectionReceipts:force_custom_plan|force_custom_plan": {
     "measured": 805,

@@ -17,6 +17,9 @@ import {
   seedClaimantMisuseWindows,
 } from '../seed-data/claimant-misuse-windows.mts'
 
+// Allow about 20% above 1,051 candidates. A second lookup per notice would exceed this.
+const MAX_NOTICE_ROWS = 1260
+
 /** Every case's claimant owns a full window, even beside a claimant with a much larger history. */
 export async function runClaimantMisuseWindowScenarios(): Promise<void> {
   await seedClaimantMisuseWindows()
@@ -69,8 +72,8 @@ export async function runClaimantMisuseWindowScenarios(): Promise<void> {
   registerScenarioContract('copyright-claimant-misuse-near-oldest-window', {
     expectations: [
       { kind: 'usesIndexes', indexes: ['idx_copyright_notices__claimant_user'] },
-      // Up to one candidate and one receipt lookup per selected notice.
-      { kind: 'maxProcessedRows', relation: 'copyright_notices', max: 2200 },
+      // The near-oldest window reads receipt timestamps directly from the candidate scan.
+      { kind: 'maxProcessedRows', relation: 'copyright_notices', max: MAX_NOTICE_ROWS },
       { kind: 'custom', name: 'claimantMisuseCursorSeek' },
     ],
     seededRows: {
@@ -135,7 +138,7 @@ function registerWindow(id: string, cursor = false): void {
         ],
       },
       // The 1,051 candidates carry their receipt timestamps through the page.
-      { kind: 'maxProcessedRows', relation: 'copyright_notices', max: 2500 },
+      { kind: 'maxProcessedRows', relation: 'copyright_notices', max: MAX_NOTICE_ROWS },
       { kind: 'maxProcessedRows', relation: 'copyright_claimant_misuse_events', max: 650 },
       ...(cursor ? [{ kind: 'custom' as const, name: 'claimantMisuseCursorSeek' }] : []),
     ],
