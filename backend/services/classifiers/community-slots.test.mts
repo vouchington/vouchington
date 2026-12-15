@@ -64,15 +64,9 @@ describe('community classifier slots', () => {
       slots: [{ slug: first.slug }, { slug: second.slug }],
     })
     expect(await claimCommunityClassifierSlot(user.id, third.id)).toBe('limit')
-    await archiveTestCommunity({ communityId: first.id, archivedById: user.id })
-    expect(await claimCommunityClassifierSlot(user.id, third.id)).toBe('ok')
-    expect(await getCommunityClassifierSlot(user.id, first.id)).toMatchObject({
-      owned: false,
-      slots: [{ slug: third.slug }, { slug: second.slug }],
-    })
   })
 
-  it('counts higher positions against the assignment budget after downgrade', async ({
+  it('keeps every paused allocation at the downgraded limit until explicit release', async ({
     onTestFinished,
   }) => {
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
@@ -81,17 +75,31 @@ describe('community classifier slots', () => {
     const first = await moderatedCommunity(user.id)
     const second = await moderatedCommunity(user.id)
     const third = await moderatedCommunity(user.id)
-    for (const community of [first, second, third]) {
+    const fourth = await moderatedCommunity(user.id)
+    for (const community of [first, second, third, fourth]) {
       expect(await claimCommunityClassifierSlot(user.id, community.id)).toBe('ok')
     }
     expect(await releaseCommunityClassifierSlot(user.id, second.id)).toBe('ok')
-    await archiveTestCommunity({ communityId: first.id, archivedById: user.id })
-    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { pro_slots: 2 }))
+    for (const community of [first, third]) {
+      await archiveTestCommunity({ communityId: community.id, archivedById: user.id })
+    }
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { pro_slots: 3 }))
+    expect(await claimCommunityClassifierSlot(user.id, second.id)).toBe('limit')
+    for (const community of [first, third]) {
+      expect(await getCommunityClassifierSlot(user.id, community.id)).toMatchObject({
+        owned: true,
+        active: false,
+      })
+      await unarchiveTestCommunity(community.id)
+    }
+    expect(await getCommunityClassifierSlot(user.id, second.id)).toMatchObject({
+      owned: false,
+      slots: [{ slug: first.slug }, { slug: third.slug }, { slug: fourth.slug }],
+    })
+    expect(await releaseCommunityClassifierSlot(user.id, third.id)).toBe('ok')
     expect(await claimCommunityClassifierSlot(user.id, second.id)).toBe('ok')
-    await unarchiveTestCommunity(first.id)
-    expect(await getCommunityClassifierSlot(user.id, third.id)).toMatchObject({
-      active: true,
-      slots: [{ slug: second.slug }, { slug: third.slug }],
+    expect(await getCommunityClassifierSlot(user.id, second.id)).toMatchObject({
+      slots: [{ slug: first.slug }, { slug: second.slug }, { slug: fourth.slug }],
     })
   })
 

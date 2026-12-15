@@ -12,7 +12,7 @@ export async function isCommunityClassifierEnabled(
 
 export async function getCommunityClassifierSlot(userId: string, communityId: string) {
   if (!moderatorEvalsEnabled())
-    return { enabled: false, active: false, owned: false, limit: 0, slots: [] }
+    return { enabled: false, active: false, owned: false, limit: 0, used: 0, slots: [] }
   const inventory = await readSlotInventory({ query: write, userId })
   const owned = inventory.rows.some(slot => slot.community_id === communityId)
   return {
@@ -22,6 +22,7 @@ export async function getCommunityClassifierSlot(userId: string, communityId: st
       : await isCommunityClassifierEnabled(communityId),
     owned,
     limit: inventory.limit,
+    used: inventory.rows.length,
     slots: inventory.active.map(({ slug, name }) => ({ slug, name })),
   }
 }
@@ -52,25 +53,23 @@ export async function claimCommunityClassifierSlot(
     return 'ok'
   }
   if (fromCommunitySlug !== undefined && !source) return 'not_owned'
-  if (!source && active.length >= limit) return 'limit'
+  // Paused allocations still belong to the moderator until explicitly released.
+  if (!source && rows.length >= limit) return 'limit'
 
   // Each purchased position is unique per user. Concurrent claims that choose the
   // same free position cannot both commit, even across two different communities.
-  // Higher positions still consume capacity after a downgrade, even with gaps below them.
-  const paused = rows.length >= limit ? rows.find(slot => !slot.eligible) : undefined
-  let position = source?.slot_number ?? paused?.slot_number ?? 1
-  if (!source && !paused) while (rows.some(slot => slot.slot_number === position)) position++
-  const previous = rows.find(row => row.slot_number === position)
-  if (previous) {
+  let position = source?.slot_number ?? 1
+  if (!source) while (rows.some(slot => slot.slot_number === position)) position++
+  if (source) {
     const deleted = await query(sql`
-      /* claimCommunityClassifierSlot: move or reuse */
+      /* claimCommunityClassifierSlot: move */
       DELETE FROM community_classifier_slots
-      WHERE community_id = ${previous.community_id} AND user_id = ${userId}
+      WHERE community_id = ${source.community_id} AND user_id = ${userId}
         AND slot_number = ${position}
     `)
     if (!deleted.rowCount) return 'not_owned'
   }
-  if (target.owner && previous?.community_id !== communityId) {
+  if (target.owner) {
     await query(sql`
       /* claimCommunityClassifierSlot: replace a lapsed allocation */
       DELETE FROM community_classifier_slots
