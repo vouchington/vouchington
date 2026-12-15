@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
+import { relationLimitsConfig } from '@services/entity-relations/relation-limits-config'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { getPostRelatedUrlIds } from '@services/posts/create/source-url-relation'
 import sql from 'sql-template-strings'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -14,6 +16,10 @@ const ACTIVE_LINKS = 2 * PAGE_SIZE
 
 export async function runPostCreatedRecoveryCapacity(): Promise<void> {
   const indexes = await partitionIndexNames('idx_relation__post__related__url__subject__recovery')
+  await relationLimitsConfig.waitForInitialization()
+  const restore = overrideDynamicConfigFieldsForTest(relationLimitsConfig, {
+    post_related_url: PAGE_SIZE,
+  })
   try {
     await using transaction = await beginTransaction()
     const fixture = await seedRecoveryLinks(transaction)
@@ -53,6 +59,7 @@ export async function runPostCreatedRecoveryCapacity(): Promise<void> {
       { exactCapturedNames: [queryName, queryName], transaction },
     )
   } finally {
+    restore()
     await write(
       '/* restorePostCreatedRecoveryCapacityStats */ ANALYZE relation__post__related__url',
     )
