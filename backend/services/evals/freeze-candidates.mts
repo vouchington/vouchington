@@ -1,8 +1,9 @@
 import assert from 'http-assert'
-import type { ClassifierCandidateInput, ScoreCriterion } from './case-candidates.mts'
+import type { ScoreCriterion } from './case-candidates.mts'
 import type { DirectSource } from './case-source.mts'
 import type { PlannedCase } from './run-types.mts'
-import { storyChoiceOutputBudget, topicOutputBudget } from './topic-budget.mts'
+import { CANDIDATE_KEY_PATTERN } from './story-post-case.mts'
+import { storyChoiceOutputBudget } from './topic-budget.mts'
 
 type Snapshot = { title: string; body: string }
 
@@ -15,15 +16,13 @@ export type StoryChoiceCandidate = Snapshot & {
   unavailable?: boolean
 }
 
-export type CaseInput = {
+type StoryChoiceInput = {
   evalSetId: string
-  source: DirectSource | { kind: 'rss'; id: string }
+  source: DirectSource | { kind: 'rss'; id: string } | { kind: 'story'; id: string }
   expectedLabels?: readonly string[]
-  acceptableLabels?: readonly string[]
-  forbiddenLabels?: readonly string[]
   priority: PlannedCase['priority']
   required: boolean
-  candidates?: (ClassifierCandidateInput | StoryChoiceCandidate)[]
+  candidates?: readonly StoryChoiceCandidate[]
 }
 
 export type FrozenCandidateSnapshot = (StoryChoiceCandidate & {
@@ -32,23 +31,12 @@ export type FrozenCandidateSnapshot = (StoryChoiceCandidate & {
   criteria?: ScoreCriterion[]
 })[]
 
-export type TopicCapture = (
-  source: Exclude<CaseInput['source'], { kind: 'custom' }>,
-) => Promise<{ topicId: string; name: string }[]>
-
 export type StoryChoiceCapture = (rssFeedItemId: string) => Promise<{
   currentStoryId: string | null
   candidates: readonly StoryChoiceCandidate[]
   feedTitle: string | null
   publishedAt: string | null
 } | null>
-
-export type EvalCaseCaptures = {
-  topics?: TopicCapture
-  storyChoice?: StoryChoiceCapture
-}
-
-const VALID_CANDIDATE_KEY = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/
 
 export function validateStoryChoiceExpected(
   expectedLabels: readonly string[],
@@ -62,52 +50,8 @@ export function validateStoryChoiceExpected(
   )
 }
 
-export async function freezeTopics(
-  input: CaseInput,
-  capture?: TopicCapture,
-): Promise<{
-  candidates: FrozenCandidateSnapshot
-  expectedLabels: readonly string[]
-}> {
-  const { source, expectedLabels, acceptableLabels = [], forbiddenLabels = [] } = input
-  assert(expectedLabels !== undefined, 400, 'Expected labels required')
-  let candidates = input.candidates ?? []
-  if (source.kind !== 'custom') {
-    assert(!candidates.length, 400, 'Source topics are captured automatically')
-    assert(capture, 400, 'Topic capture required')
-    const topics = await capture(source)
-    candidates = topics.map(({ topicId, name }) => ({ key: topicId, title: name, body: '' }))
-  }
-  assert(topicOutputBudget(candidates), 400, 'Topic selection exceeds the response budget')
-  const keys = new Set(candidates.map(c => c.key))
-  assert(
-    keys.size &&
-      keys.size === candidates.length &&
-      candidates.every(c => VALID_CANDIDATE_KEY.test(c.key) && c.title.trim()),
-    400,
-    'Invalid topic candidates',
-  )
-  const labels = [...expectedLabels, ...acceptableLabels, ...forbiddenLabels]
-  assert(
-    new Set(labels).size === labels.length && labels.every(key => keys.has(key)),
-    400,
-    'Topic labels must be disjoint candidate IDs',
-  )
-  const acceptable = new Set(acceptableLabels)
-  const forbidden = new Set(forbiddenLabels)
-  return {
-    candidates: candidates.map(({ key, title }) => ({
-      key,
-      title,
-      body: '',
-      topicRole: acceptable.has(key) ? 'acceptable' : forbidden.has(key) ? 'forbidden' : undefined,
-    })),
-    expectedLabels,
-  }
-}
-
 export async function freezeStoryChoice(
-  input: CaseInput,
+  input: StoryChoiceInput,
   capture?: StoryChoiceCapture,
 ): Promise<{
   candidates: FrozenCandidateSnapshot
@@ -115,7 +59,11 @@ export async function freezeStoryChoice(
   feedTitle?: string
   publishedAt?: string
 }> {
-  assert(input.source.kind !== 'post', 400, 'Story choice requires an RSS or custom source')
+  assert(
+    input.source.kind === 'rss' || input.source.kind === 'custom',
+    400,
+    'Story choice requires an RSS or custom source',
+  )
   let rawCandidates: readonly StoryChoiceCandidate[]
   let expectedLabels = input.expectedLabels
   let currentStoryId: string | null = null
@@ -159,7 +107,7 @@ export async function freezeStoryChoice(
       rawCandidates.every(
         c =>
           c.key !== 'none' &&
-          VALID_CANDIDATE_KEY.test(c.key) &&
+          CANDIDATE_KEY_PATTERN.test(c.key) &&
           (input.source.kind === 'rss' ||
             c.unavailable === true ||
             Boolean(c.title.trim() || c.body.trim() || c.feedTitle?.trim())),

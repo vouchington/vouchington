@@ -1,32 +1,21 @@
 import { beginTransaction, write } from '@data-stores/psql'
-import {
-  freezeClassifierCandidates,
-  type ClassifierCandidateInput,
-  type FrozenClassifierCandidate,
-} from './case-candidates.mts'
+import type { FrozenClassifierCandidate } from './case-candidates.mts'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import { enqueueEvalJob } from '@queues/background/enqueues/evals'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { admitCasePilot } from './admission.mts'
 import { authorizeEvalScope, authorizeEvalSet } from './authorization.mts'
-import { caseSource, loadRssInput, type DirectSource } from './case-source.mts'
+import { caseSource } from './case-source.mts'
 import { getEvalConfig } from './config.mts'
-import {
-  freezeStoryChoice,
-  type StoryChoiceCandidate,
-  type StoryChoiceCapture,
-} from './freeze-candidates.mts'
+import type { StoryChoiceCandidate, StoryChoiceCapture } from './freeze-candidates.mts'
+import { freezeEvalCase, type EvalCaseInput } from './freeze-case.mts'
 export { updateEvalCaseExpectedLabels } from './case-labels.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 import { validatePrecisionFloor } from './precision-floor.mts'
 import type { PlannedCase } from './run-types.mts'
-import {
-  freezeStoryPost,
-  type StoryPostCapture,
-  type StoryPostCaptureResult,
-} from './story-post-case.mts'
-import { freezeTopics, type TopicCapture } from './topic-case.mts'
+import type { StoryPostCapture } from './story-post-case.mts'
+import type { TopicCapture } from './topic-case.mts'
 
 export type { StoryChoiceCandidate }
 
@@ -39,16 +28,6 @@ type SetInput = {
   graderKind: 'classifier' | 'topics' | 'story_choice' | 'story_post'
 }
 type Snapshot = { title: string; body: string }
-type CaseInput = {
-  evalSetId: string
-  source: DirectSource | { kind: 'rss'; id: string } | { kind: 'story'; id: string }
-  expectedLabels?: readonly string[]
-  acceptableLabels?: readonly string[]
-  forbiddenLabels?: readonly string[]
-  priority: PlannedCase['priority']
-  required: boolean
-  candidates?: (ClassifierCandidateInput | StoryChoiceCandidate)[]
-}
 export type EvalCase = PlannedCase & {
   input_snapshot: Snapshot & {
     rss_media_type?: string
@@ -92,7 +71,7 @@ export async function createEvalSet(currentUserId: string, input: SetInput) {
 
 export async function addEvalCase(
   currentUserId: string,
-  input: CaseInput,
+  input: EvalCaseInput,
   enqueue = enqueueEvalJob,
   capture?: TopicCapture,
   captureStoryPost?: StoryPostCapture,
@@ -100,65 +79,13 @@ export async function addEvalCase(
 ) {
   const set = await authorizeEvalSet(currentUserId, input.evalSetId)
   const { maxCases } = getEvalConfig()
-  assert(
-    set.grader_kind === 'story_post' || input.source.kind !== 'story',
-    400,
-    'Story sources require a story_post eval set',
+  const { candidates, expectedLabels, source, storyCapture } = await freezeEvalCase(
+    set.grader_kind,
+    input,
+    capture,
+    captureStoryPost,
+    captureStoryChoice,
   )
-  let candidates: EvalCase['candidate_snapshot']
-  let expectedLabels: readonly string[]
-  let storyCapture: StoryPostCaptureResult | undefined
-  let feedTitle: string | undefined
-  let publishedAt: string | undefined
-  if (set.grader_kind === 'topics') {
-    assert(input.expectedLabels !== undefined, 400, 'Expected labels required')
-    expectedLabels = input.expectedLabels
-    candidates = await freezeTopics(
-      { ...input, expectedLabels, candidates: input.candidates as { key: string; title: string; body: string }[] },
-      capture,
-    )
-  } else if (set.grader_kind === 'story_post') {
-    assert(input.expectedLabels !== undefined, 400, 'Expected labels required')
-    expectedLabels = input.expectedLabels
-    const frozen = await freezeStoryPost(
-      { ...input, expectedLabels, candidates: input.candidates as { key: string; title: string; body: string }[] },
-      captureStoryPost,
-    )
-    candidates = frozen.candidates
-    storyCapture = frozen.captured
-  } else if (set.grader_kind === 'story_choice') {
-    const frozen = await freezeStoryChoice(
-      {
-        ...input,
-        source: input.source as DirectSource | { kind: 'rss'; id: string },
-      },
-      captureStoryChoice,
-    )
-    candidates = frozen.candidates
-    expectedLabels = frozen.expectedLabels
-    feedTitle = frozen.feedTitle
-    publishedAt = frozen.publishedAt
-  } else {
-    assert(input.expectedLabels !== undefined, 400, 'Expected labels required')
-    expectedLabels = input.expectedLabels
-    candidates = freezeClassifierCandidates(
-      (input.candidates ?? []) as ClassifierCandidateInput[],
-    )
-  }
-  const source =
-    input.source.kind === 'rss'
-      ? await loadRssInput(input.source.id, {
-          storyChoice: set.grader_kind === 'story_choice',
-          feedTitle,
-          publishedAt,
-        })
-      : input.source.kind === 'story'
-        ? {
-            kind: 'custom' as const,
-            title: storyCapture!.title,
-            body: storyCapture!.publishedAt,
-          }
-        : input.source
   // Best-effort admission. Concurrent additions can each see room under the same limit.
   // lock-reason: prevents: restoring curator identity after deletion; writer: deleteUser.
   const statement = sql`/* addEvalCase */
