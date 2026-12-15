@@ -9,7 +9,6 @@ import {
   onTestFinished,
   vi,
 } from 'vitest'
-import { claimClassifierRun } from '@services/classifier-runs'
 import { sponsorCommunityModerationFixture } from '@voucha/test-helpers/data-stores/psql/classifier-runs/community-moderation-sponsorship'
 import { createCommunityModerationRegistration } from './classifier-run-community-moderation.mts'
 import { spendCapConfig } from '@services/ai-usage'
@@ -19,6 +18,7 @@ import { requestCommunityModerationRunForPost } from '@services/communities/publ
 import { getModerationSystemUserId } from '@services/users/system-users'
 import {
   getCommunityPostReviewStatus,
+  getCommunityPostReviewAutomodState,
   updateTestCommunityPostReviewState,
 } from '@voucha/test-helpers'
 import { communityModerationEfficiencyDriver } from '@voucha/test-helpers/classifier-call-efficiency-driver-community-moderation'
@@ -27,6 +27,7 @@ import { answerCommunityQuestions } from '@voucha/test-helpers/data-stores/psql/
 import {
   deliverRun,
   efficiencyWindow,
+  executeLeasedRun,
   ONE_BILLED_CALL,
   reportedContentVersion,
   reserveSeededRun,
@@ -37,6 +38,7 @@ import {
   COMMUNITY_MODERATION_CLASSIFIER_SLUG as SLUG,
   createCommunityModerationFixture,
   editTestCommunityRule,
+  readCommunityModerationProjection,
   requestCommunityModerationFixtureRun,
   reserveCommunityModerationFixtureRun,
   reviseCommunityModerationFixturePost,
@@ -44,6 +46,7 @@ import {
 import {
   expireClassifierRunLeaseForTest,
   getClassifierRunFacts,
+  getClassifierRunRequestFacts,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/run-facts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { listAiUsageRecordsForClassifierRun } from '@voucha/test-helpers/entities/ai-usage'
@@ -179,22 +182,54 @@ describe('C8 replayed final page action (real PG, mocked provider)', () => {
   })
   afterAll(() => restoreSpendCap?.())
 
+  async function useSingleRulePages() {
+    await communityAgentPromptsConfig.waitForInitialization()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(communityAgentPromptsConfig, { moderation_page_size: 1 }),
+    )
+  }
+
+  it.each([
+    ['unpublish', false],
+    ['review_queue', true],
+  ] as const)('skips %s after slot loss between pages', async (action, queued) => {
+    await useSingleRulePages()
+    const fixture = await createCommunityModerationFixture({ automodAction: action })
+    const release = await sponsorCommunityModerationFixture(fixture)
+    const first = await getActiveCommunityAgentPromptPage(fixture.community.id, null, 1)
+    const flaggedId = first.items[0]!.id
+    provider.mockImplementation(async (_url, init) =>
+      answerCommunityQuestions(init, { flagged: new Set([flaggedId]) }),
+    )
+    await deliverRun(SLUG, await reserveCommunityModerationFixtureRun(fixture))
+    expect(await readCommunityModerationProjection(fixture.postId)).toMatchObject([
+      { prompt_id: flaggedId, is_flagged: true },
+    ])
+    const second = queued ? await handler.reserve(fixture.subject) : undefined
+    expect(await release()).toBe('ok')
+    const outcome = second?.kind === 'reserved' ? await deliverRun(SLUG, second.run) : undefined
+    expect(outcome).toBe(queued ? 'stale' : undefined)
+    expect(await handler.reserve(fixture.subject)).toEqual({ kind: 'no-work' })
+    expect(await getClassifierRunRequestFacts(fixture.postId, SLUG)).toMatchObject([
+      { no_work_at: expect.any(Date) },
+    ])
+    expect(await getCommunityPostReviewStatus(fixture.community.id, fixture.postId)).toMatchObject({
+      approved_at: expect.any(Date),
+      unpublished_at: null,
+    })
+    expect((await getCommunityPostReviewAutomodState(fixture.postId))?.automod_action).toBeNull()
+    expect(provider).toHaveBeenCalledOnce()
+  })
+
   it('reclaims a saved verdict after slot release without another provider call', async () => {
     const fixture = await createCommunityModerationFixture({ automodAction: 'unpublish' })
     const release = await sponsorCommunityModerationFixture(fixture)
     const run = await reserveCommunityModerationFixtureRun(fixture)
     const registration = createCommunityModerationRegistration()
-    const claim = await claimClassifierRun(registration.adapter, { ...run, leaseSeconds: 60 })
-    if (claim.kind !== 'claimed') throw new Error(`Unexpected claim: ${claim.kind}`)
     provider.mockImplementationOnce(async (_url, init) =>
       answerCommunityQuestions(init, { flagged: new Set([fixture.prompts[0]!.id]) }),
     )
-    expect(
-      await registration.execute(claim.lease, {
-        maxAttempts: 2,
-        signal: new AbortController().signal,
-      }),
-    ).toBe('persisted')
+    expect(await executeLeasedRun(registration, run, 2)).toBe('persisted')
     expect(await release()).toBe('ok')
     await expireClassifierRunLeaseForTest(run.runId)
 
@@ -206,10 +241,7 @@ describe('C8 replayed final page action (real PG, mocked provider)', () => {
   })
 
   it('applies a new earlier-page flag when the final page replays, then leaves a restored post alone', async () => {
-    await communityAgentPromptsConfig.waitForInitialization()
-    onTestFinished(
-      overrideDynamicConfigFieldsForTest(communityAgentPromptsConfig, { moderation_page_size: 1 }),
-    )
+    await useSingleRulePages()
     const fixture = await createCommunityModerationFixture({ automodAction: 'unpublish' })
     const review = () => getCommunityPostReviewStatus(fixture.community.id, fixture.postId)
     const firstPage = await getActiveCommunityAgentPromptPage(fixture.community.id, null, 1)

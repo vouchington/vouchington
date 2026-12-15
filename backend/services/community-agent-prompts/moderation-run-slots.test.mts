@@ -30,6 +30,10 @@ describe('community classifier dispatch', () => {
     await expect(reserveClassifierRun(adapter, fixture.subject)).resolves.toEqual({
       kind: 'no-work',
     })
+    expect(await getClassifierRunRequestFacts(fixture.postId, adapter.slug)).toMatchObject([
+      { run_identity_id: null, run_settled_at: null, no_work_at: expect.any(Date), stale_at: null },
+    ])
+    expect(await getClassifierRunFacts(fixture.postId, adapter.slug)).toEqual([])
   })
 
   it('rechecks a queued run when gating turns on and permits it once sponsored', async () => {

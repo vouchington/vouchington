@@ -45,15 +45,26 @@ export async function claimCommunityClassifierSlot(
   const { limit, active, rows } = await readSlotInventory({ query, userId })
   if (!limit) return 'forbidden'
   const target = await readSlotTarget({ query, communityId })
-  if (target.active) return 'occupied'
   const source = active.find(slot => slot.slug === fromCommunitySlug)
+  if (target.active) {
+    // A completed move has already released its source. Keep a different live source intact.
+    if (target.owner.user_id !== userId || source) return 'occupied'
+    return 'ok'
+  }
   if (fromCommunitySlug !== undefined && !source) return 'not_owned'
   if (!source && active.length >= limit) return 'limit'
 
   // Each purchased position is unique per user. Concurrent claims that choose the
   // same free position cannot both commit, even across two different communities.
   let position = source?.slot_number ?? 1
-  if (!source) while (active.some(slot => slot.slot_number === position)) position++
+  if (!source) {
+    // Preserve paused allocations until every purchased position has an assignment.
+    while (position <= limit && rows.some(slot => slot.slot_number === position)) position++
+    if (position > limit) {
+      position = 1
+      while (active.some(slot => slot.slot_number === position)) position++
+    }
+  }
   const previous = rows.find(row => row.slot_number === position)
   if (previous) {
     const deleted = await query(sql`
