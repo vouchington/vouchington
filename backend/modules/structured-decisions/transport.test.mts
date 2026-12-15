@@ -8,6 +8,31 @@ const request: StructuredDecisionRequest = {
 }
 
 describe('createTransportRequest model', () => {
+  it('encodes Gemini choices as a map and preserves score level order', () => {
+    const { body } = createTransportRequest('gemini', 'test-key', {
+      state: 'A sample',
+      questions: [
+        { id: 'category', type: 'choice', question: 'Which category?', criteria: ['one', 'two'] },
+        {
+          id: 'quality',
+          type: 'score',
+          question: 'How useful?',
+          criteria: [
+            { value: 0, description: 'low' },
+            { value: 1, description: 'high' },
+          ],
+        },
+      ],
+    })
+    expect(body.questions).toEqual({
+      category: {
+        type: 'choice',
+        instructions: 'Which category?',
+        criteria: { one: 'one', two: 'two' },
+      },
+      quality: { type: 'score', instructions: 'How useful?', criteria: ['low', 'high'] },
+    })
+  })
   it.each([
     ['openai', 'gpt-6-luna'],
     ['typesafe', 'jev-latest'],
