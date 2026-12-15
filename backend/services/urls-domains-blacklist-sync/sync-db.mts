@@ -1,3 +1,4 @@
+import { urlsDomainsBlacklistWorkConfig } from '@services/urls-domains-blacklist/work-limits'
 import type { Response } from 'undici'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -33,6 +34,7 @@ export async function syncDomainsWithDatabase(
   sourceType: 'url' | 'email' = 'url',
   cacheHeaders?: MembershipCacheHeaders,
 ): Promise<SyncBlacklistSourceResult> {
+  await urlsDomainsBlacklistWorkConfig.waitForInitialization()
   await entityCacheWorkConfig.waitForInitialization()
   const directory = mkdtempSync(join(tmpdir(), BLOCKLIST_DIFF_DIRECTORY_PREFIX))
   const desiredPath = join(directory, 'desired')
