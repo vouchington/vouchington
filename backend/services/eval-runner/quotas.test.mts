@@ -1,3 +1,5 @@
+import { listEvalSets } from '@services/evals/management'
+import { claimEvalJob } from '@services/evals/job-store'
 import { geminiTextConfig } from '@services/ai-usage/gemini-config'
 import type { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
@@ -49,7 +51,8 @@ describe('community eval quota', () => {
       required: true,
       candidates: [{ key: 'a', title: 'Topic', body: 'Text' }],
     }
-    const add = () => addEvalCase(id, input, enqueue)
+    const add = (pilotPromptVersionId?: string) =>
+      addEvalCase(id, { ...input, pilotPromptVersionId }, enqueue)
     const request = {
       evalSetId,
       promptVersionIds: [await createEvalPrompt(fixture.communityPromptClassifierId, provider)],
@@ -58,6 +61,18 @@ describe('community eval quota', () => {
     return { communityId, id, claim, add, enqueue, request }
   }
 
+  it('lists and pins a non-active version for the automatic moderator pilot', async () => {
+    const { id, claim, communityId, request, add, enqueue } = await setup()
+    expect(await claim()).toBe('ok')
+    const sets = await listEvalSets(id, communityId)
+    const suite = sets.results.find(row => row.id === request.evalSetId)!
+    const draft = request.promptVersionIds[0]!
+    expect(suite.prompt_id).not.toBe(draft)
+    expect(suite.versions.find(v => v.id === draft)?.platform_eligible).toBe(true)
+    await add(draft)
+    const job = await claimEvalJob(enqueue.mock.calls[0]![0])
+    expect(job?.progress.arms.map(arm => arm.prompt_version_id)).toEqual([draft])
+  })
   it('rolls back moderator case creation when the slot gate is disabled', async () => {
     const { id, claim, add, enqueue, request } = await setup()
     expect(await claim()).toBe('ok')
@@ -90,10 +105,20 @@ describe('community eval quota', () => {
     expect(await claim()).toBe('ok')
     const pilotCaseId = await add()
     const other = await add()
+    const availability = async () =>
+      (await listEvalCases(id, request.evalSetId)).results.map(c => [c.id, c.pilot_available])
+    expect(await availability()).toEqual([
+      [other, false],
+      [pilotCaseId, false],
+    ])
     await processEvalJob(enqueue.mock.calls[0]![0], {
       checkCap: async () => null,
       decide: async () => ({ error: 'provider' }),
     })
+    expect(await availability()).toEqual([
+      [other, false],
+      [pilotCaseId, true],
+    ])
     await expect(requestEvalRun(id, { ...request, pilotCaseId }, enqueue)).resolves.toEqual(
       expect.any(String),
     )

@@ -23,6 +23,7 @@ type StoryPostCustomSource = {
 }
 
 export type EvalCaseInput = {
+  pilotPromptVersionId?: string
   evalSetId: string
   source:
     | DirectSource

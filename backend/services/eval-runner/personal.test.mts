@@ -14,6 +14,7 @@ import { claimEvalJob } from '@services/evals/job-store'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import { randomBytes } from 'node:crypto'
 import {
+  createEvalPrompt,
   makeEvalDue,
   restrictEvalSource,
   personalProgress,
@@ -32,7 +33,7 @@ import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import { addEvalCaseWithTopics, processEvalJob, requestEvalRun } from './index.mts'
 
 async function personal(provider: 'openrouter' | 'gemini' | 'anthropic' | 'openai' = 'gemini') {
-  const fixture = await setup(true, 'openai')
+  const fixture = await setup(true, provider === 'gemini' ? 'gemini' : 'openai')
   onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
   onTestFinished(() => {
     vi.unstubAllEnvs()
@@ -51,6 +52,23 @@ async function personal(provider: 'openrouter' | 'gemini' | 'anthropic' | 'opena
 }
 
 describe('personal eval admission', () => {
+  it.each(['openai', 'gemini'] as const)(
+    'rejects a mismatched %s key before enqueue',
+    async provider => {
+      const { id, run, classifierId } = await personal(provider)
+      const prompt = await createEvalPrompt(
+        classifierId,
+        provider === 'openai' ? 'gemini' : 'openai',
+      )
+      await expect(
+        requestEvalRun(id, { ...run, promptVersionIds: [prompt] }),
+      ).rejects.toMatchObject({
+        status: 400,
+        message: 'Key provider must match the selected prompt version',
+      })
+      expect((await listEvalRuns(id, run.evalSetId)).results).toEqual([])
+    },
+  )
   it('completes every personal topic attempt after two passes with room for all IDs', async () => {
     const { id, run, classifierId, request } = await personal('anthropic')
     const evalSetId = await createEvalSet(id, {

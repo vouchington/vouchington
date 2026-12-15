@@ -15,12 +15,12 @@ import {
 import { CustomEvalSuite } from './custom-eval-suite'
 import { Input } from '@/components/ui/input'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { eligibleSets, personalEvals, type PersonalOptions } from '@/lib/api/client/personal-evals'
+import * as personal from '@/lib/api/client/personal-evals'
 
 export function PersonalEvals({ slug }: { slug: string }) {
   const t = useTranslations()
-  const api = personalEvals(slug)
-  const [options, setOptions] = useState<PersonalOptions>()
+  const api = personal.personalEvals(slug)
+  const [options, setOptions] = useState<personal.PersonalOptions>()
   const [notice, setNotice] = useState('')
   const [busy, start] = useTransition()
   const [readError, setReadError] = useState('')
@@ -29,7 +29,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
     setReadError('')
     try {
       const page = await api.load(before)
-      setOptions({ ...page, sets: eligibleSets(page.sets) })
+      setOptions({ ...page, sets: personal.eligibleSets(page.sets) })
     } catch (err) {
       const fallback = t('extracted.communities.personalEvals.refreshFailed')
       setReadError(onError(err, { fallback }))
@@ -126,6 +126,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
           />
           {options.keys.map(key => {
             const model = options.models[key.provider]
+            const sets = personal.setsForKey(options.sets, key.provider)
             return (
               <div
                 key={key.id}
@@ -146,7 +147,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
                 >
                   {t('extracted.communities.personalEvals.remove')}
                 </Button>
-                {options.sets.map(set => (
+                {sets.map(set => (
                   <div key={set.id}>
                     <SuitePreview
                       suite={set}

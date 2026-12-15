@@ -233,7 +233,7 @@ describe('personal eval controls', () => {
   })
 
   it('verifies, schedules and revokes a personal credential without returning it', async () => {
-    const { request, path } = await setupModerator(true)
+    const { request, path, moderator } = await setupModerator(true)
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { runs_per_set: 1 }))
     onTestFinished(() => {
       vi.unstubAllEnvs()
@@ -264,22 +264,19 @@ describe('personal eval controls', () => {
       .post(`${path}/suites`)
       .send({ rule: 'Mentions dogs', text: 'A cat', matches: false })
       .expect(200)
-    const run = await request
-      .post(path)
-      .send({ set_id: suite.body.id, key_id: saved.body.key.id })
-      .expect(200)
+    const start = (key_id: string) => request.post(path).send({ set_id: suite.body.id, key_id })
+    await start(saved.body.key.id).expect(400)
+    const matching = await savePersonalKey(moderator.id, 'openai', key, async () => true)
+    const run = await start(matching.id).expect(200)
     expect(run.text).not.toContain(key)
     const queued = await request.get(path).expect(200)
     expect(queued.body.sets[0].source_visibilities).toEqual(['custom'])
     expect(queued.body.sets[0].preview).toContain('Mentions dogs')
     expect(queued.body.runs).toMatchObject([
-      { id: run.body.id, status: 'queued', model: 'gemini-decision-1' },
+      { id: run.body.id, status: 'queued', model: 'gpt-6-luna' },
     ])
     // A newer submission fills the history window before the older one publishes.
-    const newer = await request
-      .post(path)
-      .send({ set_id: suite.body.id, key_id: saved.body.key.id })
-      .expect(200)
+    const newer = await start(matching.id).expect(200)
     const deps = {
       decisionFetch: async () => {
         throw new Error('unavailable')
@@ -292,6 +289,7 @@ describe('personal eval controls', () => {
     await processEvalJob(run.body.id, deps)
     const finished = await request.get(path).expect(200)
     expect(finished.body.runs).toMatchObject([{ id: run.body.id, status: 'failed', errors: 3 }])
+    await request.delete(`/api/v1/my/eval-provider-keys/${matching.id}`).expect(200)
     await request.delete(`/api/v1/my/eval-provider-keys/${saved.body.key.id}`).expect(200)
     expect((await request.get(path).expect(200)).body.keys).toEqual([])
   })

@@ -45198,6 +45198,15 @@
           "communityId": {
             "format": "uuid",
             "type": "string"
+          },
+          "setId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "versionId": { "format": "uuid", "type": "string" },
+          "versionBefore": {
+            "format": "uuid",
+            "type": "string"
           }
         },
         "required": [],
@@ -51664,6 +51673,7 @@
             "maxItems": 100,
             "type": "array"
           },
+          "pilotPromptVersionId": { "format": "uuid", "type": "string" },
           "priority": {
             "enum": ["critical", "high", "medium", "low"]
           },

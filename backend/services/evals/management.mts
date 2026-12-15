@@ -13,33 +13,48 @@ export async function listEvalSets(
   currentUserId: string,
   community: string | null,
   before?: string,
+  versions?: { setId?: string; before?: string; id?: string },
 ) {
   const administrator = await authorizeEvalScope(currentUserId, community)
   const limit = evalPageSize()
+  const versionLimit = Math.min(limit, 10)
   const { rows } = await write<{
     id: string
     classifier: string
     grader_kind: 'classifier' | 'topics'
     created_at: Date
     prompt_id: string | null
+    active_provider: string | null
+    active_platform_eligible: boolean
     precision_floor: number
     personal_allowed: boolean
     has_cases: boolean
     can_calibrate: boolean
-    versions: { id: string; created_at: string }[]
+    versions: { id: string; created_at: string; provider: string; platform_eligible: boolean }[]
   }>(
     `/* listEvalSets */
- SELECT s.id,s.created_at,s.grader_kind,c.slug AS classifier,p.id AS prompt_id,s.precision_floor,
+ SELECT s.id,s.created_at,s.grader_kind,c.slug AS classifier,p.id AS prompt_id,split_part(p.model_class::text,'/',1) AS active_provider,
+ (s.grader_kind <> 'classifier' OR COALESCE(p.model_class IN ('openai/luna','gemini/flash'),false)) AS active_platform_eligible,s.precision_floor,
  (s.community_id IS NULL AND s.grader_kind='classifier' AND c.candidate_kind IN ('topic','story')) AS can_calibrate,
- ARRAY(SELECT jsonb_build_object('id',v.id,'created_at',v.created_at) FROM classifier_prompt_versions v WHERE v.classifier_id=c.id AND v.deleted_at IS NULL AND v.activated_at IS NULL AND s.community_id IS NULL ORDER BY v.id DESC LIMIT 10) AS versions,
+ ARRAY(SELECT jsonb_build_object('id',v.id,'created_at',v.created_at,
+ 'provider',split_part(v.model_class::text,'/',1),'platform_eligible',s.grader_kind <> 'classifier' OR v.model_class IN ('openai/luna','gemini/flash')) FROM classifier_prompt_versions v WHERE v.classifier_id=c.id AND v.deleted_at IS NULL AND (v.activated_at IS NULL OR (s.community_id IS NOT NULL AND v.deactivated_at IS NOT NULL))
+ AND (s.grader_kind <> 'classifier' OR v.model_class <> 'claude/haiku') AND v.id < $4 AND ($7::uuid IS NULL OR v.id=$7) ORDER BY v.id DESC LIMIT $5) AS versions,
  EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL) AS has_cases,
  NOT EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL AND e.source_visibility NOT IN ('public','custom')) AS personal_allowed
  FROM eval_sets s JOIN classifiers c ON c.id=s.classifier_id
  LEFT JOIN classifier_prompt_versions p ON p.classifier_id=c.id AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
  WHERE (s.community_id=$1 OR ($1::uuid IS NULL AND s.community_id IS NULL)) AND s.archived_at IS NULL
  AND (s.grader_kind='classifier' OR (s.grader_kind='topics' AND s.community_id IS NULL))
- AND s.id<$2 AND c.deleted_at IS NULL ORDER BY s.id DESC LIMIT $3`,
-    [community, before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff', limit + 1],
+ AND ($6::uuid IS NULL OR s.id=$6) AND s.id<$2 AND c.deleted_at IS NULL ORDER BY s.id DESC LIMIT $3`,
+    [
+      community,
+      before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff',
+      limit + 1,
+      versions?.before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff',
+      versionLimit + 1,
+      versions?.setId ?? null,
+      versions?.id ?? null,
+    ],
   )
   const limited = community !== null && !administrator
   const slot =
@@ -58,7 +73,16 @@ export async function listEvalSets(
     community && moderatorEvalsEnabled()
       ? (await listPersonalKeys(currentUserId)).filter(key => key.provider !== 'anthropic')
       : []
-  return { ...evalPage(rows, limit), administrator, slot, quota, keys }
+  const page = evalPage(rows, limit)
+  const results = page.results.map(row => {
+    const versionsPage = evalPage(row.versions, versionLimit)
+    return {
+      ...row,
+      versions: versionsPage.results,
+      versions_next_cursor: versionsPage.next_cursor,
+    }
+  })
+  return { ...page, results, administrator, slot, quota, keys }
 }
 
 export async function createClassifierSet(

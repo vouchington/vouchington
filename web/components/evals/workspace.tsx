@@ -13,25 +13,13 @@ import { RunControls } from './run-controls'
 type Props = { initial: Workspace; communityId?: string }
 export function EvalWorkspace({ initial, communityId }: Props) {
   const model = useEvalWorkspace({ initial, communityId })
-  const {
-    workspace,
-    selection,
-    setSelection,
-    pending,
-    cursor,
-    suite,
-    write,
-    perform,
-    open,
-    reload,
-    change,
-  } = model
+  const { workspace, selection, cursor, suite, write, perform, open, reload, change } = model
   return (
     <fieldset
-      disabled={pending}
+      disabled={model.pending}
       className='space-y-4'
     >
-      <output className='font-medium'>{pending ? 'Working…' : ''}</output>
+      <output className='font-medium'>{model.pending ? 'Working…' : ''}</output>
       {communityId && <Personal model={model} />}
       {write && workspace.slot ? (
         <form
@@ -135,18 +123,26 @@ export function EvalWorkspace({ initial, communityId }: Props) {
               workspace={workspace}
               suite={suite}
               community={!!communityId}
+              prompt={model.promptId}
+              platformEligible={model.platformEligible}
+              model={model}
               change={change}
             />
           )}
           {write &&
             suite.grader_kind === 'classifier' &&
             workspace.slot &&
-            (workspace.administrator || suite.prompt_id) && (
-              <AddCase
-                key={`add-${suite.id}`}
-                pilot={!workspace.administrator}
-                add={model.addCase}
-              />
+            (workspace.administrator || model.promptId) && (
+              <fieldset
+                disabled={!workspace.administrator && !model.platformEligible}
+                hidden={!workspace.administrator && !model.platformEligible}
+              >
+                <AddCase
+                  key={`add-${suite.id}`}
+                  pilot={!workspace.administrator}
+                  add={model.addCase}
+                />
+              </fieldset>
             )}
           <h3 className='font-semibold'>Cases</h3>
           {selection.examples.results.map(example => (
@@ -164,10 +160,14 @@ export function EvalWorkspace({ initial, communityId }: Props) {
                   : undefined
               }
               pilot={
-                write && workspace.administrator && suite.prompt_id
+                write &&
+                workspace.slot &&
+                model.platformEligible &&
+                model.promptId &&
+                (!communityId || example.pilot_available)
                   ? () =>
                       change(
-                        () => evals.start(suite.id, [suite.prompt_id!], example.id),
+                        () => evals.start(suite.id, [model.promptId!], example.id),
                         'Pilot queued.',
                       )
                   : undefined
@@ -179,7 +179,7 @@ export function EvalWorkspace({ initial, communityId }: Props) {
               type='button'
               onClick={() =>
                 perform(async () =>
-                  setSelection({
+                  model.setSelection({
                     ...selection,
                     examples: await evals.cases(
                       suite.id,

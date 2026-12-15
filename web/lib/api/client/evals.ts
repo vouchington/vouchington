@@ -8,13 +8,18 @@ const root = '/api/v1/evals'
 export const evals = {
   sets: (communityId?: string, before?: string) =>
     clientApi.get<Workspace>(root, { searchParams: { communityId, before } }),
+  versions: (
+    setId: string,
+    query: { versionBefore: string } | { versionId: string },
+    communityId?: string,
+  ) => clientApi.get<Workspace>(root, { searchParams: { setId, ...query, communityId } }),
   create: (classifier: string, communityId?: string) =>
     clientApi.post<{ id: string }>(root, { classifier, communityId }),
   floor: (id: string, floor: number) => clientApi.patch(`${root}/${id}`, { floor }),
   archive: (id: string) => clientApi.delete(`${root}/${id}`),
   cases: (id: string, before?: string) =>
     clientApi.get<Page<Example>>(`${root}/${id}/cases`, { searchParams: { before } }),
-  add: (id: string, data: FormData) => {
+  add: (id: string, data: FormData, pilotPromptVersionId?: string) => {
     const source = getFormText(data, 'kind') ?? ''
     const value = (getFormText(data, 'source') ?? '').trim()
     const firstKey = (getFormText(data, 'key0') ?? '').trim() || 'a'
@@ -30,6 +35,7 @@ export const evals = {
         ]
       : [{ key: firstKey, body: first }]
     return clientApi.post(`${root}/${id}/cases`, {
+      ...(pilotPromptVersionId ? { pilotPromptVersionId } : {}),
       source:
         source === 'custom'
           ? { kind: source, title: '', body: value }

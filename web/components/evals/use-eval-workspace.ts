@@ -38,6 +38,21 @@ export function useEvalWorkspace({
   const [pending, start] = useTransition()
   const [cursor, setCursor] = useState<string>()
   const suite = selection?.suite
+  const [chosen, setChosen] = useState<{ suite: string; id: string }>()
+  function choose(id: string) {
+    if (!suite) return
+    setChosen({ suite: suite.id, id })
+  }
+  const promptId =
+    suite &&
+    chosen?.suite === suite.id &&
+    (chosen.id === suite.prompt_id || suite.versions.some(v => v.id === chosen.id))
+      ? chosen.id
+      : (suite?.prompt_id ?? suite?.versions[0]?.id)
+  const platformEligible =
+    promptId === suite?.prompt_id
+      ? suite?.active_platform_eligible
+      : suite?.versions.find(v => v.id === promptId)?.platform_eligible
   const write = workspace.can_write
   const global = workspace.administrator && !communityId
 
@@ -51,7 +66,22 @@ export function useEvalWorkspace({
       }
     })
   }
-  async function open(item: Suite) {
+  async function open(fresh: Suite) {
+    let item = fresh
+    // Revalidate the selected older version without replaying every intermediate page.
+    const selected = chosen?.suite === item.id ? chosen.id : undefined
+    if (
+      selected &&
+      item.versions_next_cursor &&
+      item.prompt_id !== selected &&
+      !item.versions.some(v => v.id === selected)
+    ) {
+      const page = await evals.versions(item.id, { versionId: selected }, communityId)
+      const pinned = page.results
+        .find(row => row.id === item.id)
+        ?.versions.find(v => v.id === selected)
+      if (pinned) item = { ...item, versions: [...item.versions, pinned] }
+    }
     const [examples, history] = await Promise.all([evals.cases(item.id), evals.history(item.id)])
     setSelection({ suite: item, examples, history })
     setReport(undefined)
@@ -66,6 +96,33 @@ export function useEvalWorkspace({
       setSelection(undefined)
       setReport(undefined)
     }
+  }
+  function handleMoreVersions() {
+    if (!suite?.versions_next_cursor) return
+    const before = suite.versions_next_cursor
+    perform(async () => {
+      const page = await evals.versions(suite.id, { versionBefore: before }, communityId)
+      const next = page.results.find(row => row.id === suite.id)
+      if (!next) throw new EvalValidationError('Evaluation set unavailable.')
+      setSelection(current =>
+        current?.suite.id === suite.id && current.suite.versions_next_cursor === before
+          ? {
+              ...current,
+              suite: {
+                ...current.suite,
+                versions: [
+                  ...current.suite.versions.filter(v => v.id >= before),
+                  ...next.versions,
+                  ...current.suite.versions.filter(
+                    v => next.versions_next_cursor && v.id < next.versions_next_cursor,
+                  ),
+                ],
+                versions_next_cursor: next.versions_next_cursor,
+              },
+            }
+          : current,
+      )
+    })
   }
   function change(task: () => Promise<unknown>, message: string) {
     perform(async () => {
@@ -84,7 +141,7 @@ export function useEvalWorkspace({
     const data = new FormData(form)
     change(
       async () => {
-        await evals.add(suite.id, data)
+        await evals.add(suite.id, data, communityId ? promptId : undefined)
         form.reset()
       },
       workspace.administrator ? 'Case added.' : 'Case added and pilot queued.',
@@ -92,6 +149,10 @@ export function useEvalWorkspace({
   }
   return {
     addCase,
+    promptId,
+    platformEligible: !!platformEligible,
+    handleMoreVersions,
+    choose,
     workspace,
     selection,
     setSelection,

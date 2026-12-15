@@ -161,23 +161,30 @@ async function admitEvalRun(
 export async function admitCasePilot({
   query,
   currentUserId,
-  input: { evalSetId },
+  input: { evalSetId, pilotPromptVersionId },
   set,
   caseId,
 }: {
   query: QueryExecutor
   currentUserId: string
-  input: { evalSetId: string }
+  input: { evalSetId: string; pilotPromptVersionId?: string }
   set: AuthorizedEvalSet
   caseId: string
 }) {
   const prompts = await query<{ id: string }>(
     `/* evalPilotPrompt */
       SELECT id FROM classifier_prompt_versions WHERE classifier_id=$1
-      AND activated_at IS NOT NULL AND deactivated_at IS NULL AND deleted_at IS NULL LIMIT 1`,
-    [set.classifier_id],
+      AND deleted_at IS NULL AND CASE WHEN $2::uuid IS NULL
+      THEN activated_at IS NOT NULL AND deactivated_at IS NULL ELSE id=$2 END LIMIT 1`,
+    [set.classifier_id, pilotPromptVersionId ?? null],
   )
-  assert(prompts.rows[0], 409, 'Activate a classifier prompt before adding a case')
+  assert(
+    prompts.rows[0],
+    409,
+    pilotPromptVersionId
+      ? 'Selected pilot prompt unavailable'
+      : 'Activate a classifier prompt before adding a case',
+  )
   return admitEvalRun(
     currentUserId,
     { evalSetId, pilotCaseId: caseId, promptVersionIds: [prompts.rows[0].id] },

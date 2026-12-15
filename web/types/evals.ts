@@ -8,7 +8,10 @@ export type Suite = {
   grader_kind: 'classifier' | 'topics'
   created_at: string
   prompt_id: string | null
-  versions: { id: string; created_at: string }[]
+  versions_next_cursor: string | null
+  active_provider: string | null
+  active_platform_eligible: boolean
+  versions: { id: string; created_at: string; provider: string; platform_eligible: boolean }[]
   precision_floor: number
   can_calibrate: boolean
   has_cases: boolean
@@ -22,6 +25,7 @@ export type Workspace = Page<Suite> & {
   keys: { id: string; provider: string; last_four: string }[]
 }
 export type Example = {
+  pilot_available: boolean
   id: string
   priority: string
   required: boolean

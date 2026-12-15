@@ -15,7 +15,22 @@ export type PersonalOptions = {
     failed: number
     errors: number
   }[]
-  sets: { source_visibilities: string[]; preview: string | null; id: string; production: string }[]
+  sets: {
+    provider: string
+    source_visibilities: string[]
+    preview: string | null
+    id: string
+    production: string
+  }[]
+}
+export function servesPrompt(key: string, provider?: string | null) {
+  return provider === 'openai' || provider === 'gemini'
+    ? key === provider || key === 'openrouter'
+    : provider === 'typesafe' && key === 'openrouter'
+}
+
+export function setsForKey(sets: PersonalOptions['sets'], key: string) {
+  return sets.filter(set => servesPrompt(key, set.provider))
 }
 export function eligibleSets(sets: PersonalOptions['sets']) {
   return sets.filter(

@@ -64,6 +64,115 @@ describe('moderator evaluations', () => {
     get.mockResolvedValueOnce({ keys, slot: false, can_write: true, results: [], page_info: {} })
     await expect(metadata()).resolves.toMatchObject({ title: 'Classifier evaluations' })
   })
+  it('keeps Jev available for personal runs without offering a platform pilot', async () => {
+    user.mockResolvedValue({ id: 'u' })
+    community.mockResolvedValue({
+      membership: { role: 'moderator' },
+      community: { id: 'c', slug: 'news' },
+    })
+    slot.mockResolvedValue({ personal_evals_enabled: true })
+    const suite = {
+      id: 's',
+      classifier: 'news',
+      created_at: '2026-01-01',
+      grader_kind: 'classifier',
+      has_cases: true,
+      personal_allowed: true,
+      prompt_id: 'active',
+      active_provider: 'openai',
+      active_platform_eligible: true,
+      versions_next_cursor: 'recent',
+      versions: [
+        { id: 'recent', provider: 'gemini', created_at: '2026-02-01', platform_eligible: true },
+      ],
+    }
+    get.mockImplementation(async (path: string) => ({
+      page_info: {},
+      results: path === '/api/v1/evals' ? [suite] : [],
+      keys: [...keys, { id: 'router', provider: 'openrouter', last_four: '1234' }],
+      slot: true,
+      can_write: true,
+    }))
+    render(await page())
+    fireEvent.click(screen.getByRole('button', { name: /news ·/ }))
+    const ready = () => waitFor(() => expect(screen.getByLabelText(/^Prompt/)).toBeEnabled())
+    await ready()
+    expect(screen.getByText('Start full run')).toBeEnabled()
+    fill(/Source ID or text/, 'Unsaved case')
+    expect(screen.getByText(/Run with openai/)).toBeEnabled()
+    const older = {
+      results: [
+        {
+          ...suite,
+          versions_next_cursor: null,
+          versions: [
+            { id: 'older', provider: 'openai', created_at: '2026-01-03', platform_eligible: true },
+            { id: 'jev', provider: 'typesafe', created_at: '2026-01-02', platform_eligible: false },
+          ],
+        },
+      ],
+    }
+    get.mockResolvedValueOnce({
+      results: [
+        {
+          ...suite,
+          versions_next_cursor: 'other',
+          versions: [
+            { id: 'other', provider: 'gemini', created_at: '2026-01-05', platform_eligible: true },
+          ],
+        },
+      ],
+    })
+    fireEvent.click(screen.getByText('More versions'))
+    await screen.findByText(/2026-01-05T/)
+    await ready()
+    get.mockResolvedValueOnce(older)
+    fireEvent.click(screen.getByText('More versions'))
+    await waitFor(() => expect(screen.queryByText('More versions')).toBeNull())
+    await ready()
+    expect(get).toHaveBeenCalledWith('/api/v1/evals', {
+      searchParams: { setId: 's', versionBefore: 'recent', communityId: 'c' },
+    })
+    fill(/^Prompt/, 'jev')
+    expect(screen.queryByText(/Run with openai/)).toBeNull()
+    expect(screen.getByLabelText(/Source ID or text/)).toBeDisabled()
+    expect(screen.queryByText('Start full run')).toBeNull()
+    expect(screen.getByText(/Platform runs and pilots/)).toBeVisible()
+    expect(screen.getByText(/Run with openrouter/)).toBeEnabled()
+    fill(/^Prompt/, 'active')
+    expect(screen.getByLabelText(/Source ID or text/)).toHaveValue('Unsaved case')
+    fill(/^Prompt/, 'older')
+    fill(/Classifier question/, 'Dogs?')
+    get
+      .mockResolvedValueOnce({ results: [suite], keys, slot: true, can_write: true, page_info: {} })
+      .mockResolvedValueOnce(older)
+    fireEvent.click(screen.getByText('Add case and run pilot'))
+    await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Case added and pilot queued.'))
+    await ready()
+    expect(screen.getByLabelText(/^Prompt/)).toHaveValue('older')
+    fill(/^Prompt/, 'active')
+    fill(/^Prompt/, 'older')
+    get
+      .mockResolvedValueOnce({ results: [suite], keys, slot: true, can_write: true, page_info: {} })
+      .mockResolvedValueOnce(older)
+    fireEvent.click(screen.getByText('Start full run'))
+    await waitFor(() =>
+      expect(mockOnSuccess).toHaveBeenCalledWith(
+        'Run queued. Refresh results to check for completion.',
+      ),
+    )
+    await ready()
+    expect(screen.getByLabelText(/^Prompt/)).toHaveValue('older')
+    expect(get).toHaveBeenCalledWith('/api/v1/evals', {
+      searchParams: { communityId: 'c', setId: 's', versionId: 'older' },
+    })
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        '/api/v1/evals/s/runs',
+        expect.objectContaining({ promptVersionIds: ['older'] }),
+      ),
+    )
+  })
   it('allows personal examples, personal runs, and key management without a slot', async () => {
     user.mockResolvedValue({ id: 'u' })
     community.mockResolvedValue({
@@ -76,7 +185,11 @@ describe('moderator evaluations', () => {
       classifier: 'community-moderation',
       created_at: '2026-01-01',
       prompt_id: 'active',
-      versions: [],
+      active_provider: 'openai',
+      active_platform_eligible: true,
+      versions: [
+        { id: 'draft', provider: 'openai', platform_eligible: true, created_at: '2026-01-02' },
+      ],
       precision_floor: 0.8,
       has_cases: true,
       personal_allowed: true,
@@ -133,10 +246,12 @@ describe('moderator evaluations', () => {
     })
     const run = await screen.findByRole('button', { name: 'Run with openai · 5678' })
     await waitFor(() => expect(run).toBeEnabled())
+    fill(/^Prompt/, 'draft')
+    expect(screen.queryByText(/Compare a draft/)).toBeNull()
     fireEvent.click(run)
     await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Personal run queued.'))
     expect(post).toHaveBeenCalledWith('/api/v1/evals/s/runs', {
-      promptVersionIds: ['active'],
+      promptVersionIds: ['draft'],
       pilotCaseId: undefined,
       byoKeyId: 'k',
     })
