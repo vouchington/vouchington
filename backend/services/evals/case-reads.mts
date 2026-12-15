@@ -7,7 +7,7 @@ import type { PlannedCase } from './run-types.mts'
 import type { FrozenClassifierCandidate } from './case-candidates.mts'
 
 type Snapshot = { title: string; body: string }
-export type EvalCase = PlannedCase & {
+type EvalCase = PlannedCase & {
   input_snapshot: Snapshot & { rss_media_type?: string; moderation_texts?: string[] }
   grader_kind?: string
   candidate_snapshot: FrozenClassifierCandidate[]

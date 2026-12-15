@@ -15,7 +15,7 @@ import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { authorizeEvalSet, type AuthorizedEvalSet } from './authorization.mts'
 import { getEvalConfig } from './config.mts'
-export { listEvalCases, getEvalCaseForRun, type EvalCase } from './case-reads.mts'
+export { listEvalCases, getEvalCaseForRun } from './case-reads.mts'
 import {
   freezeStoryPost,
   type StoryPostCapture,
