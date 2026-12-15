@@ -112,7 +112,6 @@ export async function admitCopyrightEmailCorrespondence(input: {
     LEFT JOIN copyright_notice_storage_objects object ON object.id = intake.raw_storage_object_id
     WHERE intake.id = ${intakeId} AND intake.link_kind = 'thread' AND intake.erased_at IS NULL AND intake.parse_status = 'succeeded'
       AND intake.copyright_notice_id = ${owners[0].copyright_notice_id}
-    FOR UPDATE OF intake
   `)
   const pending = rows[0]
   assertEmailReviewSource(pending, recommendationId, missingCorrespondence)

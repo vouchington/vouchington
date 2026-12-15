@@ -5,10 +5,11 @@ export function advanceCopyrightCorrespondenceNotices(
   inputs: readonly { noticeId: string; submissionId: string | null }[],
 ) {
   return sql`
-    WITH written_notices AS (
-      SELECT notice.id FROM copyright_notices notice
-      WHERE notice.id = ANY(${inputs.map(input => input.noticeId)}::uuid[])
-        AND EXISTS (
+    WITH advanced AS (
+    UPDATE copyright_notices notice
+    SET last_legal_activity_at = GREATEST(notice.last_legal_activity_at, clock_timestamp())
+    WHERE notice.id = ANY(${inputs.map(input => input.noticeId)}::uuid[])
+      AND EXISTS (
         SELECT 1 FROM unnest(
           ${inputs.map(input => input.noticeId)}::uuid[],
           ${inputs.map(input => input.submissionId)}::uuid[]
@@ -20,12 +21,6 @@ export function advanceCopyrightCorrespondenceNotices(
               AND submission.copyright_notice_id = notice.id
           ))
       )
-      ORDER BY notice.id
-      FOR NO KEY UPDATE OF notice
-    ), advanced AS (
-    UPDATE copyright_notices notice
-    SET last_legal_activity_at = GREATEST(notice.last_legal_activity_at, clock_timestamp())
-    FROM written_notices WHERE notice.id = written_notices.id
     RETURNING notice.id
     )
   `

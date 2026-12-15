@@ -57,7 +57,6 @@ export async function appendCopyrightSubmissionAssessmentInTransaction(
     JOIN copyright_notices n ON n.id = s.copyright_notice_id
     LEFT JOIN copyright_notice_form_intakes intake ON intake.copyright_notice_submission_id = s.id
     WHERE s.id = ${input.submissionId}
-    FOR UPDATE OF n, s
   `)
   assert(submissionRows[0], 404, 'Copyright submission not found')
   assert(submissionRows[0].copyright_notice_id === locked.noticeId, 500, 'Wrong case lock')
@@ -119,7 +118,7 @@ export async function appendCopyrightSubmissionAssessmentInTransaction(
   `)
   const assessment = rows[0] as CopyrightNoticeSubmissionAssessmentRecord | undefined
   assert(assessment, 500, 'Failed to append copyright submission assessment')
-  await transaction(sql`/* appendCopyrightSubmissionAssessment:currentResult */
+  const { rowCount } = await transaction(sql`/* appendCopyrightSubmissionAssessment:currentResult */
     UPDATE copyright_notice_submissions SET
       current_assessment_identity_id = ${assessment.id},
       current_assessment_is_substantially_compliant = ${input.substantiallyCompliant},
@@ -127,7 +126,9 @@ export async function appendCopyrightSubmissionAssessmentInTransaction(
       current_assessed_by_id = ${input.currentUser?.id ?? null},
       current_assessment_form_screening_id = ${input.copyrightFormScreeningId ?? null}
     WHERE id = ${input.submissionId}
+      AND current_assessment_identity_id IS NOT DISTINCT FROM ${input.supersedesAssessmentId ?? null}
   `)
+  assert(rowCount === 1, 409, 'Assessment must extend the current assessment tip')
   if (
     input.currentUser !== null &&
     !input.substantiallyCompliant &&

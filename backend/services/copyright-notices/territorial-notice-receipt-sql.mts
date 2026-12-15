@@ -38,11 +38,17 @@ export function insertReceiptQuery(
       copyright_notice_id, jurisdiction, copyright_jurisdiction_policy_approval_id,
       requester_user_id, requester_identity_sha256, idempotency_key, request_sha256,
       hosted_use_url, grounds_ciphertext, notifier_email_ciphertext, has_good_faith_statement
-    ) VALUES (
+    )
+    SELECT
       ${noticeId}, ${jurisdiction}, ${approvalId}, ${requesterUserId}, ${requesterIdentitySha256},
       ${idempotencyKey}, ${requestSha256}, ${hostedUseUrl}, ${groundsCiphertext},
       ${notifierEmailCiphertext}, ${goodFaithStatement}
-    ) RETURNING id`
+    WHERE NOT EXISTS (
+      SELECT 1 FROM copyright_jurisdiction_policy_withdrawals withdrawal
+      WHERE withdrawal.copyright_jurisdiction_policy_approval_id = ${approvalId}
+    )
+    ON CONFLICT (requester_identity_sha256, jurisdiction, idempotency_key) DO NOTHING
+    RETURNING id`
 }
 
 export function insertRoutingQuery(receiptId: string) {

@@ -139,7 +139,7 @@ export async function cutCopyrightCasePointerPage(
       FROM copyright_notice_email_intakes link
       WHERE link.copyright_notice_id = ${noticeId}::uuid`
       .append(cursor)
-      .append(sql` ORDER BY link.id LIMIT ${limit} FOR UPDATE OF link NOWAIT`),
+      .append(sql` ORDER BY link.id LIMIT ${limit}`),
   )
   const intakeIds = page.map(row => row.intake_id)
   if (intakeIds.length > 0)

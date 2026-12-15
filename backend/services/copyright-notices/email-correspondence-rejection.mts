@@ -46,12 +46,10 @@ export async function rejectCopyrightEmailCorrespondence(input: {
   )
   // Rejection advances the case legal clock through its review and lifecycle triggers.
   await lockCopyrightCaseForWrite(owners[0].copyright_notice_id, transaction)
-  // lock-reason: prevents: case and intake lock inversion; writer: email recommendation publication.
-  // The correspondence foreign key would otherwise wait on the case while holding the intake.
   const { rows: notices } = await transaction(sql`
     /* rejectCopyrightEmailCorrespondence:lockNotice */
     SELECT id FROM copyright_notices
-    WHERE id = ${owners[0].copyright_notice_id} FOR UPDATE
+    WHERE id = ${owners[0].copyright_notice_id}
   `)
   assertEmailReviewSource(
     notices[0],
@@ -65,7 +63,7 @@ export async function rejectCopyrightEmailCorrespondence(input: {
     SELECT intake.copyright_notice_id AS notice_id, intake.amazon_ses_message_id
     FROM copyright_notice_email_intakes intake
     WHERE intake.id = ${input.intakeId} AND intake.link_kind = 'thread' AND intake.erased_at IS NULL
-    FOR UPDATE OF intake
+      AND intake.copyright_notice_id = ${owners[0].copyright_notice_id}
   `)
   const pending = rows[0]
   assertEmailReviewSource(

@@ -157,8 +157,8 @@ describe('UK copyright notice contracts', () => {
       holder,
       lock: { kind: 'transaction' },
       selected: {
-        marker: '/* currentCopyrightJurisdictionPolicy */',
-        binding: { index: 0, value: 'uk' },
+        marker: '/* receiveTerritorialCopyrightNotice:receipt */',
+        binding: { index: 5, value: key },
       },
     })
     const second = receiveTerritorialCopyrightNoticeInTransaction(

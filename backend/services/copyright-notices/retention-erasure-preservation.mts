@@ -3,21 +3,13 @@ import { copyrightPlacementPartiesSql } from '@data-stores/psql/copyright-placem
 import { lockRetentionPreservationAccounts } from '@data-stores/psql/retention-preservation-lock'
 import sql from 'sql-template-strings'
 
-/** Account row locks precede rationale row locks and the caller's fresh eligibility check. */
+/** Lock the referenced account rows before the caller's fresh eligibility check and delete. */
 export async function lockCopyrightRationaleRetentionPage(
   transaction: TransactionQuery,
   ids: readonly string[],
-): Promise<ReadonlySet<string>> {
-  if (ids.length === 0) return new Set()
+): Promise<void> {
+  if (ids.length === 0) return
   await lockRetentionPreservationAccounts(transaction, rationaleRetentionAccounts(ids))
-  // The destructive statement rechecks current party and hold coverage before deleting.
-  const locked = await transaction<{ id: string }>(
-    `/* lockCopyrightRationaleRetentionRows */
-     SELECT id FROM copyright_decision_rationales
-     WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE SKIP LOCKED`,
-    [ids],
-  )
-  return new Set(locked.rows.map(row => row.id))
 }
 
 function rationaleRetentionAccounts(ids: readonly string[]) {
