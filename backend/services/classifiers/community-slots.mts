@@ -56,15 +56,10 @@ export async function claimCommunityClassifierSlot(
 
   // Each purchased position is unique per user. Concurrent claims that choose the
   // same free position cannot both commit, even across two different communities.
-  let position = source?.slot_number ?? 1
-  if (!source) {
-    // Preserve paused allocations until every purchased position has an assignment.
-    while (position <= limit && rows.some(slot => slot.slot_number === position)) position++
-    if (position > limit) {
-      position = 1
-      while (active.some(slot => slot.slot_number === position)) position++
-    }
-  }
+  // Higher positions still consume capacity after a downgrade, even with gaps below them.
+  const paused = rows.length >= limit ? rows.find(slot => !slot.eligible) : undefined
+  let position = source?.slot_number ?? paused?.slot_number ?? 1
+  if (!source && !paused) while (rows.some(slot => slot.slot_number === position)) position++
   const previous = rows.find(row => row.slot_number === position)
   if (previous) {
     const deleted = await query(sql`

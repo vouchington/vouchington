@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises'
-import { archiveTestCommunity } from '@voucha/test-helpers/entities/community-archive'
-import { unarchiveCommunity } from '@services/communities/archive'
+import {
+  archiveTestCommunity,
+  unarchiveTestCommunity,
+} from '@voucha/test-helpers/entities/community-archive'
 import { describe, expect, it } from 'vitest'
 import {
   createTestFamilyMembership,
@@ -55,7 +57,7 @@ describe('community classifier slots', () => {
     await archiveTestCommunity({ communityId: first.id, archivedById: user.id })
     expect(await claimCommunityClassifierSlot(user.id, first.id)).toBe('forbidden')
     expect(await claimCommunityClassifierSlot(user.id, second.id)).toBe('ok')
-    await unarchiveCommunity(first.id)
+    await unarchiveTestCommunity(first.id)
     expect(await getCommunityClassifierSlot(user.id, first.id)).toMatchObject({
       active: true,
       owned: true,
@@ -67,6 +69,29 @@ describe('community classifier slots', () => {
     expect(await getCommunityClassifierSlot(user.id, first.id)).toMatchObject({
       owned: false,
       slots: [{ slug: third.slug }, { slug: second.slug }],
+    })
+  })
+
+  it('counts higher positions against the assignment budget after downgrade', async ({
+    onTestFinished,
+  }) => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
+    const user = await createTestUser()
+    await createTestMembership({ user_id: user.id, plan: 'pro' })
+    const first = await moderatedCommunity(user.id)
+    const second = await moderatedCommunity(user.id)
+    const third = await moderatedCommunity(user.id)
+    for (const community of [first, second, third]) {
+      expect(await claimCommunityClassifierSlot(user.id, community.id)).toBe('ok')
+    }
+    expect(await releaseCommunityClassifierSlot(user.id, second.id)).toBe('ok')
+    await archiveTestCommunity({ communityId: first.id, archivedById: user.id })
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { pro_slots: 2 }))
+    expect(await claimCommunityClassifierSlot(user.id, second.id)).toBe('ok')
+    await unarchiveTestCommunity(first.id)
+    expect(await getCommunityClassifierSlot(user.id, third.id)).toMatchObject({
+      active: true,
+      slots: [{ slug: second.slug }, { slug: third.slug }],
     })
   })
 
