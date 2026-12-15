@@ -37,8 +37,11 @@ export function importRetentionPosition(batchId: string, cursor: Cursor): Import
   }
 }
 
-export function resetImportRetentionCursor(family: ImportFamily, cursor: Cursor): void {
-  cursor.phase = family === 'rss' ? 'discoveries' : 'rows'
-  cursor.cursor_row_id = null
-  cursor.cursor_discovery_url_id = null
+export function resetImportRetentionCursor(family: ImportFamily, cursor: Cursor): Cursor {
+  return {
+    ...cursor,
+    phase: family === 'rss' ? 'discoveries' : 'rows',
+    cursor_row_id: null,
+    cursor_discovery_url_id: null,
+  }
 }

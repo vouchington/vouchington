@@ -1,7 +1,7 @@
 import { createHistoryRetentionWindow } from '@voucha/test-helpers/history-retention-seeds'
 import { rejectQuery } from '@voucha/test-helpers/injected-failures'
 import { interceptPostgresTransactionsForTest } from '@voucha/test-helpers/injected-postgres-transactions'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { runDataRetentionCleanup } from './cleanup.mts'
 
 function runPhases(purgeBatches = 1) {
@@ -23,14 +23,14 @@ function runPhases(purgeBatches = 1) {
 
 function observePhases(ledgerFailure?: Error) {
   const historyFailure = new Error('configuration scan failed')
-  const phases: string[] = []
+  const recordPhase = vi.fn<(phase: string) => void>()
   onTestFinished(
     interceptPostgresTransactionsForTest(transaction => {
       const withHistoryFailure = rejectQuery(
         transaction,
         statement => {
           if (!statement.includes('listRawConfigHistoryCandidates')) return false
-          phases.push('history')
+          recordPhase('history')
           return true
         },
         historyFailure,
@@ -39,23 +39,23 @@ function observePhases(ledgerFailure?: Error) {
         withHistoryFailure,
         statement => {
           if (statement.includes('listRawMembershipLineageBindingCandidates'))
-            phases.push('bindings')
+            recordPhase('bindings')
           if (!statement.includes('selectExpiredStripeEventLedgerPage')) return false
-          phases.push('ledger')
+          recordPhase('ledger')
           return ledgerFailure !== undefined
         },
         ledgerFailure ?? 'unexpected ledger failure',
       )
     }),
   )
-  return { phases, historyFailure }
+  return { phases: () => recordPhase.mock.calls.map(([phase]) => phase), historyFailure }
 }
 
 describe('daily retention phase isolation', () => {
   it('runs ledger retirement and then binding cleanup despite a configuration history failure', async () => {
     const { phases, historyFailure } = observePhases()
     await expect(runPhases()).rejects.toMatchObject({ cause: historyFailure })
-    expect(phases).toEqual(['history', 'ledger', 'bindings'])
+    expect(phases()).toEqual(['history', 'ledger', 'bindings'])
   })
 
   it('reports both failures and skips bindings when ledger retirement fails', async () => {
@@ -65,12 +65,12 @@ describe('daily retention phase isolation', () => {
       name: 'AggregateError',
       errors: [{ cause: historyFailure }, ledgerFailure],
     })
-    expect(phases).toEqual(['history', 'ledger'])
+    expect(phases()).toEqual(['history', 'ledger'])
   })
 
   it('stops before ledger retirement and binding cleanup when account purge fails', async () => {
     const { phases } = observePhases()
     await expect(runPhases(0)).rejects.toThrow('maxBatches must be a positive integer')
-    expect(phases).toEqual([])
+    expect(phases()).toEqual([])
   })
 })

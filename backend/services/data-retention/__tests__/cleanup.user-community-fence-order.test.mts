@@ -1,5 +1,5 @@
 import type { TransactionQuery } from '@data-stores/psql'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   beginTransaction,
   createTestUserDirect,
@@ -37,13 +37,13 @@ describe('community purge fence order', () => {
     })
 
     await using transaction = await beginTransaction()
-    const statements: { text: string; values: unknown[] }[] = []
+    const record = vi.fn<(statement: { text: string; values: unknown[] }) => void>()
     const recording = new Proxy(transaction, {
       apply(target, thisArgument, argumentsList: unknown[]) {
         const input = argumentsList[0]
-        if (typeof input === 'string') statements.push({ text: input, values: [] })
+        if (typeof input === 'string') record({ text: input, values: [] })
         else if (typeof input === 'object' && input !== null && 'text' in input)
-          statements.push({
+          record({
             text: String(input.text),
             values: 'values' in input && Array.isArray(input.values) ? input.values : [],
           })
@@ -53,6 +53,7 @@ describe('community purge fence order', () => {
     const page = await cleanupUserOwnedCommunities(recording, owner.id, 3)
     await transaction.commit()
 
+    const statements = record.mock.calls.map(([statement]) => statement)
     const index = (marker: string) => statements.findIndex(({ text }) => text.includes(marker))
     const sortedIds = successors.map(user => user.id)
     const userFence = index('/* lockActiveUserSubjectsForMutation */')

@@ -84,7 +84,6 @@ describe('agent moderation retention', () => {
       title: 'Visible fallback',
       markdown: 'Synthetic moderation input',
     })
-    options.postIds.push(fallbackPost)
     const liveFallback = await insertTestAgentModeration({
       postId: fallbackPost,
       promptId: fixture.promptId,
@@ -98,7 +97,12 @@ describe('agent moderation retention', () => {
       occurredAt: at(94),
       deletedAt: at(93),
     })
-    expect(await cleanupObsoleteAgentModerations(options)).toMatchObject({ deleted: 0 })
+    expect(
+      await cleanupObsoleteAgentModerations({
+        ...options,
+        postIds: [...options.postIds, fallbackPost],
+      }),
+    ).toMatchObject({ deleted: 0 })
     expect(await testAgentModerationExists(fallbackPost, liveFallback)).toBe(true)
     expect(await testAgentModerationExists(fallbackPost, deletedNewest)).toBe(true)
   })
