@@ -24,8 +24,8 @@ export function enqueueEvalReconciliation() {
   return enqueueReconcile({})
 }
 
-const enqueueExpiry = createBackgroundEnqueue(EVAL_EXPIRY_JOB)
+export const enqueueExpiryPage = createBackgroundEnqueue(EVAL_EXPIRY_JOB)
 
 export function enqueueEvalExpiry() {
-  return enqueueExpiry({})
+  return enqueueExpiryPage({})
 }

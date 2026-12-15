@@ -16,6 +16,32 @@ async function scrubMatches(...pages: ScrubPage[]) {
   }
 }
 
+// A capture can commit after the source deletion trigger has already visited its cases.
+// Page before checking sources so even a page of entirely live inputs costs one bounded read.
+// Descending UUIDs keep new captures behind the cursor until the next daily pass.
+export async function repairEvalCaseSources(before: string | undefined, pageSize: number) {
+  const limit = Math.min(pageSize, getEvalConfig().expiryBatchSize)
+  const { rows } = await write<{ id: string }>(
+    `/* repairEvalCaseSources */
+     WITH page AS MATERIALIZED (
+       SELECT id, source_post_id, source_rss_feed_item_id FROM eval_cases
+       WHERE source_deleted_at IS NULL AND source_visibility <> 'custom' AND id < $1
+       ORDER BY id DESC LIMIT $2
+     ), repaired AS (
+       UPDATE eval_cases c SET source_deleted_at = COALESCE(p.deleted_at, i.deleted_at, CURRENT_TIMESTAMP)
+       FROM page
+       LEFT JOIN posts p ON p.id = page.source_post_id
+       LEFT JOIN rss_feed_items i ON i.id = page.source_rss_feed_item_id
+       WHERE c.id = page.id AND c.source_deleted_at IS NULL
+         AND (p.id IS NULL OR p.deleted_at IS NOT NULL)
+         AND (i.id IS NULL OR i.deleted_at IS NOT NULL)
+     )
+     SELECT id FROM page ORDER BY id DESC LIMIT $2`,
+    [before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff', limit],
+  )
+  return rows.length === limit ? rows[limit - 1]!.id : undefined
+}
+
 // Deleted rows leave the partial index. The next daily run resumes at the oldest remaining case.
 export async function expireEvalCases() {
   const { expiryBatchSize } = getEvalConfig()

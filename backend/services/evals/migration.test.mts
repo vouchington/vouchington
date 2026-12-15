@@ -1,8 +1,9 @@
-import { expireEvalCases } from './deletion.mts'
+import { expireEvalCases, repairEvalCaseSources } from './deletion.mts'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
 import {
+  insertLateEvalCase,
   ageDeletedEvalCase,
   readStoredEvalCase,
 } from '../../test-helpers/data-stores/psql/eval-cases.mts'
@@ -14,6 +15,26 @@ import { getEvalCaseForRun } from './case-reads.mts'
 import { evalConfig } from './config.mts'
 
 describe('eval case migration', () => {
+  it('expires a case inserted after soft deletion using the original deletion time', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    const admin = await createTestUser({ administrator: true })
+    const { classifierId, postId } = await createClassifierFixture()
+    const setId = await createEvalSet(admin.id, {
+      classifierId,
+      communityId: null,
+      graderKind: 'classifier',
+    })
+    const late = await insertLateEvalCase(setId, postId)
+    expect((await readStoredEvalCase(late.id))?.fixture).toMatchObject({ source_deleted_at: null })
+    expect(await repairEvalCaseSources(late.before, 1)).toBe(late.id)
+    const row = await readStoredEvalCase(late.id)
+    expect(new Date((row!.fixture as { source_deleted_at: string }).source_deleted_at)).toEqual(
+      late.deletedAt,
+    )
+    await expireEvalCases()
+    expect(await readStoredEvalCase(late.id)).toBeUndefined()
+  })
+
   it('detaches both source foreign keys on purge without erasing the retained inputs', async () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
     const admin = await createTestUser({ administrator: true })

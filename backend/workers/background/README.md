@@ -9,7 +9,9 @@ finishes. The worker rechecks the request in PostgreSQL before calling a provide
 
 The background `evals-expire-cases` job runs daily and removes up to
 `evals.expiry_batch_size` cases whose sources were deleted at least 90 days ago.
-Each pass starts with the oldest remaining case. A retry can safely take the next batch.
+Before pruning, the worker checks unmarked source references in descending case ID
+order, one bounded page per delivery. It copies the original deletion timestamp when a
+capture committed after the deletion trigger. The last page prunes the oldest expired cases.
 
 The `evals-reconcile` schedule and the operator trigger use the same dispatcher. Each tick
 admits a page of due requests, oldest due time first. The dispatcher checks the shared

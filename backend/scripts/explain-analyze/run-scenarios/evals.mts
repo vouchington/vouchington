@@ -1,4 +1,4 @@
-import { expireEvalCases } from '@services/evals/deletion'
+import { captureEvalExpiry } from './eval-expiry.mts'
 import { randomUUID } from 'node:crypto'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import assert from 'node:assert/strict'
@@ -120,18 +120,7 @@ export async function runEvalScenarios(): Promise<void> {
       required: false,
     })
     await updateEvalCaseExpectedLabels(admin.id, storySetId, storyCaseId, ['none'])
-    registerScenarioContract('eval-case-expiry', {
-      seededRows: { eval_cases: SET_COUNT * ROWS_PER_SET + 1 },
-      expectations: [
-        {
-          kind: 'usesIndexes',
-          indexes: ['idx_eval_cases__expiry'],
-          noSort: true,
-          maxRows: PAGE_SIZE,
-        },
-      ],
-    })
-    await runAndCapture('eval-case-expiry', expireEvalCases, undefined, 'expireEvalCases')
+    await captureEvalExpiry(SET_COUNT * ROWS_PER_SET + 1, PAGE_SIZE)
     await captureStoryPostScenario(admin.id, id => setIds.push(id))
   } finally {
     restore()

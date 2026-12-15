@@ -92,6 +92,8 @@ CREATE TABLE eval_cases (
   CONSTRAINT fk_eval_cases__item FOREIGN KEY (source_rss_feed_item_id) REFERENCES rss_feed_items (id) ON DELETE SET NULL,
   CONSTRAINT fk_eval_cases__added_by FOREIGN KEY (added_by_id) REFERENCES users (id) ON DELETE SET NULL
 );
+CREATE INDEX idx_eval_cases__unmarked ON eval_cases (id)
+  WHERE source_deleted_at IS NULL AND source_visibility <> 'custom';
 CREATE INDEX idx_eval_cases__expiry ON eval_cases (source_deleted_at, id) WHERE source_deleted_at IS NOT NULL;
 CREATE INDEX idx_eval_cases__post ON eval_cases (source_post_id) WHERE source_post_id IS NOT NULL;
 CREATE INDEX idx_eval_cases__item ON eval_cases (source_rss_feed_item_id) WHERE source_rss_feed_item_id IS NOT NULL;

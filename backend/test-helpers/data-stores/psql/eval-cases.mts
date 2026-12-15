@@ -61,3 +61,26 @@ export async function ageDeletedEvalCase(id: string, days: number) {
     [id, days],
   )
 }
+
+// Reproduce the commit order when the capture read a live source before deletion,
+// but inserted its frozen case after the deletion trigger finished.
+export async function insertLateEvalCase(setId: string, postId: string) {
+  const {
+    rows: [source],
+  } = await write<{ deleted_at: Date }>(
+    `/* deleteBeforeEvalCapture */ UPDATE posts SET deleted_at = CURRENT_TIMESTAMP - INTERVAL '91 days'
+      WHERE id = $1 RETURNING deleted_at`,
+    [postId],
+  )
+  const {
+    rows: [late],
+  } = await write<{ id: string; before: string }>(
+    `/* insertLateEvalCase */
+      INSERT INTO eval_cases (eval_set_id, source_post_id, input_snapshot, source_visibility,
+        expected_labels, priority, is_required)
+      VALUES ($1, $2, '{"title":"Frozen","body":"Original"}', 'private', '{}', 'medium', false)
+      RETURNING id, uuidv7() AS before`,
+    [setId, postId],
+  )
+  return { ...late!, deletedAt: source!.deleted_at }
+}
