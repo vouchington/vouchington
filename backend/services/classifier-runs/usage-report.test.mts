@@ -25,7 +25,9 @@ import {
   type PostClassifierExecutionFixture,
 } from '@voucha/test-helpers/data-stores/psql/post-classifier/execution'
 import { localOutcomeFor } from '@voucha/test-helpers/data-stores/psql/post-classifier/outcomes'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { classifierRunsWorkConfig } from './work-limits.mts'
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { startClassifierProviderAttempt } from './run-attempt.mts'
 import { supersedeStaleClassifierRun } from './run-supersession.mts'
 import { readClassifierRunUsage } from './usage-report-runs.mts'
@@ -251,9 +253,14 @@ describe('classifier usage report: one classifier over many runs (real PG)', () 
     const classifiersIn = async (from: number, to: number) =>
       (await readClassifierUsageReport({ from: new Date(from), to: new Date(to) })).classifiers
 
-    expect(await classifiersIn(now - 120_000, now + 60_000)).toEqual(
-      expect.arrayContaining([active.slug, retired.slug]),
-    )
+    await classifierRunsWorkConfig.waitForInitialization()
+    const restore = overrideDynamicConfigFieldsForTest(classifierRunsWorkConfig, {
+      discovery_page_size: 1,
+    })
+    onTestFinished(restore)
+    const current = await classifiersIn(now - 120_000, now + 60_000)
+    expect(current).toEqual(expect.arrayContaining([active.slug, retired.slug]))
+    expect(new Set(current).size).toBe(current.length)
     const later = await classifiersIn(now + hour, now + 2 * hour)
     expect(later).toContain(active.slug)
     expect(later).toContain('autotagger-agent')

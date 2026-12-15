@@ -1,3 +1,4 @@
+import { getClassifierRunsWorkLimit } from './work-limits.mts'
 import { read } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@vouchington/uuid-v7'
 import sql from 'sql-template-strings'
@@ -41,18 +42,27 @@ export async function readClassifierUsageReport(
  * forward (activated once, then deactivated once), so a classifier that was retired since, or
  * activated only after the window, is judged by its state during it and not by its state today.
  */
-async function readClassifiersActiveDuring(window: ClassifierUsageWindow): Promise<string[]> {
+async function readClassifiersActiveDuring(
+  window: ClassifierUsageWindow,
+  slugs: string[] = [],
+  limit = getClassifierRunsWorkLimit('discovery_page_size'),
+): Promise<string[]> {
+  // The unique slug orders the catalogue and supplies an exclusive cursor for each page.
+  const after = slugs.at(-1) ?? null
   // The report tolerates replica lag because it summarizes a closed time window.
   const { rows } = await read<{ slug: string }>(sql`/* readClassifiersActiveDuring */
-    -- no-mistakes-disable-next-line postgres-bounded-statements: classifiers is the configuration-seeded catalogue; the report needs every classifier active in the window, including those with no runs
     SELECT slug FROM classifiers
     WHERE activated_at IS NOT NULL
       AND primitive <> 'generate'
       AND activated_at < ${window.to}
       AND COALESCE(LEAST(deactivated_at, deleted_at), 'infinity'::timestamptz) > ${window.from}
+      AND (${after}::text IS NULL OR slug > ${after})
     ORDER BY slug
+    LIMIT ${limit}
   `)
-  return rows.map(row => row.slug)
+  for (const row of rows) slugs.push(row.slug)
+  if (rows.length < limit) return slugs
+  return readClassifiersActiveDuring(window, slugs, limit)
 }
 
 type RequestCountRow = { classifier: string; total: number }
