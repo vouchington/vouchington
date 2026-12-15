@@ -1,6 +1,6 @@
 'use client'
 
-import { PersonalEvalResults, SuitePreview } from './personal-eval-results'
+import { PersonalEvalResults, SuitePreview, SuiteRunLabel } from './personal-eval-results'
 import onError, { onSuccess } from '@/lib/on-error'
 import { ApiError, isExpectedApiError } from '@vouchington/api-client'
 import { useState, useTransition } from 'react'
@@ -24,7 +24,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
   const [notice, setNotice] = useState('')
   const [busy, start] = useTransition()
   const [readError, setReadError] = useState('')
-  const [runId, setRunId] = useState('')
+  const [reference, setReference] = useState('')
   async function reload(before?: string) {
     setReadError('')
     try {
@@ -39,7 +39,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
     if (busy) return
     start(async () => {
       setNotice('')
-      setRunId('')
+      setReference('')
       setReadError('')
       try {
         await action()
@@ -157,12 +157,12 @@ export function PersonalEvals({ slug }: { slug: string }) {
                       disabled={busy}
                       onClick={() =>
                         perform(
-                          async () => setRunId((await api.run(set.id, key.id)).id),
+                          async () => setReference((await api.run(set.id, key.id)).reference),
                           t('extracted.communities.personalEvals.queued'),
                         )
                       }
                     >
-                      {t('extracted.communities.personalEvals.run', { number: set.id.slice(-12) })}
+                      <SuiteRunLabel label={set.label} />
                     </Button>
                   </div>
                 ))}
@@ -191,7 +191,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
         </>
       )}
       {notice && <p>{notice}</p>}
-      {runId && <p>{t('extracted.communities.personalEvals.runId', { id: runId })}</p>}
+      {reference && <p>{t('extracted.communities.personalEvals.runId', { id: reference })}</p>}
       {readError && <p>{readError}</p>}
       {options && <PersonalEvalResults runs={options.runs} />}
     </section>

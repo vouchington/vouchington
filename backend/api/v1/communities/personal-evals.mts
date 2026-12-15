@@ -67,7 +67,7 @@ app
       path: ctx.params,
       body,
     })
-    ctx.json({ id: await startPersonalRun(user.id, community, body.set_id, body.key_id) })
+    ctx.json(await startPersonalRun(user.id, community, body.set_id, body.key_id))
   })
 
 app.route('/api/v1/communities/:idOrSlug/personal-evals/suites').post(async (ctx: Context) => {

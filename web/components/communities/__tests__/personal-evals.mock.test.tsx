@@ -22,6 +22,8 @@ const options = {
   runs: [
     {
       id: 'previous',
+      label: 'Community moderation · 12:30',
+      reference: '12:35',
       set_id: 'suite-aaaaaaaaaaaa',
       model: 'gemini-3.5-flash',
       status: 'completed',
@@ -36,6 +38,7 @@ const options = {
     {
       source_visibilities: ['custom'],
       id: 'suite-aaaaaaaaaaaa',
+      label: 'Community moderation · 12:30',
       preview: 'Mentions dogs · A cat',
       provider: 'gemini',
       production: 'gemini-3.5-flash',
@@ -51,7 +54,7 @@ async function click(name: string) {
 describe('Personal evals', () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    post.mockResolvedValue({ id: 'job-id' })
+    post.mockResolvedValue({ id: 'job-id', reference: '12:40' })
     get.mockResolvedValue(options)
   })
   it('shows the empty state when no suites are available', async () => {
@@ -78,6 +81,8 @@ describe('Personal evals', () => {
         {
           source_visibilities: ['public', 'custom'],
           id: 'suite-bbbbbbbbbbbb',
+          label: 'Community moderation · 12:31',
+          preview: null,
           provider: 'gemini',
           production: 'gemini-3.5-flash',
         },
@@ -90,7 +95,7 @@ describe('Personal evals', () => {
       await screen.findByText('This run uses gemini-decision-1. Production uses gemini-3.5-flash.'),
     ).toBeVisible()
     await click('Older suites')
-    await click('Run suite bbbbbbbbbbbb')
+    await click('Run suite Community moderation · 12:31')
     expect(await screen.findByText('Eval queued.')).toBeVisible()
     expect(post).toHaveBeenCalledWith('suite-bbbbbbbbbbbb', 'credential')
   })
@@ -118,11 +123,11 @@ describe('Personal evals', () => {
     const preview = await screen.findByText('Mentions dogs · A cat')
     expect(preview).toHaveAttribute('lang', '')
     expect(preview).toHaveAttribute('dir', 'auto')
-    expect(screen.getByText(/Passed: 2/)).toBeVisible()
+    expect(screen.getByText(/Community moderation · 12:30 · Passed: 2/)).toBeVisible()
     get.mockRejectedValueOnce(new Error('offline'))
-    await click('Run suite aaaaaaaaaaaa')
+    await click('Run suite Community moderation · 12:30')
     expect(await screen.findByText('Eval queued.')).toBeVisible()
-    expect(screen.getByText('Run job-id')).toBeVisible()
+    expect(screen.getByText('Run 12:40')).toBeVisible()
     expect(screen.getByText(/Couldn’t refresh/)).toBeVisible()
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
@@ -132,7 +137,7 @@ describe('Personal evals', () => {
     post.mockRejectedValueOnce(new Error('sensitive'))
     render(<PersonalEvals slug='books' />)
     await click('Personal eval keys')
-    await click('Run suite aaaaaaaaaaaa')
+    await click('Run suite Community moderation · 12:30')
     expect(await screen.findByText(/Couldn’t complete/)).toBeVisible()
     expect(screen.queryByText('Eval queued.')).toBeNull()
     expect(captureException).toHaveBeenCalledOnce()

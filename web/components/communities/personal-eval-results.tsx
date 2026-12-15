@@ -19,12 +19,12 @@ export function PersonalEvalResults({ runs }: { runs: PersonalOptions['runs'] })
       {runs.map(run => (
         <div key={run.id}>
           <p>
-            {t('extracted.communities.personalEvals.runId', { id: run.id })} · {run.model}
+            {t('extracted.communities.personalEvals.runId', { id: run.reference })} · {run.model}
           </p>
           <p>
             {labels[run.status]}{' '}
             {t('extracted.communities.personalEvals.totals', {
-              suite: run.set_id.slice(-12),
+              suite: run.label.trim() || t('extracted.communities.personalEvals.unnamed'),
               passed: run.passed,
               failed: run.failed,
               errors: run.errors,
@@ -63,4 +63,11 @@ export function SuitePreview({
       )}
     </>
   )
+}
+
+export function SuiteRunLabel({ label }: { label: string }) {
+  const t = useTranslations()
+  return t('extracted.communities.personalEvals.run', {
+    number: label.trim() || t('extracted.communities.personalEvals.unnamed'),
+  })
 }

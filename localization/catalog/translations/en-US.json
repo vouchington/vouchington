@@ -1338,6 +1338,7 @@
 {"id":"copy.extracted.communities.personalEvals.title","value":"Personal eval keys"},
 {"id":"copy.extracted.communities.personalEvals.totals","value":"Suite {suite} · Passed: {passed} · Failed: {failed} · Errors: {errors}"},
 {"id":"copy.extracted.communities.personalEvals.unavailable","value":"Service temporarily unavailable. Please try again later."},
+{"id":"copy.extracted.communities.personalEvals.unnamed","value":"Untitled"},
 {"id":"copy.extracted.communities.personalEvals.warning","value":"This run uses {model}. Production uses {production}."},
 {"id":"copy.extracted.communities.pinnedPostsManager.addAPost_8ee7a3a8","value":"Add a Post"},
 {"id":"copy.extracted.communities.pinnedPostsManager.failedToUpdatePinnedPosts_5846d6ad","value":"Failed to update pinned posts"},

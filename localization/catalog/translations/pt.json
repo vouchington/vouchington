@@ -1332,6 +1332,7 @@
 {"id":"copy.extracted.communities.personalEvals.title","value":"Chaves pessoais de avaliação"},
 {"id":"copy.extracted.communities.personalEvals.totals","value":"Conjunto {suite} · Acertos: {passed} · Falhas: {failed} · Erros: {errors}"},
 {"id":"copy.extracted.communities.personalEvals.unavailable","value":"Serviço temporariamente indisponível. Tente novamente mais tarde."},
+{"id":"copy.extracted.communities.personalEvals.unnamed","value":"Sem título"},
 {"id":"copy.extracted.communities.personalEvals.warning","value":"Este teste usa {model}. A produção usa {production}."},
 {"id":"copy.extracted.communities.pinnedPostsManager.addAPost_8ee7a3a8","value":"Adicionar uma postagem"},
 {"id":"copy.extracted.communities.pinnedPostsManager.failedToUpdatePinnedPosts_5846d6ad","value":"Falha ao atualizar as postagens fixadas"},

@@ -8,6 +8,8 @@ export type PersonalOptions = {
   models: Record<string, string>
   runs: {
     id: string
+    label: string
+    reference: string
     set_id: string
     model: string
     status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
@@ -18,6 +20,7 @@ export type PersonalOptions = {
   sets: {
     provider: string
     source_visibilities: string[]
+    label: string
     preview: string | null
     id: string
     production: string
@@ -56,7 +59,7 @@ export function personalEvals(slug: string) {
       }),
     remove: removeEvalKey,
     run: (set: string, key: string) =>
-      clientApi.post<{ id: string }>(
+      clientApi.post<{ id: string; reference: string }>(
         `/api/v1/communities/${encodeURIComponent(slug)}/personal-evals`,
         { set_id: set, key_id: key },
       ),
