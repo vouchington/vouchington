@@ -92,14 +92,13 @@ export async function runSessionLimitScenarios(): Promise<void> {
     'revokeOtherAuthenticatedSessions',
   )
 
+  // Hydrate only the default page and its lookahead, even with a generic plan.
+  const activePageExpectations = [
+    { kind: 'maxProcessedRows', relation: 'user_sessions', max: SESSION_LIMIT_ACTIVE_COUNT },
+    { kind: 'maxProcessedRows', relation: 'user_agent_strings', max: 26 },
+  ] as const
   registerScenarioContract('session-limit-list-active', {
-    expectations: [
-      {
-        kind: 'maxProcessedRows',
-        relation: 'user_sessions',
-        max: SESSION_LIMIT_ACTIVE_COUNT,
-      },
-    ],
+    expectations: [...activePageExpectations],
   })
   await runAndCapture(
     'session-limit-list-active',
@@ -109,9 +108,7 @@ export async function runSessionLimitScenarios(): Promise<void> {
   )
 
   registerScenarioContract('session-limit-list-active-cursor', {
-    expectations: [
-      { kind: 'maxProcessedRows', relation: 'user_sessions', max: SESSION_LIMIT_ACTIVE_COUNT },
-    ],
+    expectations: [...activePageExpectations],
   })
   await runAndCapture(
     'session-limit-list-active-cursor',

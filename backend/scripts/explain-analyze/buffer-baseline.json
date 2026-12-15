@@ -1323,14 +1323,6 @@
     "measured": 3036,
     "reason": "Most execution buffers came from Index Scan posts__default"
   },
-  "session-limit-list-active-cursor|0|listActiveUserSessions:force_generic_plan|force_generic_plan": {
-    "measured": 194,
-    "reason": "Most execution buffers came from Index Scan user_agent_strings"
-  },
-  "session-limit-list-active|0|listActiveUserSessions:force_generic_plan|force_generic_plan": {
-    "measured": 194,
-    "reason": "Most execution buffers came from Index Scan user_agent_strings"
-  },
   "session-limit-revoke-other|0|revokeOtherAuthenticatedSessions:force_custom_plan|force_custom_plan": {
     "measured": 18885,
     "reason": "Most execution buffers came from ModifyTable user_sessions"

@@ -10,19 +10,30 @@ export async function listActiveUserSessions(
 ) {
   const limit = options.limit ?? 25
   const query = sql`/* listActiveUserSessions */
-    WITH active AS MATERIALIZED (
-      SELECT id, user_id, device_id, device_name, user_agent_string_id,
+    WITH active AS (
+      SELECT id, device_id, device_name, user_agent_string_id,
         ip_address, created_at, last_seen_at, expires_at
       FROM user_sessions
       WHERE user_id = ${currentUserId} AND revoked_at IS NULL
         AND expires_at > CURRENT_TIMESTAMP
       ORDER BY expires_at, id LIMIT ${sessionLimitsMaxValues.active_sessions_per_user}
+    ), page AS (
+      SELECT s.id, s.device_id, s.device_name, s.user_agent_string_id,
+        s.ip_address, s.created_at, s.last_seen_at, s.expires_at
+      FROM active s
+  `
+  if (options.after) {
+    query.append(sql` WHERE (s.last_seen_at < ${options.after.timestamp}::timestamptz
+      OR (s.last_seen_at = ${options.after.timestamp}::timestamptz AND s.id < ${options.after.id}))`)
+  }
+  query.append(sql`
+      ORDER BY s.last_seen_at DESC, s.id DESC LIMIT ${limit + 1}
     )
     SELECT s.id, s.device_id, s.device_name, ua.user_agent, s.ip_address, s.created_at,
       s.last_seen_at, s.expires_at,
       COALESCE(native_connections.connections, '[]'::json) AS mcp_connections,
       to_char(s.last_seen_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS last_seen_cursor
-    FROM active s
+    FROM page s
     JOIN user_agent_strings ua ON ua.id = s.user_agent_string_id
     LEFT JOIN LATERAL (
       SELECT json_agg(json_build_object(
@@ -41,13 +52,7 @@ export async function listActiveUserSessions(
         LIMIT 1
       ) AS connection
     ) AS native_connections ON TRUE
-    WHERE s.user_id = ${currentUserId}
-  `
-  if (options.after) {
-    query.append(sql` AND (s.last_seen_at < ${options.after.timestamp}::timestamptz
-      OR (s.last_seen_at = ${options.after.timestamp}::timestamptz AND s.id < ${options.after.id}))`)
-  }
-  query.append(sql` ORDER BY s.last_seen_at DESC, s.id DESC LIMIT ${limit + 1}`)
+    ORDER BY s.last_seen_at DESC, s.id DESC`)
   const { rows } = await write(query)
 
   const hasNextPage = rows.length > limit
