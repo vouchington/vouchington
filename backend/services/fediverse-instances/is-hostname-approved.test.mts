@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { listApprovedFediverseInstanceHostnames } from './list-approved-instance-hostnames.mts'
 import { isFediverseInstanceApprovedByHostname } from './is-hostname-approved.mts'
 import {
   createTestUserDirect,
@@ -59,5 +60,29 @@ describe('isFediverseInstanceApprovedByHostname', () => {
     const hostname = `approved-${randomSuffix()}.example`
     await createInstanceTopicForHostname(hostname, 'approved')
     expect(await isFediverseInstanceApprovedByHostname(hostname)).toBe(true)
+  })
+})
+
+describe('listApprovedFediverseInstanceHostnames', () => {
+  it.each([0, 1.5, 501])('rejects invalid batch size %s', async size => {
+    await expect(listApprovedFediverseInstanceHostnames(size)).rejects.toThrow(RangeError)
+  })
+
+  it('reads every page in hostname order and excludes unapproved instances', async () => {
+    const suffix = randomSuffix()
+    const first = `a-${suffix}.example`
+    const last = `z-${suffix}.example`
+    const blocked = `b-${suffix}.example`
+    await Promise.all([
+      createInstanceTopicForHostname(last, 'approved'),
+      createInstanceTopicForHostname(blocked, 'blocked'),
+      createInstanceTopicForHostname(first, 'approved'),
+    ])
+
+    const hosts = await listApprovedFediverseInstanceHostnames(1)
+    expect(hosts.filter(({ hostname }) => [first, last, blocked].includes(hostname))).toEqual([
+      { hostname: first },
+      { hostname: last },
+    ])
   })
 })

@@ -1,5 +1,4 @@
-import { read } from '@data-stores/psql'
-import sql from 'sql-template-strings'
+import { createAsyncGeneratorFromCursor } from '@data-stores/psql'
 
 export type ApprovedFediverseInstanceHostname = {
   hostname: string
@@ -14,21 +13,28 @@ export type ApprovedFediverseInstanceHostname = {
  *
  * Excludes merged/soft-deleted topics per the canonical active-topic filter.
  *
- * Unpaginated by design: the AAAA audit above needs every approved host in one pass, not a page of
- * them, and this only ever runs from the ECS one-off diagnostic, never a request path.
+ * Keep all pages on one snapshot so approvals changing during the audit cannot split the result.
  */
-export async function listApprovedFediverseInstanceHostnames(): Promise<
-  ApprovedFediverseInstanceHostname[]
-> {
-  const { rows } = await read<ApprovedFediverseInstanceHostname>(sql`
-    /* listApprovedFediverseInstanceHostnames */
-    SELECT uh.hostname
-    -- no-mistakes-disable-next-line postgres-bounded-statements: the one-off ECS IPv6 diagnostic (backend/entrypoints/api/verify-ipv6-egress-vpc-evidence.mts, never a request path) audits every approved federation instance, so truncation would leave the deployment evidence incomplete; the topics and url_hostnames joins are primary-key lookups from each approved instance row (no-mistakes FP jonathanong/no-mistakes#3114; remove when fixed)
-    FROM fediverse_instance_topics tfi JOIN topics t ON t.id = tfi.topic_id JOIN url_hostnames uh ON uh.id = t.hostname_id
-    WHERE tfi.integration_status = 'approved'
-      AND t.deleted_at IS NULL
-      AND t.merged_into_topic_id IS NULL
-    ORDER BY uh.hostname
-  `)
-  return rows
+export async function listApprovedFediverseInstanceHostnames(
+  pageSize = 500,
+): Promise<ApprovedFediverseInstanceHostname[]> {
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 500) {
+    throw new RangeError('Expected a page size between 1 and 500')
+  }
+  const hosts: ApprovedFediverseInstanceHostname[] = []
+  for await (const host of createAsyncGeneratorFromCursor<ApprovedFediverseInstanceHostname>(
+    `/* listApprovedFediverseInstanceHostnames */
+     SELECT uh.hostname
+     FROM fediverse_instance_topics tfi
+     JOIN topics t ON t.id = tfi.topic_id
+     JOIN url_hostnames uh ON uh.id = t.hostname_id
+     WHERE tfi.integration_status = 'approved'
+       AND t.deleted_at IS NULL
+       AND t.merged_into_topic_id IS NULL
+     ORDER BY uh.hostname`,
+    { batchSize: pageSize },
+  )) {
+    hosts.push(host)
+  }
+  return hosts
 }
