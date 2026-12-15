@@ -1362,13 +1362,6 @@
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
-      "files": ["**/backend/workers/notifications/processors/post-proof-expiry.mts"],
-      "rules": {
-        // Append each independent deletion failure in order without copying earlier errors on every rejection.
-        "no-mistakes/no-object-mutation": ["error", { "allow": ["errors"] }]
-      }
-    },
-    {
       "files": ["**/backend/workers/background/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

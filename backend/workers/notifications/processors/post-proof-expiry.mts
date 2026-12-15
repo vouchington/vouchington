@@ -20,6 +20,7 @@ export async function processPostProofExpiry(data: PostProofExpiryData = {}) {
     // A failure cannot stop the continuation from reaching later requests.
     // no-mistakes-disable-next-line query-reached-per-item: each deletion preserves a separate post transaction and the page caps the number of candidates.
     await expirePostProofRequest(row.post_id, row.id).catch((err: unknown) => {
+      // oxlint-disable-next-line no-mistakes/no-object-mutation -- Preserve every deletion failure in order without copying earlier errors on each rejection.
       errors.push(err)
     })
   }
