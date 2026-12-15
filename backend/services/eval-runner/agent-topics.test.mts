@@ -1,4 +1,11 @@
-import { randomUUID } from 'node:crypto'
+import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
+import { claimEvalJob } from '@services/evals/job-store'
+import { makeEvalDue } from '@voucha/test-helpers/data-stores/psql/eval-runner'
+import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
+import { savePersonalKey } from '@services/evals/provider-keys'
+import { spendCapConfig } from '@services/ai-usage/spend-cap-config'
+import { ModelProviderError } from '@vouchington/ai/providers'
+import { randomUUID, randomBytes } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { makeToolTurnResult } from '@voucha/test-helpers/agents/model-call-result'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -24,21 +31,32 @@ describe('seeded topic agent', () => {
     )
     const { id } = await createTestUser({ administrator: true })
     const evalSetId = randomUUID()
-    await seedGoldenEvals({
+    const sets = {
       'autotagger-agent': evalSetId,
       tagging: randomUUID(),
       'post-classifier': randomUUID(),
+    }
+    await seedGoldenEvals(sets)
+    onTestFinished(async () => {
+      await Promise.all(Object.values(sets).map(removeEvalSet))
     })
     const { promptVersionId } = await getActiveAgentPrompt('autotagger-agent')
     const { results: cases } = await listEvalCases(id, evalSetId)
     const { id: caseId, expected_labels: topic_ids } = cases[0]!
-    async function pilot(turns: ReturnType<typeof makeToolTurnResult>[]) {
+    async function pilot(
+      turns: (ReturnType<typeof makeToolTurnResult> | Error)[],
+      byoKeyId?: string,
+    ) {
       const toolTurn = vi.fn<NonNullable<Dependencies['toolTurn']>>()
-      for (const turn of turns) toolTurn.mockResolvedValueOnce(turn)
+      for (const turn of turns) {
+        if (turn instanceof Error) toolTurn.mockRejectedValueOnce(turn)
+        else toolTurn.mockResolvedValueOnce(turn)
+      }
       const job = await requestEvalRun(id, {
         evalSetId,
         promptVersionIds: [promptVersionId],
         pilotCaseId: caseId,
+        byoKeyId,
       })
       await processEvalJob(job, { toolTurn })
       expect(toolTurn).toHaveBeenCalledTimes(turns.length)
@@ -83,5 +101,50 @@ describe('seeded topic agent', () => {
       passed: false,
       grader_detail: { end: 'turns-exhausted' },
     })
+
+    const billed = await pilot([
+      new ModelProviderError('invalid-response', 'unusable', {
+        retryClass: 'permanent',
+        billedResponse: submit,
+      }),
+    ])
+    expect(billed.attempt).toMatchObject({
+      error_kind: 'invalid_output',
+      cost_microunits: direct.attempt.cost_microunits,
+    })
+    const restore = overrideDynamicConfigFieldsForTest(spendCapConfig, {
+      enabled: true,
+      daily_cap_microunits: 0,
+    })
+    try {
+      expect((await pilot([])).attempt.error_kind).toBe('spend_cap')
+    } finally {
+      restore()
+    }
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
+    onTestFinished(() => {
+      vi.unstubAllEnvs()
+    })
+    vi.stubEnv(
+      'VOUCHA_STORED_SECRET_ENCRYPTION_KEYS',
+      `test:base64url:${randomBytes(32).toString('base64url')}`,
+    )
+    const key = randomBytes(32).toString('hex')
+    const saved = await savePersonalKey(id, 'anthropic', key, async () => true)
+    const personal = await pilot([submit], saved.id)
+    expect(personal.toolTurn.mock.calls[0]?.[2]?.apiKey).toBe(key)
+    const full = await requestEvalRun(id, {
+      evalSetId,
+      promptVersionIds: [promptVersionId],
+      attempts: 3,
+    })
+    const toolTurn = vi.fn<NonNullable<Dependencies['toolTurn']>>().mockResolvedValue(submit)
+    await processEvalJob(full, { toolTurn })
+    await makeEvalDue(full)
+    await processEvalJob(full, { toolTurn })
+    await makeEvalDue(full)
+    const progress = (await claimEvalJob(full))!.progress
+    expect(progress.attempts.map(a => a.attempt_number)).toEqual([1, 2])
+    expect(toolTurn).toHaveBeenCalledTimes(2)
   })
 })
