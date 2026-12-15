@@ -15,7 +15,7 @@ import {
 import { useMissingS3Bucket } from '@voucha/test-helpers/missing-s3-bucket'
 import { createImageUploadUrl } from '../create-upload-url.mts'
 import { completeImageUpload } from '../complete-upload.mts'
-import { cleanupStagedUploadSource } from '../cleanup-staged-upload-source.mts'
+import { cleanupStagedUploadSources } from '../cleanup-staged-upload-source.mts'
 import * as digestModule from '../complete-upload-digest.mts'
 import { replaceFailedImage } from '../complete-upload-digest.mts'
 import { claimImageUpload } from '../complete-upload-state.mts'
@@ -262,7 +262,7 @@ describe('completeImageUpload - duplicate recovery and races', () => {
     })
     await expect(s3ObjectExists(S3Buckets.images, imageId)).resolves.toBe(true)
 
-    await expect(cleanupStagedUploadSource(imageId)).resolves.toBe(true)
+    await expect(cleanupStagedUploadSources([imageId])).resolves.toBe(1)
     await expect(s3ObjectExists(S3Buckets.images, imageId)).resolves.toBe(false)
     expect((await getImageById(imageId, true))?.upload_source_deleted_at).toBeInstanceOf(Date)
   })

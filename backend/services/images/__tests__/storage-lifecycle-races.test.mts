@@ -23,7 +23,7 @@ import { seedOwnedUploadCleanupStorage } from '@voucha/test-helpers/image-upload
 import { useMissingS3Bucket } from '@voucha/test-helpers/missing-s3-bucket'
 import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import type { PrivateUser } from '@voucha/types/entities/user'
-import { cleanupStagedUploadSource } from '../cleanup-staged-upload-source.mts'
+import { cleanupStagedUploadSources } from '../cleanup-staged-upload-source.mts'
 import { completeImageUpload } from '../complete-upload.mts'
 import { createImageUploadUrl } from '../create-upload-url.mts'
 import { deleteImageById, processImageDeletionPage } from '../delete.mts'
@@ -82,7 +82,7 @@ describe('lock-free image storage lifecycle races', () => {
     })
 
     // Interleaving 1: stale terminal cleanup reads the failed row and pauses before S3 delete.
-    const staleCleanup = cleanupStagedUploadSource(failedImageId)
+    const staleCleanup = cleanupStagedUploadSources([failedImageId])
     void staleCleanup.catch(() => undefined)
     try {
       await waitForRealGlideEvent(cleanupPaused.promise, 'stale failed-image cleanup pause')
@@ -98,7 +98,7 @@ describe('lock-free image storage lifecycle races', () => {
     }
 
     // Stale cleanup resumes after replacement finished: it removes only failedImageId's keys.
-    await expect(staleCleanup).resolves.toBe(false)
+    await expect(staleCleanup).resolves.toBe(0)
     await expect(s3ObjectExists(S3Buckets.imageUploads, failedImageId)).resolves.toBe(false)
     await expect(s3ObjectExists(S3Buckets.images, failedImageId)).resolves.toBe(false)
     await expect(readS3ObjectBytes(S3Buckets.images, retryImageId)).resolves.toEqual(bytes)
@@ -140,14 +140,14 @@ describe('lock-free image storage lifecycle races', () => {
     })
 
     // Interleaving 2: first terminal cleanup reads the deleted uncompleted row (sha_256 = hash) and pauses.
-    const staleCleanup = cleanupStagedUploadSource(firstImageId)
+    const staleCleanup = cleanupStagedUploadSources([firstImageId])
     void staleCleanup.catch(() => undefined)
     let secondImageId!: string
     try {
       await waitForRealGlideEvent(stalePaused.promise, 'stale pre-completion cleanup pause')
 
       // A second cleanup finishes and releases firstImageId.sha_256 = NULL.
-      await expect(cleanupStagedUploadSource(firstImageId)).resolves.toBe(true)
+      await expect(cleanupStagedUploadSources([firstImageId])).resolves.toBe(1)
       expect((await getImageById(firstImageId, true))?.sha_256).toBeNull()
 
       // A new upload of the identical bytes claims sha_256 and promotes to its own immutable UUID key.
@@ -166,7 +166,7 @@ describe('lock-free image storage lifecycle races', () => {
     }
 
     // Stale cleanup resumes after the new upload promoted: it touches only firstImageId's keys.
-    await expect(staleCleanup).resolves.toBe(false)
+    await expect(staleCleanup).resolves.toBe(0)
     await expect(readS3ObjectBytes(S3Buckets.images, secondImageId)).resolves.toEqual(bytes)
     expect(await getImageById(secondImageId)).toMatchObject({ id: secondImageId, sha_256: hash })
   })

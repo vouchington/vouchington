@@ -15,7 +15,7 @@ import {
   seedOwnedUploadCleanupStorage,
 } from '@voucha/test-helpers/image-upload-cleanup-storage'
 import { cleanupAbandonedUploads } from './cleanup-abandoned-uploads.mts'
-import { cleanupStagedUploadSource } from './cleanup-staged-upload-source.mts'
+import { cleanupStagedUploadSources } from './cleanup-staged-upload-source.mts'
 import { getImageByHash, getImageById } from './get.mts'
 
 const HOUR = 60 * 60 * 1000
@@ -45,7 +45,7 @@ describe('abandoned upload cleanup', () => {
     await backdateImageUploadStagedAt(id, stagedAt, 'complete')
     const storage = await seedOwnedUploadCleanupStorage([id])
     const pause = pauseFirstUploadSourceDelete(id)
-    const first = cleanupStagedUploadSource(id)
+    const first = cleanupStagedUploadSources([id])
     const cleanups = [first]
     onTestFinished(async () => {
       pause.resume()
@@ -57,16 +57,16 @@ describe('abandoned upload cleanup', () => {
         throw new Error('Cleanup stopped before deleting the staging object')
       }),
     ])
-    const second = cleanupStagedUploadSource(id)
+    const second = cleanupStagedUploadSources([id])
     cleanups.push(second)
-    await expect(second).resolves.toBe(true)
+    await expect(second).resolves.toBe(1)
     expect(await getImageById(id, true)).toMatchObject({
       deleted_at: null,
       s3_key: id,
       upload_source_deleted_at: expect.any(Date),
     })
     pause.resume()
-    await expect(first).resolves.toBe(false)
+    await expect(first).resolves.toBe(0)
     await expect(storage.deleted()).resolves.toEqual([{ Bucket: S3Buckets.imageUploads, Key: id }])
   })
 
@@ -90,11 +90,11 @@ describe('abandoned upload cleanup', () => {
     await backdateImageUploadStagedAt(id, stagedAt, 'complete')
     const storage = await seedOwnedUploadCleanupStorage([id, id.replaceAll('-', '').repeat(2)])
     const restoreUploads = storage.failBucket('imageUploads')
-    expect(await cleanupStagedUploadSource(id)).toBe(false)
+    expect(await cleanupStagedUploadSources([id])).toBe(0)
     restoreUploads()
     await expect(storage.deleted()).resolves.toEqual([])
     expect((await getImageById(id, true))?.upload_source_deleted_at).toBeNull()
-    expect(await cleanupStagedUploadSource(id)).toBe(true)
+    expect(await cleanupStagedUploadSources([id])).toBe(1)
     expect((await getImageById(id, true))?.upload_source_deleted_at).toBeInstanceOf(Date)
     expect((await getImageById(id))?.upload_completed_at).toBeInstanceOf(Date)
     await expect(storage.deleted()).resolves.toEqual([{ Bucket: S3Buckets.imageUploads, Key: id }])
@@ -143,7 +143,7 @@ describe('abandoned upload cleanup', () => {
     // Only the staged source failed; the final media in the images bucket is already gone.
     await expect(storage.deleted()).resolves.toEqual([{ Bucket: S3Buckets.images, Key: id }])
     expect((await getImageById(id, true))?.sha_256).toEqual(digest)
-    expect(await cleanupStagedUploadSource(id)).toBe(true)
+    expect(await cleanupStagedUploadSources([id])).toBe(1)
     await cleanupOwnedTestUploads(cleanupAbandonedUploads, [id], now)
     await expect(storage.deleted()).resolves.toEqual([
       { Bucket: S3Buckets.imageUploads, Key: id },

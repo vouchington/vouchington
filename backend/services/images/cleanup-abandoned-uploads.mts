@@ -20,16 +20,15 @@ export async function cleanupAbandonedUploads(
   const batchSize = getImagesWorkLimit('cleanup_batch_size')
   let state = sweep
   const counts = { cleaned: 0, recovered: 0, stagedSourcesDeleted: 0 }
-  await runPhase('staged')
-  await runPhase('recovery')
-  await runPhase('abandonment')
+  if (!state.windows.staged.done) await runPhase('staged')
+  if (!state.windows.recovery.done) await runPhase('recovery')
+  if (!state.windows.abandonment.done) await runPhase('abandonment')
   return {
     ...counts,
     hasMore: UPLOAD_CLEANUP_PHASES.some(phase => !state.windows[phase].done),
   }
 
   async function runPhase(phase: UploadCleanupPhase) {
-    if (state.windows[phase].done) return
     const { page, abandoned } = await readPhase(state, phase, batchSize)
     const rows = page.slice(0, batchSize)
     if (phase === 'staged') {

@@ -8,6 +8,7 @@ import {
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   rejectPostgresWriteForTest,
+  runAfterPostgresWriteForTest,
   runBeforePostgresStatementForTest,
 } from '@voucha/test-helpers/injected-failures'
 import {
@@ -17,6 +18,7 @@ import {
 import { seedOwnedUploadCleanupStorage } from '@voucha/test-helpers/image-upload-cleanup-storage'
 import type { AbandonedUploadSweep } from '@queues/content-analysis/types'
 import { cleanupAbandonedUploads } from '../cleanup-abandoned-uploads.mts'
+import { reopenTerminalStorageCleanup } from '../complete-upload-state.mts'
 import { getImageByIdFromPrimary } from '../get.mts'
 import { imagesWorkConfig } from '../work-limits.mts'
 
@@ -103,6 +105,38 @@ describe('upload cleanup effect checkpoints', () => {
     } finally {
       restore()
     }
+  })
+
+  it('leaves a late promotion dirty when terminal cleanup already read its storage keys', async () => {
+    const user = await createTestUser()
+    const now = new Date()
+    const ids = await insertOwnedUploadCleanupCluster(
+      user.id,
+      1,
+      new Date(now.getTime() - 25 * HOUR),
+    )
+    const id = ids[0]
+    if (!id) throw new Error('Missing late promotion fixture')
+    const storage = await seedOwnedUploadCleanupStorage(ids)
+    const sweep = await makeOwnedUploadCleanupSweep(ids, now)
+    const restoreUploads = storage.failBucket('imageUploads')
+    expect((await cleanupAbandonedUploads(sweep, async () => {})).cleaned).toBe(1)
+    restoreUploads()
+    const restore = runAfterPostgresWriteForTest(async statement => {
+      if (statement.includes('cleanupStagedUploadSource:read'))
+        await reopenTerminalStorageCleanup(id)
+    })
+    try {
+      expect((await cleanupAbandonedUploads(sweep, async () => {})).stagedSourcesDeleted).toBe(0)
+    } finally {
+      restore()
+    }
+    expect((await getImageByIdFromPrimary(id, true))?.upload_source_deleted_at).toBeNull()
+    expect((await cleanupAbandonedUploads(sweep, async () => {})).stagedSourcesDeleted).toBe(1)
+    await expect(storage.deleted()).resolves.toEqual([
+      { Bucket: storage.buckets.imageUploads, Key: id },
+      { Bucket: storage.buckets.images, Key: id },
+    ])
   })
 
   it('replays an unsaved staged page without repeating its acknowledged provider deletion', async () => {
