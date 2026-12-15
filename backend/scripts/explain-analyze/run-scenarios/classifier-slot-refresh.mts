@@ -32,6 +32,13 @@ const disabledSlotReadCap = {
   relation: 'community_classifier_slots',
   max: 0,
 } as const
+const slotIndexRead = {
+  kind: 'boundedIndexRead',
+  relation: 'community_classifier_slots',
+  index: 'community_classifier_slots_user_number_key',
+  keys: ['user_id'],
+  rangeProbe: { upperBoundKey: 'slot_number', allowSinglePassScan: true },
+} as const
 const scenarios = [
   {
     id: 'mv-trending-communities-refresh-classifier-slots',
@@ -77,20 +84,7 @@ async function captureClassifierSlotRefresh(
   const cap = boost === 0 ? disabledSlotReadCap : slotReadCap
   registerScenarioContract(id, {
     seededRows: { community_classifier_slots: CLASSIFIER_SLOT_REFRESH_ROWS },
-    expectations: [
-      cap,
-      ...(boost > 0
-        ? [
-            {
-              kind: 'boundedIndexRead' as const,
-              relation: 'community_classifier_slots',
-              index: 'community_classifier_slots_user_number_key',
-              keys: ['user_id'],
-              rangeProbe: { upperBoundKey: 'slot_number', allowSinglePassScan: true },
-            },
-          ]
-        : []),
-    ],
+    expectations: boost === 0 ? [cap] : [cap, slotIndexRead],
     ...(view === 'mv_trending_communities'
       ? { crossPartition: { posts: 'The post id window defines the rolling trend window.' } }
       : {}),
