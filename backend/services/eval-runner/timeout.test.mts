@@ -77,6 +77,10 @@ describe('eval receipt reconciliation', () => {
       await processEvalJob(expired, { submit, poll: pending })
       expect(pending).toHaveBeenCalledOnce()
       await makeEvalDue(expired)
+      await processEvalJob(expired, { submit, poll: pending })
+      expect(pending).toHaveBeenCalledTimes(2)
+      expect(await claimEvalJob(expired)).toBeUndefined()
+      await makeEvalDue(expired)
       await listDueEvalJobs(25)
       await processEvalJob(expired, {
         submit,

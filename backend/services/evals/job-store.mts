@@ -186,3 +186,13 @@ export async function evalRequesterDeleted(job: EvalJob, query: QueryExecutor = 
   )
   return rowCount === 0
 }
+
+export async function deferEvalPoll({ id, revision }: EvalJob) {
+  const { rowCount } = await write(
+    `/* deferEvalPoll */
+     UPDATE eval_jobs SET due_at = now() + interval '1 minute'
+     WHERE id = $1 AND revision = $2`,
+    [id, revision],
+  )
+  return rowCount === 1
+}

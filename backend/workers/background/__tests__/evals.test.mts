@@ -4,6 +4,7 @@ import { background } from '@queues/background/queues'
 import { processEvalJob, requestEvalRun } from '@services/eval-runner'
 import { addEvalCase, listEvalRuns, listEvalAttempts } from '@services/evals'
 import { createEvalSet } from '@services/evals/sets'
+import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import { evalConfig } from '@services/evals/config'
 import { claimEvalJob, checkpointEvalJob } from '@services/evals/job-store'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -94,11 +95,15 @@ describe('eval background work', () => {
 
   it('leaves due requests pending while both gates are off', async () => {
     const { evalJobId } = await pendingPilot()
+    await prioritizeEvalJob(evalJobId)
+    const tick = await readEnqueuedJob(background, await enqueueEvalReconciliation())
+    const restoreModerator = overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, {
+      enabled: false,
+    })
     const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
       admin_enabled: false,
     })
     try {
-      const tick = await readEnqueuedJob(background, await enqueueEvalReconciliation())
       expect(tick.opts).toMatchObject({
         priority: 100,
         ordering: { key: 'evals:dispatcher', concurrency: 1 },
@@ -108,8 +113,12 @@ describe('eval background work', () => {
       await expect(background.getJob(`evals.run__${evalJobId}`)).resolves.toBeFalsy()
     } finally {
       restore()
+      restoreModerator()
     }
-    expect(await claimEvalJob(evalJobId)).toMatchObject({ id: evalJobId })
+    // Replaying a completed tick only reads its dispatch receipt. Run the next sweep.
+    await process(await readEnqueuedJob(background, await enqueueEvalReconciliation()))
+    const job = await readEnqueuedJob(background, { id: `evals.run__${evalJobId}` })
+    expect(job.data).toEqual({ evalJobId })
   })
 
   it('retires expired requests even with both gates off', async () => {

@@ -1,10 +1,24 @@
-import { describe, expect, it, vi } from 'vitest'
+import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { evalVertex } from '@voucha/test-helpers/gemini-eval'
 import { setupBatch as setup } from '@voucha/test-helpers/entities/eval-worker'
 import { makeEvalDue, retireEvalPrompt } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { requestEvalRun, processEvalJob } from './index.mts'
 
 describe('Gemini evals', () => {
+  it('fails a disabled Gemini pilot before calling the provider', async () => {
+    const { id, request, caseId, history } = await setup(true, 'gemini')
+    const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: false }))
+    const pilot = vi.fn<() => Promise<never>>().mockRejectedValue(new Error('unexpected call'))
+    await processEvalJob(job, { checkCap: async () => null, pilot })
+    expect(pilot).not.toHaveBeenCalled()
+    const { run, attempts } = await history()
+    expect(run.status).toBe('failed')
+    expect(attempts).toMatchObject([{ passed: null, error_kind: 'provider' }])
+  })
+
   it('calls Vertex once for a Gemini pilot and records its usage on replay', async () => {
     const { id, request, caseId, history } = await setup(true, 'gemini')
     const { answer } = evalVertex()
