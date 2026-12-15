@@ -52,6 +52,24 @@ export function assertRequiredQueryNames(
   }
 }
 
+function isUuidPage(init: PlanNode | undefined, query: string, name: string): boolean {
+  if (name !== 'deleteExpiredHackerNewsTotals')
+    return (
+      init?.['Node Type'] === 'Result' &&
+      init.Plans === undefined &&
+      query.endsWith('ANY((SELECT $1::uuid[])::uuid[])')
+    )
+  // Only totals are unique by URL. Their delete limits the supplied IDs to the locked page size.
+  const [limit, project, result, extra] = collectPlanNodes(init)
+  return (
+    limit?.['Node Type'] === 'Limit' &&
+    project?.['Node Type'] === 'ProjectSet' &&
+    result?.['Node Type'] === 'Result' &&
+    !extra &&
+    query.endsWith('ANY(ARRAY(SELECT unnest($1::uuid[]) LIMIT $2))')
+  )
+}
+
 export function assertUuidPageDelete(
   result: ExplainResult,
   nodes: readonly PlanNode[],
@@ -75,10 +93,8 @@ export function assertUuidPageDelete(
     target !== nodes[0] ||
     target?.['Node Type'] !== 'ModifyTable' ||
     target['Operation'] !== 'Delete' ||
-    init?.['Node Type'] !== 'Result' ||
-    init.Plans !== undefined ||
     !namedDelete ||
-    !result.query_text.trimEnd().endsWith('ANY((SELECT $1::uuid[])::uuid[])') ||
+    !isUuidPage(init, result.query_text.trimEnd(), name) ||
     keys.length !== 1 ||
     scan?.['Node Type'] !== 'Index Scan' ||
     !planNodeUsesIndex(scan, index) ||

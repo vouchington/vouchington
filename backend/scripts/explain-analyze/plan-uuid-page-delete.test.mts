@@ -1,9 +1,10 @@
+import { hackerNewsTotalsDelete } from './hacker-news-totals-delete.mts'
 import { imageIdRead } from './plan-index-reads.mts'
 import type { ExplainResult } from '@vouchington/explain-plan'
 import { describe, expect, it } from 'vitest'
 import { registerScenarioContract } from './plan-expectations.mts'
 import { assertRequiredPlanShape } from './plan-gates.mts'
-import { assertRequiredQueryNames } from './plan-uuid-page-delete.mts'
+import { assertRequiredQueryNames, assertUuidPageDelete } from './plan-uuid-page-delete.mts'
 import { gatedRelationReads } from './statistics-sample-guard.mts'
 
 const scenario = 'activitypub-follow-identity-constraints'
@@ -266,5 +267,33 @@ describe('uuidRangePage boundedIndexRead', () => {
       Plans: [{ 'Node Type': 'Sort', Plans: [rangeScan('((id > $1) AND (id < $2))')] }],
     })
     expect(() => assertRequiredPlanShape(sorted)).toThrow('bounded on id (> and <)')
+  })
+})
+
+describe('Hacker News totals deletion', () => {
+  it('requires the totals delete to limit the supplied URL page before probing the primary key', () => {
+    const { relation: totalsTable, index: primaryKey, deleteByUuidPage } = hackerNewsTotalsDelete
+    const project = { 'Node Type': 'ProjectSet', Plans: [{ 'Node Type': 'Result' }] }
+    const probe = {
+      ...scan,
+      'Relation Name': totalsTable,
+      'Index Name': primaryKey,
+      'Index Cond': '(url_id = ANY ((InitPlan 1).col1))',
+    }
+    function check(page: Record<string, unknown>) {
+      const init = { ...page, 'Subplan Name': 'InitPlan 1' }
+      const target = {
+        'Node Type': 'ModifyTable',
+        Operation: 'Delete',
+        'Relation Name': totalsTable,
+      }
+      const result = {
+        ...capture(deleteByUuidPage, { ...target, Plans: [init, probe] }),
+        query_text: `/* ${deleteByUuidPage} */ DELETE FROM url_hacker_news_totals WHERE url_id = ANY(ARRAY(SELECT unnest($1::uuid[]) LIMIT $2))`,
+      }
+      assertUuidPageDelete(result, [target, init, probe], [target, probe], hackerNewsTotalsDelete)
+    }
+    expect(() => check({ 'Node Type': 'Limit', Plans: [project] })).not.toThrow()
+    expect(() => check(project)).toThrow(primaryKey)
   })
 })
