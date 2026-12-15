@@ -995,10 +995,6 @@
     "measured": 10060,
     "reason": "Most execution buffers came from Index Scan posts__default"
   },
-  "publication-alias-unlink-hashtag-finalize-guard|0|finalizeTopicAliasUnlink preserveHashtag:force_generic_plan|force_generic_plan": {
-    "measured": 149,
-    "reason": "Most execution buffers came from Result"
-  },
   "recent-automod-actions-at-cap|1|searchRecentAutomodActions:stats:force_custom_plan|force_custom_plan": {
     "measured": 5267,
     "reason": "Most execution buffers came from CTE Scan"
@@ -1558,14 +1554,6 @@
   "topic-search-similar-topic|1|buildTopicSearchQuery:cursor:force_generic_plan|force_generic_plan": {
     "measured": 163,
     "reason": "Most execution buffers came from CTE Scan"
-  },
-  "topic-text-feed-category-page-at-cap|1|readTopicTextCategoryRawPage rows:force_custom_plan|force_custom_plan": {
-    "measured": 724,
-    "reason": "Most execution buffers came from Bitmap Heap Scan rss_feed_categories"
-  },
-  "topic-text-feed-category-page-at-cap|2|readTopicTextCategoryRawPage rows:force_custom_plan|force_custom_plan": {
-    "measured": 776,
-    "reason": "Most execution buffers came from Bitmap Heap Scan rss_feed_categories"
   },
   "topic-viewer-counts-dense|0|getTopicViewerCounts:force_custom_plan|force_custom_plan": {
     "measured": 40165,
