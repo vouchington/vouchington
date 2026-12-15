@@ -8,6 +8,7 @@ import { addEntityBloomKeys } from '../../../backend/services/entity-cache/bloom
 import { loginAsUser } from '../../helpers/auth.mts'
 import { moderatorEvalsConfig } from '../../../backend/services/evals/moderator-evals-config.mts'
 import { evalConfig, getEvalConfig } from '../../../backend/services/evals/config.mts'
+import { readEvalHistory } from '../../../backend/services/evals/history.mts'
 import { processEvalJob } from '../../../backend/services/eval-runner/index.mts'
 import { runEvalDecision } from '../../../backend/services/eval-runner/decisions.mts'
 import {
@@ -111,12 +112,26 @@ test('a moderator runs a pilot and full suite, then switches to a personal key a
       const run = await submitted
       expect(run.ok()).toBe(true)
       expect(run.request().postDataJSON().promptVersionIds).toStrictEqual([version])
-      await finishJob((await run.json()).id, personal)
+      const { id } = await run.json()
+      await finishJob(id, personal)
+      const history = await readEvalHistory(moderator.id, setId, { runId: id })
+      const published = requireTestValue(history.page.results[0], 'Missing submitted run')
+      expect(published.byo_key_id !== null).toBe(personal)
       await refresh.click()
       const completed = page.getByRole('button', { name: /Full run · completed/ })
       await expect(completed).toHaveCount(personal ? 2 : 1)
-      await completed.first().click()
-      await expect(page.getByRole('heading', { name: 'Full run · met' })).toBeVisible()
+      await page
+        .getByRole('button', {
+          name: `Full run · completed · ${published.created_at.toISOString()}`,
+          exact: true,
+        })
+        .click()
+      await expect(
+        page.getByRole('heading', {
+          name: personal ? 'Full run · missed' : 'Full run · met',
+          exact: true,
+        }),
+      ).toBeVisible()
     }
     await submitRun('Start full run', false)
     await expect(
@@ -141,7 +156,7 @@ async function finishJob(id: string, personal: boolean) {
     authorizations.push(new Headers(init?.headers as HeadersInit).get('authorization') ?? '')
     return makeStructuredDecisionResponse(
       makeOpenAIStructuredDecisionBody({
-        answers: [{ name: 'a', type: 'predicate', probability: 0.95 }],
+        answers: [{ name: 'a', type: 'predicate', probability: personal ? 0.05 : 0.95 }],
       }),
     )
   }
