@@ -51,7 +51,7 @@ CREATE INDEX idx_eval_runs__community ON eval_runs (community_id);
 CREATE INDEX idx_eval_runs__requester ON eval_runs (requested_by_id);
 CREATE INDEX idx_eval_runs__judge_prompt ON eval_runs (judge_prompt_version_id)
   WHERE judge_prompt_version_id IS NOT NULL;
-CREATE FUNCTION fn_guard_eval_run_update() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION fn_reject_eval_run_mutation() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF (to_jsonb(OLD) - ARRAY['requested_by_id', 'retirement_started_at', 'created_at']) IS DISTINCT FROM
      (to_jsonb(NEW) - ARRAY['requested_by_id', 'retirement_started_at', 'created_at'])
@@ -64,7 +64,7 @@ BEGIN
 END;
 $$;
 CREATE TRIGGER trigger_eval_runs_immutable BEFORE UPDATE ON eval_runs
-  FOR EACH ROW EXECUTE FUNCTION fn_guard_eval_run_update();
+  FOR EACH ROW EXECUTE FUNCTION fn_reject_eval_run_mutation();
 
 COMMENT ON TABLE eval_runs IS 'Terminal eval history for the comparison screen. Eval service retains the newest configured N per set.';
 COMMENT ON COLUMN eval_runs.retirement_started_at IS 'First hidden from history, then drained in pages by eval-retention.';
