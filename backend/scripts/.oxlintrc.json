@@ -408,6 +408,10 @@
       "rules": { "no-mistakes/no-object-assign-error": "error" }
     },
     {
+      "files": ["stripe-listen/**/*.{mts,ts,js,mjs,cjs,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       // Policy: Test fixtures and helpers intentionally model unchecked external and malformed data.
       "files": [
         "**/*.test.{mts,ts,tsx}",

@@ -10,27 +10,19 @@ import {
 } from './listener.mts'
 import { createFakeStripeEvent } from '../../test-helpers/stripe-listen-event.mts'
 
-function createFakeChildProcess(): {
-  child: ChildProcess
-  stdout: PassThrough
-  stderr: PassThrough
-  killCalls: Array<NodeJS.Signals | number | undefined>
-} {
+function createFakeChildProcess() {
   const emitter = new EventEmitter()
   const stdout = new PassThrough()
   const stderr = new PassThrough()
-  const killCalls: Array<NodeJS.Signals | number | undefined> = []
+  const kill = vi.fn<ChildProcess['kill']>(() => true)
 
   const child = Object.assign(emitter, {
     stdout,
     stderr,
-    kill(signal?: NodeJS.Signals | number) {
-      killCalls.push(signal)
-      return true
-    },
+    kill,
   }) as unknown as ChildProcess
 
-  return { child, stdout, stderr, killCalls }
+  return { child, stdout, stderr, kill }
 }
 
 describe('runStripeListener', () => {
@@ -44,9 +36,7 @@ describe('runStripeListener', () => {
     const { child, stdout } = createFakeChildProcess()
     const spawnMock = vi.fn<SpawnStripeProcess>(() => child)
     const firstIngest = Promise.withResolvers<void>()
-    const ingestOrder: string[] = []
     const ingestMock = vi.fn<IngestStripeEventFn>(async event => {
-      ingestOrder.push(event.id)
       if (event.id === 'evt_1') await firstIngest.promise
       return {
         id: `rec_${event.id}`,
@@ -55,16 +45,16 @@ describe('runStripeListener', () => {
         is_new: event.id === 'evt_1',
       } as Awaited<ReturnType<IngestStripeEventFn>>
     })
-    const logs: string[] = []
-    const errors: unknown[] = []
+    const log = vi.fn<(line: string) => void>()
+    const logError = vi.fn<(...args: unknown[]) => void>()
 
     const handle = runStripeListener({
       env: localEnv,
       extraArgs: ['--events', 'invoice.paid'],
       spawn: spawnMock,
       ingest: ingestMock,
-      log: line => logs.push(line),
-      logError: (...args) => errors.push(args),
+      log,
+      logError,
     })
 
     expect(spawnMock).toHaveBeenCalledWith(
@@ -77,14 +67,14 @@ describe('runStripeListener', () => {
     stdout.write(`${JSON.stringify(createFakeStripeEvent('evt_2', 'invoice.paid'))}\n`)
     stdout.end()
     await finished(stdout)
-    expect(ingestOrder).toEqual(['evt_1'])
+    expect(ingestMock.mock.calls.map(([event]) => event.id)).toEqual(['evt_1'])
     firstIngest.resolve()
     child.emit('close', 0, null)
 
     await expect(handle.done).resolves.toBe(0)
-    expect(errors).toEqual([])
-    expect(ingestOrder).toEqual(['evt_1', 'evt_2'])
-    expect(logs).toEqual([
+    expect(logError).not.toHaveBeenCalled()
+    expect(ingestMock.mock.calls.map(([event]) => event.id)).toEqual(['evt_1', 'evt_2'])
+    expect(log.mock.calls.map(([line]) => line)).toEqual([
       '[stripe:listen] ingested invoice.paid (evt_1) -> record=rec_evt_1 status=received',
       '[stripe:listen] duplicate invoice.paid (evt_2) -> record=rec_evt_2 status=received',
     ])
@@ -93,8 +83,7 @@ describe('runStripeListener', () => {
   it('redacts a signing secret split across stderr chunks and preserves diagnostics', async () => {
     const { child, stderr } = createFakeChildProcess()
     const forwarded = new PassThrough()
-    const lines: string[] = []
-    forwarded.on('data', chunk => lines.push(String(chunk)))
+    forwarded.setEncoding('utf8')
     const handle = runStripeListener({
       env: localEnv,
       spawn: () => child,
@@ -111,7 +100,7 @@ describe('runStripeListener', () => {
     child.emit('close', 0, null)
 
     await expect(handle.done).resolves.toBe(0)
-    expect(lines.join('')).toBe(
+    expect(forwarded.read()).toBe(
       'Ready. Your webhook signing secret is [redacted] (^C to quit)\nAnother Stripe diagnostic\n',
     )
   })
@@ -143,13 +132,13 @@ describe('runStripeListener', () => {
     const { child, stdout } = createFakeChildProcess()
     const spawnMock = vi.fn<SpawnStripeProcess>(() => child)
     const ingestMock = vi.fn<IngestStripeEventFn>()
-    const errors: unknown[] = []
+    const logError = vi.fn<(...args: unknown[]) => void>()
     const base = {
       env: localEnv,
       spawn: spawnMock,
       ingest: ingestMock,
       log: () => {},
-      logError: (...args: unknown[]) => errors.push(args),
+      logError,
     }
 
     expect(() => runStripeListener({ ...base, extraArgs: ['--live'] })).toThrow(/--live/)
@@ -165,7 +154,7 @@ describe('runStripeListener', () => {
 
     await expect(handle.done).resolves.toBe(0)
     expect(ingestMock).not.toHaveBeenCalled()
-    expect((errors[0] as unknown[])[0]).toContain('skipping live-mode event')
+    expect(logError.mock.calls[0]?.[0]).toContain('skipping live-mode event')
   })
 
   it('fails clearly when the stripe CLI binary is missing', async () => {
@@ -185,12 +174,12 @@ describe('runStripeListener', () => {
   })
 
   it('logs ingest errors without stopping subsequent events and drains on stop()', async () => {
-    const { child, stdout, killCalls } = createFakeChildProcess()
+    const { child, stdout, kill } = createFakeChildProcess()
     let releaseSecond!: () => void
     const secondPending = new Promise<void>(resolve => {
       releaseSecond = resolve
     })
-    const errors: unknown[] = []
+    const logError = vi.fn<(...args: unknown[]) => void>()
     const ingestMock = vi
       .fn<IngestStripeEventFn>()
       .mockRejectedValueOnce(new Error('db write failed'))
@@ -209,31 +198,31 @@ describe('runStripeListener', () => {
       spawn: () => child,
       ingest: ingestMock,
       log: () => {},
-      logError: (...args) => errors.push(args),
+      logError,
     })
 
     stdout.write(`${JSON.stringify(createFakeStripeEvent('evt_fail', 'invoice.paid'))}\n`)
     stdout.write(`${JSON.stringify(createFakeStripeEvent('evt_ok', 'invoice.paid'))}\n`)
 
     const stopPromise = handle.stop()
-    expect(killCalls).toEqual(['SIGINT'])
+    expect(kill.mock.calls).toEqual([['SIGINT']])
     child.emit('close', 0, null)
 
-    const settled: string[] = []
-    void stopPromise.then(() => settled.push('stopped'))
-    void handle.done.then(() => settled.push('done'))
+    const settled = vi.fn<() => void>()
+    void stopPromise.then(settled)
+    void handle.done.then(settled)
     // Let every already-queued microtask run: a close handler that skipped the ingest queue
     // would have settled both promises by now.
     for (let turn = 0; turn < 25; turn += 1) {
       await Promise.resolve()
     }
-    expect(settled).toEqual([])
+    expect(settled).not.toHaveBeenCalled()
 
     releaseSecond()
     await stopPromise
     expect(ingestMock).toHaveBeenCalledTimes(2)
     await expect(handle.done).resolves.toBe(0)
-    expect(errors).toEqual([
+    expect(logError.mock.calls).toEqual([
       [
         expect.stringContaining(
           'STRIPE_API_KEY="${STRIPE_SECRET_KEY:?Load your sandbox key}" stripe events resend EVENT_ID',
