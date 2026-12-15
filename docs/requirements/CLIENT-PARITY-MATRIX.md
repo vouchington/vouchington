@@ -1108,7 +1108,9 @@ for Swift and .NET (`pending: true`).
 POST `/api/v1/communities/:idOrSlug/personal-evals/suites` takes a `rule` string, sample
 `text` string and expected `matches` boolean. Moderators can also pass `revision_ids`,
 `matches` and a `source` with a local post ID or custom title and body. Omitting `set_id`
-creates a set. Each selected revision gets its own score against the same label. Swift and .NET adoption is pending (`pending: true`).
+creates a set. Revision submissions return the set `id` and `pilot_id`. GET
+`/api/v1/communities/:idOrSlug/personal-evals` with `set_id` and `pilot_id` returns
+`status` and a `revisions` array with each `revision_id`, `score` and threshold `curve` after publication. Swift and .NET adoption is pending (`pending: true`).
 
 Web moderators use GET, PUT and POST on `/api/v1/communities/:idOrSlug/personal-evals`
 to manage suites and save keys. Owners can GET `/api/v1/my/eval-provider-keys` and DELETE

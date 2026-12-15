@@ -1,3 +1,4 @@
+import { response as workerResponse } from '@voucha/test-helpers/entities/eval-worker'
 import { recordCommunityAgentPromptChange } from '../../../services/community-agent-prompt-audit/index.mts'
 import { listCommunityAgentPromptHistory } from '@services/community-agent-prompts'
 import { insertTestCommunityAgentPrompt } from '@voucha/test-helpers/entities/communities'
@@ -40,12 +41,8 @@ async function setupModerator(enabled: boolean) {
   })
   const request = createRequest()
   await request.authenticateAs(moderator)
-  return {
-    request,
-    moderator,
-    community,
-    path: `/api/v1/communities/${community.slug}/personal-evals`,
-  }
+  const path = `/api/v1/communities/${community.slug}/personal-evals`
+  return { request, moderator, community, path }
 }
 
 describe('personal eval controls', () => {
@@ -60,7 +57,7 @@ describe('personal eval controls', () => {
       .expect(403)
   })
 
-  it('rejects foreign revisions and foreign posts before admitting a pilot', async () => {
+  it('rejects foreign inputs and publishes revision scores only to community moderators', async () => {
     const { request, community, moderator, path } = await setupModerator(true)
     const other = await insertTestCommunity({ createdById: moderator.id, visibility: 'public' })
     async function revision(communityId: string) {
@@ -94,6 +91,38 @@ describe('personal eval controls', () => {
     await add(own, { kind: 'post', id: post }).expect(409)
     await add(own, text).expect(403)
     expect((await request.get(path).expect(200)).body.sets).toEqual([])
+    await createTestMembership({ user_id: moderator.id })
+    expect(await claimCommunityClassifierSlot(moderator.id, community.id)).toBe('ok')
+    const second = await revision(community.id)
+    const { body } = await request
+      .post(`${path}/suites`)
+      .send({ revision_ids: [own, second], matches: true, source: text })
+      .expect(200)
+    const query = { set_id: body.id, pilot_id: body.pilot_id }
+    const read = () => request.get(path).query(query).expect(200)
+    expect((await read()).body).toEqual({ status: 'queued', revisions: [] })
+    const scores = [
+      { key: own, probability: 0.91 },
+      { key: second, probability: 0.1 },
+    ]
+    const result = { ...workerResponse('openai'), output: { scores } }
+    await processEvalJob(body.pilot_id, {
+      checkCap: async () => null,
+      decide: async () => ({ result }),
+    })
+    const published = (await read()).body
+    expect(published.status).toBe('completed')
+    expect(published.revisions).toHaveLength(2)
+    for (const { key, probability } of scores) {
+      const threshold = key === own ? 0.9099 : 0.0999
+      const curve = expect.objectContaining({ upper: [expect.objectContaining({ threshold })] })
+      expect(published.revisions).toContainEqual({ revision_id: key, score: probability, curve })
+    }
+    expect(JSON.stringify(published)).not.toContain('Dog')
+    await insertTestCommunityMember({ communityId: other.id, userId: moderator.id, role: 'owner' })
+    await request.get(`/api/v1/communities/${other.slug}/personal-evals`).query(query).expect(404)
+    await request.authenticateAs(await createTestUser())
+    await request.get(path).query(query).expect(403)
   })
   it.each(['createPersonalSuite', 'savePersonalKey'])(
     'blocks %s behind account deletion',

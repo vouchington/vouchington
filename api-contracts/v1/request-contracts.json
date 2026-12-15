@@ -44406,7 +44406,11 @@
         "type": "object"
       },
       "query": {
-        "properties": { "before": { "type": "string", "format": "uuid" } },
+        "properties": {
+          "before": { "type": "string", "format": "uuid" },
+          "pilot_id": { "type": "string", "format": "uuid" },
+          "set_id": { "type": "string", "format": "uuid" }
+        },
         "type": "object"
       }
     },

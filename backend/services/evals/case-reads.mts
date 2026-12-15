@@ -1,0 +1,66 @@
+import { write } from '@data-stores/psql'
+import assert from 'http-assert'
+import { authorizeEvalSet } from './authorization.mts'
+import { getEvalConfig } from './config.mts'
+import { evalPage, evalPageSize } from './pagination.mts'
+import type { PlannedCase } from './run-types.mts'
+import type { FrozenClassifierCandidate } from './case-candidates.mts'
+
+type Snapshot = { title: string; body: string }
+export type EvalCase = PlannedCase & {
+  input_snapshot: Snapshot & { rss_media_type?: string; moderation_texts?: string[] }
+  grader_kind?: string
+  candidate_snapshot: FrozenClassifierCandidate[]
+  expected_labels: string[]
+  source_visibility: 'public' | 'restricted' | 'private' | 'custom'
+}
+
+// This projection is also the export boundary. Check live deletion on the primary in case
+// admission overlapped the delete transaction and missed its UPDATE of existing cases.
+export async function listEvalCases(
+  currentUserId: string,
+  evalSetId: string,
+  options: { before?: string; limit?: number } = {},
+) {
+  await authorizeEvalSet(currentUserId, evalSetId)
+  const limit = evalPageSize(options.limit)
+  const { rows } = await write<EvalCase & { source_deleted_at: Date | null }>(
+    `/* listEvalCases */
+     SELECT e.id, e.priority, e.is_required AS required, e.expected_labels, e.source_visibility,
+       COALESCE(e.source_deleted_at, p.deleted_at, item.deleted_at) AS source_deleted_at,
+       CASE WHEN COALESCE(e.source_deleted_at, p.deleted_at, item.deleted_at) IS NULL
+         THEN e.input_snapshot
+         ELSE jsonb_build_object('title', '[source deleted]', 'body', '[source deleted]')
+       END AS input_snapshot,
+       CASE WHEN COALESCE(e.source_deleted_at, p.deleted_at, item.deleted_at) IS NULL
+         THEN e.candidate_snapshot ELSE '[]'::jsonb END AS candidate_snapshot
+     FROM eval_cases e
+     LEFT JOIN posts p ON p.id = e.source_post_id
+     LEFT JOIN rss_feed_items item ON item.id = e.source_rss_feed_item_id
+     WHERE e.eval_set_id = $1 AND e.id < $2
+     ORDER BY e.id DESC LIMIT $3`,
+    [evalSetId, options.before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff', limit + 1],
+  )
+  return evalPage(rows, limit)
+}
+
+/** Trusted runner only. Never use this projection for a display or export. */
+export async function getEvalCaseForRun(
+  evalSetId: string,
+  caseId: string,
+  keySource: 'platform' | 'byo',
+) {
+  const config = getEvalConfig()
+  const { rows } = await write<EvalCase>(
+    `/* getEvalCaseForRun */
+     SELECT e.id, s.grader_kind, e.input_snapshot, e.candidate_snapshot, e.expected_labels,
+       e.priority, e.is_required AS required, e.source_visibility
+     FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id
+     WHERE e.eval_set_id = $1 AND e.id = $2
+       AND ($3 = 'platform' OR e.source_visibility IN ('public', 'custom'))
+       AND CASE WHEN s.community_id IS NULL THEN $4::boolean ELSE $5::boolean END`,
+    [evalSetId, caseId, keySource, config.adminEnabled, config.moderatorEnabled],
+  )
+  assert(rows[0], 403, 'Case unavailable for this run')
+  return rows[0]
+}
