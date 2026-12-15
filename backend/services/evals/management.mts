@@ -9,8 +9,12 @@ import { listPersonalKeys } from './provider-keys.mts'
 import { createEvalSet } from './cases.mts'
 import type { PlannedCase } from './run-types.mts'
 
-export async function listEvalSets(actor: string, community: string | null, before?: string) {
-  const administrator = await authorizeEvalScope(actor, community)
+export async function listEvalSets(
+  currentUserId: string,
+  community: string | null,
+  before?: string,
+) {
+  const administrator = await authorizeEvalScope(currentUserId, community)
   const limit = evalPageSize()
   const { rows } = await write<{
     id: string
@@ -48,20 +52,24 @@ export async function listEvalSets(actor: string, community: string | null, befo
         [community, getEvalConfig().fullRunsPerCommunity],
       )
     ).rows.length >= getEvalConfig().fullRunsPerCommunity
-  const keys = community && moderatorEvalsEnabled() ? await listPersonalKeys(actor) : []
+  const keys = community && moderatorEvalsEnabled() ? await listPersonalKeys(currentUserId) : []
   return { ...evalPage(rows, limit), administrator, slot, quota, keys }
 }
 
-export async function createClassifierSet(actor: string, communityId: string | null, slug: string) {
-  return createEvalSet(actor, {
+export async function createClassifierSet(
+  currentUserId: string,
+  communityId: string | null,
+  slug: string,
+) {
+  return createEvalSet(currentUserId, {
     communityId,
     classifierSlug: communityId ? 'community-moderation' : slug,
     graderKind: 'classifier',
   })
 }
 
-export async function archiveEvalSet(actor: string, id: string) {
-  await authorizeEvalSet(actor, id)
+export async function archiveEvalSet(currentUserId: string, id: string) {
+  await authorizeEvalSet(currentUserId, id)
   const result = await write(
     `/* archiveEvalSet */ UPDATE eval_sets SET archived_at=CURRENT_TIMESTAMP WHERE id=$1 AND archived_at IS NULL`,
     [id],
@@ -70,12 +78,12 @@ export async function archiveEvalSet(actor: string, id: string) {
 }
 
 export async function updateEvalCase(
-  actor: string,
+  currentUserId: string,
   id: string,
   caseId: string,
   change: Partial<Omit<PlannedCase, 'id'>>,
 ) {
-  const set = await authorizeEvalSet(actor, id)
+  const set = await authorizeEvalSet(currentUserId, id)
   assert(!set.archived_at, 404, 'Eval set unavailable')
   const result = await write(
     `/* updateEvalCase */ UPDATE eval_cases SET priority=coalesce($3,priority),is_required=coalesce($4,is_required)
@@ -85,8 +93,8 @@ export async function updateEvalCase(
   assert(result.rowCount, 404, 'Eval case unavailable')
 }
 
-export async function archiveEvalCase(actor: string, id: string, caseId: string) {
-  const set = await authorizeEvalSet(actor, id)
+export async function archiveEvalCase(currentUserId: string, id: string, caseId: string) {
+  const set = await authorizeEvalSet(currentUserId, id)
   assert(!set.archived_at, 404, 'Eval set unavailable')
   const result = await write(
     `/* archiveEvalCase */ UPDATE eval_cases SET archived_at=CURRENT_TIMESTAMP
@@ -97,17 +105,17 @@ export async function archiveEvalCase(actor: string, id: string, caseId: string)
 }
 
 export async function assertPromotableEvalPrompt(
-  actor: string,
+  currentUserId: string,
   id: string,
   runId: string,
   promptId: string,
 ) {
-  const set = await authorizeEvalSet(actor, id)
+  const set = await authorizeEvalSet(currentUserId, id)
   assert(set.administrator && !set.community_id && !set.archived_at, 403, 'Administrator required')
   const target = await write(
     `/* evaluatedPrompt */ SELECT a.prompt_version_id FROM eval_run_arms a
  JOIN eval_runs r ON r.id = a.eval_run_id
- WHERE a.eval_set_id = $1 AND a.eval_run_id = $2 AND a.classifier_id = $3
+ WHERE a.eval_set_id = $1 AND (r.id = $2 OR r.job_id = $2) AND a.classifier_id = $3
  AND a.prompt_version_id = $4 AND a.is_production_equivalent AND r.status = 'completed'`,
     [id, runId, set.classifier_id, promptId],
   )

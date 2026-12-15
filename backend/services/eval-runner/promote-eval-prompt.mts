@@ -3,13 +3,18 @@ import { activateClassifierPromptVersion } from '@services/classifiers/activate-
 import { assertPromotableEvalPrompt } from '@services/evals/management'
 
 export async function promoteEvalPrompt(
-  actor: string,
+  currentUserId: string,
   evalSetId: string,
   runId: string,
   promptId: string,
 ) {
-  const { classifierId } = await assertPromotableEvalPrompt(actor, evalSetId, runId, promptId)
-  const result = await activateClassifierPromptVersion(actor, {
+  const { classifierId } = await assertPromotableEvalPrompt(
+    currentUserId,
+    evalSetId,
+    runId,
+    promptId,
+  )
+  const result = await activateClassifierPromptVersion(currentUserId, {
     classifierId,
     promptVersionId: promptId,
   })

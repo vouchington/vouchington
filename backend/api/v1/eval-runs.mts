@@ -118,7 +118,7 @@ app.route('/api/v1/evals/:setId/runs/:runId/:promptId/thresholds').post(async (c
   const {
     scope,
     curve: { suggestion },
-  } = await evalRunThresholds(user.id, setId, runId, promptId)
+  } = await evalRunThresholds(user.id, setId, runId, promptId, body.candidateId)
   ctx.assert(
     scope.administrator && !scope.community_id && !scope.archived_at,
     403,

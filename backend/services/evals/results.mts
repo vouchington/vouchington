@@ -3,7 +3,7 @@ import assert from 'http-assert'
 import { readEvalHistory } from './history.mts'
 import { scoreEvalRun } from './scoring.mts'
 import { evalThresholds } from './thresholds.mts'
-import type { Attempt } from './run-types.mts'
+import type { Attempt, EffectiveBounds } from './run-types.mts'
 
 type Observation = Pick<
   Attempt,
@@ -11,6 +11,8 @@ type Observation = Pick<
 > & {
   is_production_equivalent: boolean
   expected_labels: string[]
+  grader_detail: unknown
+  candidate_snapshot: { key: string; candidateId?: string }[]
 }
 
 async function observations(actor: string, setId: string, runId: string, promptId?: string) {
@@ -33,9 +35,13 @@ async function observations(actor: string, setId: string, runId: string, promptI
  SELECT arm.prompt_version_id, arm.is_production_equivalent, a.eval_case_id,
  a.has_passed AS passed,a.attempt_number,
  CASE WHEN $3::uuid IS NOT NULL THEN a.candidate_scores ELSE '{}'::jsonb END AS candidate_scores,
+ CASE WHEN COALESCE(c.source_deleted_at, p.deleted_at, i.deleted_at) IS NULL THEN a.grader_detail ELSE NULL END AS grader_detail,
+ CASE WHEN $3::uuid IS NOT NULL THEN c.candidate_snapshot ELSE '[]'::jsonb END AS candidate_snapshot,
  c.expected_labels
  FROM eval_run_arms arm JOIN eval_attempts a ON a.eval_run_arm_id=arm.id
  JOIN eval_cases c ON c.eval_set_id=a.eval_set_id AND c.id=a.eval_case_id
+ LEFT JOIN posts p ON p.id=c.source_post_id
+ LEFT JOIN rss_feed_items i ON i.id=c.source_rss_feed_item_id
  WHERE arm.eval_set_id=$1 AND arm.eval_run_id=$2 AND ($3::uuid IS NULL OR arm.prompt_version_id=$3)
  ORDER BY arm.id,a.eval_case_id,a.attempt_number LIMIT $4`,
     [
@@ -78,13 +84,43 @@ export async function evalRunDetail(actor: string, setId: string, runId: string)
   }
 }
 
+function resolveCandidateCalibrationKey(
+  rows: readonly Observation[],
+  effectiveBounds: EffectiveBounds | null | undefined,
+  candidateId: string,
+): string | undefined {
+  const matched = new Set<string>()
+  const other = new Set<string>()
+  let hasBoundCandidates = false
+  for (const row of rows) {
+    for (const candidate of row.candidate_snapshot) {
+      const boundId =
+        candidate.candidateId ?? effectiveBounds?.candidates[candidate.key]?.candidate_id
+      if (boundId === undefined) continue
+      hasBoundCandidates = true
+      if (boundId === candidateId) matched.add(candidate.key)
+      else other.add(candidate.key)
+    }
+  }
+  if (!hasBoundCandidates) return undefined
+  const exclusive = [...matched].filter(key => !other.has(key))
+  assert(exclusive.length === 1, 409, 'Threshold unavailable for this candidate and prompt')
+  return exclusive[0]
+}
+
 export async function evalRunThresholds(
   actor: string,
   setId: string,
   runId: string,
   promptId: string,
+  candidateId?: string,
 ) {
-  const { scope, rows } = await observations(actor, setId, runId, promptId)
+  const { scope, run, rows } = await observations(actor, setId, runId, promptId)
+  const arm = run.arms.find(a => a.prompt_version_id === promptId)
+  const candidateKey =
+    candidateId !== undefined
+      ? resolveCandidateCalibrationKey(rows, arm?.effective_bounds, candidateId)
+      : undefined
   return {
     scope,
     curve: evalThresholds(
@@ -92,6 +128,7 @@ export async function evalRunThresholds(
       rows.map(row => ({ id: row.eval_case_id, expected_labels: row.expected_labels })),
       rows,
       scope.precision_floor,
+      candidateKey !== undefined ? { candidateKey } : undefined,
     ),
   }
 }

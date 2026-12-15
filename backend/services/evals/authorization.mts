@@ -9,7 +9,11 @@ export async function authorizeEvalScope(
   denial: 403 | 404 = 403,
 ) {
   const { adminEnabled, moderatorEnabled } = getEvalConfig()
-  assert(communityId === null ? adminEnabled : moderatorEnabled, 404, 'Evals disabled')
+  assert(
+    communityId === null ? adminEnabled : moderatorEnabled,
+    404,
+    denial === 404 ? 'Eval set unavailable' : 'Evals disabled',
+  )
   const { rows } = await query<{ administrator: boolean; moderator: boolean }>(
     `/* authorizeEvalScope */
      SELECT EXISTS (
