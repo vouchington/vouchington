@@ -98,8 +98,8 @@ importers:
         specifier: ^18.9.0
         version: 18.9.0
       eslint-plugin-no-mistakes:
-        specifier: ^0.109.138
-        version: 0.109.138(@typescript-eslint/parser@8.74.0(@typescript/typescript6@6.0.2)(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))
+        specifier: ^0.109.139
+        version: 0.109.139(@typescript-eslint/parser@8.74.0(@typescript/typescript6@6.0.2)(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint-plugin-playwright:
         specifier: ^2.12.2
         version: 2.12.2(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))
@@ -125,8 +125,8 @@ importers:
         specifier: ^6
         version: 6.51.1
       no-mistakes:
-        specifier: ^0.109.138
-        version: 0.109.138(vitest@5.1.2)
+        specifier: ^0.109.139
+        version: 0.109.139(vitest@5.1.2)
       oxfmt:
         specifier: ^0.82.0
         version: 0.82.0
@@ -155,8 +155,8 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       vouchington-tooling:
-        specifier: ^5.0.3
-        version: 5.2.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.138(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        specifier: ^6.0.0
+        version: 6.0.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.139(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -1479,14 +1479,14 @@ importers:
         version: 2.2.2
     devDependencies:
       no-mistakes:
-        specifier: ^0.109.138
-        version: 0.109.138(vitest@5.1.2)
+        specifier: ^0.109.139
+        version: 0.109.139(vitest@5.1.2)
       oxfmt:
         specifier: ^0.82.0
         version: 0.82.0
       vouchington-tooling:
-        specifier: ^5.0.3
-        version: 5.2.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.138(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        specifier: ^6.0.0
+        version: 6.0.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.139(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
 
   backend/data-stores/valkey:
     dependencies:
@@ -4069,8 +4069,8 @@ importers:
         specifier: ^9.1.7
         version: 9.1.7
       vouchington-tooling:
-        specifier: ^5.0.3
-        version: 5.2.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.138(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        specifier: ^6.0.0
+        version: 6.0.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.139(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
 
   backend/service-registrations:
     dependencies:
@@ -13337,8 +13337,8 @@ importers:
         specifier: ^6.3.0
         version: 6.3.0
       no-mistakes:
-        specifier: ^0.109.138
-        version: 0.109.138(vitest@5.1.2)
+        specifier: ^0.109.139
+        version: 0.109.139(vitest@5.1.2)
       openai:
         specifier: ^7.71.0
         version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.0)(ws@8.23.1)(zod@4.6.7)
@@ -13367,8 +13367,8 @@ importers:
         specifier: ^0.16.0
         version: 0.16.0
       vouchington-tooling:
-        specifier: ^5.0.3
-        version: 5.2.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.138(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        specifier: ^6.0.0
+        version: 6.0.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.139(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
     devDependencies:
       '@apple/app-store-server-library':
         specifier: ^3.1.0
@@ -15579,8 +15579,8 @@ importers:
         specifier: ^3.3.1
         version: 3.3.1
       no-mistakes:
-        specifier: ^0.109.138
-        version: 0.109.138(vitest@5.1.2)
+        specifier: ^0.109.139
+        version: 0.109.139(vitest@5.1.2)
       picomatch:
         specifier: ^4.0.4
         version: 4.0.7
@@ -15600,8 +15600,8 @@ importers:
         specifier: ^11.0.5
         version: 11.0.5
       vouchington-tooling:
-        specifier: ^5.0.3
-        version: 5.2.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.138(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        specifier: ^6.0.0
+        version: 6.0.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.139(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
     devDependencies:
       '@types/picomatch':
         specifier: ^4.0.3
@@ -15843,8 +15843,8 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       vouchington-tooling:
-        specifier: ^5.0.3
-        version: 5.2.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.138(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        specifier: ^6.0.0
+        version: 6.0.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.139(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
 
   static-code-analysis:
     dependencies:
@@ -15864,14 +15864,14 @@ importers:
         specifier: ^8.20.0
         version: 8.20.0
       no-mistakes:
-        specifier: ^0.109.138
-        version: 0.109.138(vitest@5.1.2)
+        specifier: ^0.109.139
+        version: 0.109.139(vitest@5.1.2)
       oxfmt:
         specifier: ^0.82.0
         version: 0.82.0
       vouchington-tooling:
-        specifier: ^5.0.3
-        version: 5.2.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.138(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        specifier: ^6.0.0
+        version: 6.0.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.139(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
@@ -16257,8 +16257,8 @@ importers:
         specifier: ^8.4.1
         version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
       vouchington-tooling:
-        specifier: ^5.0.3
-        version: 5.2.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.138(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
+        specifier: ^6.0.0
+        version: 6.0.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.139(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2)
 
 packages:
 
@@ -22257,8 +22257,8 @@ packages:
     resolution: {integrity: sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw==}
     engines: {node: '>=12'}
 
-  eslint-plugin-no-mistakes@0.109.138:
-    resolution: {integrity: sha512-R6LvN+lHokgts50KUWEax9RrhhQssCXrFrCADwFVYQa0FM2yMcIwPuH8zgA9/dwheUNenhxU/a36CnOUsBhglQ==}
+  eslint-plugin-no-mistakes@0.109.139:
+    resolution: {integrity: sha512-/cCHZMvoFnrRKmV1goP48iy7sr5LRpMApCugrd2xCuLtvV7q1gv/QUnJjSHai0jz64hWbbkuflUTClnepIs9fg==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
     peerDependencies:
       '@typescript-eslint/parser': '>=8'
@@ -23535,30 +23535,30 @@ packages:
       sass:
         optional: true
 
-  no-mistakes-darwin-arm64@0.109.138:
-    resolution: {integrity: sha512-HSizDw4J0fNI2qGpBOYGmeXKRjOgkWQCTnrKXYtKbVMh3yZFlLVtVDqePBhhsyUhgep2pu+hUeLbRQq9UC/1Tw==}
+  no-mistakes-darwin-arm64@0.109.139:
+    resolution: {integrity: sha512-0OzbQMIGjFLAZFlk/gxfMNosex6TT9h9ERRil4pN4eSrE06Yn3PrYr6FQi6wE9BGAVqzQxxU1Zo3z95J3f4zog==}
     cpu: [arm64]
     os: [darwin]
 
-  no-mistakes-linux-arm64-gnu@0.109.138:
-    resolution: {integrity: sha512-EZhHhzRMYksfztkbDQNEops+InOky0flv4SWXXgZikJs2SVMTRhaFehnrXMKizOxtgQv0kV4SxmNwxbXdI2XaQ==}
+  no-mistakes-linux-arm64-gnu@0.109.139:
+    resolution: {integrity: sha512-5iP2HzsF04pAjqhmx4TvC1u4tVFKyE2UeM0b/vjZsgmHzlwoubhsgdyeGFO+xgReP4TC6JwDNmtyvEM5XRBZqA==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-linux-x64-gnu@0.109.138:
-    resolution: {integrity: sha512-7QN0hLNiq2EdsM/HrWPiF11RTXE3sGecDWhcroTfcBxLHR+8FM0RNeR2jhq/RbDwT6RoZbnKlEpHfHineqZgQA==}
+  no-mistakes-linux-x64-gnu@0.109.139:
+    resolution: {integrity: sha512-JUS6rUm6ByTMPqrORbjtnu2dwdPqAYS/AYHhAlQ5fhHLEWlQ92Uh1cR8rtGhEgSQcJU8Xtg0H4wF9dTgmPGf6w==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  no-mistakes-win32-x64-msvc@0.109.138:
-    resolution: {integrity: sha512-xWU2LpwkYw3LctqE/5Qf8f67BAt2VRj6dqqolaUmOkNbFEzNWWS2w4HlrX0RwcT0dx80gAYwaYG70FavyWI+HQ==}
+  no-mistakes-win32-x64-msvc@0.109.139:
+    resolution: {integrity: sha512-UpEWAM+kcW/62nitg7Ia8z5WlqrlyJNZpvtkhpSGkK06c/LgP4MrYdXVsCQmutUEMwRGrvfB8SprYvgoPIeNbQ==}
     cpu: [x64]
     os: [win32]
 
-  no-mistakes@0.109.138:
-    resolution: {integrity: sha512-KQaZxBiuESzJIz9bmmtqaXOU1diFmKOQiWUqrSN5je26D8ndbFegaKa58cyR2AN3EPGoiGLDqs+Ns8t6de0Gpg==}
+  no-mistakes@0.109.139:
+    resolution: {integrity: sha512-STnz+hUK3JY9VGp10cpHiQ4PA1hK1bcaSxaZTC0wDXNEgmp6BCVEhzKkOW+OyjSqr2MzrEufv0Jp4/fp+xyU0A==}
     hasBin: true
     peerDependencies:
       vitest: ^5.0.3
@@ -24930,8 +24930,8 @@ packages:
       jsdom:
         optional: true
 
-  vouchington-tooling@5.2.0:
-    resolution: {integrity: sha512-vWr0+p5cILjyoGOVdNY0HBa+NNlOWgdu5BZryzWmHeDOR4x8wycugYAtnFlD7I06PYd3MkexSluZkdacfaL24w==}
+  vouchington-tooling@6.0.0:
+    resolution: {integrity: sha512-5zjOAU4iCR+Fwv6hTQzO2Q0iJty+TVRY9etTPUt4NwWUDgrOjoKl6O/ESiHJGdGAQvxFGnnQBtrS/tvKG5kuTA==}
     engines: {node: '>=24.0.0'}
     hasBin: true
     peerDependencies:
@@ -24941,6 +24941,7 @@ packages:
       next: '>=15'
       no-mistakes: '*'
       react: '>=18'
+      typescript: '>=5'
       vitest: '>=5'
     peerDependenciesMeta:
       '@playwright/test':
@@ -24954,6 +24955,8 @@ packages:
       no-mistakes:
         optional: true
       react:
+        optional: true
+      typescript:
         optional: true
       vitest:
         optional: true
@@ -30730,7 +30733,7 @@ snapshots:
 
   escape-string-regexp@5.0.0: {}
 
-  eslint-plugin-no-mistakes@0.109.138(@typescript-eslint/parser@8.74.0(@typescript/typescript6@6.0.2)(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2)):
+  eslint-plugin-no-mistakes@0.109.139(@typescript-eslint/parser@8.74.0(@typescript/typescript6@6.0.2)(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@7.0.2))(@typescript/typescript6@6.0.2)(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2)):
     dependencies:
       '@csstools/css-tokenizer': 4.0.3
       eslint: 10.5.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -32213,24 +32216,24 @@ snapshots:
       - '@types/node'
       - babel-plugin-macros
 
-  no-mistakes-darwin-arm64@0.109.138:
+  no-mistakes-darwin-arm64@0.109.139:
     optional: true
 
-  no-mistakes-linux-arm64-gnu@0.109.138:
+  no-mistakes-linux-arm64-gnu@0.109.139:
     optional: true
 
-  no-mistakes-linux-x64-gnu@0.109.138:
+  no-mistakes-linux-x64-gnu@0.109.139:
     optional: true
 
-  no-mistakes-win32-x64-msvc@0.109.138:
+  no-mistakes-win32-x64-msvc@0.109.139:
     optional: true
 
-  no-mistakes@0.109.138(vitest@5.1.2):
+  no-mistakes@0.109.139(vitest@5.1.2):
     optionalDependencies:
-      no-mistakes-darwin-arm64: 0.109.138
-      no-mistakes-linux-arm64-gnu: 0.109.138
-      no-mistakes-linux-x64-gnu: 0.109.138
-      no-mistakes-win32-x64-msvc: 0.109.138
+      no-mistakes-darwin-arm64: 0.109.139
+      no-mistakes-linux-arm64-gnu: 0.109.139
+      no-mistakes-linux-x64-gnu: 0.109.139
+      no-mistakes-win32-x64-msvc: 0.109.139
       vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   node-app-attest@2.2.0:
@@ -33806,7 +33809,7 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vouchington-tooling@5.2.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.138(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2):
+  vouchington-tooling@6.0.0(@playwright/test@1.65.2)(@vitest/coverage-v8@5.1.2)(@vouchington/postgres@0.7.0)(@vouchington/worker-runtime@0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2))(eslint@10.5.0(jiti@2.7.0)(supports-color@10.2.2))(next@16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(no-mistakes@0.109.139(vitest@5.1.2))(react@19.3.1)(supports-color@10.2.2)(typescript@7.0.2)(vitest@5.1.2):
     dependencies:
       '@types/mdast': 4.0.4
       '@types/unist': 3.0.3
@@ -33825,7 +33828,7 @@ snapshots:
       '@vouchington/postgres': 0.7.0
       '@vouchington/worker-runtime': 0.3.2(@aws-sdk/client-sqs@3.1185.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       next: 16.5.0(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      no-mistakes: 0.109.138(vitest@5.1.2)
+      no-mistakes: 0.109.139(vitest@5.1.2)
       react: 19.3.1
       vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@2.4.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
     transitivePeerDependencies:
