@@ -1,3 +1,4 @@
+import { withRunLabels } from './run-labels.mts'
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import { authorizeEvalSet } from './authorization.mts'
@@ -24,7 +25,7 @@ type ThresholdObservationRow = Pick<
   'prompt_version_id' | 'eval_case_id' | 'passed' | 'candidate_scores'
 > & {
   is_production_equivalent: boolean
-  expected_labels: string[]
+  expected_label_count: number
   candidate_snapshot: FrozenRunCandidate[]
 }
 
@@ -62,28 +63,19 @@ export async function loadRunThresholdChart(
   const { rows } = await write<ThresholdObservationRow>(
     `/* evalRunThresholdObservations */
      SELECT $3::uuid AS prompt_version_id, $4::boolean AS is_production_equivalent,
-       a.eval_case_id, a.has_passed AS passed, a.candidate_scores, ARRAY(SELECT frozen.expected_label FROM eval_run_case_labels frozen
-       WHERE frozen.eval_run_id = $6 AND frozen.eval_case_id = a.eval_case_id
-       ORDER BY frozen.position) AS expected_labels,
+       a.eval_case_id, a.has_passed AS passed, a.candidate_scores, a.expected_label_count,
        c.candidate_snapshot
      FROM eval_attempts a
- JOIN eval_cases c ON c.eval_set_id = a.eval_set_id AND c.id = a.eval_case_id
+     JOIN eval_cases c ON c.eval_set_id = a.eval_set_id AND c.id = a.eval_case_id
      WHERE a.eval_run_arm_id = $1 AND a.eval_set_id = $2
      ORDER BY a.eval_case_id, a.attempt_number
      LIMIT $5`,
-    [
-      arm.arm_id,
-      input.evalSetId,
-      arm.prompt_version_id,
-      arm.is_production_equivalent,
-      limit,
-      arm.run_id,
-    ],
+    [arm.arm_id, input.evalSetId, arm.prompt_version_id, arm.is_production_equivalent, limit],
   )
 
   const casesById = new Map<string, string[]>()
   const frozenByToken = new Map<string, FrozenRunCandidate>()
-  for (const row of rows) {
+  for (const row of await withRunLabels(arm.run_id, rows)) {
     if (!casesById.has(row.eval_case_id)) {
       casesById.set(row.eval_case_id, row.expected_labels)
       for (const candidate of row.candidate_snapshot) {

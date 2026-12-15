@@ -32,12 +32,12 @@ export async function seedEvalHistory(
        SELECT id, eval_set_id, classifier_id, $3, 'openai', 'gpt-6-luna', '{}',true FROM runs
        RETURNING id, eval_set_id
      )
-     INSERT INTO eval_attempts (eval_run_arm_id, eval_set_id, eval_case_id, attempt_number,
+     INSERT INTO eval_attempts (eval_run_arm_id, eval_set_id, eval_case_id, attempt_number, expected_label_count,
        raw_output, candidate_scores, has_passed, grader_detail, cost_microunits)
-     SELECT a.id, a.eval_set_id, c.id, n, '["technology"]', '{"technology":0.98}', true, '{}', 20
+     SELECT a.id, a.eval_set_id, c.id, n, cardinality(c.expected_labels), '["technology"]', '{"technology":0.98}', true, '{}', 20
      FROM arms a CROSS JOIN generate_series(1, 3) n
      CROSS JOIN LATERAL (
-       SELECT id FROM eval_cases WHERE eval_set_id = a.eval_set_id ORDER BY id LIMIT 1
+       SELECT id, expected_labels FROM eval_cases WHERE eval_set_id = a.eval_set_id ORDER BY id LIMIT 1
      ) c`,
     [setIds, rowsPerSet, promptVersionId],
   )

@@ -152,6 +152,7 @@ CREATE TABLE eval_attempts (
   eval_run_arm_id UUID NOT NULL,
   eval_set_id UUID NOT NULL,
   eval_case_id UUID NOT NULL,
+  expected_label_count integer NOT NULL CONSTRAINT chk_eval_attempts__label_count CHECK (expected_label_count >= 0),
   attempt_number INTEGER NOT NULL CONSTRAINT chk_eval_attempts__ordinal CHECK (attempt_number > 0),
   raw_output JSONB,
   candidate_scores JSONB NOT NULL,
@@ -182,6 +183,7 @@ Retention owner: recordEvalRun';
 COMMENT ON COLUMN eval_attempts.eval_run_arm_id IS 'Run and prompt that produced the observation.';
 COMMENT ON COLUMN eval_attempts.eval_set_id IS 'Common set of the case and arm.';
 COMMENT ON COLUMN eval_attempts.eval_case_id IS 'Input snapshot graded.';
+COMMENT ON COLUMN eval_attempts.expected_label_count IS 'Exact bound for reading this case’s ordered admission labels.';
 COMMENT ON COLUMN eval_attempts.attempt_number IS 'One-based repetition within this case and arm.';
 COMMENT ON COLUMN eval_attempts.raw_output IS 'Unmodified model response for internal grading.';
 COMMENT ON COLUMN eval_attempts.candidate_scores IS 'Raw numeric scores keyed by frozen candidate for offline threshold analysis.';
