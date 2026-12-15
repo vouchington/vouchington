@@ -19,6 +19,12 @@ validates the image (build, smoke, Trivy) still gates. The cost moves to main, w
 treats an image that is absent or lacks verifiable provenance as missing and rebuilds and attests it
 before the `Main CI` success that releases deploys. A pushed but unattested image is never reused.
 
+[GHCR Cleanup](../../.github/workflows/ghcr-cleanup.yml) runs every two hours. The locked
+`vouchington-tooling` script uses the full history of main to plan retention across api, worker-cpu,
+worker-io and web. It interleaves packages under one budget of 200 deletes or 450 seconds per run.
+Dispatch the workflow with `apply` unchecked to preview the batch and see how many eligible versions
+remain in each package.
+
 ## Principles
 
 - Toolchains downloaded from GitHub Releases at job start (Node via `actions/setup-node`, gitleaks,

@@ -76,6 +76,9 @@ describe('workflow env policy', () => {
       'PROTECTED_TAG_PREFIX',
       'NODE_DISABLE_COMPILE_CACHE_CUSTOM',
       'GHCR_KEEP_STALE',
+      'GHCR_KEEP_MAIN',
+      'GHCR_OWNER_TYPE',
+      'GHCR_UNMERGED_MIN_AGE_DAYS',
       'VITEST_FILE_PROGRESS_FILE_CUSTOM',
       'VITEST_JUNIT_OUTPUT_FILE_CUSTOM',
       'STORYBOOK_BROWSER_COVERAGE_CUSTOM',
@@ -99,11 +102,8 @@ describe('workflow env policy', () => {
       'VITEST_JUNIT_OUTPUT_FILE',
       'STORYBOOK_BROWSER_COVERAGE',
       'NODE_DISABLE_COMPILE_CACHE',
-      'GHCR_KEEP_MAIN',
       'GHCR_OWNER',
-      'GHCR_OWNER_TYPE',
       'GHCR_PACKAGES',
-      'GHCR_UNMERGED_MIN_AGE_DAYS',
     ]) {
       expect(errors).not.toEqual(
         expect.arrayContaining([
