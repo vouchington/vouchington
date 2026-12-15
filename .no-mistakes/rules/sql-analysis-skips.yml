@@ -241,6 +241,8 @@
       - object: table:migrations
         reason: 'migration ledger; one row per file in backend/data-stores/psql/migrations (id is the primary key), written only by the migration runner'
     columnBounds:
+      gemini_embedding_batch_entities.batch_id:
+        reason: 'gemini-embeddings-batch-config max_requests_per_file has a hard maximum of 1000000. BatchFileBuilder (embeddings-batch/orchestrator/file-builder.mts) writes at most MAX_BATCH_RECORDS membership lines per batch and membership-rows.mts inserts only distinct rows from that file.'
       post_topic_alias_sources.post_id:
         reason: 'validatePostCategories enforces manual-tag-limits (MAX_MANUAL_TAGS = 20) on create and edit. UNIQUE (post_id, topic_alias_id, source) and the title, markdown and explicit source kinds allow at most 60 rows per post.'
       user_landing_pages.user_id:
