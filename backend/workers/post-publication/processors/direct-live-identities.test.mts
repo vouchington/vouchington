@@ -10,7 +10,7 @@ import { insertTestRssFeedDirect } from '@voucha/test-helpers/entities/rss-feeds
 import { insertTestRssFeedItemSourceBatch } from '@voucha/test-helpers/entities/publication-impact-batches'
 import { registerTestRssCategoryIdentity } from '@voucha/test-helpers/entities/rss-category-identities'
 import { insertTestExpandedPublicationCategory } from '@voucha/test-helpers/entities/publication-expanded-category'
-import { mergeTopicForTest } from '@voucha/test-helpers/entities/topics/deletion'
+import { mergeTopicForTest, softDeleteTopic } from '@voucha/test-helpers/entities/topics/deletion'
 import { createTopHashtagAliasForTest } from '@voucha/test-helpers/entities/top-hashtags'
 import { insertTestPostDataTopics } from '@voucha/test-helpers/publication-test-queries'
 import { executeTestPublicationChain } from '@voucha/test-helpers/publication-effect-chain'
@@ -38,7 +38,7 @@ function change(scope: PostPublicationEffectsJobData['scope']): PostPublicationE
 }
 
 describe('paged topic publication identities', () => {
-  it('invalidates merged-source IDs, slugs and aliases beyond one page after post topic discovery', async () => {
+  it('invalidates IDs, slugs and aliases across pages even for a soft-deleted merge source', async () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(postPublicationWorkConfig, { capture_batch_size: 2 }),
     )
@@ -58,6 +58,7 @@ describe('paged topic publication identities', () => {
     await Promise.all(
       sources.map(source => mergeTopicForTest(source.id, destination.id, author.id)),
     )
+    await softDeleteTopic(sources[2]!.id, author.id)
     const slug = `topic-effects-post-${randomUUID()}`
     const postId = await insertTestPost({
       title: slug,
