@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { createTestUser, insertTestTopic, softDeleteTopic } from '@voucha/test-helpers'
+import {
+  createTestTopic,
+  createTestUser,
+  insertTestTopic,
+  mergeTopicForTest,
+  softDeleteTopic,
+} from '@voucha/test-helpers'
 import {
   createTopicAliases,
   createUnlinkedTopicAlias,
@@ -55,6 +61,16 @@ describe('topic alias hashtag lifecycle', () => {
     await softDeleteTopic(topicId, user!.id)
 
     await expect(linkTopicAlias(topicId, alias.id)).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('rejects linking an unclaimed alias to a merged topic with a conflict', async () => {
+    const user = await createTestUser({ administrator: true })
+    const source = await createTestTopic({ user })
+    const destination = await createTestTopic({ user })
+    const alias = await createUnlinkedTopicAlias(`#Merged_${crypto.randomUUID()}`)
+    await mergeTopicForTest(source.id, destination.id, user.id)
+
+    await expect(linkTopicAlias(source.id, alias.id)).rejects.toMatchObject({ status: 409 })
   })
 
   it('reclaims an alias from a deleted topic', async () => {

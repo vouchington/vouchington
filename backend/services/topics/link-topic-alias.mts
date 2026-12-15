@@ -22,7 +22,7 @@ export async function linkTopicAlias(
     const { rows: topicRows } = await query<{ id: string; merged_into_topic_id: string | null }>(
       `/* linkTopicAlias lockTopic */
       SELECT id, merged_into_topic_id
-      -- no-mistakes-disable-next-line postgres-required-predicates: merged rows must be locked to preserve 409 conflict semantics
+      -- no-mistakes-disable-next-line postgres-required-predicates: linkTopicAlias must see the redirect under the topic lock to reject a merged target with 409. Filtering it out would return the 404 reserved for deleted or missing targets.
       FROM topics
       WHERE id = $1 AND deleted_at IS NULL
       FOR UPDATE`,
