@@ -137,3 +137,11 @@ export async function personalProgress(job: string) {
     await write('/* personalEvalProgress */ SELECT progress FROM eval_jobs WHERE id=$1', [job])
   ).rows
 }
+
+export async function findEvalJobIdForSet(evalSetId: string) {
+  const { rows } = await write<{ id: string }>(
+    `/* findEvalJobIdForSet */ SELECT id FROM eval_jobs WHERE eval_set_id = $1 LIMIT 1`,
+    [evalSetId],
+  )
+  return rows[0]?.id ?? null
+}

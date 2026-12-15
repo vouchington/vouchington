@@ -62,6 +62,7 @@ export function evalThresholds(
   cases: readonly { id: string; expected_labels: readonly string[] }[],
   attempts: readonly Scores[],
   precisionFloor: number,
+  options?: { candidateKey?: string },
 ) {
   if (!Number.isFinite(precisionFloor) || precisionFloor < 0 || precisionFloor > 1) {
     throw new RangeError('Expected a precision floor between zero and one')
@@ -78,6 +79,7 @@ export function evalThresholds(
     const expected = labels.get(attempt.eval_case_id)
     if (!expected) throw new Error('Missing expected labels for eval attempt')
     for (const [key, score] of Object.entries(attempt.candidate_scores)) {
+      if (options?.candidateKey !== undefined && key !== options.candidateKey) continue
       if (!Number.isFinite(score) || score < 0 || score > 1)
         throw new RangeError('Invalid candidate probability')
       rows.push({ score, positive: expected.has(key) })

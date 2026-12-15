@@ -1,8 +1,20 @@
+import { randomUUID } from 'node:crypto'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import assert from 'node:assert/strict'
-import { addEvalCaseWithTopics, requestEvalRun, processEvalJob } from '@services/eval-runner'
+import {
+  addEvalCaseWithTopics,
+  applyClassifierEvalThreshold,
+  processEvalJob,
+  requestEvalRun,
+} from '@services/eval-runner'
 import { write } from '@data-stores/psql'
-import { createEvalSet, getEvalCaseForRun, listEvalCases } from '@services/evals'
+import {
+  createEvalSet,
+  getEvalCaseForRun,
+  listEvalCases,
+  listEvalRuns,
+  loadRunThresholdChart,
+} from '@services/evals'
 import { captureEvalHistory } from './eval-history.mts'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -49,6 +61,25 @@ export async function runEvalScenarios(): Promise<void> {
     await write('/* analyzeEvalCases */ ANALYZE eval_sets, eval_cases')
     await captureEvalCases(evalSetId, caseId)
     await captureEvalHistory(setIds, evalSetId, caseId, ROWS_PER_SET)
+    const {
+      results: [latestRun],
+    } = await listEvalRuns(seedUser.id, evalSetId, { limit: 1 })
+    assert(latestRun)
+    const runChart = await loadRunThresholdChart(seedUser.id, {
+      evalSetId,
+      runId: latestRun.id,
+      promptVersionId: classifierComparisonPromptVersions.community,
+    })
+    assert.equal(runChart.precisionFloor, 1)
+    assert.equal(runChart.reason, 'insufficient_evidence')
+    const missingTarget = await applyClassifierEvalThreshold(seedUser.id, {
+      evalSetId,
+      runId: latestRun.id,
+      promptVersionId: classifierComparisonPromptVersions.community,
+      candidateId: randomUUID(),
+      override: { lower: 0.2, upper: 0.8 },
+    })
+    assert.equal(missingTarget.outcome, 'not_found')
     const jobId = await requestEvalRun(
       admin.id,
       {

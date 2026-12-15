@@ -105,4 +105,33 @@ describe('offline eval threshold curves', () => {
       evalThresholds('test', cases, [{ ...result, candidate_scores: { a: 1.1 } }], 1),
     ).toThrow('probability')
   })
+  it('filters curves to a single candidate key when requested', () => {
+    const analysis = evalThresholds(
+      'test',
+      [{ id: 'case', expected_labels: ['a'] }],
+      [
+        {
+          prompt_version_id: 'test',
+          eval_case_id: 'case',
+          passed: false,
+          is_production_equivalent: true,
+          candidate_scores: { a: 0.9, b: 0.8 },
+        },
+        {
+          prompt_version_id: 'test',
+          eval_case_id: 'case',
+          passed: false,
+          is_production_equivalent: true,
+          candidate_scores: { a: 0.7, b: 0.2 },
+        },
+      ],
+      1,
+      { candidateKey: 'a' },
+    )
+    expect(analysis.upper.map(point => point.threshold)).toEqual([0.8999, 0.6999])
+    expect(analysis.lower.map(point => point.threshold)).toEqual([0.7001, 0.9001])
+    expect(analysis.lower.every(point => point.correct === 0)).toBe(true)
+    expect(analysis.suggestion).toBeNull()
+    expect(analysis.reason).toBe('insufficient_evidence')
+  })
 })
