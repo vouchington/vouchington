@@ -7,7 +7,7 @@ import {
   readRetainedRelationCleanupCursors,
 } from '@services/data-retention/cleanup-retained-relation-identities'
 
-const receipt: Record<string, unknown> = { state: 'started', stage: 'resource-boundary' }
+let receipt: Record<string, unknown> = { state: 'started', stage: 'resource-boundary' }
 let failed = false
 let originalError: unknown
 try {
@@ -16,12 +16,12 @@ try {
     'true',
     'Fresh-bootstrap acceptance requires the job-owned CI PostgreSQL service',
   )
-  receipt.stage = 'before'
+  receipt = { ...receipt, stage: 'before' }
   const before = await readRetainedRelationCleanupCursors()
-  receipt.before = before
+  receipt = { ...receipt, before }
   assert.deepEqual(before, [], 'Bootstrap cursors must be empty; never clear an existing database')
   const names = electedRelationMetadata.map(row => row.table_name)
-  receipt.names = names
+  receipt = { ...receipt, names }
   assert.ok(names.length > 0)
   const expectedRows = names.toSorted().map(entity_relation => ({
     entity_relation,
@@ -34,13 +34,11 @@ try {
     deleted: 0,
     hasMore: false,
   }))
-  receipt.stage = 'create'
+  receipt = { ...receipt, stage: 'create' }
   const created = await cleanupRetainedRelationIdentities()
-  receipt.created = created
-  receipt.stage = 'after-create-read'
+  receipt = { ...receipt, created, stage: 'after-create-read' }
   const after = await readRetainedRelationCleanupCursors()
-  receipt.after = after
-  receipt.stage = 'after-create-assert'
+  receipt = { ...receipt, after, stage: 'after-create-assert' }
   assert.deepEqual(created, expectedPages)
   assert.deepEqual(
     after.toSorted((a, b) =>
@@ -48,13 +46,11 @@ try {
     ),
     expectedRows,
   )
-  receipt.stage = 'replay'
+  receipt = { ...receipt, stage: 'replay' }
   const replayed = await cleanupRetainedRelationIdentities()
-  receipt.replayed = replayed
-  receipt.stage = 'after-replay-read'
+  receipt = { ...receipt, replayed, stage: 'after-replay-read' }
   const replay = await readRetainedRelationCleanupCursors()
-  receipt.replay = replay
-  receipt.stage = 'after-replay-assert'
+  receipt = { ...receipt, replay, stage: 'after-replay-assert' }
   assert.deepEqual(replayed, expectedPages)
   assert.deepEqual(
     replay.toSorted((a, b) =>
@@ -62,28 +58,30 @@ try {
     ),
     expectedRows,
   )
-  receipt.state = 'passed'
-  receipt.stage = 'complete'
+  receipt = { ...receipt, state: 'passed', stage: 'complete' }
 } catch (err) {
   failed = true
   originalError = err
-  receipt.state = 'failed'
-  receipt.error =
-    err instanceof Error
-      ? { name: err.name, message: err.message, stack: err.stack }
-      : { type: typeof err, message: String(err) }
+  receipt = {
+    ...receipt,
+    state: 'failed',
+    error:
+      err instanceof Error
+        ? { name: err.name, message: err.message, stack: err.stack }
+        : { type: typeof err, message: String(err) },
+  }
 }
-const cleanupErrors: unknown[] = []
+let cleanupErrors: readonly unknown[] = []
 try {
   await mkdir('../artifacts', { recursive: true })
   await writeFile('../artifacts/retained-relation-bootstrap.json', JSON.stringify(receipt, null, 2))
 } catch (err) {
-  cleanupErrors.push(err)
+  cleanupErrors = [err]
 }
 try {
   await shutdownDataStoresForOneOffCommand()
 } catch (err) {
-  cleanupErrors.push(err)
+  cleanupErrors = [...cleanupErrors, err]
 }
 if (failed) throw originalError
 if (cleanupErrors.length > 0)
