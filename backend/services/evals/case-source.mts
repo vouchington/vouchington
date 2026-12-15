@@ -1,8 +1,17 @@
 import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
-import { firstVisibleRssTextField } from '@modules/utils'
+import {
+  firstSanitizableRssTextField,
+  firstVisibleRssTextField,
+} from '@modules/utils/rss-text-fields'
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
+
+// ECMAScript WhiteSpace and LineTerminator characters used by String.prototype.trim().
+const captionTrimCharacters =
+  '\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a' +
+  '\u2028\u2029\u202f\u205f\u3000\ufeff'
+
 export type DirectSource =
   | { kind: 'custom'; title: string; body: string; publishedAt?: string; feedTitle?: string }
   | { kind: 'post'; id: string }
@@ -31,7 +40,9 @@ export async function loadRssInput(
     kind: 'rss' as const,
     id,
     title: item.title,
-    body: firstVisibleRssTextField(item.fields),
+    body: options?.storyChoice
+      ? firstVisibleRssTextField(item.fields)
+      : await firstSanitizableRssTextField(item.fields),
     mediaType: item.media_type,
     feedTitle: options?.feedTitle,
     publishedAt: options?.publishedAt,
@@ -79,9 +90,10 @@ export function caseSource(source: DirectSource | Awaited<ReturnType<typeof load
     CROSS JOIN LATERAL (
       SELECT array_remove(ARRAY[NULLIF(concat_ws(chr(10),v.experience_bonus_requirements,
         v.experience_outcome_text),'')],NULL) || ARRAY(
-          SELECT 'Image ' || n || ' caption: ' || btrim(image->>'caption')
+          SELECT 'Image ' || n || ' caption: ' || trimmed.caption
           FROM json_array_elements(v.images) WITH ORDINALITY AS images(image,n)
-          WHERE btrim(image->>'caption') <> '' ORDER BY n
+          CROSS JOIN LATERAL (SELECT btrim(image->>'caption', ${captionTrimCharacters}) AS caption) trimmed
+          WHERE trimmed.caption <> '' ORDER BY n
         ) AS texts
     ) extra
     LEFT JOIN communities c ON c.id = COALESCE(p.community_id, root.community_id)
