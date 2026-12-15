@@ -269,11 +269,11 @@
   },
   "critical-alert-insert-deduplicated|0|insertCriticalAlertNotifications:force_custom_plan|force_custom_plan": {
     "measured": 45212,
-    "reason": "Most execution buffers came from ModifyTable notifications"
+    "reason": "All 5,000 recipients in this bounded replay conflict with existing notifications. Only new notifications are returned for delivery, so the entire page is charged to one row. Avoiding per-recipient checks requires tracking completed dispatch work without losing newly eligible recipients."
   },
   "critical-alert-insert-deduplicated|0|insertCriticalAlertNotifications:force_generic_plan|force_generic_plan": {
     "measured": 45212,
-    "reason": "Most execution buffers came from ModifyTable notifications"
+    "reason": "All 5,000 recipients in this bounded replay conflict with existing notifications. Only new notifications are returned for delivery, so the entire page is charged to one row. Avoiding per-recipient checks requires tracking completed dispatch work without losing newly eligible recipients."
   },
   "deleted-conversation-message-retention-at-cap|0|deleteConversationMessagePage:force_custom_plan|force_custom_plan": {
     "measured": 10482,
@@ -653,35 +653,35 @@
   },
   "post-embedding-ban-evasion-recovery-at-cap|1|markSkippedPostBanEvasionEmbeddings:force_custom_plan|force_custom_plan": {
     "measured": 72334,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-embedding-ban-evasion-recovery-at-cap|1|markSkippedPostBanEvasionEmbeddings:force_generic_plan|force_generic_plan": {
     "measured": 71113,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-embedding-ban-evasion-recovery-at-cap|3|markEnqueuedPostBanEvasionEmbeddings:force_custom_plan|force_custom_plan": {
     "measured": 69245,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-embedding-ban-evasion-recovery-at-cap|3|markEnqueuedPostBanEvasionEmbeddings:force_generic_plan|force_generic_plan": {
     "measured": 71340,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-embedding-ban-evasion-recovery-at-cap|5|markSkippedPostBanEvasionEmbeddings:force_custom_plan|force_custom_plan": {
     "measured": 69971,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-embedding-ban-evasion-recovery-at-cap|5|markSkippedPostBanEvasionEmbeddings:force_generic_plan|force_generic_plan": {
     "measured": 76811,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-embedding-ban-evasion-recovery-at-cap|7|markEnqueuedPostBanEvasionEmbeddings:force_custom_plan|force_custom_plan": {
     "measured": 71381,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-embedding-ban-evasion-recovery-at-cap|7|markEnqueuedPostBanEvasionEmbeddings:force_generic_plan|force_generic_plan": {
     "measured": 80074,
-    "reason": "Most execution buffers came from ModifyTable posts"
+    "reason": "Recovery reads 100 pending posts per page. Each marker UPDATE writes 50 posts in this fixture without RETURNING, so the gate charges the entire batch to one row. The reader needs every marker for progress. Reducing write amplification requires changing marker storage or maintenance, not truncating the page."
   },
   "post-facets-text|0|buildCountQuery:text:force_custom_plan|force_custom_plan": {
     "measured": 32246,
@@ -1533,11 +1533,11 @@
   },
   "topic-rating-stats-large|2|calculateTopicRatingStats:force_custom_plan|force_custom_plan": {
     "measured": 123608,
-    "reason": "Most execution buffers came from Index Scan posts__default"
+    "reason": "Exact per-topic aggregate over 7,000 review candidates and 7,502 vote records for one output row. A LIMIT would omit users. An incremental projection would need to track the latest eligible review and ballot per user, review precedence, account deletion and live vote weights."
   },
   "topic-rating-stats-large|2|calculateTopicRatingStats:force_generic_plan|force_generic_plan": {
     "measured": 178346,
-    "reason": "Most execution buffers came from Index Scan posts__default"
+    "reason": "Exact per-topic aggregate over 7,000 review candidates and 7,502 vote records for one output row. A LIMIT would omit users. An incremental projection would need to track the latest eligible review and ballot per user, review precedence, account deletion and live vote weights."
   },
   "topic-recommendation-update-write|0|updateTopicRecommendation:force_custom_plan|force_custom_plan": {
     "measured": 304,
@@ -1577,11 +1577,11 @@
   },
   "topic-viewer-counts-dense|0|getTopicViewerCounts:force_custom_plan|force_custom_plan": {
     "measured": 40165,
-    "reason": "Most execution buffers came from Index Scan posts__default"
+    "reason": "One viewer-specific aggregate checks visibility across 1,000 review and 1,000 experience inputs in the dense fixture. Lowering the input limit changes counts and cap flags. Avoiding those probes would require maintaining viewer-specific eligibility as post and relationship state changes."
   },
   "topic-viewer-counts-dense|0|getTopicViewerCounts:force_generic_plan|force_generic_plan": {
     "measured": 40165,
-    "reason": "Most execution buffers came from Index Scan posts__default"
+    "reason": "One viewer-specific aggregate checks visibility across 1,000 review and 1,000 experience inputs in the dense fixture. Lowering the input limit changes counts and cap flags. Avoiding those probes would require maintaining viewer-specific eligibility as post and relationship state changes."
   },
   "topic-viewer-counts-many-aliases|0|getTopicViewerCounts:force_custom_plan|force_custom_plan": {
     "measured": 15020,
