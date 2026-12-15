@@ -5,7 +5,7 @@ import { withTestOwnedPostgresWait } from './postgres-client-lock-observer.mts'
 
 /** Reactivate through the actual profile writer while filing owns its real withholding write. */
 export async function raceCopyrightFilingWithReactivation<Filing, Activation>(input: {
-  noticeId: string
+  placementId: string
   filing: () => Promise<Filing>
   reactivate: () => Promise<Activation>
 }): Promise<[PromiseSettledResult<Filing>, PromiseSettledResult<Activation>]> {
@@ -17,21 +17,22 @@ export async function raceCopyrightFilingWithReactivation<Filing, Activation>(in
     transaction =>
       new Proxy(transaction, {
         async apply(target, thisArgument, args: Parameters<QueryExecutor>) {
+          // Pause after the tuple cursor closes, before the filing stages those denials.
           const [statement, parameters] = args
           const text = typeof statement === 'string' ? statement : statement.text
           const values =
             typeof statement === 'string' ? (parameters ?? []) : (statement.values ?? [])
-          const result = await Reflect.apply(target, thisArgument, args)
           if (
             !paused &&
-            text.includes('/* denyCopyrightCourtFilingPlacements:current */') &&
-            values.includes(input.noticeId)
+            text.includes('/* stageImagePlacementDeliveryRecords */') &&
+            Array.isArray(values[0]) &&
+            values[0].includes(input.placementId)
           ) {
             paused = true
             filingReady.resolve(await getTestPostgresBackendProcessId(target))
             await resumeFiling.promise
           }
-          return result
+          return Reflect.apply(target, thisArgument, args)
         },
       }),
   )

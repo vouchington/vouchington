@@ -1,6 +1,6 @@
+import { createAsyncGeneratorFromCursor } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
-import { collectKeysetPages } from './bounded-reads.mts'
 import { preemptCopyrightRestorations } from './restore-preemption.mts'
 import { imposeCopyrightCourtFilingRestrictions } from './court-filing-restrictions.mts'
 import { stageImagePlacementDeliveryRecords } from '@services/media-delivery-safety/delivery-registry-staging'
@@ -29,36 +29,25 @@ export async function stageCopyrightCourtFilingDenials(
   query: TransactionQuery,
 ): Promise<string[]> {
   type DenialTargetRow = {
-    target_id: string
     placement_id: string
     revision: number
     image_id: string
   }
-  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last (target ID, image ID) pair so every current binding gets a durable denial.
-  const current = await collectKeysetPages<DenialTargetRow>(
-    getCopyrightSweepLimits().batchSize,
-    async (after, limit) => {
-      const afterTargetId = after?.target_id ?? null
-      const afterImageId = after?.image_id ?? null
-      const { rows } =
-        await query<DenialTargetRow>(sql`/* denyCopyrightCourtFilingPlacements:current */
-        SELECT target.id AS target_id, placement.id AS placement_id, placement.revision, binding.image_id
-        FROM copyright_notice_targets target
-        JOIN copyright_notice_target_images image ON image.copyright_notice_target_id = target.id
-        JOIN retained_image_placement_bindings binding ON binding.placement_id = target.placement_id
-          AND binding.image_id = image.image_id
-        JOIN media_placements placement ON placement.id = binding.placement_id
-        WHERE target.copyright_notice_id = ${noticeId}
-          AND (
-            ${afterTargetId}::uuid IS NULL
-            OR (target.id, image.image_id) > (${afterTargetId}::uuid, ${afterImageId}::uuid)
-          )
-        ORDER BY target.id ASC, image.image_id ASC
-        LIMIT ${limit}
-      `)
-      return rows
-    },
-  )
+  const current: DenialTargetRow[] = []
+  for await (const row of createAsyncGeneratorFromCursor<DenialTargetRow>(
+    sql`/* denyCopyrightCourtFilingPlacements:current */
+      SELECT placement.id AS placement_id, placement.revision, binding.image_id
+      FROM copyright_notice_targets target
+      JOIN copyright_notice_target_images image ON image.copyright_notice_target_id = target.id
+      JOIN retained_image_placement_bindings binding ON binding.placement_id = target.placement_id
+        AND binding.image_id = image.image_id
+      JOIN media_placements placement ON placement.id = binding.placement_id
+      WHERE target.copyright_notice_id = ${noticeId}
+      ORDER BY target.id ASC, image.image_id ASC`,
+    { client: query.client, batchSize: getCopyrightSweepLimits().batchSize },
+  )) {
+    current.push(row)
+  }
   current.sort(
     (a, b) =>
       a.placement_id.localeCompare(b.placement_id) ||

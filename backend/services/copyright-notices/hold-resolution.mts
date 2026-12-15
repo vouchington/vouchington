@@ -1,5 +1,5 @@
 import { insertCopyrightCourtFilingRestoreIntents } from './court-filing-restrictions.mts'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, createAsyncGeneratorFromCursor } from '@data-stores/psql'
 import {
   advanceCopyrightLastLegalActivityAt,
   lockCopyrightNoticeForLegalWrite,
@@ -16,7 +16,6 @@ import {
   replayEligibleCopyrightRestoreIntentsInTransaction,
   selectBlockedCopyrightRestoreIntentIds,
 } from './court-hold-restore-replay.mts'
-import { collectKeysetPages } from './bounded-reads.mts'
 import { getCopyrightSweepLimits } from './work-limits.mts'
 
 type ResolveCopyrightLegalHoldInput = {
@@ -90,30 +89,24 @@ async function resolveCopyrightLegalHoldInTransaction(
     ON CONFLICT (copyright_restriction_id, expected_placement_revision, action) DO NOTHING
   `)
   // A fresh statement sees a competing insertion after the unique conflict has resolved.
-  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last restriction ID bound to the assessment so resolution considers every affected restriction.
-  const restrictionRows = await collectKeysetPages<{ restriction_id: string; intent_id: string }>(
-    getCopyrightSweepLimits().batchSize,
-    async (after, limit) => {
-      const { rows: page } = await transaction<{ restriction_id: string; intent_id: string }>(sql`
-    /* resolveCopyrightLegalHold:affectedRestrictions */
-    SELECT source.copyright_restriction_id AS restriction_id, intent.id AS intent_id
-    FROM copyright_legal_hold_restrictions source
-    JOIN copyright_restrictions restriction ON restriction.id = source.copyright_restriction_id
-    JOIN copyright_notice_targets target ON target.id = restriction.copyright_notice_target_id
-    JOIN media_placements placement ON placement.id = target.placement_id
-    JOIN copyright_notice_action_work_items intent
-      ON intent.copyright_restriction_id = restriction.id
-      AND intent.expected_placement_revision = placement.revision AND intent.action = 'restore'
-    WHERE source.copyright_notice_legal_hold_assessment_id = ${input.assessmentId}
-      AND restriction.lifted_at IS NULL
-      AND (${after?.restriction_id ?? null}::uuid IS NULL
-        OR source.copyright_restriction_id > ${after?.restriction_id ?? null}::uuid)
-    ORDER BY source.copyright_restriction_id
-    LIMIT ${limit}
-  `)
-      return page
-    },
-  )
+  const restoreIds: string[] = []
+  for await (const row of createAsyncGeneratorFromCursor<{ intent_id: string }>(
+    sql`/* resolveCopyrightLegalHold:affectedRestrictions */
+      SELECT intent.id AS intent_id
+      FROM copyright_legal_hold_restrictions source
+      JOIN copyright_restrictions restriction ON restriction.id = source.copyright_restriction_id
+      JOIN copyright_notice_targets target ON target.id = restriction.copyright_notice_target_id
+      JOIN media_placements placement ON placement.id = target.placement_id
+      JOIN copyright_notice_action_work_items intent
+        ON intent.copyright_restriction_id = restriction.id
+        AND intent.expected_placement_revision = placement.revision AND intent.action = 'restore'
+      WHERE source.copyright_notice_legal_hold_assessment_id = ${input.assessmentId}
+        AND restriction.lifted_at IS NULL
+      ORDER BY source.copyright_restriction_id`,
+    { client: transaction.client, batchSize: getCopyrightSweepLimits().batchSize },
+  )) {
+    restoreIds.push(row.intent_id)
+  }
   const filingRestoreIds = await insertCopyrightCourtFilingRestoreIntents(
     assessment.copyright_notice_id,
     transaction,
@@ -129,13 +122,7 @@ async function resolveCopyrightLegalHoldInTransaction(
   })
   const result = {
     resolution,
-    intentIds: [
-      ...new Set([
-        ...restrictionRows.map(row => row.intent_id),
-        ...filingRestoreIds,
-        ...replayedIds,
-      ]),
-    ],
+    intentIds: [...new Set([...restoreIds, ...filingRestoreIds, ...replayedIds])],
   }
   await advanceCopyrightLastLegalActivityAt(transaction, lockedNotice)
   return result
