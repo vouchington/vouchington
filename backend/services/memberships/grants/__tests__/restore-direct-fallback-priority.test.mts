@@ -10,7 +10,7 @@ import {
   createTestAdminGrantMembership,
 } from '@voucha/test-helpers'
 import { setTestMembershipSourceEffectiveAt } from '../../../../test-helpers/membership-source-effective-at.mts'
-import { selectHighestPriorityMembershipSource } from '../../fallback/select-highest-priority-source.mts'
+import { getHighestPriorityFallbackSource } from '../../fallback/highest-priority-source.mts'
 import { selectDirectTerminationReplacement } from '../select-direct-termination-replacement.mts'
 import { createMembership } from '../../create.mts'
 import { getStripeMembershipSourceIdentity } from '../../create-types.mts'
@@ -48,33 +48,24 @@ describe('direct fallback priority', () => {
     const [lower, higher] = [first, second].toSorted((a, b) =>
       a.membership_source_id.localeCompare(b.membership_source_id),
     )
+    const excludedId = randomUUID()
+    await setTestMembershipSourceEffectiveAt(higher!.membership_source_id, '2024-12-31T00:00:00Z')
     const lowerAt = await setTestMembershipSourceEffectiveAt(
       lower!.membership_source_id,
       '2025-01-01T00:00:00.000900Z',
     )
+    await using query = await beginTransaction()
+    const newer = await getHighestPriorityFallbackSource(member.id, excludedId, query)
+    expect(newer?.membership_source_id).toBe(lower!.membership_source_id)
     const higherAt = await setTestMembershipSourceEffectiveAt(
       higher!.membership_source_id,
       '2025-01-01T00:00:00.000100Z',
     )
-    const expected = selectHighestPriorityMembershipSource([
-      {
-        membership_source_id: lower!.membership_source_id,
-        effective_at: lowerAt,
-        plan: 'plus',
-        source_kind: 'direct',
-      },
-      {
-        membership_source_id: higher!.membership_source_id,
-        effective_at: higherAt,
-        plan: 'plus',
-        source_kind: 'direct',
-      },
-    ])
     expect(lowerAt.getTime()).toBe(higherAt.getTime())
-    expect(expected?.membership_source_id).toBe(higher!.membership_source_id)
-    await using query = await beginTransaction()
-    const replacement = await selectDirectTerminationReplacement(member.id, randomUUID(), query)
-    expect(replacement?.membership_source_id).toBe(expected?.membership_source_id)
+    const fallback = await getHighestPriorityFallbackSource(member.id, excludedId, query)
+    expect(fallback?.membership_source_id).toBe(higher!.membership_source_id)
+    const replacement = await selectDirectTerminationReplacement(member.id, excludedId, query)
+    expect(replacement?.membership_source_id).toBe(higher!.membership_source_id)
   })
 
   it('restores a retained direct source when its plan ties the paused grant', async () => {
