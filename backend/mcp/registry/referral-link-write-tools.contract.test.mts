@@ -1,18 +1,17 @@
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
 import {
   optionArgs,
   callRejectedMcpTool,
   callStructuredMcpTool,
   expectMcpToolFunctionThrows,
 } from '@voucha/test-helpers/mcp-tool-contract'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createReferralProgramFixture } from '@voucha/test-helpers/entities/referral-programs'
 import {
   createTestMembership,
   createTestUser,
   readTestContentProvenance,
-  suspendTestUser,
-  unsuspendTestUser,
 } from '@voucha/test-helpers'
 import { getTopicBySlug } from '@services/topics/get'
 import { getUserReferralLink, type UserReferralLink } from '@services/user-referral-program-links'
@@ -41,7 +40,6 @@ const linkCalls = (id: string) =>
   ] as const
 
 describe('referral link write tools contract — real DB', () => {
-  const suspendedUserIds: string[] = []
   let referralProgramId: string
   let hostname: string
 
@@ -49,10 +47,6 @@ describe('referral link write tools contract — real DB', () => {
     const fixture = await createReferralProgramFixture({ createdById: (await createCaller()).id })
     referralProgramId = fixture.referralProgramId
     hostname = fixture.hostname
-  })
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
   })
 
   const linkUrl = () => `https://${hostname}/ref/${unique()}`
@@ -245,8 +239,7 @@ describe('referral link write tools contract — real DB', () => {
   it('refuses a suspended user before any change', async () => {
     const caller = await createCaller()
     const { id } = await createLink(caller, { label: 'Frozen' })
-    await suspendTestUser(caller.id)
-    suspendedUserIds.push(caller.id)
+    await suspendUserForTest(caller.id)
     const calls = [['create_referral_link', createArgs()], ...linkCalls(id)] as const
     for (const [name, args] of calls) {
       await callRejectedMcpTool(caller, name, args, SCOPES)

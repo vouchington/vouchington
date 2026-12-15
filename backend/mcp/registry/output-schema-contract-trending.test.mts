@@ -37,7 +37,7 @@ describe('MCP output schema contract for trending reads — real DB', () => {
       const { postId } = await createTrendingPostData({ votesScoreUp })
       await insertEntityRelation(POST_TOPIC_RELATION, postId, topicId)
       await setTestPostCategoryUpvote(postId, topicId)
-      postIds.push(postId)
+      postIds = [...postIds, postId]
     }
     // Three topics so the global topic ranking has at least three rows to page through.
     for (const postTagCount of [1, 2, 3]) {

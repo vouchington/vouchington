@@ -45,7 +45,7 @@ describe('MCP output schema contract for discover_topics.search — real DB', ()
     textIds = []
     for (const index of [1, 2, 3]) {
       const topic = await createTestTopic({ user, name: `${token} fixture ${index}` })
-      textIds.push(topic.id)
+      textIds = [...textIds, topic.id]
     }
   })
 

@@ -1,12 +1,11 @@
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
 import { createTestTopicRecommendation } from '@voucha/test-helpers/topic-recommendation-fixtures'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createRandomString,
   createTestPost,
   createTestUser,
-  suspendTestUser,
-  unsuspendTestUser,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 import {
@@ -48,12 +47,6 @@ const stored = async (id: string) => getPostByAny(id, { readOnly: false })
 const storedTitle = async (id: string) => (await stored(id))?.topic_recommendation?.topic_title
 
 describe('topic recommendation write tools contract — real DB', () => {
-  const suspendedUserIds: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
-
   it('fences administrator text that survives a submitter edit', async () => {
     const caller = await createCaller()
     const admin = await createTestUser({ administrator: true })
@@ -244,8 +237,7 @@ describe('topic recommendation write tools contract — real DB', () => {
   it('refuses a suspended user before any change', async () => {
     const caller = await createCaller()
     const recommendation = await submit(caller)
-    await suspendTestUser(caller.id)
-    suspendedUserIds.push(caller.id)
+    await suspendUserForTest(caller.id)
 
     await callRejectedMcpTool(
       caller,

@@ -1,12 +1,11 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
+import { beforeAll, describe, expect, it } from 'vitest'
 import {
   CONTRIBUTING_USER_AGE_MS,
   approveTestPost,
   createRandomString,
   createTestUserWithAge,
   getPostHashtagSourcesForTest,
-  suspendTestUser,
-  unsuspendTestUser,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
 import { callRejectedMcpTool, callStructuredMcpTool } from '@voucha/test-helpers/mcp-tool-contract'
@@ -50,15 +49,10 @@ async function expectRefused(
 }
 
 describe('remove_entity_relation contract — real DB', () => {
-  const suspendedUserIds: string[] = []
   let owner: Owner
 
   beforeAll(async () => {
     owner = await createCaller()
-  })
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
   })
 
   const postWithTag = (suffix: string, extra: Record<string, unknown> = {}) =>
@@ -179,8 +173,7 @@ describe('remove_entity_relation contract — real DB', () => {
       title: `Suspended ${suffix}`,
       categories: [{ type: 'hashtag', hashtag: `#drop-${suffix}` }],
     })
-    await suspendTestUser(author.id)
-    suspendedUserIds.push(author.id)
+    await suspendUserForTest(author.id)
 
     await expectRefused(author, removeArgs(post.id, `#drop-${suffix}`), SCOPES, {
       status: 403,

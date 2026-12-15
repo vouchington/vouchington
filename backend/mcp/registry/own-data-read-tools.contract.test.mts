@@ -61,7 +61,6 @@ describe('own-data read tools — real DB', () => {
     owner = asCaller(user!)
     stranger = asCaller(otherUser!)
     // Created one at a time so the ids, which order the pages, are in creation order.
-    notificationIds = []
     // The oldest notification points at a warning whose moderator-written message is hostile.
     const warning = await insertTestUserWarning({
       userId: owner.id,
@@ -71,10 +70,10 @@ describe('own-data read tools — real DB', () => {
     warningId = warning.id
     await createUserWarningNotification(owner.id, warning.id)
     const created = Object.values((await listNotifications(owner.id)).notifications)
-    notificationIds.push(created.find(item => item.user_warning_id === warning.id)!.id)
+    notificationIds = [created.find(item => item.user_warning_id === warning.id)!.id]
     for (const actor of actors) {
       const [follow] = await createFollowNotification(owner.id, actor.id, actor.username)
-      notificationIds.push(follow!.id)
+      notificationIds = [...notificationIds, follow!.id]
     }
     await createFollowNotification(stranger.id, actors[0]!.id, actors[0]!.username)
     await markNotificationRead(owner.id, notificationIds[1]!)
@@ -85,7 +84,7 @@ describe('own-data read tools — real DB', () => {
         url: `https://example.com/${name}`,
         name: HOSTILE,
       })
-      linkIds.push(link.id)
+      linkIds = [...linkIds, link.id]
     }
   })
 

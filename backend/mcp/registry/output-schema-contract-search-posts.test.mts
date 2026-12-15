@@ -53,7 +53,7 @@ describe('MCP output schema contract for read_posts.search — real DB', () => {
         title: `${token} fixture ${index}`,
         markdown: `${token} keyword body ${index}`,
       })
-      textIds.push(post.id)
+      textIds = [...textIds, post.id]
     }
   })
 
