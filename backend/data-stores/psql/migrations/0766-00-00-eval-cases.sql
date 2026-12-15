@@ -19,14 +19,11 @@ CREATE TABLE eval_sets (
   precision_floor double precision NOT NULL DEFAULT 0.8
     CONSTRAINT chk_eval_sets__precision_floor CHECK (precision_floor BETWEEN 0 AND 1),
   created_by_id uuid,
-  CONSTRAINT uq_eval_sets__id_classifier UNIQUE (id, classifier_id)
+  CONSTRAINT uq_eval_sets__id_classifier UNIQUE (id, classifier_id),
+  CONSTRAINT fk_eval_sets__classifier FOREIGN KEY (classifier_id) REFERENCES classifiers (id) ON DELETE CASCADE,
+  CONSTRAINT fk_eval_sets__community FOREIGN KEY (community_id) REFERENCES communities (id) ON DELETE CASCADE,
+  CONSTRAINT fk_eval_sets__creator FOREIGN KEY (created_by_id) REFERENCES users (id) ON DELETE SET NULL
 );
-ALTER TABLE eval_sets ADD CONSTRAINT fk_eval_sets__classifier
-  FOREIGN KEY (classifier_id) REFERENCES classifiers (id) ON DELETE CASCADE NOT VALID;
-ALTER TABLE eval_sets ADD CONSTRAINT fk_eval_sets__community
-  FOREIGN KEY (community_id) REFERENCES communities (id) ON DELETE CASCADE NOT VALID;
-ALTER TABLE eval_sets ADD CONSTRAINT fk_eval_sets__creator
-  FOREIGN KEY (created_by_id) REFERENCES users (id) ON DELETE SET NULL NOT VALID;
 CREATE INDEX idx_eval_sets__classifier ON eval_sets (classifier_id);
 CREATE INDEX idx_eval_sets__community ON eval_sets (community_id, id DESC);
 CREATE INDEX idx_eval_sets__creator ON eval_sets (created_by_id) WHERE created_by_id IS NOT NULL;
@@ -90,14 +87,11 @@ CREATE TABLE eval_cases (
     AND (NOT input_snapshot ? 'published_at' OR jsonb_typeof(input_snapshot->'published_at') = 'string')
     AND jsonb_typeof(input_snapshot->'title') = 'string' AND jsonb_typeof(input_snapshot->'body') = 'string'
   ),
-  CONSTRAINT chk_eval_cases__candidates CHECK (jsonb_typeof(candidate_snapshot) = 'array')
+  CONSTRAINT chk_eval_cases__candidates CHECK (jsonb_typeof(candidate_snapshot) = 'array'),
+  CONSTRAINT fk_eval_cases__post FOREIGN KEY (source_post_id) REFERENCES posts (id) ON DELETE SET NULL,
+  CONSTRAINT fk_eval_cases__item FOREIGN KEY (source_rss_feed_item_id) REFERENCES rss_feed_items (id) ON DELETE SET NULL,
+  CONSTRAINT fk_eval_cases__added_by FOREIGN KEY (added_by_id) REFERENCES users (id) ON DELETE SET NULL
 );
-ALTER TABLE eval_cases ADD CONSTRAINT fk_eval_cases__post
-  FOREIGN KEY (source_post_id) REFERENCES posts (id) ON DELETE SET NULL NOT VALID;
-ALTER TABLE eval_cases ADD CONSTRAINT fk_eval_cases__item
-  FOREIGN KEY (source_rss_feed_item_id) REFERENCES rss_feed_items (id) ON DELETE SET NULL NOT VALID;
-ALTER TABLE eval_cases ADD CONSTRAINT fk_eval_cases__added_by
-  FOREIGN KEY (added_by_id) REFERENCES users (id) ON DELETE SET NULL NOT VALID;
 CREATE INDEX idx_eval_cases__post ON eval_cases (source_post_id) WHERE source_post_id IS NOT NULL;
 CREATE INDEX idx_eval_cases__item ON eval_cases (source_rss_feed_item_id) WHERE source_rss_feed_item_id IS NOT NULL;
 CREATE INDEX idx_eval_cases__added_by ON eval_cases (added_by_id) WHERE added_by_id IS NOT NULL;
