@@ -8,7 +8,6 @@ import {
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   rejectPostgresWriteForTest,
-  runAfterPostgresWriteForTest,
   runBeforePostgresStatementForTest,
 } from '@voucha/test-helpers/injected-failures'
 import {
@@ -20,6 +19,7 @@ import type { AbandonedUploadSweep } from '@queues/content-analysis/types'
 import { cleanupAbandonedUploads } from '../cleanup-abandoned-uploads.mts'
 import { reopenTerminalStorageCleanup } from '../complete-upload-state.mts'
 import { getImageByIdFromPrimary } from '../get.mts'
+import * as uploadStorage from '../s3-upload-lifecycle.mts'
 import { imagesWorkConfig } from '../work-limits.mts'
 
 const HOUR = 60 * 60 * 1000
@@ -107,35 +107,48 @@ describe('upload cleanup effect checkpoints', () => {
     }
   })
 
-  it('leaves a late promotion dirty when terminal cleanup already read its storage keys', async () => {
+  it('retries a first-chunk image reopened by a late promotion during the second chunk', async () => {
     const user = await createTestUser()
     const now = new Date()
     const ids = await insertOwnedUploadCleanupCluster(
       user.id,
-      1,
+      5,
       new Date(now.getTime() - 25 * HOUR),
     )
-    const id = ids[0]
-    if (!id) throw new Error('Missing late promotion fixture')
     const storage = await seedOwnedUploadCleanupStorage(ids)
     const sweep = await makeOwnedUploadCleanupSweep(ids, now)
     const restoreUploads = storage.failBucket('imageUploads')
-    expect((await cleanupAbandonedUploads(sweep, async () => {})).cleaned).toBe(1)
-    restoreUploads()
-    const restore = runAfterPostgresWriteForTest(async statement => {
-      if (statement.includes('cleanupStagedUploadSource:read'))
-        await reopenTerminalStorageCleanup(id)
-    })
     try {
-      expect((await cleanupAbandonedUploads(sweep, async () => {})).stagedSourcesDeleted).toBe(0)
+      expect((await cleanupAbandonedUploads(sweep, async () => {})).cleaned).toBe(5)
     } finally {
-      restore()
+      restoreUploads()
     }
-    expect((await getImageByIdFromPrimary(id, true))?.upload_source_deleted_at).toBeNull()
+
+    // The read has no guaranteed order. Reopen the first actual deletion when the next chunk starts.
+    const deleteKnown = uploadStorage.deleteKnownImageStorageFromS3
+    const started: string[] = []
+    const deletion = vi
+      .spyOn(uploadStorage, 'deleteKnownImageStorageFromS3')
+      .mockImplementation(async image => {
+        started.push(image.id)
+        if (started.length === 5) {
+          const first = started[0]
+          if (!first) throw new Error('Missing first deletion')
+          await reopenTerminalStorageCleanup(first)
+        }
+        return deleteKnown(image)
+      })
+    expect((await cleanupAbandonedUploads(sweep, async () => {})).stagedSourcesDeleted).toBe(4)
+    deletion.mockRestore()
+    const reopened = started[0]
+    if (!reopened) throw new Error('Missing late promotion fixture')
+    expect((await getImageByIdFromPrimary(reopened, true))?.upload_source_deleted_at).toBeNull()
+    const sources = ids.map(Key => ({ Bucket: storage.buckets.imageUploads, Key }))
+    await expect(storage.deleted()).resolves.toEqual(sources)
     expect((await cleanupAbandonedUploads(sweep, async () => {})).stagedSourcesDeleted).toBe(1)
     await expect(storage.deleted()).resolves.toEqual([
-      { Bucket: storage.buckets.imageUploads, Key: id },
-      { Bucket: storage.buckets.images, Key: id },
+      ...sources,
+      { Bucket: storage.buckets.images, Key: reopened },
     ])
   })
 
