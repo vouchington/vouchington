@@ -21,7 +21,7 @@ export async function updateEvalSetPrecisionFloor(
   await authorizeEvalSet(currentUserId, evalSetId)
   validatePrecisionFloor(precisionFloor)
   const { rowCount } = await write(sql`/* updateEvalSetPrecisionFloor */
-    UPDATE eval_sets SET precision_floor = ${precisionFloor} WHERE id = ${evalSetId}`)
+    UPDATE eval_sets SET precision_floor = ${precisionFloor} WHERE id = ${evalSetId} AND archived_at IS NULL`)
   assert(rowCount, 404, 'Eval set unavailable')
 }
 

@@ -6,9 +6,14 @@ export async function authorizeEvalScope(
   currentUserId: string,
   communityId: string | null,
   query: QueryExecutor = write,
+  denial: 403 | 404 = 403,
 ) {
   const { adminEnabled, moderatorEnabled } = getEvalConfig()
-  assert(communityId === null ? adminEnabled : moderatorEnabled, 404, 'Evals disabled')
+  assert(
+    communityId === null ? adminEnabled : moderatorEnabled,
+    404,
+    denial === 404 ? 'Eval set unavailable' : 'Evals disabled',
+  )
   const { rows } = await query<{ administrator: boolean; moderator: boolean }>(
     `/* authorizeEvalScope */
      SELECT EXISTS (
@@ -27,8 +32,8 @@ export async function authorizeEvalScope(
   )
   assert(
     communityId === null ? rows[0]?.administrator : rows[0]?.moderator,
-    403,
-    'Eval scope unavailable',
+    denial,
+    denial === 404 ? 'Eval set unavailable' : 'Eval scope unavailable',
   )
   return communityId === null
 }
@@ -41,18 +46,35 @@ export async function authorizeEvalSet(
   const { rows } = await query<{
     id: string
     classifier_id: string
+    classifier_primitive: 'noul' | 'choice' | 'score'
     community_id: string | null
     precision_floor: number
     grader_kind: string
+    archived_at: Date | null
   }>(
     `/* authorizeEvalSet */
-     SELECT id, classifier_id, community_id, precision_floor, grader_kind FROM eval_sets WHERE id = $1`,
+     SELECT e.id, e.classifier_id, c.primitive AS classifier_primitive, e.community_id,
+       e.precision_floor, e.grader_kind, e.archived_at
+     FROM eval_sets e JOIN classifiers c ON c.id = e.classifier_id
+     WHERE e.id = $1`,
     [evalSetId],
   )
   const set = rows[0]
   assert(set, 404, 'Eval set unavailable')
-  const administrator = await authorizeEvalScope(currentUserId, set.community_id, query)
+  const administrator = await authorizeEvalScope(currentUserId, set.community_id, query, 404)
   return { ...set, administrator }
 }
 
 export type AuthorizedEvalSet = Awaited<ReturnType<typeof authorizeEvalSet>>
+
+export function assertGlobalAdminEvalSet(scope: {
+  administrator: boolean
+  community_id: string | null
+  archived_at: Date | null
+}) {
+  assert(
+    scope.administrator && !scope.community_id && !scope.archived_at,
+    403,
+    'Administrator required',
+  )
+}

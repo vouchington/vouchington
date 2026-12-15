@@ -169,6 +169,22 @@ export async function readBatchSnapshotThresholds(batchId: string, candidateId: 
   return { lower: rows[0]!.lower, upper: rows[0]!.upper, thresholdId: rows[0]!.threshold_id }
 }
 
+/** All prompt version lifecycle timestamps and last-updated actors for a classifier. */
+export async function readClassifierPromptVersionLifecycles(classifierId: string) {
+  const { rows } = await write<{
+    id: string
+    activated_at: string | null
+    deactivated_at: string | null
+    updated_by_id: string | null
+  }>(sql`/* readClassifierFixturePromptVersionLifecycles */
+    SELECT id, activated_at::text AS activated_at, deactivated_at::text AS deactivated_at,
+      updated_by_id
+    FROM classifier_prompt_versions
+    WHERE classifier_id = ${classifierId}
+  `)
+  return rows
+}
+
 /** A UUID that sorts immediately before `id`, so a keyset page starting there begins at `id`. */
 export function uuidJustBefore(id: string): string {
   const hex = (BigInt(`0x${id.replaceAll('-', '')}`) - 1n).toString(16).padStart(32, '0')

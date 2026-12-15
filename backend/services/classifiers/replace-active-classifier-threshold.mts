@@ -31,7 +31,7 @@ type StoredOverride = { id: string; lower: number | null; upper: number | null }
 export async function replaceActiveClassifierThreshold(
   transaction: OwnedTransaction,
   actorId: string,
-  scope: { classifierId: string; candidateId: string },
+  scope: { classifierId: string; candidateId: string; expectedPromptId?: string },
   target: ClassifierThresholdChangeTarget,
 ): Promise<ClassifierThresholdChangeResult> {
   const { rows: candidates } = await transaction<Candidate>(
@@ -59,6 +59,8 @@ export async function replaceActiveClassifierThreshold(
     return { outcome: 'conflict', reason: 'Classifier has no active prompt version' }
   }
   const promptVersionId = candidate.prompt_version_id
+  if (scope.expectedPromptId && scope.expectedPromptId !== promptVersionId)
+    return { outcome: 'conflict', reason: 'The active prompt has changed' }
   const defaults: ClassifierThresholds = {
     lower: candidate.default_lower!,
     upper: candidate.default_upper!,
@@ -118,7 +120,7 @@ export async function replaceActiveClassifierThreshold(
 /** A rollback re-applies a prior revision's values of the active prompt version as a new row. */
 async function resolveTargetOverride(
   transaction: OwnedTransaction,
-  scope: { classifierId: string; candidateId: string },
+  scope: { classifierId: string; candidateId: string; expectedPromptId?: string },
   promptVersionId: string,
   target: ClassifierThresholdChangeTarget,
 ): Promise<{ override: ClassifierThresholdOverride } | ClassifierThresholdChangeResult> {

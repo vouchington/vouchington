@@ -29,12 +29,14 @@ export async function addEvalCase(
     400,
     'Community cases require a post or custom text',
   )
+  assert(!set.archived_at, 404, 'Eval set unavailable')
   const { candidates, expectedLabels, source, storyCapture } = await freezeEvalCase(
     set.grader_kind,
     input,
     capture,
     captureStoryPost,
     captureStoryChoice,
+    set.classifier_primitive,
   )
   await using query = await beginTransaction()
   const { caseId, jobId } = await insertCase(
@@ -78,7 +80,7 @@ export async function addCommunityRevisionCase(
         )
       : await authorizeEvalSet(currentUserId, input.set_id, { query })
   assert(
-    set.community_id === communityId && set.classifier_id === classifierId,
+    set.community_id === communityId && set.classifier_id === classifierId && !set.archived_at,
     404,
     'Eval set unavailable',
   )
@@ -97,7 +99,7 @@ export async function addCommunityRevisionCase(
       set,
       source: input.source,
       isRevisionCase: true,
-      candidates: freezeClassifierCandidates(candidates),
+      candidates: freezeClassifierCandidates(candidates, set.classifier_primitive),
     },
   )
   assert(jobId, 500, 'Missing community pilot')
@@ -149,7 +151,7 @@ async function insertCase(
     WHERE (${set.community_id}::uuid IS NULL OR visibility = 'custom'
       OR community_id = ${set.community_id})
       AND (SELECT count(*) FROM (SELECT 1 FROM eval_cases
-        WHERE eval_set_id = ${input.evalSetId} LIMIT ${maxCases}) existing) < ${maxCases}
+        WHERE eval_set_id = ${input.evalSetId} AND archived_at IS NULL LIMIT ${maxCases}) existing) < ${maxCases}
     RETURNING id`)
   const { rows } = await query<{ id: string }>(statement)
   assert(rows[0], 409, 'Source unavailable for this set or case limit reached')

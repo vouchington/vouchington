@@ -1,0 +1,125 @@
+import { write } from '@data-stores/psql'
+import assert from 'http-assert'
+import { assertGlobalAdminEvalSet, authorizeEvalScope, authorizeEvalSet } from './authorization.mts'
+import { getEvalConfig } from './config.mts'
+import { evalPage, evalPageSize } from './pagination.mts'
+import { readSlotTarget } from './community-slot-inventory.mts'
+import { moderatorEvalsEnabled } from './moderator-evals-config.mts'
+import { listPersonalKeys } from './provider-keys.mts'
+import { createEvalSet } from './sets.mts'
+import type { PlannedCase } from './run-types.mts'
+
+export async function listEvalSets(
+  currentUserId: string,
+  community: string | null,
+  before?: string,
+) {
+  const administrator = await authorizeEvalScope(currentUserId, community)
+  const limit = evalPageSize()
+  const { rows } = await write<{
+    id: string
+    classifier: string
+    created_at: Date
+    prompt_id: string | null
+    precision_floor: number
+    personal_allowed: boolean
+    has_cases: boolean
+    can_calibrate: boolean
+    versions: { id: string; created_at: string }[]
+  }>(
+    `/* listEvalSets */
+ SELECT s.id,s.created_at,c.slug AS classifier,p.id AS prompt_id,s.precision_floor,
+ (s.community_id IS NULL AND c.candidate_kind IN ('topic','story')) AS can_calibrate,
+ ARRAY(SELECT jsonb_build_object('id',v.id,'created_at',v.created_at) FROM classifier_prompt_versions v WHERE v.classifier_id=c.id AND v.deleted_at IS NULL AND v.activated_at IS NULL AND s.community_id IS NULL ORDER BY v.id DESC LIMIT 10) AS versions,
+ EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL) AS has_cases,
+ NOT EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL AND e.source_visibility NOT IN ('public','custom')) AS personal_allowed
+ FROM eval_sets s JOIN classifiers c ON c.id=s.classifier_id
+ LEFT JOIN classifier_prompt_versions p ON p.classifier_id=c.id AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
+ WHERE (s.community_id=$1 OR ($1::uuid IS NULL AND s.community_id IS NULL)) AND s.archived_at IS NULL
+ AND s.grader_kind='classifier' AND s.id<$2 AND c.deleted_at IS NULL ORDER BY s.id DESC LIMIT $3`,
+    [community, before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff', limit + 1],
+  )
+  const limited = community !== null && !administrator
+  const slot =
+    !limited ||
+    (moderatorEvalsEnabled() &&
+      (await readSlotTarget({ query: write, communityId: community })).active)
+  const quota =
+    limited &&
+    (
+      await write(
+        `/* evalFullRunUsage */ SELECT position FROM eval_quota_charges WHERE community_id=$1 AND eval_case_id IS NULL ORDER BY position LIMIT $2`,
+        [community, getEvalConfig().fullRunsPerCommunity],
+      )
+    ).rows.length >= getEvalConfig().fullRunsPerCommunity
+  const keys = community && moderatorEvalsEnabled() ? await listPersonalKeys(currentUserId) : []
+  return { ...evalPage(rows, limit), administrator, slot, quota, keys }
+}
+
+export async function createClassifierSet(
+  currentUserId: string,
+  communityId: string | null,
+  slug: string,
+) {
+  return createEvalSet(currentUserId, {
+    communityId,
+    classifierSlug: communityId ? 'community-moderation' : slug,
+    graderKind: 'classifier',
+  })
+}
+
+export async function archiveEvalSet(currentUserId: string, id: string) {
+  await authorizeEvalSet(currentUserId, id)
+  const result = await write(
+    `/* archiveEvalSet */ UPDATE eval_sets SET archived_at=CURRENT_TIMESTAMP WHERE id=$1 AND archived_at IS NULL`,
+    [id],
+  )
+  assert(result.rowCount, 404, 'Eval set unavailable')
+}
+
+export async function updateEvalCase(
+  currentUserId: string,
+  id: string,
+  caseId: string,
+  change: Partial<Omit<PlannedCase, 'id'>>,
+) {
+  const set = await authorizeEvalSet(currentUserId, id)
+  assert(!set.archived_at, 404, 'Eval set unavailable')
+  const result = await write(
+    `/* updateEvalCase */ UPDATE eval_cases SET priority=coalesce($3,priority),is_required=coalesce($4,is_required)
+ WHERE eval_set_id=$1 AND id=$2 AND archived_at IS NULL`,
+    [id, caseId, change.priority ?? null, change.required ?? null],
+  )
+  assert(result.rowCount, 404, 'Eval case unavailable')
+}
+
+export async function archiveEvalCase(currentUserId: string, id: string, caseId: string) {
+  const set = await authorizeEvalSet(currentUserId, id)
+  assert(!set.archived_at, 404, 'Eval set unavailable')
+  const result = await write(
+    `/* archiveEvalCase */ UPDATE eval_cases SET archived_at=CURRENT_TIMESTAMP
+ WHERE eval_set_id=$1 AND id=$2 AND archived_at IS NULL`,
+    [id, caseId],
+  )
+  assert(result.rowCount, 404, 'Eval case unavailable')
+}
+
+export async function assertPromotableEvalPrompt(
+  currentUserId: string,
+  id: string,
+  runId: string,
+  promptId: string,
+) {
+  const set = await authorizeEvalSet(currentUserId, id)
+  assertGlobalAdminEvalSet(set)
+  const target = await write(
+    `/* evaluatedPrompt */ SELECT a.prompt_version_id FROM eval_run_arms a
+ JOIN eval_runs r ON r.id = a.eval_run_id
+ WHERE a.eval_set_id = $1 AND (r.id = $2 OR r.job_id = $2) AND a.classifier_id = $3
+ AND a.prompt_version_id = $4 AND a.is_production_equivalent AND r.status = 'completed'
+ LIMIT 1`,
+    [id, runId, set.classifier_id, promptId],
+  )
+  assert(target.rowCount, 409, 'Prompt cannot be promoted')
+  return { classifierId: set.classifier_id }
+}

@@ -2,6 +2,7 @@ import { addEvalCase, listEvalAttempts, scoreEvalRun } from '@services/evals'
 import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
 import { describe, expect, it } from 'vitest'
 import { makeEvalDue, retireEvalPrompt } from '../../test-helpers/data-stores/psql/eval-runner.mts'
+import { setEvalCaseCandidates } from '../../test-helpers/data-stores/psql/eval-cases.mts'
 import { processEvalJob, requestEvalRun } from './index.mts'
 
 describe('admitted eval cases', () => {
@@ -13,8 +14,9 @@ describe('admitted eval cases', () => {
       priority: 'medium',
       required: true,
       expectedLabels: ['a'],
-      candidates: [{ key: 'bad key', title: 'bad', body: 'bad' }],
+      candidates: [{ key: 'bad', title: 'bad', body: 'bad' }],
     })
+    await setEvalCaseCandidates(bad, [{ key: 'bad key', title: 'bad', body: 'bad' }])
     const job = await requestEvalRun(id, { ...request, attempts: 3 })
     await processEvalJob(job, { checkCap: async () => null, submit: async () => 'valid' })
     await makeEvalDue(job)

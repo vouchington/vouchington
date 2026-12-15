@@ -11,9 +11,10 @@ export async function updateEvalCaseExpectedLabels(
   expectedLabels: readonly string[],
 ) {
   const set = await authorizeEvalSet(currentUserId, evalSetId)
+  assert(!set.archived_at, 404, 'Eval set unavailable')
   const { rows } = await write<{ candidate_snapshot: FrozenCandidateSnapshot }>(
     `/* evalCaseCandidatesForLabelEdit */
-     SELECT candidate_snapshot FROM eval_cases WHERE eval_set_id = $1 AND id = $2`,
+     SELECT candidate_snapshot FROM eval_cases WHERE eval_set_id = $1 AND id = $2 AND archived_at IS NULL`,
     [evalSetId, caseId],
   )
   const row = rows[0]
@@ -35,7 +36,7 @@ export async function updateEvalCaseExpectedLabels(
   }
   const { rowCount } = await write(
     `/* updateEvalCaseExpectedLabels */
-     UPDATE eval_cases SET expected_labels = $3 WHERE eval_set_id = $1 AND id = $2`,
+     UPDATE eval_cases SET expected_labels = $3 WHERE eval_set_id = $1 AND id = $2 AND archived_at IS NULL`,
     [evalSetId, caseId, expectedLabels],
   )
   assert(rowCount, 404, 'Eval case unavailable')

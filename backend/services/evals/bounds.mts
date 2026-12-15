@@ -12,7 +12,7 @@ type BoundPromptRef = {
 type EffectiveBoundRow = {
   prompt_version_id: string
   candidate_id: string
-  threshold_id: string
+  threshold_id: string | null
   topic_id: string | null
   story_id: string | null
   topic_slug: string | null
@@ -127,7 +127,7 @@ export async function loadEffectiveBoundsForPrompts(input: {
   const limit = Math.max(1, input.prompts.length * tokenCount)
   const { rows } = await input.query<EffectiveBoundRow>(
     `/* evalEffectiveBounds */
-     SELECT t.prompt_version_id,
+     SELECT p.id AS prompt_version_id,
        c.id AS candidate_id,
        t.id AS threshold_id,
        c.topic_id,
@@ -136,15 +136,15 @@ export async function loadEffectiveBoundsForPrompts(input: {
        COALESCE(t.lower_threshold_override, p.default_lower_threshold)::float8 AS lower,
        COALESCE(t.upper_threshold_override, p.default_upper_threshold)::float8 AS upper
      FROM classifier_candidates c
-     JOIN classifier_candidate_thresholds t
+     JOIN classifier_prompt_versions p
+       ON p.classifier_id = c.classifier_id
+       AND p.id = ANY($3::uuid[])
+       AND p.deleted_at IS NULL
+     LEFT JOIN classifier_candidate_thresholds t
        ON t.classifier_id = c.classifier_id
        AND t.candidate_id = c.id
-       AND t.prompt_version_id = ANY($3::uuid[])
+       AND t.prompt_version_id = p.id
        AND t.deactivated_at IS NULL
-     JOIN classifier_prompt_versions p
-       ON p.id = t.prompt_version_id
-       AND p.classifier_id = c.classifier_id
-       AND p.deleted_at IS NULL
      LEFT JOIN topics topic
        ON topic.id = c.topic_id
        AND topic.deleted_at IS NULL
@@ -178,11 +178,12 @@ export async function loadEffectiveBoundsForPrompts(input: {
       lower: row.lower,
       upper: row.upper,
       candidate_id: row.candidate_id,
-      threshold_id: row.threshold_id,
+      ...(row.threshold_id !== null ? { threshold_id: row.threshold_id } : {}),
     }
     for (const candidate of descriptors.values()) {
       if (!rowMatchesCandidate(row, candidate)) continue
       if (candidate.candidateId !== undefined) {
+        if (row.threshold_id === null) continue
         bounds.by_candidate_id ??= {}
         bounds.by_candidate_id[row.candidate_id] = entry
       }

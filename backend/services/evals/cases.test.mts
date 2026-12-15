@@ -187,7 +187,7 @@ describe('eval cases', () => {
       async () => undefined,
     )
     const id = await addEvalCase(admin.id, { evalSetId, source, ...grading })
-    await expect(listEvalCases(author.id, evalSetId)).rejects.toMatchObject({ status: 403 })
+    await expect(listEvalCases(author.id, evalSetId)).rejects.toMatchObject({ status: 404 })
     await expect(getEvalCaseForRun(evalSetId, id, 'byo')).rejects.toMatchObject({ status: 403 })
     expect((await getEvalCaseForRun(evalSetId, id, 'platform')).source_visibility).toBe('private')
   })

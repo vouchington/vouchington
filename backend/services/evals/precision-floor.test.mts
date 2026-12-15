@@ -74,11 +74,11 @@ describe('eval set precision floors', () => {
       { status: 403 },
     )
     await expect(updateEvalSetPrecisionFloor(outsider.id, evalSetId, 0)).rejects.toMatchObject({
-      status: 403,
+      status: 404,
     })
     await expect(
       getEvalSetThresholds(outsider.id, evalSetId, 'test', [], []),
-    ).rejects.toMatchObject({ status: 403 })
+    ).rejects.toMatchObject({ status: 404 })
     expect((await getEvalSetThresholds(admin.id, evalSetId, 'test', [], [])).precisionFloor).toBe(
       0.8,
     )

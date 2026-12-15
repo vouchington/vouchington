@@ -1118,3 +1118,10 @@ to manage suites and save keys. Owners can GET `/api/v1/my/eval-provider-keys` a
 revocation is pending on Swift and .NET (`pending: true`). Only the provider, identifier and last four characters
 identify a saved key. The model warning, key controls and public or custom case restriction
 are pending on Swift and .NET (`pending: true`).
+
+## Classifier evaluations
+
+- Admin sets, cases, prompt comparisons, threshold calibration and promotion are web-only for Swift and .NET under the admin eval flag.
+- Community sets, pilots, quota and personal runs are web-only for Swift and .NET under the moderator eval flag.
+
+The new operations under `/api/v1/evals` leave existing client payloads unchanged.

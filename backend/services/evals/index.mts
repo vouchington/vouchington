@@ -1,6 +1,7 @@
 export * from './bounds.mts'
 export { getEvalCaseForRun } from './case-reads.mts'
 export * from './cases.mts'
+export { listEvalRuns } from './history.mts'
 export * from './runs.mts'
 export * from './scoring.mts'
 export { createEvalSet } from './sets.mts'

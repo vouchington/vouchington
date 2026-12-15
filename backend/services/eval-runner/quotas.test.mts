@@ -135,7 +135,8 @@ describe('community eval quota', () => {
     expect(history.results[0]!.is_complete_suite).toBe(true)
     await expect(run()).rejects.toMatchObject(exhausted)
     const admin = await createTestUser({ administrator: true })
-    await expect(run(admin.id)).rejects.toMatchObject({ status: 403 })
+    // Set-scoped calls deny unauthorized viewers with 404 so callers cannot probe whether a set exists.
+    await expect(run(admin.id)).rejects.toMatchObject({ status: 404 })
   })
 
   it('admits a full OpenAI Decisions suite synchronously under the community quota and spend cap', async () => {
