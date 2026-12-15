@@ -32,19 +32,9 @@
       "category": "skip-locked"
     },
     {
-      "key": "095b014d2b91bc0af2bf85dbd303fff9#1",
-      "file": "backend/services/copyright-notices/jurisdiction-policy.mts",
-      "category": "for-no-key-update"
-    },
-    {
       "key": "0a65cc177d32eba14e97e7d412acfefa#1",
       "file": "backend/services/data-retention/cleanup-unlinked-friend-edges.mts",
       "category": "for-update"
-    },
-    {
-      "key": "0ad4b4946a9df163a4d86ab056805d2f#1",
-      "file": "backend/services/copyright-notices/correspondence.mts",
-      "category": "for-no-key-update"
     },
     {
       "key": "0cf87afd753ea898cfa3171dead60955#1",
@@ -157,11 +147,6 @@
       "category": "for-update"
     },
     {
-      "key": "22035d60b741fe1b79018e9c0332f297#1",
-      "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
-      "category": "nowait"
-    },
-    {
       "key": "22bfdf699d1e11c764c57c737c6b2916#1",
       "file": "backend/services/user-import-export/topic-import-attempts.mts",
       "category": "for-update"
@@ -187,19 +172,9 @@
       "category": "for-update"
     },
     {
-      "key": "2a1067dff87f8c574d6957f4fc68ee00#1",
-      "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
-      "category": "nowait"
-    },
-    {
       "key": "2b15b069229939fa541e8e780fd59609#1",
       "file": "backend/services/copyright-notices/email-recommendations.mts",
       "category": "for-update"
-    },
-    {
-      "key": "2bd16324a5b55376a378bad66d47e459#1",
-      "file": "backend/services/copyright-notices/enforcement-recovery.mts",
-      "category": "for-no-key-update"
     },
     {
       "key": "2beb5729d67e5c70eee1a0a2c675c712#1",
@@ -237,11 +212,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "33c044f33e875fe19562b3a9a0b019ed#1",
-      "file": "backend/services/copyright-notices/email-correspondence-rejection.mts",
-      "category": "for-update"
-    },
-    {
       "key": "34fc4c5541043faf92c83c2648d3ebe5#1",
       "file": "backend/services/rss-feeds/update.mts",
       "category": "for-update"
@@ -262,11 +232,6 @@
       "category": "for-update"
     },
     {
-      "key": "376e11cf767318501b4fbd7d0a8ff6e5#1",
-      "file": "backend/services/copyright-notices/restoration.mts",
-      "category": "for-update"
-    },
-    {
       "key": "384f9207c0f18b94e34c2ddaf5b772f3#1",
       "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
       "category": "skip-locked"
@@ -277,11 +242,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "3a7a04be31dd3e698d59e2fb96cead74#1",
-      "file": "backend/services/copyright-notices/retention-erasure-preservation.mts",
-      "category": "for-update"
-    },
-    {
       "key": "3a8f82ee0b12bbcb09c5bf785362bdb0#1",
       "file": "backend/services/users/preservation-holds.mts",
       "category": "for-no-key-update"
@@ -289,11 +249,6 @@
     {
       "key": "3bb9797d32bcc1b90ace98aef13bf75c#1",
       "file": "backend/services/data-retention/cleanup-deleted-conversations.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "3cb5300ca7b90617306ba449b266d6b0#1",
-      "file": "backend/services/copyright-notices/email-manual-association.mts",
       "category": "for-update"
     },
     {
@@ -325,11 +280,6 @@
       "key": "442f533658fbfaa33981c059fdc7dd0d#1",
       "file": "backend/services/data-retention/cleanup-auth-session-candidates.mts",
       "category": "skip-locked"
-    },
-    {
-      "key": "46139bded4c82f1d39ca9e6089431ae7#1",
-      "file": "backend/services/copyright-notices/correspondence.mts",
-      "category": "for-no-key-update"
     },
     {
       "key": "4bf672019fad62bbb3e9da201341ac41#1",
@@ -472,19 +422,9 @@
       "category": "for-update"
     },
     {
-      "key": "64b744840a1c0a41f5de8aeb9494935d#1",
-      "file": "backend/services/copyright-notices/restoration.mts",
-      "category": "for-update"
-    },
-    {
       "key": "659028c02c9c369804884fec698fcdc5#1",
       "file": "backend/services/memberships/pause-collection/dispatch.mts",
       "category": "for-update"
-    },
-    {
-      "key": "65982ab6e79ed07b030e35202127e03e#1",
-      "file": "backend/services/copyright-notices/retention-erasure-preservation.mts",
-      "category": "skip-locked"
     },
     {
       "key": "665442e84518f48d0b8860eae7933aef#1",
@@ -529,11 +469,6 @@
     {
       "key": "6bcc8d982e31b69a4a1a9f32e058583e#1",
       "file": "backend/services/data-retention/terminate-retained-membership-grants.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "6d1da836f3d044bbd4ede9641a45d05d#1",
-      "file": "backend/services/copyright-notices/submission-reviews.mts",
       "category": "for-update"
     },
     {
@@ -599,11 +534,6 @@
     {
       "key": "733f14c1f8cc67f668235d2986a9fa0a#1",
       "file": "backend/services/data-retention/cleanup-oauth-friend-edges.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "73579fa065df9dbfed7d21506d72f853#1",
-      "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
       "category": "for-update"
     },
     {
@@ -775,11 +705,6 @@
       "key": "980cc3d12e500efba6e80df36945870a#1",
       "file": "backend/services/data-retention/cleanup-retained-media-bindings.mts",
       "category": "skip-locked"
-    },
-    {
-      "key": "98726fced21d3971a632648c43481e10#1",
-      "file": "backend/services/copyright-notices/email-correspondence-rejection.mts",
-      "category": "for-update"
     },
     {
       "key": "98b41277aefce97389de2ab53b041404#1",
@@ -982,11 +907,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "bc21b7ec6aff28bb05165c5e42bb8eb5#1",
-      "file": "backend/services/copyright-notices/email-correspondence-admission.mts",
-      "category": "for-update"
-    },
-    {
       "key": "bcd0d3f0652a395ed6682211b109dd2a#1",
       "file": "backend/services/posts/image-publication-state.mts",
       "category": "for-update"
@@ -1072,11 +992,6 @@
       "category": "for-update"
     },
     {
-      "key": "ce1b42a4bd27efd1effe398660fefdb0#1",
-      "file": "backend/services/copyright-notices/retention-case-purge-pointers.mts",
-      "category": "for-update"
-    },
-    {
       "key": "ced624a3c061c56babbacbbe429a91de#1",
       "file": "backend/services/copyright-notices/case-write-lock.mts",
       "category": "for-update"
@@ -1094,11 +1009,6 @@
     {
       "key": "d1789cd47cc043c8d2cb3b3bf9e05baa#1",
       "file": "backend/services/topic-recommendations/get-locked-topic-recommendation-approval.mts",
-      "category": "for-update"
-    },
-    {
-      "key": "d1a7f563768e60b612d0235c05214984#1",
-      "file": "backend/services/copyright-notices/jurisdiction-policy.mts",
       "category": "for-update"
     },
     {
@@ -1242,11 +1152,6 @@
       "category": "skip-locked"
     },
     {
-      "key": "ea3b5f49354fc81344121232191a1297#1",
-      "file": "backend/services/copyright-notices/submissions.mts",
-      "category": "for-update"
-    },
-    {
       "key": "ed136303963ed00c32aa57f71028581b#1",
       "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
       "category": "for-update"
@@ -1315,11 +1220,6 @@
       "key": "fa16aecffdb62cd3add229e3e64ad694#1",
       "file": "backend/services/data-retention/cleanup-operational-tombstone-candidates.mts",
       "category": "skip-locked"
-    },
-    {
-      "key": "fdf5caf8b5828d7e6cdf095ddbdb1e0a#1",
-      "file": "backend/services/copyright-notices/counter-notice-reviews.mts",
-      "category": "for-update"
     },
     {
       "key": "fe678c01499ed70bbcbc7c0c446a0662#1",
