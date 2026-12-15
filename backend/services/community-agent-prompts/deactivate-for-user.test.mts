@@ -1,9 +1,12 @@
-import { it, expect, describe, beforeAll } from 'vitest'
+import { it, expect, describe, beforeAll, onTestFinished } from 'vitest'
 import {
   createTestUser,
+  getCommunityAgentPromptChangeRowsForTest,
   insertTestCommunity,
   insertTestCommunityAgentPrompt,
 } from '@voucha/test-helpers'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { communityAgentPromptsConfig } from './config.mts'
 import { deactivateCommunityPromptsForUser } from './deactivate-for-user.mts'
 import { getCommunityAgentPrompt } from './get.mts'
 import type { PrivateUser } from '@services/users/types'
@@ -15,12 +18,14 @@ describe('deactivate-for-user', () => {
   let community: Community
 
   beforeAll(async () => {
+    await communityAgentPromptsConfig.waitForInitialization()
+    await communityAgentPromptsConfig.close()
     user = await createTestUser()
     community = await insertTestCommunity({ createdById: user.id })
   })
 
   describe('deactivateCommunityPromptsForUser', () => {
-    it('deactivates all allocated prompts for user in community', async () => {
+    it('deactivates and audits every allocated prompt across pages', async () => {
       const [p1, p2] = await Promise.all([
         insertTestCommunityAgentPrompt({
           communityId: community.id,
@@ -34,7 +39,17 @@ describe('deactivate-for-user', () => {
         }),
       ])
 
+      onTestFinished(
+        overrideDynamicConfigFieldsForTest(communityAgentPromptsConfig, {
+          prompts_per_user_per_community: 1,
+        }),
+      )
       await deactivateCommunityPromptsForUser(user.id, user.id, community.id)
+
+      for (const prompt of [p1, p2]) {
+        const changes = await getCommunityAgentPromptChangeRowsForTest(prompt.id)
+        expect(changes.map(change => change.revision_type)).toEqual(['deactivated'])
+      }
 
       const [r1, r2] = await Promise.all([
         getCommunityAgentPrompt(p1.id),

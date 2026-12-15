@@ -1,9 +1,10 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, createAsyncGeneratorFromCursor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import {
   recordCommunityAgentPromptChanges,
   snapshotCommunityAgentPrompt,
 } from '@services/community-agent-prompt-audit'
+import { getCommunityAgentPromptLimit } from './config.mts'
 import type { CommunityAgentPrompt } from './types.mts'
 
 /**
@@ -21,8 +22,9 @@ export async function deactivateCommunityPromptsForUser(
   // preventing replica-lag from causing a missed deactivation.
   await using query = await beginTransaction()
 
-  // no-mistakes-disable-next-line postgres-bounded-statements -- prompts_per_user_per_community (hard max 100) is a best-effort admission cap; concurrent overshoot accepted per lock scope. The cap applies to the community and creator pair, so the read keeps the complete audit set.
-  const { rows } = await query<CommunityAgentPrompt>(
+  // Concurrent admissions can exceed the limit. Use it only as a page size.
+  const rows: CommunityAgentPrompt[] = []
+  for await (const prompt of createAsyncGeneratorFromCursor<CommunityAgentPrompt>(
     sql`/* deactivateCommunityPromptsForUser */
       SELECT
         cap.id,
@@ -46,8 +48,12 @@ export async function deactivateCommunityPromptsForUser(
         AND cap.is_slot_allocated = true
         AND cap.deleted_at IS NULL
         AND ap.deleted_at IS NULL
+      ORDER BY cap.id
       `,
-  )
+    { client: query.client, batchSize: getCommunityAgentPromptLimit() },
+  )) {
+    rows.push(prompt)
+  }
 
   if (rows.length === 0) {
     await query.commit()
@@ -55,7 +61,7 @@ export async function deactivateCommunityPromptsForUser(
   }
   await query(
     sql`/* deactivateCommunityPromptsForUser */
-      -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by idx_community_agent_prompts__community_creator_id; a LIMIT would leave stale rows. prompts_per_user_per_community (hard max 100) applies to the community and creator pair.
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- complete-set write scoped by idx_community_agent_prompts__community_creator_id; a LIMIT would leave stale rows. Concurrent admissions can exceed the creator’s slot limit, so release every allocated slot in this community atomically.
       UPDATE community_agent_prompts
       SET is_slot_allocated = false,
           activated_at = NULL,
