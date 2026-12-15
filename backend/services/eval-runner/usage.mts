@@ -45,13 +45,20 @@ async function postCharges(job: EvalJob, record: UsageWriter, query: QueryExecut
   /* oxlint-enable no-await-in-loop */
 }
 
-export async function flushUsage(job: EvalJob, record: UsageWriter = recordAiUsage) {
+export async function flushUsage(
+  job: EvalJob,
+  record: UsageWriter = recordAiUsage,
+  mode: 'checkpoint' | 'charges-only' = 'checkpoint',
+) {
   const p = job.progress
   if (!p.pendingUsage?.length) return true
-  const cleared = { ...job, progress: { ...p, pendingUsage: undefined } }
   await using query = await beginTransaction()
-  const saved = await checkpointEvalJob(cleared, 600, { query })
-  if (!saved && !(await evalRequesterDeleted(job, query))) return false
+  let saved = false
+  if (mode === 'checkpoint') {
+    const cleared = { ...job, progress: { ...p, pendingUsage: undefined } }
+    saved = await checkpointEvalJob(cleared, 600, { query })
+    if (!saved && !(await evalRequesterDeleted(job, query))) return false
+  }
   await postCharges(job, record, query)
   await query.commit()
   p.pendingUsage = undefined
@@ -82,9 +89,7 @@ export async function checkpointPaidAttempt(
   if (source === 'synchronous' || (await evalRequesterDeleted(job))) {
     // A failed insert rolls back the whole receipt and propagates the error.
     // Without a saved checkpoint the job cannot retry these charges.
-    await using query = await beginTransaction()
-    await postCharges(job, record, query)
-    await query.commit()
+    await flushUsage(job, record, 'charges-only')
     await settle?.()
   }
   return false
