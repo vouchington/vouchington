@@ -16,13 +16,7 @@ interface BufferedAnalyticsRecord {
   toJSON(): AnalyticsTableRegistry[AnalyticsTableName]
 }
 
-// A server can retain its emitter across a module reset. Every copy of flush() must
-// see the same buffered and in-flight writes for a given directory.
-type LocalWriters = Map<string, JsonlPartitionWriter<BufferedAnalyticsRecord>>
-const writersKey = Symbol.for('voucha.analytics.local.writers')
-const state = globalThis as typeof globalThis & { [writersKey]?: LocalWriters }
-state[writersKey] ??= new Map()
-const writers = state[writersKey]
+const writers = new Map<string, JsonlPartitionWriter<BufferedAnalyticsRecord>>()
 
 function getWriter(directory: string): JsonlPartitionWriter<BufferedAnalyticsRecord> {
   let writer = writers.get(directory)

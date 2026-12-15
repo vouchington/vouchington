@@ -1,3 +1,4 @@
+import '../data-stores/analytics/flush.mts'
 import supertest from 'supertest'
 import fn, { createApiRequestGuardedListener } from '../../api/app.mts'
 import '../../api/index.mts'
