@@ -75,7 +75,8 @@ export function listRedactedModerationAppeals(
       appellant: _a,
       has_ai_draft: _ha,
       has_draft: _hd,
+      public_response,
       ...rest
-    }) => rest,
+    }) => ({ ...rest, public_response: rest.sent_at ? public_response : null }),
   )
 }

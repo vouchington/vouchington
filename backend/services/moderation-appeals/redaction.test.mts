@@ -165,6 +165,13 @@ describe('listRedactedModerationAppeals', () => {
     }
   })
 
+  it('hides an approved response until delivery', () => {
+    const [row] = listRedactedModerationAppeals([
+      makeSummary({ approved_at: new Date(), sent_at: null, public_response: 'Approved draft' }),
+    ])
+    expect(row!.public_response).toBeNull()
+  })
+
   it('keeps the public fields, including a sent response', () => {
     const [row] = listRedactedModerationAppeals([
       makeSummary({ sent_at: new Date(), public_response: 'Final public response' }),
