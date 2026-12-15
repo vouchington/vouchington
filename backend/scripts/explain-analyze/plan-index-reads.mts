@@ -1,13 +1,33 @@
 import { extractQueryName } from '@voucha/test-helpers/explain-analyze'
 import type { ExplainResult, PlanNode } from '@vouchington/explain-plan'
-import type { PlanExpectation } from './plan-expectations.mts'
 import { baseRelationName } from './plan-nodes.mts'
+
+export interface BoundedIndexRead {
+  kind: 'boundedIndexRead'
+  relation: string
+  index: string
+  alternateIndex?: string
+  indexLeaves?: readonly string[]
+  sessionPage?: { source: 'active' | 'selected'; updateLeaves?: readonly string[] }
+  keyedWrite?: { name: string; operation: 'Insert' | 'Update' }
+  /** These statements must probe the index in every mode. Siblings must omit the relation. */
+  lookupQueries?: readonly [string, ...string[]]
+  viewerAliasWalk?: true
+  deleteByUuidPage?: string
+  lockedPage?: { name: string; index: string; keys: readonly string[] }
+  cutoffPage?: 'first' | 'continuation' | 'locked'
+  mergedPage?: { after: string; branches: number }
+  limitedProbe?: true
+  keys: readonly string[]
+  /** A nonunique prefix needs a direct Limit and, for later pages, an indexed seek. */
+  page?: 'first' | { after: readonly [string, ...string[]] }
+}
 
 /** Return the scans to check, or null for a verified sibling or single-row insert. */
 export function indexReadsToCheck(
   result: ExplainResult,
   nodes: readonly PlanNode[],
-  expectation: Extract<PlanExpectation, { kind: 'boundedIndexRead' }>,
+  expectation: BoundedIndexRead,
 ): readonly PlanNode[] | null {
   const { relation, index } = expectation
   const reads = nodes.filter(node => baseRelationName(node) === relation)

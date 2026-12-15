@@ -1,3 +1,4 @@
+import { sessionById } from '../session-indexes.mts'
 import assert from 'node:assert/strict'
 import { v7 } from 'uuid'
 import { beginTransaction } from '@data-stores/psql'
@@ -32,6 +33,7 @@ export async function runBlueskyAuthoritySnapshotScenario(): Promise<void> {
     expectations: [
       { kind: 'maxProcessedRows', relation: 'users', max: 2 },
       { kind: 'maxProcessedRows', relation: 'user_sessions', max: 2 },
+      await sessionById('readSessionDeviceAuthority'),
       { kind: 'maxProcessedRows', relation: 'bluesky_link_authorizations', max: 2 },
       { kind: 'maxProcessedRows', relation: 'user_suspensions', max: 2 },
     ],

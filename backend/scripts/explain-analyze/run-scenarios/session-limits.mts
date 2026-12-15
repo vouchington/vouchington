@@ -1,3 +1,4 @@
+import { sessionLimitIndexes } from '../session-indexes.mts'
 import { beginTransaction } from '@data-stores/psql'
 import { registerAuthenticatedSession } from '@services/jwt-session/user-sessions'
 import { listActiveUserSessions } from '@services/jwt-session/list-active-user-sessions'
@@ -11,6 +12,7 @@ import { seedUuid } from '../seed-data/common.mts'
 import { SESSION_LIMIT_ACTIVE_COUNT, SESSION_LIMIT_USER_ID } from '../seed-data/session-limits.mts'
 
 export async function runSessionLimitScenarios(): Promise<void> {
+  const indexes = await sessionLimitIndexes()
   const scenarios = [
     { name: 'hasAuthenticatedSession', max: 1, existing: true },
     { name: 'hasAuthenticatedSession', max: 1, existing: false },
@@ -26,7 +28,7 @@ export async function runSessionLimitScenarios(): Promise<void> {
     const label = `session-limit-${name}${missingProbe ? '-missing' : ''}`
     registerScenarioContract(label, {
       allowEmptyResult: missingProbe,
-      expectations: [{ kind: 'maxProcessedRows', relation: 'user_sessions', max }],
+      expectations: [{ kind: 'maxProcessedRows', relation: 'user_sessions', max }, indexes[name]],
     })
     await runAndCapture(
       label,
@@ -55,6 +57,7 @@ export async function runSessionLimitScenarios(): Promise<void> {
         relation: 'user_sessions',
         max: 3 * SESSION_LIMIT_ACTIVE_COUNT,
       },
+      indexes.all,
     ],
   })
   await runAndCapture(
@@ -77,6 +80,7 @@ export async function runSessionLimitScenarios(): Promise<void> {
         relation: 'user_sessions',
         max: 2 * SESSION_LIMIT_ACTIVE_COUNT,
       },
+      indexes.other,
     ],
   })
   await runAndCapture(
@@ -94,6 +98,7 @@ export async function runSessionLimitScenarios(): Promise<void> {
 
   // Hydrate only the default page and its lookahead, even with a generic plan.
   const activePageExpectations = [
+    indexes.list,
     { kind: 'maxProcessedRows', relation: 'user_sessions', max: SESSION_LIMIT_ACTIVE_COUNT },
     { kind: 'maxProcessedRows', relation: 'user_agent_strings', max: 26 },
   ] as const
