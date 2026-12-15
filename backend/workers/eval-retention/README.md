@@ -2,26 +2,32 @@
 
 Publication commits the terminal run, its arms and attempts, and consumption of the pending
 request together. The dedicated `eval-retention` queue activates one sweep at a time across
-worker replicas. The schedule starts a sweep every 15 minutes, including when both eval gates
-are off. Each job walks a fixed UUID range, with its cursor in the job data. The
+worker replicas and isolates sustained retention work from interactive eval jobs. The schedule
+starts a sweep every 15 minutes, including when both eval gates are off. Each traversal walks
+a fixed UUID range, with its cursor in the job data. The
 `evals.retirement_set_page_size` setting caps the number of sets checked per scan page.
 
-The sweep hides the oldest run outside `evals.runs_per_set` and yields between SQL pages.
+Each traversal visits an eligible set once, hides its oldest excess run when no retirement is already
+pending, and drains a single page. It then advances to the next set. A productive traversal starts
+a new pass with a fresh upper bound. A pass with zero deletes finishes.
 Each delivery deletes up to `evals.retirement_attempt_page_size` attempts (default 500,
 maximum 1,000), one empty arm, or one empty run. A full-size run holds up to ten arms of
 30,000 attempts each. At the default page size, it takes 600 attempt pages, ten empty-arm
 deletions, and one run deletion. A cap increase changes which runs can start retirement.
 A run already hidden by retirement drains to completion.
 
-A cap reduction reaches idle sets on the next sweep, within 15 minutes plus queue and
-traversal delay. Failed or lost jobs are recovered by the next sweep. Publication creates
+A cap reduction first reaches idle sets on the next sweep, within 15 minutes plus queue and
+scan time. Each later traversal can remove another page from each affected set. A full-size run
+therefore needs 611 productive visits at the default page size, and multiple excess runs need
+the sum of their page counts. An earlier set contributes one page per traversal regardless of
+its backlog. Failed or lost jobs are recovered by the next sweep. Publication creates
 the entire run in one transaction, and no process appends to a published run. The retirement
 marker is permanent and concurrent deletes can only shrink the eligible rows. This lets
 the sweep use conditional writes at READ COMMITTED without explicit row or advisory locks.
 
-| Failure mode                                | Observable state                                                   | Recovery                                        | Replay guarantee                           |
-| ------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------- | ------------------------------------------ |
-| A delivery stops after hiding a run         | History omits the run and PostgreSQL retains the retirement marker | The next delivery or sweep finds the marker     | Cleanup only touches hidden runs           |
-| A delete commits before the cursor is saved | The deleted rows are absent                                        | Read the next page or empty parent              | Parent deletes still require zero children |
-| The set is deleted concurrently             | Its history is gone                                                | Finish draining that set and advance the cursor | A replay cannot recreate history           |
-| Queue data is lost                          | Excess or partially drained runs remain in PostgreSQL              | The next schedule starts a fresh traversal      | Previously completed pages stay deleted    |
+| Failure mode                                | Observable state                                                   | Recovery                                    | Replay guarantee                           |
+| ------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------- | ------------------------------------------ |
+| A delivery stops after hiding a run         | History omits the run and PostgreSQL retains the retirement marker | The next delivery or sweep finds the marker | Cleanup only touches hidden runs           |
+| A delete commits before the cursor is saved | The deleted rows are absent                                        | Read the next page or empty parent          | Parent deletes still require zero children |
+| The set is deleted concurrently             | Its history is gone                                                | Advance the cursor past that set            | A replay cannot recreate history           |
+| Queue data is lost                          | Excess or partially drained runs remain in PostgreSQL              | The next schedule starts a fresh traversal  | Previously completed pages stay deleted    |

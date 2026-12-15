@@ -45,7 +45,9 @@ CREATE TABLE eval_runs (
     REFERENCES classifier_prompt_versions (id) ON DELETE RESTRICT,
   CONSTRAINT fk_eval_runs__currency FOREIGN KEY (currency_code) REFERENCES currencies (code) ON DELETE RESTRICT
 );
-CREATE INDEX idx_eval_runs__history ON eval_runs (eval_set_id, retirement_started_at, id DESC);
+CREATE INDEX idx_eval_runs__history ON eval_runs (eval_set_id, id DESC) WHERE retirement_started_at IS NULL;
+CREATE INDEX idx_eval_runs__retiring ON eval_runs (eval_set_id, retirement_started_at, id DESC)
+  WHERE retirement_started_at IS NOT NULL;
 CREATE INDEX idx_eval_runs__set_classifier ON eval_runs (eval_set_id, classifier_id);
 CREATE INDEX idx_eval_runs__community ON eval_runs (community_id);
 CREATE INDEX idx_eval_runs__requester ON eval_runs (requested_by_id);

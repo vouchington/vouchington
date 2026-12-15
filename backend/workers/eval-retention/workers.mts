@@ -20,28 +20,34 @@ export async function processEvalRetentionSweep(
 ) {
   if (job.name !== RETIRE_EVAL_RUNS_JOB) throw new Error('Unknown eval retention job')
   await evalConfig.waitForInitialization()
-  const { after = FIRST_SET, before = getMinUuidv7ForDate(new Date()), evalSetId } = job.data
+  const { after = FIRST_SET, before = getMinUuidv7ForDate(new Date()), madeProgress } = job.data
   return processRetainedSweep(job, async save => {
-    if (evalSetId) {
-      const runId = await startEvalRunRetirement(evalSetId)
-      if (runId) {
-        const progress = await deleteRetiredEvalRunPage(runId)
-        if (progress.attempts || progress.arms || progress.runs) return { hasMore: true }
-      }
-      // Another deletion may have removed the selected run. Revisit any remaining work next sweep.
-      await save({ after, before })
-      return { hasMore: true }
-    }
-
     const {
       setIds: [first],
       next,
     } = await listEvalRetentionPage(after, before)
     const cursor = first ?? next
-    if (!cursor) return { hasMore: false }
-    await save({ after: cursor, before, ...(first ? { evalSetId: first } : {}) })
+    if (!cursor) {
+      // Start another traversal only after a productive pass. Its fresh bound includes new sets.
+      if (madeProgress) await save({})
+      return { hasMore: madeProgress === true }
+    }
+
+    const progressed = first !== undefined && (await retireSetPage(first))
+    await save({
+      after: cursor,
+      before,
+      ...(madeProgress || progressed ? { madeProgress: true } : {}),
+    })
     return { hasMore: true }
   })
+}
+
+async function retireSetPage(evalSetId: string): Promise<boolean> {
+  const runId = await startEvalRunRetirement(evalSetId)
+  if (!runId) return false
+  const { attempts, arms, runs } = await deleteRetiredEvalRunPage(runId)
+  return attempts + arms + runs > 0
 }
 
 export function createEvalRetentionWorker() {

@@ -10,5 +10,5 @@ export const RETIRE_EVAL_RUNS_OPTIONS = {
 export interface EvalRetentionData {
   after?: string
   before?: string
-  evalSetId?: string
+  madeProgress?: true
 }
