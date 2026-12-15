@@ -20,18 +20,20 @@ export function copyrightOperationalPageStatement(
   batchSize: number,
   recordIds?: readonly string[],
 ): SQLStatement {
-  const statement: SQLStatement =
-    kind === 'guest_capabilities'
-      ? sql`/* scanCopyrightOperationalRetentionPage */ SELECT id FROM copyright_notice_guest_capabilities WHERE `
-      : sql`/* scanCopyrightUnreviewedEmailOutputs */
-        SELECT id FROM copyright_notice_email_intake_recommendation_identities
-        WHERE structured_output_ciphertext IS NOT NULL AND NOT is_retained_for_review AND `
-  statement.append(sql`id > COALESCE(${after}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
-      AND id < LEAST(${upperBound}::uuid, ${cutoffId}::uuid)`)
-  if (recordIds !== undefined) statement.append(sql` AND id = ANY(${recordIds}::uuid[])`)
-  statement.append(sql`
+  const page = sql`id > COALESCE(${after}::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
+      AND id < LEAST(${upperBound}::uuid, ${cutoffId}::uuid)`
+  if (recordIds !== undefined) page.append(sql` AND id = ANY(${recordIds}::uuid[])`)
+  page.append(sql`
       ORDER BY id LIMIT ${batchSize}`)
-  return statement
+  if (kind === 'guest_capabilities')
+    return sql`/* scanCopyrightOperationalRetentionPage */ SELECT id FROM copyright_notice_guest_capabilities WHERE `.append(
+      page,
+    )
+  return sql`/* scanCopyrightUnreviewedEmailOutputs */
+        SELECT id FROM copyright_notice_email_intake_recommendation_identities
+        WHERE structured_output_ciphertext IS NOT NULL AND NOT is_retained_for_review AND `.append(
+    page,
+  )
 }
 
 async function sweepPage(
