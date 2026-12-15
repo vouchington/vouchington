@@ -47,7 +47,14 @@ function goldenCase(fixture: ClassifierGoldenFixture, suite: keyof typeof setIds
       body: fixture.state,
       ...(rss ? { rss_media_type: 'article' } : {}),
     },
-    candidate_snapshot: candidates.map(({ key, title }) => ({ key, title, body: '' })),
+    candidate_snapshot: candidates.map(({ key, title, name }) => ({
+      key,
+      title,
+      body: '',
+      ...(suite === 'autotagger-agent'
+        ? {}
+        : { acceptableBands: fixture.expected[name]!.acceptableBands }),
+    })),
     expected_labels: positive.map(({ key }) => key),
     priority: highImpact ? 'high' : post ? 'medium' : 'low',
   }

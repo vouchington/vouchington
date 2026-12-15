@@ -48,8 +48,8 @@ export function gradeClassifierOutput(
   }
 
   const expected = new Set(snapshot.expected_labels)
-  const candidateIds = new Map(
-    snapshot.candidate_snapshot.map(candidate => [candidate.key, candidate.candidateId]),
+  const candidates = new Map(
+    snapshot.candidate_snapshot.map(candidate => [candidate.key, candidate]),
   )
   const selected: string[] = []
   const rejected: string[] = []
@@ -58,9 +58,12 @@ export function gradeClassifierOutput(
   const unexpected: string[] = []
 
   for (const [key, score] of Object.entries(candidate_scores)) {
-    const { lower, upper } = boundsForCandidate(bounds, key, candidateIds.get(key))
+    const { lower, upper } = boundsForCandidate(bounds, key, candidates.get(key)?.candidateId)
     const isExpected = expected.has(key)
-    if (score > upper) {
+    const bands = candidates.get(key)?.acceptableBands
+    // An edited binary label supersedes the original golden's polarity.
+    const golden = bands?.includes('at-or-above-upper') === isExpected ? bands : undefined
+    if (golden ? score >= upper : score > upper) {
       selected.push(key)
       if (!isExpected) unexpected.push(key)
     } else if (score < lower) {
@@ -68,6 +71,7 @@ export function gradeClassifierOutput(
       if (isExpected) missed.push(key)
     } else {
       neutral.push(key)
+      if (golden?.includes('between')) continue
       if (isExpected) missed.push(key)
       else unexpected.push(key)
     }
