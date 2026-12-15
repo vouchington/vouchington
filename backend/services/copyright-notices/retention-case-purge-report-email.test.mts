@@ -24,8 +24,10 @@ import {
 import { recordEuCopyrightSupervisedComplaint } from './eu-supervised-complaint.mts'
 import { readCopyrightCaseGlobalReportCoveragePage } from './retention-case-purge-report-coverage.mts'
 import { deleteCopyrightCaseEmailThreadLinkPage } from './retention-case-purge-email-links.mts'
-import { verifyCopyrightCaseReportCoveragePage } from './retention-case-purge-coverage.mts'
-import type { CopyrightCasePurgeState } from '../../queues/psql/types.mts'
+import {
+  type CopyrightCaseCoverageCursor,
+  verifyCopyrightCaseReportCoveragePage,
+} from './retention-case-purge-coverage.mts'
 
 describe('copyright case report coverage', () => {
   useCopyrightIntakeEnvironment()
@@ -36,16 +38,13 @@ describe('copyright case report coverage', () => {
       decidedAt: new Date(period.start.getTime() + 86_400_000),
     })
     await publishCopyrightCaseReportPeriod(period, new Date('2000-01-01T00:00:00Z'))
-    const data: CopyrightCasePurgeState = {
-      noticeId: scene.noticeId,
-      phase: 'coverage',
-      phaseIndex: 2,
-      afterId: null,
-    }
+    const cursor: CopyrightCaseCoverageCursor = { phaseIndex: 2, afterId: null }
     await using before = await beginTransaction()
-    expect(await verifyCopyrightCaseReportCoveragePage(before, data, 'eu_dsa', 1)).toEqual({
-      data,
-      hasMore: false,
+    expect(
+      await verifyCopyrightCaseReportCoveragePage(before, scene.noticeId, 'eu_dsa', cursor, 1),
+    ).toEqual({
+      next: cursor,
+      covered: false,
     })
     for (const family of ['receipts', 'decisions'] as const) {
       expect(
@@ -58,9 +57,11 @@ describe('copyright case report coverage', () => {
       new Date('2300-01-01T00:00:00Z'),
     )
     await using after = await beginTransaction()
-    expect(await verifyCopyrightCaseReportCoveragePage(after, data, 'eu_dsa', 1)).toEqual({
-      data: { ...data, phaseIndex: 3 },
-      hasMore: true,
+    expect(
+      await verifyCopyrightCaseReportCoveragePage(after, scene.noticeId, 'eu_dsa', cursor, 1),
+    ).toEqual({
+      next: { phaseIndex: 3, afterId: null },
+      covered: true,
     })
     for (const family of ['receipts', 'decisions'] as const) {
       const page = await readEuCopyrightReportCoveragePage(after, scene.noticeId, family, null, 1)

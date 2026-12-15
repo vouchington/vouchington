@@ -14,10 +14,6 @@ export async function admitCopyrightSubmissionGuidanceRuns(
     INSERT INTO copyright_notice_submission_guidance (copyright_notice_submission_id)
     SELECT submission.id FROM copyright_notice_submissions submission
     WHERE submission.id = ANY(${submissionIds}::uuid[]) AND submission.kind IN ('counter_notice', 'court_or_ccb_hold')
-      AND NOT EXISTS (
-        SELECT 1 FROM copyright_notices erased
-        WHERE erased.id = submission.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL
-      )
     ORDER BY submission.id ASC NULLS LAST
     ON CONFLICT (copyright_notice_submission_id)
       WHERE completed_at IS NULL AND failed_at IS NULL AND expired_at IS NULL DO NOTHING

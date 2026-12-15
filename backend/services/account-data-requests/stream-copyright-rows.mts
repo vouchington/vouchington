@@ -1,13 +1,9 @@
 import { decryptSecret } from '@modules/token-secrets'
 
-/** Written into an export cell whose plaintext the case's evidence erasure removed. */
-const EXPORT_COPYRIGHT_ERASED_TEXT = '[erased by the retention policy]'
-
 export type FiledNoticeRow = {
   notice_id: string
   received_at: Date
   jurisdiction: string
-  erased_by_retention_at: Date | null
   claimant_display_name: string
   claimant_contact_ciphertext: string
   work_description: string
@@ -36,9 +32,6 @@ export type CounterNoticeBody = {
 /**
  * One row of `copyright-notices-filed.csv`. These purposes mirror `copyrightFormSecretPurpose` and
  * `copyrightSubmissionPurpose`; a decrypt failure throws, so a record is never silently omitted.
- * Plaintext columns read as an explicit marker once the case has an evidence-erased marker;
- * ciphertext columns always decrypt. The row keeps the same columns either way, because the CSV
- * header comes from the first row.
  */
 export function filedNoticeExportRow(row: FiledNoticeRow): Record<string, unknown> {
   const purpose = `copyright-form:${row.idempotency_key}`
@@ -49,13 +42,9 @@ export function filedNoticeExportRow(row: FiledNoticeRow): Record<string, unknow
     notice_id: row.notice_id,
     received_at: row.received_at,
     jurisdiction: row.jurisdiction,
-    claimant_display_name:
-      row.erased_by_retention_at !== null
-        ? EXPORT_COPYRIGHT_ERASED_TEXT
-        : row.claimant_display_name,
+    claimant_display_name: row.claimant_display_name,
     claimant_contact: decryptSecret(row.claimant_contact_ciphertext, purpose),
-    work_description:
-      row.erased_by_retention_at !== null ? EXPORT_COPYRIGHT_ERASED_TEXT : row.work_description,
+    work_description: row.work_description,
     has_good_faith_belief: row.has_good_faith_belief,
     has_accuracy_authority_under_penalty_of_perjury:
       row.has_accuracy_authority_under_penalty_of_perjury,

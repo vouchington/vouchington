@@ -26,30 +26,14 @@ export const COPYRIGHT_CASE_CHILD_BLOCKERS: Readonly<Record<string, string>> = {
      FROM copyright_notice_submissions submission
      WHERE submission.id = child.copyright_notice_submission_id)
     AND NOT EXISTS (SELECT 1 FROM copyright_notice_form_intake_reviews review
-      WHERE review.copyright_notice_form_intake_id = child.id)
-    AND EXISTS (SELECT 1 FROM copyright_notices notice
-      WHERE notice.id = child.copyright_notice_id
-        AND (notice.evidence_erased_at IS NULL
-          OR uuid_extract_timestamp(child.id) > notice.evidence_erased_at))`,
-  copyright_territorial_redress_requests: `child.staff_disposition IS NULL
-    AND EXISTS (SELECT 1 FROM copyright_notices notice
-      WHERE notice.id = child.copyright_notice_id
-        AND (notice.evidence_erased_at IS NULL
-          OR uuid_extract_timestamp(child.id) > notice.evidence_erased_at))`,
+      WHERE review.copyright_notice_form_intake_id = child.id)`,
+  copyright_territorial_redress_requests: `child.staff_disposition IS NULL`,
   copyright_eu_dispute_settlement_referrals: `
     NOT EXISTS (SELECT 1 FROM copyright_eu_dispute_settlement_outcomes outcome
-      WHERE outcome.copyright_eu_dispute_settlement_referral_id = child.id)
-    AND EXISTS (SELECT 1 FROM copyright_notices notice
-      WHERE notice.id = child.copyright_notice_id
-        AND (notice.evidence_erased_at IS NULL
-          OR uuid_extract_timestamp(child.id) > notice.evidence_erased_at))`,
+      WHERE outcome.copyright_eu_dispute_settlement_referral_id = child.id)`,
   copyright_notice_email_intakes: `child.link_kind = 'thread'
     AND child.correspondence_action = 'pending'
-    AND child.review_decision IS NULL
-    AND EXISTS (SELECT 1 FROM copyright_notices notice
-      WHERE notice.id = child.copyright_notice_id
-        AND (notice.evidence_erased_at IS NULL
-          OR uuid_extract_timestamp(child.id) > notice.evidence_erased_at))`,
+    AND child.review_decision IS NULL`,
   copyright_notice_submissions: `(
     (child.kind = 'notice' AND child.source_kind = 'staff'
       AND child.current_assessment_identity_id IS NULL)
@@ -64,8 +48,5 @@ export const COPYRIGHT_CASE_CHILD_BLOCKERS: Readonly<Record<string, string>> = {
       NOT EXISTS (SELECT 1 FROM copyright_notice_legal_hold_assessments assessment
         WHERE assessment.copyright_notice_submission_id = child.id)
     ))
-  ) AND EXISTS (SELECT 1 FROM copyright_notices notice
-    WHERE notice.id = child.copyright_notice_id
-      AND (child.kind = 'court_or_ccb_hold' OR notice.evidence_erased_at IS NULL
-        OR uuid_extract_timestamp(child.id) > notice.evidence_erased_at))`,
+  )`,
 }

@@ -21,13 +21,7 @@ export async function promoteCopyrightEmailIntake(
     throwIfCopyrightEmailThreadWriteConflict(err)
     throw err
   })
-  if (!admitted.evidenceErased) {
-    try {
-      await assessAndEnforceCopyrightEmailIntake(input, admitted)
-    } catch (err) {
-      if (!admitted.isDuplicate || !isErasedCaseConflict(err)) throw err
-    }
-  }
+  await assessAndEnforceCopyrightEmailIntake(input, admitted)
   return { noticeId: admitted.noticeId, submissionId: admitted.submissionId }
 }
 
@@ -37,13 +31,4 @@ async function assessAndEnforceCopyrightEmailIntake(
 ): Promise<void> {
   const assessment = await getOrCreateEmailAssessment(input.currentUser, admitted)
   await enforceCopyrightAssessment(assessment.id)
-}
-
-function isErasedCaseConflict(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    (error as { status?: unknown }).status === 410 &&
-    (error as { message?: unknown }).message === 'Copyright case evidence was erased'
-  )
 }

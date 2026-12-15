@@ -51,7 +51,7 @@ export async function rejectCopyrightEmailCorrespondence(input: {
   const { rows: notices } = await transaction(sql`
     /* rejectCopyrightEmailCorrespondence:lockNotice */
     SELECT id FROM copyright_notices
-    WHERE id = ${owners[0].copyright_notice_id} AND evidence_erased_at IS NULL FOR UPDATE
+    WHERE id = ${owners[0].copyright_notice_id} FOR UPDATE
   `)
   assertEmailReviewSource(
     notices[0],

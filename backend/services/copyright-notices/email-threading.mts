@@ -31,7 +31,6 @@ export async function matchCopyrightEmailReply(
     WHERE intake.id = ${intakeId} AND intake.copyright_notice_id IS NULL
       AND intake.erased_at IS NULL AND intake.raw_storage_object_id IS NOT NULL
       AND intake.review_decision IS NULL AND notice.id = ${match.noticeId}
-      AND notice.evidence_erased_at IS NULL
   `)
   if (!rowCount) return null
   await transaction.commit()

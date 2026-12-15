@@ -10,12 +10,7 @@ export function copyrightEmailThreadChangedError(cause?: unknown) {
 
 /** An association or decision raced another legal update. */
 export function throwIfCopyrightEmailThreadWriteConflict(err: unknown): void {
-  const failure = err as { code?: string; message?: string } | null
-  if (
-    failure?.code === '40001' ||
-    failure?.code === '40P01' ||
-    (failure?.code === '23514' &&
-      failure.message === 'erased copyright case cannot acquire an email intake')
-  )
+  const failure = err as { code?: string } | null
+  if (failure?.code === '40001' || failure?.code === '40P01')
     throw copyrightEmailThreadChangedError(err)
 }

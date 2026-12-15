@@ -1,5 +1,4 @@
 import type { TransactionQuery } from '@data-stores/psql/types'
-import type { CopyrightCasePurgeState } from '../../queues/psql/types.mts'
 import sql from 'sql-template-strings'
 import { COPYRIGHT_CASE_PURGE_PHASES } from './retention-case-purge-order.mts'
 import { COPYRIGHT_CASE_CHILD_BLOCKERS } from './retention-case-purge-blockers.mts'
@@ -27,7 +26,7 @@ async function runCopyrightCaseChildPage(
   query: TransactionQuery,
   noticeId: string,
   phaseIndex: number,
-  inputFrames: CopyrightCasePurgeState['childFrames'],
+  inputFrames: Frame[] | undefined,
   limit: number,
   verifyOnly: boolean,
 ): Promise<ChildPage> {
@@ -143,7 +142,7 @@ export async function deleteCopyrightCaseChildPage(
   query: TransactionQuery,
   noticeId: string,
   phaseIndex: number,
-  frames: CopyrightCasePurgeState['childFrames'],
+  frames: Frame[] | undefined,
   limit: number,
 ) {
   const page = await runCopyrightCaseChildPage(query, noticeId, phaseIndex, frames, limit, false)
@@ -158,7 +157,7 @@ export function verifyCopyrightCaseChildPage(
   query: TransactionQuery,
   noticeId: string,
   phaseIndex: number,
-  frames: CopyrightCasePurgeState['childFrames'],
+  frames: Frame[] | undefined,
   limit: number,
 ) {
   return runCopyrightCaseChildPage(query, noticeId, phaseIndex, frames, limit, true)

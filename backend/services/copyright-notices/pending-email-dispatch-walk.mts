@@ -10,8 +10,6 @@ export function buildPendingCopyrightEmailDispatchWalk(
       intake.parse_status = 'succeeded' AND intake.raw_storage_object_id IS NOT NULL
         AND intake.recommendation_completed_at IS NULL AND intake.erased_at IS NULL
         AND intake.is_awaiting_review
-        AND (SELECT erased.evidence_erased_at IS NOT NULL FROM copyright_notices erased
-          WHERE erased.id = intake.copyright_notice_id) IS NOT TRUE
         AS eligible
     FROM (
       SELECT id, parse_status, raw_storage_object_id, recommendation_completed_at,

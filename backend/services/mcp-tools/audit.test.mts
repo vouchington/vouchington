@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { beginTransaction, createTestUser } from '@voucha/test-helpers'
+import { createTestUser } from '@voucha/test-helpers'
 import { updateUserUsername } from '@voucha/test-helpers/entities/users'
 import { canonicalEntityId } from '@services/entity-references'
 import { createApiKey } from '@services/api-keys'
@@ -11,10 +11,7 @@ import {
 } from '@voucha/test-helpers/entities/mcp-call-audit'
 import { getOAuthResourceUrl } from '@services/oauth-authorization-server'
 import { issueTestOAuthTokensForClient } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
-import { createCopyrightReplayFixture } from '@voucha/test-helpers/copyright-route-replay-setup'
-import { markTestCopyrightNoticeErased } from '@voucha/test-helpers/copyright-email-manual-association'
 import { readTestCopyrightDecisionRationales } from '@voucha/test-helpers/copyright-mcp-audit'
-import { runWithCapturedQueries } from '../../data-stores/psql/query-capture.mts'
 import { createMcpCallAuditContext, recordMcpCallAudit, type McpCallAuditEvent } from './audit.mts'
 import { resolveCopyrightUserTargetsForAudit } from './copyright-audit-target.mts'
 import { ADMIN_MCP_SERVER_CONFIG, USER_MCP_SERVER_CONFIG } from './config.mts'
@@ -120,51 +117,6 @@ describe('recordMcpCallAudit', () => {
     expect(
       (await readTestCopyrightDecisionRationales(actor.id)).map(row => row.account_user_id),
     ).toEqual([target.id])
-  })
-
-  it('rejects or omits rationale after concurrent case erasure', async () => {
-    const { user, clientId } = await registerActor()
-    const fixture = await createCopyrightReplayFixture()
-    const context = createMcpCallAuditContext(ADMIN_MCP_SERVER_CONFIG, user.id, oauth(clientId))
-    await using erasure = await beginTransaction()
-    await markTestCopyrightNoticeErased(fixture.noticeId, erasure)
-    let conflict: unknown
-    let securityWritten!: () => void
-    const securityWrite = new Promise<void>(resolve => {
-      securityWritten = resolve
-    })
-    await runWithCapturedQueries(async ({ subscribe }) => {
-      const unsubscribe = subscribe(event => {
-        if (event.status === 'fulfilled' && event.text.includes('/* recordMcpCallAudit */'))
-          securityWritten()
-      })
-      try {
-        const audit = recordMcpCallAudit(context, [
-          {
-            jsonrpcMethod: 'tools/call',
-            toolName: 'replay_copyright_intent',
-            outcome: 'accepted',
-            copyrightRationale: 'Case reviewed before erasure committed',
-            copyrightTarget: { kind: 'notice', id: fixture.noticeId },
-          },
-        ])
-        await securityWrite
-        await erasure.commit()
-        await audit.catch((err: unknown) => {
-          conflict = err
-        })
-      } finally {
-        unsubscribe()
-      }
-    })
-    expect([
-      undefined,
-      expect.objectContaining({ status: 409, cause: expect.objectContaining({ code: '40001' }) }),
-    ]).toContainEqual(conflict)
-    expect((await readTestMcpCallAuditEvents(user.id)).map(event => event.outcome)).toEqual(
-      conflict ? [] : ['accepted'],
-    )
-    expect(await readTestCopyrightDecisionRationales(user.id)).toHaveLength(0)
   })
 
   it('stores one row per event in order under a single correlation id', async () => {

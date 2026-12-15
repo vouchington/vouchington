@@ -157,14 +157,7 @@ export async function recordMcpCallAudit(
          COALESCE(notice.id, form_intake.copyright_notice_id, submission.copyright_notice_id,
            hold_assessment.copyright_notice_id, repeat_incident.copyright_notice_id),
          email_intake.id, repeat_review.id, account_user.id
-       ) = 1
-         AND NOT EXISTS (SELECT 1 FROM copyright_notices erased
-           WHERE erased.id = COALESCE(
-             notice.id, form_intake.copyright_notice_id, submission.copyright_notice_id,
-             hold_assessment.copyright_notice_id, repeat_incident.copyright_notice_id)
-             AND erased.evidence_erased_at IS NOT NULL)
-         AND NOT EXISTS (SELECT 1 FROM copyright_notices erased
-           WHERE erased.id = email_intake.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL)`,
+       ) = 1`,
         [
           context.actorUserId,
           rationales.map(row => row.id),

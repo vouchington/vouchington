@@ -46,7 +46,6 @@ describe('copyright export rows', () => {
       notice_id: ids.notice_id,
       received_at: ids.received_at,
       jurisdiction: 'us_dmca',
-      erased_by_retention_at: null,
       claimant_display_name: 'Claimant Legal Name',
       claimant_contact_ciphertext: encryptSecret('1 Claimant Road', purpose),
       work_description: 'Original photograph',
@@ -72,19 +71,6 @@ describe('copyright export rows', () => {
       work_description: 'Original photograph',
       has_good_faith_belief: true,
       has_accuracy_authority_under_penalty_of_perjury: true,
-      electronic_signature: '/s/ Claimant',
-      claimant_targets: [{ postId: 'p' }],
-    })
-  })
-
-  it('marks plaintext columns of an evidence-erased case but still decrypts its ciphertext', () => {
-    const live = filedNoticeExportRow(filedRow())
-    const erased = filedNoticeExportRow(filedRow({ erased_by_retention_at: ids.received_at }))
-    expect(Object.keys(erased)).toEqual(Object.keys(live))
-    expect(erased).toMatchObject({
-      claimant_display_name: '[erased by the retention policy]',
-      work_description: '[erased by the retention policy]',
-      claimant_contact: '1 Claimant Road',
       electronic_signature: '/s/ Claimant',
       claimant_targets: [{ postId: 'p' }],
     })

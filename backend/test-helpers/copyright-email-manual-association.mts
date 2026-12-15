@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { createTestUser } from './index.mts'
 import { beginTransaction, read, write } from '@data-stores/psql'
-import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import type { PrivateUser } from '../services/users/types.mts'
 import { searchCopyrightNoticeAssociationTargets } from '../services/copyright-notices/association-search.mts'
@@ -86,25 +85,6 @@ export function insertCopyrightEmailManualAssociationEvent(
       copyright_notice_id, change_type, changed_by_id, copyright_notice_email_intake_id
     ) VALUES (${noticeId}, 'email_intake_manually_associated', ${actorId}, ${intakeId})
   `)
-}
-
-/** Hold the case row as the retention sweep does before recording erasure. */
-export async function markTestCopyrightNoticeErased(
-  noticeId: string,
-  transaction: TransactionQuery,
-): Promise<void> {
-  await transaction(sql`/* markTestCopyrightNoticeErased:lock */
-    SELECT id FROM copyright_notices WHERE id = ${noticeId} FOR UPDATE`)
-  await transaction(sql`/* markTestCopyrightNoticeErased:fact */
-    UPDATE copyright_notices SET evidence_erased_at = clock_timestamp()
-    WHERE id = ${noticeId}`)
-}
-
-/** Commit the erasure fact before a new inbound reply is parsed. */
-export async function markTestCopyrightNoticeErasedAndCommit(noticeId: string): Promise<void> {
-  await using transaction = await beginTransaction()
-  await markTestCopyrightNoticeErased(noticeId, transaction)
-  await transaction.commit()
 }
 
 /** Runs the real search under a transaction-local session timezone, then rolls it back. */

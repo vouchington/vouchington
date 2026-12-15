@@ -19,12 +19,24 @@ import { rejectCopyrightEmailIntake } from './email-rejection.mts'
 import { createOutboundCopyrightCorrespondence } from './correspondence.mts'
 import { claimCopyrightDeliveryIntent, createCopyrightDeliveryIntent } from './delivery-intents.mts'
 import { createCopyrightNoticeAggregate } from '@voucha/test-helpers/services/copyright-notices/create-notice-aggregate'
-import { markTestCopyrightNoticeErasedAndCommit } from '@voucha/test-helpers/copyright-email-manual-association'
+import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
+import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
+import {
+  publishCopyrightCasePurgeCoverage,
+  useCopyrightCasePurgePageSize,
+} from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
+import { sendAllCopyrightDeliveries } from '@voucha/test-helpers/services/copyright-notices/retention-deliveries'
+import { appendCopyrightSubmissionAssessment } from './compliance.mts'
+import { rejectCopyrightEmailCorrespondence } from './email-correspondence-rejection.mts'
+import { purgeCopyrightCase } from './retention-case-purge-page.mts'
 import { associateCopyrightEmailIntakeWithNotice } from './email-manual-association.mts'
 import { recordCopyrightEmailParse } from './email-intake-parses.mts'
 import { searchCopyrightStaffEmailIntakes } from './read-models-staff-email-intakes.mts'
 
 describe('copyright email threading', () => {
+  useCopyrightEvidenceBucket()
+  const setPageSize = useCopyrightCasePurgePageSize()
+
   it('links several sent messages for the same notice without an inbound ancestor', async () => {
     const moderator = await createTestUser({ extraRoles: ['moderator'] })
     const { noticeId } = await promoteInitialCopyrightEmail({
@@ -190,7 +202,41 @@ describe('copyright email threading', () => {
       linked_notice: { id: notice.id },
     })
 
-    await markTestCopyrightNoticeErasedAndCommit(notice.id)
+    await rejectCopyrightEmailCorrespondence({
+      currentUser: moderator,
+      intakeId: intake.id,
+      kind: 'supplement',
+      recommendationId: null,
+      manualFallbackReason: 'Resolved prior to case purge.',
+      rationale: 'Thread correspondence resolved.',
+    })
+    await rejectCopyrightEmailCorrespondence({
+      currentUser: moderator,
+      intakeId: reply.id,
+      kind: 'supplement',
+      recommendationId: null,
+      manualFallbackReason: 'Resolved prior to case purge.',
+      rationale: 'Thread correspondence resolved.',
+    })
+    const aggregate = await getCopyrightNoticePrivateAggregate(notice.id)
+    const initialSubmission = aggregate?.submissions.find(item => item.kind === 'notice')
+    if (!initialSubmission) throw new Error('Expected initial copyright notice submission')
+    await appendCopyrightSubmissionAssessment({
+      submissionId: initialSubmission.id,
+      assessedAt: new Date(),
+      currentUser: moderator,
+      substantiallyCompliant: true,
+    })
+    await sendAllCopyrightDeliveries(notice.id)
+    await publishCopyrightCasePurgeCoverage(notice.id)
+    await setPageSize(100)
+    const purged = await purgeCopyrightCase(notice.id, new Date('2100-01-01T12:00:00.000Z'))
+    expect(purged === true || purged === 'more').toBe(true)
+    const remainingPurged =
+      purged === 'more'
+        ? await purgeCopyrightCase(notice.id, new Date('2100-01-01T12:00:00.000Z'))
+        : false
+    expect(remainingPurged).toBe(false)
     const afterErasureSesId = `ses-after-erasure-${crypto.randomUUID()}`
     const { intake: afterErasure } = await createCopyrightEmailIntake({
       sesMessageId: afterErasureSesId,

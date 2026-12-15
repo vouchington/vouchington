@@ -3,7 +3,6 @@ import { createTestUser, suspendTestUser } from '@voucha/test-helpers/entities/u
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createRetentionReviewComplaintCase,
-  markCopyrightReviewCaseExpired,
   readCopyrightRetentionReviewOutcomes,
 } from '@voucha/test-helpers/copyright-retention-review-routes'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
@@ -91,9 +90,8 @@ describe('copyright retention review routes', () => {
     },
   )
 
-  it('records overlapping preservation holds after evidence erasure', async () => {
+  it('records overlapping preservation holds on a copyright case', async () => {
     const fixture = await createRetentionReviewComplaintCase()
-    await markCopyrightReviewCaseExpired(fixture.noticeId)
     const reviewer = await requestFor(fixture.reviewer)
     const url = `${casePath(fixture.noticeId)}/preservation-holds`
     const first = await reviewer.post(url).send({ kind: 'litigation_threat' }).expect(201)

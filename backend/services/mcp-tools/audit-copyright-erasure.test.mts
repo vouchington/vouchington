@@ -10,11 +10,12 @@ import {
 } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
 import { purgeCopyrightCase } from '@services/copyright-notices/retention-case-purge-page'
 import { describe, expect, it } from 'vitest'
-import { beginTransaction, createTestUser } from '@voucha/test-helpers'
+import { createTestUser } from '@voucha/test-helpers'
 import { issueTestOAuthTokensForClient } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
-import { createCopyrightReplayFixture } from '@voucha/test-helpers/copyright-route-replay-setup'
-import { markTestCopyrightNoticeErased } from '@voucha/test-helpers/copyright-email-manual-association'
-import { readTestCopyrightDecisionRationales } from '@voucha/test-helpers/copyright-mcp-audit'
+import {
+  readTestCopyrightDecisionRationales,
+  runCopyrightMcpAuditDuringPurgeLock,
+} from '@voucha/test-helpers/copyright-mcp-audit'
 import { readTestMcpCallAuditEvents } from '@voucha/test-helpers/entities/mcp-call-audit'
 import { createMcpCallAuditContext, recordMcpCallAudit } from './audit.mts'
 import { ADMIN_MCP_SERVER_CONFIG } from './config.mts'
@@ -120,20 +121,24 @@ describe('MCP copyright audit after evidence erasure', () => {
     )
   }, 30_000)
 
-  it('keeps only the security attempt when rationale admission starts after case erasure', async () => {
+  it('keeps only the security attempt when rationale admission starts after case purge', async () => {
+    await setPageSize(100)
     const user = await createTestUser({ administrator: true })
     const { clientId } = await issueTestOAuthTokensForClient(user, {
       audience: 'admin',
       scope: 'mcp.admin:read',
     })
-    const fixture = await createCopyrightReplayFixture()
+    const fixture = await createRetentionEmailCase()
+    await settleCopyrightCasePurgeFixtureActions(fixture.noticeId)
+    await publishCopyrightCasePurgeCoverage(fixture.noticeId)
+    for (const key of fixture.evidenceKeys) await bucket.put(key, { versions: 2 })
+    await expect(
+      purgeCopyrightCase(fixture.noticeId, new Date('2100-01-01T12:00:00.000Z')),
+    ).resolves.toBe(true)
     const context = createMcpCallAuditContext(ADMIN_MCP_SERVER_CONFIG, user.id, {
       credential: 'oauth',
       oauthClientId: clientId,
     })
-    await using erasure = await beginTransaction()
-    await markTestCopyrightNoticeErased(fixture.noticeId, erasure)
-    await erasure.commit()
     await recordMcpCallAudit(context, [
       {
         jsonrpcMethod: 'tools/call',
@@ -148,4 +153,45 @@ describe('MCP copyright audit after evidence erasure', () => {
     ])
     expect(await readTestCopyrightDecisionRationales(user.id)).toEqual([])
   })
+
+  // no-mistakes-timeout-reason: real email admission, versioned evidence deletion, and serialized purge lock race
+  it('rejects or omits rationale after concurrent case purge', async () => {
+    await setPageSize(100)
+    const user = await createTestUser({ administrator: true })
+    const { clientId } = await issueTestOAuthTokensForClient(user, {
+      audience: 'admin',
+      scope: 'mcp.admin:read',
+    })
+    const fixture = await createRetentionEmailCase()
+    await settleCopyrightCasePurgeFixtureActions(fixture.noticeId)
+    await publishCopyrightCasePurgeCoverage(fixture.noticeId)
+    for (const key of fixture.evidenceKeys) await bucket.put(key, { versions: 2 })
+    const context = createMcpCallAuditContext(ADMIN_MCP_SERVER_CONFIG, user.id, {
+      credential: 'oauth',
+      oauthClientId: clientId,
+    })
+    const { purged, conflict } = await runCopyrightMcpAuditDuringPurgeLock({
+      noticeId: fixture.noticeId,
+      purge: () => purgeCopyrightCase(fixture.noticeId, new Date('2100-01-01T12:00:00.000Z')),
+      audit: () =>
+        recordMcpCallAudit(context, [
+          {
+            jsonrpcMethod: 'tools/call',
+            toolName: 'replay_copyright_intent',
+            outcome: 'accepted',
+            copyrightRationale: 'Case reviewed before purge committed',
+            copyrightTarget: { kind: 'notice', id: fixture.noticeId },
+          },
+        ]),
+    })
+    expect(purged).toBe(true)
+    expect([
+      undefined,
+      expect.objectContaining({ status: 409, cause: expect.objectContaining({ code: '40001' }) }),
+    ]).toContainEqual(conflict)
+    expect((await readTestMcpCallAuditEvents(user.id)).map(event => event.outcome)).toEqual(
+      conflict ? [] : ['accepted'],
+    )
+    expect(await readTestCopyrightDecisionRationales(user.id)).toHaveLength(0)
+  }, 30_000)
 })

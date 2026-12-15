@@ -5,7 +5,7 @@ export async function lockCopyrightGuestCapabilityCases(
   transaction: TransactionQuery,
   ids: readonly string[],
 ): Promise<void> {
-  // lock-reason: prevents: taking capability locks before the case root when retirement triggers write the legal activity clock; writer: runLockedPage (evidence closeout) and deleteCopyrightCaseFinalTail.
+  // lock-reason: prevents: taking capability locks before the case root when retirement triggers write the legal activity clock; writer: purgeCopyrightCase and deleteCopyrightCaseFinalTail.
   await transaction(sql`/* lockCopyrightGuestRetentionCases */
     SELECT notice.id FROM copyright_notices notice
     JOIN copyright_notice_guest_capabilities capability

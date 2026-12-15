@@ -3,7 +3,6 @@ import { beginTransaction, createTestUser } from '@voucha/test-helpers'
 import {
   createCopyrightNoticeForManualAssociation,
   insertCopyrightEmailManualAssociationEvent,
-  markTestCopyrightNoticeErased,
   readCopyrightEmailManualAssociationEvent,
   readCopyrightEmailManualAssociationReview,
 } from '@voucha/test-helpers/copyright-email-manual-association'
@@ -17,6 +16,8 @@ import { describe, expect, it } from 'vitest'
 import { associateCopyrightEmailIntakeWithNotice } from './email-manual-association.mts'
 import { searchCopyrightNoticeAssociationTargets } from './association-search.mts'
 import { promoteCopyrightEmailIntake } from './email-promotion.mts'
+import { publishCopyrightCasePurgeCoverage } from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
+import { purgeCopyrightCase } from './retention-case-purge-page.mts'
 import { linkCopyrightEmailIntakeToNotice } from '@voucha/test-helpers/copyright-email-intake-link'
 
 async function createManualReply(): Promise<{ id: string }> {
@@ -80,16 +81,19 @@ describe('manual copyright email association', () => {
     ).rejects.toMatchObject({ status: 409 })
   })
 
-  it('does not attach an intake after a competing retention erasure commits', async () => {
+  it('does not attach an intake after a competing case purge commits', async () => {
     const moderator = await createTestUser({ extraRoles: ['moderator'] })
     const intake = await createManualReply()
     const noticeId = await createCopyrightNoticeForManualAssociation()
-    await using erasure = await beginTransaction()
-    await markTestCopyrightNoticeErased(noticeId, erasure)
+    await publishCopyrightCasePurgeCoverage(noticeId)
     const dispose = beforePostgresTransactionQueryForTest(
       'lockCopyrightCaseForWrite',
       values => values.includes(noticeId),
-      () => erasure.commit(),
+      async () => {
+        await expect(
+          purgeCopyrightCase(noticeId, new Date('2100-01-01T12:00:00.000Z')),
+        ).resolves.toBe(true)
+      },
     )
     try {
       await expect(

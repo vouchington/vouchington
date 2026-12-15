@@ -46,15 +46,6 @@ export async function createRetentionReviewComplaintCase() {
   }
 }
 
-/** Marks a unique test case as already erased. */
-export async function markCopyrightReviewCaseExpired(noticeId: string): Promise<void> {
-  await using query = await beginTransaction()
-  await query(sql`/* markCopyrightReviewCaseExpired */
-    UPDATE copyright_notices SET evidence_erased_at = clock_timestamp()
-    WHERE id = ${noticeId}`)
-  await query.commit()
-}
-
 /** Read the append-only outcomes to prove a cross-case request did not mutate its source case. */
 export async function readCopyrightRetentionReviewOutcomes(noticeId: string) {
   await using query = await beginTransaction()

@@ -16,7 +16,6 @@ import { assertCopyrightEmailUnresolvedReply } from './email-thread-review-path.
 export async function admitCopyrightEmailIntake(input: PromoteCopyrightEmailIntakeInput): Promise<{
   noticeId: string
   submissionId: string
-  evidenceErased: boolean
   isDuplicate: boolean
 }> {
   await using transaction = await beginTransaction()
@@ -37,17 +36,14 @@ export async function admitCopyrightEmailIntake(input: PromoteCopyrightEmailInta
     decision: string
     promoted_copyright_notice_id: string | null
     submission_id: string | null
-    evidence_erased: boolean
   }>(
     sql`/* promoteCopyrightEmailIntake:priorPromotion */
       SELECT receipt.review_decision AS decision,
-        receipt.copyright_notice_id AS promoted_copyright_notice_id, submission.id AS submission_id,
-        notice.evidence_erased_at IS NOT NULL AS evidence_erased
+        receipt.copyright_notice_id AS promoted_copyright_notice_id, submission.id AS submission_id
       FROM copyright_notice_email_intakes receipt
       LEFT JOIN copyright_notice_submissions submission
         ON submission.copyright_notice_id = receipt.copyright_notice_id
         AND submission.kind = 'notice' AND submission.source_kind <> 'staff'
-      LEFT JOIN copyright_notices notice ON notice.id = receipt.copyright_notice_id
       WHERE receipt.id = ${intake.id} AND receipt.review_decision IS NOT NULL
       LIMIT 1
     `,
@@ -64,7 +60,6 @@ export async function admitCopyrightEmailIntake(input: PromoteCopyrightEmailInta
     return {
       noticeId: prior.promoted_copyright_notice_id,
       submissionId: prior.submission_id,
-      evidenceErased: prior.evidence_erased,
       isDuplicate: true,
     }
   }
@@ -84,7 +79,7 @@ export async function admitCopyrightEmailIntake(input: PromoteCopyrightEmailInta
   )
   const submissionId = await recordEmailPromotion(transaction, intake, notice.id, input, purpose)
   await transaction.commit()
-  return { noticeId: notice.id, submissionId, evidenceErased: false, isDuplicate: false }
+  return { noticeId: notice.id, submissionId, isDuplicate: false }
 }
 
 async function requireCompletedCopyrightEmailParse(

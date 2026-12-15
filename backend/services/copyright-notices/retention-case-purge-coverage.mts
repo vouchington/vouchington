@@ -1,5 +1,4 @@
 import type { TransactionQuery } from '@data-stores/psql'
-import type { CopyrightCasePurgeState } from '../../queues/psql/types.mts'
 import {
   COPYRIGHT_CASE_GLOBAL_REPORT_FAMILIES,
   readCopyrightCaseGlobalReportCoveragePage,
@@ -8,41 +7,36 @@ import {
   EU_REPORT_FACT_FAMILIES,
   readEuCopyrightReportCoveragePage,
 } from './eu-report-coverage.mts'
-import { enterCopyrightCasePurgePhase } from './retention-case-purge-phase-state.mts'
+
+export type CopyrightCaseCoverageCursor = { phaseIndex: number; afterId: string | null }
 
 export async function verifyCopyrightCaseReportCoveragePage(
   query: TransactionQuery,
-  data: CopyrightCasePurgeState,
+  noticeId: string,
   jurisdiction: string,
+  cursor: CopyrightCaseCoverageCursor,
   pageSize: number,
-): Promise<{ data: CopyrightCasePurgeState; hasMore: boolean }> {
-  const globalFamily = COPYRIGHT_CASE_GLOBAL_REPORT_FAMILIES[data.phaseIndex]
-  const euIndex = data.phaseIndex - COPYRIGHT_CASE_GLOBAL_REPORT_FAMILIES.length
+): Promise<{ next: CopyrightCaseCoverageCursor | null; covered: boolean }> {
+  const globalFamily = COPYRIGHT_CASE_GLOBAL_REPORT_FAMILIES[cursor.phaseIndex]
+  const euIndex = cursor.phaseIndex - COPYRIGHT_CASE_GLOBAL_REPORT_FAMILIES.length
   const euFamily = EU_REPORT_FACT_FAMILIES[euIndex]
   if (!globalFamily && (!euFamily || jurisdiction !== 'eu_dsa'))
-    return { data: enterCopyrightCasePurgePhase(data, 'pointers'), hasMore: true }
+    return { next: null, covered: true }
   const page = globalFamily
     ? await readCopyrightCaseGlobalReportCoveragePage(
         query,
-        data.noticeId,
+        noticeId,
         globalFamily,
-        data.afterId,
+        cursor.afterId,
         pageSize,
       )
-    : await readEuCopyrightReportCoveragePage(
-        query,
-        data.noticeId,
-        euFamily!,
-        data.afterId,
-        pageSize,
-      )
-  if (!page.covered) return { data, hasMore: false }
+    : await readEuCopyrightReportCoveragePage(query, noticeId, euFamily!, cursor.afterId, pageSize)
+  if (!page.covered) return { next: cursor, covered: false }
   return {
-    data: {
-      ...data,
-      phaseIndex: page.hasMore ? data.phaseIndex : data.phaseIndex + 1,
+    next: {
+      phaseIndex: page.hasMore ? cursor.phaseIndex : cursor.phaseIndex + 1,
       afterId: page.hasMore ? page.nextId : null,
     },
-    hasMore: true,
+    covered: true,
   }
 }

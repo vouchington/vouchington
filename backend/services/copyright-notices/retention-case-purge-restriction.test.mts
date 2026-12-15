@@ -12,7 +12,6 @@ import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/service
 import { beginBoundedTransaction } from '@voucha/test-helpers'
 import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import { cutCopyrightCasePointerPage } from './retention-case-purge-pointers.mts'
-import { markTestCopyrightNoticeErased } from '@voucha/test-helpers/copyright-email-manual-association'
 import { readTestOwnedCopyrightSweepIds } from '@voucha/test-helpers/services/copyright-notices/sweep-ids'
 import { recordEuCopyrightStatementOfReasons } from './eu-reasons.mts'
 import { getEuParticipantNoticeDetail } from './read-models-territorial.mts'
@@ -57,7 +56,6 @@ describe('copyright case purge during restriction enforcement', () => {
       statementTimeoutMs: 20_000,
     })
     await lockCopyrightCaseForWrite(noticeId, preparation)
-    await markTestCopyrightNoticeErased(noticeId, preparation)
     await cutCopyrightCasePointerPage(preparation, noticeId, 1, 20, null)
     await preparation.commit()
 

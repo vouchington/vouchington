@@ -14,7 +14,7 @@ export type CopyrightNoticeAssociationTarget = {
   claimant_display_name: string | null
   work_description: string
 }
-type AssociationCandidate = CopyrightNoticeAssociationTarget & { matches: boolean; erased: boolean }
+type AssociationCandidate = CopyrightNoticeAssociationTarget & { matches: boolean }
 
 export async function searchCopyrightNoticeAssociationTargets(
   currentUser: PrivateUser,
@@ -32,7 +32,7 @@ export async function searchCopyrightNoticeAssociationTargets(
   const searchSql = sql`
     /* searchCopyrightNoticeAssociationTargets */
     WITH candidates AS MATERIALIZED (
-      SELECT notice.id, notice.jurisdiction, notice.received_at, notice.evidence_erased_at,
+      SELECT notice.id, notice.jurisdiction, notice.received_at,
         notice.claimant_display_name, notice.work_description
       FROM copyright_notices notice
   `
@@ -43,7 +43,6 @@ export async function searchCopyrightNoticeAssociationTargets(
     )
     SELECT candidate.id, candidate.jurisdiction, candidate.received_at,
       candidate.claimant_display_name, candidate.work_description,
-      (candidate.evidence_erased_at IS NOT NULL) AS erased,
       (candidate.claimant_display_name ILIKE ${pattern} ESCAPE '\\'
         OR candidate.work_description ILIKE ${pattern} ESCAPE '\\'
         OR to_char(candidate.received_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') LIKE ${pattern} ESCAPE '\\') AS matches
@@ -53,13 +52,10 @@ export async function searchCopyrightNoticeAssociationTargets(
   const { rows } = await read<AssociationCandidate>(searchSql, undefined, queryOptions)
   const candidates = rows.slice(0, candidateRows)
   const visible = candidates.filter(
-    row =>
-      row.matches &&
-      !row.erased &&
-      (row.jurisdiction === 'us_dmca' || row.jurisdiction === 'eu_dsa'),
+    row => row.matches && (row.jurisdiction === 'us_dmca' || row.jurisdiction === 'eu_dsa'),
   )
   return {
-    copyright_notices: visible.map(({ matches: _matches, erased: _erased, ...notice }) => notice),
+    copyright_notices: visible.map(({ matches: _matches, ...notice }) => notice),
     page_info: buildPageInfo(candidates, {
       hasNextPage: rows.length > candidateRows,
       getCursor: row => ({ id: row.id, scope }),

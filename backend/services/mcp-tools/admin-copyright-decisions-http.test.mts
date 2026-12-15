@@ -10,7 +10,15 @@ import { readTestMcpCallAuditRowText } from '@voucha/test-helpers/entities/mcp-c
 import { issueTestOAuthTokensForClient } from '@voucha/test-helpers/services/oauth-authorization-server/test-support'
 import { copyrightConfig } from '@services/copyright-notices/config'
 import { createCopyrightReplayFixture } from '@voucha/test-helpers/copyright-route-replay-setup'
-import { markTestCopyrightNoticeErasedAndCommit } from '@voucha/test-helpers/copyright-email-manual-association'
+import { createRetentionEmailCase } from '@voucha/test-helpers/services/copyright-notices/retention-email-case'
+import { useAutomaticProvisionalWithholding } from '@voucha/test-helpers/services/copyright-notices/automatic-withholding'
+import { useCopyrightEvidenceBucket } from '@voucha/test-helpers/services/copyright-notices/retention-evidence-bucket'
+import {
+  publishCopyrightCasePurgeCoverage,
+  settleCopyrightCasePurgeFixtureActions,
+  useCopyrightCasePurgePageSize,
+} from '@voucha/test-helpers/services/copyright-notices/retention-case-purge-fixture'
+import { purgeCopyrightCase } from '@services/copyright-notices/retention-case-purge-page'
 import { insertTestCopyrightDecisionRationaleForCase } from '@voucha/test-helpers/data-stores/psql/copyright-decision-rationale'
 import { exhaustCopyrightActionIntent } from '@voucha/test-helpers/copyright-route-replay-fixtures'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -185,28 +193,40 @@ describe('copyright decision tools on POST /api/v1/legal/mcp', () => {
     }
   })
 
-  it('keeps the security attempt but writes no new rationale ciphertext after case erasure', async () => {
-    const { user, token } = await issueAdmin('copyright-notices:read copyright-notices:write')
-    const fixture = await createCopyrightReplayFixture()
-    await markTestCopyrightNoticeErasedAndCommit(fixture.noticeId)
-    const restoreEnabled = overrideDynamicConfigFieldsForTest(copyrightConfig, {
-      mcpDecisionTools: true,
-    })
-    try {
-      await postAdminMcp(
-        token,
-        toolCall({ id: fixture.noticeId, intentId: fixture.intentId, rationale: RATIONALE_A }),
-      ).expect(200)
-      expect((await readTestCopyrightMcpAuditRows(user.id)).map(row => row.outcome)).toContain(
-        'accepted',
-      )
-      expect(await readTestCopyrightDecisionRationales(user.id)).toHaveLength(0)
+  describe('after case purge', () => {
+    useAutomaticProvisionalWithholding()
+    const bucket = useCopyrightEvidenceBucket()
+    const setPageSize = useCopyrightCasePurgePageSize()
 
-      // The database guard also covers writers that bypass the MCP admission path.
-      await insertTestCopyrightDecisionRationaleForCase(fixture.noticeId, user.id)
-      expect(await readTestCopyrightDecisionRationales(user.id)).toHaveLength(0)
-    } finally {
-      restoreEnabled()
-    }
+    it('keeps the security attempt but writes no new rationale ciphertext after case purge', async () => {
+      await setPageSize(100)
+      const { user, token } = await issueAdmin('copyright-notices:read copyright-notices:write')
+      const fixture = await createRetentionEmailCase()
+      await settleCopyrightCasePurgeFixtureActions(fixture.noticeId)
+      await publishCopyrightCasePurgeCoverage(fixture.noticeId)
+      for (const key of fixture.evidenceKeys) await bucket.put(key, { versions: 2 })
+      await expect(
+        purgeCopyrightCase(fixture.noticeId, new Date('2100-01-01T12:00:00.000Z')),
+      ).resolves.toBe(true)
+      const restoreEnabled = overrideDynamicConfigFieldsForTest(copyrightConfig, {
+        mcpDecisionTools: true,
+      })
+      try {
+        await postAdminMcp(
+          token,
+          toolCall({ id: fixture.noticeId, intentId: crypto.randomUUID(), rationale: RATIONALE_A }),
+        ).expect(200)
+        expect((await readTestCopyrightMcpAuditRows(user.id)).map(row => row.outcome)).toContain(
+          'accepted',
+        )
+        expect(await readTestCopyrightDecisionRationales(user.id)).toHaveLength(0)
+
+        // The database guard also covers writers that bypass the MCP admission path.
+        await insertTestCopyrightDecisionRationaleForCase(fixture.noticeId, user.id)
+        expect(await readTestCopyrightDecisionRationales(user.id)).toHaveLength(0)
+      } finally {
+        restoreEnabled()
+      }
+    })
   })
 })

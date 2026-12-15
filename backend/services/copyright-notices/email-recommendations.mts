@@ -59,13 +59,6 @@ async function appendWithCurrentLink(
   assert(intake, 404, 'Copyright email intake not found')
   if (!intake.is_eligible) return false
   if (intake.copyright_notice_id !== noticeId) return 'link-changed'
-  if (noticeId) {
-    const { rows: erased } =
-      await transaction(sql`/* appendCopyrightEmailIntakeRecommendation:erasure */
-      SELECT 1 FROM copyright_notices
-      WHERE id = ${noticeId} AND evidence_erased_at IS NOT NULL LIMIT 1`)
-    if (erased[0]) return false
-  }
   const outputCiphertext = encryptSecret(
     JSON.stringify(input.structuredOutput),
     copyrightEmailIntakePurpose(intake.amazon_ses_message_id),

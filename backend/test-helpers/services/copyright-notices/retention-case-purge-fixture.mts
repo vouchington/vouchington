@@ -147,15 +147,12 @@ export async function settleCopyrightCasePurgeFixtureActions(noticeId: string): 
 
 export async function readCopyrightCasePurgeFixtureObject(key: string): Promise<{
   claimed: boolean
-  generation: string
 } | null> {
-  const { rows } = await read<{ is_deletion_claimed: boolean; reference_generation: string }>(sql`
+  const { rows } = await read<{ is_deletion_claimed: boolean }>(sql`
     /* readCopyrightCasePurgeFixtureObject */
-    SELECT is_deletion_claimed, reference_generation::text
+    SELECT is_deletion_claimed
     FROM copyright_notice_storage_objects WHERE storage_key = ${key}`)
-  return rows[0]
-    ? { claimed: rows[0].is_deletion_claimed, generation: rows[0].reference_generation }
-    : null
+  return rows[0] ? { claimed: rows[0].is_deletion_claimed } : null
 }
 
 /** Whether the rationale retention sweep could retire this rationale as of now. */

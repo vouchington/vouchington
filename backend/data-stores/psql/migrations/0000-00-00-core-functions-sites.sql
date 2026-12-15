@@ -73,13 +73,6 @@ DECLARE
 BEGIN
   IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'
     AND TG_TABLE_NAME = 'copyright_notice_storage_objects'
-    AND (to_jsonb(NEW) - 'reference_generation') IS NOT DISTINCT FROM
-      (to_jsonb(OLD) - 'reference_generation')
-    AND (to_jsonb(NEW) ->> 'reference_generation')::bigint =
-      (to_jsonb(OLD) ->> 'reference_generation')::bigint + 1
-  THEN RETURN NEW; END IF;
-  IF TG_OP = 'UPDATE' AND TG_TABLE_SCHEMA = 'public'
-    AND TG_TABLE_NAME = 'copyright_notice_storage_objects'
     AND current_setting('app.copyright_case_purge_claim_objects', true) = 'on'
     AND current_setting('app.copyright_case_purge_table', true) IN
       ('copyright_notice_email_intakes', 'copyright_notice_evidence_artifacts')

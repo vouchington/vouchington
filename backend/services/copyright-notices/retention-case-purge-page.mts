@@ -1,5 +1,4 @@
 import { beginBoundedTransaction } from '@data-stores/psql'
-import type { CopyrightCasePurgeState } from '@queues/psql/types'
 import { getCopyrightCasePurgePageSize } from '@queues/psql/enqueues/ordering-config'
 import { isCopyrightEvidenceRetentionDeletionEnabled } from './config.mts'
 import { copyrightCasePurgeEligibilitySql } from './retention-case-purge-eligibility.mts'
@@ -10,7 +9,7 @@ import {
 import { lockCopyrightNoticeForLegalWrite } from './last-legal-activity.mts'
 import sql from 'sql-template-strings'
 import { deleteClaimedCopyrightCaseObjectPage } from './retention-case-purge-evidence.mts'
-import { runLockedPage } from './retention-case-purge-phases.mts'
+import { runCopyrightCasePurge } from './retention-case-purge-phases.mts'
 
 type EligibleNotice = { id: string; jurisdiction: string; last_legal_activity_at: Date }
 
@@ -52,18 +51,7 @@ async function commitCopyrightCasePurge(noticeId: string, now: Date): Promise<bo
   await query(sql`/* enableCopyrightCaseObjectClaims */
     SET LOCAL app.copyright_case_purge_claim_objects = 'on'`)
   const pageSize = getCopyrightCasePurgePageSize()
-  let state: CopyrightCasePurgeState = {
-    noticeId,
-    phase: 'verify_children',
-    phaseIndex: 0,
-    afterId: null,
-  }
-  while (state.phase !== 'residual_parties') {
-    // no-mistakes-disable-next-line query-reached-per-item: Each step scans or deletes one bounded FK-ordered batch while the case is locked. The child transaction is atomic.
-    const result = await runLockedPage(query, state, notice, pageSize) // oxlint-disable-line no-await-in-loop -- The next child batch must see the previous deletion under the same locks.
-    if (!result.hasMore) return false
-    state = result.data
-  }
+  if (!(await runCopyrightCasePurge(query, notice, pageSize))) return false
   if (!(await isCopyrightEvidenceRetentionDeletionEnabled())) return false
   await query.commit()
   return true

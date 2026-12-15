@@ -34,12 +34,9 @@ export function buildPendingFormScreeningDispatchesQuery(
     .append(cap).append(sql`
     ) intake
     LEFT JOIN LATERAL (
-      SELECT CASE WHEN attempt.state = 'failed' OR (attempt.state = 'pending' AND (
+      SELECT attempt.state = 'failed' OR (attempt.state = 'pending' AND (
         attempt.execution_started_at IS NULL OR attempt.lease_expires_at <= clock_timestamp()
-      )) THEN (
-        SELECT notice.evidence_erased_at IS NULL
-        FROM copyright_notices notice WHERE notice.id = intake.copyright_notice_id
-      ) ELSE false END AS is_pending
+      )) AS is_pending
       FROM copyright_notice_form_screening_executions attempt
       WHERE attempt.copyright_notice_form_intake_id = intake.id
       LIMIT 1
@@ -55,7 +52,5 @@ export function buildPendingCopyrightEmailDispatchesQuery() {
     FROM copyright_notice_email_intakes intake
     WHERE intake.parse_status = 'succeeded' AND intake.raw_storage_object_id IS NOT NULL
       AND intake.recommendation_completed_at IS NULL AND intake.erased_at IS NULL
-      AND intake.is_awaiting_review
-      AND NOT EXISTS (SELECT 1 FROM copyright_notices erased
-        WHERE erased.id = intake.copyright_notice_id AND erased.evidence_erased_at IS NOT NULL)`
+      AND intake.is_awaiting_review`
 }
