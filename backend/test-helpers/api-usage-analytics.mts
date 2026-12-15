@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { flush } from '@data-stores/analytics/backend-local'
+import { flushTestAnalytics } from './data-stores/analytics/flush.mts'
 import { readAnalyticsRows } from './data-stores/analytics/queries.mts'
 
 const ANALYTICS_ENV_NAMES = ['ANALYTICS_BACKEND', 'ANALYTICS_LOCAL_DIR'] as const
@@ -27,7 +27,7 @@ export async function startLocalAnalyticsForTest(prefix: string): Promise<() => 
       if (original === undefined) Reflect.deleteProperty(process.env, name)
       else process.env[name] = original
     })
-    await flush()
+    await flushTestAnalytics()
     await fs.promises.rm(directory, { recursive: true, force: true })
   }
 }
@@ -36,7 +36,7 @@ export async function startLocalAnalyticsForTest(prefix: string): Promise<() => 
  * API usage for one user, ordered by status code.
  */
 export async function readApiUsageRows(userId: string) {
-  await flush()
+  await flushTestAnalytics()
   const rows = await readAnalyticsRows('api_usage', { user_id: userId })
   return rows.toSorted((a, b) => Number(a.status_code) - Number(b.status_code))
 }
@@ -46,7 +46,7 @@ export async function readApiUsageRows(userId: string) {
  * counts its own rows should start from a fresh analytics directory.
  */
 export async function readAnonymousApiUsageRows() {
-  await flush()
+  await flushTestAnalytics()
   const rows = await readAnalyticsRows('api_usage', { surface: 'rest_anonymous' })
   return rows.toSorted((a, b) => Number(a.status_code) - Number(b.status_code))
 }
