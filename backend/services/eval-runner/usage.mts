@@ -3,7 +3,7 @@ import type { StoryPostAgentResult } from '@agents/story-post'
 import { MODEL_PRICES } from '@modules/model-providers/pricing-table'
 import type { BilledModelResponse } from '@vouchington/ai/providers'
 import { getUsageCostMicrounits } from '@vouchington/ai/usage'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
 import { recordAiUsage } from '@services/ai-usage/record'
 import { checkpointEvalJob, evalRequesterDeleted, type EvalJob } from '@services/evals/job-store'
 import { finishEvalAttempt, safeGradeEvalAttempt, type AttemptInput } from './execution.mts'
@@ -29,7 +29,7 @@ export function collectBatchUsage(job: EvalJob): UsageWriter {
   }
 }
 
-async function postCharges(job: EvalJob, record: UsageWriter, query?: Parameters<UsageWriter>[1]) {
+async function postCharges(job: EvalJob, record: UsageWriter, query: QueryExecutor) {
   /* oxlint-disable no-await-in-loop -- one transaction connection for the bounded receipt */
   for (const bill of job.progress.pendingUsage ?? []) {
     await record(
@@ -80,7 +80,11 @@ export async function checkpointPaidAttempt(
   // A deleted requester has no job to recover the receipt. A newer worker
   // still owns its batch, but cannot recover an in-flight synchronous response.
   if (source === 'synchronous' || (await evalRequesterDeleted(job))) {
-    await postCharges(job, record)
+    // A failed insert rolls back the whole receipt and propagates the error.
+    // Without a saved checkpoint the job cannot retry these charges.
+    await using query = await beginTransaction()
+    await postCharges(job, record, query)
+    await query.commit()
     await settle?.()
   }
   return false
