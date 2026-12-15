@@ -1247,22 +1247,6 @@
     "measured": 23056,
     "reason": "Most execution buffers came from CTE Scan"
   },
-  "rss-hard-delete-crawls-at-cap|1|hardDeleteRssFeedChildPage:deleteRows:force_custom_plan|force_custom_plan": {
-    "measured": 5164,
-    "reason": "Most execution buffers came from ModifyTable rss_feed_crawls"
-  },
-  "rss-hard-delete-crawls-at-cap|1|hardDeleteRssFeedChildPage:deleteRows:force_generic_plan|force_generic_plan": {
-    "measured": 15057,
-    "reason": "Most execution buffers came from Index Scan rss_feed_crawls__p_2026_12"
-  },
-  "rss-hard-delete-sources-at-cap|2|hardDeleteRssFeedSourcePage:deleteSources:force_custom_plan|force_custom_plan": {
-    "measured": 20064,
-    "reason": "Most execution buffers came from Index Scan rss_feed_item_sources"
-  },
-  "rss-hard-delete-sources-at-cap|2|hardDeleteRssFeedSourcePage:deleteSources:force_generic_plan|force_generic_plan": {
-    "measured": 20064,
-    "reason": "Most execution buffers came from Index Scan rss_feed_item_sources"
-  },
   "rss-ingest-identities-at-cap|0|upsertRssFeedItems:identities:force_custom_plan|force_custom_plan": {
     "measured": 3744,
     "reason": "Most execution buffers came from ModifyTable rss_feed_item_guids"

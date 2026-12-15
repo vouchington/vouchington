@@ -37,8 +37,6 @@ export async function runRssHardDeleteSourceCapacityScenario(): Promise<void> {
       '/* countRssHardDeleteSourceCapacityStoryPosts */ SELECT COUNT(*)::int AS story_posts FROM story_posts',
     )
     registerScenarioContract(scenario, {
-      // The DELETE statement has no RETURNING clause.
-      allowEmptyResult: true,
       seededRows: { story_posts: rows[0]!.story_posts },
       expectations: [
         { kind: 'maxProcessedRows', relation: 'rss_feed_item_sources', max: limit + 1 },
