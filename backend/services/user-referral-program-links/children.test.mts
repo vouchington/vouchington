@@ -68,7 +68,11 @@ describe('children', () => {
   it('softDeleteChildrenOfParent soft-deletes all children but leaves the parent', async () => {
     const { parent, children } = await createParentWithChildren(2)
 
-    await softDeleteChildrenOfParent(parent.id)
+    onTestFinished(overrideDynamicConfigFieldsForTest(referralLinkCleanupConfig, { batch_size: 1 }))
+    assert.deepEqual(await softDeleteChildrenOfParent(parent.id), [
+      referralProgramId,
+      referralProgramId,
+    ])
 
     const stillParent = await getUserReferralLink(parent.id)
     assert.ok(stillParent)
@@ -151,16 +155,20 @@ describe('children', () => {
 
   it('reconcileChildrenForParent soft-deletes children not in keepUrlIds and keeps the rest', async () => {
     const { parent, children } = await createParentWithChildren(3)
-    const keepUrlIds = [children[0]!.url_id, children[1]!.url_id]
+    onTestFinished(overrideDynamicConfigFieldsForTest(referralLinkCleanupConfig, { batch_size: 1 }))
+    const keepUrlIds = [children[0]!.url_id]
 
-    await reconcileChildrenForParent(parent.id, keepUrlIds)
+    assert.deepEqual(await reconcileChildrenForParent(parent.id, keepUrlIds), [
+      referralProgramId,
+      referralProgramId,
+    ])
 
     const kept0 = await getUserReferralLink(children[0]!.id)
-    const kept1 = await getUserReferralLink(children[1]!.id)
+    const dropped1 = await getUserReferralLink(children[1]!.id)
     const dropped = await getUserReferralLink(children[2]!.id)
 
     assert.ok(kept0)
-    assert.ok(kept1)
+    assert.equal(dropped1, null)
     assert.equal(dropped, null)
   })
 
