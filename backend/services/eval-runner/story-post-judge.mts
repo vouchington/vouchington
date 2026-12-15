@@ -69,10 +69,7 @@ export async function judgePendingAttempts(
       continue
     }
     if (count >= decisionsPageSize) {
-      p.phase = 'judging'
-      // no-mistakes-disable-next-line query-reached-per-item: one checkpoint per page, immediately followed by return
-      await checkpointImmediateStep(job)
-      return false
+      break
     }
     if (await (deps.checkCap ?? assertDailySpendCapNotBreached)('eval')) {
       p.attempts = [...p.attempts, ...finalizeCappedPending(p.pendingJudge)]
@@ -169,6 +166,11 @@ export async function judgePendingAttempts(
     }
   }
   /* oxlint-enable no-await-in-loop */
+  if (p.pendingJudge.length > 0) {
+    p.phase = 'judging'
+    await checkpointImmediateStep(job)
+    return false
+  }
   p.phase = 'graded'
   return true
 }
