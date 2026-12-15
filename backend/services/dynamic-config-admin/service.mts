@@ -87,7 +87,15 @@ export async function updateDynamicConfigNamespace(
       currentUser.id,
       entry.namespace,
       previous,
-      calibration ? { ...next, calibration } : next,
+      calibration
+        ? {
+            ...next,
+            calibrationSetId: calibration.setId,
+            calibrationSize: calibration.size,
+            calibrationPrecision: calibration.precision,
+            calibrationRecall: calibration.recall,
+          }
+        : next,
     )
     await entry.config.setFields(
       switchChanged

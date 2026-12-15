@@ -1,3 +1,4 @@
+import { embeddingThresholdsConfig } from '@services/embeddings/thresholds'
 import { describe, it, expect, onTestFinished } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, createTestTopic, makeRandomEmbedding } from '@voucha/test-helpers'
@@ -60,17 +61,15 @@ describe('admin embedding calibration', () => {
     const threshold = labelled.body.suggestion.threshold
     expect(threshold).toBeGreaterThan(0)
     const apply = (value: number) =>
-      request.post(path).send({ field, action: 'apply', threshold: value })
+      request.post(`${path}/applied-thresholds`).send({ field, threshold: value })
     await apply(0).expect(409)
-    onTestFinished(async () => {
-      await request
-        .patch('/api/v1/dynamic-config/namespaces/embedding-thresholds')
-        .send({ config: { topic_distance: initial.body.current } })
-        .expect(200)
-    })
+    // Exercise idempotent apply locally. Playwright verifies a persisted change.
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(embeddingThresholdsConfig, { topic_distance: threshold }),
+    )
     const result = await apply(threshold).expect(200)
     expect(result.body.current).toBe(threshold)
-    const refreshed = await request.post(path).send({ field, action: 'read' }).expect(200)
+    const refreshed = await request.get(path).query({ field }).expect(200)
     expect(refreshed.body.current).toBe(threshold)
   })
 })

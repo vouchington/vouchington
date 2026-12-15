@@ -22,9 +22,12 @@ export function calibrationCurve(
   const thresholds = new Set([current, 0, similarity ? 1 : 2])
   for (const { distance } of field === 'search_distance' ? results : eligible) {
     // Use the first four-decimal setting that includes the observation.
-    const value = similarity
+    let value = similarity
       ? Math.floor((1 - distance) * 10000) / 10000
       : (Math.floor(distance * 10000) + 1) / 10000
+    // Duplicate detection compares distance to 1 - cutoff, which can round down.
+    if (field === 'spam_similarity' && distance > 1 - value)
+      value = Math.round(value * 10000 - 1) / 10000
     if (value >= 0 && value <= (similarity ? 1 : 2)) thresholds.add(value)
   }
   const points = [...thresholds]

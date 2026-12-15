@@ -1128,5 +1128,5 @@ The new operations under `/api/v1/evals` leave existing client payloads unchange
 
 ### Embedding calibration
 
-POST `/api/v1/embedding-calibration` is restricted to administrators with admin evals enabled.
+GET `/api/v1/embedding-calibration` and POST to its `samples`, `labels` and `applied-thresholds` resources are restricted to administrators with admin evals enabled.
 Web supports sampling, labelling and applying a suggestion. Swift and .NET claims are pending.

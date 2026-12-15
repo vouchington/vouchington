@@ -28,6 +28,10 @@ describe('embedding thresholds', () => {
         ?.threshold,
     ).toBe(0.75)
   })
+  it('uses a representable cutoff that includes the spam observation', () => {
+    const curve = calibrationCurve('spam_similarity', [rows[0]!], 0.99, 1, 5)
+    expect(curve.suggestion).toMatchObject({ threshold: 0.8999, correct: 1 })
+  })
   it('measures top K separately from cutoff coverage', () => {
     const result = calibrationCurve('search_distance', rows, 0.2, 0.9, 2)
     expect(result.topK).toBe(1 / 3)
