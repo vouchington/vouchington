@@ -66,6 +66,8 @@ app.route('/api/v1/embedding-calibration/applied-thresholds').post(async (ctx: C
     {
       setId: data.setId,
       size: data.size,
+      predicted: point.predicted,
+      relevant: point.relevant,
       precision: point.precision.rate,
       recall: point.recall.rate,
     },

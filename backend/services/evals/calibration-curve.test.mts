@@ -12,6 +12,7 @@ describe('embedding thresholds', () => {
     expect(result.points.find(p => p.threshold === 0.3)).toMatchObject({
       correct: 1,
       predicted: 2,
+      relevant: 3,
       missedLimit: 1,
       missedThreshold: 1,
       precision: { rate: 0.5 },

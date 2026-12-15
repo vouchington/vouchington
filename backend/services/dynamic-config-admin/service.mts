@@ -55,7 +55,14 @@ export async function updateDynamicConfigNamespace(
   currentUser: DynamicConfigUser,
   namespace: string,
   changes: Record<string, unknown>,
-  calibration?: { setId: string; size: number; precision: number; recall: number },
+  calibration?: {
+    setId: string
+    size: number
+    predicted: number
+    relevant: number
+    precision: number
+    recall: number
+  },
 ): Promise<DynamicConfigUpdateResult | null> {
   const entry = dynamicConfigRegistry.get(namespace)
   if (!entry || !currentUserCanAccessDynamicConfigNamespace(currentUser, entry, 'update')) {
@@ -92,6 +99,8 @@ export async function updateDynamicConfigNamespace(
             ...next,
             calibrationSetId: calibration.setId,
             calibrationSize: calibration.size,
+            calibrationPredicted: calibration.predicted,
+            calibrationRelevant: calibration.relevant,
             calibrationPrecision: calibration.precision,
             calibrationRecall: calibration.recall,
           }

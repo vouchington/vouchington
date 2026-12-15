@@ -1,3 +1,5 @@
+import { dynamicConfigRegistry } from '@services/dynamic-config-admin'
+import { withIsolatedDynamicConfigForTest } from '@voucha/test-helpers/isolated-dynamic-config'
 import { embeddingThresholdsConfig } from '@services/embeddings/thresholds'
 import { describe, it, expect, onTestFinished } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -58,11 +60,31 @@ describe('admin embedding calibration', () => {
       expect.objectContaining({ id: pair.id, label: 'same' }),
     )
 
+    expect(labelled.body.rateScope).toBe('sample')
     const threshold = labelled.body.suggestion.threshold
     expect(threshold).toBeGreaterThan(0)
     const apply = (value: number) =>
       request.post(`${path}/applied-thresholds`).send({ field, threshold: value })
     await apply(0).expect(409)
+    const entry = dynamicConfigRegistry.get('embedding-thresholds')!
+    await withIsolatedDynamicConfigForTest(entry, async config => {
+      await config.setFields({ topic_distance: 0 })
+      await apply(threshold).expect(200)
+      const history = await request
+        .get('/api/v1/dynamic-config/namespaces/embedding-thresholds/history')
+        .expect(200)
+      expect(history.body.history).toContainEqual(
+        expect.objectContaining({
+          next_fields: expect.objectContaining({
+            calibrationSetId: sample.body.setId,
+            calibrationPredicted: 1,
+            calibrationRelevant: 1,
+            calibrationPrecision: 1,
+            calibrationRecall: 1,
+          }),
+        }),
+      )
+    })
     // Exercise idempotent apply locally. Playwright verifies a persisted change.
     onTestFinished(
       overrideDynamicConfigFieldsForTest(embeddingThresholdsConfig, { topic_distance: threshold }),

@@ -74,6 +74,8 @@ export function calibrationCurve(
       suggestion = point
   }
   return {
+    // Ranked, banded sampling does not provide population inclusion probabilities.
+    rateScope: 'sample' as const,
     points,
     suggestion,
     limit: ranked ? limit : null,
