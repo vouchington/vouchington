@@ -39,9 +39,10 @@ async function observations(actor: string, setId: string, runId: string, promptI
  CASE WHEN $3::uuid IS NOT NULL THEN a.candidate_scores ELSE '{}'::jsonb END AS candidate_scores,
  CASE WHEN COALESCE(c.source_deleted_at, p.deleted_at, i.deleted_at) IS NULL THEN a.grader_detail ELSE NULL END AS grader_detail,
  CASE WHEN $3::uuid IS NOT NULL THEN c.candidate_snapshot ELSE '[]'::jsonb END AS candidate_snapshot,
- frozen.expected_labels
+ ARRAY(SELECT frozen.expected_label FROM eval_run_case_labels frozen
+       WHERE frozen.eval_run_id = arm.eval_run_id AND frozen.eval_case_id = a.eval_case_id
+       ORDER BY frozen.position) AS expected_labels
  FROM eval_run_arms arm JOIN eval_attempts a ON a.eval_run_arm_id=arm.id
- JOIN eval_run_cases frozen ON frozen.eval_run_id = arm.eval_run_id AND frozen.eval_case_id = a.eval_case_id
  JOIN eval_cases c ON c.eval_set_id=a.eval_set_id AND c.id=a.eval_case_id
  LEFT JOIN posts p ON p.id=c.source_post_id
  LEFT JOIN rss_feed_items i ON i.id=c.source_rss_feed_item_id

@@ -1,4 +1,4 @@
-import { recordEvalRun } from '@services/evals/runs'
+import { recordEvalRun } from '../../../services/evals/runs.mts'
 import { beginTransaction, write } from '@data-stores/psql'
 
 export async function retainedEvalAttempts(caseId: string) {

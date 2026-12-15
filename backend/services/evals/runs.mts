@@ -68,10 +68,11 @@ export async function recordEvalRun(
   const { rowCount } = await query(
     `/* recordEvalObservations */
        WITH frozen AS (
-         INSERT INTO eval_run_cases (eval_run_id, eval_set_id, classifier_id, eval_case_id, expected_labels)
-         SELECT $1, $2, $3, c.id, plan.expected_labels
+         INSERT INTO eval_run_case_labels (eval_run_id, eval_set_id, classifier_id, eval_case_id, position, expected_label)
+         SELECT $1, $2, $3, c.id, answer.position, answer.label
          FROM jsonb_to_recordset($6) AS plan(id uuid, expected_labels text[])
          JOIN eval_cases c ON c.eval_set_id = $2 AND c.id = plan.id
+         CROSS JOIN LATERAL unnest(plan.expected_labels) WITH ORDINALITY AS answer(label, position)
        ), arms AS (
          INSERT INTO eval_run_arms (eval_run_id, eval_set_id, classifier_id, prompt_version_id,
            provider, model, provider_batch_ids, is_production_equivalent, effective_bounds)

@@ -47,11 +47,11 @@ export async function captureEvalHistory(
     claim,
   )
   await write(
-    '/* analyzeEvalHistory */ ANALYZE eval_run_cases, eval_runs, eval_run_arms, eval_attempts',
+    '/* analyzeEvalHistory */ ANALYZE eval_run_case_labels, eval_runs, eval_run_arms, eval_attempts',
   )
   const count = setIds.length * rowsPerSet + 1
   const seededRows = {
-    eval_run_cases: count,
+    eval_run_case_labels: count,
     eval_runs: count,
     eval_run_arms: count,
     eval_attempts: count * 3,

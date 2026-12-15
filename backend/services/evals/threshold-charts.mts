@@ -62,10 +62,11 @@ export async function loadRunThresholdChart(
   const { rows } = await write<ThresholdObservationRow>(
     `/* evalRunThresholdObservations */
      SELECT $3::uuid AS prompt_version_id, $4::boolean AS is_production_equivalent,
-       a.eval_case_id, a.has_passed AS passed, a.candidate_scores, frozen.expected_labels,
+       a.eval_case_id, a.has_passed AS passed, a.candidate_scores, ARRAY(SELECT frozen.expected_label FROM eval_run_case_labels frozen
+       WHERE frozen.eval_run_id = $6 AND frozen.eval_case_id = a.eval_case_id
+       ORDER BY frozen.position) AS expected_labels,
        c.candidate_snapshot
      FROM eval_attempts a
-     JOIN eval_run_cases frozen ON frozen.eval_run_id = $6 AND frozen.eval_case_id = a.eval_case_id
  JOIN eval_cases c ON c.eval_set_id = a.eval_set_id AND c.id = a.eval_case_id
      WHERE a.eval_run_arm_id = $1 AND a.eval_set_id = $2
      ORDER BY a.eval_case_id, a.attempt_number

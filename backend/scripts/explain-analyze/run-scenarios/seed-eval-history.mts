@@ -20,11 +20,12 @@ export async function seedEvalHistory(
        WHERE s.id = ANY($1::uuid[]) ORDER BY n, s.id
        RETURNING id, eval_set_id, classifier_id
      ), frozen AS (
-       INSERT INTO eval_run_cases (eval_run_id, eval_set_id, classifier_id, eval_case_id, expected_labels)
-       SELECT r.id, r.eval_set_id, r.classifier_id, c.id, c.expected_labels FROM runs r
+       INSERT INTO eval_run_case_labels (eval_run_id, eval_set_id, classifier_id, eval_case_id, position, expected_label)
+       SELECT r.id, r.eval_set_id, r.classifier_id, c.id, answer.position, answer.label FROM runs r
        CROSS JOIN LATERAL (
          SELECT id, expected_labels FROM eval_cases WHERE eval_set_id = r.eval_set_id ORDER BY id LIMIT 1
        ) c
+       CROSS JOIN LATERAL unnest(c.expected_labels) WITH ORDINALITY AS answer(label, position)
      ), arms AS (
        INSERT INTO eval_run_arms (eval_run_id, eval_set_id, classifier_id, prompt_version_id,
          provider, model, provider_batch_ids, is_production_equivalent)
