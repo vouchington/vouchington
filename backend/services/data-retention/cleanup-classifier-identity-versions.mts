@@ -1,33 +1,8 @@
-/* oxlint-disable no-await-in-loop -- each bounded scope page checkpoints its own transaction. */
-import { beginTransaction, type OwnedTransaction } from '@data-stores/psql'
+import type { OwnedTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { assertPositiveInteger } from './normalize-positive-integer.mts'
+import type { PageResult } from './run-classifier-sweep.mts'
 
 type Scope = { classifier_id: string; prompt_version_id: string }
-type PageResult = { scanned: number; deleted: number; hasMore: boolean }
-
-/** Prompt-version scopes and identity IDs both advance by indexed keysets. */
-export async function sweepClassifierVersionedIdentities(
-  cutoffId: string,
-  lowerBoundId: string,
-  batchSize: number,
-  maxBatches: number,
-): Promise<PageResult> {
-  assertPositiveInteger(batchSize, 'batchSize')
-  assertPositiveInteger(maxBatches, 'maxBatches')
-  let scanned = 0
-  let deleted = 0
-  let hasMore = false
-  for (let batch = 0; batch < maxBatches; batch++) {
-    // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches independent scope pages each read batchSize+1 indexed raw identity keys and commit a durable keyset cursor.
-    const page = await sweepVersionPage(cutoffId, lowerBoundId, batchSize)
-    scanned += page.scanned
-    deleted += page.deleted
-    hasMore = page.hasMore
-    if (!hasMore) break
-  }
-  return { scanned, deleted, hasMore }
-}
 
 async function nextPromptScope(
   query: OwnedTransaction,
@@ -43,22 +18,6 @@ async function nextPromptScope(
   statement.append(sql` ORDER BY classifier_id, prompt_version_id LIMIT 1`)
   const { rows } = await query<Scope>(statement)
   return rows[0] ?? null
-}
-
-async function sweepVersionPage(
-  cutoffId: string,
-  lowerBoundId: string,
-  batchSize: number,
-): Promise<PageResult> {
-  await using query = await beginTransaction()
-  const result = await sweepClassifierVersionedIdentityPageWithQuery(
-    query,
-    cutoffId,
-    lowerBoundId,
-    batchSize,
-  )
-  await query.commit()
-  return result
 }
 
 /** The caller owns the transaction; the scope page and cursor checkpoint stay atomic. */
