@@ -28,12 +28,10 @@ type ApiTestServerState = {
 }
 
 const API_TEST_SERVER_LISTENER_KEY = '__vouchaApiTestServerListener'
-const API_TEST_SERVER_MATCHER_KEY = '__vouchaApiTestServerMatcher'
 
 type ApiTestServerGlobal = typeof globalThis & {
   [API_TEST_SERVER_STATE_KEY]?: ApiTestServerState
   [API_TEST_SERVER_LISTENER_KEY]?: ApiTestListener
-  [API_TEST_SERVER_MATCHER_KEY]?: typeof fn
 }
 
 const { host: serverHost, port: serverPort } = await sharedApiTestServerAddress()
@@ -138,8 +136,11 @@ export function formatTestRequestIp(processId: number, counter: number): string 
 
 function sharedApiTestServerAddress(): Promise<ApiTestServerAddress> {
   const state = globalThis as ApiTestServerGlobal
-  state[API_TEST_SERVER_LISTENER_KEY] = createApiRequestGuardedListener(fn.callback())
-  state[API_TEST_SERVER_MATCHER_KEY] = fn
+  // The socket survives vi.resetModules(). Refresh the profiler with the app so both
+  // use the current test file's module graph.
+  const listener = createApiRequestGuardedListener(fn.callback())
+  state[API_TEST_SERVER_LISTENER_KEY] = (req, res) =>
+    profileRequestQueries(req, res, () => listener(req, res), fn)
   state[API_TEST_SERVER_STATE_KEY] ??= createSharedApiTestServer(state)
   // A rejected addressPromise (e.g. transient bind failure) would otherwise stay cached forever,
   // permanently failing every subsequent test in this fork. Clear the cached state on rejection
@@ -152,12 +153,7 @@ function sharedApiTestServerAddress(): Promise<ApiTestServerAddress> {
 
 function createSharedApiTestServer(state: ApiTestServerGlobal): ApiTestServerState {
   const testServer = http.createServer((req, res) =>
-    profileRequestQueries(
-      req,
-      res,
-      () => state[API_TEST_SERVER_LISTENER_KEY]?.(req, res),
-      state[API_TEST_SERVER_MATCHER_KEY]!,
-    ),
+    state[API_TEST_SERVER_LISTENER_KEY]?.(req, res),
   )
   testServer.keepAliveTimeout = 30_000
   // IPv6 loopback avoids macOS IPv4 port exhaustion; bind falls back to IPv4 where needed.
