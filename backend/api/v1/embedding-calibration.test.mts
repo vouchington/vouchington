@@ -56,5 +56,21 @@ describe('admin embedding calibration', () => {
     expect(labelled.body.rows).toContainEqual(
       expect.objectContaining({ id: pair.id, label: 'same' }),
     )
+
+    const threshold = labelled.body.suggestion.threshold
+    expect(threshold).toBeGreaterThan(0)
+    const apply = (value: number) =>
+      request.post(path).send({ field, action: 'apply', threshold: value })
+    await apply(0).expect(409)
+    onTestFinished(async () => {
+      await request
+        .patch('/api/v1/dynamic-config/namespaces/embedding-thresholds')
+        .send({ config: { topic_distance: initial.body.current } })
+        .expect(200)
+    })
+    const result = await apply(threshold).expect(200)
+    expect(result.body.current).toBe(threshold)
+    const refreshed = await request.post(path).send({ field, action: 'read' }).expect(200)
+    expect(refreshed.body.current).toBe(threshold)
   })
 })
