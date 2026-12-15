@@ -145,9 +145,8 @@ CREATE TABLE IF NOT EXISTS copyright_territorial_decisions (
   CONSTRAINT fk_copyright_territorial_decisions__predecessor
     FOREIGN KEY (copyright_notice_id, supersedes_decision_id)
     REFERENCES copyright_territorial_decisions (copyright_notice_id, id) ON DELETE RESTRICT
-) PARTITION BY RANGE (id);
+);
 
-CREATE TABLE copyright_territorial_decisions_default PARTITION OF copyright_territorial_decisions DEFAULT;
 ALTER TABLE copyright_notices
   ADD CONSTRAINT fk_copyright_notices__current_territorial_decision_identity
   FOREIGN KEY (id, current_territorial_decision_identity_id)
@@ -278,9 +277,7 @@ CREATE TABLE IF NOT EXISTS copyright_territorial_redress_decisions (
   ),
   CONSTRAINT fk_copyright_territorial_redress_decisions__decided_by
     FOREIGN KEY (decided_by_id) REFERENCES retained_user_identities (id) ON DELETE RESTRICT
-) PARTITION BY RANGE (id);
-
-CREATE TABLE copyright_territorial_redress_decisions_default PARTITION OF copyright_territorial_redress_decisions DEFAULT;
+);
 
 ALTER TABLE copyright_territorial_redress_requests
   ADD CONSTRAINT fk_copyright_redress_requests__current_decision_identity

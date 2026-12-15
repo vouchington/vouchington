@@ -204,9 +204,8 @@ CREATE TABLE copyright_notice_submission_assessments (
   CONSTRAINT fk_copyright_assessments__supersedes_submission
     FOREIGN KEY (copyright_notice_submission_id, supersedes_assessment_id)
     REFERENCES copyright_notice_submission_assessments(copyright_notice_submission_id, id) ON DELETE RESTRICT
-) PARTITION BY RANGE (id);
+);
 
-CREATE TABLE copyright_notice_submission_assessments_default PARTITION OF copyright_notice_submission_assessments DEFAULT;
 CREATE TRIGGER trigger_update_copyright_assessments_scope
   BEFORE INSERT ON copyright_notice_submission_assessments FOR EACH ROW
   EXECUTE FUNCTION fn_update_parent_notice_scope('copyright_notice_submissions', 'copyright_notice_submission_id');
@@ -570,9 +569,7 @@ CREATE TABLE copyright_notice_lifecycle_changes (
   CONSTRAINT copyright_lifecycle_event_action_intent_fk
     FOREIGN KEY (copyright_notice_id, copyright_notice_action_intent_id)
     REFERENCES copyright_notice_action_work_items(copyright_notice_id, id) ON DELETE RESTRICT
-) PARTITION BY RANGE (id);
-
-CREATE TABLE copyright_notice_lifecycle_changes_default PARTITION OF copyright_notice_lifecycle_changes DEFAULT;
+);
 
 CREATE TYPE copyright_notice_operational_retention_kinds AS ENUM (
   'guest_capabilities', 'email_recommendation_outputs'
@@ -704,8 +701,7 @@ CREATE OR REPLACE FUNCTION fn_reject_copyright_notice_immutable_evidence()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE logical_table_name text;
 BEGIN
-  SELECT relname INTO logical_table_name FROM pg_class
-    WHERE oid = COALESCE(pg_partition_root(TG_RELID), TG_RELID);
+  logical_table_name := TG_TABLE_NAME;
   IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(logical_table_name) THEN RETURN OLD; END IF;
   IF TG_OP = 'DELETE' AND logical_table_name = 'copyright_notice_lifecycle_changes'
     AND current_setting('app.copyright_caseless_lifecycle_retirement', true) = 'on'
@@ -829,8 +825,7 @@ DECLARE
   old_actor jsonb;
   new_actor jsonb;
 BEGIN
-  SELECT relname INTO logical_table_name FROM pg_class
-    WHERE oid = COALESCE(pg_partition_root(TG_RELID), TG_RELID);
+  logical_table_name := TG_TABLE_NAME;
   IF TG_OP = 'UPDATE' AND logical_table_name = 'copyright_notice_submission_assessments'
     AND fn_copyright_case_purge_pointer_cut_permitted(logical_table_name, to_jsonb(OLD), to_jsonb(NEW))
   THEN RETURN NEW; END IF;

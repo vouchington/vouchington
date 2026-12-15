@@ -4,9 +4,7 @@ CREATE TABLE copyright_restriction_administrator_lifts (
   lifted_at timestamptz NOT NULL,
   lifted_by_id uuid REFERENCES retained_user_identities(id) ON DELETE RESTRICT,
   rationale_ciphertext text NOT NULL CONSTRAINT chk_copyright_restrictio_administra_lifts__rationale_ciphertext CHECK (char_length(rationale_ciphertext) BETWEEN 1 AND 1048576),
-  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL) PARTITION BY RANGE (id);
-
-CREATE TABLE copyright_restriction_administrator_lifts_default PARTITION OF copyright_restriction_administrator_lifts DEFAULT;
+  created_at timestamptz GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL);
 
 CREATE INDEX idx_copyright_restriction_administrator_lifts__restriction
   ON copyright_restriction_administrator_lifts(copyright_restriction_id, id);

@@ -44,7 +44,7 @@ export async function checkAutomaticWithholdingCaps(
   const posterIds = posterRows.map(row => row.user_id)
   const { rows: claimantRows } = await transaction<{ total: number }>(sql`
     /* checkAutomaticWithholdingCaps:claimant */
-    -- cross-partition: the legal assessment time is independent of the UUIDv7 insertion clock;
+    -- The legal assessment time is independent of the UUIDv7 insertion clock;
     -- an id bound could omit a qualifying assessment when the clocks differ.
     SELECT count(*)::int AS total
     FROM copyright_notices notice
@@ -66,7 +66,7 @@ export async function checkAutomaticWithholdingCaps(
   if (input.thresholds.posterDailyCap === 0) return 'poster_daily_cap'
   const { rows: overCap } = await transaction<{ user_id: string }>(sql`
     /* checkAutomaticWithholdingCaps:poster */
-    -- cross-partition: assessed_at, not the UUIDv7 insertion time, defines this rolling cap.
+    -- assessed_at, not the UUIDv7 insertion time, defines this rolling cap.
     SELECT post.created_by_id AS user_id
     FROM posts post
     JOIN image_placements image_placement ON image_placement.post_id = post.id

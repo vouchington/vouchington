@@ -10,7 +10,7 @@ import { seedUuidAtTimestamp } from '../seed-data/common.mts'
 import { COMMUNITY_AGENT_PROMPT_SLOT_COUNT_NOISE_CREATORS } from '../seed-data/community-agent-prompt-slot-counts.mts'
 import { countRetainedUserRootReferenceRows } from '../seed-data/retained-user-root-reference-counts.mts'
 
-// A retained actor may have an FK in any history month; its ID cannot prune an event-ID partition.
+// A retained actor may have an FK at any time; partitioned history tables cannot prune by actor ID.
 const HISTORICAL_USER_REFERENCE_PARENTS = [
   'copyright_notice_lifecycle_changes',
   'copyright_territorial_decisions',

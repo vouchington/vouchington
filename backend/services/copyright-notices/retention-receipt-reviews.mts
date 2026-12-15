@@ -93,7 +93,7 @@ export async function retireCopyrightReceiptReviewPage(
     const { rows: deleted } = await transaction<{
       id: string
     }>(sql`/* deleteExpiredStandaloneCopyrightEmailReviews */
-      -- A bounded array keeps the target lookup on review IDs instead of joining the whole partition.
+      -- A bounded array keeps the target lookup on review IDs instead of joining the whole table.
       DELETE FROM copyright_notice_email_intake_reviews
       WHERE id = ANY(ARRAY(
         SELECT review.id FROM copyright_notice_email_intake_reviews review
