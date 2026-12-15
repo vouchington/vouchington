@@ -65,12 +65,14 @@ describe('acquireDuringSSECycle', () => {
 
 describe('pipeChannelToSSE', () => {
   let stream: PassThrough
-  let written: string[]
+  let written: string
 
   beforeEach(() => {
     stream = new PassThrough()
-    written = []
-    stream.on('data', (chunk: Buffer) => written.push(chunk.toString()))
+    written = ''
+    stream.on('data', (chunk: Buffer) => {
+      written += chunk.toString()
+    })
   })
 
   it('stops the subscription on lifecycle expiry without writing a named error', async () => {
@@ -87,7 +89,7 @@ describe('pipeChannelToSSE', () => {
     await promise
 
     expect(getHandler()).toBeNull()
-    expect(written.join('')).not.toContain('event: error')
+    expect(written).not.toContain('event: error')
   })
 
   it('does not write a delayed initial snapshot after the lifecycle expires', async () => {
@@ -105,7 +107,7 @@ describe('pipeChannelToSSE', () => {
       initialValue: await delayedSnapshot.promise,
     })
 
-    expect(written).toEqual([])
+    expect(written).toBe('')
   })
 
   it('writes initialValue as SSE event immediately while active', async () => {
@@ -120,7 +122,7 @@ describe('pipeChannelToSSE', () => {
     })
     abort.abort()
     await promise
-    expect(written.join('')).toContain('event: state')
+    expect(written).toContain('event: state')
   })
 
   it('returns immediately when initialValue matches isTerminal', async () => {
@@ -138,7 +140,7 @@ describe('pipeChannelToSSE', () => {
 
     // Should resolve without waiting for abort
     expect(abort.signal.aborted).toBe(false)
-    expect(written.join('')).toContain('event: state')
+    expect(written).toContain('event: state')
   })
 
   it('forwards pub/sub messages as SSE events', async () => {
@@ -158,7 +160,7 @@ describe('pipeChannelToSSE', () => {
 
     await pipePromise
 
-    const text = written.join('')
+    const text = written
     expect(text).toContain(`event: update\ndata: ${JSON.stringify({ v: 1 })}\n\n`)
     expect(text).toContain(`event: update\ndata: ${JSON.stringify({ v: 2 })}\n\n`)
   })

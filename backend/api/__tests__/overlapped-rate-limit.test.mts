@@ -114,29 +114,31 @@ function makeContext(options: {
   signatureError?: Error
   routeLimitError?: Error
 }) {
-  const events: string[] = []
+  const recordEvent = vi.fn<(event: string) => void>()
   return {
-    events,
+    get events() {
+      return recordEvent.mock.calls.map(([event]) => event)
+    },
     cookies: { get: vi.fn<() => undefined>().mockReturnValue(undefined) },
     getCurrentUser: vi.fn<() => Promise<PrivateUser | null>>().mockImplementation(async () => {
-      events.push('currentUser')
+      recordEvent('currentUser')
       return options.currentUser
     }),
     verifyAttestedRequestSignature: vi.fn<() => Promise<void>>().mockImplementation(async () => {
-      events.push('signature')
+      recordEvent('signature')
       if (options.signatureError) throw options.signatureError
     }),
     applyRouteRateLimit: vi.fn<(routeId: string) => Promise<void>>(),
     prepareRouteRateLimit: vi
       .fn<(routeId: string) => Promise<null>>()
       .mockImplementation(async id => {
-        events.push(`rate-limit-charge:${id}`)
+        recordEvent(`rate-limit-charge:${id}`)
         return null
       }),
     settleRouteRateLimit: vi
       .fn<(routeId: string) => Promise<void>>()
       .mockImplementation(async id => {
-        events.push(`rate-limit:${id}`)
+        recordEvent(`rate-limit:${id}`)
         if (options.routeLimitError) throw options.routeLimitError
       }),
     assert(value: unknown, status: number, message: string): asserts value {

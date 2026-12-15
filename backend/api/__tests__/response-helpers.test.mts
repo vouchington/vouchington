@@ -158,7 +158,7 @@ function makeContext(options: {
   signatureError?: Error
   routeLimitError?: Error
 }): MockContext {
-  const events: string[] = []
+  const recordEvent = vi.fn<(event: string) => void>()
 
   const headers = new Map<string, string | number | readonly string[]>()
   const res: {
@@ -177,36 +177,38 @@ function makeContext(options: {
   }
 
   return {
-    events,
+    get events() {
+      return recordEvent.mock.calls.map(([event]) => event)
+    },
     set: vi.fn<(header: string, value: string) => void>().mockImplementation((header, value) => {
-      events.push(`set:${header}=${value}`)
+      recordEvent(`set:${header}=${value}`)
       res.setHeader(header, value)
     }),
     res,
     getCurrentUser: vi.fn<() => Promise<PrivateUser | null>>().mockImplementation(async () => {
-      events.push('currentUser')
+      recordEvent('currentUser')
       return options.currentUser
     }),
     verifyAttestedRequestSignature: vi.fn<() => Promise<void>>().mockImplementation(async () => {
-      events.push('signature')
+      recordEvent('signature')
       if (options.signatureError) throw options.signatureError
     }),
     applyRouteRateLimit: vi
       .fn<(routeId: string) => Promise<void>>()
       .mockImplementation(async routeId => {
-        events.push(`rate-limit:${routeId}`)
+        recordEvent(`rate-limit:${routeId}`)
         if (options.routeLimitError) throw options.routeLimitError
       }),
     prepareRouteRateLimit: vi
       .fn<(routeId: string) => Promise<null>>()
       .mockImplementation(async routeId => {
-        events.push(`rate-limit-charge:${routeId}`)
+        recordEvent(`rate-limit-charge:${routeId}`)
         return null
       }),
     settleRouteRateLimit: vi
       .fn<(routeId: string) => Promise<void>>()
       .mockImplementation(async routeId => {
-        events.push(`rate-limit:${routeId}`)
+        recordEvent(`rate-limit:${routeId}`)
         if (options.routeLimitError) throw options.routeLimitError
       }),
     assert(value: unknown, status: number, message: string): asserts value {
