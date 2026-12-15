@@ -33,15 +33,15 @@ async function createRestrictedFixture(targetCount = 1, detachBeforeScreening = 
     createTestUser(),
   ])
   const moderator = { ...moderatorRecord, roles: ['moderator'] } as typeof moderatorRecord
+  const slug = `copyright-review-${crypto.randomUUID()}`
   const postId = await insertTestPost({
     title: `copyright review ${crypto.randomUUID()}`,
-    slug: `copyright-review-${crypto.randomUUID()}`,
+    slug,
     createdById: poster.id,
     markdown: 'image',
   })
-  const imageIds = await Promise.all(
-    Array.from({ length: targetCount }, () => insertTestImage(poster.id)),
-  )
+  const images = Array.from({ length: targetCount }, () => insertTestImage(poster.id))
+  const imageIds = await Promise.all(images)
   await Promise.all(imageIds.map(imageId => insertTestPostImage({ postId, imageId })))
   const intake = await createCopyrightFormIntake({
     currentUser: claimant,
@@ -82,6 +82,7 @@ async function createRestrictedFixture(targetCount = 1, detachBeforeScreening = 
   const targetIds = await readCopyrightNoticeTargetIds(intake.intake.copyright_notice_id)
   return {
     poster,
+    slug,
     moderator,
     noticeId: intake.intake.copyright_notice_id,
     targetId: targetIds[0]!,
@@ -98,7 +99,6 @@ describe('copyright submission moderator reviews', () => {
     const fixture = await createRestrictedFixture(1, true)
     const participant = await getCopyrightParticipantNoticeDetail(fixture.noticeId, fixture.poster)
     const aggregate = await getCopyrightNoticePrivateAggregate(fixture.noticeId)
-
     expect(participant).toMatchObject({
       viewer_role: 'poster',
       respondable_target_ids: [fixture.targetId],
@@ -221,7 +221,7 @@ describe('copyright submission moderator reviews', () => {
     )
   })
 
-  it('starts one statutory clock when concurrent moderator reviews accept a counter-notice', async () => {
+  it('starts one clock for concurrent counter-notice approvals', async ({ onTestFinished }) => {
     const fixture = await createRestrictedFixture(2)
     const counter = await createCopyrightCounterNotice(
       fixture.poster,
@@ -238,11 +238,11 @@ describe('copyright submission moderator reviews', () => {
         targetIds: fixture.targetIds,
       },
     )
-    await expect(
-      getCopyrightSubmissionGuidanceSource(counter.submission.id),
-    ).resolves.toMatchObject({
+    onTestFinished(overrideDynamicConfigFieldsForTest(copyrightSweepConfig, { batch_size: 1 }))
+    const url = expect.stringContaining(`/discussion/${fixture.slug}`)
+    expect(await getCopyrightSubmissionGuidanceSource(counter.submission.id)).toMatchObject({
       kind: 'counter_notice',
-      input: { notice: { restrictedTargetCount: 2 } },
+      input: { notice: { restrictedTargetCount: 2 }, targetUrls: [url, url] },
     })
     const review = {
       submissionId: counter.submission.id.toUpperCase(),
