@@ -45,9 +45,7 @@ export async function claimRegisteredResponseUsage({
   classifier,
   ...usage
 }: ClaimRegisteredResponseUsageParams): Promise<void> {
-  const replayId = registration?.responseId.trim()
   await recordAiUsage({
-    ...(replayId && replayId.length <= 100 ? { replayResponseId: replayId } : {}),
     createdAt: registration?.createdAt ?? createdAt,
     classifierRunId: classifier?.runId,
     latencyMs: classifier?.latencyMs,
