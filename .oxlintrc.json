@@ -1301,13 +1301,6 @@
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
-      "files": ["**/backend/services/embeddings-batch/orchestrator/result-source.mts"],
-      "rules": {
-        // Append each pinned shard once across GCS pages to avoid quadratic copying before freezing the manifest.
-        "no-mistakes/no-object-mutation": ["error", { "allow": ["objects"] }]
-      }
-    },
-    {
       "files": ["**/backend/services/data-retention/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
