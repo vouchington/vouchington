@@ -505,15 +505,11 @@
   },
   "notifications-mark-all-read-at-cap|0|markAllNotificationsRead:force_custom_plan|force_custom_plan": {
     "measured": 26100,
-    "reason": "Most execution buffers came from CTE Scan"
+    "reason": "The first page marks 1,000 unread notifications and returns one summary with the continuation boundary. The gate charges all updates to that row. A smaller page would change how many notifications are marked before the job continues."
   },
   "notifications-mark-all-read-at-cap|0|markAllNotificationsRead:force_generic_plan|force_generic_plan": {
     "measured": 27818,
-    "reason": "Most execution buffers came from CTE Scan"
-  },
-  "notifications-mark-all-read-at-cap|1|markAllNotificationsRead:force_custom_plan|force_custom_plan": {
-    "measured": 1595,
-    "reason": "Most execution buffers came from CTE Scan"
+    "reason": "The first page marks 1,000 unread notifications and returns one summary with the continuation boundary. The gate charges all updates to that row. A smaller page would change how many notifications are marked before the job continues."
   },
   "oauth-facebook-friend-resolution-at-connect-cap|0|resolveFriendReferencePage:force_custom_plan|force_custom_plan": {
     "measured": 2315,
