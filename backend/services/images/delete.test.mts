@@ -30,7 +30,7 @@ import { background } from '@queues/background/queues'
 import { deleteImageById, processImageDeletionPage } from './delete.mts'
 import { getImageByAny, getImageByIdFromPrimary } from './get.mts'
 import { imagesWorkConfig } from './work-limits.mts'
-import { cleanupStagedUploadSource } from './cleanup-staged-upload-source.mts'
+import { cleanupStagedUploadSources } from './cleanup-staged-upload-source.mts'
 import { getPostByAnyCached } from '@services/posts/get-cached'
 import { withEntityListenerCompletion } from '@voucha/test-helpers/entity-listener-completion'
 
@@ -220,7 +220,7 @@ describe('paged image deletion', () => {
           retirement: { family: 'complete' },
         }),
       ).rejects.toThrow('injected middle deletion page failure')
-      await expect(cleanupStagedUploadSource(paged.imageId)).resolves.toBe(false)
+      await expect(cleanupStagedUploadSources([paged.imageId])).resolves.toBe(0)
       await expect(getImageByAny(paged.imageId)).resolves.toBeNull()
       await expect(Promise.all(paged.postIds.map(countPostImageRevisions))).resolves.toEqual([
         1, 0, 0,

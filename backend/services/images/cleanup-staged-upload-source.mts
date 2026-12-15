@@ -5,8 +5,11 @@ import {
   deleteKnownImageStorageFromS3,
 } from './s3-upload-lifecycle.mts'
 
+const STAGED_SOURCE_CLEANUP_CONCURRENCY = 4
+
 interface RecoverableStagedSource {
   id: string
+  row_version: string
   s3_key: string
   sha_256: Buffer | null
   upload_staged_at: Date | null
@@ -22,34 +25,34 @@ interface RecoverableStagedSource {
  * reused across rows, overlapping cleanups or failed-upload replacements cannot touch another
  * image's S3 objects.
  */
-export async function cleanupStagedUploadSource(imageId: string): Promise<boolean> {
+export async function cleanupStagedUploadSources(imageIds: readonly string[]): Promise<number> {
+  if (!imageIds.length) return 0
   const { rows } = await write<RecoverableStagedSource>(
     `/* cleanupStagedUploadSource:read */
-    SELECT id, s3_key, sha_256, upload_staged_at, upload_promoted_at,
+    SELECT id, xmin::text AS row_version, s3_key, sha_256, upload_staged_at, upload_promoted_at,
       upload_completed_at, upload_failed_at, deleted_at
     FROM images
-    WHERE id = $1
+    WHERE id = ANY($1::uuid[])
       AND upload_staged_at IS NOT NULL
       AND upload_source_deleted_at IS NULL
       AND (deleted_at IS NULL OR deletion_posts_completed_at IS NOT NULL)
       AND (quarantine_pending_at IS NULL OR quarantined_at IS NOT NULL)
+    LIMIT $2
   `,
-    [imageId],
+    [imageIds, imageIds.length],
   )
-  const image = rows[0]
-  if (!image) return false
-
-  const terminal = image.deleted_at !== null || image.upload_failed_at !== null
-  try {
-    if (terminal) {
-      await deleteKnownImageStorageFromS3(image)
-    } else {
-      await deleteImageUploadSourceFromS3(image)
+  const successful: RecoverableStagedSource[] = []
+  for (let offset = 0; offset < rows.length; offset += STAGED_SOURCE_CLEANUP_CONCURRENCY) {
+    const chunk = rows.slice(offset, offset + STAGED_SOURCE_CLEANUP_CONCURRENCY)
+    // oxlint-disable-next-line no-await-in-loop -- cap concurrent S3 deletions per sweep
+    const deleted = await Promise.all(chunk.map(deleteStagedSource))
+    for (const image of deleted) {
+      if (image) successful.push(image)
     }
-  } catch (err) {
-    onError(err as Error)
-    return false
   }
+  if (!successful.length) return 0
+  // A late promotion can reopen cleanup without changing terminal status. Only
+  // acknowledge the row version whose storage keys we actually deleted.
   const result = await write(
     `/* cleanupStagedUploadSource:mark */
       UPDATE images
@@ -60,18 +63,27 @@ export async function cleanupStagedUploadSource(imageId: string): Promise<boolea
             THEN NULL
             ELSE sha_256
           END
-      WHERE id = $1
-        AND upload_source_deleted_at IS NULL
-        AND (
-          ($2::boolean AND (deleted_at IS NOT NULL OR upload_failed_at IS NOT NULL))
-          OR (
-            NOT $2::boolean
-            AND deleted_at IS NULL
-            AND upload_failed_at IS NULL
-          )
-        )
+      FROM unnest($1::uuid[], $2::text[]) AS cleaned(image_id, row_version)
+      WHERE images.id = cleaned.image_id
+        AND images.xmin::text = cleaned.row_version
+        AND images.upload_source_deleted_at IS NULL
     `,
-    [image.id, terminal],
+    [successful.map(image => image.id), successful.map(image => image.row_version)],
   )
-  return result.rowCount === 1
+  return result.rowCount ?? 0
+}
+
+async function deleteStagedSource(image: RecoverableStagedSource) {
+  const terminal = image.deleted_at !== null || image.upload_failed_at !== null
+  try {
+    if (terminal) {
+      await deleteKnownImageStorageFromS3(image)
+    } else {
+      await deleteImageUploadSourceFromS3(image)
+    }
+  } catch (err) {
+    onError(err as Error)
+    return undefined
+  }
+  return image
 }
