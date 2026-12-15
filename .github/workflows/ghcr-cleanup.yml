@@ -6,7 +6,7 @@ name: GHCR Cleanup
 # both deployment and rollback read from ECR, so deleting an old GHCR version cannot affect a
 # running service.
 #
-# At most 200 serial deletes every two hours (2,400 per day), spaced at least one second apart.
+# Tooling interleaves packages and stops after 200 deletes or 450 seconds per run.
 
 on:
   schedule:
@@ -81,10 +81,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GHCR_OWNER: ${{ github.repository_owner }}
           GHCR_PACKAGES: api worker-cpu worker-io web
-          GHCR_KEEP_MAIN: '30'
-          GHCR_UNMERGED_MIN_AGE_DAYS: '7'
           # A scheduled run prunes. A manual run lists what it would prune unless asked otherwise,
           # so an operator can see the effect before causing it.
           APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
         run: |
-          bash .github/workflows/ghcr-cleanup-prune-packages.sh
+          mode=--plan-only
+          if [ "${APPLY:-false}" = true ]; then mode=--apply; fi
+          GHCR_OWNER_TYPE=org GHCR_DELETE_LIMIT=200 GHCR_DELETE_BUDGET_SECONDS=450 \
+            bash "$RUNNER_TEMP/vouchington-tooling/node_modules/vouchington-tooling/scripts/gha/ghcr-package-retention.sh" --main-history "$mode"
