@@ -1,6 +1,8 @@
 export * from './bounds.mts'
+export { getEvalCaseForRun } from './case-reads.mts'
 export * from './cases.mts'
 export * from './runs.mts'
 export * from './scoring.mts'
+export { createEvalSet } from './sets.mts'
 export * from './threshold-charts.mts'
 export * from './thresholds.mts'

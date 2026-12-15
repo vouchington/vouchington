@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createEvalSet, getEvalCaseForRun, listEvalAttempts, listEvalRuns } from '@services/evals'
+import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createTestTopic } from '@voucha/test-helpers/entities/create-test-entities'
 import { insertTestPost } from '@voucha/test-helpers/entities/posts'
-import { insertTestCommunity } from '@voucha/test-helpers/entities/communities'
+import { insertTestCommunity, insertTestCommunityMember } from '@voucha/test-helpers'
 import { insertTestPostStory } from '@voucha/test-helpers/entities/post-stories'
 import { insertTestStory, setTestItemStoryId } from '@voucha/test-helpers/entities/stories'
 import {
@@ -109,15 +110,12 @@ async function runPilotJob(
 
 describe('story_post eval cases and pilot judge runs', () => {
   it('validates set scope, labels, and pinned judge version', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { moderator_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
     const { admin, classifierId, promptVersionId, evalSetId, caseId } = await createStoryPostSuite()
-    const community = await insertTestCommunity({ createdById: admin.id })
+    const { id: communityId } = await insertTestCommunity({ createdById: admin.id })
+    await insertTestCommunityMember({ communityId, userId: admin.id, role: 'moderator' })
     await expect(
-      createEvalSet(admin.id, {
-        classifierId,
-        communityId: community.id,
-        graderKind: 'story_post',
-      }),
+      createEvalSet(admin.id, { classifierId, communityId, graderKind: 'story_post' }),
     ).rejects.toMatchObject({ status: 400 })
     await expect(
       addEvalCaseWithStoryPost(admin.id, {
