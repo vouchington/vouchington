@@ -1,3 +1,4 @@
+import { openRouterDecision } from '@modules/structured-decisions'
 import { dispatch, type Dependencies } from './dispatch.mts'
 import type { JsonBatchResult } from '@modules/model-providers'
 import { recoverVertexReceipt, evalProvider } from './provider.mts'
@@ -35,7 +36,8 @@ async function advance(job: EvalJob, deps: Dependencies) {
   const arm = p.arms[p.armIndex]!
   const [prompt] = await loadPrompts(set.classifier_id, [arm.prompt_version_id])
   assert(prompt, 409, 'Eval prompt unavailable')
-  const key = p.keyId === null ? undefined : arm.model.includes('/') ? 'openrouter' : arm.provider
+  const key =
+    p.keyId === null ? undefined : openRouterDecision(arm.model) ? 'openrouter' : arm.provider
   assert(key !== 'typesafe', 409, 'Invalid eval credential')
   const expected = evalSelection(set.grader_kind, prompt.provider, prompt.model, key)
   assert(

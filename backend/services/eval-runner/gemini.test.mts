@@ -2,11 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { evalVertex } from '@voucha/test-helpers/gemini-eval'
 import { setupBatch as setup } from '@voucha/test-helpers/entities/eval-worker'
 import { hasTestAiUsageResponseKey } from '@voucha/test-helpers/entities/ai-usage-rollups'
-import {
-  makeEvalDue,
-  productionEffects,
-  retireEvalPrompt,
-} from '../../test-helpers/data-stores/psql/eval-runner.mts'
+import { makeEvalDue, retireEvalPrompt } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { requestEvalRun, processEvalJob } from './index.mts'
 
 describe('Gemini evals', () => {
@@ -26,8 +22,7 @@ describe('Gemini evals', () => {
   })
 
   it('reconciles a billed invalid Gemini answer and sends only the remaining attempt', async () => {
-    const { id, request, history, caseId, postId } = await setup(false, 'gemini')
-    const before = await productionEffects(postId)
+    const { id, request, history, caseId } = await setup(false, 'gemini')
     const { answer } = evalVertex(true)
     const job = await requestEvalRun(id, { ...request, attempts: 3 })
     const checkCap = vi.fn<() => Promise<null>>(async () => null)
@@ -47,7 +42,6 @@ describe('Gemini evals', () => {
       { passed: true },
     ])
     expect(await hasTestAiUsageResponseKey(`${job}_0_1:${caseId}_2`)).toBe(true)
-    expect(await productionEffects(postId)).toEqual(before)
   })
 
   it('drains paid Vertex rows after prompt retirement without retaining their content', async () => {

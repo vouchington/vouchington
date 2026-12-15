@@ -98,7 +98,7 @@ describe('classifier Decisions evals', () => {
     const request = await prepareEvalDecision('Classify', frozenCase())
     await expect(
       runEvalDecision('google/gemini-3.5-flash', request, { apiKey: 'test-key', fetch }),
-    ).rejects.toThrow('Unsupported OpenRouter decision model')
+    ).rejects.toThrow('Unsupported decision model')
     expect(fetch).not.toHaveBeenCalled()
   })
   it('submits the frozen subject and versioned predicates and uses Decisions billing', async () => {

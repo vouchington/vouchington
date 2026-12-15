@@ -1,3 +1,4 @@
+import { openRouterDecision } from '@modules/structured-decisions'
 import { assertGeminiEnabled } from '@services/ai-usage/gemini-rollout'
 import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 import { createJsonProvider, type JsonBatchResult } from '@modules/model-providers'
@@ -108,7 +109,7 @@ export async function scoreDecisions(
               return (deps.decide ?? runEvalDecision)(arm.model, request)
             }
           else {
-            const provider = arm.model.includes('/') ? 'openrouter' : arm.provider
+            const provider = openRouterDecision(arm.model) ? 'openrouter' : arm.provider
             assert(
               provider !== 'typesafe' && provider !== 'anthropic',
               403,

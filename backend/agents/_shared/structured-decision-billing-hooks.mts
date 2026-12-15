@@ -1,7 +1,8 @@
 import { assertDailySpendCapNotBreached, SpendCapBreachError } from '@services/ai-usage'
-import type {
-  StructuredDecisionAttemptHooks,
-  StructuredDecisionBilledResponse,
+import {
+  openRouterDecision,
+  type StructuredDecisionAttemptHooks,
+  type StructuredDecisionBilledResponse,
 } from '@modules/structured-decisions'
 import { recordAgentResponseUsage } from './record-response-usage.mts'
 
@@ -83,16 +84,16 @@ export function structuredDecisionUsageRecord(response: StructuredDecisionBilled
           : undefined,
     },
     provider:
-      response.transport === 'openrouter'
-        ? typeof response.model === 'string' && response.model.startsWith('google/')
-          ? 'gemini'
-          : typeof response.model === 'string' && response.model.startsWith('typesafe/')
-            ? 'typesafe'
-            : 'openai'
-        : response.transport,
+      response.transport === 'openrouter' ? routerProvider(response.model) : response.transport,
     transport:
       response.transport === 'typesafe' || response.transport === 'openrouter'
         ? response.transport
         : 'direct',
   }
+}
+
+function routerProvider(model: unknown) {
+  const entry = openRouterDecision(model)
+  if (!entry) throw new RangeError('Unsupported OpenRouter decision model')
+  return entry.provider
 }

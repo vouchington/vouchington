@@ -1,3 +1,4 @@
+import { openRouterDecisions } from '@modules/structured-decisions'
 import { encryptSecret, decryptSecret } from '@modules/token-secrets'
 import { checkpointEvalJob, type EvalJob } from './job-store.mts'
 import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
@@ -138,15 +139,12 @@ export function evalSelection(
   const target = key && key !== 'openrouter' ? key : provider
   assert(target !== 'anthropic', 400, 'Anthropic does not support Decisions')
   if (key === 'openrouter') {
-    return {
-      provider: target,
-      model:
-        target === 'openai'
-          ? 'openai/gpt-6-luna-decisions'
-          : target === 'gemini'
-            ? 'google/gemini-decision-1'
-            : `typesafe/${model}`,
-    }
+    const entry = openRouterDecisions.find(
+      row =>
+        row.provider === target && (target !== 'typesafe' || row.model === `typesafe/${model}`),
+    )
+    assert(entry, 400, 'Unsupported OpenRouter decision model')
+    return entry
   }
   assert(target !== 'typesafe', 400, 'Jev requires a personal OpenRouter key')
   return { provider: target, model: target === 'gemini' ? 'gemini-decision-1' : 'gpt-6-luna' }

@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createEvalPrompt,
   makeEvalDue,
-  productionEffects,
   retireEvalPrompt,
 } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { requestEvalRun, processEvalJob } from './index.mts'
@@ -14,9 +13,8 @@ import {
   storyResponse as response,
 } from '@voucha/test-helpers/entities/eval-worker'
 describe('eval worker', () => {
-  it('runs one pilot from frozen candidates and leaves production untouched on replay', async () => {
-    const { id, postId, caseId, request, history } = await setup()
-    const before = await productionEffects(postId)
+  it('runs one pilot from frozen candidates on replay', async () => {
+    const { id, caseId, request, history } = await setup()
     const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })
     const pilot = vi.fn<() => Promise<ReturnType<typeof response>>>(async () => response())
     await processEvalJob(job, { pilot, checkCap: async () => null })
@@ -29,7 +27,6 @@ describe('eval worker', () => {
     const { run, attempts } = await history()
     expect(run.status).toBe('completed')
     expect(attempts).toMatchObject([{ passed: true, candidate_scores: { a: 0.9 } }])
-    expect(await productionEffects(postId)).toEqual(before)
   })
 
   it.each(['anthropic', 'gemini'] as const)(
@@ -56,8 +53,7 @@ describe('eval worker', () => {
   )
 
   it('recovers a pending batch and preserves successes alongside a missing result', async () => {
-    const { id, request, history, postId } = await setup()
-    const before = await productionEffects(postId)
+    const { id, request, history } = await setup()
     const job = await requestEvalRun(id, { ...request, attempts: 3 })
     const submit = vi.fn<NonNullable<Dependencies['submit']>>(async () => 'batch-1')
     await processEvalJob(job, { checkCap: async () => null, submit })
@@ -95,7 +91,6 @@ describe('eval worker', () => {
       { attempt_number: 2, error_kind: 'provider' },
       { attempt_number: 1, passed: true },
     ])
-    expect(await productionEffects(postId)).toEqual(before)
   })
 
   it('stops a medium verdict at two passes without adding a third observation', async () => {

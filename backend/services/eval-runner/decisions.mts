@@ -5,8 +5,10 @@ import type { ClassifierEvalPrimitive } from '@services/evals/admission-classifi
 import { resolveScoreCriteria } from './classifier-schemas.mts'
 import { renderEvalClassifier, type EvalSnapshot } from './render.mts'
 import { prepareStoryChoiceDecision } from './story-choice.mts'
+import { openRouterDecisionCost } from '@modules/model-providers/pricing'
 import type { JsonBatchResult } from '@modules/model-providers'
 import {
+  openRouterDecision,
   createStructuredDecisionClient,
   structuredDecisionApiKey,
   type StructuredDecisionAttemptHooks,
@@ -81,10 +83,9 @@ function decisionBill(value: StructuredDecisionBilledResponse): BilledModelRespo
   // physical request gets a distinct usage key even if the response fails strict decoding.
   const id = response.id?.trim()
   const usage = openAIUsageToModelUsage(response.usage)
-  // OpenRouter's usage.cost includes any discounts. Fall back to the Decisions catalog
-  // (https://openrouter.ai/api/v1/models?output_modalities=decisions, 2026-12-15).
-  if (transport === 'openrouter' && usage.reportedCostUsd === undefined) {
-    usage.reportedCostUsd = usage.inputTokens * (provider === 'typesafe' ? 0.000000042 : 0.0000001)
+  if (transport === 'openrouter' && usage.reportedCostUsd === undefined && response.model) {
+    const cost = openRouterDecisionCost(response.model, usage.inputTokens)
+    if (cost !== undefined) usage.reportedCostUsd = cost
   }
   return {
     provider,
@@ -111,11 +112,14 @@ export async function runEvalDecision(
   options: Options = {},
 ): Promise<JsonBatchResult<unknown>> {
   let billed: BilledModelResponse | undefined
-  const transport = model.includes('/')
+  const transport = openRouterDecision(model)
     ? 'openrouter'
     : model === 'gemini-decision-1'
       ? 'gemini'
-      : 'openai'
+      : model === 'gpt-6-luna'
+        ? 'openai'
+        : undefined
+  if (!transport) throw new RangeError('Unsupported decision model')
   const client = createStructuredDecisionClient({
     transport,
     model,
