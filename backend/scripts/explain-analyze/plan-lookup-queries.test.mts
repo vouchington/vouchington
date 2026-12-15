@@ -20,7 +20,7 @@ function capture(name: string, node: Record<string, unknown>): ExplainResult {
   return {
     name,
     scenario_id: scenario,
-    query_text: `/* ${name} */ SELECT 1`,
+    query_text: `/* ${name} */`,
     plan_cache_mode: 'force_generic_plan',
     plan: { Plan: node },
     execution_time_ms: 1,
