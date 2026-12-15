@@ -17,11 +17,7 @@
   },
   "bluesky-follower-receipts-delete|0|deleteBlueskyFollowReceipts:force_custom_plan|force_custom_plan": {
     "measured": 160,
-    "reason": "Most execution buffers came from Index Scan bluesky_follow_records"
-  },
-  "bluesky-follower-receipts-delete|0|deleteBlueskyFollowReceipts:force_generic_plan|force_generic_plan": {
-    "measured": 141,
-    "reason": "Most execution buffers came from Index Scan bluesky_follow_records"
+    "reason": "The seeded cleanup deletes 20 receipts after checking the linked account and expected record URIs. The delete has no RETURNING, so the full batch is charged to one row. The custom plan reached 140 buffers in both passes."
   },
   "classifier-human-vote-comparison-classifier|0|classifierHumanVoteComparison:force_generic_plan|force_generic_plan": {
     "measured": 2027,
