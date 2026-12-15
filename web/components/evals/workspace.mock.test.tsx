@@ -191,5 +191,17 @@ describe('admin evaluations', () => {
         source: { kind: 'custom', body: 'Story', title: '' },
       }),
     )
+    data.set('key0', 'topic:1')
+    data.set('match0', 'on')
+    await evals.add('s', data)
+    expect(post).toHaveBeenLastCalledWith(
+      `${root}/s/cases`,
+      expect.objectContaining({
+        expectedLabels: ['topic:1', 'b'],
+        candidates: expect.arrayContaining([
+          expect.objectContaining({ key: 'topic:1', body: 'Sports?' }),
+        ]),
+      }),
+    )
   })
 })

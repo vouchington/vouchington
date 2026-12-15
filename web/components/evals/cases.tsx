@@ -59,6 +59,14 @@ export function AddCase({ add, pilot }: { add: (form: HTMLFormElement) => void; 
         />
       </Label>
       <Label>
+        Candidate key (optional)
+        <Input
+          className='block w-full'
+          name='key0'
+          maxLength={128}
+        />
+      </Label>
+      <Label>
         Classifier question
         <Input
           className='block w-full'

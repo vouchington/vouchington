@@ -17,12 +17,18 @@ export const evals = {
   add: (id: string, data: FormData) => {
     const source = getFormText(data, 'kind') ?? ''
     const value = (getFormText(data, 'source') ?? '').trim()
+    const firstKey = (getFormText(data, 'key0') ?? '').trim() || 'a'
     const first = (getFormText(data, 'rules') ?? '').trim()
     const second = (getFormText(data, 'second') ?? '').trim()
     if (!first || !value) throw new EvalValidationError('Enter a source and classifier question.')
     if (!second && data.has('match1'))
       throw new EvalValidationError('Enter a second question for the second match.')
-    const rules = second ? [first, second] : [first]
+    const rules = second
+      ? [
+          { key: firstKey, body: first },
+          { key: firstKey === 'b' ? 'a' : 'b', body: second },
+        ]
+      : [{ key: firstKey, body: first }]
     return clientApi.post(`${root}/${id}/cases`, {
       source:
         source === 'custom'
@@ -30,10 +36,8 @@ export const evals = {
           : { kind: source, id: value },
       priority: data.get('priority'),
       required: data.has('required'),
-      expectedLabels: rules.flatMap((_, i) =>
-        data.has(`match${i}`) ? [String.fromCharCode(97 + i)] : [],
-      ),
-      candidates: rules.map((body, i) => ({ key: String.fromCharCode(97 + i), title: '', body })),
+      expectedLabels: rules.flatMap((rule, i) => (data.has(`match${i}`) ? [rule.key] : [])),
+      candidates: rules.map(({ key, body }) => ({ key, title: '', body })),
     })
   },
   edit: (id: string, caseId: string, data: FormData) =>
