@@ -56,7 +56,8 @@ function runEverythingReason(file: string, seedInputs: ReadonlySet<string>): str
   if (seedInputs.has(file)) return `seed input changed: ${file}`
   if (/^\.github\/(?:workflows|actions)\//.test(file) || file.startsWith('.github/ci-'))
     return `workflow or action changed: ${file}`
-  if (file === 'ci/artifact-upload-outcome.mts') return `EXPLAIN gate input changed: ${file}`
+  if (file === 'ci/artifact-upload-outcome.mts' || file === 'ci/native-coverage.mts')
+    return `EXPLAIN gate input changed: ${file}`
   if (BUILD_INPUTS.test(file)) return `dependency or toolchain file changed: ${file}`
   if (/postgres/i.test(file)) return `PostgreSQL image or config path changed: ${file}`
   if (!SOURCE_FILE.test(file)) return `non-code input changed, which imports do not reach: ${file}`

@@ -181,9 +181,10 @@ describe('detect-changes path filters', () => {
   })
 
   it.each(['explain-analyze', 'postgres-schema'])(
-    'selects %s when only the native V8 coverage wrapper changes',
+    'selects %s when native V8 coverage inputs change',
     name => {
       const filters = loadDetectChangesFilters()
+      expect(filterMatches(filters[name], 'ci/native-coverage.mts')).toBe(true)
       expect(filterMatches(filters[name], '.github/workflows/with-native-v8-coverage.sh')).toBe(
         true,
       )

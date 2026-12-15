@@ -16,7 +16,10 @@ import {
 } from './knip-dependency-policy.mts'
 
 /** Live tracked-source inspection belongs to dedicated static CI. */
-export function checkKnipDependencyPolicy(root: string): void {
+export function checkKnipDependencyPolicy(
+  root: string,
+  allowedDependencies = allowedWorkspaceIgnoreDependencies,
+): void {
   const files = execFileSync('git', ['ls-files', '-z'], {
     cwd: root,
     encoding: 'utf8',
@@ -84,14 +87,14 @@ export function checkKnipDependencyPolicy(root: string): void {
         : [[workspace, entry.ignoreDependencies.toSorted()] as const],
     )
     .toSorted(([left], [right]) => left.localeCompare(right))
-  const expectedIgnores = [...allowedWorkspaceIgnoreDependencies.entries()].map(
+  const expectedIgnores = [...allowedDependencies.entries()].map(
     ([workspace, allowed]) =>
       [workspace, allowed.map(({ dependency }) => dependency).toSorted()] as const,
   )
   assert.deepEqual(actualIgnores, expectedIgnores)
-  assert.deepEqual(foreignEvidenceFiles(files, allowedWorkspaceIgnoreDependencies), [])
+  assert.deepEqual(foreignEvidenceFiles(files, allowedDependencies), [])
 
-  for (const [workspace, allowed] of allowedWorkspaceIgnoreDependencies) {
+  for (const [workspace, allowed] of allowedDependencies) {
     for (const { dependency, evidenceFiles, evidencePattern } of allowed) {
       assert.deepEqual(matching(evidencePattern, evidenceFiles), evidenceFiles)
       assert.deepEqual(matching(ignoredDependencyImportPattern(dependency), files, workspace), [])

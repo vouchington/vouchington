@@ -29,11 +29,9 @@
         "gitleaks", // GitHub Actions runs the real scanner in gitleaks-scanner.test.mts
         "lychee", // Real Lychee matcher exercised by the CI tooling test suite
       ],
-      // Extracted workflow scripts run `pnpm exec coverage-check`; Knip does not read sourced
-      // shell bodies, so the policy check follows each workflow's script for the evidence.
       // `oxlint --type-aware` spawns tsrs's `tsrs-lint` binary at runtime, outside the import graph.
       // The root zod declaration is how pnpm resolves the zod peer of the AI and MCP SDKs.
-      "ignoreDependencies": ["coverage-check", "tsrs", "zod"],
+      "ignoreDependencies": ["tsrs", "zod"],
       // Hook modules are loaded by the harness outside the import graph.
       "includeEntryExports": false,
     },
@@ -139,7 +137,8 @@
         "check-migrated-postgres-contracts.mts",
         // Called by Actions or shell entrypoints rather than imported by another module.
         "validate-vitest-cli-timeouts.mts!",
-        "write-coverage-scope.mts!",
+        "coverage-area-rules.mts!",
+        "native-coverage.mts!",
         // Passed to `vitest run --config` by .github/workflows/forward-clock-run-suite.sh.
         "forward-clock.vitest.config.mts",
       ],
@@ -147,8 +146,6 @@
       "includeEntryExports": true,
       // Vitest reads the default export through `--config`, so nothing imports it.
       "ignoreIssues": { "forward-clock.vitest.config.mts": ["exports"] },
-      // The backend unit workflow executes ./ci/node_modules/.bin/coverage-check directly.
-      "ignoreDependencies": ["coverage-check"],
     },
     "backend/data-stores/*": {
       "entry": ["**/*.mts"],

@@ -24,14 +24,6 @@ export const allowedWorkspaceIgnoreDependencies = new Map<
     '.',
     [
       {
-        dependency: 'coverage-check',
-        evidenceFiles: [
-          '.github/workflows/explain-analyze.yml',
-          '.github/workflows/tests-postgres-schema.yml',
-        ],
-        evidencePattern: /\bpnpm exec coverage-check\b/,
-      },
-      {
         dependency: 'tsrs',
         evidenceFiles: ['package.json'],
         evidencePattern: /"oxlint --type-aware\b/,
@@ -43,16 +35,6 @@ export const allowedWorkspaceIgnoreDependencies = new Map<
         dependency: 'zod',
         evidenceFiles: ['package.json'],
         evidencePattern: /"zod": "\^4\./,
-      },
-    ],
-  ],
-  [
-    'ci',
-    [
-      {
-        dependency: 'coverage-check',
-        evidenceFiles: ['.github/workflows/tests-backend-unit.yml'],
-        evidencePattern: /\.\/ci\/node_modules\/\.bin\/coverage-check\b/,
       },
     ],
   ],

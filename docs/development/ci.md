@@ -203,7 +203,11 @@ type safety, while the required backend gate also fails on Bun declaration diffe
 backend stays switchable to Bun.
 
 <a id="area-workflows"></a>Patch coverage is enforced by each area's `coverage` job on pull requests only, over the layer's own
-lines (rules in `.coverage-rules.yml`). Each queued entry was already gated at its pull request, and
+lines. `ci/coverage-area-rules.mts` builds the no-mistakes `coverage-patch` rules from the Vitest
+exclusions. Each rule pools changed instrumented lines across files (`aggregate: diff`) after merging
+LCOV shards. Backend requires 95%, web 80%, and web API, email templates, Cloudflare Workers,
+Lambdas, shared TypeScript and portability entry points 100%. Backend scripts and Storybook are
+exempt. Missing LCOV for executable changes fails even when no suite ran. Each queued entry was already gated at its pull request, and
 the combined queued range would charge an entry with other entries' lines and add a job per area and
 an ejection path for nothing.
 
