@@ -21,7 +21,7 @@ export async function readEvalHistory(
     `/* listEvalRuns */
      SELECT r.id, r.created_at, r.eval_set_id, r.community_id, r.requested_by_id,
        r.status, r.attempts_per_arm, r.planned_cases, r.is_complete_suite, r.byo_key_id, r.agent_cost_microunits::text,
-       r.judge_cost_microunits::text, (
+       r.judge_cost_microunits::text, r.judge_prompt_version_id, r.judge_provider, r.judge_model, (
          SELECT jsonb_agg(jsonb_build_object('prompt_version_id', a.prompt_version_id,
            'is_production_equivalent', a.is_production_equivalent,
            'provider', a.provider, 'model', a.model, 'provider_batch_ids', a.provider_batch_ids,
