@@ -115,7 +115,7 @@ jobs:
         if: ${{ inputs.publish_coverage }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         with:
           suite: tooling
       - name: Upload full tooling LCOV to GitHub (attempt 2)
@@ -123,7 +123,7 @@ jobs:
         if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 3
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         with:
           suite: tooling
           name-suffix: -retry

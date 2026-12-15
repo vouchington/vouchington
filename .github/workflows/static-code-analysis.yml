@@ -21,7 +21,7 @@ jobs:
         timeout-minutes: 3
         with:
           persist-credentials: false
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
@@ -104,7 +104,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: source ci/ensure-static-base.sh
         timeout-minutes: 2
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
@@ -230,7 +230,7 @@ jobs:
         with:
           persist-credentials: false
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         timeout-minutes: 5
         with:
           deadline-seconds: '270'

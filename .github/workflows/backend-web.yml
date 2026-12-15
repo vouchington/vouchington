@@ -79,7 +79,7 @@ jobs:
         if: steps.range.outputs.vitest-full != 'true' || steps.range.outputs.playwright-full != 'true'
         id: pnpm-version
         timeout-minutes: 2
-        uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
+        uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         if: steps.range.outputs.vitest-full != 'true' || steps.range.outputs.playwright-full != 'true'
         timeout-minutes: 1
@@ -162,7 +162,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
+      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         timeout-minutes: 1
         with:
           results: >-
@@ -204,7 +204,7 @@ jobs:
           persist-credentials: false
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
@@ -244,7 +244,7 @@ jobs:
         with:
           persist-credentials: false
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         timeout-minutes: 5
         with:
           deadline-seconds: '270'
@@ -489,7 +489,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
+      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         timeout-minutes: 1
         with:
           results: >-
@@ -889,7 +889,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@980f651ed3670088590f4ac567155c395e433dc4 # v5.1.0
+      - uses: vouchington/vouchington-tooling/.github/actions/ci-required-result-gate@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         timeout-minutes: 1
         with:
           results: >-
