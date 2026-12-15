@@ -22,8 +22,10 @@ import assert from 'http-assert'
 import { nextStep, planRequests } from './rounds.mts'
 import { loadPrompts } from '@services/evals/admission-classifiers'
 import { classifierEvalContext, prepareBatchItems } from './execution.mts'
+import { handleStoryPostJudge } from './story-post-judge.mts'
+import { loadActiveJudgePrompt } from './story-post-requests.mts'
 
-import { flushUsage, saveRunnerAttempt } from './usage.mts'
+import { flushUsage, saveBatchAttemptResult } from './usage.mts'
 import { scoreDecisions } from './synchronous.mts'
 
 async function advance(job: EvalJob, deps: Dependencies) {
@@ -40,8 +42,10 @@ async function advance(job: EvalJob, deps: Dependencies) {
     409,
     'Eval prompt changed',
   )
+  const judgePrompt = await loadActiveJudgePrompt(p.judge)
   const selection = { provider: prompt.provider, model: prompt.model }
   const cases = await loadCases(job)
+  if (await handleStoryPostJudge(job, cases, deps, judgePrompt)) return
   if (p.pilot && p.attempts.length) return publish(job)
   const planned = planRequests(p, cases)
   if (p.keyId !== null || arm.is_production_equivalent) {
@@ -98,8 +102,11 @@ async function advance(job: EvalJob, deps: Dependencies) {
   const { primitive, bounds } = classifierEvalContext(arm, prompt)
   /* oxlint-disable no-await-in-loop -- bound usage writes to one connection at a time */
   for (const { snapshot, ordinal, id } of planned) {
+    const entryResult: JsonBatchResult<unknown> = results.get(id) ?? {
+      error: requests.has(snapshot.id) ? 'provider' : 'invalid_output',
+    }
     // no-mistakes-disable-next-line query-reached-per-item: each billed response has an independent idempotent usage claim, serialized within the bounded case and attempt limits
-    const saved = await saveRunnerAttempt(
+    const saved = await saveBatchAttemptResult(
       job,
       {
         snapshot,
@@ -110,15 +117,14 @@ async function advance(job: EvalJob, deps: Dependencies) {
         primitive,
         bounds,
         detail: p.refusal ? { reason: p.refusal } : requests.has(snapshot.id) ? failure : undefined,
-        result: results.get(id) ?? {
-          error: requests.has(snapshot.id) ? 'provider' : 'invalid_output',
-        },
+        result: entryResult,
       },
       deps.recordUsage,
     )
     if (!saved) return
   }
   /* oxlint-enable no-await-in-loop */
+  if (await handleStoryPostJudge(job, cases, deps, judgePrompt, true)) return
   return advanceRound(job, cases)
 }
 

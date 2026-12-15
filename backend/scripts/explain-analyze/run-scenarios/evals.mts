@@ -18,6 +18,7 @@ import {
   updateEvalCaseExpectedLabels,
 } from '@services/evals'
 import { captureEvalHistory } from './eval-history.mts'
+import { captureStoryPostScenario } from './eval-story-post.mts'
 import { evalConfig } from '@services/evals/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { registerScenarioContract } from '../plan-expectations.mts'
@@ -123,6 +124,7 @@ export async function runEvalScenarios(): Promise<void> {
       required: false,
     })
     await updateEvalCaseExpectedLabels(admin.id, storySetId, storyCaseId, ['none'])
+    await captureStoryPostScenario(admin.id, id => setIds.push(id))
   } finally {
     restore()
     await write('/* clearEvalScenarios */ DELETE FROM eval_sets WHERE id = ANY($1::uuid[])', [

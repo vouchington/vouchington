@@ -116,5 +116,8 @@ export async function generateJson<T>(
     )
   }
   const create = openAIResponseCreator(options.deps)
-  return callOpenAIJson(create, selection.model, 'direct', request)
+  const createWithSignal: typeof create = options.signal
+    ? (params, opts) => create(params, { ...opts, signal: options.signal })
+    : create
+  return callOpenAIJson(createWithSignal, selection.model, 'direct', request)
 }

@@ -52,6 +52,13 @@ export async function claimRegisteredResponseUsage({
     ...usage,
   })
   if (!registration) return
+  await settleRegisteredBackgroundResponse(registration)
+}
+
+/** Removes the job-owned or delayed inline recovery entry once usage is billed. */
+export async function settleRegisteredBackgroundResponse(
+  registration: BackgroundResponseRegistration,
+): Promise<void> {
   try {
     const job = getBackgroundResponseJobContext()
     if (job) {

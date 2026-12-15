@@ -1,6 +1,6 @@
 import assert from 'http-assert'
+import { assertValidCandidateKeys } from './candidate-keys.mts'
 
-export const CANDIDATE_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/
 const MAX_STORY_ARTICLES = 50
 
 export type StoryPostCaptureResult = {
@@ -15,7 +15,7 @@ export type StoryPostCapture = (
 
 type StoryPostCaseInput = {
   source:
-    | { kind: 'custom'; title: string; body: string }
+    | { kind: 'custom'; title: string; publishedAt?: string; body?: string }
     | { kind: 'post' | 'rss' | 'story'; id: string }
   expectedLabels: readonly string[]
   acceptableLabels?: readonly string[]
@@ -39,14 +39,17 @@ export async function freezeStoryPost(
     'Story post cases do not use expected labels',
   )
   let captured: StoryPostCaptureResult | undefined
+  let publishedAt = ''
   let articles = input.candidates ?? []
   if (source.kind === 'custom') {
-    if (source.body.trim()) {
-      assert(
-        !Number.isNaN(Date.parse(source.body.trim())),
-        400,
-        'Invalid story published timestamp',
-      )
+    assert(
+      source.body === undefined,
+      400,
+      'Story post custom fixtures use publishedAt instead of body',
+    )
+    publishedAt = source.publishedAt?.trim() ?? ''
+    if (publishedAt) {
+      assert(!Number.isNaN(Date.parse(publishedAt)), 400, 'Invalid story published timestamp')
     }
   } else if (source.kind === 'post' || source.kind === 'story') {
     assert(!articles.length, 400, 'Story source articles are captured automatically')
@@ -59,15 +62,10 @@ export async function freezeStoryPost(
     400,
     `Story post cases require between 1 and ${MAX_STORY_ARTICLES} source articles`,
   )
-  const keys = new Set(articles.map(c => c.key))
-  assert(
-    keys.size === articles.length &&
-      articles.every(c => CANDIDATE_KEY_PATTERN.test(c.key) && c.title.trim()),
-    400,
-    'Invalid story source articles',
-  )
+  assertValidCandidateKeys(articles, 'Invalid story source articles')
   return {
     candidates: articles.map(({ key, title, body }) => ({ key, title, body })),
     captured,
+    publishedAt,
   }
 }

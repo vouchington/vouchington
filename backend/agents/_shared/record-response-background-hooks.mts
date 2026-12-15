@@ -1,8 +1,14 @@
 import { enqueueRecoverBackgroundResponse } from '@queues/ai-agents/enqueues/recover-background-response'
 import onError from '@modules/on-error'
 import { getBackgroundResponseJobContext } from './background-response-job-context.mts'
-import type { BackgroundResponseHooks } from '@modules/openai-utils/create-response'
-import type { BackgroundResponseRegistration } from './record-response-usage-ledger.mts'
+import {
+  runWithBackgroundResponseHooks,
+  type BackgroundResponseHooks,
+} from '@modules/openai-utils/create-response'
+import {
+  settleRegisteredBackgroundResponse,
+  type BackgroundResponseRegistration,
+} from './record-response-usage-ledger.mts'
 
 interface BackgroundResponseRegistrationParams {
   agentSlug: string
@@ -48,5 +54,17 @@ export function createBackgroundResponseRegistrationHooks(
       },
     },
     getRegistration: () => registration,
+  }
+}
+
+/** Wraps an inline OpenAI call in recovery registration and clears the job once billed. */
+export function createBackgroundResponseSession(params: BackgroundResponseRegistrationParams) {
+  const { hooks, getRegistration } = createBackgroundResponseRegistrationHooks(params)
+  return {
+    run: <T,>(callback: () => Promise<T>) => runWithBackgroundResponseHooks(hooks, callback),
+    settle: async () => {
+      const registration = getRegistration()
+      if (registration) await settleRegisteredBackgroundResponse(registration)
+    },
   }
 }

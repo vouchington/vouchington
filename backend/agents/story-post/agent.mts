@@ -18,7 +18,10 @@ type StoryPostOutput = { title: string; ai_summary_markdown: string }
 /** The model-calling seam. Injectable so tests can exercise the agent without a provider. */
 export type StoryPostModelCaller = AgentModelCaller<StoryPostOutput>
 
-const STORY_POST_SCHEMA = {
+export const STORY_POST_MAX_OUTPUT_TOKENS = 2_000
+export const STORY_POST_TITLE_MAX_LENGTH = 100
+
+export const STORY_POST_SCHEMA = {
   type: 'object',
   properties: {
     title: { type: 'string' },
@@ -46,7 +49,7 @@ export function createStoryPostModel({
       schemaName: 'story_post_generation',
       schema: STORY_POST_SCHEMA,
       parse: parseStoryPostOutput,
-      maxOutputTokens: 2_000,
+      maxOutputTokens: STORY_POST_MAX_OUTPUT_TOKENS,
       effort: 'low',
       safetyIdentifier,
       promptCacheKey: `story-post-${promptVersionId}`,
@@ -64,12 +67,11 @@ export function parseStoryPostOutput(value: unknown): StoryPostOutput {
   return parsed
 }
 
-export async function callStoryPostAgent(
-  story: Story,
-  itemSummaries: Array<{ title: string; summary: string }>,
-  version: StoryPostPrompt,
-  callModel: StoryPostModelCaller = createStoryPostModel(version),
-): Promise<StoryPostAgentResult> {
+/** Render the sanitized story and source articles prompt input shared by production and evals. */
+export async function renderStoryPostInput(
+  story: { title: string | null; publishedAt: string | null },
+  itemSummaries: ReadonlyArray<{ title: string; summary: string }>,
+): Promise<string> {
   const [sanitizedArticles, sanitizedStoryTitle] = await Promise.all([
     Promise.all(
       itemSummaries.map(async (item, i) => {
@@ -87,7 +89,37 @@ export async function callStoryPostAgent(
     contentType: 'story_title',
   })
 
-  const content = `Story title: ${wrappedStoryTitle}\nPublished: ${story.published_at?.toISOString() ?? 'Unknown'}\n\nSource articles:\n${articleList}`
+  return `Story title: ${wrappedStoryTitle}\nPublished: ${story.publishedAt ?? 'Unknown'}\n\nSource articles:\n${articleList}`
+}
+
+/** Render the frozen story source input alongside the sanitized generated post for the rubric judge. */
+export async function renderStoryPostJudgeInput(
+  storyInput: string,
+  generated: StoryPostAgentResult,
+): Promise<string> {
+  const sanitizedGenerated = await sanitizePromptInjection(
+    `Title: ${generated.title}\nSummary:\n${generated.ai_summary_markdown}`,
+  )
+  const wrappedGenerated = wrapExternalContent(sanitizedGenerated, {
+    source: 'post',
+    contentType: 'generated_story_post',
+  })
+  return `${storyInput}\n\nGenerated story post:\n${wrappedGenerated}`
+}
+
+export async function callStoryPostAgent(
+  story: Story,
+  itemSummaries: Array<{ title: string; summary: string }>,
+  version: StoryPostPrompt,
+  callModel: StoryPostModelCaller = createStoryPostModel(version),
+): Promise<StoryPostAgentResult> {
+  const content = await renderStoryPostInput(
+    {
+      title: story.title,
+      publishedAt: story.published_at?.toISOString() ?? null,
+    },
+    itemSummaries,
+  )
 
   // Records the ledger row for both outcomes: a successful answer, or a billed one that failed
   // validation (which still billed tokens) before the error propagates, so a queued retry doesn't
@@ -103,7 +135,10 @@ export async function callStoryPostAgent(
   })
 
   return {
-    title: (output.title.trim() || story.title?.trim() || 'Story').slice(0, 100),
+    title: (output.title.trim() || story.title?.trim() || 'Story').slice(
+      0,
+      STORY_POST_TITLE_MAX_LENGTH,
+    ),
     ai_summary_markdown: output.ai_summary_markdown,
   }
 }

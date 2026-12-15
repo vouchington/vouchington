@@ -2,7 +2,7 @@ import assert from 'http-assert'
 import type { ScoreCriterion } from './case-candidates.mts'
 import type { DirectSource } from './case-source.mts'
 import type { PlannedCase } from './run-types.mts'
-import { CANDIDATE_KEY_PATTERN } from './story-post-case.mts'
+import { CANDIDATE_KEY_PATTERN } from './candidate-keys.mts'
 import { storyChoiceOutputBudget } from './topic-budget.mts'
 
 type Snapshot = { title: string; body: string }

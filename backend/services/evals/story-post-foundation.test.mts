@@ -42,15 +42,26 @@ describe('story_post eval foundation', () => {
 
     const customId = await addEvalCase(admin.id, {
       evalSetId,
-      source: { kind: 'custom', title: 'Custom Story', body: '2026-10-01T12:00:00Z' },
+      source: { kind: 'custom', title: 'Custom Story', publishedAt: '2026-10-01T12:00:00Z' },
       expectedLabels: [],
       candidates: [{ key: 'article_1', title: 'Headline', body: 'Article summary' }],
       priority: 'high',
       required: true,
     })
-    expect((await getEvalCaseForRun(evalSetId, customId, 'platform')).candidate_snapshot).toEqual([
+    const customLoaded = await getEvalCaseForRun(evalSetId, customId, 'platform')
+    expect(customLoaded.input_snapshot.body).toBe('2026-10-01T12:00:00Z')
+    expect(customLoaded.candidate_snapshot).toEqual([
       { key: 'article_1', title: 'Headline', body: 'Article summary' },
     ])
+    const undatedId = await addEvalCase(admin.id, {
+      evalSetId,
+      source: { kind: 'custom', title: 'Custom Undated' },
+      expectedLabels: [],
+      candidates: [{ key: 'article_1', title: 'Headline', body: 'Article summary' }],
+      priority: 'low',
+      required: false,
+    })
+    expect((await getEvalCaseForRun(evalSetId, undatedId, 'platform')).input_snapshot.body).toBe('')
 
     const storyPostId = await insertTestPost({
       createdById: admin.id,
@@ -104,12 +115,17 @@ describe('story_post eval foundation', () => {
         candidates: [{ key: 'a', title: 'T', body: 'B' }],
       },
       {
-        source: { kind: 'custom' as const, title: 'S', body: '' },
+        source: { kind: 'custom' as const, title: 'S' },
         expectedLabels: ['unexpected'],
         candidates: [{ key: 'a', title: 'T', body: 'B' }],
       },
       {
-        source: { kind: 'custom' as const, title: 'S', body: 'not-a-date' },
+        source: { kind: 'custom' as const, title: 'S', body: 'plain text' } as never,
+        expectedLabels: [],
+        candidates: [{ key: 'a', title: 'T', body: 'B' }],
+      },
+      {
+        source: { kind: 'custom' as const, title: 'S', publishedAt: 'not-a-date' },
         expectedLabels: [],
         candidates: [{ key: 'a', title: 'T', body: 'B' }],
       },
@@ -123,12 +139,12 @@ describe('story_post eval foundation', () => {
         expectedLabels: [],
       },
       {
-        source: { kind: 'custom' as const, title: 'S', body: '' },
+        source: { kind: 'custom' as const, title: 'S' },
         expectedLabels: [],
         candidates: [],
       },
       {
-        source: { kind: 'custom' as const, title: 'S', body: '' },
+        source: { kind: 'custom' as const, title: 'S' },
         expectedLabels: [],
         candidates: [
           { key: 'dup', title: 'One', body: 'A' },
@@ -136,7 +152,7 @@ describe('story_post eval foundation', () => {
         ],
       },
       {
-        source: { kind: 'custom' as const, title: 'S', body: '' },
+        source: { kind: 'custom' as const, title: 'S' },
         expectedLabels: [],
         candidates: [{ key: 'bad key!', title: 'One', body: 'A' }],
       },

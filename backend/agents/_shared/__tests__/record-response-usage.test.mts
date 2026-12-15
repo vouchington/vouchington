@@ -8,6 +8,7 @@ import { makeDirectOpenAIResult } from '@voucha/test-helpers/agents/model-call-r
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
 import { withReservedAiUsageDay } from '@voucha/test-helpers/with-reserved-ai-usage-day'
 import { runWithBackgroundResponseJob } from '../background-response-job-context.mts'
+import { createBackgroundResponseSession } from '../record-response-background-hooks.mts'
 import { callRecordingModelUsage } from '../call-recording-model-usage.mts'
 
 const usage = { input_tokens: 101, output_tokens: 52 }
@@ -93,4 +94,42 @@ describe('background response ownership and usage', () => {
       expect(job.settle).not.toHaveBeenCalled()
       expect(sentryCaptureExceptionMock).toHaveBeenCalledOnce()
     }))
+
+  it('keeps delayed recovery queued on aborted session calls until explicitly settled', async () => {
+    const responseId = `resp_${randomUUID()}`
+    const promptVersionId = randomUUID()
+    const session = createBackgroundResponseSession({
+      agentSlug: 'eval-judge',
+      promptVersionId,
+      resolvedModel: '6',
+      communityId: null,
+      postId: null,
+      createdAt: new Date(),
+    })
+    try {
+      await expect(
+        session.run(async () => {
+          await getBackgroundResponseHooks()?.onResponseCreated(responseId)
+          throw new DOMException('aborted', 'TimeoutError')
+        }),
+      ).rejects.toThrow('aborted')
+      const recovery = await ai_agents.getJob(backgroundResponseRecoveryJobId(responseId))
+      expect(recovery?.data).toMatchObject({
+        backgroundResponses: [
+          expect.objectContaining({
+            responseId,
+            agentSlug: 'eval-judge',
+            promptVersionId,
+            resolvedModel: '6',
+          }),
+        ],
+      })
+      await session.settle()
+      const settled = await ai_agents.getJob(backgroundResponseRecoveryJobId(responseId))
+      expect(settled ?? null).toBeNull()
+    } finally {
+      const recovery = await ai_agents.getJob(backgroundResponseRecoveryJobId(responseId))
+      if (recovery) await recovery.remove()
+    }
+  })
 })

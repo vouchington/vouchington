@@ -39,7 +39,10 @@ export async function publish(job: EvalJob) {
       is_complete_suite: job.progress.completeSuite === true,
       planned_cases: job.progress.plannedCases,
       agent_cost_microunits: attempts.reduce((sum, a) => sum + a.cost_microunits, 0),
-      judge_cost_microunits: 0,
+      judge_cost_microunits: job.progress.judgeCostMicrounits ?? 0,
+      judge_prompt_version_id: job.progress.judge?.prompt_version_id ?? null,
+      judge_provider: job.progress.judge?.provider ?? null,
+      judge_model: job.progress.judge?.model ?? null,
       status: job.progress.refusal
         ? 'cancelled'
         : attempts.some(a => a.error_kind !== null)
@@ -55,7 +58,26 @@ export async function closeRefusedJob(job: EvalJob) {
   const p = job.progress
   const cases = await loadCases(job, true)
   const ids = new Set(cases.map(c => c.id))
-  const attempts = p.attempts.filter(a => ids.has(a.eval_case_id))
+  const attempts = [
+    ...p.attempts.filter(a => ids.has(a.eval_case_id)),
+    ...(p.pendingJudge ?? []).flatMap(item =>
+      ids.has(item.eval_case_id)
+        ? [
+            {
+              prompt_version_id: item.prompt_version_id,
+              eval_case_id: item.eval_case_id,
+              attempt_number: item.attempt_number,
+              cost_microunits: item.cost_microunits,
+              passed: null,
+              error_kind: 'cancelled' as const,
+              raw_output: null,
+              candidate_scores: {},
+              grader_detail: { reason: p.refusal },
+            },
+          ]
+        : [],
+    ),
+  ]
   const arm = p.arms[p.armIndex]!
   const first = cases[0]
   if (
@@ -76,15 +98,15 @@ export async function closeRefusedJob(job: EvalJob) {
       grader_detail: { reason: p.refusal },
     })
   }
-  await publish({ ...job, progress: { ...p, attempts } })
+  await publish({ ...job, progress: { ...p, attempts, pendingJudge: [] } })
 }
 
 export async function checkpointImmediateStep(job: EvalJob) {
   if (!(await checkpointEvalJob(job, 0))) return
   const { phase, arms, armIndex } = job.progress
   if (
-    phase === 'ready' &&
-    (job.progress.keyId !== null || arms[armIndex]?.is_production_equivalent)
+    phase === 'judging' ||
+    (phase === 'ready' && (job.progress.keyId !== null || arms[armIndex]?.is_production_equivalent))
   ) {
     await awaitReportedEnqueueAdmission(() => enqueueEvalContinuation(job.id, job.revision))
   }

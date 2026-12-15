@@ -14,6 +14,7 @@ export type Dependencies = DecisionDependencies & {
   submit?: typeof submitJsonBatch<unknown>
   poll?: typeof pollJsonBatch<unknown>
   pilot?: typeof generateJson<unknown>
+  judge?: typeof generateJson<unknown>
 }
 
 export async function dispatch(
