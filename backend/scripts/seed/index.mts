@@ -4,7 +4,6 @@ import '@backend/service-registrations'
 import { refreshMaterializedView } from '@data-stores/psql/migration-runner/refresh-materialized-view'
 import { readSeedCsvRows, seedTopicsFromCsvs } from '@services/admin-imports/seed-csvs'
 import { seedArticles } from './articles.mts'
-import { seedGoldenEvals } from './evals.mts'
 import { seedCopyright } from './copyright.mts'
 
 // Invariant data (system users, blacklist sources, communities, jong admin) is now
@@ -14,7 +13,6 @@ export default async function main() {
   await seedTopicsFromCsvs({ rows: readSeedCsvRows() })
   await seedArticles()
   await seedCopyright()
-  await seedGoldenEvals()
   // Trending topics are served from a view that the scheduled refresh normally fills.
   await refreshMaterializedView('mv_trending_topics')
 }

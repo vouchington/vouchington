@@ -12,6 +12,7 @@ const ENTRYPOINTS: Record<string, () => Promise<unknown>> = {
   'healthcheck.mts': () => import('./healthcheck.mts'),
   'migrate.mts': () => import('./migrate.mts'),
   'schema-reset.mts': () => import('./schema-reset.mts'),
+  'seed-golden-evals.mts': () => import('./seed-golden-evals.mts'),
   'serve.mts': () => import('./serve.mts'),
   'valkey-admin.mts': () => import('./valkey-admin.mts'),
   'verify-ipv6-egress.mts': () => import('./verify-ipv6-egress.mts'),

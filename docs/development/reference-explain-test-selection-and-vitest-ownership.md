@@ -18,8 +18,19 @@ Reading a plan:
 
 ## Model quality
 
-The development seed (`pnpm run db:seed`) loads the repository goldens into global eval sets. The DB runner grades topic selections and classifier decisions. Seeding never starts a provider call. Rerunning the seed preserves existing sets and curator edits.
+Run `pnpm run db:seed:evals` from a checkout with the target database configured and migrations complete. This standalone command works in any environment. It only inserts global sets and cases. It makes no model calls, queues no runs and changes no flags. The development seed (`pnpm run db:seed`) does not load these suites.
+
+### Staging verification
+
+1. After staging migrations, run a one-off task from the deployed API image with the command override `["seed-golden-evals.mts"]`. Keep the API entrypoint and staging database configuration. Wait for exit code zero.
+2. A fresh database reports `Golden eval cases inserted: 38`. The command inserts cases only for newly created sets. A second run reports zero and leaves existing sets, archived cases and curator edits untouched. After a schema reset, run it again.
+3. Enable `evals.admin_enabled` in staging. As an administrator, open `/admin/evals` and verify that `autotagger-agent` and `tagging` each have eight cases and `post-classifier` has 22.
+4. Start a full run once for each set with its active prompt. These separate runs make provider calls. Check that each run completes and record the three run IDs for the milestone. Production seeding is an explicit one-off operation and does not enable evaluations.
+
+### What the suites measure
 
 The autotagger agent and tagging classifier share the same topic examples. The post classifier uses its production question IDs. Marketplace and self-promotion cases have high priority because they affect solicitation enforcement. Other post moderation cases have medium priority, and discovery tags have low priority.
+
+The two classifier suites store binary expected labels. The classifier grader fails neutral scores for both positive and negative labels. The autotagger agent suite grades a single JSON topic selection. It does not exercise topic search or submission through the production tool loop.
 
 Vitest owns the mock call-efficiency tests and provider smoke tests. Keep their shared golden fixtures when changing eval coverage.

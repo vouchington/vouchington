@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
+  type ClassifierGoldenFixture,
   autotaggerGoldenFixtures,
   postClassifierGoldenFixtures,
-} from './classifier-golden-fixtures.mts'
+} from '@modules/eval-goldens'
 import {
   classifierGoldenBatchId,
   missingOrDuplicateClassifierGoldenResults,
   runClassifierGoldenSet,
   unexpectedClassifierGoldenBand,
   type ClassifierGoldenCase,
-  type ClassifierGoldenFixture,
 } from './classifier-golden-set.mts'
 
 describe('classifier golden band regression', () => {

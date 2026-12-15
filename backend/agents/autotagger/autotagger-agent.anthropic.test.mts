@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { generateToolTurn } from '@modules/model-providers/tool-turn'
 import { prepareAutotaggerAgentFixture } from '@voucha/test-helpers/autotagger-agent-golden-input'
-import { autotaggerGoldenFixtures } from '@voucha/test-helpers/classifier-golden-fixtures'
+import { autotaggerGoldenFixtures } from '@modules/eval-goldens'
 import {
   callWithDeadlineAndOneRetry,
   SMOKE_CALL_DEADLINE_MS,

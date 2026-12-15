@@ -1,10 +1,10 @@
 import { write } from '@data-stores/psql'
 import { POST_CLASSIFIER_REMOTE_QUESTIONS } from '@voucha/types/entities/post-classifier'
 import {
+  type ClassifierGoldenFixture,
   autotaggerGoldenFixtures,
   postClassifierGoldenFixtures,
-} from '@voucha/test-helpers/classifier-golden-fixtures'
-import type { ClassifierGoldenFixture } from '@voucha/test-helpers/classifier-golden-set'
+} from '@modules/eval-goldens'
 import sql from 'sql-template-strings'
 
 const setIds = {
@@ -64,7 +64,7 @@ export async function seedGoldenEvals(ids = setIds) {
     { id: ids.tagging, slug: 'tagging', kind: 'classifier', cases: topics },
     { id: ids['post-classifier'], slug: 'post-classifier', kind: 'classifier', cases: posts },
   ]
-  await write(sql`/* seedGoldenEvals */
+  const result = await write(sql`/* seedGoldenEvals */
     WITH seeds AS (
       SELECT id, slug, kind, cases FROM jsonb_to_recordset(${JSON.stringify(suites)}::jsonb)
         AS seed(id uuid, slug text, kind eval_grader_kinds, cases jsonb)
@@ -81,4 +81,5 @@ export async function seedGoldenEvals(ids = setIds) {
     FROM inserted JOIN seeds ON seeds.id = inserted.id
     CROSS JOIN LATERAL jsonb_to_recordset(seeds.cases) AS e(
       input_snapshot jsonb, candidate_snapshot jsonb, expected_labels text[], priority eval_case_priorities)`)
+  return result.rowCount
 }

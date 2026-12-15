@@ -1,0 +1,18 @@
+{
+  "name": "@modules/eval-goldens",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Synthetic classifier and topic examples shared by eval seeding and tests",
+  "license": "UNLICENSED",
+  "author": "",
+  "type": "module",
+  "main": "index.mts",
+  "exports": {
+    ".": {
+      "types": "./index.mts",
+      "import": "./index.mts",
+      "default": "./index.mts"
+    }
+  },
+  "scripts": {}
+}

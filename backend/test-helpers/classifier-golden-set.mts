@@ -1,3 +1,4 @@
+import type { ClassifierDecisionBand, ClassifierGoldenFixture } from '@modules/eval-goldens'
 import { randomUUID } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
 import {
@@ -6,22 +7,6 @@ import {
 } from '@modules/structured-decisions'
 import { countedClientWithSignal, type CallCounter } from './classifier-golden-call-counter.mts'
 import { callWithDeadline, ProviderCallDeadlineError } from './provider-call-deadline.mts'
-
-export type ClassifierDecisionBand = 'below-lower' | 'between' | 'at-or-above-upper'
-
-export type ClassifierGoldenExpectation = {
-  acceptableBands: readonly ClassifierDecisionBand[]
-  rationale: string
-}
-
-export type ClassifierGoldenFixture = {
-  id: string
-  subjectKind: 'post' | 'rss-feed-item'
-  state: string
-  candidateSlate: 'production-post-classifier-catalog' | readonly string[]
-  rationale: string
-  expected: Readonly<Record<string, ClassifierGoldenExpectation>>
-}
 
 export type ClassifierGoldenCandidate = {
   key: string

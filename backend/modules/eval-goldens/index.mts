@@ -1,4 +1,4 @@
-import type { ClassifierGoldenFixture } from './classifier-golden-set.mts'
+import type { ClassifierGoldenFixture } from './classifier-golden-expectations.mts'
 import { classifierPostGoldenFixtures1 } from './classifier-post-golden-fixtures-1.mts'
 import { classifierPostGoldenFixtures2 } from './classifier-post-golden-fixtures-2.mts'
 import { classifierPostGoldenFixtures3 } from './classifier-post-golden-fixtures-3.mts'
@@ -7,7 +7,11 @@ import { classifierPostGoldenFixtures5 } from './classifier-post-golden-fixtures
 import { classifierAutotaggerGoldenFixtures1 } from './classifier-autotagger-golden-fixtures-1.mts'
 import { classifierAutotaggerGoldenFixtures2 } from './classifier-autotagger-golden-fixtures-2.mts'
 
-export { autotaggerCandidateSlate } from './classifier-golden-expectations.mts'
+export type {
+  ClassifierDecisionBand,
+  ClassifierGoldenFixture,
+} from './classifier-golden-expectations.mts'
+
 export const postClassifierGoldenFixtures: readonly ClassifierGoldenFixture[] = [
   classifierPostGoldenFixtures1,
   classifierPostGoldenFixtures2,

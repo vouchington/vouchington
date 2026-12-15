@@ -2,15 +2,12 @@ import { randomUUID } from 'node:crypto'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { requestEvalRun } from '@services/eval-runner'
-import { evalConfig } from '@services/evals/config'
+import { requestEvalRun } from './admission.mts'
+import { evalConfig } from './config.mts'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { readGoldenCases } from '@voucha/test-helpers/data-stores/psql/eval-cases'
-import {
-  autotaggerGoldenFixtures,
-  postClassifierGoldenFixtures,
-} from '@voucha/test-helpers/classifier-golden-fixtures'
-import { seedGoldenEvals } from './evals.mts'
+import { autotaggerGoldenFixtures, postClassifierGoldenFixtures } from '@modules/eval-goldens'
+import { seedGoldenEvals } from './seed-golden-evals.mts'
 
 describe('seedGoldenEvals', () => {
   it('seeds each suite once with graded labels and admits both classifier runs', async () => {
@@ -26,8 +23,10 @@ describe('seedGoldenEvals', () => {
       tagging: `${prefix}2`,
       'post-classifier': `${prefix}3`,
     }
-    await seedGoldenEvals(ids)
-    await seedGoldenEvals(ids)
+    expect(await seedGoldenEvals(ids)).toBe(
+      2 * autotaggerGoldenFixtures.length + postClassifierGoldenFixtures.length,
+    )
+    expect(await seedGoldenEvals(ids)).toBe(0)
     const { body } = await request.get(`/api/v1/evals?before=${prefix}4`).expect(200)
     expect(body.results).toContainEqual(
       expect.objectContaining({

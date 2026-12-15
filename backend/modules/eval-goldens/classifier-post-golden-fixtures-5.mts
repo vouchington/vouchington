@@ -1,5 +1,8 @@
-import type { ClassifierGoldenFixture } from './classifier-golden-set.mts'
-import { expectations, postClassifierKeys } from './classifier-golden-expectations.mts'
+import {
+  type ClassifierGoldenFixture,
+  expectations,
+  postClassifierKeys,
+} from './classifier-golden-expectations.mts'
 
 export const classifierPostGoldenFixtures5: readonly ClassifierGoldenFixture[] = [
   {
