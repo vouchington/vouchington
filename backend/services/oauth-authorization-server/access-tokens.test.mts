@@ -125,6 +125,12 @@ describe('validateOAuthAccessToken last_used_at write throttling', () => {
     expect(afterSecond?.ctid).not.toBe(afterFirst?.ctid)
   })
 
+  it('does not record usage for the wrong audience', async () => {
+    const tokens = await issueTestOAuthTokens(await createTestUserDirect())
+    await expect(validateOAuthAccessToken(tokens.access_token, 'admin')).resolves.toBeNull()
+    expect((await getTestOAuthAccessTokenWriteState(tokens.access_token))?.last_used_at).toBeNull()
+  })
+
   it('rolls back a staged touch when the grant is revoked', async () => {
     const { tokens, clientId } = await issueTestOAuthTokensForClient(await createTestUserDirect())
     await revokeTestOAuthGrant(clientId)
@@ -143,7 +149,7 @@ describe('validateOAuthAccessToken last_used_at write throttling', () => {
     const pausedRevocation = await startPausedTestOAuthAccessTokenRevocation(tokens.access_token)
     try {
       const validation = validateOAuthAccessToken(tokens.access_token, 'user')
-      await pausedRevocation.waitForWriters('/* validateOAuthAccessToken', 1)
+      await pausedRevocation.waitForWriters('/* validateOAuthAccessToken participants */', 1)
       await pausedRevocation.commit()
       await expect(validation).resolves.toBeNull()
       const state = await getTestOAuthAccessTokenWriteState(tokens.access_token)

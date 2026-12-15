@@ -24,7 +24,7 @@ export async function validateOAuthAccessToken(
   await using query = await beginTransaction()
   const tokenHash = hashToken(OAUTH_SECRET_PURPOSES.accessToken, rawToken)
   const activeParticipantIds = await readActiveOAuthParticipantUsers(
-    await touchAndReadAccessTokenParticipants(tokenHash, audience, query),
+    await readAccessTokenParticipants(tokenHash, query),
     query,
   )
   // Use a fresh READ COMMITTED snapshot after any wait on the token row. A sibling
@@ -112,9 +112,8 @@ async function readAccessToken(
 }
 
 // Stage the throttled write in the participant lookup. Only successful validation commits it.
-async function touchAndReadAccessTokenParticipants(
+async function readAccessTokenParticipants(
   tokenHash: string,
-  audience: OAuthResourceAudience,
   query: TransactionQuery,
 ): Promise<(string | null)[]> {
   const result = await query<{ user_id: string; owner_user_id: string | null }>(
@@ -122,16 +121,16 @@ async function touchAndReadAccessTokenParticipants(
      WITH touch AS (
        UPDATE oauth_access_tokens
        SET last_used_at = CURRENT_TIMESTAMP
-       WHERE token_hash = $1 AND resource = $2
+       WHERE token_hash = $1
          AND revoked_at IS NULL AND expires_at > CURRENT_TIMESTAMP
-         AND (last_used_at IS NULL OR last_used_at <= CURRENT_TIMESTAMP - make_interval(secs => $3::integer))
+         AND (last_used_at IS NULL OR last_used_at <= CURRENT_TIMESTAMP - make_interval(secs => $2::integer))
      )
      SELECT oauth_grant.user_id, client.owner_user_id
      FROM oauth_access_tokens AS access
      JOIN oauth_grants AS oauth_grant ON oauth_grant.id = access.grant_id
      JOIN oauth_clients AS client ON client.id = oauth_grant.client_id
      WHERE access.token_hash = $1`,
-    [tokenHash, getOAuthResourceUrl(audience), getOAuthAccessTokenLastUsedWriteIntervalSeconds()],
+    [tokenHash, getOAuthAccessTokenLastUsedWriteIntervalSeconds()],
   )
   const row = result.rows[0]
   return row ? [row.user_id, row.owner_user_id] : []

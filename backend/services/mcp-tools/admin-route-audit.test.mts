@@ -222,7 +222,7 @@ describe('POST /api/v1/admin/mcp tool calls', () => {
     )
     try {
       // Force overlapping first uses, then roll back the fixture revocation.
-      await holder.waitForWriters('/* validateOAuthAccessToken', 2)
+      await holder.waitForWriters('/* validateOAuthAccessToken participants */', 2)
     } finally {
       holder.release()
       await holder.completed
