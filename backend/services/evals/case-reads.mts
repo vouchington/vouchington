@@ -27,11 +27,17 @@ export async function listEvalCases(
   evalSetId: string,
   options: { before?: string; limit?: number } = {},
 ) {
-  await authorizeEvalSet(currentUserId, evalSetId)
+  const { community_id } = await authorizeEvalSet(currentUserId, evalSetId)
   const limit = evalPageSize(options.limit)
-  const { rows } = await write<EvalCase & { source_deleted_at: Date | null }>(
+  const { rows } = await write<
+    EvalCase & { source_deleted_at: Date | null; pilot_available: boolean }
+  >(
     `/* listEvalCases */
      SELECT e.id, e.priority, e.is_required AS required, e.expected_labels, e.source_visibility,
+       ($4::uuid IS NULL OR (SELECT count(*) FROM (
+         SELECT 1 FROM eval_quota_charges q WHERE q.community_id=$4 AND q.eval_case_id=e.id
+         LIMIT $5::integer
+       ) used) < $5::integer) AS pilot_available,
        COALESCE(e.source_deleted_at, p.deleted_at, item.deleted_at) AS source_deleted_at,
        CASE WHEN COALESCE(e.source_deleted_at, p.deleted_at, item.deleted_at) IS NULL
          THEN e.input_snapshot
@@ -44,7 +50,13 @@ export async function listEvalCases(
      LEFT JOIN rss_feed_items item ON item.id = e.source_rss_feed_item_id
      WHERE e.eval_set_id = $1 AND e.archived_at IS NULL AND e.id < $2
      ORDER BY e.id DESC LIMIT $3`,
-    [evalSetId, options.before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff', limit + 1],
+    [
+      evalSetId,
+      options.before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff',
+      limit + 1,
+      community_id,
+      getEvalConfig().pilotsPerCase,
+    ],
   )
   return evalPage(rows, limit)
 }

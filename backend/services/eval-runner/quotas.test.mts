@@ -105,10 +105,20 @@ describe('community eval quota', () => {
     expect(await claim()).toBe('ok')
     const pilotCaseId = await add()
     const other = await add()
+    const availability = async () =>
+      (await listEvalCases(id, request.evalSetId)).results.map(c => [c.id, c.pilot_available])
+    expect(await availability()).toEqual([
+      [other, false],
+      [pilotCaseId, false],
+    ])
     await processEvalJob(enqueue.mock.calls[0]![0], {
       checkCap: async () => null,
       decide: async () => ({ error: 'provider' }),
     })
+    expect(await availability()).toEqual([
+      [other, false],
+      [pilotCaseId, true],
+    ])
     await expect(requestEvalRun(id, { ...request, pilotCaseId }, enqueue)).resolves.toEqual(
       expect.any(String),
     )

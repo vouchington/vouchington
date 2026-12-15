@@ -22,6 +22,7 @@ export type Workspace = Page<Suite> & {
   keys: { id: string; provider: string; last_four: string }[]
 }
 export type Example = {
+  pilot_available: boolean
   id: string
   priority: string
   required: boolean

@@ -154,7 +154,10 @@ export function EvalWorkspace({ initial, communityId }: Props) {
                   : undefined
               }
               pilot={
-                write && workspace.slot && model.promptId
+                write &&
+                workspace.slot &&
+                model.promptId &&
+                (!communityId || example.pilot_available)
                   ? () =>
                       change(
                         () => evals.start(suite.id, [model.promptId!], example.id),

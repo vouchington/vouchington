@@ -1125,7 +1125,7 @@ are pending on Swift and .NET (`pending: true`).
 - Swift and .NET support is pending for personal OpenRouter credentials, Decisions model choices and moderator prompt version selection.
 - Community sets, pilots, quota and personal runs are web-only for Swift and .NET under the moderator eval flag.
 
-GET `/api/v1/evals` lists non-active community prompt versions. POST `/api/v1/evals/:setId/cases` accepts an optional `pilotPromptVersionId` for the automatic community pilot. Swift and .NET support is pending.
+GET `/api/v1/evals` lists non-active community prompt versions. POST `/api/v1/evals/:setId/cases` accepts an optional `pilotPromptVersionId` for the automatic community pilot. GET on the same route returns `pilot_available` for each case based on remaining pilot quota. Swift and .NET support is pending.
 
 GET `/api/v1/evals` includes `grader_kind` for each suite. Global topic suites support runs on seeded cases. The classifier case form and threshold controls apply only to classifier suites. Swift and .NET support remains pending.
 
