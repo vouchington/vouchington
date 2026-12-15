@@ -13,6 +13,7 @@ import { findExistingFeedByUrlId, findExistingFeedByUrl } from '../find-existing
 import {
   createTestUserDirect,
   insertTestTopic,
+  mergeTopicForTest,
   softDeleteTopic,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
@@ -161,10 +162,8 @@ describe('createRssFeedSource', () => {
 })
 
 describe('findExistingFeed* — dedup with soft-deleted and merged owners', () => {
-  // Regression guard: these queries intentionally omit the active-topic filter
-  // (deleted_at IS NULL AND merged_into_topic_id IS NULL) because dedup lookups
-  // must match feeds whose topic was soft-deleted. Merges instead repoint feed
-  // ownership to the canonical destination, which dedup returns.
+  // Soft-deleted owners still reserve feed URLs. Merges transfer ownership to
+  // the destination, and lookups exclude feeds still pointing at a merged source.
 
   it('findExistingFeedByUrlId and findExistingFeedByUrl still return a feed after its topic is soft-deleted', async () => {
     const user = await createTestUserDirect()
@@ -186,6 +185,29 @@ describe('findExistingFeed* — dedup with soft-deleted and merged owners', () =
     const byUrl = await findExistingFeedByUrl(feedUrl)
     expect(byUrl).not.toBeNull()
     expect(byUrl!.topic_id).toBe(created!.topicId)
+  })
+
+  it('excludes a feed still pointing at a merged owner by URL and URL ID', async () => {
+    const user = await createTestUserDirect()
+    if (!user) throw new Error('createTestUserDirect returned null')
+    const suffix = randomSuffix()
+    const hostname = `rss-stale-owner-${suffix}.example.com`
+    const feedUrl = `https://${hostname}/feed.xml`
+    const ids = await makeSourceArgs(hostname, feedUrl)
+    const created = await createOwnedSource(user, hostname, feedUrl, ids)
+    if (!created) throw new Error('Expected a new feed')
+    const destinationId = await insertTestTopic({
+      name: `Stale owner destination ${suffix}`,
+      topicType: 'rss_feed',
+      slug: `rss-stale-dest-${suffix}`,
+      createdById: user.id,
+    })
+
+    // Set only the merge state so the feed retains its original owner.
+    await mergeTopicForTest(created.topicId, destinationId, user.id)
+
+    expect(await findExistingFeedByUrlId(ids.rssFeedUrlId)).toBeNull()
+    expect(await findExistingFeedByUrl(feedUrl)).toBeNull()
   })
 
   it('findExistingFeedByUrlId and findExistingFeedByUrl still return a feed after its topic is merged', async () => {
