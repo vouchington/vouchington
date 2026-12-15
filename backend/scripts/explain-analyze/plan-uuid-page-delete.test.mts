@@ -2,6 +2,7 @@ import { imageIdRead } from './plan-index-reads.mts'
 import type { ExplainResult } from '@vouchington/explain-plan'
 import { describe, expect, it } from 'vitest'
 import { registerScenarioContract } from './plan-expectations.mts'
+import { assertRequiredPlanShape } from './plan-gates.mts'
 import { assertRequiredQueryNames } from './plan-uuid-page-delete.mts'
 import { gatedRelationReads } from './statistics-sample-guard.mts'
 
@@ -177,5 +178,83 @@ describe('image reads', () => {
     expect(check(upper, after)).toEqual([])
     expect(() => check(upper)).toThrow(cleanup)
     expect(() => check(after)).toThrow(cleanup)
+  })
+})
+
+describe('uuidRangePage boundedIndexRead', () => {
+  const recScenario = 'copyright-unreviewed-email-output-page'
+  const recRelation = 'copyright_notice_email_intake_recommendation_identities'
+  const recIndex = 'idx_cpyrght_ntc_eml_intk_rcmmndtn_idntts__unreviewed'
+
+  registerScenarioContract(recScenario, {
+    expectations: [
+      { kind: 'maxProcessedRows', relation: recRelation, max: 500 },
+      {
+        kind: 'boundedIndexRead',
+        relation: recRelation,
+        index: recIndex,
+        keys: ['id'],
+        uuidRangePage: true,
+      },
+    ],
+  })
+
+  const makeRangeCapture = (plan: Record<string, unknown>): ExplainResult => ({
+    name: `${recScenario}:force_custom_plan`,
+    scenario_id: recScenario,
+    query_text: '/* scanCopyrightUnreviewedEmailOutputs */',
+    plan: { Plan: plan },
+    execution_time_ms: 1,
+    planning_time_ms: 1,
+    timestamp: '2026-01-01T00:00:00.000Z',
+    plan_cache_mode: 'force_custom_plan',
+  })
+
+  const rangeScan = (cond: string, filter?: string) => ({
+    'Node Type': 'Index Only Scan',
+    'Parent Relationship': 'Outer',
+    'Relation Name': recRelation,
+    'Index Name': recIndex,
+    'Index Cond': cond,
+    ...(filter !== undefined ? { Filter: filter } : {}),
+    'Actual Rows': 500,
+    'Actual Loops': 1,
+  })
+
+  it('accepts Limit over bounded > and < index scan and clears sample guard', () => {
+    const result = makeRangeCapture({
+      'Node Type': 'Limit',
+      'Actual Rows': 500,
+      'Actual Loops': 1,
+      Plans: [rangeScan('((id > $1) AND (id < LEAST($2, $3)))')],
+    })
+    expect(() => assertRequiredPlanShape(result)).not.toThrow()
+    expect(gatedRelationReads(result)).toEqual([])
+  })
+
+  it('rejects missing upper bound, Sort, or residual Filter', () => {
+    const missingUpper = makeRangeCapture({
+      'Node Type': 'Limit',
+      'Actual Rows': 500,
+      'Actual Loops': 1,
+      Plans: [rangeScan('(id > $1)')],
+    })
+    expect(() => assertRequiredPlanShape(missingUpper)).toThrow('bounded on id (> and <)')
+
+    const filtered = makeRangeCapture({
+      'Node Type': 'Limit',
+      'Actual Rows': 500,
+      'Actual Loops': 1,
+      Plans: [rangeScan('((id > $1) AND (id < $2))', '(is_retained_for_review = false)')],
+    })
+    expect(() => assertRequiredPlanShape(filtered)).toThrow('bounded on id (> and <)')
+
+    const sorted = makeRangeCapture({
+      'Node Type': 'Limit',
+      'Actual Rows': 500,
+      'Actual Loops': 1,
+      Plans: [{ 'Node Type': 'Sort', Plans: [rangeScan('((id > $1) AND (id < $2))')] }],
+    })
+    expect(() => assertRequiredPlanShape(sorted)).toThrow('bounded on id (> and <)')
   })
 })

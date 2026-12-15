@@ -46,6 +46,32 @@ export interface BoundedIndexRead {
   page?: 'first' | { after: readonly [string, ...string[]] }
 }
 
+export function assertBoundedIndexReadContract(
+  id: string,
+  expectation: BoundedIndexRead,
+  relationCaps: ReadonlySet<string>,
+  expectations: readonly { kind: string; relation?: string; captureIndex?: number }[],
+): void {
+  const hasScopedCap =
+    expectation.captureIndex !== undefined &&
+    expectation.lookupQueries?.length === 1 &&
+    expectations.some(
+      cap =>
+        cap.kind === 'maxProcessedRows' &&
+        cap.relation === expectation.relation &&
+        cap.captureIndex === expectation.captureIndex,
+    )
+  if (
+    !expectation.index.trim() ||
+    expectation.keys.length === 0 ||
+    expectation.keys.some(key => !/^[a-z_][a-z0-9_]*$/.test(key)) ||
+    (!relationCaps.has(expectation.relation) && !hasScopedCap)
+  )
+    throw new Error(
+      `${id} needs a named index, lookup keys and an unscoped maxProcessedRows cap for ${expectation.relation}`,
+    )
+}
+
 /** Return the scans to check, or null for a verified sibling or single-row insert. */
 export function indexReadsToCheck(
   result: ExplainResult,
