@@ -1172,14 +1172,7 @@
           "readBuilderProgram"
         ],
         "owners": ["backend/test-helpers/api-fixtures/backend-program.mts"],
-        "include": ["backend/test-helpers/api-fixtures/**/*.mts"],
-        "virtualMatrix": {
-          "moduleBasename": "virtual-program",
-          "builder": "buildVirtualProgramMatrix",
-          "testModule": "vitest",
-          "testHook": "beforeAll",
-          "allowLifecycleFiles": ["backend/test-helpers/api-fixtures/virtual-program.test.mts"]
-        }
+        "include": ["backend/test-helpers/api-fixtures/**/*.mts"]
       }
     ],
     "vouchington/serial-cursor-drains": [
