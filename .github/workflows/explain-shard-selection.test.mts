@@ -69,6 +69,7 @@ describe('selectShards', () => {
     ['a seed input', 'backend/services/seeded.mts', ['backend/services/seeded.mts']],
     ['a migration', 'backend/data-stores/psql/migrations/001.sql', []],
     ['the harness', `${DIR}plan-expectations.mts`, []],
+    ['the native coverage converter', 'ci/native-coverage.mts', []],
     ['a workflow', '.github/workflows/explain-analyze.yml', []],
     ['a composite action', '.github/actions/setup-backend/action.yml', []],
     ['a lockfile', 'pnpm-lock.yaml', []],
