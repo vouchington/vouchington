@@ -1,6 +1,6 @@
-import type { OwnedTransaction } from '@data-stores/psql'
+import { beginTransaction, type OwnedTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import type { PageResult } from './run-classifier-sweep.mts'
+import type { PageResult } from './classifier-sweep-types.mts'
 
 type Scope = { classifier_id: string; prompt_version_id: string }
 
@@ -18,6 +18,22 @@ async function nextPromptScope(
   statement.append(sql` ORDER BY classifier_id, prompt_version_id LIMIT 1`)
   const { rows } = await query<Scope>(statement)
   return rows[0] ?? null
+}
+
+export async function sweepVersionPage(
+  cutoffId: string,
+  lowerBoundId: string,
+  batchSize: number,
+): Promise<PageResult> {
+  await using query = await beginTransaction()
+  const result = await sweepClassifierVersionedIdentityPageWithQuery(
+    query,
+    cutoffId,
+    lowerBoundId,
+    batchSize,
+  )
+  await query.commit()
+  return result
 }
 
 /** The caller owns the transaction; the scope page and cursor checkpoint stay atomic. */

@@ -1,4 +1,5 @@
-import { runClassifierSweep, type PageResult } from './run-classifier-sweep.mts'
+import type { PageResult } from './classifier-sweep-types.mts'
+import { runClassifierSweep } from './run-classifier-sweep.mts'
 import {
   deleteOldClassifierBatches,
   deleteOldClassifierCalls,

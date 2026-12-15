@@ -1,6 +1,10 @@
-import { assertWhitelistedSqlIdentifier, type OwnedTransaction } from '@data-stores/psql'
+import {
+  assertWhitelistedSqlIdentifier,
+  beginTransaction,
+  type OwnedTransaction,
+} from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import type { PageResult } from './run-classifier-sweep.mts'
+import type { PageResult } from './classifier-sweep-types.mts'
 
 const TABLES = {
   topic_results: 'topic_classifier_results__default',
@@ -11,6 +15,26 @@ const TABLES = {
 
 export type ClassifierDefaultChildSweep = keyof typeof TABLES
 type ChildRow = { batch_id: string; child_id: string }
+
+export async function sweepClassifierDefaultChildPage(
+  sweep: ClassifierDefaultChildSweep,
+  cutoffId: string,
+  lowerBoundId: string,
+  batchSize: number,
+  batchIds?: readonly string[],
+): Promise<PageResult> {
+  await using query = await beginTransaction()
+  const result = await sweepClassifierDefaultChildPageWithQuery(
+    query,
+    sweep,
+    cutoffId,
+    lowerBoundId,
+    batchSize,
+    batchIds,
+  )
+  await query.commit()
+  return result
+}
 
 /** Exposed for borrowed-transaction tests that inspect the cursor without changing shared state. */
 export async function sweepClassifierDefaultChildPageWithQuery(

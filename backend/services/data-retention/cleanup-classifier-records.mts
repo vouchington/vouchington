@@ -1,4 +1,5 @@
-import { runClassifierSweep, type PageResult } from './run-classifier-sweep.mts'
+import type { PageResult } from './classifier-sweep-types.mts'
+import { runClassifierSweep } from './run-classifier-sweep.mts'
 import type { OwnedTransaction } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import sql from 'sql-template-strings'

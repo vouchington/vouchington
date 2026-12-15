@@ -1,17 +1,14 @@
+import { sweepClassifierChildPage, type ChildSweep } from './cleanup-classifier-children.mts'
 import {
-  sweepClassifierChildPageWithQuery,
-  type ChildSweep,
-} from './cleanup-classifier-children.mts'
-import {
-  sweepClassifierDefaultChildPageWithQuery,
+  sweepClassifierDefaultChildPage,
   type ClassifierDefaultChildSweep,
 } from './cleanup-classifier-default-children.mts'
-import { sweepClassifierVersionedIdentityPageWithQuery } from './cleanup-classifier-identity-versions.mts'
+import { sweepVersionPage } from './cleanup-classifier-identity-versions.mts'
 import { sweepClassifierPage, type Sweep } from './cleanup-classifier-pages.mts'
-import { beginTransaction, type OwnedTransaction } from '@data-stores/psql'
+import type { OwnedTransaction } from '@data-stores/psql'
 import { assertPositiveInteger } from './normalize-positive-integer.mts'
 
-export type PageResult = { scanned: number; deleted: number; hasMore: boolean }
+import type { PageResult } from './classifier-sweep-types.mts'
 
 type SweepTarget =
   | { kind: 'children'; sweep: ChildSweep }
@@ -57,45 +54,27 @@ export async function runClassifierSweep(
   return { scanned, deleted, hasMore }
 }
 
-async function commitSweepPage(
+function commitSweepPage(
   target: SweepTarget,
   cutoffId: string,
   lowerBoundId: string,
   batchSize: number,
 ): Promise<PageResult> {
-  await using query = await beginTransaction()
-  let page: PageResult
   switch (target.kind) {
     case 'children':
-      page = await sweepClassifierChildPageWithQuery(
-        query,
-        target.sweep,
-        cutoffId,
-        lowerBoundId,
-        batchSize,
-      )
-      break
+      return sweepClassifierChildPage(target.sweep, cutoffId, lowerBoundId, batchSize)
     case 'default':
-      page = await sweepClassifierDefaultChildPageWithQuery(
-        query,
+      return sweepClassifierDefaultChildPage(
         target.sweep,
         cutoffId,
         lowerBoundId,
         batchSize,
         target.batchIds,
       )
-      break
     case 'versions':
-      page = await sweepClassifierVersionedIdentityPageWithQuery(
-        query,
-        cutoffId,
-        lowerBoundId,
-        batchSize,
-      )
-      break
+      return sweepVersionPage(cutoffId, lowerBoundId, batchSize)
     case 'records':
-      page = await sweepClassifierPage(
-        query,
+      return sweepClassifierPage(
         target.sweep,
         cutoffId,
         lowerBoundId,
@@ -103,8 +82,5 @@ async function commitSweepPage(
         target.deletePage,
         target.recordIds,
       )
-      break
   }
-  await query.commit()
-  return page
 }

@@ -1,9 +1,27 @@
-import type { OwnedTransaction } from '@data-stores/psql'
+import { beginTransaction, type OwnedTransaction } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
-import type { PageResult } from './run-classifier-sweep.mts'
+import type { PageResult } from './classifier-sweep-types.mts'
 
 export type ChildSweep = 'run_candidates' | 'agent_topics' | 'local_outcomes'
 type ChildRow = { run_id: string; ordinal?: number; topic_id?: string }
+
+export async function sweepClassifierChildPage(
+  sweep: ChildSweep,
+  cutoffId: string,
+  lowerBoundId: string,
+  batchSize: number,
+): Promise<PageResult> {
+  await using query = await beginTransaction()
+  const result = await sweepClassifierChildPageWithQuery(
+    query,
+    sweep,
+    cutoffId,
+    lowerBoundId,
+    batchSize,
+  )
+  await query.commit()
+  return result
+}
 
 /** The caller owns the transaction; the page and cursor checkpoint commit atomically. */
 export async function sweepClassifierChildPageWithQuery(

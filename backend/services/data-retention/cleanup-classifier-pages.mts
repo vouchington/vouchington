@@ -1,6 +1,10 @@
-import { assertWhitelistedSqlIdentifier, type OwnedTransaction } from '@data-stores/psql'
+import {
+  assertWhitelistedSqlIdentifier,
+  beginTransaction,
+  type OwnedTransaction,
+} from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import type { PageResult } from './run-classifier-sweep.mts'
+import type { PageResult } from './classifier-sweep-types.mts'
 
 const SWEEP_TABLES = {
   runs: 'classifier_runs',
@@ -13,7 +17,6 @@ const SWEEP_TABLES = {
 export type Sweep = keyof typeof SWEEP_TABLES
 
 export async function sweepClassifierPage(
-  query: OwnedTransaction,
   sweep: Sweep,
   cutoffId: string,
   lowerBoundId: string,
@@ -26,6 +29,7 @@ export async function sweepClassifierPage(
     new Set(Object.values(SWEEP_TABLES)),
     'Classifier retention table',
   )
+  await using query = await beginTransaction()
   await query(sql`/* ensureClassifierRetentionCursor */
     INSERT INTO classifier_retention_cursors (sweep) VALUES (${sweep}) ON CONFLICT DO NOTHING`)
   const { rows: progress } = await query<{
@@ -73,5 +77,6 @@ export async function sweepClassifierPage(
       sweep_end_key = ${hasMore ? sweepEnd : null}
     WHERE sweep = ${sweep}
   `)
+  await query.commit()
   return { scanned: page.length, deleted, hasMore }
 }
