@@ -1,4 +1,3 @@
-import { beginTransaction } from '@data-stores/psql'
 import { evalRunDetail } from './results.mts'
 import { expireEvalCases } from './deletion.mts'
 import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
@@ -14,6 +13,7 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
 import {
   ageDeletedEvalCase,
+  withEvalCaseTransaction,
   readStoredEvalCase,
 } from '../../test-helpers/data-stores/psql/eval-cases.mts'
 import { softDeleteTestRssFeedItem } from '../../test-helpers/entities/url-ranking.mts'
@@ -102,13 +102,14 @@ describe('eval run history', () => {
         },
       ])
       const before = await evalRunDetail(id, evalSetId, runId)
-      await using query = await beginTransaction()
-      await ageDeletedEvalCase(query, caseId, 89)
-      await expireEvalCases(query)
-      expect(await retainedEvalAttempts(caseId, query)).toBe(1)
-      await ageDeletedEvalCase(query, caseId, 90)
-      await expireEvalCases(query)
-      await query.commit()
+      await withEvalCaseTransaction(async query => {
+        await ageDeletedEvalCase(query, caseId, 89)
+        await expireEvalCases(query)
+        expect(await retainedEvalAttempts(caseId, query)).toBe(1)
+        await ageDeletedEvalCase(query, caseId, 90)
+        await expireEvalCases(query)
+        await query.commit()
+      })
       expect(await readStoredEvalCase(caseId)).toBeUndefined()
       expect(await retainedEvalAttempts(caseId)).toBe(0)
       expect((await evalRunDetail(id, evalSetId, runId)).score).toEqual(before.score)

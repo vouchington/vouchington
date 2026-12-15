@@ -1,5 +1,16 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { write, type QueryExecutor, type TransactionQuery } from '@data-stores/psql'
+import {
+  beginTransaction,
+  write,
+  type OwnedTransaction,
+  type QueryExecutor,
+  type TransactionQuery,
+} from '@data-stores/psql'
+
+export async function withEvalCaseTransaction(run: (query: OwnedTransaction) => Promise<void>) {
+  await using query = await beginTransaction()
+  await run(query)
+}
 
 export async function readStoredEvalCase(caseId: string, query: QueryExecutor = write) {
   const { rows } = await query<{ suite: unknown; fixture: unknown }>(

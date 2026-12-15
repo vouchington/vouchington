@@ -1,4 +1,3 @@
-import { beginTransaction } from '@data-stores/psql'
 import { expireEvalCases, repairEvalCaseSources } from './deletion.mts'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -6,6 +5,7 @@ import { createClassifierFixture } from '../../test-helpers/data-stores/psql/cla
 import {
   insertLateEvalCase,
   ageDeletedEvalCase,
+  withEvalCaseTransaction,
   readStoredEvalCase,
 } from '../../test-helpers/data-stores/psql/eval-cases.mts'
 import { deleteTestUrlRankingItems } from '../../test-helpers/entities/url-ranking-batches.mts'
@@ -25,18 +25,19 @@ describe('eval case migration', () => {
       communityId: null,
       graderKind: 'classifier',
     })
-    await using query = await beginTransaction()
-    const late = await insertLateEvalCase(query, setId, postId)
-    expect((await readStoredEvalCase(late.id, query))?.fixture).toMatchObject({
-      source_deleted_at: null,
+    await withEvalCaseTransaction(async query => {
+      const late = await insertLateEvalCase(query, setId, postId)
+      expect((await readStoredEvalCase(late.id, query))?.fixture).toMatchObject({
+        source_deleted_at: null,
+      })
+      expect(await repairEvalCaseSources(late.before, 1, query)).toBe(late.id)
+      const row = await readStoredEvalCase(late.id, query)
+      expect(new Date((row!.fixture as { source_deleted_at: string }).source_deleted_at)).toEqual(
+        late.deletedAt,
+      )
+      await expireEvalCases(query)
+      expect(await readStoredEvalCase(late.id, query)).toBeUndefined()
     })
-    expect(await repairEvalCaseSources(late.before, 1, query)).toBe(late.id)
-    const row = await readStoredEvalCase(late.id, query)
-    expect(new Date((row!.fixture as { source_deleted_at: string }).source_deleted_at)).toEqual(
-      late.deletedAt,
-    )
-    await expireEvalCases(query)
-    expect(await readStoredEvalCase(late.id, query)).toBeUndefined()
   })
 
   it('detaches both source foreign keys on purge without erasing the retained inputs', async () => {
@@ -71,14 +72,15 @@ describe('eval case migration', () => {
     })
     expect(await getEvalCaseForRun(evalSetId, post, 'platform')).toEqual(priorPost)
     expect(await getEvalCaseForRun(evalSetId, item, 'platform')).toEqual(priorItem)
-    await using query = await beginTransaction()
-    await ageDeletedEvalCase(query, post, 95)
-    await ageDeletedEvalCase(query, item, 93)
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { expiry_batch_size: 1 }))
-    await expireEvalCases(query)
-    expect(await readStoredEvalCase(post, query)).toBeUndefined()
-    expect(await readStoredEvalCase(item, query)).toBeDefined()
-    await expireEvalCases(query)
-    expect(await readStoredEvalCase(item, query)).toBeUndefined()
+    await withEvalCaseTransaction(async query => {
+      await ageDeletedEvalCase(query, post, 95)
+      await ageDeletedEvalCase(query, item, 93)
+      onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { expiry_batch_size: 1 }))
+      await expireEvalCases(query)
+      expect(await readStoredEvalCase(post, query)).toBeUndefined()
+      expect(await readStoredEvalCase(item, query)).toBeDefined()
+      await expireEvalCases(query)
+      expect(await readStoredEvalCase(item, query)).toBeUndefined()
+    })
   })
 })
