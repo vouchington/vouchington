@@ -81,7 +81,7 @@ async function admitEvalRun(
   >(
     `/* evalRunnerCases */
      SELECT c.id, c.source_visibility, c.priority, c.is_required AS required,
-       jsonb_array_length(c.candidate_snapshot) > 0 AS has_questions,
+       c.has_candidates AS has_questions,
        c.candidate_snapshot, c.expected_labels
      FROM eval_cases c JOIN eval_sets s ON s.id = c.eval_set_id
      WHERE c.eval_set_id = $1

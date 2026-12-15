@@ -132,6 +132,10 @@ export const ALLOWED_TOKEN_CURSOR_PROTOCOL_ID = new Map<string, string>([
 export const ALLOWED_AUDIT_SNAPSHOT_ID = new Map<string, string>([
   ['eval_runs.job_id', 'The submission ID outlives the consumed job and never authorizes access.'],
   [
+    'eval_jobs.byo_key_id',
+    'Admission snapshot survives key replacement and revocation. Provider calls independently verify the active key and owner.',
+  ],
+  [
     'eval_runs.byo_key_id',
     'Historical billing attribution survives key deletion and never authorizes provider access.',
   ],

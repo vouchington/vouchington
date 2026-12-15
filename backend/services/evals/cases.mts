@@ -46,6 +46,7 @@ export async function addEvalCase(
       source,
       candidates,
       storyCapture,
+      isRevisionCase: false,
     },
   )
   await query.commit()
@@ -91,7 +92,13 @@ export async function addCommunityRevisionCase(
       priority: 'medium',
       required: true,
     },
-    { query, set, source: input.source, candidates: freezeClassifierCandidates(candidates) },
+    {
+      query,
+      set,
+      source: input.source,
+      isRevisionCase: true,
+      candidates: freezeClassifierCandidates(candidates),
+    },
   )
   assert(jobId, 500, 'Missing community pilot')
   await query.commit()
@@ -108,11 +115,13 @@ async function insertCase(
     source,
     candidates,
     storyCapture,
+    isRevisionCase,
   }: {
     query: QueryExecutor
     set: AuthorizedEvalSet
     source: Parameters<typeof caseSource>[0]
     storyCapture?: StoryPostCaptureResult | undefined
+    isRevisionCase: boolean
     candidates: FrozenCandidateSnapshot
   },
 ) {
@@ -124,7 +133,7 @@ async function insertCase(
   statement.append(caseSource(source))
   statement.append(sql`)
     INSERT INTO eval_cases (eval_set_id, input_snapshot, source_visibility, source_post_id,
-      source_rss_feed_item_id, expected_labels, priority, is_required, added_by_id, candidate_snapshot)
+      source_rss_feed_item_id, expected_labels, priority, is_required, added_by_id, is_revision_case, has_candidates, candidate_snapshot)
     SELECT ${input.evalSetId}, `)
   if (storyCapture && input.source.kind === 'post') {
     statement.append(
@@ -135,7 +144,7 @@ async function insertCase(
   }
   statement.append(sql`,
       visibility, post_id, item_id, ${input.expectedLabels}, ${input.priority}, ${input.required},
-      ${currentUserId}, ${JSON.stringify(candidates)}::jsonb
+      ${currentUserId}, ${isRevisionCase}, ${candidates.length > 0}, ${JSON.stringify(candidates)}::jsonb
     FROM source CROSS JOIN fn_lock_active_user_for_mutation(${currentUserId})
     WHERE (${set.community_id}::uuid IS NULL OR visibility = 'custom'
       OR community_id = ${set.community_id})

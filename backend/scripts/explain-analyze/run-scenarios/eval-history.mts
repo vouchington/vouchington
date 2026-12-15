@@ -137,8 +137,8 @@ async function captureDueEvalJobs(
   // A ready backlog interleaved with future polls distinguishes a due-index walk from a full sort.
   await write(
     `/* seedEvalJobs */
-     INSERT INTO eval_jobs (eval_set_id, requested_by_id, progress, due_at)
-     SELECT s.id, s.created_by_id, j.progress, now() + (n % 2) * interval '1 day'
+     INSERT INTO eval_jobs (eval_set_id, requested_by_id, is_pilot, byo_key_id, progress, due_at)
+     SELECT s.id, s.created_by_id, j.is_pilot, j.byo_key_id, j.progress, now() + (n % 2) * interval '1 day'
      FROM eval_sets s CROSS JOIN generate_series(1, $2::integer) n
      CROSS JOIN eval_jobs j WHERE s.id = ANY($1::uuid[]) AND j.id = $3`,
     [setIds, rowsPerSet, id],

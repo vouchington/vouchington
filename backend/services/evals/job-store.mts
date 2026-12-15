@@ -78,19 +78,24 @@ export function hasPendingReceipts(progress: Progress) {
   )
 }
 
+function storedProgress({ pilot, keyId, ...progress }: Progress) {
+  return { pilot, keyId, json: JSON.stringify(progress) }
+}
+
 export async function saveEvalJob(
   actor: string,
   setId: string,
   progress: Progress,
   query: QueryExecutor = write,
 ) {
+  const { pilot, keyId, json } = storedProgress(progress)
   // lock-reason: prevents: restoring requester identity after deletion; writer: deleteUser.
   const { rows } = await query<{ id: string }>(
     `/* saveEvalJob */
-     INSERT INTO eval_jobs (requested_by_id, eval_set_id, progress, has_pending_receipts)
-     SELECT $1, $2, $3, $4 FROM fn_lock_active_user_for_mutation($1)
+     INSERT INTO eval_jobs (requested_by_id, eval_set_id, progress, has_pending_receipts, is_pilot, byo_key_id)
+     SELECT $1, $2, $3, $4, $5, $6 FROM fn_lock_active_user_for_mutation($1)
      RETURNING id`,
-    [actor, setId, JSON.stringify(progress), hasPendingReceipts(progress)],
+    [actor, setId, json, hasPendingReceipts(progress), pilot, keyId],
   )
   return rows[0]!.id
 }
@@ -130,19 +135,27 @@ export async function listDueEvalJobs(pageSize: number) {
 // advance the state or consume the job in the publication transaction.
 export async function claimEvalJob(id: string) {
   const { adminEnabled, moderatorEnabled, jobRetentionDays, receiptRetentionDays } = getEvalConfig()
-  const { rows } = await write<EvalJob>(
+  const { rows } = await write<
+    Omit<EvalJob, 'progress'> & {
+      progress: Omit<Progress, 'pilot' | 'keyId'>
+      is_pilot: boolean
+      byo_key_id: string | null
+    }
+  >(
     `/* claimEvalJob */
      UPDATE eval_jobs j SET revision = revision + 1, due_at = now() + interval '10 minutes'
      FROM eval_sets s WHERE j.id = $1 AND j.eval_set_id = s.id AND j.due_at <= now()
        AND (CASE WHEN s.community_id IS NULL THEN $2::boolean ELSE $3::boolean END
          OR (j.id < fn_min_uuidv7(now() - make_interval(hours => $4))
            AND j.has_pending_receipts))
-     RETURNING j.id, j.eval_set_id, j.requested_by_id, j.revision, j.progress, s.community_id,
+     RETURNING j.id, j.eval_set_id, j.requested_by_id, j.revision, j.is_pilot, j.byo_key_id, j.progress, s.community_id,
        j.id < fn_min_uuidv7(now() - make_interval(hours => $4)) AS timed_out,
        j.has_pending_receipts AND j.id < fn_min_uuidv7(now() - make_interval(days => $5)) AS receipts_expired`,
     [id, adminEnabled, moderatorEnabled, executionHours(jobRetentionDays), receiptRetentionDays],
   )
-  return rows[0]
+  if (!rows[0]) return undefined
+  const { is_pilot, byo_key_id, progress, ...job } = rows[0]
+  return { ...job, progress: { ...progress, pilot: is_pilot, keyId: byo_key_id } }
 }
 
 export async function checkpointEvalJob(
@@ -157,7 +170,7 @@ export async function checkpointEvalJob(
     [
       job.id,
       job.revision,
-      JSON.stringify(job.progress),
+      storedProgress(job.progress).json,
       delaySeconds,
       hasPendingReceipts(job.progress),
     ],

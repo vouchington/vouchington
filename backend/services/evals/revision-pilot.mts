@@ -22,8 +22,8 @@ export async function readRevisionPilot(
     `/* readRevisionPilot */
  WITH pilot AS (
    SELECT NULL::uuid AS run_id, CASE WHEN j.revision=0 THEN 'queued' ELSE 'running' END AS status
-   FROM eval_jobs j WHERE j.id=$1 AND j.eval_set_id=$2 AND j.progress->>'pilot'='true'
-     AND j.progress->>'keyId' IS NULL
+   FROM eval_jobs j WHERE j.id=$1 AND j.eval_set_id=$2 AND j.is_pilot
+     AND j.byo_key_id IS NULL
    UNION ALL
    SELECT r.id,r.status::text FROM eval_runs r
    WHERE r.job_id=$1 AND r.eval_set_id=$2 AND r.community_id=$3
@@ -36,7 +36,7 @@ export async function readRevisionPilot(
  FROM pilot
  LEFT JOIN eval_run_arms arm ON arm.eval_run_id=pilot.run_id AND arm.eval_set_id=$2
  LEFT JOIN eval_attempts a ON a.eval_run_arm_id=arm.id AND a.eval_set_id=$2
- LEFT JOIN eval_cases c ON c.id=a.eval_case_id AND c.eval_set_id=$2 AND c.candidate_snapshot->0 ? 'candidateId'
+ LEFT JOIN eval_cases c ON c.id=a.eval_case_id AND c.eval_set_id=$2 AND c.is_revision_case
  LIMIT 1`,
     [pilotId, setId, communityId],
   )

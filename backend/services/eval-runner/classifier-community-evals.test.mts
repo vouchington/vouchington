@@ -126,6 +126,36 @@ describe('shared global and per-community classifier evals', () => {
       markdown: 'Community content.',
     })
     const enqueue = vi.fn<(id: string) => Promise<void>>(async () => undefined)
+    for (const delta of [{ enabled: true }, { prompt: 42 }, { prompt: '  ' }]) {
+      await recordCommunityAgentPromptChange(
+        moderator.id,
+        fixture.communityId,
+        fixture.communityPromptId,
+        'updated',
+        {},
+        delta,
+      )
+      const {
+        entries: [invalid],
+      } = await listCommunityAgentPromptHistory(fixture.communityId, {
+        promptId: fixture.communityPromptId,
+      })
+      await expect(
+        addCommunityRevisionCase(
+          moderator.id,
+          fixture.communityId,
+          scope.classifierId,
+          {
+            set_id: communitySetId,
+            revision_ids: [ids[0]!, invalid!.id],
+            source: { kind: 'post', id: ownPostId },
+            matches: true,
+          },
+          enqueue,
+        ),
+      ).rejects.toMatchObject({ status: 409 })
+    }
+    expect(enqueue).not.toHaveBeenCalled()
     await addCommunityRevisionCase(
       moderator.id,
       fixture.communityId,
