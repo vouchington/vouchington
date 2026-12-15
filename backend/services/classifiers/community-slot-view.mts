@@ -1,15 +1,14 @@
 import { getCommunityClassifierSlot } from './community-slots.mts'
 
 export async function getCommunityClassifierSlotView(currentUserId: string, communityId: string) {
-  const { enabled, active, owned, limit, slots } = await getCommunityClassifierSlot(
+  const { enabled, active, owned, limit, used, slots } = await getCommunityClassifierSlot(
     currentUserId,
     communityId,
   )
   if (!enabled) return null
 
-  const used = slots.length
   const canClaim = !active && used < limit
-  const canMove = !active && used > 0 && limit > 0
+  const canMove = !active && slots.length > 0 && limit > 0
   let blockedReason: 'already_active' | 'membership_required' | 'limit_reached' | null = null
   if (active && !owned) blockedReason = 'already_active'
   else if (!active && limit === 0) blockedReason = 'membership_required'

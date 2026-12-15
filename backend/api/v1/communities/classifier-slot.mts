@@ -1,3 +1,4 @@
+import { CLASSIFIER_SLOT_LIMIT_REACHED } from '@modules/on-error/error-codes'
 import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 import type { Context } from '@jongleberry/api-server'
 import {
@@ -32,6 +33,12 @@ function assertSlotWrite(
 ) {
   ctx.assert(result !== 'disabled', 404, 'Not found')
   ctx.assert(result !== 'forbidden', 403, 'Forbidden')
+  if (result === 'limit')
+    ctx.throw(
+      409,
+      'Classifier slot limit reached. Release a slot before claiming another.',
+      CLASSIFIER_SLOT_LIMIT_REACHED,
+    )
   ctx.assert(result === 'ok', 409, 'Classifier slot unavailable')
 }
 

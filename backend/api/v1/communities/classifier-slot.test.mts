@@ -6,6 +6,10 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
 } from '@voucha/test-helpers'
+import {
+  archiveTestCommunity,
+  unarchiveTestCommunity,
+} from '@voucha/test-helpers/entities/community-archive'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 
@@ -107,8 +111,17 @@ describe('community classifier slot', () => {
       can_move: true,
       move_sources: [{ slug: community.slug, name: community.name }],
     })
+    await archiveTestCommunity({ communityId: community.id, archivedById: moderator.id })
     const blocked = await request.put(destination).send({}).expect(409)
-    expect(blocked.body).toMatchObject({ message: 'Classifier slot unavailable' })
+    expect(blocked.body.code).toBe('CLASSIFIER_SLOT_LIMIT_REACHED')
+    expect((await request.get(destination).expect(200)).body.classifier_slot).toMatchObject({
+      used: 1,
+      can_claim: false,
+      can_move: false,
+      blocked_reason: 'limit_reached',
+      move_sources: [],
+    })
+    await unarchiveTestCommunity(community.id)
     await request.put(destination).send({ from_community_slug: target.slug }).expect(409)
     const moved = await request
       .put(destination)

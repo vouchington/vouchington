@@ -35,7 +35,9 @@ arguments. Neither client needs a change for the removed aliases.
 ## Community classifier slots
 
 Moderators can GET, PUT and DELETE `/api/v1/communities/:idOrSlug/classifier-slot`. PUT spends a
-slot or moves one from `from_community_slug`. DELETE releases the viewer’s slot. The
+slot or moves one from `from_community_slug`. Paused allocations count toward `used`.
+At capacity a new claim returns HTTP 409 with `CLASSIFIER_SLOT_LIMIT_REACHED` and preserves
+all allocations. DELETE releases the viewer’s slot. Only active slots appear in `move_sources`. The
 `classifier_slot` response is null while moderator evals are off. Otherwise it reports `active`,
 `owned`, `limit`, `used`, `can_claim`, `can_move`, `can_release`, `blocked_reason` and
 `move_sources` (community slug and name). Web shows the controls in moderation settings.

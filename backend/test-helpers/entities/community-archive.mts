@@ -17,6 +17,13 @@ export async function archiveTestCommunity(options: {
   await invalidate.communitiesById(options.communityId)
 }
 
+export async function unarchiveTestCommunity(communityId: string): Promise<void> {
+  await write(sql`/* unarchiveTestCommunity */
+    UPDATE communities SET archived_at = NULL, archived_by_id = NULL
+    WHERE id = ${communityId}`)
+  await invalidate.communitiesById(communityId)
+}
+
 /** Changes visibility without loading the community through a product reader. */
 export async function setTestCommunityVisibility(options: {
   communityId: string
