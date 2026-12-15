@@ -17,10 +17,10 @@ import type { Prompt } from '@services/evals/admission-classifiers'
 import type { Dependencies } from './dispatch.mts'
 import { reportFailure } from './failures.mts'
 import { evalPilotFailure } from './execution.mts'
-import { checkpointPaidAttempt } from './usage.mts'
+import { collectBatchUsage, checkpointPaidAttempt } from './usage.mts'
 import { advanceRound, type loadCases, checkpointImmediateStep } from './history.mts'
 import type { planRequests } from './rounds.mts'
-import { gradeTopics, prepareTopicInput } from './topics.mts'
+import { gradeTopics, prepareTopicInput, frozenTopicTools } from './topics.mts'
 
 class Stopped extends Error {}
 class LostClaim extends Error {}
@@ -45,12 +45,7 @@ async function scoreAgentTopics(
   if (!next) return { ...job, progress: { ...p, phase: 'ready' as const } }
   const { snapshot, ordinal } = next
   const { input } = await prepareTopicInput(prompt.prompt, snapshot)
-  const topics = snapshot.candidate_snapshot.map(c => ({
-    id: c.key,
-    name: c.title,
-    slug: c.syntheticTopicSlug ?? c.key,
-  }))
-  const ids = topics.map(t => t.id)
+  const { ids, search } = frozenTopicTools(snapshot)
   const limits = getAutotaggerPaidLimitsFields()
   const signal = AbortSignal.timeout(p.pilot ? getEvalConfig().pilotTimeoutSeconds * 1000 : 30000)
   let attempt: Attempt = {
@@ -70,7 +65,6 @@ async function scoreAgentTopics(
   let unpriced = false
   let invalidSubmissions = 0
   async function charge(bill: BilledModelResponse) {
-    const { transport, serviceTier, usage } = bill
     const cost = getUsageCostMicrounits(bill, MODEL_PRICES)
 
     unpriced ||= cost === null
@@ -79,23 +73,13 @@ async function scoreAgentTopics(
       cost_microunits: attempt.cost_microunits + (cost ?? 0),
       grader_detail: { end: 'interrupted', unpriced },
     }
-    const pendingUsage = [
-      {
-        provider: bill.provider,
-        model: bill.model,
-        transport,
-        serviceTier,
-        usage,
-        receivedAt: new Date().toISOString(),
-      },
-    ]
-    if (
-      !(await checkpointPaidAttempt(
-        { ...job, progress: { ...withAttempt('submitting').progress, pendingUsage } },
-        'synchronous',
-        deps.recordUsage,
-      ))
-    )
+    const receipt = withAttempt('submitting')
+    await collectBatchUsage(receipt)({
+      ...bill,
+      agentSlug: p.keyId === null ? 'eval' : 'eval-byo',
+      communityId: job.community_id,
+    })
+    if (!(await checkpointPaidAttempt(receipt, 'synchronous', deps.recordUsage)))
       throw new LostClaim()
   }
   try {
@@ -112,14 +96,7 @@ async function scoreAgentTopics(
         maxToolCalls: limits.agent_max_tool_calls,
         maxOutputTokens: limits.agent_max_output_tokens,
       },
-      search: async query =>
-        topics
-          .filter(
-            t =>
-              t.name.toLowerCase().includes(query.toLowerCase()) ||
-              t.slug.includes(query.toLowerCase()),
-          )
-          .slice(0, 5),
+      search,
       onInvalidSubmission: () => {
         invalidSubmissions++
       },

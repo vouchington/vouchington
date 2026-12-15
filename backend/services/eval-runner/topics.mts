@@ -88,3 +88,23 @@ export function gradeTopics(snapshot: EvalSnapshot, value: unknown) {
     detail: { kind: 'topics', selected, expected, missing, unexpected, forbidden },
   }
 }
+
+export function frozenTopicTools(snapshot: EvalSnapshot) {
+  const topics = snapshot.candidate_snapshot.map(c => ({
+    id: c.key,
+    name: c.title,
+    slug: c.syntheticTopicSlug ?? c.key,
+  }))
+  const ids = topics.map(t => t.id)
+  return {
+    ids,
+    search: async (query: string) =>
+      topics
+        .filter(
+          t =>
+            t.name.toLowerCase().includes(query.toLowerCase()) ||
+            t.slug.includes(query.toLowerCase()),
+        )
+        .slice(0, 5),
+  }
+}
