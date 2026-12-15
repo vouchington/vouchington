@@ -24,14 +24,6 @@ export const allowedWorkspaceIgnoreDependencies = new Map<
     '.',
     [
       {
-        dependency: 'c8',
-        evidenceFiles: [
-          '.github/workflows/explain-analyze.yml',
-          '.github/workflows/tests-postgres-schema.yml',
-        ],
-        evidencePattern: /\bpnpm exec c8\b/,
-      },
-      {
         dependency: 'tsrs',
         evidenceFiles: ['package.json'],
         evidencePattern: /"oxlint --type-aware\b/,

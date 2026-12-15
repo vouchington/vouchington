@@ -29,11 +29,9 @@
         "gitleaks", // GitHub Actions runs the real scanner in gitleaks-scanner.test.mts
         "lychee", // Real Lychee matcher exercised by the CI tooling test suite
       ],
-      // Extracted workflow scripts run `pnpm exec c8`; Knip does not read sourced
-      // shell bodies, so the policy check follows each workflow's script for the evidence.
       // `oxlint --type-aware` spawns tsrs's `tsrs-lint` binary at runtime, outside the import graph.
       // The root zod declaration is how pnpm resolves the zod peer of the AI and MCP SDKs.
-      "ignoreDependencies": ["c8", "tsrs", "zod"],
+      "ignoreDependencies": ["tsrs", "zod"],
       // Hook modules are loaded by the harness outside the import graph.
       "includeEntryExports": false,
     },
@@ -140,6 +138,7 @@
         // Called by Actions or shell entrypoints rather than imported by another module.
         "validate-vitest-cli-timeouts.mts!",
         "coverage-area-rules.mts!",
+        "native-coverage.mts!",
         // Passed to `vitest run --config` by .github/workflows/forward-clock-run-suite.sh.
         "forward-clock.vitest.config.mts",
       ],

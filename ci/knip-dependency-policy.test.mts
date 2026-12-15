@@ -5,11 +5,7 @@ import { dirname, join } from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { checkKnipDependencyPolicy } from './check-knip-dependency-policy.mts'
 
-import {
-  allowedWorkspaceIgnoreDependencies,
-  foreignEvidenceFiles,
-  ignoredDependencyImportPattern,
-} from './knip-dependency-policy.mts'
+import { foreignEvidenceFiles, ignoredDependencyImportPattern } from './knip-dependency-policy.mts'
 
 describe('Knip extracted workflow evidence', () => {
   it.each(['tracked', 'missing', 'untracked'] as const)(
@@ -18,33 +14,27 @@ describe('Knip extracted workflow evidence', () => {
       const root = await mkdtemp(join(tmpdir(), 'knip-workflow-evidence-'))
       onTestFinished(() => rm(root, { recursive: true, force: true }))
       const files = new Map<string, string>()
-      const workspaces: Record<string, { ignoreDependencies: string[] }> = {}
-      for (const [workspace, allowed] of allowedWorkspaceIgnoreDependencies) {
-        workspaces[workspace] = { ignoreDependencies: allowed.map(item => item.dependency) }
-        for (const { dependency, evidenceFiles } of allowed) {
-          const evidence =
-            dependency === '@fontsource/inter'
-              ? 'nodeRequire.resolve(`@fontsource/inter/fixture.woff`)'
-              : dependency === '@types/react'
-                ? "const name = '@types/react'"
-                : dependency === 'tsrs'
-                  ? '"oxlint": "oxlint --type-aware"'
-                  : dependency === 'zod'
-                    ? '"zod": "^4.6.6"'
-                    : `import {} from '${dependency}'`
-          for (const file of evidenceFiles) files.set(file, `${files.get(file) ?? ''}${evidence}\n`)
-        }
-      }
-      files.set('ci/package.json', '{}')
-      const helper = '.github/workflows/coverage.sh'
+      const workflow = '.github/workflows/example.yml'
+      const allowed = new Map([
+        [
+          '.',
+          [
+            {
+              dependency: 'example',
+              evidenceFiles: [workflow],
+              evidencePattern: /pnpm exec example/,
+            },
+          ],
+        ],
+      ])
+      const workspaces = { '.': { ignoreDependencies: ['example'] } }
+      const helper = '.github/workflows/example.sh'
       files.set('knip.jsonc', JSON.stringify({ workspaces }))
-      for (const workflow of ['explain-analyze', 'tests-postgres-schema']) {
-        files.set(
-          `.github/workflows/${workflow}.yml`,
-          'jobs:\n  tests:\n    steps:\n      - run: source "$GITHUB_WORKSPACE/.github/workflows/coverage.sh"\n',
-        )
-      }
-      files.set(helper, 'pnpm exec c8 report\n')
+      files.set(
+        workflow,
+        'jobs:\n  tests:\n    steps:\n      - run: source "$GITHUB_WORKSPACE/.github/workflows/example.sh"\n',
+      )
+      files.set(helper, 'pnpm exec example\n')
       for (const [file, source] of files) {
         await mkdir(dirname(join(root, file)), { recursive: true })
         await writeFile(join(root, file), source)
@@ -65,7 +55,7 @@ describe('Knip extracted workflow evidence', () => {
 
       let errorMessage: string | null = null
       try {
-        checkKnipDependencyPolicy(root)
+        checkKnipDependencyPolicy(root, allowed)
       } catch (err) {
         if (!(err instanceof Error)) throw err
         errorMessage = err.message
