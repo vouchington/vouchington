@@ -38,7 +38,7 @@ describe('classifier Decisions evals', () => {
     const [url, init] = fetch.mock.calls[0]!
     expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/decisions')
     expect(init?.headers).toMatchObject({ 'x-goog-api-key': 'gemini-test' })
-    expect(JSON.parse(String(init?.body))).toEqual({
+    expect(JSON.parse(typeof init?.body === 'string' ? init.body : '')).toEqual({
       model: 'gemini-decision-1',
       input: request.state,
       questions: Object.fromEntries(
