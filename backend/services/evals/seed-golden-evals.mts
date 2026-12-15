@@ -13,7 +13,7 @@ const setIds = {
   'post-classifier': '019c64e6-f720-7863-a001-000000000003',
 }
 
-function goldenCase(fixture: ClassifierGoldenFixture) {
+function goldenCase(fixture: ClassifierGoldenFixture, suite: keyof typeof setIds) {
   const rss = fixture.subjectKind === 'rss-feed-item'
   const post = typeof fixture.candidateSlate === 'string'
   const candidates =
@@ -25,7 +25,7 @@ function goldenCase(fixture: ClassifierGoldenFixture) {
         }))
       : fixture.candidateSlate.map(name => ({
           name,
-          key: name.toLowerCase().replaceAll(' ', '-'),
+          key: (suite === 'tagging' ? 'topic:' : '') + name.toLowerCase().replaceAll(' ', '-'),
           title: name,
         }))
   const positive = candidates.filter(({ name }) => {
@@ -55,13 +55,14 @@ function goldenCase(fixture: ClassifierGoldenFixture) {
 
 // Insert each set and its cases together. A rerun leaves curator edits intact and never admits pilots.
 export async function seedGoldenEvals(ids = setIds) {
-  const topics = autotaggerGoldenFixtures.map(goldenCase)
-  const posts = postClassifierGoldenFixtures.map(goldenCase)
-  if (topics.length * 2 + posts.length > 100)
+  const topics = autotaggerGoldenFixtures.map(fixture => goldenCase(fixture, 'autotagger-agent'))
+  const tagging = autotaggerGoldenFixtures.map(fixture => goldenCase(fixture, 'tagging'))
+  const posts = postClassifierGoldenFixtures.map(fixture => goldenCase(fixture, 'post-classifier'))
+  if (topics.length + tagging.length + posts.length > 100)
     throw new RangeError('Golden eval seed exceeds 100 cases')
   const suites = [
     { id: ids['autotagger-agent'], slug: 'autotagger-agent', kind: 'topics', cases: topics },
-    { id: ids.tagging, slug: 'tagging', kind: 'classifier', cases: topics },
+    { id: ids.tagging, slug: 'tagging', kind: 'classifier', cases: tagging },
     { id: ids['post-classifier'], slug: 'post-classifier', kind: 'classifier', cases: posts },
   ]
   const result = await write(sql`/* seedGoldenEvals */

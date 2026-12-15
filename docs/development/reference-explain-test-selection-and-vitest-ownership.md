@@ -23,8 +23,8 @@ Run `pnpm run db:seed:evals` from a checkout with the target database configured
 ### Staging verification
 
 1. After staging migrations, run a one-off task from the deployed API image with the command override `["seed-golden-evals.mts"]`. Keep the API entrypoint and staging database configuration. Wait for exit code zero.
-2. A fresh database reports `Golden eval cases inserted: 38`. The command inserts cases only for newly created sets. A second run reports zero and leaves existing sets, archived cases and curator edits untouched. After a schema reset, run it again.
-3. Enable `evals.admin_enabled` in staging. As an administrator, open `/admin/evals` and verify that `autotagger-agent` and `tagging` each have eight cases and `post-classifier` has 22.
+2. On a fresh database, verify that the inserted count equals twice the length of `autotaggerGoldenFixtures` plus the length of `postClassifierGoldenFixtures` in `@modules/eval-goldens`. The command inserts cases only for newly created sets. A second run reports zero and leaves existing sets, archived cases and curator edits untouched. After a schema reset, run it again.
+3. Enable `evals.admin_enabled` in staging. As an administrator, open `/admin/evals` and verify that `autotagger-agent` and `tagging` each match the autotagger fixture count and `post-classifier` matches the post classifier fixture count.
 4. Start a full run once for each set with its active prompt. These separate runs make provider calls. Check that each run completes and record the three run IDs for the milestone. Production seeding is an explicit one-off operation and does not enable evaluations.
 
 ### What the suites measure

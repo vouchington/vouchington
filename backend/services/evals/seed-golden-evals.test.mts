@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import type { QueryExecutor } from '@data-stores/psql'
+import { boundsForCandidate, loadEffectiveBoundsForPrompts } from './bounds.mts'
 import { requestEvalRun } from './admission.mts'
 import { evalConfig } from './config.mts'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -70,7 +72,44 @@ describe('seedGoldenEvals', () => {
         { key: 'airport-lounges', title: 'Airport lounges', body: '' },
       ]),
     })
-    expect(tagging[0]).toMatchObject({ slug: 'tagging', grader_kind: 'classifier' })
+    const lounge = tagging.find(row => row.input_snapshot.rss_media_type)!
+    expect(lounge).toMatchObject({
+      slug: 'tagging',
+      grader_kind: 'classifier',
+      expected_labels: ['topic:airport-lounges'],
+    })
+    const promptId = randomUUID()
+    const query = vi.fn<() => Promise<{ rows: unknown[] }>>(async () => ({
+      rows: [
+        {
+          prompt_version_id: promptId,
+          candidate_id: randomUUID(),
+          threshold_id: randomUUID(),
+          topic_id: randomUUID(),
+          topic_slug: 'airport-lounges',
+          story_id: null,
+          lower: 0.1,
+          upper: 0.9,
+        },
+      ],
+    }))
+    const bounds = await loadEffectiveBoundsForPrompts({
+      query: query as unknown as QueryExecutor,
+      classifierId: randomUUID(),
+      communityId: null,
+      prompts: [
+        { id: promptId, candidate_kind: 'topic', lower_threshold: 0.25, upper_threshold: 0.75 },
+      ],
+      cases: [lounge],
+    })
+    expect(query).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.arrayContaining([expect.arrayContaining(['airport-lounges'])]),
+    )
+    expect(boundsForCandidate(bounds.get(promptId)!, lounge.expected_labels[0]!)).toEqual({
+      lower: 0.1,
+      upper: 0.9,
+    })
     expect(posts.find(row => row.input_snapshot.body.includes('80,000'))).toMatchObject({
       slug: 'post-classifier',
       grader_kind: 'classifier',
