@@ -67,8 +67,7 @@ describe('admin embedding calibration', () => {
       request.post(`${path}/applied-thresholds`).send({ field, threshold: value })
     await apply(0).expect(409)
     const entry = dynamicConfigRegistry.get('embedding-thresholds')!
-    await withIsolatedDynamicConfigForTest(entry, async config => {
-      await config.setFields({ topic_distance: 0 })
+    await withIsolatedDynamicConfigForTest(entry, async () => {
       await apply(threshold).expect(200)
       const history = await request
         .get('/api/v1/dynamic-config/namespaces/embedding-thresholds/history')
