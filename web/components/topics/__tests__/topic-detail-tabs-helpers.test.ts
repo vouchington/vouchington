@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { pushPostTab, type TopicDetailTab } from '../topic-detail-tabs-helpers'
+import { buildPostTab } from '../topic-detail-tabs-helpers'
 
 describe('topic tab lower bounds', () => {
   it('retains the plus when public and viewer counts are equal but capped', () => {
-    const tabs: TopicDetailTab[] = []
-    pushPostTab(
-      tabs,
+    const tab = buildPostTab(
       {
         count: { discussions: 0, reviews: 1, experiences: 0, news: 0, latest: 0 },
         viewer_count: { discussions: 0, reviews: 1, experiences: 0 },
@@ -19,12 +17,10 @@ describe('topic tab lower bounds', () => {
         isActive: false,
       },
     )
-    expect(tabs).toEqual([{ name: 'reviews', label: 'Reviews (1+)', path: '/topic/reviews' }])
+    expect(tab).toEqual({ name: 'reviews', label: 'Reviews (1+)', path: '/topic/reviews' })
   })
   it('keeps a zero lower-bound tab visible with its plus marker', () => {
-    const tabs: TopicDetailTab[] = []
-    pushPostTab(
-      tabs,
+    const tab = buildPostTab(
       {
         count: { discussions: 0, reviews: 0, experiences: 0, news: 0, latest: 0 },
         viewer_count: { discussions: 0, reviews: 0, experiences: 0 },
@@ -38,6 +34,6 @@ describe('topic tab lower bounds', () => {
         isActive: false,
       },
     )
-    expect(tabs).toEqual([{ name: 'reviews', label: 'Reviews (0+)', path: '/topic/reviews' }])
+    expect(tab).toEqual({ name: 'reviews', label: 'Reviews (0+)', path: '/topic/reviews' })
   })
 })

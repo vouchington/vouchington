@@ -5,7 +5,7 @@ import type { FediverseInstancesResponse } from '@/types/fediverse-instances'
 import type { Topic } from '@/types/topics'
 import type { TopicCardProps } from '../topic-card'
 
-const capturedCardProps: Record<string, unknown>[] = []
+const captureCardProps = vi.fn<(value: Record<string, unknown>) => void>()
 const receiveLoadMore = vi.fn<VitestLooseMock>()
 const mockGetPaginatedPage = vi.hoisted(() => vi.fn<VitestLooseMock>())
 
@@ -14,7 +14,7 @@ vi.mock(
   () =>
     ({
       TopicCard: (props: TopicCardProps) => {
-        capturedCardProps.push(props as unknown as Record<string, unknown>)
+        captureCardProps(props as unknown as Record<string, unknown>)
         return <div />
       },
     }) as unknown as typeof import('../topic-card'),
@@ -128,7 +128,7 @@ function makePage(
 describe('TopicList fediverse sidecars', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    capturedCardProps.length = 0
+    captureCardProps.mockClear()
   })
 
   it('merges instance and hostname-election sidecars across pages', async () => {
@@ -144,10 +144,14 @@ describe('TopicList fediverse sidecars', () => {
     )
     await act(receiveLoadMore.mock.calls.at(-1)![0] as () => Promise<void>)
 
-    const first = capturedCardProps.find(p => (p.topic as Topic).id === 'topic-1')
+    const first = captureCardProps.mock.calls.find(
+      ([p]) => (p.topic as Topic).id === 'topic-1',
+    )?.[0]
     expect(first?.fediverseInstance).toEqual(page1.fediverse_instances['topic-1'])
     expect(first?.hostnameElection).toEqual(page1.hostname_elections['hostname-1'])
-    const second = capturedCardProps.find(p => (p.topic as Topic).id === 'topic-2')
+    const second = captureCardProps.mock.calls.find(
+      ([p]) => (p.topic as Topic).id === 'topic-2',
+    )?.[0]
     expect(second?.fediverseInstance).toEqual(page2.fediverse_instances['topic-2'])
     expect(second?.hostnameElection).toBeUndefined()
   })
@@ -178,7 +182,9 @@ describe('TopicList fediverse sidecars', () => {
     )
     await act(receiveLoadMore.mock.calls.at(-1)![0] as () => Promise<void>)
 
-    const second = capturedCardProps.find(p => (p.topic as Topic).id === 'topic-2')
+    const second = captureCardProps.mock.calls.find(
+      ([p]) => (p.topic as Topic).id === 'topic-2',
+    )?.[0]
     expect(second?.fediverseInstance).not.toHaveProperty('nodeinfo_raw')
     expect(second?.fediverseInstance).not.toHaveProperty('integration_status')
     expect(second?.hostnameElection).toBeUndefined()

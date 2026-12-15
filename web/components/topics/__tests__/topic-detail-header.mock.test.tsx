@@ -15,13 +15,13 @@ vi.mock(import('next/link'), () => createNextLinkMock())
 vi.mock(import('next/dynamic'), () => createNextDynamicMock())
 
 // Capture props for assertions
-let mockFollowButtonPropsList: Array<Record<string, unknown>> = []
+const captureFollowButtonProps = vi.fn<(value: Record<string, unknown>) => void>()
 vi.mock(
   import('@/components/shared/follow-button'),
   () =>
     ({
       FollowButton: (props: Record<string, unknown>) => {
-        mockFollowButtonPropsList.push(props)
+        captureFollowButtonProps(props)
         return (
           <button
             type='button'
@@ -103,7 +103,7 @@ function makeTopic(overrides: Partial<Topic> = {}): Topic {
 
 describe('TopicDetailHeader', () => {
   it('renders the type badge AFTER the h1 in DOM order for a source topic', async () => {
-    mockFollowButtonPropsList = []
+    captureFollowButtonProps.mockClear()
     const { container } = render(
       <TopicDetailHeader topic={makeTopic({ topic_type: 'rss_feed' })} />,
     )
@@ -121,7 +121,7 @@ describe('TopicDetailHeader', () => {
   })
 
   it('uses rss_feed entity for FollowButton when rssFeedId is provided on source topic', async () => {
-    mockFollowButtonPropsList = []
+    captureFollowButtonProps.mockClear()
     const { container } = render(
       <TopicDetailHeader
         topic={makeTopic({ topic_type: 'rss_feed' })}
@@ -142,7 +142,9 @@ describe('TopicDetailHeader', () => {
     expect(sourceBtn!.getAttribute('data-entity-id')).toBe('feed-123')
 
     // The mocked props captured for the rss_feed button
-    const rfProps = mockFollowButtonPropsList.find(p => p.entityType === 'rss_feed')
+    const rfProps = captureFollowButtonProps.mock.calls.find(
+      ([p]) => p.entityType === 'rss_feed',
+    )?.[0]
     expect(rfProps!['data-pw']).toBe('follow-source-button')
     expect(rfProps!['inactiveLabel']).toBe('Follow Source')
     expect(rfProps!['activeLabel']).toBe('Following Source')
@@ -158,7 +160,9 @@ describe('TopicDetailHeader', () => {
 
     // The topic FollowButton may render as a mock stub or the real signed-out link depending
     // on when the next/dynamic mock finishes loading. Either way 'Follow Topic' must appear as the inactive label.
-    const topicMockProps = mockFollowButtonPropsList.find(p => p.entityType === 'topic')
+    const topicMockProps = captureFollowButtonProps.mock.calls.find(
+      ([p]) => p.entityType === 'topic',
+    )?.[0]
     const topicSignedOutLink = container.querySelector('[data-pw="signed-out-follow-link"]')
     // At least one rendering path must be present
     expect(topicMockProps !== undefined || topicSignedOutLink !== null).toBe(true)
@@ -168,7 +172,7 @@ describe('TopicDetailHeader', () => {
   })
 
   it('renders Follow Source before Follow Topic on source topics', async () => {
-    mockFollowButtonPropsList = []
+    captureFollowButtonProps.mockClear()
     const { container } = render(
       <TopicDetailHeader
         topic={makeTopic({ topic_type: 'rss_feed' })}
@@ -198,17 +202,17 @@ describe('TopicDetailHeader', () => {
   })
 
   it('uses topic entity for FollowButton on non-source topic', async () => {
-    mockFollowButtonPropsList = []
+    captureFollowButtonProps.mockClear()
     const { findByTestId } = render(<TopicDetailHeader topic={makeTopic({ topic_type: 'card' })} />)
 
     // Wait for the dynamic FollowButton to load
     await findByTestId('follow-button')
 
-    expect(mockFollowButtonPropsList).toHaveLength(1)
-    expect(mockFollowButtonPropsList[0]!.entityType).toBe('topic')
-    expect(mockFollowButtonPropsList[0]!.entityId).toBe('topic-1')
+    expect(captureFollowButtonProps.mock.calls).toHaveLength(1)
+    expect(captureFollowButtonProps.mock.calls[0]![0].entityType).toBe('topic')
+    expect(captureFollowButtonProps.mock.calls[0]![0].entityId).toBe('topic-1')
     // No explicit data-pw override — FollowButton uses its own default ('follow-button')
-    expect(mockFollowButtonPropsList[0]!['data-pw']).toBeUndefined()
+    expect(captureFollowButtonProps.mock.calls[0]![0]['data-pw']).toBeUndefined()
   })
 
   it('does not render RssFeedLink in the header (RSS link moved to actions aside)', async () => {

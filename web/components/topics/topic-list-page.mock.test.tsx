@@ -10,7 +10,7 @@ import type { TopicListProps } from './topic-list'
 
 type TopicListLoader = NonNullable<Parameters<typeof TopicListPage>[0]['loadPage']>
 
-const capturedTopicListProps: Record<string, unknown>[] = []
+const captureTopicListProps = vi.fn<(value: Record<string, unknown>) => void>()
 
 vi.mock(import('@/lib/api/server'), () => ({
   getTopics: vi.fn<VitestLooseMock>().mockResolvedValue({ items: [], cursor: null }),
@@ -88,7 +88,7 @@ vi.mock(import('@/components/topics/topic-filters'), () => ({
 
 vi.mock(import('@/components/topics/topic-list'), () => ({
   TopicList: (props: TopicListProps) => {
-    capturedTopicListProps.push(props as unknown as Record<string, unknown>)
+    captureTopicListProps(props as unknown as Record<string, unknown>)
     return <div>topic list</div>
   },
 }))
@@ -143,7 +143,7 @@ const mockRecommendedTopicsAside = vi.mocked(RecommendedTopicsAside)
 describe('TopicListPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    capturedTopicListProps.length = 0
+    captureTopicListProps.mockClear()
     mockGetActiveIntent.mockReturnValue('topics')
     mockGetTopics.mockResolvedValue({
       results: [],
@@ -202,8 +202,10 @@ describe('TopicListPage', () => {
       searchParams: { q: 'social', sort: 'relevance', limit: 25 },
     })
     expect(mockGetTopics).not.toHaveBeenCalled()
-    expect(capturedTopicListProps.at(-1)?.nextPageEndpoint).toBe('/api/v1/fediverse/instances')
-    expect(capturedTopicListProps.at(-1)?.nextPageParams).toEqual({
+    expect(captureTopicListProps.mock.lastCall?.[0]?.nextPageEndpoint).toBe(
+      '/api/v1/fediverse/instances',
+    )
+    expect(captureTopicListProps.mock.lastCall?.[0]?.nextPageParams).toEqual({
       q: 'social',
       sort: 'relevance',
       limit: 25,
@@ -233,7 +235,7 @@ describe('TopicListPage', () => {
       }),
     )
 
-    expect(capturedTopicListProps.at(-1)).toMatchObject({
+    expect(captureTopicListProps.mock.lastCall?.[0]).toMatchObject({
       nextPageEndpoint: '/api/v1/topics',
       nextPageParams: { q: 'social', sort: 'new', topic_types: 'fediverse_instance' },
       normalizeFediversePages: true,

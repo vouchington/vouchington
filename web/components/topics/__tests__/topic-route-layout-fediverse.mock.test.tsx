@@ -15,7 +15,7 @@ import {
   makeTopicData,
 } from '../../../test-helpers/components/topics/topic-route-layout-fixtures'
 
-const capturedDetailProps: TopicDetailLayoutProps[] = []
+const captureDetailProps = vi.fn<(value: TopicDetailLayoutProps) => void>()
 
 vi.mock(import('@/lib/api/server'), () => ({ getTopic: vi.fn<VitestLooseMock>() }))
 vi.mock(import('@/lib/api/server/fediverse'), () => ({
@@ -36,7 +36,7 @@ vi.mock(
 )
 vi.mock(import('../topic-detail-layout'), () => ({
   TopicDetailLayout: (props: TopicDetailLayoutProps) => {
-    capturedDetailProps.push(props)
+    captureDetailProps(props)
     return <div />
   },
 }))
@@ -51,7 +51,7 @@ vi.mock(
 describe('TopicRouteLayout detail props', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    capturedDetailProps.length = 0
+    captureDetailProps.mockClear()
     vi.mocked(getCurrentUser).mockResolvedValue(null)
     vi.mocked(getHostnames).mockResolvedValue(
       emptyHostnames as Awaited<ReturnType<typeof getHostnames>>,
@@ -67,7 +67,7 @@ describe('TopicRouteLayout detail props', () => {
       topic: makeTopic({ topic_type: 'topic', slug: 'level1techs' }),
     })
     render(await TopicRouteLayout({ id: 'level1techs', topicType: 'topic', children: null }))
-    expect(capturedDetailProps.at(-1)?.isFollowing).toBe(false)
+    expect(captureDetailProps.mock.lastCall?.[0]?.isFollowing).toBe(false)
   })
 
   it('loads dedicated detail by canonical topic id and projects public sidecars', async () => {
@@ -104,7 +104,11 @@ describe('TopicRouteLayout detail props', () => {
     )
 
     expect(getFediverseInstance).toHaveBeenCalledWith(topicData.topic.id)
-    expect(capturedDetailProps.at(-1)?.fediverseInstance).toMatchObject({ software: 'mastodon' })
-    expect(capturedDetailProps.at(-1)?.hostnameElection).toMatchObject({ votes_score_net: 10 })
+    expect(captureDetailProps.mock.lastCall?.[0]?.fediverseInstance).toMatchObject({
+      software: 'mastodon',
+    })
+    expect(captureDetailProps.mock.lastCall?.[0]?.hostnameElection).toMatchObject({
+      votes_score_net: 10,
+    })
   })
 })

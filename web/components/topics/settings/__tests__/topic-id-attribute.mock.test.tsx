@@ -4,19 +4,19 @@ import { TopicIdAttribute } from '../type-attributes-fields'
 import { topicReferenceFieldTypes } from '../topic-edit-model'
 import type { TopicTypes } from '@/types/topics'
 
-const capturedTopicTypes: Array<TopicTypes[] | undefined> = []
+const captureTopicTypes = vi.fn<(value: TopicTypes[] | undefined) => void>()
 
 // Capture the topicTypes prop that TopicIdAttribute derives from topicReferenceFieldTypes.
 vi.mock(import('@/components/posts/topic-autocomplete'), () => ({
   TopicAutocomplete: ({ topicTypes }: { topicTypes?: TopicTypes[] }) => {
-    capturedTopicTypes.push(topicTypes)
+    captureTopicTypes(topicTypes)
     return <div data-testid='topic-autocomplete' />
   },
 }))
 
 describe('TopicIdAttribute topicTypes filter', () => {
   beforeEach(() => {
-    capturedTopicTypes.length = 0
+    captureTopicTypes.mockClear()
   })
 
   it('passes the rewards_program filter for rewards_program_id', () => {
@@ -28,7 +28,7 @@ describe('TopicIdAttribute topicTypes filter', () => {
         onChange={vi.fn<VitestLooseMock>()}
       />,
     )
-    expect(capturedTopicTypes[0]).toEqual(['rewards_program'])
+    expect(captureTopicTypes.mock.calls[0]?.[0]).toEqual(['rewards_program'])
   })
 
   it('passes the rewards_program_status filter for lifetime_version_id', () => {
@@ -40,7 +40,7 @@ describe('TopicIdAttribute topicTypes filter', () => {
         onChange={vi.fn<VitestLooseMock>()}
       />,
     )
-    expect(capturedTopicTypes[0]).toEqual(['rewards_program_status'])
+    expect(captureTopicTypes.mock.calls[0]?.[0]).toEqual(['rewards_program_status'])
   })
 
   it('passes undefined (unfiltered) for company_topic_id', () => {
@@ -52,7 +52,7 @@ describe('TopicIdAttribute topicTypes filter', () => {
         onChange={vi.fn<VitestLooseMock>()}
       />,
     )
-    expect(capturedTopicTypes[0]).toBeUndefined()
+    expect(captureTopicTypes.mock.calls[0]?.[0]).toBeUndefined()
   })
 
   it('derives the filter from the canonical topicReferenceFieldTypes map', () => {

@@ -31,14 +31,14 @@ interface EntityBookmarkButtonProps {
   'data-pw'?: string
 }
 
-const mockEntityBookmarkButtonPropsList: EntityBookmarkButtonProps[] = []
+const captureEntityBookmarkButtonProps = vi.fn<(value: EntityBookmarkButtonProps) => void>()
 
 vi.mock(
   import('@/components/shared/entity-bookmark-button'),
   () =>
     ({
       EntityBookmarkButton: (props: EntityBookmarkButtonProps) => {
-        mockEntityBookmarkButtonPropsList.push(props)
+        captureEntityBookmarkButtonProps(props)
         return (
           <button
             type='button'
@@ -86,7 +86,7 @@ const baseProps = {
 
 describe('TopicActionsAside', () => {
   beforeEach(() => {
-    mockEntityBookmarkButtonPropsList.length = 0
+    captureEntityBookmarkButtonProps.mockClear()
     mockUseAuth.mockReturnValue({ currentUser: mockUser })
   })
 
@@ -192,7 +192,9 @@ describe('TopicActionsAside', () => {
     it('renders the mute button inside a ButtonGroup', () => {
       const { container } = render(<TopicActionsAside {...baseProps} />)
       expect(container.querySelector('[role="group"]')).not.toBeNull()
-      const muteButton = mockEntityBookmarkButtonPropsList.find(p => p.preset === 'mute')
+      const muteButton = captureEntityBookmarkButtonProps.mock.calls.find(
+        ([p]) => p.preset === 'mute',
+      )?.[0]
       expect(muteButton).toBeDefined()
     })
   })
@@ -228,7 +230,7 @@ describe('TopicActionsAside', () => {
 
     it('does not render any EntityBookmarkButton', () => {
       render(<TopicActionsAside {...baseProps} />)
-      expect(mockEntityBookmarkButtonPropsList).toHaveLength(0)
+      expect(captureEntityBookmarkButtonProps.mock.calls).toHaveLength(0)
     })
 
     it('hides the contribute section (create pages do not preserve topic_id after login)', () => {
