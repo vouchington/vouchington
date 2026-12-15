@@ -61,23 +61,80 @@ export async function listEvalCases(
   return evalPage(rows, limit)
 }
 
+type CaseRow = { id: string; snapshot: Omit<EvalCase, 'id'> | null }
+
+async function readCasePages(
+  evalSetId: string,
+  caseIds: readonly string[],
+  keySource: 'platform' | 'byo',
+  purpose: 'run' | 'settlement',
+) {
+  const ids = [...new Set(caseIds)].toSorted()
+  const cases: CaseRow[] = []
+  // A queued suite can outlive a reduction in the admission limit. Advance by
+  // requested keys so a missing or ineligible page cannot hide later cases.
+  const { maxCases } = getEvalConfig()
+  for (let start = 0; start < ids.length; start += maxCases) {
+    const page = ids.slice(start, start + maxCases)
+    const { adminEnabled, moderatorEnabled } = getEvalConfig()
+    // oxlint-disable-next-line no-await-in-loop -- keep one bounded page in flight
+    const { rows } = await write<CaseRow>( // no-mistakes-disable-line query-reached-per-item: one query per requested key page bounded by evals.max_cases (hard max 1000)
+      `/* readEvalCasePage */
+       SELECT e.id, CASE WHEN $7::boolean THEN NULL ELSE jsonb_build_object(
+         'grader_kind', s.grader_kind, 'input_snapshot', e.input_snapshot,
+         'candidate_snapshot', e.candidate_snapshot, 'expected_labels', e.expected_labels,
+         'priority', e.priority, 'required', e.is_required, 'source_visibility', e.source_visibility
+       ) END AS snapshot
+       FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id
+       WHERE e.eval_set_id = $1 AND e.id = ANY($2::uuid[]) AND e.id >= $3
+         AND ($4 = 'platform' OR e.source_visibility IN ('public', 'custom'))
+         AND ($7::boolean OR CASE WHEN s.community_id IS NULL THEN $5::boolean ELSE $6::boolean END)
+       ORDER BY e.id LIMIT $8`,
+      [
+        evalSetId,
+        page,
+        page[0],
+        keySource,
+        adminEnabled,
+        moderatorEnabled,
+        purpose === 'settlement',
+        page.length,
+      ],
+    )
+    cases.push(...rows)
+  }
+  return cases
+}
+
+// Settlement must retain billed attempts during a rollout pause. Never load inputs here.
+export async function getEvalCaseIdsForSettlement(
+  evalSetId: string,
+  caseIds: readonly string[],
+  keySource: 'platform' | 'byo',
+) {
+  const rows = await readCasePages(evalSetId, caseIds, keySource, 'settlement')
+  return rows.map(({ id }) => ({ id }))
+}
+
 /** Trusted runner only. Never use this projection for a display or export. */
+export async function getEvalCasesForRun(
+  evalSetId: string,
+  caseIds: readonly string[],
+  keySource: 'platform' | 'byo',
+) {
+  const rows = await readCasePages(evalSetId, caseIds, keySource, 'run')
+  return rows.map(({ id, snapshot }) => {
+    assert(snapshot, 403, 'Case unavailable for this run')
+    return { id, ...snapshot }
+  })
+}
+
 export async function getEvalCaseForRun(
   evalSetId: string,
   caseId: string,
   keySource: 'platform' | 'byo',
 ) {
-  const config = getEvalConfig()
-  const { rows } = await write<EvalCase>(
-    `/* getEvalCaseForRun */
-     SELECT e.id, s.grader_kind, e.input_snapshot, e.candidate_snapshot, e.expected_labels,
-       e.priority, e.is_required AS required, e.source_visibility
-     FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id
-     WHERE e.eval_set_id = $1 AND e.id = $2
-       AND ($3 = 'platform' OR e.source_visibility IN ('public', 'custom'))
-       AND CASE WHEN s.community_id IS NULL THEN $4::boolean ELSE $5::boolean END`,
-    [evalSetId, caseId, keySource, config.adminEnabled, config.moderatorEnabled],
-  )
+  const rows = await getEvalCasesForRun(evalSetId, [caseId], keySource)
   assert(rows[0], 403, 'Case unavailable for this run')
   return rows[0]
 }
