@@ -10,10 +10,11 @@ export const assertUserReferenceTopicExists = async (
   invalidMessage: string,
 ): Promise<void> => {
   validateUUID(id)
-  const { rows } = await write(sql`/* assertUserReferenceTopicExists */
+  const { rows } = await write<{
+    merged_into_topic_id: string | null
+    type_matches: boolean
+  }>(sql`/* assertUserReferenceTopicExists */
     SELECT
-      id,
-      deleted_at,
       merged_into_topic_id,
       CASE ${expectedType}
         WHEN 'card' THEN topics.topic_type = 'card'
@@ -31,19 +32,13 @@ export const assertUserReferenceTopicExists = async (
         )
         ELSE false
       END AS type_matches
-    -- no-mistakes-disable-next-line postgres-required-predicates: include inactive topics to distinguish deleted and merged reference outcomes
+    -- no-mistakes-disable-next-line postgres-required-predicates: merged sources must return 409 before type validation. Filtering them out would return the 404 reserved for missing or deleted topics.
     FROM topics
-    WHERE id = ${id}
+    WHERE id = ${id} AND deleted_at IS NULL
     LIMIT 1
   `)
-  const topic = rows[0] as
-    | {
-        deleted_at: Date | null
-        merged_into_topic_id: string | null
-        type_matches: boolean
-      }
-    | undefined
-  assert(topic && topic.deleted_at === null, 404, 'Topic not found')
+  const topic = rows[0]
+  assert(topic, 404, 'Topic not found')
   assert(topic.merged_into_topic_id === null, 409, 'Topic has already been merged')
   assert(topic.type_matches, 422, invalidMessage)
 }
