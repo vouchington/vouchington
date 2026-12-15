@@ -1,3 +1,4 @@
+import type { TopicMergeOperationRow } from './merge-operation-types.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import {
   processTopicMergeAliasEffectsPage,
@@ -15,14 +16,12 @@ const emptyCursor: EffectsCursor = { rowId: null, subjectId: null, objectId: nul
 /** One bounded effect page. Advancing a phase always yields to another continuation job. */
 export async function processTopicMergeEffectsPage(
   query: TransactionQuery,
-  operationId: string,
-  sourceId: string,
-  destinationId: string,
-  mergerId: string,
+  operation: TopicMergeOperationRow,
   phase: number,
   cursor: EffectsCursor,
   limit: number,
 ): Promise<{ phase: number; cursor: EffectsCursor; hasMore: boolean }> {
+  const { id: operationId, destination_topic_id: destinationId } = operation
   if (!Number.isSafeInteger(limit) || limit < 1)
     throw new RangeError('Invalid merge effects page limit')
   if (phase === 0 || phase === 1) {
@@ -49,7 +48,7 @@ export async function processTopicMergeEffectsPage(
   }
   if (tablePosition !== topicMergeBookmarkRelationTables.length)
     throw new RangeError('Invalid topic merge effects phase')
-  await finalizeTopicMergeEffects(query, sourceId, destinationId, mergerId)
+  await finalizeTopicMergeEffects(query, operation)
   return { phase, cursor: emptyCursor, hasMore: false }
 }
 
