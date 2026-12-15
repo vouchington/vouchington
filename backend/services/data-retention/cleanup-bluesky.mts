@@ -19,21 +19,26 @@ type CleanupResult = {
 export async function cleanupExpiredBlueskyLinkCompletions(
   options: CleanupOptions,
 ): Promise<CleanupResult> {
-  // no-mistakes-disable-next-line query-reached-per-item: One page spends its row budget on expired completions first, then gives the remainder to handoff-ready authorizations.
-  return runBoundedBatches(options, async batchSize =>
-    deleteExpiredBlueskyHandoffBatch(batchSize, {
-      lowerBoundDate: options.lowerBoundDate,
-      now: options.now,
-    }),
-  )
+  return cleanupBlueskyPages(options, { kind: 'completions' })
 }
 
 export async function cleanupAbandonedBlueskyLinkSessions(
   options: CleanupOptions,
 ): Promise<CleanupResult> {
-  const cutoffDate = options.now ?? new Date()
-  // no-mistakes-disable-next-line query-reached-per-item: Each page locks the owners and rechecks expiry before marking authorizations expired, then deletes unowned linked accounts only for the authorizations it expired.
-  return runBoundedBatches(options, async batchSize =>
-    deleteAbandonedBlueskyLinkSessionBatch(cutoffDate, batchSize, options.lowerBoundDate),
+  return cleanupBlueskyPages(options, { kind: 'sessions', cutoffDate: options.now ?? new Date() })
+}
+
+function cleanupBlueskyPages(
+  options: CleanupOptions,
+  target: { kind: 'completions' } | { kind: 'sessions'; cutoffDate: Date },
+): Promise<CleanupResult> {
+  // no-mistakes-disable-next-line query-reached-per-item: Each batch shares one row budget across completion and handoff deletes or expires sessions under owner locks. Only a full batch permits another pass, up to maxBatches.
+  return runBoundedBatches(options, batchSize =>
+    target.kind === 'sessions'
+      ? deleteAbandonedBlueskyLinkSessionBatch(target.cutoffDate, batchSize, options.lowerBoundDate)
+      : deleteExpiredBlueskyHandoffBatch(batchSize, {
+          lowerBoundDate: options.lowerBoundDate,
+          now: options.now,
+        }),
   )
 }
