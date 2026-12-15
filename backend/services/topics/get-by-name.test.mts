@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { getTopicByName, topicSlugExists } from './get-by-name.mts'
+import { getTopicByName, isTopicKeyReserved } from './get-by-name.mts'
 import { createTopic } from './create.mts'
 import { createTestUser, createRandomString, WEB_PROVENANCE } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
@@ -8,7 +8,7 @@ function rand(): string {
   return createRandomString(8)
 }
 
-describe('topicSlugExists', () => {
+describe('isTopicKeyReserved', () => {
   it('returns true for an existing topic slug', async () => {
     const admin = (await createTestUser({ administrator: true })) as PrivateUser
     const slug = `tse-${rand()}`
@@ -17,11 +17,11 @@ describe('topicSlugExists', () => {
       slug,
       topic_type: 'topic',
     })
-    expect(await topicSlugExists(slug)).toBe(true)
+    expect(await isTopicKeyReserved('slug', slug)).toBe(true)
   })
 
   it('returns false for a nonexistent slug', async () => {
-    expect(await topicSlugExists(`nonexistent-${rand()}`)).toBe(false)
+    expect(await isTopicKeyReserved('slug', `nonexistent-${rand()}`)).toBe(false)
   })
 })
 
