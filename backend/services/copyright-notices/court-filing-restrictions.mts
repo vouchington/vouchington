@@ -73,71 +73,61 @@ export async function imposeCopyrightCourtFilingRestrictions(
       if (withheld[0]) previousRevision.set(placement.id, withheld[0].prior_revision)
     }),
   )
-  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last active restriction ID so withholding intents cover the whole filing.
-  const rows = await collectKeysetPages<{ id: string; placement_id: string; revision: number }>(
+  return insertFilingActionIntents(noticeId, query, {
+    action: 'withhold',
+    previousRevision,
     pageSize,
-    async (after, limit) => {
-      const afterId = after?.id ?? null
-      const { rows: page } = await query<{ id: string; placement_id: string; revision: number }>(
-        sql`
-          /* imposeCopyrightCourtFilingRestrictions:actions */
-          SELECT restriction.id, placement.id AS placement_id, placement.revision
-          FROM copyright_restrictions restriction
-          JOIN copyright_notice_targets target ON target.id = restriction.copyright_notice_target_id
-          JOIN media_placements placement ON placement.id = target.placement_id
-          WHERE target.copyright_notice_id = ${noticeId}
-            AND restriction.lifted_at IS NULL
-            AND (${afterId}::uuid IS NULL OR restriction.id > ${afterId}::uuid)
-          ORDER BY restriction.id ASC
-          LIMIT ${limit}
-        `,
-      )
-      return page
-    },
-  )
-  const intents = await insertCopyrightActionIntents(
-    query,
-    rows.map(row => ({
-      restrictionId: row.id,
-      placementRevision: previousRevision.get(row.placement_id) ?? row.revision,
-      action: 'withhold' as const,
-    })),
-  )
-  return intents.map(intent => intent.id)
+  })
 }
 
 /** Any assessment can release the shared filing ground once every current blocker clears. */
-export async function insertCopyrightCourtFilingRestoreIntents(
+export function insertCopyrightCourtFilingRestoreIntents(
   noticeId: string,
   query: TransactionQuery,
 ): Promise<string[]> {
-  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last active filing restriction ID so restore intents cover every eligible target.
-  const rows = await collectKeysetPages<{ id: string; revision: number }>(
-    getCopyrightSweepLimits().batchSize,
-    async (after, limit) => {
-      const afterId = after?.id ?? null
-      const { rows: page } = await query<{ id: string; revision: number }>(sql`
-        /* insertCopyrightCourtFilingRestoreIntents */
-        SELECT restriction.id, placement.revision
+  return insertFilingActionIntents(noticeId, query, {
+    action: 'restore',
+    pageSize: getCopyrightSweepLimits().batchSize,
+  })
+}
+
+type FilingRestriction = { id: string; placement_id: string; revision: number }
+
+// Withhold every active ground, but only restore restrictions originating from a filing.
+async function insertFilingActionIntents(
+  noticeId: string,
+  query: TransactionQuery,
+  input:
+    | { action: 'withhold'; previousRevision: ReadonlyMap<string, number>; pageSize: number }
+    | { action: 'restore'; pageSize: number },
+): Promise<string[]> {
+  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last restriction ID so action intents cover every eligible target on the notice.
+  const rows = await collectKeysetPages<FilingRestriction>(input.pageSize, async (after, limit) => {
+    const afterId = after?.id ?? null
+    const { rows: page } = await query<FilingRestriction>(sql`
+        /* readActiveFilingRestrictions */
+        SELECT restriction.id, placement.id AS placement_id, placement.revision
         FROM copyright_restrictions restriction
         JOIN copyright_notice_targets target ON target.id = restriction.copyright_notice_target_id
         JOIN media_placements placement ON placement.id = target.placement_id
         WHERE target.copyright_notice_id = ${noticeId}
-          AND restriction.copyright_notice_submission_id IS NOT NULL
+          AND (${input.action === 'withhold'}::boolean OR restriction.copyright_notice_submission_id IS NOT NULL)
           AND restriction.lifted_at IS NULL
           AND (${afterId}::uuid IS NULL OR restriction.id > ${afterId}::uuid)
         ORDER BY restriction.id ASC
         LIMIT ${limit}
       `)
-      return page
-    },
-  )
+    return page
+  })
   const intents = await insertCopyrightActionIntents(
     query,
     rows.map(row => ({
       restrictionId: row.id,
-      placementRevision: row.revision,
-      action: 'restore' as const,
+      placementRevision:
+        input.action === 'withhold'
+          ? (input.previousRevision.get(row.placement_id) ?? row.revision)
+          : row.revision,
+      action: input.action,
     })),
   )
   return intents.map(intent => intent.id)
