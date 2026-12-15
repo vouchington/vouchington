@@ -1,11 +1,10 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, createAsyncGeneratorFromCursor } from '@data-stores/psql'
 import { decryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import type { PrivateUser } from '@services/users/types'
 import { assertNotSuspended } from '@services/users'
 import { toCopyrightAiRun, type CopyrightAiRun } from './ai-run-types.mts'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
-import { collectKeysetPages } from './bounded-reads.mts'
 import { getCopyrightSweepLimits } from './work-limits.mts'
 import { copyrightEmailIntakePurpose } from './email-intakes.mts'
 import type { CopyrightEmailSesVerdict, CopyrightEmailSesVerdicts } from './email-ses-verdicts.mts'
@@ -136,23 +135,19 @@ async function getCopyrightEmailLinkedNotice(noticeId: string): Promise<{
   targets: Array<{ id: string; placement_key: string }>
 } | null> {
   await using transaction = await beginTransaction()
-  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last target ID so staff see the full target scope of the linked notice.
-  const rows = await collectKeysetPages<{ id: string; placement_key: string }>(
-    getCopyrightSweepLimits().batchSize,
-    async (after, limit) => {
-      const afterId = after?.id ?? null
-      const { rows: page } = await transaction<{ id: string; placement_key: string }>(sql`
-        /* getCopyrightEmailLinkedNotice */
-        SELECT id, concat('image-placement:', placement_id) AS placement_key
-        FROM copyright_notice_targets
-        WHERE copyright_notice_id = ${noticeId}
-          AND (${afterId}::uuid IS NULL OR id > ${afterId}::uuid)
-        ORDER BY id ASC
-        LIMIT ${limit}
-      `)
-      return page
-    },
-  )
+  const rows: { id: string; placement_key: string }[] = []
+  for await (const row of createAsyncGeneratorFromCursor<{ id: string; placement_key: string }>(
+    sql`
+      /* getCopyrightEmailLinkedNotice */
+      SELECT id, concat('image-placement:', placement_id) AS placement_key
+      FROM copyright_notice_targets
+      WHERE copyright_notice_id = ${noticeId}
+      ORDER BY id ASC
+    `,
+    { client: transaction.client, batchSize: getCopyrightSweepLimits().batchSize },
+  )) {
+    rows.push(row)
+  }
   await transaction.commit()
   return rows.length > 0 ? { id: noticeId, targets: rows } : null
 }

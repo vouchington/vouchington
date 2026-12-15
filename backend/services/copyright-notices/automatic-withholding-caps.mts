@@ -1,7 +1,6 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { createAsyncGeneratorFromCursor, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { AutomaticWithholdingRefusalReason } from './automatic-withholding-gates.mts'
-import { collectKeysetPages } from './bounded-reads.mts'
 import type { AutomaticWithholdingThresholds } from './config.mts'
 import { getCopyrightSweepLimits } from './work-limits.mts'
 
@@ -22,26 +21,21 @@ export async function checkAutomaticWithholdingCaps(
   },
 ): Promise<AutomaticWithholdingRefusalReason | null> {
   const windowStart = new Date((input.now ?? new Date()).getTime() - DAY_MS)
-  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last distinct poster ID; the daily-cap check must consider every poster on the notice.
-  const posterRows = await collectKeysetPages<{ user_id: string }>(
-    getCopyrightSweepLimits().batchSize,
-    async (after, limit) => {
-      const afterUserId = after?.user_id ?? null
-      const { rows } = await transaction<{ user_id: string }>(sql`
-        /* checkAutomaticWithholdingCaps:posters */
-        SELECT DISTINCT post.created_by_id AS user_id
-        FROM copyright_notice_targets target
-        JOIN image_placements image_placement ON image_placement.placement_id = target.placement_id
-        JOIN posts post ON post.id = image_placement.post_id
-        WHERE target.copyright_notice_id = ${input.noticeId}
-          AND (${afterUserId}::uuid IS NULL OR post.created_by_id > ${afterUserId}::uuid)
-        ORDER BY post.created_by_id ASC
-        LIMIT ${limit}
-      `)
-      return rows
-    },
-  )
-  const posterIds = posterRows.map(row => row.user_id)
+  const posterIds: string[] = []
+  for await (const row of createAsyncGeneratorFromCursor<{ user_id: string }>(
+    sql`
+      /* checkAutomaticWithholdingCaps:posters */
+      SELECT DISTINCT post.created_by_id AS user_id
+      FROM copyright_notice_targets target
+      JOIN image_placements image_placement ON image_placement.placement_id = target.placement_id
+      JOIN posts post ON post.id = image_placement.post_id
+      WHERE target.copyright_notice_id = ${input.noticeId}
+      ORDER BY post.created_by_id ASC
+    `,
+    { client: transaction.client, batchSize: getCopyrightSweepLimits().batchSize },
+  )) {
+    posterIds.push(row.user_id)
+  }
   const { rows: claimantRows } = await transaction<{ total: number }>(sql`
     /* checkAutomaticWithholdingCaps:claimant */
     -- The legal assessment time is independent of the UUIDv7 insertion clock;

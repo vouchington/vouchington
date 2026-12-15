@@ -1,5 +1,5 @@
 import { lockCopyrightRepeatInfringerReviewAccounts } from './repeat-infringer-locks.mts'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, createAsyncGeneratorFromCursor } from '@data-stores/psql'
 import {
   advanceCopyrightLastLegalActivityAt,
   lockCopyrightNoticeForLegalWrite,
@@ -10,7 +10,6 @@ import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import type { PrivateUser } from '@services/users/types'
 import { currentUserCanReviewCopyrightNotices } from './authorization.mts'
-import { collectKeysetPages } from './bounded-reads.mts'
 import { getCopyrightSweepLimits } from './work-limits.mts'
 import {
   assertBoundedText,
@@ -98,29 +97,25 @@ export async function recordTerritorialCopyrightRedressDecision(
   const deliveries: CopyrightStatementDeliveryInput[] = []
   let staydownImageIds: string[] = []
   if (disposition === 'revoke') {
-    // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last active restriction ID so revocation covers the whole redress scope.
-    const restrictions = await collectKeysetPages<{ id: string }>(
-      getCopyrightSweepLimits().batchSize,
-      async (after, limit) => {
-        const afterId = after?.id ?? null
-        const { rows: page } = await transaction<{ id: string }>(sql`
-          /* recordTerritorialCopyrightRedressDecision:restrictions */
-          SELECT restriction.id
-          FROM copyright_territorial_redress_requests request
-          JOIN copyright_restrictions restriction
-            ON restriction.authorizing_assessment_id = request.authorizing_assessment_identity_id
-          WHERE request.id = ${redressId} AND restriction.lifted_at IS NULL
-            AND (${afterId}::uuid IS NULL OR restriction.id > ${afterId}::uuid)
-          ORDER BY restriction.id ASC
-          LIMIT ${limit}
-        `)
-        return page
-      },
-    )
-    for (const restriction of restrictions) {
+    const restrictionIds: string[] = []
+    for await (const row of createAsyncGeneratorFromCursor<{ id: string }>(
+      sql`
+        /* recordTerritorialCopyrightRedressDecision:restrictions */
+        SELECT restriction.id
+        FROM copyright_territorial_redress_requests request
+        JOIN copyright_restrictions restriction
+          ON restriction.authorizing_assessment_id = request.authorizing_assessment_identity_id
+        WHERE request.id = ${redressId} AND restriction.lifted_at IS NULL
+        ORDER BY restriction.id ASC
+      `,
+      { client: transaction.client, batchSize: getCopyrightSweepLimits().batchSize },
+    )) {
+      restrictionIds.push(row.id)
+    }
+    for (const restrictionId of restrictionIds) {
       // oxlint-disable-next-line no-await-in-loop -- one transaction owns each durable restore intent.
       const intent = await createCopyrightRestoreIntentForReversalInTransaction(
-        restriction.id,
+        restrictionId,
         transaction,
       )
       restoreIntentIds.push(intent.id)
