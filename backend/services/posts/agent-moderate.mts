@@ -1,4 +1,3 @@
-import { hideDeletedEvalSource } from '@services/evals/deletion'
 import { beginTransaction, read, write } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
@@ -91,7 +90,6 @@ async function removeCommentInTransaction(input: {
   ])
   if ((rowCount ?? 0) === 0) return 'already-removed'
   await runSequentially([
-    () => hideDeletedEvalSource(query, commentId),
     () => rearmNextPostBanEvasionEmbedding(query, commentId),
     () => retirePostImagePlacements(commentId, query),
     () =>

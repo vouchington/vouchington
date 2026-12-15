@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { enqueueEvalJob, enqueueEvalReconciliation } from '@queues/background/enqueues/evals'
+import {
+  enqueueEvalExpiry,
+  enqueueEvalJob,
+  enqueueEvalReconciliation,
+} from '@queues/background/enqueues/evals'
 import { background } from '@queues/background/queues'
 import { processEvalJob, requestEvalRun } from '@services/eval-runner'
 import { addEvalCase, listEvalRuns, listEvalAttempts } from '@services/evals'
@@ -75,6 +79,13 @@ describe('eval background work', () => {
       removeOnComplete: true,
       removeOnFail: true,
     })
+    await expect(process(job)).resolves.toBeUndefined()
+  })
+
+  it('routes the daily expiry job through the eval dispatcher lane', async () => {
+    const job = await readEnqueuedJob(background, await enqueueEvalExpiry())
+    expect(job.name).toBe('evals.expireCases')
+    expect(job.opts.ordering).toMatchObject({ key: 'evals:dispatcher' })
     await expect(process(job)).resolves.toBeUndefined()
   })
 

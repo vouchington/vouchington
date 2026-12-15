@@ -26,4 +26,14 @@ export const EVAL_RECONCILE_JOB = defineBackgroundJob(EVALS_DOMAIN, {
   removeOnFail: true,
 })
 
-export const EVALS_JOBS = [EVAL_RUN_JOB, EVAL_RECONCILE_JOB] as const
+export const EVAL_EXPIRY_JOB = defineBackgroundJob(EVALS_DOMAIN, {
+  name: 'expireCases',
+  priority: PRIORITY_DISPATCH,
+  ordering: { key: 'evals:dispatcher' },
+  attempts: 3,
+  backoff: { type: 'exponential', delay: 5_000, jitter: 0.5 },
+  removeOnComplete: true,
+  removeOnFail: true,
+})
+
+export const EVALS_JOBS = [EVAL_RUN_JOB, EVAL_RECONCILE_JOB, EVAL_EXPIRY_JOB] as const

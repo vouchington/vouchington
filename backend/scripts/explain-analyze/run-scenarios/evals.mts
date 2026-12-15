@@ -1,3 +1,4 @@
+import { expireEvalCases } from '@services/evals/deletion'
 import { randomUUID } from 'node:crypto'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import assert from 'node:assert/strict'
@@ -32,6 +33,7 @@ const PAGE_SIZE = 10
 export async function runEvalScenarios(): Promise<void> {
   const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
     admin_enabled: true,
+    expiry_batch_size: PAGE_SIZE,
     max_cases: ROWS_PER_SET + 1,
     runs_per_set: ROWS_PER_SET + 1,
   })
@@ -118,6 +120,18 @@ export async function runEvalScenarios(): Promise<void> {
       required: false,
     })
     await updateEvalCaseExpectedLabels(admin.id, storySetId, storyCaseId, ['none'])
+    registerScenarioContract('eval-case-expiry', {
+      seededRows: { eval_cases: SET_COUNT * ROWS_PER_SET + 1 },
+      expectations: [
+        {
+          kind: 'usesIndexes',
+          indexes: ['idx_eval_cases__expiry'],
+          noSort: true,
+          maxRows: PAGE_SIZE,
+        },
+      ],
+    })
+    await runAndCapture('eval-case-expiry', expireEvalCases, undefined, 'expireEvalCases')
     await captureStoryPostScenario(admin.id, id => setIds.push(id))
   } finally {
     restore()

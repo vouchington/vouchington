@@ -53,3 +53,11 @@ export async function readGoldenCases(setId: string) {
   )
   return rows
 }
+
+export async function ageDeletedEvalCase(id: string, days: number) {
+  await write(
+    `/* ageDeletedEvalCase */ UPDATE eval_cases SET source_deleted_at = CURRENT_TIMESTAMP - make_interval(days => $2)
+     WHERE id = $1 AND source_deleted_at IS NOT NULL`,
+    [id, days],
+  )
+}

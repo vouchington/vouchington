@@ -80,8 +80,12 @@ describe('evaluation configuration', () => {
 
   it('keeps case admission and history bounded when runtime limits are invalid', () => {
     onTestFinished(
-      overrideDynamicConfigFieldsForTest(evalConfig, { max_cases: 0, runs_per_set: -1 }),
+      overrideDynamicConfigFieldsForTest(evalConfig, {
+        max_cases: 0,
+        runs_per_set: -1,
+        expiry_batch_size: 1001,
+      }),
     )
-    expect(getEvalConfig()).toMatchObject({ maxCases: 100, runsPerSet: 100 })
+    expect(getEvalConfig()).toMatchObject({ maxCases: 100, runsPerSet: 100, expiryBatchSize: 100 })
   })
 })

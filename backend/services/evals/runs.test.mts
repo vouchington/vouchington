@@ -1,4 +1,5 @@
 import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
+import { expireEvalCases } from './deletion.mts'
 import { randomUUID } from 'node:crypto'
 import {
   editEvalCost,
@@ -9,6 +10,10 @@ import {
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
+import {
+  ageDeletedEvalCase,
+  readStoredEvalCase,
+} from '../../test-helpers/data-stores/psql/eval-cases.mts'
 import { softDeleteTestRssFeedItem } from '../../test-helpers/entities/url-ranking.mts'
 import { deletePost } from '../posts/delete.mts'
 import { getPostByAny } from '../posts/get.mts'
@@ -94,6 +99,13 @@ describe('eval run history', () => {
           passed: true,
         },
       ])
+      await ageDeletedEvalCase(caseId, 89)
+      await expireEvalCases()
+      expect(await retainedEvalAttempts(caseId)).toBe(1)
+      await ageDeletedEvalCase(caseId, 90)
+      await expireEvalCases()
+      expect(await readStoredEvalCase(caseId)).toBeUndefined()
+      expect(await retainedEvalAttempts(caseId)).toBe(0)
     },
   )
 

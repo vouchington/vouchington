@@ -28,7 +28,7 @@ CREATE INDEX idx_eval_sets__classifier ON eval_sets (classifier_id);
 CREATE INDEX idx_eval_sets__community ON eval_sets (community_id, id DESC);
 CREATE INDEX idx_eval_sets__creator ON eval_sets (created_by_id) WHERE created_by_id IS NOT NULL;
 
-COMMENT ON TABLE eval_sets IS 'Eval library for administrators and community moderators, removed with its classifier or community.';
+COMMENT ON TABLE eval_sets IS 'Eval library for administrators and community moderators, removed with its classifier or community. The daily evals case sweep expires frozen cases 90 days after source deletion.';
 COMMENT ON COLUMN eval_sets.id IS 'UUIDv7 assigned when the suite is created.';
 COMMENT ON COLUMN eval_sets.created_at IS 'Suite creation time from its UUIDv7.';
 COMMENT ON COLUMN eval_sets.classifier_id IS 'Classifier whose prompt versions can compete in this suite.';
@@ -92,11 +92,12 @@ CREATE TABLE eval_cases (
   CONSTRAINT fk_eval_cases__item FOREIGN KEY (source_rss_feed_item_id) REFERENCES rss_feed_items (id) ON DELETE SET NULL,
   CONSTRAINT fk_eval_cases__added_by FOREIGN KEY (added_by_id) REFERENCES users (id) ON DELETE SET NULL
 );
+CREATE INDEX idx_eval_cases__expiry ON eval_cases (source_deleted_at, id) WHERE source_deleted_at IS NOT NULL;
 CREATE INDEX idx_eval_cases__post ON eval_cases (source_post_id) WHERE source_post_id IS NOT NULL;
 CREATE INDEX idx_eval_cases__item ON eval_cases (source_rss_feed_item_id) WHERE source_rss_feed_item_id IS NOT NULL;
 CREATE INDEX idx_eval_cases__added_by ON eval_cases (added_by_id) WHERE added_by_id IS NOT NULL;
 
-COMMENT ON TABLE eval_cases IS 'Frozen classifier inputs for the eval runner and case browser. The owning set retains them until set removal, including after source deletion.';
+COMMENT ON TABLE eval_cases IS 'Frozen classifier inputs for the eval runner and case browser. Cases live with the set unless their source is deleted. The daily evals sweep removes those cases after 90 days.';
 COMMENT ON COLUMN eval_cases.id IS 'UUIDv7 cursor for case creation order.';
 COMMENT ON COLUMN eval_cases.created_at IS 'Case creation time from its UUIDv7.';
 COMMENT ON COLUMN eval_cases.eval_set_id IS 'Suite owning this case and its expected answer.';
@@ -136,3 +137,22 @@ CREATE TRIGGER trigger_eval_cases_detached_source
 
 COMMENT ON COLUMN eval_sets.archived_at IS 'Removed from management and new admissions. Retain immutable run history.';
 COMMENT ON COLUMN eval_cases.archived_at IS 'Excluded from new runs. Frozen observations still reference this case.';
+
+CREATE FUNCTION fn_project_eval_source_deletion() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_ARGV[0] = 'post' THEN
+    UPDATE eval_cases SET source_deleted_at = NEW.deleted_at
+    WHERE source_post_id = NEW.id AND source_deleted_at IS NULL;
+  ELSE
+    UPDATE eval_cases SET source_deleted_at = NEW.deleted_at
+    WHERE source_rss_feed_item_id = NEW.id AND source_deleted_at IS NULL;
+  END IF;
+  RETURN NULL;
+END $$;
+COMMENT ON FUNCTION fn_project_eval_source_deletion IS 'Start redaction and retention on first soft deletion, before physical purge.';
+CREATE TRIGGER trigger_mark_eval_post_deleted AFTER UPDATE OF deleted_at ON posts
+  FOR EACH ROW WHEN (OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL)
+  EXECUTE FUNCTION fn_project_eval_source_deletion('post');
+CREATE TRIGGER trigger_mark_eval_item_deleted AFTER UPDATE OF deleted_at ON rss_feed_items
+  FOR EACH ROW WHEN (OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL)
+  EXECUTE FUNCTION fn_project_eval_source_deletion('rss');

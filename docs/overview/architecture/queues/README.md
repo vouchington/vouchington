@@ -6,6 +6,10 @@ worker policy in `backend/modules/worker-queue-inventory/`. This page records ho
 and why they are shaped this way. Authoring rules live in the
 [queue authoring skill](../../../../.agents/skills/voucha-queue-authoring/SKILL.md).
 
+The background `evals-expire-cases` job runs daily and removes up to
+`evals.expiry_batch_size` cases whose sources were deleted at least 90 days ago.
+Each pass starts with the oldest remaining case. A retry can safely take the next batch.
+
 ## Topology
 
 ```mermaid

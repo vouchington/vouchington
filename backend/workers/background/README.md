@@ -7,6 +7,10 @@ The `evals` domain on the shared I/O queue runs separately from production class
 the same person reruns the same set. A task can be admitted again once its previous delivery
 finishes. The worker rechecks the request in PostgreSQL before calling a provider.
 
+The background `evals-expire-cases` job runs daily and removes up to
+`evals.expiry_batch_size` cases whose sources were deleted at least 90 days ago.
+Each pass starts with the oldest remaining case. A retry can safely take the next batch.
+
 The `evals-reconcile` schedule and the operator trigger use the same dispatcher. Each tick
 admits a page of due requests, oldest due time first. The dispatcher checks the shared
 queue depth before reading a page. `paged-dispatch-work-config` controls both limits.

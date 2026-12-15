@@ -1,4 +1,3 @@
-import { hideDeletedEvalSource } from '@services/evals/deletion'
 import type { PrivateUser } from '@services/users/types'
 import type { Post } from './types.mts'
 import type { CommunityMemberRole } from '@services/communities/types'
@@ -73,7 +72,6 @@ export const deletePost = async (
     ])
     if ((rowCount ?? 0) > 0) {
       await runSequentially([
-        () => hideDeletedEvalSource(query, post.id),
         () => rearmNextPostBanEvasionEmbedding(query, post.id),
         () => retirePostImagePlacements(post.id, query),
         () =>

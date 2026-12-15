@@ -114,11 +114,13 @@ describe('eval post sources', () => {
     })
   })
 
-  it('redacts a deleted post even when capture missed the deletion marker', async () => {
+  it('marks a post deleted outside the normal deletion service', async () => {
     const { admin, evalSetId, postId, capture } = await suite()
     const caseId = await capture(postId)
     await deleteTestPost(postId)
-    expect((await readStoredEvalCase(caseId))?.fixture).toMatchObject({ source_deleted_at: null })
+    expect((await readStoredEvalCase(caseId))?.fixture).toMatchObject({
+      source_deleted_at: expect.any(String),
+    })
     expect((await listEvalCases(admin.id, evalSetId)).results).toMatchObject([
       {
         input_snapshot: { title: '[source deleted]', body: '[source deleted]' },

@@ -1,7 +1,11 @@
+import { expireEvalCases } from './deletion.mts'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
-import { readStoredEvalCase } from '../../test-helpers/data-stores/psql/eval-cases.mts'
+import {
+  ageDeletedEvalCase,
+  readStoredEvalCase,
+} from '../../test-helpers/data-stores/psql/eval-cases.mts'
 import { deleteTestUrlRankingItems } from '../../test-helpers/entities/url-ranking-batches.mts'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
 import { addEvalCase } from './cases.mts'
@@ -42,5 +46,13 @@ describe('eval case migration', () => {
     })
     expect(await getEvalCaseForRun(evalSetId, post, 'platform')).toEqual(priorPost)
     expect(await getEvalCaseForRun(evalSetId, item, 'platform')).toEqual(priorItem)
+    await ageDeletedEvalCase(post, 95)
+    await ageDeletedEvalCase(item, 93)
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { expiry_batch_size: 1 }))
+    expect(await expireEvalCases()).toBe(1)
+    expect(await readStoredEvalCase(post)).toBeUndefined()
+    expect(await readStoredEvalCase(item)).toBeDefined()
+    await expireEvalCases()
+    expect(await readStoredEvalCase(item)).toBeUndefined()
   })
 })

@@ -123,6 +123,12 @@ export const aiUsageDynamicConfigRegistryEntries = [
         minValue: 1,
         maxValue: evalLimits.retirement_child_page_size.maxValue,
       },
+      expiry_batch_size: {
+        description: 'Maximum number of expired eval cases removed per daily sweep.',
+        integer: true,
+        minValue: 1,
+        maxValue: evalLimits.expiry_batch_size.maxValue,
+      },
       runs_per_set: {
         description:
           'Number of newest runs to keep per set. The periodic retention sweep retires older runs.',

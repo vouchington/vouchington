@@ -65,6 +65,7 @@ const EXPECTED_SCHEDULED_JOBS = [
   'background/email-digests-moderation-summary',
   'background/email-digests-engagement',
   'background/entityListenerReconciliation',
+  'background/evals-expire-cases',
   'background/evals-reconcile',
   'eval-retention/evals-retire-runs',
   'background/hostnameBlockingRecovery',

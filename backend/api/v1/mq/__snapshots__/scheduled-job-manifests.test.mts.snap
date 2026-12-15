@@ -2084,6 +2084,43 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
+        "description": "Remove frozen eval cases 90 days after source deletion",
+        "id": "evals-expire-cases",
+        "kind": "scheduled-jobs",
+        "schedule": "17 3 * * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "background",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "17 3 * * *",
+    },
+    "schedulerId": "evals-expire-cases",
+    "template": {
+      "data": {},
+      "name": "evals.expireCases",
+      "opts": {
+        "attempts": 3,
+        "backoff": {
+          "delay": 5000,
+          "jitter": 0.5,
+          "type": "exponential",
+        },
+        "ordering": {
+          "concurrency": 1,
+          "key": "evals:dispatcher",
+        },
+        "priority": 100,
+        "removeOnComplete": true,
+        "removeOnFail": true,
+      },
+    },
+  },
+  {
+    "environment": "all",
+    "operatorSurfaces": [
+      {
         "description": "Dispatch due hostname crawl jobs (hourly)",
         "id": "crawl:crawl_hostnames_dispatcher",
         "kind": "scheduled-jobs",
@@ -4998,6 +5035,14 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "queue_name": "ai_agents",
     "schedule": "*/5 * * * *",
     "triggerName": "enqueueReconcileClassifierRuns",
+  },
+  {
+    "description": "Remove frozen eval cases 90 days after source deletion",
+    "id": "evals-expire-cases",
+    "job_name": "evals.expireCases",
+    "queue_name": "background",
+    "schedule": "17 3 * * *",
+    "triggerName": "enqueueEvalExpiry",
   },
   {
     "description": "Recover pending eval runs and poll due provider batches",

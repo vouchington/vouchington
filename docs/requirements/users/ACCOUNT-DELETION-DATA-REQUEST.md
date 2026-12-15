@@ -66,14 +66,18 @@ continue to block final account deletion and are never eligible for this cleanup
 
 ### Classifier evaluation cases
 
-An evaluation set keeps the source title and body without author metadata until the set is
-removed. Post snapshots can also include image captions, experience bonus requirements and
+An evaluation set keeps the source title and body without author metadata while the source and set
+exist. Post snapshots can also include image captions, experience bonus requirements and
 outcome text. RSS snapshots include the media type.
 
 Account deletion clears the user’s links as a set creator, case curator or run requester.
 It also deletes their pending evaluation jobs and any partial observations stored with those jobs.
-Deleting the source post marks its cases in the same transaction. Evaluations can still run
-on the retained snapshot, but the API, interface and exports show `[source deleted]` in its place.
+Deleting a source post or RSS item starts a 90-day retention window for its cases.
+The API, interface and exports immediately show `[source deleted]` in place of the text.
+The platform runner can still replay the frozen input during that window. Physical purge
+does not restart the clock. The daily `evals-expire-cases` job removes expired cases in
+bounded batches, oldest first. Their attempts and frozen labels are deleted with them.
+Removing the set deletes its cases immediately.
 
 ### Deletion Cascade
 

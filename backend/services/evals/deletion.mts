@@ -1,4 +1,4 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { write, type TransactionQuery } from '@data-stores/psql'
 import { getEvalConfig } from './config.mts'
 
 type ScrubPage = (limit: number) => Promise<{ rowCount: number | null }>
@@ -16,16 +16,19 @@ async function scrubMatches(...pages: ScrubPage[]) {
   }
 }
 
-export async function hideDeletedEvalSource(query: TransactionQuery, postId: string) {
-  await scrubMatches(limit =>
-    query(
-      `/* hideDeletedEvalSource */
-     UPDATE eval_cases SET source_deleted_at = CURRENT_TIMESTAMP
-     WHERE id IN (SELECT id FROM eval_cases
-       WHERE source_post_id = $1 AND source_deleted_at IS NULL LIMIT $2)`,
-      [postId, limit],
-    ),
+// Deleted rows leave the partial index. The next daily run resumes at the oldest remaining case.
+export async function expireEvalCases() {
+  const { expiryBatchSize } = getEvalConfig()
+  const { rowCount } = await write(
+    `/* expireEvalCases */
+     DELETE FROM eval_cases WHERE id IN (
+       SELECT id FROM eval_cases
+       WHERE source_deleted_at <= CURRENT_TIMESTAMP - INTERVAL '90 days'
+       ORDER BY source_deleted_at, id LIMIT $1
+     ) AND source_deleted_at <= CURRENT_TIMESTAMP - INTERVAL '90 days'`,
+    [expiryBatchSize],
   )
+  return rowCount
 }
 
 export async function anonymizeEvalActor(query: TransactionQuery, userId: string) {
