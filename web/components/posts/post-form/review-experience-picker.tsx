@@ -9,6 +9,7 @@ import { fetchPosts } from '@/lib/api/client/posts'
 import { useOptionalAuth } from '@/lib/auth/context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
+import { PostContentText } from '../post-content-text'
 
 export function ReviewExperiencePicker({
   isAnonymous,
@@ -91,12 +92,14 @@ export function ReviewExperiencePicker({
             )
           }
           label={
-            <span
-              lang={experience.lingua_rs_detected_language ?? ''}
-              dir='auto'
-            >
-              {experience.title || t('extracted.posts.reviewLinkedExperiences.untitled')}
-            </span>
+            <PostContentText
+              as='span'
+              content={{
+                text: experience.title,
+                lingua_rs_detected_language: experience.lingua_rs_detected_language,
+              }}
+              fallback={t('extracted.posts.reviewLinkedExperiences.untitled')}
+            />
           }
         />
       ))}
