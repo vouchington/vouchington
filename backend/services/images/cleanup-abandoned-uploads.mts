@@ -3,14 +3,13 @@ import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import onError from '@modules/on-error'
 import { markImageUploadSourcesDeleted } from './complete-upload-state.mts'
-import { cleanupStagedUploadSource } from './cleanup-staged-upload-source.mts'
+import { cleanupStagedUploadSources } from './cleanup-staged-upload-source.mts'
 import { deleteKnownImageStorageFromS3 } from './s3-upload-lifecycle.mts'
 import { enqueueBulkExtractImageMetadata } from '@queues/image-uploads/enqueues'
 import type { AbandonedUploadSweep, UploadCleanupPhase } from '@queues/content-analysis/types'
 import { readUploadCleanupPage, uploadCleanupPredicate } from './cleanup-upload-queries.mts'
 import { UPLOAD_CLEANUP_PHASES, uploadCleanupCutoff } from './cleanup-upload-sweep.mts'
 
-const STAGED_SOURCE_CLEANUP_CONCURRENCY = 4
 const ABANDONED_UPLOAD_ERROR = 'Upload abandoned before completion'
 
 /** One bounded pass; the caller persists each completed phase before another phase starts. */
@@ -21,39 +20,31 @@ export async function cleanupAbandonedUploads(
   const batchSize = getImagesWorkLimit('cleanup_batch_size')
   let state = sweep
   const counts = { cleaned: 0, recovered: 0, stagedSourcesDeleted: 0 }
-  for (const phase of UPLOAD_CLEANUP_PHASES) {
-    if (state.windows[phase].done) continue
-    // oxlint-disable-next-line no-await-in-loop -- phase order preserves source cleanup before recovery and abandonment
-    const { page, abandoned } = await readPhase(state, phase, batchSize) // no-mistakes-disable-line query-reached-per-item: each of three phases reads its own bounded cursor only after the preceding storage or queue effects are checkpointed
+  await runPhase('staged')
+  await runPhase('recovery')
+  await runPhase('abandonment')
+  return {
+    ...counts,
+    hasMore: UPLOAD_CLEANUP_PHASES.some(phase => !state.windows[phase].done),
+  }
+
+  async function runPhase(phase: UploadCleanupPhase) {
+    if (state.windows[phase].done) return
+    const { page, abandoned } = await readPhase(state, phase, batchSize)
     const rows = page.slice(0, batchSize)
     if (phase === 'staged') {
-      for (let offset = 0; offset < rows.length; offset += STAGED_SOURCE_CLEANUP_CONCURRENCY) {
-        // oxlint-disable-next-line no-await-in-loop -- bound concurrent S3 storage cleanups per process
-        const results = await Promise.allSettled(
-          rows
-            .slice(offset, offset + STAGED_SOURCE_CLEANUP_CONCURRENCY)
-            .map(image => cleanupStagedUploadSource(image.id)),
-        )
-        rejectFailedPageEffects(results)
-        // A known provider failure stays dirty for the next sweep without starving later keys.
-        counts.stagedSourcesDeleted += results.filter(
-          result => result.status === 'fulfilled' && result.value,
-        ).length
-      }
+      counts.stagedSourcesDeleted = await cleanupStagedUploadSources(rows.map(image => image.id))
     } else if (phase === 'recovery') {
       // A rejection prevents checkpointing. A deduplicated admission already has live extraction work.
-      // oxlint-disable-next-line no-await-in-loop -- checkpoint only after the page is admitted
       await enqueueBulkExtractImageMetadata(rows.map(image => image.id))
       counts.recovered += rows.length
     } else {
-      // oxlint-disable-next-line no-await-in-loop -- retain best-effort per-image storage deletion after the committed soft delete
       const deletions = await Promise.allSettled(abandoned.map(deleteAbandonedStorage))
       rejectFailedPageEffects(deletions)
       const deletedIds = deletions.flatMap(result =>
         result.status === 'fulfilled' && result.value ? [result.value] : [],
       )
-      // oxlint-disable-next-line no-await-in-loop -- acknowledge one successful bounded phase before checkpointing
-      await markImageUploadSourcesDeleted(deletedIds) // no-mistakes-disable-line query-reached-per-item: only the abandonment phase acknowledges one batch of successful storage deletions before advancing its cursor
+      await markImageUploadSourcesDeleted(deletedIds)
       counts.cleaned += abandoned.length
     }
     const last = rows.at(-1)
@@ -69,12 +60,7 @@ export async function cleanupAbandonedUploads(
         },
       },
     }
-    // oxlint-disable-next-line no-await-in-loop -- durable progress follows effects, never the lookahead witness
     await save(state)
-  }
-  return {
-    ...counts,
-    hasMore: UPLOAD_CLEANUP_PHASES.some(phase => !state.windows[phase].done),
   }
 }
 

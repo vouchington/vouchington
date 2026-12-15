@@ -200,11 +200,6 @@
           file: backend/services/elections-votes/entity-relation/vote-stats-batch.mts,
           callee: 'refreshChunkAndCapture',
         }
-      # Storage-provider cleanup per staged upload: slices of STAGED_SOURCE_CLEANUP_CONCURRENCY from a page capped at cleanup_batch_size (getImagesWorkLimit); each takes its own advisory-lock session so it cannot be one statement.
-      - {
-          file: backend/services/images/cleanup-abandoned-uploads.mts,
-          callee: 'cleanupStagedUploadSource',
-        }
       # Marker page of one repair call, capped by recovery_page_size (hard max 1000, media-delivery-safety/work-limits.mts:10); each record needs its own lease claim, edge publication and failure bookkeeping, and runs outside any shared lock-holding transaction.
       - {
           file: backend/services/media-delivery-safety/delivery-registry-recovery.mts,

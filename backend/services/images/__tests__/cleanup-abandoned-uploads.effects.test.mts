@@ -1,5 +1,10 @@
+import { randomBytes } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createTestUser, backdateImageUploadStagedAt } from '@voucha/test-helpers'
+import {
+  createTestUser,
+  backdateImageUploadStagedAt,
+  setTestImageHashWhileProcessing,
+} from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import {
   rejectPostgresWriteForTest,
@@ -73,6 +78,33 @@ describe('upload cleanup effect checkpoints', () => {
     )
   })
 
+  it('acknowledges only successful deletions in a mixed staged page', async () => {
+    const user = await createTestUser()
+    const now = new Date()
+    const stagedAt = new Date(now.getTime() - 25 * HOUR)
+    const ids = await insertOwnedUploadCleanupCluster(user.id, 2, stagedAt)
+    const [completed, abandoned] = ids
+    if (!completed || !abandoned) throw new Error('Missing mixed cleanup fixtures')
+    await backdateImageUploadStagedAt(completed, stagedAt, 'complete')
+    await setTestImageHashWhileProcessing(abandoned, randomBytes(32))
+    const storage = await seedOwnedUploadCleanupStorage(ids)
+    const initial = await makeOwnedUploadCleanupSweep(ids, now)
+    initial.windows.staged.done = true
+    const restore = storage.failBucket('images')
+    try {
+      expect((await cleanupAbandonedUploads(initial, async () => {})).cleaned).toBe(1)
+      // Only the abandoned image needs a final object removed from the failing bucket.
+      const sweep = await makeOwnedUploadCleanupSweep(ids, now)
+      expect((await cleanupAbandonedUploads(sweep, async () => {})).stagedSourcesDeleted).toBe(1)
+      expect((await getImageByIdFromPrimary(completed))?.upload_source_deleted_at).toBeInstanceOf(
+        Date,
+      )
+      expect((await getImageByIdFromPrimary(abandoned, true))?.upload_source_deleted_at).toBeNull()
+    } finally {
+      restore()
+    }
+  })
+
   it('replays an unsaved staged page without repeating its acknowledged provider deletion', async () => {
     const user = await createTestUser()
     const now = new Date()
@@ -134,8 +166,7 @@ describe('upload cleanup effect checkpoints', () => {
         .then(() => null)
         .catch((err: unknown) => err as Error)
       restore()
-      const expectedError = expect.objectContaining({ message })
-      expect(failure).toMatchObject(phase === 'staged' ? { errors: [expectedError] } : { message })
+      expect(failure).toMatchObject({ message })
       expect(saved).toEqual([])
       await expect(storage.deleted()).resolves.toEqual([
         { Bucket: storage.buckets.imageUploads, Key: id },
