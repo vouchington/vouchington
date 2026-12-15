@@ -66,7 +66,7 @@ describe('read_topic.details hierarchy — real DB', () => {
     })
     for (const index of [2, 3]) {
       const child = await createTopic(`Hierarchy Card ${index}`, 'card')
-      childIds.push(child)
+      childIds = [...childIds, child]
       await insertTestTopicParentRelation({
         childTopicId: child,
         parentTopicId: bank,

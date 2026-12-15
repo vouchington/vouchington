@@ -1,17 +1,16 @@
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
 import {
   optionArgs,
   callRejectedMcpTool,
   callStructuredMcpTool,
 } from '@voucha/test-helpers/mcp-tool-contract'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   createTestPost,
   createTestUser,
   insertTestTopic,
   insertTestUrlHostname,
-  suspendTestUser,
-  unsuspendTestUser,
 } from '@voucha/test-helpers'
 import setBookmarkTool from '../set-bookmark.mts'
 
@@ -42,12 +41,6 @@ async function getBookmarks(user: { id: string }, entityType: string, entityId: 
 }
 
 describe('manage_bookmark.set and manage_bookmark.remove contract — real DB', () => {
-  const suspendedUserIds: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
-  })
-
   it('sets the relation the REST route sets, and setting it again changes nothing', async () => {
     const caller = await createCaller()
     const topicId = await createTopic(caller.id)
@@ -175,8 +168,7 @@ describe('manage_bookmark.set and manage_bookmark.remove contract — real DB', 
       SCOPES,
     )
     const otherId = await createTopic(caller.id)
-    await suspendTestUser(caller.id)
-    suspendedUserIds.push(caller.id)
+    await suspendUserForTest(caller.id)
 
     await callRejectedMcpTool(
       caller,

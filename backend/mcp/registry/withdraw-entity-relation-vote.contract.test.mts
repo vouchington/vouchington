@@ -1,4 +1,5 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { suspendUserForTest } from '@voucha/test-helpers/entities/suspend-user-for-test'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
   CONTRIBUTING_USER_AGE_MS,
@@ -7,8 +8,6 @@ import {
   createTestUserWithAge,
   insertTestPost,
   softDeleteUser,
-  suspendTestUser,
-  unsuspendTestUser,
 } from '@voucha/test-helpers'
 import { createSameIdElectionRelations } from '@voucha/test-helpers/entities/entity-relation-election-collisions'
 import {
@@ -77,15 +76,10 @@ async function castOnTheWeb(user: Voter, relationId: string) {
 }
 
 describe('withdraw_entity_relation_vote contract — real DB', () => {
-  const suspendedUserIds: string[] = []
   let owner: Voter
 
   beforeAll(async () => {
     owner = await createVoter()
-  })
-
-  afterEach(async () => {
-    await Promise.all(suspendedUserIds.splice(0).map(unsuspendTestUser))
   })
 
   it('removes only the caller’s vote, and a repeat or a never-cast vote still succeeds', async () => {
@@ -165,8 +159,7 @@ describe('withdraw_entity_relation_vote contract — real DB', () => {
     const voter = await createVoter()
     const relationId = await createPostRelation(owner)
     await castOnTheWeb(voter, relationId)
-    await suspendTestUser(voter.id)
-    suspendedUserIds.push(voter.id)
+    await suspendUserForTest(voter.id)
 
     expect(await refuse(asCaller(voter), { id: relationId })).toMatch(
       /"status":403.*Your account has been suspended/,

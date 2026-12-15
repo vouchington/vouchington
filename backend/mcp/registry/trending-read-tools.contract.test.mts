@@ -36,12 +36,14 @@ const startAt = (score: number) => encodeCursor({ score: score + 0.5, id: HIGHES
 
 /** Pages down from `after` until every wanted id has been seen, and returns every entry seen. */
 async function seenUntil(wanted: string[], after: string, pageOf: PageOf): Promise<Entry[]> {
-  const seen: Entry[] = []
+  let seen: Entry[] = []
+  let remaining = wanted
   let cursor: string | null = after
   for (let pages = 0; cursor && pages < MAX_PAGES; pages += 1) {
     const page = await pageOf(cursor)
-    seen.push(...page.results)
-    if (wanted.every(id => seen.some(entry => entry.id === id))) break
+    seen = seen.concat(page.results)
+    remaining = remaining.filter(id => !page.results.some(entry => entry.id === id))
+    if (remaining.length === 0) break
     cursor = page.page_info.has_next_page ? page.page_info.end_cursor : null
   }
   return seen
