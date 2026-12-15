@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 import { authorizeEvalSet } from './authorization.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 import type { HistoryRow } from './run-types.mts'
@@ -13,11 +13,12 @@ export async function listEvalRuns(
 export async function readEvalHistory(
   currentUserId: string,
   evalSetId: string,
-  options: { before?: string; limit?: number; runId?: string } = {},
+  options: { before?: string; limit?: number; runId?: string; query?: QueryExecutor } = {},
 ) {
-  const scope = await authorizeEvalSet(currentUserId, evalSetId)
+  const { query = write } = options
+  const scope = await authorizeEvalSet(currentUserId, evalSetId, { query })
   const limit = evalPageSize(options.limit)
-  const { rows } = await write<HistoryRow>(
+  const { rows } = await query<HistoryRow>(
     `/* listEvalRuns */
      SELECT r.id, r.created_at, r.eval_set_id, r.community_id, r.requested_by_id,
        r.status, r.attempts_per_arm, r.planned_cases, r.is_complete_suite, r.byo_key_id, r.agent_cost_microunits::text,
@@ -29,7 +30,7 @@ export async function readEvalHistory(
            ORDER BY a.id)
          FROM eval_run_arms a WHERE a.eval_run_id = r.id
        ) AS arms
-     FROM eval_runs r WHERE r.eval_set_id = $1 AND r.id < $2 AND ($4::uuid IS NULL OR r.id = $4 OR r.job_id = $4)
+     FROM eval_runs r WHERE r.eval_set_id = $1 AND r.id < $2 AND r.retirement_started_at IS NULL AND ($4::uuid IS NULL OR r.id = $4 OR r.job_id = $4)
      ORDER BY r.id DESC LIMIT $3`,
     [
       evalSetId,

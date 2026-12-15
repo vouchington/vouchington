@@ -2,6 +2,7 @@ import { background } from '@queues/background/queues'
 import { backgroundCpu } from '@queues/background-cpu/queues'
 import { crawlEmbedsQueue } from '@queues/crawl-embeds/queues'
 import { rssFeedMaintenance } from '@queues/rss-feed-maintenance/queues'
+import { evalRetentionQueue } from '@queues/eval-retention/queues'
 import { emails } from '@queues/emails/queues'
 import { psql } from '@queues/psql/queues'
 import { bloomFilters } from '@queues/bloom-filters/queues'
@@ -19,6 +20,7 @@ const allQueues = [
   backgroundCpu,
   crawlEmbedsQueue,
   rssFeedMaintenance,
+  evalRetentionQueue,
   emails,
   psql,
   bloomFilters,

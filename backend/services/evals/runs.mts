@@ -2,7 +2,6 @@ import { consumeEvalJob } from './quota.mts'
 import { beginTransaction, write } from '@data-stores/psql'
 import assert from 'http-assert'
 import { authorizeEvalSet } from './authorization.mts'
-import { evalLimits, getEvalConfig } from './config.mts'
 import { evalPageSize } from './pagination.mts'
 
 import { assertRunPlan, type Run, type Attempt } from './run-types.mts'
@@ -28,7 +27,6 @@ export async function recordEvalRun(
       : await authorizeEvalSet(currentUserId, run.eval_set_id)
   assert(set, 404, 'Eval set unavailable')
   assertRunPlan(run, attempts)
-  const { runsPerSet } = getEvalConfig()
   await using query = await beginTransaction()
   // lock-reason: prevents: restoring requester identity after deletion; writer: deleteUser.
   await query(`/* recordEvalRun.lockActiveUser */ SELECT fn_lock_active_user_for_mutation($1)`, [
@@ -105,18 +103,6 @@ export async function recordEvalRun(
     ],
   )
   assert(rowCount === attempts.length, 400, 'Ineligible eval case or arm')
-  // Concurrent publications can temporarily exceed the cap. The next insert prunes the excess.
-  await query(
-    `/* retireEvalRuns */
-       DELETE FROM eval_runs WHERE id IN (
-         SELECT id FROM eval_runs WHERE eval_set_id = $1 AND id < (
-           SELECT min(recent.id::text)::uuid FROM (
-             SELECT id FROM eval_runs WHERE eval_set_id = $1 ORDER BY id DESC LIMIT $2
-           ) recent
-         ) ORDER BY id LIMIT $3
-       )`,
-    [run.eval_set_id, runsPerSet, evalLimits.runs_per_set.maxValue],
-  )
   await query.commit()
   return saved.id
 }
@@ -150,12 +136,14 @@ export async function listEvalAttempts(
          THEN a.raw_output ELSE to_jsonb('[source deleted]'::text) END AS raw_output,
        CASE WHEN COALESCE(c.source_deleted_at, p.deleted_at, i.deleted_at) IS NULL
          THEN a.grader_detail ELSE to_jsonb('[source deleted]'::text) END AS grader_detail
-     FROM eval_run_arms arm
+     FROM eval_runs r
+     JOIN eval_run_arms arm ON arm.eval_run_id = r.id AND arm.eval_set_id = r.eval_set_id
      JOIN eval_attempts a ON a.eval_run_arm_id = arm.id
      JOIN eval_cases c ON c.eval_set_id = a.eval_set_id AND c.id = a.eval_case_id
      LEFT JOIN posts p ON p.id = c.source_post_id
      LEFT JOIN rss_feed_items i ON i.id = c.source_rss_feed_item_id
-     WHERE arm.eval_set_id = $1 AND arm.eval_run_id = $2 AND arm.prompt_version_id = $3
+     WHERE r.eval_set_id = $1 AND r.id = $2 AND r.retirement_started_at IS NULL
+       AND arm.prompt_version_id = $3
        AND a.eval_case_id = $4 AND a.attempt_number < $5::bigint
      ORDER BY a.attempt_number DESC LIMIT $6`,
     [

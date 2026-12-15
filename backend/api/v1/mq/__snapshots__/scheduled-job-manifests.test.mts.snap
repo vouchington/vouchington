@@ -2748,6 +2748,34 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
+        "description": "Retire excess eval history and resume incomplete deletions",
+        "id": "evals-retire-runs",
+        "kind": "scheduled-jobs",
+        "schedule": "*/15 * * * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "eval-retention",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "*/15 * * * *",
+    },
+    "schedulerId": "evals-retire-runs",
+    "template": {
+      "data": {},
+      "name": "retireEvalRuns",
+      "opts": {
+        "attempts": 1,
+        "priority": 0,
+        "removeOnComplete": true,
+        "removeOnFail": true,
+      },
+    },
+  },
+  {
+    "environment": "all",
+    "operatorSurfaces": [
+      {
         "description": "Dispatch "find your friends" facebook account syncs",
         "id": "dispatchFacebookFriends",
         "kind": "scheduled-jobs",
@@ -4978,6 +5006,14 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "queue_name": "background",
     "schedule": "* * * * *",
     "triggerName": "enqueueEvalReconciliation",
+  },
+  {
+    "description": "Retire excess eval history and resume incomplete deletions",
+    "id": "evals-retire-runs",
+    "job_name": "retireEvalRuns",
+    "queue_name": "eval-retention",
+    "schedule": "*/15 * * * *",
+    "triggerName": "trigger",
   },
   {
     "description": "Poll Gemini batch embeddings status",

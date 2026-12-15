@@ -1,5 +1,5 @@
+import { beginTransaction, write } from '@data-stores/psql'
 import { withRunLabels } from './run-labels.mts'
-import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import { assertGlobalAdminEvalSet } from './authorization.mts'
 import { readEvalHistory } from './history.mts'
@@ -19,12 +19,14 @@ type Observation = Pick<
 }
 
 async function observations(actor: string, setId: string, runId: string, promptId?: string) {
+  // Retirement can hide a run and start draining attempts between the two reads.
+  await using query = await beginTransaction({ isolationLevel: 'repeatable read' })
   const {
     scope,
     page: {
       results: [run],
     },
-  } = await readEvalHistory(actor, setId, { runId, limit: 1 })
+  } = await readEvalHistory(actor, setId, { runId, limit: 1, query })
   assert(run, 404, 'Eval run unavailable')
   if (promptId)
     assert(
@@ -33,7 +35,7 @@ async function observations(actor: string, setId: string, runId: string, promptI
       'Unknown eval arm',
     )
   // The immutable roster bounds the read even when admission limits have since changed.
-  const { rows } = await write<
+  const { rows } = await query<
     Omit<Observation, 'expected_labels'> & { expected_label_count: number }
   >(
     `/* evalObservations */
@@ -56,7 +58,9 @@ async function observations(actor: string, setId: string, runId: string, promptI
       run.planned_cases.length * run.attempts_per_arm * (promptId ? 1 : run.arms.length),
     ],
   )
-  return { scope, run, rows: await withRunLabels(run.id, rows) }
+  const observationsWithLabels = await withRunLabels(run.id, rows, { query })
+  await query.commit()
+  return { scope, run, rows: observationsWithLabels }
 }
 
 export async function evalRunDetail(actor: string, setId: string, runId: string) {

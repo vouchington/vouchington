@@ -23,6 +23,7 @@ export async function recentPersonalRuns(currentUserId: string, communityId: str
    UNION ALL
    SELECT r.job_id, r.id, r.eval_set_id, r.status::text, NULL FROM eval_runs r
    WHERE r.requested_by_id=$1 AND r.community_id=$2 AND r.byo_key_id IS NOT NULL AND r.job_id IS NOT NULL
+     AND r.retirement_started_at IS NULL
    ORDER BY id DESC LIMIT 10
  )
  SELECT cl.slug AS classifier_slug,s.created_at,r.job_id AS id,r.eval_set_id AS set_id,r.status,coalesce(r.model,arm.model) AS model,

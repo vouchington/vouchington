@@ -16,6 +16,7 @@ describe('worker-io WORKER_DEFINITIONS load functions', () => {
   it('each worker definition points at the expected lazy import export', () => {
     const expectedDefinitions = [
       ['background', 'background', 'createBackgroundWorker'],
+      ['eval-retention', 'eval-retention', 'createEvalRetentionWorker'],
       ['hacker-news', 'hacker-news', 'hackerNews'],
       ['hacker-news-flags', 'hacker-news-flags', 'createHackerNewsFlagsWorker'],
       ['find-your-friends', 'find-your-friends', 'findYourFriends'],

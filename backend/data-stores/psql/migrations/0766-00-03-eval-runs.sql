@@ -13,6 +13,7 @@ CREATE TABLE eval_runs (
   requested_by_id UUID,
   byo_key_id UUID,
   job_id UUID,
+  retirement_started_at TIMESTAMPTZ,
   status eval_run_statuses NOT NULL,
   attempts_per_arm INTEGER NOT NULL,
   is_complete_suite BOOLEAN NOT NULL,
@@ -44,16 +45,30 @@ CREATE TABLE eval_runs (
     REFERENCES classifier_prompt_versions (id) ON DELETE RESTRICT,
   CONSTRAINT fk_eval_runs__currency FOREIGN KEY (currency_code) REFERENCES currencies (code) ON DELETE RESTRICT
 );
-CREATE INDEX idx_eval_runs__history ON eval_runs (eval_set_id, id DESC);
+CREATE INDEX idx_eval_runs__history ON eval_runs (eval_set_id, id DESC) WHERE retirement_started_at IS NULL;
+CREATE INDEX idx_eval_runs__retiring ON eval_runs (eval_set_id, id) WHERE retirement_started_at IS NOT NULL;
 CREATE INDEX idx_eval_runs__set_classifier ON eval_runs (eval_set_id, classifier_id);
 CREATE INDEX idx_eval_runs__community ON eval_runs (community_id);
 CREATE INDEX idx_eval_runs__requester ON eval_runs (requested_by_id);
 CREATE INDEX idx_eval_runs__judge_prompt ON eval_runs (judge_prompt_version_id)
   WHERE judge_prompt_version_id IS NOT NULL;
+CREATE FUNCTION fn_guard_eval_run_update() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF (to_jsonb(OLD) - ARRAY['requested_by_id', 'retirement_started_at', 'created_at']) IS DISTINCT FROM
+     (to_jsonb(NEW) - ARRAY['requested_by_id', 'retirement_started_at', 'created_at'])
+     OR (NEW.requested_by_id IS NOT NULL AND NEW.requested_by_id IS DISTINCT FROM OLD.requested_by_id)
+     OR (OLD.retirement_started_at IS NOT NULL AND NEW.retirement_started_at IS DISTINCT FROM OLD.retirement_started_at)
+  THEN
+    RAISE EXCEPTION 'eval_runs rows are append-only' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
 CREATE TRIGGER trigger_eval_runs_immutable BEFORE UPDATE ON eval_runs
-  FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation('requested_by_id');
+  FOR EACH ROW EXECUTE FUNCTION fn_guard_eval_run_update();
 
 COMMENT ON TABLE eval_runs IS 'Terminal eval history for the comparison screen. Eval service retains the newest configured N per set.';
+COMMENT ON COLUMN eval_runs.retirement_started_at IS 'First hidden from history, then drained in pages by eval-retention.';
 COMMENT ON COLUMN eval_runs.eval_set_id IS 'Set evaluated, also the history and retention scope.';
 COMMENT ON COLUMN eval_runs.classifier_id IS 'Binds every arm to the classifier targeted by this set.';
 COMMENT ON COLUMN eval_runs.community_id IS 'Owning community copied from the set, null for global history.';
@@ -135,7 +150,7 @@ CREATE INDEX idx_eval_run_arms__run ON eval_run_arms (eval_run_id, eval_set_id, 
 CREATE TRIGGER trigger_eval_run_arms_immutable BEFORE UPDATE ON eval_run_arms
   FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
 
-COMMENT ON TABLE eval_run_arms IS 'Prompt versions compared in run history. Removed with the owning run by eval retention.';
+COMMENT ON TABLE eval_run_arms IS 'Prompt versions compared in run history. Removed by eval retention once their attempts are gone.';
 COMMENT ON COLUMN eval_run_arms.eval_run_id IS 'Comparison containing this arm.';
 COMMENT ON COLUMN eval_run_arms.eval_set_id IS 'Ensures attempt cases belong to the same set.';
 COMMENT ON COLUMN eval_run_arms.classifier_id IS 'Ensures prompt and run target the same classifier.';
@@ -178,8 +193,8 @@ CREATE TRIGGER trigger_eval_attempts_immutable BEFORE UPDATE ON eval_attempts
   FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
 
 COMMENT ON TABLE eval_attempts IS 'Observations for verdicts and threshold charts.
-Retention window: Newest runs_per_set runs per set (default 100, minimum 1, maximum 1000). Attempts cascade with the owning run.
-Retention owner: recordEvalRun';
+Retention window: Newest runs_per_set runs per set (default 100, minimum 1, maximum 1000). Attempts are removed in bounded pages after the run leaves history.
+Retention owner: eval-retention';
 COMMENT ON COLUMN eval_attempts.eval_run_arm_id IS 'Run and prompt that produced the observation.';
 COMMENT ON COLUMN eval_attempts.eval_set_id IS 'Common set of the case and arm.';
 COMMENT ON COLUMN eval_attempts.eval_case_id IS 'Input snapshot graded.';

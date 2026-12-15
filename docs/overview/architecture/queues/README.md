@@ -103,7 +103,9 @@ Drain moderation-summary jobs with the old release and schema before applying th
   `evals.run` and `evals.reconcile` in separate lanes. Synchronous Decisions pages requeue
   on the same task lane as soon as their checkpoint commits.
   The [eval worker](../../../../backend/workers/background/README.md) recovers outstanding
-  requests from PostgreSQL and polls provider batches without occupying a slot between polls.
+  requests from PostgreSQL and polls provider batches without occupying a slot between polls. The
+  [eval retention queue](../../../../backend/workers/eval-retention/README.md) runs one scheduled
+  sweep at a time and converges even on idle sets.
 
 - **Topic-alias unlink is durable PostgreSQL state.** The alias is already detached, and the queue
   only delivers bounded deletion pages. A lost page is resumed from the aliases that are still

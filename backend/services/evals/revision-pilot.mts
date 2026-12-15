@@ -1,5 +1,5 @@
 import { withRunLabels } from './run-labels.mts'
-import { write } from '@data-stores/psql'
+import { beginTransaction } from '@data-stores/psql'
 import assert from 'http-assert'
 import { authorizeEvalSet } from './authorization.mts'
 import { evalThresholds } from './thresholds.mts'
@@ -19,7 +19,8 @@ export async function readRevisionPilot(
     'Eval set unavailable',
   )
   // Publication replaces the job atomically. A pilot has one arm and one case with one attempt.
-  const { rows } = await write<{ run_id: string; status: string; observation: Observation | null }>(
+  await using query = await beginTransaction({ isolationLevel: 'repeatable read' })
+  const { rows } = await query<{ run_id: string; status: string; observation: Observation | null }>(
     `/* readRevisionPilot */
  WITH pilot AS (
    SELECT NULL::uuid AS run_id, CASE WHEN j.revision=0 THEN 'queued' ELSE 'running' END AS status
@@ -28,6 +29,7 @@ export async function readRevisionPilot(
    UNION ALL
    SELECT r.id,r.status::text FROM eval_runs r
    WHERE r.job_id=$1 AND r.eval_set_id=$2 AND r.community_id=$3
+     AND r.retirement_started_at IS NULL
      AND r.attempts_per_arm=1 AND r.byo_key_id IS NULL
  )
  SELECT pilot.run_id, pilot.status, CASE WHEN c.id IS NOT NULL THEN jsonb_build_object(
@@ -45,10 +47,11 @@ export async function readRevisionPilot(
   assert(pilot, 404, 'Pilot unavailable')
   const { status, observation } = pilot
   if (!observation) return { status, revisions: [] }
-  const cases = (await withRunLabels(pilot.run_id, [observation])).map(row => ({
+  const cases = (await withRunLabels(pilot.run_id, [observation], { query })).map(row => ({
     id: row.eval_case_id,
     expected_labels: row.expected_labels,
   }))
+  await query.commit()
   const revisions = Object.entries(observation.candidate_scores).map(([key, score]) => ({
     revision_id: key,
     score,

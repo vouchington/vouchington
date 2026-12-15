@@ -8,6 +8,7 @@ import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { classifierComparisonPromptVersions } from '../seed-data/classifier-human-vote-comparison.mts'
 
+import { captureRetirementPage } from './eval-retention.mts'
 const promptVersionId = classifierComparisonPromptVersions.community
 
 export async function captureEvalHistory(
@@ -106,6 +107,7 @@ export async function captureEvalHistory(
     undefined,
     'listEvalAttempts',
   )
+  await captureRetirementPage(evalSetId, seededRows)
 }
 
 // Exercise the same claim and checkpoint the worker uses before a later delivery publishes.

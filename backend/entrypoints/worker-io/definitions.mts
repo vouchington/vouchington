@@ -62,6 +62,11 @@ export const SCHEDULE_DEFINITIONS: ScheduleDefinition[] = [
       import('@queues/bloom-filters/enqueues/schedules').then(module => module.upsertSchedules),
   },
   {
+    queueName: 'eval-retention',
+    load: () =>
+      import('@queues/eval-retention/enqueues/schedules').then(module => module.upsertSchedules),
+  },
+  {
     queueName: 'hacker-news',
     load: () =>
       import('@queues/hacker-news/enqueues/schedules').then(module => module.upsertSchedules),

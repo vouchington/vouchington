@@ -110,9 +110,21 @@ export const aiUsageDynamicConfigRegistryEntries = [
         minValue: 3,
         maxValue: evalLimits.max_attempts.maxValue,
       },
+      retirement_set_page_size: {
+        description: 'Maximum eval sets considered per retirement scan page.',
+        integer: true,
+        minValue: 1,
+        maxValue: evalLimits.retirement_set_page_size.maxValue,
+      },
+      retirement_attempt_page_size: {
+        description: 'Maximum attempt rows deleted per eval retention job delivery.',
+        integer: true,
+        minValue: 1,
+        maxValue: evalLimits.retirement_attempt_page_size.maxValue,
+      },
       runs_per_set: {
         description:
-          'Number of newest runs to keep per set. Older runs and their attempts are deleted.',
+          'Number of newest runs to keep per set. The periodic retention sweep retires older runs.',
         integer: true,
         minValue: 1,
         maxValue: evalLimits.runs_per_set.maxValue,

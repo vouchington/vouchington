@@ -1,5 +1,6 @@
 import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
 import { randomUUID } from 'node:crypto'
+import { getDateFromUuidv7, getMinUuidv7ForDate } from '@modules/utils'
 import {
   editEvalCost,
   editEvalVerdict,
@@ -7,7 +8,7 @@ import {
   removeEvalSet,
 } from '../../test-helpers/data-stores/psql/eval-runs.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
 import { softDeleteTestRssFeedItem } from '../../test-helpers/entities/url-ranking.mts'
 import { deletePost } from '../posts/delete.mts'
@@ -22,6 +23,11 @@ import {
   listDueEvalJobs,
 } from './job-store.mts'
 import { evalConfig } from './config.mts'
+import {
+  deleteRetiredEvalRunPage,
+  listEvalRetentionPage,
+  startEvalRunRetirement,
+} from './retention.mts'
 import { listEvalRuns } from './history.mts'
 import { listEvalAttempts, recordEvalRun } from './runs.mts'
 
@@ -96,9 +102,13 @@ describe('eval run history', () => {
     },
   )
 
-  it('preserves per-candidate scores and errors and retires only history beyond the configured window', async () => {
+  it('converges after a cap reduction on an idle set and hides a run before draining it', async () => {
     const { id, evalSetId, caseId, promptVersionId, run, attempt } = await comparison()
-    const first = await recordEvalRun(id, run, [attempt])
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { runs_per_set: 3 }))
+    onTestFinished(async () => {
+      await removeEvalSet(evalSetId)
+    })
+    const first = await recordEvalRun(id, run, [attempt, { ...attempt, attempt_number: 2 }])
     const second = await recordEvalRun(id, { ...run, status: 'failed' }, [
       attempt,
       {
@@ -111,8 +121,27 @@ describe('eval run history', () => {
       },
     ])
     const newest = await recordEvalRun(id, run, [attempt])
-    const page = await listEvalRuns(id, evalSetId, { limit: 1 })
-    expect(page).toMatchObject({
+    const firstInput = { evalSetId, caseId, promptVersionId, runId: first }
+    expect((await listEvalAttempts(id, firstInput)).results).toHaveLength(2)
+    expect(await startEvalRunRetirement(evalSetId)).toBeUndefined()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(evalConfig, {
+        runs_per_set: 2,
+        retirement_attempt_page_size: 1,
+      }),
+    )
+    const pageAfter = getMinUuidv7ForDate(getDateFromUuidv7(evalSetId)!)
+    const page = await listEvalRetentionPage(pageAfter, 'ffffffff-ffff-ffff-ffff-ffffffffffff')
+    expect(page.setIds).toContain(evalSetId)
+    expect(await startEvalRunRetirement(evalSetId)).toBe(first)
+    expect((await listEvalAttempts(id, firstInput)).results).toEqual([])
+    expect(await deleteRetiredEvalRunPage(first)).toEqual({ attempts: 1, arms: 0, runs: 0 })
+    expect(await startEvalRunRetirement(evalSetId)).toBe(first)
+    expect(await deleteRetiredEvalRunPage(first)).toEqual({ attempts: 1, arms: 0, runs: 0 })
+    expect(await deleteRetiredEvalRunPage(first)).toEqual({ attempts: 0, arms: 1, runs: 0 })
+    expect(await deleteRetiredEvalRunPage(first)).toEqual({ attempts: 0, arms: 0, runs: 1 })
+    expect(await startEvalRunRetirement(evalSetId)).toBeUndefined()
+    expect(await listEvalRuns(id, evalSetId, { limit: 1 })).toMatchObject({
       results: [
         { id: newest, arms: run.arms, agent_cost_microunits: '42', judge_cost_microunits: '2' },
       ],
@@ -129,7 +158,6 @@ describe('eval run history', () => {
       { attempt_number: 2, passed: null, error_kind: 'provider' },
       { ...attempt, cost_microunits: '14' },
     ])
-    expect((await listEvalAttempts(id, { ...input, runId: first })).results).toEqual([])
     expect(await retainedEvalAttempts(caseId)).toBe(3)
   })
 
