@@ -19,6 +19,8 @@ export type PlanExpectation =
       relation: string
       index: string
       alternateIndex?: string
+      /** These statements must probe the index in every mode. Siblings must omit the relation. */
+      lookupQueries?: readonly [string, ...string[]]
       viewerAliasWalk?: true
       deleteByUuidPage?: string
       lockedPage?: { name: string; index: string; keys: readonly string[] }

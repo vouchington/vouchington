@@ -1,0 +1,60 @@
+import type { ExplainResult } from '@vouchington/explain-plan'
+import { describe, expect, it } from 'vitest'
+import { registerScenarioContract } from './plan-expectations.mts'
+import { assertRequiredQueryNames } from './plan-uuid-page-delete.mts'
+import { gatedRelationReads } from './statistics-sample-guard.mts'
+
+const scenario = 'activitypub-follow-identity-constraints'
+const relation = 'remote_actors'
+const index = 'remote_actors_pkey'
+const scan = {
+  'Node Type': 'Index Scan',
+  'Relation Name': relation,
+  'Index Name': index,
+  'Index Cond': '(id = $3)',
+  'Actual Rows': 1,
+  'Actual Loops': 1,
+}
+
+function capture(name: string, node: Record<string, unknown>): ExplainResult {
+  return {
+    name,
+    scenario_id: scenario,
+    query_text: `/* ${name} */ SELECT 1`,
+    plan_cache_mode: 'force_generic_plan',
+    plan: { Plan: node },
+    execution_time_ms: 1,
+    planning_time_ms: 1,
+    timestamp: '2026-01-01T00:00:00.000Z',
+  }
+}
+
+describe('named index lookups', () => {
+  it('requires the named index probes in each mode and rejects sibling reads', () => {
+    const lookupQueries = ['reserveRemoteFollowCycle', 'markRemoteFollowUndone'] as const
+    registerScenarioContract(scenario, {
+      expectations: [
+        { kind: 'maxProcessedRows', relation, max: 2 },
+        { kind: 'boundedIndexRead', relation, index, keys: ['id'], lookupQueries },
+      ],
+    })
+    const probes = lookupQueries.map(name => capture(name, scan))
+    const empty = { 'Node Type': 'Result' }
+    expect(gatedRelationReads(probes[0]!)).toEqual([])
+    expect(gatedRelationReads(capture('readRemoteFollowCycle', empty))).toEqual([])
+    expect(() => gatedRelationReads(capture('readRemoteFollowCycle', scan))).toThrow(
+      'unexpectedly reads',
+    )
+    expect(() => gatedRelationReads(capture(lookupQueries[0], empty))).toThrow(index)
+    expect(() =>
+      gatedRelationReads(capture(lookupQueries[1], { ...scan, 'Index Cond': '(id > $3)' })),
+    ).toThrow(index)
+    assertRequiredQueryNames(scenario, probes, ['force_generic_plan'])
+    expect(() =>
+      assertRequiredQueryNames(scenario, probes.slice(0, 1), ['force_generic_plan']),
+    ).toThrow(lookupQueries[1])
+    expect(() => assertRequiredQueryNames(scenario, probes, ['force_custom_plan'])).toThrow(
+      'force_custom_plan',
+    )
+  })
+})
