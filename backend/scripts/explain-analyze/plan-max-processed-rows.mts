@@ -1,4 +1,4 @@
-import { extractQueryName } from '@voucha/test-helpers/explain-analyze'
+import { indexReadsToCheck } from './plan-index-reads.mts'
 import {
   type ExplainResult,
   type PlanNode,
@@ -24,39 +24,8 @@ export function assertBoundedIndexRead(
   expectation: BoundedIndexRead,
 ): void {
   const { relation, index, alternateIndex, keys, page, mergedPage, deleteByUuidPage } = expectation
-  let reads = nodes.filter(node => baseRelationName(node) === relation)
-  if (expectation.lookupQueries) {
-    const name = extractQueryName(result.query_text)
-    if (!name || !expectation.lookupQueries.includes(name)) {
-      if (reads.length > 0) throw new Error(`${result.name} unexpectedly reads ${relation}`)
-      return
-    }
-  }
-  const write = expectation.keyedWrite
-  if (write && extractQueryName(result.query_text) === write.name) {
-    const target = nodes[0]
-    if (
-      target?.['Node Type'] !== 'ModifyTable' ||
-      target !== reads[0] ||
-      target['Operation'] !== write.operation
-    )
-      throw new Error(`${result.name} expected ${write.operation} on ${relation}`)
-    // A single VALUES row probes the conflict arbiter internally. UPDATE exposes its scan.
-    if (write.operation === 'Insert') {
-      const arbiters = target['Conflict Arbiter Indexes']
-      if (
-        !Array.isArray(arbiters) ||
-        arbiters.length !== 1 ||
-        arbiters[0] !== index ||
-        nodes.length !== 2 ||
-        nodes[1]?.['Node Type'] !== 'Result' ||
-        reads.length !== 1
-      )
-        throw new Error(`${result.name} needs a single-row insert through ${index}`)
-      return
-    }
-    reads = reads.slice(1)
-  }
+  const reads = indexReadsToCheck(result, nodes, expectation)
+  if (reads === null) return
   if (expectation.viewerAliasWalk)
     return assertViewerAliasIndexRead(result, nodes, reads, relation, index)
   if (expectation.cutoffPage)
