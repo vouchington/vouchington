@@ -3,7 +3,7 @@ import type { StoryPostAgentResult } from '@agents/story-post'
 import { MODEL_PRICES } from '@modules/model-providers/pricing-table'
 import type { BilledModelResponse } from '@vouchington/ai/providers'
 import { getUsageCostMicrounits } from '@vouchington/ai/usage'
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
 import { recordAiUsage } from '@services/ai-usage/record'
 import { checkpointEvalJob, evalRequesterDeleted, type EvalJob } from '@services/evals/job-store'
 import { finishEvalAttempt, safeGradeEvalAttempt, type AttemptInput } from './execution.mts'
@@ -29,7 +29,7 @@ export function collectBatchUsage(job: EvalJob): UsageWriter {
   }
 }
 
-async function postCharges(job: EvalJob, record: UsageWriter, query?: Parameters<UsageWriter>[1]) {
+async function postCharges(job: EvalJob, record: UsageWriter, query: QueryExecutor) {
   /* oxlint-disable no-await-in-loop -- one transaction connection for the bounded receipt */
   for (const bill of job.progress.pendingUsage ?? []) {
     await record(
@@ -45,13 +45,20 @@ async function postCharges(job: EvalJob, record: UsageWriter, query?: Parameters
   /* oxlint-enable no-await-in-loop */
 }
 
-export async function flushUsage(job: EvalJob, record: UsageWriter = recordAiUsage) {
+export async function flushUsage(
+  job: EvalJob,
+  record: UsageWriter = recordAiUsage,
+  mode: 'checkpoint' | 'charges-only' = 'checkpoint',
+) {
   const p = job.progress
   if (!p.pendingUsage?.length) return true
-  const cleared = { ...job, progress: { ...p, pendingUsage: undefined } }
   await using query = await beginTransaction()
-  const saved = await checkpointEvalJob(cleared, 600, { query })
-  if (!saved && !(await evalRequesterDeleted(job, query))) return false
+  let saved = false
+  if (mode === 'checkpoint') {
+    const cleared = { ...job, progress: { ...p, pendingUsage: undefined } }
+    saved = await checkpointEvalJob(cleared, 600, { query })
+    if (!saved && !(await evalRequesterDeleted(job, query))) return false
+  }
   await postCharges(job, record, query)
   await query.commit()
   p.pendingUsage = undefined
@@ -80,7 +87,9 @@ export async function checkpointPaidAttempt(
   // A deleted requester has no job to recover the receipt. A newer worker
   // still owns its batch, but cannot recover an in-flight synchronous response.
   if (source === 'synchronous' || (await evalRequesterDeleted(job))) {
-    await postCharges(job, record)
+    // A failed insert rolls back the whole receipt and propagates the error.
+    // Without a saved checkpoint the job cannot retry these charges.
+    await flushUsage(job, record, 'charges-only')
     await settle?.()
   }
   return false

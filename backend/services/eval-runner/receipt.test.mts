@@ -1,5 +1,5 @@
 import { checkpointPaidAttempt } from './usage.mts'
-import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
+import { rejectQuery, rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
 import { claimEvalJob, listDueEvalJobs, checkpointEvalJob } from '@services/evals/job-store'
 import { ageEvalJob } from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
 import { randomUUID } from 'node:crypto'
@@ -13,25 +13,47 @@ import {
   storyResponse,
 } from '@voucha/test-helpers/entities/eval-worker'
 import { makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts'
-import { describe, expect, it, vi } from 'vitest'
+import { assert, describe, expect, it, vi } from 'vitest'
 import { processEvalJob, requestEvalRun } from './index.mts'
 import type { Dependencies } from './dispatch.mts'
 
 describe('batch usage recovery', () => {
-  it('records the entire receipt when deletion removes the job during polling', async () => {
+  async function pollAfterDeletion(recordUsage: typeof recordAiUsage) {
     const { admin, request } = await setupBatch()
     const job = await requestEvalRun(admin.id, { ...request, attempts: 3 })
     await processEvalJob(job, { submit: async () => 'paid', checkCap: async () => null })
     await makeEvalDue(job)
-    const agentSlug = `eval-test-${randomUUID()}`
     await processEvalJob(job, {
       poll: async (_, _receipt, items) => {
         await deleteUser(admin, admin)
         return new Map(items.map(item => [item.id, { result: storyResponse() }]))
       },
-      recordUsage: (entry, query) => recordAiUsage({ ...entry, agentSlug }, query),
+      recordUsage,
     })
+  }
+
+  it('records the entire receipt when deletion removes the job during polling', async () => {
+    const agentSlug = `eval-test-${randomUUID()}`
+    await pollAfterDeletion((entry, query) => recordAiUsage({ ...entry, agentSlug }, query))
     expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(2)
+  })
+
+  it('rolls back the deleted requester’s entire receipt when the second insert fails', async () => {
+    const agentSlug = `eval-test-${randomUUID()}`
+    let inserts = 0
+    const recordUsage: typeof recordAiUsage = (entry, query) => {
+      assert.isDefined(query)
+      return recordAiUsage(
+        { ...entry, agentSlug },
+        rejectQuery(
+          query,
+          statement => statement.includes('/* recordAiUsage */') && ++inserts === 2,
+          'second insert failed',
+        ),
+      )
+    }
+    await expect(pollAfterDeletion(recordUsage)).rejects.toThrow('second insert failed')
+    expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(0)
   })
 
   it('posts both charges without polling a completed receipt again after a write failure', async () => {
