@@ -5,10 +5,15 @@ import { enqueueOnTopicUpdated } from '@queues/entity-listeners/enqueues'
 import { enqueueBulkTopicAliasesUpdate } from '@queues/rss-feed-maintenance/enqueues/topic-aliases'
 import { normalizeKey } from '@ts-shared/utils/strings'
 
+export type TopicMergeEffectsOperation = Pick<
+  TopicMergeOperationRow,
+  'id' | 'source_topic_id' | 'source_slug' | 'destination_topic_id' | 'requested_by_id'
+>
+
 /** Runs after the source redirect commits, before the operation reports completed. */
 export async function finalizeTopicMergeEffects(
   query: TransactionQuery,
-  operation: TopicMergeOperationRow,
+  operation: TopicMergeEffectsOperation,
 ): Promise<void> {
   const {
     source_topic_id: sourceId,

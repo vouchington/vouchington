@@ -1,4 +1,3 @@
-import type { TopicMergeOperationRow } from './merge-operation-types.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import {
   processTopicMergeAliasEffectsPage,
@@ -8,7 +7,10 @@ import {
   processTopicMergeBookmarkBloomPage,
   topicMergeBookmarkRelationTables,
 } from './merge-effects-bookmarks.mts'
-import { finalizeTopicMergeEffects } from './merge-effects-finalize.mts'
+import {
+  finalizeTopicMergeEffects,
+  type TopicMergeEffectsOperation,
+} from './merge-effects-finalize.mts'
 
 type EffectsCursor = { rowId: string | null; subjectId: string | null; objectId: string | null }
 const emptyCursor: EffectsCursor = { rowId: null, subjectId: null, objectId: null }
@@ -16,7 +18,7 @@ const emptyCursor: EffectsCursor = { rowId: null, subjectId: null, objectId: nul
 /** One bounded effect page. Advancing a phase always yields to another continuation job. */
 export async function processTopicMergeEffectsPage(
   query: TransactionQuery,
-  operation: TopicMergeOperationRow,
+  operation: TopicMergeEffectsOperation,
   phase: number,
   cursor: EffectsCursor,
   limit: number,
