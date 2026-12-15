@@ -1,7 +1,12 @@
+import { createHash } from 'node:crypto'
 import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 import { getCopyrightCasePurgeConcurrency, psqlQueueConfig } from './enqueues/ordering-config.mts'
-import type { OperationalTombstoneFamily } from './types.mts'
+import type {
+  CopyrightHistoryCursor,
+  CopyrightHistoryFamily,
+  OperationalTombstoneFamily,
+} from './types.mts'
 import type { JobOptions } from 'glide-mq'
 
 export const QUEUE_NAME = 'psql'
@@ -14,6 +19,7 @@ export const DATA_RETENTION_JOB_NAME = 'dataRetentionCleanup'
 export const COPYRIGHT_CASE_PURGE_JOB_NAME = 'copyright.case-purge'
 export const copyrightCasePurgeJobId = (noticeId: string): string =>
   `copyright__case_purge__${noticeId}`
+export const COPYRIGHT_HISTORY_RETENTION_JOB_NAME = 'copyright.history-retention'
 export const VOTE_RETENTION_CONTINUATION_JOB_NAME = 'continueVoteRetentionCleanup'
 export const DATA_RETENTION_RETRY_OPTIONS = {
   attempts: 3,
@@ -131,6 +137,18 @@ export function getModerationRetentionJobOptions(): JobOptions {
       }),
     },
   }
+}
+
+export function copyrightHistoryRetentionContinuationJobId(data: {
+  family: CopyrightHistoryFamily
+  cutoff: string
+  cursor: CopyrightHistoryCursor
+}): string {
+  const hash = createHash('sha256')
+    .update(JSON.stringify([data.family, data.cutoff, data.cursor.outcomeAt ?? '', data.cursor.id]))
+    .digest('hex')
+    .slice(0, 32)
+  return `copyright__history_retention__${data.family}__${hash}`
 }
 
 export function getOperationalTombstoneRetentionJobOptions(

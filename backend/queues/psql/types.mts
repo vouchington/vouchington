@@ -113,9 +113,14 @@ export type MonthlyRetentionContinuation = {
   paymentLedgerFamilies: PaymentLedgerRetentionFamily[]
 }
 
+export type CopyrightHistoryRetentionJobData = {
+  family: CopyrightHistoryFamily
+  cutoff?: string
+  cursor?: CopyrightHistoryCursor
+}
+
 export type PsqlRetentionJobData = {
   cadence?: 'monthly'
-  copyrightHistoryFamily?: CopyrightHistoryFamily
   continuation?: {
     runId: string
     step: number
@@ -123,7 +128,6 @@ export type PsqlRetentionJobData = {
     activeMembershipFamilies: string[]
     /** A copyright continuation runs only these pending families, without another daily sweep. */
     copyrightFamilies?: CopyrightRetentionFamily[]
-    copyrightHistory?: CopyrightHistorySweep
     monthlyRetention?: MonthlyRetentionContinuation
     activePostModerationKinds: PostModerationRetentionKind[]
     /** Bounded final-purge cursor; the continuation job is sensitive because it names a user. */
@@ -168,6 +172,7 @@ export type PsqlJobPayloads = {
   reconcileVoteDrift: { afterId?: string }
   releaseModerationTransparencyDays: Record<string, never>
   'copyright.case-purge': CopyrightCasePurgeJobData
+  'copyright.history-retention': CopyrightHistoryRetentionJobData
 }
 
 export type PsqlJob = NamedQueueJob<PsqlJobPayloads>
