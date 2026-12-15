@@ -27,6 +27,31 @@ describe('topic revision lifecycle', () => {
     })
   })
 
+  it.each(['create', 'update'] as const)(
+    'rejects a late %s revision after soft deletion',
+    async revisionType => {
+      const user = await createTestUser({ administrator: true })
+      const suffix = crypto.randomUUID()
+      const topicId = await insertTestTopic({
+        name: `Deleted topic ${suffix}`,
+        slug: `deleted-topic-${suffix}`,
+        createdById: user.id,
+      })
+      await softDeleteTopic(topicId, user.id)
+      const previous = await getTopicContentAttributionForTest(topicId)
+
+      await expect(
+        createTopicRevision(
+          topicId,
+          revisionType,
+          { markdown: { before: null, after: 'Late' } },
+          user.id,
+        ),
+      ).rejects.toThrow('Topic revision requires an existing topic')
+      await expect(getTopicContentAttributionForTest(topicId)).resolves.toEqual(previous)
+    },
+  )
+
   it('rejects content history for a merged source without changing its attribution', async () => {
     const user = await createTestUser({ administrator: true })
     const suffix = crypto.randomUUID()

@@ -73,9 +73,11 @@ export async function createTopicRevision(
           ),
           ARRAY[]::TEXT[]
         ), 'changes', ${JSON.stringify(changes)}::jsonb)
-      -- no-mistakes-disable-next-line postgres-required-predicates: history records may describe a deleted topic.
+      -- no-mistakes-disable-next-line postgres-required-predicates: delete revisions record the deletion after soft deletion, so only they may read a deleted topic.
       FROM topics
-      WHERE id = ${topicId} AND merged_into_topic_id IS NULL
+      WHERE id = ${topicId}
+        AND merged_into_topic_id IS NULL
+        AND (deleted_at IS NULL OR ${revisionType}::revision_types = 'delete')
       RETURNING id, topic_id, revision_type, revised_by_id, changes, created_at
     ), content_attribution AS (
       UPDATE topics
@@ -83,6 +85,7 @@ export async function createTopicRevision(
           content_updated_by_id = inserted_revision.revised_by_id
       FROM inserted_revision
       WHERE topics.id = inserted_revision.topic_id
+        AND topics.deleted_at IS NULL
         AND topics.merged_into_topic_id IS NULL
         AND inserted_revision.revision_type IN ('create', 'update')
         AND (inserted_revision.changes->'changes') ?| ARRAY['name', 'markdown']
