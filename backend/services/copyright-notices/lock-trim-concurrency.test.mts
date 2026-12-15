@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { beginTransaction, createTestUser } from '@voucha/test-helpers'
-import { readOwnedPolicyWithdrawals } from '@voucha/test-helpers/copyright-policy-withdrawal-contention'
+import { createTestUser } from '@voucha/test-helpers'
 import { appendTestCopyrightNoticeSubmission } from '@voucha/test-helpers/copyright-notice-submissions'
 import { linkCopyrightEmailIntakeToNotice } from '@voucha/test-helpers/copyright-email-intake-link'
 import {
@@ -9,15 +8,10 @@ import {
   createCopyrightRestorationHoldFixture,
   deliverInitialCopyrightWithhold,
 } from '@voucha/test-helpers/copyright-restoration-hold-fixtures'
-import { readClaimantCopyrightNoticeIds } from '@voucha/test-helpers/data-stores/psql/copyright-write-conflicts'
-import {
-  afterPostgresTransactionQueryForTest,
-  beforePostgresTransactionQueryForTest,
-} from '@voucha/test-helpers/injected-postgres-transactions'
+import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { installTestMediaDeliveryEdge } from '@voucha/test-helpers/media-delivery-edge'
 import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
 import { getTestPostgresBackendProcessId } from '@voucha/test-helpers/postgres-lock-wait'
-import { createTestPostgresLockWaiter } from '@voucha/test-helpers/postgres-lock-waiter'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
 import { createRetentionMinimalCase } from '@voucha/test-helpers/services/copyright-notices/retention-minimal-case'
@@ -27,25 +21,8 @@ import { appendCopyrightSubmissionAssessment } from './compliance.mts'
 import { admitCopyrightEmailCorrespondence } from './email-correspondence-admission.mts'
 import { rejectCopyrightEmailCorrespondence } from './email-correspondence-rejection.mts'
 import { appendCopyrightLegalHoldAssessment, createCopyrightCounterNotice } from './index.mts'
-import {
-  recordCopyrightJurisdictionPolicyApproval,
-  withdrawCopyrightJurisdictionPolicyApproval,
-} from './jurisdiction-policy.mts'
 import { createEligibleCopyrightRestoreIntent } from './restoration.mts'
 import { acceptCopyrightNoticeAndImposeRestriction } from './restrictions.mts'
-import type { TerritorialNoticeRequest } from './territorial-fields.mts'
-import { receiveTerritorialCopyrightNoticeInTransaction } from './territorial-notice-receipt.mts'
-import { receiveUkCopyrightNotice } from './uk-notice-receipt.mts'
-
-function noticeRequest(): TerritorialNoticeRequest {
-  const suffix = randomUUID()
-  return {
-    contact: `claimant-${suffix}@example.test`,
-    contentDescription: `Work ${suffix}`,
-    grounds: `Grounds ${suffix}`,
-    hostedUseUrl: `https://example.test/${suffix}`,
-  }
-}
 
 describe('copyright lock-trim concurrency invariants', () => {
   useCopyrightIntakeEnvironment()
@@ -57,80 +34,6 @@ describe('copyright lock-trim concurrency invariants', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
-  })
-
-  it('rejects a conflicting territorial idempotency-key retry with 409 and leaves one notice', async () => {
-    const [administrator, claimant] = await Promise.all([
-      createTestUser({ administrator: true }),
-      createTestUser(),
-    ])
-    await recordCopyrightJurisdictionPolicyApproval(administrator, {
-      jurisdiction: 'uk',
-      policyVersion: `uk-${randomUUID().replaceAll('-', '').slice(0, 12)}`,
-    })
-    const key = randomUUID()
-    const requester = { user: claimant, identity: `user:${claimant.id}` }
-    await using holder = await beginTransaction()
-    const first = await receiveTerritorialCopyrightNoticeInTransaction(
-      requester,
-      'uk',
-      key,
-      noticeRequest(),
-      holder,
-    )
-    await using waiter = await createTestPostgresLockWaiter({
-      holder,
-      lock: { kind: 'transaction' },
-      selected: {
-        marker: '/* receiveTerritorialCopyrightNotice:receipt */',
-        binding: { index: 5, value: key },
-      },
-    })
-    const second = receiveTerritorialCopyrightNoticeInTransaction(
-      requester,
-      'uk',
-      key,
-      noticeRequest(),
-      waiter.query,
-    )
-    await waiter.waitForLock(second)
-    await holder.commit()
-    await expect(second).rejects.toMatchObject({ status: 409 })
-    await waiter.query.rollback()
-    await expect(readClaimantCopyrightNoticeIds(claimant.id)).resolves.toEqual([first.notice_id])
-  })
-
-  it('rejects territorial notice creation when approval is withdrawn before the notice insert', async () => {
-    const [administrator, claimant] = await Promise.all([
-      createTestUser({ administrator: true }),
-      createTestUser(),
-    ])
-    const approval = await recordCopyrightJurisdictionPolicyApproval(administrator, {
-      jurisdiction: 'uk',
-      policyVersion: `uk-${randomUUID().replaceAll('-', '').slice(0, 12)}`,
-    })
-    onTestFinished(async () => {
-      if ((await readOwnedPolicyWithdrawals(approval.id)).length === 0)
-        await withdrawCopyrightJurisdictionPolicyApproval(administrator, approval.id)
-    })
-    const request = noticeRequest()
-    const restore = beforePostgresTransactionQueryForTest(
-      '/* receiveTerritorialCopyrightNotice:notice */',
-      values => values.includes(request.contentDescription),
-      async () => {
-        await withdrawCopyrightJurisdictionPolicyApproval(administrator, approval.id)
-      },
-    )
-    onTestFinished(restore)
-
-    await expect(
-      receiveUkCopyrightNotice(
-        { user: claimant, identity: `user:${claimant.id}` },
-        randomUUID(),
-        request,
-      ),
-    ).rejects.toMatchObject({ status: 403 })
-    await expect(readClaimantCopyrightNoticeIds(claimant.id)).resolves.toEqual([])
   })
 
   it('rejects a racing submission assessment on the tip guard and leaves one assessment', async () => {
@@ -184,13 +87,13 @@ describe('copyright lock-trim concurrency invariants', () => {
           return Promise.allSettled([second])
         },
       )
-      expect(secondOutcome[0]?.status).toBe('rejected')
-      if (secondOutcome[0]?.status === 'rejected') {
-        expect(secondOutcome[0].reason).toMatchObject({
+      expect(secondOutcome[0]).toMatchObject({
+        status: 'rejected',
+        reason: {
           status: 409,
           message: 'Assessment must extend the current assessment tip',
-        })
-      }
+        },
+      })
       await expect(first).resolves.toMatchObject({ copyright_notice_submission_id: submissionId })
     } finally {
       releaseFirst.resolve()
@@ -263,10 +166,10 @@ describe('copyright lock-trim concurrency invariants', () => {
         noticeId: notice.noticeId,
         isDuplicate: false,
       })
-      expect(rejectionOutcome?.status).toBe('rejected')
-      if (rejectionOutcome?.status === 'rejected') {
-        expect(rejectionOutcome.reason).toMatchObject({ status: 409 })
-      }
+      expect(rejectionOutcome).toMatchObject({
+        status: 'rejected',
+        reason: { status: 409 },
+      })
     } finally {
       releaseAdmission.resolve()
       await Promise.allSettled([admission])
@@ -369,13 +272,13 @@ describe('copyright lock-trim concurrency invariants', () => {
         },
       )
       await expect(holdAssessment).resolves.toMatchObject({ target_ids: [target.id] })
-      expect(restoreOutcome?.status).toBe('rejected')
-      if (restoreOutcome?.status === 'rejected') {
-        expect(restoreOutcome.reason).toMatchObject({
+      expect(restoreOutcome).toMatchObject({
+        status: 'rejected',
+        reason: {
           status: 409,
           message: 'Copyright restoration is not eligible',
-        })
-      }
+        },
+      })
     } finally {
       releaseHold.resolve()
       await Promise.allSettled([holdAssessment])

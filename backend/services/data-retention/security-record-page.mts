@@ -59,7 +59,6 @@ export async function cleanupSecuritySourcePageInTransaction(
     pageParameters,
   )
   const scanned = page.rows.slice(0, batchSize)
-  let selected = scanned
   if (needsAccountLocks && scanned.length > 0) {
     const scannedIds = scanned.map(row => row.id)
     if (source === 'copyright_rationales_attempts') {
@@ -94,8 +93,8 @@ export async function cleanupSecuritySourcePageInTransaction(
     )
   }
   let deleted = 0
-  if (selected.length > 0) {
-    const deleteParameters: unknown[] = [selected.map(row => row.id)]
+  if (scanned.length > 0) {
+    const deleteParameters: unknown[] = [scanned.map(row => row.id)]
     if (plan.deletePredicateUsesCutoff || plan.recheckCutoffOnDelete)
       deleteParameters.push(plan.cutoffAt)
     const deletePredicate = plan.recheckCutoffOnDelete

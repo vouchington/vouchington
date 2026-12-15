@@ -47,8 +47,8 @@ export async function recordAdmittedCopyrightCorrespondenceReview(
       ${manualFallbackCiphertext}
     )
   `),
-    () =>
-      transaction(
+    async () => {
+      const { rowCount } = await transaction(
         sql`/* admitCopyrightEmailCorrespondence:currentDecision */
     UPDATE copyright_notice_email_intakes SET
       correspondence_action = 'admitted', correspondence_kind = ${input.kind},
@@ -60,9 +60,9 @@ export async function recordAdmittedCopyrightCorrespondenceReview(
       correspondence_manual_fallback_reason_ciphertext = ${manualFallbackCiphertext}
     WHERE id = ${input.intakeId} AND erased_at IS NULL AND correspondence_action = 'pending'
     `,
-      ).then(({ rowCount }) => {
-        assert(rowCount === 1, 409, 'Copyright email correspondence was already reviewed')
-      }),
+      )
+      assert(rowCount === 1, 409, 'Copyright email correspondence was already reviewed')
+    },
   ])
 }
 
@@ -95,8 +95,8 @@ export async function recordRejectedCopyrightCorrespondenceReview(
       ${rationaleCiphertext},
       ${manualFallbackCiphertext})
   `),
-    () =>
-      transaction(
+    async () => {
+      const { rowCount } = await transaction(
         sql`/* rejectCopyrightEmailCorrespondence:currentDecision */
     UPDATE copyright_notice_email_intakes SET
       correspondence_action = 'rejected', correspondence_kind = ${input.kind},
@@ -106,8 +106,8 @@ export async function recordRejectedCopyrightCorrespondenceReview(
       correspondence_manual_fallback_reason_ciphertext = ${manualFallbackCiphertext}
     WHERE id = ${input.intakeId} AND erased_at IS NULL AND correspondence_action = 'pending'
     `,
-      ).then(({ rowCount }) => {
-        assert(rowCount === 1, 409, 'Copyright email correspondence was already reviewed')
-      }),
+      )
+      assert(rowCount === 1, 409, 'Copyright email correspondence was already reviewed')
+    },
   ])
 }

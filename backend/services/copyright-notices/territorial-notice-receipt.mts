@@ -5,11 +5,10 @@ import { encryptSecret } from '@modules/token-secrets'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import type { PrivateUser } from '@services/users/types'
-import { isEmailAddress } from '@ts-shared/utils/validation-core'
 import { findCurrentCopyrightJurisdictionPolicy } from './jurisdiction-policy.mts'
 import {
-  assertBoundedText,
   assertIdempotencyKey,
+  parseTerritorialNoticeFields,
   sameSha256,
   territorialRequestSha256,
   territorialCopyrightUnavailableMessage,
@@ -58,6 +57,32 @@ export async function receiveTerritorialCopyrightNotice(
   return receipt
 }
 
+async function readExistingTerritorialReceipt(
+  transaction: TransactionQuery,
+  jurisdiction: TerritorialCopyrightJurisdiction,
+  identitySha256: Buffer,
+  idempotencyKey: string,
+  requestSha256: Buffer,
+): Promise<TerritorialCopyrightNoticeReceipt | null> {
+  const { rows } = await transaction<TerritorialReceiptRow>(
+    existingReceiptQuery(jurisdiction, identitySha256, idempotencyKey),
+  )
+  const existing = rows[0]
+  if (!existing) return null
+  assert(
+    sameSha256(existing.request_sha256, requestSha256),
+    409,
+    'Idempotency-Key was reused for a different request',
+  )
+  return {
+    notice_id: existing.notice_id,
+    receipt_id: existing.receipt_id,
+    acknowledgment_id: existing.acknowledgment_id,
+    route_destination: existing.route_destination,
+    is_duplicate: true,
+  }
+}
+
 export async function receiveTerritorialCopyrightNoticeInTransaction(
   requester: TerritorialNoticeRequester,
   jurisdiction: TerritorialCopyrightJurisdiction,
@@ -66,28 +91,18 @@ export async function receiveTerritorialCopyrightNoticeInTransaction(
   transaction: TransactionQuery,
 ): Promise<TerritorialCopyrightNoticeReceipt> {
   assertIdempotencyKey(idempotencyKey)
-  const fields = noticeFields(request, jurisdiction)
+  const fields = parseTerritorialNoticeFields(request, jurisdiction)
   const requestSha256 = territorialRequestSha256(fields)
   const identitySha256 = createHash('sha256').update(requester.identity).digest()
   const approval = await findCurrentCopyrightJurisdictionPolicy(jurisdiction, transaction)
-  const { rows: existingRows } = await transaction<TerritorialReceiptRow>(
-    existingReceiptQuery(jurisdiction, identitySha256, idempotencyKey),
+  const existing = await readExistingTerritorialReceipt(
+    transaction,
+    jurisdiction,
+    identitySha256,
+    idempotencyKey,
+    requestSha256,
   )
-  const existing = existingRows[0]
-  if (existing) {
-    assert(
-      sameSha256(existing.request_sha256, requestSha256),
-      409,
-      'Idempotency-Key was reused for a different request',
-    )
-    return {
-      notice_id: existing.notice_id,
-      receipt_id: existing.receipt_id,
-      acknowledgment_id: existing.acknowledgment_id,
-      route_destination: existing.route_destination,
-      is_duplicate: true,
-    }
-  }
+  if (existing) return existing
   assert(approval, 403, territorialCopyrightUnavailableMessage(jurisdiction))
   const labels = territorialLabels(jurisdiction)
   const purpose = `${labels.noticePurpose}:${idempotencyKey}`
@@ -147,23 +162,15 @@ export async function receiveTerritorialCopyrightNoticeInTransaction(
       ROLLBACK TO SAVEPOINT territorial_notice_receipt`)
     await transaction(sql`/* receiveTerritorialCopyrightNotice:releaseDuplicate */
       RELEASE SAVEPOINT territorial_notice_receipt`)
-    const { rows: concurrentRows } = await transaction<TerritorialReceiptRow>(
-      existingReceiptQuery(jurisdiction, identitySha256, idempotencyKey),
+    const concurrent = await readExistingTerritorialReceipt(
+      transaction,
+      jurisdiction,
+      identitySha256,
+      idempotencyKey,
+      requestSha256,
     )
-    const concurrent = concurrentRows[0]
     assert(concurrent, 409, 'Idempotency-Key was reused for a different request')
-    assert(
-      sameSha256(concurrent.request_sha256, requestSha256),
-      409,
-      'Idempotency-Key was reused for a different request',
-    )
-    return {
-      notice_id: concurrent.notice_id,
-      receipt_id: concurrent.receipt_id,
-      acknowledgment_id: concurrent.acknowledgment_id,
-      route_destination: concurrent.route_destination,
-      is_duplicate: true,
-    }
+    return concurrent
   }
   await transaction(sql`/* receiveTerritorialCopyrightNotice:release */
     RELEASE SAVEPOINT territorial_notice_receipt`)
@@ -188,41 +195,5 @@ export async function receiveTerritorialCopyrightNoticeInTransaction(
     acknowledgment_id: acknowledgment.id,
     route_destination: 'staff_queue',
     is_duplicate: false,
-  }
-}
-
-function noticeFields(
-  request: TerritorialNoticeRequest | EuTerritorialNoticeRequest,
-  jurisdiction: TerritorialCopyrightJurisdiction,
-): TerritorialNoticeRequest | EuTerritorialNoticeRequest {
-  const base = {
-    contact: assertBoundedText(request.contact, 4096, 'contact is required'),
-    contentDescription: assertBoundedText(
-      request.contentDescription,
-      50_000,
-      'content_description is required',
-    ),
-    grounds: assertBoundedText(request.grounds, 50_000, 'grounds are required'),
-    hostedUseUrl: assertBoundedText(request.hostedUseUrl, 2048, 'hosted_use_url is required'),
-  }
-  if (jurisdiction === 'uk') {
-    assert(
-      !('notifierName' in request) &&
-        !('notifierEmail' in request) &&
-        !('goodFaithStatement' in request),
-      422,
-      'UK notice must not include EU fields',
-    )
-    return base
-  }
-  assert('notifierName' in request, 422, 'notifier_name is required')
-  assert(request.goodFaithStatement, 422, 'has_good_faith_statement must be true')
-  const notifierEmail = assertBoundedText(request.notifierEmail, 254, 'notifier_email is required')
-  assert(isEmailAddress(notifierEmail), 422, 'notifier_email must be an email address')
-  return {
-    ...base,
-    notifierName: assertBoundedText(request.notifierName, 200, 'notifier_name is required'),
-    notifierEmail,
-    goodFaithStatement: true,
   }
 }
