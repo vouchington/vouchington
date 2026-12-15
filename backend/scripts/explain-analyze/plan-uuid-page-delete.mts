@@ -1,4 +1,5 @@
 import {
+  collectPlanNodes,
   type ExplainResult,
   type ExplainPlanCacheMode,
   type PlanNode,
@@ -7,6 +8,8 @@ import {
 import { extractQueryName } from '@voucha/test-helpers/explain-analyze'
 import { assertCutoffPage } from './plan-cutoff-page.mts'
 import { getScenarioContract, type PlanExpectation } from './plan-expectations.mts'
+import { constrainsBound } from './plan-index-condition.mts'
+import { baseRelationName } from './plan-nodes.mts'
 
 export function assertRequiredQueryNames(
   scenario: string,
@@ -29,6 +32,21 @@ export function assertRequiredQueryNames(
           )
         )
           throw new Error(`${scenario} did not capture ${name} in ${mode}`)
+      }
+    }
+    if (expectation.ctePagedWrite?.optionalSiblingRelation) {
+      for (const mode of modes) {
+        if (
+          !results.some(
+            result =>
+              result.scenario_id === scenario &&
+              (result.plan_cache_mode ?? 'auto') === mode &&
+              collectPlanNodes(result.plan).some(
+                node => baseRelationName(node) === expectation.relation,
+              ),
+          )
+        )
+          throw new Error(`${scenario} did not capture ${expectation.relation} in ${mode}`)
       }
     }
   }
@@ -67,4 +85,34 @@ export function assertUuidPageDelete(
     scan['Index Cond'] !== `(${keys[0]} = ANY ((InitPlan 1).col1))`
   )
     throw new Error(`${result.name} needs a bounded UUID page delete through ${index}`)
+}
+
+/** Require an ordered index scan directly under Limit bounded by both > and < on `keys[0]`. */
+export function assertUuidRangePage(
+  name: string,
+  nodes: readonly PlanNode[],
+  reads: readonly PlanNode[],
+  expectation: Extract<PlanExpectation, { kind: 'boundedIndexRead' }>,
+): void {
+  const { relation, index, keys } = expectation
+  const [root] = nodes
+  const [scan] = reads
+  const isScan = scan?.['Node Type'] === 'Index Scan' || scan?.['Node Type'] === 'Index Only Scan'
+  if (
+    reads.length !== 1 ||
+    keys.length !== 1 ||
+    root?.['Node Type'] !== 'Limit' ||
+    !Array.isArray(root.Plans) ||
+    root.Plans.length !== 1 ||
+    root.Plans[0] !== scan ||
+    !isScan ||
+    !planNodeUsesIndex(scan, index) ||
+    scan['Parent Relationship'] !== 'Outer' ||
+    scan.Filter !== undefined ||
+    !constrainsBound(scan['Index Cond'], keys[0]!, '>') ||
+    !constrainsBound(scan['Index Cond'], keys[0]!, '<')
+  )
+    throw new Error(
+      `${name} must page ${relation} directly under Limit through ${index} bounded on ${keys[0]} (> and <)`,
+    )
 }

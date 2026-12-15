@@ -1,9 +1,13 @@
-import { seedReceiptReviewRetirementCapacity } from './copyright-receipt-review-retirement-seed.mts'
+import {
+  receiptQueries as q,
+  receiptQueryNames as queryNames,
+  receiptSpec as s,
+  seedReceiptReviewRetirementCapacity,
+  sweepOnePage,
+} from './copyright-receipt-review-retirement-seed.mts'
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
 import { write } from '@data-stores/psql'
-import { sweepCopyrightReceiptReviews } from '@services/copyright-notices/retention-receipt-reviews'
-import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import {
@@ -17,29 +21,6 @@ import {
   type Candidate,
 } from './copyright-receipt-review-retirement-fixture.mts'
 
-const pageSize = DEFAULT_DATA_RETENTION_CONFIG.batch_size
-const oldReviewCount = pageSize * 2 + 1
-// Keep the 500 scattered targets below 1% of the corpus in the post-VACUUM capture.
-const receiptStride = 65
-const recentReviewCount = (oldReviewCount - 1) * (receiptStride - 1)
-const recentHistoryStride = 4
-const reviewHistoryCount = oldReviewCount + Math.ceil(recentReviewCount / recentHistoryStride)
-const recentHoldCount = pageSize * 8
-const seedEpoch = Date.UTC(2000, 0, 1)
-const candidateBefore = new Date('2001-01-01T00:00:00Z')
-const pageQuery = 'pageCopyrightReceiptReviewRetirement'
-const deleteQuery = 'deleteExpiredCopyrightReceiptPreservationHolds'
-const deleteReviewQuery = 'deleteExpiredStandaloneCopyrightEmailReviews'
-const eraseReviewedQuery = 'deleteRetiredCopyrightReviewedRecommendations'
-const retireQuery = 'retireCopyrightReceiptReviewPage'
-const authorizeQuery = 'enableCopyrightReceiptReviewRetirement'
-const eligibilityFunction = 'fn_copyright_receipt_review_retirement_eligible'
-const queryNames = [pageQuery, deleteQuery, deleteReviewQuery, eraseReviewedQuery, retireQuery]
-
-function sweepOnePage() {
-  return sweepCopyrightReceiptReviews({ batchSize: pageSize, maxBatches: 1, now: candidateBefore })
-}
-
 async function capturePage(
   scenario: string,
   page: readonly Candidate[],
@@ -49,11 +30,11 @@ async function capturePage(
   const expiredHoldsPerPage = countExpiredHolds(page)
   const retired = page.filter(candidate => candidate.holdState === 0 || candidate.holdState === 3)
   const guardedRows = page.length + retired.length
-  const maxEligibilityCalls = [0, 2 * expiredHoldsPerPage, guardedRows, guardedRows, 2 * pageSize]
+  const maxEligibilityCalls = [0, 2 * expiredHoldsPerPage, guardedRows, guardedRows, 2 * s.pageSize]
   const scanned = [...previouslyScanned, ...page]
   // The continuation can bitmap-scan and sort the remaining due receipts before LIMIT.
   const isContinuation = previouslyScanned.length > 0
-  const remainingDue = oldReviewCount - previouslyScanned.length
+  const remainingDue = s.oldReviewCount - previouslyScanned.length
   const maxSortInputs = [isContinuation ? remainingDue : 0, 0, retired.length, 0, 0]
   const allRetired = scanned.filter(
     candidate => candidate.holdState === 0 || candidate.holdState === 3,
@@ -61,17 +42,17 @@ async function capturePage(
   registerScenarioContract(scenario, {
     allowEmptyResult: true, // DELETE without RETURNING.
     seededRows: {
-      copyright_notice_email_intakes: oldReviewCount + recentReviewCount,
-      [receiptReviewHistoryRelation]: reviewHistoryCount,
-      [reviewedRecommendationRelation]: oldReviewCount + recentReviewCount,
+      copyright_notice_email_intakes: s.oldReviewCount + s.recentReviewCount,
+      [receiptReviewHistoryRelation]: s.reviewHistoryCount,
+      [reviewedRecommendationRelation]: s.oldReviewCount + s.recentReviewCount,
       copyright_email_receipt_preservation_holds:
-        observed.filter(candidate => candidate.holdId !== null).length + recentHoldCount,
+        observed.filter(candidate => candidate.holdId !== null).length + s.recentHoldCount,
     },
     expectations: [
-      { kind: 'queryBinds', token: 'LIMIT', queryContains: pageQuery },
-      { kind: 'queryBinds', token: 'ANY', queryContains: deleteQuery },
-      { kind: 'queryBinds', token: 'ANY', queryContains: retireQuery },
-      { kind: 'queryBinds', token: 'LIMIT', queryContains: deleteReviewQuery },
+      { kind: 'queryBinds', token: 'LIMIT', queryContains: q.page },
+      { kind: 'queryBinds', token: 'ANY', queryContains: q.deleteHold },
+      { kind: 'queryBinds', token: 'ANY', queryContains: q.retire },
+      { kind: 'queryBinds', token: 'LIMIT', queryContains: q.deleteReview },
       {
         kind: 'maxProcessedRows',
         relation: receiptReviewHistoryRelation,
@@ -85,14 +66,14 @@ async function capturePage(
           'idx_copyright_notice_email_intakes__received_id',
         ],
         anyOf: true,
-        queryContains: retireQuery,
+        queryContains: q.retire,
         noSort: true,
       },
       {
         kind: 'maxProcessedRows',
         relation: 'copyright_notice_email_intakes',
         captureIndex: 0,
-        max: isContinuation ? remainingDue : pageSize,
+        max: isContinuation ? remainingDue : s.pageSize,
       },
       // A 500-receipt page has 125 expired holds, so the candidate scan and primary-key
       // DELETE lookup each visit 125 rows, for 250 total.
@@ -108,7 +89,7 @@ async function capturePage(
           'idx_cpyrght_eml_rcpt_prsrvtn_hlds__receipt_release',
           'copyright_email_receipt_preservation_holds_pkey',
         ],
-        queryContains: deleteQuery,
+        queryContains: q.deleteHold,
         noSort: true,
       },
       // The gate counts the indexed target read and the UPDATE output.
@@ -116,7 +97,7 @@ async function capturePage(
         kind: 'maxProcessedRows',
         relation: 'copyright_notice_email_intakes',
         captureIndex: 4,
-        max: 2 * pageSize,
+        max: 2 * s.pageSize,
       },
       {
         kind: 'maxProcessedRows',
@@ -124,10 +105,19 @@ async function capturePage(
         captureIndex: 3,
         max: 500, // The indexed lookup and UPDATE each visit 250 eligible copies.
       },
+      {
+        kind: 'boundedIndexRead',
+        relation: reviewedRecommendationRelation,
+        index: 'uq_cpyrght_ntc_eml_intk_rcmmndtn_idntts__retained_receipt',
+        keys: ['copyright_notice_email_intake_id'],
+        lookupQueries: [q.eraseReviewed],
+        captureIndex: 3,
+        unnestPagedWrite: { operation: 'Update' },
+      },
       // The review and recommendation writes check each candidate and recheck eligible rows in their triggers.
       ...maxEligibilityCalls.map((max, captureIndex) => ({
         kind: 'maxFunctionCalls' as const,
-        function: eligibilityFunction,
+        function: q.eligibility,
         captureIndex,
         max,
       })),
@@ -143,8 +133,8 @@ async function capturePage(
     scenario,
     () =>
       verifyReceiptRetirementPage({
-        pageSize,
-        candidateBefore,
+        pageSize: s.pageSize,
+        candidateBefore: s.candidateBefore,
         observed,
         retired: allRetired,
         scanned,
@@ -154,33 +144,29 @@ async function capturePage(
     queryNames,
     {
       localSettings: { 'app.copyright_receipt_review_retirement': 'on' },
-      exactCapturedNames: [pageQuery, authorizeQuery, ...queryNames.slice(1)],
+      exactCapturedNames: [q.page, q.authorize, ...queryNames.slice(1)],
       useWallClock: true,
     },
   )
 }
 
 export async function runCopyrightReceiptReviewRetirementCapacity(): Promise<void> {
-  const timestamp = seedEpoch + randomInt(86_400_000)
-  const candidates = makeOldCandidates(timestamp, oldReviewCount, receiptStride)
+  const timestamp = s.seedEpoch + randomInt(86_400_000)
+  const candidates = makeOldCandidates(timestamp, s.oldReviewCount, s.receiptStride)
   const oldIds = candidates.map(candidate => candidate.id)
-  const recentIds = makeRecentIds(timestamp, oldReviewCount, receiptStride)
-  assert.equal(recentIds.length, recentReviewCount)
+  const recentIds = makeRecentIds(timestamp, s.oldReviewCount, s.receiptStride)
+  assert.equal(recentIds.length, s.recentReviewCount)
   const firstPage = candidates.filter(candidate => candidate.pageIndex === 0)
   const continuation = candidates.filter(candidate => candidate.pageIndex === 1)
-  assert.equal(firstPage.length, pageSize)
-  assert.equal(continuation.length, pageSize)
+  assert.equal(firstPage.length, s.pageSize)
+  assert.equal(continuation.length, s.pageSize)
   try {
-    await seedReceiptReviewRetirementCapacity(candidates, recentIds, {
-      candidateBefore,
-      recentHistoryStride,
-      recentHoldCount,
-    })
+    await seedReceiptReviewRetirementCapacity(candidates, recentIds, s)
     await capturePage('copyright-receipt-review-retirement-first-page', firstPage, candidates, [])
     // Move the first page out of the due window through the real sweep before capturing the next.
     assert.deepEqual(await sweepOnePage(), {
-      scanned: pageSize,
-      retired: pageSize / 2,
+      scanned: s.pageSize,
+      retired: s.pageSize / 2,
       hasMore: true,
     })
     // Exercise the post-autovacuum visibility-map and stats state directly (#6778).

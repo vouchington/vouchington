@@ -151,7 +151,17 @@ function assertExpectationKinds(id: string, contract: ScenarioPlanContract): voi
       (!expectation.index.trim() ||
         expectation.keys.length === 0 ||
         expectation.keys.some(key => !/^[a-z_][a-z0-9_]*$/.test(key)) ||
-        !relationCaps.has(expectation.relation))
+        (!relationCaps.has(expectation.relation) &&
+          !(
+            expectation.captureIndex !== undefined &&
+            expectation.lookupQueries?.length === 1 &&
+            contract.expectations.some(
+              cap =>
+                cap.kind === 'maxProcessedRows' &&
+                cap.relation === expectation.relation &&
+                cap.captureIndex === expectation.captureIndex,
+            )
+          )))
     )
       throw new Error(
         `${id} needs a named index, lookup keys and an unscoped maxProcessedRows cap for ${expectation.relation}`,

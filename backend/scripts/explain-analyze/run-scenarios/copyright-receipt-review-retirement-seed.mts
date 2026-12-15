@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { beginTransaction, type TransactionQuery, write } from '@data-stores/psql'
+import { sweepCopyrightReceiptReviews } from '@services/copyright-notices/retention-receipt-reviews'
+import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
 import { upsertMediaTypes } from '@services/urls/media-types'
 import sql from 'sql-template-strings'
 import { seedUser } from '../run-support.mts'
@@ -14,6 +16,46 @@ import {
 
 const intakeRelation = 'copyright_notice_email_intakes'
 const batchSize = 2_000
+export const receiptQueries = {
+  page: 'pageCopyrightReceiptReviewRetirement',
+  deleteHold: 'deleteExpiredCopyrightReceiptPreservationHolds',
+  deleteReview: 'deleteExpiredStandaloneCopyrightEmailReviews',
+  eraseReviewed: 'deleteRetiredCopyrightReviewedRecommendations',
+  retire: 'retireCopyrightReceiptReviewPage',
+  authorize: 'enableCopyrightReceiptReviewRetirement',
+  eligibility: 'fn_copyright_receipt_review_retirement_eligible',
+}
+export const receiptQueryNames = [
+  receiptQueries.page,
+  receiptQueries.deleteHold,
+  receiptQueries.deleteReview,
+  receiptQueries.eraseReviewed,
+  receiptQueries.retire,
+]
+const pageSize = DEFAULT_DATA_RETENTION_CONFIG.batch_size
+const oldReviewCount = pageSize * 2 + 1
+// Keep the 500 scattered targets below 1% of the corpus in the post-VACUUM capture.
+const receiptStride = 65
+const recentReviewCount = (oldReviewCount - 1) * (receiptStride - 1)
+const recentHistoryStride = 4
+const reviewHistoryCount = oldReviewCount + Math.ceil(recentReviewCount / recentHistoryStride)
+const recentHoldCount = pageSize * 8
+const seedEpoch = Date.UTC(2000, 0, 1)
+const candidateBefore = new Date('2001-01-01T00:00:00Z')
+export const receiptSpec = {
+  pageSize,
+  oldReviewCount,
+  receiptStride,
+  recentReviewCount,
+  recentHistoryStride,
+  reviewHistoryCount,
+  recentHoldCount,
+  seedEpoch,
+  candidateBefore,
+}
+export function sweepOnePage() {
+  return sweepCopyrightReceiptReviews({ batchSize: pageSize, maxBatches: 1, now: candidateBefore })
+}
 
 export async function seedReceiptReviewRetirementCapacity(
   candidates: readonly Candidate[],

@@ -1,4 +1,6 @@
+import assert from 'node:assert/strict'
 import type { TransactionQuery } from '@data-stores/psql'
+import { deleteCopyrightEmailRecommendationPage } from '@services/copyright-notices/operational-retention-email-intake-operations'
 import { DEFAULT_DATA_RETENTION_CONFIG } from '@services/data-retention/config'
 import { postSeedTimestampMs, seedUuid, seedUuidAtTimestamp } from '../seed-data/common.mts'
 
@@ -109,4 +111,31 @@ export async function seedCopyrightUnlinkedRecommendations(query: TransactionQue
      WHERE id = input.receipt_id AND review_decision IS NULL`,
     [[targetReceipt, crossMonthReceipt], [targetReview, crossMonthReview], seedUuid(0, '01')],
   )
+}
+
+export async function checkCrossMonthHistory(query: TransactionQuery): Promise<void> {
+  assert.equal(await deleteCopyrightEmailRecommendationPage(query, crossMonthReceipt, 1), 1)
+  const { rows: continuation } = await query<{ id: string }>(
+    `/* checkCopyrightUnlinkedCrossMonthContinuation */
+     SELECT id FROM ${recommendationRelation}
+     WHERE copyright_notice_email_intake_id = $1 AND structured_output_ciphertext IS NOT NULL
+       AND NOT is_retained_for_review ORDER BY id`,
+    [crossMonthReceipt],
+  )
+  assert.deepEqual(
+    continuation.map(row => row.id),
+    crossMonthRecommendations.slice(2),
+  )
+  assert.equal(await deleteCopyrightEmailRecommendationPage(query, crossMonthReceipt, 1), 1)
+  assert.equal(await deleteCopyrightEmailRecommendationPage(query, crossMonthReceipt, 1), 0)
+  const { rows } = await query<{ reviewed_id: string; ciphertext: string }>(
+    `/* checkCopyrightUnlinkedCrossMonthSurvivor */
+     SELECT id AS reviewed_id,
+       structured_output_ciphertext AS ciphertext
+     FROM ${recommendationRelation} WHERE copyright_notice_email_intake_id = $1 AND is_retained_for_review`,
+    [crossMonthReceipt],
+  )
+  assert.deepEqual(rows, [
+    { reviewed_id: crossMonthRecommendations[0], ciphertext: 'synthetic-ciphertext' },
+  ])
 }

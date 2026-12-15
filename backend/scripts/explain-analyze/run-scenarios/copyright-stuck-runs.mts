@@ -81,6 +81,27 @@ async function runCopyrightStuckRunCapacityScenario(scenario: (typeof scenarios)
         { kind: 'usesIndexes', indexes: [scenario.index], noSort: true },
         // The update side reads the 601 active rows and updates the selected 500.
         { kind: 'maxProcessedRows', relation, max: 1_601 },
+        ...(scenario.kind === 'email'
+          ? [
+              {
+                kind: 'boundedIndexRead' as const,
+                relation,
+                index: scenario.index,
+                keys: ['id'],
+                ctePagedWrite: {
+                  cte: 'candidates',
+                  operation: 'Update' as const,
+                  targetIndex: 'copyright_notice_email_intake_recommendation_identities_pkey',
+                  targetIndexes: [
+                    'copyright_notice_email_intake_recommendation_identities_pkey',
+                    scenario.index,
+                  ],
+                  targetKey: 'id',
+                  candidateBound: 'lt' as const,
+                },
+              },
+            ]
+          : []),
       ],
     })
     await runAndCapture(

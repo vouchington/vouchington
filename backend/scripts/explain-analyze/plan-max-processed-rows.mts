@@ -11,7 +11,8 @@ import { assertCutoffPage } from './plan-cutoff-page.mts'
 import { constrainsKeys } from './plan-index-condition.mts'
 import { baseRelationName } from './plan-nodes.mts'
 import { assertLimitedProbeRead } from './plan-limited-probe.mts'
-import { assertUuidPageDelete } from './plan-uuid-page-delete.mts'
+import { assertCtePagedWrite, assertUnnestPagedWrite } from './plan-paged-write.mts'
+import { assertUuidPageDelete, assertUuidRangePage } from './plan-uuid-page-delete.mts'
 import type { PlanExpectation } from './plan-expectations.mts'
 
 type MaxProcessedRows = Extract<PlanExpectation, { kind: 'maxProcessedRows' }>
@@ -35,6 +36,9 @@ export function assertBoundedIndexRead(
   if (deleteByUuidPage) return assertUuidPageDelete(result, nodes, reads, expectation)
   if (expectation.limitedProbe)
     return assertLimitedProbeRead(result.name, nodes, reads, relation, index, keys)
+  if (expectation.uuidRangePage) return assertUuidRangePage(result.name, nodes, reads, expectation)
+  if (expectation.ctePagedWrite) return assertCtePagedWrite(result, nodes, reads, expectation)
+  if (expectation.unnestPagedWrite) return assertUnnestPagedWrite(result, nodes, reads, expectation)
   if (mergedPage) {
     const merge = nodes.find(node => node['Node Type'] === 'Merge Append')
     const limits = merge?.Plans

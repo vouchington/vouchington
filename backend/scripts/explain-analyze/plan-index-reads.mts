@@ -23,12 +23,24 @@ export interface BoundedIndexRead {
   }
   /** These statements must probe the index in every mode. Siblings must omit the relation. */
   lookupQueries?: readonly [string, ...string[]]
+  captureIndex?: number
   viewerAliasWalk?: true
   deleteByUuidPage?: string
   lockedPage?: { name: string; index: string; keys: readonly string[] }
   cutoffPage?: 'first' | 'continuation' | 'locked' | 'exclusive' | 'delete' | 'window' | 'forward'
   mergedPage?: { after: string; branches: number }
   limitedProbe?: true
+  uuidRangePage?: true
+  ctePagedWrite?: {
+    cte: string
+    operation: 'Update' | 'Delete'
+    targetIndex: string
+    targetIndexes?: readonly string[]
+    targetKey: string
+    candidateBound: 'eq' | 'lt'
+    optionalSiblingRelation?: boolean
+  }
+  unnestPagedWrite?: { operation: 'Update' | 'Delete' }
   keys: readonly string[]
   /** A nonunique prefix needs a direct Limit and, for later pages, an indexed seek. */
   page?: 'first' | { after: readonly [string, ...string[]] }
