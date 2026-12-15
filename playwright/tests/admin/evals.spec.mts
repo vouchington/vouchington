@@ -6,7 +6,7 @@ import { createTestUser } from '../../../backend/test-helpers/entities/users.mts
 import { createClassifierFixture } from '../../../backend/test-helpers/data-stores/psql/classifiers.mts'
 import { removeEvalSet } from '../../../backend/test-helpers/data-stores/psql/eval-runs.mts'
 import { evalConfig } from '../../../backend/services/evals/config.mts'
-import { createEvalSet } from '../../../backend/services/evals/cases.mts'
+import { createEvalSet } from '../../../backend/services/evals/sets.mts'
 import { requestEvalRun, processEvalJob } from '../../../backend/services/eval-runner/index.mts'
 
 test.use({ storageState: ADMIN_AUTH_STATE })
