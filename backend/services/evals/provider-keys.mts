@@ -1,4 +1,4 @@
-import { openRouterDecisions } from '@modules/structured-decisions'
+import { openRouterDecision, openRouterDecisions } from '@modules/structured-decisions'
 import { encryptSecret, decryptSecret } from '@modules/token-secrets'
 import { checkpointEvalJob, type EvalJob } from './job-store.mts'
 import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
@@ -124,6 +124,12 @@ export async function resolvePersonalKey(
 
 export function claimPersonalCall(job: EvalJob, id: string, provider: PersonalProvider) {
   return resolvePersonalKey(job.requested_by_id, id, provider, job)
+}
+
+export function evalKeyProvider(
+  arm: Pick<import('./run-types.mts').Run['arms'][number], 'provider' | 'model'>,
+) {
+  return openRouterDecision(arm.model) ? 'openrouter' : arm.provider
 }
 
 export function evalSelection(

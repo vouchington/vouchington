@@ -1,8 +1,7 @@
-import { openRouterDecision } from '@modules/structured-decisions'
 import { assertGeminiEnabled } from '@services/ai-usage/gemini-rollout'
 import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 import { createJsonProvider, type JsonBatchResult } from '@modules/model-providers'
-import { claimPersonalCall } from '@services/evals/provider-keys'
+import { claimPersonalCall, evalKeyProvider } from '@services/evals/provider-keys'
 import { classifierEvalContext, prepareEvalRequest, evalPilotFailure } from './execution.mts'
 import assert from 'http-assert'
 import { getEvalConfig } from '@services/evals/config'
@@ -109,7 +108,7 @@ export async function scoreDecisions(
               return (deps.decide ?? runEvalDecision)(arm.model, request)
             }
           else {
-            const provider = openRouterDecision(arm.model) ? 'openrouter' : arm.provider
+            const provider = evalKeyProvider(arm)
             assert(
               provider !== 'typesafe' && provider !== 'anthropic',
               403,
