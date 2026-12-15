@@ -134,7 +134,7 @@ function registerWindow(id: string, cursor = false): void {
           'idx_copyright_claimant_misuse_events__notice_outcome',
         ],
       },
-      // 1,051 candidates plus 1,050 bounded receipt lookups; add ~20% headroom.
+      // The 1,051 candidates carry their receipt timestamps through the page.
       { kind: 'maxProcessedRows', relation: 'copyright_notices', max: 2500 },
       { kind: 'maxProcessedRows', relation: 'copyright_claimant_misuse_events', max: 650 },
       ...(cursor ? [{ kind: 'custom' as const, name: 'claimantMisuseCursorSeek' }] : []),
