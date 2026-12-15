@@ -353,27 +353,27 @@
   },
   "media-delivery-replay-continuation|2|replayFailedMediaDeliveryRegistryRecords:event:force_custom_plan|force_custom_plan": {
     "measured": 46519,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_lifecycle_changes"
+    "reason": "The seeded replay writes 1,000 actor audit events for a bounded page of registry IDs. The insert has no RETURNING, so the gate charges the entire batch to one row. Each replayed target needs its own lifecycle event."
   },
   "media-delivery-replay-continuation|2|replayFailedMediaDeliveryRegistryRecords:event:force_generic_plan|force_generic_plan": {
     "measured": 31524,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_lifecycle_changes"
+    "reason": "The seeded replay writes 1,000 actor audit events for a bounded page of registry IDs. The insert has no RETURNING, so the gate charges the entire batch to one row. Each replayed target needs its own lifecycle event."
   },
   "media-delivery-replay-first|2|replayFailedMediaDeliveryRegistryRecords:event:force_custom_plan|force_custom_plan": {
     "measured": 46477,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_lifecycle_changes"
+    "reason": "The seeded replay writes 1,000 actor audit events for a bounded page of registry IDs. The insert has no RETURNING, so the gate charges the entire batch to one row. Each replayed target needs its own lifecycle event."
   },
   "media-delivery-replay-first|2|replayFailedMediaDeliveryRegistryRecords:event:force_generic_plan|force_generic_plan": {
     "measured": 31485,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_lifecycle_changes"
+    "reason": "The seeded replay writes 1,000 actor audit events for a bounded page of registry IDs. The insert has no RETURNING, so the gate charges the entire batch to one row. Each replayed target needs its own lifecycle event."
   },
   "media-delivery-replay-scoped|2|replayFailedMediaDeliveryRegistryRecords:event:force_custom_plan|force_custom_plan": {
     "measured": 46295,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_lifecycle_changes"
+    "reason": "The seeded replay writes 1,000 actor audit events for a bounded page of registry IDs. The insert has no RETURNING, so the gate charges the entire batch to one row. Each replayed target needs its own lifecycle event."
   },
   "media-delivery-replay-scoped|2|replayFailedMediaDeliveryRegistryRecords:event:force_generic_plan|force_generic_plan": {
     "measured": 31296,
-    "reason": "Most execution buffers came from ModifyTable copyright_notice_lifecycle_changes"
+    "reason": "The seeded replay writes 1,000 actor audit events for a bounded page of registry IDs. The insert has no RETURNING, so the gate charges the entire batch to one row. Each replayed target needs its own lifecycle event."
   },
   "membership-direct-replacement-heavy-owner|0|resumeGrantAfterDirectTermination: replacement priority:force_custom_plan|force_custom_plan": {
     "measured": 27287,
