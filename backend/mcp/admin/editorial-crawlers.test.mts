@@ -14,29 +14,43 @@ const MCP_ORIGIN = {
 }
 
 describe('update_crawler topic references', () => {
-  it('returns 404 through REST and MCP for a nonexistent referral_program_id', async () => {
-    const admin = await createTestUser({ administrator: true })
-    const hostnameId = await insertTestUrlHostname({
-      hostname: `crawler-topic-missing-${crypto.randomUUID()}.example.com`,
-    })
-    const crawlerId = await insertTestCrawler({ hostnameId, description: 'Missing topic baseline' })
-    const missingTopicId = crypto.randomUUID()
-    const request = createRequest()
-    await request.authenticateAs(admin)
+  it.each(['missing', 'deleted'])(
+    'returns 404 through REST and MCP for a %s topic',
+    async state => {
+      const admin = await createTestUser({ administrator: true })
+      const hostnameId = await insertTestUrlHostname({
+        hostname: `crawler-topic-${state}-${crypto.randomUUID()}.example.com`,
+      })
+      const crawlerId = await insertTestCrawler({
+        hostnameId,
+        description: 'Topic reference baseline',
+      })
+      const topicId =
+        state === 'missing'
+          ? crypto.randomUUID()
+          : await insertTestTopic({
+              createdById: admin.id,
+              name: `Deleted topic ${crypto.randomUUID()}`,
+              slug: `deleted-topic-${crypto.randomUUID()}`,
+            })
+      if (state === 'deleted') await softDeleteTopic(topicId, admin.id)
+      const request = createRequest()
+      await request.authenticateAs(admin)
 
-    const rest = await request
-      .patch(`/api/v1/crawlers/${crawlerId}`)
-      .set('Content-Type', 'application/json')
-      .send({ referral_program_id: missingTopicId })
+      const rest = await request
+        .patch(`/api/v1/crawlers/${crawlerId}`)
+        .set('Content-Type', 'application/json')
+        .send({ referral_program_id: topicId })
 
-    const tool = getRegisteredToolByName('update_crawler')!
-    const mcp = runWithCredentialRequestContext(MCP_ORIGIN, () =>
-      tool.function(admin)({ id: crawlerId, updates: { referral_program_id: missingTopicId } }),
-    )
+      const tool = getRegisteredToolByName('update_crawler')!
+      const mcp = runWithCredentialRequestContext(MCP_ORIGIN, () =>
+        tool.function(admin)({ id: crawlerId, updates: { referral_program_id: topicId } }),
+      )
 
-    expect(rest.status).toBe(404)
-    await expect(mcp).rejects.toMatchObject({ status: 404, message: 'Topic not found' })
-  })
+      expect(rest.status).toBe(404)
+      await expect(mcp).rejects.toMatchObject({ status: 404, message: 'Topic not found' })
+    },
+  )
 
   it('returns matching REST and MCP errors for a merged source whose destination was deleted', async () => {
     const admin = await createTestUser({ administrator: true })
