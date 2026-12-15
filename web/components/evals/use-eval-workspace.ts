@@ -38,11 +38,10 @@ export function useEvalWorkspace({
   const [pending, start] = useTransition()
   const [cursor, setCursor] = useState<string>()
   const suite = selection?.suite
-  const [chosen, setChosen] = useState<{ suite: string; id: string; before?: string }>()
+  const [chosen, setChosen] = useState<{ suite: string; id: string }>()
   function choose(id: string) {
     if (!suite) return
-    const index = suite.versions.findIndex(v => v.id === id)
-    setChosen({ suite: suite.id, id, before: suite.versions[index - 1]?.id })
+    setChosen({ suite: suite.id, id })
   }
   const promptId =
     suite &&
@@ -71,15 +70,13 @@ export function useEvalWorkspace({
     let item = fresh
     // Revalidate the selected older version without replaying every intermediate page.
     const selected = chosen?.suite === item.id ? chosen.id : undefined
-    const predecessor = chosen?.before
     if (
       selected &&
-      predecessor &&
       item.versions_next_cursor &&
       item.prompt_id !== selected &&
       !item.versions.some(v => v.id === selected)
     ) {
-      const page = await evals.versions(item.id, predecessor, communityId)
+      const page = await evals.versions(item.id, { versionId: selected }, communityId)
       const pinned = page.results
         .find(row => row.id === item.id)
         ?.versions.find(v => v.id === selected)
@@ -104,7 +101,7 @@ export function useEvalWorkspace({
     if (!suite?.versions_next_cursor) return
     const before = suite.versions_next_cursor
     perform(async () => {
-      const page = await evals.versions(suite.id, before, communityId)
+      const page = await evals.versions(suite.id, { versionBefore: before }, communityId)
       const next = page.results.find(row => row.id === suite.id)
       if (!next) throw new EvalValidationError('Evaluation set unavailable.')
       setSelection(current =>

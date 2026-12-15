@@ -30,6 +30,7 @@ app.route('/api/v1/evals').get(async (ctx: Context) => {
     before,
     {
       setId: ctx.query.setId as string | undefined,
+      id: ctx.query.versionId as string | undefined,
       before: ctx.query.versionBefore as string | undefined,
     },
   )

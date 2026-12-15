@@ -45203,6 +45203,7 @@
             "format": "uuid",
             "type": "string"
           },
+          "versionId": { "format": "uuid", "type": "string" },
           "versionBefore": {
             "format": "uuid",
             "type": "string"

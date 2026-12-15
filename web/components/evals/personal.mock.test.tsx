@@ -110,6 +110,19 @@ describe('moderator evaluations', () => {
         },
       ],
     }
+    get.mockResolvedValueOnce({
+      results: [
+        {
+          ...suite,
+          versions_next_cursor: 'other',
+          versions: [
+            { id: 'other', provider: 'gemini', created_at: '2026-01-05', platform_eligible: true },
+          ],
+        },
+      ],
+    })
+    fireEvent.click(screen.getByText('More versions'))
+    await waitFor(() => expect(screen.getByText('More versions')).toBeEnabled())
     get.mockResolvedValueOnce(older)
     fireEvent.click(screen.getByText('More versions'))
     await waitFor(() => expect(screen.queryByText('More versions')).toBeNull())
@@ -132,7 +145,21 @@ describe('moderator evaluations', () => {
     fireEvent.click(screen.getByText('Add case and run pilot'))
     await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Case added and pilot queued.'))
     expect(screen.getByLabelText(/^Prompt/)).toHaveValue('older')
+    fill(/^Prompt/, 'active')
+    fill(/^Prompt/, 'older')
+    get
+      .mockResolvedValueOnce({ results: [suite], keys, slot: true, can_write: true, page_info: {} })
+      .mockResolvedValueOnce(older)
     fireEvent.click(screen.getByText('Start full run'))
+    await waitFor(() =>
+      expect(mockOnSuccess).toHaveBeenCalledWith(
+        'Run queued. Refresh results to check for completion.',
+      ),
+    )
+    expect(screen.getByLabelText(/^Prompt/)).toHaveValue('older')
+    expect(get).toHaveBeenCalledWith('/api/v1/evals', {
+      searchParams: { communityId: 'c', setId: 's', versionId: 'older' },
+    })
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         '/api/v1/evals/s/runs',

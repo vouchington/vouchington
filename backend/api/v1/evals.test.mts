@@ -107,6 +107,8 @@ describe('eval management', () => {
       versions: [{ id: newer, provider: 'gemini' }],
       versions_next_cursor: newer,
     })
+    const exact = await request.get('/api/v1/evals').query({ setId, versionId: older }).expect(200)
+    expect(exact.body.results[0].versions).toMatchObject([{ id: older }])
     expect(await page(newer)).toMatchObject({
       versions: [{ id: older, provider: 'openai' }],
       versions_next_cursor: null,

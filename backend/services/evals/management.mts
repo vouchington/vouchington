@@ -13,7 +13,7 @@ export async function listEvalSets(
   currentUserId: string,
   community: string | null,
   before?: string,
-  versions?: { setId?: string; before?: string },
+  versions?: { setId?: string; before?: string; id?: string },
 ) {
   const administrator = await authorizeEvalScope(currentUserId, community)
   const limit = evalPageSize()
@@ -38,7 +38,7 @@ export async function listEvalSets(
  (s.community_id IS NULL AND s.grader_kind='classifier' AND c.candidate_kind IN ('topic','story')) AS can_calibrate,
  ARRAY(SELECT jsonb_build_object('id',v.id,'created_at',v.created_at,
  'provider',split_part(v.model_class::text,'/',1),'platform_eligible',s.grader_kind <> 'classifier' OR v.model_class IN ('openai/luna','gemini/flash')) FROM classifier_prompt_versions v WHERE v.classifier_id=c.id AND v.deleted_at IS NULL AND (v.activated_at IS NULL OR (s.community_id IS NOT NULL AND v.deactivated_at IS NOT NULL))
- AND (s.grader_kind <> 'classifier' OR v.model_class <> 'claude/haiku') AND v.id < $4 ORDER BY v.id DESC LIMIT $5) AS versions,
+ AND (s.grader_kind <> 'classifier' OR v.model_class <> 'claude/haiku') AND v.id < $4 AND ($7::uuid IS NULL OR v.id=$7) ORDER BY v.id DESC LIMIT $5) AS versions,
  EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL) AS has_cases,
  NOT EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL AND e.source_visibility NOT IN ('public','custom')) AS personal_allowed
  FROM eval_sets s JOIN classifiers c ON c.id=s.classifier_id
@@ -53,6 +53,7 @@ export async function listEvalSets(
       versions?.before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff',
       versionLimit + 1,
       versions?.setId ?? null,
+      versions?.id ?? null,
     ],
   )
   const limited = community !== null && !administrator
