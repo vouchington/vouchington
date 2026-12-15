@@ -79,7 +79,7 @@ async function readGuidanceSource(submissionId: string): Promise<GuidanceSource 
     if (!isTargetIds(fields.targetIds)) return null
     targetIds = fields.targetIds
   }
-  const targetUrls = await selectNoticeTargetUrls(read, row.copyright_notice_id, targetIds)
+  const targetUrls = await selectNoticeTargetUrls(row.copyright_notice_id, targetIds)
   if (row.kind === 'court_or_ccb_hold') {
     if (typeof fields.summary !== 'string' || !fields.summary.trim()) return null
     return {

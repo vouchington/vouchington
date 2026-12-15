@@ -1,7 +1,7 @@
 import { createAsyncGeneratorFromCursor } from '@data-stores/psql'
 import { copyrightPlacementPartiesSql } from '@data-stores/psql/copyright-placement-parties'
 import type { FiniteValue } from '@data-stores/psql/finite-values/index'
-import type { QueryExecutor, TransactionQuery } from '@data-stores/psql/types'
+import type { TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import { getCopyrightSweepLimits } from './work-limits.mts'
 
@@ -124,27 +124,22 @@ export async function selectParticipantRespondableTargetIds(
 }
 
 export async function selectNoticeTargetUrls(
-  query: QueryExecutor,
   noticeId: string,
   targetIds: readonly string[] | null,
 ): Promise<string[]> {
-  // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last target ID; guidance can request every target URL on the notice.
-  const rows = await collectKeysetPages<{ id: string; hosted_use_url: string }>(
-    getCopyrightSweepLimits().batchSize,
-    async (after, limit) => {
-      const afterId = after?.id ?? null
-      const { rows: page } = await query<{ id: string; hosted_use_url: string }>(sql`
-        /* getCopyrightSubmissionGuidanceSource:targets */
-        SELECT target.id, target.hosted_use_url
-        FROM copyright_notice_targets target
-        WHERE target.copyright_notice_id = ${noticeId}
-          AND (${targetIds}::uuid[] IS NULL OR target.id = ANY(${targetIds}::uuid[]))
-          AND (${afterId}::uuid IS NULL OR target.id > ${afterId}::uuid)
-        ORDER BY target.id ASC
-        LIMIT ${limit}
-      `)
-      return page
-    },
-  )
-  return rows.map(row => row.hosted_use_url)
+  const urls: string[] = []
+  // Guidance can run immediately after filing. Cursors need explicit primary routing.
+  for await (const row of createAsyncGeneratorFromCursor<{ hosted_use_url: string }>(
+    sql`/* getCopyrightSubmissionGuidanceSource:targets */
+      SELECT target.hosted_use_url
+      FROM copyright_notice_targets target
+      WHERE target.copyright_notice_id = ${noticeId}
+        AND (${targetIds}::uuid[] IS NULL OR target.id = ANY(${targetIds}::uuid[]))
+      ORDER BY target.id ASC
+    `,
+    { readOnly: false, batchSize: getCopyrightSweepLimits().batchSize },
+  )) {
+    urls.push(row.hosted_use_url)
+  }
+  return urls
 }
