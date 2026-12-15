@@ -12,31 +12,20 @@ export type HackerNewsUrlItems = {
   comments: HackerNewsCommentReference[]
 }
 
-/** Unique URL ids in runtime-bounded chunks; no id is ever dropped. */
-function urlIdChunks(urlIds: readonly string[]): string[][] {
+/** Keep one chunk in flight per list page, even when several entities share a URL. */
+async function readInChunks(
+  urlIds: readonly string[],
+  kind: 'totals' | 'items',
+  options: QueryOptions,
+) {
   const batchSize = getHackerNewsReferenceLimit('url_batch_size')
   const unique = [...new Set(urlIds)]
-  const chunks: string[][] = []
-  for (let i = 0; i < unique.length; i += batchSize) {
-    chunks.push(unique.slice(i, i + batchSize))
-  }
-  return chunks
-}
-
-/**
- * Runs one read per chunk of unique url ids and concatenates the rows. Chunks run one after
- * another so a large page holds one pool connection, not one per chunk. The input is one list
- * page of entities (page size is clamped by the routes) with at most
- * 1 + HACKER_NEWS_RELATED_URLS_PER_POST_MAX urls each, so the chunk count follows that page.
- */
-async function readInChunks<Row>(
-  urlIds: readonly string[],
-  readChunk: (ids: string[]) => Promise<Row[]>,
-): Promise<Row[]> {
-  const rows: Row[] = []
-  for (const ids of urlIdChunks(urlIds)) {
-    // oxlint-disable-next-line no-await-in-loop -- sequential chunks hold one pool connection
-    rows.push(...(await readChunk(ids)))
+  const rows = []
+  for (let start = 0; start < unique.length; start += batchSize) {
+    const ids = unique.slice(start, start + batchSize)
+    // no-mistakes-disable-next-line query-reached-per-item: each read joins at most url_batch_size distinct IDs (hard max 1000), with separate story and comment caps per canonical URL.
+    const chunk = await readReferenceChunk(ids, kind, options) // oxlint-disable-line no-await-in-loop -- serialize chunks to limit pool usage
+    rows.push(...chunk)
   }
   return rows
 }
@@ -53,39 +42,19 @@ export async function getHackerNewsTotalsByUrlIds(
   urlIds: readonly string[],
   options: QueryOptions = {},
 ): Promise<Map<string, HackerNewsCanonicalTotals>> {
-  // no-mistakes-disable-next-line query-reached-per-item: readInChunks passes one pre-sliced URL ID batch per read, bounding canonical joins for the route's list page.
-  return new Map(await readInChunks(urlIds, ids => readTotals(ids, options)))
-}
-
-async function readTotals(ids: string[], options: QueryOptions) {
-  const { rows } = await read(
-    `/* getHackerNewsTotalsByUrlIds */
-    SELECT resolved.url_id,
-           totals.url_id AS canonical_url_id,
-           totals.story_count,
-           totals.comment_count
-    FROM (
-      SELECT source.id AS url_id,
-             COALESCE(source.canonical_url_id, source.id) AS canonical_id
-      FROM urls source
-      WHERE source.id = ANY($1::uuid[])
-    ) resolved
-    JOIN url_hacker_news_totals totals ON totals.url_id = resolved.canonical_id
-    WHERE (totals.story_count > 0 OR totals.comment_count > 0)
-  `,
-    [ids],
-    options,
-  )
-  return rows.map(
-    row =>
-      [
-        row.url_id as string,
-        {
-          canonical_url_id: row.canonical_url_id as string,
-          story_count: Number(row.story_count),
-          comment_count: Number(row.comment_count),
-        },
-      ] as [string, HackerNewsCanonicalTotals],
+  const rows = await readInChunks(urlIds, 'totals', options)
+  return new Map(
+    rows.map(
+      row =>
+        [
+          row.url_id as string,
+          {
+            canonical_url_id: row.canonical_url_id as string,
+            story_count: Number(row.story_count),
+            comment_count: Number(row.comment_count),
+          },
+        ] as [string, HackerNewsCanonicalTotals],
+    ),
   )
 }
 
@@ -95,8 +64,7 @@ export async function getHackerNewsItemsByUrlIds(
   options: QueryOptions = {},
 ): Promise<Map<string, HackerNewsUrlItems>> {
   const itemsByUrlId = new Map<string, HackerNewsUrlItems>()
-  // no-mistakes-disable-next-line query-reached-per-item: readInChunks passes one pre-sliced canonical ID batch per read, bounding the combined story and comment rows before grouping.
-  for (const row of await readInChunks(urlIds, ids => readItemRows(ids, options))) {
+  for (const row of await readInChunks(urlIds, 'items', options)) {
     const urlId = row.url_id as string
     const items = itemsByUrlId.get(urlId) ?? { stories: [], comments: [] }
     const postedAt = new Date(row.posted_at as Date | string).toISOString()
@@ -131,7 +99,28 @@ export async function getHackerNewsItemsByUrlIds(
   return itemsByUrlId
 }
 
-async function readItemRows(ids: string[], options: QueryOptions) {
+async function readReferenceChunk(ids: string[], kind: 'totals' | 'items', options: QueryOptions) {
+  if (kind === 'totals') {
+    const { rows } = await read(
+      `/* getHackerNewsTotalsByUrlIds */
+      SELECT resolved.url_id,
+             totals.url_id AS canonical_url_id,
+             totals.story_count,
+             totals.comment_count
+      FROM (
+        SELECT source.id AS url_id,
+               COALESCE(source.canonical_url_id, source.id) AS canonical_id
+        FROM urls source
+        WHERE source.id = ANY($1::uuid[])
+      ) resolved
+      JOIN url_hacker_news_totals totals ON totals.url_id = resolved.canonical_id
+      WHERE (totals.story_count > 0 OR totals.comment_count > 0)
+    `,
+      [ids],
+      options,
+    )
+    return rows
+  }
   const { rows } = await read(
     `/* getHackerNewsItemsByUrlIds */
     SELECT requested.url_id, selected.*
