@@ -56,6 +56,10 @@ export const ENV_REVIEW_REASONS = new Map<string, string>([
     'MINIFLARE_CACHE_DIR',
     'Local runtime cache path; keep environment-scoped for developer machines.',
   ],
+  [
+    'OPENAI_BASE_URL',
+    'The Playwright API points the OpenAI SDK at its own ephemeral loopback server for personal key validation.',
+  ],
   ['OUTPUT_PATH', 'Tool output path; keep environment-scoped for command invocation.'],
   ['PROD_DIR', 'Build artifact path; keep environment-scoped for command invocation.'],
   ['PUBLIC_URL', 'Public deployment URL; keep environment-scoped with deployment wiring.'],
