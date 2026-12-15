@@ -10,6 +10,8 @@ export const DYNAMIC_ALIAS_OR_FEATURE_SCOPED_PATTERNS: Readonly<Record<string, s
   '/blog-post/[id]/edit': 'admin-only blog edit',
   '/blog-post/[id]/tags/[objectType]': '/discussion/[id]/tags/[objectType]',
   '/communities/[slug]/apply': 'private community application flow (covered in community specs)',
+  '/communities/[slug]/settings/moderation/evals':
+    'Moderator eval gate (covered by moderator-evals.spec.mts)',
   '/communities/[slug]/settings/moderation/modmail/[threadId]': 'modmail thread spec',
   '/communities/invite/[code]': 'invite redemption flow (covered in community-test-ids.spec.mts)',
   '/copyright/notices/[id]': 'copyright case detail (covered in copyright-case-routes.spec.mts)',
