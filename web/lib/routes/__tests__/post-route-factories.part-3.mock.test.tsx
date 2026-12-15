@@ -96,6 +96,7 @@ vi.mock(
 )
 
 import { render, screen } from '@testing-library/react'
+import { createPostSchema } from '@/lib/seo/post-schema'
 import { createPostDetailPage } from '../post-route-factories'
 import { getPost, getPostDescendants } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
@@ -197,5 +198,16 @@ describe('createPostDetailPage — ReviewDisputeEntry gate', () => {
     const result = await ReviewDetailPage({ params: Promise.resolve({ id: 'post-1' }) })
     render(result)
     expect(screen.queryByTestId('review-dispute-entry')).toBeNull()
+  })
+
+  it('puts the effective content language on review structured data', async () => {
+    vi.mocked(getPost).mockResolvedValue({
+      ...basePostResponse,
+      post: { ...basePost, declared_language: 'und', lingua_rs_detected_language: 'de' },
+    } as never)
+
+    await ReviewDetailPage({ params: Promise.resolve({ id: 'post-1' }) })
+
+    expect(createPostSchema).toHaveBeenCalledWith(expect.objectContaining({ inLanguage: 'de' }))
   })
 })

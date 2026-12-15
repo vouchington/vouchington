@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LINGUA_LANGUAGES } from './codes.mts'
 import {
   CONTENT_LANGUAGE_SELECT_OPTIONS,
+  contentLanguageOf,
   getContentLanguageDir,
   getEffectiveContentLanguage,
   normalizeContentLanguageTag,
@@ -35,6 +36,12 @@ describe('content language helpers', () => {
     expect(getEffectiveContentLanguage({ declaredLanguage: 'zz', detectedLanguage: null })).toBe(
       undefined,
     )
+    expect(contentLanguageOf({ declared_language: 'und', lingua_rs_detected_language: 'de' })).toBe(
+      'de',
+    )
+    expect(contentLanguageOf({})).toBeUndefined()
+    expect(contentLanguageOf(null)).toBeUndefined()
+    expect(contentLanguageOf(undefined)).toBeUndefined()
   })
 })
 

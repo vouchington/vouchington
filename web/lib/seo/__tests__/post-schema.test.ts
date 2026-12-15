@@ -23,6 +23,24 @@ describe('createPostSchema', () => {
     },
   )
 
+  it.each(['review', 'discussion', 'comment', 'experience'] as const)(
+    'sets inLanguage on %s schema from the post content language',
+    kind => {
+      const schema = createPostSchema({ ...baseArgs, kind, inLanguage: 'fr' })
+
+      expect(schema.inLanguage).toBe('fr')
+    },
+  )
+
+  it.each(['review', 'discussion', 'comment', 'experience'] as const)(
+    'omits inLanguage on %s schema when the post has no content language',
+    kind => {
+      const schema = createPostSchema({ ...baseArgs, kind })
+
+      expect(schema).not.toHaveProperty('inLanguage')
+    },
+  )
+
   it('emits discussionUrl equal to the post url for discussion posts', () => {
     const schema = createPostSchema({ ...baseArgs, kind: 'discussion' })
 

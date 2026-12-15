@@ -93,6 +93,7 @@ export function createPostSchema({
           }
         : {}),
       ...(imagePath ? { image: buildAbsoluteUrl(imagePath) } : {}),
+      ...(inLanguage ? { inLanguage } : {}),
     }
   }
 
@@ -125,6 +126,7 @@ export function createPostSchema({
     discussionUrl: buildAbsoluteUrl(path),
     ...author,
     ...(imagePath ? { image: buildAbsoluteUrl(imagePath) } : {}),
+    ...(inLanguage ? { inLanguage } : {}),
     ...buildCommentSchema(comments),
     ...buildInteractionStatistics(interactionStats),
   }

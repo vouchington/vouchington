@@ -78,6 +78,7 @@ import { render, screen } from '@testing-library/react'
 import { createCommentPermalinkPage } from '../post-comment-factories'
 import { getPostAncestors, getPostDescendants } from '@/lib/api/server'
 import { createPageMetadata } from '@/lib/seo/metadata'
+import { createPostSchema } from '@/lib/seo/post-schema'
 
 const basePost = {
   id: 'post-1',
@@ -157,6 +158,24 @@ describe('createCommentPermalinkPage', () => {
     expect(createPageMetadata).toHaveBeenCalledWith(
       expect.objectContaining({ contentLanguage: 'fr' }),
     )
+  })
+
+  it('puts the target comment content language on comment structured data', async () => {
+    vi.mocked(getPostAncestors).mockResolvedValue({
+      ...emptyDescendants,
+      results: [{ id: 'post-1' }],
+      posts: {
+        'post-1': { ...basePost, declared_language: 'en' },
+        'c-1': { ...basePost, id: 'c-1', lingua_rs_detected_language: 'pt' },
+      },
+    } as never)
+
+    const result = await CommentPage({
+      params: Promise.resolve({ id: 'post-1', commentId: 'c-1' }),
+    })
+    render(result)
+
+    expect(createPostSchema).toHaveBeenCalledWith(expect.objectContaining({ inLanguage: 'pt' }))
   })
 
   it('marks comment permalinks on archived posts as noindex', async () => {
