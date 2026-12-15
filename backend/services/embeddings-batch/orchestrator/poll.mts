@@ -52,7 +52,6 @@ export const processBatch = async (batchId: string): Promise<void> => {
     if (expired.rowCount) {
       await query(
         `/* processBatch unresolved unlock */
-      -- no-mistakes-bound postgres-bounded-statements rows<=1000000: A batch holds at most max_requests_per_file entity rows (hard max 1000000); the delete targets only that batch.
       DELETE FROM gemini_embedding_batch_entities WHERE batch_id = $1`,
         [batchId],
       )
@@ -131,7 +130,6 @@ export const processBatch = async (batchId: string): Promise<void> => {
   if ((transition.rowCount ?? 0) > 0 && (column === 'failed_at' || column === 'cancelled_at')) {
     await query(
       `/* processBatch terminal unlock */
-      -- no-mistakes-bound postgres-bounded-statements rows<=1000000: A batch holds at most max_requests_per_file entity rows (hard max 1000000); the delete targets only that batch.
       DELETE FROM gemini_embedding_batch_entities WHERE batch_id = $1`,
       [batchId],
     )
@@ -152,7 +150,6 @@ export async function completeBatchIngestion(batchId: string): Promise<void> {
   if (completed.rowCount) {
     await query(
       `/* completeBatchIngestion cleanup */
-      -- no-mistakes-bound postgres-bounded-statements rows<=1000000: A batch holds at most max_requests_per_file entity rows (hard max 1000000); the delete targets only that batch.
       DELETE FROM gemini_embedding_batch_entities WHERE batch_id = $1`,
       [batchId],
     )
