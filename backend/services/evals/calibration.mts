@@ -51,11 +51,11 @@ async function sample(actor: string, field: Field) {
  ON e.eval_set_id=${set.id} AND e.calibration_anchor=pair.anchor AND e.calibration_target=pair.target
  AND e.calibration_anchor_hash=pair.first_hash AND e.calibration_target_hash=pair.second_hash
  WHEN MATCHED THEN UPDATE SET archived_at=NULL, calibration_model=${model},
- calibration_rank=pair.rank, calibration_hint=pair.hint,
+ calibration_rank=pair.rank, calibration_is_match_hint=pair.hint,
  expected_labels=CASE WHEN e.expected_labels[1]='skip' THEN '{}'::text[] ELSE e.expected_labels END
  WHEN NOT MATCHED BY TARGET THEN INSERT
  (eval_set_id,input_snapshot,source_visibility,expected_labels,priority,is_required,added_by_id,
- calibration_anchor,calibration_target,calibration_anchor_hash,calibration_target_hash,calibration_model,calibration_rank,calibration_hint)
+ calibration_anchor,calibration_target,calibration_anchor_hash,calibration_target_hash,calibration_model,calibration_rank,calibration_is_match_hint)
  VALUES (${set.id},'{"title":"","body":""}','custom','{}','medium',false,${actor},
  pair.anchor,pair.target,pair.first_hash,pair.second_hash,${model},pair.rank,pair.hint)
  WHEN NOT MATCHED BY SOURCE AND e.eval_set_id=${set.id}
@@ -116,10 +116,10 @@ export async function calibration(actor: string, input: CalibrationAction) {
   if (!set) return { current, floor: floors[field], setId: null, rows: [] as Row[] }
   const { rows } = await write<Row>(
     sql`/* calibrationCases */
- WITH cases AS (SELECT id,expected_labels[1] AS label,calibration_anchor,calibration_target,calibration_anchor_hash,calibration_target_hash,calibration_model,calibration_rank,calibration_hint
+ WITH cases AS (SELECT id,expected_labels[1] AS label,calibration_anchor,calibration_target,calibration_anchor_hash,calibration_target_hash,calibration_model,calibration_rank,calibration_is_match_hint
  FROM eval_cases WHERE eval_set_id=${set.id} AND archived_at IS NULL ORDER BY id LIMIT ${getEvalConfig().maxCases})
  SELECT e.id,e.label,a.content AS left_text,b.content AS right_text,
- a.embedding <=> b.embedding AS distance,e.calibration_rank AS rank,e.calibration_hint AS hint,
+ a.embedding <=> b.embedding AS distance,e.calibration_rank AS rank,e.calibration_is_match_hint AS hint,
  (e.calibration_model IS DISTINCT FROM ${model}
  OR e.calibration_anchor_hash IS DISTINCT FROM a.digest OR e.calibration_target_hash IS DISTINCT FROM b.digest) AS stale
  FROM cases e JOIN `

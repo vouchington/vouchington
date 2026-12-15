@@ -63,7 +63,7 @@ CREATE TABLE eval_cases (
   calibration_target_hash bytea,
   calibration_model text,
   calibration_rank integer,
-  calibration_hint boolean,
+  calibration_is_match_hint boolean,
   CONSTRAINT uq_eval_cases__calibration_pair UNIQUE
     (eval_set_id, calibration_anchor, calibration_target, calibration_anchor_hash, calibration_target_hash),
   CONSTRAINT chk_eval_cases__calibration_pair CHECK (
@@ -117,6 +117,13 @@ COMMENT ON COLUMN eval_cases.is_required IS 'Whether failure prevents the suite 
 COMMENT ON COLUMN eval_cases.added_by_id IS 'Curator, cleared at account deletion. Never inferred from source authorship.';
 COMMENT ON COLUMN eval_cases.is_revision_case IS 'Captured from community prompt revisions with revision IDs as score keys.';
 COMMENT ON COLUMN eval_cases.has_candidates IS 'Whether admission froze a nonempty candidate slate.';
+COMMENT ON COLUMN eval_cases.calibration_anchor IS 'Source item UUID for this ordered pair, interpreted by the set field.';
+COMMENT ON COLUMN eval_cases.calibration_target IS 'Retrieved item UUID for this ordered pair, interpreted by the set field.';
+COMMENT ON COLUMN eval_cases.calibration_anchor_hash IS 'SHA-256 of the input used for the anchor vector at sampling.';
+COMMENT ON COLUMN eval_cases.calibration_target_hash IS 'SHA-256 of the input used for the target vector at sampling.';
+COMMENT ON COLUMN eval_cases.calibration_model IS 'Embedding model and dimension at sampling, used to flag stale scores.';
+COMMENT ON COLUMN eval_cases.calibration_rank IS 'One-based retrieval position of the target for this anchor.';
+COMMENT ON COLUMN eval_cases.calibration_is_match_hint IS 'Pair evidence suggests a match (true) or mismatch (false). NULL means no evidence. Never a human verdict.';
 COMMENT ON COLUMN eval_cases.candidate_snapshot IS 'Ordered story choices at capture time, independent of later retrieval.';
 
 -- A physical purge can also detach an item that never went through post soft deletion.
