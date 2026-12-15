@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { checkAvailability } from './check.mts'
 import {
+  createTestTopic,
   createTestUser,
+  softDeleteTopic,
   createRandomString,
   insertTestPost,
   safeUsername,
@@ -20,6 +22,16 @@ function randomSlug(prefix?: string): string {
 }
 
 describe('checkAvailability', () => {
+  it('keeps a deleted topic’s slug and case-insensitive name reserved without a link', async () => {
+    const user = await createTestUser()
+    const topic = await createTestTopic({ user })
+    await softDeleteTopic(topic.id, user.id)
+
+    const reserved = { available: false, conflict: null }
+    expect(await checkAvailability('topic-slug', topic.slug)).toEqual(reserved)
+    expect(await checkAvailability('topic-name', topic.name.toUpperCase())).toEqual(reserved)
+  })
+
   describe('topic-slug', () => {
     it('returns available for a new slug', async () => {
       const result = await checkAvailability('topic-slug', `nonexistent-${randomSlug()}`)

@@ -1,37 +1,25 @@
 import { read } from '@data-stores/psql'
 import type { Topic } from './types.mts'
+import sql from 'sql-template-strings'
 
-/**
- * Returns true if the slug exists in topics (any lifecycle state), because
- * idx_topics__slug is a non-partial unique index.
- */
-export async function topicSlugExists(slug: string): Promise<boolean> {
-  const { rows } = await read(
-    // no-mistakes-disable-next-line postgres-required-predicates: the nonpartial unique slug index reserves deleted and merged topic slugs, so availability must inspect every lifecycle state
-    `/* topicSlugExists */ SELECT 1 FROM topics WHERE slug = $1 LIMIT 1`,
-    [slug.toLowerCase().trim()],
+export async function isTopicKeyReserved(key: 'slug' | 'name', value: string): Promise<boolean> {
+  const lookup = sql`/* isTopicKeyReserved */ SELECT 1
+    -- no-mistakes-disable-next-line postgres-required-predicates: idx_topics__slug and idx_topics__name reserve slugs and case-insensitive names even for deleted and merged topics.
+    FROM topics WHERE `
+  lookup.append(
+    key === 'slug'
+      ? sql`slug = ${value.toLowerCase().trim()}`
+      : sql`LOWER(name) = LOWER(${value.trim()})`,
   )
-  return rows.length > 0
-}
-
-/**
- * Returns true if the name exists in topics (any lifecycle state), because
- * idx_topics__name is a non-partial unique index on LOWER(name), so deleted and
- * merged topic names are still reserved and unavailable for new creates.
- */
-export async function topicNameExists(name: string): Promise<boolean> {
-  const { rows } = await read(
-    // no-mistakes-disable-next-line postgres-required-predicates: the nonpartial unique name index reserves deleted and merged topic names, so availability must inspect every lifecycle state
-    `/* topicNameExists */ SELECT 1 FROM topics WHERE LOWER(name) = LOWER($1) LIMIT 1`,
-    [name.trim()],
-  )
+  lookup.append(sql` LIMIT 1`)
+  const { rows } = await read(lookup)
   return rows.length > 0
 }
 
 /**
  * Case-insensitive lookup of an ACTIVE topic by name (deleted/merged excluded), so the
  * availability conflict only links to a topic page that actually exists. Use
- * `topicNameExists` separately to detect names reserved by deleted/merged topics.
+ * `isTopicKeyReserved` separately to detect names reserved by deleted/merged topics.
  */
 export async function getTopicByName(
   name: string,

@@ -8,7 +8,7 @@ import createHttpError from 'http-errors'
 import { isSlug, isUUID, isUsername } from '@modules/utils'
 import { entityCacheBloomFilterEnabled } from '@services/entity-cache/backfill-bloom-filter'
 import { getTopicByAny } from '@services/topics/get'
-import { getTopicByName, topicNameExists, topicSlugExists } from '@services/topics/get-by-name'
+import { getTopicByName, isTopicKeyReserved } from '@services/topics/get-by-name'
 import { getCommunityBySlugOnly } from '@services/communities/get'
 import { getPostByAny, postSlugExists } from '@services/posts/get'
 import { getPublicUserByAny } from '@services/users/get'
@@ -76,7 +76,7 @@ export async function checkAvailability(
       const topic = await getTopicByAny(trimmed)
       if (topic) return { available: false, conflict: topicConflict(topic) }
       // Not active: idx_topics__slug is non-partial, so a deleted/merged topic still reserves it.
-      if (await topicSlugExists(trimmed)) return { available: false, conflict: null }
+      if (await isTopicKeyReserved('slug', trimmed)) return { available: false, conflict: null }
       return { available: true, conflict: null }
     }
     case 'topic-name': {
@@ -88,7 +88,7 @@ export async function checkAvailability(
       if (topic) return { available: false, conflict: topicConflict(topic) }
       // idx_topics__name is non-partial: a deleted/merged topic reserves the name but has no live
       // page, so report it taken without a (broken) link.
-      if (await topicNameExists(trimmed)) return { available: false, conflict: null }
+      if (await isTopicKeyReserved('name', trimmed)) return { available: false, conflict: null }
       return { available: true, conflict: null }
     }
     case 'community-slug': {
