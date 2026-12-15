@@ -25,19 +25,19 @@
   },
   "classifier-human-vote-comparison-classifier|0|classifierHumanVoteComparison:force_generic_plan|force_generic_plan": {
     "measured": 2027,
-    "reason": "Most execution buffers came from Index Scan topic_classifier_results__default"
+    "reason": "The comparison reads up to 1,001 decision batches to detect truncation and aggregates the selected results by probability bucket. Reducing the batch window changes the comparison."
   },
   "classifier-human-vote-comparison-community|0|classifierHumanVoteComparison:force_generic_plan|force_generic_plan": {
     "measured": 2030,
-    "reason": "Most execution buffers came from Index Scan topic_classifier_results__default"
+    "reason": "The comparison reads up to 1,001 decision batches to detect truncation and aggregates the selected results by probability bucket. Reducing the batch window changes the comparison."
   },
   "classifier-human-vote-comparison-post|0|classifierHumanVoteComparison:force_generic_plan|force_generic_plan": {
     "measured": 2027,
-    "reason": "Most execution buffers came from Index Scan topic_classifier_results__default"
+    "reason": "The comparison reads up to 1,001 decision batches to detect truncation and aggregates the selected results by probability bucket. Reducing the batch window changes the comparison."
   },
   "classifier-human-vote-comparison-rss-feed-item|0|classifierHumanVoteComparison:force_generic_plan|force_generic_plan": {
     "measured": 2032,
-    "reason": "Most execution buffers came from Index Scan topic_classifier_results__default"
+    "reason": "The comparison reads up to 1,001 decision batches to detect truncation and aggregates the selected results by probability bucket. Reducing the batch window changes the comparison."
   },
   "comment-descendants-partitioned-boundary-empty-expansion|1|getVisibleCommentDescendantIdsPage:frontier:force_custom_plan|force_custom_plan": {
     "measured": 5000,
@@ -57,11 +57,11 @@
   },
   "community-activity-digest-aggregation|0|aggregateCommunityActivityDigestBatch:force_custom_plan|force_custom_plan": {
     "measured": 1454,
-    "reason": "Most execution buffers came from Index Scan users"
+    "reason": "The digest totals membership changes and activity across every eligible community for each recipient in the time window. A community page would omit activity from the digest."
   },
   "community-activity-digest-aggregation|0|aggregateCommunityActivityDigestBatch:force_generic_plan|force_generic_plan": {
     "measured": 2414,
-    "reason": "Most execution buffers came from Index Only Scan users"
+    "reason": "The digest totals membership changes and activity across every eligible community for each recipient in the time window. A community page would omit activity from the digest."
   },
   "community-agent-prompt-slot-retained-root-cleanup|0|deleteUnreferencedRetainedIdentityPage:force_custom_plan|force_custom_plan": {
     "measured": 487,
@@ -485,11 +485,11 @@
   },
   "mv-top-hashtags-refresh|0|mv-top-hashtags-refresh:force_custom_plan|force_custom_plan": {
     "measured": 3117,
-    "reason": "Most execution buffers came from CTE Scan"
+    "reason": "The rolling 30-day refresh counts distinct content and contributors across posts and RSS and selects the most frequent spelling. The seed produces one qualifying hashtag. Limiting inputs would change totals, eligibility and casing."
   },
   "mv-top-hashtags-refresh|0|mv-top-hashtags-refresh:force_generic_plan|force_generic_plan": {
     "measured": 3117,
-    "reason": "Most execution buffers came from CTE Scan"
+    "reason": "The rolling 30-day refresh counts distinct content and contributors across posts and RSS and selects the most frequent spelling. The seed produces one qualifying hashtag. Limiting inputs would change totals, eligibility and casing."
   },
   "notification-post-recipient-population|0|insertPostNotificationBatch:force_generic_plan|force_generic_plan": {
     "measured": 146,
@@ -957,43 +957,43 @@
   },
   "profile-community-membership-counts-at-cap|0|countUserMemberCommunities:force_custom_plan|force_custom_plan": {
     "measured": 3029,
-    "reason": "Most execution buffers came from Index Scan communities"
+    "reason": "The viewer determines which memberships are visible. The seeded reads count 900 public memberships or probe 1,001 live memberships to distinguish a capped result."
   },
   "profile-community-membership-counts-at-cap|0|countUserMemberCommunities:force_generic_plan|force_generic_plan": {
     "measured": 3094,
-    "reason": "Most execution buffers came from Index Scan communities"
+    "reason": "The viewer determines which memberships are visible. The seeded reads count 900 public memberships or probe 1,001 live memberships to distinguish a capped result."
   },
   "profile-community-membership-counts-at-cap|1|countUserMemberCommunities:force_custom_plan|force_custom_plan": {
     "measured": 3388,
-    "reason": "Most execution buffers came from Index Scan communities"
+    "reason": "The viewer determines which memberships are visible. The seeded reads count 900 public memberships or probe 1,001 live memberships to distinguish a capped result."
   },
   "profile-community-membership-counts-at-cap|1|countUserMemberCommunities:force_generic_plan|force_generic_plan": {
     "measured": 3393,
-    "reason": "Most execution buffers came from Index Scan communities"
+    "reason": "The viewer determines which memberships are visible. The seeded reads count 900 public memberships or probe 1,001 live memberships to distinguish a capped result."
   },
   "profile-post-type-counts|0|getUserPostTypeFacetsReview:force_custom_plan|force_custom_plan": {
     "measured": 3144,
-    "reason": "Most execution buffers came from Index Scan users"
+    "reason": "Each type needs 1,001 eligible posts to prove that its count exceeds the profile cap. The count includes publication and thread visibility checks and returns one row."
   },
   "profile-post-type-counts|0|getUserPostTypeFacetsReview:force_generic_plan|force_generic_plan": {
     "measured": 3144,
-    "reason": "Most execution buffers came from Index Scan users"
+    "reason": "Each type needs 1,001 eligible posts to prove that its count exceeds the profile cap. The count includes publication and thread visibility checks and returns one row."
   },
   "profile-post-type-counts|1|getUserPostTypeFacetsDiscussion:force_custom_plan|force_custom_plan": {
     "measured": 3048,
-    "reason": "Most execution buffers came from Index Scan users"
+    "reason": "Each type needs 1,001 eligible posts to prove that its count exceeds the profile cap. The count includes publication and thread visibility checks and returns one row."
   },
   "profile-post-type-counts|1|getUserPostTypeFacetsDiscussion:force_generic_plan|force_generic_plan": {
     "measured": 3048,
-    "reason": "Most execution buffers came from Index Scan users"
+    "reason": "Each type needs 1,001 eligible posts to prove that its count exceeds the profile cap. The count includes publication and thread visibility checks and returns one row."
   },
   "profile-post-type-counts|2|getUserPostTypeFacetsComment:force_custom_plan|force_custom_plan": {
     "measured": 10060,
-    "reason": "Most execution buffers came from Index Scan posts__default"
+    "reason": "Each type needs 1,001 eligible posts to prove that its count exceeds the profile cap. The count includes publication and thread visibility checks and returns one row."
   },
   "profile-post-type-counts|2|getUserPostTypeFacetsComment:force_generic_plan|force_generic_plan": {
     "measured": 10060,
-    "reason": "Most execution buffers came from Index Scan posts__default"
+    "reason": "Each type needs 1,001 eligible posts to prove that its count exceeds the profile cap. The count includes publication and thread visibility checks and returns one row."
   },
   "publication-alias-unlink-hashtag-finalize-guard|0|finalizeTopicAliasUnlink preserveHashtag:force_generic_plan|force_generic_plan": {
     "measured": 149,
@@ -1001,19 +1001,19 @@
   },
   "recent-automod-actions-at-cap|1|searchRecentAutomodActions:stats:force_custom_plan|force_custom_plan": {
     "measured": 5267,
-    "reason": "Most execution buffers came from CTE Scan"
+    "reason": "The statistics row combines all matching actions in the requested window with historical false positives. Applying the result page limit would understate the filtered totals."
   },
   "recent-automod-actions-at-cap|1|searchRecentAutomodActions:stats:force_generic_plan|force_generic_plan": {
     "measured": 10345,
-    "reason": "Most execution buffers came from CTE Scan"
+    "reason": "The statistics row combines all matching actions in the requested window with historical false positives. Applying the result page limit would understate the filtered totals."
   },
   "recent-automod-actions-at-cap|3|searchRecentAutomodActions:stats:force_custom_plan|force_custom_plan": {
     "measured": 5267,
-    "reason": "Most execution buffers came from CTE Scan"
+    "reason": "The statistics row combines all matching actions in the requested window with historical false positives. Applying the result page limit would understate the filtered totals."
   },
   "recent-automod-actions-at-cap|3|searchRecentAutomodActions:stats:force_generic_plan|force_generic_plan": {
     "measured": 10345,
-    "reason": "Most execution buffers came from CTE Scan"
+    "reason": "The statistics row combines all matching actions in the requested window with historical false positives. Applying the result page limit would understate the filtered totals."
   },
   "recommended-rss-feeds-heavy-friends-topics-cursor|0|getRecommendedRssFeeds:force_custom_plan|force_custom_plan": {
     "measured": 193,
@@ -1517,11 +1517,11 @@
   },
   "topic-metrics-batch|0|getTopicMetricsByAnyBatch:force_custom_plan|force_custom_plan": {
     "measured": 939,
-    "reason": "Most execution buffers came from Index Scan rss_feed_items_default"
+    "reason": "The seeded batch returns 100 topic summaries with separate capped counts by content type. Each count needs its own extra eligible row to establish the cap flag."
   },
   "topic-metrics-batch|0|getTopicMetricsByAnyBatch:force_generic_plan|force_generic_plan": {
     "measured": 939,
-    "reason": "Most execution buffers came from Index Scan rss_feed_items_default"
+    "reason": "The seeded batch returns 100 topic summaries with separate capped counts by content type. Each count needs its own extra eligible row to establish the cap flag."
   },
   "topic-rating-stats-large|2|calculateTopicRatingStats:force_custom_plan|force_custom_plan": {
     "measured": 123608,
@@ -1577,35 +1577,35 @@
   },
   "topic-viewer-counts-many-aliases|0|getTopicViewerCounts:force_custom_plan|force_custom_plan": {
     "measured": 15020,
-    "reason": "Most execution buffers came from CTE Scan"
+    "reason": "The viewer summary checks alias inputs for visible posts and reports when the input cap is reached. Stopping early would change both the discussion count and its cap flag."
   },
   "topic-viewer-counts-many-aliases|0|getTopicViewerCounts:force_generic_plan|force_generic_plan": {
     "measured": 15020,
-    "reason": "Most execution buffers came from CTE Scan"
+    "reason": "The viewer summary checks alias inputs for visible posts and reports when the input cap is reached. Stopping early would change both the discussion count and its cap flag."
   },
   "user-profile-metrics|3|getUserPostTypeFacetsDiscussion:force_custom_plan|force_custom_plan": {
     "measured": 3114,
-    "reason": "Most execution buffers came from Index Scan users"
+    "reason": "Each profile count probes up to one more than the cap to distinguish an exact total from a capped one. Reducing the probe would change the reported value or cap flag."
   },
   "user-profile-metrics|3|getUserPostTypeFacetsDiscussion:force_generic_plan|force_generic_plan": {
     "measured": 3114,
-    "reason": "Most execution buffers came from Index Scan users"
+    "reason": "Each profile count probes up to one more than the cap to distinguish an exact total from a capped one. Reducing the probe would change the reported value or cap flag."
   },
   "user-profile-metrics|4|getUserPostTypeFacetsComment:force_custom_plan|force_custom_plan": {
     "measured": 292,
-    "reason": "Most execution buffers came from Index Scan posts__default"
+    "reason": "Each profile count probes up to one more than the cap to distinguish an exact total from a capped one. Reducing the probe would change the reported value or cap flag."
   },
   "user-profile-metrics|4|getUserPostTypeFacetsComment:force_generic_plan|force_generic_plan": {
     "measured": 292,
-    "reason": "Most execution buffers came from Index Scan posts__default"
+    "reason": "Each profile count probes up to one more than the cap to distinguish an exact total from a capped one. Reducing the probe would change the reported value or cap flag."
   },
   "user-profile-metrics|7|getPrivateCounts:force_custom_plan|force_custom_plan": {
     "measured": 3084,
-    "reason": "Most execution buffers came from Index Only Scan posts__default"
+    "reason": "Each profile count probes up to one more than the cap to distinguish an exact total from a capped one. Reducing the probe would change the reported value or cap flag."
   },
   "user-profile-metrics|7|getPrivateCounts:force_generic_plan|force_generic_plan": {
     "measured": 3084,
-    "reason": "Most execution buffers came from Index Only Scan posts__default"
+    "reason": "Each profile count probes up to one more than the cap to distinguish an exact total from a capped one. Reducing the probe would change the reported value or cap flag."
   },
   "vote-score-post-feed-hot-after|0|getPostFeedIds:force_custom_plan|force_custom_plan": {
     "measured": 1415,
