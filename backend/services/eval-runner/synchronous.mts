@@ -1,4 +1,4 @@
-import { runPlatformDecision } from './platform-decision.mts'
+import { runPlatformDecision, type PlatformDecisionDependencies } from './platform-decision.mts'
 import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 import { createJsonProvider, type JsonBatchResult } from '@modules/model-providers'
 import { claimPersonalCall, evalKeyProvider } from '@services/evals/provider-keys'
@@ -14,11 +14,9 @@ import { checkpointImmediateStep } from './history.mts'
 import { reportFailure } from './failures.mts'
 import { armGrades, countGrade, decided, type planRequests } from './rounds.mts'
 
-export type DecisionDependencies = {
-  decisionFetch?: import('@modules/structured-decisions').StructuredDecisionFetch
+export type DecisionDependencies = PlatformDecisionDependencies & {
   personalGenerate?: typeof import('@modules/model-providers').generateJson<unknown>
   recordUsage?: UsageWriter
-  decide?: typeof runEvalDecision
   checkCap?: typeof assertDailySpendCapNotBreached
 }
 
