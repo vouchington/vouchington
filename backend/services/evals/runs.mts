@@ -67,7 +67,12 @@ export async function recordEvalRun(
   const saved = rows[0]!
   const { rowCount } = await query(
     `/* recordEvalObservations */
-       WITH arms AS (
+       WITH frozen AS (
+         INSERT INTO eval_run_cases (eval_run_id, eval_set_id, classifier_id, eval_case_id, expected_labels)
+         SELECT $1, $2, $3, c.id, plan.expected_labels
+         FROM jsonb_to_recordset($6) AS plan(id uuid, expected_labels text[])
+         JOIN eval_cases c ON c.eval_set_id = $2 AND c.id = plan.id
+       ), arms AS (
          INSERT INTO eval_run_arms (eval_run_id, eval_set_id, classifier_id, prompt_version_id,
            provider, model, provider_batch_ids, is_production_equivalent, effective_bounds)
          SELECT $1, $2, $3, prompt_version_id, provider, model, provider_batch_ids, is_production_equivalent, effective_bounds
@@ -84,13 +89,14 @@ export async function recordEvalRun(
          grader_detail jsonb, cost_microunits bigint, error_kind eval_error_kinds)
        JOIN arms USING (prompt_version_id)
        JOIN eval_cases c ON c.eval_set_id = $2 AND c.id = a.eval_case_id
-       WHERE $6::boolean OR c.source_visibility IN ('public', 'custom')`,
+       WHERE $7::boolean OR c.source_visibility IN ('public', 'custom')`,
     [
       saved.id,
       run.eval_set_id,
       set.classifier_id,
       JSON.stringify(run.arms),
       JSON.stringify(attempts),
+      JSON.stringify(run.planned_cases),
       run.byo_key_id === null,
     ],
   )

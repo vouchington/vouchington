@@ -70,6 +70,28 @@ COMMENT ON COLUMN eval_runs.judge_prompt_version_id IS 'Versioned rubric judge p
 COMMENT ON COLUMN eval_runs.judge_provider IS 'Pinned provider that served the judge prompt, if any.';
 COMMENT ON COLUMN eval_runs.judge_model IS 'Pinned model resolved from the judge prompt version, if any.';
 
+CREATE TABLE eval_run_cases (
+  eval_run_id uuid NOT NULL,
+  eval_set_id uuid NOT NULL,
+  classifier_id uuid NOT NULL,
+  eval_case_id uuid NOT NULL,
+  expected_labels text[] NOT NULL,
+  CONSTRAINT pk_eval_run_cases PRIMARY KEY (eval_run_id, eval_case_id),
+  CONSTRAINT fk_eval_run_cases__run FOREIGN KEY (eval_run_id, eval_set_id, classifier_id)
+    REFERENCES eval_runs (id, eval_set_id, classifier_id) ON DELETE CASCADE,
+  CONSTRAINT fk_eval_run_cases__case FOREIGN KEY (eval_set_id, eval_case_id)
+    REFERENCES eval_cases (eval_set_id, id) ON DELETE CASCADE
+);
+CREATE INDEX idx_eval_run_cases__case ON eval_run_cases (eval_set_id, eval_case_id);
+CREATE TRIGGER trigger_eval_run_cases_immutable BEFORE UPDATE ON eval_run_cases
+  FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
+COMMENT ON TABLE eval_run_cases IS 'Admission labels for scoring and calibration. Eval history pruning or case removal deletes the snapshot.';
+COMMENT ON COLUMN eval_run_cases.eval_run_id IS 'Terminal run that owns the snapshot.';
+COMMENT ON COLUMN eval_run_cases.eval_set_id IS 'Shared scope of the case and run.';
+COMMENT ON COLUMN eval_run_cases.classifier_id IS 'Classifier in the run scope.';
+COMMENT ON COLUMN eval_run_cases.eval_case_id IS 'Case selected at admission.';
+COMMENT ON COLUMN eval_run_cases.expected_labels IS 'Expected labels at admission, including an empty array for a negative case.';
+
 CREATE TABLE eval_run_arms (
   id UUID DEFAULT uuidv7() CONSTRAINT pk_eval_run_arms PRIMARY KEY,
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,

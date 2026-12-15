@@ -47,7 +47,7 @@ export type Attempt = {
 export type Run = {
   eval_set_id: string
   is_complete_suite: boolean
-  planned_cases: PlannedCase[]
+  planned_cases: (PlannedCase & { expected_labels: string[] })[]
   attempts_per_arm: number
   status: 'completed' | 'failed' | 'cancelled'
   byo_key_id: string | null
@@ -61,6 +61,7 @@ export type Run = {
 
 export type HistoryRow = Omit<
   Run,
+  | 'planned_cases'
   | 'agent_cost_microunits'
   | 'judge_cost_microunits'
   | 'judge_prompt_version_id'
@@ -68,6 +69,7 @@ export type HistoryRow = Omit<
   | 'judge_model'
 > & {
   id: string
+  planned_cases: PlannedCase[]
   created_at: Date
   community_id: string | null
   requested_by_id: string | null

@@ -4,6 +4,7 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
 import { createEvalPrompt } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
+import { updateEvalCaseExpectedLabels } from './case-labels.mts'
 import { addEvalCase } from './cases.mts'
 import { createEvalSet } from './sets.mts'
 import { evalConfig } from './config.mts'
@@ -83,7 +84,12 @@ describe('eval run results threshold curves', () => {
       {
         eval_set_id: evalSetId,
         is_complete_suite: true,
-        planned_cases: caseIds.map(id => ({ id, priority: 'high', required: true })),
+        planned_cases: caseIds.map((id, i) => ({
+          id,
+          expected_labels: specs[i]!.expectedLabels,
+          priority: 'high',
+          required: true,
+        })),
         attempts_per_arm: 1,
         status: 'completed',
         byo_key_id: null,
@@ -112,6 +118,7 @@ describe('eval run results threshold curves', () => {
       })),
     )
 
+    await updateEvalCaseExpectedLabels(admin.id, evalSetId, caseIds[0]!, ['story:s2'])
     const balanced = await evalRunThresholds(admin.id, evalSetId, runId, promptVersionId)
     expect(balanced.upper).toEqual([])
     expect(balanced.lower.map(p => p.threshold)).toEqual([0.95, 0.9, 0.8])

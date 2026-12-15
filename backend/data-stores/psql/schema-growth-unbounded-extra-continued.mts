@@ -22,6 +22,7 @@ export const EXTRA_UNBOUNDED_TABLES_CONTINUED = [
   // Retention bounds each set's history. Arms and attempts expire with the run.
   'eval_jobs',
   'eval_runs',
+  'eval_run_cases',
   'eval_run_arms',
   'eval_attempts',
   'post_classifier_local_outcomes',

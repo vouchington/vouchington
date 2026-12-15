@@ -97,7 +97,7 @@ function makeFakeJob(pendingJudge: NonNullable<EvalJob['progress']['pendingJudge
       completeSuite: false,
       keyId: null,
       pilot: false,
-      plannedCases: [{ id: caseId, priority: 'medium', required: false }],
+      plannedCases: [{ id: caseId, expected_labels: [], priority: 'medium', required: false }],
       attempts: [],
       pendingJudge,
     },

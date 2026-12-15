@@ -32,10 +32,11 @@ export async function readRevisionPilot(
  SELECT pilot.status, CASE WHEN c.id IS NOT NULL THEN jsonb_build_object(
    'prompt_version_id',arm.prompt_version_id,'is_production_equivalent',arm.is_production_equivalent,
    'eval_case_id',c.id,'passed',a.has_passed,'candidate_scores',a.candidate_scores,
-   'expected_labels',c.expected_labels) END AS observation
+   'expected_labels',frozen.expected_labels) END AS observation
  FROM pilot
  LEFT JOIN eval_run_arms arm ON arm.eval_run_id=pilot.run_id AND arm.eval_set_id=$2
  LEFT JOIN eval_attempts a ON a.eval_run_arm_id=arm.id AND a.eval_set_id=$2
+ LEFT JOIN eval_run_cases frozen ON frozen.eval_run_id = pilot.run_id AND frozen.eval_case_id = a.eval_case_id
  LEFT JOIN eval_cases c ON c.id=a.eval_case_id AND c.eval_set_id=$2 AND c.is_revision_case
  LIMIT 1`,
     [pilotId, setId, communityId],

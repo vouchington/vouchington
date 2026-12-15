@@ -19,7 +19,6 @@ export async function loadCases(job: EvalJob) {
   return rows.map(row => ({
     ...row,
     ...targets.get(row.id)!,
-    expected_labels: job.progress.expectedLabels?.[row.id] ?? row.expected_labels,
   }))
 }
 

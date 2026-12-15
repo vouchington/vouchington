@@ -45,7 +45,12 @@ function completedRun(
     {
       eval_set_id: evalSetId,
       is_complete_suite: true,
-      planned_cases: caseIds.map(id => ({ id, priority: 'high', required: true })),
+      planned_cases: caseIds.map(id => ({
+        id,
+        expected_labels: ['yes'],
+        priority: 'high',
+        required: true,
+      })),
       attempts_per_arm: 1,
       status: 'completed',
       byo_key_id: null,
