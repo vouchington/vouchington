@@ -20,6 +20,10 @@ import { MODERATION_LIFECYCLE_UUID_COLUMNS_WITHOUT_KEYS } from './moderation-lif
 export const ALLOWED_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
   ['eval_runs.job_id', 'The submission ID outlives the consumed job and never authorizes access.'],
   [
+    'eval_jobs.byo_key_id',
+    'Admission snapshot survives key replacement and revocation. Provider calls independently verify the active key and owner.',
+  ],
+  [
     'eval_runs.byo_key_id',
     'Historical billing attribution survives key deletion and never authorizes provider access.',
   ],
