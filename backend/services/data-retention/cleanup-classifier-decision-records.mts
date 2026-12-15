@@ -1,11 +1,9 @@
-import { sweepClassifierDefaultChildren } from './cleanup-classifier-default-children.mts'
+import type { PageResult } from './classifier-sweep-types.mts'
+import { runClassifierSweep } from './run-classifier-sweep.mts'
 import {
   deleteOldClassifierBatches,
   deleteOldClassifierCalls,
 } from './cleanup-classifier-decisions.mts'
-import { sweepClassifierPages } from './cleanup-classifier-pages.mts'
-
-type CleanupCount = { deleted: number; hasMore: boolean; scanned: number }
 
 /** Clear expired DEFAULT results, then snapshots and parents in FK order. */
 export async function cleanupClassifierDecisionRecords(
@@ -16,73 +14,47 @@ export async function cleanupClassifierDecisionRecords(
   activeSweeps?: readonly string[],
   topicResultBatchIds?: readonly string[],
 ): Promise<{
-  topicResults: CleanupCount
-  storyResults: CleanupCount
-  communityPromptResults: CleanupCount
-  decisionCandidates: CleanupCount
-  calls: CleanupCount
-  batches: CleanupCount
+  topicResults: PageResult
+  storyResults: PageResult
+  communityPromptResults: PageResult
+  decisionCandidates: PageResult
+  calls: PageResult
+  batches: PageResult
 }> {
+  const limits = { cutoffId, lowerBoundId, batchSize, maxBatches }
   const active = (sweep: string) => activeSweeps === undefined || activeSweeps.includes(sweep)
   const skip = { scanned: 0, deleted: 0, hasMore: false }
   const [topicResults, storyResults, communityPromptResults] = await Promise.all([
     active('topicResults')
-      ? sweepClassifierDefaultChildren(
-          'topic_results',
-          cutoffId,
-          lowerBoundId,
-          batchSize,
-          maxBatches,
-          topicResultBatchIds,
-        )
+      ? runClassifierSweep(limits, {
+          kind: 'default',
+          sweep: 'topic_results',
+          batchIds: topicResultBatchIds,
+        })
       : skip,
     active('storyResults')
-      ? sweepClassifierDefaultChildren(
-          'story_results',
-          cutoffId,
-          lowerBoundId,
-          batchSize,
-          maxBatches,
-        )
+      ? runClassifierSweep(limits, { kind: 'default', sweep: 'story_results' })
       : skip,
     active('communityPromptResults')
-      ? sweepClassifierDefaultChildren(
-          'community_prompt_results',
-          cutoffId,
-          lowerBoundId,
-          batchSize,
-          maxBatches,
-        )
+      ? runClassifierSweep(limits, { kind: 'default', sweep: 'community_prompt_results' })
       : skip,
   ])
   const decisionCandidates = active('decisionCandidates')
-    ? await sweepClassifierDefaultChildren(
-        'decision_candidates',
-        cutoffId,
-        lowerBoundId,
-        batchSize,
-        maxBatches,
-      )
+    ? await runClassifierSweep(limits, { kind: 'default', sweep: 'decision_candidates' })
     : skip
   const calls = active('calls')
-    ? await sweepClassifierPages(
-        'calls',
-        cutoffId,
-        lowerBoundId,
-        batchSize,
-        maxBatches,
-        deleteOldClassifierCalls,
-      )
+    ? await runClassifierSweep(limits, {
+        kind: 'records',
+        sweep: 'calls',
+        deletePage: deleteOldClassifierCalls,
+      })
     : skip
   const batches = active('batches')
-    ? await sweepClassifierPages(
-        'batches',
-        cutoffId,
-        lowerBoundId,
-        batchSize,
-        maxBatches,
-        deleteOldClassifierBatches,
-      )
+    ? await runClassifierSweep(limits, {
+        kind: 'records',
+        sweep: 'batches',
+        deletePage: deleteOldClassifierBatches,
+      })
     : skip
   return { topicResults, storyResults, communityPromptResults, decisionCandidates, calls, batches }
 }

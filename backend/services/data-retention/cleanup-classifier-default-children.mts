@@ -1,11 +1,10 @@
-/* oxlint-disable no-await-in-loop -- each bounded page commits its cursor with its child deletes. */
 import {
   assertWhitelistedSqlIdentifier,
   beginTransaction,
   type OwnedTransaction,
 } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { assertPositiveInteger } from './normalize-positive-integer.mts'
+import type { PageResult } from './classifier-sweep-types.mts'
 
 const TABLES = {
   topic_results: 'topic_classifier_results__default',
@@ -16,40 +15,8 @@ const TABLES = {
 
 export type ClassifierDefaultChildSweep = keyof typeof TABLES
 type ChildRow = { batch_id: string; child_id: string }
-type PageResult = { scanned: number; deleted: number; hasMore: boolean }
 
-/** DEFAULT rows have no range to drop; walk raw composite keys before checking live-run safety. */
-export async function sweepClassifierDefaultChildren(
-  sweep: ClassifierDefaultChildSweep,
-  cutoffId: string,
-  lowerBoundId: string,
-  batchSize: number,
-  maxBatches: number,
-  batchIds?: readonly string[],
-): Promise<PageResult> {
-  assertPositiveInteger(batchSize, 'batchSize')
-  assertPositiveInteger(maxBatches, 'maxBatches')
-  let scanned = 0
-  let deleted = 0
-  let hasMore = false
-  for (let batch = 0; batch < maxBatches; batch++) {
-    // no-mistakes-disable-next-line query-reached-per-item: each capped keyset page deletes at most batchSize physical DEFAULT rows and commits its cursor before the next page.
-    const page = await sweepClassifierDefaultChildPage(
-      sweep,
-      cutoffId,
-      lowerBoundId,
-      batchSize,
-      batchIds,
-    )
-    scanned += page.scanned
-    deleted += page.deleted
-    hasMore = page.hasMore
-    if (!hasMore) break
-  }
-  return { scanned, deleted, hasMore }
-}
-
-async function sweepClassifierDefaultChildPage(
+export async function sweepClassifierDefaultChildPage(
   sweep: ClassifierDefaultChildSweep,
   cutoffId: string,
   lowerBoundId: string,

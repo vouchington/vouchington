@@ -1,15 +1,13 @@
+import type { PageResult } from './classifier-sweep-types.mts'
+import { runClassifierSweep } from './run-classifier-sweep.mts'
 import type { OwnedTransaction } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import sql from 'sql-template-strings'
 import { getRetentionCutoffDate } from './cleanup-options.mts'
-import { sweepClassifierChildren } from './cleanup-classifier-children.mts'
 import { cleanupClassifierDecisionRecords } from './cleanup-classifier-decision-records.mts'
 import { deleteOldClassifierRuns } from './cleanup-classifier-runs.mts'
 import { deleteDeletedSubjectClassifierRequests } from './cleanup-classifier-requests.mts'
-import { sweepClassifierPages } from './cleanup-classifier-pages.mts'
-import { sweepClassifierVersionedIdentities } from './cleanup-classifier-identity-versions.mts'
 
-type CleanupCount = { deleted: number; hasMore: boolean; scanned: number }
 type ClassifierCleanupOptions = {
   retentionDays: number
   batchSize: number
@@ -23,20 +21,20 @@ type ClassifierCleanupOptions = {
 }
 
 export type ClassifierCleanupResult = {
-  runCandidates: CleanupCount
-  agentTopics: CleanupCount
-  localOutcomes: CleanupCount
-  runs: CleanupCount
-  topicResults: CleanupCount
-  storyResults: CleanupCount
-  communityPromptResults: CleanupCount
-  decisionCandidates: CleanupCount
-  calls: CleanupCount
-  batches: CleanupCount
-  requests: CleanupCount
-  deletedSubjectIdentities: CleanupCount
-  versionedIdentities: CleanupCount
-  identities: CleanupCount
+  runCandidates: PageResult
+  agentTopics: PageResult
+  localOutcomes: PageResult
+  runs: PageResult
+  topicResults: PageResult
+  storyResults: PageResult
+  communityPromptResults: PageResult
+  decisionCandidates: PageResult
+  calls: PageResult
+  batches: PageResult
+  requests: PageResult
+  deletedSubjectIdentities: PageResult
+  versionedIdentities: PageResult
+  identities: PageResult
 }
 
 /**
@@ -54,30 +52,28 @@ export async function cleanupClassifierRecords(
   const cutoffId = getMinUuidv7ForDate(getRetentionCutoffDate(options.retentionDays, options.now))
   const lowerBoundId = getMinUuidv7ForDate(options.lowerBoundDate ?? new Date(0))
   const { batchSize, maxBatches } = options
+  const limits = { cutoffId, lowerBoundId, batchSize, maxBatches }
   const active = (sweep: keyof ClassifierCleanupResult) =>
     options.activeSweeps === undefined || options.activeSweeps.includes(sweep)
   const skip = { scanned: 0, deleted: 0, hasMore: false }
   const [runCandidates, agentTopics, localOutcomes] = await Promise.all([
     active('runCandidates')
-      ? sweepClassifierChildren('run_candidates', cutoffId, lowerBoundId, batchSize, maxBatches)
+      ? runClassifierSweep(limits, { kind: 'children', sweep: 'run_candidates' })
       : skip,
     active('agentTopics')
-      ? sweepClassifierChildren('agent_topics', cutoffId, lowerBoundId, batchSize, maxBatches)
+      ? runClassifierSweep(limits, { kind: 'children', sweep: 'agent_topics' })
       : skip,
     active('localOutcomes')
-      ? sweepClassifierChildren('local_outcomes', cutoffId, lowerBoundId, batchSize, maxBatches)
+      ? runClassifierSweep(limits, { kind: 'children', sweep: 'local_outcomes' })
       : skip,
   ])
   const runs = active('runs')
-    ? await sweepClassifierPages(
-        'runs',
-        cutoffId,
-        lowerBoundId,
-        batchSize,
-        maxBatches,
-        deleteOldClassifierRuns,
-        options.runIds,
-      )
+    ? await runClassifierSweep(limits, {
+        kind: 'records',
+        sweep: 'runs',
+        deletePage: deleteOldClassifierRuns,
+        recordIds: options.runIds,
+      })
     : skip
   const decisions = await cleanupClassifierDecisionRecords(
     cutoffId,
@@ -88,32 +84,30 @@ export async function cleanupClassifierRecords(
     options.topicResultBatchIds,
   )
   const requests = active('requests')
-    ? await sweepClassifierPages(
-        'requests',
-        getMinUuidv7ForDate(options.now ?? new Date()),
-        lowerBoundId,
-        batchSize,
-        maxBatches,
-        deleteDeletedSubjectClassifierRequests,
-        options.requestIds,
+    ? await runClassifierSweep(
+        { ...limits, cutoffId: getMinUuidv7ForDate(options.now ?? new Date()) },
+        {
+          kind: 'records',
+          sweep: 'requests',
+          deletePage: deleteDeletedSubjectClassifierRequests,
+          recordIds: options.requestIds,
+        },
       )
     : skip
   const deletedSubjects = active('deletedSubjectIdentities')
-    ? await sweepClassifierPages(
-        'identities',
-        getMinUuidv7ForDate(options.now ?? new Date()),
-        lowerBoundId,
-        batchSize,
-        maxBatches,
-        deleteDeletedSubjectClassifierIdentities,
+    ? await runClassifierSweep(
+        { ...limits, cutoffId: getMinUuidv7ForDate(options.now ?? new Date()) },
+        {
+          kind: 'records',
+          sweep: 'identities',
+          deletePage: deleteDeletedSubjectClassifierIdentities,
+        },
       )
     : skip
   const oldVersions = active('versionedIdentities')
-    ? await sweepClassifierVersionedIdentities(
-        getMinUuidv7ForDate(options.now ?? new Date()),
-        lowerBoundId,
-        batchSize,
-        maxBatches,
+    ? await runClassifierSweep(
+        { ...limits, cutoffId: getMinUuidv7ForDate(options.now ?? new Date()) },
+        { kind: 'versions' },
       )
     : skip
   const identities = {

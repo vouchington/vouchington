@@ -1,37 +1,11 @@
-/* oxlint-disable no-await-in-loop -- each bounded page checkpoints its own dependent transaction. */
 import { beginTransaction, type OwnedTransaction } from '@data-stores/psql'
 import sql, { type SQLStatement } from 'sql-template-strings'
-import { assertPositiveInteger } from './normalize-positive-integer.mts'
+import type { PageResult } from './classifier-sweep-types.mts'
 
-type ChildSweep = 'run_candidates' | 'agent_topics' | 'local_outcomes'
+export type ChildSweep = 'run_candidates' | 'agent_topics' | 'local_outcomes'
 type ChildRow = { run_id: string; ordinal?: number; topic_id?: string }
-type PageResult = { scanned: number; deleted: number; hasMore: boolean }
 
-/** Walk raw child keys before checking terminal state, so blocked old runs cannot starve cleanup. */
-export async function sweepClassifierChildren(
-  sweep: ChildSweep,
-  cutoffId: string,
-  lowerBoundId: string,
-  batchSize: number,
-  maxBatches: number,
-): Promise<PageResult> {
-  assertPositiveInteger(batchSize, 'batchSize')
-  assertPositiveInteger(maxBatches, 'maxBatches')
-  let scanned = 0
-  let deleted = 0
-  let hasMore = false
-  for (let batch = 0; batch < maxBatches; batch++) {
-    // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches transactions each read batchSize+1 raw keys, delete one selected page, then persist its composite cursor; blocked runs require advancing over raw keys, so the canonical deleted-count helper cannot express this loop.
-    const page = await sweepClassifierChildPage(sweep, cutoffId, lowerBoundId, batchSize)
-    scanned += page.scanned
-    deleted += page.deleted
-    hasMore = page.hasMore
-    if (!hasMore) break
-  }
-  return { scanned, deleted, hasMore }
-}
-
-async function sweepClassifierChildPage(
+export async function sweepClassifierChildPage(
   sweep: ChildSweep,
   cutoffId: string,
   lowerBoundId: string,

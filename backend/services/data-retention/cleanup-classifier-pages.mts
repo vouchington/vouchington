@@ -1,11 +1,10 @@
-/* oxlint-disable no-await-in-loop -- each bounded page checkpoints its own dependent transaction. */
 import {
   assertWhitelistedSqlIdentifier,
   beginTransaction,
   type OwnedTransaction,
 } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { assertPositiveInteger } from './normalize-positive-integer.mts'
+import type { PageResult } from './classifier-sweep-types.mts'
 
 const SWEEP_TABLES = {
   runs: 'classifier_runs',
@@ -15,43 +14,9 @@ const SWEEP_TABLES = {
   requests: 'classifier_run_requests',
 } as const
 
-type Sweep = keyof typeof SWEEP_TABLES
-type PageResult = { scanned: number; deleted: number; hasMore: boolean }
+export type Sweep = keyof typeof SWEEP_TABLES
 
-/** A raw UUIDv7 page precedes the eligibility check, and its cursor survives blocked old rows. */
-export async function sweepClassifierPages(
-  sweep: Sweep,
-  cutoffId: string,
-  lowerBoundId: string,
-  batchSize: number,
-  maxBatches: number,
-  deletePage: (query: OwnedTransaction, ids: readonly string[]) => Promise<number>,
-  recordIds?: readonly string[],
-): Promise<PageResult> {
-  assertPositiveInteger(batchSize, 'batchSize')
-  assertPositiveInteger(maxBatches, 'maxBatches')
-  let scanned = 0
-  let deleted = 0
-  let hasMore = false
-  for (let batch = 0; batch < maxBatches; batch++) {
-    // no-mistakes-disable-next-line query-reached-per-item: at most maxBatches transactions each read batchSize+1 raw UUIDv7 keys, delete one selected page, and persist a fixed-end cursor; blocked old batches require advancing over raw keys, so the canonical deleted-count helper cannot express this loop.
-    const page = await sweepClassifierPage(
-      sweep,
-      cutoffId,
-      lowerBoundId,
-      batchSize,
-      deletePage,
-      recordIds,
-    )
-    scanned += page.scanned
-    deleted += page.deleted
-    hasMore = page.hasMore
-    if (!hasMore) break
-  }
-  return { scanned, deleted, hasMore }
-}
-
-async function sweepClassifierPage(
+export async function sweepClassifierPage(
   sweep: Sweep,
   cutoffId: string,
   lowerBoundId: string,
