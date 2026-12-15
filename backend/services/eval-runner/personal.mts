@@ -19,7 +19,9 @@ import { requestEvalRun } from '@services/evals/admission'
 export function storeCredential(currentUserId: string, provider: PersonalProvider, key: string) {
   return savePersonalKey(currentUserId, provider, key, (name, value) =>
     validatePersonalCredential(
-      name === 'openrouter' ? { provider: name } : { provider: name, model: personalModels[name] },
+      name === 'openrouter'
+        ? { provider: name }
+        : { provider: name, model: name === 'gemini' ? 'gemini-decision-1' : personalModels[name] },
       value,
     ),
   )

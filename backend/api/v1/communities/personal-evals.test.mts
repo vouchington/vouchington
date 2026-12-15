@@ -248,10 +248,10 @@ describe('personal eval controls', () => {
       .get('https://generativelanguage.googleapis.com')
       .intercept({
         method: 'GET',
-        path: '/v1beta/models/gemini-3.5-flash',
+        path: '/v1beta/models/gemini-decision-1',
         headers: { 'x-goog-api-key': key },
       })
-      .reply(200, { name: 'gemini-3.5-flash' })
+      .reply(200, { name: 'gemini-decision-1' })
     const saved = await fixture.run(async () =>
       request.put(path).send({ provider: 'gemini', api_key: key }).expect(200),
     )
@@ -273,7 +273,7 @@ describe('personal eval controls', () => {
     expect(queued.body.sets[0].source_visibilities).toEqual(['custom'])
     expect(queued.body.sets[0].preview).toContain('Mentions dogs')
     expect(queued.body.runs).toMatchObject([
-      { id: run.body.id, status: 'queued', model: 'gemini-3.5-flash' },
+      { id: run.body.id, status: 'queued', model: 'gemini-decision-1' },
     ])
     // A newer submission fills the history window before the older one publishes.
     const newer = await request
@@ -281,7 +281,7 @@ describe('personal eval controls', () => {
       .send({ set_id: suite.body.id, key_id: saved.body.key.id })
       .expect(200)
     const deps = {
-      personalGenerate: async () => {
+      decisionFetch: async () => {
         throw new Error('unavailable')
       },
     }
