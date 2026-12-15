@@ -67,7 +67,7 @@ async function createStoryPostSuite() {
   })
   const caseId = await addEvalCaseWithStoryPost(admin.id, {
     evalSetId,
-    source: { kind: 'custom', title: 'City Grid Plan', body: '2026-10-01T12:00:00Z' },
+    source: { kind: 'custom', title: 'City Grid Plan', publishedAt: '2026-10-01T12:00:00Z' },
     expectedLabels: [],
     candidates: [
       {
@@ -122,7 +122,7 @@ describe('story_post eval cases and pilot judge runs', () => {
     await expect(
       addEvalCaseWithStoryPost(admin.id, {
         evalSetId,
-        source: { kind: 'custom', title: 'X', body: '' },
+        source: { kind: 'custom', title: 'X' },
         expectedLabels: ['unexpected'],
         candidates: [{ key: 'article_1', title: 'A', body: 'B' }],
         priority: 'medium',

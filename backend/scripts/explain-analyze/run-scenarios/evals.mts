@@ -136,7 +136,7 @@ export async function runEvalScenarios(): Promise<void> {
       setIds.push(storyPostSetId)
       await addEvalCaseWithStoryPost(admin.id, {
         evalSetId: storyPostSetId,
-        source: { kind: 'custom', title: 'Story', body: '2026-10-01T00:00:00Z' },
+        source: { kind: 'custom', title: 'Story', publishedAt: '2026-10-01T00:00:00Z' },
         expectedLabels: [],
         candidates: [{ key: 'article_1', title: 'Headline', body: 'Summary' }],
         priority: 'medium',

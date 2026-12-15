@@ -58,7 +58,7 @@ async function createStoryPostSuite(provider: 'anthropic' | 'openai' | 'gemini' 
   })
   const caseId = await addEvalCaseWithStoryPost(admin.id, {
     evalSetId,
-    source: { kind: 'custom', title: 'City Grid Plan', body: '2026-10-01T12:00:00Z' },
+    source: { kind: 'custom', title: 'City Grid Plan', publishedAt: '2026-10-01T12:00:00Z' },
     expectedLabels: [],
     candidates: [
       {

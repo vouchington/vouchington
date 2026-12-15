@@ -1,5 +1,5 @@
 import assert from 'http-assert'
-import { CANDIDATE_KEY_PATTERN } from './story-post-case.mts'
+import { assertValidCandidateKeys } from './candidate-keys.mts'
 import { topicOutputBudget } from './topic-budget.mts'
 
 export type TopicCapture = (
@@ -32,14 +32,7 @@ export async function freezeTopics(
     candidates = topics.map(({ topicId, name }) => ({ key: topicId, title: name, body: '' }))
   }
   assert(topicOutputBudget(candidates), 400, 'Topic selection exceeds the response budget')
-  const keys = new Set(candidates.map(c => c.key))
-  assert(
-    keys.size &&
-      keys.size === candidates.length &&
-      candidates.every(c => CANDIDATE_KEY_PATTERN.test(c.key) && c.title.trim()),
-    400,
-    'Invalid topic candidates',
-  )
+  const keys = assertValidCandidateKeys(candidates, 'Invalid topic candidates')
   const labels = [...expectedLabels, ...acceptableLabels, ...forbiddenLabels]
   assert(
     new Set(labels).size === labels.length && labels.every(key => keys.has(key)),

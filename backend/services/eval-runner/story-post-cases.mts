@@ -2,10 +2,17 @@ import { addEvalCase } from '@services/evals'
 import { getPostStoryByPostId, getStoriesByIdBatch, getStoryItemSummaries } from '@services/stories'
 import assert from 'http-assert'
 
+type StoryPostCaseInput = Omit<Parameters<typeof addEvalCase>[1], 'source'> & {
+  source:
+    | { kind: 'custom'; title: string; publishedAt?: string }
+    | { kind: 'post'; id: string }
+    | { kind: 'story'; id: string }
+}
+
 /** Freeze a live story or story post and its source article summaries after set authorization. */
 export function addEvalCaseWithStoryPost(
   currentUserId: string,
-  input: Parameters<typeof addEvalCase>[1],
+  input: StoryPostCaseInput,
   enqueue?: Parameters<typeof addEvalCase>[2],
 ) {
   return addEvalCase(currentUserId, input, enqueue, undefined, async source => {
