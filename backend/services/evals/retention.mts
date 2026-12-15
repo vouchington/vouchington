@@ -18,7 +18,7 @@ export async function listEvalRetentionPage(after: string, before: string) {
      FROM sets s
      LEFT JOIN LATERAL (
        SELECT id FROM eval_runs WHERE eval_set_id = s.id AND retirement_started_at IS NOT NULL
-       ORDER BY id LIMIT 1
+       ORDER BY retirement_started_at, id DESC LIMIT 1
      ) pending ON true
      LEFT JOIN LATERAL (
        SELECT count(*) > $4 AS has_excess FROM (
@@ -44,7 +44,7 @@ export async function startEvalRunRetirement(evalSetId: string) {
     `/* startEvalRunRetirement */
      WITH pending AS MATERIALIZED (
        SELECT id FROM eval_runs WHERE eval_set_id = $1 AND retirement_started_at IS NOT NULL
-       ORDER BY id LIMIT 1
+       ORDER BY retirement_started_at, id DESC LIMIT 1
      ), started AS (
        UPDATE eval_runs SET retirement_started_at = statement_timestamp()
        WHERE retirement_started_at IS NULL AND id = (
