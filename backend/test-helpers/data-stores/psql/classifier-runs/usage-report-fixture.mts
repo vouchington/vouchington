@@ -74,8 +74,8 @@ export async function recordBilledCall(
   return recordAiUsage({
     agentSlug: 'post-classifier',
     provider: 'typesafe',
-    transport: 'typesafe',
-    model: unpriced ? 'unknown-model' : 'typesafe/jev-1.13-20260917',
+    transport: 'openrouter',
+    model: unpriced ? 'unknown-model' : 'typesafe/jev-1.13',
     serviceTier: 'default',
     usage: {
       inputTokens: 12,

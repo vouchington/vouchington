@@ -74,10 +74,4 @@ describe('structuredDecisionApiKey', () => {
     const transport = 'openai' as const
     expect(structuredDecisionApiKey(transport, 'explicit')).toBe('explicit')
   })
-
-  it('has no key source for direct TypeSafe', () => {
-    expect(() => structuredDecisionApiKey('typesafe', 'explicit')).toThrow(
-      "no API key source for provider 'typesafe'",
-    )
-  })
 })

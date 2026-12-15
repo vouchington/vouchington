@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   bakeryStructuredDecisionRequest as request,
-  makeTypeSafeStructuredDecisionBody as makeTypeSafeBody,
+  makeOpenRouterStructuredDecisionBody as makeOpenRouterBody,
   makeStructuredDecisionResponse as makeResponse,
 } from '@voucha/test-helpers/structured-decisions-fixtures'
 import {
@@ -18,10 +18,11 @@ describe('billing hooks', () => {
   it('fires onBilledResponse with the raw id, model, and usage for a successful decision', async () => {
     const fetch = vi
       .fn<StructuredDecisionFetch>()
-      .mockResolvedValue(makeResponse(makeTypeSafeBody()))
+      .mockResolvedValue(makeResponse(makeOpenRouterBody()))
     const onBilledResponse = onBilledResponseMock().mockResolvedValue(undefined)
     const client = createStructuredDecisionClient({
-      transport: 'typesafe',
+      transport: 'openrouter',
+      model: 'typesafe/jev-1.13',
       apiKey: 'test-key',
       fetch,
       hooks: { onBilledResponse },
@@ -33,7 +34,7 @@ describe('billing hooks', () => {
     expect(onBilledResponse).toHaveBeenCalledWith(
       expect.objectContaining({
         id: 'decision-1',
-        model: 'typesafe/jev-1.13-20260917',
+        model: 'typesafe/jev-1.13',
         usage: { input_tokens: 12, output_tokens: 0, cost: 0.0002 },
       }),
     )
@@ -42,10 +43,11 @@ describe('billing hooks', () => {
   it('fires onBilledResponse before a decode failure, so a 2xx that fails strict decoding still reports its usage', async () => {
     const fetch = vi
       .fn<StructuredDecisionFetch>()
-      .mockResolvedValue(makeResponse(makeTypeSafeBody({ answers: [] })))
+      .mockResolvedValue(makeResponse(makeOpenRouterBody({ answers: [] })))
     const onBilledResponse = onBilledResponseMock().mockResolvedValue(undefined)
     const client = createStructuredDecisionClient({
-      transport: 'typesafe',
+      transport: 'openrouter',
+      model: 'typesafe/jev-1.13',
       apiKey: 'test-key',
       fetch,
       hooks: { onBilledResponse },
@@ -69,10 +71,11 @@ describe('billing hooks', () => {
   ])('does not record usage when provider usage is %s', async (_label, usage) => {
     const fetch = vi
       .fn<StructuredDecisionFetch>()
-      .mockResolvedValue(makeResponse(makeTypeSafeBody({ usage })))
+      .mockResolvedValue(makeResponse(makeOpenRouterBody({ usage })))
     const onBilledResponse = onBilledResponseMock().mockResolvedValue(undefined)
     const client = createStructuredDecisionClient({
-      transport: 'typesafe',
+      transport: 'openrouter',
+      model: 'typesafe/jev-1.13',
       apiKey: 'test-key',
       fetch,
       hooks: { onBilledResponse },

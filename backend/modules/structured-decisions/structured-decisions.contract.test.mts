@@ -5,7 +5,6 @@ import {
   type StructuredDecisionFetch,
 } from './structured-decisions.mts'
 import type { StructuredDecisionRequest } from '@vouchington/ai/structured-decisions'
-import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 
 const request: StructuredDecisionRequest = {
   state: 'A post about a local bakery.',
@@ -19,9 +18,9 @@ function response(body: unknown): Response {
   return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
 }
 
-function typeSafeBody(): Record<string, unknown> {
+function openRouterBody(): Record<string, unknown> {
   return {
-    model: 'typesafe/jev-1.13-20260917',
+    model: 'typesafe/jev-1.13',
     provider: 'TypeSafe',
     answers: {
       spam: { type: 'noul', noul: 0.2 },
@@ -36,11 +35,12 @@ function typeSafeBody(): Record<string, unknown> {
 }
 
 describe('structured-decision transport contracts', () => {
-  it('preserves each validated direct-TypeSafe answer fragment without synthesizing an ID', async () => {
-    const body = typeSafeBody()
+  it('preserves each validated OpenRouter answer fragment without synthesizing an ID', async () => {
+    const body = openRouterBody()
     delete body.provider
     const result = await createStructuredDecisionClient({
-      transport: 'typesafe',
+      transport: 'openrouter',
+      model: 'typesafe/jev-1.13',
       apiKey: 'test-key',
       fetch: vi.fn<StructuredDecisionFetch>().mockResolvedValue(response(body)),
     }).decide(request)
@@ -58,43 +58,6 @@ describe('structured-decision transport contracts', () => {
       },
     ])
     expect(result.answers[0]?.raw).not.toHaveProperty('id')
-  })
-
-  it('serializes direct TypeSafe questions as an ID-keyed native record and accepts its provider-less response', async () => {
-    const body = typeSafeBody()
-    delete body.provider
-    const fetch = vi.fn<StructuredDecisionFetch>().mockResolvedValue(response(body))
-    const result = await createStructuredDecisionClient({
-      transport: 'typesafe',
-      apiKey: 'test-key',
-      fetch,
-    }).decide(request)
-
-    expect(result.provider).toBe('TypeSafe')
-    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.typesafe.ai/v1/systemone')
-    const dispatched = JSON.parse(stringFromUnknown(fetch.mock.calls[0]?.[1]?.body))
-    expect(dispatched).toMatchObject({
-      model: 'jev-latest',
-      questions: {
-        spam: { instructions: 'Is this spam?', criteria: { false: 'No', true: 'Yes' } },
-        topic: { criteria: { food: 'food', sports: 'sports' } },
-      },
-    })
-    expect(dispatched).not.toHaveProperty('provider')
-  })
-
-  it('rejects a direct TypeSafe model look-alike', async () => {
-    const body = typeSafeBody()
-    delete body.provider
-    body.model = 'jev-latestevil'
-    const fetch = vi.fn<StructuredDecisionFetch>().mockResolvedValue(response(body))
-    await expect(
-      createStructuredDecisionClient({
-        transport: 'typesafe',
-        apiKey: 'test-key',
-        fetch,
-      }).decide(request),
-    ).rejects.toMatchObject({ code: 'invalid-response' })
   })
 
   it('accepts a three-level score above one and rejects a score beyond its last criterion', async () => {
@@ -123,7 +86,8 @@ describe('structured-decision transport contracts', () => {
     const success = { model: 'typesafe/jev-1.13', provider: 'TypeSafe', answers: { score } }
     const fetch = vi.fn<StructuredDecisionFetch>().mockResolvedValue(response(success))
     const client = createStructuredDecisionClient({
-      transport: 'typesafe',
+      transport: 'openrouter',
+      model: 'typesafe/jev-1.13',
       apiKey: 'test-key',
       fetch,
     })
@@ -164,7 +128,8 @@ describe('structured-decision transport contracts', () => {
     )
     await expect(
       createStructuredDecisionClient({
-        transport: 'typesafe',
+        transport: 'openrouter',
+        model: 'typesafe/jev-1.13',
         apiKey: 'test-key',
         fetch,
       }).decide(scoreRequest),

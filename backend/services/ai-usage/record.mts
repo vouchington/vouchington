@@ -20,7 +20,7 @@ export interface RecordAiUsageOptions {
   resolvedModel?: string
   /** `anthropic`, `openai`, `gemini` or `typesafe`; the `ai_model_providers` finite set guards the column. */
   provider: string
-  /** How the call reached the provider (direct API, or the typesafe jev transport). */
+  /** How the call reached the provider (direct API, or personal OpenRouter). */
   transport: string
   /** The model the provider actually served (`response.model`), not the requested alias. */
   model: string

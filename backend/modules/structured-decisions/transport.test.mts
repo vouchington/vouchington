@@ -41,7 +41,6 @@ describe('createTransportRequest model', () => {
   it.each([
     ['openai', 'gpt-6-luna'],
     ['gemini', 'gemini-decision-1'],
-    ['typesafe', 'jev-latest'],
   ] as const)(
     'asks the %s transport its own decision model unless the caller names one',
     (transport, model) => {
@@ -49,7 +48,7 @@ describe('createTransportRequest model', () => {
     },
   )
 
-  it.each(['openai', 'gemini', 'typesafe'] as const)(
+  it.each(['openai', 'gemini'] as const)(
     'asks the classifier row model on the %s transport',
     transport => {
       expect(createTransportRequest(transport, 'key', request, 'row-model').body.model).toBe(

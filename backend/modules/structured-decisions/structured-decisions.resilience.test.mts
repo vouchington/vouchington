@@ -12,7 +12,7 @@ const request: StructuredDecisionRequest = {
   questions: [{ id: 'food', type: 'noul', question: 'Is this about food?' }],
 }
 const success = {
-  model: 'typesafe/jev-1.13-20260917',
+  model: 'typesafe/jev-1.13',
   provider: 'TypeSafe',
   usage: { input_tokens: 4, output_tokens: 1, cost: 0.00005 },
   answers: { food: { type: 'noul', noul: 0.9 } },
@@ -22,7 +22,8 @@ function response(body: unknown, status = 200): Response {
 }
 function client(fetch: StructuredDecisionFetch, hooks?: StructuredDecisionAttemptHooks) {
   return createStructuredDecisionClient({
-    transport: 'typesafe',
+    transport: 'openrouter',
+    model: 'typesafe/jev-1.13',
     apiKey: 'test-key',
     fetch,
     hooks,

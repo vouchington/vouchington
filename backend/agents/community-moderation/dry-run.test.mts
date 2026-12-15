@@ -171,13 +171,4 @@ describe('community prompt dry run', () => {
       await expect(outcome).rejects.toThrow('preview cancelled')
     })
   })
-
-  it('has no API key source for a provider other than the one a real run uses', async () => {
-    const fetch = vi.fn<StructuredDecisionFetch>()
-
-    await expect(prepare(fetch, { modelProvider: 'typesafe' })).rejects.toThrow(
-      "no API key source for provider 'typesafe'",
-    )
-    expect(fetch).not.toHaveBeenCalled()
-  })
 })

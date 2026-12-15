@@ -1,3 +1,4 @@
+import type { FiniteValue } from '@data-stores/psql/finite-values/index'
 import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { getMinUuidv7ForDate } from '@vouchington/uuid-v7'
@@ -11,7 +12,7 @@ type InsertTestAiUsageRecordOptions = {
   latencyMs?: number | null
   agentSlug?: string
   provider?: 'anthropic' | 'openai' | 'gemini' | 'typesafe'
-  transport?: 'direct' | 'typesafe'
+  transport?: FiniteValue<'ai_provider_transports'>
   model?: string
   serviceTier?: string
   inputTokens?: number
@@ -85,7 +86,7 @@ export type TestAiUsageRecordRow = {
   prompt_version_id: string | null
   resolved_model: string | null
   model_provider: string
-  provider_transport: string
+  provider_transport: FiniteValue<'ai_provider_transports'>
   model: string
   service_tier_id: string
   input_tokens: number

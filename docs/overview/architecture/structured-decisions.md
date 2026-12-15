@@ -1,17 +1,19 @@
 # Structured decisions
 
 `@modules/structured-decisions` is the provider-neutral boundary for native Noul, Choice, and Score
-decisions. Seeded classifiers use OpenAI Decisions. The client also supports Direct TypeSafe
-System One. Classifiers own candidate selection, persistence, thresholds and side effects.
+decisions. Seeded classifiers use OpenAI Decisions. The client also supports Gemini and personal
+OpenRouter keys. Jev is available only through OpenRouter. Classifiers own candidate selection, persistence, thresholds and side effects.
 The client validates the remote call and normalizes its result.
 
 ```mermaid
 flowchart LR
   Caller[Classifier call layer] --> Client[Structured-decision client]
   Client --> OpenAI[OpenAI Decisions]
-  Client --> TypeSafe[TypeSafe System One]
+  Client --> Router[Personal OpenRouter]
+  Client --> Gemini[Gemini Decisions]
+  Gemini --> Decode
   OpenAI --> Decode[Strict decoder]
-  TypeSafe --> Decode
+  Router --> Decode
   Decode --> Result[Typed results, native answers, and raw envelope]
 ```
 

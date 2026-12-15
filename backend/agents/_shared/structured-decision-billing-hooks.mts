@@ -68,7 +68,7 @@ async function recordStructuredDecisionUsage(
 /**
  * The ledger fields of one billed structured decision. OpenAI Decisions reports no service tier and
  * bills input at the model's Standard rates but no output, so its output tokens record as zero.
- * Jev is TypeSafe's model on the direct TypeSafe transport.
+ * Jev uses a personal OpenRouter key.
  */
 export function structuredDecisionUsageRecord(response: StructuredDecisionBilledResponse) {
   const openai = response.transport === 'openai'
@@ -85,10 +85,7 @@ export function structuredDecisionUsageRecord(response: StructuredDecisionBilled
     },
     provider:
       response.transport === 'openrouter' ? routerProvider(response.model) : response.transport,
-    transport:
-      response.transport === 'typesafe' || response.transport === 'openrouter'
-        ? response.transport
-        : 'direct',
+    transport: response.transport === 'openrouter' ? ('openrouter' as const) : ('direct' as const),
   }
 }
 

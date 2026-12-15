@@ -23,8 +23,8 @@ export const configuration: ActiveClassifierConfiguration = {
   candidateKind: 'topic',
   promptVersionId,
   prompt: 'Classify this.',
-  modelName: 'typesafe/jev-1.13',
-  modelProvider: 'typesafe',
+  modelName: 'gpt-6-luna',
+  modelProvider: 'openai',
   defaultThresholds: { lower: 0.25, upper: 0.75 },
 }
 
@@ -89,4 +89,3 @@ export const OPENAI_DECISION_SELECTION = {
   provider: 'openai',
   model: 'gpt-6-luna',
 } as const
-export const JEV_TYPESAFE_SELECTION = { provider: 'typesafe', model: 'jev-latest' } as const

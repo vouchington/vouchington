@@ -11,10 +11,7 @@ import {
 } from '@voucha/test-helpers/structured-decision-dialect'
 import { reserveSyntheticRunId } from '@voucha/test-helpers/data-stores/psql/classifier-runs/synthetic-run'
 import { createAutotaggerClient } from './classifier-run-client.mts'
-import {
-  OPENAI_DECISION_SELECTION,
-  JEV_TYPESAFE_SELECTION,
-} from '@voucha/test-helpers/agents/classifiers/fixtures'
+import { OPENAI_DECISION_SELECTION } from '@voucha/test-helpers/agents/classifiers/fixtures'
 
 const request = {
   state: 'a post',
@@ -92,20 +89,6 @@ describe('createAutotaggerClient', () => {
     await expect(client.decide(request)).rejects.toThrow('attempt cap reached')
 
     expect(fetch).not.toHaveBeenCalled()
-  })
-
-  it('cannot be built for a provider it has no key source for', () => {
-    expect(() =>
-      createAutotaggerClient(
-        {
-          classifierRunId,
-          postId: null,
-          selection: JEV_TYPESAFE_SELECTION,
-          beforeAttempt: async () => {},
-        },
-        { apiKey: 'test-provider-key' },
-      ),
-    ).toThrow("no API key source for provider 'typesafe'")
   })
 
   it('cannot be built without an API key', () => {
