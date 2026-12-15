@@ -73,51 +73,36 @@ export async function imposeCopyrightCourtFilingRestrictions(
       if (withheld[0]) previousRevision.set(placement.id, withheld[0].prior_revision)
     }),
   )
-  const rows = await readActiveFilingRestrictions(noticeId, 'withhold', pageSize, query)
-  const intents = await insertCopyrightActionIntents(
-    query,
-    rows.map(row => ({
-      restrictionId: row.id,
-      placementRevision: previousRevision.get(row.placement_id) ?? row.revision,
-      action: 'withhold' as const,
-    })),
-  )
-  return intents.map(intent => intent.id)
+  return insertFilingActionIntents(noticeId, query, {
+    action: 'withhold',
+    previousRevision,
+    pageSize,
+  })
 }
 
 /** Any assessment can release the shared filing ground once every current blocker clears. */
-export async function insertCopyrightCourtFilingRestoreIntents(
+export function insertCopyrightCourtFilingRestoreIntents(
   noticeId: string,
   query: TransactionQuery,
 ): Promise<string[]> {
-  const rows = await readActiveFilingRestrictions(
-    noticeId,
-    'restore',
-    getCopyrightSweepLimits().batchSize,
-    query,
-  )
-  const intents = await insertCopyrightActionIntents(
-    query,
-    rows.map(row => ({
-      restrictionId: row.id,
-      placementRevision: row.revision,
-      action: 'restore' as const,
-    })),
-  )
-  return intents.map(intent => intent.id)
+  return insertFilingActionIntents(noticeId, query, {
+    action: 'restore',
+    pageSize: getCopyrightSweepLimits().batchSize,
+  })
 }
 
 type FilingRestriction = { id: string; placement_id: string; revision: number }
 
 // Withhold every active ground, but only restore restrictions originating from a filing.
-function readActiveFilingRestrictions(
+async function insertFilingActionIntents(
   noticeId: string,
-  action: 'withhold' | 'restore',
-  pageSize: number,
   query: TransactionQuery,
-) {
+  input:
+    | { action: 'withhold'; previousRevision: ReadonlyMap<string, number>; pageSize: number }
+    | { action: 'restore'; pageSize: number },
+): Promise<string[]> {
   // no-mistakes-disable-next-line query-reached-per-item: each capped page resumes after the last restriction ID so action intents cover every eligible target on the notice.
-  return collectKeysetPages<FilingRestriction>(pageSize, async (after, limit) => {
+  const rows = await collectKeysetPages<FilingRestriction>(input.pageSize, async (after, limit) => {
     const afterId = after?.id ?? null
     const { rows: page } = await query<FilingRestriction>(sql`
         /* readActiveFilingRestrictions */
@@ -126,7 +111,7 @@ function readActiveFilingRestrictions(
         JOIN copyright_notice_targets target ON target.id = restriction.copyright_notice_target_id
         JOIN media_placements placement ON placement.id = target.placement_id
         WHERE target.copyright_notice_id = ${noticeId}
-          AND (${action === 'withhold'}::boolean OR restriction.copyright_notice_submission_id IS NOT NULL)
+          AND (${input.action === 'withhold'}::boolean OR restriction.copyright_notice_submission_id IS NOT NULL)
           AND restriction.lifted_at IS NULL
           AND (${afterId}::uuid IS NULL OR restriction.id > ${afterId}::uuid)
         ORDER BY restriction.id ASC
@@ -134,4 +119,16 @@ function readActiveFilingRestrictions(
       `)
     return page
   })
+  const intents = await insertCopyrightActionIntents(
+    query,
+    rows.map(row => ({
+      restrictionId: row.id,
+      placementRevision:
+        input.action === 'withhold'
+          ? (input.previousRevision.get(row.placement_id) ?? row.revision)
+          : row.revision,
+      action: input.action,
+    })),
+  )
+  return intents.map(intent => intent.id)
 }
