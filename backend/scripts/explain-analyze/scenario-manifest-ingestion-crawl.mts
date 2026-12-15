@@ -53,6 +53,8 @@ export const INGESTION_CRAWL_SCENARIO_IDS: readonly string[] = [
   'mv-trending-rss-feeds-refresh',
   'mv-trending-communities-refresh',
   'mv-community-search-counts-refresh',
+  'mv-trending-communities-refresh-classifier-slots-disabled',
+  'mv-community-search-counts-refresh-classifier-slots-disabled',
   'mv-trending-communities-refresh-classifier-slots',
   'mv-community-search-counts-refresh-classifier-slots',
   'mv-trending-topics-refresh',
