@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { requestEvalRun } from '@services/eval-runner'
 import { evalConfig } from '@services/evals/config'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { readGoldenCases } from '@voucha/test-helpers/data-stores/psql/eval-cases'
 import {
   autotaggerGoldenFixtures,
@@ -12,11 +13,12 @@ import {
 import { seedGoldenEvals } from './evals.mts'
 
 describe('seedGoldenEvals', () => {
-  it('seeds each global suite once with the expected runner keys and priorities', async () => {
+  it('seeds each suite once with graded labels and admits both classifier runs', async () => {
     await evalConfig.waitForInitialization()
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
     const request = createRequest()
-    await request.authenticateAs(await createTestUser({ administrator: true }))
+    const admin = await createTestUser({ administrator: true })
+    await request.authenticateAs(admin)
     // Page immediately above this test's sets even on a populated shared database.
     const prefix = randomUUID().slice(0, -1)
     const ids = {
@@ -37,6 +39,23 @@ describe('seedGoldenEvals', () => {
         can_calibrate: false,
       }),
     )
+    const enqueue = vi.fn<(jobId: string) => Promise<void>>().mockResolvedValue(undefined)
+    async function admit(evalSetId: string) {
+      const suite = body.results.find((row: { id: string }) => row.id === evalSetId)
+      expect(suite.prompt_id).toEqual(expect.any(String))
+      const job = await requestEvalRun(
+        admin.id,
+        {
+          evalSetId,
+          promptVersionIds: [suite.prompt_id],
+          attempts: 3,
+        },
+        enqueue,
+      )
+      expect(enqueue).toHaveBeenCalledWith(job)
+    }
+    await admit(ids.tagging)
+    await admit(ids['post-classifier'])
     const topics = await readGoldenCases(ids['autotagger-agent'])
     const tagging = await readGoldenCases(ids.tagging)
     const posts = await readGoldenCases(ids['post-classifier'])

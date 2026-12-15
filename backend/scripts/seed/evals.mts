@@ -75,9 +75,9 @@ export async function seedGoldenEvals(ids = setIds) {
       ON CONFLICT (id) DO NOTHING RETURNING id
     )
     INSERT INTO eval_cases (eval_set_id, input_snapshot, candidate_snapshot, source_visibility,
-      expected_labels, priority, is_required)
+      expected_labels, priority, is_required, has_candidates)
     SELECT inserted.id, e.input_snapshot, e.candidate_snapshot, 'custom', e.expected_labels,
-      e.priority, false
+      e.priority, false, jsonb_array_length(e.candidate_snapshot) > 0
     FROM inserted JOIN seeds ON seeds.id = inserted.id
     CROSS JOIN LATERAL jsonb_to_recordset(seeds.cases) AS e(
       input_snapshot jsonb, candidate_snapshot jsonb, expected_labels text[], priority eval_case_priorities)`)
