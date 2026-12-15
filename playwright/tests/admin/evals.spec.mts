@@ -11,7 +11,7 @@ import { requestEvalRun, processEvalJob } from '../../../backend/services/eval-r
 
 test.use({ storageState: ADMIN_AUTH_STATE })
 
-test('calibrate an active classifier from a post pilot', async ({ page }) => {
+test('calibrate an active classifier from a bound suite', async ({ page }) => {
   await evalConfig.waitForInitialization()
   const previous = evalConfig.fields.get('admin_enabled') === true
   const admin = await createTestUser({ administrator: true })
@@ -26,42 +26,46 @@ test('calibrate an active classifier from a post pilot', async ({ page }) => {
       graderKind: 'classifier',
     })
     sets.push(id)
-    // Keep this job out of the shared queue. Run the admitted pilot inline with a deterministic Decisions response.
+    // Keep this job out of the shared queue. Run the admitted suite inline with deterministic Decisions responses.
     await page.route(`**/api/v1/evals/${id}/runs`, async route => {
       if (route.request().method() !== 'POST') return route.continue()
       const body = route.request().postDataJSON()
       expect(body.promptVersionIds).toStrictEqual([fixture.promptVersionId])
-      expect(body.pilotCaseId).toBeTruthy()
+      expect(body.pilotCaseId).toBeUndefined()
       const job = await requestEvalRun(
         admin.id,
-        { evalSetId: id, pilotCaseId: body.pilotCaseId, promptVersionIds: body.promptVersionIds },
+        { evalSetId: id, promptVersionIds: body.promptVersionIds, attempts: 3 },
         async jobId => {
-          await processEvalJob(jobId, {
-            checkCap: async () => null,
-            decide: async () => ({
-              result: {
-                provider: 'openai',
-                transport: 'direct',
-                model: 'gpt-6-luna',
-                responseId: randomUUID(),
-                serviceTier: 'default',
-                usage: {
-                  inputTokens: 100,
-                  outputTokens: 20,
-                  cacheReadTokens: 0,
-                  cacheWrite5mTokens: 0,
-                  cacheWrite1hTokens: 0,
-                  reasoningOutputTokens: 0,
+          for (let round = 0; round < 3; round++) {
+            await processEvalJob(jobId, {
+              checkCap: async () => null,
+              decide: async (_model, req) => ({
+                result: {
+                  provider: 'openai',
+                  transport: 'direct',
+                  model: 'gpt-6-luna',
+                  responseId: randomUUID(),
+                  serviceTier: 'default',
+                  usage: {
+                    inputTokens: 100,
+                    outputTokens: 20,
+                    cacheReadTokens: 0,
+                    cacheWrite5mTokens: 0,
+                    cacheWrite1hTokens: 0,
+                    reasoningOutputTokens: 0,
+                  },
+                  output: {
+                    scores: [
+                      {
+                        key: fixture.topicCandidateId,
+                        probability: req.state.includes('Unrelated announcement') ? 0.1 : 0.9,
+                      },
+                    ],
+                  },
                 },
-                output: {
-                  scores: [
-                    { key: 'a', probability: 0.9 },
-                    { key: 'b', probability: 0.1 },
-                  ],
-                },
-              },
-            }),
-          })
+              }),
+            })
+          }
         },
       )
       await route.fulfill({ json: { id: job } })
@@ -71,13 +75,20 @@ test('calibrate an active classifier from a post pilot', async ({ page }) => {
     await expect(suite).toBeEnabled()
     await suite.click()
     await page.getByLabel('Source ID or text').fill(fixture.postId)
+    await page.getByLabel('Candidate key (optional)').fill(fixture.topicCandidateId)
     await page.getByLabel('Classifier question').fill('Does this post discuss the topic?')
     await page.getByLabel('Expected match', { exact: true }).check()
-    await page.getByLabel('Second question').fill('Is this an unrelated announcement?')
     await page.getByRole('button', { name: 'Add case' }).click()
-    await page.getByRole('button', { name: 'Run pilot' }).click()
-    await page.getByRole('button', { name: /Pilot · completed/ }).click()
-    await expect(page.getByRole('heading', { name: 'Pilot · met' })).toBeVisible()
+    await expect(page.getByText(`Expected labels · ${fixture.topicCandidateId}`)).toBeVisible()
+    await page.getByLabel('Source', { exact: true }).selectOption('custom')
+    await page.getByLabel('Source ID or text').fill('Unrelated announcement')
+    await page.getByLabel('Candidate key (optional)').fill(fixture.topicCandidateId)
+    await page.getByLabel('Classifier question').fill('Does this post discuss the topic?')
+    await page.getByRole('button', { name: 'Add case' }).click()
+    await expect(page.getByText('Expected labels · No match')).toBeVisible()
+    await page.getByRole('button', { name: 'Start full run' }).click()
+    await page.getByRole('button', { name: /Full run · completed/ }).click()
+    await expect(page.getByRole('heading', { name: 'Full run · met' })).toBeVisible()
     await page.getByRole('button', { name: /Thresholds ·/ }).click()
     await expect(page.getByText('Suggested bounds · 0.1001 to 0.8999')).toBeVisible()
     await page.getByLabel('Candidate ID').fill(fixture.topicCandidateId)
