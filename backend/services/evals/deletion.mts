@@ -11,7 +11,7 @@ async function scrubMatches(...pages: ScrubPage[]) {
     let count
     do {
       // oxlint-disable-next-line no-await-in-loop -- the next batch depends on the previous update
-      count = (await scrubPage(maxPageSize)).rowCount // no-mistakes-disable-line query-reached-per-item: each fixed deletion phase drains maxPageSize matches at a time until a short page, in transaction order.
+      count = (await scrubPage(maxPageSize)).rowCount
     } while (count === maxPageSize)
   }
 }
