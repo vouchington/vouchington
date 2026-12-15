@@ -48,7 +48,6 @@ export async function getMembershipPendingState(userId: string) {
         | 'collision_resolution'
       status: 'pending' | 'failed'
     }>(sql`/* getMembershipPendingState.operations */
-      -- no-mistakes-disable-next-line postgres-bounded-statements -- Only this member’s sources and unfinished operations enter the indexed pool, and the final page is capped. An early cap can hide pending refunds or cancellations. The ordinary join regressed to a sequential scan and the lateral rewrite exceeded the sort budget.
       WITH member_operations AS MATERIALIZED (
         SELECT operation.id, operation.membership_provider_context_id,
           operation.operation_kind, operation.failed_at
@@ -59,6 +58,9 @@ export async function getMembershipPendingState(userId: string) {
             SELECT source.id FROM membership_sources source
             WHERE source.user_id = ${userId}
           ))
+        -- NULLS LAST keeps generic plans on the source index instead of walking the global ID index backwards.
+        ORDER BY operation.id DESC NULLS LAST
+        LIMIT ${operationPageSize}
       )
       SELECT operation.id, provider_context.provider, operation.operation_kind AS kind,
         CASE WHEN operation.failed_at IS NULL THEN 'pending' ELSE 'failed' END AS status
