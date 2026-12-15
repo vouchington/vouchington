@@ -28,8 +28,8 @@ export async function failCopyrightActionIntent(input: {
   // The lease-conditional UPDATE below rejects a worker whose lease lapsed during compensation.
   await input.beforeRelease?.()
   const failed = intent.attempt_count >= MAX_ATTEMPTS
-  // Failure/retry writes this row through the blocker-generation trigger. Acquire it before
-  // the work item, matching filing admission; media compensation has already committed.
+  // Failure/retry advances the case legal clock on copyright_notices. Acquire the case row lock
+  // before the work item, matching filing admission; media compensation has already committed.
   await lockCopyrightCaseForWrite(intent.copyright_notice_id, transaction)
   const { rows: released } = await transaction(sql`/* failCopyrightActionIntent */
     UPDATE copyright_notice_action_work_items

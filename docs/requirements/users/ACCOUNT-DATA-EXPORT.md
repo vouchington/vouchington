@@ -91,11 +91,10 @@ except the user's own submissions. The owner approves it after AI advisor review
   and court or CCB filings are not exported; no signed-in court or CCB filing exists yet.
 - **Erased accounts** have no copyright records: their claimant and submitter links are cleared, and
   the other party's case view loses the attribution.
-- **Purged cases.** After the [legal case purge](../moderation/COPYRIGHT-NOTICES.md#evidence-retention)
-  removes a case, it no longer appears in account copyright exports. During the bounded purge,
-  evidence that has already been erased is shown with an explicit erased marker; remaining case
-  rows stay available until their deletion page. An unrelated decryption failure still fails the
-  export.
+- **Purged cases.** The [legal case purge](../moderation/COPYRIGHT-NOTICES.md#evidence-retention)
+  deletes the case and its owned rows together when the purge transaction commits, so a purged
+  case no longer appears in account copyright exports. An unrelated decryption failure still fails
+  the export.
 
 ## Data Request Lifecycle
 

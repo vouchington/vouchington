@@ -46,7 +46,7 @@ export async function insertAdmittedCopyrightEmailSubmission(
   denialRecordIds: string[]
 }> {
   const submissionId = uuidv7()
-  // The caller owns the generation row that these writes update through their triggers.
+  // The caller holds the case row lock before these writes advance the case legal clock.
   // Preempt its work before applying placement effects, matching restoration's write order.
   if (input.kind === 'court_or_ccb_hold')
     await preemptCopyrightRestorations(pending.notice_id, transaction)

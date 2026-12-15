@@ -18,6 +18,7 @@ import { runTextEmbeddingRetentionCapacityScenario } from './run-scenarios/text-
 import { runAiUsageRetentionCapacityScenario } from './run-scenarios/ai-usage-retention-capacity.mts'
 import { runDeletedConversationRetentionCapacityScenarios } from './run-scenarios/deleted-conversation-retention-capacity.mts'
 import { runCopyrightDecisionRecoveryAndHoldsScenarios } from './run-scenarios/copyright-decision-recovery-and-holds.mts'
+import { runCopyrightCaselessHistoryRetentionCapacity } from './run-scenarios/copyright-caseless-history-retention-capacity.mts'
 
 // History cleanup owns and commits its page transaction before the rollup assertions.
 export const RETENTION_FIXTURES = [
@@ -49,4 +50,5 @@ export const AFTER_RETENTION_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runTextEmbeddingRetentionCapacityScenario,
   runDeletedConversationRetentionCapacityScenarios,
   runCopyrightDecisionRecoveryAndHoldsScenarios,
+  runCopyrightCaselessHistoryRetentionCapacity,
 ]

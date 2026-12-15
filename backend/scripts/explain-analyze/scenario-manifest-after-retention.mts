@@ -50,4 +50,8 @@ export const AFTER_RETENTION_SCENARIO_IDS: readonly string[] = [
   'copyright-decision-assessment-recovery-first',
   'copyright-decision-assessment-recovery-continuation',
   'copyright-decision-assessment-recovery-email-tail',
+  'copyright-repeat-review-retention-first-page',
+  'copyright-repeat-review-retention-continuation',
+  'copyright-delivery-replay-retention-first-page',
+  'copyright-delivery-replay-retention-continuation',
 ]

@@ -154,22 +154,6 @@ END;
 $$;
 COMMENT ON FUNCTION fn_copyright_receipt_review_retirement_eligible IS 'Six-calendar-year standalone review eligibility after private intake deletion, with live links, delivery and preservation checked.';
 
-CREATE FUNCTION fn_copyright_caseless_lifecycle_retirement_eligible(event_id uuid, delivery_id uuid)
-RETURNS boolean LANGUAGE plpgsql STABLE AS $$
-BEGIN
-  RETURN event_id < fn_min_uuidv7((CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - interval '6 years') AT TIME ZONE 'UTC')
-    AND EXISTS (SELECT 1 FROM copyright_notice_delivery_work_items delivery
-      JOIN copyright_notice_email_intakes intake ON intake.id = delivery.copyright_notice_email_intake_id
-      WHERE delivery.id = delivery_id AND delivery.copyright_notice_id IS NULL
-        AND intake.copyright_notice_id IS NULL AND intake.erased_at IS NOT NULL
-        AND delivery.state NOT IN ('pending', 'claimed')
-        AND NOT EXISTS (SELECT 1 FROM copyright_email_receipt_preservation_holds held
-          WHERE held.copyright_notice_email_intake_id = intake.id
-            AND (held.released_at IS NULL OR held.released_at >
-              (CURRENT_TIMESTAMP AT TIME ZONE 'UTC' - interval '6 years') AT TIME ZONE 'UTC')));
-END;
-$$;
-
 CREATE FUNCTION fn_copyright_receipt_review_retirement_allowed(
   old_row copyright_notice_email_intakes,
   new_row copyright_notice_email_intakes
@@ -440,8 +424,8 @@ COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_submission_id IS
 COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_message_id IS 'Inbound case correspondence created by admission.';
 COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_reviewed_at IS 'Time staff decided this matched email.';
 COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_reviewed_by_id IS 'Retained identity of staff who decided this matched email.';
-COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_rationale_ciphertext IS 'Encrypted current staff correspondence rationale, erasable after case retention.';
-COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_manual_fallback_reason_ciphertext IS 'Encrypted current reason staff proceeded without an agent recommendation, erasable after case retention.';
+COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_rationale_ciphertext IS 'Encrypted current staff correspondence rationale retained with the linked case until purge.';
+COMMENT ON COLUMN copyright_notice_email_intakes.correspondence_manual_fallback_reason_ciphertext IS 'Encrypted current reason staff proceeded without an agent recommendation, retained with the linked case until purge.';
 
 COMMENT ON COLUMN copyright_notice_email_intakes.is_awaiting_review IS 'The initial review or correspondence disposition is pending.';
 COMMENT ON COLUMN copyright_notice_email_intakes.has_failed_rejection_reply IS 'A rejection delivery failed or bounced.';

@@ -23,3 +23,23 @@ export async function countTestCopyrightFormScreenings(noticeId: string): Promis
     WHERE intake.copyright_notice_id = ${noticeId}::uuid`)
   return rows[0]?.count ?? 0
 }
+
+export async function countTestCopyrightAppealRecommendations(
+  submissionId: string,
+): Promise<number> {
+  const { rows } = await read<{ count: number }>(sql`
+    /* countTestCopyrightAppealRecommendations */
+    SELECT count(*)::integer AS count
+    FROM copyright_notice_appeal_recommendations
+    WHERE copyright_notice_submission_id = ${submissionId}::uuid AND rationale_ciphertext IS NOT NULL`)
+  return rows[0]?.count ?? 0
+}
+
+export async function countTestCopyrightSubmissionGuidance(submissionId: string): Promise<number> {
+  const { rows } = await read<{ count: number }>(sql`
+    /* countTestCopyrightSubmissionGuidance */
+    SELECT count(*)::integer AS count
+    FROM copyright_notice_submission_guidance
+    WHERE copyright_notice_submission_id = ${submissionId}::uuid AND guidance_ciphertext IS NOT NULL`)
+  return rows[0]?.count ?? 0
+}

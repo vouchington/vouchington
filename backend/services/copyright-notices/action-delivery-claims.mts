@@ -65,7 +65,7 @@ export async function claimCopyrightActionIntent(
   return rows[0]
 }
 
-/** Renewal only extends expiry, so its trigger does not write the blocker generation. */
+/** Renewal only extends expiry, so it does not advance the case legal clock. */
 export async function renewCopyrightActionIntentLease(
   intentId: string,
   leaseToken: string,

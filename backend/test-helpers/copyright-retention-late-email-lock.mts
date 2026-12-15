@@ -1,6 +1,7 @@
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { withTestOwnedPostgresWait } from './postgres-client-lock-observer.mts'
+import { copyrightAppealRecommendations } from '../services/copyright-notices/appeal-recommendations.mts'
 import { appendCopyrightSubmissionGuidance } from '../services/copyright-notices/submission-guidance.mts'
 import { appendCopyrightEmailIntakeRecommendation } from '../services/copyright-notices/email-recommendations.mts'
 import { getTestPostgresBackendProcessId } from './postgres-lock-wait.mts'
@@ -21,9 +22,19 @@ export async function writeLateCopyrightEmailAfterRetentionMarker(
 export async function writeLateCopyrightGuidanceAfterRetentionMarker(
   noticeId: string,
   input: Parameters<typeof appendCopyrightSubmissionGuidance>[0],
-): Promise<void> {
-  await writeAfterRetentionMarker(noticeId, 'appendCopyrightSubmissionGuidance:lockNotice', () =>
+): Promise<boolean> {
+  return writeAfterRetentionMarker(noticeId, 'appendCopyrightSubmissionGuidance:lockNotice', () =>
     appendCopyrightSubmissionGuidance(input),
+  )
+}
+
+/** Exercise appeal recommendation arriving while erasure holds its parent notice lock. */
+export async function writeLateCopyrightAppealAfterRetentionMarker(
+  noticeId: string,
+  input: Parameters<typeof copyrightAppealRecommendations.append>[0],
+): Promise<boolean> {
+  return writeAfterRetentionMarker(noticeId, 'appendCopyrightAppealRecommendation:lockNotice', () =>
+    copyrightAppealRecommendations.append(input),
   )
 }
 

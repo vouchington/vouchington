@@ -710,7 +710,12 @@ BEGIN
   IF TG_OP = 'DELETE' AND logical_table_name = 'copyright_notice_lifecycle_changes'
     AND current_setting('app.copyright_caseless_lifecycle_retirement', true) = 'on'
     AND OLD.copyright_notice_id IS NULL
-    AND fn_copyright_caseless_lifecycle_retirement_eligible(OLD.id, OLD.copyright_notice_delivery_work_item_id)
+    AND EXISTS (
+      SELECT 1 FROM fn_copyright_caseless_lifecycle_retirement_eligible(
+        OLD.id,
+        OLD.copyright_notice_delivery_work_item_id
+      )
+    )
   THEN RETURN OLD; END IF;
   IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN
     IF fn_copyright_retention_erasure_permitted(logical_table_name, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;
@@ -1249,7 +1254,7 @@ COMMENT ON COLUMN copyright_notices.territorial_decided_at IS 'Time staff reache
 COMMENT ON COLUMN copyright_notices.territorial_decided_by_id IS 'Retained staff identity for the current EU or UK decision.';
 COMMENT ON COLUMN copyright_notices.territorial_rationale_ciphertext IS 'Encrypted current EU or UK decision rationale retained with the case.';
 COMMENT ON COLUMN copyright_notices.territorial_public_explanation_ciphertext IS 'Encrypted public explanation of the current EU or UK decision retained with the case.';
-COMMENT ON COLUMN copyright_notices.last_lifecycle_activity_at IS 'Latest legal lifecycle activity used by the case purge clock.';
+COMMENT ON COLUMN copyright_notices.last_lifecycle_activity_at IS 'Monotonic timestamp of the latest lifecycle event on this case, deleted when the case purges.';
 COMMENT ON COLUMN copyright_notices.evidence_erased_at IS 'Time case evidence and private fields were erased after their separate retention period; final case deletion remains governed by the legal clock.';
 COMMENT ON TABLE copyright_notice_party_identities IS 'Case participants retained through root deletion so late account holds are fenced; the same purge job deletes them before their identity owner.';
 COMMENT ON COLUMN copyright_notice_party_identities.copyright_notice_id IS 'Case whose hold participant identity is retained.';
@@ -1429,15 +1434,7 @@ CREATE INDEX idx_copyright_notice_evidence_artifacts__storage_object_id
 COMMENT ON COLUMN copyright_notice_submission_assessments.copyright_notice_id IS 'Owning case scope for durable exact-authority references.';
 COMMENT ON COLUMN copyright_notice_submission_assessments.copyright_notice_submission_id IS 'Owning submission for the published assessment identity.';
 COMMENT ON COLUMN copyright_notice_submission_assessments.created_at IS 'Identity creation time derived from its UUIDv7 id.';
-COMMENT ON COLUMN copyright_notices.current_territorial_decision_identity_id IS 'Current EU or UK published decision identity; result and authority are stored on this case.';
 COMMENT ON COLUMN copyright_notices.territorial_authorizing_assessment_identity_id IS 'Exact retained assessment identity that authorized the current territorial restriction, if any.';
-COMMENT ON COLUMN copyright_notices.territorial_decision_outcome IS 'Current final territorial result independent of detailed decision history.';
-COMMENT ON COLUMN copyright_notices.territorial_decided_at IS 'Time the current territorial decision was made.';
-COMMENT ON COLUMN copyright_notices.territorial_decided_by_id IS 'Retained staff identity that made the current territorial decision.';
-COMMENT ON COLUMN copyright_notices.territorial_rationale_ciphertext IS 'Encrypted current territorial rationale, erasable after case retention while the result survives.';
-COMMENT ON COLUMN copyright_notices.territorial_public_explanation_ciphertext IS 'Encrypted current public territorial explanation, erasable after case retention.';
-COMMENT ON COLUMN copyright_notices.last_lifecycle_activity_at IS 'Monotonic case activity from lifecycle events, retained when event partitions retire.';
-COMMENT ON COLUMN copyright_notices.last_guest_capability_activity_at IS 'Monotonic issuance, revocation, or unrevoked-expiry activity retained after a live guest token is pruned.';
 COMMENT ON COLUMN copyright_notice_submissions.current_assessment_identity_id IS 'Current published assessment identity; result fields on this submission remain authoritative after history retirement.';
 COMMENT ON COLUMN copyright_notice_submissions.current_assessment_is_substantially_compliant IS 'Current compliance result independent of detailed assessment history.';
 COMMENT ON COLUMN copyright_notice_submissions.current_assessed_at IS 'Time the current assessment result was recorded.';
@@ -1446,7 +1443,7 @@ COMMENT ON COLUMN copyright_notice_submissions.current_assessment_form_screening
 COMMENT ON COLUMN copyright_restrictions.is_authorizing_assessment_automated IS 'Immutable snapshot of whether the original authorizing assessment was automated.';
 COMMENT ON COLUMN copyright_restrictions.administrator_lift_decided_at IS 'Time staff decided an administrator lift, independent of later restoration completion.';
 COMMENT ON COLUMN copyright_restrictions.administrator_lift_decided_by_id IS 'Retained staff identity that decided the administrator lift.';
-COMMENT ON COLUMN copyright_restrictions.administrator_lift_rationale_ciphertext IS 'Encrypted current administrator lift rationale, erasable after case retention.';
+COMMENT ON COLUMN copyright_restrictions.administrator_lift_rationale_ciphertext IS 'Encrypted current administrator lift rationale retained with the restriction until case purge.';
 
 CREATE INDEX idx_copyright_notices__territorial_decided_by
   ON copyright_notices (territorial_decided_by_id)

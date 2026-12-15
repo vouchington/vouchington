@@ -49,7 +49,8 @@ async function retireRepeatInfringerReviewPage(
   const { rowCount } = await query(sql`/* deleteExpiredCopyrightRepeatReviews */
     DELETE FROM copyright_repeat_infringer_reviews
     WHERE id = ANY(${rows.map(row => row.id)}::uuid[])
-      AND fn_copyright_repeat_review_retirement_eligible(id, account_user_id, outcome_at)`)
+      AND fn_copyright_repeat_review_retirement_eligible(id, account_user_id, outcome_at)
+    RETURNING id`)
   await query.commit()
   return {
     scanned: rows.length,
@@ -100,7 +101,13 @@ async function retireCaselessLifecyclePage(
   const { rowCount } = await query(sql`/* deleteExpiredCaselessCopyrightLifecycle */
     DELETE FROM copyright_notice_lifecycle_changes
     WHERE id = ANY(${rows.map(row => row.id)}::uuid[]) AND copyright_notice_id IS NULL
-      AND fn_copyright_caseless_lifecycle_retirement_eligible(id, copyright_notice_delivery_work_item_id)`)
+      AND EXISTS (
+        SELECT 1 FROM fn_copyright_caseless_lifecycle_retirement_eligible(
+          copyright_notice_lifecycle_changes.id,
+          copyright_notice_lifecycle_changes.copyright_notice_delivery_work_item_id
+        )
+      )
+    RETURNING id`)
   await query.commit()
   return {
     scanned: rows.length,
