@@ -35,15 +35,15 @@ CREATE TABLE eval_runs (
       AND btrim(judge_model) <> ''
     )
   ),
-  CONSTRAINT uq_eval_runs__scope UNIQUE (id, eval_set_id, classifier_id)
+  CONSTRAINT uq_eval_runs__scope UNIQUE (id, eval_set_id, classifier_id),
+  CONSTRAINT fk_eval_runs__set FOREIGN KEY (eval_set_id, classifier_id)
+    REFERENCES eval_sets (id, classifier_id) ON DELETE CASCADE,
+  CONSTRAINT fk_eval_runs__community FOREIGN KEY (community_id) REFERENCES communities ON DELETE CASCADE,
+  CONSTRAINT fk_eval_runs__requester FOREIGN KEY (requested_by_id) REFERENCES users ON DELETE SET NULL,
+  CONSTRAINT fk_eval_runs__judge_prompt FOREIGN KEY (judge_prompt_version_id)
+    REFERENCES classifier_prompt_versions (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_eval_runs__currency FOREIGN KEY (currency_code) REFERENCES currencies (code) ON DELETE RESTRICT
 );
-ALTER TABLE eval_runs
-  ADD CONSTRAINT fk_eval_runs__set FOREIGN KEY (eval_set_id, classifier_id)
-    REFERENCES eval_sets (id, classifier_id) ON DELETE CASCADE NOT VALID,
-  ADD CONSTRAINT fk_eval_runs__community FOREIGN KEY (community_id) REFERENCES communities ON DELETE CASCADE NOT VALID,
-  ADD CONSTRAINT fk_eval_runs__requester FOREIGN KEY (requested_by_id) REFERENCES users ON DELETE SET NULL NOT VALID,
-  ADD CONSTRAINT fk_eval_runs__judge_prompt FOREIGN KEY (judge_prompt_version_id)
-    REFERENCES classifier_prompt_versions (id) ON DELETE RESTRICT NOT VALID;
 CREATE INDEX idx_eval_runs__history ON eval_runs (eval_set_id, id DESC);
 CREATE INDEX idx_eval_runs__set_classifier ON eval_runs (eval_set_id, classifier_id);
 CREATE INDEX idx_eval_runs__community ON eval_runs (community_id);
@@ -103,10 +103,9 @@ CREATE TABLE eval_run_arms (
   CONSTRAINT fk_eval_run_arms__run FOREIGN KEY (eval_run_id, eval_set_id, classifier_id)
     REFERENCES eval_runs (id, eval_set_id, classifier_id) ON DELETE CASCADE,
   CONSTRAINT uq_eval_run_arms__version UNIQUE (eval_run_id, prompt_version_id),
-  CONSTRAINT uq_eval_run_arms__scope UNIQUE (id, eval_set_id)
+  CONSTRAINT uq_eval_run_arms__scope UNIQUE (id, eval_set_id),
+  CONSTRAINT fk_eval_run_arms__prompt FOREIGN KEY (prompt_version_id, classifier_id) REFERENCES classifier_prompt_versions (id, classifier_id) ON DELETE RESTRICT
 );
-ALTER TABLE eval_run_arms ADD CONSTRAINT fk_eval_run_arms__prompt
-  FOREIGN KEY (prompt_version_id, classifier_id) REFERENCES classifier_prompt_versions (id, classifier_id) ON DELETE RESTRICT NOT VALID;
 CREATE INDEX idx_eval_run_arms__prompt ON eval_run_arms (prompt_version_id, classifier_id);
 CREATE INDEX idx_eval_run_arms__run ON eval_run_arms (eval_run_id, eval_set_id, classifier_id);
 CREATE TRIGGER trigger_eval_run_arms_immutable BEFORE UPDATE ON eval_run_arms
@@ -144,10 +143,10 @@ CREATE TABLE eval_attempts (
   ),
   CONSTRAINT uq_eval_attempts__observation UNIQUE (eval_run_arm_id, eval_case_id, attempt_number),
   CONSTRAINT fk_eval_attempts__arm FOREIGN KEY (eval_run_arm_id, eval_set_id)
-    REFERENCES eval_run_arms (id, eval_set_id) ON DELETE CASCADE
+    REFERENCES eval_run_arms (id, eval_set_id) ON DELETE CASCADE,
+  CONSTRAINT fk_eval_attempts__case FOREIGN KEY (eval_set_id, eval_case_id) REFERENCES eval_cases (eval_set_id, id) ON DELETE CASCADE,
+  CONSTRAINT fk_eval_attempts__currency FOREIGN KEY (currency_code) REFERENCES currencies (code) ON DELETE RESTRICT
 );
-ALTER TABLE eval_attempts ADD CONSTRAINT fk_eval_attempts__case
-  FOREIGN KEY (eval_set_id, eval_case_id) REFERENCES eval_cases (eval_set_id, id) ON DELETE CASCADE NOT VALID;
 CREATE INDEX idx_eval_attempts__case ON eval_attempts (eval_set_id, eval_case_id);
 CREATE INDEX idx_eval_attempts__arm ON eval_attempts (eval_run_arm_id, eval_set_id);
 CREATE TRIGGER trigger_eval_attempts_immutable BEFORE UPDATE ON eval_attempts
@@ -172,11 +171,7 @@ COMMENT ON COLUMN eval_run_arms.id IS 'UUIDv7 assigned on insertion.';
 COMMENT ON COLUMN eval_run_arms.created_at IS 'Insertion time derived from the UUIDv7.';
 COMMENT ON COLUMN eval_attempts.id IS 'UUIDv7 assigned on insertion.';
 COMMENT ON COLUMN eval_attempts.created_at IS 'Insertion time derived from the UUIDv7.';
-ALTER TABLE eval_runs ADD CONSTRAINT fk_eval_runs__currency
-  FOREIGN KEY (currency_code) REFERENCES currencies (code) ON DELETE RESTRICT NOT VALID;
 CREATE INDEX idx_eval_runs__currency ON eval_runs (currency_code);
 COMMENT ON COLUMN eval_runs.currency_code IS 'USD denomination of provider costs, matching AI usage records.';
-ALTER TABLE eval_attempts ADD CONSTRAINT fk_eval_attempts__currency
-  FOREIGN KEY (currency_code) REFERENCES currencies (code) ON DELETE RESTRICT NOT VALID;
 CREATE INDEX idx_eval_attempts__currency ON eval_attempts (currency_code);
 COMMENT ON COLUMN eval_attempts.currency_code IS 'USD denomination of provider costs, matching AI usage records.';
