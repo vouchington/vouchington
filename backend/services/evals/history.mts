@@ -24,7 +24,8 @@ export async function readEvalHistory(
        r.judge_cost_microunits::text, (
          SELECT jsonb_agg(jsonb_build_object('prompt_version_id', a.prompt_version_id,
            'is_production_equivalent', a.is_production_equivalent,
-           'provider', a.provider, 'model', a.model, 'provider_batch_ids', a.provider_batch_ids)
+           'provider', a.provider, 'model', a.model, 'provider_batch_ids', a.provider_batch_ids,
+           'effective_bounds', a.effective_bounds)
            ORDER BY a.id)
          FROM eval_run_arms a WHERE a.eval_run_id = r.id
        ) AS arms
