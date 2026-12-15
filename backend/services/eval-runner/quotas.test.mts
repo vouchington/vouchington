@@ -68,7 +68,7 @@ describe('community eval quota', () => {
     const suite = sets.results.find(row => row.id === request.evalSetId)!
     const draft = request.promptVersionIds[0]!
     expect(suite.prompt_id).not.toBe(draft)
-    expect(suite.versions.map(v => v.id)).toContain(draft)
+    expect(suite.versions.find(v => v.id === draft)?.platform_eligible).toBe(true)
     await add(draft)
     const job = await claimEvalJob(enqueue.mock.calls[0]![0])
     expect(job?.progress.arms.map(arm => arm.prompt_version_id)).toEqual([draft])

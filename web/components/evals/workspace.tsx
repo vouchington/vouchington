@@ -124,6 +124,7 @@ export function EvalWorkspace({ initial, communityId }: Props) {
               suite={suite}
               community={!!communityId}
               prompt={model.promptId}
+              platformEligible={model.platformEligible}
               choose={model.choose}
               change={change}
             />
@@ -131,7 +132,7 @@ export function EvalWorkspace({ initial, communityId }: Props) {
           {write &&
             suite.grader_kind === 'classifier' &&
             workspace.slot &&
-            (workspace.administrator || model.promptId) && (
+            (workspace.administrator || (model.promptId && model.platformEligible)) && (
               <AddCase
                 key={`add-${suite.id}`}
                 pilot={!workspace.administrator}
@@ -156,6 +157,7 @@ export function EvalWorkspace({ initial, communityId }: Props) {
               pilot={
                 write &&
                 workspace.slot &&
+                model.platformEligible &&
                 model.promptId &&
                 (!communityId || example.pilot_available)
                   ? () =>

@@ -45,6 +45,10 @@ export function useEvalWorkspace({
     (chosen.id === suite.prompt_id || suite.versions.some(v => v.id === chosen.id))
       ? chosen.id
       : (suite?.prompt_id ?? suite?.versions[0]?.id)
+  const platformEligible =
+    promptId === suite?.prompt_id
+      ? suite?.active_platform_eligible
+      : suite?.versions.find(v => v.id === promptId)?.platform_eligible
   const write = workspace.can_write
   const global = workspace.administrator && !communityId
 
@@ -100,6 +104,7 @@ export function useEvalWorkspace({
   return {
     addCase,
     promptId,
+    platformEligible: !!platformEligible,
     choose: setChosen,
     workspace,
     selection,

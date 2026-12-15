@@ -10,6 +10,7 @@ export function RunControls({
   suite,
   community,
   prompt,
+  platformEligible,
   choose,
   change,
 }: {
@@ -17,6 +18,7 @@ export function RunControls({
   suite: Suite
   community: boolean
   prompt?: string
+  platformEligible: boolean
   choose: (value: { suite: string; id: string }) => void
   change: (task: () => Promise<unknown>, message: string) => void
 }) {
@@ -51,7 +53,13 @@ export function RunControls({
           </NativeSelect>
         </Label>
       )}
-      {!blocked && suite.has_cases && prompt && (
+      {prompt && !platformEligible && (
+        <p>
+          Platform runs and pilots are unavailable for this version. Use a personal OpenRouter key
+          to run Jev.
+        </p>
+      )}
+      {!blocked && platformEligible && suite.has_cases && prompt && (
         <form
           className='flex flex-wrap items-center gap-2'
           action={data => {
@@ -67,7 +75,7 @@ export function RunControls({
             }, 'Run queued. Refresh results to check for completion.')
           }}
         >
-          {!community && active && suite.versions.length > 0 && (
+          {!community && active && suite.active_platform_eligible && suite.versions.length > 0 && (
             <Label>
               <Input
                 type='checkbox'

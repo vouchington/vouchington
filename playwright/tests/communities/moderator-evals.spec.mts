@@ -62,6 +62,7 @@ test('a moderator creates a classifier set from moderation settings', async ({ p
     )
     await expect(page.getByRole('heading', { name: 'New case' })).toBeVisible()
     const picker = page.getByRole('combobox', { name: 'Prompt' })
+    await expect(picker).toBeEnabled()
     await picker.selectOption(version)
     await expect(picker).toHaveValue(version)
     await expect(page.getByText('Compare a draft against the active prompt')).toHaveCount(0)

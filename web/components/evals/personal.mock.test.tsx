@@ -64,6 +64,39 @@ describe('moderator evaluations', () => {
     get.mockResolvedValueOnce({ keys, slot: false, can_write: true, results: [], page_info: {} })
     await expect(metadata()).resolves.toMatchObject({ title: 'Classifier evaluations' })
   })
+  it('keeps Jev available for personal runs without offering a platform pilot', async () => {
+    user.mockResolvedValue({ id: 'u' })
+    community.mockResolvedValue({
+      membership: { role: 'moderator' },
+      community: { id: 'c', slug: 'news' },
+    })
+    slot.mockResolvedValue({ personal_evals_enabled: true })
+    const suite = {
+      id: 's',
+      classifier: 'news',
+      created_at: '2026-01-01',
+      grader_kind: 'classifier',
+      has_cases: true,
+      personal_allowed: true,
+      prompt_id: 'active',
+      active_platform_eligible: true,
+      versions: [{ id: 'jev', created_at: '2026-01-02', platform_eligible: false }],
+    }
+    get.mockImplementation(async (path: string) => ({
+      page_info: {},
+      results: path === '/api/v1/evals' ? [suite] : [],
+      keys: [{ id: 'router', provider: 'openrouter', last_four: '1234' }],
+      slot: true,
+      can_write: true,
+    }))
+    render(await page())
+    fireEvent.click(screen.getByRole('button', { name: /news ·/ }))
+    expect(await screen.findByText('Start full run')).toBeVisible()
+    fill(/^Prompt/, 'jev')
+    expect(screen.queryByText('Start full run')).toBeNull()
+    expect(screen.getByText(/Platform runs and pilots/)).toBeVisible()
+    expect(screen.getByText(/Run with openrouter/)).toBeEnabled()
+  })
   it('allows personal examples, personal runs, and key management without a slot', async () => {
     user.mockResolvedValue({ id: 'u' })
     community.mockResolvedValue({
@@ -76,7 +109,8 @@ describe('moderator evaluations', () => {
       classifier: 'community-moderation',
       created_at: '2026-01-01',
       prompt_id: 'active',
-      versions: [{ id: 'draft', created_at: '2026-01-02' }],
+      active_platform_eligible: true,
+      versions: [{ id: 'draft', platform_eligible: true, created_at: '2026-01-02' }],
       precision_floor: 0.8,
       has_cases: true,
       personal_allowed: true,
