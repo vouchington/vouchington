@@ -1,6 +1,6 @@
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
-import { authorizeEvalScope, authorizeEvalSet } from './authorization.mts'
+import { assertGlobalAdminEvalSet, authorizeEvalScope, authorizeEvalSet } from './authorization.mts'
 import { getEvalConfig } from './config.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 import { readSlotTarget } from './community-slot-inventory.mts'
@@ -111,7 +111,7 @@ export async function assertPromotableEvalPrompt(
   promptId: string,
 ) {
   const set = await authorizeEvalSet(currentUserId, id)
-  assert(set.administrator && !set.community_id && !set.archived_at, 403, 'Administrator required')
+  assertGlobalAdminEvalSet(set)
   const target = await write(
     `/* evaluatedPrompt */ SELECT a.prompt_version_id FROM eval_run_arms a
  JOIN eval_runs r ON r.id = a.eval_run_id

@@ -1,5 +1,6 @@
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
+import { assertGlobalAdminEvalSet } from './authorization.mts'
 import { readEvalHistory } from './history.mts'
 import { scoreEvalRun } from './scoring.mts'
 import { evalThresholds } from './thresholds.mts'
@@ -121,14 +122,13 @@ function filterRowsForCandidate(
   return { filtered, matchedScores }
 }
 
-export async function evalRunThresholds(
-  actor: string,
-  setId: string,
-  runId: string,
+function computeRunThresholdCurve(
+  scope: Awaited<ReturnType<typeof observations>>['scope'],
+  run: Awaited<ReturnType<typeof observations>>['run'],
+  rows: readonly Observation[],
   promptId: string,
   candidateId?: string,
 ) {
-  const { scope, run, rows } = await observations(actor, setId, runId, promptId)
   const effectiveBounds = run.arms.find(a => a.prompt_version_id === promptId)?.effective_bounds
   const boundCandidateIds = new Set<string>()
   for (const row of rows) {
@@ -139,17 +139,16 @@ export async function evalRunThresholds(
   }
   let scopedRows: readonly Observation[] = rows
   let suppressSuggestion = false
-  if (boundCandidateIds.size > 0) {
-    if (candidateId !== undefined) {
-      const { filtered, matchedScores } = filterRowsForCandidate(rows, effectiveBounds, candidateId)
-      assert(matchedScores > 0, 409, 'Threshold unavailable for this candidate and prompt')
-      scopedRows = filtered
-    } else if (boundCandidateIds.size === 1) {
-      const onlyCandidateId = [...boundCandidateIds][0]!
-      scopedRows = filterRowsForCandidate(rows, effectiveBounds, onlyCandidateId).filtered
-    } else {
-      suppressSuggestion = true
-    }
+  if (candidateId !== undefined) {
+    assert(boundCandidateIds.size > 0, 409, 'Threshold unavailable for this candidate and prompt')
+    const { filtered, matchedScores } = filterRowsForCandidate(rows, effectiveBounds, candidateId)
+    assert(matchedScores > 0, 409, 'Threshold unavailable for this candidate and prompt')
+    scopedRows = filtered
+  } else if (boundCandidateIds.size === 1) {
+    const onlyCandidateId = [...boundCandidateIds][0]!
+    scopedRows = filterRowsForCandidate(rows, effectiveBounds, onlyCandidateId).filtered
+  } else if (boundCandidateIds.size > 1) {
+    suppressSuggestion = true
   }
   const curve = evalThresholds(
     promptId,
@@ -157,16 +156,38 @@ export async function evalRunThresholds(
     scopedRows,
     scope.precision_floor,
   )
-  return {
-    scope,
-    curve: suppressSuggestion
-      ? {
-          lower: curve.lower,
-          upper: curve.upper,
-          precisionFloor: curve.precisionFloor,
-          suggestion: null,
-          reason: 'candidate_required' as const,
-        }
-      : curve,
-  }
+  return suppressSuggestion
+    ? {
+        lower: curve.lower,
+        upper: curve.upper,
+        precisionFloor: curve.precisionFloor,
+        suggestion: null,
+        reason: 'candidate_required' as const,
+      }
+    : curve
+}
+
+export async function evalRunThresholds(
+  actor: string,
+  setId: string,
+  runId: string,
+  promptId: string,
+  candidateId?: string,
+) {
+  const { scope, run, rows } = await observations(actor, setId, runId, promptId)
+  return computeRunThresholdCurve(scope, run, rows, promptId, candidateId)
+}
+
+export async function resolveApplicableEvalRunThreshold(
+  actor: string,
+  setId: string,
+  runId: string,
+  promptId: string,
+  candidateId: string,
+) {
+  const { scope, run, rows } = await observations(actor, setId, runId, promptId)
+  assertGlobalAdminEvalSet(scope)
+  const { suggestion } = computeRunThresholdCurve(scope, run, rows, promptId, candidateId)
+  assert(suggestion, 409, 'No suggested threshold')
+  return { classifierId: scope.classifier_id, suggestion }
 }

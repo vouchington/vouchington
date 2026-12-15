@@ -9,9 +9,7 @@ import {
 import { assertNotSuspended } from '@services/users'
 import { listEvalRuns } from '@services/evals'
 import { evalRunDetail, evalRunThresholds } from '@services/evals/results'
-import { promoteEvalPrompt, requestEvalRun } from '@services/eval-runner'
-
-import { setClassifierCandidateThreshold } from '@services/classifiers/change-classifier-candidate-threshold'
+import { applyEvalRunThreshold, promoteEvalPrompt, requestEvalRun } from '@services/eval-runner'
 app.route('/api/v1/evals/:setId/runs').get(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'GET:/api/v1/evals/:setId/runs')
   ctx.set('Cache-Control', 'private, no-store')
@@ -87,7 +85,7 @@ app.route('/api/v1/evals/:setId/runs/:runId/:promptId/thresholds').get(async (ct
   const promptId = validateUUIDParam(ctx, 'promptId')
   const candidateId = ctx.query.candidateId as string | undefined
 
-  ctx.json((await evalRunThresholds(user.id, setId, runId, promptId, candidateId)).curve)
+  ctx.json(await evalRunThresholds(user.id, setId, runId, promptId, candidateId))
 })
 app.route('/api/v1/evals/:setId/runs/:runId/:promptId/promote').post(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'POST:/api/v1/evals/:setId/runs/:runId/:promptId/promote')
@@ -117,30 +115,5 @@ app.route('/api/v1/evals/:setId/runs/:runId/:promptId/thresholds').post(async (c
   const runId = validateUUIDParam(ctx, 'runId')
   const promptId = validateUUIDParam(ctx, 'promptId')
 
-  const {
-    scope,
-    curve: { suggestion },
-  } = await evalRunThresholds(user.id, setId, runId, promptId, body.candidateId)
-  ctx.assert(
-    scope.administrator && !scope.community_id && !scope.archived_at,
-    403,
-    'Administrator required',
-  )
-
-  if (!suggestion) return ctx.throw(409, 'No suggested threshold')
-  const result = await setClassifierCandidateThreshold(
-    user.id,
-    {
-      classifierId: scope.classifier_id,
-      candidateId: body.candidateId,
-      expectedPromptId: promptId,
-    },
-    suggestion,
-  )
-  ctx.assert(
-    result.outcome === 'changed' || result.outcome === 'unchanged',
-    409,
-    'Threshold unavailable for this candidate and prompt',
-  )
-  ctx.json(result)
+  ctx.json(await applyEvalRunThreshold(user.id, setId, runId, promptId, body.candidateId))
 })

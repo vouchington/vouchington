@@ -62,3 +62,15 @@ export async function authorizeEvalSet(
 }
 
 export type AuthorizedEvalSet = Awaited<ReturnType<typeof authorizeEvalSet>>
+
+export function assertGlobalAdminEvalSet(scope: {
+  administrator: boolean
+  community_id: string | null
+  archived_at: Date | null
+}) {
+  assert(
+    scope.administrator && !scope.community_id && !scope.archived_at,
+    403,
+    'Administrator required',
+  )
+}

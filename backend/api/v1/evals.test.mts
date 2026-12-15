@@ -158,11 +158,16 @@ describe('eval management', () => {
     ).toEqual({ lower: 0.0501, upper: 0.9499 })
     await request.get(`${detail}/${classifierId}/thresholds`).expect(404)
     await request.post(`${detail}/${promptVersionId}/promote`).expect(409)
-    const applied = await request
+    const unboundGet = await request
+      .get(`${detail}/${promptVersionId}/thresholds`)
+      .query({ candidateId: topicCandidateId })
+      .expect(409)
+    expect(unboundGet.body.message).toBe('Threshold unavailable for this candidate and prompt')
+    const unboundPost = await request
       .post(`${detail}/${promptVersionId}/thresholds`)
       .send({ candidateId: topicCandidateId })
-      .expect(200)
-    expect(applied.body.outcome).toBe('changed')
+      .expect(409)
+    expect(unboundPost.body.message).toBe('Threshold unavailable for this candidate and prompt')
     await request.patch(path).send({ floor: 0.8 }).expect(200)
     await request.delete(path).expect(200)
     const other = createRequest()

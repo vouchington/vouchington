@@ -1,5 +1,6 @@
 import { isUUID } from '@modules/utils/ids'
 import assert from 'http-assert'
+import { CANDIDATE_KEY_PATTERN } from './story-post-case.mts'
 
 export type ScoreCriterion = { value: number; description: string }
 
@@ -43,6 +44,15 @@ export function isValidScoreCriteria(criteria: unknown): criteria is readonly Sc
 export function freezeClassifierCandidates(
   candidates: readonly ClassifierCandidateInput[],
 ): FrozenClassifierCandidate[] {
+  const keys = new Set(candidates.map(c => c.key))
+  assert(
+    keys.size === candidates.length &&
+      candidates.every(
+        c => CANDIDATE_KEY_PATTERN.test(c.key) && Boolean(c.body.trim() || c.title.trim()),
+      ),
+    422,
+    'Provide distinct candidate keys and nonempty questions',
+  )
   return candidates.map(({ key, title, body, candidateId, criteria }) => {
     if (candidateId !== undefined) {
       assert(isUUID(candidateId), 400, 'Invalid candidate identifier')

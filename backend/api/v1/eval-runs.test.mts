@@ -222,5 +222,12 @@ describe('eval run threshold calibration', () => {
       .get(`${path}/runs/${runId}/${fixture.promptVersionId}/thresholds`)
       .expect(200)
     expect(preview.body.suggestion).toEqual({ lower: 0.1501, upper: 0.9499 })
+
+    await request.delete(path).expect(200)
+    const archivedApply = await request
+      .post(`${path}/runs/${runId}/${fixture.promptVersionId}/thresholds`)
+      .send({ candidateId: fixture.topicCandidateId })
+      .expect(403)
+    expect(archivedApply.body.message).toBe('Administrator required')
   })
 })

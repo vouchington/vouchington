@@ -19,7 +19,8 @@ import { addEvalCase } from './cases.mts'
 import { createEvalSet } from './sets.mts'
 import { saveEvalJob, claimEvalJob, checkpointEvalJob, listDueEvalJobs } from './job-store.mts'
 import { evalConfig } from './config.mts'
-import { listEvalAttempts, listEvalRuns, recordEvalRun } from './runs.mts'
+import { listEvalRuns } from './history.mts'
+import { listEvalAttempts, recordEvalRun } from './runs.mts'
 
 const quote = 'Quoted source text'
 

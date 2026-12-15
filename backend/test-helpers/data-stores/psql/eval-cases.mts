@@ -16,3 +16,10 @@ export async function setEvalRssSource(itemId: string, data: Record<string, stri
     JSON.stringify(data),
   ])
 }
+
+export async function setEvalCaseCandidates(caseId: string, candidates: unknown[]) {
+  await write(
+    '/* setEvalCaseCandidates */ UPDATE eval_cases SET candidate_snapshot = $2::jsonb WHERE id = $1',
+    [caseId, JSON.stringify(candidates)],
+  )
+}

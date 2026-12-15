@@ -111,7 +111,6 @@ export async function recordEvalRun(
   return saved.id
 }
 
-export { listEvalRuns } from './history.mts'
 // Read one case at a time. Raw responses and explanations may quote the source, so
 // the results projection suppresses both after deletion, including for exports.
 export async function listEvalAttempts(

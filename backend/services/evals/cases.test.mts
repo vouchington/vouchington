@@ -295,4 +295,28 @@ describe('eval cases', () => {
     expect(runnable.candidate_snapshot).toEqual([{ key: 'a', title: 'Story', body: 'Summary' }])
     expect(JSON.stringify(runnable)).not.toContain(admin.id)
   })
+
+  it('rejects invalid, duplicate, or blank classifier candidate inputs in addEvalCase', async () => {
+    const { admin, evalSetId } = await createSuite()
+    const base = {
+      evalSetId,
+      source: { kind: 'custom', title: 'Title', body: 'Body' } as const,
+      ...grading,
+    }
+    await expect(
+      addEvalCase(admin.id, { ...base, candidates: [{ key: 'bad key', title: 'T', body: 'B' }] }),
+    ).rejects.toMatchObject({ status: 422 })
+    await expect(
+      addEvalCase(admin.id, {
+        ...base,
+        candidates: [
+          { key: 'dup', title: 'A', body: 'A?' },
+          { key: 'dup', title: 'B', body: 'B?' },
+        ],
+      }),
+    ).rejects.toMatchObject({ status: 422 })
+    await expect(
+      addEvalCase(admin.id, { ...base, candidates: [{ key: 'ok', title: ' ', body: '' }] }),
+    ).rejects.toMatchObject({ status: 422 })
+  })
 })
