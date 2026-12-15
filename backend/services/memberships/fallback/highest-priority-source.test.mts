@@ -13,7 +13,7 @@ import { membershipWorkConfig } from '../work-limits.mts'
 import { getHighestPriorityFallbackSource } from './highest-priority-source.mts'
 
 describe('getHighestPriorityFallbackSource', () => {
-  it('matches single-page selection when folding real DB fallback sources across keyset pages', async () => {
+  it('selects the higher plan in one read even with a batch size of one', async () => {
     const user = await createTestUser()
     const [plusFamilySku, proFamilySku] = await Promise.all([
       createTestSku({
@@ -42,34 +42,13 @@ describe('getHighestPriorityFallbackSource', () => {
     })
 
     const excludedSourceId = '00000000-0000-7000-8000-000000000000'
-    const runWithBatchSize = async (batchSize: number) => {
-      const restore = overrideDynamicConfigFieldsForTest(membershipWorkConfig, {
-        batch_size: batchSize,
-      })
-      onTestFinished(restore)
-      try {
-        await using transaction = await beginTransaction()
-        const captured = await runWithCapturedQueries(() =>
-          getHighestPriorityFallbackSource(user.id, excludedSourceId, transaction),
-        )
-        return {
-          selected: captured.result,
-          pageReads: captured.queries.filter(query =>
-            query.text.includes('restoreFallbackAfterCurrentAccessEnds: sources'),
-          ).length,
-        }
-      } finally {
-        restore()
-      }
-    }
-
-    const multiPage = await runWithBatchSize(1)
-    const singlePage = await runWithBatchSize(100)
-
-    expect(multiPage.pageReads).toBe(3)
-    expect(singlePage.pageReads).toBe(1)
-    expect(multiPage.selected).toEqual(singlePage.selected)
-    expect(multiPage.selected).toMatchObject({
+    onTestFinished(overrideDynamicConfigFieldsForTest(membershipWorkConfig, { batch_size: 1 }))
+    await using transaction = await beginTransaction()
+    const captured = await runWithCapturedQueries(() =>
+      getHighestPriorityFallbackSource(user.id, excludedSourceId, transaction),
+    )
+    expect(captured.queries).toHaveLength(1)
+    expect(captured.result).toMatchObject({
       plan: 'pro',
       source_kind: 'family',
       membership_product_id: proFamilySku.id,
