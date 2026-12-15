@@ -1,4 +1,5 @@
 import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
+import { evalRunDetail } from './results.mts'
 import { expireEvalCases } from './deletion.mts'
 import { randomUUID } from 'node:crypto'
 import {
@@ -99,6 +100,7 @@ describe('eval run history', () => {
           passed: true,
         },
       ])
+      const before = await evalRunDetail(id, evalSetId, runId)
       await ageDeletedEvalCase(caseId, 89)
       await expireEvalCases()
       expect(await retainedEvalAttempts(caseId)).toBe(1)
@@ -106,6 +108,7 @@ describe('eval run history', () => {
       await expireEvalCases()
       expect(await readStoredEvalCase(caseId)).toBeUndefined()
       expect(await retainedEvalAttempts(caseId)).toBe(0)
+      expect((await evalRunDetail(id, evalSetId, runId)).score).toEqual(before.score)
     },
   )
 

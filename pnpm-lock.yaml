@@ -10306,9 +10306,6 @@ importers:
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../entity-relations
-      '@services/evals':
-        specifier: workspace:^
-        version: link:../evals
       '@services/experiences':
         specifier: workspace:^
         version: link:../experiences
@@ -12047,9 +12044,6 @@ importers:
       '@services/entity-relations':
         specifier: workspace:^
         version: link:../entity-relations
-      '@services/evals':
-        specifier: workspace:^
-        version: link:../evals
       '@services/post-clearance':
         specifier: workspace:^
         version: link:../post-clearance
