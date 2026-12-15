@@ -7,10 +7,14 @@ const MEMBERS_PER_MATCH = 500
 const COMMUNITY_BASE = 900_000
 const POST_BASE = 29_000
 
+export function communitySearchTrendingId(index: number): string {
+  return seedUuid(COMMUNITY_BASE + index, '14')
+}
+
 /** Real approved recent posts populate the ranking view; high-ranked matches fill one page. */
 export async function seedCommunitySearchTrending(): Promise<void> {
   const communityIds = Array.from({ length: TRENDING_TEXT_MATCH_COUNT + NOISE_COUNT }, (_, index) =>
-    seedUuid(COMMUNITY_BASE + index, '14'),
+    communitySearchTrendingId(index),
   )
   const postIds = communityIds.map((_, index) => seedUuid(POST_BASE + index, '05'))
   const ownerId = seedUuid(0, '01')

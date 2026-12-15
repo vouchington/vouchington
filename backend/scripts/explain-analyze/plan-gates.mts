@@ -44,6 +44,9 @@ export function assertAnalyzablePlan(result: ExplainResult): PlanNode[] {
   // Both capture passes must enforce the auth lookup before advisory shape checks.
   assertAdmissionPenaltyLookup(scenarioId, nodes)
   assertRssShareBacklogCost(scenarioId, nodes)
+  for (const expectation of contract.expectations)
+    if (expectation.kind === 'maxProcessedRows' && expectation.enforce)
+      assertMaxProcessedRows(result, nodes, expectation)
   return nodes
 }
 

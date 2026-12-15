@@ -1,5 +1,5 @@
 import { assertSessionPage } from './plan-session-page.mts'
-import { indexReadsToCheck } from './plan-index-reads.mts'
+import { assertBoundedRangeProbe, indexReadsToCheck } from './plan-index-reads.mts'
 import {
   type ExplainResult,
   type PlanNode,
@@ -37,6 +37,8 @@ export function assertBoundedIndexRead(
   if (deleteByUuidPage) return assertUuidPageDelete(result, nodes, reads, expectation)
   if (expectation.limitedProbe)
     return assertLimitedProbeRead(result.name, nodes, reads, relation, index, keys)
+  if (expectation.rangeProbe)
+    return assertBoundedRangeProbe(result.name, reads, expectation, expectation.rangeProbe)
   if (expectation.uuidRangePage) return assertUuidRangePage(result.name, nodes, reads, expectation)
   if (expectation.ctePagedWrite) return assertCtePagedWrite(result, nodes, reads, expectation)
   if (expectation.unnestPagedWrite) return assertUnnestPagedWrite(result, nodes, reads, expectation)

@@ -10,6 +10,8 @@ export type PlanExpectation =
       relation: string
       max: number
       captureIndex?: number
+      /** A deterministic workload cap checked on each capture. */
+      enforce?: true
       /** A stricter cap for a measured plan mode. The shared cap still applies. */
       maxByPlanCacheMode?: Readonly<Partial<Record<ExplainPlanCacheMode, number>>>
     }
