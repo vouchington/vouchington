@@ -64,6 +64,10 @@ describe('isFediverseInstanceApprovedByHostname', () => {
 })
 
 describe('listApprovedFediverseInstanceHostnames', () => {
+  it.each([0, 1.5, 501])('rejects invalid batch size %s', async size => {
+    await expect(listApprovedFediverseInstanceHostnames(size)).rejects.toThrow(RangeError)
+  })
+
   it('reads every page in hostname order and excludes unapproved instances', async () => {
     const suffix = randomSuffix()
     const first = `a-${suffix}.example`
