@@ -2,7 +2,11 @@ import { removeEvalSet } from '../../test-helpers/data-stores/psql/eval-runs.mts
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { createHash } from 'node:crypto'
 import { createTestTopic, createTestUser, makeRandomEmbedding } from '@voucha/test-helpers'
-import { updateTopicEmbeddingData } from '@voucha/test-helpers/entities/topics'
+import {
+  editTestTopicContent,
+  getTopicEmbeddingData,
+  updateTopicEmbeddingData,
+} from '@voucha/test-helpers/entities/topics'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { evalConfig } from './config.mts'
 import { sampleBands, candidates } from './calibration-sampling.mts'
@@ -16,7 +20,11 @@ describe('calibration sampling', () => {
       target: String(i),
       rank: i + 1,
       hint: null,
+      first_hash: Buffer.alloc(32),
+      second_hash: Buffer.alloc(32),
     }))
+    const reverse = { ...rows[2]!, anchor: '2', target: 'a', hint: true }
+    expect(sampleBands([rows[2]!, reverse], 0.5, 2, true)).toEqual([rows[2], reverse])
     expect(
       sampleBands([...rows, { ...rows[2]!, anchor: '2', target: 'a' }], 0.5, 4).map(
         r => r.distance,
@@ -41,7 +49,9 @@ describe('calibration sampling', () => {
       ids.push(topic.id)
       await updateTopicEmbeddingData({
         topicId: topic.id,
-        inputSha256: createHash('sha256').update(topic.id).digest(),
+        inputSha256: (
+          (await getTopicEmbeddingData(topic.id)) as { gemini_embedding_2_content_sha256: Buffer }
+        ).gemini_embedding_2_content_sha256,
         embedding,
         tokens: 10,
       })
@@ -68,6 +78,20 @@ describe('calibration sampling', () => {
     expect(labelled.rows.find(row => row.id === example.id)?.label).toBe('same')
     const refreshed = await calibration(admin.id, { field, action: 'sample' })
     expect(refreshed.rows.find(row => row.id === example.id)?.label).toBe('same')
+    const edited = ids[1]!
+    await editTestTopicContent(
+      edited,
+      `Edited ${edited}`,
+      createHash('sha256').update(edited).digest(),
+    )
+    expect(
+      (await candidates(field)).some(row => row.anchor === edited || row.target === edited),
+    ).toBe(false)
+    const read = await calibration(admin.id, { field, action: 'read' })
+    expect(read.rows.some(row => row.id === example.id)).toBe(false)
+    await expect(
+      calibration(admin.id, { field, action: 'label', id: example.id, label: 'different' }),
+    ).rejects.toMatchObject({ status: 404 })
     for (const name of ['story_distance', 'spam_similarity', 'ban_evasion_similarity'] as const) {
       const pairs = await candidates(name)
       expect(pairs.length).toBeLessThanOrEqual(10)

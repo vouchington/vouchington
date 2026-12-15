@@ -45168,6 +45168,25 @@
         "type": "object"
       }
     },
+    "GET:/api/v1/embedding-calibration": {
+      "query": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "story_distance",
+              "topic_distance",
+              "spam_similarity",
+              "ban_evasion_similarity",
+              "search_distance"
+            ]
+          }
+        },
+        "required": ["field"],
+        "type": "object"
+      }
+    },
     "GET:/api/v1/evals": {
       "query": {
         "additionalProperties": false,
@@ -51528,11 +51547,29 @@
         "type": "object"
       }
     },
-    "POST:/api/v1/embedding-calibration": {
+    "POST:/api/v1/embedding-calibration/samples": {
       "body": {
         "additionalProperties": false,
         "properties": {
-          "action": { "type": "string", "enum": ["read", "sample", "label"] },
+          "field": {
+            "type": "string",
+            "enum": [
+              "story_distance",
+              "topic_distance",
+              "spam_similarity",
+              "ban_evasion_similarity",
+              "search_distance"
+            ]
+          }
+        },
+        "required": ["field"],
+        "type": "object"
+      }
+    },
+    "POST:/api/v1/embedding-calibration/labels": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
           "field": {
             "type": "string",
             "enum": [
@@ -51544,10 +51581,9 @@
             ]
           },
           "id": { "type": "string", "format": "uuid" },
-          "label": { "type": "string", "enum": ["same", "different", "skip"] },
-          "threshold": { "type": "number", "minimum": 0, "maximum": 2 }
+          "label": { "type": "string", "enum": ["same", "different", "skip"] }
         },
-        "required": ["field", "action"],
+        "required": ["field", "id", "label"],
         "type": "object"
       }
     },

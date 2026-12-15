@@ -13,19 +13,23 @@ export type Candidate = {
   distance: number
   rank: number
   hint: boolean | null
-  first_hash?: string
-  second_hash?: string
+  first_hash: Buffer
+  second_hash: Buffer
 }
-export const model = { name: GEMINI_EMBEDDING_2_MODEL_ID, dimension: EMBEDDING_DIMENSION }
+export const model = `${GEMINI_EMBEDDING_2_MODEL_ID}:${EMBEDDING_DIMENSION}`
+export const currentEmbedding =
+  'gemini_embedding_2_embedding IS NOT NULL AND gemini_embedding_2_input_sha256 = gemini_embedding_2_content_sha256'
 
-export function sampleBands(rows: Candidate[], cutoff: number, size: number) {
+export function sampleBands(rows: Candidate[], cutoff: number, size: number, directional = false) {
   const near: Candidate[] = []
   const below: Candidate[] = []
   const above: Candidate[] = []
   const seen = new Set<string>()
   for (const row of rows) {
     if (!Number.isFinite(row.distance)) continue
-    const key = [row.anchor, row.target].toSorted().join('/')
+    const key = directional
+      ? `${row.anchor}/${row.target}`
+      : [row.anchor, row.target].toSorted().join('/')
     if (seen.has(key)) continue
     seen.add(key)
     if (Math.abs(row.distance - cutoff) <= 0.05) near.push(row)
@@ -72,9 +76,8 @@ function hint(field: Field) {
     case 'story_distance':
       return 'CASE WHEN a.story_id IS NOT NULL AND b.story_id IS NOT NULL THEN a.story_id=b.story_id END'
     case 'spam_similarity':
-      return `(SELECT r.resolution_action='actioned' FROM moderation_reports r
- WHERE r.post_id IN (a.id,b.id) AND r.reason='spam' AND r.resolution_action IN ('actioned','dismissed')
- ORDER BY r.id DESC LIMIT 1)`
+      // A report on one post does not establish that these posts are duplicates.
+      return 'NULL::boolean'
     case 'ban_evasion_similarity':
       return `(SELECT r.resolution_action='actioned' FROM community_members m
  JOIN moderation_reports r ON r.community_id=m.community_id AND r.reported_user_id=m.user_id
@@ -92,7 +95,7 @@ export async function candidates(field: Field) {
   const { table, extra } = source(field)
   const size = getEvalConfig().maxCases
   const current = getEmbeddingThreshold(field)
-  const eligible = `deleted_at IS NULL AND gemini_embedding_2_embedding IS NOT NULL${extra}`
+  const eligible = `deleted_at IS NULL AND ${currentEmbedding}${extra}`
   const window =
     field === 'story_distance'
       ? sql` AND `.append(itemHasDiscoverableSourceSql('c.id')).append(sql`
@@ -125,14 +128,14 @@ export async function candidates(field: Field) {
         sql`
  ORDER BY id DESC LIMIT ${field === 'search_distance' ? Math.max(1, Math.floor(size / 20)) : Math.ceil(Math.sqrt(size))})
  SELECT a.id AS anchor,b.id AS target,b.distance,
- encode(a.gemini_embedding_2_content_sha256,'hex') AS first_hash,
- encode(b.gemini_embedding_2_content_sha256,'hex') AS second_hash,
+ a.gemini_embedding_2_input_sha256 AS first_hash,
+ b.gemini_embedding_2_input_sha256 AS second_hash,
  (row_number() OVER (PARTITION BY a.id ORDER BY b.distance,b.id))::int AS rank,`
           .append(hint(field))
           .append(` AS hint
  FROM anchors a CROSS JOIN LATERAL (
  SELECT c.*,c.gemini_embedding_2_embedding <=> a.gemini_embedding_2_embedding AS distance FROM ${table} c${join}
- WHERE c.id<>a.id AND c.deleted_at IS NULL AND c.gemini_embedding_2_embedding IS NOT NULL${extra}${filter}`)
+ WHERE c.id<>a.id AND c.deleted_at IS NULL AND ${currentEmbedding}${extra}${filter}`)
           .append(window)
           .append(` ORDER BY distance,c.id LIMIT `).append(sql`${size}) b
  ORDER BY rank,anchor`),
@@ -154,5 +157,10 @@ export async function candidates(field: Field) {
       }
     }
   }
-  return sampleBands(rows, field.endsWith('_similarity') ? 1 - current : current, size)
+  return sampleBands(
+    rows,
+    field.endsWith('_similarity') ? 1 - current : current,
+    size,
+    field === 'ban_evasion_similarity',
+  )
 }

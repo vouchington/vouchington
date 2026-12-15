@@ -1,8 +1,10 @@
-import { createHash } from 'node:crypto'
 import { describe, it, expect, onTestFinished } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser, createTestTopic, makeRandomEmbedding } from '@voucha/test-helpers'
-import { updateTopicEmbeddingData } from '@voucha/test-helpers/entities/topics'
+import {
+  getTopicEmbeddingData,
+  updateTopicEmbeddingData,
+} from '@voucha/test-helpers/entities/topics'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { evalConfig } from '@services/evals/config'
 import { removeEvalSet } from '../../test-helpers/data-stores/psql/eval-runs.mts'
@@ -16,7 +18,9 @@ async function seedTopics() {
     const topic = await createTestTopic()
     await updateTopicEmbeddingData({
       topicId: topic.id,
-      inputSha256: createHash('sha256').update(topic.id).digest(),
+      inputSha256: (
+        (await getTopicEmbeddingData(topic.id)) as { gemini_embedding_2_content_sha256: Buffer }
+      ).gemini_embedding_2_content_sha256,
       embedding,
       tokens: 1,
     })
@@ -28,7 +32,7 @@ describe('admin embedding calibration', () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
     const request = createRequest()
     await request.authenticateAs(await createTestUser())
-    await request.post(path).send({ field, action: 'sample' }).expect(403)
+    await request.post(`${path}/samples`).send({ field }).expect(403)
   })
   it('records human decisions separately from initial hints', async () => {
     onTestFinished(
@@ -36,18 +40,18 @@ describe('admin embedding calibration', () => {
     )
     const request = createRequest()
     await request.authenticateAs(await createTestUser({ administrator: true }))
-    const initial = await request.post(path).send({ field, action: 'read' }).expect(200)
+    const initial = await request.get(path).query({ field }).expect(200)
     expect(initial.body.setId).toBeNull()
     await seedTopics()
-    const sample = await request.post(path).send({ field, action: 'sample' }).expect(200)
+    const sample = await request.post(`${path}/samples`).send({ field }).expect(200)
     onTestFinished(async () => {
       await removeEvalSet(sample.body.setId)
     })
     const pair = sample.body.rows[0]
     expect(pair.label).toBeNull()
     const labelled = await request
-      .post(path)
-      .send({ field, action: 'label', id: pair.id, label: 'same' })
+      .post(`${path}/labels`)
+      .send({ field, id: pair.id, label: 'same' })
       .expect(200)
     expect(labelled.body.rows).toContainEqual(
       expect.objectContaining({ id: pair.id, label: 'same' }),

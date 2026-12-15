@@ -57,6 +57,21 @@ CREATE TABLE eval_cases (
   added_by_id uuid,
   is_revision_case BOOLEAN NOT NULL DEFAULT FALSE,
   has_candidates BOOLEAN NOT NULL DEFAULT FALSE,
+  calibration_anchor uuid,
+  calibration_target uuid,
+  calibration_anchor_hash bytea,
+  calibration_target_hash bytea,
+  calibration_model text,
+  calibration_rank integer,
+  calibration_hint boolean,
+  CONSTRAINT uq_eval_cases__calibration_pair UNIQUE
+    (eval_set_id, calibration_anchor, calibration_target, calibration_anchor_hash, calibration_target_hash),
+  CONSTRAINT chk_eval_cases__calibration_pair CHECK (
+    num_nonnulls(calibration_anchor, calibration_target, calibration_anchor_hash, calibration_target_hash,
+      calibration_model, calibration_rank) IN (0, 6)
+    AND length(calibration_anchor_hash) = 32 AND length(calibration_target_hash) = 32
+    AND calibration_rank > 0 AND calibration_anchor <> calibration_target
+  ),
   candidate_snapshot jsonb NOT NULL DEFAULT '[]',
   CONSTRAINT uq_eval_cases__set_id UNIQUE (eval_set_id, id),
   CONSTRAINT chk_eval_cases__source CHECK (

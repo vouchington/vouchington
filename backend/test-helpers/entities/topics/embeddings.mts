@@ -41,3 +41,8 @@ export async function updateTopicEmbeddingData(data: {
   `,
   )
 }
+
+export async function editTestTopicContent(id: string, name: string, hash: Buffer) {
+  await write(sql`/* editTestTopicContent */
+  UPDATE topics SET name=${name}, gemini_embedding_2_content_sha256=${hash} WHERE id=${id}`)
+}

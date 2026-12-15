@@ -522,6 +522,11 @@
       "category": "for-update"
     },
     {
+      "key": "71fbd6ab210ab2edab9ffc6b0faa1fbb#1",
+      "file": "backend/services/evals/calibration.mts",
+      "category": "for-no-key-update"
+    },
+    {
       "key": "72454906f472b4eca222367be0943454#1",
       "file": "backend/services/data-retention/cleanup-moderation-candidates.mts",
       "category": "skip-locked"
@@ -3628,7 +3633,7 @@
     },
     {
       "file": "backend/services/evals/calibration-sampling.mts",
-      "key": "4445dd196b1a0601ab4f08fdaec4f386#1",
+      "key": "4cfda1b0bf030b9fa4615193764340d7#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
@@ -3640,7 +3645,7 @@
     },
     {
       "file": "backend/services/evals/calibration.mts",
-      "key": "f1a3c8e5fef0a6e3462a82b570ee6bb0#1",
+      "key": "d1de99b27b7715f6e0c82424e6d16b33#1",
       "reason": "executor SQL could not be resolved",
       "count": 1
     },
