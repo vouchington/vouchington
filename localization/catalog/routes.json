@@ -1,7 +1,7 @@
 [
 {"alias":"extracted.app.page.getStartedForFree_6b2179bf","consumer":"web","pattern":"/"},
 {"alias":"extracted.app.page.joinPeopleWhoShareRealExperiences_2c516363","consumer":"web","pattern":"/"},
-{"alias":"extracted.app.page.largestCommunitiesOnVoucha_f7fbb8e1","consumer":"web","pattern":"/"},
+{"alias":"extracted.app.page.communitiesToExploreOnVoucha_fa8c3df5","consumer":"web","pattern":"/"},
 {"alias":"extracted.app.page.newsPodcastsVideosReviewsAndReferral_48f6dc67","consumer":"web","pattern":"/"},
 {"alias":"extracted.app.page.popularReferralPrograms_28f4eb56","consumer":"web","pattern":"/"},
 {"alias":"extracted.app.page.startYourCircleOfTrust_a6db7dc2","consumer":"web","pattern":"/"},

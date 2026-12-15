@@ -139,7 +139,7 @@ export default async function Home() {
         <section>
           <h2 className='text-2xl font-bold'>{t('extracted.app.page.topCommunities_064679ea')}</h2>
           <p className='mt-1 text-muted-foreground'>
-            {t('extracted.app.page.largestCommunitiesOnVoucha_f7fbb8e1')}
+            {t('extracted.app.page.communitiesToExploreOnVoucha_fa8c3df5')}
           </p>
           <div className='mt-4'>
             <TopCommunities
