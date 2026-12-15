@@ -4,9 +4,10 @@ import { createClassifierFixture } from '../../test-helpers/data-stores/psql/cla
 import { readStoredEvalCase } from '../../test-helpers/data-stores/psql/eval-cases.mts'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
 import { updateEvalCaseExpectedLabels } from './case-labels.mts'
-import { addEvalCase, createEvalSet } from './cases.mts'
+import { addEvalCase } from './cases.mts'
 import { evalConfig } from './config.mts'
 import { archiveEvalCase, archiveEvalSet } from './management.mts'
+import { createEvalSet } from './sets.mts'
 
 describe('eval case expected labels', () => {
   it('updates active cases and rejects archived cases or archived sets', async () => {
@@ -78,5 +79,50 @@ describe('eval case expected labels', () => {
     expect((await readStoredEvalCase(case2))?.fixture).toMatchObject({
       expected_labels: ['story:s1'],
     })
+  })
+
+  it('rejects invalid, duplicate, or blank classifier candidate inputs in addEvalCase', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    const admin = await createTestUser({ administrator: true })
+    const { classifierId, storyClassifierId } = await createClassifierFixture()
+    const evalSetId = await createEvalSet(admin.id, {
+      classifierId,
+      communityId: null,
+      graderKind: 'classifier',
+    })
+    const base = {
+      evalSetId,
+      source: { kind: 'custom', title: 'Title', body: 'Body' } as const,
+      expectedLabels: ['topic'],
+      priority: 'high' as const,
+      required: true,
+    }
+    for (const candidates of [
+      [{ key: 'bad key', title: 'T', body: 'B' }],
+      [
+        { key: 'dup', title: 'A', body: 'A?' },
+        { key: 'dup', title: 'B', body: 'B?' },
+      ],
+      [{ key: 'ok', title: ' ', body: '' }],
+    ]) {
+      await expect(addEvalCase(admin.id, { ...base, candidates })).rejects.toMatchObject({
+        status: 422,
+      })
+    }
+    const choiceSetId = await createEvalSet(admin.id, {
+      classifierId: storyClassifierId,
+      communityId: null,
+      graderKind: 'classifier',
+    })
+    const choiceBase = { ...base, evalSetId: choiceSetId, expectedLabels: [] }
+    await expect(
+      addEvalCase(admin.id, {
+        ...choiceBase,
+        candidates: [{ key: 'none', title: 'T', body: 'B' }],
+      }),
+    ).rejects.toMatchObject({ status: 422 })
+    await expect(
+      addEvalCase(admin.id, { ...choiceBase, candidates: [{ key: 'a', title: 'T', body: 'B' }] }),
+    ).resolves.toEqual(expect.any(String))
   })
 })

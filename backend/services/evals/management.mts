@@ -6,7 +6,7 @@ import { evalPage, evalPageSize } from './pagination.mts'
 import { readSlotTarget } from './community-slot-inventory.mts'
 import { moderatorEvalsEnabled } from './moderator-evals-config.mts'
 import { listPersonalKeys } from './provider-keys.mts'
-import { createEvalSet } from './cases.mts'
+import { createEvalSet } from './sets.mts'
 import type { PlannedCase } from './run-types.mts'
 
 export async function listEvalSets(

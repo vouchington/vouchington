@@ -42,7 +42,7 @@ export async function listEvalCases(
      FROM eval_cases e
      LEFT JOIN posts p ON p.id = e.source_post_id
      LEFT JOIN rss_feed_items item ON item.id = e.source_rss_feed_item_id
-     WHERE e.eval_set_id = $1 AND e.id < $2
+     WHERE e.eval_set_id = $1 AND e.archived_at IS NULL AND e.id < $2
      ORDER BY e.id DESC LIMIT $3`,
     [evalSetId, options.before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff', limit + 1],
   )

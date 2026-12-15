@@ -7,7 +7,8 @@ import {
   validateUUIDParam,
 } from '../response-helpers.mts'
 import { assertNotSuspended } from '@services/users'
-import { listEvalCases, addEvalCase } from '@services/evals'
+import { addEvalCase } from '@services/evals'
+import { listEvalCases } from '@services/evals/case-reads'
 import {
   archiveEvalSet,
   updateEvalCase,

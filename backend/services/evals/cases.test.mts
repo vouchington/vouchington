@@ -295,41 +295,4 @@ describe('eval cases', () => {
     expect(runnable.candidate_snapshot).toEqual([{ key: 'a', title: 'Story', body: 'Summary' }])
     expect(JSON.stringify(runnable)).not.toContain(admin.id)
   })
-
-  it('rejects invalid, duplicate, or blank classifier candidate inputs in addEvalCase', async () => {
-    const { admin, evalSetId } = await createSuite()
-    const base = {
-      evalSetId,
-      source: { kind: 'custom', title: 'Title', body: 'Body' } as const,
-      ...grading,
-    }
-    for (const candidates of [
-      [{ key: 'bad key', title: 'T', body: 'B' }],
-      [
-        { key: 'dup', title: 'A', body: 'A?' },
-        { key: 'dup', title: 'B', body: 'B?' },
-      ],
-      [{ key: 'ok', title: ' ', body: '' }],
-    ]) {
-      await expect(addEvalCase(admin.id, { ...base, candidates })).rejects.toMatchObject({
-        status: 422,
-      })
-    }
-    const { storyClassifierId } = await createClassifierFixture()
-    const choiceSetId = await createEvalSet(admin.id, {
-      classifierId: storyClassifierId,
-      communityId: null,
-      graderKind: 'classifier',
-    })
-    const choiceBase = { ...base, evalSetId: choiceSetId, expectedLabels: [] }
-    await expect(
-      addEvalCase(admin.id, {
-        ...choiceBase,
-        candidates: [{ key: 'none', title: 'T', body: 'B' }],
-      }),
-    ).rejects.toMatchObject({ status: 422 })
-    await expect(
-      addEvalCase(admin.id, { ...choiceBase, candidates: [{ key: 'a', title: 'T', body: 'B' }] }),
-    ).resolves.toEqual(expect.any(String))
-  })
 })

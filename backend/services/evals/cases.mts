@@ -80,7 +80,7 @@ export async function addCommunityRevisionCase(
         )
       : await authorizeEvalSet(currentUserId, input.set_id, { query })
   assert(
-    set.community_id === communityId && set.classifier_id === classifierId,
+    set.community_id === communityId && set.classifier_id === classifierId && !set.archived_at,
     404,
     'Eval set unavailable',
   )
@@ -99,7 +99,7 @@ export async function addCommunityRevisionCase(
       set,
       source: input.source,
       isRevisionCase: true,
-      candidates: freezeClassifierCandidates(candidates),
+      candidates: freezeClassifierCandidates(candidates, set.classifier_primitive),
     },
   )
   assert(jobId, 500, 'Missing community pilot')

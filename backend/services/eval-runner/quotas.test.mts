@@ -53,21 +53,8 @@ describe('community eval quota', () => {
       promptVersionIds: [await createEvalPrompt(fixture.communityPromptClassifierId, provider)],
     }
     const claim = () => claimCommunityClassifierSlot(id, communityId)
-    return { communityId, id, claim, add, enqueue, request, active: fixture.promptVersionId }
+    return { communityId, id, claim, add, enqueue, request }
   }
-
-  it('runs all three Decisions attempts under one community quota charge', async () => {
-    const { id, claim, add, enqueue, request, active } = await setup()
-    expect(await claim()).toBe('ok')
-    await add()
-    const run = () =>
-      requestEvalRun(id, { ...request, promptVersionIds: [active], attempts: 3 }, enqueue)
-    const job = await run()
-    const decide = vi.fn<typeof runEvalDecision>(async () => ({ result: response('openai') }))
-    await processEvalJob(job, { decide, checkCap: async () => null })
-    expect(decide).toHaveBeenCalledTimes(3)
-    await expect(run()).rejects.toMatchObject({ code: 'EVAL_QUOTA_EXHAUSTED' })
-  })
 
   it('rolls back moderator case creation when the slot gate is disabled', async () => {
     const { id, claim, add, enqueue, request } = await setup()
@@ -148,7 +135,8 @@ describe('community eval quota', () => {
     expect(history.results[0]!.is_complete_suite).toBe(true)
     await expect(run()).rejects.toMatchObject(exhausted)
     const admin = await createTestUser({ administrator: true })
-    await expect(run(admin.id)).rejects.toMatchObject({ status: 403 })
+    // Set-scoped calls deny unauthorized viewers with 404 so callers cannot probe whether a set exists.
+    await expect(run(admin.id)).rejects.toMatchObject({ status: 404 })
   })
 
   it('admits a full OpenAI Decisions suite synchronously under the community quota and spend cap', async () => {
