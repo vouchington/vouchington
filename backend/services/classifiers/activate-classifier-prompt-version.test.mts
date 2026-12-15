@@ -1,8 +1,8 @@
-import { write } from '@data-stores/psql'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { beforePostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
 import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
+import { readClassifierPromptVersionLifecycles } from '../../test-helpers/data-stores/psql/classifier-threshold-management.mts'
 import { createEvalPrompt } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
 import { activateClassifierPromptVersion } from './activate-classifier-prompt-version.mts'
@@ -20,24 +20,14 @@ describe('activateClassifierPromptVersion', () => {
     })
 
     expect(result).toEqual({ outcome: 'activated' })
-    const { rows } = await write<{
-      id: string
-      activated_at: Date | null
-      deactivated_at: Date | null
-      updated_by_id: string | null
-    }>(
-      `/* readActivatedPromptStates */
-      SELECT id, activated_at, deactivated_at, updated_by_id
-      FROM classifier_prompt_versions
-      WHERE classifier_id = $1`,
-      [fixture.classifierId],
-    )
-    expect(rows.find(row => row.id === fixture.promptVersionId)).toMatchObject({
-      deactivated_at: expect.any(Date),
+    const rows = await readClassifierPromptVersionLifecycles(fixture.classifierId)
+    const retired = rows.find(row => row.id === fixture.promptVersionId)
+    expect(retired).toMatchObject({
+      deactivated_at: expect.any(String),
       updated_by_id: actor.id,
     })
     expect(rows.find(row => row.id === draft)).toMatchObject({
-      activated_at: expect.any(Date),
+      activated_at: retired!.deactivated_at,
       deactivated_at: null,
       updated_by_id: actor.id,
     })

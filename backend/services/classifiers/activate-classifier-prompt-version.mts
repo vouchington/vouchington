@@ -37,26 +37,28 @@ export async function activateClassifierPromptVersion(
     if (!target.rowCount) {
       return { outcome: 'conflict', reason: 'Prompt version cannot be activated' }
     }
-    await transaction(
+    const retired = await transaction<{ deactivated_at: string }>(
       `/* retireActiveClassifierPromptVersion */
       UPDATE classifier_prompt_versions
       SET deactivated_at = GREATEST(clock_timestamp(), activated_at), updated_by_id = $2
       WHERE classifier_id = $1
         AND activated_at IS NOT NULL
         AND deactivated_at IS NULL
-        AND deleted_at IS NULL`,
+        AND deleted_at IS NULL
+      RETURNING deactivated_at::text AS deactivated_at`,
       [scope.classifierId, actorId],
     )
+    const handoffAt = retired.rows[0]?.deactivated_at ?? null
     const activated = await transaction(
       `/* activateClassifierPromptVersion */
       UPDATE classifier_prompt_versions
-      SET activated_at = CURRENT_TIMESTAMP, updated_by_id = $3
+      SET activated_at = COALESCE($4::timestamptz, clock_timestamp()), updated_by_id = $3
       WHERE id = $1
         AND classifier_id = $2
         AND activated_at IS NULL
         AND deactivated_at IS NULL
         AND deleted_at IS NULL`,
-      [scope.promptVersionId, scope.classifierId, actorId],
+      [scope.promptVersionId, scope.classifierId, actorId, handoffAt],
     )
     if (!activated.rowCount) {
       return { outcome: 'conflict', reason: 'Prompt version cannot be activated' }
