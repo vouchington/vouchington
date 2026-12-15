@@ -71,23 +71,16 @@ export async function markActivityDistributionComplete(data: DistributedActivity
     `)
     return
   }
-  // Concurrent requests can write several ballots that share one Like identity; one delivery
-  // covers them all, so every sibling completes together.
-  await write(
+  const ballotIdentity =
     data.activityType === 'Like'
-      ? sql`/* markActivityDistributionComplete:like */
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- The post-and-user index scopes ballots for one Like delivery. Concurrent ballots can share the activity ID and each must record the delivery time.
-    UPDATE post_votes
-    SET outbound_activitypub_distributed_at = clock_timestamp()
-    WHERE post_id = ${data.targetPostId} AND user_id = ${data.sourceUserId}
-      AND outbound_activitypub_like_activity_id = ${data.activityId}
-  `
-      : sql`/* markActivityDistributionComplete:undoLike */
-    -- no-mistakes-disable-next-line postgres-bounded-statements -- The post-and-user index scopes ballots for one UndoLike. Every ballot carrying the original Like ID must record the undo delivery.
-    UPDATE post_votes
-    SET outbound_activitypub_distributed_at = clock_timestamp()
-    WHERE post_id = ${data.targetPostId} AND user_id = ${data.sourceUserId}
-      AND outbound_activitypub_original_like_activity_id = ${data.originalActivityId}
-  `,
+      ? sql`outbound_activitypub_like_activity_id = ${data.activityId}`
+      : sql`outbound_activitypub_original_like_activity_id = ${data.originalActivityId}`
+  await write(
+    sql`/* markActivityDistributionComplete:ballots */
+      -- no-mistakes-disable-next-line postgres-bounded-statements -- The post-and-user index scopes one delivery. Concurrent ballots can share its Like or UndoLike identity. A limit would leave siblings pending for redelivery.
+      UPDATE post_votes
+      SET outbound_activitypub_distributed_at = clock_timestamp()
+      WHERE post_id = ${data.targetPostId} AND user_id = ${data.sourceUserId}
+        AND `.append(ballotIdentity),
   )
 }
