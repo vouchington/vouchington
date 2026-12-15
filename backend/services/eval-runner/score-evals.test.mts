@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
-import { addEvalCase, createEvalSet, listEvalAttempts, listEvalRuns } from '@services/evals'
+import { addEvalCase, listEvalAttempts, listEvalRuns } from '@services/evals'
+import { createEvalSet } from '@services/evals/sets'
 import { evalConfig } from '@services/evals/config'
 import {
   createScoreClassifierFixture,

@@ -4,13 +4,18 @@ import { authorizeEvalSet } from './authorization.mts'
 import { getEvalConfig } from './config.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 import type { PlannedCase } from './run-types.mts'
-import type { FrozenClassifierCandidate } from './case-candidates.mts'
+import type { FrozenCandidateSnapshot } from './freeze-candidates.mts'
 
 type Snapshot = { title: string; body: string }
 type EvalCase = PlannedCase & {
-  input_snapshot: Snapshot & { rss_media_type?: string; moderation_texts?: string[] }
+  input_snapshot: Snapshot & {
+    rss_media_type?: string
+    moderation_texts?: string[]
+    rss_feed_title?: string
+    published_at?: string
+  }
   grader_kind?: string
-  candidate_snapshot: FrozenClassifierCandidate[]
+  candidate_snapshot: FrozenCandidateSnapshot
   expected_labels: string[]
   source_visibility: 'public' | 'restricted' | 'private' | 'custom'
 }

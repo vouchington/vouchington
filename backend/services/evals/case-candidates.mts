@@ -1,5 +1,3 @@
-import type { DirectSource } from './case-source.mts'
-import type { PlannedCase } from './run-types.mts'
 import { isUUID } from '@modules/utils/ids'
 import assert from 'http-assert'
 
@@ -62,15 +60,4 @@ export function freezeClassifierCandidates(
       ...(frozenCriteria !== undefined ? { criteria: frozenCriteria } : {}),
     }
   })
-}
-
-export type CaseInput = {
-  evalSetId: string
-  source: DirectSource | { kind: 'rss'; id: string } | { kind: 'story'; id: string }
-  expectedLabels: readonly string[]
-  acceptableLabels?: readonly string[]
-  forbiddenLabels?: readonly string[]
-  priority: PlannedCase['priority']
-  required: boolean
-  candidates?: ClassifierCandidateInput[]
 }

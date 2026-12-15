@@ -3,12 +3,12 @@ import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { claimCommunityClassifierSlot } from '@services/classifiers/community-slots'
 import {
   addCommunityRevisionCase,
-  listEvalCases,
   addEvalCase,
-  createEvalSet,
   listEvalRuns,
   loadRunThresholdChart,
 } from '@services/evals'
+import { listEvalCases } from '@services/evals/case-reads'
+import { createEvalSet } from '@services/evals/sets'
 import { evalConfig } from '@services/evals/config'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import { createTestMembership } from '@voucha/test-helpers'

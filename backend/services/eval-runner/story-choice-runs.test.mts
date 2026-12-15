@@ -1,4 +1,5 @@
-import { createEvalSet, listEvalAttempts, listEvalRuns, scoreEvalRun } from '@services/evals'
+import { createEvalSet } from '@services/evals/sets'
+import { listEvalAttempts, listEvalRuns, scoreEvalRun } from '@services/evals'
 import { evalConfig } from '@services/evals/config'
 import { getEvalSetThresholds } from '@services/evals/precision-floor'
 import { insertTestStory, setTestItemStoryId } from '@voucha/test-helpers'

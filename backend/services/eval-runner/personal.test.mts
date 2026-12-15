@@ -1,4 +1,5 @@
-import { createEvalSet, listEvalAttempts, listEvalRuns } from '@services/evals'
+import { createEvalSet } from '@services/evals/sets'
+import { listEvalAttempts, listEvalRuns } from '@services/evals'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { createTestUser } from '@voucha/test-helpers'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'

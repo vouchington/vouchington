@@ -9,14 +9,10 @@ import {
   requestEvalRun,
 } from '@services/eval-runner'
 import { write } from '@data-stores/psql'
-import {
-  createEvalSet,
-  getEvalCaseForRun,
-  listEvalCases,
-  listEvalRuns,
-  loadRunThresholdChart,
-  updateEvalCaseExpectedLabels,
-} from '@services/evals'
+import { createEvalSet } from '@services/evals/sets'
+import { getEvalCaseForRun, listEvalCases } from '@services/evals/case-reads'
+import { listEvalRuns, loadRunThresholdChart } from '@services/evals'
+import { updateEvalCaseExpectedLabels } from '@services/evals/case-labels'
 import { captureEvalHistory } from './eval-history.mts'
 import { captureStoryPostScenario } from './eval-story-post.mts'
 import { evalConfig } from '@services/evals/config'

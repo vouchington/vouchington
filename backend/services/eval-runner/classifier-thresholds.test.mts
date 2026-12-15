@@ -1,12 +1,7 @@
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { listClassifierThresholdRevisions } from '@services/classifiers'
-import {
-  addEvalCase,
-  createEvalSet,
-  listEvalAttempts,
-  listEvalRuns,
-  loadRunThresholdChart,
-} from '@services/evals'
+import { addEvalCase, listEvalAttempts, listEvalRuns, loadRunThresholdChart } from '@services/evals'
+import { createEvalSet } from '@services/evals/sets'
 import { evalConfig } from '@services/evals/config'
 import { updateEvalSetPrecisionFloor } from '@services/evals/precision-floor'
 import { createClassifierFixture } from '@voucha/test-helpers/data-stores/psql/classifiers'

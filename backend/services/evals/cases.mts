@@ -1,12 +1,7 @@
 import { freezeCommunityRevisions } from './community-revisions.mts'
-import {
-  freezeClassifierCandidates,
-  type CaseInput,
-  type FrozenClassifierCandidate,
-} from './case-candidates.mts'
+import { freezeClassifierCandidates } from './case-candidates.mts'
 import { insertEvalSet } from './sets.mts'
-export { createEvalSet } from './sets.mts'
-import { caseSource, loadRssInput, type DirectSource } from './case-source.mts'
+import { caseSource, type DirectSource } from './case-source.mts'
 import { admitCasePilot } from './admission.mts'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import { enqueueEvalJob } from '@queues/background/enqueues/evals'
@@ -15,22 +10,18 @@ import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import { authorizeEvalSet, type AuthorizedEvalSet } from './authorization.mts'
 import { getEvalConfig } from './config.mts'
-export { listEvalCases, getEvalCaseForRun } from './case-reads.mts'
-import {
-  freezeStoryPost,
-  type StoryPostCapture,
-  type StoryPostCaptureResult,
-} from './story-post-case.mts'
-import { freezeTopics, type TopicCapture } from './topic-case.mts'
-
-export type { ScoreCriterion } from './case-candidates.mts'
+import type { StoryPostCapture, StoryPostCaptureResult } from './story-post-case.mts'
+import type { TopicCapture } from './topic-case.mts'
+import type { StoryChoiceCapture, FrozenCandidateSnapshot } from './freeze-candidates.mts'
+import { freezeEvalCase, type EvalCaseInput } from './freeze-case.mts'
 
 export async function addEvalCase(
   currentUserId: string,
-  input: CaseInput,
+  input: EvalCaseInput,
   enqueue = enqueueEvalJob,
   capture?: TopicCapture,
   captureStoryPost?: StoryPostCapture,
+  captureStoryChoice?: StoryChoiceCapture,
 ) {
   const set = await authorizeEvalSet(currentUserId, input.evalSetId)
   assert(
@@ -38,40 +29,25 @@ export async function addEvalCase(
     400,
     'Community cases require a post or custom text',
   )
-  assert(
-    set.grader_kind === 'story_post' || input.source.kind !== 'story',
-    400,
-    'Story sources require a story_post eval set',
+  const { candidates, expectedLabels, source, storyCapture } = await freezeEvalCase(
+    set.grader_kind,
+    input,
+    capture,
+    captureStoryPost,
+    captureStoryChoice,
   )
-  let candidates: FrozenClassifierCandidate[]
-  let storyCapture: StoryPostCaptureResult | undefined
-  if (set.grader_kind === 'topics') {
-    candidates = await freezeTopics(input, capture)
-  } else if (set.grader_kind === 'story_post') {
-    const frozen = await freezeStoryPost(input, captureStoryPost)
-    candidates = frozen.candidates
-    storyCapture = frozen.captured
-  } else {
-    candidates = freezeClassifierCandidates(input.candidates ?? [])
-  }
-  const source =
-    input.source.kind === 'rss'
-      ? await loadRssInput(input.source.id)
-      : input.source.kind === 'story'
-        ? {
-            kind: 'custom' as const,
-            title: storyCapture!.title,
-            body: storyCapture!.publishedAt,
-          }
-        : input.source
   await using query = await beginTransaction()
-  const { caseId, jobId } = await insertCase(currentUserId, input, {
-    query,
-    set,
-    source,
-    candidates,
-    storyCapture,
-  })
+  const { caseId, jobId } = await insertCase(
+    currentUserId,
+    { ...input, expectedLabels },
+    {
+      query,
+      set,
+      source,
+      candidates,
+      storyCapture,
+    },
+  )
   await query.commit()
   if (jobId) await awaitReportedEnqueueAdmission(() => enqueue(jobId))
   return caseId
@@ -125,7 +101,7 @@ export async function addCommunityRevisionCase(
 
 async function insertCase(
   currentUserId: string,
-  input: CaseInput,
+  input: EvalCaseInput & { expectedLabels: readonly string[] },
   {
     query,
     set,
@@ -137,7 +113,7 @@ async function insertCase(
     set: AuthorizedEvalSet
     source: Parameters<typeof caseSource>[0]
     storyCapture?: StoryPostCaptureResult | undefined
-    candidates: FrozenClassifierCandidate[]
+    candidates: FrozenCandidateSnapshot
   },
 ) {
   const { maxCases } = getEvalConfig()

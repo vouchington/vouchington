@@ -22,7 +22,9 @@ import { createTestUser } from '../../test-helpers/entities/users.mts'
 import { deletePost } from '../posts/delete.mts'
 import { getPostByAny } from '../posts/get.mts'
 import { deleteUser } from '../users/delete.mts'
-import { addEvalCase, createEvalSet, getEvalCaseForRun, listEvalCases } from './cases.mts'
+import { addEvalCase } from './cases.mts'
+import { createEvalSet } from './sets.mts'
+import { getEvalCaseForRun, listEvalCases } from './case-reads.mts'
 import { evalConfig } from './config.mts'
 
 const grading = { expectedLabels: ['topic'], priority: 'high', required: true } as const

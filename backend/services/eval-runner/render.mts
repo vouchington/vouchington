@@ -13,7 +13,7 @@ import {
   POST_CLASSIFIER_PROMPT,
   POST_CLASSIFIER_POLICY_PROMPT,
 } from '@voucha/types/entities/post-classifier'
-import type { getEvalCaseForRun } from '@services/evals/cases'
+import type { getEvalCaseForRun } from '@services/evals/case-reads'
 import { resolveScoreCriteria } from './classifier-schemas.mts'
 
 export type EvalSnapshot = Pick<

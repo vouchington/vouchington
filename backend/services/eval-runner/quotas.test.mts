@@ -1,3 +1,4 @@
+import type { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { evalVertex } from '@voucha/test-helpers/gemini-eval'
 import { findAiUsageRecordForCommunity } from '@voucha/test-helpers/entities/ai-usage'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -10,7 +11,9 @@ import {
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { response } from '@voucha/test-helpers/entities/eval-worker'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
-import { addEvalCase, createEvalSet, listEvalCases, listEvalRuns } from '@services/evals'
+import { addEvalCase, listEvalRuns } from '@services/evals'
+import { createEvalSet } from '@services/evals/sets'
+import { listEvalCases } from '@services/evals/case-reads'
 import { claimCommunityClassifierSlot } from '../classifiers/community-slots.mts'
 import { createClassifierCommunityPromptFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
 import { createEvalPrompt, makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts'
@@ -19,7 +22,7 @@ import type { runEvalDecision } from './decisions.mts'
 import { requestEvalRun, processEvalJob } from './index.mts'
 
 describe('community eval quota', () => {
-  async function setup(provider: 'anthropic' | 'gemini' = 'anthropic') {
+  async function setup(provider: 'anthropic' | 'gemini' | 'openai' = 'anthropic') {
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
     const { id } = await createTestUser()
     await createTestMembership({ user_id: id })
@@ -133,6 +136,24 @@ describe('community eval quota', () => {
     await expect(run()).rejects.toMatchObject(exhausted)
     const admin = await createTestUser({ administrator: true })
     await expect(run(admin.id)).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('admits a full OpenAI Decisions suite synchronously under the community quota and spend cap', async () => {
+    const { id, claim, add, enqueue, request } = await setup('openai')
+    expect(await claim()).toBe('ok')
+    await add()
+    const run = () => requestEvalRun(id, { ...request, attempts: 3 }, enqueue)
+    const job = await run()
+    expect(enqueue).toHaveBeenLastCalledWith(job)
+    const checkCap = vi.fn<typeof assertDailySpendCapNotBreached>(async () => null)
+    const decide = vi.fn<typeof runEvalDecision>(async () => ({ result: response('openai') }))
+    await processEvalJob(job, { checkCap, decide })
+    expect(checkCap).toHaveBeenCalled()
+    expect(decide).toHaveBeenCalledTimes(3)
+    const { results } = await listEvalRuns(id, request.evalSetId)
+    expect(results).toMatchObject([{ status: 'completed', is_complete_suite: true }])
+    expect(results[0]!.arms[0]!.provider_batch_ids).toHaveLength(0)
+    await expect(run()).rejects.toMatchObject({ status: 429, code: 'EVAL_QUOTA_EXHAUSTED' })
   })
 
   it('bills one complete three-attempt Gemini batch to the community', async () => {

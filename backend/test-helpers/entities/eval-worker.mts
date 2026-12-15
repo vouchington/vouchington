@@ -1,11 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { evalConfig } from '../../services/evals/config.mts'
-import {
-  addEvalCase,
-  createEvalSet,
-  listEvalRuns,
-  listEvalAttempts,
-} from '../../services/evals/index.mts'
+import { addEvalCase, listEvalRuns, listEvalAttempts } from '../../services/evals/index.mts'
+import { createEvalSet } from '../../services/evals/sets.mts'
 import { overrideDynamicConfigFieldsForTest } from '../dynamic-config.mts'
 import { expect, onTestFinished } from 'vitest'
 import { createClassifierFixture } from '../data-stores/psql/classifiers.mts'

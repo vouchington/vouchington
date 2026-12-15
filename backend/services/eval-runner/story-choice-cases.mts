@@ -1,6 +1,7 @@
 import { write } from '@data-stores/psql'
 import { firstVisibleRssTextField } from '@modules/utils'
-import { addEvalCase, type StoryChoiceCandidate } from '@services/evals'
+import { addEvalCase } from '@services/evals'
+import type { StoryChoiceCandidate } from '@services/evals/freeze-candidates'
 import { getRssFeedItemsByIdBatch } from '@services/rss-feed-items/get-batch'
 import type { ViewRssFeedItem } from '@services/rss-feed-items/types'
 import {

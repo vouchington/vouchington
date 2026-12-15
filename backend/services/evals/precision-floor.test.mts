@@ -2,7 +2,7 @@ import { describe, it, expect, onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
-import { createEvalSet } from './cases.mts'
+import { createEvalSet } from './sets.mts'
 import { getEvalSetThresholds, updateEvalSetPrecisionFloor } from './precision-floor.mts'
 import { evalConfig } from './config.mts'
 

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
-import { addEvalCase, createEvalSet, listEvalRuns } from '@services/evals'
+import { addEvalCase, listEvalRuns } from '@services/evals'
+import { createEvalSet } from '@services/evals/sets'
 import { evalConfig } from '@services/evals/config'
 import { createClassifierFixture } from '@voucha/test-helpers/data-stores/psql/classifiers'
 import { addTopicCandidate } from '@voucha/test-helpers/data-stores/psql/eval-runner'
