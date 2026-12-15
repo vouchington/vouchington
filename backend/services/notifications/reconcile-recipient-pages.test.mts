@@ -28,8 +28,10 @@ async function walkPages(
   const pages: Page[] = []
   let afterUserId: string | undefined
   do {
-    const created: CreatedNotification[] = []
-    const result = await reconcilePage(afterUserId, batch => created.push(...batch))
+    let created: CreatedNotification[] = []
+    const result = await reconcilePage(afterUserId, batch => {
+      created = [...created, ...batch]
+    })
     pages.push({ result, created })
     afterUserId = result.nextAfterUserId
   } while (afterUserId)
@@ -39,11 +41,9 @@ async function walkPages(
 function expectPagesCoverEachUserOnce(pages: Page[], userIds: string[]) {
   const sortedIds = [...userIds].toSorted()
   expect(pages.map(page => page.created.length)).toEqual(
-    sortedIds.reduce<number[]>((sizes, _id, index) => {
-      if (index % PAGE_SIZE === 0) sizes.push(0)
-      sizes[Math.floor(index / PAGE_SIZE)]! += 1
-      return sizes
-    }, []),
+    Array.from({ length: Math.ceil(sortedIds.length / PAGE_SIZE) }, (_, index) =>
+      Math.min(PAGE_SIZE, sortedIds.length - index * PAGE_SIZE),
+    ),
   )
   for (const page of pages) expect(page.created.length).toBeLessThanOrEqual(PAGE_SIZE)
   expect(pages.flatMap(page => page.created.map(row => row.user_id)).toSorted()).toEqual(sortedIds)

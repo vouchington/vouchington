@@ -41,11 +41,11 @@ describe('notification reconciliation batch visibility limit', () => {
         reconcile_batch_size: 10,
       }),
     )
-    const createdBatches: number[] = []
+    let createdBatches: number[] = []
     await reconcileNotificationsForPost(postId, {
       batchSize: 10,
       onCreatedNotifications: batch => {
-        createdBatches.push(batch.length)
+        createdBatches = [...createdBatches, batch.length]
       },
     })
     expect(createdBatches).toEqual([1, 1, 1])

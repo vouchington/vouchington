@@ -44,12 +44,13 @@ describe('notification reconciliation and the write pool', () => {
       slug: `notification-pool-probe-${createRandomString(10)}`,
     })
 
-    const deliveries: number[] = []
+    let deliveries: number[] = []
     const result = await withOnlyOneWritePoolClientAvailable(() =>
       reconcileNotificationsForPost(postId, {
         onCreatedNotifications: async batch => {
           expect(batch.map(row => row.user_id)).toEqual([subscriber.id])
-          deliveries.push((await probeWritePool(7155))!)
+          const probe = await probeWritePool(7155)
+          deliveries = [...deliveries, probe!]
         },
       }),
     )
@@ -60,8 +61,8 @@ describe('notification reconciliation and the write pool', () => {
 
   it('releases the write connection between RSS recipient batches and before delivery', async () => {
     const { itemId } = await insertSubscribedFeedItem()
-    const probesBetweenBatches: number[] = []
-    const checkoutsBeforeDelivery: number[] = []
+    let probesBetweenBatches: number[] = []
+    let checkoutsBeforeDelivery: number[] = []
     let lastCheckout = 0
     const result = await withOnlyOneWritePoolClientAvailable(() =>
       beforeWritePoolCheckout(
@@ -71,7 +72,7 @@ describe('notification reconciliation and the write pool', () => {
             batchSize: 1,
             pageSize: 2,
             onCreatedNotifications: async batch => {
-              checkoutsBeforeDelivery.push(lastCheckout)
+              checkoutsBeforeDelivery = [...checkoutsBeforeDelivery, lastCheckout]
               expect(batch).toHaveLength(1)
               expect(await probeWritePool(7155)).toBe(7155)
             },
@@ -79,7 +80,10 @@ describe('notification reconciliation and the write pool', () => {
         async checkout => {
           lastCheckout = checkout
           // The snapshot uses the first checkout; the third starts the second recipient batch.
-          if (checkout === 3) probesBetweenBatches.push((await probeWritePool(checkout))!)
+          if (checkout === 3) {
+            const probe = await probeWritePool(checkout)
+            probesBetweenBatches = [...probesBetweenBatches, probe!]
+          }
         },
       ),
     )
@@ -93,8 +97,8 @@ describe('notification reconciliation and the write pool', () => {
     const { itemId } = await insertSubscribedFeedItem()
     const timeout = new Error('timeout exceeded when trying to connect')
     const admissionError = new Error('push admission unavailable')
-    const checkouts: number[] = []
-    const attemptedBatchSizes: number[] = []
+    let checkouts: number[] = []
+    let attemptedBatchSizes: number[] = []
     await expect(
       beforeWritePoolCheckout(
         () =>
@@ -102,12 +106,12 @@ describe('notification reconciliation and the write pool', () => {
             batchSize: 1,
             pageSize: 2,
             onCreatedNotifications: batch => {
-              attemptedBatchSizes.push(batch.length)
+              attemptedBatchSizes = [...attemptedBatchSizes, batch.length]
               throw admissionError
             },
           }),
         checkout => {
-          checkouts.push(checkout)
+          checkouts = [...checkouts, checkout]
           if (checkout === 3) throw timeout
         },
       ),

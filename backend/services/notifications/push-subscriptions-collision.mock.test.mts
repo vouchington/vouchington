@@ -1,17 +1,18 @@
 import { createHash as actualCreateHash } from 'node:crypto'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CONFLICT } from '@modules/on-error/error-codes'
 import { createTestUserDirect, getTestWebPushEndpointOwnerByDigest } from '@voucha/test-helpers'
 
-const digestMock = vi.hoisted(() => ({ value: '' }))
+const digestMock = vi.hoisted(() => vi.fn<() => string | undefined>())
 
 vi.mock(import('node:crypto'), async importActual => {
   const actual = await importActual()
   const createHash: typeof actual.createHash = (algorithm, options) => {
     const hash = actual.createHash(algorithm, options)
-    if (algorithm === 'sha256' && digestMock.value) {
+    const digest = algorithm === 'sha256' ? digestMock() : undefined
+    if (digest) {
       hash.update = (() => hash) as typeof hash.update
-      hash.digest = (() => digestMock.value) as unknown as typeof hash.digest
+      hash.digest = (() => digest) as unknown as typeof hash.digest
     }
     return hash
   }
@@ -25,21 +26,22 @@ vi.mock(import('node:crypto'), async importActual => {
 import { upsertWebPushSubscription } from './push-subscriptions.mts'
 
 describe('web push endpoint digest collision', () => {
-  beforeEach(() => {
-    digestMock.value = ''
+  afterEach(() => {
+    digestMock.mockReset()
   })
 
   it('rejects the conflicting claim and rolls back without changing the owner', async () => {
     const user = await createTestUserDirect()
     const ownedEndpoint = `https://push.example.test/${crypto.randomUUID()}`
-    digestMock.value = actualCreateHash('sha256').update(ownedEndpoint).digest('hex')
+    const digest = actualCreateHash('sha256').update(ownedEndpoint).digest('hex')
+    digestMock.mockReturnValue(digest)
     const subscription = await upsertWebPushSubscription(input(user!.id, ownedEndpoint))
 
     await expect(
       upsertWebPushSubscription(input(user!.id, 'https://push.example.test/collision')),
     ).rejects.toMatchObject({ status: 409, code: CONFLICT })
 
-    await expect(getTestWebPushEndpointOwnerByDigest(digestMock.value)).resolves.toEqual({
+    await expect(getTestWebPushEndpointOwnerByDigest(digest)).resolves.toEqual({
       endpoint: ownedEndpoint,
       subscription_id: subscription.id,
     })
