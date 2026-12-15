@@ -25,7 +25,7 @@ export async function validateCrawlerUpdates(
   if (updates.referral_program_id) {
     const { rows } = await query<{ id: string }>(sql`
       /* validateCrawlerUpdateTopicReference */ SELECT id
-      -- no-mistakes-disable-next-line postgres-required-predicates: keep merged rows so the existing update trigger preserves REST's 409; deleted topics still fail this lookup
+      -- no-mistakes-disable-next-line postgres-required-predicates: REST and MCP return 404 for deleted topics. Merged sources must reach the update trigger for 409 even when the destination is deleted.
       FROM topics WHERE id = ${updates.referral_program_id}::uuid AND deleted_at IS NULL
     `)
     if (rows.length === 0) throw createError(404, 'Topic not found')
