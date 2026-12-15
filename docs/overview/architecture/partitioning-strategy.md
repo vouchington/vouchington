@@ -74,8 +74,9 @@ to a latest requested or draft-producing run can remain in any age range, so dro
 would discard a result still in use.
 
 When enabling partition retirement for another parent, check inbound keys against the cleanup
-and the point at which producers can create references. The schema guard checks ordinary-table
-references against the effective retirement policy and rejects unused retained exceptions.
+and the point at which producers can create references. The schema guard checks inbound
+references from ordinary tables and monthly-table partitioned children against the effective
+retirement policy, verifies drain metadata, and rejects unused retained exceptions.
 [Schema guard](../../../backend/data-stores/psql/__tests__/schema-partition-foreign-keys.test.mts)
 
 ## Content history row retention

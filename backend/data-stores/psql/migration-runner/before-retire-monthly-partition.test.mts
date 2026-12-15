@@ -31,7 +31,7 @@ describe('beforeRetireMonthlyPartition', () => {
       partition('crawl_chunks', 'crawl_chunks__p_2019_01'),
     )
     expect(statements.map(statement => statement.replaceAll(/\s+/gu, ' ').trim())).toEqual([
-      '/* retireMonthlyPartition:deleteChunkBatchEntities */ DELETE FROM gemini_embedding_batch_entities AS entity USING crawl_chunks__p_2019_01 AS chunk WHERE entity.crawl_id = chunk.crawl_id AND entity.crawl_order_index = chunk.order_index',
+      '/* retireMonthlyPartition:deleteChunkBatchEntities */ DELETE FROM gemini_embedding_batch_entities AS entity USING (SELECT crawl_id, order_index FROM crawl_chunks__p_2019_01) AS parent WHERE entity.crawl_id = parent.crawl_id AND entity.crawl_order_index = parent.order_index',
     ])
   })
 
@@ -50,7 +50,7 @@ describe('beforeRetireMonthlyPartition', () => {
       ].toSorted(),
     )
     expect(normalize(statements.at(-1)!)).toBe(
-      '/* retireMonthlyPartition:deleteCrawlChunks */ DELETE FROM crawl_chunks WHERE crawl_id IN (SELECT id FROM crawls__p_2019_01)',
+      '/* retireMonthlyPartition:deleteCrawlChunks */ DELETE FROM crawl_chunks AS entity USING (SELECT id FROM crawls__p_2019_01) AS parent WHERE entity.crawl_id = parent.id',
     )
   })
 

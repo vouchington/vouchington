@@ -3,6 +3,7 @@ import {
   parseMonthlyPartitionName,
   timestampToUuidv7LowerBound,
 } from '@vouchington/postgres/partitions'
+import { PARTITION_DROP_POLICIES } from '../config-driven/utils/partition-drop-policies.mts'
 import type { QueryExecutor } from '../types.mts'
 import { buildDrainStatements } from './drain-monthly-partition-sql.mts'
 import type { PartitionDropCandidate } from './partition-drop-guard.mts'
@@ -21,7 +22,7 @@ export type DrainMonthlyPartitionReferencesResult = {
 type DrainRow = { has_more: boolean; affected: number }
 
 export function hasPreDetachReferenceDrain(table: string): boolean {
-  return table === 'crawl_chunks' || table === 'crawls'
+  return (PARTITION_DROP_POLICIES[table]?.preDetachReferenceCleanups?.length ?? 0) > 0
 }
 
 function assertBoundedPositiveInteger(
@@ -49,7 +50,7 @@ export async function drainMonthlyPartitionReferences(
     return { pending: false, affectedRows: 0, batchesRun: 0 }
   }
   const batchSize = assertBoundedPositiveInteger('batchSize', options.batchSize ?? 1_000, 1, 5_000)
-  const table = assertSafeSqlIdentifier(candidate.table) as 'crawl_chunks' | 'crawls'
+  const table = assertSafeSqlIdentifier(candidate.table)
   const partition = assertSafeSqlIdentifier(candidate.partition)
   const parsed = parseMonthlyPartitionName(partition)
   if (

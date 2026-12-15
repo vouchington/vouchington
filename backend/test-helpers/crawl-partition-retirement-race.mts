@@ -145,6 +145,11 @@ export async function createCrawlRetirementRaceFixture() {
         '/* testCrawlRetirement:markPending */ UPDATE crawls SET has_pending_embeddings = true WHERE id = $1',
         [crawlId],
       ),
+    markChunkEmbedded: (crawlId: string) =>
+      unlockedQuery(
+        '/* testCrawlRetirement:embedChunk */ UPDATE crawl_chunks SET gemini_embedding_2_embedding_created_at = NOW() WHERE crawl_id = $1',
+        [crawlId],
+      ),
     advanceReferralLink: (linkId: string, crawlId: string) =>
       unlockedQuery(
         '/* testCrawlRetirement:advanceLink */ UPDATE user_referral_program_links SET last_crawl_id = $2 WHERE id = $1',

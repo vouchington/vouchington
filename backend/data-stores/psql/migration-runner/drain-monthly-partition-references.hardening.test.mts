@@ -8,6 +8,7 @@ import {
 } from '../../../test-helpers/crawl-partition-retirement-race.mts'
 import { beforePartitionStatement } from '../../../test-helpers/operator-partition-creation-race.mts'
 import { sentryCaptureExceptionMock } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
+import { drainMonthlyPartitionReferences } from './drain-monthly-partition-references.mts'
 import { retireMonthlyPartitionCandidate } from './monthly-partitions.mts'
 
 const crawlsCandidate = {
@@ -207,5 +208,48 @@ describe('crawl partition retirement hardening', () => {
       }),
     ).resolves.toMatchObject({ outcome: 'dropped' })
     await expect(fixture.tableExists('rss_feed_crawls__p_2020_01')).resolves.toBe(false)
+  })
+
+  it('drains retained embedded crawl chunks from policy while preserving un-embedded chunks', async () => {
+    const fixture = await createCrawlRetirementRaceFixture()
+    const embeddedCrawlId = monthUuid(1, 41)
+    const pendingCrawlId = monthUuid(1, 42)
+    await fixture.seedCrawlGraph({
+      urlId: monthUuid(1, 40),
+      crawlId: embeddedCrawlId,
+      batchId: monthUuid(1, 43),
+      linkId: monthUuid(1, 44),
+      discoveryRowId: monthUuid(1, 45),
+      chunkEmbedded: true,
+    })
+    await fixture.seedCrawlGraph({
+      urlId: monthUuid(1, 46),
+      crawlId: pendingCrawlId,
+      batchId: monthUuid(1, 47),
+      linkId: monthUuid(1, 48),
+      discoveryRowId: monthUuid(1, 49),
+      chunkEmbedded: false,
+    })
+
+    await expect(
+      drainMonthlyPartitionReferences(fixture.unlockedQuery, crawlsCandidate, {
+        batchSize: 10,
+        maxBatches: 10,
+      }),
+    ).resolves.toMatchObject({ pending: false })
+
+    await expect(fixture.readChunkIds(embeddedCrawlId)).resolves.toEqual([])
+    await expect(fixture.readChunkIds(pendingCrawlId)).resolves.toEqual([
+      { crawl_id: pendingCrawlId },
+    ])
+
+    await fixture.markChunkEmbedded(pendingCrawlId)
+    await expect(
+      retireMonthlyPartitionCandidate(crawlsCandidate, RETIRE_REFERENCE_DATE, fixture.begin, {
+        query: fixture.unlockedQuery,
+      }),
+    ).resolves.toMatchObject({ outcome: 'dropped' })
+    await expect(fixture.tableExists('crawls__p_2020_01')).resolves.toBe(false)
+    await expect(fixture.readChunkIds(pendingCrawlId)).resolves.toEqual([])
   })
 })
