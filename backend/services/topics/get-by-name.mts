@@ -4,7 +4,7 @@ import sql from 'sql-template-strings'
 
 export async function isTopicKeyReserved(key: 'slug' | 'name', value: string): Promise<boolean> {
   const lookup = sql`/* isTopicKeyReserved */ SELECT 1
-    -- no-mistakes-disable-next-line postgres-required-predicates: idx_topics__slug and idx_topics__name reserve slugs and case-insensitive names even for deleted and merged topics.
+    -- no-mistakes-disable-next-line postgres-required-predicates: filtering deleted or merged rows would advertise keys that the global unique indexes idx_topics__slug and idx_topics__name still reject.
     FROM topics WHERE `
   lookup.append(
     key === 'slug'

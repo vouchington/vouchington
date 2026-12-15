@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { getTopicByName, isTopicKeyReserved } from './get-by-name.mts'
 import { createTopic } from './create.mts'
-import { createTestUser, createRandomString, WEB_PROVENANCE } from '@voucha/test-helpers'
+import {
+  createTestTopic,
+  createTestUser,
+  createRandomString,
+  mergeTopicForTest,
+  WEB_PROVENANCE,
+} from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 
 function rand(): string {
@@ -18,6 +24,18 @@ describe('isTopicKeyReserved', () => {
       topic_type: 'topic',
     })
     expect(await isTopicKeyReserved('slug', slug)).toBe(true)
+  })
+
+  it('keeps a merged source’s keys reserved while hiding it from active name lookup', async () => {
+    const user = await createTestUser({ administrator: true })
+    const source = await createTestTopic({ user })
+    const destination = await createTestTopic({ user })
+    await mergeTopicForTest(source.id, destination.id, user.id)
+
+    const name = source.name.toUpperCase()
+    expect(await isTopicKeyReserved('slug', source.slug)).toBe(true)
+    expect(await isTopicKeyReserved('name', name)).toBe(true)
+    expect(await getTopicByName(name)).toBeNull()
   })
 
   it('returns false for a nonexistent slug', async () => {
