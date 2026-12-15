@@ -23,7 +23,7 @@ describe('batch membership admission', () => {
   let http: ReturnType<typeof createVertexHttpFixture>
   let uploads: number
   let submitted: number
-  const ownedBatchIds: string[] = []
+  let ownedBatchIds: string[] = []
   const createBatch = (file: string, count: number, ids: string) =>
     http.run(() =>
       submitBatch(
@@ -63,7 +63,9 @@ describe('batch membership admission', () => {
       .persist()
   })
   afterEach(async () => {
-    await cleanupTestEmbeddingsBatches(ownedBatchIds.splice(0))
+    const ids = ownedBatchIds
+    ownedBatchIds = []
+    await cleanupTestEmbeddingsBatches(ids)
   })
 
   it('admits production work after an empty default fixture creates no locks', async () => {
@@ -78,7 +80,7 @@ describe('batch membership admission', () => {
     const inputFile = await writeTempFile('input.jsonl', 'irrelevant for this test')
     const entityIdsFile = await writeTempFile('entity-ids.csv', `${entityId},${'ab'.repeat(32)}\n`)
     const batchId = await createBatch(inputFile, 1, entityIdsFile)
-    ownedBatchIds.push(batchId)
+    ownedBatchIds = [...ownedBatchIds, batchId]
     expect(await getTestBatchEntities(batchId)).toEqual([
       { entity_type: 'topics', entity_id: entityId },
     ])
@@ -99,7 +101,7 @@ describe('batch membership admission', () => {
     const duplicateInput = await writeTempFile('input.jsonl', 'independent duplicate job')
     const duplicateIds = await writeTempFile('entity-ids.csv', `${entityId},${'ab'.repeat(32)}\n`)
     const duplicateBatchId = await createBatch(duplicateInput, 1, duplicateIds)
-    ownedBatchIds.push(batchId, duplicateBatchId)
+    ownedBatchIds = [...ownedBatchIds, batchId, duplicateBatchId]
     expect(await getTestBatchEntities(batchId)).toEqual([
       { entity_type: 'topics', entity_id: entityId },
     ])

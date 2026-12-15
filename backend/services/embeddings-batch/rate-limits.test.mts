@@ -17,7 +17,7 @@ import {
 } from '@services/embeddings/batch/orchestrator/poll-queries'
 import { getBatchCreationLimits } from './rate-limits.mts'
 
-const createdBatchIds: string[] = []
+let createdBatchIds: string[] = []
 
 describe('getBatchCreationLimits', () => {
   beforeAll(async () => {
@@ -36,7 +36,9 @@ describe('getBatchCreationLimits', () => {
       backlog_threshold: 1000,
       stale_ttl_hours: 24,
     })
-    await cleanupTestEmbeddingsBatches(createdBatchIds.splice(0))
+    const ids = createdBatchIds
+    createdBatchIds = []
+    await cleanupTestEmbeddingsBatches(ids)
   })
 
   afterAll(async () => {
@@ -163,7 +165,7 @@ async function insertBatch(
   queryOptions: QueryOptions = {},
 ): Promise<void> {
   const id = mintUuidv7()
-  createdBatchIds.push(id)
+  createdBatchIds = [...createdBatchIds, id]
   await insertTestEmbeddingsBatch(
     {
       id,
