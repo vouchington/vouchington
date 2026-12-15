@@ -66,14 +66,14 @@ describe('notification worker paged dispatch', () => {
     const pageHandler = notificationsHandlers.find(
       candidate => candidate.job.name === NOTIFICATIONS_CONTENT_VISIBILITY_JOB.name,
     )!
-    const ownedJobs: Array<Job> = []
+    const ownedJobs = new Set<Job>()
     onTestFinished(async () => {
-      await Promise.all(ownedJobs.map(job => job.remove()))
+      await Promise.all([...ownedJobs].map(job => job.remove()))
     })
     const getJob = async (id: string) => {
       const job = await background.getJob(id)
       if (!job) throw new Error(`Expected notification job ${id}`)
-      ownedJobs.push(job)
+      ownedJobs.add(job)
       return job
     }
 
@@ -216,9 +216,9 @@ describe('notification worker paged dispatch', () => {
       },
     )
     if (!root) throw new Error('Expected a root reconciliation job')
-    const ownedJobs = [root]
+    const ownedJobs = new Set([root])
     onTestFinished(async () => {
-      await Promise.all(ownedJobs.map(job => job.remove()))
+      await Promise.all([...ownedJobs].map(job => job.remove()))
     })
 
     const executedRoot = await execute(root)
@@ -243,7 +243,7 @@ describe('notification worker paged dispatch', () => {
         `notifications__reconcile-post__${postId}__${changeId}__${afterUserId}`,
       )
       if (!continuation) throw new Error(`Expected continuation after ${afterUserId}`)
-      ownedJobs.push(continuation)
+      ownedJobs.add(continuation)
       current = await execute(continuation)
     }
     const counts = await Promise.all(

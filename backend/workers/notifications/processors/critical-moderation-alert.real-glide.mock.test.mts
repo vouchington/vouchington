@@ -52,12 +52,12 @@ describe('critical moderation alert worker paging', () => {
       entityId: postId,
       reason: 'illegal_content',
     })
-    const ownedQueueJobs: Array<Job> = []
-    const ownedNotifications: Array<{ userId: string; notificationId: string }> = []
+    const ownedQueueJobs = new Set<Job>()
+    const ownedNotifications = new Set<{ userId: string; notificationId: string }>()
     onTestFinished(async () => {
-      await Promise.all(ownedQueueJobs.map(job => job.remove()))
+      await Promise.all([...ownedQueueJobs].map(job => job.remove()))
       await Promise.all(
-        ownedNotifications.map(({ userId, notificationId }) =>
+        [...ownedNotifications].map(({ userId, notificationId }) =>
           deleteNotification(userId, notificationId),
         ),
       )
@@ -77,17 +77,17 @@ describe('critical moderation alert worker paging', () => {
       (await listNotifications(recipientIds[0]!)).notifications,
     ).find(notification => notification.moderation_report_id === reportId)
     if (!firstNotification) throw new Error('Expected the first critical alert page notification')
-    ownedNotifications.push({ userId: recipientIds[0]!, notificationId: firstNotification.id })
+    ownedNotifications.add({ userId: recipientIds[0]!, notificationId: firstNotification.id })
     const firstPush = await background.getJob(
       `processDeliverNotificationPushIntent__${recipientIds[0]}__${firstNotification.id}`,
     )
-    if (firstPush) ownedQueueJobs.push(firstPush)
+    if (firstPush) ownedQueueJobs.add(firstPush)
 
     const firstContinuation = await background.getJob(
       `notifications__critical-moderation-alert__${reportId}__${recipientIds[0]}`,
     )
     if (!firstContinuation) throw new Error('Expected the first critical alert continuation')
-    ownedQueueJobs.push(firstContinuation)
+    ownedQueueJobs.add(firstContinuation)
 
     const handle = handleCriticalModerationAlertNotification
     const harness = await startRealGlideBackgroundLifecycle({
@@ -125,18 +125,18 @@ describe('critical moderation alert worker paging', () => {
         candidate => candidate.moderation_report_id === reportId,
       )
       if (!notification) throw new Error(`Expected a critical alert notification for ${recipient}`)
-      ownedNotifications.push({ userId: recipient, notificationId: notification.id })
+      ownedNotifications.add({ userId: recipient, notificationId: notification.id })
       const push = await background.getJob(
         `processDeliverNotificationPushIntent__${recipient}__${notification.id}`,
       )
-      if (push) ownedQueueJobs.push(push)
+      if (push) ownedQueueJobs.add(push)
 
       if (receipt?.result.nextAfterUserId) {
         const next = await background.getJob(
           `notifications__critical-moderation-alert__${reportId}__${receipt.result.nextAfterUserId}`,
         )
         if (!next) throw new Error('Expected the next critical alert continuation')
-        ownedQueueJobs.push(next)
+        ownedQueueJobs.add(next)
         if (recipient !== recipientIds.at(-1)) current = await execute(next)
       }
     }
@@ -151,6 +151,6 @@ describe('critical moderation alert worker paging', () => {
         ),
       ),
     ).toEqual([1, 1, 1])
-    expect(ownedNotifications).toHaveLength(3)
+    expect(ownedNotifications.size).toBe(3)
   })
 })
