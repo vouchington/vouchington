@@ -29,7 +29,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
     setReadError('')
     try {
       const page = await api.load(before)
-      setOptions({ ...page, sets: personal.eligibleSets(page.sets) })
+      setOptions(page)
     } catch (err) {
       const fallback = t('extracted.communities.personalEvals.refreshFailed')
       setReadError(onError(err, { fallback }))

@@ -1,3 +1,5 @@
+import { listEvalCases } from '@services/evals/case-reads'
+import { archiveEvalCase } from '@services/evals/management'
 import { response as workerResponse } from '@voucha/test-helpers/entities/eval-worker'
 import { recordCommunityAgentPromptChange } from '../../../services/community-agent-prompt-audit/index.mts'
 import { listCommunityAgentPromptHistory } from '@services/community-agent-prompts'
@@ -17,7 +19,7 @@ import { processEvalJob } from '@services/eval-runner'
 import { randomBytes } from 'node:crypto'
 import { evalConfig } from '@services/evals/config'
 import { vi, describe, expect, it, onTestFinished } from 'vitest'
-import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
+import { setupModerator } from '@voucha/test-helpers/api/personal-evals'
 import {
   createTestMembership,
   createTestUser,
@@ -26,24 +28,6 @@ import {
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-
-async function setupModerator(enabled: boolean) {
-  await moderatorEvalsConfig.waitForInitialization()
-  onTestFinished(
-    overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled, plus_slots: 1 }),
-  )
-  const moderator = await createTestUser()
-  const community = await insertTestCommunity({ createdById: moderator.id })
-  await insertTestCommunityMember({
-    communityId: community.id,
-    userId: moderator.id,
-    role: 'owner',
-  })
-  const request = createRequest()
-  await request.authenticateAs(moderator)
-  const path = `/api/v1/communities/${community.slug}/personal-evals`
-  return { request, moderator, community, path }
-}
 
 describe('personal eval controls', () => {
   it.each([false, true])('denies a non-moderator (administrator %s)', async administrator => {
@@ -186,32 +170,40 @@ describe('personal eval controls', () => {
       }
     },
   )
-  it('omits a mixed suite even when the first sample is custom', async () => {
-    const { moderator, request, path, community } = await setupModerator(true)
-    const { id } = await createPersonalSuite(moderator.id, community.id, {
-      rule: 'Mentions dogs',
-      text: 'A cat',
-      matches: false,
-    })
-    const { postId } = await createClassifierFixture()
-    await createTestMembership({ user_id: moderator.id })
-    expect(await claimCommunityClassifierSlot(moderator.id, community.id)).toBe('ok')
-    const caseId = await addEvalCase(
-      moderator.id,
-      {
-        evalSetId: id,
-        source: { kind: 'custom', title: 'Example', body: 'A dog' },
-        priority: 'medium',
-        required: true,
-        expectedLabels: ['a'],
-        candidates: [{ key: 'a', title: 'Rule', body: 'Mentions dogs' }],
-      },
-      async () => undefined,
-    )
-    expect((await request.get(path).expect(200)).body.sets).toHaveLength(1)
-    await restrictEvalSource(caseId, postId, 'restricted')
-    expect((await request.get(path).expect(200)).body.sets).toEqual([])
-  })
+  it.each(['private', 'restricted'])(
+    'omits mixed, solely %s and empty suites',
+    async visibility => {
+      const { moderator, request, path, community } = await setupModerator(true)
+      const { id } = await createPersonalSuite(moderator.id, community.id, {
+        rule: 'Mentions dogs',
+        text: 'A cat',
+        matches: false,
+      })
+      const { postId } = await createClassifierFixture()
+      await createTestMembership({ user_id: moderator.id })
+      expect(await claimCommunityClassifierSlot(moderator.id, community.id)).toBe('ok')
+      const { results } = await listEvalCases(moderator.id, id)
+      const caseId = await addEvalCase(
+        moderator.id,
+        {
+          evalSetId: id,
+          source: { kind: 'custom', title: 'Example', body: 'A dog' },
+          priority: 'medium',
+          required: true,
+          expectedLabels: ['a'],
+          candidates: [{ key: 'a', title: 'Rule', body: 'Mentions dogs' }],
+        },
+        async () => undefined,
+      )
+      expect((await request.get(path).expect(200)).body.sets).toHaveLength(1)
+      await restrictEvalSource(caseId, postId, visibility)
+      expect((await request.get(path).expect(200)).body.sets).toEqual([])
+      await archiveEvalCase(moderator.id, id, results[0]!.id)
+      expect((await request.get(path).expect(200)).body.sets).toEqual([])
+      await archiveEvalCase(moderator.id, id, caseId)
+      expect((await request.get(path).expect(200)).body.sets).toEqual([])
+    },
+  )
   it('denies reads and saves when the moderator rollout is disabled', async () => {
     const { request, path } = await setupModerator(false)
     await request.get(path).expect(404)
