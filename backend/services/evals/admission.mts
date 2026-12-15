@@ -1,5 +1,5 @@
 import type { PlannedCase } from './run-types.mts'
-import { assertClassifierAdmissionInputs, loadPrompts } from './admission-classifiers.mts'
+import { assertAdmissionCaseInputs, loadPrompts } from './admission-classifiers.mts'
 import { loadEffectiveBoundsForPrompts } from './bounds.mts'
 import { listPersonalKeys, personalModels } from './provider-keys.mts'
 import createHttpError from 'http-errors'
@@ -91,9 +91,7 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
     [evalSetId, pilotCaseId ?? null, maxCases + 1],
   )
   assert(rows.length && rows.length <= maxCases, 400, 'No eligible eval suite')
-  if (set.grader_kind === 'classifier') {
-    assertClassifierAdmissionInputs(prompts, rows)
-  }
+  assertAdmissionCaseInputs(set.grader_kind, prompts, rows, Boolean(personal))
   const judgeFields = await resolveRunJudge(
     query,
     set.grader_kind,
@@ -101,25 +99,6 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
     request.judgePromptVersionId,
     rows.every(row => row.has_questions),
   )
-  if (personal)
-    assert(
-      rows.every(row => row.source_visibility === 'public' || row.source_visibility === 'custom'),
-      403,
-      'Personal keys require public content or custom text',
-    )
-  if (
-    set.grader_kind === 'story_choice' ||
-    (set.grader_kind === 'classifier' &&
-      prompts.some(prompt =>
-        personal ? prompt.prompt.includes('{{candidate}}') : prompt.provider === 'openai',
-      ))
-  ) {
-    assert(
-      rows.every(row => row.has_questions),
-      400,
-      'Supply frozen candidate questions for every Decisions case',
-    )
-  }
   if (limited) {
     if (!moderatorEvalsEnabled() || !(await readSlotTarget({ query, communityId })).active) {
       throw createHttpError(403, 'Active classifier slot required', { code: EVAL_SLOT_REQUIRED })
