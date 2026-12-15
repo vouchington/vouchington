@@ -2375,6 +2375,7 @@
     "eval_runs.idx_eval_runs__community",
     "eval_runs.idx_eval_runs__currency",
     "eval_runs.idx_eval_runs__history",
+    "eval_runs.idx_eval_runs__judge_prompt",
     "eval_runs.idx_eval_runs__requester",
     "eval_runs.idx_eval_runs__set_classifier",
     "eval_runs.pk_eval_runs",

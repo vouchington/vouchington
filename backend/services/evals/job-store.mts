@@ -3,6 +3,12 @@ import { write, type QueryExecutor } from '@data-stores/psql'
 import { getEvalConfig } from './config.mts'
 import type { Attempt, Run } from './run-types.mts'
 
+type EvalJudgeConfig = {
+  prompt_version_id: string
+  provider: 'anthropic' | 'openai' | 'gemini'
+  model: string
+}
+
 export type Progress = {
   arms: Run['arms']
   plannedCases: Run['planned_cases']
@@ -13,6 +19,8 @@ export type Progress = {
   armIndex: number
   round: number
   attempts: Attempt[]
+  judge?: EvalJudgeConfig
+  judgeCostMicrounits?: number
   pendingUsage?: BilledModelResponse & { receivedAt: string }
   pending?: Record<string, { id: string; caseId: string; ordinal: number }[]>
   refusal?: string

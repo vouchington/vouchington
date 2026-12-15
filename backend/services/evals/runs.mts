@@ -40,8 +40,9 @@ export async function recordEvalRun(
   const { rows } = await query<{ id: string }>(
     `/* recordEvalRun */
        INSERT INTO eval_runs (job_id, eval_set_id, classifier_id, community_id, requested_by_id,
-         byo_key_id, status, attempts_per_arm, agent_cost_microunits, judge_cost_microunits, planned_cases, is_complete_suite)
-       VALUES ($12, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+         byo_key_id, status, attempts_per_arm, agent_cost_microunits, judge_cost_microunits,
+         judge_prompt_version_id, judge_provider, judge_model, planned_cases, is_complete_suite)
+       VALUES ($12, $1, $2, $3, $4, $5, $6, $7, $8, $9, $13, $14, $15, $10, $11)
        RETURNING id`,
     [
       run.eval_set_id,
@@ -58,6 +59,9 @@ export async function recordEvalRun(
       ),
       run.is_complete_suite,
       run.byo_key_id ? (claim?.id ?? null) : null,
+      run.judge_prompt_version_id ?? null,
+      run.judge_provider ?? null,
+      run.judge_model ?? null,
     ],
   )
   const saved = rows[0]!
@@ -118,7 +122,7 @@ export async function listEvalRuns(
     `/* listEvalRuns */
      SELECT r.id, r.created_at, r.eval_set_id, r.community_id, r.requested_by_id,
        r.status, r.attempts_per_arm, r.planned_cases, r.is_complete_suite, r.byo_key_id, r.agent_cost_microunits::text,
-       r.judge_cost_microunits::text, (
+       r.judge_cost_microunits::text, r.judge_prompt_version_id, r.judge_provider, r.judge_model, (
          SELECT jsonb_agg(jsonb_build_object('prompt_version_id', a.prompt_version_id,
            'is_production_equivalent', a.is_production_equivalent,
            'provider', a.provider, 'model', a.model, 'provider_batch_ids', a.provider_batch_ids,

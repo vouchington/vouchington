@@ -95,6 +95,12 @@ const existingFiniteEnumColumns = [
   },
   {
     table: 'eval_runs',
+    column: 'judge_provider',
+    type: 'eval_model_providers',
+    labels: ['typesafe', 'openai', 'anthropic', 'gemini'],
+  },
+  {
+    table: 'eval_runs',
     column: 'status',
     type: 'eval_run_statuses',
     labels: ['completed', 'failed', 'cancelled'],

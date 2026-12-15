@@ -20,8 +20,20 @@ CREATE TABLE eval_runs (
   currency_code currency_codes NOT NULL DEFAULT 'usd' CONSTRAINT chk_eval_runs__currency CHECK (currency_code = 'usd'),
   agent_cost_microunits BIGINT NOT NULL,
   judge_cost_microunits BIGINT NOT NULL,
+  judge_prompt_version_id UUID,
+  judge_provider eval_model_providers,
+  judge_model TEXT,
   CONSTRAINT chk_eval_runs__amounts CHECK (
     attempts_per_arm > 0 AND agent_cost_microunits >= 0 AND judge_cost_microunits >= 0
+  ),
+  CONSTRAINT chk_eval_runs__judge CHECK (
+    (judge_prompt_version_id IS NULL AND judge_provider IS NULL AND judge_model IS NULL)
+    OR (
+      judge_prompt_version_id IS NOT NULL
+      AND judge_provider IS NOT NULL
+      AND judge_model IS NOT NULL
+      AND btrim(judge_model) <> ''
+    )
   ),
   CONSTRAINT uq_eval_runs__scope UNIQUE (id, eval_set_id, classifier_id)
 );
@@ -29,11 +41,15 @@ ALTER TABLE eval_runs
   ADD CONSTRAINT fk_eval_runs__set FOREIGN KEY (eval_set_id, classifier_id)
     REFERENCES eval_sets (id, classifier_id) ON DELETE CASCADE NOT VALID,
   ADD CONSTRAINT fk_eval_runs__community FOREIGN KEY (community_id) REFERENCES communities ON DELETE CASCADE NOT VALID,
-  ADD CONSTRAINT fk_eval_runs__requester FOREIGN KEY (requested_by_id) REFERENCES users ON DELETE SET NULL NOT VALID;
+  ADD CONSTRAINT fk_eval_runs__requester FOREIGN KEY (requested_by_id) REFERENCES users ON DELETE SET NULL NOT VALID,
+  ADD CONSTRAINT fk_eval_runs__judge_prompt FOREIGN KEY (judge_prompt_version_id)
+    REFERENCES classifier_prompt_versions (id) ON DELETE RESTRICT NOT VALID;
 CREATE INDEX idx_eval_runs__history ON eval_runs (eval_set_id, id DESC);
 CREATE INDEX idx_eval_runs__set_classifier ON eval_runs (eval_set_id, classifier_id);
 CREATE INDEX idx_eval_runs__community ON eval_runs (community_id);
 CREATE INDEX idx_eval_runs__requester ON eval_runs (requested_by_id);
+CREATE INDEX idx_eval_runs__judge_prompt ON eval_runs (judge_prompt_version_id)
+  WHERE judge_prompt_version_id IS NOT NULL;
 CREATE TRIGGER trigger_eval_runs_immutable BEFORE UPDATE ON eval_runs
   FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation('requested_by_id');
 
@@ -50,6 +66,9 @@ COMMENT ON COLUMN eval_runs.planned_cases IS 'Immutable admission roster of case
 COMMENT ON COLUMN eval_runs.attempts_per_arm IS 'Planned repetitions per case for each prompt version.';
 COMMENT ON COLUMN eval_runs.agent_cost_microunits IS 'Total classifier cost in microunits.';
 COMMENT ON COLUMN eval_runs.judge_cost_microunits IS 'Total grading cost in microunits.';
+COMMENT ON COLUMN eval_runs.judge_prompt_version_id IS 'Versioned rubric judge prompt revision used when grading this run, if any.';
+COMMENT ON COLUMN eval_runs.judge_provider IS 'Pinned provider that served the judge prompt, if any.';
+COMMENT ON COLUMN eval_runs.judge_model IS 'Pinned model resolved from the judge prompt version, if any.';
 
 CREATE TABLE eval_run_arms (
   id UUID DEFAULT uuidv7() CONSTRAINT pk_eval_run_arms PRIMARY KEY,

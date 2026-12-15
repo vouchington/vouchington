@@ -13,12 +13,14 @@ import { enqueueEvalJob } from '@queues/background/enqueues/evals'
 import { authorizeEvalSet } from './authorization.mts'
 import { getEvalConfig } from './config.mts'
 import { saveEvalJob } from './job-store.mts'
+import { resolveRunJudge } from './judge-prompt.mts'
 import assert from 'http-assert'
 
 type Request = {
   evalSetId: string
   promptVersionIds: string[]
   byoKeyId?: string
+  judgePromptVersionId?: string
 } & (
   | { pilotCaseId: string; attempts?: never }
   | {
@@ -38,12 +40,14 @@ export async function requestEvalRun(actor: string, request: Request, enqueue = 
 async function admitEvalRun(actor: string, request: Request, { query }: { query: QueryExecutor }) {
   const { evalSetId, promptVersionIds, pilotCaseId, byoKeyId } = request
   const set = await authorizeEvalSet(actor, evalSetId, query)
-  if (byoKeyId !== undefined)
+  if (byoKeyId !== undefined) {
+    assert(set.grader_kind !== 'story_post', 400, 'Story post evals do not support personal keys')
     assert(
       moderatorEvalsEnabled() && getEvalConfig().moderatorEnabled,
       404,
       'Personal eval keys unavailable',
     )
+  }
   const personal =
     byoKeyId === undefined
       ? undefined
@@ -60,9 +64,8 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
   assert(promptVersionIds.length && promptVersionIds.length <= maxArms, 400, 'Invalid arm count')
   const { community_id: communityId } = set
   const limited = communityId !== null && !set.administrator && !personal
-  if (pilot || limited || personal) {
+  if (pilot || limited || personal)
     assert(promptVersionIds.length === 1 && planned === (pilot ? 1 : 3), 400, 'Invalid eval scope')
-  }
   const prompts = await loadPrompts(set.classifier_id, promptVersionIds, query)
   const { rows } = await query<
     PlannedCase & {
@@ -81,7 +84,8 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
        jsonb_array_length(c.candidate_snapshot) > 0 AS has_questions,
        c.candidate_snapshot, c.expected_labels
      FROM eval_cases c JOIN eval_sets s ON s.id = c.eval_set_id
-     WHERE c.eval_set_id = $1 AND (s.grader_kind = 'classifier' OR (s.grader_kind = 'topics' AND s.community_id IS NULL))
+     WHERE c.eval_set_id = $1
+       AND (s.grader_kind = 'classifier' OR (s.grader_kind IN ('topics', 'story_post') AND s.community_id IS NULL))
        AND ($2::uuid IS NULL OR c.id = $2)
      ORDER BY c.id LIMIT $3`,
     [evalSetId, pilotCaseId ?? null, maxCases + 1],
@@ -90,6 +94,13 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
   if (set.grader_kind === 'classifier') {
     assertClassifierAdmissionInputs(prompts, rows)
   }
+  const judgeFields = await resolveRunJudge(
+    query,
+    set.grader_kind,
+    byoKeyId,
+    request.judgePromptVersionId,
+    rows.every(row => row.has_questions),
+  )
   if (personal)
     assert(
       rows.every(row => row.source_visibility === 'public' || row.source_visibility === 'custom'),
@@ -97,6 +108,7 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
       'Personal keys require public content or custom text',
     )
   if (
+    set.grader_kind === 'classifier' &&
     prompts.some(prompt =>
       personal ? prompt.prompt.includes('{{candidate}}') : prompt.provider === 'openai',
     )
@@ -143,6 +155,7 @@ async function admitEvalRun(actor: string, request: Request, { query }: { query:
       armIndex: 0,
       round: 1,
       attempts: [],
+      ...judgeFields,
       phase: 'ready',
       completeSuite: (limited || set.grader_kind === 'topics') && !pilot,
     },

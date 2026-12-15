@@ -4,6 +4,7 @@ import { runConfigDrivenStatementsInTransaction } from '@vouchington/postgres'
 import { beginTransaction } from '@voucha/test-helpers'
 import {
   getLocalClassifierBySlug,
+  getLocalClassifierSeedFacts,
   listLocalActiveClassifierPromptVersions,
 } from '../../../../test-helpers/data-stores/psql/classifiers-seed.mts'
 import { getLocalTestUserRawByUsername } from '../../../../test-helpers/data-stores/psql/users.mts'
@@ -47,6 +48,20 @@ describe('0635-00-06-seed-autotagger-agent-classifier (real DB)', () => {
       expect(versions).toMatchObject([{ model_class: 'claude/haiku', model_version: '5.5' }])
       expect(createHash('sha256').update(versions[0]!.prompt).digest('hex')).toBe(digest)
     }
+
+    const judgeOwner = await getLocalClassifierBySlug('story-post-judge')
+    expect(judgeOwner).not.toBeNull()
+    expect(judgeOwner!.activated_at).not.toBeNull()
+    expect(judgeOwner!.deactivated_at).toBeNull()
+    const judgeFacts = await getLocalClassifierSeedFacts('story-post-judge')
+    expect(judgeFacts).toMatchObject({
+      candidate_kind: 'story',
+      active_prompts: 1,
+      model_version: '6',
+    })
+    const judgeVersions = await listLocalActiveClassifierPromptVersions(judgeOwner!.id)
+    expect(judgeVersions).toMatchObject([{ model_class: 'openai/luna', model_version: '6' }])
+    expect(judgeVersions[0]!.prompt).toContain('grounded_in_sources')
 
     const user = await getLocalTestUserRawByUsername('autotagger')
     expect(user).not.toBeNull()
