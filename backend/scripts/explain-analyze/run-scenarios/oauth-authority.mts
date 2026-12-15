@@ -1,3 +1,4 @@
+import { oauthSessionIndexes } from '../session-indexes.mts'
 import assert from 'node:assert/strict'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import {
@@ -184,6 +185,7 @@ async function capture(
       { kind: 'maxProcessedRows', relation: 'oauth_access_tokens', max: 4 },
       { kind: 'maxProcessedRows', relation: 'user_suspensions', max: 4 },
       { kind: 'maxProcessedRows', relation: 'user_sessions', max: 2 },
+      ...(await oauthSessionIndexes(id)),
       { kind: 'maxProcessedRows', relation: 'app_attestation_keys', max: 2 },
     ],
   })

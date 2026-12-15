@@ -32,7 +32,6 @@ export const OVERSIZED_GATED_TABLES = {
   url_crawl_states: 35000,
   url_hostnames: 538000,
   urls: 73000,
-  user_sessions: 112000,
 }
 
 // Union of sample_overflow_rows keys from both captures of each shard in a full run.
@@ -106,5 +105,4 @@ export const SAMPLE_CONTRIBUTORS: Readonly<
   url_crawl_states: ['feeds-search'],
   url_hostnames: ['embeddings-capacity', 'notifications-memberships'],
   urls: ['feeds-search', 'topics-retention'],
-  user_sessions: ['feeds-search', 'notifications-memberships'],
 }

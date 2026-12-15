@@ -1,3 +1,4 @@
+import type { BoundedIndexRead } from './plan-index-reads.mts'
 import type { ExplainPlanCacheMode } from '@vouchington/explain-plan'
 import { EXPLAIN_SCENARIO_MANIFEST } from './scenario-manifest.mts'
 import { SEEDED_ROWS_BY_RELATION } from './plan-seeded-rows.mts'
@@ -14,24 +15,7 @@ export type PlanExpectation =
     }
   | { kind: 'maxBitmapIndexRows'; max: number; captureIndex?: number }
   /** Satisfies the sample guard only alongside a relation-wide maxProcessedRows cap. */
-  | {
-      kind: 'boundedIndexRead'
-      relation: string
-      index: string
-      alternateIndex?: string
-      keyedWrite?: { name: string; operation: 'Insert' | 'Update' }
-      /** These statements must probe the index in every mode. Siblings must omit the relation. */
-      lookupQueries?: readonly [string, ...string[]]
-      viewerAliasWalk?: true
-      deleteByUuidPage?: string
-      lockedPage?: { name: string; index: string; keys: readonly string[] }
-      cutoffPage?: 'first' | 'continuation' | 'locked'
-      mergedPage?: { after: string; branches: number }
-      limitedProbe?: true
-      keys: readonly string[]
-      /** A nonunique prefix needs a direct Limit and, for later pages, an indexed seek. */
-      page?: 'first' | { after: readonly [string, ...string[]] }
-    }
+  | BoundedIndexRead
   | ({
       kind: 'maxInputRows'
       max: number

@@ -1,3 +1,4 @@
+import { assertSessionPage } from './plan-session-page.mts'
 import { indexReadsToCheck } from './plan-index-reads.mts'
 import {
   type ExplainResult,
@@ -26,6 +27,7 @@ export function assertBoundedIndexRead(
   const { relation, index, alternateIndex, keys, page, mergedPage, deleteByUuidPage } = expectation
   const reads = indexReadsToCheck(result, nodes, expectation)
   if (reads === null) return
+  if (expectation.sessionPage) return assertSessionPage(result, nodes, reads, expectation)
   if (expectation.viewerAliasWalk)
     return assertViewerAliasIndexRead(result, nodes, reads, relation, index)
   if (expectation.cutoffPage)
@@ -88,6 +90,7 @@ export function assertBoundedIndexRead(
       node =>
         (node['Node Type'] !== 'Index Scan' && node['Node Type'] !== 'Index Only Scan') ||
         (!planNodeUsesIndex(node, index) &&
+          !expectation.indexLeaves?.some(leaf => planNodeUsesIndex(node, leaf)) &&
           !(alternateIndex && planNodeUsesIndex(node, alternateIndex))) ||
         !constrainsKeys(node['Index Cond'], keys),
     )
