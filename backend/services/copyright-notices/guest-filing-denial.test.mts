@@ -136,7 +136,7 @@ describe('court filing denial and profile reactivation', () => {
     expect((await getImagePlacementForCopyright(surface.placementId))?.deleted).toBe(true)
     let key = ''
     const outcomes = await raceCopyrightFilingWithReactivation({
-      noticeId: notice.id,
+      placementId: surface.placementId,
       filing: () =>
         appendCopyrightGuestFiling({
           noticeId: notice.id,
@@ -283,7 +283,7 @@ describe('court filing denial and profile reactivation', () => {
 
     const multiPage = await runFiling(2)
     const singlePage = await runFiling(100)
-    expect(multiPage.denialReadCount).toBe(2)
+    expect(multiPage.denialReadCount).toBe(1)
     expect(singlePage.denialReadCount).toBe(1)
     expect(multiPage.restrictionCount).toBe(3)
     expect(multiPage.withholdIntentCount).toBe(3)
