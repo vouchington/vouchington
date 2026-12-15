@@ -5,6 +5,7 @@ import {
   getUrlHostnameTopicId,
   insertTestTopic,
   insertTestUrlHostname,
+  softDeleteTopic,
 } from '@voucha/test-helpers'
 import { linkHostnameToSourceTopic, setTopicHostnameLink } from './hostname-link.mts'
 import { getTopicByAny } from './get.mts'
@@ -163,6 +164,24 @@ describe('hostname-link', () => {
 
     expect(topic?.hostname_id).toBe(hostnameId)
     expect(hostnameTopicId).toBeNull()
+  })
+
+  it('rejects a primary hostname change after source deletion without releasing the claim', async () => {
+    const user = await createTestUser({ administrator: true })
+    const suffix = randomUUID()
+    const topicId = await insertTestTopic({
+      name: `Deleted Source ${suffix}`,
+      slug: `deleted-source-${suffix}`,
+      createdById: user.id,
+      topicType: 'rss_feed',
+    })
+    const oldId = await insertTestUrlHostname({ hostname: `old-${suffix}.example.com` })
+    const newId = await insertTestUrlHostname({ hostname: `new-${suffix}.example.com` })
+    await setTopicHostnameLink(topicId, oldId)
+    await softDeleteTopic(topicId, user.id)
+
+    await expect(linkHostnameToSourceTopic(topicId, newId)).rejects.toMatchObject({ status: 409 })
+    expect(await getUrlHostnameTopicId(oldId)).toBe(topicId)
   })
 
   it('linkHostnameToSourceTopic clears a legacy claim from the previous hostname', async () => {

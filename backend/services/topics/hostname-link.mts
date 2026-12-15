@@ -54,8 +54,10 @@ async function clearOtherHostnameLinks(
     sql`/* clearOtherHostnameLinks */
       UPDATE url_hostnames
       SET topic_id = NULL
-      -- no-mistakes-disable-next-line postgres-required-predicates: topic lifecycle and hostname ownership fences protect this exact retained primary-pointer comparison until the old hostname is released; this lookup does not authorize the topic
-      WHERE id = (SELECT hostname_id FROM topics WHERE id = ${topicId})
+      WHERE id = (
+        SELECT hostname_id FROM topics
+        WHERE id = ${topicId} AND deleted_at IS NULL AND merged_into_topic_id IS NULL
+      )
         AND topic_id = ${topicId}
         AND (${hostnameId}::uuid IS NULL OR id <> ${hostnameId}::uuid)
     `,
@@ -67,11 +69,12 @@ async function updateTopicHostnameId(
   hostnameId: string | null,
   query: TransactionQuery,
 ): Promise<void> {
-  await query(sql`/* updateTopicHostnameId */
+  const { rowCount } = await query(sql`/* updateTopicHostnameId */
       UPDATE topics
       SET hostname_id = ${hostnameId}::uuid
-      WHERE id = ${topicId}
+      WHERE id = ${topicId} AND deleted_at IS NULL AND merged_into_topic_id IS NULL
     `)
+  assert(rowCount === 1, 409, 'Topic was merged or deleted')
   if (hostnameId) {
     const { rows } = await query<{ id: string }>(sql`/* updateTopicHostnameId:promotePublic */
         UPDATE url_hostnames
