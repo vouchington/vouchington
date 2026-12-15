@@ -319,6 +319,9 @@
 - name: GitHub Actions uses pins
   rule: github-actions-pinned-hash
   scope: repository
+- name: Each GitHub Action uses one commit SHA
+  rule: github-actions-consistent-action-pins
+  scope: repository
 
 - name: ast-grep ignores entries match tracked paths
   rule: ast-grep-ignore-freshness
