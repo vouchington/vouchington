@@ -15,6 +15,8 @@ import {
   changeProgressDuringPoll,
   readEvalPollState,
 } from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
+import { removeEvalCaseFixture } from '../../test-helpers/data-stores/psql/eval-cases.mts'
+import { listEvalRuns } from '@services/evals'
 import { makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { requestEvalRun, processEvalJob } from './index.mts'
 
@@ -91,6 +93,28 @@ describe('eval receipt reconciliation', () => {
       expect(after.progress).toEqual(stored!.progress)
     },
   )
+
+  it('counts the paid batch even when its only case was pruned before settlement', async () => {
+    const { id, request, caseId } = await setup()
+    const job = await requestEvalRun(id, { ...request, attempts: 5 })
+    const submit = vi.fn<() => Promise<string>>(async () => 'paid')
+    await processEvalJob(job, { checkCap: async () => null, submit })
+    await removeEvalCaseFixture(caseId)
+    await makeEvalDue(job)
+    await processEvalJob(job, {
+      submit,
+      poll: async (_, batch, items) => {
+        expect(batch).toBe('paid')
+        return new Map(items.map(item => [item.id, { result: response() }]))
+      },
+    })
+    expect(submit).toHaveBeenCalledOnce()
+    const {
+      results: [run],
+    } = await listEvalRuns(id, request.evalSetId)
+    expect(run?.status).toBe('cancelled')
+    expect(Number(run?.agent_cost_microunits)).toBeGreaterThan(0)
+  })
 
   it('keeps an expired paid receipt through cleanup until its cost can be published', async () => {
     const { id, request, history } = await setup()

@@ -112,7 +112,9 @@ describe('eval run history', () => {
       })
       expect(await readStoredEvalCase(caseId)).toBeUndefined()
       expect(await retainedEvalAttempts(caseId)).toBe(0)
-      expect((await evalRunDetail(id, evalSetId, runId)).score).toEqual(before.score)
+      const after = await evalRunDetail(id, evalSetId, runId)
+      expect(after.score).toEqual(before.score)
+      expect(after.labels[caseId]).toBe('[source deleted]')
     },
   )
 

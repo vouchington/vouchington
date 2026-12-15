@@ -1,5 +1,5 @@
 import { beginTransaction, write } from '@data-stores/psql'
-import { restoreExpiredVerdicts } from './expired-verdicts.mts'
+import { caseDisplayLabels, restoreExpiredVerdicts } from './expired-verdicts.mts'
 import { withRunLabels } from './run-labels.mts'
 import assert from 'http-assert'
 import { assertGlobalAdminEvalSet } from './authorization.mts'
@@ -78,7 +78,7 @@ export async function evalRunDetail(actor: string, setId: string, runId: string)
     [run.arms.map(a => a.prompt_version_id), run.arms.length],
   )
   return {
-    labels: Object.fromEntries(labels.map(c => [c.id, c.label])),
+    labels: caseDisplayLabels(run, labels),
     versions: Object.fromEntries(versions.map(v => [v.id, v.created_at])),
     status: run.status,
     score: await scoreEvalRun(

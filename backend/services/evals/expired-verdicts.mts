@@ -26,3 +26,10 @@ export async function restoreExpiredVerdicts(
     ...rows.map(row => ({ ...row, eval_case_id: run.planned_cases[row.case_position - 1]!.id })),
   ]
 }
+
+export function caseDisplayLabels(run: HistoryRow, labels: { id: string; label: string }[]) {
+  const displayLabels = new Map(labels.map(c => [c.id, c.label]))
+  return Object.fromEntries(
+    run.planned_cases.map(({ id }) => [id, displayLabels.get(id) ?? '[source deleted]']),
+  )
+}

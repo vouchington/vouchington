@@ -12,7 +12,7 @@ import { deleteTestUrlRankingItems } from '../../test-helpers/entities/url-ranki
 import { createTestUser } from '../../test-helpers/entities/users.mts'
 import { addEvalCase } from './cases.mts'
 import { createEvalSet } from './sets.mts'
-import { getEvalCaseForRun } from './case-reads.mts'
+import { getEvalCaseForRun, getEvalCasesForRun } from './case-reads.mts'
 import { evalConfig } from './config.mts'
 
 describe('eval case migration', () => {
@@ -35,6 +35,7 @@ describe('eval case migration', () => {
       expect(new Date((row!.fixture as { source_deleted_at: string }).source_deleted_at)).toEqual(
         late.deletedAt,
       )
+      expect(await getEvalCasesForRun(setId, [late.id], 'platform', query)).toEqual([])
       await expireEvalCases(query)
       expect(await readStoredEvalCase(late.id, query)).toBeUndefined()
     })

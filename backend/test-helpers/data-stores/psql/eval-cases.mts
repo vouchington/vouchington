@@ -65,6 +65,10 @@ export async function readGoldenCases(setId: string) {
   return rows
 }
 
+export async function removeEvalCaseFixture(id: string) {
+  await write('/* removeEvalCaseFixture */ DELETE FROM eval_cases WHERE id = $1', [id])
+}
+
 export async function ageDeletedEvalCase(query: TransactionQuery, id: string, days: number) {
   await query(
     `/* ageDeletedEvalCase */ UPDATE eval_cases SET source_deleted_at = CURRENT_TIMESTAMP - make_interval(days => $2)

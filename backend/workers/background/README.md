@@ -7,11 +7,18 @@ The `evals` domain on the shared I/O queue runs separately from production class
 the same person reruns the same set. A task can be admitted again once its previous delivery
 finishes. The worker rechecks the request in PostgreSQL before calling a provider.
 
-The background `evals-expire-cases` job runs daily and removes up to
+The background `evals-expire-cases` job runs daily. Each prune removes up to
 `evals.expiry_batch_size` cases whose sources were deleted at least 90 days ago.
 Before pruning, the worker checks unmarked source references in descending case ID
 order, one bounded page per delivery. It copies the original deletion timestamp when a
 capture committed after the deletion trigger. The last page prunes the oldest expired cases.
+
+| Expiry event                         | Recovery                                                                                                 | Test evidence                                                                                                                                          |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Queue above depth limit              | Yield before reading any cases.                                                                          | [Queue capacity](../../data-stores/valkey-glide-mq/paged-dispatcher.real-glide.mock.test.mts)                                                          |
+| Repair commits before delivery fails | Replay the receipt if available. Otherwise reread the page, skipping recorded deletions.                 | [Receipt replay](../../data-stores/valkey-glide-mq/paged-dispatcher.real-glide.mock.test.mts), [late capture](../../services/evals/migration.test.mts) |
+| Continuation lost or exhausted       | The next daily dispatch starts again at the newest case.                                                 | [Dispatcher continuation](../../data-stores/valkey-glide-mq/paged-dispatcher.real-glide.mock.test.mts)                                                 |
+| Prune commits before its receipt     | A retry can remove another bounded batch. Every selected case must independently meet the 90-day cutoff. | [Successive batches](../../services/evals/migration.test.mts)                                                                                          |
 
 The `evals-reconcile` schedule and the operator trigger use the same dispatcher. Each tick
 admits a page of due requests, oldest due time first. The dispatcher checks the shared

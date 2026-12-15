@@ -103,7 +103,7 @@ COMMENT ON TABLE eval_cases IS 'Frozen classifier inputs for the eval runner and
 COMMENT ON COLUMN eval_cases.id IS 'UUIDv7 cursor for case creation order.';
 COMMENT ON COLUMN eval_cases.created_at IS 'Case creation time from its UUIDv7.';
 COMMENT ON COLUMN eval_cases.eval_set_id IS 'Suite owning this case and its expected answer.';
-COMMENT ON COLUMN eval_cases.input_snapshot IS 'Title, body and RSS media type, feed title and publication time, or post image captions, experience bonus requirements and outcome text, without author metadata. Retained after source deletion for runner-only use until set removal.';
+COMMENT ON COLUMN eval_cases.input_snapshot IS 'Title, body and RSS media type, feed title and publication time, or post image captions, experience bonus requirements and outcome text, without author metadata. Retained after source deletion for runner-only use for up to 90 days or until earlier set removal.';
 COMMENT ON COLUMN eval_cases.source_post_id IS 'Optional source post, cleared on physical removal.';
 COMMENT ON COLUMN eval_cases.source_rss_feed_item_id IS 'Optional source feed item, cleared on physical removal.';
 COMMENT ON COLUMN eval_cases.source_deleted_at IS 'Time the source text became hidden from displays and exports.';

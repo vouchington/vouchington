@@ -209,7 +209,7 @@ CREATE TRIGGER trigger_eval_attempts_immutable BEFORE UPDATE ON eval_attempts
   FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
 
 COMMENT ON TABLE eval_attempts IS 'Observations for verdicts and threshold charts.
-Retention window: Newest runs_per_set runs per set (default 100, minimum 1, maximum 1000). Attempts are removed in bounded pages after the run leaves history.
+Retention window: Newest runs_per_set runs per set (default 100, minimum 1, maximum 1000). Attempts cascade on case expiry or are removed in bounded pages after the run leaves history.
 Retention owner: eval-retention';
 COMMENT ON COLUMN eval_attempts.eval_run_arm_id IS 'Run and prompt that produced the observation.';
 COMMENT ON COLUMN eval_attempts.eval_set_id IS 'Common set of the case and arm.';
