@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { beginTransaction, write } from '@data-stores/psql'
 
 export async function retainedEvalAttempts(caseId: string) {
   const { rowCount } = await write(
@@ -23,4 +23,21 @@ export function editEvalVerdict(caseId: string) {
 
 export function removeEvalSet(evalSetId: string) {
   return write('/* removeEvalSet */ DELETE FROM eval_sets WHERE id = $1', [evalSetId])
+}
+
+export function overlapEvalSample(
+  setId: string,
+  replace: () => Promise<unknown>,
+): typeof beginTransaction {
+  return async options => {
+    const transaction = await beginTransaction(options)
+    try {
+      await transaction('/* overlapEvalSample */ SELECT id FROM eval_sets WHERE id=$1', [setId])
+      await replace()
+      return transaction
+    } catch (err) {
+      await transaction.rollback()
+      throw err
+    }
+  }
 }

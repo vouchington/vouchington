@@ -1,4 +1,4 @@
-import { removeEvalSet } from '../../test-helpers/data-stores/psql/eval-runs.mts'
+import { overlapEvalSample, removeEvalSet } from '../../test-helpers/data-stores/psql/eval-runs.mts'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { createHash } from 'node:crypto'
 import { createTestTopic, createTestUser, makeRandomEmbedding } from '@voucha/test-helpers'
@@ -76,7 +76,11 @@ describe('calibration sampling', () => {
       label: 'same',
     })
     expect(labelled.rows.find(row => row.id === example.id)?.label).toBe('same')
-    const refreshed = await calibration(admin.id, { field, action: 'sample' })
+    const replace = () => calibration(admin.id, { field, action: 'sample' })
+    await expect(
+      calibration(admin.id, { field, action: 'sample' }, overlapEvalSample(first.setId!, replace)),
+    ).rejects.toMatchObject({ status: 409, cause: { code: '40001' } })
+    const refreshed = await calibration(admin.id, { field, action: 'read' })
     expect(refreshed.rows.find(row => row.id === example.id)?.label).toBe('same')
     const edited = ids[1]!
     await editTestTopicContent(

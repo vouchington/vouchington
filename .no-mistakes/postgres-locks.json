@@ -522,11 +522,6 @@
       "category": "for-update"
     },
     {
-      "key": "71fbd6ab210ab2edab9ffc6b0faa1fbb#1",
-      "file": "backend/services/evals/calibration.mts",
-      "category": "for-no-key-update"
-    },
-    {
       "key": "72454906f472b4eca222367be0943454#1",
       "file": "backend/services/data-retention/cleanup-moderation-candidates.mts",
       "category": "skip-locked"

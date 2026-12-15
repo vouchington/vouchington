@@ -1,3 +1,4 @@
+import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import { beginTransaction, write } from '@data-stores/psql'
 import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import assert from 'http-assert'
@@ -29,18 +30,17 @@ export type CalibrationAction = {
   threshold?: number
 }
 
-async function sample(actor: string, field: Field) {
+async function sample(actor: string, field: Field, start: typeof beginTransaction) {
   const pairs = await candidates(field)
   assert(pairs.length, 409, 'No embedded items available')
-  await using query = await beginTransaction()
+  await using query = await start({ serializable: true })
   await query(sql`/* ensureCalibrationSet */
  INSERT INTO eval_sets(calibration_field,created_by_id,precision_floor)
  VALUES (${field},${actor},${floors[field]}) ON CONFLICT(calibration_field) DO NOTHING`)
   const {
     rows: [set],
   } = await query<{ id: string }>(sql`/* calibrationSampleSet */
- -- lock-reason: prevents: overlapping replacements mixing samples for one field; writer: concurrent calibration sampling
- SELECT id FROM eval_sets WHERE calibration_field=${field} FOR NO KEY UPDATE`)
+ SELECT id FROM eval_sets WHERE calibration_field=${field}`)
   assert(set, 409, 'Calibration set unavailable')
   await query(sql`/* replaceCalibrationSample */
  MERGE INTO eval_cases e USING unnest(
@@ -65,7 +65,7 @@ async function sample(actor: string, field: Field) {
   // Reserve one sample of displaced human verdicts. Never count these as current retrievals.
   const reserve = getEvalConfig().maxCases
   await query(sql`/* trimDisplacedCalibrationLabels */
- WITH retained AS MATERIALIZED (
+ WITH retained AS (
    SELECT id FROM eval_cases WHERE eval_set_id=${set.id} AND archived_at IS NOT NULL
    ORDER BY archived_at DESC,id DESC LIMIT ${reserve}
  )
@@ -86,11 +86,31 @@ type Row = Pick<Candidate, 'distance' | 'rank' | 'hint'> & {
   stale: boolean
 }
 
-export async function calibration(actor: string, input: CalibrationAction) {
+export async function calibration(
+  actor: string,
+  input: CalibrationAction,
+  start = beginTransaction,
+) {
   await authorizeEvalScope(actor, null)
   const { field, action, id, label } = input
   assert(Object.hasOwn(floors, field), 400, 'Unknown threshold')
-  if (action === 'sample') await sample(actor, field)
+  if (action === 'sample') {
+    const conflict = 'Calibration sample changed. Please retry.'
+    try {
+      await conflictOnSerializationFailure(() => sample(actor, field, start), conflict)
+    } catch (err) {
+      // Concurrent MERGE inserts can reach the unique key before serialization fails.
+      if (
+        err instanceof Error &&
+        'constraint' in err &&
+        err.constraint === 'uq_eval_cases__calibration_pair' &&
+        'code' in err &&
+        err.code === '23505'
+      )
+        assert(false, 409, conflict)
+      throw err
+    }
+  }
   const { table, text, extra } = source(field)
   const items = `(SELECT id, left(${text},1500) AS content,gemini_embedding_2_input_sha256 AS digest,gemini_embedding_2_embedding AS embedding FROM ${table}
  WHERE deleted_at IS NULL AND ${currentEmbedding} ${extra})`
