@@ -51,7 +51,7 @@ export async function expireEvalCases() {
        SELECT id FROM eval_cases
        WHERE source_deleted_at <= CURRENT_TIMESTAMP - INTERVAL '90 days'
        ORDER BY source_deleted_at, id LIMIT $1
-     ) AND source_deleted_at <= CURRENT_TIMESTAMP - INTERVAL '90 days'`,
+     ) AND source_deleted_at <= CURRENT_TIMESTAMP - INTERVAL '90 days' RETURNING 1`,
     [expiryBatchSize],
   )
   return rowCount

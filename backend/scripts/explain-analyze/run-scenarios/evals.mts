@@ -120,7 +120,7 @@ export async function runEvalScenarios(): Promise<void> {
       required: false,
     })
     await updateEvalCaseExpectedLabels(admin.id, storySetId, storyCaseId, ['none'])
-    await captureEvalExpiry(SET_COUNT * ROWS_PER_SET + 1, PAGE_SIZE)
+    await captureEvalExpiry(evalSetId, SET_COUNT * ROWS_PER_SET + 1, PAGE_SIZE)
     await captureStoryPostScenario(admin.id, id => setIds.push(id))
   } finally {
     restore()
