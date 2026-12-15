@@ -1,3 +1,4 @@
+import { EmbeddingCalibration } from '@/components/evals/embedding-calibration'
 export const dynamic = 'force-dynamic'
 
 import { notFound } from 'next/navigation'
@@ -26,6 +27,7 @@ export default async function AdminEvalsPage() {
         title='Classifier evaluations'
         description='Test a prompt against labeled examples before changing it in production.'
       />
+      <EmbeddingCalibration />
       <EvalWorkspace initial={initial} />
     </div>
   )
