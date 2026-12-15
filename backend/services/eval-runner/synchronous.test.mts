@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { geminiTextConfig } from '@services/ai-usage/gemini-config'
+import { onTestFinished, describe, expect, it, vi } from 'vitest'
 import { background } from '@queues/background/queues'
 import { readEnqueuedJob } from '@voucha/test-helpers'
 import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
@@ -6,7 +7,6 @@ import { addEvalCase } from '@services/evals'
 import { claimEvalJob, checkpointEvalJob } from '@services/evals/job-store'
 import {
   createEvalPrompt,
-  makeEvalDue,
   productionEffects,
 } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { processEvalJob, requestEvalRun } from './index.mts'
@@ -137,8 +137,9 @@ describe('synchronous Decisions arms', () => {
     expect((await history()).run.status).toBe('completed')
   })
 
-  it('reconciles mixed arms and keeps self-reported probabilities separate', async () => {
-    const { id, request, history, classifierId } = await setup()
+  it('scores both Decisions arms synchronously and keeps production equivalence separate', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    const { id, request, history, classifierId } = await setup(false, 'gemini')
     const second = await createEvalPrompt(classifierId, 'openai')
     const job = await requestEvalRun(id, {
       ...request,
@@ -147,17 +148,12 @@ describe('synchronous Decisions arms', () => {
     })
     const decide = decisions()
     const checkCap = async () => null
-    await processEvalJob(job, { checkCap, submit: async () => 'messages' })
     await processEvalJob(job, { checkCap, decide })
-    await makeEvalDue(job)
-    await processEvalJob(job, {
-      poll: async (_, __, items) =>
-        new Map(items.map(({ id: key }) => [key, { result: response() }])),
-    })
-    expect(decide).toHaveBeenCalledTimes(2)
+    await processEvalJob(job, { checkCap, decide })
+    expect(decide).toHaveBeenCalledTimes(4)
     const { run, attempts } = await history()
     expect(run.arms).toMatchObject([
-      { provider: 'anthropic', is_production_equivalent: false },
+      { provider: 'gemini', is_production_equivalent: false },
       { provider: 'openai', is_production_equivalent: true },
     ])
     expect(run.is_production_equivalent).toBe(false)

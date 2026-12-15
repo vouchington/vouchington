@@ -1,5 +1,8 @@
 import { addEvalCase, listEvalAttempts, scoreEvalRun } from '@services/evals'
-import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
+import {
+  setupBatch as setup,
+  storyResponse as response,
+} from '@voucha/test-helpers/entities/eval-worker'
 import { describe, expect, it } from 'vitest'
 import { makeEvalDue, retireEvalPrompt } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { setEvalCaseCandidates } from '../../test-helpers/data-stores/psql/eval-cases.mts'
@@ -13,7 +16,7 @@ describe('admitted eval cases', () => {
       source: { kind: 'custom', title: 'bad', body: 'input' },
       priority: 'medium',
       required: true,
-      expectedLabels: ['a'],
+      expectedLabels: ['bad'],
       candidates: [{ key: 'bad', title: 'bad', body: 'bad' }],
     })
     await setEvalCaseCandidates(bad, [{ key: 'bad key', title: 'bad', body: 'bad' }])
@@ -49,7 +52,15 @@ describe('admitted eval cases', () => {
       const checkCap = async () => null
       const pass = { result: response(provider) }
       const fail = {
-        result: { ...response(provider), output: { scores: [{ key: 'a', probability: 0.1 }] } },
+        result: {
+          ...response(provider),
+          output: {
+            scores: [
+              { key: 'a', probability: 0.1 },
+              { key: 'none', probability: 0.9 },
+            ],
+          },
+        },
       }
       if (provider === 'openai') {
         const answers = [{ error: 'invalid_output' as const }, pass, fail].values()
@@ -78,6 +89,7 @@ describe('admitted eval cases', () => {
       priority: 'high' as const,
       required: true,
       expectedLabels: ['a'],
+      candidates: [{ key: 'a', title: 'Story', body: '' }],
     }
     const unrun = await addEvalCase(id, {
       ...extra,

@@ -24,7 +24,7 @@ export function evalVertex(
               text:
                 invalidSecond && key?.endsWith('_2')
                   ? '{}'
-                  : '{"scores":[{"key":"a","probability":0.9}]}',
+                  : '{"scores":[{"key":"a","probability":0.9},{"key":"none","probability":0.1}]}',
             },
           ],
         },

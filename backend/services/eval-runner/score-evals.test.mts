@@ -3,14 +3,10 @@ import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { addEvalCase, listEvalAttempts, listEvalRuns } from '@services/evals'
 import { createEvalSet } from '@services/evals/sets'
 import { evalConfig } from '@services/evals/config'
-import {
-  createScoreClassifierFixture,
-  makeEvalDue,
-} from '@voucha/test-helpers/data-stores/psql/eval-runner'
+import { createScoreClassifierFixture } from '@voucha/test-helpers/data-stores/psql/eval-runner'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createTestTopic } from '@voucha/test-helpers/entities/create-test-entities'
-import { response } from '@voucha/test-helpers/entities/eval-worker'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import {
   makeOpenAIStructuredDecisionBody,
@@ -98,7 +94,10 @@ describe('score classifier evals', () => {
     const scoreQueue = [
       makeScoreAnswer(1.8, 0.2), // 0.9 > 0.75 & 0.2 < 0.25 -> pass
       makeScoreAnswer(1.5, 0.2), // 0.75 === upper -> neutral -> fail
+      makeScoreAnswer(1.8, 0.1),
+      makeScoreAnswer(2.1, 0.1),
       makeScoreAnswer(1.9, 0.25), // 0.25 === lower -> neutral -> fail
+      makeScoreAnswer(1.8, 0.1),
     ]
     let scoreIndex = 0
     const fetch = vi.fn<StructuredDecisionFetch>(async () =>
@@ -107,67 +106,15 @@ describe('score classifier evals', () => {
       ),
     )
 
-    // Round 1: OpenAI (1 pass, 1 fail -> undecided), Anthropic (attempt 1 pass, attempt 2 invalid 2.1 -> undecided).
-    await processEvalJob(job, {
+    const deps = {
       checkCap: async () => null,
-      decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
-    })
-    await processEvalJob(job, { checkCap: async () => null, submit: async () => 'score-batch-1' })
-    await makeEvalDue(job)
-    await processEvalJob(job, {
-      poll: async (_, __, items) =>
-        new Map(
-          items.map((item, idx) => [
-            item.id,
-            {
-              result: {
-                ...response('anthropic'),
-                output:
-                  idx === 1
-                    ? {
-                        scores: [
-                          { key: 'three-level', score: 2.1 },
-                          { key: 'default-scale', score: 0.1 },
-                        ],
-                      }
-                    : item.request.parse({
-                        scores: [
-                          { key: 'three-level', score: 1.8 },
-                          { key: 'default-scale', score: 0.1 },
-                        ],
-                      }),
-              },
-            },
-          ]),
-        ),
-    })
-    // Round 2: OpenAI attempt 3 (0.25 === lower -> fail), Anthropic attempt 3 (pass).
-    await processEvalJob(job, {
-      checkCap: async () => null,
-      decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
-    })
-    await processEvalJob(job, { checkCap: async () => null, submit: async () => 'score-batch-2' })
-    await makeEvalDue(job)
-    await processEvalJob(job, {
-      poll: async (_, __, items) =>
-        new Map(
-          items.map(item => [
-            item.id,
-            {
-              result: {
-                ...response('anthropic'),
-                output: item.request.parse({
-                  scores: [
-                    { key: 'three-level', score: 1.8 },
-                    { key: 'default-scale', score: 0.1 },
-                  ],
-                }),
-              },
-            },
-          ]),
-        ),
-    })
-
+      decide: (model: string, req: Parameters<typeof runEvalDecision>[1]) =>
+        runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
+    }
+    await processEvalJob(job, deps)
+    await processEvalJob(job, deps)
+    await processEvalJob(job, deps)
+    await processEvalJob(job, deps)
     const {
       results: [run],
     } = await listEvalRuns(admin.id, evalSetId)
@@ -189,7 +136,7 @@ describe('score classifier evals', () => {
       },
     })
 
-    const batchAttempts = (
+    const draftAttempts = (
       await listEvalAttempts(admin.id, {
         evalSetId,
         runId: run!.id,
@@ -197,8 +144,8 @@ describe('score classifier evals', () => {
         caseId,
       })
     ).results
-    expect(batchAttempts.map(a => a.passed)).toEqual([true, null, true])
-    expect(batchAttempts[1]?.error_kind).toBe('invalid_output')
+    expect(draftAttempts.map(a => a.passed)).toEqual([true, null, true])
+    expect(draftAttempts[1]?.error_kind).toBe('invalid_output')
   })
 
   it('rejects score criteria outside the Decisions 0-based contract and checks own expected labels', () => {

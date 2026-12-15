@@ -98,7 +98,7 @@ describe('Personal evals', () => {
     await click('Save key')
     expect(await screen.findByText('Key verified and saved.')).toBeVisible()
     expect(input).toHaveValue('')
-    expect(put).toHaveBeenCalledWith('anthropic', 'test-credential')
+    expect(put).toHaveBeenCalledWith('openai', 'test-credential')
     fireEvent.change(screen.getByLabelText('Rule to test'), { target: { value: 'Mentions dogs' } })
     fireEvent.change(screen.getByLabelText('Sample text'), { target: { value: 'A cat' } })
     await click('Create a shared community suite')

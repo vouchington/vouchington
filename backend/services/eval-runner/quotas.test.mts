@@ -1,5 +1,7 @@
+import { geminiTextConfig } from '@services/ai-usage/gemini-config'
 import type { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
-import { evalVertex } from '@voucha/test-helpers/gemini-eval'
+import type { StructuredDecisionFetch } from '@modules/structured-decisions'
+import { makeStructuredDecisionResponse } from '@voucha/test-helpers/structured-decisions-fixtures'
 import { findAiUsageRecordForCommunity } from '@voucha/test-helpers/entities/ai-usage'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
@@ -16,13 +18,13 @@ import { createEvalSet } from '@services/evals/sets'
 import { listEvalCases } from '@services/evals/case-reads'
 import { claimCommunityClassifierSlot } from '../classifiers/community-slots.mts'
 import { createClassifierCommunityPromptFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
-import { createEvalPrompt, makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts'
+import { createEvalPrompt } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { removeEvalSet } from '../../test-helpers/data-stores/psql/eval-runs.mts'
-import type { runEvalDecision } from './decisions.mts'
+import { runEvalDecision } from './decisions.mts'
 import { requestEvalRun, processEvalJob } from './index.mts'
 
 describe('community eval quota', () => {
-  async function setup(provider: 'anthropic' | 'gemini' | 'openai' = 'anthropic') {
+  async function setup(provider: 'anthropic' | 'gemini' | 'openai' = 'openai') {
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
     const { id } = await createTestUser()
     await createTestMembership({ user_id: id })
@@ -100,7 +102,7 @@ describe('community eval quota', () => {
     ).rejects.toMatchObject({ code: 'EVAL_QUOTA_EXHAUSTED' })
   })
 
-  it('admits one concurrent batch, refunds a provider failure and retains a successful charge', async () => {
+  it('admits one concurrent run, refunds a provider failure and retains a successful charge', async () => {
     const { id, claim, add, enqueue, request } = await setup()
     expect(await claim()).toBe('ok')
     await add()
@@ -115,21 +117,11 @@ describe('community eval quota', () => {
     expect(outcomes.filter(o => o.status === 'rejected')).toMatchObject([{ reason: exhausted }])
     const accepted = outcomes.find(o => o.status === 'fulfilled')!
     const checkCap = async () => null
-    await processEvalJob(accepted.value, { checkCap, submit: async () => 'failed' })
-    await makeEvalDue(accepted.value)
-    await processEvalJob(accepted.value, { poll: async () => new Map() })
+    await processEvalJob(accepted.value, { checkCap, decide: async () => ({ error: 'provider' }) })
     const retry = await run()
-    await processEvalJob(retry, {
-      checkCap,
-      submit: async (_, items) => {
-        expect(items).toHaveLength(6)
-        return 'retry'
-      },
-    })
-    await makeEvalDue(retry)
-    await processEvalJob(retry, {
-      poll: async (_, __, items) => new Map(items.map(item => [item.id, { result: response() }])),
-    })
+    const decide = vi.fn<typeof runEvalDecision>(async () => ({ result: response('openai') }))
+    await processEvalJob(retry, { checkCap, decide })
+    expect(decide).toHaveBeenCalledTimes(6)
     const history = await listEvalRuns(id, request.evalSetId)
     expect(history.results.map(r => r.status)).toEqual(['completed', 'failed'])
     expect(history.results[0]!.is_complete_suite).toBe(true)
@@ -157,23 +149,33 @@ describe('community eval quota', () => {
     await expect(run()).rejects.toMatchObject({ status: 429, code: 'EVAL_QUOTA_EXHAUSTED' })
   })
 
-  it('bills one complete three-attempt Gemini batch to the community', async () => {
+  it('bills one complete three-attempt Gemini Decisions run to the community', async () => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
     const { communityId, id, claim, add, enqueue, request } = await setup('gemini')
     expect(await claim()).toBe('ok')
-    const caseId = await add()
-    const { answer } = evalVertex()
+    await add()
+    const fetch = vi.fn<StructuredDecisionFetch>(async () =>
+      makeStructuredDecisionResponse({
+        answers: { a: { type: 'noul', noul: 0.9, confidence: 0.9 } },
+        usage: { total_input_tokens: 1000 },
+      }),
+    )
     const job = await requestEvalRun(id, { ...request, attempts: 3 }, enqueue)
-    await processEvalJob(job, { checkCap: async () => null })
-    expect(answer.mock.calls.flat()).toEqual([1, 2, 3].map(n => `${caseId}_${n}`))
-    await makeEvalDue(job)
-    await processEvalJob(job)
+    await processEvalJob(job, {
+      checkCap: async () => null,
+      decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
+    })
+    expect(fetch).toHaveBeenCalledTimes(3)
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(
+      Array(3).fill('https://generativelanguage.googleapis.com/v1beta/decisions'),
+    )
     const { results } = await listEvalRuns(id, request.evalSetId)
     expect(results).toMatchObject([{ status: 'completed', is_complete_suite: true }])
-    expect(results[0]!.arms[0]!.provider_batch_ids).toHaveLength(1)
+    expect(results[0]!.arms[0]!.provider_batch_ids).toHaveLength(0)
     expect(await findAiUsageRecordForCommunity(communityId, 'eval')).toMatchObject({
       community_id: communityId,
       model_provider: 'gemini',
-      service_tier_id: 'batch',
+      service_tier_id: 'gemini-api',
     })
   })
 })

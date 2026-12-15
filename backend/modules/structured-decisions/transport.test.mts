@@ -8,6 +8,11 @@ const request: StructuredDecisionRequest = {
 }
 
 describe('createTransportRequest model', () => {
+  it('rejects an unsupported OpenRouter model', () => {
+    expect(() => createTransportRequest('openrouter', 'test', request, 'google/chat')).toThrow(
+      RangeError,
+    )
+  })
   it('encodes Gemini choices as a map and preserves score level order', () => {
     const { body } = createTransportRequest('gemini', 'test-key', {
       state: 'A sample',

@@ -1,8 +1,14 @@
+import { storeCredential } from './personal.mts'
+import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { createEvalSet } from '@services/evals/sets'
 import { listEvalAttempts, listEvalRuns } from '@services/evals'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { createTestUser } from '@voucha/test-helpers'
-import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
+import {
+  makeStructuredDecisionResponse,
+  makeOpenAIStructuredDecisionBody,
+} from '@voucha/test-helpers/structured-decisions-fixtures'
+import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { sentryCaptureExceptionMock } from '../../test-helpers/vitest.setup.sentry-mock.mts'
 import { claimEvalJob } from '@services/evals/job-store'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
@@ -25,8 +31,8 @@ import type { Dependencies } from './dispatch.mts'
 import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import { addEvalCaseWithTopics, processEvalJob, requestEvalRun } from './index.mts'
 
-async function personal(provider: 'gemini' | 'anthropic' | 'openai' = 'gemini') {
-  const fixture = await setup(true)
+async function personal(provider: 'openrouter' | 'gemini' | 'anthropic' | 'openai' = 'gemini') {
+  const fixture = await setup(true, 'openai')
   onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
   onTestFinished(() => {
     vi.unstubAllEnvs()
@@ -135,49 +141,88 @@ describe('personal eval admission', () => {
     await restrictEvalSource(caseId, postId, visibility)
     await expect(requestEvalRun(id, run)).rejects.toMatchObject({ status: 403 })
   })
-  it.each(['openai', 'anthropic'] as const)(
-    'bills all three %s attempts as personal usage',
-    async provider => {
-      const { id, run, request, history } = await personal(provider)
+  it('validates and stores OpenRouter credentials with a metadata request', async () => {
+    const { id, key } = await personal()
+    const fixture = createVertexHttpFixture({ authenticationResponses: false })
+    fixture.agent
+      .get('https://openrouter.ai')
+      .intercept({
+        method: 'GET',
+        path: '/api/v1/key',
+        headers: { authorization: `Bearer ${key}` },
+      })
+      .reply(200, { data: {} })
+    const saved = await fixture.run(() => storeCredential(id, 'openrouter', key))
+    fixture.agent.assertNoPendingInterceptors()
+    expect(saved).toEqual({
+      id: expect.any(String),
+      provider: 'openrouter',
+      last_four: key.slice(-4),
+    })
+  })
+  it('rejects Anthropic classifier keys before enqueue', async () => {
+    const { id, run } = await personal('anthropic')
+    await expect(requestEvalRun(id, run)).rejects.toThrow(
+      'Anthropic keys cannot run classifier evals',
+    )
+  })
+  it.each([
+    ['openai', 'https://api.openai.com/v1/decisions', 'gpt-6-luna'],
+    ['gemini', 'https://generativelanguage.googleapis.com/v1beta/decisions', 'gemini-decision-1'],
+    ['openrouter', 'https://openrouter.ai/api/v1/decisions', 'openai/gpt-6-luna-decisions'],
+  ] as const)(
+    'bills all three %s attempts as personal Decisions usage',
+    async (provider, url, model) => {
+      const { id, key, request, run, history } = await personal(provider)
       const job = await requestEvalRun(id, { ...request, attempts: 3, byoKeyId: run.byoKeyId })
       const recordUsage = vi
         .fn<NonNullable<Dependencies['recordUsage']>>()
         .mockResolvedValue(undefined)
-      const deps = {
-        personalGenerate: async () => ({
-          ...response(provider),
-          output: {
-            scores: [{ key: 'a', probability: recordUsage.mock.calls.length === 1 ? 0.1 : 0.9 }],
-          },
-        }),
-        recordUsage,
-      }
+      const decisionFetch = vi.fn<StructuredDecisionFetch>(async () => {
+        const probability = recordUsage.mock.calls.length === 1 ? 0.1 : 0.9
+        return makeStructuredDecisionResponse(
+          provider === 'openai'
+            ? makeOpenAIStructuredDecisionBody({
+                answers: [{ name: 'a', type: 'predicate', probability }],
+              })
+            : {
+                model,
+                answers: { a: { type: 'noul', noul: probability, confidence: 0.9 } },
+                usage:
+                  provider === 'gemini'
+                    ? { total_input_tokens: 1000 }
+                    : { input_tokens: 1000, output_tokens: 0, cost: 0.0001 },
+              },
+        )
+      })
+      const deps = { recordUsage, decisionFetch }
       await processEvalJob(job, deps)
       await makeEvalDue(job)
       await processEvalJob(job, deps)
-      expect(recordUsage.mock.calls.map(([bill]) => bill.agentSlug)).toEqual([
-        'eval-byo',
-        'eval-byo',
-        'eval-byo',
-      ])
+      expect(decisionFetch).toHaveBeenCalledTimes(3)
+      for (const [endpoint, init] of decisionFetch.mock.calls) {
+        expect(endpoint).toBe(url)
+        expect(init?.headers).toMatchObject(
+          provider === 'gemini' ? { 'x-goog-api-key': key } : { authorization: `Bearer ${key}` },
+        )
+        expect(JSON.parse(typeof init?.body === 'string' ? init.body : '')).toMatchObject({ model })
+      }
+      expect(recordUsage.mock.calls.map(([bill]) => [bill.agentSlug, bill.transport])).toEqual(
+        Array.from({ length: 3 }, () => [
+          'eval-byo',
+          provider === 'openrouter' ? 'openrouter' : 'direct',
+        ]),
+      )
       expect((await history()).attempts).toHaveLength(3)
     },
   )
-  it('dispatches the saved key in the Gemini header and treats rejection as a user error', async () => {
-    const { id, run, key, history } = await personal()
+  it('treats rejected Gemini credentials as a user error', async () => {
+    const { id, run, history } = await personal()
     const job = await requestEvalRun(id, run)
-    const fixture = createVertexHttpFixture({ authenticationResponses: false })
-    fixture.agent
-      .get('https://generativelanguage.googleapis.com')
-      .intercept({
-        method: 'POST',
-        path: '/v1beta/models/gemini-3.5-flash:generateContent',
-        headers: { 'x-goog-api-key': key },
-      })
-      .reply(403, { error: { message: 'denied' } })
     sentryCaptureExceptionMock.mockClear()
-    await fixture.run(() => processEvalJob(job))
-    fixture.agent.assertNoPendingInterceptors()
+    await processEvalJob(job, {
+      decisionFetch: async () => makeStructuredDecisionResponse({}, 403),
+    })
     expect((await history()).run.status).toBe('failed')
     expect(sentryCaptureExceptionMock).not.toHaveBeenCalled()
   })
@@ -191,7 +236,7 @@ describe('personal eval admission', () => {
     const generate = vi.fn<() => Promise<never>>(async () => {
       throw new Error(key)
     })
-    await processEvalJob(job, { personalGenerate: generate, checkCap })
+    await processEvalJob(job, { decisionFetch: generate, checkCap })
     expect(generate).toHaveBeenCalledTimes(1)
     expect(sentryCaptureExceptionMock).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'Eval personal failed (unknown)' }),
@@ -204,6 +249,6 @@ describe('personal eval admission', () => {
     expect(checkCap).not.toHaveBeenCalled()
     const results = await history()
     expect(JSON.stringify(results)).not.toContain(key)
-    expect(results.run.arms).toMatchObject([{ provider: 'gemini', model: 'gemini-3.5-flash' }])
+    expect(results.run.arms).toMatchObject([{ provider: 'gemini', model: 'gemini-decision-1' }])
   })
 })

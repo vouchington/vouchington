@@ -1,6 +1,7 @@
+import { runPlatformDecision, type PlatformDecisionDependencies } from './platform-decision.mts'
 import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 import { createJsonProvider, type JsonBatchResult } from '@modules/model-providers'
-import { claimPersonalCall } from '@services/evals/provider-keys'
+import { claimPersonalCall, evalKeyProvider } from '@services/evals/provider-keys'
 import { classifierEvalContext, prepareEvalRequest, evalPilotFailure } from './execution.mts'
 import assert from 'http-assert'
 import { getEvalConfig } from '@services/evals/config'
@@ -13,10 +14,9 @@ import { checkpointImmediateStep } from './history.mts'
 import { reportFailure } from './failures.mts'
 import { armGrades, countGrade, decided, type planRequests } from './rounds.mts'
 
-export type DecisionDependencies = {
+export type DecisionDependencies = PlatformDecisionDependencies & {
   personalGenerate?: typeof import('@modules/model-providers').generateJson<unknown>
   recordUsage?: UsageWriter
-  decide?: typeof runEvalDecision
   checkCap?: typeof assertDailySpendCapNotBreached
 }
 
@@ -59,16 +59,13 @@ export async function scoreDecisions(
       let dispatch: (() => Promise<JsonBatchResult<unknown> | undefined>) | undefined
       try {
         const keyId = p.keyId
-        if (keyId !== null) {
+        if (
+          keyId !== null &&
+          (snapshot.grader_kind === 'topics' || snapshot.grader_kind === 'story_choice')
+        ) {
           const provider = arm.provider
           assert(provider !== 'typesafe', 403, 'Eval key unavailable')
-          const request = await prepareEvalRequest(
-            prompt.prompt,
-            snapshot,
-            job.requested_by_id,
-            prompt.community_prompt,
-            primitive,
-          )
+          const request = await prepareEvalRequest(prompt.prompt, snapshot, job.requested_by_id)
           dispatch = async () => {
             assert(moderatorEvalsEnabled(), 404, 'Personal eval keys unavailable')
             const key = await claimPersonalCall(job, keyId, provider)
@@ -96,7 +93,30 @@ export async function scoreDecisions(
             prompt.community_prompt,
             primitive,
           )
-          dispatch = () => (deps.decide ?? runEvalDecision)(prompt.model, request)
+          if (keyId === null) dispatch = () => runPlatformDecision(arm, request, p.pilot, deps)
+          else {
+            const provider = evalKeyProvider(arm)
+            assert(
+              provider !== 'typesafe' && provider !== 'anthropic',
+              403,
+              'Invalid classifier key',
+            )
+            dispatch = async () => {
+              assert(moderatorEvalsEnabled(), 404, 'Personal eval keys unavailable')
+              const apiKey = await claimPersonalCall(job, keyId, provider)
+              if (apiKey === undefined) return undefined
+              try {
+                return await runEvalDecision(arm.model, request, {
+                  apiKey,
+                  fetch: deps.decisionFetch,
+                  timeoutMs: p.pilot ? getEvalConfig().pilotTimeoutSeconds * 1000 : 30_000,
+                })
+              } catch (err) {
+                detail = reportFailure(job, 'personal', err)
+                return evalPilotFailure(err)
+              }
+            }
+          }
         }
       } catch (err) {
         if (!(err instanceof TypeError || err instanceof RangeError)) throw err

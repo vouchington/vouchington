@@ -8,7 +8,12 @@ import {
   countTestAiUsageRows,
   readTestAiUsageResponseKey,
 } from '@voucha/test-helpers/entities/ai-usage-rollups'
-import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
+import {
+  setup,
+  response,
+  storyResponse,
+  setupBatch,
+} from '@voucha/test-helpers/entities/eval-worker'
 import { makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { describe, expect, it, vi } from 'vitest'
 import { processEvalJob, requestEvalRun } from './index.mts'
@@ -60,9 +65,10 @@ describe('synchronous usage recovery', () => {
   it.each(['openai', 'anthropic'] as const)(
     'recovers a paid %s pilot after a failed usage write',
     async provider => {
-      const { id, caseId, request, history } = await setup(true, provider)
+      const { id, caseId, request, history } =
+        provider === 'openai' ? await setup(true, provider) : await setupBatch()
       const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })
-      const paid = response(provider)
+      const paid = provider === 'openai' ? response(provider) : storyResponse()
       const decide = vi.fn<typeof runEvalDecision>().mockResolvedValue({ result: paid })
       const pilot = vi.fn<() => Promise<typeof paid>>().mockResolvedValue(paid)
       const recordUsage = vi

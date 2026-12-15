@@ -6,6 +6,7 @@ import {
 } from '@vouchington/ai/structured-decisions'
 import { getLongRunningExternalRequestDispatcher } from '@modules/utils/http'
 import { fetch as undiciFetch, type Response } from 'undici'
+import { openRouterDecision } from './openrouter.mts'
 import type { StructuredDecisionTransport } from './types.mts'
 const OPENAI_DECISIONS_URL = 'https://api.openai.com/v1/decisions'
 const TYPESAFE_SYSTEM_ONE_URL = 'https://api.typesafe.ai/v1/systemone'
@@ -16,6 +17,14 @@ export function createTransportRequest(
   request: StructuredDecisionRequest,
   model?: string,
 ): DecisionTransportRequest {
+  if (transport === 'openrouter') {
+    if (!model || !openRouterDecision(model))
+      throw new RangeError('Unsupported OpenRouter decision model')
+    return buildDecisionTransportRequest(
+      { url: 'https://openrouter.ai/api/v1/decisions', provider: 'OpenRouter', model, apiKey },
+      request,
+    )
+  }
   if (transport === 'gemini') {
     return {
       url: 'https://generativelanguage.googleapis.com/v1beta/decisions',
@@ -81,6 +90,7 @@ export function structuredDecisionApiKey(
   transport: StructuredDecisionTransport,
   override?: string,
 ): string {
+  if (transport === 'openrouter') return override ?? ''
   if (transport === 'typesafe')
     throw new Error(`Structured decisions have no API key source for provider '${transport}'`)
   if (transport === 'gemini') return override ?? process.env.GEMINI_API_KEY ?? ''

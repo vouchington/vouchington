@@ -1,6 +1,6 @@
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import { enqueueEvalContinuation } from '@queues/background/enqueues/evals'
-import { nextStep } from './rounds.mts'
+import { nextStep, isDecisionArm } from './rounds.mts'
 import { hasPendingReceipts, checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import assert from 'http-assert'
 import { write } from '@data-stores/psql'
@@ -108,7 +108,7 @@ export async function checkpointImmediateStep(job: EvalJob) {
   const { phase, arms, armIndex } = job.progress
   if (
     phase === 'judging' ||
-    (phase === 'ready' && (job.progress.keyId !== null || arms[armIndex]?.is_production_equivalent))
+    (phase === 'ready' && (job.progress.keyId !== null || isDecisionArm(arms[armIndex]!)))
   ) {
     await awaitReportedEnqueueAdmission(() => enqueueEvalContinuation(job.id, job.revision))
   }

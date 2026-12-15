@@ -6,7 +6,7 @@ import { isValidScoreCriteria, type ScoreCriterion } from './case-candidates.mts
 
 export type ClassifierEvalPrimitive = 'noul' | 'choice' | 'score'
 
-export type Prompt = ModelSelection & {
+export type Prompt = (ModelSelection | { provider: 'typesafe'; model: string }) & {
   community_prompt: boolean
   primitive: ClassifierEvalPrimitive | 'agent' | 'generate'
   candidate_kind: 'topic' | 'story' | 'community_prompt'
@@ -39,7 +39,10 @@ export async function loadPrompts(
   )
   assert(rows.length === ids.length, 400, 'Unsupported eval prompt')
   return rows.map(({ model_class, model_version, ...prompt }) => {
-    const selection = resolvePromptModel(model_class, model_version)
+    const selection =
+      model_class === 'typesafe/jev'
+        ? { provider: 'typesafe' as const, model: `jev-${model_version?.trim() || '1.13'}` }
+        : resolvePromptModel(model_class, model_version)
     return { ...prompt, ...selection }
   })
 }
@@ -114,12 +117,7 @@ export function assertAdmissionCaseInputs(
       'Personal keys require public content or custom text',
     )
   }
-  const needsQuestions =
-    graderKind === 'story_choice' ||
-    (graderKind === 'classifier' &&
-      prompts.some(prompt =>
-        hasPersonalKey ? prompt.prompt.includes('{{candidate}}') : prompt.provider === 'openai',
-      ))
+  const needsQuestions = graderKind === 'story_choice' || graderKind === 'classifier'
   if (needsQuestions) {
     assert(
       cases.every(row => row.has_questions),

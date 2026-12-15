@@ -1,7 +1,7 @@
 import type { PlannedCase } from './run-types.mts'
 import { assertAdmissionCaseInputs, loadPrompts } from './admission-classifiers.mts'
 import { loadEffectiveBoundsForPrompts } from './bounds.mts'
-import { listPersonalKeys, personalModels } from './provider-keys.mts'
+import { listPersonalKeys, evalSelection } from './provider-keys.mts'
 import createHttpError from 'http-errors'
 import { EVAL_SLOT_REQUIRED } from '@modules/on-error/error-codes'
 import { reserveQuota } from './quota.mts'
@@ -54,6 +54,13 @@ async function admitEvalRun(
       ? undefined
       : (await listPersonalKeys(actor, { query })).find(key => key.id === byoKeyId)
   assert(byoKeyId === undefined || personal, 400, 'Eval key unavailable')
+  if (set.grader_kind === 'classifier')
+    assert(
+      personal?.provider !== 'anthropic',
+      400,
+      'Anthropic keys cannot run classifier evals. Choose OpenAI, Gemini or OpenRouter.',
+    )
+  else assert(personal?.provider !== 'openrouter', 400, 'OpenRouter keys require a classifier eval')
   const { maxCases, maxArms, maxAttempts } = getEvalConfig()
   const pilot = pilotCaseId !== undefined
   const planned = pilot ? 1 : request.attempts
@@ -121,8 +128,7 @@ async function admitEvalRun(
     {
       arms: prompts.map(({ id, provider, model }) => ({
         prompt_version_id: id,
-        provider: personal?.provider ?? provider,
-        model: personal ? personalModels[personal.provider] : model,
+        ...evalSelection(set.grader_kind, provider, model, personal?.provider),
         is_production_equivalent:
           (set.grader_kind === 'classifier' || set.grader_kind === 'story_choice') &&
           !personal &&

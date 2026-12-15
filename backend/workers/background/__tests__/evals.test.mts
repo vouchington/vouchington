@@ -24,7 +24,7 @@ async function pendingPilot(enqueue: (id: string) => Promise<void> = async () =>
   onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
   const admin = await createTestUser({ administrator: true })
   const { classifierId } = await createClassifierFixtureData()
-  const promptVersionId = await createEvalPrompt(classifierId)
+  const promptVersionId = await createEvalPrompt(classifierId, 'openai')
   const evalSetId = await createEvalSet(admin.id, {
     classifierId,
     communityId: null,
@@ -37,6 +37,7 @@ async function pendingPilot(enqueue: (id: string) => Promise<void> = async () =>
     evalSetId,
     source: { kind: 'custom', title: 'Test', body: 'Frozen text' },
     expectedLabels: ['yes'],
+    candidates: [{ key: 'yes', title: 'Frozen', body: 'Is this frozen text?' }],
     priority: 'high',
     required: true,
   })

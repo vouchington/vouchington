@@ -64,7 +64,7 @@ export function nextStep(progress: Progress, cases: Snapshot[]): Progress | unde
     if (
       observed.has(arm.prompt_version_id) ||
       (progress.keyId === null &&
-        !arm.is_production_equivalent &&
+        !isDecisionArm(arm) &&
         arm.provider_batch_ids.length < progress.round - 1)
     )
       continue
@@ -76,4 +76,9 @@ export function nextStep(progress: Progress, cases: Snapshot[]): Progress | unde
   }
   if (pending === undefined) return
   return { ...progress, armIndex: pending, phase: 'polling' }
+}
+
+// Production equivalence controls calibration. Gemini also needs synchronous replay fencing.
+export function isDecisionArm(arm: Progress['arms'][number]) {
+  return arm.is_production_equivalent || arm.model === 'gemini-decision-1'
 }

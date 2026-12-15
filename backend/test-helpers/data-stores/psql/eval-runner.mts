@@ -74,7 +74,7 @@ export async function createScoreClassifierFixture(topicId: string) {
      INSERT INTO classifier_prompt_versions (
        classifier_id, prompt, model_class, model_version,
        default_lower_threshold, default_upper_threshold
-     ) VALUES ($1, 'Score {{candidate}}.', 'claude/haiku', NULL, 0.2500, 0.7500)
+     ) VALUES ($1, 'Score {{candidate}}.', 'openai/luna', NULL, 0.2500, 0.7500)
      RETURNING id`,
     [classifierId],
   )

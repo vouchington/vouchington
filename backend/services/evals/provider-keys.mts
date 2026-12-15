@@ -1,3 +1,4 @@
+import { openRouterDecision, openRouterDecisions } from '@modules/structured-decisions'
 import { encryptSecret, decryptSecret } from '@modules/token-secrets'
 import { checkpointEvalJob, type EvalJob } from './job-store.mts'
 import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
@@ -10,7 +11,7 @@ export const personalModels = {
   openai: 'gpt-6-luna',
   gemini: 'gemini-3.5-flash',
 } as const
-export type PersonalProvider = keyof typeof personalModels
+export type PersonalProvider = keyof typeof personalModels | 'openrouter'
 type Identity = { user_id: string; provider: PersonalProvider; id: string }
 type Stored = Identity & { ciphertext: Buffer; kek_id: string }
 
@@ -33,7 +34,7 @@ export async function listPersonalKeys(
 ) {
   return (
     await query<{ id: string; provider: PersonalProvider; last_four: string }>(
-      '/* listPersonalKeys */ SELECT id, provider, last_four FROM eval_provider_keys WHERE user_id=$1 ORDER BY provider LIMIT 3',
+      '/* listPersonalKeys */ SELECT id, provider, last_four FROM eval_provider_keys WHERE user_id=$1 ORDER BY provider LIMIT 4',
       [currentUserId],
     )
   ).rows
@@ -54,7 +55,8 @@ export async function savePersonalKey(
 ) {
   enabled()
   assert(
-    Object.hasOwn(personalModels, provider) && /^[!-~]{12,512}$/.test(key),
+    (provider === 'openrouter' || Object.hasOwn(personalModels, provider)) &&
+      /^[!-~]{12,512}$/.test(key),
     400,
     'Invalid provider credential',
   )
@@ -122,4 +124,34 @@ export async function resolvePersonalKey(
 
 export function claimPersonalCall(job: EvalJob, id: string, provider: PersonalProvider) {
   return resolvePersonalKey(job.requested_by_id, id, provider, job)
+}
+
+export function evalKeyProvider(
+  arm: Pick<import('./run-types.mts').Run['arms'][number], 'provider' | 'model'>,
+) {
+  return openRouterDecision(arm.model) ? 'openrouter' : arm.provider
+}
+
+export function evalSelection(
+  kind: string,
+  provider: import('./run-types.mts').Run['arms'][number]['provider'],
+  model: string,
+  key?: PersonalProvider,
+) {
+  if (kind !== 'classifier') {
+    assert(key !== 'openrouter' && provider !== 'typesafe', 400, 'Unsupported grader provider')
+    return key ? { provider: key, model: personalModels[key] } : { provider, model }
+  }
+  const target = key && key !== 'openrouter' ? key : provider
+  assert(target !== 'anthropic', 400, 'Anthropic does not support Decisions')
+  if (key === 'openrouter') {
+    const entry = openRouterDecisions.find(
+      row =>
+        row.provider === target && (target !== 'typesafe' || row.model === `typesafe/${model}`),
+    )
+    assert(entry, 400, 'Unsupported OpenRouter decision model')
+    return entry
+  }
+  assert(target !== 'typesafe', 400, 'Jev requires a personal OpenRouter key')
+  return { provider: target, model: target === 'gemini' ? 'gemini-decision-1' : 'gpt-6-luna' }
 }

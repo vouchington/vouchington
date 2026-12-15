@@ -1,3 +1,4 @@
+import { geminiTextConfig } from '@services/ai-usage/gemini-config'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { listClassifierThresholdRevisions } from '@services/classifiers'
 import { addEvalCase, listEvalAttempts, listEvalRuns, loadRunThresholdChart } from '@services/evals'
@@ -8,7 +9,6 @@ import { createClassifierFixture } from '@voucha/test-helpers/data-stores/psql/c
 import { createEvalPrompt } from '@voucha/test-helpers/data-stores/psql/eval-runner'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { response } from '@voucha/test-helpers/entities/eval-worker'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import {
   makeOpenAIStructuredDecisionBody,
@@ -253,25 +253,31 @@ describe('classifier threshold tuning', () => {
       }),
     ).toMatchObject({ outcome: 'conflict' })
 
-    const batchPrompt = await createEvalPrompt(fixture.classifierId, 'anthropic')
-    const batchJob = await requestEvalRun(admin.id, {
+    onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
+    const geminiPrompt = await createEvalPrompt(fixture.classifierId, 'gemini')
+    const geminiJob = await requestEvalRun(admin.id, {
       evalSetId,
-      promptVersionIds: [batchPrompt],
+      promptVersionIds: [geminiPrompt],
       pilotCaseId: borderlineCaseId,
     })
-    await processEvalJob(batchJob, {
+    await processEvalJob(geminiJob, {
       checkCap: async () => null,
-      pilot: async () => ({
-        ...response('anthropic'),
-        output: { scores: [{ key: fixture.topicCandidateId, probability: 0.9 }] },
-      }),
+      decide: (model, req) =>
+        runEvalDecision(model, req, {
+          apiKey: 'test-key',
+          fetch: async () =>
+            makeStructuredDecisionResponse({
+              usage: { total_input_tokens: 100 },
+              answers: { [fixture.topicCandidateId]: { type: 'noul', noul: 0.9, confidence: 0.9 } },
+            }),
+        }),
     })
-    const batchRun = (await listEvalRuns(admin.id, evalSetId)).results[0]!
+    const geminiRun = (await listEvalRuns(admin.id, evalSetId)).results[0]!
     await expect(
       applyClassifierEvalThreshold(admin.id, {
         evalSetId,
-        runId: batchRun.id,
-        promptVersionId: batchPrompt,
+        runId: geminiRun.id,
+        promptVersionId: geminiPrompt,
         candidateId: fixture.topicCandidateId,
         override: { lower: 0.4, upper: 0.85 },
       }),

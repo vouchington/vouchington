@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { calcCostMicrounits } from '@voucha/test-helpers/agents/calc-cost-microunits'
-import { getPricedModels, isPricedModel } from './pricing.mts'
+import { openRouterDecisionCost, getPricedModels, isPricedModel } from './pricing.mts'
 import type { ModelUsage } from '@vouchington/ai/providers'
 
 function usage(overrides: Partial<ModelUsage>): ModelUsage {
@@ -158,5 +158,12 @@ describe('Gemini API key pricing', () => {
     expect(calcCostMicrounits('gemini', model, 'standard', short)).toBeNull()
     expect(calcCostMicrounits('gemini', model, 'batch', short)).toBeNull()
     expect(getPricedModels('gemini')).toEqual(['gemini-3.5-flash'])
+  })
+})
+
+describe('OpenRouter Decisions pricing', () => {
+  it('leaves unknown OpenRouter models unpriced', () => {
+    expect(openRouterDecisionCost('typesafe/unknown', 1000)).toBeUndefined()
+    expect(openRouterDecisionCost('openai/gpt-6-luna-decisions', 1000)).toBeCloseTo(0.0001, 9)
   })
 })

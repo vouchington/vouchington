@@ -1,8 +1,10 @@
+CREATE TYPE eval_key_providers AS ENUM ('anthropic','openai','gemini','openrouter');
+
 CREATE TABLE eval_provider_keys (
   id UUID DEFAULT uuidv7() CONSTRAINT pk_eval_provider_keys PRIMARY KEY,
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   user_id UUID NOT NULL,
-  provider eval_model_providers NOT NULL CHECK (provider IN ('anthropic','openai','gemini')),
+  provider eval_key_providers NOT NULL,
   ciphertext BYTEA NOT NULL CHECK (octet_length(ciphertext) > 32),
   kek_id TEXT NOT NULL,
   last_four TEXT NOT NULL CHECK (length(last_four) = 4),

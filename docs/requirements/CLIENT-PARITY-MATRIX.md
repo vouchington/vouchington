@@ -1122,6 +1122,7 @@ are pending on Swift and .NET (`pending: true`).
 ## Classifier evaluations
 
 - Admin sets, cases, prompt comparisons, threshold calibration and promotion are web-only for Swift and .NET under the admin eval flag.
+- Swift and .NET support is pending for personal OpenRouter credentials, Decisions model choices and moderator prompt version selection.
 - Community sets, pilots, quota and personal runs are web-only for Swift and .NET under the moderator eval flag.
 
 GET `/api/v1/evals` includes `grader_kind` for each suite. Global topic suites support runs on seeded cases. The classifier case form and threshold controls apply only to classifier suites. Swift and .NET support remains pending.

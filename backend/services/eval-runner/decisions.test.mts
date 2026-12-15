@@ -6,7 +6,6 @@ import {
   makeStructuredDecisionResponse,
 } from '@voucha/test-helpers/structured-decisions-fixtures'
 import { describe, expect, it, vi } from 'vitest'
-import { prepareEvalRequest } from './execution.mts'
 import { prepareEvalDecision, runEvalDecision } from './decisions.mts'
 
 function frozenCase() {
@@ -65,6 +64,43 @@ describe('classifier Decisions evals', () => {
       },
     })
   })
+  it.each([
+    ['google/gemini-decision-1', 'gemini', 0.0001],
+    ['typesafe/jev-1.13', 'typesafe', 0.000042],
+    ['typesafe/jev-1.14', 'typesafe', 0.000042],
+  ] as const)('routes %s over personal OpenRouter Decisions', async (model, provider, cost) => {
+    const request = await prepareEvalDecision('Classify', frozenCase())
+    const fetch = vi.fn<StructuredDecisionFetch>(async () =>
+      makeStructuredDecisionResponse({
+        model,
+        answers: { bread: { type: 'noul', noul: 0.9 }, jam: { type: 'noul', noul: 0.1 } },
+        usage: { input_tokens: 1000, output_tokens: 0 },
+      }),
+    )
+    const result = await runEvalDecision(model, request, { fetch, apiKey: 'test-key' })
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      'https://openrouter.ai/api/v1/decisions',
+      expect.objectContaining({
+        headers: expect.objectContaining({ authorization: 'Bearer test-key' }),
+      }),
+    )
+    expect(result).toMatchObject({
+      result: {
+        provider,
+        transport: 'openrouter',
+        model,
+        usage: { reportedCostUsd: expect.closeTo(cost, 9) },
+      },
+    })
+  })
+  it('rejects a chat model before sending an OpenRouter credential', async () => {
+    const fetch = vi.fn<StructuredDecisionFetch>()
+    const request = await prepareEvalDecision('Classify', frozenCase())
+    await expect(
+      runEvalDecision('google/gemini-3.5-flash', request, { apiKey: 'test-key', fetch }),
+    ).rejects.toThrow('Unsupported decision model')
+    expect(fetch).not.toHaveBeenCalled()
+  })
   it('submits the frozen subject and versioned predicates and uses Decisions billing', async () => {
     const request = await prepareEvalDecision('Does it discuss {{candidate}}?', frozenCase())
     const fetch = vi.fn<StructuredDecisionFetch>().mockResolvedValue(
@@ -122,10 +158,6 @@ describe('classifier Decisions evals', () => {
     expect(moderation.state).toContain('Bonus requirements')
     expect(moderation.state).toContain('Image 1 caption: sunset')
     expect(moderation.questions[0]?.question).toContain('Does it mention bread?')
-    const json = await prepareEvalRequest('Violates {{candidate}}?', snapshot, undefined, true)
-    expect(json.input).toBe(moderation.state)
-    expect(json.instructions).toContain('Candidate bread: Violates Does it mention bread??')
-    expect(json.instructions).not.toContain('sunset')
   })
 
   it('applies the RSS sanitizer to a frozen feed body without reading the source', async () => {
@@ -136,9 +168,6 @@ describe('classifier Decisions evals', () => {
       input_snapshot: { ...snapshot.input_snapshot, rss_media_type: 'video' },
     }
     const request = await prepareEvalDecision('Discusses {{candidate}}?', rss)
-    const json = await prepareEvalRequest('Discusses {{candidate}}?', rss)
-    expect(json.input).toBe(request.state)
-    expect(json.instructions).toContain('Candidate bread: Discusses Bread?')
     expect(request.state).toContain('Frozen feed body')
     expect(request.state).not.toContain('<p>')
     expect(request.state).toContain('rss_feed')

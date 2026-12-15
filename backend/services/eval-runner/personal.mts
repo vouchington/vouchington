@@ -18,7 +18,12 @@ import { requestEvalRun } from '@services/evals/admission'
 
 export function storeCredential(currentUserId: string, provider: PersonalProvider, key: string) {
   return savePersonalKey(currentUserId, provider, key, (name, value) =>
-    validatePersonalCredential({ provider: name, model: personalModels[name] }, value),
+    validatePersonalCredential(
+      name === 'openrouter'
+        ? { provider: name }
+        : { provider: name, model: name === 'gemini' ? 'gemini-decision-1' : personalModels[name] },
+      value,
+    ),
   )
 }
 
@@ -49,7 +54,7 @@ export async function personalOptions(currentUserId: string, communityId: string
    FROM eval_cases c WHERE c.eval_set_id=s.id AND c.archived_at IS NULL
    HAVING count(*) BETWEEN 1 AND $4
      AND bool_and(c.source_visibility IN ('public','custom')
-       AND (strpos(p.prompt,'{{candidate}}')=0 OR c.has_candidates))
+       AND c.has_candidates)
  ) summary
  WHERE s.community_id=$1 AND s.archived_at IS NULL AND s.grader_kind='classifier' AND s.id<$2
  AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
@@ -64,16 +69,19 @@ export async function personalOptions(currentUserId: string, communityId: string
   const page = evalPage(rows, limit)
   return {
     next_cursor: page.next_cursor,
-    keys,
+    keys: keys.filter(key => key.provider !== 'anthropic'),
     runs: await recentPersonalRuns(currentUserId, communityId),
-    models: personalModels,
+    models: { openai: 'gpt-6-luna', gemini: 'gemini-decision-1', openrouter: 'Prompt model' },
     sets: page.results.map(
       ({ id, preview, source_visibilities, prompt_id, model_class, model_version }) => ({
         id,
         preview,
         source_visibilities,
         prompt_id,
-        production: resolvePromptModel(model_class, model_version).model,
+        production:
+          model_class === 'typesafe/jev'
+            ? `jev-${model_version?.trim() || '1.13'}`
+            : resolvePromptModel(model_class, model_version).model,
       }),
     ),
   }

@@ -12,7 +12,7 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
 DO $$ BEGIN
-  CREATE TYPE classifier_model_classes AS ENUM ('claude/haiku', 'openai/luna', 'gemini/flash');
+  CREATE TYPE classifier_model_classes AS ENUM ('claude/haiku', 'openai/luna', 'gemini/flash', 'typesafe/jev');
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
@@ -90,6 +90,7 @@ CREATE TABLE IF NOT EXISTS classifier_prompt_versions (
   CONSTRAINT chk_classifier_prompt_versions__priced_model CHECK (
     (model_class = 'claude/haiku' AND COALESCE(NULLIF(btrim(model_version), ''), '5.5') = '5.5')
     OR (model_class = 'openai/luna' AND COALESCE(NULLIF(btrim(model_version), ''), '6') = '6')
+    OR (model_class = 'typesafe/jev' AND COALESCE(NULLIF(btrim(model_version), ''), '1.13') IN ('1.13','1.14'))
     OR (model_class = 'gemini/flash' AND COALESCE(NULLIF(btrim(model_version), ''), '3.5') = '3.5')
   ),
   default_lower_threshold NUMERIC(5,4) NOT NULL,

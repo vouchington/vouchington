@@ -54,7 +54,10 @@ export async function listEvalSets(
         [community, getEvalConfig().fullRunsPerCommunity],
       )
     ).rows.length >= getEvalConfig().fullRunsPerCommunity
-  const keys = community && moderatorEvalsEnabled() ? await listPersonalKeys(currentUserId) : []
+  const keys =
+    community && moderatorEvalsEnabled()
+      ? (await listPersonalKeys(currentUserId)).filter(key => key.provider !== 'anthropic')
+      : []
   return { ...evalPage(rows, limit), administrator, slot, quota, keys }
 }
 

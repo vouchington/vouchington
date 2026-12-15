@@ -86,14 +86,14 @@ export function PersonalEvals({ slug }: { slug: string }) {
           >
             <Select
               name='provider'
-              defaultValue='anthropic'
+              defaultValue='openai'
               disabled={busy}
             >
               <SelectTrigger aria-label={t('extracted.communities.personalEvals.provider')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='anthropic'>Anthropic</SelectItem>
+                <SelectItem value='openrouter'>OpenRouter</SelectItem>
                 <SelectItem value='openai'>OpenAI</SelectItem>
                 <SelectItem value='gemini'>Gemini</SelectItem>
               </SelectContent>

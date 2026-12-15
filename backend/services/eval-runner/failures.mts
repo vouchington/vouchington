@@ -78,7 +78,11 @@ export async function reconcileRefusal(job: EvalJob, poll?: typeof pollJsonBatch
     expected_labels: [],
     input_snapshot: { title: '', body: '' },
   }
-  const request = await prepareEvalRequest('Reconcile usage', snapshot)
+  const request = await prepareEvalRequest('Reconcile usage', {
+    ...snapshot,
+    grader_kind: 'topics',
+    candidate_snapshot: [{ key: 'a', title: 'Receipt', body: '' }],
+  })
   const items = entries.map(({ id }) => ({ id, request }))
   const results = await (
     poll ? poll(selection, batch, items) : evalProvider(job, arm, selection).poll(batch, items)

@@ -9,7 +9,7 @@ import {
   createAutotaggerPostFixture,
   createNearbyTopic,
 } from '@voucha/test-helpers/data-stores/psql/classifier-runs/autotagger-fixture'
-import { makeEvalDue } from '@voucha/test-helpers/data-stores/psql/eval-runner'
+import { makeEvalDue, productionEffects } from '@voucha/test-helpers/data-stores/psql/eval-runner'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { setup, response } from '@voucha/test-helpers/entities/eval-worker'
 import { addEvalCaseWithTopics, processEvalJob, requestEvalRun } from './index.mts'
@@ -146,6 +146,7 @@ describe('topic sets', () => {
         priority: 'medium',
         required: false,
       })
+      const before = await productionEffects(post.id)
       const newer = await createNearbyTopic(embedding, 0.001)
       const job = await requestEvalRun(id, { ...request, evalSetId, attempts: 3 })
       const submit = vi.fn<NonNullable<Dependencies['submit']>>(async () => 'topics-batch')
@@ -182,6 +183,7 @@ describe('topic sets', () => {
         runId: run!.id,
         promptVersionId,
       })
+      expect(await productionEffects(post.id)).toEqual(before)
       expect(results).toHaveLength(3)
       expect(results[0]).toMatchObject({
         passed: true,
