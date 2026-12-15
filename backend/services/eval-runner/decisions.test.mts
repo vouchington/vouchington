@@ -1,3 +1,5 @@
+import { createProviderReplay } from '@vouchington/server-utils/provider-replay'
+import { loadRecordedResponse } from '../../test-helpers/recorded-response.mts'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import {
   makeOpenAIStructuredDecisionBody,
@@ -21,24 +23,31 @@ function frozenCase() {
 
 describe('classifier Decisions evals', () => {
   it('sends Gemini input and keyed questions and records direct input usage', async () => {
-    const request = await prepareEvalDecision('Check {{candidate}}', frozenCase())
-    const fetch = vi.fn<StructuredDecisionFetch>().mockResolvedValue(
-      makeStructuredDecisionResponse({
-        answers: {
-          bread: { type: 'noul', noul: 0.96, confidence: 0.96 },
-          jam: { type: 'noul', noul: 0.04, confidence: 0.96 },
-        },
-        usage: { total_input_tokens: 1000 },
-      }),
-    )
+    // Scrubbed quickstart response from https://aistudio.google.com/docs/decisions-api.md
+    const replay = createProviderReplay()
+    replay.respondWith(loadRecordedResponse('gemini/decisions.http'))
+    const request = await prepareEvalDecision('Check {{candidate}}', {
+      ...frozenCase(),
+      candidate_snapshot: [
+        { key: 'is_damaged', title: 'Damage', body: 'Did the item arrive damaged?' },
+      ],
+    })
     const result = await runEvalDecision('gemini-decision-1', request, {
-      fetch,
+      fetch: async (url, init) => {
+        expect(init?.headers).toMatchObject({ 'x-goog-api-key': 'gemini-test' })
+        const response = await replay.fetch(url, {
+          method: init?.method,
+          body: typeof init?.body === 'string' ? init.body : undefined,
+        })
+        return makeStructuredDecisionResponse(await response.json(), response.status)
+      },
       apiKey: 'gemini-test',
     })
-    const [url, init] = fetch.mock.calls[0]!
-    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/decisions')
-    expect(init?.headers).toMatchObject({ 'x-goog-api-key': 'gemini-test' })
-    expect(JSON.parse(typeof init?.body === 'string' ? init.body : '')).toEqual({
+    replay.assertDrained()
+    expect(replay.requests[0]?.url).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/decisions',
+    )
+    expect(replay.requests[0]?.json()).toEqual({
       model: 'gemini-decision-1',
       input: request.state,
       questions: Object.fromEntries(
@@ -51,6 +60,8 @@ describe('classifier Decisions evals', () => {
         transport: 'direct',
         model: 'gemini-decision-1',
         serviceTier: 'gemini-api',
+        usage: { inputTokens: 100, outputTokens: 0 },
+        output: { scores: [{ key: 'is_damaged', probability: 0.99 }] },
       },
     })
   })

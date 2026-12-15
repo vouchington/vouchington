@@ -22,7 +22,7 @@ export function createTransportRequest(
       provider: 'Google',
       headers: { 'x-goog-api-key': apiKey, 'content-type': 'application/json' },
       body: {
-        model: 'gemini-decision-1',
+        model: model ?? 'gemini-decision-1',
         input: request.state,
         questions: Object.fromEntries(
           request.questions.map(q => [
