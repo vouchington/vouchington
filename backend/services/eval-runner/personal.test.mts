@@ -1,3 +1,5 @@
+import { storeCredential } from './personal.mts'
+import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { createEvalSet } from '@services/evals/sets'
 import { listEvalAttempts, listEvalRuns } from '@services/evals'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
@@ -138,6 +140,25 @@ describe('personal eval admission', () => {
     const { id, run, caseId, postId } = await personal()
     await restrictEvalSource(caseId, postId, visibility)
     await expect(requestEvalRun(id, run)).rejects.toMatchObject({ status: 403 })
+  })
+  it('validates and stores OpenRouter credentials with a metadata request', async () => {
+    const { id, key } = await personal()
+    const fixture = createVertexHttpFixture({ authenticationResponses: false })
+    fixture.agent
+      .get('https://openrouter.ai')
+      .intercept({
+        method: 'GET',
+        path: '/api/v1/key',
+        headers: { authorization: `Bearer ${key}` },
+      })
+      .reply(200, { data: {} })
+    const saved = await fixture.run(() => storeCredential(id, 'openrouter', key))
+    fixture.agent.assertNoPendingInterceptors()
+    expect(saved).toEqual({
+      id: expect.any(String),
+      provider: 'openrouter',
+      last_four: key.slice(-4),
+    })
   })
   it('rejects Anthropic classifier keys before enqueue', async () => {
     const { id, run } = await personal('anthropic')

@@ -93,6 +93,14 @@ describe('classifier Decisions evals', () => {
       },
     })
   })
+  it('rejects a chat model before sending an OpenRouter credential', async () => {
+    const fetch = vi.fn<StructuredDecisionFetch>()
+    const request = await prepareEvalDecision('Classify', frozenCase())
+    await expect(
+      runEvalDecision('google/gemini-3.5-flash', request, { apiKey: 'test-key', fetch }),
+    ).rejects.toThrow('Unsupported OpenRouter decision model')
+    expect(fetch).not.toHaveBeenCalled()
+  })
   it('submits the frozen subject and versioned predicates and uses Decisions billing', async () => {
     const request = await prepareEvalDecision('Does it discuss {{candidate}}?', frozenCase())
     const fetch = vi.fn<StructuredDecisionFetch>().mockResolvedValue(
