@@ -132,12 +132,17 @@ export function EvalWorkspace({ initial, communityId }: Props) {
           {write &&
             suite.grader_kind === 'classifier' &&
             workspace.slot &&
-            (workspace.administrator || (model.promptId && model.platformEligible)) && (
-              <AddCase
-                key={`add-${suite.id}`}
-                pilot={!workspace.administrator}
-                add={model.addCase}
-              />
+            (workspace.administrator || model.promptId) && (
+              <fieldset
+                disabled={!workspace.administrator && !model.platformEligible}
+                hidden={!workspace.administrator && !model.platformEligible}
+              >
+                <AddCase
+                  key={`add-${suite.id}`}
+                  pilot={!workspace.administrator}
+                  add={model.addCase}
+                />
+              </fieldset>
             )}
           <h3 className='font-semibold'>Cases</h3>
           {selection.examples.results.map(example => (
