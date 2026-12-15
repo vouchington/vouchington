@@ -2,7 +2,7 @@ import type { TransactionQuery } from '@data-stores/psql'
 import { addEntityBloomKeys } from '@services/entity-cache/bloom-filter-repair'
 import { invalidateResolvedTopicKeysStrict } from '@services/entity-cache/invalidate-strict'
 import { normalizeKey } from '@ts-shared/utils/strings'
-import { listTopicRedirectSourcesPage } from './redirect-source-pages.mts'
+import { listTopicRedirectSourcesPage } from '@services/post-publication/redirect-source-pages'
 
 /** Effects run after the redirect commits; cursor commit follows successful strict cache work. */
 export async function processTopicMergeAliasEffectsPage(

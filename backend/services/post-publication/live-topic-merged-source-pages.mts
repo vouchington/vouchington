@@ -1,5 +1,5 @@
 import { write } from '@data-stores/psql'
-import { listTopicRedirectSourcesPage } from '../topics/redirect-source-pages.mts'
+import { listTopicRedirectSourcesPage } from './redirect-source-pages.mts'
 import { getPostPublicationWorkLimit } from './work-limits.mts'
 
 /** Invalidation includes redirected and deleted identities; they confer no live authority. */
