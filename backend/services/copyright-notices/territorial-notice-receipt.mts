@@ -6,7 +6,7 @@ import assert from 'http-assert'
 import sql from 'sql-template-strings'
 import type { PrivateUser } from '@services/users/types'
 import { isEmailAddress } from '@ts-shared/utils/validation-core'
-import { lockCurrentCopyrightJurisdictionPolicy } from './jurisdiction-policy.mts'
+import { findCurrentCopyrightJurisdictionPolicy } from './jurisdiction-policy.mts'
 import {
   assertBoundedText,
   assertIdempotencyKey,
@@ -26,7 +26,6 @@ import {
   insertReceiptQuery,
   insertRoutingQuery,
 } from './territorial-notice-receipt-sql.mts'
-import { throwCopyrightSubmissionRequestConflict } from './submission-request-conflict.mts'
 
 export type TerritorialCopyrightNoticeReceipt = {
   notice_id: string
@@ -70,7 +69,7 @@ export async function receiveTerritorialCopyrightNoticeInTransaction(
   const fields = noticeFields(request, jurisdiction)
   const requestSha256 = territorialRequestSha256(fields)
   const identitySha256 = createHash('sha256').update(requester.identity).digest()
-  const approval = await lockCurrentCopyrightJurisdictionPolicy(jurisdiction, transaction)
+  const approval = await findCurrentCopyrightJurisdictionPolicy(jurisdiction, transaction)
   const { rows: existingRows } = await transaction<TerritorialReceiptRow>(
     existingReceiptQuery(jurisdiction, identitySha256, idempotencyKey),
   )
@@ -93,22 +92,37 @@ export async function receiveTerritorialCopyrightNoticeInTransaction(
   const labels = territorialLabels(jurisdiction)
   const purpose = `${labels.noticePurpose}:${idempotencyKey}`
   const failure = labels.noticeFailed
+  await transaction(sql`/* receiveTerritorialCopyrightNotice:savepoint */
+    SAVEPOINT territorial_notice_receipt`)
   const { rows: notices } = await transaction<{ id: string }>(
     sql`/* receiveTerritorialCopyrightNotice:notice */
     INSERT INTO copyright_notices (
       jurisdiction, legal_basis, received_at, claimant_user_id, claimant_contact_ciphertext,
       claimant_display_name, work_description, policy_version
-    ) VALUES (
+    )
+    SELECT
       ${jurisdiction}, 'copyright', CURRENT_TIMESTAMP, ${requester.user?.id ?? null},
       ${encryptSecret(fields.contact, `${purpose}:contact`)},
       ${'notifierName' in fields ? fields.notifierName : null},
-      ${fields.contentDescription}, ${approval.policy_version}
-    )
+      ${fields.contentDescription}, policy.policy_version
+    FROM copyright_jurisdiction_policy_approvals policy
+    WHERE policy.id = ${approval.id}
+      AND policy.jurisdiction = ${jurisdiction}
+      AND NOT EXISTS (
+        SELECT 1 FROM copyright_jurisdiction_policy_withdrawals withdrawal
+        WHERE withdrawal.copyright_jurisdiction_policy_approval_id = policy.id
+      )
     RETURNING id
   `,
   )
   const notice = notices[0]
-  assert(notice, 500, failure)
+  if (!notice) {
+    await transaction(sql`/* receiveTerritorialCopyrightNotice:rollbackNotice */
+      ROLLBACK TO SAVEPOINT territorial_notice_receipt`)
+    await transaction(sql`/* receiveTerritorialCopyrightNotice:releaseNotice */
+      RELEASE SAVEPOINT territorial_notice_receipt`)
+    assert(false, 403, territorialCopyrightUnavailableMessage(jurisdiction))
+  }
   if (jurisdiction === 'eu_dsa') await recordCopyrightTrustedFlaggerMatch(notice.id, transaction)
   const { rows: receipts } = await transaction<{ id: string }>(
     insertReceiptQuery(
@@ -126,14 +140,33 @@ export async function receiveTerritorialCopyrightNoticeInTransaction(
         : null,
       'goodFaithStatement' in fields ? fields.goodFaithStatement : null,
     ),
-  ).catch((err: unknown) =>
-    throwCopyrightSubmissionRequestConflict(
-      err,
-      'uq_copyright_territorial_notice_receipts__idempotency',
-    ),
   )
   const receipt = receipts[0]
-  assert(receipt, 500, failure)
+  if (!receipt) {
+    await transaction(sql`/* receiveTerritorialCopyrightNotice:rollbackDuplicate */
+      ROLLBACK TO SAVEPOINT territorial_notice_receipt`)
+    await transaction(sql`/* receiveTerritorialCopyrightNotice:releaseDuplicate */
+      RELEASE SAVEPOINT territorial_notice_receipt`)
+    const { rows: concurrentRows } = await transaction<TerritorialReceiptRow>(
+      existingReceiptQuery(jurisdiction, identitySha256, idempotencyKey),
+    )
+    const concurrent = concurrentRows[0]
+    assert(concurrent, 409, 'Idempotency-Key was reused for a different request')
+    assert(
+      sameSha256(concurrent.request_sha256, requestSha256),
+      409,
+      'Idempotency-Key was reused for a different request',
+    )
+    return {
+      notice_id: concurrent.notice_id,
+      receipt_id: concurrent.receipt_id,
+      acknowledgment_id: concurrent.acknowledgment_id,
+      route_destination: concurrent.route_destination,
+      is_duplicate: true,
+    }
+  }
+  await transaction(sql`/* receiveTerritorialCopyrightNotice:release */
+    RELEASE SAVEPOINT territorial_notice_receipt`)
   await transaction(insertRoutingQuery(receipt.id))
   const { rows: acknowledgments } = await transaction<{ id: string }>(
     insertAcknowledgmentQuery(receipt.id),

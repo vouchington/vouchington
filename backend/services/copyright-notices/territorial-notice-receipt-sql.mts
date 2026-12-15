@@ -42,7 +42,9 @@ export function insertReceiptQuery(
       ${noticeId}, ${jurisdiction}, ${approvalId}, ${requesterUserId}, ${requesterIdentitySha256},
       ${idempotencyKey}, ${requestSha256}, ${hostedUseUrl}, ${groundsCiphertext},
       ${notifierEmailCiphertext}, ${goodFaithStatement}
-    ) RETURNING id`
+    )
+    ON CONFLICT (requester_identity_sha256, jurisdiction, idempotency_key) DO NOTHING
+    RETURNING id`
 }
 
 export function insertRoutingQuery(receiptId: string) {

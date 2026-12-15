@@ -65,16 +65,6 @@ export async function getCopyrightJurisdictionAvailability(): Promise<{
   return { eu_dsa: available.has('eu_dsa'), uk: available.has('uk') }
 }
 
-export async function lockCurrentCopyrightJurisdictionPolicy(
-  jurisdiction: TerritorialCopyrightJurisdiction,
-  transaction: TransactionQuery,
-): Promise<CopyrightJurisdictionPolicyApproval | null> {
-  const { rows } = await transaction<CopyrightJurisdictionPolicyApproval>(
-    currentCopyrightJurisdictionPolicySql(jurisdiction).append(sql`FOR UPDATE OF approval`),
-  )
-  return rows[0] ?? null
-}
-
 export async function recordCopyrightJurisdictionPolicyApproval(
   currentUser: PrivateUser,
   input: { jurisdiction: TerritorialCopyrightJurisdiction; policyVersion: string },
@@ -110,32 +100,26 @@ export async function withdrawCopyrightJurisdictionPolicyApproval(
   return result
 
   async function execute(transaction: TransactionQuery) {
-    const { rows: approvals } = await transaction<{ id: string }>(
-      sql`/* withdrawCopyrightJurisdictionPolicyApproval:lock */
-    SELECT approval.id
-    FROM copyright_jurisdiction_policy_approvals approval
-    WHERE approval.id = ${approvalId}
-    FOR NO KEY UPDATE
-  `,
-    )
-    assert(approvals[0], 404, 'Copyright policy approval not found')
-    const { rows: withdrawals } = await transaction<{ id: string }>(
-      sql`/* withdrawCopyrightJurisdictionPolicyApproval:existing */
-    SELECT id FROM copyright_jurisdiction_policy_withdrawals
-    WHERE copyright_jurisdiction_policy_approval_id = ${approvalId}
-  `,
-    )
-    assert(!withdrawals[0], 409, 'Copyright policy approval is already withdrawn')
     const { rows } = await transaction<{ id: string }>(
       sql`/* withdrawCopyrightJurisdictionPolicyApproval */
     INSERT INTO copyright_jurisdiction_policy_withdrawals (
       copyright_jurisdiction_policy_approval_id, withdrawn_by_id
-    ) VALUES (${approvalId}, ${currentUser.id})
+    )
+    SELECT approval.id, ${currentUser.id}
+    FROM copyright_jurisdiction_policy_approvals approval
+    WHERE approval.id = ${approvalId}
+    ON CONFLICT (copyright_jurisdiction_policy_approval_id) DO NOTHING
     RETURNING id
   `,
     )
-    const withdrawal = rows[0]
-    assert(withdrawal, 500, 'Failed to withdraw copyright policy approval')
-    return withdrawal
+    if (rows[0]) return rows[0]
+    const { rows: approvals } = await transaction<{ id: string }>(
+      sql`/* withdrawCopyrightJurisdictionPolicyApproval:exists */
+    SELECT id FROM copyright_jurisdiction_policy_approvals
+    WHERE id = ${approvalId}
+  `,
+    )
+    assert(approvals[0], 404, 'Copyright policy approval not found')
+    assert(false, 409, 'Copyright policy approval is already withdrawn')
   }
 }
