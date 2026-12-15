@@ -2,7 +2,6 @@ import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
-import { getFormText } from '@/lib/form-data'
 import { evals, EvalValidationError } from '@/lib/api/client/evals'
 import type { Workspace, Suite } from '@/types/evals'
 
@@ -10,11 +9,15 @@ export function RunControls({
   workspace,
   suite,
   community,
+  prompt,
+  choose,
   change,
 }: {
   workspace: Workspace
   suite: Suite
   community: boolean
+  prompt?: string
+  choose: (value: { suite: string; id: string }) => void
   change: (task: () => Promise<unknown>, message: string) => void
 }) {
   const { prompt_id: active } = suite
@@ -28,11 +31,30 @@ export function RunControls({
       {blocked && <p>{blocked}</p>}
       {!active && <p>No active prompt for this classifier.</p>}
       {!suite.has_cases && suite.grader_kind === 'classifier' && <p>Add a case to start a run.</p>}
-      {!blocked && suite.has_cases && (active || suite.versions.length > 0) && (
+      {prompt && (
+        <Label>
+          Prompt{' '}
+          <NativeSelect
+            name='prompt'
+            value={prompt}
+            onChange={event => choose({ suite: suite.id, id: event.target.value })}
+          >
+            {active && <option value={active}>Active</option>}
+            {suite.versions.map(v => (
+              <option
+                key={v.id}
+                value={v.id}
+              >
+                {community ? 'Version' : 'Draft'} · {new Date(v.created_at).toISOString()}
+              </option>
+            ))}
+          </NativeSelect>
+        </Label>
+      )}
+      {!blocked && suite.has_cases && prompt && (
         <form
           className='flex flex-wrap items-center gap-2'
           action={data => {
-            const prompt = getFormText(data, 'prompt') ?? ''
             change(() => {
               if (data.has('compare') && active === prompt)
                 throw new EvalValidationError(
@@ -45,21 +67,7 @@ export function RunControls({
             }, 'Run queued. Refresh results to check for completion.')
           }}
         >
-          <Label>
-            Prompt{' '}
-            <NativeSelect name='prompt'>
-              {active && <option value={active}>Active</option>}
-              {suite.versions.map(v => (
-                <option
-                  key={v.id}
-                  value={v.id}
-                >
-                  Draft · {new Date(v.created_at).toISOString()}
-                </option>
-              ))}
-            </NativeSelect>
-          </Label>
-          {active && suite.versions.length > 0 && (
+          {!community && active && suite.versions.length > 0 && (
             <Label>
               <Input
                 type='checkbox'
@@ -77,7 +85,7 @@ export function RunControls({
         ) : !suite.personal_allowed ? (
           <p>Personal keys require public posts or custom text.</p>
         ) : (
-          active &&
+          prompt &&
           suite.has_cases &&
           workspace.keys.map(k => (
             <Button
@@ -85,7 +93,7 @@ export function RunControls({
               key={k.id}
               onClick={() =>
                 change(
-                  () => evals.start(suite.id, [active], undefined, k.id),
+                  () => evals.start(suite.id, [prompt], undefined, k.id),
                   'Personal run queued.',
                 )
               }

@@ -1,3 +1,8 @@
+import { getActiveClassifierConfigurationBySlugFromPrimary } from '../../../backend/services/classifiers/index.mts'
+import {
+  createEvalPrompt,
+  retireEvalPrompt,
+} from '../../../backend/test-helpers/data-stores/psql/eval-runner.mts'
 import { addEntityBloomKeys } from '../../../backend/services/entity-cache/bloom-filter-repair.mts'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { moderatorEvalsConfig } from '../../../backend/services/evals/moderator-evals-config.mts'
@@ -37,6 +42,11 @@ test('a moderator creates a classifier set from moderation settings', async ({ p
   await createTestMembership({ user_id: moderator.id })
   await moderatorEvalsConfig.waitForInitialization()
   const enabled = moderatorEvalsConfig.fields.get('enabled') === true
+  const classifier = requireTestValue(
+    await getActiveClassifierConfigurationBySlugFromPrimary('community-moderation'),
+    'Missing moderation classifier',
+  )
+  const version = await createEvalPrompt(classifier.classifierId, 'openai')
   try {
     await moderatorEvalsConfig.setFields({ enabled: true })
     expect(await claimCommunityClassifierSlot(moderator.id, community.id)).toBe('ok')
@@ -51,7 +61,12 @@ test('a moderator creates a classifier set from moderation settings', async ({ p
       'true',
     )
     await expect(page.getByRole('heading', { name: 'New case' })).toBeVisible()
+    const picker = page.getByRole('combobox', { name: 'Prompt' })
+    await picker.selectOption(version)
+    await expect(picker).toHaveValue(version)
+    await expect(page.getByText('Compare a draft against the active prompt')).toHaveCount(0)
   } finally {
+    await retireEvalPrompt(version)
     await moderatorEvalsConfig.setFields({ enabled })
   }
 })

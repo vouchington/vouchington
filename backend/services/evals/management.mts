@@ -31,7 +31,8 @@ export async function listEvalSets(
     `/* listEvalSets */
  SELECT s.id,s.created_at,s.grader_kind,c.slug AS classifier,p.id AS prompt_id,s.precision_floor,
  (s.community_id IS NULL AND s.grader_kind='classifier' AND c.candidate_kind IN ('topic','story')) AS can_calibrate,
- ARRAY(SELECT jsonb_build_object('id',v.id,'created_at',v.created_at) FROM classifier_prompt_versions v WHERE v.classifier_id=c.id AND v.deleted_at IS NULL AND v.activated_at IS NULL AND s.community_id IS NULL ORDER BY v.id DESC LIMIT 10) AS versions,
+ ARRAY(SELECT jsonb_build_object('id',v.id,'created_at',v.created_at) FROM classifier_prompt_versions v WHERE v.classifier_id=c.id AND v.deleted_at IS NULL AND (v.activated_at IS NULL OR (s.community_id IS NOT NULL AND v.deactivated_at IS NOT NULL))
+ AND (s.grader_kind <> 'classifier' OR v.model_class <> 'claude/haiku') ORDER BY v.id DESC LIMIT 10) AS versions,
  EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL) AS has_cases,
  NOT EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL AND e.source_visibility NOT IN ('public','custom')) AS personal_allowed
  FROM eval_sets s JOIN classifiers c ON c.id=s.classifier_id

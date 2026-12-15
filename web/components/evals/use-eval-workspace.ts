@@ -38,6 +38,13 @@ export function useEvalWorkspace({
   const [pending, start] = useTransition()
   const [cursor, setCursor] = useState<string>()
   const suite = selection?.suite
+  const [chosen, setChosen] = useState<{ suite: string; id: string }>()
+  const promptId =
+    suite &&
+    chosen?.suite === suite.id &&
+    (chosen.id === suite.prompt_id || suite.versions.some(v => v.id === chosen.id))
+      ? chosen.id
+      : (suite?.prompt_id ?? suite?.versions[0]?.id)
   const write = workspace.can_write
   const global = workspace.administrator && !communityId
 
@@ -84,7 +91,7 @@ export function useEvalWorkspace({
     const data = new FormData(form)
     change(
       async () => {
-        await evals.add(suite.id, data)
+        await evals.add(suite.id, data, communityId ? promptId : undefined)
         form.reset()
       },
       workspace.administrator ? 'Case added.' : 'Case added and pilot queued.',
@@ -92,6 +99,8 @@ export function useEvalWorkspace({
   }
   return {
     addCase,
+    promptId,
+    choose: setChosen,
     workspace,
     selection,
     setSelection,

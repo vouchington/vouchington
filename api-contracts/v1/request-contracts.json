@@ -51664,6 +51664,7 @@
             "maxItems": 100,
             "type": "array"
           },
+          "pilotPromptVersionId": { "format": "uuid", "type": "string" },
           "priority": {
             "enum": ["critical", "high", "medium", "low"]
           },

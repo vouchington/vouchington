@@ -13,25 +13,13 @@ import { RunControls } from './run-controls'
 type Props = { initial: Workspace; communityId?: string }
 export function EvalWorkspace({ initial, communityId }: Props) {
   const model = useEvalWorkspace({ initial, communityId })
-  const {
-    workspace,
-    selection,
-    setSelection,
-    pending,
-    cursor,
-    suite,
-    write,
-    perform,
-    open,
-    reload,
-    change,
-  } = model
+  const { workspace, selection, cursor, suite, write, perform, open, reload, change } = model
   return (
     <fieldset
-      disabled={pending}
+      disabled={model.pending}
       className='space-y-4'
     >
-      <output className='font-medium'>{pending ? 'Working…' : ''}</output>
+      <output className='font-medium'>{model.pending ? 'Working…' : ''}</output>
       {communityId && <Personal model={model} />}
       {write && workspace.slot ? (
         <form
@@ -135,13 +123,15 @@ export function EvalWorkspace({ initial, communityId }: Props) {
               workspace={workspace}
               suite={suite}
               community={!!communityId}
+              prompt={model.promptId}
+              choose={model.choose}
               change={change}
             />
           )}
           {write &&
             suite.grader_kind === 'classifier' &&
             workspace.slot &&
-            (workspace.administrator || suite.prompt_id) && (
+            (workspace.administrator || model.promptId) && (
               <AddCase
                 key={`add-${suite.id}`}
                 pilot={!workspace.administrator}
@@ -164,10 +154,10 @@ export function EvalWorkspace({ initial, communityId }: Props) {
                   : undefined
               }
               pilot={
-                write && workspace.administrator && suite.prompt_id
+                write && workspace.slot && model.promptId
                   ? () =>
                       change(
-                        () => evals.start(suite.id, [suite.prompt_id!], example.id),
+                        () => evals.start(suite.id, [model.promptId!], example.id),
                         'Pilot queued.',
                       )
                   : undefined
@@ -179,7 +169,7 @@ export function EvalWorkspace({ initial, communityId }: Props) {
               type='button'
               onClick={() =>
                 perform(async () =>
-                  setSelection({
+                  model.setSelection({
                     ...selection,
                     examples: await evals.cases(
                       suite.id,

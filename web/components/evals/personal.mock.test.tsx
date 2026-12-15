@@ -76,7 +76,7 @@ describe('moderator evaluations', () => {
       classifier: 'community-moderation',
       created_at: '2026-01-01',
       prompt_id: 'active',
-      versions: [],
+      versions: [{ id: 'draft', created_at: '2026-01-02' }],
       precision_floor: 0.8,
       has_cases: true,
       personal_allowed: true,
@@ -133,10 +133,12 @@ describe('moderator evaluations', () => {
     })
     const run = await screen.findByRole('button', { name: 'Run with openai · 5678' })
     await waitFor(() => expect(run).toBeEnabled())
+    fill(/^Prompt/, 'draft')
+    expect(screen.queryByText(/Compare a draft/)).toBeNull()
     fireEvent.click(run)
     await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Personal run queued.'))
     expect(post).toHaveBeenCalledWith('/api/v1/evals/s/runs', {
-      promptVersionIds: ['active'],
+      promptVersionIds: ['draft'],
       pilotCaseId: undefined,
       byoKeyId: 'k',
     })
