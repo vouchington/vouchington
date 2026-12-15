@@ -53,17 +53,17 @@ describe('PostSlugField', () => {
 
   it('calls onSlugChange when typing', () => {
     asAdmin()
-    const changes: string[] = []
+    const onSlugChange = vi.fn<(slug: string) => void>()
     render(
       <PostSlugField
         initialSlug=''
-        onSlugChange={v => changes.push(v)}
+        onSlugChange={onSlugChange}
       />,
     )
     fireEvent.change(screen.getByLabelText('Slug (admin only)'), {
       target: { value: 'new-slug' },
     })
-    expect(changes).toContain('new-slug')
+    expect(onSlugChange).toHaveBeenCalledWith('new-slug')
   })
 
   it('runs the availability check on blur when the slug changed', async () => {

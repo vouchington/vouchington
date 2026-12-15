@@ -12,7 +12,7 @@ import type { User } from '@/types/user'
 configure({ testIdAttribute: 'data-pw' })
 
 const mockUseEmblaCarousel = vi.hoisted(() => vi.fn<VitestLooseMock>())
-export const postDetailMockState: { currentUser: User | null } = { currentUser: null }
+export const mockPostDetailUser = vi.fn<() => User | null>(() => null)
 
 vi.mock(import('next/dynamic'), () => createNextDynamicMock())
 
@@ -40,8 +40,8 @@ vi.mock(
   () =>
     ({
       useAuth: () => ({
-        currentUser: postDetailMockState.currentUser,
-        isAuthenticated: postDetailMockState.currentUser !== null,
+        currentUser: mockPostDetailUser(),
+        isAuthenticated: mockPostDetailUser() !== null,
         logout: vi.fn<() => Promise<void>>(),
         setUser: vi.fn<(user: User | null) => void>(),
       }),
@@ -102,7 +102,7 @@ vi.mock(import('next/link'), () => createNextLinkMock())
 export { basePost } from './post-detail-rendering-fixture'
 
 export function resetPostDetailRenderingMocks() {
-  postDetailMockState.currentUser = null
+  mockPostDetailUser.mockReturnValue(null)
   mockUseEmblaCarousel.mockReturnValue([
     vi.fn<VitestLooseMock>(),
     {

@@ -1,7 +1,4 @@
-import {
-  mockPostCardUser,
-  resetPostCardRenderingDoubles,
-} from '@/test-helpers/components/posts/post-card-rendering.mock-support'
+import { resetPostCardRenderingDoubles } from '@/test-helpers/components/posts/post-card-rendering.mock-support'
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
@@ -13,28 +10,30 @@ import type { Post, PostMetrics, PostElection } from '@/types/posts'
 
 import type { User } from '@/types/user'
 
+let mockCurrentUser: User | null = null
+
 vi.mock(
   import('@/lib/auth/context'),
   () =>
     ({
       useAuth: () => ({
-        currentUser: mockPostCardUser.current
-          ? ({ ...mockPostCardUser.current, roles: mockPostCardUser.current.roles ?? [] } as User)
+        currentUser: mockCurrentUser
+          ? ({ ...mockCurrentUser, roles: mockCurrentUser.roles ?? [] } as User)
           : null,
-        isAuthenticated: mockPostCardUser.current !== null,
+        isAuthenticated: mockCurrentUser !== null,
         logout: vi.fn<() => Promise<void>>(),
-        setUser: vi.fn<(user: typeof mockPostCardUser.current) => void>(),
+        setUser: vi.fn<(user: typeof mockCurrentUser) => void>(),
       }),
       useOptionalAuth: () =>
-        mockPostCardUser.current
+        mockCurrentUser
           ? {
               currentUser: {
-                ...mockPostCardUser.current,
-                roles: mockPostCardUser.current.roles ?? [],
+                ...mockCurrentUser,
+                roles: mockCurrentUser.roles ?? [],
               } as User,
               isAuthenticated: true,
               logout: vi.fn<() => Promise<void>>(),
-              setUser: vi.fn<(user: typeof mockPostCardUser.current) => void>(),
+              setUser: vi.fn<(user: typeof mockCurrentUser) => void>(),
             }
           : null,
     }) as unknown as typeof import('@/lib/auth/context'),
@@ -42,6 +41,7 @@ vi.mock(
 
 describe('PostCard', () => {
   beforeEach(() => {
+    mockCurrentUser = null
     resetPostCardRenderingDoubles()
   })
 
@@ -206,7 +206,7 @@ describe('PostCard', () => {
   describe('hideBookmarkActions', () => {
     it('suppresses FollowerShareActions when hideBookmarkActions=true', () => {
       // viewer is authenticated and different from post owner so shareable=true normally
-      mockPostCardUser.current = { account_type: null, id: 'viewer-99', roles: [] } as User
+      mockCurrentUser = { account_type: null, id: 'viewer-99', roles: [] } as User
       render(
         <PostCard
           post={mockPost}
@@ -216,7 +216,7 @@ describe('PostCard', () => {
       expect(screen.queryByTestId('follower-share-actions')).toBeNull()
     })
     it('renders FollowerShareActions when hideBookmarkActions is not set and shareable', () => {
-      mockPostCardUser.current = { account_type: null, id: 'viewer-99', roles: [] } as User
+      mockCurrentUser = { account_type: null, id: 'viewer-99', roles: [] } as User
       render(<PostCard post={mockPost} />)
       expect(screen.getByTestId('follower-share-actions')).toBeInTheDocument()
     })

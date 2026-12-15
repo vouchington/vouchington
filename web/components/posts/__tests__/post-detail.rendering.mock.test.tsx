@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   basePost,
-  postDetailMockState,
+  mockPostDetailUser,
   resetPostDetailRenderingMocks,
 } from '@/test-helpers/components/posts/post-detail-rendering.mock-support'
 
@@ -135,7 +135,7 @@ describe('PostDetail rendering', () => {
     expect(link?.getAttribute('href')).toBe('/communities/rewards-club')
   })
   it('does not render Discuss for locked posts', () => {
-    postDetailMockState.currentUser = { id: 'user-1' } as User
+    mockPostDetailUser.mockReturnValue({ id: 'user-1' } as User)
     render(
       <PostDetail
         post={{

@@ -1,7 +1,4 @@
-import {
-  mockPostCardUser,
-  resetPostCardRenderingDoubles,
-} from '@/test-helpers/components/posts/post-card-rendering.mock-support'
+import { resetPostCardRenderingDoubles } from '@/test-helpers/components/posts/post-card-rendering.mock-support'
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
@@ -14,23 +11,25 @@ import type { Post, PostElection } from '@/types/posts'
 
 import type { User } from '@/types/user'
 
+let mockCurrentUser: User | null = null
+
 vi.mock(
   import('@/lib/auth/context'),
   () =>
     ({
       useAuth: () => ({
-        currentUser: mockPostCardUser.current,
-        isAuthenticated: mockPostCardUser.current !== null,
+        currentUser: mockCurrentUser,
+        isAuthenticated: mockCurrentUser !== null,
         logout: vi.fn<() => Promise<void>>(),
-        setUser: vi.fn<(user: typeof mockPostCardUser.current) => void>(),
+        setUser: vi.fn<(user: typeof mockCurrentUser) => void>(),
       }),
       useOptionalAuth: () =>
-        mockPostCardUser.current
+        mockCurrentUser
           ? {
-              currentUser: mockPostCardUser.current,
+              currentUser: mockCurrentUser,
               isAuthenticated: true,
               logout: vi.fn<() => Promise<void>>(),
-              setUser: vi.fn<(user: typeof mockPostCardUser.current) => void>(),
+              setUser: vi.fn<(user: typeof mockCurrentUser) => void>(),
             }
           : null,
     }) as unknown as typeof import('@/lib/auth/context'),
@@ -38,6 +37,7 @@ vi.mock(
 
 describe('PostCard', () => {
   beforeEach(() => {
+    mockCurrentUser = null
     resetPostCardRenderingDoubles()
   })
 
@@ -72,7 +72,7 @@ describe('PostCard', () => {
   }
 
   it('renders the semantic vote chooser for an authenticated viewer', () => {
-    mockPostCardUser.current = { id: 'user-2' } as User
+    mockCurrentUser = { id: 'user-2' } as User
     render(
       <PostCard
         post={mockPost}
@@ -207,7 +207,7 @@ describe('PostCard', () => {
       expect(screen.queryByTestId('follower-share-actions')).toBeNull()
     })
     it('card view: renders follower share actions for authenticated non-owner', () => {
-      mockPostCardUser.current = { id: 'user-2' } as User
+      mockCurrentUser = { id: 'user-2' } as User
       render(<PostCard post={mockPost} />)
       expect(screen.getByTestId('follower-share-actions')).toBeInTheDocument()
     })

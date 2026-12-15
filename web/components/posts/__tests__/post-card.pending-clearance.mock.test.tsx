@@ -1,24 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import {
-  mockPostCardUser,
-  resetPostCardRenderingDoubles,
-} from '@/test-helpers/components/posts/post-card-rendering.mock-support'
+import { resetPostCardRenderingDoubles } from '@/test-helpers/components/posts/post-card-rendering.mock-support'
 import { basePost } from '@/test-helpers/components/posts/post-detail-rendering-fixture'
 import { PostCard } from '../post-card'
 import type { User } from '@/types/user'
+
+let mockCurrentUser: User | null = null
 
 vi.mock(
   import('@/lib/auth/context'),
   () =>
     ({
       useAuth: () => ({
-        currentUser: mockPostCardUser.current
-          ? ({ ...mockPostCardUser.current, roles: mockPostCardUser.current.roles ?? [] } as User)
+        currentUser: mockCurrentUser
+          ? ({ ...mockCurrentUser, roles: mockCurrentUser.roles ?? [] } as User)
           : null,
-        isAuthenticated: mockPostCardUser.current !== null,
+        isAuthenticated: mockCurrentUser !== null,
         logout: vi.fn<() => Promise<void>>(),
-        setUser: vi.fn<(user: typeof mockPostCardUser.current) => void>(),
+        setUser: vi.fn<(user: typeof mockCurrentUser) => void>(),
       }),
       useOptionalAuth: () => null,
     }) as unknown as typeof import('@/lib/auth/context'),
@@ -26,13 +25,14 @@ vi.mock(
 
 describe('PostCard pending clearance notice', () => {
   beforeEach(() => {
+    mockCurrentUser = null
     resetPostCardRenderingDoubles()
   })
 
   it.each(['pending', 'in_review'] as const)(
     'shows the pending-review notice alongside the excerpt to the author when clearance_status is %s',
     status => {
-      mockPostCardUser.current = { account_type: null, id: 'user-1', roles: [] } as User
+      mockCurrentUser = { account_type: null, id: 'user-1', roles: [] } as User
       render(
         <PostCard
           post={{
@@ -55,7 +55,7 @@ describe('PostCard pending clearance notice', () => {
   )
 
   it('shows the pending-review notice alongside a plain-text excerpt when html is omitted', () => {
-    mockPostCardUser.current = { account_type: null, id: 'user-1', roles: [] } as User
+    mockCurrentUser = { account_type: null, id: 'user-1', roles: [] } as User
     render(
       <PostCard
         post={{
@@ -73,7 +73,7 @@ describe('PostCard pending clearance notice', () => {
   })
 
   it('does not show the pending-review notice to the author when the post is approved', () => {
-    mockPostCardUser.current = { account_type: null, id: 'user-1', roles: [] } as User
+    mockCurrentUser = { account_type: null, id: 'user-1', roles: [] } as User
     render(
       <PostCard
         post={{
@@ -89,7 +89,7 @@ describe('PostCard pending clearance notice', () => {
   })
 
   it('does not show the pending-review notice to other users, staff, or anonymous viewers', () => {
-    mockPostCardUser.current = { account_type: null, id: 'other-user', roles: [] } as User
+    mockCurrentUser = { account_type: null, id: 'other-user', roles: [] } as User
     const { rerender } = render(
       <PostCard
         post={{
@@ -101,7 +101,7 @@ describe('PostCard pending clearance notice', () => {
     )
     expect(screen.queryByRole('alert')).toBeNull()
 
-    mockPostCardUser.current = { account_type: null, id: 'mod-1', roles: ['moderator'] } as User
+    mockCurrentUser = { account_type: null, id: 'mod-1', roles: ['moderator'] } as User
     rerender(
       <PostCard
         post={{
@@ -114,7 +114,7 @@ describe('PostCard pending clearance notice', () => {
     expect(screen.queryByRole('alert')).toBeNull()
 
     // Null-safety guard: anonymous post (created_by_id: null) + logged-out viewer (currentUserId: null).
-    mockPostCardUser.current = null
+    mockCurrentUser = null
     rerender(
       <PostCard
         post={{
