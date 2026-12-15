@@ -1579,10 +1579,6 @@
     "measured": 1405,
     "reason": "Most execution buffers came from CTE Scan"
   },
-  "vote-score-publisher-type-ranking|0|searchRssFeeds:force_generic_plan|force_generic_plan": {
-    "measured": 23129,
-    "reason": "Most execution buffers came from CTE Scan"
-  },
   "vote-score-viewer-publisher-type-eligibility|0|getRssFeedItemFeedIds:force_custom_plan|force_custom_plan": {
     "measured": 20336,
     "reason": "Most execution buffers came from Index Only Scan relation__user__proxy_follow__community"

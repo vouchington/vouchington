@@ -3,22 +3,25 @@ import sql from 'sql-template-strings'
 /** Match a feed's dominant active publisher type without multiplying feed rows. */
 export function publisherTypeFilter(publisherTypeIds: readonly string[]) {
   if (publisherTypeIds.length === 0) return sql`FALSE`
-  const query = sql`EXISTS (
-    SELECT 1
-    FROM relation__topic__publisher_type__topic requested
-    WHERE requested.subject_id = rss_feeds.topic_id
-      AND requested.object_id IN (`
+  // Resolve requested types once so generic plans avoid probing every feed for sparse matches.
+  const query = sql`rss_feeds.topic_id IN (
+    WITH matching_publishers AS MATERIALIZED (
+      SELECT requested.subject_id
+      FROM relation__topic__publisher_type__topic requested
+      WHERE requested.object_id IN (`
   publisherTypeIds.forEach((id, index) => {
     if (index > 0) query.append(sql`, `)
     query.append(sql`${id}::uuid`)
   })
   return query
     .append(sql`)
-      AND requested.deleted_at IS NULL
-      AND requested.votes_score_net > 0
-      AND requested.object_id = `)
-    .append(dominantPublisherTypeId())
-    .append(sql`)`)
+        AND requested.deleted_at IS NULL
+        AND requested.votes_score_net > 0
+        AND requested.object_id = `)
+    .append(dominantPublisherTypeId()).append(sql`
+    )
+    SELECT subject_id FROM matching_publishers
+  )`)
 }
 
 /** Exclude feeds whose dominant active publisher type is muted by this user. */
