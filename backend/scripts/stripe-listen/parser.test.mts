@@ -1,15 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createStripeEventStreamParser, type LocalStripeEvent } from './parser.mts'
 import { createFakeStripeEvent } from '../../test-helpers/stripe-listen-event.mts'
 
 describe('createStripeEventStreamParser', () => {
   it('parses single-line, multi-line chunked JSON events, and strings containing braces', () => {
-    const events: LocalStripeEvent[] = []
-    const malformed: Array<{ raw: string; error: unknown }> = []
-    const parser = createStripeEventStreamParser({
-      onEvent: event => events.push(event),
-      onMalformed: (raw, error) => malformed.push({ raw, error }),
-    })
+    const onEvent = vi.fn<(event: LocalStripeEvent) => void>()
+    const onMalformed = vi.fn<(raw: string, err: unknown) => void>()
+    const parser = createStripeEventStreamParser({ onEvent, onMalformed })
 
     const singleLine = JSON.stringify(createFakeStripeEvent('evt_single', 'invoice.paid'))
     const multiLine = JSON.stringify(
@@ -28,43 +25,39 @@ describe('createStripeEventStreamParser', () => {
     parser.push('\n')
     parser.flush()
 
-    expect(malformed).toEqual([])
-    expect(events.map(event => event.id)).toEqual(['evt_single', 'evt_multi'])
+    expect(onMalformed).not.toHaveBeenCalled()
+    expect(onEvent.mock.calls.map(([event]) => event.id)).toEqual(['evt_single', 'evt_multi'])
   })
 
   it('reports malformed or non-event JSON objects without halting subsequent events', () => {
-    const events: LocalStripeEvent[] = []
-    const malformed: string[] = []
-    const parser = createStripeEventStreamParser({
-      onEvent: event => events.push(event),
-      onMalformed: raw => malformed.push(raw),
-    })
+    const onEvent = vi.fn<(event: LocalStripeEvent) => void>()
+    const onMalformed = vi.fn<(raw: string, err: unknown) => void>()
+    const parser = createStripeEventStreamParser({ onEvent, onMalformed })
 
     const valid = JSON.stringify(createFakeStripeEvent('evt_after_bad', 'invoice.paid'))
     parser.push('{"not":"an event"}\n{broken json}\n')
     parser.push(`${valid}\n`)
     parser.flush()
 
-    expect(malformed).toHaveLength(2)
-    expect(events.map(event => event.id)).toEqual(['evt_after_bad'])
+    expect(onMalformed).toHaveBeenCalledTimes(2)
+    expect(onEvent.mock.calls.map(([event]) => event.id)).toEqual(['evt_after_bad'])
   })
 })
 
 describe('createStripeEventStreamParser stray braces', () => {
   it('drops an unterminated object instead of swallowing the events that follow', () => {
-    const events: LocalStripeEvent[] = []
-    const malformed: string[] = []
-    const parser = createStripeEventStreamParser({
-      onEvent: event => events.push(event),
-      onMalformed: raw => malformed.push(raw),
-    })
+    const onEvent = vi.fn<(event: LocalStripeEvent) => void>()
+    const onMalformed = vi.fn<(raw: string, err: unknown) => void>()
+    const parser = createStripeEventStreamParser({ onEvent, onMalformed })
 
     const compact = JSON.stringify(createFakeStripeEvent('evt_compact', 'invoice.paid'))
     const pretty = JSON.stringify(createFakeStripeEvent('evt_pretty', 'invoice.paid'), null, 2)
     parser.push(`{ stray brace from a status line\n${compact}\n${pretty}\n`)
     parser.flush()
 
-    expect(malformed).toEqual(['{ stray brace from a status line\n'])
-    expect(events.map(event => event.id)).toEqual(['evt_compact', 'evt_pretty'])
+    expect(onMalformed.mock.calls.map(([raw]) => raw)).toEqual([
+      '{ stray brace from a status line\n',
+    ])
+    expect(onEvent.mock.calls.map(([event]) => event.id)).toEqual(['evt_compact', 'evt_pretty'])
   })
 })
