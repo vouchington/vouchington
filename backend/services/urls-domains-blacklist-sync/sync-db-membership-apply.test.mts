@@ -8,37 +8,74 @@ import {
   insertTestDomainBlacklist,
   listBlacklistDomainsBySource,
 } from '@voucha/test-helpers'
-import { beforePostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import { waitForBlockedTestWriters } from '@voucha/test-helpers/postgres-lock-wait'
+import {
+  afterPostgresTransactionQueryForTest,
+  beforePostgresTransactionQueryForTest,
+} from '@voucha/test-helpers/injected-postgres-transactions'
 import { getSourceCacheHeaders } from '@services/urls-domains-blacklist/sources'
 import { syncDomainsWithDatabase } from './sync-db.mts'
 
 describe('blocklist membership apply', () => {
-  it('removes every page of obsolete memberships and keeps the retained domain', async () => {
+  it('commits overlapping removals when shared hostnames fall on different pages', async () => {
     const suffix = sourceNameSuffix()
-    const kept = `kept-${suffix}.example`
-    const name = `paged-removal-${suffix}`
-    const sourceId = await createTestBlacklistSource({
+    const large = `large-${suffix}`
+    const small = `small-${suffix}`
+    const a = `a-${suffix}.example`
+    const b = `b-${suffix}.example`
+    const c = `c-${suffix}.example`
+    const largeId = await createTestBlacklistSource({
       type: 'url',
-      name,
-      url: 'https://example.com/paged.txt',
+      name: large,
+      url: 'https://example.com/large.txt',
+    })
+    const smallId = await createTestBlacklistSource({
+      type: 'url',
+      name: small,
+      url: 'https://example.com/small.txt',
     })
     const restore = overrideDynamicConfigFieldsForTest(urlsDomainsBlacklistWorkConfig, {
       removal_batch_size: 2,
     })
     try {
-      await syncDomainsWithDatabase(
-        sourceId,
-        new Response(
-          [kept, `a-${suffix}.example`, `b-${suffix}.example`, `c-${suffix}.example`].join('\n'),
-        ),
-        'url',
+      // UUIDv7 creation order a,c,b makes a domain-ordered first page hold b
+      // while the smaller feed's single statement locks c before waiting on b.
+      await insertTestDomainBlacklist(a, large)
+      await insertTestDomainBlacklist(c, large)
+      await insertTestDomainBlacklist(b, large)
+      await insertTestDomainBlacklist(b, small)
+      await insertTestDomainBlacklist(c, small)
+      await insertTestDomainBlacklist(`${large}.example`, large)
+      await insertTestDomainBlacklist(`${small}.example`, small)
+      const marker = 'syncDomainsWithDatabase:removeMemberships'
+      const firstPage = Promise.withResolvers<void>()
+      const stop = afterPostgresTransactionQueryForTest(
+        marker,
+        () => true,
+        async holder => {
+          stop()
+          firstPage.resolve()
+          await waitForBlockedTestWriters(holder, marker, 1)
+        },
       )
-      const result = await syncDomainsWithDatabase(sourceId, new Response(kept), 'url')
-      expect(result.domainsRemoved).toBe(3)
-      await expect(listBlacklistDomainsBySource(sourceId)).resolves.toEqual([kept])
+      try {
+        const larger = syncDomainsWithDatabase(largeId, new Response(`${large}.example`), 'url')
+        await expect(Promise.race([firstPage.promise, larger])).resolves.toBeUndefined()
+        const smaller = syncDomainsWithDatabase(smallId, new Response(`${small}.example`), 'url')
+        const results = await Promise.allSettled([larger, smaller])
+        expect(results).toMatchObject([
+          { status: 'fulfilled', value: { domainsRemoved: 3 } },
+          { status: 'fulfilled', value: { domainsRemoved: 2 } },
+        ])
+        await expect(listBlacklistDomainsBySource(largeId)).resolves.toEqual([`${large}.example`])
+        await expect(listBlacklistDomainsBySource(smallId)).resolves.toEqual([`${small}.example`])
+      } finally {
+        stop()
+      }
     } finally {
       restore()
-      await deleteTestBlacklistSource(sourceId)
+      await deleteTestBlacklistSource(largeId)
+      await deleteTestBlacklistSource(smallId)
     }
   })
 
