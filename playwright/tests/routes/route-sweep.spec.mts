@@ -29,7 +29,8 @@ import {
 import { insertTestPostStory } from '../../../backend/test-helpers/entities/post-stories.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 
-const ROUTES_PER_TEST_BATCH = 4
+// In CI, two sequential routes can spend 22s navigating, hydrating and checking both widths.
+const ROUTES_PER_TEST_BATCH = 2
 const sweepPlan = buildPersonaSweepPlan(discoverAppRoutePatterns())
 
 interface PersonaUsers {
