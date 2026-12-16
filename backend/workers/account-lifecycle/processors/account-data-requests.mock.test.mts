@@ -1,16 +1,7 @@
 import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  onTestFinished,
-  vi,
-  type MockInstance,
-} from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { dataRequestPubSub } from '@data-stores/valkey-pubsub'
 import { S3Buckets } from '@modules/aws'
 import {
@@ -29,6 +20,7 @@ import {
   rejectPostgresWriteForTest,
 } from '@voucha/test-helpers/injected-failures'
 import { readZipEntries } from '@voucha/test-helpers/read-zip-entries'
+import { sentryCaptureExceptionMock } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
 import { processExportRequest } from './account-data-requests.mts'
 
 // Only the external S3 provider call is replaced; the database, queues, files and zip are real.
@@ -45,16 +37,15 @@ type SentCommand = {
 
 describe('processExportRequest', () => {
   const s3Send = mockS3Send
-  let publish: MockInstance<typeof dataRequestPubSub.publish>
+  const spyOnPublish = () => vi.spyOn(dataRequestPubSub, 'publish')
+  let publish: ReturnType<typeof spyOnPublish>
 
   beforeEach(() => {
     s3Send.mockReset()
     s3Send.mockResolvedValue({})
-    publish = vi.spyOn(dataRequestPubSub, 'publish')
+    publish = spyOnPublish()
   })
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
+  afterEach(() => vi.restoreAllMocks())
   it('uploads the zip to the export bucket, marks the request ready, and emails the subject', async () => {
     const { subject, request } = await startRequest()
     const tempRoot = await mkdtemp(join(tmpdir(), 'voucha-export-test-'))
@@ -267,13 +258,19 @@ describe('processExportRequest', () => {
 
   it('keeps the export ready when the notification enqueue rejects', async () => {
     const { subject, request } = await startRequest()
-    const add = vi.spyOn(emails, 'add').mockRejectedValue(new Error('best-effort failure'))
+    vi.spyOn(emails, 'add').mockRejectedValue(new Error('best-effort failure'))
 
     await expect(
       processExportRequest(request.id, subject.id, request.processing_attempt_id),
     ).resolves.toBeUndefined()
 
-    expect(add).toHaveBeenCalledOnce()
+    expect(sentryCaptureExceptionMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: `Data export ready notification failed for request ${request.id}`,
+        cause: expect.objectContaining({ message: 'best-effort failure' }),
+      }),
+      expect.anything(),
+    )
     expect((await getDataRequestById(subject.id, subject.id, request.id))?.status).toBe('ready')
   })
 

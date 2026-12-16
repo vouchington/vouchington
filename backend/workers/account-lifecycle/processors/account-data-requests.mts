@@ -17,6 +17,7 @@ import {
 import { getPrivateUserByAny } from '@services/users/get'
 import { enqueueSendDataExportReadyEmail } from '@queues/emails/enqueues'
 import { DATA_EXPORT_EXPIRY_DAYS } from '@queues/account-lifecycle/config'
+import onError from '@modules/on-error'
 import { publishTerminalStatus } from './account-data-request-publish-terminal-status.mts'
 
 export async function processExportRequest(
@@ -88,8 +89,14 @@ export async function processExportRequest(
           { requestId },
         )
       }
-    } catch {
-      // Non-fatal: export is ready, notification failure should not mark export as failed
+    } catch (err) {
+      // Non-fatal: export is ready, notification failure should not mark export as failed. Report
+      // it: otherwise the subject never learns the export is ready and nothing records why.
+      onError(
+        new Error(`Data export ready notification failed for request ${requestId}`, {
+          cause: err,
+        }),
+      )
     }
   } catch (err) {
     const failed = await markDataRequestFailed(
