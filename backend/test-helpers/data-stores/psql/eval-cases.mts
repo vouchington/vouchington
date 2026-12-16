@@ -98,7 +98,7 @@ export async function insertLateEvalCase(query: TransactionQuery, setId: string,
   )
   // Keep the entire test page below the IDs created by concurrent suites.
   await query(`/* positionEvalRepair */ UPDATE eval_case_repair_cursors
-    SET before_case_id = uuidv7(INTERVAL '-48 years') WHERE is_singleton`)
+    SET cursor_case_id = uuidv7(INTERVAL '-48 years') WHERE is_singleton`)
   const [first, second, newer] = captures.map(row => row.id).toSorted()
   return { id: second!, older: first!, newer: newer!, deletedAt: source!.deleted_at }
 }

@@ -1,7 +1,7 @@
 /* v8 ignore start -- declarative schema-test allowlists have no executable branches */
 export const RETENTION_CURSOR_UUID_COLUMNS_WITHOUT_KEYS = [
   [
-    'eval_case_repair_cursors.before_case_id',
+    'eval_case_repair_cursors.cursor_case_id',
     'The repair boundary survives independent expiry of the last scanned case.',
   ],
   [

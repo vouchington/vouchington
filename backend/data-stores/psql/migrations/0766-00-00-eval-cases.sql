@@ -162,11 +162,18 @@ CREATE TRIGGER trigger_mark_eval_item_deleted AFTER UPDATE OF deleted_at ON rss_
 CREATE TABLE eval_case_repair_cursors (
   is_singleton boolean DEFAULT true CONSTRAINT pk_eval_case_repair_cursors PRIMARY KEY
     CONSTRAINT chk_eval_case_repair_cursors__singleton CHECK (is_singleton),
-  before_case_id uuid
+  cursor_case_id uuid,
+  updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TRIGGER trigger_eval_case_repair_cursors_updated_at
+BEFORE UPDATE ON eval_case_repair_cursors
+FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
+
+COMMENT ON COLUMN eval_case_repair_cursors.updated_at IS 'Time of the last committed repair page.';
 
 COMMENT ON TABLE eval_case_repair_cursors IS 'One persistent position for the bounded eval source repair job. Each delivery replaces the position. No case content is stored.';
 COMMENT ON COLUMN eval_case_repair_cursors.is_singleton IS 'Only the single shared repair position may exist.';
-COMMENT ON COLUMN eval_case_repair_cursors.before_case_id IS 'Exclusive descending case ID boundary. NULL starts a new pass. The boundary survives deletion of the case.';
+COMMENT ON COLUMN eval_case_repair_cursors.cursor_case_id IS 'Exclusive descending case ID boundary. NULL starts a new pass. The boundary survives deletion of the case.';
 
 INSERT INTO eval_case_repair_cursors DEFAULT VALUES;

@@ -3,7 +3,7 @@ const reason =
 
 export const REVIEWED_RETENTION_CURSOR_IDS = new Map<string, string>(
   [
-    'eval_case_repair_cursors.before_case_id',
+    'eval_case_repair_cursors.cursor_case_id',
     'import_retention_cursors.cursor_row_id',
     'import_retention_cursors.cursor_discovery_url_id',
     'user_data_request_attempt_retention_cursors.cursor_request_id',
