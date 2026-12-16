@@ -2719,6 +2719,7 @@
     "membership_provider_evidence_records.idx_membership_provider_evidence_records__pending_id",
     "membership_provider_evidence_records.idx_membership_provider_evidence_records__pending_received_at",
     "membership_provider_evidence_records.idx_membership_provider_evidence_records__rejected_at",
+    "membership_provider_evidence_records.idx_membership_provider_evidence_records__verified_received_at",
     "membership_provider_evidence_records.membership_provider_evidence_records_pkey",
     "membership_provider_lineages.idx_membership_provider_lineages__id_context",
     "membership_provider_lineages.idx_membership_provider_lineages__provider_lineage",

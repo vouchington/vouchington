@@ -47,7 +47,9 @@ CREATE TRIGGER trigger_membership_google_play_purchase_tokens_guard
 CREATE UNIQUE INDEX IF NOT EXISTS idx_membership_google_play_purchase_tokens__context_token ON membership_google_play_purchase_tokens (membership_provider_context_id, purchase_token_lookup_sha256);
 CREATE INDEX IF NOT EXISTS idx_membership_google_play_purchase_tokens__lineage ON membership_google_play_purchase_tokens (membership_provider_lineage_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_membership_google_play_purchase_tokens__successor ON membership_google_play_purchase_tokens (linked_purchase_token_id) WHERE linked_purchase_token_id IS NOT NULL;
-COMMENT ON TABLE membership_google_play_purchase_tokens IS 'Encrypted Google Play token aliases mapped to one canonical provider lineage; traversal never persists raw purchase tokens.';
+COMMENT ON TABLE membership_google_play_purchase_tokens IS 'Encrypted Google Play token aliases mapped to one canonical provider lineage; traversal never persists raw purchase tokens.
+Retention window: Retained with the canonical lineage. Lineage retirement must explicitly delete its token aliases before deleting the lineage. The required lineage foreign key prevents orphan aliases.
+Retention owner: Payments (Google Play lineage lifecycle).';
 COMMENT ON COLUMN membership_google_play_purchase_tokens.membership_provider_context_id IS 'Google Play environment and package identity in which this token alias is valid.';
 COMMENT ON COLUMN membership_google_play_purchase_tokens.purchase_token_lookup_sha256 IS 'SHA-256 lookup digest for the encrypted token alias; raw tokens are never stored.';
 COMMENT ON COLUMN membership_google_play_purchase_tokens.encrypted_purchase_token IS 'Encrypted Google Play purchase token retained only to traverse its authoritative lineage.';

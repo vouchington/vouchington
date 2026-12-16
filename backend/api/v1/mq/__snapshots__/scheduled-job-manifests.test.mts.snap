@@ -4174,6 +4174,80 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     },
   },
   {
+    "environment": "deployed",
+    "operatorSurfaces": [
+      {
+        "description": "Retire expired rejected membership provider evidence (daily)",
+        "id": "cleanupRejectedMembershipProviderEvidence",
+        "kind": "scheduled-jobs",
+        "schedule": "15 4 * * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "psql",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "15 4 * * *",
+    },
+    "schedulerId": "cleanupRejectedMembershipProviderEvidence",
+    "template": {
+      "data": {},
+      "name": "cleanupRejectedMembershipProviderEvidence",
+      "opts": {
+        "attempts": 3,
+        "backoff": {
+          "delay": 1000,
+          "jitter": 0.5,
+          "type": "exponential",
+        },
+        "ordering": {
+          "concurrency": 1,
+          "key": "data_retention:cleanup",
+        },
+        "priority": 10,
+        "removeOnComplete": 100,
+        "removeOnFail": 100,
+      },
+    },
+  },
+  {
+    "environment": "deployed",
+    "operatorSurfaces": [
+      {
+        "description": "Retire expired verified membership provider evidence (monthly)",
+        "id": "cleanupVerifiedMembershipProviderEvidence",
+        "kind": "scheduled-jobs",
+        "schedule": "45 4 1 * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "psql",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "45 4 1 * *",
+    },
+    "schedulerId": "cleanupVerifiedMembershipProviderEvidence",
+    "template": {
+      "data": {},
+      "name": "cleanupVerifiedMembershipProviderEvidence",
+      "opts": {
+        "attempts": 3,
+        "backoff": {
+          "delay": 1000,
+          "jitter": 0.5,
+          "type": "exponential",
+        },
+        "ordering": {
+          "concurrency": 1,
+          "key": "data_retention:cleanup",
+        },
+        "priority": 10,
+        "removeOnComplete": 100,
+        "removeOnFail": 100,
+      },
+    },
+  },
+  {
     "environment": "all",
     "operatorSurfaces": [
       {
@@ -4701,6 +4775,22 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "job_name": "dataRetentionCleanup",
     "queue_name": "psql",
     "schedule": "30 4 1 * *",
+    "triggerName": "trigger",
+  },
+  {
+    "description": "Retire expired rejected membership provider evidence (daily)",
+    "id": "cleanupRejectedMembershipProviderEvidence",
+    "job_name": "cleanupRejectedMembershipProviderEvidence",
+    "queue_name": "psql",
+    "schedule": "15 4 * * *",
+    "triggerName": "trigger",
+  },
+  {
+    "description": "Retire expired verified membership provider evidence (monthly)",
+    "id": "cleanupVerifiedMembershipProviderEvidence",
+    "job_name": "cleanupVerifiedMembershipProviderEvidence",
+    "queue_name": "psql",
+    "schedule": "45 4 1 * *",
     "triggerName": "trigger",
   },
   {

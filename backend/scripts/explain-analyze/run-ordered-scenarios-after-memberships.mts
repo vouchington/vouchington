@@ -10,6 +10,7 @@ import { runMembershipReadCapacityScenarios } from './run-scenarios/membership-r
 import { runMembershipPendingStateCapacity } from './run-scenarios/membership-pending-state-capacity.mts'
 import { runMembershipEntitlementEffectCapacityScenarios } from './run-scenarios/membership-entitlement-effect-capacity.mts'
 import { runMembershipRefundDispatchScenario } from './run-scenarios/membership-refund-dispatch.mts'
+import { runMembershipProviderEvidenceRetentionScenarios } from './run-scenarios/membership-provider-evidence-retention.mts'
 
 export const AFTER_MEMBERSHIPS_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runCategoryProjectionScenarios,
@@ -27,4 +28,5 @@ export const AFTER_MEMBERSHIPS_RUNNERS: readonly (() => Promise<unknown>)[] = [
   runMembershipPendingStateCapacity,
   runMembershipRefundDispatchScenario,
   runMembershipEntitlementEffectCapacityScenarios,
+  runMembershipProviderEvidenceRetentionScenarios,
 ]
