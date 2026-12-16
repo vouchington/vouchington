@@ -9,6 +9,9 @@ import { upsertSchedules as upsertCrawlEmbedsSchedules } from '@queues/crawl-emb
 import { upsertSchedules as upsertHackerNewsFlagSchedules } from '@queues/hacker-news-flags/enqueues/schedules'
 import { scheduledJobManifest as evalRetentionManifest } from '@queues/eval-retention/enqueues/schedules'
 import { evalRetentionQueue } from '@queues/eval-retention/queues'
+import { scheduledJobManifest as banReconciliationManifest } from '@queues/community-ban-reconciliation/enqueues/schedules'
+import { communityBanReconciliationQueue } from '@queues/community-ban-reconciliation/queues'
+import { readEnqueuedJob } from '@voucha/test-helpers'
 import { SCHEDULE_DEFINITIONS } from './definitions.mts'
 
 describe('worker-io SCHEDULE_DEFINITIONS load functions', () => {
@@ -50,5 +53,25 @@ describe('worker-io SCHEDULE_DEFINITIONS load functions', () => {
     const triggered = (await surface.trigger()) as { id: string; name: string }
     expect(triggered.name).toBe('retireEvalRuns')
     await (await evalRetentionQueue.getJob(triggered.id))!.remove()
+  })
+
+  it('registers community ban recovery and enqueues an operator sweep', async () => {
+    const definition = SCHEDULE_DEFINITIONS.find(
+      d => d.queueName === 'community-ban-reconciliation',
+    )!
+    const upsert = await definition.load()
+    const schedule = banReconciliationManifest.jobs[0]!
+    onTestFinished(() => communityBanReconciliationQueue.removeJobScheduler(schedule.schedulerId))
+    await upsert()
+    expect(
+      await communityBanReconciliationQueue.getJobScheduler(schedule.schedulerId),
+    ).toMatchObject({
+      template: { name: 'reconcileCommunityBan', data: {} },
+    })
+    const surface = schedule.operatorSurfaces[0]!
+    if (surface.kind !== 'scheduled-jobs') throw new Error('Missing community ban recovery trigger')
+    const job = await readEnqueuedJob(communityBanReconciliationQueue, await surface.trigger())
+    onTestFinished(() => job.remove())
+    expect(job).toMatchObject({ name: 'reconcileCommunityBan', data: {} })
   })
 })
