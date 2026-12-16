@@ -1,6 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DelayedError } from 'glide-mq'
-import { getMinUuidv7ForDate } from '@modules/utils'
 import { psql as psqlQueue } from '@queues/psql/queues'
 import type { MembershipProviderEvidenceRetentionData } from '@queues/psql/types'
 import { rejectQuery } from '@voucha/test-helpers/injected-failures'
@@ -8,11 +7,11 @@ import { interceptPostgresTransactionsForTest } from '@voucha/test-helpers/injec
 import { processMembershipProviderEvidenceRetention } from '../processors/membership-provider-evidence-retention.mts'
 import { psql as psqlWorker } from '../workers.mts'
 
-const now = new Date('2000-01-01T00:00:00.000Z')
+const now = '2000-01-01T00:00:00.000Z'
 // The cursor is past either cutoff, so these worker checks never sweep shared fixture rows.
 const evidencePage = {
-  now: now.toISOString(),
-  after: { at: now.toISOString(), id: getMinUuidv7ForDate(now) },
+  now,
+  after: { at: now, id: '00dc6acf-ac00-7000-8000-000000000000' },
 }
 
 describe('psql worker', () => {
