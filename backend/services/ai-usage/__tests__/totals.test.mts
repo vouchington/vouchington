@@ -6,7 +6,6 @@ import {
   insertTestCommunity,
 } from '@voucha/test-helpers'
 import { encodeCursor } from '@modules/pagination'
-import { getMinUuidv7ForDate } from '@vouchington/uuid-v7'
 import { MAX_MONEY_AMOUNT } from '@ts-shared/money'
 import type { PrivateUser } from '@services/users/types'
 import { getCommunityAiCostTotals } from '../totals.mts'
@@ -21,8 +20,6 @@ describe('getCommunityAiCostTotals', () => {
   it('paginates cost-descending totals without duplicates using the UUID tie-breaker', async () => {
     const reservation = await acquireTestAiUsageDateReservation()
     onTestFinished(() => reservation.release())
-    const day = reservation.day
-    const dayStartMs = Date.parse(`${day}T00:00:00.000Z`)
     const tiedCost = String(MAX_MONEY_AMOUNT - 101)
     const nextCost = String(MAX_MONEY_AMOUNT - 102)
     const communities = await Promise.all([
@@ -31,23 +28,19 @@ describe('getCommunityAiCostTotals', () => {
       insertTestCommunity({ createdById: user.id }),
     ])
     await Promise.all([
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(dayStartMs)),
+      insertTestAiUsageRecord(reservation, {
         communityId: communities[0]!.id,
         costMicrounits: tiedCost,
       }),
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(dayStartMs + 1)),
+      insertTestAiUsageRecord(reservation, {
         communityId: communities[1]!.id,
         costMicrounits: tiedCost,
       }),
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(dayStartMs + 2)),
+      insertTestAiUsageRecord(reservation, {
         communityId: communities[2]!.id,
         costMicrounits: nextCost,
       }),
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(dayStartMs + 3)),
+      insertTestAiUsageRecord(reservation, {
         communityId: communities[2]!.id,
         agentSlug: 'eval-byo',
         costMicrounits: 500,
@@ -76,23 +69,18 @@ describe('getCommunityAiCostTotals', () => {
   it('preserves and paginates a same-community total above the JSON-safe maximum', async () => {
     const reservation = await acquireTestAiUsageDateReservation()
     onTestFinished(() => reservation.release())
-    const day = reservation.day
-    const dayStartMs = Date.parse(`${day}T00:00:00.000Z`)
     const community = await insertTestCommunity({ createdById: user.id })
     const lowerCostCommunity = await insertTestCommunity({ createdById: user.id })
     await Promise.all([
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(dayStartMs)),
+      insertTestAiUsageRecord(reservation, {
         communityId: community.id,
         costMicrounits: MAX_MONEY_AMOUNT,
       }),
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(dayStartMs + 1)),
+      insertTestAiUsageRecord(reservation, {
         communityId: lowerCostCommunity.id,
         costMicrounits: 1,
       }),
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(dayStartMs + 2)),
+      insertTestAiUsageRecord(reservation, {
         communityId: community.id,
         costMicrounits: MAX_MONEY_AMOUNT,
       }),

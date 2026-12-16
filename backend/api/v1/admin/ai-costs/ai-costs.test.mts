@@ -1,6 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUser, insertTestAiUsageRecord, insertTestCommunity } from '@voucha/test-helpers'
+import {
+  acquireTestAiUsageDateReservation,
+  createTestUser,
+  insertTestAiUsageRecord,
+  insertTestCommunity,
+} from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 
 describe('GET /api/v1/admin/ai-costs', () => {
@@ -16,9 +21,18 @@ describe('GET /api/v1/admin/ai-costs', () => {
       insertTestCommunity({ createdById: adminUser.id }),
       insertTestCommunity({ createdById: adminUser.id }),
     ])
-    await Promise.all(
-      communities.map(community => insertTestAiUsageRecord({ communityId: community.id })),
+    const reservation = await acquireTestAiUsageDateReservation()
+    const writes = await Promise.allSettled(
+      communities.map(community =>
+        insertTestAiUsageRecord(reservation, { communityId: community.id }),
+      ),
     )
+    const failure = writes.find(write => write.status === 'rejected')
+    if (failure) {
+      await reservation.release()
+      throw failure.reason
+    }
+    return () => reservation.release()
   })
 
   it('returns 403 for regular users', async () => {

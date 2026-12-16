@@ -1,3 +1,5 @@
+import { onTestFinished } from 'vitest'
+import { acquireTestAiUsageDateReservation } from './entities/ai-usage-date-reservation.mts'
 import { beginTransaction, write } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import sql from 'sql-template-strings'
@@ -6,7 +8,9 @@ import { sweepClassifierVersionedIdentityPageWithQuery } from '../services/data-
 import { insertTestAiUsageRecord } from './entities/ai-usage.mts'
 
 export async function seedClassifierRetentionPricedUsage(runId: string): Promise<string> {
-  return insertTestAiUsageRecord({ classifierRunId: runId, costMicrounits: 319 })
+  const reservation = await acquireTestAiUsageDateReservation()
+  onTestFinished(() => reservation.release())
+  return insertTestAiUsageRecord(reservation, { classifierRunId: runId, costMicrounits: 319 })
 }
 
 export async function readClassifierRetentionPricedUsage(recordId: string): Promise<{

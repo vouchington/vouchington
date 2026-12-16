@@ -1,3 +1,4 @@
+import { acquireTestAiUsageDateReservation } from '../../../test-helpers/entities/ai-usage-date-reservation.mts'
 import { randomUUID } from 'node:crypto'
 import { afterAll, onTestFinished, describe, expect, it } from 'vitest'
 import {
@@ -254,9 +255,14 @@ describe('classifier run schema', () => {
   })
 
   it('keeps usage attribution to the retained identity after run payload deletion', async () => {
+    const reservation = await acquireTestAiUsageDateReservation()
+    onTestFinished(() => reservation.release())
     const { classifierId } = await createClassifierFixture()
     const fixture = await createFixture({ classifierId })
-    const ledgerId = await insertTestAiUsageRecord({ classifierRunId: fixture.id, latencyMs: 40 })
+    const ledgerId = await insertTestAiUsageRecord(reservation, {
+      classifierRunId: fixture.id,
+      latencyMs: 40,
+    })
 
     await expect(findAiUsageRecordById(ledgerId)).resolves.toEqual({
       classifier_run_identity_id: fixture.id,
@@ -271,10 +277,14 @@ describe('classifier run schema', () => {
   })
 
   it('rejects a usage ledger row that names no run or a negative latency', async () => {
-    await expect(insertTestAiUsageRecord({ classifierRunId: randomUUID() })).rejects.toMatchObject({
+    const reservation = await acquireTestAiUsageDateReservation()
+    onTestFinished(() => reservation.release())
+    await expect(
+      insertTestAiUsageRecord(reservation, { classifierRunId: randomUUID() }),
+    ).rejects.toMatchObject({
       code: '23503',
     })
-    await expect(insertTestAiUsageRecord({ latencyMs: -1 })).rejects.toMatchObject({
+    await expect(insertTestAiUsageRecord(reservation, { latencyMs: -1 })).rejects.toMatchObject({
       code: '23514',
     })
   })

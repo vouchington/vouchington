@@ -1,12 +1,13 @@
 import { onTestFinished, vi } from 'vitest'
-import { randomBytes } from 'node:crypto'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { refreshDailyAiCostTotalMicrounits, spendCapConfig } from '../services/ai-usage/index.mts'
 import { overrideDynamicConfigFieldsForTest } from './dynamic-config.mts'
-import { acquireTestAiUsageDateReservation } from './entities/ai-usage-date-reservation.mts'
-import { insertTestAiUsageRecord } from './entities/ai-usage.mts'
-import { getMinUuidv7ForDate } from '@vouchington/uuid-v7'
+import {
+  acquireTestAiUsageDateReservation,
+  type TestAiUsageDateReservation,
+} from './entities/ai-usage-date-reservation.mts'
+import { insertTestAiUsageRecord, insertTestAiUsageRecordToday } from './entities/ai-usage.mts'
 
 /**
  * Runs `fn` on a reserved, clean AI-usage day with the spend cap enabled at `dailyCapMicrounits`.
@@ -14,7 +15,7 @@ import { getMinUuidv7ForDate } from '@vouchington/uuid-v7'
  */
 export async function withReservedAiUsageDay<T>(
   dailyCapMicrounits: number,
-  fn: (day: string) => Promise<T>,
+  fn: (day: string, reservation: TestAiUsageDateReservation) => Promise<T>,
 ): Promise<T> {
   await spendCapConfig.waitForInitialization()
   const reservation = await acquireTestAiUsageDateReservation()
@@ -29,8 +30,7 @@ export async function withReservedAiUsageDay<T>(
   vi.setSystemTime(new Date(`${reservation.day}T11:58:00.000Z`))
   // Zero cap allows an empty day. These zero-cap fixtures assert a breach, so record known spend.
   if (dailyCapMicrounits === 0) {
-    await insertTestAiUsageRecord({
-      id: getMinUuidv7ForDate(new Date()),
+    await insertTestAiUsageRecord(reservation, {
       costMicrounits: 1,
     })
   }
@@ -44,7 +44,7 @@ export async function withReservedAiUsageDay<T>(
     daily_cap_microunits: dailyCapMicrounits,
   })
   try {
-    return await fn(reservation.day)
+    return await fn(reservation.day, reservation)
   } finally {
     restore()
     vi.useRealTimers()
@@ -55,8 +55,6 @@ export async function withReservedAiUsageDay<T>(
 /** Exercise authenticated spend-cap routes with the real clock and exact owned cap-breach rows. */
 export async function withLiveAiUsageCapBreach<T>(fn: () => Promise<T>): Promise<T> {
   await spendCapConfig.waitForInitialization()
-  const today = new Date()
-  const dayStart = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
   const ids: string[] = []
   let cleanupPromise: Promise<void> | undefined
   const cleanup = () => {
@@ -70,12 +68,8 @@ export async function withLiveAiUsageCapBreach<T>(fn: () => Promise<T>): Promise
     return cleanupPromise
   }
   onTestFinished(cleanup)
-  for (const offset of [12, 36]) {
-    const lower = getMinUuidv7ForDate(new Date(dayStart + offset * 60 * 60 * 1000))
-    const id = `${lower.slice(0, 24)}${randomBytes(6).toString('hex')}`
-    ids.push(id)
-    await insertTestAiUsageRecord({ id, costMicrounits: 1 })
-  }
+  ids.push(await insertTestAiUsageRecordToday(0))
+  ids.push(await insertTestAiUsageRecordToday(1))
   await refreshDailyAiCostTotalMicrounits()
   const restore = overrideDynamicConfigFieldsForTest(spendCapConfig, {
     enabled: true,

@@ -1,9 +1,13 @@
+import { randomUUID } from 'node:crypto'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { acquireTestAiUsageDateReservation, insertTestAiUsageRecord } from '@voucha/test-helpers'
+import {
+  acquireTestAiUsageDateReservation,
+  countAiUsageRecordsForAgent,
+  insertTestAiUsageRecord,
+} from '@voucha/test-helpers'
 import { createAuthenticatedTestSession } from '@voucha/test-helpers/authenticated-session'
 import { withReservedAiUsageDay } from '@voucha/test-helpers/with-reserved-ai-usage-day'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
-import { getMinUuidv7ForDate } from '@vouchington/uuid-v7'
 import { acquireTestAiUsageDateReservationControlSlot } from '@voucha/test-helpers/entities/ai-usage-date-reservation'
 import { getTestAiUsageSlotGridForDate } from '@voucha/test-helpers/ai-usage-date-grid'
 import {
@@ -40,6 +44,25 @@ describe('acquireTestAiUsageDateReservation', () => {
     expect(days.size).toBeLessThan(poolSize * 2 + 1)
   })
 
+  it('dates distinct ledger rows on the reserved day with the real clock running', async () => {
+    const reservation = await acquireTestAiUsageDateReservation()
+    onTestFinished(() => reservation.release())
+    const agentSlug = randomUUID()
+    await insertTestAiUsageRecord(reservation, { agentSlug })
+    await insertTestAiUsageRecord(reservation, { agentSlug })
+    expect(await countAiUsageRecordsForAgent(agentSlug, undefined, reservation.day)).toBe(2)
+    await reservation.release()
+    expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(0)
+  })
+
+  it('rejects timestamps outside the reserved boundary range', async () => {
+    const reservation = await acquireTestAiUsageDateReservation()
+    onTestFinished(() => reservation.release())
+    await expect(insertTestAiUsageRecord(reservation, { offsetMs: 86_400_001 })).rejects.toThrow(
+      RangeError,
+    )
+  })
+
   it('gives concurrent callers distinct owned days', async () => {
     const [first, second] = await Promise.all([
       acquireTestAiUsageDateReservation(),
@@ -74,8 +97,7 @@ describe('acquireTestAiUsageDateReservation', () => {
     onTestFinished(() => first.release())
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(`${first.day}T12:00:00.000Z`))
-    await insertTestAiUsageRecord({
-      id: getMinUuidv7ForDate(new Date()),
+    await insertTestAiUsageRecord(first, {
       costMicrounits: 321,
     })
     // Refresh bypasses a stale entry that an earlier test left for this recycled day's fake noon.
@@ -106,9 +128,7 @@ describe('acquireTestAiUsageDateReservation', () => {
   it('cleans owned rows on release and starts a reused control month empty', async () => {
     const initial = await acquireTestAiUsageDateReservationControlSlot()
     onTestFinished(() => initial.release())
-    const dayStartMs = Date.parse(`${initial.day}T00:00:00.000Z`)
-    await insertTestAiUsageRecord({
-      id: getMinUuidv7ForDate(new Date(dayStartMs)),
+    await insertTestAiUsageRecord(initial, {
       costMicrounits: 999,
     })
     await initial.release()
@@ -119,8 +139,7 @@ describe('acquireTestAiUsageDateReservation', () => {
     vi.setSystemTime(new Date(`${reservation.day}T12:00:00.000Z`))
     await expect(refreshDailyAiCostTotalMicrounits()).resolves.toMatchObject({ totalMicrounits: 0 })
 
-    await insertTestAiUsageRecord({
-      id: getMinUuidv7ForDate(new Date(dayStartMs + 12 * 60 * 60 * 1000)),
+    await insertTestAiUsageRecord(reservation, {
       costMicrounits: 321,
     })
     await expect(refreshDailyAiCostTotalMicrounits()).resolves.toMatchObject({

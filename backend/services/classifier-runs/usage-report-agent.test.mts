@@ -1,3 +1,4 @@
+import { acquireTestAiUsageDateReservation } from '@voucha/test-helpers'
 import {
   claimAutotaggerAgentLease,
   completeTaggingRunForTest,
@@ -6,7 +7,7 @@ import {
 import { createAutotaggerPostFixture } from '@voucha/test-helpers/data-stores/psql/classifier-runs/autotagger-fixture'
 import { windowAroundNow } from '@voucha/test-helpers/data-stores/psql/classifier-runs/usage-report-fixture'
 import { insertTestAiUsageRecord } from '@voucha/test-helpers/entities/ai-usage'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { readClassifierUsageReport } from './usage-report.mts'
 
 async function leasedAgentRun() {
@@ -26,8 +27,10 @@ async function reportOf(runId: string) {
 describe('classifier usage report: agent runs (real PG)', () => {
   it('groups billed turns by the prompt revision and model the agent reserved', async () => {
     const { fixture, lease } = await leasedAgentRun()
+    const reservation = await acquireTestAiUsageDateReservation({ notBefore: new Date() })
+    onTestFinished(() => reservation.release())
     for (const outputTokens of [30, 40, 50]) {
-      await insertTestAiUsageRecord({
+      await insertTestAiUsageRecord(reservation, {
         classifierRunId: lease.runId,
         postId: fixture.post.id,
         agentSlug: 'autotagger-agent',

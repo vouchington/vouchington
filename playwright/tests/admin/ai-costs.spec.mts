@@ -29,8 +29,8 @@ test.describe('Admin AI Costs', () => {
 
     // This report is all-time. Keep its spend out of today's shared cap and
     // hold the reserved window until the browser finishes paging through it.
-    reservation = await acquireTestAiUsageDateReservation()
-    const createdAt = new Date(`${reservation.day}T12:00:00.000Z`)
+    const window = await acquireTestAiUsageDateReservation()
+    reservation = window
     const writes = await Promise.allSettled(
       Array.from({ length: COMMUNITY_COUNT }, async (_, index) => {
         const community = await insertTestCommunity({
@@ -38,9 +38,8 @@ test.describe('Admin AI Costs', () => {
           visibility: 'private',
           slug: `ai-cost-${suffix}-${index}`,
         })
-        await insertTestAiUsageRecord({
+        await insertTestAiUsageRecord(window, {
           communityId: community.id,
-          createdAt,
           agentSlug: 'ai-costs-spec',
           inputTokens: index === 0 ? 1234 : 100,
           outputTokens: index === 0 ? 567 : 50,

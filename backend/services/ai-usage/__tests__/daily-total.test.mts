@@ -5,7 +5,6 @@ import {
   insertTestAiUsageRecord,
   insertTestCommunity,
 } from '@voucha/test-helpers'
-import { getMinUuidv7ForDate } from '@vouchington/uuid-v7'
 import { MAX_MONEY_AMOUNT } from '@ts-shared/money'
 import type { PrivateUser } from '@services/users/types'
 import { recordAiUsage } from '../record.mts'
@@ -30,45 +29,43 @@ describe('getDailyAiCostTotalMicrounits', () => {
     vi.useRealTimers()
   })
 
-  async function reserveDay(): Promise<string> {
+  async function reserveDay() {
     const reservation = await acquireTestAiUsageDateReservation()
     onTestFinished(() => reservation.release())
-    return reservation.day
+    return reservation
   }
 
   it('sums cost_microunits within the UTC-day boundary, including NULL-community rows, and excludes rows outside it', async () => {
-    const includedRowsDay = await reserveDay()
+    const reservation = await reserveDay()
+    const includedRowsDay = reservation.day
     vi.setSystemTime(new Date(`${includedRowsDay}T12:00:00.000Z`))
     const community = await insertTestCommunity({ createdById: user.id })
-    const dayStartMs = Date.parse(`${includedRowsDay}T00:00:00.000Z`)
 
     await Promise.all([
       // At the day's exact lower bound -- inclusive, and community-scoped.
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(dayStartMs)),
+      insertTestAiUsageRecord(reservation, {
+        offsetMs: 0,
         communityId: community.id,
         costMicrounits: 100,
       }),
       // Mid-day, with no community -- covers the NULL-community_id gap in getCommunityAiCostTotals.
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(dayStartMs + 12 * 60 * 60 * 1000)),
+      insertTestAiUsageRecord(reservation, {
         communityId: null,
         costMicrounits: 250,
       }),
       // BYO usage is visible in reports, but does not count against platform spend.
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(dayStartMs + 60_000)),
+      insertTestAiUsageRecord(reservation, {
         agentSlug: 'eval-byo',
         costMicrounits: 500,
       }),
       // The prior day's final millisecond -- must be excluded.
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(dayStartMs - 1)),
+      insertTestAiUsageRecord(reservation, {
+        offsetMs: -1,
         costMicrounits: 999_999,
       }),
       // The next day's exact lower bound -- exclusive, must be excluded.
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(dayStartMs + 24 * 60 * 60 * 1000)),
+      insertTestAiUsageRecord(reservation, {
+        offsetMs: 86_400_000,
         costMicrounits: 999_999,
       }),
     ])
@@ -93,7 +90,7 @@ describe('getDailyAiCostTotalMicrounits', () => {
     // irrelevant to production (a real createdAt is always minutes old, never spanning a DST
     // change) but would flip a midnight-adjacent anchor to the wrong day depending on which
     // calendar month the random reserved day lands on. Noon keeps a wide, deterministic margin.
-    const requestDay = await reserveDay()
+    const { day: requestDay } = await reserveDay()
     const insertDay = new Date(Date.parse(`${requestDay}T00:00:00.000Z`) + 24 * 60 * 60 * 1000)
       .toISOString()
       .slice(0, 10)
@@ -130,18 +127,15 @@ describe('getDailyAiCostTotalMicrounits', () => {
   })
 
   it('sums known priced cost while ignoring an unpriced row', async () => {
-    const day = await reserveDay()
+    const reservation = await reserveDay()
+    const day = reservation.day
     vi.setSystemTime(new Date(`${day}T12:00:00.000Z`))
 
     await Promise.all([
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date()),
+      insertTestAiUsageRecord(reservation, {
         costMicrounits: 100,
       }),
-      // +1ms so this row's id-derived timestamp differs from the one above -- otherwise both
-      // resolve to the same id lower bound and collide on the primary key.
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(Date.now() + 1)),
+      insertTestAiUsageRecord(reservation, {
         pricingStatus: 'unpriced',
       }),
     ])
@@ -153,7 +147,8 @@ describe('getDailyAiCostTotalMicrounits', () => {
   })
 
   it('returns 0 for a day with no ai_usage_records rows', async () => {
-    const day = await reserveDay()
+    const reservation = await reserveDay()
+    const day = reservation.day
     vi.setSystemTime(new Date(`${day}T00:00:00.000Z`))
 
     await expect(getDailyAiCostTotalMicrounits()).resolves.toEqual({
@@ -163,7 +158,8 @@ describe('getDailyAiCostTotalMicrounits', () => {
   })
 
   it('coalesces reads, retains a stale total before 60 seconds, and refreshes at expiry', async () => {
-    const day = await reserveDay()
+    const reservation = await reserveDay()
+    const day = reservation.day
     const now = Date.parse(`${day}T12:00:00.000Z`)
     vi.setSystemTime(now)
     const pending: Promise<unknown>[] = []
@@ -173,8 +169,7 @@ describe('getDailyAiCostTotalMicrounits', () => {
       pending.push(first, second)
       expect(second).toBe(first)
       await expect(first).resolves.toEqual({ totalMicrounits: 0, day })
-      await insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(now)),
+      await insertTestAiUsageRecord(reservation, {
         costMicrounits: 321,
       })
       vi.setSystemTime(now + 59_999)
@@ -198,17 +193,15 @@ describe('getDailyAiCostTotalMicrounits', () => {
     // A runaway ingestion day is exactly the scenario the spend cap exists to catch -- the guard
     // can retain a known lower bound here (above any realistic cap)
     // rather than let parsePostgresMoneyAmount's overflow RangeError crash the request.
-    const day = await reserveDay()
+    const reservation = await reserveDay()
+    const day = reservation.day
     vi.setSystemTime(new Date(`${day}T12:00:00.000Z`))
-    const dayStartMs = Date.parse(`${day}T00:00:00.000Z`)
 
     await Promise.all([
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(dayStartMs)),
+      insertTestAiUsageRecord(reservation, {
         costMicrounits: MAX_MONEY_AMOUNT,
       }),
-      insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date(dayStartMs + 1)),
+      insertTestAiUsageRecord(reservation, {
         costMicrounits: MAX_MONEY_AMOUNT,
       }),
     ])
@@ -236,13 +229,13 @@ describe('getDailyAiCostTotalMicrounits', () => {
   })
 
   it('bypasses stale cache, coalesces concurrent refreshes, and replaces normal cache', async () => {
-    const day = await reserveDay()
+    const reservation = await reserveDay()
+    const day = reservation.day
     vi.setSystemTime(new Date(`${day}T12:00:00.000Z`))
     const cached = getDailyAiCostTotalMicrounits()
     await expect(cached).resolves.toEqual({ totalMicrounits: 0, day })
 
-    await insertTestAiUsageRecord({
-      id: getMinUuidv7ForDate(new Date()),
+    await insertTestAiUsageRecord(reservation, {
       costMicrounits: 1,
     })
 

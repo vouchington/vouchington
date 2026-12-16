@@ -19,7 +19,6 @@ import {
   listAiUsageRecordsForClassifierRun,
 } from '@voucha/test-helpers/entities/ai-usage'
 import { withReservedAiUsageDay } from '@voucha/test-helpers/with-reserved-ai-usage-day'
-import { getMinUuidv7ForDate } from '@vouchington/uuid-v7'
 import { executeAutotaggerAgentRun } from './agent-run.mts'
 
 const adapter = createAutotaggerAgentRunAdapter()
@@ -227,35 +226,33 @@ describe('executeAutotaggerAgentRun failures (real PG)', () => {
   it('checks the spend cap before every turn and ends the run once a billed turn is followed by a breach', async () => {
     const { fixture, lease } = await leasedAgentRun()
     await spendCapConfig.waitForInitialization()
-    let restore: (() => void) | undefined
-    const callTurn = vi.fn<AgentToolTurnCaller>(async () => {
-      // The first turn must leave known priced spend on the reserved day before the next check.
-      await insertTestAiUsageRecord({
-        id: getMinUuidv7ForDate(new Date()),
-        costMicrounits: 1,
+    await withReservedAiUsageDay(1_000_000_000, async (_day, reservation) => {
+      let restore: (() => void) | undefined
+      const callTurn = vi.fn<AgentToolTurnCaller>(async () => {
+        // The first turn must leave known priced spend on the reserved day before the next check.
+        await insertTestAiUsageRecord(reservation, {
+          costMicrounits: 1,
+        })
+        await refreshDailyAiCostTotalMicrounits()
+        restore = overrideDynamicConfigFieldsForTest(spendCapConfig, {
+          enabled: true,
+          daily_cap_microunits: 0,
+        })
+        return search()
       })
-      await refreshDailyAiCostTotalMicrounits()
-      restore = overrideDynamicConfigFieldsForTest(spendCapConfig, {
-        enabled: true,
-        daily_cap_microunits: 0,
-      })
-      return search()
-    })
 
-    try {
-      await withReservedAiUsageDay(1_000_000_000, async () => {
+      try {
         await expect(
           executeAutotaggerAgentRun(
             { adapter, lease, maxAttempts: 3, signal },
             dependencies(callTurn),
           ),
         ).resolves.toBe('terminal')
-      })
-    } finally {
-      restore?.()
-    }
-
-    expect(callTurn).toHaveBeenCalledTimes(1)
+      } finally {
+        restore?.()
+      }
+      expect(callTurn).toHaveBeenCalledTimes(1)
+    })
     expect(await runFacts(fixture.subject)).toMatchObject({
       provider_attempts_started: 1,
       terminal_failure_kind: 'invalid-result',
