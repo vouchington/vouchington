@@ -1,5 +1,4 @@
 import type { PrivateUser } from '@services/users/types'
-import type { QueryOptions } from '@data-stores/psql/types'
 import { isModerationStaff } from '@services/users'
 import { createCodedError } from '@vouchington/sentry'
 import { IDENTITY_REQUIRED } from '@modules/on-error/error-codes'
@@ -95,24 +94,6 @@ export function currentUserCanViewCommunity(
   if (!currentUser) return false
   if (currentUser.roles.includes('administrator')) return true
   return !!membership && !membership.removed_at
-}
-
-/** A committed ban denies private access even while the worker still has membership to remove. */
-export async function currentUserCanViewCommunityWithBanCheck(
-  currentUser: PrivateUser | null,
-  community: Community,
-  membership?: CommunityMember | null,
-  options?: QueryOptions,
-): Promise<boolean> {
-  if (community.visibility === 'public') return true
-  if (!currentUser) return false
-  if (currentUser.roles.includes('administrator')) return true
-  if (!currentUserCanViewCommunity(currentUser, community, membership)) return false
-
-  return !(await getActiveCommunityBan(community.id, currentUser.id, {
-    ...options,
-    readOnly: false,
-  }))
 }
 
 /** Questions also serve prospective applicants accepted by createApplication. */

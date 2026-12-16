@@ -9,7 +9,7 @@ import { loadCommunityWithViewer, type LoadedCommunity } from './load-with-viewe
 import {
   currentUserCanModerateCommunity,
   currentUserCanModerateCommunityPublication,
-  currentUserCanViewCommunityWithBanCheck,
+  currentUserCanViewCommunity,
 } from './authorization.mts'
 import {
   mapCommunityWithOwner,
@@ -25,14 +25,13 @@ export async function loadCommunityForViewer(
   idOrSlug: string,
   options?: QueryOptions,
 ): Promise<LoadedCommunity> {
-  const loaded = await loadCommunityWithViewer(idOrSlug, currentUser?.id ?? null, options)
+  const loaded = await loadCommunityWithViewer(idOrSlug, currentUser?.id ?? null, options, {
+    includeActiveBan: !currentUser?.roles.includes('administrator'),
+  })
+  // Private access ends as soon as the ban commits, even before membership cleanup runs.
   assert(
-    await currentUserCanViewCommunityWithBanCheck(
-      currentUser,
-      loaded.community,
-      loaded.membership,
-      options,
-    ),
+    (loaded.community.visibility === 'public' || !loaded.hasActiveBan) &&
+      currentUserCanViewCommunity(currentUser, loaded.community, loaded.membership),
     404,
     'Community not found',
   )
@@ -45,21 +44,17 @@ export async function loadCommunityForViewerOrApplicant(
   idOrSlug: string,
   options?: QueryOptions,
 ): Promise<LoadedCommunity> {
-  const { community, membership, hasPendingApplication } = await loadCommunityWithViewer(
-    idOrSlug,
-    currentUser?.id ?? null,
-    options,
-    { includePendingApplication: true },
-  )
-  const canView = await currentUserCanViewCommunityWithBanCheck(
-    currentUser,
-    community,
-    membership,
-    options,
-  )
+  const loaded = await loadCommunityWithViewer(idOrSlug, currentUser?.id ?? null, options, {
+    includePendingApplication: true,
+    includeActiveBan: !currentUser?.roles.includes('administrator'),
+  })
+  const { community, membership, hasPendingApplication, hasActiveBan } = loaded
+  const canView =
+    (community.visibility === 'public' || !hasActiveBan) &&
+    currentUserCanViewCommunity(currentUser, community, membership)
   const isApplicant = !canView && community.visibility === 'private' && hasPendingApplication
   assert(canView || isApplicant, 404, 'Community not found')
-  return { community, membership: canView ? membership : null, hasPendingApplication: isApplicant }
+  return { ...loaded, membership: canView ? membership : null, hasPendingApplication: isApplicant }
 }
 
 export async function loadCommunityForModerator(
