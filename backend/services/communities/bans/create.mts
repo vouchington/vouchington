@@ -98,7 +98,7 @@ export async function banUserFromCommunity(
   )
 
   if (kick.rows[0]?.role === 'moderator')
-    await deleteCommunitySlot(query, communityId, targetUserId)
+    await deleteCommunitySlot(communityId, targetUserId, options)
   await recordModeratorAction(
     currentUser.id,
     {

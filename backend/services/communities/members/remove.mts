@@ -55,7 +55,7 @@ export async function removeMember(
     options,
   )
 
-  if (rowCount) await deleteCommunitySlot(query, communityId, targetUserId)
+  if (rowCount) await deleteCommunitySlot(communityId, targetUserId, options)
   await query.commit()
   const shouldDeactivatePrompts =
     targetMembership.role === 'moderator' || targetMembership.role === 'owner'

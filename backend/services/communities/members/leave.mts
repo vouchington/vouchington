@@ -49,7 +49,7 @@ export async function leaveCommunity(
     422,
     'Owners cannot leave a community. Transfer ownership first or delete the community.',
   )
-  await deleteCommunitySlot(query, communityId, currentUserId)
+  await deleteCommunitySlot(communityId, currentUserId, options)
   await query.commit()
   await invalidateCommunityMemberUserMetrics(currentUserId)
 }

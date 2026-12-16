@@ -67,7 +67,7 @@ export async function updateMemberRole(
 
   const transition = rows[0]
   const changed = transition !== undefined
-  if (changed && role === 'member') await deleteCommunitySlot(query, communityId, targetUserId)
+  if (changed && role === 'member') await deleteCommunitySlot(communityId, targetUserId, options)
   const [notificationInTransaction = null] = changed
     ? await createCommunityLifecycleNotifications(
         [

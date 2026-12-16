@@ -3,9 +3,9 @@ import sql from 'sql-template-strings'
 
 /** Access loss releases even paused slots and applies while moderator evals are disabled. */
 export async function deleteCommunitySlot(
-  query: TransactionQuery,
   communityId: string,
   userId: string,
+  { query }: { query: TransactionQuery },
 ) {
   await query(sql`
     /* deleteCommunitySlot */
