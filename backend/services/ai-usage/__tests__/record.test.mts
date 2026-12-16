@@ -271,17 +271,19 @@ describe('recordAiUsage', () => {
     ).resolves.toBe(1)
   })
   it('requires a complete USD priced tuple while accepting zero cost', async () => {
+    const reservation = await acquireTestAiUsageDateReservation()
+    onTestFinished(() => reservation.release())
     await expect(
-      insertTestAiUsageRecord({ costMicrounits: 1, currencyCode: 'eur' }),
+      insertTestAiUsageRecord(reservation, { costMicrounits: 1, currencyCode: 'eur' }),
     ).rejects.toMatchObject({ code: '23514' })
     await expect(
-      insertTestAiUsageRecord({ costMicrounits: 0, currencyCode: null }),
+      insertTestAiUsageRecord(reservation, { costMicrounits: 0, currencyCode: null }),
     ).rejects.toMatchObject({ code: '23514' })
     await expect(
-      insertTestAiUsageRecord({ costMicrounits: null, currencyCode: 'usd' }),
+      insertTestAiUsageRecord(reservation, { costMicrounits: null, currencyCode: 'usd' }),
     ).rejects.toMatchObject({ code: '23514' })
     await expect(
-      insertTestAiUsageRecord({ costMicrounits: 0, currencyCode: 'usd' }),
+      insertTestAiUsageRecord(reservation, { costMicrounits: 0, currencyCode: 'usd' }),
     ).resolves.toEqual(expect.any(String))
   })
 })

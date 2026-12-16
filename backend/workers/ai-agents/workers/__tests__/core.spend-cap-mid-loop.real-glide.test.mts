@@ -9,7 +9,6 @@ import {
   spendCapDelayedRegistryKey,
 } from '@services/ai-usage'
 import { getDayBounds } from '@ts-shared/utils/dates'
-import { getMinUuidv7ForDate } from '@vouchington/uuid-v7'
 import { cleanUpSpendCapDay } from '@voucha/test-helpers/ai-agents-spend-cap'
 import { withReservedAiUsageDay } from '@voucha/test-helpers/with-reserved-ai-usage-day'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -47,12 +46,11 @@ describe('registered AI worker spend-cap admission after dispatch', () => {
       .mockRejectedValue(new Error('Unexpected paid provider request'))
     try {
       await withAIAgentProviderNetworkFence(async () => {
-        await withReservedAiUsageDay(10_000_000, async day => {
+        await withReservedAiUsageDay(10_000_000, async (day, reservation) => {
           cleanUpSpendCapDay(day)
           create.mockImplementationOnce(() => {
             const response = (async () => {
-              await insertTestAiUsageRecord({
-                id: getMinUuidv7ForDate(new Date()),
+              await insertTestAiUsageRecord(reservation, {
                 costMicrounits: 12_000_000,
               })
               await refreshDailyAiCostTotalMicrounits()
