@@ -19,7 +19,8 @@ satisfies GDPR "Right to Data Portability" and CCPA "Right to Know" requirements
 - Classifier evaluation sets keep snapshots without author links while the set and source exist.
   The author’s account archive excludes these snapshots. After source deletion, exports that
   include the case show `[source deleted]` in place of its text. The platform runner can still
-  use the frozen copy for 90 days. The daily `evals-expire-cases` job then removes expired
+  use the frozen copy for 90 days. The background worker owns case retention. Its daily
+  `evals-expire-cases` job removes expired
   cases in bounded batches, oldest first, along with their attempts and frozen labels.
   Personal history keeps pass, fail and error counts without retaining the case text.
 - The download is a ZIP file containing CSV files for each data category:

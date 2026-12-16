@@ -95,23 +95,7 @@ export async function deleteRetiredEvalRunPage(runId: string) {
   )
   if (attempts) return { attempts, verdicts: 0, labels: 0, arms: 0, runs: 0 }
 
-  const { rowCount: verdicts } = await write(
-    `/* deleteRetiredEvalVerdicts */
-     WITH verdict_page AS (
-       SELECT eval_run_arm_id, case_position, attempt_number FROM eval_run_arm_verdicts
-       WHERE eval_run_arm_id = (
-         SELECT arm.id FROM eval_run_arms arm
-         JOIN eval_runs r ON r.id = arm.eval_run_id
-         WHERE r.id = $1 AND r.retirement_started_at IS NOT NULL
-         ORDER BY arm.prompt_version_id LIMIT 1
-       )
-       ORDER BY case_position, attempt_number LIMIT $2
-     )
-     DELETE FROM eval_run_arm_verdicts v USING verdict_page p
-     WHERE v.eval_run_arm_id = p.eval_run_arm_id AND v.case_position = p.case_position
-       AND v.attempt_number = p.attempt_number RETURNING 1`,
-    [runId, limit],
-  )
+  const verdicts = await deleteRetiredVerdictPage(runId, limit)
   if (verdicts) return { attempts: 0, verdicts, labels: 0, arms: 0, runs: 0 }
 
   // Match the label key and probe the page's heap locations to keep the delete scan bounded.
@@ -135,6 +119,27 @@ export async function deleteRetiredEvalRunPage(runId: string) {
   if (labels) return { attempts: 0, verdicts: 0, labels, arms: 0, runs: 0 }
 
   return { attempts: 0, verdicts: 0, labels: 0, ...(await deleteDrainedEvalRunRows(runId)) }
+}
+
+async function deleteRetiredVerdictPage(runId: string, limit: number) {
+  const { rowCount: verdicts } = await write(
+    `/* deleteRetiredEvalVerdicts */
+     WITH verdict_page AS (
+       SELECT eval_run_arm_id, case_position, attempt_number FROM eval_run_arm_verdicts
+       WHERE eval_run_arm_id = (
+         SELECT arm.id FROM eval_run_arms arm
+         JOIN eval_runs r ON r.id = arm.eval_run_id
+         WHERE r.id = $1 AND r.retirement_started_at IS NOT NULL
+         ORDER BY arm.prompt_version_id LIMIT 1
+       )
+       ORDER BY case_position, attempt_number LIMIT $2
+     )
+     DELETE FROM eval_run_arm_verdicts v USING verdict_page p
+     WHERE v.eval_run_arm_id = p.eval_run_arm_id AND v.case_position = p.case_position
+       AND v.attempt_number = p.attempt_number RETURNING 1`,
+    [runId, limit],
+  )
+  return verdicts
 }
 
 async function deleteDrainedEvalRunRows(runId: string) {

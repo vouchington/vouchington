@@ -18,7 +18,7 @@ which runs can start retirement. A run already hidden by retirement drains to co
 
 A cap reduction first reaches idle sets on the next sweep, within 15 minutes plus queue and
 scan time. Each later traversal can remove another page from each affected set. A full-size run
-therefore needs 611 productive visits plus its label pages at the default page size. Multiple
+therefore needs up to 1,211 productive visits plus its label pages at the default page size. Multiple
 excess runs need the sum of their page counts. An earlier set contributes one page per traversal regardless of
 its backlog. Failed or lost jobs are recovered by the next sweep. Publication creates
 the entire run in one transaction, and no process appends to a published run. The retirement

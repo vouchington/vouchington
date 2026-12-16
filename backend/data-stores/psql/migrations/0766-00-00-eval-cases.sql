@@ -99,7 +99,8 @@ CREATE INDEX idx_eval_cases__post ON eval_cases (source_post_id) WHERE source_po
 CREATE INDEX idx_eval_cases__item ON eval_cases (source_rss_feed_item_id) WHERE source_rss_feed_item_id IS NOT NULL;
 CREATE INDEX idx_eval_cases__added_by ON eval_cases (added_by_id) WHERE added_by_id IS NOT NULL;
 
-COMMENT ON TABLE eval_cases IS 'Frozen classifier inputs for the eval runner and case browser. Cases live with the set unless their source is deleted. The daily evals sweep removes those cases after 90 days.';
+COMMENT ON TABLE eval_cases IS 'Frozen classifier inputs for the eval runner and case browser. Cases live with the set unless their source is deleted. The daily sweep removes those cases after 90 days.
+Retention owner: evals-expire-cases (background worker, expireEvalCases)';
 COMMENT ON COLUMN eval_cases.id IS 'UUIDv7 cursor for case creation order.';
 COMMENT ON COLUMN eval_cases.created_at IS 'Case creation time from its UUIDv7.';
 COMMENT ON COLUMN eval_cases.eval_set_id IS 'Suite owning this case and its expected answer.';

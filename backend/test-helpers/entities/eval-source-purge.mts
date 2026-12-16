@@ -12,10 +12,16 @@ export async function detachEvalSourcesForPurge(
     source === 'post'
       ? query(
           `/* detachEvalPosts */
+     WITH RECURSIVE purged(id) AS (
+       SELECT unnest($1::uuid[])
+       UNION
+       SELECT child.id FROM posts child JOIN purged parent
+         ON child.parent_post_id = parent.id OR child.root_post_id = parent.id
+     )
      UPDATE eval_cases c SET source_post_id = NULL,
        source_deleted_at = COALESCE(c.source_deleted_at, p.deleted_at, CURRENT_TIMESTAMP)
      FROM posts p WHERE p.id = c.source_post_id AND c.id IN (
-       SELECT id FROM eval_cases WHERE source_post_id = ANY($1::uuid[]) LIMIT $2
+       SELECT id FROM eval_cases WHERE source_post_id IN (SELECT id FROM purged) LIMIT $2
      )`,
           [ids, limit],
         )
