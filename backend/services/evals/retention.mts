@@ -37,6 +37,13 @@ export async function listEvalRetentionPage(after: string, before: string) {
   }
 }
 
+export async function retireEvalSetPage(evalSetId: string): Promise<boolean> {
+  const runId = await startEvalRunRetirement(evalSetId)
+  if (!runId) return false
+  const { attempts, labels, arms, runs } = await deleteRetiredEvalRunPage(runId)
+  return attempts + labels + arms + runs > 0
+}
+
 /** Hiding a run is irreversible. Publication inserts the run and all children in one transaction. */
 export async function startEvalRunRetirement(evalSetId: string) {
   const { runsPerSet } = getEvalConfig()
@@ -108,6 +115,10 @@ export async function deleteRetiredEvalRunPage(runId: string) {
   )
   if (labels) return { attempts: 0, labels, arms: 0, runs: 0 }
 
+  return { attempts: 0, labels: 0, ...(await deleteDrainedEvalRunRows(runId)) }
+}
+
+async function deleteDrainedEvalRunRows(runId: string) {
   const { rows } = await write<{ arms: number; runs: number }>(
     `/* deleteDrainedEvalRunRows */
      WITH retired AS MATERIALIZED (
@@ -131,5 +142,5 @@ export async function deleteRetiredEvalRunPage(runId: string) {
        (SELECT count(*)::int FROM removed_run) AS runs`,
     [runId],
   )
-  return { attempts: 0, labels: 0, ...rows[0]! }
+  return rows[0]!
 }

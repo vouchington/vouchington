@@ -1,27 +1,19 @@
-import { getDateFromUuidv7, getMinUuidv7ForDate } from '@modules/utils'
+import { getMinUuidv7ForDate } from '@modules/utils'
 import { RETIRE_EVAL_RUNS_JOB, type EvalRetentionData } from '@queues/eval-retention/config'
 import { addEvalCase, listEvalRuns, recordEvalRun } from '@services/evals'
 import { evalConfig } from '@services/evals/config'
 import { startEvalRunRetirement } from '@services/evals/retention'
-import { createEvalSet } from '@services/evals/sets'
 import { DelayedError } from 'glide-mq'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { createClassifierFixtureData } from '../../test-helpers/data-stores/psql/classifier-fixture-data.mts'
 import { createEvalPrompt } from '../../test-helpers/data-stores/psql/eval-runner.mts'
-import { removeEvalSet } from '../../test-helpers/data-stores/psql/eval-runs.mts'
+import { insertEvalSetAtId, removeEvalSet } from '../../test-helpers/data-stores/psql/eval-runs.mts'
 import { overrideDynamicConfigFieldsForTest } from '../../test-helpers/dynamic-config.mts'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
+import { createExactRetentionWindow } from '../../test-helpers/retention-window.mts'
 import { processEvalRetentionSweep } from './workers.mts'
 
-async function publishTwoRuns(actorId: string, classifierId: string, promptVersionId: string) {
-  const evalSetId = await createEvalSet(actorId, {
-    classifierId,
-    communityId: null,
-    graderKind: 'classifier',
-  })
-  onTestFinished(async () => {
-    await removeEvalSet(evalSetId)
-  })
+async function publishTwoRuns(actorId: string, evalSetId: string, promptVersionId: string) {
   const caseId = await addEvalCase(actorId, {
     evalSetId,
     source: { kind: 'custom', title: 'Retention', body: 'Example' },
@@ -61,13 +53,23 @@ describe('eval retention worker', () => {
     const actor = await createTestUser({ administrator: true })
     const { classifierId } = await createClassifierFixtureData()
     const promptVersionId = await createEvalPrompt(classifierId, 'openai')
-    const first = await publishTwoRuns(actor.id, classifierId, promptVersionId)
-    const second = await publishTwoRuns(actor.id, classifierId, promptVersionId)
-    const time = getDateFromUuidv7(first.id)!
-    const before = getMinUuidv7ForDate(new Date(getDateFromUuidv7(second.id)!.getTime() + 1))
+    const { aged, now } = createExactRetentionWindow(0, 3)
+    const after = getMinUuidv7ForDate(aged)
+    const before = getMinUuidv7ForDate(now)
+    const firstId = getMinUuidv7ForDate(new Date(aged.getTime() + 1))
+    const secondId = getMinUuidv7ForDate(new Date(aged.getTime() + 2))
+    onTestFinished(async () => {
+      await Promise.all([removeEvalSet(firstId), removeEvalSet(secondId)])
+    })
+    await Promise.all([
+      insertEvalSetAtId(firstId, classifierId, actor.id),
+      insertEvalSetAtId(secondId, classifierId, actor.id),
+    ])
+    const first = await publishTwoRuns(actor.id, firstId, promptVersionId)
+    const second = await publishTwoRuns(actor.id, secondId, promptVersionId)
     const job = {
       name: RETIRE_EVAL_RUNS_JOB,
-      data: { after: getMinUuidv7ForDate(time), before } as EvalRetentionData,
+      data: { after, before } as EvalRetentionData,
       async updateData(data: EvalRetentionData) {
         job.data = data
       },

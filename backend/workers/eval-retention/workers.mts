@@ -7,11 +7,7 @@ import {
 } from '@queues/eval-retention/config'
 import { evalRetentionQueue } from '@queues/eval-retention/queues'
 import { evalConfig } from '@services/evals/config'
-import {
-  deleteRetiredEvalRunPage,
-  listEvalRetentionPage,
-  startEvalRunRetirement,
-} from '@services/evals/retention'
+import { listEvalRetentionPage, retireEvalSetPage } from '@services/evals/retention'
 import type { Job } from 'glide-mq'
 
 const FIRST_SET = '00000000-0000-0000-0000-000000000000'
@@ -34,7 +30,7 @@ export async function processEvalRetentionSweep(
       return { hasMore: madeProgress === true }
     }
 
-    const progressed = first !== undefined && (await retireSetPage(first))
+    const progressed = first !== undefined && (await retireEvalSetPage(first))
     await save({
       after: cursor,
       before,
@@ -42,13 +38,6 @@ export async function processEvalRetentionSweep(
     })
     return { hasMore: true }
   })
-}
-
-async function retireSetPage(evalSetId: string): Promise<boolean> {
-  const runId = await startEvalRunRetirement(evalSetId)
-  if (!runId) return false
-  const { attempts, labels, arms, runs } = await deleteRetiredEvalRunPage(runId)
-  return attempts + labels + arms + runs > 0
 }
 
 export async function createEvalRetentionWorker() {
