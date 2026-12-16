@@ -1,4 +1,4 @@
-import { detachEvalSourcesForPurge } from '../../services/evals/deletion.mts'
+import { detachEvalSourcesForPurge } from './eval-source-purge.mts'
 import { beginTransaction, read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { recordPostPublicationChanges } from '../../services/post-publication/capture-posts.mts'

@@ -25,8 +25,8 @@ Two independent background jobs use separate ordering keys. Each handles at most
 | Prune delivery repeats after commit          | Another bounded batch can be removed. Each case must meet the cutoff.                            | [Successive batches](../../services/evals/migration.test.mts)                |
 
 Reader joins enforce redaction and the replay cutoff even before repair. Before deleting
-a post or RSS item physically, call `detachEvalSourcesForPurge` in the purge transaction.
-It detaches cases in bounded statements while the deletion time remains readable.
+a post or RSS item physically, preserve its deletion time in the purge transaction.
+The fixture purge helper `detachEvalSourcesForPurge` detaches cases in bounded statements.
 The foreign keys prevent a purge from silently losing the timestamp.
 
 The `evals-reconcile` schedule and the operator trigger use the same dispatcher. Each tick

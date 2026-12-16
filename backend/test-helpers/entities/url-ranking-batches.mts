@@ -1,4 +1,4 @@
-import { detachEvalSourcesForPurge } from '../../services/evals/deletion.mts'
+import { detachEvalSourcesForPurge } from './eval-source-purge.mts'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
