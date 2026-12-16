@@ -1,4 +1,4 @@
-import { mkdtemp } from 'node:fs/promises'
+import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,20 +17,23 @@ vi.mock<typeof import('@modules/aws')>(import('@modules/aws'), async importOrigi
 }))
 
 describe('processExportRequest notification failure', () => {
+  let tempRoot: string | undefined
+
   beforeEach(() => {
     mockS3Send.mockReset()
     mockS3Send.mockResolvedValue({})
     sentryCaptureExceptionMock.mockClear()
     vi.spyOn(dataRequestPubSub, 'publish')
   })
-  afterEach(() => {
+  afterEach(async () => {
     vi.restoreAllMocks()
+    if (tempRoot) await rm(tempRoot, { recursive: true, force: true })
   })
 
   it('reports the failed notification enqueue and keeps the export ready', async () => {
     const subject = await createTestUser()
     const request = await createDataRequest(subject.id, subject.id)
-    const tempRoot = await mkdtemp(join(tmpdir(), 'voucha-export-test-'))
+    tempRoot = await mkdtemp(join(tmpdir(), 'voucha-export-test-'))
     vi.spyOn(emails, 'add').mockRejectedValue(new Error('queue unavailable'))
 
     await expect(
