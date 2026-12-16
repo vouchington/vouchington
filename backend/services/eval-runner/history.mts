@@ -22,6 +22,10 @@ export async function loadCases(job: EvalJob) {
   }))
 }
 
+function addAgentCost(sum: number, item: { cost_microunits: number }) {
+  return sum + item.cost_microunits
+}
+
 export async function publish(job: EvalJob, attempts = job.progress.attempts) {
   const { arms, keyId, planned } = job.progress
   await recordEvalRun(
@@ -35,8 +39,8 @@ export async function publish(job: EvalJob, attempts = job.progress.attempts) {
       planned_cases: job.progress.plannedCases,
       // A pruned case cannot own an attempt, but its provider receipt is still billable.
       agent_cost_microunits:
-        job.progress.attempts.reduce((sum, a) => sum + a.cost_microunits, 0) +
-        (job.progress.pendingJudge ?? []).reduce((sum, a) => sum + a.cost_microunits, 0),
+        job.progress.attempts.reduce(addAgentCost, 0) +
+        (job.progress.pendingJudge ?? []).reduce(addAgentCost, 0),
       judge_cost_microunits: job.progress.judgeCostMicrounits ?? 0,
       judge_prompt_version_id: job.progress.judge?.prompt_version_id ?? null,
       judge_provider: job.progress.judge?.provider ?? null,

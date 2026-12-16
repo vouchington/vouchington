@@ -1,3 +1,4 @@
+import * as deletion from '@services/evals/deletion'
 import { randomUUID } from 'node:crypto'
 import {
   enqueueEvalExpiry,
@@ -87,7 +88,16 @@ describe('eval background work', () => {
     const job = await readEnqueuedJob(background, await enqueueEvalExpiry())
     expect(job.name).toBe('evals.expireCases')
     expect(job.opts.ordering).toMatchObject({ key: 'evals:dispatcher' })
-    expect(handlers.get(job.name)?.job.name).toBe('evals.expireCases')
+    // Drive the final page without sweeping unrelated fixtures in the shared database.
+    const repair = vi.spyOn(deletion, 'repairEvalCaseSources').mockResolvedValue(undefined)
+    const prune = vi.spyOn(deletion, 'expireEvalCases').mockResolvedValue(0)
+    onTestFinished(() => {
+      repair.mockRestore()
+      prune.mockRestore()
+    })
+    await process(job)
+    expect(repair).toHaveBeenCalledExactlyOnceWith(undefined, expect.any(Number))
+    expect(prune).toHaveBeenCalledOnce()
   })
 
   it('returns the durable ID on enqueue failure and recovers the same request', async () => {

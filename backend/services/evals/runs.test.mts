@@ -1,5 +1,6 @@
 import { evalRunDetail } from './results.mts'
 import { expireEvalCases } from './deletion.mts'
+import { addEvalCase } from './cases.mts'
 import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
 import { randomUUID } from 'node:crypto'
 import {
@@ -88,7 +89,18 @@ describe('eval run history', () => {
       const { admin, id, sourceId, evalSetId, caseId, promptVersionId, run, attempt, quote } =
         await comparison(kind)
       const text = { raw_output: { quote }, grader_detail: { evidence: quote } }
-      const runId = await recordEvalRun(id, { ...run, byo_key_id: null }, [{ ...attempt, ...text }])
+      const live = await addEvalCase(id, {
+        evalSetId,
+        source: { kind: 'custom', title: 'Live', body: 'Still available' },
+        expectedLabels: ['yes'],
+        priority: 'critical',
+        required: true,
+      })
+      run.planned_cases.push({ ...run.planned_cases[0]!, id: live })
+      const runId = await recordEvalRun(id, { ...run, byo_key_id: null }, [
+        { ...attempt, ...text },
+        { ...attempt, eval_case_id: live },
+      ])
       const input = { evalSetId, caseId, promptVersionId, runId }
       expect((await listEvalAttempts(id, input)).results).toMatchObject([text])
       if (kind === 'post') await deletePost(admin, (await getPostByAny(sourceId))!)
@@ -114,6 +126,7 @@ describe('eval run history', () => {
       expect(await retainedEvalAttempts(caseId)).toBe(0)
       const after = await evalRunDetail(id, evalSetId, runId)
       expect(after.score).toEqual(before.score)
+      expect(after.labels[live]).toBe('Live')
       expect(after.labels[caseId]).toBe('[source deleted]')
     },
   )
