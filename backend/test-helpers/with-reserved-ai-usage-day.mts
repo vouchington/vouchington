@@ -68,8 +68,10 @@ export async function withLiveAiUsageCapBreach<T>(fn: () => Promise<T>): Promise
     return cleanupPromise
   }
   onTestFinished(cleanup)
-  ids.push(await insertTestAiUsageRecordToday(0))
-  ids.push(await insertTestAiUsageRecordToday(1))
+  // Anchor both rows before either write so UTC midnight cannot skip a day.
+  const today = new Date()
+  ids.push(await insertTestAiUsageRecordToday(today, 0))
+  ids.push(await insertTestAiUsageRecordToday(today, 1))
   await refreshDailyAiCostTotalMicrounits()
   const restore = overrideDynamicConfigFieldsForTest(spendCapConfig, {
     enabled: true,

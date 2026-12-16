@@ -43,10 +43,14 @@ export async function insertTestAiUsageRecord(
 
 // Authenticated routes need the live clock, including a possible UTC midnight
 // rollover. AGENTS.md: lower the cap with dynamic config, never seed past it.
-export async function insertTestAiUsageRecordToday(dayOffset: 0 | 1) {
-  const now = new Date()
-  now.setUTCHours(12 + dayOffset * 24, 0, 0, 0)
-  return insertUsage(uuidv7({ msecs: now.getTime() }), { costMicrounits: 1 })
+export async function insertTestAiUsageRecordToday(base: Date, dayOffset: 0 | 1) {
+  const msecs = Date.UTC(
+    base.getUTCFullYear(),
+    base.getUTCMonth(),
+    base.getUTCDate() + dayOffset,
+    12,
+  )
+  return insertUsage(uuidv7({ msecs }), { costMicrounits: 1 })
 }
 
 async function insertUsage(id: string, options: InsertTestAiUsageRecordOptions): Promise<string> {

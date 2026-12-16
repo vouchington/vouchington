@@ -4,6 +4,7 @@ import {
   acquireTestAiUsageDateReservation,
   countAiUsageRecordsForAgent,
   insertTestAiUsageRecord,
+  insertTestAiUsageRecordToday,
 } from '@voucha/test-helpers'
 import { createAuthenticatedTestSession } from '@voucha/test-helpers/authenticated-session'
 import { withReservedAiUsageDay } from '@voucha/test-helpers/with-reserved-ai-usage-day'
@@ -61,6 +62,24 @@ describe('acquireTestAiUsageDateReservation', () => {
     await expect(insertTestAiUsageRecord(reservation, { offsetMs: 86_400_001 })).rejects.toThrow(
       RangeError,
     )
+  })
+
+  it('seeds consecutive spend days when UTC midnight passes between live fixture writes', async () => {
+    const reservation = await acquireTestAiUsageDateReservation()
+    onTestFinished(() => reservation.release())
+    const midnight = Date.parse(`${reservation.day}T00:00:00.000Z`)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(midnight - 1)
+    const today = new Date()
+    await insertTestAiUsageRecordToday(today, 0)
+    expect((await refreshDailyAiCostTotalMicrounits()).totalMicrounits).toBe(1)
+
+    vi.setSystemTime(midnight)
+    await insertTestAiUsageRecordToday(today, 1)
+    expect(await refreshDailyAiCostTotalMicrounits()).toEqual({
+      day: reservation.day,
+      totalMicrounits: 1,
+    })
   })
 
   it('gives concurrent callers distinct owned days', async () => {
