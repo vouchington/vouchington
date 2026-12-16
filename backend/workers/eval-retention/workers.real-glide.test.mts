@@ -1,3 +1,5 @@
+import { Worker, type Job } from 'glide-mq'
+import { realGlideConnection } from '../../test-helpers/real-glide-connection.mts'
 import { randomUUID } from 'node:crypto'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { evalConfig } from '@services/evals/config'
@@ -9,7 +11,6 @@ import { createExactRetentionWindow } from '../../test-helpers/retention-window.
 import {
   closeAndUnregisterGlideMQInstance,
   createQueue,
-  createWorker,
   workerQueueCommandClient,
   workerQueuePrefix,
 } from '@data-stores/valkey-glide-mq'
@@ -37,7 +38,7 @@ describe('eval retention queue', () => {
 
   it('serializes competing sweeps and resumes the yielded job on another worker', async () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { retirement_set_page_size: 1 }))
-    const actor = await createTestUser({ administrator: true })
+    const actor = await createTestUser()
     const { classifierId } = await createClassifierFixtureData()
     const { aged, now } = createExactRetentionWindow(0, 2)
     const after = getMinUuidv7ForDate(aged)
@@ -65,10 +66,18 @@ describe('eval retention queue', () => {
     const completed = new Set<string>()
     let active = 0
     let peak = 0
+    class ObservedWorker extends Worker<EvalRetentionData> {
+      readonly firstPoll = Promise.withResolvers<void>()
+
+      protected override async pollOnce() {
+        await super.pollOnce()
+        this.firstPoll.resolve()
+      }
+    }
     function start(worker: number) {
-      const instance = createWorker<EvalRetentionData>(
+      const instance = new ObservedWorker(
         name,
-        async job => {
+        async (job: Job<EvalRetentionData>) => {
           peak = Math.max(peak, ++active)
           deliveries.push({ worker, id: job.id, data: { ...job.data } })
           try {
@@ -81,12 +90,11 @@ describe('eval retention queue', () => {
             active--
           }
         },
-        { dedicatedCommandClient: true, concurrency: 1, blockTimeout: 100, promotionInterval: 50 },
+        { ...realGlideConnection, concurrency: 1, blockTimeout: 100, promotionInterval: 50 },
       )
       instance.on('failed', (_, error) => finished.reject(error))
       onTestFinished(async () => {
         await instance.close(true)
-        await closeAndUnregisterGlideMQInstance(instance)
       })
       instance.on('completed', job => {
         completed.add(job.id)
@@ -103,6 +111,9 @@ describe('eval retention queue', () => {
       const other = await queue.add(RETIRE_EVAL_RUNS_JOB, { after: setId, before })
       const second = start(2)
       await waitForRealGlideEvent(second.waitUntilReady(), 'second worker startup')
+      // Startup alone does not guarantee the second worker has checked the global limit.
+      await waitForRealGlideEvent(second.firstPoll.promise, 'competing retirement poll')
+      expect(peak).toBe(1)
       expect(await other!.getState()).toBe('waiting')
     } finally {
       release.resolve()
