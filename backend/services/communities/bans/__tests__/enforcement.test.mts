@@ -14,6 +14,8 @@ import {
 import { createRandomString } from '@voucha/test-helpers/data'
 import { joinCommunity } from '../../members/join.mts'
 import { createApplication } from '../../applications/create.mts'
+import { getApplication } from '../../applications/get.mts'
+import { searchInvites } from '../../invites/get.mts'
 import { redeemInviteCode } from '../../invites/redeem.mts'
 import { approveApplication } from '../../applications/review.mts'
 import { approvePublication } from '../../publications/moderate.mts'
@@ -101,6 +103,10 @@ describe('community ban enforcement', () => {
         status: 403,
         code: 'COMMUNITY_BANNED',
       })
+      const { results } = await searchInvites(community.id)
+      expect(results).toEqual([
+        expect.objectContaining({ id: invite.id, accepted_at: null, revoked_at: null }),
+      ])
     })
   })
 
@@ -129,6 +135,11 @@ describe('community ban enforcement', () => {
       await expect(approveApplication(owner!, application.id)).rejects.toMatchObject({
         status: 403,
         code: 'COMMUNITY_BANNED',
+      })
+      expect(await getApplication(application.id)).toMatchObject({
+        approved_at: null,
+        rejected_at: null,
+        reviewed_at: null,
       })
     })
   })

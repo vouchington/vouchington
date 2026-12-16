@@ -3,8 +3,8 @@ import sql from 'sql-template-strings'
 import { invalidateCommunityMemberUserMetrics } from '../members/invalidate-user-metrics.mts'
 import { selectActiveBanIssuer } from './get.mts'
 
-// Run after either a ban or an admission commits. The later committer's check can see both
-// rows. The active membership index limits the update to one row, including on repeat calls.
+// Use a fresh snapshot after the ban commits. The active membership index limits the update to
+// one row, including on repeat calls.
 export async function reconcileBannedCommunityMembership(
   communityId: string,
   userId: string,

@@ -6,7 +6,7 @@ import assert from 'http-assert'
 import { enqueueDetectBanEvasionOnJoin } from '@queues/moderation-signals/enqueues'
 import onError from '@modules/on-error'
 import { communityBannedError, selectActiveBanIssuer } from '../bans/get.mts'
-import { reconcileBannedCommunityMembership } from '../bans/reconcile-membership.mts'
+import { claimCommunityAdmission } from '../bans/claim-admission.mts'
 import { deletePendingInvitesForMember } from '../invites/delete-pending-for-member.mts'
 import type { Community, CommunityMember } from '../types.mts'
 import { invalidateCommunityMemberUserMetrics } from './invalidate-user-metrics.mts'
@@ -27,10 +27,10 @@ export async function joinCommunity(
   await using query = await beginTransaction()
   const options = { query }
 
+  await claimCommunityAdmission(communityId, currentUserId, query)
   const member = await insertJoinedCommunityMember(communityId, currentUserId, options)
 
   await query.commit()
-  await reconcileBannedCommunityMembership(communityId, currentUserId)
 
   // Fire-and-forget: detect ban evasion after join (skips early if user has no posts)
   await invalidateCommunityMemberUserMetrics(currentUserId)

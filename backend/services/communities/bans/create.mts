@@ -15,6 +15,7 @@ import { recordModeratorAction } from '@services/moderator-actions'
 import { openOrGetOpenCase, maybeResolveCase } from '@services/moderation-cases'
 import { invalidateCommunityMemberUserMetrics } from '../members/invalidate-user-metrics.mts'
 import { reconcileBannedCommunityMembership } from './reconcile-membership.mts'
+import { claimCommunityAdmission } from './claim-admission.mts'
 
 export async function banUserFromCommunity(
   currentUser: PrivateUser,
@@ -62,6 +63,8 @@ export async function banUserFromCommunity(
         assert(targetMembership?.role === 'member', 403, 'Moderators can only ban regular members')
       }
     }
+
+    await claimCommunityAdmission(communityId, targetUserId, query)
 
     // Always insert a fresh row. Multiple concurrent active bans are allowed; a re-ban on an
     // already-banned user creates a second active row. Naturally expired bans (lifted_at IS NULL
@@ -120,6 +123,7 @@ export async function banUserFromCommunity(
     return { ban, targetRoleBeforeBan }
   }, 'Conflicting community change, please retry.')
 
+  // A SERIALIZABLE snapshot may predate an admission that held the claim first.
   await reconcileBannedCommunityMembership(communityId, targetUserId)
 
   // Free agent prompt slots for banned moderators/owners
