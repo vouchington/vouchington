@@ -5,6 +5,7 @@ import {
   RETIRE_EVAL_RUNS_JOB,
   type EvalRetentionData,
 } from '@queues/eval-retention/config'
+import { evalRetentionQueue } from '@queues/eval-retention/queues'
 import { evalConfig } from '@services/evals/config'
 import {
   deleteRetiredEvalRunPage,
@@ -50,10 +51,10 @@ async function retireSetPage(evalSetId: string): Promise<boolean> {
   return attempts + arms + runs > 0
 }
 
-export function createEvalRetentionWorker() {
+export async function createEvalRetentionWorker() {
+  await evalRetentionQueue.setGlobalConcurrency(1)
   return createWorker<EvalRetentionData>(QUEUE_NAME, processEvalRetentionSweep, {
     dedicatedCommandClient: true,
     concurrency: 1,
-    globalConcurrency: 1,
   })
 }

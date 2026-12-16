@@ -3,6 +3,7 @@ import {
   defineScheduledJobManifest,
   upsertScheduledJobManifest,
 } from '@modules/scheduled-job-manifest'
+import { toSchedulerTemplateOptions } from '@vouchington/worker-runtime/schedule-manifest'
 import {
   QUEUE_NAME,
   RETIRE_EVAL_RUNS_JOB,
@@ -24,7 +25,11 @@ export const scheduledJobManifest = defineScheduledJobManifest(QUEUE_NAME, [
   {
     schedulerId,
     repeat: { pattern: schedule },
-    template: { name: RETIRE_EVAL_RUNS_JOB, data: {}, opts: RETIRE_EVAL_RUNS_OPTIONS },
+    template: {
+      name: RETIRE_EVAL_RUNS_JOB,
+      data: {},
+      opts: toSchedulerTemplateOptions(RETIRE_EVAL_RUNS_OPTIONS),
+    },
     operatorSurfaces: [
       {
         kind: 'scheduled-jobs',

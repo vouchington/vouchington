@@ -35,6 +35,19 @@ export async function captureRetirementPage(evalSetId: string, seededRows: Recor
       [evalSetId, retired, caseCount, attemptsPerCase],
     )
     await write('/* analyzeEvalRetirement */ ANALYZE eval_attempts, eval_run_arms, eval_runs')
+    registerScenarioContract('eval-pending-retirement-lookup', {
+      seededRows: { eval_runs: seededRows.eval_runs! },
+      expectations: [
+        { kind: 'usesIndexes', indexes: ['idx_eval_runs__retiring'], noSort: true },
+        { kind: 'maxProcessedRows', relation: 'eval_runs', max: 1 },
+      ],
+    })
+    await runAndCapture(
+      'eval-pending-retirement-lookup',
+      async () => assert.equal(await startEvalRunRetirement(evalSetId), retired),
+      undefined,
+      'startEvalRunRetirement',
+    )
     registerScenarioContract('eval-attempt-retirement-page', {
       seededRows: {
         ...seededRows,
