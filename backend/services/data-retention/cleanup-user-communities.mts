@@ -1,4 +1,4 @@
-import { write, type TransactionQuery } from '@data-stores/psql'
+import { readCommittedSuccessors, type TransactionQuery } from '@data-stores/psql'
 import {
   lockUserPurgeOwnership,
   transferCommunitiesOwnershipForUserPurge,
@@ -73,7 +73,13 @@ export async function cleanupUserOwnedCommunities(
     // SERIALIZABLE pins the first scan. Use a fresh primary snapshot after the lifecycle
     // fences only to veto stale decisions, never to authorize a different successor.
     async () =>
-      (scans = await selectUserPurgeSuccessors(write, userId, ids, pageSize, afterModeratorId)),
+      (scans = await selectUserPurgeSuccessors(
+        readCommittedSuccessors,
+        userId,
+        ids,
+        pageSize,
+        afterModeratorId,
+      )),
   ])
 
   const resume = (community: Community, id: string): UserPurgeCursor => ({

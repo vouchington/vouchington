@@ -72,6 +72,15 @@ const admissionLeasePool = new Pool({
 })
 admissionLeasePool.on('error', onError)
 
+// Retention holds a writer while validating successor eligibility against committed state.
+// A single independent primary connection keeps this bounded scan off the occupied pool.
+const successionPool = new Pool({
+  ...poolConfiguration.common,
+  connectionString,
+  max: 1,
+})
+successionPool.on('error', onError)
+
 const runtimeQuery = normalizeTopicReferenceQuery(psql.query)
 const runtimeRead = normalizeTopicReferenceQuery(psql.read)
 const runtimeWrite = normalizeTopicReferenceQuery(psql.write)
@@ -108,6 +117,9 @@ export const write: WriteQueryMethod = (input, valuesOrOptions, options) =>
     }
   })
 
+export const readCommittedSuccessors: QueryExecutor = (input, values) =>
+  write(input, values, { client: successionPool })
+
 export const writeAdmissionLease: QueryExecutor = (input, values) =>
   write(input, values, { client: admissionLeasePool })
 
@@ -115,11 +127,17 @@ export const { createAsyncGeneratorFromCursor, executeHandlerWithCursorInBatches
   createBoundedCursorApi(psql)
 export { resolveCursorOptionsFromQueryOptions }
 export const close: Psql['close'] = async () => {
-  await Promise.all([psql.close(), jobSerializationPool.end(), admissionLeasePool.end()])
+  await Promise.all([
+    psql.close(),
+    jobSerializationPool.end(),
+    admissionLeasePool.end(),
+    successionPool.end(),
+  ])
 }
 
 // Created when this module loads; the sampler no-ops while analytics is disabled.
 startPoolStatsTelemetry({
+  'retention-succession': { pool: successionPool, max: 1 },
   'admission-lease': { pool: admissionLeasePool, max: admissionLeaseMax },
   write: { pool: psql.writePool, max: poolConfiguration.writeMax },
   read: { pool: psql.readPool, max: poolConfiguration.readMax },

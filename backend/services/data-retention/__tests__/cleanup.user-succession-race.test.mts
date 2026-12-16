@@ -1,3 +1,4 @@
+import { observeTestPostgresClientQueries } from '@voucha/test-helpers/postgres-query-pool-observer'
 import { describe, expect, it } from 'vitest'
 import {
   createTestRetentionWindow,
@@ -14,6 +15,24 @@ import { getCommunityMember } from '../../communities/members/get.mts'
 import { cleanupSoftDeletedUser } from '../cleanup-soft-deleted-user.mts'
 
 describe('retention successor eligibility', () => {
+  it('archives with only the transaction using the regular writer for successor scans', async () => {
+    const owner = await createTestUserDirect()
+    const community = await insertTestCommunity({ createdById: owner.id })
+    await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+    const window = createTestRetentionWindow()
+    await softDeleteUserAt(owner.id, window.firstEligibleDate)
+    const { queries } = await observeTestPostgresClientQueries(() =>
+      cleanupSoftDeletedUser(owner.id, window.upperBoundDate),
+    )
+    const scans = queries.filter(query =>
+      query.text.includes('cleanupUserOwnedCommunities:successors'),
+    )
+    expect(scans.map(query => query.pool)).toEqual(['write'])
+    expect(await getTestPurgeCommunity(community.id)).toMatchObject({
+      archived_at: expect.any(Date),
+    })
+  })
+
   it.each(['suspend', 'reinstate'] as const)(
     'defers a stale ownership decision when administrators %s the moderator',
     async action => {
