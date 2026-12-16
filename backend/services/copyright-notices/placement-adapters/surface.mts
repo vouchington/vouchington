@@ -45,6 +45,7 @@ export async function resolveCopyrightSurfacePlacements(
     image_id: reference.imageId,
   }))
   const { rows } = await query<SurfacePlacement>(
+    // Remove the suppression below once we adopt a no-mistakes release with #7428.
     sql`/* resolveCopyrightSurfacePlacements */
     SELECT input.input_index, selected.* FROM
       jsonb_to_recordset(${JSON.stringify(input)}::jsonb) AS input(
@@ -56,6 +57,7 @@ export async function resolveCopyrightSurfacePlacements(
         COALESCE(profile.username, link_owner.username) AS username,
         topic.id AS topic_id, topic.topic_type, topic.slug AS topic_slug,
         community.id AS community_id, community.slug AS community_slug
+      -- no-mistakes-disable-next-line postgres-required-predicates: imageSurfaceOwnerIsLiveSql() enforces topic liveness in an appended fragment invisible to the rule (jongleberry/no-mistakes#7428).
       FROM image_surface_placements surface
       JOIN media_placements placement ON placement.id = surface.placement_id
         AND placement.retired_at IS NULL

@@ -114,6 +114,7 @@ async function resolveClaimTopicByUuid(topicId: string): Promise<ClaimTopic | un
         AND t.merged_into_topic_id IS NULL
       UNION ALL
       SELECT destination_topic.id, destination_topic.hostname_id, 1 AS priority
+      -- no-mistakes-disable-next-line postgres-required-predicates: Read merged sources to resolve merged-topic redirects to active destinations.
       FROM topics source_topic
       JOIN topics destination_topic ON destination_topic.id = source_topic.merged_into_topic_id
       WHERE source_topic.id = ${topicId}::uuid
@@ -140,6 +141,7 @@ async function resolveClaimTopicBySlug(topicId: string): Promise<ClaimTopic | un
         AND t.merged_into_topic_id IS NULL
       UNION ALL
       SELECT destination_topic.id, destination_topic.hostname_id, 1 AS priority
+      -- no-mistakes-disable-next-line postgres-required-predicates: Read merged sources to resolve merged-topic redirects to active destinations.
       FROM topics source_topic
       JOIN topics destination_topic ON destination_topic.id = source_topic.merged_into_topic_id
       WHERE source_topic.slug = LOWER(${topicId})

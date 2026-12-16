@@ -33,6 +33,7 @@ async function topicIdsByParentSlug(parentSlugs: readonly string[]): Promise<str
     `/* topicIdsByParentSlug */
     SELECT COALESCE(destination.id, source.id) AS id
     FROM unnest($1::text[]) WITH ORDINALITY AS input(slug, ordinality)
+    -- no-mistakes-disable-next-line postgres-required-predicates: Read merged sources to resolve merged-topic redirects to active destinations.
     JOIN topics source ON source.slug = input.slug
     LEFT JOIN topics destination
       ON destination.id = source.merged_into_topic_id
