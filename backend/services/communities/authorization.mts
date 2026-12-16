@@ -1,4 +1,5 @@
 import type { PrivateUser } from '@services/users/types'
+import type { QueryOptions } from '@data-stores/psql/types'
 import { isModerationStaff } from '@services/users'
 import { createCodedError } from '@vouchington/sentry'
 import { IDENTITY_REQUIRED } from '@modules/on-error/error-codes'
@@ -96,19 +97,41 @@ export function currentUserCanViewCommunity(
   return !!membership && !membership.removed_at
 }
 
+/** A committed ban denies private access even while the worker still has membership to remove. */
+export async function currentUserCanViewCommunityWithBanCheck(
+  currentUser: PrivateUser | null,
+  community: Community,
+  membership?: CommunityMember | null,
+  options?: QueryOptions,
+): Promise<boolean> {
+  if (community.visibility === 'public') return true
+  if (!currentUser) return false
+  if (currentUser.roles.includes('administrator')) return true
+  if (!currentUserCanViewCommunity(currentUser, community, membership)) return false
+
+  return !(await getActiveCommunityBan(community.id, currentUser.id, {
+    ...options,
+    readOnly: false,
+  }))
+}
+
 /** Questions also serve prospective applicants accepted by createApplication. */
 export async function currentUserCanViewCommunityApplicationQuestions(
   currentUser: PrivateUser | null,
   community: Community,
   membership?: CommunityMember | null,
 ): Promise<boolean> {
-  if (currentUserCanViewCommunity(currentUser, community, membership)) return true
+  if (community.visibility === 'public' || currentUser?.roles.includes('administrator')) return true
   if (!currentUser || community.visibility !== 'private') return false
   const [ban, pending] = await Promise.all([
-    getActiveCommunityBan(community.id, currentUser.id),
+    getActiveCommunityBan(community.id, currentUser.id, { readOnly: false }),
     getPendingApplicationForUser(community.id, currentUser.id),
   ])
   // Pending applicants can already view the detail page, including after eligibility changes.
   if (pending) return true
-  return !community.archived_at && !membership && !ban
+  return (
+    !ban &&
+    (currentUserCanViewCommunity(currentUser, community, membership) ||
+      (!community.archived_at && !membership))
+  )
 }

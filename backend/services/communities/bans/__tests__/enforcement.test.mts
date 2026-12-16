@@ -19,11 +19,35 @@ import { searchInvites } from '../../invites/get.mts'
 import { redeemInviteCode } from '../../invites/redeem.mts'
 import { approveApplication } from '../../applications/review.mts'
 import { approvePublication } from '../../publications/moderate.mts'
+import { loadCommunityForViewer } from '../../get.mts'
+import { liftCommunityBan } from '../lift.mts'
 
 // Post-creation/comment ban enforcement lives in
 // @services/posts/__tests__/community-ban-enforcement.test.mts instead: those cases call the
 // real createPost, which communities must not depend on.
 describe('community ban enforcement', () => {
+  it('denies private reads until an active ban is lifted even if membership still exists', async () => {
+    const [owner, user] = await Promise.all([createTestUser(), createTestUser()])
+    const community = await insertTestCommunity({ createdById: owner.id, visibility: 'private' })
+    await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+    await insertTestCommunityMember({ communityId: community.id, userId: user.id })
+    const ban = await insertTestCommunityBan({
+      communityId: community.id,
+      userId: user.id,
+      bannedById: owner.id,
+    })
+
+    await expect(loadCommunityForViewer(user, community.id)).rejects.toMatchObject({ status: 404 })
+    await expect(
+      loadCommunityForViewer(user, community.slug, { readOnly: false }),
+    ).rejects.toMatchObject({ status: 404 })
+
+    await liftCommunityBan(owner, community.id, ban.id)
+    await expect(loadCommunityForViewer(user, community.id)).resolves.toMatchObject({
+      membership: { user_id: user.id },
+    })
+  })
+
   describe('join enforcement', () => {
     it('banned user cannot join', async () => {
       const [owner, user] = await Promise.all([createTestUser(), createTestUser()])

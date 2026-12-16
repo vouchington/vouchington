@@ -9,7 +9,7 @@ import { loadCommunityWithViewer, type LoadedCommunity } from './load-with-viewe
 import {
   currentUserCanModerateCommunity,
   currentUserCanModerateCommunityPublication,
-  currentUserCanViewCommunity,
+  currentUserCanViewCommunityWithBanCheck,
 } from './authorization.mts'
 import {
   mapCommunityWithOwner,
@@ -27,7 +27,12 @@ export async function loadCommunityForViewer(
 ): Promise<LoadedCommunity> {
   const loaded = await loadCommunityWithViewer(idOrSlug, currentUser?.id ?? null, options)
   assert(
-    currentUserCanViewCommunity(currentUser, loaded.community, loaded.membership),
+    await currentUserCanViewCommunityWithBanCheck(
+      currentUser,
+      loaded.community,
+      loaded.membership,
+      options,
+    ),
     404,
     'Community not found',
   )
@@ -46,10 +51,15 @@ export async function loadCommunityForViewerOrApplicant(
     options,
     { includePendingApplication: true },
   )
-  const canView = currentUserCanViewCommunity(currentUser, community, membership)
+  const canView = await currentUserCanViewCommunityWithBanCheck(
+    currentUser,
+    community,
+    membership,
+    options,
+  )
   const isApplicant = !canView && community.visibility === 'private' && hasPendingApplication
   assert(canView || isApplicant, 404, 'Community not found')
-  return { community, membership, hasPendingApplication: isApplicant }
+  return { community, membership: canView ? membership : null, hasPendingApplication: isApplicant }
 }
 
 export async function loadCommunityForModerator(
