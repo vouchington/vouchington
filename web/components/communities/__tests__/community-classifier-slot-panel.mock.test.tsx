@@ -99,7 +99,7 @@ describe('Community classifier slot', () => {
     })
     expect(
       screen.getByText(
-        'Community classifiers are paused because your current plan does not cover this slot.',
+        'You already have a slot here. It’s paused. Free up enough slots or upgrade your plan to resume.',
       ),
     ).toBeVisible()
     expect(screen.queryByText(/until a moderator assigns a slot/)).toBeNull()
@@ -139,6 +139,10 @@ describe('Community classifier slot', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use a slot' }))
     await waitFor(() => expect(refresh).toHaveBeenCalledOnce())
     expect(failure).toHaveBeenCalledWith(error, {
+      displayMessageByCode: {
+        CLASSIFIER_SLOT_PAUSED:
+          'You already have a slot here. It’s paused. Free up enough slots or upgrade your plan to resume.',
+      },
       fallback: 'Could not update the classifier slot.',
     })
     expect(success).not.toHaveBeenCalled()

@@ -22,6 +22,8 @@ export function CommunityClassifierSlotPanel({
   const router = useRouter()
   const [busy, startTransition] = useTransition()
 
+  const pausedAtLimit = t('extracted.communities.classifierSlot.pausedAtLimit')
+
   function changeSlot(save: () => Promise<unknown>, success: string) {
     if (busy) return
     startTransition(async () => {
@@ -29,7 +31,10 @@ export function CommunityClassifierSlotPanel({
         await save()
         onSuccess(success)
       } catch (err) {
-        onError(err, { fallback: t('extracted.communities.classifierSlot.failed') })
+        onError(err, {
+          displayMessageByCode: { CLASSIFIER_SLOT_PAUSED: pausedAtLimit },
+          fallback: t('extracted.communities.classifierSlot.failed'),
+        })
       }
       // Another moderator may have claimed the slot while this page was open.
       startTransition(() => router.refresh())
@@ -44,7 +49,9 @@ export function CommunityClassifierSlotPanel({
         {!slot.active && (
           <p>
             {slot.owned
-              ? t('extracted.communities.classifierSlot.pausedOwned')
+              ? slot.blocked_reason === 'limit_reached'
+                ? pausedAtLimit
+                : t('extracted.communities.classifierSlot.pausedOwned')
               : t('extracted.communities.classifierSlot.paused')}
           </p>
         )}
@@ -55,7 +62,7 @@ export function CommunityClassifierSlotPanel({
       {slot.blocked_reason === 'membership_required' && (
         <p>{t('extracted.communities.classifierSlot.membership')}</p>
       )}
-      {slot.blocked_reason === 'limit_reached' && (
+      {!slot.owned && slot.blocked_reason === 'limit_reached' && (
         <p>{t('extracted.communities.classifierSlot.limit')}</p>
       )}
       {slot.blocked_reason === 'already_active' && !slot.owned && (

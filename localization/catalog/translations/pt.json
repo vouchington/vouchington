@@ -967,6 +967,7 @@
 {"id":"copy.extracted.communities.classifierSlot.moveWarning","value":"Mover uma vaga para cá pausa os classificadores na comunidade de origem."},
 {"id":"copy.extracted.communities.classifierSlot.moved","value":"Vaga movida"},
 {"id":"copy.extracted.communities.classifierSlot.paused","value":"Os classificadores da comunidade estão pausados até um moderador atribuir uma vaga."},
+{"id":"copy.extracted.communities.classifierSlot.pausedAtLimit","value":"Você já tem uma vaga aqui. Ela está pausada. Para reativá-la, libere vagas suficientes ou mude para um plano superior."},
 {"id":"copy.extracted.communities.classifierSlot.pausedOwned","value":"Os classificadores da comunidade estão pausados porque seu plano atual não cobre esta vaga."},
 {"id":"copy.extracted.communities.classifierSlot.release","value":"Liberar minha vaga"},
 {"id":"copy.extracted.communities.classifierSlot.releaseWarning","value":"Liberar sua vaga pausa os classificadores aqui."},
