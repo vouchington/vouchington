@@ -166,16 +166,16 @@ CREATE TABLE eval_run_arm_verdicts (
   eval_run_arm_id uuid NOT NULL CONSTRAINT fk_eval_run_arm_verdicts__arm REFERENCES eval_run_arms ON DELETE CASCADE,
   case_position integer NOT NULL CONSTRAINT chk_eval_run_arm_verdicts__position CHECK (case_position > 0),
   attempt_number integer NOT NULL CONSTRAINT chk_eval_run_arm_verdicts__ordinal CHECK (attempt_number > 0),
-  has_passed boolean NOT NULL,
+  has_passed boolean,
   CONSTRAINT pk_eval_run_arm_verdicts PRIMARY KEY (eval_run_arm_id, case_position, attempt_number)
 );
 CREATE TRIGGER trigger_eval_run_arm_verdicts_immutable BEFORE UPDATE ON eval_run_arm_verdicts
   FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
-COMMENT ON TABLE eval_run_arm_verdicts IS 'Graded outcomes without source material, retained with the arm until eval history pruning. Errors have no grade.';
+COMMENT ON TABLE eval_run_arm_verdicts IS 'Graded outcomes without source material, retained with the arm until eval history pruning. A null grade records an execution error.';
 COMMENT ON COLUMN eval_run_arm_verdicts.eval_run_arm_id IS 'Arm that produced the verdict.';
 COMMENT ON COLUMN eval_run_arm_verdicts.case_position IS 'One-based position in the immutable run roster.';
 COMMENT ON COLUMN eval_run_arm_verdicts.attempt_number IS 'One-based repetition for the case and arm.';
-COMMENT ON COLUMN eval_run_arm_verdicts.has_passed IS 'Graded outcome retained after the underlying case expires.';
+COMMENT ON COLUMN eval_run_arm_verdicts.has_passed IS 'True for a pass, false for a failure and null for an execution error. Retained after case expiry.';
 
 CREATE TABLE eval_attempts (
   id UUID DEFAULT uuidv7() CONSTRAINT pk_eval_attempts PRIMARY KEY,

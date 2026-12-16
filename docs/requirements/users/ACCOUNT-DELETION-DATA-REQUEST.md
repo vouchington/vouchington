@@ -77,6 +77,8 @@ The API, interface and exports immediately show `[source deleted]` in place of t
 The platform runner can still replay the frozen input during that window. Physical purge
 does not restart the clock. The daily `evals-expire-cases` job removes expired cases in
 bounded batches, oldest first. Their attempts and frozen labels are deleted with them.
+Per-attempt pass, fail and error outcomes remain with the run without the source text.
+Threshold calibration is unavailable when the run has lost a planned case.
 Removing the set deletes its cases immediately.
 
 ### Deletion Cascade

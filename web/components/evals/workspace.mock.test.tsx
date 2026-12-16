@@ -1,3 +1,4 @@
+import { Calibration } from './curve'
 import { get, post, patch, remove } from '@/test-helpers/lib/api/eval-requests'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
@@ -159,6 +160,22 @@ describe('admin evaluations', () => {
     await click(/Archive set/)
     expect(remove).toHaveBeenCalledWith(`${root}/s/cases/c`)
     expect(remove).toHaveBeenCalledWith(`${root}/s`)
+  })
+  it('explains why a partial sample cannot be applied', () => {
+    render(
+      <Calibration
+        curve={{
+          reason: 'incomplete_sample',
+          lower: [],
+          upper: [],
+          precisionFloor: 0.9,
+          suggestion: null,
+        }}
+        apply={vi.fn<(candidate: string) => void>()}
+      />,
+    )
+    expect(screen.getByText(/Some cases are missing/).textContent).toContain('Run the suite again')
+    expect(screen.queryByRole('button', { name: /Apply suggested/ })).toBeNull()
   })
   it('compares drafts and calibrates only the active arm', async () => {
     await open()

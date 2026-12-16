@@ -21,6 +21,7 @@ satisfies GDPR "Right to Data Portability" and CCPA "Right to Know" requirements
   include the case show `[source deleted]` in place of its text. The platform runner can still
   use the frozen copy for 90 days. The daily `evals-expire-cases` job then removes expired
   cases in bounded batches, oldest first, along with their attempts and frozen labels.
+  Personal history keeps pass, fail and error counts without retaining the case text.
 - The download is a ZIP file containing CSV files for each data category:
   - `profile.csv` – username, display preferences, bio, privacy/processing settings, marketing consent, created date
   - `posts.csv` – all non-deleted posts created by the user

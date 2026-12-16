@@ -62,6 +62,8 @@ export function Calibration({
   curve: Curve
   apply?: (candidate: string) => void
 }) {
+  if (curve.reason === 'incomplete_sample')
+    return <p>Some cases are missing from this run. Run the suite again to calibrate thresholds.</p>
   return (
     <section className='space-y-3'>
       <h3 className='font-semibold'>Thresholds · minimum precision {curve.precisionFloor}</h3>

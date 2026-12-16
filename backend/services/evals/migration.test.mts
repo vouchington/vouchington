@@ -4,6 +4,7 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
 import {
   insertLateEvalCase,
+  softDeleteEvalSources,
   ageDeletedEvalCase,
   withEvalCaseTransaction,
   readStoredEvalCase,
@@ -42,7 +43,7 @@ describe('eval case migration', () => {
         late.deletedAt,
       )
       expect(await getEvalCasesForRun(setId, [late.id], 'platform', query)).toEqual([])
-      await expireEvalCases(query)
+      await expireEvalCases(query, setId)
       expect(await readStoredEvalCase(late.id, query)).toBeUndefined()
       expect(await repairEvalCaseSources(query)).toBe(late.older)
       expect(await repairEvalCaseSources(query)).toBeNull()
@@ -72,6 +73,9 @@ describe('eval case migration', () => {
     })
     const priorPost = await getEvalCaseForRun(evalSetId, post, 'platform')
     const priorItem = await getEvalCaseForRun(evalSetId, item, 'platform')
+    const deletedAt = await softDeleteEvalSources(fixture.postId, fixture.rssFeedItemId)
+    expect((await readStoredEvalCase(post))?.fixture).toMatchObject({ source_deleted_at: null })
+    expect((await readStoredEvalCase(item))?.fixture).toMatchObject({ source_deleted_at: null })
     await fixture.deletePost()
     await deleteTestUrlRankingItems([fixture.rssFeedItemId])
     expect((await readStoredEvalCase(post))?.fixture).toMatchObject({
@@ -82,17 +86,36 @@ describe('eval case migration', () => {
       source_rss_feed_item_id: null,
       source_deleted_at: expect.any(String),
     })
+    const stamped = await Promise.all([post, item].map(id => readStoredEvalCase(id)))
+    expect(
+      stamped.map(
+        row => new Date((row!.fixture as { source_deleted_at: string }).source_deleted_at),
+      ),
+    ).toEqual([deletedAt, deletedAt])
     expect(await getEvalCaseForRun(evalSetId, post, 'platform')).toEqual(priorPost)
     expect(await getEvalCaseForRun(evalSetId, item, 'platform')).toEqual(priorItem)
+    const otherSet = await createEvalSet(admin.id, {
+      classifierId: fixture.classifierId,
+      communityId: null,
+      graderKind: 'classifier',
+    })
+    const other = await createClassifierFixture()
+    const foreign = await addEvalCase(admin.id, {
+      ...options,
+      evalSetId: otherSet,
+      source: { kind: 'post', id: other.postId },
+    })
     await withEvalCaseTransaction(async query => {
+      await ageDeletedEvalCase(query, foreign, 100)
       await ageDeletedEvalCase(query, post, 95)
       await ageDeletedEvalCase(query, item, 93)
       onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { expiry_batch_size: 1 }))
-      await expireEvalCases(query)
+      await expireEvalCases(query, evalSetId)
       expect(await readStoredEvalCase(post, query)).toBeUndefined()
       expect(await readStoredEvalCase(item, query)).toBeDefined()
-      await expireEvalCases(query)
+      await expireEvalCases(query, evalSetId)
       expect(await readStoredEvalCase(item, query)).toBeUndefined()
+      expect(await readStoredEvalCase(foreign, query)).toBeDefined()
     })
   })
 })

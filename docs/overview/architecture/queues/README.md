@@ -10,7 +10,7 @@ Two independent background jobs use separate ordering keys. Each handles at most
 `evals.expiry_batch_size` cases per delivery (default 100, maximum 1000).
 
 - Hourly, `evals-repair-sources` checks one descending page of unmarked source references.
-  It copies the original deletion time for captures that missed a trigger. The same SQL statement
+  It copies deletion times from posts and RSS items. The same SQL statement
   saves the last scanned ID in `eval_case_repair_cursors`. A short or empty page clears the
   boundary so the next run starts at the newest case.
 - Daily, `evals-expire-cases` removes the oldest cases whose sources were deleted at least

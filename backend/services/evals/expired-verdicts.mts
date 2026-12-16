@@ -4,7 +4,7 @@ import type { HistoryRow, Attempt } from './run-types.mts'
 type Grade = Pick<Attempt, 'prompt_version_id' | 'eval_case_id' | 'attempt_number' | 'passed'>
 
 // Case expiry deletes the entire attempt, including possible quotations. Preserve only
-// the boolean outcomes needed for the original score, never calibration inputs.
+// the pass, fail and error outcomes needed for the original score, never calibration inputs.
 export async function restoreExpiredVerdicts(
   run: HistoryRow,
   labels: { id: string }[],

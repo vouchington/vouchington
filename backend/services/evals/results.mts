@@ -6,7 +6,7 @@ import { assertGlobalAdminEvalSet } from './authorization.mts'
 import { readEvalHistory } from './history.mts'
 import { scoreEvalRun } from './scoring.mts'
 import { evalStoryChoiceThresholds } from './story-choice-thresholds.mts'
-import { evalThresholds } from './thresholds.mts'
+import { evalThresholds, incompleteThresholdSample } from './thresholds.mts'
 import type { Attempt, EffectiveBounds } from './run-types.mts'
 
 type Observation = Pick<
@@ -21,13 +21,9 @@ type Observation = Pick<
 
 async function observations(actor: string, setId: string, runId: string, promptId?: string) {
   // Retirement can hide a run and start draining attempts between the two reads.
-  await using query = await beginTransaction({ isolationLevel: 'repeatable read' })
-  const {
-    scope,
-    page: {
-      results: [run],
-    },
-  } = await readEvalHistory(actor, setId, { runId, limit: 1, query })
+  await using query = await beginTransaction({ isolationLevel: "repeatable read" })
+  const { scope, page } = await readEvalHistory(actor, setId, { runId, limit: 1, query })
+  const [run] = page.results
   assert(run, 404, 'Eval run unavailable')
   const hasArm = !promptId || run.arms.some(arm => arm.prompt_version_id === promptId)
   assert(hasArm, 404, 'Unknown eval arm')
@@ -134,6 +130,12 @@ function computeRunThresholdCurve(
   promptId: string,
   candidateId?: string,
 ) {
+  const incomplete = incompleteThresholdSample(
+    run.planned_cases.length,
+    rows,
+    scope.precision_floor,
+  )
+  if (incomplete) return incomplete
   const effectiveBounds = run.arms.find(a => a.prompt_version_id === promptId)?.effective_bounds
   const boundCandidateIds = new Set<string>()
   for (const row of rows) {
@@ -164,13 +166,7 @@ function computeRunThresholdCurve(
       ? evalStoryChoiceThresholds(promptId, cases, scopedRows, scope.precision_floor)
       : evalThresholds(promptId, cases, scopedRows, scope.precision_floor)
   return suppressSuggestion
-    ? {
-        lower: curve.lower,
-        upper: curve.upper,
-        precisionFloor: curve.precisionFloor,
-        suggestion: null,
-        reason: 'candidate_required' as const,
-      }
+    ? { ...curve, suggestion: null, reason: 'candidate_required' as const }
     : curve
 }
 
@@ -194,7 +190,8 @@ export async function resolveApplicableEvalRunThreshold(
 ) {
   const { scope, run, rows } = await observations(actor, setId, runId, promptId)
   assertGlobalAdminEvalSet(scope)
-  const { suggestion } = computeRunThresholdCurve(scope, run, rows, promptId, candidateId)
+  const { suggestion, reason } = computeRunThresholdCurve(scope, run, rows, promptId, candidateId)
+  assert(reason !== 'incomplete_sample', 409, 'Incomplete eval sample')
   assert(suggestion, 409, 'No suggested threshold')
   return { classifierId: scope.classifier_id, suggestion }
 }

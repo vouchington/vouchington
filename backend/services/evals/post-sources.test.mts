@@ -74,8 +74,8 @@ describe('eval post sources', () => {
     )
   })
 
-  it('marks a comment removed by moderation', async () => {
-    const { admin, postId, capture } = await suite()
+  it('redacts a moderated comment before repair', async () => {
+    const { admin, evalSetId, postId, capture } = await suite()
     await createSystemUser(MODERATION_SYSTEM_USERNAME)
     const id = await insertTestPost({
       createdById: admin.id,
@@ -88,13 +88,16 @@ describe('eval post sources', () => {
     })
     const caseId = await capture(id)
     await removeCommentAsAgent(id)
+    expect((await listEvalCases(admin.id, evalSetId)).results).toMatchObject([
+      { input_snapshot: { title: '[source deleted]', body: '[source deleted]' } },
+    ])
     expect((await readStoredEvalCase(caseId))?.fixture).toMatchObject({
-      source_deleted_at: expect.any(String),
+      source_deleted_at: null,
     })
   })
 
-  it('marks a withdrawn topic recommendation', async () => {
-    const { capture } = await suite()
+  it('leaves a withdrawn recommendation for bounded repair', async () => {
+    const { admin, evalSetId, capture } = await suite()
     const user = await createTestUser()
     const suffix = crypto.randomUUID()
     const post = await createTestTopicRecommendation(
@@ -109,17 +112,20 @@ describe('eval post sources', () => {
     )
     const caseId = await capture(post.id)
     await deletePendingRecommendation(user, post)
+    expect((await listEvalCases(admin.id, evalSetId)).results).toMatchObject([
+      { input_snapshot: { title: '[source deleted]', body: '[source deleted]' } },
+    ])
     expect((await readStoredEvalCase(caseId))?.fixture).toMatchObject({
-      source_deleted_at: expect.any(String),
+      source_deleted_at: null,
     })
   })
 
-  it('marks a post deleted outside the normal deletion service', async () => {
+  it('redacts a post deleted outside the normal service before repair', async () => {
     const { admin, evalSetId, postId, capture } = await suite()
     const caseId = await capture(postId)
     await deleteTestPost(postId)
     expect((await readStoredEvalCase(caseId))?.fixture).toMatchObject({
-      source_deleted_at: expect.any(String),
+      source_deleted_at: null,
     })
     expect((await listEvalCases(admin.id, evalSetId)).results).toMatchObject([
       {

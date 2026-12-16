@@ -11,7 +11,7 @@ Two independent background jobs use separate ordering keys. Each handles at most
 `evals.expiry_batch_size` cases per delivery (default 100, maximum 1000).
 
 - Hourly, `evals-repair-sources` checks one descending page of unmarked source references.
-  It copies the original deletion time for captures that missed a trigger. The same SQL statement
+  It copies deletion times from posts and RSS items. The same SQL statement
   saves the last scanned ID in `eval_case_repair_cursors`. A short or empty page clears the
   boundary so the next run starts at the newest case.
 - Daily, `evals-expire-cases` removes the oldest cases whose sources were deleted at least
@@ -23,6 +23,11 @@ Two independent background jobs use separate ordering keys. Each handles at most
 | Repair commits and the boundary case expires | The next tick uses the stored ID even after the case is gone.                                    | [Late captures on successive pages](../../services/evals/migration.test.mts) |
 | Repair still has work                        | The expiry lane prunes independently.                                                            | [Independent deliveries](./__tests__/evals.test.mts)                         |
 | Prune delivery repeats after commit          | Another bounded batch can be removed. Each case must meet the cutoff.                            | [Successive batches](../../services/evals/migration.test.mts)                |
+
+Reader joins enforce redaction and the replay cutoff even before repair. Before deleting
+a post or RSS item physically, call `detachEvalSourcesForPurge` in the purge transaction.
+It detaches cases in bounded statements while the deletion time remains readable.
+The foreign keys prevent a purge from silently losing the timestamp.
 
 The `evals-reconcile` schedule and the operator trigger use the same dispatcher. Each tick
 admits a page of due requests, oldest due time first. The dispatcher checks the shared

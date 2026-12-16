@@ -88,8 +88,8 @@ CREATE TABLE eval_cases (
     AND jsonb_typeof(input_snapshot->'title') = 'string' AND jsonb_typeof(input_snapshot->'body') = 'string'
   ),
   CONSTRAINT chk_eval_cases__candidates CHECK (jsonb_typeof(candidate_snapshot) = 'array'),
-  CONSTRAINT fk_eval_cases__post FOREIGN KEY (source_post_id) REFERENCES posts (id) ON DELETE SET NULL,
-  CONSTRAINT fk_eval_cases__item FOREIGN KEY (source_rss_feed_item_id) REFERENCES rss_feed_items (id) ON DELETE SET NULL,
+  CONSTRAINT fk_eval_cases__post FOREIGN KEY (source_post_id) REFERENCES posts (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_eval_cases__item FOREIGN KEY (source_rss_feed_item_id) REFERENCES rss_feed_items (id) ON DELETE RESTRICT,
   CONSTRAINT fk_eval_cases__added_by FOREIGN KEY (added_by_id) REFERENCES users (id) ON DELETE SET NULL
 );
 CREATE INDEX idx_eval_cases__unmarked ON eval_cases (id)
@@ -106,7 +106,7 @@ COMMENT ON COLUMN eval_cases.eval_set_id IS 'Suite owning this case and its expe
 COMMENT ON COLUMN eval_cases.input_snapshot IS 'Title, body and RSS media type, feed title and publication time, or post image captions, experience bonus requirements and outcome text, without author metadata. Retained after source deletion for runner-only use for up to 90 days or until earlier set removal.';
 COMMENT ON COLUMN eval_cases.source_post_id IS 'Optional source post, cleared on physical removal.';
 COMMENT ON COLUMN eval_cases.source_rss_feed_item_id IS 'Optional source feed item, cleared on physical removal.';
-COMMENT ON COLUMN eval_cases.source_deleted_at IS 'Time the source text became hidden from displays and exports.';
+COMMENT ON COLUMN eval_cases.source_deleted_at IS 'Original source deletion time copied by hourly repair or by the purge transaction before detaching. Readers also check the live source until repair.';
 COMMENT ON COLUMN eval_cases.source_visibility IS 'Frozen audience for community isolation and bring-your-own-key eligibility.';
 COMMENT ON COLUMN eval_cases.expected_labels IS 'Expected classifier labels, including an empty set for a negative case.';
 COMMENT ON COLUMN eval_cases.priority IS 'Weight and pass target used by the suite grader.';
@@ -123,41 +123,8 @@ COMMENT ON COLUMN eval_cases.calibration_rank IS 'One-based retrieval position o
 COMMENT ON COLUMN eval_cases.calibration_is_match_hint IS 'Pair evidence suggests a match (true) or mismatch (false). NULL means no evidence. Never a human verdict.';
 COMMENT ON COLUMN eval_cases.candidate_snapshot IS 'Ordered story choices at capture time, independent of later retrieval.';
 
--- A physical purge can also detach an item that never went through post soft deletion.
-CREATE FUNCTION fn_update_eval_case_detached_source() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  NEW.source_deleted_at := COALESCE(OLD.source_deleted_at, CURRENT_TIMESTAMP);
-  RETURN NEW;
-END $$;
-COMMENT ON FUNCTION fn_update_eval_case_detached_source IS 'Keep the first redaction timestamp when a source foreign key is cleared.';
-CREATE TRIGGER trigger_eval_cases_detached_source
-  BEFORE UPDATE OF source_post_id, source_rss_feed_item_id ON eval_cases
-  FOR EACH ROW WHEN (
-    (OLD.source_post_id IS NOT NULL AND NEW.source_post_id IS NULL)
-    OR (OLD.source_rss_feed_item_id IS NOT NULL AND NEW.source_rss_feed_item_id IS NULL)
-  ) EXECUTE FUNCTION fn_update_eval_case_detached_source();
-
 COMMENT ON COLUMN eval_sets.archived_at IS 'Removed from management and new admissions. Retain immutable run history.';
 COMMENT ON COLUMN eval_cases.archived_at IS 'Excluded from new runs. Frozen observations still reference this case.';
-
-CREATE FUNCTION fn_project_eval_source_deletion() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  IF TG_ARGV[0] = 'post' THEN
-    UPDATE eval_cases SET source_deleted_at = NEW.deleted_at
-    WHERE source_post_id = NEW.id AND source_deleted_at IS NULL;
-  ELSE
-    UPDATE eval_cases SET source_deleted_at = NEW.deleted_at
-    WHERE source_rss_feed_item_id = NEW.id AND source_deleted_at IS NULL;
-  END IF;
-  RETURN NULL;
-END $$;
-COMMENT ON FUNCTION fn_project_eval_source_deletion IS 'Start redaction and retention on first soft deletion, before physical purge.';
-CREATE TRIGGER trigger_mark_eval_post_deleted AFTER UPDATE OF deleted_at ON posts
-  FOR EACH ROW WHEN (OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL)
-  EXECUTE FUNCTION fn_project_eval_source_deletion('post');
-CREATE TRIGGER trigger_mark_eval_item_deleted AFTER UPDATE OF deleted_at ON rss_feed_items
-  FOR EACH ROW WHEN (OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL)
-  EXECUTE FUNCTION fn_project_eval_source_deletion('rss');
 
 CREATE TABLE eval_case_repair_cursors (
   is_singleton boolean DEFAULT true CONSTRAINT pk_eval_case_repair_cursors PRIMARY KEY

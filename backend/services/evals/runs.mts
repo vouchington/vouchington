@@ -86,7 +86,7 @@ export async function recordEvalRun(
          SELECT arms.id, plan.case_position, grade.attempt_number, grade.passed
          FROM jsonb_to_recordset($5) AS grade(prompt_version_id uuid, eval_case_id uuid, attempt_number integer, passed boolean)
          JOIN arms USING (prompt_version_id)
-         JOIN plan ON plan.id = grade.eval_case_id WHERE grade.passed IS NOT NULL
+         JOIN plan ON plan.id = grade.eval_case_id
        )
        INSERT INTO eval_attempts (eval_run_arm_id, eval_set_id, eval_case_id, attempt_number, expected_label_count,
          raw_output, candidate_scores, has_passed, grader_detail, cost_microunits, error_kind)

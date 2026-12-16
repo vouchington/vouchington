@@ -1,3 +1,4 @@
+import { detachEvalSourcesForPurge } from '../../services/evals/deletion.mts'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
@@ -34,6 +35,7 @@ export async function updateTestUrlRankingItems(items: RankedItem[]): Promise<vo
 
 export async function deleteTestUrlRankingItems(ids: string[]): Promise<void> {
   await using transaction = await beginTransaction()
+  await detachEvalSourcesForPurge(transaction, 'rss', ids)
   await transaction(sql`/* deleteTestUrlRankingItems:items */
     DELETE FROM rss_feed_items WHERE id = ANY(${ids}::uuid[])`)
   await transaction(sql`/* deleteTestUrlRankingItems:guids */

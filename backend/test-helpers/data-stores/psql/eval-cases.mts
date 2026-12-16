@@ -72,7 +72,7 @@ export async function removeEvalCaseFixture(id: string) {
 export async function ageDeletedEvalCase(query: TransactionQuery, id: string, days: number) {
   await query(
     `/* ageDeletedEvalCase */ UPDATE eval_cases SET source_deleted_at = CURRENT_TIMESTAMP - make_interval(days => $2)
-     WHERE id = $1 AND source_deleted_at IS NOT NULL`,
+     WHERE id = $1 AND source_visibility <> 'custom'`,
     [id, days],
   )
 }
@@ -89,7 +89,7 @@ export async function deletePostBeforeEvalCapture(postId: string, query: QueryEx
 }
 
 // Reproduce the commit order when the capture read a live source before deletion,
-// but inserted its frozen case after the deletion trigger finished.
+// but inserted its frozen case after soft deletion committed.
 export async function insertLateEvalCase(query: TransactionQuery, setId: string, postId: string) {
   const deletedAt = await deletePostBeforeEvalCapture(postId, query)
   const { rows: captures } = await query<{ id: string }>(
@@ -106,4 +106,18 @@ export async function insertLateEvalCase(query: TransactionQuery, setId: string,
     SET cursor_case_id = uuidv7(INTERVAL '-48 years') WHERE is_singleton`)
   const [first, second, newer] = captures.map(row => row.id).toSorted()
   return { id: second!, older: first!, newer: newer!, deletedAt }
+}
+
+export async function softDeleteEvalSources(post: string, item: string) {
+  const { rows } = await write<{ deleted_at: Date }>(
+    `/* softDeleteEvalSources */
+     WITH deleted AS (
+       UPDATE posts SET deleted_at = CURRENT_TIMESTAMP - INTERVAL '30 days'
+       WHERE id = $1 RETURNING deleted_at
+     )
+     UPDATE rss_feed_items SET deleted_at = deleted.deleted_at FROM deleted
+     WHERE id = $2 RETURNING rss_feed_items.deleted_at`,
+    [post, item],
+  )
+  return rows[0]!.deleted_at
 }

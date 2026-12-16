@@ -1,3 +1,4 @@
+import { detachEvalSourcesForPurge } from '../../services/evals/deletion.mts'
 import { beginTransaction, read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { recordPostPublicationChanges } from '../../services/post-publication/capture-posts.mts'
@@ -35,6 +36,7 @@ export async function hardDeleteTestPosts(postIds: readonly string[]): Promise<v
   )
   for (let start = 0; start < postIds.length; start += HARD_DELETE_POST_BATCH_SIZE) {
     const batch = postIds.slice(start, start + HARD_DELETE_POST_BATCH_SIZE)
+    await detachEvalSourcesForPurge(transaction, 'post', batch)
     await transaction(sql`/* hardDeleteTestPosts */
       DELETE FROM posts
       WHERE id = ANY(${batch})

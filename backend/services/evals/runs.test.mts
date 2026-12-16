@@ -1,4 +1,5 @@
-import { evalRunDetail } from './results.mts'
+import { loadRunThresholdChart } from './threshold-charts.mts'
+import { evalRunThresholds, resolveApplicableEvalRunThreshold, evalRunDetail } from './results.mts'
 import { expireEvalCases } from './deletion.mts'
 import { addEvalCase } from './cases.mts'
 import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
@@ -116,16 +117,24 @@ describe('eval run history', () => {
       const before = await evalRunDetail(id, evalSetId, runId)
       await withEvalCaseTransaction(async query => {
         await ageDeletedEvalCase(query, caseId, 89)
-        await expireEvalCases(query)
+        await expireEvalCases(query, evalSetId)
         expect(await retainedEvalAttempts(caseId, query)).toBe(1)
         await ageDeletedEvalCase(query, caseId, 90)
-        await expireEvalCases(query)
+        await expireEvalCases(query, evalSetId)
         await query.commit()
       })
       expect(await readStoredEvalCase(caseId)).toBeUndefined()
       expect(await retainedEvalAttempts(caseId)).toBe(0)
       const after = await evalRunDetail(id, evalSetId, runId)
       expect(after.score).toEqual(before.score)
+      const unavailable = { reason: 'incomplete_sample', suggestion: null, lower: [], upper: [] }
+      expect(await evalRunThresholds(id, evalSetId, runId, promptVersionId)).toMatchObject(
+        unavailable,
+      )
+      expect(await loadRunThresholdChart(id, input)).toMatchObject(unavailable)
+      await expect(
+        resolveApplicableEvalRunThreshold(id, evalSetId, runId, promptVersionId, live),
+      ).rejects.toThrow('Incomplete eval sample')
       expect(after.labels[live]).toBe('Live')
       expect(after.labels[caseId]).toBe('[source deleted]')
     },

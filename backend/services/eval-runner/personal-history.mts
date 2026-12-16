@@ -30,10 +30,10 @@ export async function recentPersonalRuns(currentUserId: string, communityId: str
    counts.passed, counts.failed, counts.errors
  FROM recent r JOIN eval_sets s ON s.id=r.eval_set_id JOIN classifiers cl ON cl.id=s.classifier_id LEFT JOIN eval_run_arms arm ON arm.eval_run_id=r.id
  CROSS JOIN LATERAL (
-   SELECT (count(*) FILTER (WHERE a.has_passed AND a.error_kind IS NULL))::int AS passed,
-     (count(*) FILTER (WHERE NOT a.has_passed AND a.error_kind IS NULL))::int AS failed,
-     count(a.error_kind)::int AS errors
-   FROM eval_attempts a WHERE a.eval_run_arm_id=arm.id
+   SELECT (count(*) FILTER (WHERE a.has_passed))::int AS passed,
+     (count(*) FILTER (WHERE NOT a.has_passed))::int AS failed,
+     (count(*) FILTER (WHERE a.has_passed IS NULL))::int AS errors
+   FROM eval_run_arm_verdicts a WHERE a.eval_run_arm_id=arm.id
  ) counts
  ORDER BY r.id DESC LIMIT 10`,
     [currentUserId, communityId],
