@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect, onTestFinished } from 'vitest'
-import { beginTransaction } from '@voucha/test-helpers'
+import { beginTransaction, getTestPostgresBackendProcessId } from '@voucha/test-helpers'
+import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
 import {
   createPromptRace,
   promptHistory,
@@ -22,41 +23,42 @@ describe('agent prompt publication', () => {
     const before = await getActiveAgentPrompt(slug)
     const scope = await createPromptRace(before.promptVersionId)
     await using first = await beginTransaction()
-    await using second = await beginTransaction()
-    expect(first.client).not.toBe(second.client)
     await scope(first)
-    await scope(second)
-
-    async function publish(query: typeof first, prompt: string) {
-      try {
-        const result = await publishAgentPrompt(
-          {
-            slug,
-            expectedId: before.promptVersionId,
-            prompt,
-            modelClass: 'openai/luna',
-            modelVersion: '6',
-          },
-          query,
-        )
-        await query.commit()
-        return { id: result.promptVersionId, prompt }
-      } catch (err) {
-        await query.rollback()
-        throw err
-      }
+    const input = {
+      slug,
+      expectedId: before.promptVersionId,
+      prompt: 'First',
+      modelClass: 'openai/luna',
+      modelVersion: '6',
+    } as const
+    const winner = await publishAgentPrompt(input, first)
+    async function compete() {
+      await using second = await beginTransaction()
+      await scope(second)
+      return await publishAgentPrompt({ ...input, prompt: 'Second' }, second)
     }
-    const results = await Promise.allSettled([publish(first, 'First'), publish(second, 'Second')])
-    const winners = results.filter(result => result.status === 'fulfilled')
-    expect(winners).toHaveLength(1)
-    expect(results.filter(result => result.status === 'rejected')).toMatchObject([
-      { reason: { status: 409 } },
-    ])
+    await withTestOwnedPostgresWait(
+      {
+        holderProcessId: await getTestPostgresBackendProcessId(first),
+        pool: 'write',
+        lock: { kind: 'transaction' },
+        queryMarker: '/* publishAgentPrompt */',
+        releaseHolder: () => first[Symbol.asyncDispose](),
+      },
+      async waitForLock => {
+        const pending = Promise.allSettled([compete()])
+        await waitForLock(pending)
+        await first.commit()
+        expect(await pending).toMatchObject([{ status: 'rejected', reason: { status: 409 } }])
+      },
+    )
     await using check = await beginTransaction()
     await scope(check)
     const history = await promptHistory(check, before.classifierId)
     expect(history).toHaveLength(2)
-    expect(history.filter(row => row.active)).toMatchObject(winners.map(result => result.value))
+    expect(history.filter(row => row.active)).toMatchObject([
+      { id: winner.promptVersionId, prompt: input.prompt },
+    ])
   })
 
   it.each(['story-post', 'autotagger-agent'] as const)(
