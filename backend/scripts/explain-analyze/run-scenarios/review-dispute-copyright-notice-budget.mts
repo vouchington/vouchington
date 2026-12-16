@@ -18,39 +18,47 @@ import {
 const TARGET_RELATION = 'copyright_notice_targets'
 const ASSESSMENT_LINKS = 'copyright_notice_legal_hold_assessment_targets'
 const LARGE_COHORT = 1_000
-const TARGET_SCENARIO = 'review-dispute-copyright-notice-budget'
+const expiryId = getMinUuidv7ForDate(DISPUTE_EXPIRY)
 const PLACEMENT_SCENARIO = 'review-dispute-copyright-placement-budget'
 const ASSESSMENT_SCENARIO = 'review-dispute-copyright-assessment-budget'
 const SHARED_ASSESSMENT_SCENARIO = 'review-dispute-copyright-shared-assessment-budget'
 
 export async function captureDisputeCopyrightNoticeBudget(topicId: string): Promise<void> {
-  await captureTargetBudget(topicId)
+  await captureTargetBudget(topicId, 'review-dispute-copyright-notice-budget', 1, LARGE_COHORT)
+  await captureTargetBudget(topicId, 'review-dispute-copyright-many-notices', 100, 10)
   await capturePlacementBudget(topicId)
   await captureAssessmentBudget(topicId)
   await captureSharedAssessmentBudget(topicId)
 }
 
-async function captureTargetBudget(topicId: string): Promise<void> {
+async function captureTargetBudget(
+  topicId: string,
+  scenario: string,
+  notices: number,
+  revisions: number,
+): Promise<void> {
   await using query = await beginTransaction()
   const { ids } = await seedDisputeCopyrightCoverage(query, topicId, {
     placements: 1,
-    targets: LARGE_COHORT,
+    targets: revisions,
+    notices,
     history: 1,
   })
   const budget = 1
   await query('/* analyzeDisputeNoticeBudgetTargets */ ANALYZE copyright_notice_targets')
-  registerScenarioContract(TARGET_SCENARIO, {
-    seededRows: { [TARGET_RELATION]: LARGE_COHORT },
+  registerScenarioContract(scenario, {
+    seededRows: { [TARGET_RELATION]: notices * revisions },
     expectations: [
       { kind: 'usesIndexes', indexes: ['idx_copyright_notice_targets__post'] },
       { kind: 'maxProcessedRows', relation: TARGET_RELATION, max: budget + 1 },
     ],
   })
-  await captureCoverage(query, TARGET_SCENARIO, async () => {
+  await captureCoverage(query, scenario, async () => {
     const rows = await readCoverage(query, ids, budget)
     assert.equal(rows.length, 1)
-    assert.equal(rows[0]?.overflow, false)
-    assert.equal(rows[0]?.notice_ids.length, 1)
+    assert.equal(rows[0]?.overflow, notices > budget)
+    assert.equal(rows[0]?.used_full_budget, true)
+    assert.equal(new Set(rows[0]?.notice_ids).size, Math.min(notices, budget + 1))
   })
 }
 
@@ -118,7 +126,7 @@ async function captureAssessmentBudget(topicId: string): Promise<void> {
       const result = await deleteCoveredReviewDisputeChanges(
         query,
         ids,
-        getMinUuidv7ForDate(DISPUTE_EXPIRY),
+        expiryId,
         DISPUTE_SWEEP_TIME,
         budget,
         [target.copyright_notice_id],
@@ -158,7 +166,7 @@ async function captureSharedAssessmentBudget(topicId: string): Promise<void> {
         const result = await deleteCoveredReviewDisputeChanges(
           query,
           ids,
-          getMinUuidv7ForDate(DISPUTE_EXPIRY),
+          expiryId,
           DISPUTE_SWEEP_TIME,
           3,
           [target.copyright_notice_id],
@@ -176,13 +184,7 @@ async function captureSharedAssessmentBudget(topicId: string): Promise<void> {
 }
 
 function readCoverage(query: TransactionQuery, ids: string[], budget: number) {
-  return listReviewDisputeCopyrightNotices(
-    query,
-    ids,
-    getMinUuidv7ForDate(DISPUTE_EXPIRY),
-    DISPUTE_SWEEP_TIME,
-    budget,
-  )
+  return listReviewDisputeCopyrightNotices(query, ids, expiryId, DISPUTE_SWEEP_TIME, budget)
 }
 
 async function captureCoverage(
