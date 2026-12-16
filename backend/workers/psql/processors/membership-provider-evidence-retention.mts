@@ -10,7 +10,9 @@ type EvidenceRetentionJob = Extract<
   }
 >
 
-export async function processMembershipProviderEvidenceRetention(job: EvidenceRetentionJob) {
+export async function processMembershipProviderEvidenceRetention(
+  job: Pick<EvidenceRetentionJob, 'name' | 'data' | 'updateData' | 'moveToDelayed'>,
+) {
   await dataRetentionConfig.waitForInitialization()
   const now = job.data.now ?? new Date().toISOString()
   const { after } = job.data
