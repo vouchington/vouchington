@@ -1,6 +1,6 @@
 'use client'
 import onError from '@/lib/on-error'
-import { useEffect, useState, useRef } from 'react'
+import { useLayoutEffect, useState, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   fields,
@@ -45,7 +45,7 @@ export function EmbeddingCalibration() {
       setPending(false)
     }
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!pair || pending) return
     function key(event: KeyboardEvent) {
       if (
