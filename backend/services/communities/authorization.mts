@@ -89,11 +89,13 @@ export function currentUserCanViewCommunity(
   currentUser: PrivateUser | null,
   community: Community,
   membership?: CommunityMember | null,
+  hasActiveBan = false,
 ): boolean {
   if (community.visibility === 'public') return true
   if (!currentUser) return false
   if (currentUser.roles.includes('administrator')) return true
-  return !!membership && !membership.removed_at
+  // Private access ends as soon as the ban commits, even before membership cleanup runs.
+  return !hasActiveBan && !!membership && !membership.removed_at
 }
 
 /** Questions also serve prospective applicants accepted by createApplication. */

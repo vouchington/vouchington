@@ -21,7 +21,10 @@ export async function recordCommunityBanReconciliation(
 export async function processCommunityBanReconciliation(id?: string): Promise<boolean> {
   const workId = id
     ? sql`${id}`
-    : sql`(SELECT id FROM community_ban_reconciliations ORDER BY id LIMIT 1)`
+    : sql`(
+      -- cross-partition: recovery must find the oldest pending event across all ID ranges
+      SELECT id FROM community_ban_reconciliations ORDER BY id LIMIT 1
+    )`
   const {
     rows: [result],
   } = await writeCommunityMembershipMutation<{

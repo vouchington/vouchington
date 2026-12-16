@@ -3,7 +3,10 @@ CREATE TABLE IF NOT EXISTS community_ban_reconciliations (
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
   community_id UUID NOT NULL REFERENCES communities ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES users ON DELETE CASCADE
-);
+) PARTITION BY RANGE (id);
+
+CREATE TABLE IF NOT EXISTS community_ban_reconciliations_default
+  PARTITION OF community_ban_reconciliations DEFAULT;
 
 CREATE INDEX IF NOT EXISTS idx_community_ban_reconciliations__community_id
   ON community_ban_reconciliations (community_id);

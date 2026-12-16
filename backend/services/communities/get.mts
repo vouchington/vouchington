@@ -28,10 +28,13 @@ export async function loadCommunityForViewer(
   const loaded = await loadCommunityWithViewer(idOrSlug, currentUser?.id ?? null, options, {
     includeActiveBan: !currentUser?.roles.includes('administrator'),
   })
-  // Private access ends as soon as the ban commits, even before membership cleanup runs.
   assert(
-    (loaded.community.visibility === 'public' || !loaded.hasActiveBan) &&
-      currentUserCanViewCommunity(currentUser, loaded.community, loaded.membership),
+    currentUserCanViewCommunity(
+      currentUser,
+      loaded.community,
+      loaded.membership,
+      loaded.hasActiveBan,
+    ),
     404,
     'Community not found',
   )
@@ -49,9 +52,7 @@ export async function loadCommunityForViewerOrApplicant(
     includeActiveBan: !currentUser?.roles.includes('administrator'),
   })
   const { community, membership, hasPendingApplication, hasActiveBan } = loaded
-  const canView =
-    (community.visibility === 'public' || !hasActiveBan) &&
-    currentUserCanViewCommunity(currentUser, community, membership)
+  const canView = currentUserCanViewCommunity(currentUser, community, membership, hasActiveBan)
   const isApplicant = !canView && community.visibility === 'private' && hasPendingApplication
   assert(canView || isApplicant, 404, 'Community not found')
   return { ...loaded, membership: canView ? membership : null, hasPendingApplication: isApplicant }

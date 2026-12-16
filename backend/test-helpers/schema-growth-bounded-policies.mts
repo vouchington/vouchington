@@ -54,10 +54,6 @@ export const EXPLICIT_BOUNDED_TABLES = new Map<string, string>([
   ],
   ['migrations', 'The migration ledger has exactly one row per checked-in migration.'],
   [
-    'community_ban_reconciliations',
-    'The dedicated worker consumes pending reconciliation events one at a time. Acknowledgement deletes each event with its repair, so completed events do not accumulate.',
-  ],
-  [
     'post_admission_claims',
     'One short-lived lease per in-flight admission reservation; release deletes the lease and reservation deletion cascades to it, bounding cardinality to concurrent admission work.',
   ],
