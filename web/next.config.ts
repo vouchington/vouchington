@@ -134,7 +134,8 @@ const nextConfig: NextConfig = {
 }
 
 const sentryRelease = process.env.SENTRY_RELEASE
-if (process.env.SENTRY_SOURCE_MAP_UPLOAD === '1' && !/^[0-9a-f]{40}$/u.test(sentryRelease ?? '')) {
+const uploadSourceMaps = process.env.SENTRY_SOURCE_MAP_UPLOAD === '1'
+if (uploadSourceMaps && !/^[0-9a-f]{40}$/u.test(sentryRelease ?? '')) {
   throw new Error('SENTRY_RELEASE must be an immutable 40-character Git SHA')
 }
 
@@ -155,6 +156,6 @@ export default withBuildMembershipBenefitCatalog(
           },
         }
       : undefined,
-    sourcemaps: { disable: process.env.SENTRY_SOURCE_MAP_UPLOAD !== '1' },
+    sourcemaps: { upload: uploadSourceMaps, injectDebugIds: uploadSourceMaps },
   }),
 )
