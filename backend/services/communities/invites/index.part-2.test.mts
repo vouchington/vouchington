@@ -7,6 +7,8 @@ import {
   getTestCommunityInviteStorage,
 } from '@voucha/test-helpers'
 import { interceptPostgresTransactionQueriesForTest } from '@voucha/test-helpers/injected-transaction-queries'
+import { runBehindTestCommunityAdmission } from '@voucha/test-helpers/community-admission-claim'
+import { createUniqueTestEmail } from '@voucha/test-helpers/data'
 import { hashCommunityInviteCode } from './code.mts'
 import { searchInvites } from './get.mts'
 import { createInvite } from './create.mts'
@@ -24,6 +26,25 @@ describe('index', () => {
     owner = await createTestUser()
     community = await insertTestCommunity({ createdById: owner.id })
     await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+  })
+
+  it('keeps an invite pending when membership was committed before redemption', async () => {
+    const invitee = await createTestUser()
+    const invite = await insertTestCommunityInvite({
+      communityId: community.id,
+      invitedById: owner.id,
+      invitedEmail: createUniqueTestEmail('unlinked-community-invite'),
+    })
+
+    await expect(
+      runBehindTestCommunityAdmission(community.id, invitee.id, () =>
+        redeemInviteCode(invitee.id, invite.code),
+      ),
+    ).rejects.toMatchObject({ status: 409, message: 'You are already a member of this community' })
+    expect(await getTestCommunityInviteStorage(invite.id)).toMatchObject({
+      accepted_at: null,
+      revoked_at: null,
+    })
   })
 
   it('reinviting an email rotates the sole pending invite code', async () => {
