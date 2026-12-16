@@ -1,3 +1,8 @@
+import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
+import { removeEvalSet } from '../../test-helpers/data-stores/psql/eval-runs.mts'
+import { afterPostgresTransactionQueryForTest } from '../../test-helpers/injected-postgres-transactions.mts'
+import { deleteRetiredEvalRunPage, startEvalRunRetirement } from './retention.mts'
+import { loadRunThresholdChart } from './threshold-charts.mts'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -155,4 +160,44 @@ describe('eval run results threshold curves', () => {
       message: 'Threshold unavailable for this candidate and prompt',
     })
   })
+})
+
+describe('eval retirement snapshots', () => {
+  it.each(['listEvalRuns', 'evalRunThresholdArm'])(
+    'keeps the complete curve after retirement following %s',
+    async marker => {
+      const { id, evalSetId, promptVersionId, run, attempt } = await comparison()
+      onTestFinished(async () => {
+        await removeEvalSet(evalSetId)
+      })
+      run.arms[0]!.is_production_equivalent = true
+      const runId = await recordEvalRun(id, run, [attempt])
+      await recordEvalRun(id, run, [attempt])
+      onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { runs_per_set: 1 }))
+      const read =
+        marker === 'listEvalRuns'
+          ? () => evalRunThresholds(id, evalSetId, runId, promptVersionId)
+          : () => loadRunThresholdChart(id, { evalSetId, runId, promptVersionId })
+      const complete = await read()
+      expect(complete.upper).toContainEqual(
+        expect.objectContaining({ threshold: 0.7199, correct: 1 }),
+      )
+      const restore = afterPostgresTransactionQueryForTest(
+        marker,
+        values => values.includes(runId),
+        async () => {
+          expect(await startEvalRunRetirement(evalSetId)).toBe(runId)
+          // One page each for the attempt, arm, label and run.
+          for (let page = 0; page < 3; page++) await deleteRetiredEvalRunPage(runId)
+          expect((await deleteRetiredEvalRunPage(runId)).runs).toBe(1)
+        },
+      )
+      try {
+        expect(await read()).toEqual(complete)
+      } finally {
+        restore()
+      }
+      await expect(read()).rejects.toMatchObject({ status: 404 })
+    },
+  )
 })
