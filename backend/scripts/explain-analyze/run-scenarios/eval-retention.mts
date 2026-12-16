@@ -130,6 +130,6 @@ async function captureRetirementLabels(
         runs: 0,
       }),
     undefined,
-    'deleteDrainedEvalRunRows',
+    'deleteRetiredEvalLabels',
   )
 }

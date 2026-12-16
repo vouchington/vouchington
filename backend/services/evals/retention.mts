@@ -89,24 +89,32 @@ export async function deleteRetiredEvalRunPage(runId: string) {
   if (attempts) return { attempts, labels: 0, arms: 0, runs: 0 }
 
   // Match the label key and probe the page's heap locations to keep the delete scan bounded.
-  const { rows } = await write<{ labels: number; arms: number; runs: number }>(
+  const { rowCount: labels } = await write(
+    `/* deleteRetiredEvalLabels */
+     WITH retired AS MATERIALIZED (
+       SELECT id FROM eval_runs WHERE id = $1 AND retirement_started_at IS NOT NULL
+     ), label_page AS MATERIALIZED (
+       SELECT ctid AS row_id, eval_run_id, eval_case_id, position FROM eval_run_case_labels
+       WHERE eval_run_id = $1 AND EXISTS (SELECT 1 FROM retired)
+         AND NOT EXISTS (SELECT 1 FROM eval_run_arms WHERE eval_run_id = $1 LIMIT 1)
+       ORDER BY eval_case_id, position LIMIT $2
+     )
+     DELETE FROM eval_run_case_labels labels USING label_page
+     WHERE labels.eval_run_id = label_page.eval_run_id AND labels.eval_case_id = label_page.eval_case_id
+       AND labels.position = label_page.position
+       AND labels.ctid = ANY (ARRAY(SELECT row_id FROM label_page))
+     RETURNING labels.position`,
+    [runId, limit],
+  )
+  if (labels) return { attempts: 0, labels, arms: 0, runs: 0 }
+
+  const { rows } = await write<{ arms: number; runs: number }>(
     `/* deleteDrainedEvalRunRows */
      WITH retired AS MATERIALIZED (
        SELECT id FROM eval_runs WHERE id = $1 AND retirement_started_at IS NOT NULL
      ), arm AS MATERIALIZED (
        SELECT id FROM eval_run_arms WHERE eval_run_id = (SELECT id FROM retired)
        ORDER BY prompt_version_id LIMIT 1
-     ), label_page AS MATERIALIZED (
-       SELECT ctid AS row_id, eval_run_id, eval_case_id, position FROM eval_run_case_labels
-       WHERE eval_run_id = $1 AND EXISTS (SELECT 1 FROM retired)
-         AND NOT EXISTS (SELECT 1 FROM arm)
-       ORDER BY eval_case_id, position LIMIT $2
-     ), removed_labels AS (
-       DELETE FROM eval_run_case_labels labels USING label_page
-       WHERE labels.eval_run_id = label_page.eval_run_id AND labels.eval_case_id = label_page.eval_case_id
-         AND labels.position = label_page.position
-         AND labels.ctid = ANY (ARRAY(SELECT row_id FROM label_page))
-       RETURNING labels.position
      ), removed_arm AS (
        DELETE FROM eval_run_arms
        WHERE id = (SELECT id FROM arm) AND NOT EXISTS (
@@ -115,12 +123,13 @@ export async function deleteRetiredEvalRunPage(runId: string) {
      ), removed_run AS (
        DELETE FROM eval_runs
        WHERE id = (SELECT id FROM retired) AND NOT EXISTS (SELECT 1 FROM arm)
-         AND NOT EXISTS (SELECT 1 FROM label_page) RETURNING id
+         AND NOT EXISTS (
+           SELECT 1 FROM eval_run_case_labels WHERE eval_run_id = $1 LIMIT 1
+         ) RETURNING id
      )
-     SELECT (SELECT count(*)::int FROM removed_labels) AS labels,
-       (SELECT count(*)::int FROM removed_arm) AS arms,
+     SELECT (SELECT count(*)::int FROM removed_arm) AS arms,
        (SELECT count(*)::int FROM removed_run) AS runs`,
-    [runId, limit],
+    [runId],
   )
-  return { attempts: 0, ...rows[0]! }
+  return { attempts: 0, labels: 0, ...rows[0]! }
 }
