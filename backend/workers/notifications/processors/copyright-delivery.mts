@@ -45,9 +45,9 @@ export async function processReconcileCopyrightDeliveryIntents(
     email: enqueueBulkSendCopyrightNoticeEmails,
   }
   const channels = Object.keys(enqueueByChannel) as CopyrightDeliveryChannel[]
-  const pending = [...(data.pending ?? channels)]
+  let pending = data.pending ?? channels
   while (remainingPages > 0 && pending.length > 0) {
-    const channel = pending.shift()! as CopyrightDeliveryChannel
+    const channel = pending[0] as CopyrightDeliveryChannel
     if (!channels.includes(channel))
       throw new Error(`Unknown copyright delivery channel: ${channel}`)
     const after = cursors.get(channel) ?? undefined
@@ -68,9 +68,10 @@ export async function processReconcileCopyrightDeliveryIntents(
       cursors.set(channel, after ?? null)
       deferred.add(channel)
     }
-    if (cursors.has(channel) && !deferred.has(channel)) pending.push(channel)
+    const rest = pending.slice(1)
+    pending = cursors.has(channel) && !deferred.has(channel) ? [...rest, channel] : rest
   }
-  pending.push(...deferred)
+  pending = [...pending, ...deferred]
   if (pending.length > 0) {
     const continuationCursors = Object.fromEntries(
       [...cursors].map(([key, cursor]) => [key === 'email' ? 'email-notices' : key, cursor]),

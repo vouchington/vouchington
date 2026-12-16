@@ -1,3 +1,4 @@
+import type { CopyrightSweepContinuation } from '@queues/notifications/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   createTestUserDirect,
@@ -140,13 +141,11 @@ describe('processReconcileCopyrightDeliveryIntents', () => {
     // A later owned row of each channel guarantees the capped page has a next page.
     await createInAppIntent()
     await createEmailIntent()
-    const continuations: { pending?: string[]; cursors?: Record<string, unknown> }[] = []
-    const add = background.add
-    vi.spyOn(background, 'add').mockImplementation((name, ...args) => {
-      if (name === 'notifications.processReconcileCopyrightDeliveryIntents')
-        continuations.push(args[0] as (typeof continuations)[number])
-      return add.call(background, name, ...args)
-    })
+    const add = vi.spyOn(background, 'add')
+    const readContinuations = () =>
+      add.mock.calls
+        .filter(([name]) => name === 'notifications.processReconcileCopyrightDeliveryIntents')
+        .map(([, data]) => data as CopyrightSweepContinuation)
 
     await expect(
       processReconcileCopyrightDeliveryIntents({
@@ -154,6 +153,7 @@ describe('processReconcileCopyrightDeliveryIntents', () => {
       }),
     ).resolves.toEqual({ enqueued: 1, hasMore: true })
 
+    const continuations = readContinuations()
     expect(continuations).toHaveLength(1)
     expect(continuations[0]!.pending).toEqual(['email', 'in_app'])
     expect(continuations[0]!.cursors).toEqual({
@@ -176,9 +176,10 @@ describe('processReconcileCopyrightDeliveryIntents', () => {
       }),
     ).resolves.toMatchObject({ enqueued: 1 })
 
-    expect(continuations).toHaveLength(2)
-    expect(continuations[1]!.pending).toEqual(['email'])
-    expect(continuations[1]!.cursors).toEqual({
+    const resumed = readContinuations()
+    expect(resumed).toHaveLength(2)
+    expect(resumed[1]!.pending).toEqual(['email'])
+    expect(resumed[1]!.cursors).toEqual({
       'email-notices': encodeUuidCursorBefore(uuidAfter(email.id)),
     })
     await expect(readJobsFor(emails, email.id)).resolves.toEqual([
