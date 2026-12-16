@@ -16,7 +16,7 @@ Run the same steps as `.github/workflows/explain-analyze.yml` (custom and generi
 - `node backend/scripts/explain-analyze/pruning/run.mts` (proves pruning on explicit partitions, writes `pruning-proof-*.json`)
 - `pnpm run explain:dump`
 
-If PostgreSQL cannot run here, download the `explain-analyze-results` artifact from the newest `main` run of the Nightly workflow (`nightly.yml`), whatever its conclusion, and review `capture-*.json` (kept 7 days; a failed run leaves only per-shard `explain-analyze-results-<shard>` artifacts, and `pruning-proof-*.json` only when present). If neither works, report `Outcome: incomplete`.
+If PostgreSQL cannot run here, download the per-shard `explain-analyze-results-<shard>` artifacts (`feeds-search`, `posts-moderation`, `copyright-recovery`, `topics-retention`, `notifications-memberships`, `embeddings-capacity`, `partition`, `hn-scale`) from the newest `main` run of the Main tests workflow (`main-tests.yml`), whatever its conclusion, and review the `capture-*.json` in each (kept 7 days; `pruning-proof-*.json` only when present). The Nightly workflow (`nightly.yml`) runs no EXPLAIN job and uploads none of these artifacts. List them with `gh api repos/<owner>/<repo>/actions/runs/<id>/artifacts`. If neither works, report `Outcome: incomplete`.
 
 Read capture advisories on stderr for plan-shape findings. When the paired analyzer reports excessive plan work, use the capture identity from the error to find the query in passes 0 and 1 of the matching `capture-*.json` in `backend/scripts/explain-analyze/output/`.
 
