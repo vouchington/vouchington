@@ -14,9 +14,13 @@ export function PartitionSummary({
   tables,
   disabled,
   onSplit,
+  onFirstSplit,
+  creating,
 }: {
   tables: Table[]
   disabled: boolean
+  creating: boolean
+  onFirstSplit: (family: NonNullable<Table['split_operator']>) => void
   onSplit: (operator: NonNullable<Table['split_operator']>) => void
 }) {
   const t = useTranslations()
@@ -67,6 +71,7 @@ export function PartitionSummary({
                     highWater: formatNumber(table.high_water_rows, locale),
                   })}
                 </p>
+                {table.split_refusal && <p className='text-destructive'>{table.split_refusal}</p>}
                 {aboveHighWater(table) && (
                   <p className='text-destructive'>{t('extracted.postgresql.aboveHighWater')}</p>
                 )}
@@ -80,10 +85,21 @@ export function PartitionSummary({
                 )}
                 {operator === null && <p>{t('extracted.postgresql.noSplitOperator')}</p>}
               </div>
+              {operator &&
+                table.partitions.length === 1 &&
+                table.partitions[0]?.bound === 'DEFAULT' && (
+                  <Button
+                    variant='outline'
+                    disabled={creating || Boolean(blocker) || Boolean(table.split_refusal)}
+                    onClick={() => onFirstSplit(operator)}
+                  >
+                    Split future writes
+                  </Button>
+                )}
               {operator && (
                 <Button
                   variant={aboveHighWater(table) ? 'destructive' : 'outline'}
-                  disabled={disabled || Boolean(blocker)}
+                  disabled={disabled || Boolean(blocker) || Boolean(table.first_split_pending)}
                   onClick={() => onSplit(operator)}
                 >
                   {operator === 'classifier'

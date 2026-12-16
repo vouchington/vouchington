@@ -28,7 +28,10 @@ export function PostgreSQLActionsCard({
 }: {
   partitions: PartitionStatusResponseBody | null
   actionLoading: Record<string, boolean>
-  onAction: (action: PsqlAction) => void
+  onAction: (
+    action: PsqlAction,
+    options?: { firstSplit: 'classifier' | 'user-data-request' },
+  ) => void
   setPendingAction: (action: PartitionAction) => void
   setPendingClassifierAction: (action: PartitionAction, range: ClassifierPartitionRange) => void
   setPendingRequestAction: (action: PartitionAction, range: RequestPartitionRange) => void
@@ -168,6 +171,8 @@ export function PostgreSQLActionsCard({
           {partitions && (
             <PartitionSummary
               tables={partitions.tables}
+              onFirstSplit={family => onAction('createPartitions', { firstSplit: family })}
+              creating={Boolean(actionLoading.createPartitions)}
               disabled={!validRange || Boolean(actionLoading.createPartitions)}
               onSplit={operator => {
                 const choose =

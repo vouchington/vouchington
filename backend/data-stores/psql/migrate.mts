@@ -25,6 +25,7 @@ import { psql, withTransactionOptions, write } from './setup.mts'
 import type { PoolClient } from './types.mts'
 import { buildGeneratedViewSources } from './views/generated-view-sources.mts'
 
+export { runSplitStep, type SplitStep } from './migration-runner/first-split.mts'
 export { assertNoPendingClassifierWork } from './migration-runner/classifier-partition-pending-work.mts'
 
 const __dirname = import.meta.dirname

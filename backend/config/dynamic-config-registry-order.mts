@@ -43,6 +43,7 @@ export const REGISTRY_ORDER = [
   'comment-placeholder-config',
   'moderation-exposure-config',
   'psql-moderation-retention-config',
+  'postgresql',
   'psql-partition-cleanup-config',
   'list-import-config',
   'articles-work-config',

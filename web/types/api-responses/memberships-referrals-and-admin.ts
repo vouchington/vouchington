@@ -54,6 +54,8 @@ interface PartitionTable {
   estimated_rows: number
   minimum_split_rows: number
   high_water_rows: number
+  first_split_pending?: boolean
+  split_refusal?: 'validate_timeout'
   split_operator: 'classifier' | 'user-data-request' | null
   partition_count: number
   total_size_bytes: number

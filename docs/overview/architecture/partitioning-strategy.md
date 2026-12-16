@@ -102,7 +102,28 @@ range out of the default, validate range and default-exclusion `CHECK` constrain
 Align bounds across tables joined by the same UUIDv7 parent key. Monitor defaults through the
 partition-status API and `pg_total_relation_size()`.
 
-Classifier results use a narrower operator path. An admin selects one UTC batch range; the worker
+For a DEFAULT-only classifier or export family, **Split future writes** takes the largest
+indexed UUIDv7 key across all aligned parents, adds the configured margin and rounds up to
+midnight UTC. The range length comes from `postgresql.partitionFirstSplitRangeDays`.
+Old rows stay in DEFAULT. Each parent must meet its registry minimum at start and attach.
+
+The PostgreSQL queue installs matching unvalidated upper checks together. Their names record
+the UTC range and deadline. Each validation job scans one DEFAULT under its own statement
+budget. Replay reads `pg_constraint.convalidated` to resume. The final job attaches empty
+children in foreign-key order and removes the checks in the same transaction. A delayed job
+and daily cleanup both check the deadline. On expiry they release the checks and request a
+fresh maximum. The release job carries the marker name so a crash after DROP can replay
+the restart. A validation timeout immediately replaces the restrictive check with a harmless
+status marker. It appears as `validate_timeout` until deadline cleanup and
+requires manual readmission. Set the safety interval below the margin and leave enough time
+for queue delays and lock contention. If the maximum is too old for a future deadline, no
+check is installed.
+
+Start a first split only after every PostgreSQL worker runs the split-aware release. Before
+rolling back those workers, stop admissions and complete or release pending checks on all
+aligned parents. Rolling back the application does not roll back committed DDL.
+
+For explicit dates, classifier results use a narrower operator path. An admin selects one UTC batch range; the worker
 checks that every row in each result DEFAULT fits it under a fixed row budget and seals the existing
 physical children as aligned explicit ranges in one transaction. Classifier range retirement is
 operator initiated. An unfinished superseded run can become current again, so it also defers

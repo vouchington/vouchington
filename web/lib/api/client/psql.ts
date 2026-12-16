@@ -18,6 +18,7 @@ export function fetchPartitions(): Promise<PartitionStatusResponseBody> {
 export function enqueuePsqlJob(
   type: 'runMigrations' | 'runViews' | 'runConfigDriven' | 'createPartitions' | 'cleanupPartitions',
   ranges?: {
+    firstSplit?: 'classifier' | 'user-data-request'
     classifierRange?: { fromDate: string; toDate: string; maxDefaultRows?: number }
     requestRange?: { fromDate: string; toDate: string; maxDefaultRows?: number }
   },
