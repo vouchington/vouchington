@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import {
   createTestUser,
   insertTestCommunity,
+  insertTestCommunityBan,
   insertTestCommunityMember,
   WEB_PROVENANCE,
 } from '@voucha/test-helpers'
@@ -81,5 +82,24 @@ describe('hydrating private community names', () => {
       community_id: community.id,
     })
     expect((await hydrateNotifications(applicant.id, [otherKind])).communities).toEqual({})
+  })
+
+  it('hides a private community name while a banned viewer still has membership', async () => {
+    const member = await createTestUser()
+    const community = await privateCommunity()
+    await insertTestCommunityMember({ communityId: community.id, userId: member.id })
+    const notice = source(member.id, {
+      kind: 'community_role_changed',
+      community_id: community.id,
+    })
+    expect((await hydrateNotifications(member.id, [notice])).communities[community.id]?.name).toBe(
+      community.name,
+    )
+    await insertTestCommunityBan({
+      communityId: community.id,
+      userId: member.id,
+      bannedById: owner.id,
+    })
+    expect((await hydrateNotifications(member.id, [notice])).communities).toEqual({})
   })
 })

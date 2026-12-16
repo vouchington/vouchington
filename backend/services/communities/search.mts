@@ -15,6 +15,7 @@ import {
   appendNewCommunityCandidates,
   startCommunityCandidates,
 } from './search/candidate-query.mts'
+import { buildCommunitySearchVisibility } from './search/visibility.mts'
 import { communityColumns } from './columns.mts'
 import type { CommunityRootPostType } from './post-type-settings.mts'
 import type {
@@ -101,30 +102,12 @@ export async function searchCommunities(
       )`)
   }
 
-  // Private communities are visible to administrators and active members.
-  const isAdministrator = options?.currentUser?.roles?.includes('administrator') ?? false
+  const visibility = buildCommunitySearchVisibility(options?.currentUser)
   const isOwnMemberFilter =
     !!options?.memberUserId && options.memberUserId === options?.currentUser?.id
-  const visibility = sql``
-  if (!isAdministrator) {
-    const currentUserId = options?.currentUser?.id
-    if (currentUserId) {
-      visibility.append(sql`
-      AND (
-        c.visibility = 'public'
-        OR EXISTS (
-          SELECT 1 FROM community_members cm
-          WHERE cm.community_id = c.id
-            AND cm.user_id = ${currentUserId}
-            AND cm.removed_at IS NULL
-        )
-      )`)
-    } else {
-      visibility.append(sql` AND c.visibility = 'public'`)
-    }
-  }
-
-  if (!isOwnMemberFilter) eligibility.append(visibility)
+  eligibility.append(
+    isOwnMemberFilter ? buildCommunitySearchVisibility(options?.currentUser, true) : visibility,
+  )
 
   if (options?.listType) {
     eligibility.append(sql` AND c.list_type = ${options.listType}`)

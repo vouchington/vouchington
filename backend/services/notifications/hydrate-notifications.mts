@@ -61,6 +61,12 @@ async function readCommunities(
         OR EXISTS (
           SELECT 1 FROM community_members cm
           WHERE cm.community_id = c.id AND cm.user_id = ${userId} AND cm.removed_at IS NULL
+            AND NOT EXISTS (
+              SELECT 1 FROM community_bans ban
+              WHERE ban.community_id = cm.community_id AND ban.user_id = cm.user_id
+                AND ban.lifted_at IS NULL
+                AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
+            )
         )
       )
   `,

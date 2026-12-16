@@ -89,7 +89,13 @@ function appendMemberCommunityVisibilityFilters(
   currentUser: PrivateUser | null,
 ): void {
   if (currentUser?.id === targetUserId) {
-    query.append(sql`TRUE`)
+    query.append(
+      currentUser.roles.includes('administrator')
+        ? sql`TRUE`
+        : sql`(c.visibility = 'public' OR `
+            .append(noActiveViewerBan(currentUser.id))
+            .append(sql`)`),
+    )
     return
   }
   appendUserMembershipPrivacyFilter(query, currentUser)
@@ -108,12 +114,15 @@ function appendVisibleCommunityMembershipFilter(
     return
   }
 
-  query.append(sql` AND (c.visibility = 'public' OR EXISTS (
+  query
+    .append(sql` AND (c.visibility = 'public' OR (EXISTS (
       SELECT 1 FROM community_members viewer_cm
       WHERE viewer_cm.community_id = c.id
         AND viewer_cm.user_id = ${currentUser.id}
         AND viewer_cm.removed_at IS NULL
-    ))
+    ) AND `)
+    .append(noActiveViewerBan(currentUser.id))
+    .append(sql`))
     AND (cm.role IN ('owner', 'moderator')
       OR c.member_roster_visibility IN ('public', 'users')
       OR (c.member_roster_visibility = 'members' AND EXISTS (
@@ -121,5 +130,16 @@ function appendVisibleCommunityMembershipFilter(
         WHERE viewer_roster_cm.community_id = c.id
           AND viewer_roster_cm.user_id = ${currentUser.id}
           AND viewer_roster_cm.removed_at IS NULL
-      )))`)
+      ) AND `)
+    .append(noActiveViewerBan(currentUser.id))
+    .append(sql`))`)
+}
+
+function noActiveViewerBan(viewerId: string): SQLStatement {
+  return sql`NOT EXISTS (
+    SELECT 1 FROM community_bans ban
+    WHERE ban.community_id = c.id AND ban.user_id = ${viewerId}
+      AND ban.lifted_at IS NULL
+      AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
+  )`
 }

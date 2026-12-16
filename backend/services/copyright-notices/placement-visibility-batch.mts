@@ -28,6 +28,12 @@ export async function claimantCanViewCopyrightImagePlacements(
       FROM communities community
       LEFT JOIN community_members member ON member.community_id = community.id
         AND member.user_id = ${currentUser?.id ?? null}::uuid AND member.removed_at IS NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM community_bans ban
+          WHERE ban.community_id = member.community_id AND ban.user_id = member.user_id
+            AND ban.lifted_at IS NULL
+            AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
+        )
       WHERE community.id = ANY(${communityIds}::uuid[]) AND community.deleted_at IS NULL
     `)
     for (const row of rows) {

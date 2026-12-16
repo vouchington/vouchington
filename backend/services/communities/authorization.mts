@@ -88,8 +88,8 @@ export function currentUserCanManageCommunityBans(
 export function currentUserCanViewCommunity(
   currentUser: PrivateUser | null,
   community: Community,
-  membership?: CommunityMember | null,
-  hasActiveBan = false,
+  membership: CommunityMember | null | undefined,
+  hasActiveBan: boolean,
 ): boolean {
   if (community.visibility === 'public') return true
   if (!currentUser) return false
@@ -114,7 +114,7 @@ export async function currentUserCanViewCommunityApplicationQuestions(
   if (pending) return true
   return (
     !ban &&
-    (currentUserCanViewCommunity(currentUser, community, membership) ||
+    (currentUserCanViewCommunity(currentUser, community, membership, false) ||
       (!community.archived_at && !membership))
   )
 }
