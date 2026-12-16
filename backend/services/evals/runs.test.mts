@@ -1,3 +1,4 @@
+import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
 import { randomUUID } from 'node:crypto'
 import {
   editEvalCost,
@@ -6,100 +7,23 @@ import {
   removeEvalSet,
 } from '../../test-helpers/data-stores/psql/eval-runs.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { describe, expect, it, onTestFinished } from 'vitest'
-import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
+import { describe, expect, it } from 'vitest'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
-import { setEvalRssSource } from '../../test-helpers/data-stores/psql/eval-cases.mts'
-import { insertTestPost } from '../../test-helpers/entities/posts.mts'
 import { softDeleteTestRssFeedItem } from '../../test-helpers/entities/url-ranking.mts'
 import { deletePost } from '../posts/delete.mts'
 import { getPostByAny } from '../posts/get.mts'
 import { deleteUser } from '../users/delete.mts'
-import { addEvalCase } from './cases.mts'
-import { createEvalSet } from './sets.mts'
-import { saveEvalJob, claimEvalJob, checkpointEvalJob, listDueEvalJobs } from './job-store.mts'
+import { prioritizeEvalJob } from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
+import {
+  saveEvalJob,
+  deferEvalPoll,
+  claimEvalJob,
+  checkpointEvalJob,
+  listDueEvalJobs,
+} from './job-store.mts'
 import { evalConfig } from './config.mts'
 import { listEvalRuns } from './history.mts'
 import { listEvalAttempts, recordEvalRun } from './runs.mts'
-
-const quote = 'Quoted source text'
-
-async function comparison(kind: 'post' | 'rss' | 'custom' = 'custom') {
-  onTestFinished(
-    overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true, runs_per_set: 2 }),
-  )
-  const admin = await createTestUser({ administrator: true })
-  const { id } = admin
-  const { classifierId, promptVersionId, storyPromptVersionId, rssFeedItemId } =
-    await createClassifierFixture()
-  const evalSetId = await createEvalSet(id, {
-    classifierId,
-    communityId: null,
-    graderKind: 'classifier',
-  })
-  if (kind === 'rss') await setEvalRssSource(rssFeedItemId, { title: quote })
-  const sourceId =
-    kind === 'post'
-      ? await insertTestPost({
-          createdById: id,
-          slug: randomUUID(),
-          title: quote,
-          markdown: quote,
-          privacy: 'private',
-          broadcast: 'followers',
-        })
-      : rssFeedItemId
-  const caseId = await addEvalCase(id, {
-    evalSetId,
-    source: kind === 'custom' ? { kind, title: 'Example', body: 'Input' } : { kind, id: sourceId },
-    expectedLabels: ['yes'],
-    priority: 'critical',
-    required: true,
-  })
-  const arm = {
-    prompt_version_id: promptVersionId,
-    provider: 'openai' as const,
-    model: 'resolved-model',
-    provider_batch_ids: ['batch'],
-    is_production_equivalent: false,
-  }
-  const run = {
-    eval_set_id: evalSetId,
-    attempts_per_arm: 3,
-    is_complete_suite: false,
-    planned_cases: [
-      { id: caseId, expected_labels: ['yes'], priority: 'critical' as const, required: true },
-    ],
-    status: 'completed' as const,
-    byo_key_id: randomUUID(),
-    agent_cost_microunits: 42,
-    judge_cost_microunits: 2,
-    arms: [arm],
-  }
-  const attempt = {
-    prompt_version_id: promptVersionId,
-    eval_case_id: caseId,
-    attempt_number: 1,
-    raw_output: { label: 'yes' },
-    candidate_scores: { yes: 0.72, no: 0.28 },
-    passed: true,
-    error_kind: null,
-    grader_detail: { match: true },
-    cost_microunits: 14,
-  }
-  return {
-    admin,
-    sourceId,
-    id,
-    evalSetId,
-    caseId,
-    promptVersionId,
-    storyPromptVersionId,
-    run,
-    arm,
-    attempt,
-  }
-}
 
 describe('eval run history', () => {
   it('fences duplicate deliveries and atomically publishes the claimed comparison once', async () => {
@@ -115,15 +39,27 @@ describe('eval run history', () => {
       attempts: [],
       phase: 'ready',
     })
-    // Other suites may own every earlier slot in the global due page.
-    expect(await listDueEvalJobs(1)).toHaveLength(1)
+    await prioritizeEvalJob(jobId)
+    expect(await listDueEvalJobs(100)).toContain(jobId)
     const first = (await claimEvalJob(jobId))!
     expect(first).toMatchObject({ id: jobId, eval_set_id: evalSetId, revision: 1 })
     expect(await claimEvalJob(jobId)).toBeUndefined()
     expect(await checkpointEvalJob(first, 0)).toBe(true)
     const next = (await claimEvalJob(jobId))!
     expect(await checkpointEvalJob(first, 0)).toBe(false)
+    expect(await deferEvalPoll(first)).toBe(false)
     await expect(recordEvalRun(id, run, [attempt], first)).rejects.toMatchObject({ status: 409 })
+    // Keep the roster valid so the missing case fails after consumption inside the transaction.
+    const missing = randomUUID()
+    await expect(
+      recordEvalRun(
+        id,
+        { ...run, planned_cases: [{ ...run.planned_cases[0]!, id: missing }] },
+        [{ ...attempt, eval_case_id: missing }],
+        next,
+      ),
+    ).rejects.toMatchObject({ status: 400 })
+    expect((await listEvalRuns(id, evalSetId)).results).toEqual([])
     await recordEvalRun(id, run, [attempt], next)
     expect(await claimEvalJob(jobId)).toBeUndefined()
     await expect(recordEvalRun(id, run, [attempt], next)).rejects.toMatchObject({ status: 409 })
@@ -141,7 +77,7 @@ describe('eval run history', () => {
   it.each(['post', 'rss'] as const)(
     'redacts attempt text after %s deletion but retains scores and verdict',
     async kind => {
-      const { admin, id, sourceId, evalSetId, caseId, promptVersionId, run, attempt } =
+      const { admin, id, sourceId, evalSetId, caseId, promptVersionId, run, attempt, quote } =
         await comparison(kind)
       const text = { raw_output: { quote }, grader_detail: { evidence: quote } }
       const runId = await recordEvalRun(id, { ...run, byo_key_id: null }, [{ ...attempt, ...text }])

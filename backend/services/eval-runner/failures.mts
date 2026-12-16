@@ -3,7 +3,12 @@ import { GoogleBatchApiError } from '@services/embeddings-batch/google-http'
 import onError from '@modules/on-error'
 import type { pollJsonBatch } from '@modules/model-providers/batch'
 import { evalProvider } from './provider.mts'
-import { checkpointEvalJob, hasPendingReceipts, type EvalJob } from '@services/evals/job-store'
+import {
+  checkpointEvalJob,
+  deferEvalPoll,
+  hasPendingReceipts,
+  type EvalJob,
+} from '@services/evals/job-store'
 import { isModelProviderError } from '@vouchington/ai/providers'
 import { finishEvalAttempt, prepareEvalRequest } from './execution.mts'
 
@@ -45,6 +50,7 @@ export function unavailableReceipt(error: unknown): undefined {
 // per claim using only its original request ids and discard all returned content.
 export async function reconcileRefusal(
   job: EvalJob,
+  alreadyRefused: boolean,
   poll?: typeof pollJsonBatch<unknown>,
   writer?: UsageWriter,
 ) {
@@ -118,7 +124,9 @@ export async function reconcileRefusal(
     if (!(await checkpointPaidAttempt(job, 'batch', writer))) return false
     if (!hasPendingReceipts(p)) return true
   }
-  await checkpointEvalJob(job, results === null ? 60 : 0)
+  // Persist the refusal once so a later permission change cannot resume execution.
+  if (results === null && alreadyRefused) await deferEvalPoll(job)
+  else await checkpointEvalJob(job, results === null ? 60 : 0)
   return false
 }
 

@@ -79,3 +79,14 @@ export function completedRun(
     })),
   )
 }
+
+export async function evalActorWrites(actor: string) {
+  const { rows } = await write<{ created: boolean; added: boolean; requested: boolean }>(
+    `/* evalActorWrites */
+     SELECT EXISTS (SELECT FROM eval_sets WHERE created_by_id = $1) AS created,
+       EXISTS (SELECT FROM eval_cases WHERE added_by_id = $1) AS added,
+       EXISTS (SELECT FROM eval_runs WHERE requested_by_id = $1) AS requested`,
+    [actor],
+  )
+  return rows[0]
+}

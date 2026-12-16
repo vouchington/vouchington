@@ -6,7 +6,8 @@ import {
 import { EVAL_RECONCILE_JOB, EVAL_RUN_JOB } from '@queues/background/enqueues/evals-jobs'
 import { enqueueEvalJobs, enqueueEvalReconciliation } from '@queues/background/enqueues/evals'
 import { background } from '@queues/background/queues'
-import { listDueEvalJobs, processEvalJob } from '@services/eval-runner'
+import { listDueEvalJobs } from '@services/evals/job-store'
+import { processEvalJob } from '@services/eval-runner'
 
 export const evalHandlers = [
   backgroundDataHandler(EVAL_RUN_JOB, data => processEvalJob(data.evalJobId)),

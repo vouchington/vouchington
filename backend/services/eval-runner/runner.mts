@@ -12,7 +12,12 @@ import {
 } from './history.mts'
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { authorizeEvalSet } from '@services/evals/authorization'
-import { claimEvalJob, checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
+import {
+  claimEvalJob,
+  checkpointEvalJob,
+  deferEvalPoll,
+  type EvalJob,
+} from '@services/evals/job-store'
 import {
   type reportFailure,
   reconcileRefusal,
@@ -68,7 +73,7 @@ async function advance(job: EvalJob, deps: Dependencies) {
         : evalProvider(job, arm, selection).poll(receipt, items)
     ).catch(unavailableReceipt)
     if (polled === null) {
-      await checkpointEvalJob(job, 60)
+      await deferEvalPoll(job)
       return
     }
     if (polled === undefined) p.refusal = 'receipt_unavailable'
@@ -124,6 +129,7 @@ export async function processEvalJob(id: string, deps: Dependencies = {}) {
   const job = await claimEvalJob(id)
   if (!job) return
   const p = job.progress
+  const alreadyRefused = Boolean(p.refusal)
   if (!(await flushUsage(job, deps.recordUsage))) return
   if (!(await recoverVertexReceipt(job))) return
   if (!p.refusal) {
@@ -137,6 +143,6 @@ export async function processEvalJob(id: string, deps: Dependencies = {}) {
       p.refusal = err.message
     }
   }
-  if (!(await reconcileRefusal(job, deps.poll, deps.recordUsage))) return
+  if (!(await reconcileRefusal(job, alreadyRefused, deps.poll, deps.recordUsage))) return
   await closeRefusedJob(job)
 }
