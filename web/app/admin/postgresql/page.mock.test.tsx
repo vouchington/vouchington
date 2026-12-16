@@ -24,8 +24,15 @@ function getStatus(path: string) {
               estimated_rows: 10,
               minimum_split_rows: 10,
               high_water_rows: 100,
-              partition_count: 0,
-              partitions: [],
+              partition_count: 1,
+              partitions: [
+                {
+                  name: 'topic_classifier_results__default',
+                  bound: 'DEFAULT',
+                  size_bytes: 0,
+                  drop_refusal: null,
+                },
+              ],
             },
             {
               name: 'user_data_requests',
@@ -54,6 +61,26 @@ describe('PostgreSQLPage classifier operator', () => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
     vi.clearAllMocks()
+  })
+
+  it('queues a forward split for the DEFAULT-only family without dates', async () => {
+    vi.stubGlobal('EventSource', MockEventSource)
+    const { get, post } = spyOnPsqlRequestClient()
+    get.mockImplementation(getStatus)
+    post.mockResolvedValue({ success: true })
+    render(
+      <TooltipProvider>
+        <PostgreSQLPage />
+      </TooltipProvider>,
+    )
+    const button = await screen.findByRole('button', { name: 'Split future writes' })
+    await act(async () => {
+      fireEvent.click(button)
+    })
+    expect(post).toHaveBeenCalledWith('/api/v1/psql/jobs', {
+      type: 'createPartitions',
+      firstSplit: 'classifier',
+    })
   })
 
   it('sends the selected range and row budget through confirmation to the PSQL job API', async () => {

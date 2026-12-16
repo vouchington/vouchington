@@ -1,3 +1,7 @@
+import { psql } from '@queues/psql/queues'
+import { readAllQueueJobs } from '@voucha/test-helpers/queue-jobs'
+import { withScopedPartitionOperator } from '@voucha/test-helpers/operator-partition-creation-race'
+import processPsql from '../processors.mts'
 import { describe, expect, it } from 'vitest'
 import { advanceSplit, runSplitStep } from '@data-stores/psql/migration-runner/first-split'
 import { readPartitionSizes } from '@data-stores/psql/partition-sizes'
@@ -6,6 +10,32 @@ import { rejectQuery } from '@voucha/test-helpers/injected-failures'
 import { backendResponseContracts } from '@voucha/test-helpers/api-fixtures/response-contracts'
 import { validateResponseContract } from '@voucha/test-helpers/api-fixtures/contract-schema'
 describe.each(['classifier', 'user-data-request'] as const)('%s first split', family => {
+  it('resumes through the worker with a deadline timer and a single validation job', async () => {
+    const { begin, start, initial } = await firstSplitFixture(family)
+    const previous = new Set((await readAllQueueJobs(psql)).map(job => job.id))
+    const deadline = { family, stage: 'deadline' } as const
+    await withScopedPartitionOperator(begin, () =>
+      processPsql('createPartitions', { firstSplit: start }),
+    )
+    const added = (await readAllQueueJobs(psql)).filter(
+      job => !previous.has(job.id) && job.name === 'createPartitions',
+    )
+    expect(added.map(job => job.data)).toEqual(
+      expect.arrayContaining([
+        { firstSplit: deadline, firstSplitWake: true },
+        { firstSplit: initial.next },
+      ]),
+    )
+    expect(added).toHaveLength(2)
+    const timer = added.find(job => job.opts.delay)
+    expect(timer?.opts.delay).toBeGreaterThan(0)
+    await processPsql('createPartitions', { firstSplit: deadline, firstSplitWake: true })
+    const jobs = (await readAllQueueJobs(psql)).filter(
+      job => !previous.has(job.id) && job.name === 'createPartitions',
+    )
+    expect(jobs.map(job => job.data)).toContainEqual({ firstSplit: deadline })
+    await Promise.all(jobs.map(job => job.remove()))
+  })
   it('resumes every committed stage and keeps earlier and later keys in DEFAULT', async () => {
     const { run, initial, bound, insert, table, start, readOriginal } =
       await firstSplitFixture(family)
