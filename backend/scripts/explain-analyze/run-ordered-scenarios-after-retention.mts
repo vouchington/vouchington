@@ -16,6 +16,7 @@ import { runCopyrightRetainedEmailLookupScenarios } from './run-scenarios/copyri
 import { runCopyrightEmailFormDispatchCapacityScenarios } from './run-scenarios/copyright-email-form-dispatch.mts'
 import { runTextEmbeddingRetentionCapacityScenario } from './run-scenarios/text-embedding-retention-capacity.mts'
 import { runAiUsageRetentionCapacityScenario } from './run-scenarios/ai-usage-retention-capacity.mts'
+import { runMcpAuditRetentionCapacityScenario } from './run-scenarios/mcp-audit-retention-capacity.mts'
 import { runDeletedConversationRetentionCapacityScenarios } from './run-scenarios/deleted-conversation-retention-capacity.mts'
 import { runCopyrightDecisionRecoveryAndHoldsScenarios } from './run-scenarios/copyright-decision-recovery-and-holds.mts'
 import { runCopyrightCaselessHistoryRetentionCapacity } from './run-scenarios/copyright-caseless-history-retention-capacity.mts'
@@ -25,7 +26,12 @@ export const RETENTION_FIXTURES = [
   {
     name: 'ai-usage-retention',
     run: runAiUsageRetentionCapacityScenario,
-    expected: ['ai-usage-retention-monthly-fold'],
+    expected: ['ai-usage-retention-candidate-page', 'ai-usage-retention-monthly-fold'],
+  },
+  {
+    name: 'mcp-audit-retention',
+    run: runMcpAuditRetentionCapacityScenario,
+    expected: ['mcp-audit-retention-held-actors'],
   },
 ] as const
 

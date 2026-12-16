@@ -1,6 +1,8 @@
 import { runDataRetentionCleanup } from '@services/data-retention/cleanup'
+import { listRawCandidates } from '@services/data-retention/cleanup-histories-candidates'
 import { mutatePage } from '@services/data-retention/cleanup-histories-queries'
 import { historyRunCutoff } from '@services/data-retention/cleanup-history-run'
+import { getMinUuidv7ForDate } from '@modules/utils'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { beginTransaction, write } from '@data-stores/psql'
@@ -23,7 +25,10 @@ const seededAmounts = [10, 11]
 
 export async function runAiUsageRetentionCapacityScenario() {
   const scenario = 'ai-usage-retention-monthly-fold'
+  const candidateScenario = 'ai-usage-retention-candidate-page'
   const records = 'ai_usage_records'
+  const selectCandidates = 'listRawAiUsageRecordsCandidates'
+  const candidateLimit = BATCH_SIZE + 1
   const {
     rows: [reserved],
   } = await write<{ in_use: boolean }>(sql`
@@ -69,16 +74,53 @@ export async function runAiUsageRetentionCapacityScenario() {
   await write(`/* analyzeAiUsageRetentionCapacity */
       ANALYZE ai_usage_records,
         ai_usage_community_monthly_rollups, ai_usage_global_monthly_rollups`)
+  const seededRows = { ai_usage_records: AI_USAGE_TOTAL_RAW_ROWS + ids.length }
+  registerScenarioContract(candidateScenario, {
+    expectations: [
+      { kind: 'maxProcessedRows', relation: records, max: candidateLimit },
+      {
+        kind: 'boundedIndexRead',
+        relation: records,
+        index: 'ai_usage_records__default_pkey',
+        keys: ['id'],
+        lookupQueries: [selectCandidates],
+        uuidRangePage: true,
+      },
+      { kind: 'maxPartitionLeaves', parent: records, max: 1 },
+    ],
+    seededRows,
+  })
   registerScenarioContract(scenario, {
     expectations: [
       { kind: 'maxProcessedRows', relation: records, max: BATCH_SIZE * 2 },
       { kind: 'maxPartitionLeaves', parent: records, max: 1 },
     ],
-    seededRows: { ai_usage_records: AI_USAGE_TOTAL_RAW_ROWS + ids.length },
+    seededRows,
   })
-  // Reinserting the deleted IDs leaves old and new index entries interleaved while
-  // another snapshot is open. Roll back the page so EXPLAIN sees the original rows.
   const cutoff = await historyRunCutoff('ai_usage_records', now)
+  await runAndCapture(
+    candidateScenario,
+    async () => {
+      await using query = await beginTransaction()
+      const candidates = await listRawCandidates({
+        query,
+        kind: records,
+        cursorId: julyIds[0]!,
+        releasedAt: null,
+        cutoffId: getMinUuidv7ForDate(cutoff.date),
+        lowerBoundId: getMinUuidv7ForDate(july),
+        upperBoundId: null,
+        limit: candidateLimit,
+      })
+      assert.deepEqual(
+        candidates.map(row => row.id),
+        julyIds.slice(1, candidateLimit + 1),
+      )
+    },
+    undefined,
+    selectCandidates,
+  )
+  // Roll back the fold so EXPLAIN sees the original rows.
   await runAndCapture(
     scenario,
     async () => {
