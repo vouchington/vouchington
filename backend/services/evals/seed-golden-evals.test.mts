@@ -74,6 +74,16 @@ describe('seedGoldenEvals', () => {
     })
     const lounge = tagging.find(row => row.input_snapshot.rss_media_type)!
     expect(lounge).toMatchObject({
+      candidate_snapshot: expect.arrayContaining([
+        expect.objectContaining({
+          key: 'topic:airport-lounges',
+          acceptableBands: ['at-or-above-upper', 'between'],
+        }),
+        expect.objectContaining({
+          key: 'topic:home-cooking',
+          acceptableBands: ['below-lower', 'between'],
+        }),
+      ]),
       slug: 'tagging',
       grader_kind: 'classifier',
       expected_labels: ['topic:airport-lounges'],
@@ -111,6 +121,12 @@ describe('seedGoldenEvals', () => {
       upper: 0.9,
     })
     expect(posts.find(row => row.input_snapshot.body.includes('80,000'))).toMatchObject({
+      candidate_snapshot: expect.arrayContaining([
+        expect.objectContaining({
+          key: 'topic:selling',
+          acceptableBands: ['at-or-above-upper', 'between'],
+        }),
+      ]),
       slug: 'post-classifier',
       grader_kind: 'classifier',
       expected_labels: ['topic:selling'],
