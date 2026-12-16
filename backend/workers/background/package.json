@@ -81,6 +81,6 @@
     "@services/users": "workspace:^",
     "@ts-shared/utils": "workspace:^",
     "@voucha/test-helpers": "workspace:^",
-    "undici": "^8.14.0"
+    "undici": "^8.14.1"
   }
 }

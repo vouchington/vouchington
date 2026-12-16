@@ -43,7 +43,7 @@
     "http-errors": "^2.0.1",
     "slugify": "^1.6.9",
     "ssrf-guard": "^2.2.0",
-    "undici": "^8.14.0",
+    "undici": "^8.14.1",
     "validator": "^13.15.35"
   },
   "devDependencies": {

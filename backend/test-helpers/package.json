@@ -89,7 +89,7 @@
     "sharp": "^0.35.6",
     "sql-template-strings": "^2.2.2",
     "supertest": "^7.3.2",
-    "undici": "^8.14.0",
+    "undici": "^8.14.1",
     "uuid": "^14.0.3",
     "valkyries": "^0.16.0",
     "vouchington-tooling": "^6.0.0"
