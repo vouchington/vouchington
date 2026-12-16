@@ -1,3 +1,4 @@
+import { processFirstSplit, sweepFirstSplits } from './processors/first-split.mts'
 import { COMMUNITY_SEARCH_COUNTS_VIEW, TRENDING_COMMUNITIES_VIEW } from '@queues/psql/config'
 import { refreshCommunityDiscovery } from '@services/classifiers/refresh-community-discovery'
 import {
@@ -85,6 +86,7 @@ export default async function processPsql(
     case 'runConfigDriven':
       return (dependencies?.runConfigDriven ?? runConfigDriven)()
     case 'createPartitions':
+      if (data?.firstSplit) return processFirstSplit(data.firstSplit, data.firstSplitWake)
       if (data?.classifierRange) return createClassifierResultRange(data.classifierRange)
       if (data?.requestRange) return createUserDataRequestRange(data.requestRange)
       return (dependencies?.createPartitions ?? createMonthlyPartitions)()
@@ -94,6 +96,7 @@ export default async function processPsql(
         return retireClassifierResultRange(data.classifierRange, getClassifierRetentionDays())
       }
       if (data?.requestRange) return retireUserDataRequestRange(data.requestRange)
+      if (!data?.partitionContinuation) await sweepFirstSplits()
       return processMonthlyPartitionCleanup(data, dependencies, jobId)
     }
     case 'dataRetentionCleanup': {

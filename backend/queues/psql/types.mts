@@ -82,6 +82,13 @@ export type ClassifierPartitionRange = {
 }
 
 export type PsqlPartitionJobData = {
+  firstSplitWake?: boolean
+  firstSplit?: {
+    family: 'classifier' | 'user-data-request'
+    stage: 'start' | 'validate' | 'attach' | 'deadline' | 'timeout'
+    markerName?: string
+    index?: number
+  }
   classifierRange?: ClassifierPartitionRange
   requestRange?: ClassifierPartitionRange
   partitionContinuation?: {

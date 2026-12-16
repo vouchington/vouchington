@@ -1,3 +1,4 @@
+import { enqueueFirstSplit } from './enqueues/first-split.mts'
 import { randomInt, randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import {
@@ -11,6 +12,20 @@ import { scheduledJobManifest } from './enqueues/schedules.mts'
 import { readEnqueuedJob } from '@voucha/test-helpers/queue-jobs'
 
 describe('classifier partition admissions', () => {
+  it('orders first split stages with manual operators and keeps timers outside that lane', async () => {
+    const step = { family: 'classifier', stage: 'deadline' } as const
+    const timer = await readEnqueuedJob(psql, await enqueueFirstSplit(step, 60000))
+    const ready = await readEnqueuedJob(psql, await enqueueFirstSplit(step))
+    onTestFinished(async () => {
+      await timer.remove()
+      await ready.remove()
+    })
+    expect(timer.data).toEqual({ firstSplit: step, firstSplitWake: true })
+    expect(timer.opts.delay).toBe(60000)
+    expect(timer.opts.ordering).toBeUndefined()
+    expect(ready.data).toEqual({ firstSplit: step })
+    expect(ready.opts.ordering).toEqual({ key: 'operator_partitions', concurrency: 1 })
+  })
   it('serializes scheduled and continued monthly cleanup in the same lane', async () => {
     const scheduledAdmission = await enqueueCleanupPartitions()
     const scheduledId = (scheduledAdmission as { id?: string } | null)?.id

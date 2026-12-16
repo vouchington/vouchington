@@ -1,3 +1,4 @@
+import { firstSplitRegistryEntry } from './registry-first-split.mts'
 import { moderationRetentionQueueConfig } from '@queues/psql/config'
 import {
   partitionCleanupConfig,
@@ -23,6 +24,7 @@ import { reviewDisputeHistoryRetentionRegistryEntry } from './registry-review-di
 
 export const workDynamicConfigRegistryEntries = [
   reviewDisputeHistoryRetentionRegistryEntry,
+  firstSplitRegistryEntry,
   defineDynamicConfigNamespace({
     namespace: 'psql-partition-cleanup-config',
     label: 'Partition cleanup',

@@ -14,6 +14,8 @@ type Operator = keyof typeof families
 export class PartitionBelowMinimumError extends Error {}
 
 type CatalogRow = {
+  splitting: boolean
+  validate_timeout: boolean
   name: string
   estimated_rows: number
   children: { name: string; bound: string; size_bytes: number }[]
@@ -24,6 +26,8 @@ export async function readPartitionSizes(query: QueryExecutor, operator?: Operat
   const { rows } = await query<CatalogRow>(
     `/* listPartitionStatusRows */
     SELECT parent.relname AS name,
+      bool_or(EXISTS(SELECT 1 FROM pg_constraint c WHERE c.conrelid=child.oid AND c.conname ~ '^fs_(scan|validate_timeout)_')) AS splitting,
+      bool_or(EXISTS(SELECT 1 FROM pg_constraint c WHERE c.conrelid=child.oid AND c.conname ~ '^fs_validate_timeout_')) AS validate_timeout,
       sum(greatest(child.reltuples, 0)::double precision) AS estimated_rows,
       coalesce(json_agg(json_build_object(
         'name', child.relname,
@@ -55,13 +59,21 @@ export async function readPartitionSizes(query: QueryExecutor, operator?: Operat
       minimum_split_rows: thresholds.minimumSplitRows,
       high_water_rows: thresholds.highWaterRows,
       split_operator: splitOperator,
+      ...(row?.splitting ? { first_split_pending: true as const } : {}),
+      ...(row?.validate_timeout ? { split_refusal: 'validate_timeout' as const } : {}),
     }
   })
 }
 
-export async function assertPartitionMinimum(query: QueryExecutor, operator: Operator) {
+export async function assertPartitionMinimum(
+  query: QueryExecutor,
+  operator: Operator,
+  allowPending = false,
+) {
   const tables = await readPartitionSizes(query, operator)
   for (const table of tables) {
+    if (!allowPending && table.first_split_pending)
+      throw new PartitionBelowMinimumError(`A forward split is in progress for ${table.name}`)
     if (table.estimated_rows < table.minimum_split_rows) {
       throw new PartitionBelowMinimumError(
         `${table.name} has an estimated ${table.estimated_rows} rows. Splitting requires at least ${table.minimum_split_rows} rows.`,

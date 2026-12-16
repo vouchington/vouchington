@@ -16,6 +16,10 @@ Two independent background jobs use separate ordering keys. Each handles at most
 - Daily, `evals-expire-cases` removes the oldest cases whose sources were deleted at least
   90 days ago. It runs even when a repair pass is incomplete. Neither job enqueues another page.
 
+The PostgreSQL queue serializes [first splits](../partitioning-strategy.md) with explicit
+operator ranges. A timer only enqueues the due stage, so a future deadline never occupies
+the operator lane. Daily partition cleanup also checks each family for expired checks.
+
 ## Topology
 
 ```mermaid
