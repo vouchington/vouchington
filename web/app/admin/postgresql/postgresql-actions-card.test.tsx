@@ -164,6 +164,8 @@ describe('PartitionSummary', () => {
     render(
       <PartitionSummary
         disabled={false}
+        creating={false}
+        onFirstSplit={vi.fn<() => void>()}
         onSplit={vi.fn<() => void>()}
         tables={[
           { ...base, name: 'crawls', estimated_rows: 100, split_operator: null },

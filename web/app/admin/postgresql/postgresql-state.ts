@@ -120,7 +120,11 @@ export function usePostgreSQLAdminState() {
 
   async function handleAction(
     type: PsqlAction,
-    ranges?: { classifierRange?: ClassifierPartitionRange; requestRange?: RequestPartitionRange },
+    ranges?: {
+      firstSplit?: 'classifier' | 'user-data-request'
+      classifierRange?: ClassifierPartitionRange
+      requestRange?: RequestPartitionRange
+    },
   ) {
     setActionLoading(prev => ({ ...prev, [type]: true }))
     try {

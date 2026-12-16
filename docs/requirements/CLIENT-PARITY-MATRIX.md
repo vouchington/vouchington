@@ -537,8 +537,10 @@ Released native clients do not read this route. Native adoption remains pending.
 
 The staff engineering `POST /api/v1/psql/jobs` contract accepts an optional
 `classifierRange` with UTC `fromDate`, exclusive `toDate`, and `maxDefaultRows`
-for operator-created and operator-retired classifier result ranges. An omitted
-range keeps the crawl-only monthly action. Web exposes the range inputs and
+for operator-created and operator-retired classifier result ranges. With neither a range nor a first split, creation keeps the crawl-only monthly action.
+Web can send `firstSplit` with `classifier` or `user-data-request` for creation without explicit
+dates. The partition list reports `first_split_pending` and a `validate_timeout` split refusal.
+Swift and .NET adoption of these engineering controls and status fields is pending. Web exposes the range inputs and
 confirmation in the PostgreSQL operations page. The engineering operations
 surface is marked full for Swift and .NET in the feature matrix, so both native
 clients need dependent adoption of this request and confirmation flow before

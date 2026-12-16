@@ -75,6 +75,27 @@ describe('POST /api/v1/psql/jobs', () => {
       .expect(422)
   })
 
+  it.each(['classifier', 'user-data-request'])(
+    'checks first split admission for %s before queuing',
+    async firstSplit => {
+      const request = createRequest()
+      await request.authenticateAs(await createTestUser({ administrator: true }))
+      const body = { type: 'createPartitions', firstSplit }
+      await request.post('/api/v1/psql/jobs').send(body).expect(409)
+      await request
+        .post('/api/v1/psql/jobs')
+        .send({ ...body, type: 'cleanupPartitions' })
+        .expect(422)
+      await request
+        .post('/api/v1/psql/jobs')
+        .send({ ...body, requestRange: { fromDate: '2020-02-01', toDate: '2020-02-02' } })
+        .expect(422)
+      allowEmptyPartitionSplitsForTest()
+      const response = await request.post('/api/v1/psql/jobs').send(body).expect(200)
+      expect(response.body).toEqual({ success: true })
+    },
+  )
+
   it.each([
     { field: 'classifierRange', family: 'classifier' },
     { field: 'requestRange', family: 'request' },

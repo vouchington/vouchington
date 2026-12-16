@@ -30941,6 +30941,10 @@
           "required": ["fromDate", "toDate"],
           "type": "object"
         },
+        "firstSplit": {
+          "enum": ["classifier", "user-data-request"],
+          "type": "string"
+        },
         "requestRange": {
           "additionalProperties": false,
           "properties": {
