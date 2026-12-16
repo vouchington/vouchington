@@ -114,7 +114,7 @@ describe('paid eval checkpoints', () => {
     expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(1)
   })
 
-  it('records a synchronous judge vote when cleanup removes the full batch job', async () => {
+  async function judgeAfterCleanup() {
     const { id, request } = await setupBatch()
     const job = await requestEvalRun(id, { ...request, attempts: 3 })
     const expired = await ageEvalJob(job)
@@ -131,10 +131,41 @@ describe('paid eval checkpoints', () => {
       agentSlug: 'eval-judge' as const,
     }
     const progress = { ...claim.progress, pendingUsage: [bill] }
-    const record = vi.fn<typeof recordAiUsage>()
-    expect(await checkpointPaidAttempt({ ...claim, progress }, 'synchronous', record)).toBe(false)
-    expect(record).toHaveBeenCalledOnce()
-    expect(record.mock.calls[0]?.[0]).toMatchObject({ agentSlug: 'eval-judge', usage })
+    return { job: { ...claim, progress }, usage, agentSlug: `eval-test-${randomUUID()}` }
+  }
+
+  it('commits the synchronous judge charge before settling after job cleanup', async () => {
+    const { job, usage, agentSlug } = await judgeAfterCleanup()
+    const record: typeof recordAiUsage = (entry, query) => {
+      expect(entry).toMatchObject({ agentSlug: 'eval-judge', usage })
+      return recordAiUsage({ ...entry, agentSlug }, query)
+    }
+    const settle = vi.fn<() => Promise<void>>(async () => {
+      expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(1)
+    })
+    expect(await checkpointPaidAttempt(job, 'synchronous', record, settle)).toBe(false)
+    expect(settle).toHaveBeenCalledOnce()
+  })
+
+  it('leaves judge recovery unsettled when the charge insert fails after job cleanup', async () => {
+    const { job, agentSlug } = await judgeAfterCleanup()
+    const record: typeof recordAiUsage = (entry, query) => {
+      assert.isDefined(query)
+      return recordAiUsage(
+        { ...entry, agentSlug },
+        rejectQuery(
+          query,
+          statement => statement.includes('/* recordAiUsage */'),
+          'judge insert failed',
+        ),
+      )
+    }
+    const settle = vi.fn<() => Promise<void>>()
+    await expect(checkpointPaidAttempt(job, 'synchronous', record, settle)).rejects.toThrow(
+      'judge insert failed',
+    )
+    expect(settle).not.toHaveBeenCalled()
+    expect(await countAiUsageRecordsForAgent(agentSlug)).toBe(0)
   })
 
   it('keeps expired cancellation history publishable after the final receipt clears', async () => {
