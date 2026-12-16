@@ -1,3 +1,5 @@
+import { createTranslator } from '@ts-shared/ui-messages'
+import { catalogTreeForLocale } from '@ts-shared/ui-messages/load-catalog-json'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchPartitions } from '@/lib/api/client/psql'
@@ -12,12 +14,9 @@ vi.mock(import('@/lib/api/client/psql'), () => ({
   enqueuePsqlJob: vi.fn<PsqlClient['enqueuePsqlJob']>(),
 }))
 
-vi.mock(import('@/lib/i18n/use-translations'), async () => {
-  const { createTranslator } = await import('@ts-shared/ui-messages')
-  const { catalogTreeForLocale } = await import('@ts-shared/ui-messages/load-catalog-json')
-  const translate = createTranslator('en', catalogTreeForLocale('en'))
-  return { useTranslations: () => translate }
-})
+vi.mock(import('@/lib/i18n/use-translations'), () => ({
+  useTranslations: () => createTranslator('en', catalogTreeForLocale('en')),
+}))
 
 const mockedFetchPartitions = vi.mocked(fetchPartitions)
 
