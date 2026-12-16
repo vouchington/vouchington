@@ -12,9 +12,12 @@ vi.mock(import('@/lib/api/client/psql'), () => ({
   enqueuePsqlJob: vi.fn<PsqlClient['enqueuePsqlJob']>(),
 }))
 
-vi.mock(import('@/lib/i18n/use-translations'), () => ({
-  useTranslations: () => (key: string) => (key.includes('.cancel_') ? 'Cancel' : 'Confirm'),
-}))
+vi.mock(import('@/lib/i18n/use-translations'), async () => {
+  const { createTranslator } = await import('@ts-shared/ui-messages')
+  const { catalogTreeForLocale } = await import('@ts-shared/ui-messages/load-catalog-json')
+  const translate = createTranslator('en', catalogTreeForLocale('en'))
+  return { useTranslations: () => translate }
+})
 
 const mockedFetchPartitions = vi.mocked(fetchPartitions)
 
@@ -195,7 +198,7 @@ describe('PartitionConfirmDialog', () => {
       />,
     )
 
-    expect(screen.getByText('Retire Classifier Range')).toBeVisible()
+    expect(screen.getByText('Retire classifier range')).toBeVisible()
     expect(
       await screen.findByText(
         'topic_classifier_results.topic_classifier_results__r_20200201_20200202',

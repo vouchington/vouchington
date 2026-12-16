@@ -3,10 +3,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { PostgreSQLActionsCard } from './postgresql-actions-card'
 
-vi.mock(import('@/lib/i18n/use-translations'), () => ({
-  useTranslations: () => (key: string) => key,
-}))
-
 describe('PostgreSQLActionsCard classifier ranges', () => {
   it('requires an ordered date range and bounded row budget before confirming operator actions', () => {
     const setPendingClassifierAction =
@@ -42,23 +38,23 @@ describe('PostgreSQLActionsCard classifier ranges', () => {
       </TooltipProvider>,
     )
 
-    const create = screen.getByRole('button', { name: 'Create Classifier Range' })
-    const retire = screen.getByRole('button', { name: 'Retire Classifier Range' })
+    const create = screen.getByRole('button', { name: 'Create classifier range' })
+    const retire = screen.getByRole('button', { name: 'Retire classifier range' })
     expect(create).toBeDisabled()
     expect(retire).toBeDisabled()
 
-    fireEvent.change(screen.getByLabelText('From (inclusive)'), {
+    fireEvent.change(screen.getByLabelText('From (UTC, inclusive)'), {
       target: { value: '2020-02-02' },
     })
-    fireEvent.change(screen.getByLabelText('To (exclusive)'), {
+    fireEvent.change(screen.getByLabelText('To (UTC, exclusive)'), {
       target: { value: '2020-02-01' },
     })
     expect(create).toBeDisabled()
 
-    fireEvent.change(screen.getByLabelText('From (inclusive)'), {
+    fireEvent.change(screen.getByLabelText('From (UTC, inclusive)'), {
       target: { value: '2020-02-01' },
     })
-    fireEvent.change(screen.getByLabelText('To (exclusive)'), {
+    fireEvent.change(screen.getByLabelText('To (UTC, exclusive)'), {
       target: { value: '2020-02-02' },
     })
     fireEvent.change(screen.getByLabelText('Rows per DEFAULT (maximum 5,000)'), {

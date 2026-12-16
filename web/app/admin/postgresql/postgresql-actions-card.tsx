@@ -108,13 +108,12 @@ export function PostgreSQLActionsCard({
           </Tooltip>
         </div>
         <div className='mt-6 space-y-3'>
-          <p className='text-sm'>
-            Classifier batch range (UTC). All three result DEFAULT children must fit this range; the
-            operation reads at most 5,001 rows per table and seals at most 15,000 rows total.
-          </p>
+          <p className='text-sm'>{t('extracted.postgresql.classifierRangeHelp')}</p>
           <div className='flex flex-wrap gap-3'>
             <div>
-              <Label htmlFor='classifier-partition-from'>From (inclusive)</Label>
+              <Label htmlFor='classifier-partition-from'>
+                {t('extracted.postgresql.fromInclusiveUtc')}
+              </Label>
               <Input
                 id='classifier-partition-from'
                 type='date'
@@ -123,7 +122,9 @@ export function PostgreSQLActionsCard({
               />
             </div>
             <div>
-              <Label htmlFor='classifier-partition-to'>To (exclusive)</Label>
+              <Label htmlFor='classifier-partition-to'>
+                {t('extracted.postgresql.toExclusiveUtc')}
+              </Label>
               <Input
                 id='classifier-partition-to'
                 type='date'
@@ -133,7 +134,7 @@ export function PostgreSQLActionsCard({
             </div>
             <div>
               <Label htmlFor='classifier-partition-row-budget'>
-                Rows per DEFAULT (maximum 5,000)
+                {t('extracted.postgresql.maxDefaultRows')}
               </Label>
               <Input
                 id='classifier-partition-row-budget'
@@ -151,21 +152,17 @@ export function PostgreSQLActionsCard({
               disabled={!validRange || actionLoading.cleanupPartitions}
               onClick={() => setPendingClassifierAction('cleanupPartitions', { fromDate, toDate })}
             >
-              Retire Classifier Range
+              {t('extracted.postgresql.retireClassifierRange')}
             </Button>
           </div>
-          <p className='text-sm'>
-            Export request history uses the same UTC bounds. Before splitting, the worker checks the
-            DEFAULT row budget. Concurrent writes can grow a DEFAULT after the check. A range can
-            retire only after every request has aged out and all export and attempt keys are gone.
-          </p>
+          <p className='text-sm'>{t('extracted.postgresql.exportRangeHelp')}</p>
           <div className='flex flex-wrap gap-3'>
             <Button
               variant='outline'
               disabled={!validRange || actionLoading.cleanupPartitions}
               onClick={() => setPendingRequestAction('cleanupPartitions', { fromDate, toDate })}
             >
-              Retire Export Request Range
+              {t('extracted.postgresql.retireExportRange')}
             </Button>
           </div>
           {partitions && (

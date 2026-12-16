@@ -4,10 +4,6 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { spyOnPsqlRequestClient } from '@/test-helpers/lib/api/client/psql-request-spy'
 import PostgreSQLPage from './page'
 
-vi.mock(import('@/lib/i18n/use-translations'), () => ({
-  useTranslations: () => (key: string) => (key.includes('.confirm_') ? 'Confirm' : key),
-}))
-
 vi.mock(import('@/lib/on-error'), () => ({
   default: vi.fn<VitestLooseMock>(),
   onSuccess: vi.fn<VitestLooseMock>(),
@@ -72,11 +68,11 @@ describe('PostgreSQLPage classifier operator', () => {
       </TooltipProvider>,
     )
 
-    const create = await screen.findByRole('button', { name: 'Create Classifier Range' })
-    fireEvent.change(screen.getByLabelText('From (inclusive)'), {
+    const create = await screen.findByRole('button', { name: 'Create classifier range' })
+    fireEvent.change(screen.getByLabelText('From (UTC, inclusive)'), {
       target: { value: '2020-02-01' },
     })
-    fireEvent.change(screen.getByLabelText('To (exclusive)'), {
+    fireEvent.change(screen.getByLabelText('To (UTC, exclusive)'), {
       target: { value: '2020-02-02' },
     })
     fireEvent.change(screen.getByLabelText('Rows per DEFAULT (maximum 5,000)'), {
@@ -105,12 +101,12 @@ describe('PostgreSQLPage classifier operator', () => {
         <PostgreSQLPage />
       </TooltipProvider>,
     )
-    const create = await screen.findByRole('button', { name: 'Create Export Request Range' })
+    const create = await screen.findByRole('button', { name: 'Create export request range' })
     expect(create).toBeDisabled()
-    fireEvent.change(screen.getByLabelText('From (inclusive)'), {
+    fireEvent.change(screen.getByLabelText('From (UTC, inclusive)'), {
       target: { value: '2020-02-01' },
     })
-    fireEvent.change(screen.getByLabelText('To (exclusive)'), {
+    fireEvent.change(screen.getByLabelText('To (UTC, exclusive)'), {
       target: { value: '2020-02-02' },
     })
     fireEvent.click(create)
