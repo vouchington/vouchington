@@ -14,7 +14,7 @@ export type SplitOptions = {
 }
 export type SplitStep = {
   family: Family
-  stage: 'start' | 'validate' | 'attach' | 'deadline' | 'timeout'
+  stage: 'start' | 'validate' | 'attach' | 'deadline' | 'timeout' | 'release'
   markerName?: string
   index?: number
 }
@@ -99,22 +99,29 @@ export async function advanceSplit(
   const rows = await readState(query, family)
   const marker = rows[0]!.marker
   if (!marker) {
-    if (stage !== 'start' || rows.some(row => !row.only_default)) return {}
+    if (rows.some(row => !row.only_default)) return {}
+    // A replay after DROP committed but before enqueue still owns the restart.
+    if (stage === 'release' && markerName?.startsWith('fs_scan_'))
+      return { next: { family, stage: 'start' } }
+    if (stage !== 'start') return {}
     return prepare(query, family, options, now)
   }
   const { deadline, failed } = decode(marker)
-  if (stage === 'deadline' || now >= deadline) {
-    if (now < deadline) return { deadline }
+  if (markerName && markerName !== marker) return {}
+  const index = rows.findIndex(row => !row.validated)
+  // A statement cancelled at the deadline is still a refusal, never automatic readmission.
+  if (!failed && stage === 'timeout' && step.index === index) {
+    await finish(query, family, marker, true)
+    return { refusal: 'validate_timeout', deadline }
+  }
+  if (now >= deadline) {
+    if (!failed && stage !== 'release')
+      return { next: { family, stage: 'release', markerName: marker } }
     await finish(query, family, marker, false)
     return failed ? {} : { next: { family, stage: 'start' } }
   }
   if (failed) return { refusal: 'validate_timeout', deadline }
-  if (markerName && markerName !== marker) return {}
-  const index = rows.findIndex(row => !row.validated)
-  if (stage === 'timeout' && step.index === index) {
-    await finish(query, family, marker, true)
-    return { refusal: 'validate_timeout', deadline }
-  }
+  if (stage === 'deadline' || stage === 'release') return { deadline }
   if (index === -1) {
     if (stage !== 'attach')
       return { next: { family, stage: 'attach', markerName: marker }, deadline }

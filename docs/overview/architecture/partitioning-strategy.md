@@ -112,10 +112,16 @@ the UTC range and deadline. Each validation job scans one DEFAULT under its own 
 budget. Replay reads `pg_constraint.convalidated` to resume. The final job attaches empty
 children in foreign-key order and removes the checks in the same transaction. A delayed job
 and daily cleanup both check the deadline. On expiry they release the checks and request a
-fresh maximum. A validation timeout appears as `validate_timeout` until deadline cleanup and
+fresh maximum. The release job carries the marker name so a crash after DROP can replay
+the restart. A validation timeout immediately replaces the restrictive check with a harmless
+status marker. It appears as `validate_timeout` until deadline cleanup and
 requires manual readmission. Set the safety interval below the margin and leave enough time
 for queue delays and lock contention. If the maximum is too old for a future deadline, no
 check is installed.
+
+Start a first split only after every PostgreSQL worker runs the split-aware release. Before
+rolling back those workers, stop admissions and complete or release pending checks on all
+aligned parents. Rolling back the application does not roll back committed DDL.
 
 For explicit dates, classifier results use a narrower operator path. An admin selects one UTC batch range; the worker
 checks that every row in each result DEFAULT fits it under a fixed row budget and seals the existing

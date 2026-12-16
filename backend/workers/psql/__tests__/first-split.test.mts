@@ -59,13 +59,36 @@ describe.each(['classifier', 'user-data-request'] as const)('%s first split', fa
     const { begin, initial, bound, insert, table, options, run, start } =
       await firstSplitFixture(family)
     await using query = await begin()
-    expect(
-      await advanceSplit(query, { family, stage: 'deadline' }, options, initial.deadline!),
-    ).toEqual({ next: start })
+    const due = await advanceSplit(query, { family, stage: 'deadline' }, options, initial.deadline!)
+    expect(due.next?.stage).toBe('release')
     await query.commit()
+    await using release = await begin()
+    expect(await advanceSplit(release, due.next!, options, initial.deadline!)).toEqual({
+      next: start,
+    })
+    await release.commit()
+    expect(await run(due.next!)).toEqual({ next: start })
     expect(await insert(bound)).toBe(`${table}__default`)
     expect(await run(initial.next!)).toEqual({})
     expect((await run(start)).deadline).toBeGreaterThan(initial.deadline!)
+  })
+  it('releases the write restriction without automatic restart on a deadline timeout', async () => {
+    const { begin, initial, options, insert, bound, table } = await firstSplitFixture(family)
+    await using record = await begin()
+    const result = await advanceSplit(
+      record,
+      { ...initial.next!, stage: 'timeout' },
+      options,
+      initial.deadline!,
+    )
+    expect(result).toEqual({ refusal: 'validate_timeout', deadline: initial.deadline })
+    await record.commit()
+    expect(await insert(bound)).toBe(`${table}__default`)
+    await using sweep = await begin()
+    expect(
+      await advanceSplit(sweep, { family, stage: 'deadline' }, options, initial.deadline!),
+    ).toEqual({})
+    await sweep.commit()
   })
   it.each(['55P03', '40001'])('defers %s without losing the validation cursor', async code => {
     const { begin, initial, options, run } = await firstSplitFixture(family)

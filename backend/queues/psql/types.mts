@@ -85,7 +85,7 @@ export type PsqlPartitionJobData = {
   firstSplitWake?: boolean
   firstSplit?: {
     family: 'classifier' | 'user-data-request'
-    stage: 'start' | 'validate' | 'attach' | 'deadline' | 'timeout'
+    stage: 'start' | 'validate' | 'attach' | 'deadline' | 'timeout' | 'release'
     markerName?: string
     index?: number
   }

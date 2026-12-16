@@ -44,8 +44,10 @@ export async function finish(
   timeout: boolean,
 ) {
   for (const table of parents(family)) {
+    // Keep the refusal visible until cleanup without restricting writes, even if the
+    // validation timed out exactly at the deadline. The replacement needs no table scan.
     const action = timeout
-      ? `RENAME CONSTRAINT ${marker} TO ${marker.replace('fs_scan_', 'fs_validate_timeout_')}`
+      ? `DROP CONSTRAINT ${marker}, ADD CONSTRAINT ${marker.replace('fs_scan_', 'fs_validate_timeout_')} CHECK (true) NOT VALID`
       : `DROP CONSTRAINT ${marker}`
     // no-mistakes-disable-next-line query-reached-per-item: release or mark all aligned checks in the same commit.
     await query(`/* firstSplit:finish */ ALTER TABLE ${table}__default ${action}`)
