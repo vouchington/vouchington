@@ -878,7 +878,7 @@
     },
     "GET:/api/v1/psql/partitions": {
       "fixtureIds": ["web.admin.psql.partitions.default"],
-      "hash": "f1afb1c7074182fffc3d65df471c49f444ce5cc1db79d270c63de09df1bad98b"
+      "hash": "08444a4b3216dbb33f0f9f0fb37d731ab740a795ce0dcb37cf5c3beee392cf8c"
     },
     "GET:/api/v1/referral-links": {
       "fixtureIds": ["native.referral-links.mine.default", "web.referral-links.mine.default"],

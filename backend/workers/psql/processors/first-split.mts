@@ -1,4 +1,4 @@
-import { runSplitStep, type SplitStep } from '@data-stores/psql/migration-runner/first-split'
+import { runSplitStep, type SplitStep } from '@data-stores/psql/migrate'
 import { firstSplitOptions } from '@queues/psql/enqueues/first-split-config'
 import { enqueueFirstSplit } from '@queues/psql/enqueues/first-split'
 

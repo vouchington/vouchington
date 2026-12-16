@@ -4,8 +4,7 @@ import { assertPartitionMinimum } from '../partition-sizes.mts'
 import { beginBoundedTransaction } from '../setup.mts'
 import type { QueryExecutor } from '../types.mts'
 import { parseClassifierPartitionRange } from './classifier-partition-range.mts'
-import { parents, decode, attach, finish } from './first-split-ddl.mts'
-export type Family = 'classifier' | 'user-data-request'
+import { type Family, parents, decode, attach, finish } from './first-split-ddl.mts'
 export type SplitOptions = {
   marginMs: number
   safetyMs: number
@@ -119,7 +118,6 @@ export async function advanceSplit(
   if (index === -1) {
     if (stage !== 'attach')
       return { next: { family, stage: 'attach', markerName: marker }, deadline }
-    await assertPartitionMinimum(query, family, true)
     await attach(query, family, marker)
     await finish(query, family, marker, false)
     return {}

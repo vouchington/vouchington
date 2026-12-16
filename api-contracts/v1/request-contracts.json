@@ -29222,6 +29222,9 @@
         "estimated_rows": {
           "type": "number"
         },
+        "first_split_pending": {
+          "type": "boolean"
+        },
         "high_water_rows": {
           "type": "number"
         },
@@ -29250,6 +29253,10 @@
               "type": "null"
             }
           ]
+        },
+        "split_refusal": {
+          "const": "validate_timeout",
+          "type": "string"
         },
         "total_size_bytes": {
           "type": "number"
