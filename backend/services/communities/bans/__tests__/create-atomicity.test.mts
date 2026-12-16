@@ -3,15 +3,21 @@ import {
   createTestUser,
   getModeratorActionRowsForTest,
   insertTestCommunity,
+  insertTestCommunityBan,
   insertTestCommunityMember,
+  listTestCommunityBanReconciliationIds,
 } from '@voucha/test-helpers'
 import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
 import { findOpenCaseForEntity } from '@services/moderation-cases'
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from '../../types.mts'
 import { getCommunityMember } from '../../members/get.mts'
+import { insertApprovedCommunityMember } from '../../members/insert-approved.mts'
+import { joinCommunity } from '../../members/join.mts'
 import { banUserFromCommunity } from '../create.mts'
 import { getActiveCommunityBan } from '../get.mts'
+import { liftCommunityBan } from '../lift.mts'
+import { processCommunityBanReconciliation } from '../reconcile-membership.mts'
 
 describe('banUserFromCommunity transaction atomicity', () => {
   let owner: PrivateUser
@@ -21,6 +27,65 @@ describe('banUserFromCommunity transaction atomicity', () => {
     owner = await createTestUser()
     community = await insertTestCommunity({ createdById: owner.id, visibility: 'public' })
     await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+  })
+
+  it('blocks admission when the ban commits first', async () => {
+    const user = await createTestUser()
+    await banUserFromCommunity(owner, community.id, user.id)
+
+    await expect(joinCommunity(user.id, community)).rejects.toMatchObject({
+      status: 403,
+      code: 'COMMUNITY_BANNED',
+    })
+    expect(await getCommunityMember(community.id, user.id)).toBeNull()
+    expect(await listTestCommunityBanReconciliationIds(community.id, user.id)).toHaveLength(1)
+  })
+
+  it('rejects a banned applicant at the membership write boundary', async () => {
+    const applicant = await createTestUser()
+    await insertTestCommunityBan({
+      communityId: community.id,
+      userId: applicant.id,
+      bannedById: owner.id,
+    })
+
+    await expect(
+      insertApprovedCommunityMember(community.id, applicant.id, owner.id, {}),
+    ).rejects.toMatchObject({ status: 403, code: 'COMMUNITY_BANNED' })
+    expect(await getCommunityMember(community.id, applicant.id)).toBeNull()
+  })
+
+  it('reconciles an admitted member from the outbox and safely replays the event', async () => {
+    const [member, otherMember] = await Promise.all([createTestUser(), createTestUser()])
+    await joinCommunity(member.id, community)
+    await insertTestCommunityMember({ communityId: community.id, userId: otherMember.id })
+    // Leave the committed membership in place to exercise the worker's repair directly.
+    await insertTestCommunityBan({
+      communityId: community.id,
+      userId: member.id,
+      bannedById: owner.id,
+    })
+
+    const [id] = await listTestCommunityBanReconciliationIds(community.id, member.id)
+    expect(id).toBeDefined()
+    expect(await processCommunityBanReconciliation(id!)).toBe(true)
+    expect(await processCommunityBanReconciliation(id!)).toBe(false)
+
+    expect(await getCommunityMember(community.id, member.id)).toBeNull()
+    expect(await getCommunityMember(community.id, otherMember.id)).not.toBeNull()
+  })
+
+  it('leaves a member in place after their ban is lifted', async () => {
+    const member = await createTestUser()
+    const ban = await banUserFromCommunity(owner, community.id, member.id)
+    await liftCommunityBan(owner, community.id, ban.id)
+    await joinCommunity(member.id, community)
+
+    const pending = await listTestCommunityBanReconciliationIds(community.id, member.id)
+    expect(pending).toHaveLength(2)
+    expect(await processCommunityBanReconciliation(pending[0]!)).toBe(true)
+
+    expect(await getCommunityMember(community.id, member.id)).not.toBeNull()
   })
 
   it('rolls back ban and kick when recordModeratorAction fails inside the transaction', async () => {
@@ -39,6 +104,7 @@ describe('banUserFromCommunity transaction atomicity', () => {
     ).rejects.toThrow('injected moderator action failure')
 
     expect(await getActiveCommunityBan(community.id, member.id)).toBeNull()
+    expect(await listTestCommunityBanReconciliationIds(community.id, member.id)).toEqual([])
     expect(await getCommunityMember(community.id, member.id)).not.toBeNull()
     expect(await findOpenCaseForEntity({ entityType: 'user', entityId: member.id })).toBeNull()
     const actions = await getModeratorActionRowsForTest({

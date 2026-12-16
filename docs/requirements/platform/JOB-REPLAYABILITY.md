@@ -44,6 +44,10 @@ Eval history retention uses the [periodic sweep](../../../backend/workers/eval-r
 sets over the current cap and runs whose cleanup was interrupted. PostgreSQL keeps the retirement
 marker until the run has no children and can be deleted. Queue loss delays cleanup until the next sweep.
 
+Community ban reconciliation uses its [dedicated queue](../../../backend/workers/community-ban-reconciliation/README.md).
+The PostgreSQL outbox survives a missed delivery and the scheduled sweep drains it. The worker
+acknowledges each event in the same statement as its conditional membership removal.
+
 AI agent jobs set `removeOnFail` to `true`. For report-judgement reruns, appeal and dispute
 resolution, and copyright recommendation runs, the worker records the failure in PostgreSQL on its
 last attempt or when it throws `UnrecoverableError`. A crash or a stall past the limit skips that

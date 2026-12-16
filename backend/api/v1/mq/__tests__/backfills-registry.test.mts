@@ -12,10 +12,12 @@ import { backgroundCpu as gemini_embeddings_batch } from '@queues/background-cpu
 import { background } from '@queues/background/queues'
 import { EXISTING_DISPATCHER_BACKFILLS } from '@services/queue-monitoring/backfills-existing-dispatchers'
 import { BACKFILL_REGISTRY } from '@services/queue-monitoring/backfills-registry'
+import { findQueueByName } from '@services/queue-monitoring/queue-inventory'
 import { holdBackgroundDomain } from '../../../../../test-helpers/shared-background-worker.mts'
 
 const ALLOWED_EXTERNAL_SOURCES = new Set(['external:ses-inbound-s3'])
 const EXPECTED_EXISTING_DISPATCHER_BACKFILL_IDS = new Set([
+  'community-ban-reconciliation',
   'crawl-hostnames-dispatch',
   'crawl-tier1-dispatch',
   'crawl-tier2-dispatch',
@@ -42,6 +44,16 @@ const EXPECTED_EXISTING_DISPATCHER_BACKFILL_IDS = new Set([
 ])
 
 describe('BACKFILL_REGISTRY', () => {
+  it('enqueues a recovery sweep from the community ban reconciliation backfill', async () => {
+    const entry = BACKFILL_REGISTRY.find(
+      candidate => candidate.id === 'community-ban-reconciliation',
+    )!
+    const queue = findQueueByName(entry.queue_name)!
+    const job = await readEnqueuedJob(queue, await entry.trigger())
+    onTestFinished(() => job.remove())
+    expect(job).toMatchObject({ name: 'reconcileCommunityBan', data: {} })
+  })
+
   it('starts all four embedding reconciliation roots from its operator entry', async () => {
     const entry = BACKFILL_REGISTRY.find(
       candidate => candidate.id === 'gemini-embedding-reconciliation',

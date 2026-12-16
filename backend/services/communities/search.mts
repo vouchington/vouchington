@@ -1,9 +1,10 @@
-import { read } from '@data-stores/psql'
+import { read, withPrimaryReads } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { CommunityListType } from './types.mts'
 import type { PrivateUser } from '@services/users/types'
+import { isAdminUser } from '@services/users/authorization'
 import { appendFeedCategoryFilter } from './search/feed-category-filter.mts'
 import { appendTopicIdsFilter } from './search/topic-ids-filter.mts'
 import { mapCommunitySearchResult } from './search/result-mapper.mts'
@@ -15,6 +16,7 @@ import {
   appendNewCommunityCandidates,
   startCommunityCandidates,
 } from './search/candidate-query.mts'
+import { communityViewerVisibilitySql } from './authorization.mts'
 import { communityColumns } from './columns.mts'
 import type { CommunityRootPostType } from './post-type-settings.mts'
 import type {
@@ -101,30 +103,14 @@ export async function searchCommunities(
       )`)
   }
 
-  // Private communities are visible to administrators and active members.
-  const isAdministrator = options?.currentUser?.roles?.includes('administrator') ?? false
+  const visibility = sql` AND `.append(communityViewerVisibilitySql(options?.currentUser))
   const isOwnMemberFilter =
     !!options?.memberUserId && options.memberUserId === options?.currentUser?.id
-  const visibility = sql``
-  if (!isAdministrator) {
-    const currentUserId = options?.currentUser?.id
-    if (currentUserId) {
-      visibility.append(sql`
-      AND (
-        c.visibility = 'public'
-        OR EXISTS (
-          SELECT 1 FROM community_members cm
-          WHERE cm.community_id = c.id
-            AND cm.user_id = ${currentUserId}
-            AND cm.removed_at IS NULL
-        )
-      )`)
-    } else {
-      visibility.append(sql` AND c.visibility = 'public'`)
-    }
-  }
-
-  if (!isOwnMemberFilter) eligibility.append(visibility)
+  eligibility.append(
+    isOwnMemberFilter
+      ? sql` AND `.append(communityViewerVisibilitySql(options?.currentUser, true))
+      : visibility,
+  )
 
   if (options?.listType) {
     eligibility.append(sql` AND c.list_type = ${options.listType}`)
@@ -192,6 +178,9 @@ export async function searchCommunities(
   ) vm ON TRUE`)
   candidates.append(communitySelectedSortOrder(sort))
   const searchQuery = sql`/* searchCommunities */`.append(candidates)
-  const { rows } = await read(searchQuery, options)
+  // Private discovery depends on the current ban state before reconciliation.
+  const readPage = () => read(searchQuery, options)
+  const viewer = options?.currentUser
+  const { rows } = await (viewer && !isAdminUser(viewer) ? withPrimaryReads(readPage) : readPage())
   return mapCommunitySearchResult(rows, { limit, needsMetrics: true, sort })
 }

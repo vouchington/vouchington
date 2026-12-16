@@ -174,6 +174,10 @@ export async function getUserCommunitiesCollection(
     pageRows.map(row => row.entity_id),
     options,
   )
-  const viewable = await filterViewableCommunities(currentUser, compactResults(communities))
+  const viewable = await filterViewableCommunities(
+    currentUser,
+    compactResults(communities),
+    options,
+  )
   return { results: viewable, page_info }
 }

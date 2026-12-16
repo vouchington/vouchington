@@ -1,0 +1,24 @@
+{
+  "name": "@queues/community-ban-reconciliation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dedicated queue for durable community ban reconciliation",
+  "license": "UNLICENSED",
+  "author": "",
+  "type": "module",
+  "exports": {
+    "./*": {
+      "types": "./*.mts",
+      "import": "./*.mts",
+      "default": "./*.mts"
+    },
+    "./*.test.mts": null,
+    "./*/__tests__/*": null
+  },
+  "scripts": {},
+  "dependencies": {
+    "@data-stores/valkey-glide-mq": "workspace:^",
+    "@modules/scheduled-job-manifest": "workspace:^",
+    "@vouchington/worker-runtime": "^0.3.2"
+  }
+}

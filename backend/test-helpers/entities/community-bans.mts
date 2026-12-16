@@ -1,7 +1,23 @@
 import { read, write } from '@data-stores/psql'
+import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import type { CommunityBan } from '@voucha/types/entities/community'
 import { openOrGetOpenCase } from './_moderation-case-support.mts'
+
+export async function listTestCommunityBanReconciliationIds(
+  communityId: string,
+  userId: string,
+  options?: QueryOptions,
+) {
+  const { rows } = await write<{ id: string }>(
+    sql`/* listTestCommunityBanReconciliationIds */
+    SELECT id FROM community_ban_reconciliations
+    WHERE community_id = ${communityId} AND user_id = ${userId}
+    ORDER BY id LIMIT 10`,
+    options,
+  )
+  return rows.map(row => row.id)
+}
 
 type CommunityBanEvasionFlag = {
   community_id: string

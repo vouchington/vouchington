@@ -2,6 +2,13 @@ import type { WorkerDefinition } from '@vouchington/worker-runtime'
 
 export const WORKER_DEFINITIONS: WorkerDefinition[] = [
   {
+    queueName: 'community-ban-reconciliation',
+    load: () =>
+      import('@workers/community-ban-reconciliation/workers').then(module =>
+        module.createCommunityBanReconciliationWorker(),
+      ),
+  },
+  {
     queueName: 'background',
     load: async () => {
       const [{ createBackgroundWorker }, { BACKGROUND_HANDLERS }] = await Promise.all([

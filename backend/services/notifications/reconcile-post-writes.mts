@@ -7,7 +7,7 @@ import {
 } from './reconcile-batches.mts'
 import type { PostNotificationSnapshot } from './reconcile-post-snapshot.mts'
 import { POST_NOTIFICATION_RECIPIENT_VISIBILITY } from './reconcile-post-recipient-visibility.mts'
-import { POST_NOTIFICATION_RECIPIENT_COMMUNITY_VISIBILITY } from './reconcile-post-recipient-community-visibility.mts'
+import { postNotificationRecipientCommunityVisibility } from './reconcile-post-recipient-community-visibility.mts'
 import { getPostRouteSlug } from './shared.mts'
 
 /** Both writers bind the entity, cursor, limit, and write-specific value before the post fields. */
@@ -33,7 +33,7 @@ export function postRecipientCtes(mode: 'first' | 'continuation' | 'membership')
     AND rel.created_at <= $7
     AND (rel.deleted_at IS NULL OR rel.deleted_at > $7)
     AND ${POST_NOTIFICATION_RECIPIENT_VISIBILITY}
-    AND ${POST_NOTIFICATION_RECIPIENT_COMMUNITY_VISIBILITY}
+    AND ${postNotificationRecipientCommunityVisibility(mode !== 'membership')}
   `
   return `post_topics AS (
     SELECT post_topic.object_id AS topic_id

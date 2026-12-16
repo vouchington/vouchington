@@ -44,6 +44,13 @@ export function buildCommunityAccessClause(
             WHERE publication_member.community_id = publication_community.id
               AND publication_member.user_id = ${currentUserId}
               AND publication_member.removed_at IS NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM community_bans publication_ban
+                WHERE publication_ban.community_id = publication_member.community_id
+                  AND publication_ban.user_id = publication_member.user_id
+                  AND publication_ban.lifted_at IS NULL
+                  AND COALESCE(publication_ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
+              )
           )
         )
     )

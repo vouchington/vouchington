@@ -11,7 +11,13 @@ function visibleProxyCommunity(): SQLStatement {
             SELECT 1 FROM community_members member
             WHERE member.community_id = community.id
               AND member.user_id = viewer.user_id
-              AND member.removed_at IS NULL))), FALSE)`
+              AND member.removed_at IS NULL
+              AND NOT EXISTS (
+                SELECT 1 FROM community_bans ban
+                WHERE ban.community_id = member.community_id AND ban.user_id = member.user_id
+                  AND ban.lifted_at IS NULL
+                  AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
+              )))), FALSE)`
 }
 
 /** Direct links are complete unless a visible proxy lists something this mode follows. */

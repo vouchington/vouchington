@@ -1,9 +1,10 @@
-import { read } from '@data-stores/psql'
+import { read, withPrimaryReads } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { decodeScopedUuidCursor, encodeScopedUuidCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { PrivateUser } from '@services/users/types'
+import { isAdminUser } from '@services/users/authorization'
 import {
   getProfileCountCap,
   profileCountProbeLimit,
@@ -12,6 +13,7 @@ import {
 } from '@services/users/profile-count-cap'
 import type { CommunityMember } from '../types.mts'
 import { appendUserMembershipPrivacyFilter } from './member-privacy-filter.mts'
+import { communityViewerVisibilitySql, noActiveCommunityViewerBanSql } from '../authorization.mts'
 
 type MemberCommunityPagination = { limit?: number; after?: string }
 type MemberCommunityPage = { results: CommunityMember[]; page_info: PageInfo }
@@ -45,7 +47,10 @@ export async function listUserMemberCommunities(
     ) page
     INNER JOIN community_members loaded ON loaded.id = page.id
     ORDER BY page.id ASC`)
-  const { rows } = await read<CommunityMember>(query, options)
+  const readPage = () => read<CommunityMember>(query, options)
+  const { rows } = await (currentUser && !isAdminUser(currentUser)
+    ? withPrimaryReads(readPage)
+    : readPage())
   const hasNextPage = rows.length > limit
   const results = rows.slice(0, limit)
   const end = results.at(-1)
@@ -79,7 +84,10 @@ export async function countUserMemberCommunities(
   query.append(sql`
       LIMIT ${profileCountProbeLimit(cap)}
     ) probe`)
-  const { rows } = await read(query, options)
+  const readCount = () => read(query, options)
+  const { rows } = await (currentUser && !isAdminUser(currentUser)
+    ? withPrimaryReads(readCount)
+    : readCount())
   return toCappedCount((rows[0] as { count: string }).count, cap)
 }
 
@@ -89,7 +97,7 @@ function appendMemberCommunityVisibilityFilters(
   currentUser: PrivateUser | null,
 ): void {
   if (currentUser?.id === targetUserId) {
-    query.append(sql`TRUE`)
+    query.append(communityViewerVisibilitySql(currentUser, true))
     return
   }
   appendUserMembershipPrivacyFilter(query, currentUser)
@@ -100,7 +108,7 @@ function appendVisibleCommunityMembershipFilter(
   query: SQLStatement,
   currentUser: PrivateUser | null,
 ): void {
-  if (currentUser?.roles.includes('administrator')) return
+  if (isAdminUser(currentUser)) return
 
   if (!currentUser) {
     query.append(sql` AND c.visibility = 'public'
@@ -108,12 +116,10 @@ function appendVisibleCommunityMembershipFilter(
     return
   }
 
-  query.append(sql` AND (c.visibility = 'public' OR EXISTS (
-      SELECT 1 FROM community_members viewer_cm
-      WHERE viewer_cm.community_id = c.id
-        AND viewer_cm.user_id = ${currentUser.id}
-        AND viewer_cm.removed_at IS NULL
-    ))
+  query
+    .append(sql` AND `)
+    .append(communityViewerVisibilitySql(currentUser))
+    .append(sql`
     AND (cm.role IN ('owner', 'moderator')
       OR c.member_roster_visibility IN ('public', 'users')
       OR (c.member_roster_visibility = 'members' AND EXISTS (
@@ -121,5 +127,7 @@ function appendVisibleCommunityMembershipFilter(
         WHERE viewer_roster_cm.community_id = c.id
           AND viewer_roster_cm.user_id = ${currentUser.id}
           AND viewer_roster_cm.removed_at IS NULL
-      )))`)
+      ) AND `)
+    .append(noActiveCommunityViewerBanSql(currentUser.id))
+    .append(sql`))`)
 }

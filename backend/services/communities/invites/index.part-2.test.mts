@@ -4,7 +4,9 @@ import {
   insertTestCommunity,
   insertTestCommunityMember,
   insertTestCommunityInvite,
+  insertTestCommunityBan,
   getTestCommunityInviteStorage,
+  listTestCommunityBanReconciliationIds,
 } from '@voucha/test-helpers'
 import { interceptPostgresTransactionQueriesForTest } from '@voucha/test-helpers/injected-transaction-queries'
 import { hashCommunityInviteCode } from './code.mts'
@@ -46,6 +48,7 @@ describe('index', () => {
     const redeemed = await redeemInviteCode(invitee.id, second.code)
     expect(redeemed.accepted_by_id).toBe(invitee.id)
     expect(await getCommunityMember(community.id, invitee.id)).not.toBeNull()
+    expect(await listTestCommunityBanReconciliationIds(community.id, invitee.id)).toHaveLength(1)
   })
 
   it('rejects an old code when reinviting rotates it after redemption reads the invite', async () => {
@@ -76,6 +79,30 @@ describe('index', () => {
     const redeemed = await redeemInviteCode(invitee.id, replacement!.code)
     expect(redeemed.accepted_by_id).toBe(invitee.id)
     expect(await getCommunityMember(community.id, invitee.id)).not.toBeNull()
+  })
+
+  it('keeps an invite pending when a ban is already active', async () => {
+    const invitee = await createTestUser()
+    const invite = await createInvite(
+      owner.id,
+      await loadCommunityWithViewer(community.id, owner.id),
+      { email: invitee.email_address! },
+    )
+    await insertTestCommunityBan({
+      communityId: community.id,
+      userId: invitee.id,
+      bannedById: owner.id,
+    })
+
+    await expect(redeemInviteCode(invitee.id, invite.code)).rejects.toMatchObject({
+      status: 403,
+      code: 'COMMUNITY_BANNED',
+    })
+    expect(await getTestCommunityInviteStorage(invite.id)).toMatchObject({
+      accepted_at: null,
+      revoked_at: null,
+    })
+    expect(await getCommunityMember(community.id, invitee.id)).toBeNull()
   })
 
   describe('searchInvites', () => {

@@ -105,7 +105,14 @@ async function getEligibleNotification(
       n.target_intent, recipient.ui_locale,
       (SELECT c.slug FROM communities c WHERE c.id = n.community_id AND c.deleted_at IS NULL
         AND (c.visibility = 'public' OR EXISTS (SELECT 1 FROM community_members cm
-          WHERE cm.community_id = c.id AND cm.user_id = n.user_id AND cm.removed_at IS NULL))) AS community_slug
+          WHERE cm.community_id = c.id AND cm.user_id = n.user_id AND cm.removed_at IS NULL
+            AND NOT EXISTS (
+              SELECT 1 FROM community_bans ban
+              WHERE ban.community_id = c.id AND ban.user_id = n.user_id
+                AND ban.lifted_at IS NULL
+                AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
+            )
+        ))) AS community_slug
     FROM notifications n
     JOIN users recipient ON recipient.id = n.user_id
     LEFT JOIN posts candidate_post ON candidate_post.id = n.publication_post_id

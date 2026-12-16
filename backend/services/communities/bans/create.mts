@@ -14,6 +14,8 @@ import type { CommunityBan, CommunityMemberRole } from '../types.mts'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { openOrGetOpenCase, maybeResolveCase } from '@services/moderation-cases'
 import { invalidateCommunityMemberUserMetrics } from '../members/invalidate-user-metrics.mts'
+import { recordCommunityBanReconciliation } from './reconcile-membership.mts'
+import { enqueueCommunityBanReconciliation } from '@queues/community-ban-reconciliation/enqueues'
 
 export async function banUserFromCommunity(
   currentUser: PrivateUser,
@@ -76,6 +78,13 @@ export async function banUserFromCommunity(
       options,
     )
 
+    const ban = rows[0] as CommunityBan
+    const reconciliationId = await recordCommunityBanReconciliation(
+      communityId,
+      targetUserId,
+      options,
+    )
+
     // Kick active membership in the same transaction. Owners can never be kicked here (a racing
     // ownership transfer must not leave the community ownerless); a moderator caller is further
     // scoped to role = 'member' so a target promoted to moderator mid-race is not kicked either.
@@ -113,11 +122,14 @@ export async function banUserFromCommunity(
     )
     await maybeResolveCase(caseId, currentUser.id, options)
 
-    const ban = rows[0] as CommunityBan
-
     await query.commit()
-    return { ban, targetRoleBeforeBan }
+    return { ban, targetRoleBeforeBan, reconciliationId }
   }, 'Conflicting community change, please retry.')
+
+  void enqueueCommunityBanReconciliation(
+    { id: result.reconciliationId },
+    { jobId: result.reconciliationId },
+  ).catch(onError)
 
   // Free agent prompt slots for banned moderators/owners
   if (result.targetRoleBeforeBan === 'moderator' || result.targetRoleBeforeBan === 'owner') {

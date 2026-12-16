@@ -25,9 +25,16 @@ export async function loadCommunityForViewer(
   idOrSlug: string,
   options?: QueryOptions,
 ): Promise<LoadedCommunity> {
-  const loaded = await loadCommunityWithViewer(idOrSlug, currentUser?.id ?? null, options)
+  const loaded = await loadCommunityWithViewer(idOrSlug, currentUser?.id ?? null, options, {
+    includeActiveBan: !currentUser?.roles.includes('administrator'),
+  })
   assert(
-    currentUserCanViewCommunity(currentUser, loaded.community, loaded.membership),
+    currentUserCanViewCommunity(
+      currentUser,
+      loaded.community,
+      loaded.membership,
+      loaded.hasActiveBan,
+    ),
     404,
     'Community not found',
   )
@@ -40,16 +47,15 @@ export async function loadCommunityForViewerOrApplicant(
   idOrSlug: string,
   options?: QueryOptions,
 ): Promise<LoadedCommunity> {
-  const { community, membership, hasPendingApplication } = await loadCommunityWithViewer(
-    idOrSlug,
-    currentUser?.id ?? null,
-    options,
-    { includePendingApplication: true },
-  )
-  const canView = currentUserCanViewCommunity(currentUser, community, membership)
+  const loaded = await loadCommunityWithViewer(idOrSlug, currentUser?.id ?? null, options, {
+    includePendingApplication: true,
+    includeActiveBan: !currentUser?.roles.includes('administrator'),
+  })
+  const { community, membership, hasPendingApplication, hasActiveBan } = loaded
+  const canView = currentUserCanViewCommunity(currentUser, community, membership, hasActiveBan)
   const isApplicant = !canView && community.visibility === 'private' && hasPendingApplication
   assert(canView || isApplicant, 404, 'Community not found')
-  return { community, membership, hasPendingApplication: isApplicant }
+  return { ...loaded, membership: canView ? membership : null, hasPendingApplication: isApplicant }
 }
 
 export async function loadCommunityForModerator(

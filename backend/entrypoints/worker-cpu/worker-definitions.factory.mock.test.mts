@@ -12,13 +12,13 @@ const workerMock = vi.hoisted(() => {
 
 // Mock the native Worker so definitions cannot consume jobs left by another test.
 // The real eval-retention test verifies the queue metadata write against Valkey.
-const setEvalRetentionConcurrency = vi.hoisted(() =>
+const setGlobalConcurrency = vi.hoisted(() =>
   vi.fn<(limit: number) => Promise<void>>().mockResolvedValue(undefined),
 )
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => {
   const actual = await importOriginal()
   class Queue extends actual.Queue {
-    override setGlobalConcurrency = setEvalRetentionConcurrency
+    override setGlobalConcurrency = setGlobalConcurrency
   }
   return { ...actual, Queue, Worker: workerMock }
 })
@@ -35,7 +35,7 @@ describe('worker definitions build every worker through the factory', () => {
   it.each(definitions.map(definition => [definition.queueName, definition] as const))(
     '%s gets the factory command client and stall budget',
     async (queueName, definition) => {
-      setEvalRetentionConcurrency.mockClear()
+      setGlobalConcurrency.mockClear()
       if (queueName === 'background') {
         // The IO definition test covers the full handler registry; this test only needs one
         // real domain to inspect the shared worker's factory options.
@@ -48,8 +48,8 @@ describe('worker definitions build every worker through the factory', () => {
         await definition.load()
       }
 
-      expect(setEvalRetentionConcurrency.mock.calls).toEqual(
-        queueName === 'eval-retention' ? [[1]] : [],
+      expect(setGlobalConcurrency.mock.calls).toEqual(
+        queueName === 'eval-retention' || queueName === 'community-ban-reconciliation' ? [[1]] : [],
       )
       const call = workerMock.mock.calls.find(([name]) => name === queueName)
       expect(call).toBeDefined()
