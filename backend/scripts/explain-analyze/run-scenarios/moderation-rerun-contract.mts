@@ -12,6 +12,10 @@ const reportLookup = {
   keys: ['id'],
 } as const
 
+// The composite unique key also pins `id`, so the planner may pick it over the pkey on a tie.
+const compositeIndex = 'moderation_report_judgement_runs_moderation_report_id_id_key'
+const reportStatusRead = { ...reportLookup, alternateIndex: compositeIndex } as const
+
 const activeIndex = 'idx_moderation_report_judgement_runs__active_id'
 
 export const reportRetention = { ...reportLookup, cutoffPage: 'delete' } as const
@@ -35,9 +39,12 @@ const reportChecks: Partial<Record<ScenarioId, BoundedIndexRead>> = {
     ...reportLookup,
     keyedWrite: { name: 'createReportJudgementRun', operation: 'Insert', plainInsert: true },
   },
-  'report-rerun-status': reportLookup,
-  'report-rerun-result': reportLookup,
-  'report-rerun-success-complete': reportUpdate('insertReportJudgement:completeRun'),
+  'report-rerun-status': reportStatusRead,
+  'report-rerun-result': reportStatusRead,
+  'report-rerun-success-complete': {
+    ...reportUpdate('insertReportJudgement:completeRun'),
+    indexLeaves: [compositeIndex],
+  },
   'report-rerun-expired': reportUpdate('markReportJudgementRunExpired'),
   'report-rerun-failed': failure,
   'report-rerun-failed-batch-10': failure,
