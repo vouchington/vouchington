@@ -44,6 +44,8 @@ const SCHEDULED_JOB_API_ORDER = [
   'voteWeightDirtyMarkers',
   'data-retention-cleanup-daily',
   'data-retention-cleanup-monthly',
+  'cleanupRejectedMembershipProviderEvidence',
+  'cleanupVerifiedMembershipProviderEvidence',
   'moderation-retention-cleanup-daily',
   'moderation-transparency-release-daily',
   'reconcile-vote-drift',

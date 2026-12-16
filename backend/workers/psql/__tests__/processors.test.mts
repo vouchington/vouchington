@@ -47,9 +47,11 @@ describe('processPsql', () => {
       .fn<typeof sweepSeries>()
       .mockResolvedValue({ scanned: 0, deleted: 0 })
     // Keep the other daily families off the shared database.
-    const runCleanup = vi.fn<typeof runDataRetentionCleanup>((limits, options) =>
-      runDataRetentionCleanup(limits, { ...options, families: [] }),
-    )
+    const runCleanup = vi.fn<
+      (
+        ...args: Parameters<typeof runDataRetentionCleanup>
+      ) => ReturnType<typeof runDataRetentionCleanup>
+    >((limits, options) => runDataRetentionCleanup(limits, { ...options, families: [] }))
     await processPsql('dataRetentionCleanup', undefined, {
       runDataRetentionCleanup: runCleanup,
       cleanupExperienceSeries,

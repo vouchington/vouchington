@@ -58,27 +58,22 @@ export async function cleanupMembershipProviderEvidence(
         SELECT id FROM membership_provider_observations
         WHERE membership_provider_evidence_record_id = page.id LIMIT 1
       ) observation ON true
-      WHERE NOT EXISTS (
+      WHERE (SELECT NOT EXISTS (
         SELECT 1 FROM membership_source_states state
         WHERE state.membership_provider_observation_id = observation.id
-        OFFSET 0
       ) AND NOT EXISTS (
         SELECT 1 FROM membership_renewal_price_increase_notification_work_items notice
         WHERE notice.membership_provider_observation_id = observation.id
-        OFFSET 0
       ) AND NOT EXISTS (
         SELECT 1 FROM membership_verifications verification
         WHERE verification.membership_provider_evidence_record_id = page.id
-        OFFSET 0
       ) AND NOT EXISTS (
         SELECT 1 FROM membership_changes change
         WHERE change.membership_provider_evidence_record_id = page.id
-        OFFSET 0
       ) AND NOT EXISTS (
         SELECT 1 FROM membership_google_play_acknowledgments acknowledgment
         WHERE acknowledgment.membership_provider_evidence_record_id = page.id
-        OFFSET 0
-      )
+      ))
     ), retired_observations AS (
       DELETE FROM membership_provider_observations observation USING eligible
       WHERE observation.id = eligible.observation_id

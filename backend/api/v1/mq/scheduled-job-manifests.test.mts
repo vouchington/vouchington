@@ -115,6 +115,8 @@ const EXPECTED_SCHEDULED_JOBS = [
   'psql/copyright-delivery-replay-retention',
   'psql/data-retention-cleanup-daily',
   'psql/data-retention-cleanup-monthly',
+  'psql/cleanupRejectedMembershipProviderEvidence',
+  'psql/cleanupVerifiedMembershipProviderEvidence',
   'psql/moderation-retention-cleanup-daily',
   'psql/moderation-transparency-release-daily',
   'psql/reconcile-vote-drift',
