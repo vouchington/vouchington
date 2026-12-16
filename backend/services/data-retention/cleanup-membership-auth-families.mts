@@ -17,7 +17,7 @@ import type { DataRetentionCleanupFamily } from './cleanup-run-family.mts'
 import type { DataRetentionCleanupOptions } from './cleanup-run-options.mts'
 import type { DataRetentionCleanupResult } from './cleanup-run-result.mts'
 
-export async function cleanupMembershipAuthFamilies(
+export async function cleanupMembershipFamilies(
   limits: DataRetentionLimits,
   options: DataRetentionCleanupOptions,
 ): Promise<
@@ -29,11 +29,6 @@ export async function cleanupMembershipAuthFamilies(
     | 'terminalStripeEventWork'
     | 'abandonedMembershipPurchaseIntents'
     | 'paymentLedgers'
-    | 'emailAddressLoginTokens'
-    | 'phoneNumberLoginTokens'
-    | 'expiredUserSessions'
-    | 'oldPendingNotificationPushIntents'
-    | 'webPushSubscriptionTombstones'
   >
 > {
   const active = (family: DataRetentionCleanupFamily) =>
@@ -82,6 +77,34 @@ export async function cleanupMembershipAuthFamilies(
         },
       )
     : []
+  return {
+    deliveredMembershipEntitlementEffects,
+    endedMembershipRenewalNotices,
+    terminalGooglePlayAcknowledgments,
+    terminalStripeEventWork,
+    abandonedMembershipPurchaseIntents,
+    paymentLedgers,
+  }
+}
+
+export async function cleanupAuthFamilies(
+  limits: DataRetentionLimits,
+  options: DataRetentionCleanupOptions,
+): Promise<
+  Pick<
+    DataRetentionCleanupResult,
+    | 'emailAddressLoginTokens'
+    | 'phoneNumberLoginTokens'
+    | 'expiredUserSessions'
+    | 'oldPendingNotificationPushIntents'
+    | 'webPushSubscriptionTombstones'
+  >
+> {
+  const active = (family: DataRetentionCleanupFamily) =>
+    options.families === undefined || options.families.includes(family)
+  const withLimits = (overrides: { batchSize?: number; maxBatches?: number } | undefined) =>
+    applyRetentionLimits(limits, overrides)
+
   const emailAddressLoginTokens = active('emailAddressLoginTokens')
     ? await cleanupEmailAddressLoginTokens(withLimits(options.emailAddressLoginTokens))
     : { deleted: 0, hasMore: false, continuation: null }
@@ -102,12 +125,6 @@ export async function cleanupMembershipAuthFamilies(
     ? await cleanupWebPushSubscriptionTombstones(withLimits(options.webPushSubscriptionTombstones))
     : { deleted: 0, hasMore: false, continuation: null }
   return {
-    deliveredMembershipEntitlementEffects,
-    endedMembershipRenewalNotices,
-    terminalGooglePlayAcknowledgments,
-    terminalStripeEventWork,
-    abandonedMembershipPurchaseIntents,
-    paymentLedgers,
     emailAddressLoginTokens,
     phoneNumberLoginTokens,
     expiredUserSessions,

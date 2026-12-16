@@ -9,7 +9,10 @@ import { getTopicImportAttemptDeletionBatchSize, type DataRetentionLimits } from
 import type { DataRetentionCleanupOptions } from './cleanup-run-options.mts'
 import type { DataRetentionCleanupResult } from './cleanup-run-result.mts'
 import { cleanupExpiredAccountFamilies } from './cleanup-expired-account-families.mts'
-import { cleanupMembershipAuthFamilies } from './cleanup-membership-auth-families.mts'
+import {
+  cleanupAuthFamilies,
+  cleanupMembershipFamilies,
+} from './cleanup-membership-auth-families.mts'
 import { cleanupHistories } from './cleanup-histories.mts'
 import { isMonthlyHistoryKind, MONTHLY_HISTORY_KINDS } from './cleanup-history-cutoffs.mts'
 import { cleanupModerationEmbeddingFamilies } from './cleanup-moderation-embedding-families.mts'
@@ -94,7 +97,7 @@ async function runRetentionPhases(
     topicImportLimits,
     historyFailures,
   )
-  const membership = await cleanupMembershipAuthFamilies(limits, options)
+  const membership = await cleanupMembershipFamilies(limits, options)
   const bindingHistories = await cleanupHistories(
     {
       ...applyRetentionLimits(limits, options.histories),
@@ -110,6 +113,7 @@ async function runRetentionPhases(
     },
     historyFailures,
   )
+  const auth = await cleanupAuthFamilies(limits, options)
   const moderation = await cleanupModerationEmbeddingFamilies(limits, options)
   const classifier = await cleanupClassifierVoteFamilies(limits, options)
   const terminal = await cleanupTerminalRetentionFamilies(limits, options, retainedPageSize)
@@ -119,6 +123,7 @@ async function runRetentionPhases(
     ...terminal,
     ...account,
     ...membership,
+    ...auth,
     ...moderation,
     ...classifier,
   }
