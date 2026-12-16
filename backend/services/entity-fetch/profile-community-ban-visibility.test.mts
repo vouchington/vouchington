@@ -15,6 +15,7 @@ import {
   countUserMemberCommunities,
 } from '@services/communities/members/member-communities'
 import { searchCommunities } from '@services/communities/search'
+import type { PrivateUser } from '@services/users/types'
 
 describe('community visibility before ban reconciliation', () => {
   it('filters private communities with an active ban in a single batch', async () => {
@@ -67,6 +68,9 @@ describe('community visibility before ban reconciliation', () => {
       const page = await searchCommunities({ currentUser: viewer, memberUserId: user.id })
       expect(page.results.map(community => community.id).toSorted()).toEqual(expected)
     }
+    const idOnlyViewer = { id: viewer.id } as PrivateUser
+    const idOnlyPage = await listUserMemberCommunities(viewer.id, idOnlyViewer)
+    expect(idOnlyPage.results.map(member => member.community_id).toSorted()).toEqual(expected)
   })
 })
 

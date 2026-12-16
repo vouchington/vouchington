@@ -1,10 +1,11 @@
 import type { PrivateUser } from '@services/users/types'
-import { isModerationStaff } from '@services/users'
+import { isAdminUser, isModerationStaff } from '@services/users'
 import { createCodedError } from '@vouchington/sentry'
 import { IDENTITY_REQUIRED } from '@modules/on-error/error-codes'
 import { getActiveCommunityBan } from './bans/get.mts'
 import { getPendingApplicationForUser } from './applications/pending.mts'
 import type { Community, CommunityMember } from './types.mts'
+import sql, { type SQLStatement } from 'sql-template-strings'
 
 export function currentUserCanUpdateCommunity(
   currentUser: PrivateUser | null,
@@ -96,6 +97,35 @@ export function currentUserCanViewCommunity(
   if (currentUser.roles.includes('administrator')) return true
   // Private access ends as soon as the ban commits, even before membership cleanup runs.
   return !hasActiveBan && !!membership && !membership.removed_at
+}
+
+/** The calling query aliases communities as c. With a membership candidate set, no second probe is needed. */
+export function communityViewerVisibilitySql(
+  viewer: PrivateUser | null | undefined,
+  membershipKnown = false,
+): SQLStatement {
+  if (isAdminUser(viewer ?? null)) return sql`TRUE`
+  if (!viewer) return sql`c.visibility = 'public'`
+
+  const checkMembership = membershipKnown
+    ? sql``
+    : sql`EXISTS (
+        SELECT 1 FROM community_members cm
+        WHERE cm.community_id = c.id AND cm.user_id = ${viewer.id} AND cm.removed_at IS NULL
+      ) AND `
+  return sql`(c.visibility = 'public' OR (`
+    .append(checkMembership)
+    .append(noActiveCommunityViewerBanSql(viewer.id))
+    .append(sql`))`)
+}
+
+export function noActiveCommunityViewerBanSql(viewerId: string): SQLStatement {
+  return sql`NOT EXISTS (
+    SELECT 1 FROM community_bans ban
+    WHERE ban.community_id = c.id AND ban.user_id = ${viewerId}
+      AND ban.lifted_at IS NULL
+      AND COALESCE(ban.expires_at, 'infinity'::timestamptz) > CURRENT_TIMESTAMP
+  )`
 }
 
 /** Questions also serve prospective applicants accepted by createApplication. */

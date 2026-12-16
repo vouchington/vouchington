@@ -4,6 +4,7 @@ import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { CommunityListType } from './types.mts'
 import type { PrivateUser } from '@services/users/types'
+import { isAdminUser } from '@services/users/authorization'
 import { appendFeedCategoryFilter } from './search/feed-category-filter.mts'
 import { appendTopicIdsFilter } from './search/topic-ids-filter.mts'
 import { mapCommunitySearchResult } from './search/result-mapper.mts'
@@ -15,7 +16,7 @@ import {
   appendNewCommunityCandidates,
   startCommunityCandidates,
 } from './search/candidate-query.mts'
-import { buildCommunitySearchVisibility } from './search/visibility.mts'
+import { communityViewerVisibilitySql } from './authorization.mts'
 import { communityColumns } from './columns.mts'
 import type { CommunityRootPostType } from './post-type-settings.mts'
 import type {
@@ -102,11 +103,13 @@ export async function searchCommunities(
       )`)
   }
 
-  const visibility = buildCommunitySearchVisibility(options?.currentUser)
+  const visibility = sql` AND `.append(communityViewerVisibilitySql(options?.currentUser))
   const isOwnMemberFilter =
     !!options?.memberUserId && options.memberUserId === options?.currentUser?.id
   eligibility.append(
-    isOwnMemberFilter ? buildCommunitySearchVisibility(options?.currentUser, true) : visibility,
+    isOwnMemberFilter
+      ? sql` AND `.append(communityViewerVisibilitySql(options?.currentUser, true))
+      : visibility,
   )
 
   if (options?.listType) {
@@ -178,8 +181,6 @@ export async function searchCommunities(
   // Private discovery depends on the current ban state before reconciliation.
   const readPage = () => read(searchQuery, options)
   const viewer = options?.currentUser
-  const { rows } = await (viewer && !viewer.roles.includes('administrator')
-    ? withPrimaryReads(readPage)
-    : readPage())
+  const { rows } = await (viewer && !isAdminUser(viewer) ? withPrimaryReads(readPage) : readPage())
   return mapCommunitySearchResult(rows, { limit, needsMetrics: true, sort })
 }
