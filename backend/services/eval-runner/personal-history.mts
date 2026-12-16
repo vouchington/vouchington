@@ -17,7 +17,7 @@ export async function recentPersonalRuns(currentUserId: string, communityId: str
     `/* recentPersonalRuns */
  WITH recent AS (
    SELECT j.id AS job_id, j.id, j.eval_set_id, CASE WHEN j.revision=0 THEN 'queued' ELSE 'running' END AS status,
-     j.progress->'arms'->0->>'model' AS model
+     j.personal_model AS model
    FROM eval_jobs j JOIN eval_sets s ON s.id=j.eval_set_id
    WHERE j.requested_by_id=$1 AND s.community_id=$2 AND j.byo_key_id IS NOT NULL
    UNION ALL

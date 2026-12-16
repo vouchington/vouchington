@@ -91,10 +91,18 @@ export async function saveEvalJob(
   // lock-reason: prevents: restoring requester identity after deletion; writer: deleteUser.
   const { rows } = await query<{ id: string }>(
     `/* saveEvalJob */
-     INSERT INTO eval_jobs (requested_by_id, eval_set_id, progress, has_pending_receipts, is_pilot, byo_key_id)
-     SELECT $1, $2, $3, $4, $5, $6 FROM fn_lock_active_user_for_mutation($1)
+     INSERT INTO eval_jobs (requested_by_id, eval_set_id, progress, has_pending_receipts, is_pilot, byo_key_id, personal_model)
+     SELECT $1, $2, $3, $4, $5, $6, $7 FROM fn_lock_active_user_for_mutation($1)
      RETURNING id`,
-    [actor, setId, json, hasPendingReceipts(progress), pilot, keyId],
+    [
+      actor,
+      setId,
+      json,
+      hasPendingReceipts(progress),
+      pilot,
+      keyId,
+      keyId === null ? null : progress.arms[0]!.model,
+    ],
   )
   return rows[0]!.id
 }
