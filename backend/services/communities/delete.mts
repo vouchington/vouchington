@@ -1,4 +1,4 @@
-import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
+import { retrySerializationConflict } from '@modules/utils/serialization-conflict'
 import { beginTransaction, registerPostCommitAction } from '@data-stores/psql'
 import { invalidate } from '@services/entity-cache/invalidate'
 import assert from 'http-assert'
@@ -19,7 +19,7 @@ export async function deleteCommunity(
   assert(community, 404, 'Community not found')
   assert(currentUserCanDeleteCommunity(currentUser, community, membership), 403, 'Forbidden')
 
-  const changed = await conflictOnSerializationFailure(async () => {
+  const changed = await retrySerializationConflict(async () => {
     await using query = await beginTransaction({ serializable: true })
     const { rows } = await query<{ id: string }>(
       `/* deleteCommunity */

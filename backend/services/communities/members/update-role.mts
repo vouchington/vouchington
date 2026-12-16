@@ -1,4 +1,7 @@
-import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
+import {
+  conflictOnSerializationFailure,
+  retrySerializationConflict,
+} from '@modules/utils/serialization-conflict'
 import { deleteCommunitySlot } from '../delete-community-slot.mts'
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
 import { beginTransaction } from '@data-stores/psql'
@@ -33,7 +36,9 @@ export async function updateMemberRole(
   const communityId = community.id
   assert(!community.archived_at, 403, 'Community is archived')
 
-  const change = await conflictOnSerializationFailure(async () => {
+  const handleConflict =
+    role === 'member' ? retrySerializationConflict : conflictOnSerializationFailure
+  const change = await handleConflict(async () => {
     await using query = await beginTransaction({ serializable: role === 'member' })
 
     const options = { query }
@@ -55,14 +60,14 @@ export async function updateMemberRole(
 
     const { rows } = await writeCommunityMembershipMutation<{ updated_at: Date }>(
       sql`/* updateMemberRole */
-      UPDATE community_members
-      SET role = ${role}
-      WHERE community_id = ${communityId}
-        AND user_id = ${targetUserId}
-        AND removed_at IS NULL
-        AND role <> ${role}
-      RETURNING updated_at
-      `,
+    UPDATE community_members
+    SET role = ${role}
+    WHERE community_id = ${communityId}
+      AND user_id = ${targetUserId}
+      AND removed_at IS NULL
+      AND role <> ${role}
+    RETURNING updated_at
+    `,
       { userIds: [targetUserId], communityIds: [communityId] },
       options,
     )

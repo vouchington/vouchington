@@ -216,7 +216,7 @@ describe('automatic classifier slot release', () => {
         used: 0,
         can_claim: true,
       })
-      expect(response.status).toBe(409)
+      expect(response.status).toBe(403)
       await request.put(available).send({}).expect(200)
     },
   )

@@ -1,4 +1,8 @@
 import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
+import {
+  isSerializationFailure,
+  retrySerializableTransaction,
+} from '@modules/utils/serialization-conflict'
 import sql from 'sql-template-strings'
 import { readSlotInventory, readSlotTarget } from '@services/evals/community-slot-inventory'
 import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
@@ -34,10 +38,11 @@ export async function claimCommunityClassifierSlot(
 ) {
   if (!moderatorEvalsEnabled()) return 'disabled'
   try {
-    return await claimSlot(userId, communityId, fromCommunitySlug)
+    return await retrySerializableTransaction(() =>
+      claimSlot(userId, communityId, fromCommunitySlug),
+    )
   } catch (err) {
-    // Keep the same 409 outcome as a lost unique-key race, including failures at commit.
-    if (err instanceof Error && 'code' in err && err.code === '40001') return 'occupied'
+    if (isSerializationFailure(err)) return 'occupied'
     throw err
   }
 }

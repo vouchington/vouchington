@@ -1,4 +1,4 @@
-import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
+import { retrySerializationConflict } from '@modules/utils/serialization-conflict'
 import { deleteCommunitySlot } from '../delete-community-slot.mts'
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
 import { beginTransaction, write } from '@data-stores/psql'
@@ -26,7 +26,7 @@ export async function banUserFromCommunity(
   assert(currentUser.id !== targetUserId, 422, 'You cannot ban yourself')
   assert(await getPublicUserByAny(targetUserId), 404, 'User not found')
 
-  const result = await conflictOnSerializationFailure(async () => {
+  const result = await retrySerializationConflict(async () => {
     await using query = await beginTransaction({ serializable: true })
     const options = { query }
     const caseId = await openOrGetOpenCase({ entityType: 'user', entityId: targetUserId }, options)
