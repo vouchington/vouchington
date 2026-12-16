@@ -93,7 +93,7 @@ export async function processExportRequest(
       // Non-fatal: export is ready, notification failure should not mark export as failed. Report
       // it: otherwise the subject never learns the export is ready and nothing records why.
       onError(
-        new Error('Data export ready notification failed', {
+        new Error(`Data export ready notification failed for request ${requestId}`, {
           cause: err,
         }),
       )

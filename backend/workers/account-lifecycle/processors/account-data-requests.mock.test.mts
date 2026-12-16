@@ -266,7 +266,7 @@ describe('processExportRequest', () => {
 
     expect(sentryCaptureExceptionMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        message: 'Data export ready notification failed',
+        message: `Data export ready notification failed for request ${request.id}`,
         cause: expect.objectContaining({ message: 'best-effort failure' }),
       }),
       expect.anything(),
