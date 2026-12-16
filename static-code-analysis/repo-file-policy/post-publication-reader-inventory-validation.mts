@@ -5,11 +5,11 @@ export function validateRows(
   ctx: SharedContext,
   rows: unknown,
   label: string,
-  errors: string[],
-): boolean {
+): { errors: string[]; isValid: boolean } {
+  const errors: string[] = []
   if (!Array.isArray(rows)) {
     errors.push(`${INVENTORY_PATH}: ${label} must be an array`)
-    return false
+    return { errors, isValid: false }
   }
   const paths = new Set<string>()
   let isValid = true
@@ -49,7 +49,7 @@ export function validateRows(
       errors.push(`${INVENTORY_PATH}: ${label} references untracked path ${row.path}`)
     }
   }
-  return isValid
+  return { errors, isValid }
 }
 
 export function isInventory(value: unknown): value is ReaderInventory {

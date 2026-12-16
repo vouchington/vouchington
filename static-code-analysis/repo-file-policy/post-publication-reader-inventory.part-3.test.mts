@@ -12,7 +12,6 @@ describe('post-publication reader inventory', () => {
   beforeAll(() => initSqlAst())
 
   it('accepts a correlated eligibility EXISTS clause appended to its reader query', () => {
-    const errors: string[] = []
     const direct = `import { read } from '@data-stores/psql'
 const query = sql\`
             SELECT p.id
@@ -27,7 +26,7 @@ query.append(sql\`
   )
 \`)
 read(query)`
-    checkPostPublicationReaderInventory(
+    const errors = checkPostPublicationReaderInventory(
       makeContext(
         {
           version: 1,
@@ -37,15 +36,13 @@ read(query)`
         },
         { direct },
       ),
-      errors,
     )
     expect(errors).toEqual([])
   })
 
   it('rejects an unclassified reader added to a public surface', () => {
-    const errors: string[] = []
     const unclassified = 'backend/services/posts/search/new-reader.mts'
-    checkPostPublicationReaderInventory(
+    const errors = checkPostPublicationReaderInventory(
       makeContext(
         {
           version: 1,
@@ -55,15 +52,13 @@ read(query)`
         },
         { extra: [unclassified, 'const query = sql`SELECT posts.id FROM posts`'] },
       ),
-      errors,
     )
     expect(errors).toContain(`${inventoryPath}: unclassified public post reader ${unclassified}`)
   })
 
   it('rejects an unclassified post reader added to an API route', () => {
-    const errors: string[] = []
     const unclassified = 'backend/api/v1/posts/new-reader.mts'
-    checkPostPublicationReaderInventory(
+    const errors = checkPostPublicationReaderInventory(
       makeContext(
         {
           version: 1,
@@ -73,7 +68,6 @@ read(query)`
         },
         { extra: [unclassified, 'const query = sql`SELECT posts.id FROM posts`'] },
       ),
-      errors,
     )
     expect(errors).toContain(`${inventoryPath}: unclassified public post reader ${unclassified}`)
   })
@@ -103,8 +97,7 @@ read(query)`
   })
 
   it('rejects duplicate and untracked migration paths', () => {
-    const errors: string[] = []
-    checkPostPublicationReaderInventory(
+    const errors = checkPostPublicationReaderInventory(
       makeContext({
         version: 1,
         canonical_builder: canonicalBuilder,
@@ -114,7 +107,6 @@ read(query)`
         ],
         classified_exceptions: [],
       }),
-      errors,
     )
     expect(errors).toContain(
       `${inventoryPath}: implemented references untracked path backend/missing.mts`,
@@ -123,8 +115,7 @@ read(query)`
   })
 
   it('rejects a classified exception without a rationale', () => {
-    const errors: string[] = []
-    checkPostPublicationReaderInventory(
+    const errors = checkPostPublicationReaderInventory(
       makeContext({
         version: 1,
         canonical_builder: canonicalBuilder,
@@ -137,7 +128,6 @@ read(query)`
           },
         ],
       }),
-      errors,
     )
     expect(errors).toContain(
       `${inventoryPath}: classified_exceptions requires a reason and classified owner`,
@@ -145,8 +135,7 @@ read(query)`
   })
 
   it('accepts a non-reader mutation exception without a reader owner', () => {
-    const errors: string[] = []
-    checkPostPublicationReaderInventory(
+    const errors = checkPostPublicationReaderInventory(
       makeContext({
         version: 1,
         canonical_builder: canonicalBuilder,
@@ -159,14 +148,12 @@ read(query)`
           },
         ],
       }),
-      errors,
     )
     expect(errors).toEqual([])
   })
 
   it('requires a classified owner for a newly added exception', () => {
-    const errors: string[] = []
-    checkPostPublicationReaderInventory(
+    const errors = checkPostPublicationReaderInventory(
       makeContext({
         version: 1,
         canonical_builder: canonicalBuilder,
@@ -179,7 +166,6 @@ read(query)`
           },
         ],
       }),
-      errors,
     )
     expect(errors).toContain(
       `${inventoryPath}: classified_exceptions requires a reason and classified owner`,
@@ -187,8 +173,7 @@ read(query)`
   })
 
   it('rejects a classified exception whose owner classification does not match inventory', () => {
-    const errors: string[] = []
-    checkPostPublicationReaderInventory(
+    const errors = checkPostPublicationReaderInventory(
       makeContext({
         version: 1,
         canonical_builder: canonicalBuilder,
@@ -203,7 +188,6 @@ read(query)`
           },
         ],
       }),
-      errors,
     )
     expect(errors).toContain(
       `${inventoryPath}: classified_exceptions owner classification must match backend/direct.mts`,
@@ -211,34 +195,30 @@ read(query)`
   })
 
   it('fails safely when the inventory shape is malformed', () => {
-    const errors: string[] = []
-    checkPostPublicationReaderInventory(makeContext({}), errors)
+    const errors = checkPostPublicationReaderInventory(makeContext({}))
     expect(errors).toEqual([
       `${inventoryPath}: expected an inventory object with all reader arrays`,
     ])
   })
 
   it('fails safely when an inventory row is malformed', () => {
-    const errors: string[] = []
-    checkPostPublicationReaderInventory(
+    const errors = checkPostPublicationReaderInventory(
       makeContext({
         version: 1,
         canonical_builder: canonicalBuilder,
         implemented: [null],
         classified_exceptions: [],
       }),
-      errors,
     )
     expect(errors).toContain(`${inventoryPath}: implemented contains an invalid row`)
   })
 
   it('requires the inventory whenever the canonical builder is tracked', () => {
-    const errors: string[] = []
     const context = makeContext({})
     const trackedFileSet = new Set(context.trackedFileSet)
     trackedFileSet.delete(inventoryPath)
     trackedFileSet.add(canonicalBuilder)
-    checkPostPublicationReaderInventory({ ...context, trackedFileSet }, errors)
+    const errors = checkPostPublicationReaderInventory({ ...context, trackedFileSet })
     expect(errors).toEqual([`${inventoryPath}: missing required post-publication reader inventory`])
   })
 })

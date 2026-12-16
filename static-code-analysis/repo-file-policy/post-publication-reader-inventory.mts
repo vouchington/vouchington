@@ -11,17 +11,18 @@ import {
   type ReaderInventory,
 } from './post-publication-reader-inventory-types.mts'
 
-export function checkPostPublicationReaderInventory(ctx: SharedContext, errors: string[]): void {
+export function checkPostPublicationReaderInventory(ctx: SharedContext): string[] {
+  const errors: string[] = []
   if (!ctx.trackedFileSet.has(INVENTORY_PATH)) {
     if (ctx.trackedFileSet.has(CANONICAL_BUILDER)) {
       errors.push(`${INVENTORY_PATH}: missing required post-publication reader inventory`)
     }
-    return
+    return errors
   }
   const content = ctx.readTrackedFile?.(INVENTORY_PATH)
   if (content === null || content === undefined) {
     errors.push(`${INVENTORY_PATH}: unable to read tracked post-publication reader inventory`)
-    return
+    return errors
   }
 
   let inventory: unknown
@@ -29,23 +30,22 @@ export function checkPostPublicationReaderInventory(ctx: SharedContext, errors: 
     inventory = JSON.parse(content) as unknown
   } catch {
     errors.push(`${INVENTORY_PATH}: invalid JSON`)
-    return
+    return errors
   }
   if (!isInventory(inventory)) {
     errors.push(`${INVENTORY_PATH}: expected an inventory object with all reader arrays`)
-    return
+    return errors
   }
 
   if (inventory.version !== 1) errors.push(`${INVENTORY_PATH}: expected version 1`)
   if (inventory.canonical_builder !== CANONICAL_BUILDER) {
     errors.push(`${INVENTORY_PATH}: canonical_builder must be ${CANONICAL_BUILDER}`)
   }
-  const rowsAreValid = [
-    validateRows(ctx, inventory.implemented, 'implemented', errors),
-    validateRows(ctx, inventory.classified_exceptions, 'classified_exceptions', errors),
-  ].every(Boolean)
-  if (!rowsAreValid) return
-  validateExceptionOwners(inventory, errors)
+  const implemented = validateRows(ctx, inventory.implemented, 'implemented')
+  const exceptions = validateRows(ctx, inventory.classified_exceptions, 'classified_exceptions')
+  errors.push(...implemented.errors, ...exceptions.errors)
+  if (!implemented.isValid || !exceptions.isValid) return errors
+  errors.push(...validateExceptionOwners(inventory))
   if (inventory.implemented.length === 0)
     errors.push(`${INVENTORY_PATH}: implemented must name at least one direct reader`)
 
@@ -59,15 +59,17 @@ export function checkPostPublicationReaderInventory(ctx: SharedContext, errors: 
   ) {
     errors.push(`${INVENTORY_PATH}: a reader path may have only one classification`)
   }
-  for (const row of inventory.implemented) validateImplementedComposition(ctx, row, errors)
+  for (const row of inventory.implemented) errors.push(...validateImplementedComposition(ctx, row))
   for (const path of discoverPublicPostReaders(ctx)) {
     if (!classifiedPaths.has(path)) {
       errors.push(`${INVENTORY_PATH}: unclassified public post reader ${path}`)
     }
   }
+  return errors
 }
 
-function validateExceptionOwners(inventory: ReaderInventory, errors: string[]): void {
+function validateExceptionOwners(inventory: ReaderInventory): string[] {
+  const errors: string[] = []
   const classified = new Map(
     inventory.classified_exceptions.map(row => [row.path, row.classification]),
   )
@@ -98,15 +100,16 @@ function validateExceptionOwners(inventory: ReaderInventory, errors: string[]): 
       )
     }
   }
+  return errors
 }
 
 function validateImplementedComposition(
   ctx: SharedContext,
   row: ReaderInventory['implemented'][number],
-  errors: string[],
-): void {
+): string[] {
+  const errors: string[] = []
   const content = ctx.readTrackedFile?.(row.path)
-  if (content === null || content === undefined) return
+  if (content === null || content === undefined) return errors
   const requiredSymbolGroups = {
     'anonymous-snapshot-sql': [
       'buildDirectPostEligibilityFilter',
@@ -128,7 +131,7 @@ function validateImplementedComposition(
         `${INVENTORY_PATH}: implemented ${row.path} must compose view_public_post_eligibility`,
       )
     }
-    return
+    return errors
   }
   const composesRequiredSymbols =
     row.classification === 'mixed-discovery-sql' || row.classification === 'anonymous-snapshot-sql'
@@ -139,4 +142,5 @@ function validateImplementedComposition(
       `${INVENTORY_PATH}: implemented ${row.path} must compose ${requiredSymbolGroups.join(', ')}`,
     )
   }
+  return errors
 }
