@@ -1,3 +1,4 @@
+import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import {
   beginTransaction,
   registerPostCommitAction,
@@ -36,6 +37,13 @@ export async function archiveCommunities(
     const statement = sql`/* archiveCommunities */`.append(communityUpdateReturning(sql``, update))
     const { rows } = await query<CommunityRowWithOwner>(statement)
     const updated = rows.map(mapCommunityWithOwner)
+    if (updated.length) {
+      await query(sql`
+        /* archiveCommunities: release the sole sponsor of each newly archived community */
+        DELETE FROM community_classifier_slots
+        WHERE community_id = ANY(${updated.map(community => community.id)}::uuid[])
+      `)
+    }
     registerPostCommitAction(query, () =>
       invalidate.communities(...updated.flatMap(community => [community.id, community.slug])),
     )
@@ -51,10 +59,12 @@ export async function archiveCommunities(
     return updated
   }
   if (options?.query || options?.client) return withTransactionOptions(options, run)
-  await using transaction = await beginTransaction()
-  const updated = await run(transaction)
-  await transaction.commit()
-  return updated
+  return conflictOnSerializationFailure(async () => {
+    await using transaction = await beginTransaction({ serializable: true })
+    const updated = await run(transaction)
+    await transaction.commit()
+    return updated
+  }, 'Conflicting community change, please retry.')
 }
 
 export async function unarchiveCommunity(
@@ -127,35 +137,38 @@ export async function updateCommunityAndSetArchiveState(
   membership?: CommunityMember | null,
   loadedCommunity?: CommunityWithOwner,
 ): Promise<CommunityWithOwner> {
-  await using transaction = await beginTransaction()
-  const currentCommunity =
-    loadedCommunity ?? (await getCommunity(communityId, { query: transaction }))
-  assert(currentCommunity, 404, 'Community not found')
-  const community = await updateCommunity(currentUser, communityId, input, membership, {
-    query: transaction,
-    community: currentCommunity,
-  })
-  const updated = await setCommunityArchiveState(
-    currentUser,
-    communityId,
-    archive,
-    membership,
-    community,
-    { query: transaction },
-  )
-  await transaction.commit()
+  const change = await conflictOnSerializationFailure(async () => {
+    await using transaction = await beginTransaction({ serializable: archive })
+    const currentCommunity =
+      loadedCommunity ?? (await getCommunity(communityId, { query: transaction }))
+    assert(currentCommunity, 404, 'Community not found')
+    const community = await updateCommunity(currentUser, communityId, input, membership, {
+      query: transaction,
+      community: currentCommunity,
+    })
+    const updated = await setCommunityArchiveState(
+      currentUser,
+      communityId,
+      archive,
+      membership,
+      community,
+      { query: transaction },
+    )
+    await transaction.commit()
+    return { currentCommunity, updated }
+  }, 'Conflicting community change, please retry.')
   await Promise.all([
     input.visibility !== undefined ||
     input.member_roster_visibility !== undefined ||
-    Boolean(currentCommunity.archived_at) !== Boolean(updated.archived_at)
+    Boolean(change.currentCommunity.archived_at) !== Boolean(change.updated.archived_at)
       ? enqueueCommunityMemberMetricInvalidationBestEffort(communityId)
       : Promise.resolve(),
   ])
   if (
-    currentCommunity.visibility !== updated.visibility ||
-    Boolean(currentCommunity.archived_at) !== Boolean(updated.archived_at)
+    change.currentCommunity.visibility !== change.updated.visibility ||
+    Boolean(change.currentCommunity.archived_at) !== Boolean(change.updated.archived_at)
   ) {
     void enqueueRefreshTopHashtags()
   }
-  return updated
+  return change.updated
 }

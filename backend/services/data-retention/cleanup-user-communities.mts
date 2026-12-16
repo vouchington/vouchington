@@ -1,4 +1,4 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { readCommittedSuccessors, type TransactionQuery } from '@data-stores/psql'
 import {
   lockUserPurgeOwnership,
   transferCommunitiesOwnershipForUserPurge,
@@ -52,11 +52,17 @@ export async function cleanupUserOwnedCommunities(
     ),
   )
   const afterModeratorId = cursor?.afterModeratorId ?? NO_MODERATOR_CURSOR
-  const scan = () => selectUserPurgeSuccessors(query, userId, ids, pageSize, afterModeratorId)
   let provisional = new Map<string, PurgeSuccessorScan>()
   let scans = new Map<string, PurgeSuccessorScan>()
   await runSequentially([
-    async () => (provisional = await scan()),
+    async () =>
+      (provisional = await selectUserPurgeSuccessors(
+        query,
+        userId,
+        ids,
+        pageSize,
+        afterModeratorId,
+      )),
     () =>
       lockUserPurgeOwnership(
         query,
@@ -64,8 +70,16 @@ export async function cleanupUserOwnedCommunities(
           row.userId ? [{ communityId: row.communityId, successorId: row.userId }] : [],
         ),
       ),
-    // Re-read successors after the lifecycle check so a successor that changed is skipped.
-    async () => (scans = await scan()),
+    // SERIALIZABLE pins the first scan. Use a fresh primary snapshot after the lifecycle
+    // fences only to veto stale decisions, never to authorize a different successor.
+    async () =>
+      (scans = await selectUserPurgeSuccessors(
+        readCommittedSuccessors,
+        userId,
+        ids,
+        pageSize,
+        afterModeratorId,
+      )),
   ])
 
   const resume = (community: Community, id: string): UserPurgeCursor => ({
@@ -78,12 +92,18 @@ export async function cleanupUserOwnedCommunities(
   const transfers: { community: Community; successorId: string; memberId: string }[] = []
   const toArchive: string[] = []
   for (const community of communities) {
-    const row = scans.get(community.id)!
-    processed += Math.max(1, row.scanned)
-    if (row.userId && row.memberId) {
-      if (provisional.get(community.id)?.userId === row.userId)
-        transfers.push({ community, successorId: row.userId, memberId: row.memberId })
-      else continuation = resume(community, afterModeratorId)
+    const row = provisional.get(community.id)!
+    const current = scans.get(community.id)!
+    processed += Math.max(1, row.scanned, current.scanned)
+    if (
+      row.userId !== current.userId ||
+      row.memberId !== current.memberId ||
+      row.scanned !== current.scanned ||
+      row.lastId !== current.lastId
+    ) {
+      continuation = resume(community, afterModeratorId)
+    } else if (row.userId && row.memberId) {
+      transfers.push({ community, successorId: row.userId, memberId: row.memberId })
     } else if (row.scanned === pageSize && row.lastId) continuation = resume(community, row.lastId)
     else toArchive.push(community.id)
     if (continuation || processed >= limit) break

@@ -33,15 +33,27 @@ export async function claimCommunityClassifierSlot(
   fromCommunitySlug?: string,
 ) {
   if (!moderatorEvalsEnabled()) return 'disabled'
-  await using query = await beginTransaction()
-  const { rowCount } = await query(sql`
-    /* claimCommunityClassifierSlot: moderator */
-    SELECT 1 FROM community_members cm JOIN communities c ON c.id = cm.community_id
+  try {
+    return await claimSlot(userId, communityId, fromCommunitySlug)
+  } catch (err) {
+    // Keep the same 409 outcome as a lost unique-key race, including failures at commit.
+    if (err instanceof Error && 'code' in err && err.code === '40001') return 'occupied'
+    throw err
+  }
+}
+
+async function claimSlot(userId: string, communityId: string, fromCommunitySlug?: string) {
+  await using query = await beginTransaction({ serializable: true })
+  const eligibleModerator = sql`
+    FROM community_members cm JOIN communities c ON c.id = cm.community_id
     WHERE cm.user_id = ${userId} AND cm.community_id = ${communityId}
       AND cm.removed_at IS NULL AND cm.role IN ('owner', 'moderator')
       AND c.deleted_at IS NULL AND c.archived_at IS NULL
     LIMIT 1
-  `)
+  `
+  const { rowCount } = await query(
+    sql`/* claimCommunityClassifierSlot: moderator */ SELECT 1 `.append(eligibleModerator),
+  )
   if (!rowCount) return 'forbidden'
   const { limit, active, rows } = await readSlotInventory({ query, userId })
   if (!limit) return 'forbidden'
@@ -77,12 +89,15 @@ export async function claimCommunityClassifierSlot(
         AND slot_number = ${target.owner.slot_number}
     `)
   }
-  const inserted = await query(sql`
+  const inserted = await query(
+    sql`
     /* claimCommunityClassifierSlot */
     INSERT INTO community_classifier_slots (community_id, user_id, slot_number)
-    VALUES (${communityId}, ${userId}, ${position})
-    ON CONFLICT DO NOTHING
-  `)
+    SELECT ${communityId}, ${userId}, ${position}
+  `
+      .append(eligibleModerator)
+      .append(sql` ON CONFLICT DO NOTHING`),
+  )
   // Disposal rolls back both deletes when either unique key lost a race.
   if (!inserted.rowCount) return 'occupied'
   await query.commit()

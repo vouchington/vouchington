@@ -1,7 +1,14 @@
+import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
+import { cleanupUserOwnedCommunities } from './cleanup-user-communities.mts'
 import type { UserPurgeCursor, UserPurgeResult } from './user-purge-types.mts'
 import type { RetentionWorkBudget } from './work-budget.mts'
 import { getDataRetentionLimits } from './config.mts'
-import { beginTransaction, type QueryExecutor, type TransactionQuery } from '@data-stores/psql'
+import {
+  beginTransaction,
+  write,
+  type QueryExecutor,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import {
   processAuthorDeletionPublicationBatch,
   assertAuthorDeletionDrainedPosts,
@@ -19,51 +26,75 @@ export async function cleanupSoftDeletedUser(
   cursor?: UserPurgeCursor,
 ): Promise<UserPurgeResult> {
   if (budget.remainingRows === 0) return { deleted: 0, hasMore: true }
-  await using query = await beginTransaction()
-  if (
-    !(await isEligibleSoftDeletedUserForFinalPurge(query, targetId, cutoffDate, lowerBoundDate))
-  ) {
-    await query.commit()
-    return { deleted: 0, hasMore: false }
-  }
-  // The deletion drain captures the old username before completion clears it. The reconciler
-  // retains the published author keys from the last receipt when final purge has only the user id.
-  const publication = await processAuthorDeletionPublicationBatch(
-    query,
-    targetId,
-    null,
-    Math.min(publicationBatchSize, budget.remainingRows),
-  )
-  budget.remainingRows -= publication.processed
-  if (publication.hasMore || budget.remainingRows === 0) {
-    await query.commit()
-    return { deleted: 0, hasMore: true }
-  }
-  const preserved = await cleanupUserPreservedRows(
-    query,
-    targetId,
-    publicationBatchSize,
-    budget,
-    cursor,
-  )
-  if (preserved.hasMore) {
-    await query.commit()
-    await Promise.all(preserved.afterCommit.map(effect => effect().catch(onError)))
-    return {
-      deleted: 0,
-      hasMore: true,
-      ...(preserved.userPurge ? { userPurge: preserved.userPurge } : {}),
+  // Ownership work already ends a page. Choose its isolation before BEGIN, then rediscover
+  // candidates inside the transaction. Only a READ COMMITTED page may reach the final DELETE.
+  const ownershipPage = cursor !== undefined || (await ownsCommunity(write, targetId))
+  const run = async (): Promise<UserPurgeResult> => {
+    await using query = await beginTransaction({ serializable: ownershipPage })
+    if (
+      !(await isEligibleSoftDeletedUserForFinalPurge(query, targetId, cutoffDate, lowerBoundDate))
+    ) {
+      await query.commit()
+      return { deleted: 0, hasMore: false }
     }
+    // The deletion drain captures the old username before completion clears it. The reconciler
+    // retains the published author keys from the last receipt when final purge has only the user id.
+    const publication = await processAuthorDeletionPublicationBatch(
+      query,
+      targetId,
+      null,
+      Math.min(publicationBatchSize, budget.remainingRows),
+    )
+    budget.remainingRows -= publication.processed
+    if (publication.hasMore || budget.remainingRows === 0) {
+      await query.commit()
+      return { deleted: 0, hasMore: true }
+    }
+    if (ownershipPage) {
+      const page = await cleanupUserOwnedCommunities(
+        query,
+        targetId,
+        Math.min(publicationBatchSize, budget.remainingRows),
+        cursor,
+      )
+      await query.commit()
+      budget.remainingRows -= page.processed
+      await Promise.all(page.afterCommit.map(effect => effect().catch(onError)))
+      return {
+        deleted: 0,
+        hasMore: true,
+        ...(page.userPurge ? { userPurge: page.userPurge } : {}),
+      }
+    }
+    // An ownership change after the probe must go through a serializable page before cascading.
+    if (
+      (await ownsCommunity(query, targetId)) ||
+      (await cleanupUserPreservedRows(query, targetId, publicationBatchSize, budget))
+    ) {
+      await query.commit()
+      return { deleted: 0, hasMore: true }
+    }
+    const deleted = await deletePurgedUser(query, targetId, cutoffDate, lowerBoundDate)
+    if (deleted === 0) {
+      // A hold or lost eligibility arrived after the eligibility read: undo this page's stage deletes too.
+      await query.rollback()
+      return { deleted: 0, hasMore: true }
+    }
+    budget.remainingRows -= deleted
+    await query.commit()
+    return { deleted, hasMore: false }
   }
-  const deleted = await deletePurgedUser(query, targetId, cutoffDate, lowerBoundDate)
-  if (deleted === 0) {
-    // A hold or lost eligibility arrived after the eligibility read: undo this page's stage deletes too.
-    await query.rollback()
-    return { deleted: 0, hasMore: true }
-  }
-  budget.remainingRows -= deleted
-  await query.commit()
-  return { deleted, hasMore: false }
+  return ownershipPage
+    ? conflictOnSerializationFailure(run, 'Conflicting community change, please retry.')
+    : run()
+}
+
+async function ownsCommunity(query: QueryExecutor, userId: string): Promise<boolean> {
+  const { rows } = await query(sql`/* cleanupSoftDeletedUser:ownsCommunity */
+    SELECT 1 FROM community_members
+    WHERE user_id = ${userId} AND role = 'owner' AND removed_at IS NULL
+    LIMIT 1`)
+  return rows.length > 0
 }
 
 /**

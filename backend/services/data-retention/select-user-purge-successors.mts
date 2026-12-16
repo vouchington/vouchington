@@ -1,4 +1,4 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import type { QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export const NO_MODERATOR_CURSOR = '00000000-0000-0000-0000-000000000000'
@@ -16,7 +16,7 @@ export type PurgeSuccessorScan = {
  * successor, so a page of communities costs the same number of statements as a single community.
  */
 export async function selectUserPurgeSuccessors(
-  query: TransactionQuery,
+  query: QueryExecutor,
   ownerUserId: string,
   communityIds: readonly string[],
   pageSize: number,

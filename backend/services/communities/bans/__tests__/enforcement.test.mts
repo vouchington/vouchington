@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import {
   createTestUser,
   insertTestCommunity,
+  insertTestCommunityBan,
+  removeTestCommunityMember,
   insertTestCommunityMember,
   insertTestCommunityInvite,
   insertTestCommunityApplication,
@@ -15,7 +17,6 @@ import { createApplication } from '../../applications/create.mts'
 import { redeemInviteCode } from '../../invites/redeem.mts'
 import { approveApplication } from '../../applications/review.mts'
 import { approvePublication } from '../../publications/moderate.mts'
-import { banUserFromCommunity } from '../create.mts'
 
 // Post-creation/comment ban enforcement lives in
 // @services/posts/__tests__/community-ban-enforcement.test.mts instead: those cases call the
@@ -33,7 +34,11 @@ describe('community ban enforcement', () => {
         userId: owner!.id,
         role: 'owner',
       })
-      await banUserFromCommunity(owner!, community.id, user!.id)
+      await insertTestCommunityBan({
+        communityId: community.id,
+        userId: user!.id,
+        bannedById: owner!.id,
+      })
 
       await expect(joinCommunity(user!.id, community)).rejects.toMatchObject({
         status: 403,
@@ -54,7 +59,11 @@ describe('community ban enforcement', () => {
         userId: owner!.id,
         role: 'owner',
       })
-      await banUserFromCommunity(owner!, community.id, user!.id)
+      await insertTestCommunityBan({
+        communityId: community.id,
+        userId: user!.id,
+        bannedById: owner!.id,
+      })
 
       await expect(
         createApplication(user!.id, WEB_PROVENANCE, community.id, {}),
@@ -82,7 +91,11 @@ describe('community ban enforcement', () => {
         invitedById: owner!.id,
         invitedUserId: user!.id,
       })
-      await banUserFromCommunity(owner!, community.id, user!.id)
+      await insertTestCommunityBan({
+        communityId: community.id,
+        userId: user!.id,
+        bannedById: owner!.id,
+      })
 
       await expect(redeemInviteCode(user!.id, invite.code)).rejects.toMatchObject({
         status: 403,
@@ -107,7 +120,11 @@ describe('community ban enforcement', () => {
         communityId: community.id,
         userId: user!.id,
       })
-      await banUserFromCommunity(owner!, community.id, user!.id)
+      await insertTestCommunityBan({
+        communityId: community.id,
+        userId: user!.id,
+        bannedById: owner!.id,
+      })
 
       await expect(approveApplication(owner!, application.id)).rejects.toMatchObject({
         status: 403,
@@ -142,7 +159,12 @@ describe('community ban enforcement', () => {
         submittedById: user!.id,
       })
 
-      await banUserFromCommunity(owner!, community.id, user!.id)
+      await insertTestCommunityBan({
+        communityId: community.id,
+        userId: user!.id,
+        bannedById: owner!.id,
+      })
+      await removeTestCommunityMember(community.id, user!.id)
 
       await expect(approvePublication(owner!, community.id, postId)).rejects.toMatchObject({
         status: 403,
