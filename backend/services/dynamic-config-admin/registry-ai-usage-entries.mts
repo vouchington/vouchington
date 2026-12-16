@@ -118,7 +118,7 @@ export const aiUsageDynamicConfigRegistryEntries = [
       },
       retirement_child_page_size: {
         description:
-          'Maximum attempt or frozen label rows deleted per eval retention job delivery.',
+          'Maximum attempt, verdict or frozen label rows deleted per eval retention job delivery.',
         integer: true,
         minValue: 1,
         maxValue: evalLimits.retirement_child_page_size.maxValue,
