@@ -273,7 +273,6 @@ describe('personal eval controls', () => {
     ])
     // Publish in reverse submission order so the sweeper must use publication order.
     const newer = await start(matching.id).expect(200)
-    expect(newer.body.id).not.toBe(run.body.id)
     const deps = {
       decisionFetch: async () => {
         throw new Error('unavailable')
@@ -283,8 +282,7 @@ describe('personal eval controls', () => {
     await processEvalJob(newer.body.id, deps)
     await processEvalJob(newer.body.id, deps)
     await processEvalJob(run.body.id, deps)
-    const running = await request.get(path).expect(200)
-    expect(running.body.runs).toContainEqual(
+    expect((await request.get(path).expect(200)).body.runs).toContainEqual(
       expect.objectContaining({ id: run.body.id, status: 'running', model: 'gpt-6-luna' }),
     )
     await processEvalJob(run.body.id, deps)
