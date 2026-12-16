@@ -58,6 +58,7 @@ describe('next.config', () => {
   afterEach(() => vi.doUnmock(import('sharp')))
 
   afterAll(() => {
+    vi.unstubAllEnvs()
     vi.unstubAllGlobals()
   })
 
@@ -162,7 +163,17 @@ describe('next.config', () => {
     expect(sentryConfigCall.sentryBuildOptions).toMatchObject({
       org: 'vouchington',
       project: 'vouchington-web',
-      sourcemaps: { disable: true },
+      sourcemaps: { upload: false, injectDebugIds: false },
+    })
+  })
+
+  it('uploads source maps and injects debug IDs when the trusted build flag is set', async () => {
+    vi.stubEnv('SENTRY_SOURCE_MAP_UPLOAD', '1')
+    vi.stubEnv('SENTRY_RELEASE', '0123456789abcdef0123456789abcdef01234567')
+    vi.resetModules()
+    await vi.importActual<typeof import('../next.config')>('../next.config')
+    expect(sentryConfigCall.sentryBuildOptions).toMatchObject({
+      sourcemaps: { upload: true, injectDebugIds: true },
     })
   })
 })
