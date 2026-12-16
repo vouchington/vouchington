@@ -9,7 +9,8 @@ import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import { getCommunity } from '../get.mts'
 import { getCommunityMember } from '../members/get.mts'
-import { assertNotBanned } from '../bans/get.mts'
+import { assertNotBanned, communityBannedError, selectActiveBanIssuer } from '../bans/get.mts'
+import { reconcileBannedCommunityMembership } from '../bans/reconcile-membership.mts'
 import type { CommunityInvite } from '../types.mts'
 import { invalidateCommunityMemberUserMetrics } from '../members/invalidate-user-metrics.mts'
 import { hashCommunityInviteCode } from './code.mts'
@@ -77,9 +78,16 @@ async function redeemInviteCodeOn(
   // Accepting the invite and adding the member are one statement: the member row is derived from
   // the invite row this statement accepted. Recheck the code because reinviting rotates it on
   // the same row; a lost race inserts nothing and fails the count.
-  const { rows: acceptRows } = await writeCommunityMembershipMutation(
+  const {
+    rows: [result],
+  } = await writeCommunityMembershipMutation<{
+    accepted_count: number
+    banned: boolean
+    admitted: boolean
+  }>(
     sql`/* redeemInviteCode:accept */
-    WITH accepted AS (
+    WITH ban AS MATERIALIZED (`.append(selectActiveBanIssuer(found.community_id, currentUserId))
+      .append(sql`), accepted AS (
       UPDATE community_invites
       SET accepted_at = CURRENT_TIMESTAMP,
           accepted_by_id = ${currentUserId}
@@ -88,6 +96,7 @@ async function redeemInviteCodeOn(
         AND accepted_at IS NULL
         AND declined_at IS NULL
         AND revoked_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM ban)
       RETURNING id
     ), added AS (
       INSERT INTO community_members (community_id, user_id, role, approved_by_id)
@@ -115,13 +124,22 @@ async function redeemInviteCodeOn(
         END
       FROM accepted
       ON CONFLICT (community_id, user_id) WHERE removed_at IS NULL DO NOTHING
+      RETURNING id
     )
-    SELECT COUNT(*)::int AS accepted_count FROM accepted
-    `,
+    SELECT (SELECT COUNT(*)::int FROM accepted) AS accepted_count,
+      EXISTS (SELECT 1 FROM ban) AS banned,
+      EXISTS (SELECT 1 FROM added) AS admitted
+    `),
     { userIds: [currentUserId], communityIds: [found.community_id] },
     options,
   )
-  assert(acceptRows[0]?.accepted_count === 1, 409, 'Invite has already been redeemed')
+  if (result?.banned) throw communityBannedError()
+  assert(result?.accepted_count === 1, 409, 'Invite has already been redeemed')
+  if (result.admitted) {
+    registerPostCommitAction(query, () =>
+      reconcileBannedCommunityMembership(found.community_id, currentUserId),
+    )
+  }
   await deletePendingInvitesForMember(found.community_id, currentUserId, options)
 
   return {

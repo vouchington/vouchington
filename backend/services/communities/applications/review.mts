@@ -7,6 +7,7 @@ import { currentUserCanModerateCommunity } from '../authorization.mts'
 import type { CommunityWithOwner } from '../get.mts'
 import { getCommunityWithViewer } from '../load-with-viewer.mts'
 import { assertNotBanned } from '../bans/get.mts'
+import { reconcileBannedCommunityMembership } from '../bans/reconcile-membership.mts'
 import { getApplication } from './get.mts'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { enqueueSendCommunityApplicationDecisionEmail } from '@queues/emails/enqueues'
@@ -77,6 +78,7 @@ export async function approveApplication(
   )
 
   await query.commit()
+  await reconcileBannedCommunityMembership(application.community_id, application.user_id)
   await invalidateCommunityMemberUserMetrics(application.user_id)
   if (notification) await enqueueCommunityLifecycleNotificationPush([notification])
   const [, applicant] = await Promise.all([

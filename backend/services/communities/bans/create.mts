@@ -14,6 +14,7 @@ import type { CommunityBan, CommunityMemberRole } from '../types.mts'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { openOrGetOpenCase, maybeResolveCase } from '@services/moderation-cases'
 import { invalidateCommunityMemberUserMetrics } from '../members/invalidate-user-metrics.mts'
+import { reconcileBannedCommunityMembership } from './reconcile-membership.mts'
 
 export async function banUserFromCommunity(
   currentUser: PrivateUser,
@@ -118,6 +119,8 @@ export async function banUserFromCommunity(
     await query.commit()
     return { ban, targetRoleBeforeBan }
   }, 'Conflicting community change, please retry.')
+
+  await reconcileBannedCommunityMembership(communityId, targetUserId)
 
   // Free agent prompt slots for banned moderators/owners
   if (result.targetRoleBeforeBan === 'moderator' || result.targetRoleBeforeBan === 'owner') {

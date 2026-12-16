@@ -3,6 +3,7 @@ import {
   createTestUser,
   getModeratorActionRowsForTest,
   insertTestCommunity,
+  insertTestCommunityBan,
   insertTestCommunityMember,
 } from '@voucha/test-helpers'
 import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
@@ -10,8 +11,10 @@ import { findOpenCaseForEntity } from '@services/moderation-cases'
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from '../../types.mts'
 import { getCommunityMember } from '../../members/get.mts'
+import { insertApprovedCommunityMember } from '../../members/insert-approved.mts'
 import { banUserFromCommunity } from '../create.mts'
 import { getActiveCommunityBan } from '../get.mts'
+import { reconcileBannedCommunityMembership } from '../reconcile-membership.mts'
 
 describe('banUserFromCommunity transaction atomicity', () => {
   let owner: PrivateUser
@@ -21,6 +24,54 @@ describe('banUserFromCommunity transaction atomicity', () => {
     owner = await createTestUser()
     community = await insertTestCommunity({ createdById: owner.id, visibility: 'public' })
     await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+  })
+
+  it('rejects a banned applicant at the membership write boundary', async () => {
+    const applicant = await createTestUser()
+    await insertTestCommunityBan({
+      communityId: community.id,
+      userId: applicant.id,
+      bannedById: owner.id,
+    })
+
+    await expect(
+      insertApprovedCommunityMember(community.id, applicant.id, owner.id, {}),
+    ).rejects.toMatchObject({ status: 403, code: 'COMMUNITY_BANNED' })
+    expect(await getCommunityMember(community.id, applicant.id)).toBeNull()
+  })
+
+  it('reconciles a committed ban and membership for one user', async () => {
+    const [member, otherMember] = await Promise.all([createTestUser(), createTestUser()])
+    // Construct the inconsistent state directly so this test only exercises its repair.
+    await insertTestCommunityMember({ communityId: community.id, userId: member.id })
+    await insertTestCommunityMember({ communityId: community.id, userId: otherMember.id })
+    await insertTestCommunityBan({
+      communityId: community.id,
+      userId: member.id,
+      bannedById: owner.id,
+    })
+
+    await reconcileBannedCommunityMembership(community.id, member.id)
+    await reconcileBannedCommunityMembership(community.id, member.id)
+
+    expect(await getCommunityMember(community.id, member.id)).toBeNull()
+    expect(await getCommunityMember(community.id, otherMember.id)).not.toBeNull()
+  })
+
+  it('leaves a member in place after their ban is lifted', async () => {
+    const member = await createTestUser()
+    await insertTestCommunityBan({
+      communityId: community.id,
+      userId: member.id,
+      bannedById: owner.id,
+      liftedAt: new Date(),
+      liftedById: owner.id,
+    })
+    await insertTestCommunityMember({ communityId: community.id, userId: member.id })
+
+    await reconcileBannedCommunityMembership(community.id, member.id)
+
+    expect(await getCommunityMember(community.id, member.id)).not.toBeNull()
   })
 
   it('rolls back ban and kick when recordModeratorAction fails inside the transaction', async () => {

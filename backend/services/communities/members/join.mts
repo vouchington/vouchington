@@ -5,8 +5,8 @@ import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import { enqueueDetectBanEvasionOnJoin } from '@queues/moderation-signals/enqueues'
 import onError from '@modules/on-error'
-import { createCodedError } from '@vouchington/sentry'
-import { COMMUNITY_BANNED } from '@modules/on-error/error-codes'
+import { communityBannedError, selectActiveBanIssuer } from '../bans/get.mts'
+import { reconcileBannedCommunityMembership } from '../bans/reconcile-membership.mts'
 import { deletePendingInvitesForMember } from '../invites/delete-pending-for-member.mts'
 import type { Community, CommunityMember } from '../types.mts'
 import { invalidateCommunityMemberUserMetrics } from './invalidate-user-metrics.mts'
@@ -30,6 +30,7 @@ export async function joinCommunity(
   const member = await insertJoinedCommunityMember(communityId, currentUserId, options)
 
   await query.commit()
+  await reconcileBannedCommunityMembership(communityId, currentUserId)
 
   // Fire-and-forget: detect ban evasion after join (skips early if user has no posts)
   await invalidateCommunityMemberUserMetrics(currentUserId)
@@ -53,14 +54,7 @@ async function insertJoinedCommunityMember(
           AND user_id = ${currentUserId}
           AND removed_at IS NULL
       ) AS existing,
-      EXISTS (
-        SELECT 1
-        FROM community_bans
-        WHERE community_id = ${communityId}
-          AND user_id = ${currentUserId}
-          AND lifted_at IS NULL
-          AND (expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)
-      ) AS banned,
+      EXISTS (`.append(selectActiveBanIssuer(communityId, currentUserId)).append(sql`) AS banned,
       EXISTS (
         SELECT 1
         FROM community_restrictions
@@ -69,7 +63,7 @@ async function insertJoinedCommunityMember(
           AND lifted_at IS NULL
           AND (expires_at IS NULL OR expires_at > CURRENT_TIMESTAMP)
       ) AS approved_members_only
-    `,
+    `),
     options,
   )
   const checks = checkRows[0] as {
@@ -79,7 +73,7 @@ async function insertJoinedCommunityMember(
   }
   assert(!checks.existing, 409, 'You are already a member of this community')
   if (checks.banned) {
-    throw createCodedError(403, 'You are banned from this community', COMMUNITY_BANNED)
+    throw communityBannedError()
   }
   assert(
     !checks.approved_members_only,
@@ -87,18 +81,19 @@ async function insertJoinedCommunityMember(
     'This community is temporarily limited to approved members',
   )
 
-  // ast-grep-ignore: no-three-sequential-awaits -- The capacity count must reject an exceeded quota before the member insert; pending invitations are consumed only after that insert.
   await assertCommunityMembershipCapacity(currentUserId, communityId, options)
   const { rows } = await writeCommunityMembershipMutation(
     sql`/* joinCommunity */
     INSERT INTO community_members (community_id, user_id, role)
-    VALUES (${communityId}, ${currentUserId}, 'member')
+    SELECT ${communityId}, ${currentUserId}, 'member'
+    WHERE NOT EXISTS (`.append(selectActiveBanIssuer(communityId, currentUserId)).append(sql`)
     RETURNING id, community_id, user_id, role, approved_by_id, created_at, updated_at,
       removed_at, removed_by_id
-    `,
+    `),
     { userIds: [currentUserId], communityIds: [communityId] },
     options,
   )
+  if (!rows.length) throw communityBannedError()
 
   await deletePendingInvitesForMember(communityId, currentUserId, options)
   return rows[0] as CommunityMember
