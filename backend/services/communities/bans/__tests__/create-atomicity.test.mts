@@ -1,8 +1,11 @@
+import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import { redeemInviteCode } from '../../invites/redeem.mts'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
   createTestUser,
   getModeratorActionRowsForTest,
   insertTestCommunity,
+  insertTestCommunityInvite,
   insertTestCommunityMember,
 } from '@voucha/test-helpers'
 import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
@@ -93,5 +96,33 @@ describe('banUserFromCommunity transaction atomicity', () => {
         }),
       ]),
     )
+  })
+})
+
+describe('private community admission during a ban', () => {
+  it('rejects a ban that missed a concurrent private invite redemption', async () => {
+    const owner = await createTestUser()
+    const user = await createTestUser()
+    const community = await insertTestCommunity({ createdById: owner.id, visibility: 'private' })
+    await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+    const invite = await insertTestCommunityInvite({
+      communityId: community.id,
+      invitedById: owner.id,
+      invitedUserId: user.id,
+    })
+    const restore = afterPostgresTransactionQueryForTest(
+      '/* banUserFromCommunity:insert */',
+      values => values.includes(user.id),
+      async () => {
+        await redeemInviteCode(user.id, invite.code)
+      },
+    )
+    await expect(
+      banUserFromCommunity(owner, community.id, user.id).finally(restore),
+    ).rejects.toMatchObject({ status: 409, cause: { code: '40001' } })
+    expect(await getActiveCommunityBan(community.id, user.id)).toBeNull()
+    expect(await getCommunityMember(community.id, user.id)).not.toBeNull()
+    await banUserFromCommunity(owner, community.id, user.id)
+    expect(await getCommunityMember(community.id, user.id)).toBeNull()
   })
 })

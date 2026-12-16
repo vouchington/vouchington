@@ -1,3 +1,4 @@
+import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import { beginTransaction, registerPostCommitAction } from '@data-stores/psql'
 import { invalidate } from '@services/entity-cache/invalidate'
 import assert from 'http-assert'
@@ -18,29 +19,37 @@ export async function deleteCommunity(
   assert(community, 404, 'Community not found')
   assert(currentUserCanDeleteCommunity(currentUser, community, membership), 403, 'Forbidden')
 
-  await using query = await beginTransaction()
-  const { rows } = await query<{ id: string }>(
-    `/* deleteCommunity */
+  const changed = await conflictOnSerializationFailure(async () => {
+    await using query = await beginTransaction({ serializable: true })
+    const { rows } = await query<{ id: string }>(
+      `/* deleteCommunity */
     UPDATE communities
     SET deleted_at = CURRENT_TIMESTAMP,
         deleted_by_id = $1
     WHERE id = $2
       AND deleted_at IS NULL
     RETURNING id`,
-    [currentUser.id, communityId],
-  )
-  const changed = rows.length > 0
-  if (changed) {
-    registerPostCommitAction(query, () => invalidate.communities(communityId, community.slug))
-    await recordPostPublicationChange(query, {
-      scope: { type: 'community', communityId },
-      reason: 'community_visibility_changed',
-      impactedCommunityIds: [communityId],
-      footprint: { priorCommunityId: communityId },
-    })
-  }
+      [currentUser.id, communityId],
+    )
+    const result = rows.length > 0
+    if (result) {
+      await query(
+        `/* deleteCommunity: release classifier slot */
+        DELETE FROM community_classifier_slots WHERE community_id = $1`,
+        [communityId],
+      )
+      registerPostCommitAction(query, () => invalidate.communities(communityId, community.slug))
+      await recordPostPublicationChange(query, {
+        scope: { type: 'community', communityId },
+        reason: 'community_visibility_changed',
+        impactedCommunityIds: [communityId],
+        footprint: { priorCommunityId: communityId },
+      })
+    }
 
-  await query.commit()
+    await query.commit()
+    return result
+  }, 'Conflicting community change, please retry.')
   if (changed) await enqueueCommunityMemberMetricInvalidationBestEffort(communityId)
   void enqueueRefreshTopHashtags()
 }

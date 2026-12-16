@@ -1,4 +1,4 @@
-import { raceClassifierClaimWithArchive } from '@voucha/test-helpers/data-stores/psql/classifier-slot-race'
+import { raceClassifierClaimWithAccessLoss } from '@voucha/test-helpers/data-stores/psql/classifier-slot-race'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import {
@@ -186,28 +186,40 @@ describe('community classifier slot', () => {
 })
 
 describe('automatic classifier slot release', () => {
-  it('rejects an in-flight claim when the archive commits before its insert', async () => {
-    const { moderator, community, path, request } = await setupModerator(true)
-    await createTestMembership({ user_id: moderator.id, plan: 'plus' })
-    const base = `/api/v1/communities/${community.slug}`
-    const owner = createRequest()
-    await owner.authenticateAs(moderator)
-    const response = await raceClassifierClaimWithArchive(
-      community.id,
-      moderator.id,
-      async () => request.put(path).send({}),
-      async () => {
-        await owner.patch(base).send({ archive: true }).expect(200)
-      },
-    )
-    await owner.patch(base).send({ archive: false }).expect(200)
-    expect((await request.get(path).expect(200)).body.classifier_slot).toMatchObject({
-      owned: false,
-      used: 0,
-      can_claim: true,
-    })
-    expect(response.status).toBe(409)
-  })
+  it.each(['archive', 'delete'] as const)(
+    'rejects an in-flight claim when %s commits before its insert',
+    async trigger => {
+      const { moderator, community, path, request } = await setupModerator(true)
+      await createTestMembership({ user_id: moderator.id, plan: 'plus' })
+      const base = `/api/v1/communities/${community.slug}`
+      const destination = await insertTestCommunity({ createdById: moderator.id })
+      await insertTestCommunityMember({
+        communityId: destination.id,
+        userId: moderator.id,
+        role: 'owner',
+      })
+      const available = `/api/v1/communities/${destination.slug}/classifier-slot`
+      const owner = createRequest()
+      await owner.authenticateAs(moderator)
+      const response = await raceClassifierClaimWithAccessLoss(
+        community.id,
+        moderator.id,
+        async () => request.put(path).send({}),
+        async () => {
+          if (trigger === 'delete') await owner.delete(base).expect(204)
+          else await owner.patch(base).send({ archive: true }).expect(200)
+        },
+      )
+      if (trigger === 'archive') await owner.patch(base).send({ archive: false }).expect(200)
+      expect((await request.get(available).expect(200)).body.classifier_slot).toMatchObject({
+        owned: false,
+        used: 0,
+        can_claim: true,
+      })
+      expect(response.status).toBe(409)
+      await request.put(available).send({}).expect(200)
+    },
+  )
 
   it.each(['archive', 'remove', 'demote', 'leave', 'ban'] as const)(
     'returns capacity after %s and preserves unrelated allocations',

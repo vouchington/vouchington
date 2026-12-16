@@ -1,3 +1,4 @@
+import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
@@ -38,13 +39,14 @@ export async function approveApplication(
   assert(!community.archived_at, 409, 'Archived communities cannot be updated')
   assert(currentUserCanModerateCommunity(currentUser, community, membership), 403, 'Forbidden')
 
-  await using query = await beginTransaction()
-  const options = { query }
+  const notification = await conflictOnSerializationFailure(async () => {
+    await using query = await beginTransaction({ serializable: true })
+    const options = { query }
 
-  await assertNotBanned(application.community_id, application.user_id, options)
+    await assertNotBanned(application.community_id, application.user_id, options)
 
-  const { rowCount } = await write(
-    sql`/* approveApplication */
+    const { rowCount } = await write(
+      sql`/* approveApplication */
     UPDATE community_applications
     SET reviewed_at = CURRENT_TIMESTAMP,
         reviewed_by_id = ${currentUser.id},
@@ -53,30 +55,32 @@ export async function approveApplication(
       AND approved_at IS NULL
       AND rejected_at IS NULL
     `,
-    options,
-  )
-  assert(rowCount === 1, 422, 'Application has already been reviewed')
+      options,
+    )
+    assert(rowCount === 1, 422, 'Application has already been reviewed')
 
-  await insertApprovedCommunityMember(
-    application.community_id,
-    application.user_id,
-    currentUser.id,
-    options,
-  )
-  const [notification] = await createCommunityLifecycleNotifications(
-    [
-      {
-        userId: application.user_id,
-        communityId: application.community_id,
-        kind: 'community_application_approved',
-        eventKey: `community-application-decision:${applicationId}`,
-        applicationId,
-      },
-    ],
-    options,
-  )
+    await insertApprovedCommunityMember(
+      application.community_id,
+      application.user_id,
+      currentUser.id,
+      options,
+    )
+    const [result] = await createCommunityLifecycleNotifications(
+      [
+        {
+          userId: application.user_id,
+          communityId: application.community_id,
+          kind: 'community_application_approved',
+          eventKey: `community-application-decision:${applicationId}`,
+          applicationId,
+        },
+      ],
+      options,
+    )
 
-  await query.commit()
+    await query.commit()
+    return result
+  }, 'Conflicting community change, please retry.')
   await invalidateCommunityMemberUserMetrics(application.user_id)
   if (notification) await enqueueCommunityLifecycleNotificationPush([notification])
   const [, applicant] = await Promise.all([

@@ -1,3 +1,4 @@
+import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
 import {
   read,
@@ -23,9 +24,12 @@ export async function redeemInviteCode(
 ): Promise<CommunityInvite> {
   // Call beginTransaction directly so interceptPostgresTransactionQueriesForTest can intercept owned transactions.
   if (!query) {
-    await using transaction = await beginTransaction()
-    const invite = await redeemInviteCodeOn(currentUserId, code, transaction)
-    await transaction.commit()
+    const invite = await conflictOnSerializationFailure(async () => {
+      await using transaction = await beginTransaction({ serializable: true })
+      const result = await redeemInviteCodeOn(currentUserId, code, transaction)
+      await transaction.commit()
+      return result
+    }, 'Conflicting community change, please retry.')
     await invalidateCommunityMemberUserMetrics(currentUserId)
     return invite
   }
