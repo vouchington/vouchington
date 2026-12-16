@@ -3,6 +3,8 @@ import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.
 import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import {
+  acquireTestAiUsageDateReservation,
+  type TestAiUsageDateReservation,
   createTestUser,
   insertTestAiUsageRecord,
   insertTestCommunity,
@@ -14,6 +16,7 @@ test.describe('Admin AI Costs', () => {
   test.use({ storageState: ADMIN_AUTH_STATE })
 
   let topSlug = ''
+  let reservation: TestAiUsageDateReservation | undefined
 
   test.beforeAll(async () => {
     protectPlaywrightHookTimeouts(test.info())
@@ -24,7 +27,11 @@ test.describe('Admin AI Costs', () => {
     )
     topSlug = `ai-cost-${suffix}-0`
 
-    await Promise.all(
+    // This report is all-time. Keep its spend out of today's shared cap and
+    // hold the reserved window until the browser finishes paging through it.
+    reservation = await acquireTestAiUsageDateReservation()
+    const createdAt = new Date(`${reservation.day}T12:00:00.000Z`)
+    const writes = await Promise.allSettled(
       Array.from({ length: COMMUNITY_COUNT }, async (_, index) => {
         const community = await insertTestCommunity({
           createdById: owner.id,
@@ -33,6 +40,7 @@ test.describe('Admin AI Costs', () => {
         })
         await insertTestAiUsageRecord({
           communityId: community.id,
+          createdAt,
           agentSlug: 'ai-costs-spec',
           inputTokens: index === 0 ? 1234 : 100,
           outputTokens: index === 0 ? 567 : 50,
@@ -40,6 +48,14 @@ test.describe('Admin AI Costs', () => {
         })
       }),
     )
+    // Finish every write before teardown can clear the reservation.
+    const failure = writes.find(write => write.status === 'rejected')
+    if (failure) throw failure.reason
+  })
+
+  test.afterAll(async () => {
+    protectPlaywrightHookTimeouts(test.info())
+    await reservation?.release()
   })
 
   test('admin views community AI cost totals and paginates through results', async ({ page }) => {
