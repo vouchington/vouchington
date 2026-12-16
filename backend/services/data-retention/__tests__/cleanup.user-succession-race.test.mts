@@ -18,6 +18,7 @@ import { getTestPurgeCommunity } from '@voucha/test-helpers/user-purge-communiti
 import { getCommunityMember } from '../../communities/members/get.mts'
 import { cleanupSoftDeletedUser } from '../cleanup-soft-deleted-user.mts'
 import { cleanupSoftDeletedUsers } from '../cleanup-soft-deleted-users.mts'
+import { runUserPurgePage } from './run-user-purge-page.mts'
 
 describe('retention successor eligibility', () => {
   it.each([false, true])('defers an aborted archive page (resumed page: %s)', async resumed => {
@@ -57,7 +58,9 @@ describe('retention successor eligibility', () => {
       ...(userPurge ? { userPurge } : {}),
     })
     await expect(getTestPurgeCommunity(community.id)).resolves.toMatchObject({ archived_at: null })
-    await cleanupSoftDeletedUsers(options)
+    await runUserPurgePage(() =>
+      cleanupSoftDeletedUser(owner.id, window.upperBoundDate, undefined, 2, undefined, userPurge),
+    )
     await expect(getTestPurgeCommunity(community.id)).resolves.toMatchObject({
       archived_at: expect.any(Date),
     })
@@ -83,7 +86,7 @@ describe('retention successor eligibility', () => {
     expect(first).toEqual({ deleted: 0, hasMore: true })
     expect(await getTestPurgeCommunity(community.id)).toMatchObject({ archived_at: null })
     expect(await getCommunityMember(community.id, owner.id)).toMatchObject({ role: 'owner' })
-    await cleanupSoftDeletedUser(owner.id, window.upperBoundDate)
+    await runUserPurgePage(() => cleanupSoftDeletedUser(owner.id, window.upperBoundDate))
     expect(await getTestPurgeCommunity(community.id)).toMatchObject({
       archived_at: expect.any(Date),
     })
@@ -95,9 +98,12 @@ describe('retention successor eligibility', () => {
     await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
     const window = createTestRetentionWindow()
     await softDeleteUserAt(owner.id, window.firstEligibleDate)
-    const { queries } = await observeTestPostgresClientQueries(() =>
-      cleanupSoftDeletedUser(owner.id, window.upperBoundDate),
-    )
+    const { queries } = await runUserPurgePage(async () => {
+      const observed = await observeTestPostgresClientQueries(() =>
+        cleanupSoftDeletedUser(owner.id, window.upperBoundDate),
+      )
+      return { ...observed.result, queries: observed.queries }
+    })
     const scans = queries.filter(query =>
       query.text.includes('cleanupUserOwnedCommunities:successors'),
     )
@@ -138,13 +144,15 @@ describe('retention successor eligibility', () => {
       expect(result.hasMore).toBe(true)
       expect(await getTestPurgeCommunity(community.id)).toMatchObject({ archived_at: null })
       expect(await getCommunityMember(community.id, owner.id)).toMatchObject({ role: 'owner' })
-      await cleanupSoftDeletedUser(
-        owner.id,
-        window.upperBoundDate,
-        undefined,
-        10,
-        { remainingRows: 10 },
-        result.userPurge,
+      await runUserPurgePage(() =>
+        cleanupSoftDeletedUser(
+          owner.id,
+          window.upperBoundDate,
+          undefined,
+          10,
+          undefined,
+          result.userPurge,
+        ),
       )
       const updated = await getTestPurgeCommunity(community.id)
       expect(updated?.archived_at instanceof Date).toBe(action === 'suspend')
