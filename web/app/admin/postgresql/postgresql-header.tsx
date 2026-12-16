@@ -34,7 +34,7 @@ export function PostgreSQLHeader({
           data-pw='postgresql-header-refresh'
           disabled={loading}
           loading={loading}
-          onClick={loadData}
+          onClick={() => loadData()}
           size='touch'
         >
           {loading
