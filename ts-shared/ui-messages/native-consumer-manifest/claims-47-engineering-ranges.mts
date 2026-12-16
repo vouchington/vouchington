@@ -17,4 +17,22 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_47_ENGINEERING_RANGES = [
   { key: 'engineering.requestRange.maxDefaultRows', consumers: ['dotnet', 'swift'] },
   { key: 'engineering.requestRange.retire', consumers: ['dotnet', 'swift'] },
   { key: 'engineering.requestRange.toExclusiveUtc', consumers: ['dotnet', 'swift'] },
+  ...[
+    'admin.postgresql.aboveHighWater',
+    'admin.postgresql.belowMinimum',
+    'admin.postgresql.classifierRangeHelp',
+    'admin.postgresql.confirmCreateClassifierRange',
+    'admin.postgresql.confirmCreateExportRange',
+    'admin.postgresql.confirmRetireClassifierRange',
+    'admin.postgresql.confirmRetireExportRange',
+    'admin.postgresql.exportRangeHelp',
+    'admin.postgresql.noSplitOperator',
+    'admin.postgresql.partitionSizes',
+    'admin.postgresql.rowThresholds',
+    'admin.postgresql.splitRequirements',
+  ].map<NativeConsumerManifestEntry>(key => ({
+    key,
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  })),
 ] as const satisfies readonly NativeConsumerManifestEntry[]

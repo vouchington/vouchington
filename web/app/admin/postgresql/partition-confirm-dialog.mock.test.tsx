@@ -1,3 +1,5 @@
+import { createTranslator } from '@ts-shared/ui-messages'
+import { catalogTreeForLocale } from '@ts-shared/ui-messages/load-catalog-json'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchPartitions } from '@/lib/api/client/psql'
@@ -13,7 +15,7 @@ vi.mock(import('@/lib/api/client/psql'), () => ({
 }))
 
 vi.mock(import('@/lib/i18n/use-translations'), () => ({
-  useTranslations: () => (key: string) => (key.includes('.cancel_') ? 'Cancel' : 'Confirm'),
+  useTranslations: () => createTranslator('en', catalogTreeForLocale('en')),
 }))
 
 const mockedFetchPartitions = vi.mocked(fetchPartitions)
@@ -195,7 +197,7 @@ describe('PartitionConfirmDialog', () => {
       />,
     )
 
-    expect(screen.getByText('Retire Classifier Range')).toBeVisible()
+    expect(screen.getByText('Retire classifier range')).toBeVisible()
     expect(
       await screen.findByText(
         'topic_classifier_results.topic_classifier_results__r_20200201_20200202',

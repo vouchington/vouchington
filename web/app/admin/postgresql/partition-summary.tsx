@@ -1,4 +1,7 @@
+import { formatNumber } from '@ts-shared/utils/format'
 import { Button } from '@/components/ui/button'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import type { PartitionStatusResponseBody } from '@/types/api-responses'
 
 type Table = PartitionStatusResponseBody['tables'][number]
@@ -6,8 +9,6 @@ type Table = PartitionStatusResponseBody['tables'][number]
 function aboveHighWater(table: Table) {
   return table.estimated_rows > table.high_water_rows
 }
-
-const rows = new Intl.NumberFormat('en-US')
 
 export function PartitionSummary({
   tables,
@@ -18,6 +19,9 @@ export function PartitionSummary({
   disabled: boolean
   onSplit: (operator: NonNullable<Table['split_operator']>) => void
 }) {
+  const t = useTranslations()
+  const locale = useUiLocale()
+  const heading = t('extracted.postgresql.partitionSizes')
   const sorted = tables.toSorted(
     (a, b) =>
       Number(aboveHighWater(b)) - Number(aboveHighWater(a)) ||
@@ -25,11 +29,9 @@ export function PartitionSummary({
       a.name.localeCompare(b.name),
   )
   return (
-    <section aria-label='Partition sizes'>
-      <h3 className='font-semibold'>Partition sizes</h3>
-      <p className='text-sm'>
-        Splits use the UTC range above. Every table in the same group must meet its minimum.
-      </p>
+    <section aria-label={heading}>
+      <h3 className='font-semibold'>{heading}</h3>
+      <p className='text-sm'>{t('extracted.postgresql.splitRequirements')}</p>
       <ul className='divide-y'>
         {sorted.map(table => {
           const operator = table.split_operator
@@ -47,7 +49,7 @@ export function PartitionSummary({
               <div className='min-w-0'>
                 <details>
                   <summary className='cursor-pointer wrap-anywhere font-medium'>
-                    {table.name} ({table.partition_count})
+                    {table.name} ({formatNumber(table.partition_count, locale)})
                   </summary>
                   {table.partitions.map(child => (
                     <p
@@ -59,17 +61,24 @@ export function PartitionSummary({
                   ))}
                 </details>
                 <p>
-                  Estimated rows {rows.format(table.estimated_rows)} · Minimum{' '}
-                  {rows.format(table.minimum_split_rows)} · High water{' '}
-                  {rows.format(table.high_water_rows)}
+                  {t('extracted.postgresql.rowThresholds', {
+                    estimated: formatNumber(table.estimated_rows, locale),
+                    minimum: formatNumber(table.minimum_split_rows, locale),
+                    highWater: formatNumber(table.high_water_rows, locale),
+                  })}
                 </p>
-                {aboveHighWater(table) && <p className='text-destructive'>Above high water</p>}
+                {aboveHighWater(table) && (
+                  <p className='text-destructive'>{t('extracted.postgresql.aboveHighWater')}</p>
+                )}
                 {blocker && (
                   <p className='wrap-anywhere'>
-                    {blocker.name} is below its minimum of {rows.format(blocker.minimum_split_rows)}{' '}
-                    rows.
+                    {t('extracted.postgresql.belowMinimum', {
+                      table: blocker.name,
+                      minimum: formatNumber(blocker.minimum_split_rows, locale),
+                    })}
                   </p>
                 )}
+                {operator === null && <p>{t('extracted.postgresql.noSplitOperator')}</p>}
               </div>
               {operator && (
                 <Button
@@ -78,8 +87,8 @@ export function PartitionSummary({
                   onClick={() => onSplit(operator)}
                 >
                   {operator === 'classifier'
-                    ? 'Create Classifier Range'
-                    : 'Create Export Request Range'}
+                    ? t('extracted.postgresql.createClassifierRange')
+                    : t('extracted.postgresql.createExportRange')}
                 </Button>
               )}
             </li>

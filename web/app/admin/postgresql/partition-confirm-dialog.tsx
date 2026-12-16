@@ -92,23 +92,34 @@ export function PartitionConfirmDialog({
           <AlertDialogTitle>
             {pendingClassifierRange
               ? pendingAction === 'createPartitions'
-                ? 'Create Classifier Range'
-                : 'Retire Classifier Range'
+                ? t('extracted.postgresql.createClassifierRange')
+                : t('extracted.postgresql.retireClassifierRange')
               : pendingRequestRange
                 ? pendingAction === 'createPartitions'
-                  ? 'Create Export Request Range'
-                  : 'Retire Export Request Range'
+                  ? t('extracted.postgresql.createExportRange')
+                  : t('extracted.postgresql.retireExportRange')
                 : pendingAction
                   ? PARTITION_ACTION_LABELS[pendingAction]
                   : ''}
           </AlertDialogTitle>
           <AlertDialogDescription>
             {pendingClassifierRange
-              ? `${pendingAction === 'createPartitions' ? 'Seal' : 'Permanently retire'} the three classifier result partitions for ${pendingClassifierRange.fromDate} to ${pendingClassifierRange.toDate} (exclusive). The worker checks row bounds, foreign keys, pending work, and retention before committing.`
+              ? t(
+                  pendingAction === 'createPartitions'
+                    ? 'extracted.postgresql.confirmCreateClassifierRange'
+                    : 'extracted.postgresql.confirmRetireClassifierRange',
+                  {
+                    fromDate: pendingClassifierRange.fromDate,
+                    toDate: pendingClassifierRange.toDate,
+                  },
+                )
               : pendingRequestRange
-                ? pendingAction === 'createPartitions'
-                  ? `Split the export request and attempt ranges for ${pendingRequestRange.fromDate} to ${pendingRequestRange.toDate} (exclusive). The worker samples each DEFAULT against the row budget before splitting. Concurrent writes can grow the DEFAULT after the check.`
-                  : `Permanently retire the export request and attempt ranges for ${pendingRequestRange.fromDate} to ${pendingRequestRange.toDate} (exclusive). The worker checks terminal completion, S3 keys, attempt keys, and retention before a drop.`
+                ? t(
+                    pendingAction === 'createPartitions'
+                      ? 'extracted.postgresql.confirmCreateExportRange'
+                      : 'extracted.postgresql.confirmRetireExportRange',
+                    { fromDate: pendingRequestRange.fromDate, toDate: pendingRequestRange.toDate },
+                  )
                 : pendingAction
                   ? PARTITION_ACTION_DESCRIPTIONS[pendingAction]
                   : ''}
