@@ -42,6 +42,6 @@
     "@modules/eval-goldens": "workspace:^",
     "@services/classifiers": "workspace:^",
     "@voucha/test-helpers": "workspace:^",
-    "undici": "^8.14.0"
+    "undici": "^8.14.1"
   }
 }
