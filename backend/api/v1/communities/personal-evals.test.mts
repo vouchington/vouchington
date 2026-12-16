@@ -284,10 +284,14 @@ describe('personal eval controls', () => {
     await processEvalJob(newer.body.id, deps)
     await processEvalJob(newer.body.id, deps)
     await processEvalJob(run.body.id, deps)
+    const running = await request.get(path).expect(200)
+    expect(running.body.runs).toContainEqual(
+      expect.objectContaining({ id: run.body.id, status: 'running', model: 'gpt-6-luna' }),
+    )
     await processEvalJob(run.body.id, deps)
     const finished = await request.get(path).expect(200)
     expect(finished.body.runs).toMatchObject([
-      { id: run.body.id, ...suiteFacts, status: 'failed', errors: 3 },
+      { id: run.body.id, ...suiteFacts, status: 'failed', model: 'gpt-6-luna', errors: 3 },
     ])
     await request.delete(`/api/v1/my/eval-provider-keys/${matching.id}`).expect(200)
     await request.delete(`/api/v1/my/eval-provider-keys/${saved.body.key.id}`).expect(200)

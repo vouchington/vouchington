@@ -8,7 +8,12 @@ CREATE TABLE eval_jobs (
   has_pending_receipts BOOLEAN NOT NULL DEFAULT FALSE,
   is_pilot BOOLEAN NOT NULL,
   byo_key_id UUID,
+  personal_model TEXT,
   progress JSONB NOT NULL,
+  CONSTRAINT chk_eval_jobs__personal_model CHECK (
+    (byo_key_id IS NULL AND personal_model IS NULL)
+    OR (byo_key_id IS NOT NULL AND personal_model IS NOT NULL AND btrim(personal_model) <> '')
+  ),
   CONSTRAINT fk_eval_jobs__set FOREIGN KEY (eval_set_id) REFERENCES eval_sets ON DELETE CASCADE,
   CONSTRAINT fk_eval_jobs__requester FOREIGN KEY (requested_by_id) REFERENCES users ON DELETE CASCADE
 );
@@ -25,5 +30,6 @@ COMMENT ON COLUMN eval_jobs.due_at IS 'Next reconciliation time or expiry of the
 COMMENT ON COLUMN eval_jobs.revision IS 'Fences stale workers after a new claim.';
 COMMENT ON COLUMN eval_jobs.is_pilot IS 'Single-case pilot selected at admission.';
 COMMENT ON COLUMN eval_jobs.byo_key_id IS 'Frozen personal key identity, null for platform billing. Revocation must not switch a pending job to platform billing or a replacement credential.';
+COMMENT ON COLUMN eval_jobs.personal_model IS 'Resolved model of the single personal arm at admission. Null for platform comparisons.';
 COMMENT ON COLUMN eval_jobs.progress IS 'Case and prompt references, remote receipts and partial observations. Never contains credentials.';
 COMMENT ON COLUMN eval_jobs.has_pending_receipts IS 'Outstanding batch requests, unposted usage or pending cancellation history. Protects settlement through publication.';

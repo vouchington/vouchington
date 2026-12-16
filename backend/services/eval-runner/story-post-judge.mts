@@ -2,11 +2,8 @@ import { createBackgroundResponseSession } from '@agents/_shared/record-response
 import { assertGeminiEnabled } from '@services/ai-usage/gemini-rollout'
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
 import { getEvalConfig } from '@services/evals/config'
-import {
-  checkpointEvalJob,
-  type EvalJob,
-  type PendingJudgeAttempt,
-} from '@services/evals/job-store'
+import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
+import type { PendingJudgeAttempt } from '@services/evals/judge-types'
 import type { LoadedJudgePrompt } from '@services/evals/judge-prompt'
 import { createJsonProvider, type JsonBatchResult } from '@modules/model-providers'
 import { MODEL_PRICES } from '@modules/model-providers/pricing-table'

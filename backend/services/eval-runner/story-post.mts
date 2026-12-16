@@ -1,4 +1,4 @@
-import type { EvalJudgeVote } from '@services/evals/job-store'
+import type { EvalJudgeVote } from '@services/evals/judge-types'
 import type { StoryPostDeterministicResult } from './story-post-deterministic.mts'
 
 export const STORY_POST_RUBRIC = [

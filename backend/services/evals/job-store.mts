@@ -2,38 +2,7 @@ import type { BilledModelResponse } from '@vouchington/ai/providers'
 import { write, type QueryExecutor } from '@data-stores/psql'
 import { getEvalConfig } from './config.mts'
 import type { Attempt, Run } from './run-types.mts'
-
-type EvalJudgeConfig = {
-  prompt_version_id: string
-  provider: 'anthropic' | 'openai' | 'gemini'
-  model: string
-}
-
-export type EvalJudgeVote =
-  | {
-      vote: number
-      passed: boolean
-      checks: Record<string, { pass: boolean; reason: string }>
-    }
-  | {
-      vote: number
-      passed: null
-      error_kind: 'provider' | 'invalid_output' | 'timeout' | 'spend_cap'
-      detail?: Record<string, unknown>
-    }
-
-export type PendingJudgeAttempt = {
-  prompt_version_id: string
-  eval_case_id: string
-  attempt_number: number
-  raw_output: { title: string; ai_summary_markdown: string }
-  cost_microunits: number
-  unpriced: boolean
-  deterministic: Record<string, unknown>
-  judgeCostMicrounits: number
-  judgeUnpriced: boolean
-  votes: EvalJudgeVote[]
-}
+import type { EvalJudgeConfig, PendingJudgeAttempt } from './judge-types.mts'
 
 export type Progress = {
   arms: Run['arms']
@@ -91,10 +60,18 @@ export async function saveEvalJob(
   // lock-reason: prevents: restoring requester identity after deletion; writer: deleteUser.
   const { rows } = await query<{ id: string }>(
     `/* saveEvalJob */
-     INSERT INTO eval_jobs (requested_by_id, eval_set_id, progress, has_pending_receipts, is_pilot, byo_key_id)
-     SELECT $1, $2, $3, $4, $5, $6 FROM fn_lock_active_user_for_mutation($1)
+     INSERT INTO eval_jobs (requested_by_id, eval_set_id, progress, has_pending_receipts, is_pilot, byo_key_id, personal_model)
+     SELECT $1, $2, $3, $4, $5, $6, $7 FROM fn_lock_active_user_for_mutation($1)
      RETURNING id`,
-    [actor, setId, json, hasPendingReceipts(progress), pilot, keyId],
+    [
+      actor,
+      setId,
+      json,
+      hasPendingReceipts(progress),
+      pilot,
+      keyId,
+      keyId === null ? null : progress.arms[0]!.model,
+    ],
   )
   return rows[0]!.id
 }
