@@ -67,7 +67,9 @@ async function comparison(kind: 'post' | 'rss' | 'custom' = 'custom') {
     eval_set_id: evalSetId,
     attempts_per_arm: 3,
     is_complete_suite: false,
-    planned_cases: [{ id: caseId, priority: 'critical' as const, required: true }],
+    planned_cases: [
+      { id: caseId, expected_labels: ['yes'], priority: 'critical' as const, required: true },
+    ],
     status: 'completed' as const,
     byo_key_id: randomUUID(),
     agent_cost_microunits: 42,

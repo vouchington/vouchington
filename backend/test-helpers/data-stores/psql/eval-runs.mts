@@ -1,3 +1,4 @@
+import { recordEvalRun } from '../../../services/evals/runs.mts'
 import { beginTransaction, write } from '@data-stores/psql'
 
 export async function retainedEvalAttempts(caseId: string) {
@@ -40,4 +41,41 @@ export function overlapEvalSample(
       throw err
     }
   }
+}
+
+type RunInput = Parameters<typeof recordEvalRun>[1]
+export function completedRun(
+  userId: string,
+  evalSetId: string,
+  cases: RunInput['planned_cases'],
+  arms: RunInput['arms'],
+  scores: {
+    eval_case_id: string
+    prompt_version_id: string
+    candidate_scores: Record<string, number>
+  }[],
+) {
+  return recordEvalRun(
+    userId,
+    {
+      eval_set_id: evalSetId,
+      is_complete_suite: true,
+      planned_cases: cases,
+      attempts_per_arm: 1,
+      status: 'completed',
+      byo_key_id: null,
+      agent_cost_microunits: 0,
+      judge_cost_microunits: 0,
+      arms,
+    },
+    scores.map(s => ({
+      ...s,
+      attempt_number: 1,
+      passed: true,
+      error_kind: null,
+      raw_output: null,
+      grader_detail: {},
+      cost_microunits: 0,
+    })),
+  )
 }

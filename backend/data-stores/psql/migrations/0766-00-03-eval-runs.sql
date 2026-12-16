@@ -70,6 +70,30 @@ COMMENT ON COLUMN eval_runs.judge_prompt_version_id IS 'Versioned rubric judge p
 COMMENT ON COLUMN eval_runs.judge_provider IS 'Pinned provider that served the judge prompt, if any.';
 COMMENT ON COLUMN eval_runs.judge_model IS 'Pinned model resolved from the judge prompt version, if any.';
 
+CREATE TABLE eval_run_case_labels (
+  eval_run_id uuid NOT NULL,
+  eval_set_id uuid NOT NULL,
+  classifier_id uuid NOT NULL,
+  eval_case_id uuid NOT NULL,
+  position bigint NOT NULL,
+  expected_label text NOT NULL,
+  CONSTRAINT pk_eval_run_case_labels PRIMARY KEY (eval_run_id, eval_case_id, position),
+  CONSTRAINT fk_eval_run_case_labels__run FOREIGN KEY (eval_run_id, eval_set_id, classifier_id)
+    REFERENCES eval_runs (id, eval_set_id, classifier_id) ON DELETE CASCADE,
+  CONSTRAINT fk_eval_run_case_labels__case FOREIGN KEY (eval_set_id, eval_case_id)
+    REFERENCES eval_cases (eval_set_id, id) ON DELETE CASCADE
+);
+CREATE INDEX idx_eval_run_case_labels__case ON eval_run_case_labels (eval_set_id, eval_case_id);
+CREATE TRIGGER trigger_eval_run_case_labels_immutable BEFORE UPDATE ON eval_run_case_labels
+  FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
+COMMENT ON TABLE eval_run_case_labels IS 'Admission labels for scoring and calibration. Eval history pruning or case removal deletes the snapshot.';
+COMMENT ON COLUMN eval_run_case_labels.eval_run_id IS 'Terminal run that owns the snapshot.';
+COMMENT ON COLUMN eval_run_case_labels.eval_set_id IS 'Shared scope of the case and run.';
+COMMENT ON COLUMN eval_run_case_labels.classifier_id IS 'Classifier in the run scope.';
+COMMENT ON COLUMN eval_run_case_labels.eval_case_id IS 'Case selected at admission.';
+COMMENT ON COLUMN eval_run_case_labels.position IS 'One-based order within the admitted labels.';
+COMMENT ON COLUMN eval_run_case_labels.expected_label IS 'Literal answer at admission. Negative cases have no label rows.';
+
 CREATE TABLE eval_run_arms (
   id UUID DEFAULT uuidv7() CONSTRAINT pk_eval_run_arms PRIMARY KEY,
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
@@ -128,6 +152,7 @@ CREATE TABLE eval_attempts (
   eval_run_arm_id UUID NOT NULL,
   eval_set_id UUID NOT NULL,
   eval_case_id UUID NOT NULL,
+  expected_label_count integer NOT NULL CONSTRAINT chk_eval_attempts__label_count CHECK (expected_label_count >= 0),
   attempt_number INTEGER NOT NULL CONSTRAINT chk_eval_attempts__ordinal CHECK (attempt_number > 0),
   raw_output JSONB,
   candidate_scores JSONB NOT NULL,
@@ -158,6 +183,7 @@ Retention owner: recordEvalRun';
 COMMENT ON COLUMN eval_attempts.eval_run_arm_id IS 'Run and prompt that produced the observation.';
 COMMENT ON COLUMN eval_attempts.eval_set_id IS 'Common set of the case and arm.';
 COMMENT ON COLUMN eval_attempts.eval_case_id IS 'Input snapshot graded.';
+COMMENT ON COLUMN eval_attempts.expected_label_count IS 'Exact bound for reading this case’s ordered admission labels.';
 COMMENT ON COLUMN eval_attempts.attempt_number IS 'One-based repetition within this case and arm.';
 COMMENT ON COLUMN eval_attempts.raw_output IS 'Unmodified model response for internal grading.';
 COMMENT ON COLUMN eval_attempts.candidate_scores IS 'Raw numeric scores keyed by frozen candidate for offline threshold analysis.';

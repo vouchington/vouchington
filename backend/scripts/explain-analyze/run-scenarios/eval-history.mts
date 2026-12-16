@@ -1,3 +1,4 @@
+import { seedEvalHistory } from './seed-eval-history.mts'
 import assert from 'node:assert/strict'
 import { write } from '@data-stores/psql'
 import { listEvalAttempts, listEvalRuns, recordEvalRun, scoreEvalRun } from '@services/evals'
@@ -16,7 +17,7 @@ export async function captureEvalHistory(
   rowsPerSet: number,
   id: string,
 ) {
-  await seedEvalHistory(setIds, rowsPerSet)
+  await seedEvalHistory(setIds, rowsPerSet, promptVersionId)
   const claim = await captureDueEvalJobs(setIds, evalSetId, caseId, rowsPerSet, id)
   const run = {
     eval_set_id: evalSetId,
@@ -45,9 +46,12 @@ export async function captureEvalHistory(
     })),
     claim,
   )
-  await write('/* analyzeEvalHistory */ ANALYZE eval_runs, eval_run_arms, eval_attempts')
+  await write(
+    '/* analyzeEvalHistory */ ANALYZE eval_run_case_labels, eval_runs, eval_run_arms, eval_attempts',
+  )
   const count = setIds.length * rowsPerSet + 1
   const seededRows = {
+    eval_run_case_labels: count,
     eval_runs: count,
     eval_run_arms: count,
     eval_attempts: count * 3,
@@ -122,7 +126,9 @@ async function captureDueEvalJobs(
         provider_batch_ids: [],
       },
     ],
-    plannedCases: [{ id: caseId, priority: 'high', required: true }],
+    plannedCases: [
+      { id: caseId, expected_labels: ['technology'], priority: 'high', required: true },
+    ],
     planned: 3,
     pilot: false,
     keyId: null,
@@ -163,36 +169,4 @@ async function captureDueEvalJobs(
   const next = await jobs.claimEvalJob(id)
   assert(next)
   return next
-}
-
-// One pilot case per historical run. Each suite has its own arm and three observations per run.
-async function seedEvalHistory(setIds: string[], rowsPerSet: number) {
-  await write(
-    `/* seedEvalHistory */
-     WITH runs AS (
-       INSERT INTO eval_runs (eval_set_id, classifier_id, community_id, requested_by_id,
-         status, attempts_per_arm, is_complete_suite, agent_cost_microunits, judge_cost_microunits, planned_cases)
-       SELECT s.id, s.classifier_id, s.community_id, s.created_by_id, 'completed', 3, false, 60, 0,
-         jsonb_build_array(jsonb_build_object('id', c.id, 'priority', c.priority, 'required', c.is_required))
-       FROM eval_sets s CROSS JOIN generate_series(1, $2::integer) n
-       CROSS JOIN LATERAL (
-         SELECT id, priority, is_required FROM eval_cases WHERE eval_set_id = s.id ORDER BY id LIMIT 1
-       ) c
-       WHERE s.id = ANY($1::uuid[]) ORDER BY n, s.id
-       RETURNING id, eval_set_id, classifier_id
-     ), arms AS (
-       INSERT INTO eval_run_arms (eval_run_id, eval_set_id, classifier_id, prompt_version_id,
-         provider, model, provider_batch_ids, is_production_equivalent)
-       SELECT id, eval_set_id, classifier_id, $3, 'openai', 'gpt-6-luna', '{}',true FROM runs
-       RETURNING id, eval_set_id
-     )
-     INSERT INTO eval_attempts (eval_run_arm_id, eval_set_id, eval_case_id, attempt_number,
-       raw_output, candidate_scores, has_passed, grader_detail, cost_microunits)
-     SELECT a.id, a.eval_set_id, c.id, n, '["technology"]', '{"technology":0.98}', true, '{}', 20
-     FROM arms a CROSS JOIN generate_series(1, 3) n
-     CROSS JOIN LATERAL (
-       SELECT id FROM eval_cases WHERE eval_set_id = a.eval_set_id ORDER BY id LIMIT 1
-     ) c`,
-    [setIds, rowsPerSet, promptVersionId],
-  )
 }

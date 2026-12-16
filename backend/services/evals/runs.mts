@@ -67,7 +67,15 @@ export async function recordEvalRun(
   const saved = rows[0]!
   const { rowCount } = await query(
     `/* recordEvalObservations */
-       WITH arms AS (
+       WITH plan AS (
+         SELECT id, expected_labels FROM jsonb_to_recordset($6) AS input(id uuid, expected_labels text[])
+       ), frozen AS (
+         INSERT INTO eval_run_case_labels (eval_run_id, eval_set_id, classifier_id, eval_case_id, position, expected_label)
+         SELECT $1, $2, $3, c.id, answer.position, answer.label
+         FROM plan
+         JOIN eval_cases c ON c.eval_set_id = $2 AND c.id = plan.id
+         CROSS JOIN LATERAL unnest(plan.expected_labels) WITH ORDINALITY AS answer(label, position)
+       ), arms AS (
          INSERT INTO eval_run_arms (eval_run_id, eval_set_id, classifier_id, prompt_version_id,
            provider, model, provider_batch_ids, is_production_equivalent, effective_bounds)
          SELECT $1, $2, $3, prompt_version_id, provider, model, provider_batch_ids, is_production_equivalent, effective_bounds
@@ -75,22 +83,24 @@ export async function recordEvalRun(
            model text, provider_batch_ids text[], is_production_equivalent boolean, effective_bounds jsonb)
          RETURNING id, prompt_version_id
        )
-       INSERT INTO eval_attempts (eval_run_arm_id, eval_set_id, eval_case_id, attempt_number,
+       INSERT INTO eval_attempts (eval_run_arm_id, eval_set_id, eval_case_id, attempt_number, expected_label_count,
          raw_output, candidate_scores, has_passed, grader_detail, cost_microunits, error_kind)
-       SELECT arms.id, $2, a.eval_case_id, a.attempt_number, a.raw_output, a.candidate_scores,
+       SELECT arms.id, $2, a.eval_case_id, a.attempt_number, cardinality(plan.expected_labels), a.raw_output, a.candidate_scores,
          a.passed, a.grader_detail, a.cost_microunits, a.error_kind
        FROM jsonb_to_recordset($5) AS a(prompt_version_id uuid, eval_case_id uuid,
          attempt_number integer, raw_output jsonb, candidate_scores jsonb, passed boolean,
          grader_detail jsonb, cost_microunits bigint, error_kind eval_error_kinds)
        JOIN arms USING (prompt_version_id)
+       JOIN plan ON plan.id = a.eval_case_id
        JOIN eval_cases c ON c.eval_set_id = $2 AND c.id = a.eval_case_id
-       WHERE $6::boolean OR c.source_visibility IN ('public', 'custom')`,
+       WHERE $7::boolean OR c.source_visibility IN ('public', 'custom')`,
     [
       saved.id,
       run.eval_set_id,
       set.classifier_id,
       JSON.stringify(run.arms),
       JSON.stringify(attempts),
+      JSON.stringify(run.planned_cases),
       run.byo_key_id === null,
     ],
   )

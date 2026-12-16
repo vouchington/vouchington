@@ -38,7 +38,6 @@ export type PendingJudgeAttempt = {
 export type Progress = {
   arms: Run['arms']
   plannedCases: Run['planned_cases']
-  expectedLabels?: Record<string, string[]>
   planned: number
   completeSuite?: boolean
   pilot: boolean

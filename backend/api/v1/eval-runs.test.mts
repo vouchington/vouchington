@@ -1,10 +1,12 @@
+import { updateEvalCaseExpectedLabels } from '@services/evals/case-labels'
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect, onTestFinished } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestTopic, createTestUser } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { evalConfig } from '@services/evals/config'
-import { recordEvalRun } from '@services/evals'
+import type { recordEvalRun } from '@services/evals'
+import { completedRun } from '../../test-helpers/data-stores/psql/eval-runs.mts'
 import { processEvalJob, requestEvalRun } from '@services/eval-runner'
 import { createClassifierFixture } from '../../test-helpers/data-stores/psql/classifiers.mts'
 import {
@@ -27,42 +29,6 @@ function openAiArm(
   }
 }
 
-function completedRun(
-  userId: string,
-  evalSetId: string,
-  caseIds: string[],
-  arms: RunInput['arms'],
-  scores: {
-    eval_case_id: string
-    prompt_version_id: string
-    candidate_scores: Record<string, number>
-  }[],
-) {
-  return recordEvalRun(
-    userId,
-    {
-      eval_set_id: evalSetId,
-      is_complete_suite: true,
-      planned_cases: caseIds.map(id => ({ id, priority: 'high', required: true })),
-      attempts_per_arm: 1,
-      status: 'completed',
-      byo_key_id: null,
-      agent_cost_microunits: 0,
-      judge_cost_microunits: 0,
-      arms,
-    },
-    scores.map(s => ({
-      ...s,
-      attempt_number: 1,
-      passed: true,
-      error_kind: null,
-      raw_output: null,
-      grader_detail: {},
-      cost_microunits: 0,
-    })),
-  )
-}
-
 async function createCases(
   request: ReturnType<typeof createRequest>,
   path: string,
@@ -72,7 +38,7 @@ async function createCases(
     expectedLabels: string[]
   }[],
 ) {
-  const ids: string[] = []
+  const ids: RunInput['planned_cases'] = []
   for (const spec of specs) {
     const created = await request
       .post(`${path}/cases`)
@@ -84,7 +50,12 @@ async function createCases(
         required: false,
       })
       .expect(200)
-    ids.push(created.body.id)
+    ids.push({
+      id: created.body.id,
+      expected_labels: spec.expectedLabels,
+      priority: 'high',
+      required: true,
+    })
   }
   return ids
 }
@@ -148,12 +119,12 @@ describe('eval run threshold calibration', () => {
       ],
       [
         {
-          eval_case_id: ids[0]!,
+          eval_case_id: ids[0]!.id,
           prompt_version_id: fixture.promptVersionId,
           candidate_scores: { [fixture.topicCandidateId]: 0.95, [secondCandidateId]: 0.3 },
         },
         {
-          eval_case_id: ids[1]!,
+          eval_case_id: ids[1]!.id,
           prompt_version_id: fixture.promptVersionId,
           candidate_scores: { [aliasKey]: 0.15, [secondCandidateId]: 0.85 },
         },
@@ -168,6 +139,12 @@ describe('eval run threshold calibration', () => {
       .query({ candidateId: fixture.topicCandidateId })
       .expect(200)
     expect(scopedPreview.body.suggestion).toEqual({ lower: 0.1501, upper: 0.9499 })
+    await updateEvalCaseExpectedLabels(user.id, setId, ids[0]!.id, [])
+    const afterEdit = await request
+      .get(thresholdsUrl)
+      .query({ candidateId: fixture.topicCandidateId })
+      .expect(200)
+    expect(afterEdit.body).toEqual(scopedPreview.body)
 
     const applied = await request
       .post(thresholdsUrl)
@@ -205,12 +182,12 @@ describe('eval run threshold calibration', () => {
       ],
       [
         {
-          eval_case_id: ids[0]!,
+          eval_case_id: ids[0]!.id,
           prompt_version_id: fixture.promptVersionId,
           candidate_scores: { [fixture.topicCandidateId]: 0.95 },
         },
         {
-          eval_case_id: ids[1]!,
+          eval_case_id: ids[1]!.id,
           prompt_version_id: fixture.promptVersionId,
           candidate_scores: { [fixture.topicCandidateId]: 0.15 },
         },
