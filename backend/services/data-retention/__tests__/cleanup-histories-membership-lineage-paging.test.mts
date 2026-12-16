@@ -10,8 +10,10 @@ import {
   readRemainingLineageBindingIds,
   seedReleasedLineageBindings,
 } from '@voucha/test-helpers/membership-lineage-retention'
+import { rejectQuery } from '@voucha/test-helpers/injected-failures'
+import { interceptPostgresTransactionsForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { v7 as uuidv7 } from 'uuid'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { runDataRetentionCleanup } from '../cleanup.mts'
 
 const kind = 'membership_lineage_bindings'
@@ -51,6 +53,67 @@ describe('membership lineage binding retention', () => {
       await restoreHistoryCursorForTest(config, priorConfig)
       await restoreHistoryCursorForTest(refund, priorRefund)
       await restoreHistoryCursorForTest(kind, priorBinding)
+      await lock.release()
+    }
+  })
+
+  it('retires an eligible binding after ledger cleanup even when daily login token cleanup fails', async () => {
+    const lock = await acquireHistoryRetentionSweepTestLock()
+    try {
+      const { base, ...range } = createHistoryRetentionWindow(10)
+      const owner = await createTestUser()
+      const membership = await createTestMembership({
+        user_id: owner.id,
+        stripe_subscription_id: `sub_${randomUUID()}`,
+      })
+      const expired = uuidv7({ msecs: base.getTime() })
+      const recent = uuidv7({ msecs: base.getTime() + 1 })
+      await seedReleasedLineageBindings(
+        membership.membership_source_id,
+        null,
+        base,
+        expired,
+        recent,
+        new Date(Date.UTC(base.getUTCFullYear() + 1, 0, 1)),
+      )
+      const failure = new Error('login token cleanup failed')
+      const recordPhase = vi.fn<(phase: string) => void>()
+      const restore = interceptPostgresTransactionsForTest(transaction =>
+        rejectQuery(
+          transaction,
+          statement => {
+            if (statement.includes('selectExpiredStripeEventLedgerPage')) recordPhase('ledger')
+            if (statement.includes('listRawMembershipLineageBindingCandidates'))
+              recordPhase('bindings')
+            if (!statement.includes('deleteAuthSessionRetentionTokenPage')) return false
+            recordPhase('auth')
+            return true
+          },
+          failure,
+        ),
+      )
+      try {
+        await expect(
+          runDataRetentionCleanup(
+            { batchSize: 1, maxBatches: 1 },
+            {
+              cadence: 'daily',
+              families: ['histories', 'paymentLedgers', 'emailAddressLoginTokens'],
+              paymentLedgers: { recordIds: [] },
+              histories: {
+                kinds: [kind],
+                ...range,
+                now: new Date(Date.UTC(base.getUTCFullYear() + 8, 0, 1)),
+              },
+            },
+          ),
+        ).rejects.toBe(failure)
+      } finally {
+        restore()
+      }
+      expect(recordPhase.mock.calls.map(([phase]) => phase)).toEqual(['ledger', 'bindings', 'auth'])
+      expect(await readRemainingLineageBindingIds([expired, recent])).toEqual([recent])
+    } finally {
       await lock.release()
     }
   })
