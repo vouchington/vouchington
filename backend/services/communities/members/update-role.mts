@@ -34,7 +34,7 @@ export async function updateMemberRole(
   assert(!community.archived_at, 403, 'Community is archived')
 
   const change = await conflictOnSerializationFailure(async () => {
-    await using query = await beginTransaction({ serializable: true })
+    await using query = await beginTransaction({ serializable: role === 'member' })
 
     const options = { query }
 

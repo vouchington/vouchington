@@ -1,4 +1,3 @@
-import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
 import { beginTransaction, write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
@@ -25,14 +24,12 @@ export async function joinCommunity(
     'This community requires an invitation or application to join',
   )
 
-  const member = await conflictOnSerializationFailure(async () => {
-    await using query = await beginTransaction({ serializable: true })
+  await using query = await beginTransaction()
+  const options = { query }
 
-    const result = await insertJoinedCommunityMember(communityId, currentUserId, { query })
+  const member = await insertJoinedCommunityMember(communityId, currentUserId, options)
 
-    await query.commit()
-    return result
-  }, 'Conflicting community change, please retry.')
+  await query.commit()
 
   // Fire-and-forget: detect ban evasion after join (skips early if user has no posts)
   await invalidateCommunityMemberUserMetrics(currentUserId)
