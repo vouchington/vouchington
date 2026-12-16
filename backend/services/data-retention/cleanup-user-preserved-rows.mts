@@ -1,5 +1,3 @@
-import type { UserPurgeAfterCommit, UserPurgeCursor } from './user-purge-types.mts'
-import { cleanupUserOwnedCommunities } from './cleanup-user-communities.mts'
 import {
   cleanupUserListRows,
   cleanupUserNotifications,
@@ -21,29 +19,17 @@ import { terminalizePurgedUserRemoteFollows } from './cleanup-federation-purge-i
 
 import type { RetentionWorkBudget } from './work-budget.mts'
 
-/** All independent mutation-backed candidate pages share the job's remaining row allowance. */
+/** Return whether another page is needed before attempting the final user deletion. */
 export async function cleanupUserPreservedRows(
   query: TransactionQuery,
   userId: string,
   batchSize: number,
   budget: RetentionWorkBudget,
-  cursor?: UserPurgeCursor,
-): Promise<{ hasMore: boolean; userPurge?: UserPurgeCursor; afterCommit: UserPurgeAfterCommit[] }> {
-  const afterCommit: UserPurgeAfterCommit[] = []
-  if (budget.remainingRows === 0) return { hasMore: true, afterCommit }
-  const community = await cleanupUserOwnedCommunities(
-    query,
-    userId,
-    Math.min(batchSize, budget.remainingRows),
-    cursor,
-  )
-  afterCommit.push(...community.afterCommit)
-  budget.remainingRows -= community.processed
-  if (community.userPurge) return { hasMore: true, userPurge: community.userPurge, afterCommit }
-  if (community.processed > 0 || cursor) return { hasMore: true, afterCommit }
+): Promise<boolean> {
+  if (budget.remainingRows === 0) return true
   const lists = await cleanupUserListRows(query, userId, Math.min(batchSize, budget.remainingRows))
   budget.remainingRows -= lists
-  if (lists > 0) return { hasMore: true, afterCommit }
+  if (lists > 0) return true
   const stages = [
     (limit: number) => cleanupUserNotificationPushReceipts(query, userId, limit),
     (limit: number) => cleanupUserNotificationPushIntents(query, userId, limit),
@@ -84,12 +70,12 @@ export async function cleanupUserPreservedRows(
     (limit: number) => releaseMembershipLineageBindings(query, userId, limit),
   ]
   for (const stage of stages) {
-    if (budget.remainingRows === 0) return { hasMore: true, afterCommit }
+    if (budget.remainingRows === 0) return true
     const limit = Math.min(batchSize, budget.remainingRows)
     // oxlint-disable-next-line no-await-in-loop -- later candidate pages share the remaining allowance and lifecycle order.
     const processed = await stage(limit)
     budget.remainingRows -= processed
-    if (processed === limit) return { hasMore: true, afterCommit }
+    if (processed === limit) return true
   }
-  return { hasMore: budget.remainingRows === 0, afterCommit }
+  return budget.remainingRows === 0
 }
