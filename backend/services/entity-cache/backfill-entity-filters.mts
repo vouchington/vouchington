@@ -49,6 +49,7 @@ export async function backfillTopicsBloomFilter(): Promise<void> {
     read<{ count: number }>(
       `/* backfillTopicsBloomFilter */
       SELECT COUNT(*)::int AS count
+      -- no-mistakes-disable-next-line postgres-required-predicates: Read merged sources to resolve merged-topic redirects to active destinations.
       FROM topics source_topic
       JOIN topics destination_topic ON destination_topic.id = source_topic.merged_into_topic_id
       WHERE source_topic.deleted_at IS NULL

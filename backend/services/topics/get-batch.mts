@@ -53,6 +53,7 @@ export const getTopicsBySlugBatch = async (
       UNION ALL
 
       SELECT source_topic.merged_into_topic_id AS id, input_data.input_order
+      -- no-mistakes-disable-next-line postgres-required-predicates: Read merged sources to resolve merged-topic redirects to active destinations.
       FROM topics source_topic
       JOIN topics destination_topic ON destination_topic.id = source_topic.merged_into_topic_id
       JOIN input_data ON source_topic.slug = input_data.input_value

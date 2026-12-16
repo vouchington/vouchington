@@ -37,6 +37,7 @@ export async function getTopicsByAnyWithRedirectBatch(
       UNION ALL
       SELECT destination.id, input.input_order, 1,
         source.id, source.slug, source.topic_type::text
+      -- no-mistakes-disable-next-line postgres-required-predicates: Read merged sources to resolve merged-topic redirects to active destinations.
       FROM id_input input JOIN topics source ON source.id = input.value
       JOIN topics destination ON destination.id = source.merged_into_topic_id
       WHERE source.deleted_at IS NULL AND source.merged_into_topic_id IS NOT NULL
@@ -48,6 +49,7 @@ export async function getTopicsByAnyWithRedirectBatch(
       UNION ALL
       SELECT destination.id, input.input_order, 1,
         source.id, source.slug, source.topic_type::text
+      -- no-mistakes-disable-next-line postgres-required-predicates: Read merged sources to resolve merged-topic redirects to active destinations.
       FROM slug_input input JOIN topics source ON source.slug = input.value
       JOIN topics destination ON destination.id = source.merged_into_topic_id
       WHERE source.deleted_at IS NULL AND source.merged_into_topic_id IS NOT NULL
