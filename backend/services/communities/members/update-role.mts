@@ -1,3 +1,4 @@
+import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import { deleteCommunitySlot } from '../delete-community-slot.mts'
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
 import { beginTransaction } from '@data-stores/psql'
@@ -32,27 +33,28 @@ export async function updateMemberRole(
   const communityId = community.id
   assert(!community.archived_at, 403, 'Community is archived')
 
-  await using query = await beginTransaction()
+  const change = await conflictOnSerializationFailure(async () => {
+    await using query = await beginTransaction({ serializable: true })
 
-  const options = { query }
+    const options = { query }
 
-  const members = await getActiveCommunityMembersForUsers(
-    communityId,
-    [currentUserId, targetUserId],
-    options,
-  )
-  const currentMembership = members.get(currentUserId) ?? null
-  assert(currentMembership?.role === 'owner', 403, 'Only owners can change member roles')
+    const members = await getActiveCommunityMembersForUsers(
+      communityId,
+      [currentUserId, targetUserId],
+      options,
+    )
+    const currentMembership = members.get(currentUserId) ?? null
+    assert(currentMembership?.role === 'owner', 403, 'Only owners can change member roles')
 
-  const targetMembership = members.get(targetUserId) ?? null
-  assert(targetMembership, 404, 'Target user is not a member of this community')
-  assert(targetMembership.role !== 'owner', 422, 'Cannot change the role of another owner')
-  if (targetMembership.role === 'member' && role !== 'member') {
-    await assertCommunityModeratorCapacity(communityId, options)
-  }
+    const targetMembership = members.get(targetUserId) ?? null
+    assert(targetMembership, 404, 'Target user is not a member of this community')
+    assert(targetMembership.role !== 'owner', 422, 'Cannot change the role of another owner')
+    if (targetMembership.role === 'member' && role !== 'member') {
+      await assertCommunityModeratorCapacity(communityId, options)
+    }
 
-  const { rows } = await writeCommunityMembershipMutation<{ updated_at: Date }>(
-    sql`/* updateMemberRole */
+    const { rows } = await writeCommunityMembershipMutation<{ updated_at: Date }>(
+      sql`/* updateMemberRole */
       UPDATE community_members
       SET role = ${role}
       WHERE community_id = ${communityId}
@@ -61,36 +63,38 @@ export async function updateMemberRole(
         AND role <> ${role}
       RETURNING updated_at
       `,
-    { userIds: [targetUserId], communityIds: [communityId] },
-    options,
-  )
+      { userIds: [targetUserId], communityIds: [communityId] },
+      options,
+    )
 
-  const transition = rows[0]
-  const changed = transition !== undefined
-  if (changed && role === 'member') await deleteCommunitySlot(communityId, targetUserId, options)
-  const [notificationInTransaction = null] = changed
-    ? await createCommunityLifecycleNotifications(
-        [
-          {
-            userId: targetUserId,
-            communityId,
-            kind: 'community_role_changed',
-            eventKey: `community-role-change:${communityId}:${targetUserId}:${transition.updated_at.toISOString()}`,
-            params: { from_role: targetMembership.role, to_role: role },
-          },
-        ],
-        options,
-      )
-    : []
-  await query.commit()
-  const shouldDeactivatePrompts = targetMembership.role === 'moderator' && role === 'member'
-  const previousRole = targetMembership.role
-  if (notificationInTransaction)
-    await enqueueCommunityLifecycleNotificationPush([notificationInTransaction])
+    const transition = rows[0]
+    const changed = transition !== undefined
+    if (changed && role === 'member') await deleteCommunitySlot(communityId, targetUserId, options)
+    const [notificationInTransaction = null] = changed
+      ? await createCommunityLifecycleNotifications(
+          [
+            {
+              userId: targetUserId,
+              communityId,
+              kind: 'community_role_changed',
+              eventKey: `community-role-change:${communityId}:${targetUserId}:${transition.updated_at.toISOString()}`,
+              params: { from_role: targetMembership.role, to_role: role },
+            },
+          ],
+          options,
+        )
+      : []
+    await query.commit()
+    return { changed, targetMembership, notificationInTransaction }
+  }, 'Conflicting community change, please retry.')
+  const shouldDeactivatePrompts = change.targetMembership.role === 'moderator' && role === 'member'
+  const previousRole = change.targetMembership.role
+  if (change.notificationInTransaction)
+    await enqueueCommunityLifecycleNotificationPush([change.notificationInTransaction])
 
   let roleChangeEmailEnqueue: ReturnType<typeof enqueueSendCommunityRoleChangeEmail> | null = null
   // Only log when the role actually changed — PostgreSQL reports rowCount=1 even for no-ops
-  if (changed && previousRole !== role) {
+  if (change.changed && previousRole !== role) {
     const [, , targetUser] = await Promise.all([
       recordModeratorAction(currentUserId, {
         actionType: 'change_role',

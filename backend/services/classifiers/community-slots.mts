@@ -33,7 +33,17 @@ export async function claimCommunityClassifierSlot(
   fromCommunitySlug?: string,
 ) {
   if (!moderatorEvalsEnabled()) return 'disabled'
-  await using query = await beginTransaction()
+  try {
+    return await claimSlot(userId, communityId, fromCommunitySlug)
+  } catch (err) {
+    // Keep the same 409 outcome as a lost unique-key race, including failures at commit.
+    if (err instanceof Error && 'code' in err && err.code === '40001') return 'occupied'
+    throw err
+  }
+}
+
+async function claimSlot(userId: string, communityId: string, fromCommunitySlug?: string) {
+  await using query = await beginTransaction({ serializable: true })
   const eligibleModerator = sql`
     FROM community_members cm JOIN communities c ON c.id = cm.community_id
     WHERE cm.user_id = ${userId} AND cm.community_id = ${communityId}

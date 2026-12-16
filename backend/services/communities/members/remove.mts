@@ -1,3 +1,4 @@
+import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import { deleteCommunitySlot } from '../delete-community-slot.mts'
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
 import { beginTransaction } from '@data-stores/psql'
@@ -18,48 +19,51 @@ export async function removeMember(
   const communityId = community.id
   assert(!community.archived_at, 403, 'Community is archived')
 
-  await using query = await beginTransaction()
+  const removal = await conflictOnSerializationFailure(async () => {
+    await using query = await beginTransaction({ serializable: true })
 
-  const options = { query }
+    const options = { query }
 
-  const members = await getActiveCommunityMembersForUsers(
-    communityId,
-    [currentUserId, targetUserId],
-    options,
-  )
-  const currentMembership = members.get(currentUserId) ?? null
-  assert(currentMembership, 403, 'Forbidden')
-  assert(
-    currentMembership.role === 'owner' || currentMembership.role === 'moderator',
-    403,
-    'Forbidden',
-  )
+    const members = await getActiveCommunityMembersForUsers(
+      communityId,
+      [currentUserId, targetUserId],
+      options,
+    )
+    const currentMembership = members.get(currentUserId) ?? null
+    assert(currentMembership, 403, 'Forbidden')
+    assert(
+      currentMembership.role === 'owner' || currentMembership.role === 'moderator',
+      403,
+      'Forbidden',
+    )
 
-  const targetMembership = members.get(targetUserId) ?? null
-  assert(targetMembership, 404, 'Target user is not a member of this community')
+    const targetMembership = members.get(targetUserId) ?? null
+    assert(targetMembership, 404, 'Target user is not a member of this community')
 
-  // Owners can remove anyone, moderators can only remove regular members
-  if (currentMembership.role === 'moderator') {
-    assert(targetMembership.role === 'member', 403, 'Moderators can only remove regular members')
-  }
+    // Owners can remove anyone, moderators can only remove regular members
+    if (currentMembership.role === 'moderator') {
+      assert(targetMembership.role === 'member', 403, 'Moderators can only remove regular members')
+    }
 
-  const { rowCount } = await writeCommunityMembershipMutation(
-    sql`/* removeMember */
+    const { rowCount } = await writeCommunityMembershipMutation(
+      sql`/* removeMember */
       UPDATE community_members
       SET removed_at = CURRENT_TIMESTAMP, removed_by_id = ${currentUserId}
       WHERE community_id = ${communityId}
         AND user_id = ${targetUserId}
         AND removed_at IS NULL
       `,
-    { userIds: [targetUserId], communityIds: [communityId] },
-    options,
-  )
+      { userIds: [targetUserId], communityIds: [communityId] },
+      options,
+    )
 
-  if (rowCount) await deleteCommunitySlot(communityId, targetUserId, options)
-  await query.commit()
+    if (rowCount) await deleteCommunitySlot(communityId, targetUserId, options)
+    await query.commit()
+    return { rowCount, targetMembership }
+  }, 'Conflicting community change, please retry.')
   const shouldDeactivatePrompts =
-    targetMembership.role === 'moderator' || targetMembership.role === 'owner'
-  const removed = (rowCount ?? 0) > 0
+    removal.targetMembership.role === 'moderator' || removal.targetMembership.role === 'owner'
+  const removed = (removal.rowCount ?? 0) > 0
 
   if (removed) {
     await recordModeratorAction(currentUserId, {
