@@ -96,8 +96,16 @@ describe('Personal evals', () => {
     expect(
       await screen.findByText('This run uses gemini-decision-1. Production uses gemini-3.5-flash.'),
     ).toBeVisible()
+    const first = 'Run suite community moderation · 2026-12-15 12:30:00.000Z · #aaaaaaaa'
+    expect(screen.getByRole('button', { name: first })).toBeVisible()
     await click('Older suites')
-    await click('Run suite community moderation · 2026-12-15 12:30:00.000Z · #2')
+    await screen.findByRole('button', { name: /#bbbbbbbb$/ })
+    expect(
+      screen.getByText(
+        /Suite community moderation · 2026-12-15 12:30:00.000Z · #aaaaaaaa · Passed/,
+      ),
+    ).toBeVisible()
+    await click('Run suite community moderation · 2026-12-15 12:30:00.000Z · #bbbbbbbb')
     expect(await screen.findByText('Eval queued.')).toBeVisible()
     expect(post).toHaveBeenCalledWith('suite-bbbbbbbbbbbb', 'credential')
   })
@@ -126,13 +134,13 @@ describe('Personal evals', () => {
     expect(preview).toHaveAttribute('lang', '')
     expect(preview).toHaveAttribute('dir', 'auto')
     expect(
-      screen.getByText(/community moderation · 2026-12-15 12:30:00.000Z · Passed: 2/),
+      screen.getByText(/community moderation · 2026-12-15 12:30:00.000Z · #aaaaaaaa · Passed: 2/),
     ).toBeVisible()
     get.mockRejectedValueOnce(new Error('offline'))
-    await click('Run suite community moderation · 2026-12-15 12:30:00.000Z')
+    await click('Run suite community moderation · 2026-12-15 12:30:00.000Z · #aaaaaaaa')
     expect(await screen.findByText('Eval queued.')).toBeVisible()
-    expect(screen.getByText(/^Run .* · #2$/)).toBeVisible()
-    expect(screen.getByText(/^Run .* · #1 · gemini/)).toBeVisible()
+    expect(screen.getByText(/^Run .* · #00000002$/)).toBeVisible()
+    expect(screen.getByText(/^Run .* · #00000001 · gemini/)).toBeVisible()
     expect(screen.getByText(/Couldn’t refresh/)).toBeVisible()
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
@@ -142,7 +150,7 @@ describe('Personal evals', () => {
     post.mockRejectedValueOnce(new Error('sensitive'))
     render(<PersonalEvals slug='books' />)
     await click('Personal eval keys')
-    await click('Run suite community moderation · 2026-12-15 12:30:00.000Z')
+    await click('Run suite community moderation · 2026-12-15 12:30:00.000Z · #aaaaaaaa')
     expect(await screen.findByText(/Couldn’t complete/)).toBeVisible()
     expect(screen.queryByText('Eval queued.')).toBeNull()
     expect(captureException).toHaveBeenCalledOnce()
