@@ -90,6 +90,9 @@ describe('community classifier slot', () => {
     await insertTestCommunityMember({ communityId: first.id, userId: moderator.id, role: 'owner' })
     const source = `/api/v1/communities/${first.slug}/classifier-slot`
     await request.put(source).send({}).expect(200)
+    const middle = await insertTestCommunity({ createdById: moderator.id })
+    await insertTestCommunityMember({ communityId: middle.id, userId: moderator.id, role: 'owner' })
+    await request.put(`/api/v1/communities/${middle.slug}/classifier-slot`).send({}).expect(200)
     await request.put(path).send({}).expect(200)
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { pro_slots: 1 }))
     const blocked = await request.put(path).send({}).expect(409)
@@ -97,9 +100,16 @@ describe('community classifier slot', () => {
     expect((await request.get(path).expect(200)).body.classifier_slot).toMatchObject({
       owned: true,
       active: false,
-      used: 2,
+      used: 3,
       limit: 1,
       move_sources: [{ slug: first.slug }],
+    })
+    await request.delete(source).expect(200)
+    expect((await request.get(path).expect(200)).body.classifier_slot).toMatchObject({
+      owned: true,
+      active: false,
+      used: 2,
+      move_sources: [{ slug: middle.slug }],
     })
   })
 

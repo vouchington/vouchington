@@ -39,7 +39,7 @@ function assertSlotWrite(
   if (result === 'paused')
     ctx.throw(
       409,
-      'You already have a slot here. It’s paused until you free a slot or upgrade your plan.',
+      'You already have a slot here. It’s paused. Free up enough slots or upgrade your plan to resume.',
       CLASSIFIER_SLOT_PAUSED,
     )
   if (result === 'limit')

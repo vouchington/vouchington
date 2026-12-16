@@ -38,7 +38,7 @@ Moderators can GET, PUT and DELETE `/api/v1/communities/:idOrSlug/classifier-slo
 slot or moves one from `from_community_slug`. Paused allocations count toward `used`.
 At capacity a new claim returns HTTP 409 with `CLASSIFIER_SLOT_LIMIT_REACHED` and preserves
 all allocations. Reclaiming your own paused slot at capacity without a move returns HTTP 409
-with `CLASSIFIER_SLOT_PAUSED`. Web explains that you already own the slot and can free a slot
+with `CLASSIFIER_SLOT_PAUSED`. Web explains that you already own the slot and can free enough slots
 or upgrade. Swift and .NET handling of this code and copy is pending (`pending: true`).
 DELETE releases the viewer’s slot. Only active slots appear in `move_sources`. The
 `classifier_slot` response is null while moderator evals are off. Otherwise it reports `active`,
