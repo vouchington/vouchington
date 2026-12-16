@@ -67,6 +67,7 @@ const EXPECTED_SCHEDULED_JOBS = [
   'background/entityListenerReconciliation',
   'background/evals-expire-cases',
   'background/evals-reconcile',
+  'background/evals-repair-sources',
   'eval-retention/evals-retire-runs',
   'background/hostnameBlockingRecovery',
   'find-your-friends/dispatchFacebookFriends',

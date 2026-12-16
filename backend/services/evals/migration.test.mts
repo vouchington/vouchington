@@ -17,7 +17,9 @@ import { evalConfig } from './config.mts'
 
 describe('eval case migration', () => {
   it('expires a case inserted after soft deletion using the original deletion time', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true, expiry_batch_size: 1 }),
+    )
     const admin = await createTestUser({ administrator: true })
     const { classifierId, postId } = await createClassifierFixture()
     const setId = await createEvalSet(admin.id, {
@@ -30,7 +32,10 @@ describe('eval case migration', () => {
       expect((await readStoredEvalCase(late.id, query))?.fixture).toMatchObject({
         source_deleted_at: null,
       })
-      expect(await repairEvalCaseSources(late.before, 1, query)).toBe(late.id)
+      expect(await repairEvalCaseSources(query)).toBe(late.id)
+      expect((await readStoredEvalCase(late.older, query))?.fixture).toMatchObject({
+        source_deleted_at: null,
+      })
       const row = await readStoredEvalCase(late.id, query)
       expect(new Date((row!.fixture as { source_deleted_at: string }).source_deleted_at)).toEqual(
         late.deletedAt,
@@ -38,6 +43,11 @@ describe('eval case migration', () => {
       expect(await getEvalCasesForRun(setId, [late.id], 'platform', query)).toEqual([])
       await expireEvalCases(query)
       expect(await readStoredEvalCase(late.id, query)).toBeUndefined()
+      expect(await repairEvalCaseSources(query)).toBe(late.older)
+      expect(await repairEvalCaseSources(query)).toBeNull()
+      expect((await readStoredEvalCase(late.newer, query))?.fixture).toMatchObject({
+        source_deleted_at: null,
+      })
     })
   })
 

@@ -87,15 +87,18 @@ export async function insertLateEvalCase(query: TransactionQuery, setId: string,
       WHERE id = $1 RETURNING deleted_at`,
     [postId],
   )
-  const {
-    rows: [late],
-  } = await query<{ id: string; before: string }>(
+  const { rows: captures } = await query<{ id: string }>(
     `/* insertLateEvalCase */
-      INSERT INTO eval_cases (eval_set_id, source_post_id, input_snapshot, source_visibility,
+      INSERT INTO eval_cases (id, eval_set_id, source_post_id, input_snapshot, source_visibility,
         expected_labels, priority, is_required)
-      VALUES ($1, $2, '{"title":"Frozen","body":"Original"}', 'private', '{}', 'medium', false)
-      RETURNING id, uuidv7() AS before`,
+      SELECT uuidv7(age_offset), $1, $2, '{"title":"Frozen","body":"Original"}', 'private', '{}', 'medium', false
+      FROM (VALUES (INTERVAL '-50 years'), (INTERVAL '-49 years'), (INTERVAL '-47 years')) AS ages(age_offset)
+      RETURNING id`,
     [setId, postId],
   )
-  return { ...late!, deletedAt: source!.deleted_at }
+  // Keep the entire test page below the IDs created by concurrent suites.
+  await query(`/* positionEvalRepair */ UPDATE eval_case_repair_cursors
+    SET before_case_id = uuidv7(INTERVAL '-48 years') WHERE is_singleton`)
+  const [first, second, newer] = captures.map(row => row.id).toSorted()
+  return { id: second!, older: first!, newer: newer!, deletedAt: source!.deleted_at }
 }

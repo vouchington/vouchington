@@ -18,19 +18,20 @@ async function scrubMatches(...pages: ScrubPage[]) {
 
 // A capture can commit after the source deletion trigger has already visited its cases.
 // Page before checking sources so even a page of entirely live inputs costs one bounded read.
-// Descending UUIDs keep new captures behind the cursor until the next daily pass.
-export async function repairEvalCaseSources(
-  before: string | undefined,
-  pageSize: number,
-  query: QueryExecutor = write,
-) {
-  const limit = Math.min(pageSize, getEvalConfig().expiryBatchSize)
-  const { rows } = await query<{ id: string }>(
+// Descending UUIDs keep new captures behind the cursor until the next pass.
+// A short page has no ID at the limit, resetting the boundary. Compare the old
+// position so overlapping deliveries cannot overwrite a newer checkpoint.
+export async function repairEvalCaseSources(query: QueryExecutor = write) {
+  const { expiryBatchSize } = getEvalConfig()
+  const { rows } = await query<{ before_case_id: string | null }>(
     `/* repairEvalCaseSources */
-     WITH page AS MATERIALIZED (
+     WITH position AS (
+       SELECT before_case_id FROM eval_case_repair_cursors WHERE is_singleton
+     ), page AS (
        SELECT id, source_post_id, source_rss_feed_item_id FROM eval_cases
-       WHERE source_deleted_at IS NULL AND source_visibility <> 'custom' AND id < $1
-       ORDER BY id DESC LIMIT $2
+       WHERE source_deleted_at IS NULL AND source_visibility <> 'custom'
+         AND id < COALESCE((SELECT before_case_id FROM position), 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid)
+       ORDER BY id DESC LIMIT $1
      ), repaired AS (
        UPDATE eval_cases c SET source_deleted_at = COALESCE(p.deleted_at, i.deleted_at, CURRENT_TIMESTAMP)
        FROM page
@@ -40,10 +41,13 @@ export async function repairEvalCaseSources(
          AND (p.id IS NULL OR p.deleted_at IS NOT NULL)
          AND (i.id IS NULL OR i.deleted_at IS NOT NULL)
      )
-     SELECT id FROM page ORDER BY id DESC LIMIT $2`,
-    [before ?? 'ffffffff-ffff-ffff-ffff-ffffffffffff', limit],
+     UPDATE eval_case_repair_cursors
+     SET before_case_id = (SELECT (array_agg(id ORDER BY id DESC))[$1] FROM page)
+     WHERE is_singleton AND before_case_id IS NOT DISTINCT FROM (SELECT before_case_id FROM position)
+     RETURNING before_case_id`,
+    [expiryBatchSize],
   )
-  return rows.length === limit ? rows[limit - 1]!.id : undefined
+  return rows[0]?.before_case_id
 }
 
 // Deleted rows leave the partial index. The next daily run resumes at the oldest remaining case.

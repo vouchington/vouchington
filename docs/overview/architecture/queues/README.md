@@ -6,11 +6,15 @@ worker policy in `backend/modules/worker-queue-inventory/`. This page records ho
 and why they are shaped this way. Authoring rules live in the
 [queue authoring skill](../../../../.agents/skills/voucha-queue-authoring/SKILL.md).
 
-The background `evals-expire-cases` job runs daily and removes up to
-`evals.expiry_batch_size` cases whose sources were deleted at least 90 days ago.
-Before pruning, the worker checks unmarked source references in descending case ID
-order, one bounded page per delivery. It copies the original deletion timestamp when a
-capture committed after the deletion trigger. The last page prunes the oldest expired cases.
+Two independent background jobs use separate ordering keys. Each handles at most
+`evals.expiry_batch_size` cases per delivery (default 100, maximum 1000).
+
+- Hourly, `evals-repair-sources` checks one descending page of unmarked source references.
+  It copies the original deletion time for captures that missed a trigger. The same SQL statement
+  saves the last scanned ID in `eval_case_repair_cursors`. A short or empty page clears the
+  boundary so the next run starts at the newest case.
+- Daily, `evals-expire-cases` removes the oldest cases whose sources were deleted at least
+  90 days ago. It runs even when a repair pass is incomplete. Neither job enqueues another page.
 
 ## Topology
 

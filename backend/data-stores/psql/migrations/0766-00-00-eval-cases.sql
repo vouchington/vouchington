@@ -158,3 +158,15 @@ CREATE TRIGGER trigger_mark_eval_post_deleted AFTER UPDATE OF deleted_at ON post
 CREATE TRIGGER trigger_mark_eval_item_deleted AFTER UPDATE OF deleted_at ON rss_feed_items
   FOR EACH ROW WHEN (OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL)
   EXECUTE FUNCTION fn_project_eval_source_deletion('rss');
+
+CREATE TABLE eval_case_repair_cursors (
+  is_singleton boolean DEFAULT true CONSTRAINT pk_eval_case_repair_cursors PRIMARY KEY
+    CONSTRAINT chk_eval_case_repair_cursors__singleton CHECK (is_singleton),
+  before_case_id uuid
+);
+
+COMMENT ON TABLE eval_case_repair_cursors IS 'One persistent position for the bounded eval source repair job. Each delivery replaces the position. No case content is stored.';
+COMMENT ON COLUMN eval_case_repair_cursors.is_singleton IS 'Only the single shared repair position may exist.';
+COMMENT ON COLUMN eval_case_repair_cursors.before_case_id IS 'Exclusive descending case ID boundary. NULL starts a new pass. The boundary survives deletion of the case.';
+
+INSERT INTO eval_case_repair_cursors DEFAULT VALUES;

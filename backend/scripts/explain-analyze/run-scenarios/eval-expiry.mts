@@ -19,7 +19,7 @@ export async function captureEvalExpiry(setId: string, caseCount: number, pageSi
   })
   await runAndCapture(
     'eval-case-source-repair',
-    () => repairEvalCaseSources(undefined, pageSize),
+    () => repairEvalCaseSources(),
     undefined,
     'repairEvalCaseSources',
   )

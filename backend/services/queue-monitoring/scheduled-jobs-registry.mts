@@ -91,6 +91,7 @@ const SCHEDULED_JOB_API_ORDER = [
   'reconcileClassifierRuns',
   'evals-expire-cases',
   'evals-reconcile',
+  'evals-repair-sources',
   'evals-retire-runs',
   'gemini-embeddings:poll-dispatcher',
   'gemini-embeddings:creation-dispatcher',

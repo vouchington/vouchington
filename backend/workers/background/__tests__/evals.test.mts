@@ -2,6 +2,7 @@ import * as deletion from '@services/evals/deletion'
 import { randomUUID } from 'node:crypto'
 import {
   enqueueEvalExpiry,
+  enqueueEvalRepair,
   enqueueEvalJob,
   enqueueEvalReconciliation,
 } from '@queues/background/enqueues/evals'
@@ -84,19 +85,25 @@ describe('eval background work', () => {
     await expect(process(job)).resolves.toBeUndefined()
   })
 
-  it('routes the daily expiry job through the eval dispatcher lane', async () => {
+  it('prunes independently while source repair has another page', async () => {
     const job = await readEnqueuedJob(background, await enqueueEvalExpiry())
     expect(job.name).toBe('evals.expireCases')
-    expect(job.opts.ordering).toMatchObject({ key: 'evals:dispatcher' })
-    // Drive the final page without sweeping unrelated fixtures in the shared database.
-    const repair = vi.spyOn(deletion, 'repairEvalCaseSources').mockResolvedValue(undefined)
+    expect(job.opts.ordering).toMatchObject({ key: 'evals:expiry' })
+    const repairJob = await readEnqueuedJob(background, await enqueueEvalRepair())
+    expect(repairJob.name).toBe('evals.repairSources')
+    expect(repairJob.opts.ordering).toMatchObject({ key: 'evals:repair' })
+    // Exercise both jobs without sweeping unrelated fixtures in the shared database.
+    const repair = vi.spyOn(deletion, 'repairEvalCaseSources').mockResolvedValue(randomUUID())
     const prune = vi.spyOn(deletion, 'expireEvalCases').mockResolvedValue(0)
     onTestFinished(() => {
       repair.mockRestore()
       prune.mockRestore()
     })
+    await process(repairJob)
+    expect(repair).toHaveBeenCalledOnce()
+    expect(prune).not.toHaveBeenCalled()
     await process(job)
-    expect(repair).toHaveBeenCalledExactlyOnceWith(undefined, expect.any(Number))
+    expect(repair).toHaveBeenCalledOnce()
     expect(prune).toHaveBeenCalledOnce()
   })
 
