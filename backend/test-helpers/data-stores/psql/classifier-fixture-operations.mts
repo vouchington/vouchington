@@ -1,3 +1,4 @@
+import { hardDeleteTestPost } from '../../entities/posts-deletion.mts'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
 import { beginTransaction, write, type TransactionQuery } from '@data-stores/psql'
@@ -194,7 +195,6 @@ export function buildClassifierFixtureOperations(data: ClassifierFixtureData) {
     deleteCommunity: () =>
       write(sql`/* deleteClassifierFixtureCommunity */
         DELETE FROM communities WHERE id = ${data.communityId}`),
-    deletePost: () =>
-      write(sql`/* deleteClassifierFixturePost */ DELETE FROM posts WHERE id = ${data.postId}`),
+    deletePost: () => hardDeleteTestPost(data.postId),
   }
 }

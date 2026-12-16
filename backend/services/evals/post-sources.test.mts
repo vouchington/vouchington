@@ -3,7 +3,11 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { createSystemUser, WEB_PROVENANCE } from '@voucha/test-helpers'
 import { createTestTopicRecommendation } from '@voucha/test-helpers/topic-recommendation-fixtures'
 import { createClassifierFixtureData } from '../../test-helpers/data-stores/psql/classifier-fixture-data.mts'
-import { readStoredEvalCase } from '../../test-helpers/data-stores/psql/eval-cases.mts'
+import { hardDeleteTestPost } from '../../test-helpers/entities/posts-deletion.mts'
+import {
+  deletePostBeforeEvalCapture,
+  readStoredEvalCase,
+} from '../../test-helpers/data-stores/psql/eval-cases.mts'
 import { deleteTestPost, insertTestPost } from '../../test-helpers/entities/posts.mts'
 import { insertTestPostStory } from '../../test-helpers/entities/post-stories.mts'
 import { setTestItemStoryId } from '../../test-helpers/entities/stories.mts'
@@ -74,8 +78,29 @@ describe('eval post sources', () => {
     )
   })
 
-  it('marks a comment removed by moderation', async () => {
+  it('preserves a captured comment deletion time when its root is purged', async () => {
     const { admin, postId, capture } = await suite()
+    const comment = await insertTestPost({
+      createdById: admin.id,
+      title: 'Comment',
+      markdown: 'Text',
+      slug: crypto.randomUUID(),
+      postType: 'comment',
+      rootId: postId,
+      parentId: postId,
+    })
+    const caseId = await capture(comment)
+    const deletedAt = await deletePostBeforeEvalCapture(comment)
+    await hardDeleteTestPost(postId)
+    const row = await readStoredEvalCase(caseId)
+    expect(row?.fixture).toMatchObject({ source_post_id: null })
+    expect(new Date((row!.fixture as { source_deleted_at: string }).source_deleted_at)).toEqual(
+      deletedAt,
+    )
+  })
+
+  it('redacts a moderated comment before repair', async () => {
+    const { admin, evalSetId, postId, capture } = await suite()
     await createSystemUser(MODERATION_SYSTEM_USERNAME)
     const id = await insertTestPost({
       createdById: admin.id,
@@ -88,13 +113,16 @@ describe('eval post sources', () => {
     })
     const caseId = await capture(id)
     await removeCommentAsAgent(id)
+    expect((await listEvalCases(admin.id, evalSetId)).results).toMatchObject([
+      { input_snapshot: { title: '[source deleted]', body: '[source deleted]' } },
+    ])
     expect((await readStoredEvalCase(caseId))?.fixture).toMatchObject({
-      source_deleted_at: expect.any(String),
+      source_deleted_at: null,
     })
   })
 
-  it('marks a withdrawn topic recommendation', async () => {
-    const { capture } = await suite()
+  it('leaves a withdrawn recommendation for bounded repair', async () => {
+    const { admin, evalSetId, capture } = await suite()
     const user = await createTestUser()
     const suffix = crypto.randomUUID()
     const post = await createTestTopicRecommendation(
@@ -109,16 +137,21 @@ describe('eval post sources', () => {
     )
     const caseId = await capture(post.id)
     await deletePendingRecommendation(user, post)
+    expect((await listEvalCases(admin.id, evalSetId)).results).toMatchObject([
+      { input_snapshot: { title: '[source deleted]', body: '[source deleted]' } },
+    ])
     expect((await readStoredEvalCase(caseId))?.fixture).toMatchObject({
-      source_deleted_at: expect.any(String),
+      source_deleted_at: null,
     })
   })
 
-  it('redacts a deleted post even when capture missed the deletion marker', async () => {
+  it('redacts a post deleted outside the normal service before repair', async () => {
     const { admin, evalSetId, postId, capture } = await suite()
     const caseId = await capture(postId)
     await deleteTestPost(postId)
-    expect((await readStoredEvalCase(caseId))?.fixture).toMatchObject({ source_deleted_at: null })
+    expect((await readStoredEvalCase(caseId))?.fixture).toMatchObject({
+      source_deleted_at: null,
+    })
     expect((await listEvalCases(admin.id, evalSetId)).results).toMatchObject([
       {
         input_snapshot: { title: '[source deleted]', body: '[source deleted]' },

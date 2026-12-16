@@ -1,3 +1,4 @@
+import { removeEvalCaseFixture } from '../../test-helpers/data-stores/psql/eval-cases.mts'
 import { geminiTextConfig } from '@services/ai-usage/gemini-config'
 import type { StructuredDecisionFetch } from '@modules/structured-decisions'
 import { listClassifierThresholdRevisions } from '@services/classifiers'
@@ -282,5 +283,15 @@ describe('classifier threshold tuning', () => {
         override: { lower: 0.4, upper: 0.85 },
       }),
     ).rejects.toMatchObject({ status: 409 })
+    await removeEvalCaseFixture(borderlineCaseId)
+    const incomplete = {
+      evalSetId,
+      runId: run1.id,
+      promptVersionId: fixture.promptVersionId,
+      candidateId: fixture.topicCandidateId,
+    }
+    await expect(applyClassifierEvalThreshold(admin.id, incomplete)).rejects.toThrow(
+      'Incomplete eval sample',
+    )
   })
 })

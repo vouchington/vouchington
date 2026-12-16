@@ -1,3 +1,4 @@
+import { captureEvalExpiry } from './eval-expiry.mts'
 import { randomUUID } from 'node:crypto'
 import { createTestUser } from '@voucha/test-helpers/entities/users'
 import assert from 'node:assert/strict'
@@ -32,6 +33,7 @@ const PAGE_SIZE = 10
 export async function runEvalScenarios(): Promise<void> {
   const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
     admin_enabled: true,
+    expiry_batch_size: PAGE_SIZE,
     max_cases: ROWS_PER_SET + 1,
     runs_per_set: ROWS_PER_SET + 1,
   })
@@ -46,9 +48,10 @@ export async function runEvalScenarios(): Promise<void> {
     setIds.push(evalSetId)
     await seedEvalCases(setIds, admin.id)
     // Offline plan capture exercises admission without spending a moderator's quota.
+    const itemId = await loadClassifierComparisonRssFeedItemId()
     const caseId = await addEvalCaseWithTopics(admin.id, {
       evalSetId,
-      source: { kind: 'rss', id: await loadClassifierComparisonRssFeedItemId() },
+      source: { kind: 'rss', id: itemId },
       expectedLabels: ['technology'],
       candidates: [
         { key: 'technology', title: 'Technology', body: 'Does the article discuss technology?' },
@@ -103,6 +106,7 @@ export async function runEvalScenarios(): Promise<void> {
       undefined,
       'readEvalCasePage',
     )
+    await captureEvalExpiry(evalSetId, itemId, SET_COUNT * ROWS_PER_SET + 1, PAGE_SIZE)
     const storySetId = await createEvalSet(admin.id, {
       classifierId: classifierComparisonClassifiers.community,
       communityId: null,

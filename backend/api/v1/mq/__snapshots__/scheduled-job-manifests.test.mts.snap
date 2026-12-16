@@ -2084,6 +2084,70 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
+        "description": "Remove frozen eval cases 90 days after source deletion",
+        "id": "evals-expire-cases",
+        "kind": "scheduled-jobs",
+        "schedule": "17 3 * * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "background",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "17 3 * * *",
+    },
+    "schedulerId": "evals-expire-cases",
+    "template": {
+      "data": {},
+      "name": "evals.expireCases",
+      "opts": {
+        "attempts": 1,
+        "ordering": {
+          "concurrency": 1,
+          "key": "evals:expiry",
+        },
+        "priority": 100,
+        "removeOnComplete": true,
+        "removeOnFail": true,
+      },
+    },
+  },
+  {
+    "environment": "all",
+    "operatorSurfaces": [
+      {
+        "description": "Repair missed eval source deletions one page at a time",
+        "id": "evals-repair-sources",
+        "kind": "scheduled-jobs",
+        "schedule": "11 * * * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "background",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "11 * * * *",
+    },
+    "schedulerId": "evals-repair-sources",
+    "template": {
+      "data": {},
+      "name": "evals.repairSources",
+      "opts": {
+        "attempts": 1,
+        "ordering": {
+          "concurrency": 1,
+          "key": "evals:repair",
+        },
+        "priority": 100,
+        "removeOnComplete": true,
+        "removeOnFail": true,
+      },
+    },
+  },
+  {
+    "environment": "all",
+    "operatorSurfaces": [
+      {
         "description": "Dispatch due hostname crawl jobs (hourly)",
         "id": "crawl:crawl_hostnames_dispatcher",
         "kind": "scheduled-jobs",
@@ -5000,12 +5064,28 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "triggerName": "enqueueReconcileClassifierRuns",
   },
   {
+    "description": "Remove frozen eval cases 90 days after source deletion",
+    "id": "evals-expire-cases",
+    "job_name": "evals.expireCases",
+    "queue_name": "background",
+    "schedule": "17 3 * * *",
+    "triggerName": "enqueueEvalExpiry",
+  },
+  {
     "description": "Recover pending eval runs and poll due provider batches",
     "id": "evals-reconcile",
     "job_name": "evals.reconcile",
     "queue_name": "background",
     "schedule": "* * * * *",
     "triggerName": "enqueueEvalReconciliation",
+  },
+  {
+    "description": "Repair missed eval source deletions one page at a time",
+    "id": "evals-repair-sources",
+    "job_name": "evals.repairSources",
+    "queue_name": "background",
+    "schedule": "11 * * * *",
+    "triggerName": "enqueueEvalRepair",
   },
   {
     "description": "Retire excess eval history and resume incomplete deletions",

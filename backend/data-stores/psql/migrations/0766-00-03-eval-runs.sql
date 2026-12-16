@@ -162,6 +162,21 @@ COMMENT ON COLUMN eval_run_arms.is_production_equivalent IS 'Whether scores came
 COMMENT ON COLUMN eval_run_arms.effective_bounds IS 'Default and per-candidate effective lower and upper bounds in effect when this arm was admitted.';
 COMMENT ON COLUMN eval_run_arms.provider_batch_ids IS 'Remote batch receipts, empty for synchronous work.';
 
+CREATE TABLE eval_run_arm_verdicts (
+  eval_run_arm_id uuid NOT NULL CONSTRAINT fk_eval_run_arm_verdicts__arm REFERENCES eval_run_arms ON DELETE CASCADE,
+  case_position integer NOT NULL CONSTRAINT chk_eval_run_arm_verdicts__position CHECK (case_position > 0),
+  attempt_number integer NOT NULL CONSTRAINT chk_eval_run_arm_verdicts__ordinal CHECK (attempt_number > 0),
+  has_passed boolean,
+  CONSTRAINT pk_eval_run_arm_verdicts PRIMARY KEY (eval_run_arm_id, case_position, attempt_number)
+);
+CREATE TRIGGER trigger_eval_run_arm_verdicts_immutable BEFORE UPDATE ON eval_run_arm_verdicts
+  FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
+COMMENT ON TABLE eval_run_arm_verdicts IS 'Graded outcomes without source material, retained with the arm until eval history pruning. A null grade records an execution error.';
+COMMENT ON COLUMN eval_run_arm_verdicts.eval_run_arm_id IS 'Arm that produced the verdict.';
+COMMENT ON COLUMN eval_run_arm_verdicts.case_position IS 'One-based position in the immutable run roster.';
+COMMENT ON COLUMN eval_run_arm_verdicts.attempt_number IS 'One-based repetition for the case and arm.';
+COMMENT ON COLUMN eval_run_arm_verdicts.has_passed IS 'True for a pass, false for a failure and null for an execution error. Retained after case expiry.';
+
 CREATE TABLE eval_attempts (
   id UUID DEFAULT uuidv7() CONSTRAINT pk_eval_attempts PRIMARY KEY,
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
@@ -194,7 +209,7 @@ CREATE TRIGGER trigger_eval_attempts_immutable BEFORE UPDATE ON eval_attempts
   FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
 
 COMMENT ON TABLE eval_attempts IS 'Observations for verdicts and threshold charts.
-Retention window: Newest runs_per_set runs per set (default 100, minimum 1, maximum 1000). Attempts are removed in bounded pages after the run leaves history.
+Retention window: Newest runs_per_set runs per set (default 100, minimum 1, maximum 1000). Attempts cascade on case expiry or are removed in bounded pages after the run leaves history.
 Retention owner: eval-retention';
 COMMENT ON COLUMN eval_attempts.eval_run_arm_id IS 'Run and prompt that produced the observation.';
 COMMENT ON COLUMN eval_attempts.eval_set_id IS 'Common set of the case and arm.';

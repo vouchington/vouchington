@@ -187,8 +187,10 @@ describe('eval retirement snapshots', () => {
         values => values.includes(runId),
         async () => {
           expect(await startEvalRunRetirement(evalSetId)).toBe(runId)
-          // One page each for the attempt, arm, label and run.
-          for (let page = 0; page < 3; page++) await deleteRetiredEvalRunPage(runId)
+          expect((await deleteRetiredEvalRunPage(runId)).attempts).toBe(1)
+          expect((await deleteRetiredEvalRunPage(runId)).verdicts).toBe(1)
+          expect((await deleteRetiredEvalRunPage(runId)).arms).toBe(1)
+          expect((await deleteRetiredEvalRunPage(runId)).labels).toBe(1)
           expect((await deleteRetiredEvalRunPage(runId)).runs).toBe(1)
         },
       )

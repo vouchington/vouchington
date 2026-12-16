@@ -1,3 +1,7 @@
+import { loadRunThresholdChart } from './threshold-charts.mts'
+import { evalRunThresholds, resolveApplicableEvalRunThreshold, evalRunDetail } from './results.mts'
+import { expireEvalCases } from './deletion.mts'
+import { addEvalCase } from './cases.mts'
 import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
 import { randomUUID } from 'node:crypto'
 import {
@@ -9,6 +13,11 @@ import {
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
+import {
+  ageDeletedEvalCase,
+  withEvalCaseTransaction,
+  readStoredEvalCase,
+} from '../../test-helpers/data-stores/psql/eval-cases.mts'
 import { softDeleteTestRssFeedItem } from '../../test-helpers/entities/url-ranking.mts'
 import { deletePost } from '../posts/delete.mts'
 import { getPostByAny } from '../posts/get.mts'
@@ -81,7 +90,18 @@ describe('eval run history', () => {
       const { admin, id, sourceId, evalSetId, caseId, promptVersionId, run, attempt, quote } =
         await comparison(kind)
       const text = { raw_output: { quote }, grader_detail: { evidence: quote } }
-      const runId = await recordEvalRun(id, { ...run, byo_key_id: null }, [{ ...attempt, ...text }])
+      const live = await addEvalCase(id, {
+        evalSetId,
+        source: { kind: 'custom', title: 'Live', body: 'Still available' },
+        expectedLabels: ['yes'],
+        priority: 'critical',
+        required: true,
+      })
+      run.planned_cases.push({ ...run.planned_cases[0]!, id: live })
+      const runId = await recordEvalRun(id, { ...run, byo_key_id: null }, [
+        { ...attempt, ...text },
+        { ...attempt, eval_case_id: live },
+      ])
       const input = { evalSetId, caseId, promptVersionId, runId }
       expect((await listEvalAttempts(id, input)).results).toMatchObject([text])
       if (kind === 'post') await deletePost(admin, (await getPostByAny(sourceId))!)
@@ -94,6 +114,29 @@ describe('eval run history', () => {
           passed: true,
         },
       ])
+      const before = await evalRunDetail(id, evalSetId, runId)
+      await withEvalCaseTransaction(async query => {
+        await ageDeletedEvalCase(query, caseId, 89)
+        await expireEvalCases(query, evalSetId)
+        expect(await retainedEvalAttempts(caseId, query)).toBe(1)
+        await ageDeletedEvalCase(query, caseId, 90)
+        await expireEvalCases(query, evalSetId)
+        await query.commit()
+      })
+      expect(await readStoredEvalCase(caseId)).toBeUndefined()
+      expect(await retainedEvalAttempts(caseId)).toBe(0)
+      const after = await evalRunDetail(id, evalSetId, runId)
+      expect(after.score).toEqual(before.score)
+      const unavailable = { reason: 'incomplete_sample', suggestion: null, lower: [], upper: [] }
+      expect(await evalRunThresholds(id, evalSetId, runId, promptVersionId)).toMatchObject(
+        unavailable,
+      )
+      expect(await loadRunThresholdChart(id, input)).toMatchObject(unavailable)
+      await expect(
+        resolveApplicableEvalRunThreshold(id, evalSetId, runId, promptVersionId, live),
+      ).rejects.toThrow('Incomplete eval sample')
+      expect(after.labels[live]).toBe('Live')
+      expect(after.labels[caseId]).toBe('[source deleted]')
     },
   )
 
@@ -128,12 +171,14 @@ describe('eval run history', () => {
     expect(await startEvalRunRetirement(evalSetId)).toBe(first)
     expect((await listEvalAttempts(id, firstInput)).results).toEqual([])
     const drain = () => deleteRetiredEvalRunPage(first)
-    expect(await drain()).toEqual({ attempts: 1, labels: 0, arms: 0, runs: 0 })
-    expect(await drain()).toEqual({ attempts: 1, labels: 0, arms: 0, runs: 0 })
-    expect(await drain()).toEqual({ attempts: 0, labels: 0, arms: 1, runs: 0 })
-    expect(await drain()).toEqual({ attempts: 0, labels: 1, arms: 0, runs: 0 })
-    expect(await drain()).toEqual({ attempts: 0, labels: 1, arms: 0, runs: 0 })
-    expect(await drain()).toEqual({ attempts: 0, labels: 0, arms: 0, runs: 1 })
+    expect(await drain()).toEqual({ verdicts: 0, attempts: 1, labels: 0, arms: 0, runs: 0 })
+    expect(await drain()).toEqual({ verdicts: 0, attempts: 1, labels: 0, arms: 0, runs: 0 })
+    expect(await drain()).toEqual({ verdicts: 1, attempts: 0, labels: 0, arms: 0, runs: 0 })
+    expect(await drain()).toEqual({ verdicts: 1, attempts: 0, labels: 0, arms: 0, runs: 0 })
+    expect(await drain()).toEqual({ verdicts: 0, attempts: 0, labels: 0, arms: 1, runs: 0 })
+    expect(await drain()).toEqual({ verdicts: 0, attempts: 0, labels: 1, arms: 0, runs: 0 })
+    expect(await drain()).toEqual({ verdicts: 0, attempts: 0, labels: 1, arms: 0, runs: 0 })
+    expect(await drain()).toEqual({ verdicts: 0, attempts: 0, labels: 0, arms: 0, runs: 1 })
     expect(await startEvalRunRetirement(evalSetId)).toBeUndefined()
     expect(await listEvalRuns(id, evalSetId, { limit: 1 })).toMatchObject({
       results: [

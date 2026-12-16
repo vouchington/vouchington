@@ -1,4 +1,4 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { write, type QueryExecutor, type TransactionQuery } from '@data-stores/psql'
 import { getEvalConfig } from './config.mts'
 
 type ScrubPage = (limit: number) => Promise<{ rowCount: number | null }>
@@ -16,16 +16,56 @@ async function scrubMatches(...pages: ScrubPage[]) {
   }
 }
 
-export async function hideDeletedEvalSource(query: TransactionQuery, postId: string) {
-  await scrubMatches(limit =>
-    query(
-      `/* hideDeletedEvalSource */
-     UPDATE eval_cases SET source_deleted_at = CURRENT_TIMESTAMP
-     WHERE id IN (SELECT id FROM eval_cases
-       WHERE source_post_id = $1 AND source_deleted_at IS NULL LIMIT $2)`,
-      [postId, limit],
-    ),
+// Soft deletion leaves cases untouched. Readers already redact from the source join.
+// Page before checking sources so even a page of entirely live inputs costs one bounded read.
+// Descending UUIDs keep new captures behind the cursor until the next pass.
+// A short page has no ID at the limit, resetting the boundary. Compare the old
+// position so overlapping deliveries cannot overwrite a newer checkpoint.
+export async function repairEvalCaseSources(query: QueryExecutor = write) {
+  const { expiryBatchSize } = getEvalConfig()
+  const { rows } = await query<{ cursor_case_id: string | null }>(
+    `/* repairEvalCaseSources */
+     WITH position AS (
+       SELECT cursor_case_id FROM eval_case_repair_cursors WHERE is_singleton
+     ), page AS (
+       SELECT id, source_post_id, source_rss_feed_item_id FROM eval_cases
+       WHERE source_deleted_at IS NULL AND source_visibility <> 'custom'
+         AND id < COALESCE((SELECT cursor_case_id FROM position), 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid)
+       ORDER BY id DESC LIMIT $1
+     ), repaired AS (
+       UPDATE eval_cases c SET source_deleted_at = COALESCE(p.deleted_at, i.deleted_at, CURRENT_TIMESTAMP)
+       FROM page
+       LEFT JOIN posts p ON p.id = page.source_post_id
+       LEFT JOIN rss_feed_items i ON i.id = page.source_rss_feed_item_id
+       WHERE c.id = page.id AND c.source_deleted_at IS NULL
+         AND (p.id IS NULL OR p.deleted_at IS NOT NULL)
+         AND (i.id IS NULL OR i.deleted_at IS NOT NULL)
+     )
+     UPDATE eval_case_repair_cursors
+     SET cursor_case_id = (SELECT (array_agg(id ORDER BY id DESC))[$1] FROM page)
+     WHERE is_singleton AND cursor_case_id IS NOT DISTINCT FROM (SELECT cursor_case_id FROM position)
+     RETURNING cursor_case_id`,
+    [expiryBatchSize],
   )
+  return rows[0]?.cursor_case_id
+}
+
+// Deleted rows leave the partial index. The next daily run resumes at the oldest remaining case.
+export async function expireEvalCases(query: QueryExecutor = write, setId?: string) {
+  const { expiryBatchSize } = getEvalConfig()
+  const { rowCount } = await query(
+    `/* expireEvalCases */
+     DELETE FROM eval_cases c USING (
+       SELECT id, source_deleted_at FROM eval_cases
+       WHERE source_deleted_at <= CURRENT_TIMESTAMP - INTERVAL '90 days'
+         AND ($2::uuid IS NULL OR eval_set_id = $2)
+       ORDER BY source_deleted_at, id LIMIT $1
+     ) due
+     WHERE c.id = due.id AND c.source_deleted_at IS NOT DISTINCT FROM due.source_deleted_at
+     RETURNING 1`,
+    [expiryBatchSize, setId ?? null],
+  )
+  return rowCount
 }
 
 export async function anonymizeEvalActor(query: TransactionQuery, userId: string) {

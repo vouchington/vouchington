@@ -81,7 +81,7 @@ describe('eval cases', () => {
     const post = await getPostByAny(source.id)
     await deletePost(author, post!)
     const stored = await readStoredEvalCase(id)
-    expect(stored?.fixture).toMatchObject({ source_deleted_at: expect.any(String) })
+    expect(stored?.fixture).toMatchObject({ source_deleted_at: null })
     const { results } = await listEvalCases(admin.id, evalSetId)
     expect(results[0]?.input_snapshot).toEqual({
       title: '[source deleted]',

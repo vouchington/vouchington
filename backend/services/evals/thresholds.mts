@@ -121,3 +121,19 @@ export function evalThresholds(
     reason: null,
   }
 }
+
+// Early stopping can reduce repetitions. Every planned case still needs an observation.
+export function incompleteThresholdSample(
+  planned: number,
+  rows: readonly { eval_case_id: string }[],
+  precisionFloor: number,
+) {
+  if (new Set(rows.map(row => row.eval_case_id)).size >= planned) return null
+  return {
+    lower: [],
+    upper: [],
+    precisionFloor,
+    suggestion: null,
+    reason: 'incomplete_sample' as const,
+  }
+}

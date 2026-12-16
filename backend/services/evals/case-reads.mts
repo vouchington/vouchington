@@ -1,4 +1,4 @@
-import { write } from '@data-stores/psql'
+import { write, type QueryExecutor } from '@data-stores/psql'
 import assert from 'http-assert'
 import { authorizeEvalSet } from './authorization.mts'
 import { getEvalConfig } from './config.mts'
@@ -68,6 +68,7 @@ async function readCasePages(
   caseIds: readonly string[],
   keySource: 'platform' | 'byo',
   purpose: 'run' | 'settlement',
+  query: QueryExecutor = write,
 ) {
   const ids = [...new Set(caseIds)].toSorted()
   const cases: CaseRow[] = []
@@ -78,7 +79,7 @@ async function readCasePages(
     const page = ids.slice(start, start + maxCases)
     const { adminEnabled, moderatorEnabled } = getEvalConfig()
     // oxlint-disable-next-line no-await-in-loop -- keep one bounded page in flight
-    const { rows } = await write<CaseRow>( // no-mistakes-disable-line query-reached-per-item: one query per requested key page bounded by evals.max_cases (hard max 1000)
+    const { rows } = await query<CaseRow>( // no-mistakes-disable-line query-reached-per-item: one query per requested key page bounded by evals.max_cases (hard max 1000)
       `/* readEvalCasePage */
        SELECT e.id, CASE WHEN $7::boolean THEN NULL ELSE jsonb_build_object(
          'grader_kind', s.grader_kind, 'input_snapshot', e.input_snapshot,
@@ -86,8 +87,12 @@ async function readCasePages(
          'priority', e.priority, 'required', e.is_required, 'source_visibility', e.source_visibility
        ) END AS snapshot
        FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id
+       LEFT JOIN posts p ON p.id = e.source_post_id
+       LEFT JOIN rss_feed_items item ON item.id = e.source_rss_feed_item_id
        WHERE e.eval_set_id = $1 AND e.id = ANY($2::uuid[]) AND e.id >= $3
          AND ($4 = 'platform' OR e.source_visibility IN ('public', 'custom'))
+         AND ($7::boolean OR COALESCE(e.source_deleted_at, p.deleted_at, item.deleted_at, 'infinity'::timestamptz)
+              > CURRENT_TIMESTAMP - INTERVAL '90 days')
          AND ($7::boolean OR CASE WHEN s.community_id IS NULL THEN $5::boolean ELSE $6::boolean END)
        ORDER BY e.id LIMIT $8`,
       [
@@ -121,8 +126,9 @@ export async function getEvalCasesForRun(
   evalSetId: string,
   caseIds: readonly string[],
   keySource: 'platform' | 'byo',
+  query: QueryExecutor = write,
 ) {
-  const rows = await readCasePages(evalSetId, caseIds, keySource, 'run')
+  const rows = await readCasePages(evalSetId, caseIds, keySource, 'run', query)
   return rows.map(({ id, snapshot }) => {
     assert(snapshot, 403, 'Case unavailable for this run')
     return { id, ...snapshot }

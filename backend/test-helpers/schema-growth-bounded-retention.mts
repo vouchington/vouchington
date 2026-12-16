@@ -1,4 +1,8 @@
 export const RETENTION_BOUNDED_TABLES = new Map<string, string>([
+  [
+    'eval_case_repair_cursors',
+    'A checked singleton stores the last scanned source repair boundary.',
+  ],
   ...[
     'moderation_report_judgement_runs',
     'moderation_appeal_resolution_runs',

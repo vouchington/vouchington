@@ -61,6 +61,7 @@ export async function applyClassifierEvalThreshold(
     promptVersionId: input.promptVersionId,
     candidateKey: input.candidateKey,
   })
+  assert(chart.reason !== 'incomplete_sample', 409, 'Incomplete eval sample')
   assert(
     chart.isProductionEquivalent,
     409,
@@ -122,6 +123,7 @@ export async function applyClassifierEvalThreshold(
     }
   }
 
+  assert(chart.reason !== 'incomplete_sample', 409, 'Incomplete eval sample')
   const targetOverride = input.override ?? chart.suggestion
   assert(targetOverride, 409, 'No suggested threshold available')
 

@@ -76,6 +76,7 @@ export async function captureRetirementPage(evalSetId: string, seededRows: Recor
       'eval-attempt-retirement-page',
       async () =>
         assert.deepEqual(await deleteRetiredEvalRunPage(retired), {
+          verdicts: 0,
           attempts: pageSize,
           labels: 0,
           arms: 0,
@@ -124,6 +125,7 @@ async function captureRetirementLabels(
     'eval-label-retirement-page',
     async () =>
       assert.deepEqual(await deleteRetiredEvalRunPage(retired), {
+        verdicts: 0,
         attempts: 0,
         labels: pageSize,
         arms: 0,

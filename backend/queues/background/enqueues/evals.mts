@@ -1,5 +1,10 @@
 import { createBackgroundBulkEnqueue, createBackgroundEnqueue } from '../enqueues.mts'
-import { EVAL_RECONCILE_JOB, EVAL_RUN_JOB } from './evals-jobs.mts'
+import {
+  EVAL_REPAIR_JOB,
+  EVAL_EXPIRY_JOB,
+  EVAL_RECONCILE_JOB,
+  EVAL_RUN_JOB,
+} from './evals-jobs.mts'
 
 // Each request has its own ID. Terminal removal lets a later sweep poll the same request.
 export const enqueueEvalJobs = createBackgroundBulkEnqueue(EVAL_RUN_JOB, (evalJobId: string) => ({
@@ -22,4 +27,16 @@ const enqueueReconcile = createBackgroundEnqueue(EVAL_RECONCILE_JOB)
 
 export function enqueueEvalReconciliation() {
   return enqueueReconcile({})
+}
+
+const enqueueExpiry = createBackgroundEnqueue(EVAL_EXPIRY_JOB)
+
+export function enqueueEvalExpiry() {
+  return enqueueExpiry({})
+}
+
+const enqueueRepair = createBackgroundEnqueue(EVAL_REPAIR_JOB)
+
+export function enqueueEvalRepair() {
+  return enqueueRepair({})
 }

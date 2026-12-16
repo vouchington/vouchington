@@ -1,15 +1,24 @@
+import { expireEvalCases, repairEvalCaseSources } from '@services/evals/deletion'
 import { processPagedDispatcher } from '@data-stores/valkey-glide-mq/paged-dispatcher'
 import {
   backgroundDataHandler,
+  backgroundSweepHandler,
   backgroundHandler,
 } from '@queues/background/enqueues/define-handler'
-import { EVAL_RECONCILE_JOB, EVAL_RUN_JOB } from '@queues/background/enqueues/evals-jobs'
+import {
+  EVAL_REPAIR_JOB,
+  EVAL_EXPIRY_JOB,
+  EVAL_RECONCILE_JOB,
+  EVAL_RUN_JOB,
+} from '@queues/background/enqueues/evals-jobs'
 import { enqueueEvalJobs, enqueueEvalReconciliation } from '@queues/background/enqueues/evals'
 import { background } from '@queues/background/queues'
 import { listDueEvalJobs } from '@services/evals/job-store'
 import { processEvalJob } from '@services/eval-runner'
 
 export const evalHandlers = [
+  backgroundSweepHandler(EVAL_EXPIRY_JOB, () => expireEvalCases()),
+  backgroundSweepHandler(EVAL_REPAIR_JOB, () => repairEvalCaseSources()),
   backgroundDataHandler(EVAL_RUN_JOB, data => processEvalJob(data.evalJobId)),
   backgroundHandler(EVAL_RECONCILE_JOB, job =>
     processPagedDispatcher(job, {

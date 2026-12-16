@@ -1,3 +1,8 @@
+import {
+  deletePostBeforeEvalCapture,
+  readStoredEvalCase,
+} from '../../test-helpers/data-stores/psql/eval-cases.mts'
+import { requestEvalRun } from './admission.mts'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -8,6 +13,17 @@ import { evalConfig } from './config.mts'
 import { getEvalCaseForRun, getEvalCasesForRun } from './case-reads.mts'
 
 describe('frozen eval case reads', () => {
+  it('rejects admission and replay before repair marks a source deleted 91 days ago', async () => {
+    const { id, request, caseId, postId } = await setup(true, 'openai')
+    await deletePostBeforeEvalCapture(postId)
+    await restrictEvalSource(caseId, postId, 'private')
+    expect((await readStoredEvalCase(caseId))?.fixture).toMatchObject({ source_deleted_at: null })
+    await expect(
+      requestEvalRun(id, { ...request, pilotCaseId: caseId }, async () => {}),
+    ).rejects.toThrow('No eligible eval suite')
+    expect(await getEvalCasesForRun(request.evalSetId, [caseId], 'platform')).toEqual([])
+  })
+
   it.each(['private', 'restricted'])(
     'pages past a %s case for personal keys and replays it on platform',
     async visibility => {

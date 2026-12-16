@@ -7,6 +7,28 @@ The `evals` domain on the shared I/O queue runs separately from production class
 the same person reruns the same set. A task can be admitted again once its previous delivery
 finishes. The worker rechecks the request in PostgreSQL before calling a provider.
 
+Two independent background jobs use separate ordering keys. Each handles at most
+`evals.expiry_batch_size` cases per delivery (default 100, maximum 1000).
+
+- Hourly, `evals-repair-sources` checks one descending page of unmarked source references.
+  It copies deletion times from posts and RSS items. The same SQL statement
+  saves the last scanned ID in `eval_case_repair_cursors`. A short or empty page clears the
+  boundary so the next run starts at the newest case.
+- Daily, `evals-expire-cases` removes the oldest cases whose sources were deleted at least
+  90 days ago. It runs even when a repair pass is incomplete. Neither job enqueues another page.
+
+| Event                                        | Recovery                                                                                         | Test evidence                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Repair fails before commit                   | The statement rolls back both markings and cursor. The next tick starts from the saved boundary. | [Cursor and source updates](../../services/evals/migration.test.mts)         |
+| Repair commits and the boundary case expires | The next tick uses the stored ID even after the case is gone.                                    | [Late captures on successive pages](../../services/evals/migration.test.mts) |
+| Repair still has work                        | The expiry lane prunes independently.                                                            | [Independent deliveries](./__tests__/evals.test.mts)                         |
+| Prune delivery repeats after commit          | Another bounded batch can be removed. Each case must meet the cutoff.                            | [Successive batches](../../services/evals/migration.test.mts)                |
+
+Reader joins enforce redaction and the replay cutoff even before repair. Before deleting
+a post or RSS item physically, preserve its deletion time in the purge transaction.
+The fixture purge helper `detachEvalSourcesForPurge` detaches cases in bounded statements.
+The foreign keys prevent a purge from silently losing the timestamp.
+
 The `evals-reconcile` schedule and the operator trigger use the same dispatcher. Each tick
 admits a page of due requests, oldest due time first. The dispatcher checks the shared
 queue depth before reading a page. `paged-dispatch-work-config` controls both limits.

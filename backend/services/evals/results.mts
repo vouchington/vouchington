@@ -1,11 +1,12 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
+import { readCaseLabels, caseDisplayLabels, restoreExpiredVerdicts } from './expired-verdicts.mts'
 import { withRunLabels } from './run-labels.mts'
 import assert from 'http-assert'
 import { assertGlobalAdminEvalSet } from './authorization.mts'
 import { readEvalHistory } from './history.mts'
 import { scoreEvalRun } from './scoring.mts'
 import { evalStoryChoiceThresholds } from './story-choice-thresholds.mts'
-import { evalThresholds } from './thresholds.mts'
+import { evalThresholds, incompleteThresholdSample } from './thresholds.mts'
 import type { Attempt, EffectiveBounds } from './run-types.mts'
 
 type Observation = Pick<
@@ -18,15 +19,16 @@ type Observation = Pick<
   candidate_snapshot: { key: string; candidateId?: string }[]
 }
 
-async function observations(actor: string, setId: string, runId: string, promptId?: string) {
+async function observations(
+  { query }: { query: TransactionQuery },
+  actor: string,
+  setId: string,
+  runId: string,
+  promptId?: string,
+) {
   // Retirement can hide a run and start draining attempts between the two reads.
-  await using query = await beginTransaction({ isolationLevel: 'repeatable read' })
-  const {
-    scope,
-    page: {
-      results: [run],
-    },
-  } = await readEvalHistory(actor, setId, { runId, limit: 1, query })
+  const { scope, page } = await readEvalHistory(actor, setId, { runId, limit: 1, query })
+  const [run] = page.results
   assert(run, 404, 'Eval run unavailable')
   const hasArm = !promptId || run.arms.some(arm => arm.prompt_version_id === promptId)
   assert(hasArm, 404, 'Unknown eval arm')
@@ -40,7 +42,7 @@ async function observations(actor: string, setId: string, runId: string, promptI
  CASE WHEN $3::uuid IS NOT NULL THEN a.candidate_scores ELSE '{}'::jsonb END AS candidate_scores,
  CASE WHEN COALESCE(c.source_deleted_at, p.deleted_at, i.deleted_at) IS NULL THEN a.grader_detail ELSE NULL END AS grader_detail,
  CASE WHEN $3::uuid IS NOT NULL THEN c.candidate_snapshot ELSE '[]'::jsonb END AS candidate_snapshot,
- a.expected_label_count
+ CASE WHEN $3::uuid IS NOT NULL THEN a.expected_label_count ELSE 0 END AS expected_label_count
  FROM eval_run_arms arm JOIN eval_attempts a ON a.eval_run_arm_id=arm.id
  JOIN eval_cases c ON c.eval_set_id=a.eval_set_id AND c.id=a.eval_case_id
  LEFT JOIN posts p ON p.id=c.source_post_id
@@ -55,36 +57,29 @@ async function observations(actor: string, setId: string, runId: string, promptI
     ],
   )
   const observationsWithLabels = await withRunLabels(run.id, rows, { query })
-  await query.commit()
   return { scope, run, rows: observationsWithLabels }
 }
 
 export async function evalRunDetail(actor: string, setId: string, runId: string) {
-  const { run, rows } = await observations(actor, setId, runId)
-  const { rows: labels } = await write<{ id: string; label: string }>(
-    `/* evalCaseLabels */
-    SELECT c.id,CASE WHEN COALESCE(c.source_deleted_at,p.deleted_at,i.deleted_at) IS NULL
-       THEN left(coalesce(nullif(c.input_snapshot->>'title',''),c.input_snapshot->>'body'),100)
-       ELSE '[source deleted]' END AS label
-    FROM eval_cases c LEFT JOIN posts p ON p.id=c.source_post_id
-    LEFT JOIN rss_feed_items i ON i.id=c.source_rss_feed_item_id
-    WHERE c.eval_set_id=$1 AND c.id=ANY($2::uuid[]) ORDER BY c.id LIMIT $3`,
-    [setId, run.planned_cases.map(c => c.id), run.planned_cases.length],
-  )
-  const { rows: versions } = await write<{ id: string; created_at: string }>(
+  await using query = await beginTransaction({ isolationLevel: 'repeatable read' })
+  const { run, rows } = await observations({ query }, actor, setId, runId)
+  const labels = await readCaseLabels(query, setId, run)
+  const { rows: versions } = await query<{ id: string; created_at: string }>(
     `/* evaluatedVersions */
     SELECT id,created_at FROM classifier_prompt_versions WHERE id=ANY($1::uuid[]) ORDER BY id LIMIT $2`,
     [run.arms.map(a => a.prompt_version_id), run.arms.length],
   )
+  const grades = await restoreExpiredVerdicts(query, run, labels, rows)
+  await query.commit()
   return {
-    labels: Object.fromEntries(labels.map(c => [c.id, c.label])),
+    labels: caseDisplayLabels(run, labels),
     versions: Object.fromEntries(versions.map(v => [v.id, v.created_at])),
     status: run.status,
     score: await scoreEvalRun(
       run,
       run.arms.map(a => a.prompt_version_id),
       run.planned_cases,
-      rows,
+      grades,
     ),
   }
 }
@@ -133,6 +128,12 @@ function computeRunThresholdCurve(
   promptId: string,
   candidateId?: string,
 ) {
+  const incomplete = incompleteThresholdSample(
+    run.planned_cases.length,
+    rows,
+    scope.precision_floor,
+  )
+  if (incomplete) return incomplete
   const effectiveBounds = run.arms.find(a => a.prompt_version_id === promptId)?.effective_bounds
   const boundCandidateIds = new Set<string>()
   for (const row of rows) {
@@ -163,13 +164,7 @@ function computeRunThresholdCurve(
       ? evalStoryChoiceThresholds(promptId, cases, scopedRows, scope.precision_floor)
       : evalThresholds(promptId, cases, scopedRows, scope.precision_floor)
   return suppressSuggestion
-    ? {
-        lower: curve.lower,
-        upper: curve.upper,
-        precisionFloor: curve.precisionFloor,
-        suggestion: null,
-        reason: 'candidate_required' as const,
-      }
+    ? { ...curve, suggestion: null, reason: 'candidate_required' as const }
     : curve
 }
 
@@ -180,7 +175,9 @@ export async function evalRunThresholds(
   promptId: string,
   candidateId?: string,
 ) {
-  const { scope, run, rows } = await observations(actor, setId, runId, promptId)
+  await using query = await beginTransaction({ isolationLevel: 'repeatable read' })
+  const { scope, run, rows } = await observations({ query }, actor, setId, runId, promptId)
+  await query.commit()
   return computeRunThresholdCurve(scope, run, rows, promptId, candidateId)
 }
 
@@ -191,9 +188,12 @@ export async function resolveApplicableEvalRunThreshold(
   promptId: string,
   candidateId: string,
 ) {
-  const { scope, run, rows } = await observations(actor, setId, runId, promptId)
+  await using query = await beginTransaction({ isolationLevel: 'repeatable read' })
+  const { scope, run, rows } = await observations({ query }, actor, setId, runId, promptId)
+  await query.commit()
   assertGlobalAdminEvalSet(scope)
-  const { suggestion } = computeRunThresholdCurve(scope, run, rows, promptId, candidateId)
+  const { suggestion, reason } = computeRunThresholdCurve(scope, run, rows, promptId, candidateId)
+  assert(reason !== 'incomplete_sample', 409, 'Incomplete eval sample')
   assert(suggestion, 409, 'No suggested threshold')
   return { classifierId: scope.classifier_id, suggestion }
 }

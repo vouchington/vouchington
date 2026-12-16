@@ -66,7 +66,8 @@ export async function recordEvalRun(
   const { rowCount } = await query(
     `/* recordEvalObservations */
        WITH plan AS (
-         SELECT id, expected_labels FROM jsonb_to_recordset($6) AS input(id uuid, expected_labels text[])
+         SELECT id, expected_labels, case_position
+         FROM jsonb_to_recordset($6) AS input(id uuid, expected_labels text[], case_position integer)
        ), frozen AS (
          INSERT INTO eval_run_case_labels (eval_run_id, eval_set_id, classifier_id, eval_case_id, position, expected_label)
          SELECT $1, $2, $3, c.id, answer.position, answer.label
@@ -80,6 +81,12 @@ export async function recordEvalRun(
          FROM jsonb_to_recordset($4) AS input(prompt_version_id uuid, provider eval_model_providers,
            model text, provider_batch_ids text[], is_production_equivalent boolean, effective_bounds jsonb)
          RETURNING id, prompt_version_id
+       ), grades AS (
+         INSERT INTO eval_run_arm_verdicts (eval_run_arm_id, case_position, attempt_number, has_passed)
+         SELECT arms.id, plan.case_position, grade.attempt_number, grade.passed
+         FROM jsonb_to_recordset($5) AS grade(prompt_version_id uuid, eval_case_id uuid, attempt_number integer, passed boolean)
+         JOIN arms USING (prompt_version_id)
+         JOIN plan ON plan.id = grade.eval_case_id
        )
        INSERT INTO eval_attempts (eval_run_arm_id, eval_set_id, eval_case_id, attempt_number, expected_label_count,
          raw_output, candidate_scores, has_passed, grader_detail, cost_microunits, error_kind)
@@ -98,7 +105,7 @@ export async function recordEvalRun(
       set.classifier_id,
       JSON.stringify(run.arms),
       JSON.stringify(attempts),
-      JSON.stringify(run.planned_cases),
+      JSON.stringify(run.planned_cases.map((row, i) => ({ ...row, case_position: i + 1 }))),
       run.byo_key_id === null,
     ],
   )

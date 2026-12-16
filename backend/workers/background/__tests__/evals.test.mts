@@ -1,5 +1,11 @@
+import * as deletion from '@services/evals/deletion'
 import { randomUUID } from 'node:crypto'
-import { enqueueEvalJob, enqueueEvalReconciliation } from '@queues/background/enqueues/evals'
+import {
+  enqueueEvalExpiry,
+  enqueueEvalRepair,
+  enqueueEvalJob,
+  enqueueEvalReconciliation,
+} from '@queues/background/enqueues/evals'
 import { background } from '@queues/background/queues'
 import { processEvalJob, requestEvalRun } from '@services/eval-runner'
 import { addEvalCase, listEvalRuns, listEvalAttempts } from '@services/evals'
@@ -55,7 +61,8 @@ async function pendingPilot(enqueue: (id: string) => Promise<void> = async () =>
 }
 
 describe('eval background work', () => {
-  const process = createBackgroundProcessor(buildHandlerMap(evalHandlers, ['evals']))
+  const handlers = buildHandlerMap(evalHandlers, ['evals'])
+  const process = createBackgroundProcessor(handlers)
 
   it('collapses duplicate admissions and delivers only the request ID on its own lane', async () => {
     const evalJobId = randomUUID()
@@ -76,6 +83,28 @@ describe('eval background work', () => {
       removeOnFail: true,
     })
     await expect(process(job)).resolves.toBeUndefined()
+  })
+
+  it('prunes independently while source repair has another page', async () => {
+    const job = await readEnqueuedJob(background, await enqueueEvalExpiry())
+    expect(job.name).toBe('evals.expireCases')
+    expect(job.opts.ordering).toMatchObject({ key: 'evals:expiry' })
+    const repairJob = await readEnqueuedJob(background, await enqueueEvalRepair())
+    expect(repairJob.name).toBe('evals.repairSources')
+    expect(repairJob.opts.ordering).toMatchObject({ key: 'evals:repair' })
+    // Exercise both jobs without sweeping unrelated fixtures in the shared database.
+    const repair = vi.spyOn(deletion, 'repairEvalCaseSources').mockResolvedValue(randomUUID())
+    const prune = vi.spyOn(deletion, 'expireEvalCases').mockResolvedValue(0)
+    onTestFinished(() => {
+      repair.mockRestore()
+      prune.mockRestore()
+    })
+    await process(repairJob)
+    expect(repair).toHaveBeenCalledOnce()
+    expect(prune).not.toHaveBeenCalled()
+    await process(job)
+    expect(repair).toHaveBeenCalledOnce()
+    expect(prune).toHaveBeenCalledOnce()
   })
 
   it('returns the durable ID on enqueue failure and recovers the same request', async () => {

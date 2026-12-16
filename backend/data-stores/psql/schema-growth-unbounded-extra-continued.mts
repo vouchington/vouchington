@@ -23,6 +23,7 @@ export const EXTRA_UNBOUNDED_TABLES_CONTINUED = [
   'eval_jobs',
   'eval_runs',
   'eval_run_case_labels',
+  'eval_run_arm_verdicts',
   'eval_run_arms',
   'eval_attempts',
   'post_classifier_local_outcomes',

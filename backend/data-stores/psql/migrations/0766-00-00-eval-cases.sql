@@ -28,7 +28,7 @@ CREATE INDEX idx_eval_sets__classifier ON eval_sets (classifier_id);
 CREATE INDEX idx_eval_sets__community ON eval_sets (community_id, id DESC);
 CREATE INDEX idx_eval_sets__creator ON eval_sets (created_by_id) WHERE created_by_id IS NOT NULL;
 
-COMMENT ON TABLE eval_sets IS 'Eval library for administrators and community moderators, removed with its classifier or community.';
+COMMENT ON TABLE eval_sets IS 'Eval library for administrators and community moderators, removed with its classifier or community. The daily evals case sweep expires frozen cases 90 days after source deletion.';
 COMMENT ON COLUMN eval_sets.id IS 'UUIDv7 assigned when the suite is created.';
 COMMENT ON COLUMN eval_sets.created_at IS 'Suite creation time from its UUIDv7.';
 COMMENT ON COLUMN eval_sets.classifier_id IS 'Classifier whose prompt versions can compete in this suite.';
@@ -88,22 +88,26 @@ CREATE TABLE eval_cases (
     AND jsonb_typeof(input_snapshot->'title') = 'string' AND jsonb_typeof(input_snapshot->'body') = 'string'
   ),
   CONSTRAINT chk_eval_cases__candidates CHECK (jsonb_typeof(candidate_snapshot) = 'array'),
-  CONSTRAINT fk_eval_cases__post FOREIGN KEY (source_post_id) REFERENCES posts (id) ON DELETE SET NULL,
-  CONSTRAINT fk_eval_cases__item FOREIGN KEY (source_rss_feed_item_id) REFERENCES rss_feed_items (id) ON DELETE SET NULL,
+  CONSTRAINT fk_eval_cases__post FOREIGN KEY (source_post_id) REFERENCES posts (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_eval_cases__item FOREIGN KEY (source_rss_feed_item_id) REFERENCES rss_feed_items (id) ON DELETE RESTRICT,
   CONSTRAINT fk_eval_cases__added_by FOREIGN KEY (added_by_id) REFERENCES users (id) ON DELETE SET NULL
 );
+CREATE INDEX idx_eval_cases__unmarked ON eval_cases (id)
+  WHERE source_deleted_at IS NULL AND source_visibility <> 'custom';
+CREATE INDEX idx_eval_cases__expiry ON eval_cases (source_deleted_at, id) WHERE source_deleted_at IS NOT NULL;
 CREATE INDEX idx_eval_cases__post ON eval_cases (source_post_id) WHERE source_post_id IS NOT NULL;
 CREATE INDEX idx_eval_cases__item ON eval_cases (source_rss_feed_item_id) WHERE source_rss_feed_item_id IS NOT NULL;
 CREATE INDEX idx_eval_cases__added_by ON eval_cases (added_by_id) WHERE added_by_id IS NOT NULL;
 
-COMMENT ON TABLE eval_cases IS 'Frozen classifier inputs for the eval runner and case browser. The owning set retains them until set removal, including after source deletion.';
+COMMENT ON TABLE eval_cases IS 'Frozen classifier inputs for the eval runner and case browser. Cases live with the set unless their source is deleted. The daily sweep removes those cases after 90 days.
+Retention owner: evals-expire-cases (background worker, expireEvalCases)';
 COMMENT ON COLUMN eval_cases.id IS 'UUIDv7 cursor for case creation order.';
 COMMENT ON COLUMN eval_cases.created_at IS 'Case creation time from its UUIDv7.';
 COMMENT ON COLUMN eval_cases.eval_set_id IS 'Suite owning this case and its expected answer.';
-COMMENT ON COLUMN eval_cases.input_snapshot IS 'Title, body and RSS media type, feed title and publication time, or post image captions, experience bonus requirements and outcome text, without author metadata. Retained after source deletion for runner-only use until set removal.';
+COMMENT ON COLUMN eval_cases.input_snapshot IS 'Title, body and RSS media type, feed title and publication time, or post image captions, experience bonus requirements and outcome text, without author metadata. Retained after source deletion for runner-only use for up to 90 days or until earlier set removal.';
 COMMENT ON COLUMN eval_cases.source_post_id IS 'Optional source post, cleared on physical removal.';
 COMMENT ON COLUMN eval_cases.source_rss_feed_item_id IS 'Optional source feed item, cleared on physical removal.';
-COMMENT ON COLUMN eval_cases.source_deleted_at IS 'Time the source text became hidden from displays and exports.';
+COMMENT ON COLUMN eval_cases.source_deleted_at IS 'Original source deletion time copied by hourly repair or by the purge transaction before detaching. Readers also check the live source until repair.';
 COMMENT ON COLUMN eval_cases.source_visibility IS 'Frozen audience for community isolation and bring-your-own-key eligibility.';
 COMMENT ON COLUMN eval_cases.expected_labels IS 'Expected classifier labels, including an empty set for a negative case.';
 COMMENT ON COLUMN eval_cases.priority IS 'Weight and pass target used by the suite grader.';
@@ -120,19 +124,24 @@ COMMENT ON COLUMN eval_cases.calibration_rank IS 'One-based retrieval position o
 COMMENT ON COLUMN eval_cases.calibration_is_match_hint IS 'Pair evidence suggests a match (true) or mismatch (false). NULL means no evidence. Never a human verdict.';
 COMMENT ON COLUMN eval_cases.candidate_snapshot IS 'Ordered story choices at capture time, independent of later retrieval.';
 
--- A physical purge can also detach an item that never went through post soft deletion.
-CREATE FUNCTION fn_update_eval_case_detached_source() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  NEW.source_deleted_at := COALESCE(OLD.source_deleted_at, CURRENT_TIMESTAMP);
-  RETURN NEW;
-END $$;
-COMMENT ON FUNCTION fn_update_eval_case_detached_source IS 'Keep the first redaction timestamp when a source foreign key is cleared.';
-CREATE TRIGGER trigger_eval_cases_detached_source
-  BEFORE UPDATE OF source_post_id, source_rss_feed_item_id ON eval_cases
-  FOR EACH ROW WHEN (
-    (OLD.source_post_id IS NOT NULL AND NEW.source_post_id IS NULL)
-    OR (OLD.source_rss_feed_item_id IS NOT NULL AND NEW.source_rss_feed_item_id IS NULL)
-  ) EXECUTE FUNCTION fn_update_eval_case_detached_source();
-
 COMMENT ON COLUMN eval_sets.archived_at IS 'Removed from management and new admissions. Retain immutable run history.';
 COMMENT ON COLUMN eval_cases.archived_at IS 'Excluded from new runs. Frozen observations still reference this case.';
+
+CREATE TABLE eval_case_repair_cursors (
+  is_singleton boolean DEFAULT true CONSTRAINT pk_eval_case_repair_cursors PRIMARY KEY
+    CONSTRAINT chk_eval_case_repair_cursors__singleton CHECK (is_singleton),
+  cursor_case_id uuid,
+  updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TRIGGER trigger_eval_case_repair_cursors_updated_at
+BEFORE UPDATE ON eval_case_repair_cursors
+FOR EACH ROW EXECUTE FUNCTION fn_update_updated_at();
+
+COMMENT ON COLUMN eval_case_repair_cursors.updated_at IS 'Time of the last committed repair page.';
+
+COMMENT ON TABLE eval_case_repair_cursors IS 'One persistent position for the bounded eval source repair job. Each delivery replaces the position. No case content is stored.';
+COMMENT ON COLUMN eval_case_repair_cursors.is_singleton IS 'Only the single shared repair position may exist.';
+COMMENT ON COLUMN eval_case_repair_cursors.cursor_case_id IS 'Exclusive descending case ID boundary. NULL starts a new pass. The boundary survives deletion of the case.';
+
+INSERT INTO eval_case_repair_cursors DEFAULT VALUES;

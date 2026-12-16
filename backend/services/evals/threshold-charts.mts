@@ -3,7 +3,7 @@ import { withRunLabels } from './run-labels.mts'
 import assert from 'http-assert'
 import { authorizeEvalSet } from './authorization.mts'
 import type { Attempt, EffectiveBounds } from './run-types.mts'
-import { evalThresholds } from './thresholds.mts'
+import { evalThresholds, incompleteThresholdSample } from './thresholds.mts'
 
 export type FrozenRunCandidate = {
   key: string
@@ -96,13 +96,15 @@ export async function loadRunThresholdChart(
     }
   }
   const cases = Array.from(casesById, ([id, expected_labels]) => ({ id, expected_labels }))
-  const chart = evalThresholds(
-    input.promptVersionId,
-    cases,
-    rows,
-    set.precision_floor,
-    input.candidateKey !== undefined ? { candidateKey: input.candidateKey } : undefined,
-  )
+  const chart =
+    incompleteThresholdSample(arm.case_count, rows, set.precision_floor) ??
+    evalThresholds(
+      input.promptVersionId,
+      cases,
+      rows,
+      set.precision_floor,
+      input.candidateKey !== undefined ? { candidateKey: input.candidateKey } : undefined,
+    )
 
   return {
     set,

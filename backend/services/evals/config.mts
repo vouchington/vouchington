@@ -17,6 +17,7 @@ export const evalLimits = {
   job_retention_days: { defaultValue: 7, maxValue: 7 },
   retirement_set_page_size: { defaultValue: 25, maxValue: 100 },
   retirement_child_page_size: { defaultValue: 500, maxValue: 1_000 },
+  expiry_batch_size: { defaultValue: 100, maxValue: 1000 },
   runs_per_set: { defaultValue: 100, maxValue: 1_000 },
 }
 
@@ -36,6 +37,7 @@ export const evalConfig = new DynamicConfig({
     job_retention_days: 'number',
     retirement_set_page_size: 'number',
     retirement_child_page_size: 'number',
+    expiry_batch_size: 'number',
     runs_per_set: 'number',
   },
   defaultFields: {
@@ -51,6 +53,7 @@ export const evalConfig = new DynamicConfig({
     job_retention_days: evalLimits.job_retention_days.defaultValue,
     retirement_set_page_size: evalLimits.retirement_set_page_size.defaultValue,
     retirement_child_page_size: evalLimits.retirement_child_page_size.defaultValue,
+    expiry_batch_size: evalLimits.expiry_batch_size.defaultValue,
     runs_per_set: evalLimits.runs_per_set.defaultValue,
   },
 })
@@ -100,6 +103,11 @@ export function getEvalConfig() {
       evalConfig,
       'job_retention_days',
       evalLimits.job_retention_days,
+    ),
+    expiryBatchSize: getBoundedPositiveIntegerField(
+      evalConfig,
+      'expiry_batch_size',
+      evalLimits.expiry_batch_size,
     ),
     runsPerSet: getBoundedPositiveIntegerField(evalConfig, 'runs_per_set', evalLimits.runs_per_set),
     pageSize: pagination.default,
