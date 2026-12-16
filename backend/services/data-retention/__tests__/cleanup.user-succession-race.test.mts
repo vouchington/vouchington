@@ -18,7 +18,7 @@ import { getTestPurgeCommunity } from '@voucha/test-helpers/user-purge-communiti
 import { getCommunityMember } from '../../communities/members/get.mts'
 import { cleanupSoftDeletedUser } from '../cleanup-soft-deleted-user.mts'
 import { cleanupSoftDeletedUsers } from '../cleanup-soft-deleted-users.mts'
-import { runUserPurgePage } from './run-user-purge-page.mts'
+import { runUserPurgePage } from '../test-helpers/run-user-purge-page.mts'
 
 describe('retention successor eligibility', () => {
   it.each([false, true])('defers an aborted archive page (resumed page: %s)', async resumed => {

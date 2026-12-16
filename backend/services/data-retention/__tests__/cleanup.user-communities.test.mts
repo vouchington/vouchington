@@ -28,7 +28,7 @@ import { cleanupSoftDeletedUser } from '../cleanup-soft-deleted-user.mts'
 import { dataRetentionConfig } from '../config.mts'
 import { withPostgresPoolQueryFailureForTest } from '@voucha/test-helpers/postgres-pool-query-failure'
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
-import { runUserPurgePage } from './run-user-purge-page.mts'
+import { runUserPurgePage } from '../test-helpers/run-user-purge-page.mts'
 
 describe('community preservation during final user purge', () => {
   it('releases the classifier slot when retention archives a community after a racing claim', async ({
