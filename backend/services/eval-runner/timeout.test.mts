@@ -10,7 +10,11 @@ import {
   setup as setupClassifier,
   storyResponse as response,
 } from '@voucha/test-helpers/entities/eval-worker'
-import { ageEvalJob } from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
+import {
+  ageEvalJob,
+  changeProgressDuringPoll,
+  readEvalPollState,
+} from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
 import { makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { requestEvalRun, processEvalJob } from './index.mts'
 
@@ -62,6 +66,32 @@ describe('eval pilot deadline', () => {
 })
 
 describe('eval receipt reconciliation', () => {
+  it.each(['active', 'refused'])(
+    'defers a pending poll for a batch (%s) without overwriting stored progress',
+    async state => {
+      const { id, request } = await setup()
+      const job = await requestEvalRun(id, { ...request, attempts: 3 })
+      await processEvalJob(job, { checkCap: async () => null, submit: async () => 'paid' })
+      const target = state === 'refused' ? await ageEvalJob(job) : job
+      // The first refused poll must checkpoint the refusal before later polls can defer.
+      if (state === 'refused') await processEvalJob(target, { poll: async () => null })
+      await makeEvalDue(target)
+      let stored: Awaited<ReturnType<typeof changeProgressDuringPoll>> | undefined
+      await processEvalJob(target, {
+        poll: async () => {
+          // The runner has claimed a ten-minute lease and loaded its copy of progress.
+          stored = await changeProgressDuringPoll(target)
+          return null
+        },
+      })
+      expect(stored?.progress).toMatchObject({ judgeCostMicrounits: 123 })
+      const after = await readEvalPollState(target)
+      expect(after.deferred).toBe(true)
+      expect(after.due_at.getTime()).toBeLessThan(stored!.due_at.getTime())
+      expect(after.progress).toEqual(stored!.progress)
+    },
+  )
+
   it('keeps an expired paid receipt through cleanup until its cost can be published', async () => {
     const { id, request, history } = await setup()
     const job = await requestEvalRun(id, { ...request, attempts: 5 })

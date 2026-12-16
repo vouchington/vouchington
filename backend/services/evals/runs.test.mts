@@ -13,7 +13,6 @@ import { softDeleteTestRssFeedItem } from '../../test-helpers/entities/url-ranki
 import { deletePost } from '../posts/delete.mts'
 import { getPostByAny } from '../posts/get.mts'
 import { deleteUser } from '../users/delete.mts'
-import { makeEvalDue } from '../../test-helpers/data-stores/psql/eval-runner.mts'
 import { prioritizeEvalJob } from '../../test-helpers/data-stores/psql/eval-job-expiry.mts'
 import {
   saveEvalJob,
@@ -45,15 +44,8 @@ describe('eval run history', () => {
     const first = (await claimEvalJob(jobId))!
     expect(first).toMatchObject({ id: jobId, eval_set_id: evalSetId, revision: 1 })
     expect(await claimEvalJob(jobId)).toBeUndefined()
-    // A poll may move the deadline but cannot persist local progress or receipt changes.
-    first.progress.phase = 'polling'
-    first.progress.pending = { batch: [{ id: 'local', caseId: attempt.eval_case_id, ordinal: 1 }] }
-    expect(await deferEvalPoll(first)).toBe(true)
-    await expect(claimEvalJob(jobId)).resolves.toBeUndefined()
-    await makeEvalDue(jobId)
+    expect(await checkpointEvalJob(first, 0)).toBe(true)
     const next = (await claimEvalJob(jobId))!
-    expect(next.progress.phase).toBe('ready')
-    expect(next.progress.pending).toBeUndefined()
     expect(await checkpointEvalJob(first, 0)).toBe(false)
     expect(await deferEvalPoll(first)).toBe(false)
     await expect(recordEvalRun(id, run, [attempt], first)).rejects.toMatchObject({ status: 409 })
