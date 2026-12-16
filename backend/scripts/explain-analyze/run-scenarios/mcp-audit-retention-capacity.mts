@@ -20,21 +20,16 @@ const now = new Date('2086-01-01T00:00:00Z')
 
 export async function runMcpAuditRetentionCapacityScenario(): Promise<void> {
   const scenario = 'mcp-audit-retention-held-actors'
-  const queries = [
-    'listRawMcpCallAuditEventsCandidates',
-    'lockRetentionPreservationAccounts',
-    'deleteExpiredMcpCallAuditEvents',
-  ]
+  const candidateWork = ['listRawMcpCallAuditEventsCandidates', 'lockRetentionPreservationAccounts']
   const cutoff = await historyRunCutoff(kind, now)
   await seedAuditPass(cutoff.date)
   registerScenarioContract(scenario, {
-    allowEmptyResult: true, // The DELETE has no RETURNING clause.
-    seededRows: { [kind]: expiredCount * 2, user_legal_preservation_holds: 1 },
+    seededRows: { [kind]: expiredCount * 2 },
     expectations: [],
   })
 
-  // Every page contains five events from the held actor. Capture the first page's
-  // read, account fence and delete, then measure a complete pass with committed deletes.
+  // Every page contains five events from the held actor. Capture the read and
+  // account fence that a prefilter could change, then measure the sweep's deletes.
   await runAndCapture(
     scenario,
     async () => {
@@ -57,10 +52,13 @@ export async function runMcpAuditRetentionCapacityScenario(): Promise<void> {
       await query.rollback()
     },
     undefined,
-    queries,
+    candidateWork,
     {
-      exactCapturedNames: ['enableMcpAuditRetentionCapture', ...queries],
-      localSettings: { 'app.history_retention_cleanup': 'on' },
+      exactCapturedNames: [
+        'enableMcpAuditRetentionCapture',
+        ...candidateWork,
+        'deleteExpiredMcpCallAuditEvents',
+      ],
     },
   )
 
