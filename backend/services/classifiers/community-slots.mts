@@ -54,7 +54,7 @@ export async function claimCommunityClassifierSlot(
   }
   if (fromCommunitySlug !== undefined && !source) return 'not_owned'
   // Paused allocations still belong to the moderator until explicitly released.
-  if (!source && rows.length >= limit) return 'limit'
+  if (!source && rows.length >= limit) return target.owner?.user_id === userId ? 'paused' : 'limit'
 
   // Each purchased position is unique per user. Concurrent claims that choose the
   // same free position cannot both commit, even across two different communities.

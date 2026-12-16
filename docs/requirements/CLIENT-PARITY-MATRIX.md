@@ -37,7 +37,10 @@ arguments. Neither client needs a change for the removed aliases.
 Moderators can GET, PUT and DELETE `/api/v1/communities/:idOrSlug/classifier-slot`. PUT spends a
 slot or moves one from `from_community_slug`. Paused allocations count toward `used`.
 At capacity a new claim returns HTTP 409 with `CLASSIFIER_SLOT_LIMIT_REACHED` and preserves
-all allocations. DELETE releases the viewer’s slot. Only active slots appear in `move_sources`. The
+all allocations. Reclaiming your own paused slot at capacity without a move returns HTTP 409
+with `CLASSIFIER_SLOT_PAUSED`. Web explains that you already own the slot and can free a slot
+or upgrade. Swift and .NET handling of this code and copy is pending (`pending: true`).
+DELETE releases the viewer’s slot. Only active slots appear in `move_sources`. The
 `classifier_slot` response is null while moderator evals are off. Otherwise it reports `active`,
 `owned`, `limit`, `used`, `can_claim`, `can_move`, `can_release`, `blocked_reason` and
 `move_sources` (community slug and name). Web shows the controls in moderation settings.

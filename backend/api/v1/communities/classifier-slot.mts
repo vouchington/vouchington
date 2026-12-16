@@ -1,4 +1,7 @@
-import { CLASSIFIER_SLOT_LIMIT_REACHED } from '@modules/on-error/error-codes'
+import {
+  CLASSIFIER_SLOT_LIMIT_REACHED,
+  CLASSIFIER_SLOT_PAUSED,
+} from '@modules/on-error/error-codes'
 import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 import type { Context } from '@jongleberry/api-server'
 import {
@@ -33,6 +36,12 @@ function assertSlotWrite(
 ) {
   ctx.assert(result !== 'disabled', 404, 'Not found')
   ctx.assert(result !== 'forbidden', 403, 'Forbidden')
+  if (result === 'paused')
+    ctx.throw(
+      409,
+      'You already have a slot here. It’s paused until you free a slot or upgrade your plan.',
+      CLASSIFIER_SLOT_PAUSED,
+    )
   if (result === 'limit')
     ctx.throw(
       409,

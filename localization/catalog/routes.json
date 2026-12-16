@@ -15999,6 +15999,7 @@
 {"alias":"extracted.communities.classifierSlot.moveWarning","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"extracted.communities.classifierSlot.moved","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"extracted.communities.classifierSlot.paused","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
+{"alias":"extracted.communities.classifierSlot.pausedAtLimit","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"extracted.communities.classifierSlot.pausedOwned","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"extracted.communities.classifierSlot.release","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},
 {"alias":"extracted.communities.classifierSlot.releaseWarning","consumer":"web","pattern":"/communities/[slug]/settings/moderation"},

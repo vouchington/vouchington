@@ -967,6 +967,7 @@
 {"id":"copy.extracted.communities.classifierSlot.moveWarning","value":"Mover un cupo aquí pausa los clasificadores en la comunidad de origen."},
 {"id":"copy.extracted.communities.classifierSlot.moved","value":"Cupo movido"},
 {"id":"copy.extracted.communities.classifierSlot.paused","value":"Los clasificadores de la comunidad están en pausa hasta que un moderador asigne un cupo."},
+{"id":"copy.extracted.communities.classifierSlot.pausedAtLimit","value":"Ya tienes un cupo aquí. Está en pausa hasta que liberes un cupo o mejores tu plan."},
 {"id":"copy.extracted.communities.classifierSlot.pausedOwned","value":"Los clasificadores de la comunidad están en pausa porque tu plan actual no cubre este cupo."},
 {"id":"copy.extracted.communities.classifierSlot.release","value":"Liberar mi cupo"},
 {"id":"copy.extracted.communities.classifierSlot.releaseWarning","value":"Liberar tu cupo pausa los clasificadores aquí."},
