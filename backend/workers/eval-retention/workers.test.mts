@@ -33,7 +33,7 @@ async function publishTwoRuns(actorId: string, classifierId: string, promptVersi
     eval_set_id: evalSetId,
     attempts_per_arm: 1,
     is_complete_suite: false,
-    planned_cases: [{ id: caseId, priority: 'high' as const, required: true }],
+    planned_cases: [{ id: caseId, priority: 'high' as const, required: true, expected_labels: [] }],
     status: 'failed' as const,
     byo_key_id: null,
     agent_cost_microunits: 0,

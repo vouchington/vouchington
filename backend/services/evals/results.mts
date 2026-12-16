@@ -28,12 +28,8 @@ async function observations(actor: string, setId: string, runId: string, promptI
     },
   } = await readEvalHistory(actor, setId, { runId, limit: 1, query })
   assert(run, 404, 'Eval run unavailable')
-  if (promptId)
-    assert(
-      run.arms.some(a => a.prompt_version_id === promptId),
-      404,
-      'Unknown eval arm',
-    )
+  const hasArm = !promptId || run.arms.some(arm => arm.prompt_version_id === promptId)
+  assert(hasArm, 404, 'Unknown eval arm')
   // The immutable roster bounds the read even when admission limits have since changed.
   const { rows } = await query<
     Omit<Observation, 'expected_labels'> & { expected_label_count: number }

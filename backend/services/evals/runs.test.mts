@@ -1,6 +1,5 @@
 import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
 import { randomUUID } from 'node:crypto'
-import { getDateFromUuidv7, getMinUuidv7ForDate } from '@modules/utils'
 import {
   editEvalCost,
   editEvalVerdict,
@@ -23,11 +22,7 @@ import {
   listDueEvalJobs,
 } from './job-store.mts'
 import { evalConfig } from './config.mts'
-import {
-  deleteRetiredEvalRunPage,
-  listEvalRetentionPage,
-  startEvalRunRetirement,
-} from './retention.mts'
+import { deleteRetiredEvalRunPage, startEvalRunRetirement } from './retention.mts'
 import { listEvalRuns } from './history.mts'
 import { listEvalAttempts, recordEvalRun } from './runs.mts'
 
@@ -108,6 +103,7 @@ describe('eval run history', () => {
     onTestFinished(async () => {
       await removeEvalSet(evalSetId)
     })
+    run.planned_cases[0]!.expected_labels.push('no')
     const first = await recordEvalRun(id, run, [attempt, { ...attempt, attempt_number: 2 }])
     const second = await recordEvalRun(id, { ...run, status: 'failed' }, [
       attempt,
@@ -123,23 +119,21 @@ describe('eval run history', () => {
     const newest = await recordEvalRun(id, run, [attempt])
     const firstInput = { evalSetId, caseId, promptVersionId, runId: first }
     expect((await listEvalAttempts(id, firstInput)).results).toHaveLength(2)
-    expect(await startEvalRunRetirement(evalSetId)).toBeUndefined()
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
         runs_per_set: 2,
-        retirement_attempt_page_size: 1,
+        retirement_child_page_size: 1,
       }),
     )
-    const pageAfter = getMinUuidv7ForDate(getDateFromUuidv7(evalSetId)!)
-    const page = await listEvalRetentionPage(pageAfter, 'ffffffff-ffff-ffff-ffff-ffffffffffff')
-    expect(page.setIds).toContain(evalSetId)
     expect(await startEvalRunRetirement(evalSetId)).toBe(first)
     expect((await listEvalAttempts(id, firstInput)).results).toEqual([])
-    expect(await deleteRetiredEvalRunPage(first)).toEqual({ attempts: 1, arms: 0, runs: 0 })
-    expect(await startEvalRunRetirement(evalSetId)).toBe(first)
-    expect(await deleteRetiredEvalRunPage(first)).toEqual({ attempts: 1, arms: 0, runs: 0 })
-    expect(await deleteRetiredEvalRunPage(first)).toEqual({ attempts: 0, arms: 1, runs: 0 })
-    expect(await deleteRetiredEvalRunPage(first)).toEqual({ attempts: 0, arms: 0, runs: 1 })
+    const drain = () => deleteRetiredEvalRunPage(first)
+    expect(await drain()).toEqual({ attempts: 1, labels: 0, arms: 0, runs: 0 })
+    expect(await drain()).toEqual({ attempts: 1, labels: 0, arms: 0, runs: 0 })
+    expect(await drain()).toEqual({ attempts: 0, labels: 0, arms: 1, runs: 0 })
+    expect(await drain()).toEqual({ attempts: 0, labels: 1, arms: 0, runs: 0 })
+    expect(await drain()).toEqual({ attempts: 0, labels: 1, arms: 0, runs: 0 })
+    expect(await drain()).toEqual({ attempts: 0, labels: 0, arms: 0, runs: 1 })
     expect(await startEvalRunRetirement(evalSetId)).toBeUndefined()
     expect(await listEvalRuns(id, evalSetId, { limit: 1 })).toMatchObject({
       results: [

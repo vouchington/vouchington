@@ -9,10 +9,10 @@ import { runAndCapture } from '../run-support.mts'
 export async function captureRetirementPage(evalSetId: string, seededRows: Record<string, number>) {
   const caseCount = evalLimits.max_cases.maxValue
   const attemptsPerCase = evalLimits.max_attempts.maxValue
-  const pageSize = evalLimits.retirement_attempt_page_size.maxValue
+  const pageSize = evalLimits.retirement_child_page_size.maxValue
   const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
     runs_per_set: 1,
-    retirement_attempt_page_size: pageSize,
+    retirement_child_page_size: pageSize,
   })
   try {
     const retired = await startEvalRunRetirement(evalSetId)
@@ -28,8 +28,8 @@ export async function captureRetirementPage(evalSetId: string, seededRows: Recor
          WHERE id = $1 RETURNING id
        )
        INSERT INTO eval_attempts (eval_run_arm_id, eval_set_id, eval_case_id, attempt_number,
-         candidate_scores, has_passed, cost_microunits)
-       SELECT arm.id, $1, cases.id, n, '{"technology":0.98}', true, 20
+         expected_label_count, candidate_scores, has_passed, cost_microunits)
+       SELECT arm.id, $1, cases.id, n, 0, '{"technology":0.98}', true, 20
        FROM eval_run_arms arm CROSS JOIN cases CROSS JOIN generate_series(1, $4::integer) n
        WHERE arm.eval_run_id = $2`,
       [evalSetId, retired, caseCount, attemptsPerCase],
@@ -77,13 +77,59 @@ export async function captureRetirementPage(evalSetId: string, seededRows: Recor
       async () =>
         assert.deepEqual(await deleteRetiredEvalRunPage(retired), {
           attempts: pageSize,
+          labels: 0,
           arms: 0,
           runs: 0,
         }),
       undefined,
       'deleteRetiredEvalAttempts',
     )
+    await captureRetirementLabels(evalSetId, retired, caseCount, pageSize, seededRows)
   } finally {
     restore()
   }
+}
+
+async function captureRetirementLabels(
+  evalSetId: string,
+  retired: string,
+  caseCount: number,
+  pageSize: number,
+  seededRows: Record<string, number>,
+) {
+  // This isolated run is already hidden. Empty its arms so the capture reaches its label pages.
+  await write(
+    '/* emptyEvalRetirementFixtureArms */ DELETE FROM eval_run_arms WHERE eval_run_id = $1',
+    [retired],
+  )
+  const { rowCount: labelCount } = await write(
+    `/* seedEvalRetirementLabels */
+     INSERT INTO eval_run_case_labels (eval_run_id, eval_set_id, classifier_id, eval_case_id, position, expected_label)
+     SELECT r.id, r.eval_set_id, r.classifier_id, c.id, n, n::text
+     FROM eval_runs r
+     CROSS JOIN (SELECT id FROM eval_cases WHERE eval_set_id = $1 ORDER BY id LIMIT $3) c
+     CROSS JOIN generate_series(1, 4) n
+     WHERE r.id = $2 ON CONFLICT DO NOTHING`,
+    [evalSetId, retired, caseCount],
+  )
+  await write('/* analyzeEvalRetirementLabels */ ANALYZE eval_run_case_labels')
+  registerScenarioContract('eval-label-retirement-page', {
+    seededRows: { eval_run_case_labels: seededRows.eval_run_case_labels! + labelCount! },
+    expectations: [
+      { kind: 'usesIndexes', indexes: ['pk_eval_run_case_labels'] },
+      { kind: 'maxProcessedRows', relation: 'eval_run_case_labels', max: 3 * pageSize },
+    ],
+  })
+  await runAndCapture(
+    'eval-label-retirement-page',
+    async () =>
+      assert.deepEqual(await deleteRetiredEvalRunPage(retired), {
+        attempts: 0,
+        labels: pageSize,
+        arms: 0,
+        runs: 0,
+      }),
+    undefined,
+    'deleteDrainedEvalRunRows',
+  )
 }

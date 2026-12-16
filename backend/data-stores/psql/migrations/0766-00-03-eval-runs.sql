@@ -102,7 +102,7 @@ CREATE TABLE eval_run_case_labels (
 CREATE INDEX idx_eval_run_case_labels__case ON eval_run_case_labels (eval_set_id, eval_case_id);
 CREATE TRIGGER trigger_eval_run_case_labels_immutable BEFORE UPDATE ON eval_run_case_labels
   FOR EACH ROW EXECUTE FUNCTION fn_reject_mutation();
-COMMENT ON TABLE eval_run_case_labels IS 'Admission labels for scoring and calibration. Eval history pruning or case removal deletes the snapshot.';
+COMMENT ON TABLE eval_run_case_labels IS 'Admission labels for scoring and calibration. Eval retention removes them in pages before deleting the run.';
 COMMENT ON COLUMN eval_run_case_labels.eval_run_id IS 'Terminal run that owns the snapshot.';
 COMMENT ON COLUMN eval_run_case_labels.eval_set_id IS 'Shared scope of the case and run.';
 COMMENT ON COLUMN eval_run_case_labels.classifier_id IS 'Classifier in the run scope.';

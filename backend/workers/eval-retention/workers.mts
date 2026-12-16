@@ -47,8 +47,8 @@ export async function processEvalRetentionSweep(
 async function retireSetPage(evalSetId: string): Promise<boolean> {
   const runId = await startEvalRunRetirement(evalSetId)
   if (!runId) return false
-  const { attempts, arms, runs } = await deleteRetiredEvalRunPage(runId)
-  return attempts + arms + runs > 0
+  const { attempts, labels, arms, runs } = await deleteRetiredEvalRunPage(runId)
+  return attempts + labels + arms + runs > 0
 }
 
 export async function createEvalRetentionWorker() {

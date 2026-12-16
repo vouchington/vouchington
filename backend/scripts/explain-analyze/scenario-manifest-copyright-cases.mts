@@ -28,6 +28,7 @@ export const COPYRIGHT_CASES_SCENARIO_IDS: readonly string[] = [
   'eval-attempt-page',
   'eval-pending-retirement-lookup',
   'eval-attempt-retirement-page',
+  'eval-label-retirement-page',
   'eval-frozen-input',
   'classifier-range-retirement-completed',
   'copyright-stuck-email-runs-at-cap',

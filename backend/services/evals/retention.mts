@@ -69,8 +69,8 @@ export async function startEvalRunRetirement(evalSetId: string) {
 export async function deleteRetiredEvalRunPage(runId: string) {
   const limit = getBoundedPositiveIntegerField(
     evalConfig,
-    'retirement_attempt_page_size',
-    evalLimits.retirement_attempt_page_size,
+    'retirement_child_page_size',
+    evalLimits.retirement_child_page_size,
   )
   const { rowCount: attempts } = await write(
     `/* deleteRetiredEvalAttempts */
@@ -86,15 +86,23 @@ export async function deleteRetiredEvalRunPage(runId: string) {
      DELETE FROM eval_attempts WHERE id = ANY (ARRAY(SELECT id FROM attempt_page)) RETURNING id`,
     [runId, limit],
   )
-  if (attempts) return { attempts, arms: 0, runs: 0 }
+  if (attempts) return { attempts, labels: 0, arms: 0, runs: 0 }
 
-  const { rows } = await write<{ arms: number; runs: number }>(
+  const { rows } = await write<{ labels: number; arms: number; runs: number }>(
     `/* deleteDrainedEvalRunRows */
      WITH retired AS MATERIALIZED (
        SELECT id FROM eval_runs WHERE id = $1 AND retirement_started_at IS NOT NULL
      ), arm AS MATERIALIZED (
        SELECT id FROM eval_run_arms WHERE eval_run_id = (SELECT id FROM retired)
        ORDER BY prompt_version_id LIMIT 1
+     ), label_page AS MATERIALIZED (
+       SELECT ctid AS row_id FROM eval_run_case_labels
+       WHERE eval_run_id = $1 AND EXISTS (SELECT 1 FROM retired)
+         AND NOT EXISTS (SELECT 1 FROM arm)
+       ORDER BY eval_case_id, position LIMIT $2
+     ), removed_labels AS (
+       DELETE FROM eval_run_case_labels WHERE ctid = ANY (ARRAY(SELECT row_id FROM label_page))
+       RETURNING position
      ), removed_arm AS (
        DELETE FROM eval_run_arms
        WHERE id = (SELECT id FROM arm) AND NOT EXISTS (
@@ -102,11 +110,13 @@ export async function deleteRetiredEvalRunPage(runId: string) {
        ) RETURNING id
      ), removed_run AS (
        DELETE FROM eval_runs
-       WHERE id = (SELECT id FROM retired) AND NOT EXISTS (SELECT 1 FROM arm) RETURNING id
+       WHERE id = (SELECT id FROM retired) AND NOT EXISTS (SELECT 1 FROM arm)
+         AND NOT EXISTS (SELECT 1 FROM label_page) RETURNING id
      )
-     SELECT (SELECT count(*)::int FROM removed_arm) AS arms,
+     SELECT (SELECT count(*)::int FROM removed_labels) AS labels,
+       (SELECT count(*)::int FROM removed_arm) AS arms,
        (SELECT count(*)::int FROM removed_run) AS runs`,
-    [runId],
+    [runId, limit],
   )
   return { attempts: 0, ...rows[0]! }
 }

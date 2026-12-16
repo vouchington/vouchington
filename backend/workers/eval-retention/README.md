@@ -10,16 +10,16 @@ a fixed UUID range, with its cursor in the job data. The
 Each traversal visits an eligible set once, hides its oldest excess run when no retirement is already
 pending, and drains a single page. It then advances to the next set. A productive traversal starts
 a new pass with a fresh upper bound. A pass with zero deletes finishes.
-Each delivery deletes up to `evals.retirement_attempt_page_size` attempts (default 500,
-maximum 1,000), one empty arm, or one empty run. A full-size run holds up to ten arms of
+Each delivery deletes up to `evals.retirement_child_page_size` attempt or frozen label rows
+(default 500, maximum 1,000), one empty arm, or one empty run. A full-size run holds up to ten arms of
 30,000 attempts each. At the default page size, it takes 600 attempt pages, ten empty-arm
-deletions, and one run deletion. A cap increase changes which runs can start retirement.
-A run already hidden by retirement drains to completion.
+deletions, enough pages to drain its frozen labels, and one run deletion. A cap increase changes
+which runs can start retirement. A run already hidden by retirement drains to completion.
 
 A cap reduction first reaches idle sets on the next sweep, within 15 minutes plus queue and
 scan time. Each later traversal can remove another page from each affected set. A full-size run
-therefore needs 611 productive visits at the default page size, and multiple excess runs need
-the sum of their page counts. An earlier set contributes one page per traversal regardless of
+therefore needs 611 productive visits plus its label pages at the default page size. Multiple
+excess runs need the sum of their page counts. An earlier set contributes one page per traversal regardless of
 its backlog. Failed or lost jobs are recovered by the next sweep. Publication creates
 the entire run in one transaction, and no process appends to a published run. The retirement
 marker is permanent and concurrent deletes can only shrink the eligible rows. This lets
