@@ -37,7 +37,7 @@ function result(
       probability,
       raw: { id: question.id, type: 'noul', noul: probability },
     })),
-    model: 'typesafe/jev-1.13-test',
+    model: 'typesafe/jev-1.13',
     provider: 'TypeSafe',
     raw: {},
     usage,

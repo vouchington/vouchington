@@ -25,7 +25,7 @@ const request: StructuredDecisionRequest = {
 
 function body(): { model: string; provider: string; answers: Record<string, unknown>[] } {
   return {
-    model: 'typesafe/jev-1.13-test',
+    model: 'typesafe/jev-1.13',
     provider: 'TypeSafe',
     answers: [
       { id: 'spam', type: 'noul', noul: 0.2 },
@@ -84,7 +84,8 @@ describe('structured-decision response validation edges', () => {
     )
     await expect(
       createStructuredDecisionClient({
-        transport: 'typesafe',
+        transport: 'openrouter',
+        model: 'typesafe/jev-1.13',
         apiKey: 'test-key',
         fetch,
       }).decide(request),

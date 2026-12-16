@@ -8,7 +8,7 @@ remain separate from this classifier lifecycle.
 ## Decisions and subjects
 
 [Structured decisions](structured-decisions.md) owns the Noul, Choice and Score primitives and
-the explicit OpenAI or TypeSafe transport selection. The transport makes one attempt and never
+the explicit OpenAI, Gemini or OpenRouter transport selection. The transport makes one attempt and never
 switches providers. Noul answers independent questions; Choice assigns probabilities to criteria
 in one question; Score returns a native scalar decision. The
 classifier call layer binds Noul questions or Choice criteria to

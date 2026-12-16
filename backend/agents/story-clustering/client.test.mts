@@ -10,10 +10,7 @@ import {
   readAskedQuestions,
 } from '@voucha/test-helpers/structured-decision-dialect'
 import { createStoryClusteringClient } from './client.mts'
-import {
-  OPENAI_DECISION_SELECTION,
-  JEV_TYPESAFE_SELECTION,
-} from '@voucha/test-helpers/agents/classifiers/fixtures'
+import { OPENAI_DECISION_SELECTION } from '@voucha/test-helpers/agents/classifiers/fixtures'
 
 const CRITERIA = ['story:a', 'rss_feed_item:b', 'none'] as const
 
@@ -110,15 +107,6 @@ describe('createStoryClusteringClient', () => {
     )
 
     await expect(client.decide(request)).rejects.toThrow('not one of the requested criteria')
-  })
-
-  it('cannot be built for a provider it has no key source for', () => {
-    expect(() =>
-      createStoryClusteringClient(
-        { classifierRunId, selection: JEV_TYPESAFE_SELECTION, beforeAttempt: async () => {} },
-        { apiKey: 'test-provider-key' },
-      ),
-    ).toThrow("no API key source for provider 'typesafe'")
   })
 
   it('cannot be built without an API key', () => {

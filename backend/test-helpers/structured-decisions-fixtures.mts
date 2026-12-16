@@ -30,12 +30,12 @@ export function makeStructuredDecisionResponse(body: unknown, status = 200): Res
   })
 }
 
-export function makeTypeSafeStructuredDecisionBody(
+export function makeOpenRouterStructuredDecisionBody(
   overrides: Record<string, unknown> = {},
 ): unknown {
   return {
     id: 'decision-1',
-    model: 'typesafe/jev-1.13-20260917',
+    model: 'typesafe/jev-1.13',
     provider: 'TypeSafe',
     usage: { input_tokens: 12, output_tokens: 0, cost: 0.0002 },
     answers: [
