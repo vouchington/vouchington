@@ -5,7 +5,7 @@ import {
   type CommunityBanReconciliationData,
 } from '@queues/community-ban-reconciliation/config'
 import { communityBanReconciliationQueue } from '@queues/community-ban-reconciliation/queues'
-import { processCommunityBanReconciliation } from '@services/communities/ban-reconciliation'
+import { processCommunityBanReconciliation } from '@services/communities/bans/reconcile-membership'
 
 export async function createCommunityBanReconciliationWorker() {
   await communityBanReconciliationQueue.setGlobalConcurrency(1)

@@ -16,6 +16,7 @@ import { holdBackgroundDomain } from '../../../../../test-helpers/shared-backgro
 
 const ALLOWED_EXTERNAL_SOURCES = new Set(['external:ses-inbound-s3'])
 const EXPECTED_EXISTING_DISPATCHER_BACKFILL_IDS = new Set([
+  'community-ban-reconciliation',
   'crawl-hostnames-dispatch',
   'crawl-tier1-dispatch',
   'crawl-tier2-dispatch',
