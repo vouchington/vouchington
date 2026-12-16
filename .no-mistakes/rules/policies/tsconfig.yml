@@ -1,0 +1,26 @@
+- name: TypeScript compiler gate coverage
+  rule: tsconfig-gate-coverage
+  scope: repository
+  options:
+    allowProjects:
+      backend/tsconfig.bun.json: Informational Bun compatibility program; production Node typechecks remain required while Bun differences are resolved.
+      web/tsconfig.dependency-cruiser.json: Used only by dependency-cruiser, not as a compiler program.
+
+- name: tracked TypeScript files belong to a tsconfig program
+  rule: tsconfig-file-coverage
+  scope: repository
+  options:
+    auxiliaryConfigs:
+      - path: web/tsconfig.dependency-cruiser.json
+        reason: >-
+          Path-alias resolver config consumed only by web/.dependency-cruiser.cjs; never passed to tsc directly. See #9225.
+
+- name: web tsconfig aliases map to folders
+  rule: tsconfig-alias-folder-mapping
+  scope: repository
+  options:
+    tsconfig: web/tsconfig.json
+    baseDir: .
+    mappings:
+      - prefix: '@'
+        root: ''

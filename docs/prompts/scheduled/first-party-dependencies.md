@@ -2,7 +2,7 @@ Create or update issues for at most one confirmed first-party dependency workaro
 
 <!-- harness-scheduled-completion: issue -->
 
-This is evidence gathering and issue maintenance, not dependency maintenance. [upstream-adoption.md](upstream-adoption.md) removes a workaround once its fix is released. First-party packages are listed in `pnpm-release-age-policy.permanentPackages` in [`.no-mistakes/rules/policies.yml`](../../../.no-mistakes/rules/policies.yml); resolve each owning repository from its published `package.json` (`npm view <package> repository.url`), never from memory. Do not dispatch exploration or review subagents; do a separate confidence review before any mutation, then create issues through the `github-issue` skill.
+This is evidence gathering and issue maintenance, not dependency maintenance. [upstream-adoption.md](upstream-adoption.md) removes a workaround once its fix is released. First-party packages are listed in `pnpm-release-age-policy.permanentPackages` in [`.no-mistakes/rules/policies/dependencies.yml`](../../../.no-mistakes/rules/policies/dependencies.yml); resolve each owning repository from its published `package.json` (`npm view <package> repository.url`), never from memory. Do not dispatch exploration or review subagents; do a separate confidence review before any mutation, then create issues through the `github-issue` skill.
 
 ## Audit and selection
 

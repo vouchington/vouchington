@@ -1,0 +1,143 @@
+- name: package-owned validation dependencies and canonical names
+  rule: structured-config-policy
+  scope: repository
+  options:
+    policies:
+      - files: [package.json]
+        requiredKeys:
+          - devDependencies.vitest
+          - devDependencies.jsdom
+      - files: [email-templates/package.json]
+        requiredKeys: [devDependencies.vitest]
+      - files: [lambdas/image-resize/package.json]
+        requiredKeys: [devDependencies.typescript]
+      - files: [cloudflare-worker/package.json]
+        requiredKeys:
+          - devDependencies.typescript
+          - devDependencies.vitest
+        valueAssertions:
+          - key: name
+            kind: equals
+            value: '@voucha/cloudflare-worker'
+      - files: [web/package.json]
+        requiredKeys: [devDependencies.jsdom]
+
+- name: Playwright diagnostics survive failed or retried runs
+  rule: structured-config-policy
+  scope: repository
+  options:
+    policies:
+      - files: [.github/workflows/tests-playwright.yml]
+        requiredKeys: [jobs.playwright-tests.steps]
+        valueAssertions:
+          - key: jobs.playwright-tests.steps.[]
+            kind: object-shape
+            match: any
+            requiredValues:
+              name: Upload JUnit test results
+              if: '${{ !cancelled() }}'
+          - key: jobs.playwright-tests.steps.[]
+            kind: object-shape
+            match: any
+            requiredValues:
+              name: Upload Playwright test-results (traces, screenshots, videos)
+              if: "${{ !cancelled() && (failure() || steps.run-playwright.outputs.retried == 'true') }}"
+          - key: jobs.playwright-tests.steps.[]
+            kind: object-shape
+            match: any
+            requiredValues:
+              name: Upload wrangler logs
+              if: "${{ !cancelled() && (failure() || steps.run-playwright.outputs.retried == 'true') }}"
+
+- name: pnpm-workspace.yaml value types
+  rule: structured-config-policy
+  scope: repository
+  options:
+    policies:
+      - files:
+          - pnpm-workspace.yaml
+        bannedKeys:
+          - patchedDependencies
+          - allowUnusedPatches
+        valueAssertions:
+          - key: minimumReleaseAge
+            kind: positive-number
+          - key: dangerouslyAllowAllBuilds
+            kind: boolean
+          - key: strictDepBuilds
+            kind: boolean
+          - key: minimumReleaseAgeExclude
+            kind: string-array
+          - key: allowBuilds
+            kind: record-of-boolean
+
+- name: root oxlintrc override globs and bind ban
+  rule: structured-config-policy
+  scope: repository
+  options:
+    policies:
+      - files:
+          - .oxlintrc.json
+        valueAssertions:
+          - key: overrides.[].files.[]
+            kind: string-prefix
+            prefix: '**/'
+          - key: overrides.[].files.[]
+            kind: not-single-file
+          - key: rules.no-restricted-properties.0
+            kind: equals
+            value: error
+          - key: rules.radix
+            kind: equals
+            value: error
+          - key: rules.node/no-path-concat
+            kind: equals
+            value: error
+          - key: rules.unicorn/no-empty-file
+            kind: equals
+            value: error
+          - key: rules.unicorn/no-array-fill-with-reference-type
+            kind: equals
+            value: error
+          - key: rules.unicorn/prefer-array-find
+            kind: equals
+            value: error
+          - key: rules.unicorn/no-array-reverse
+            kind: equals
+            value: error
+          - key: rules.unicorn/no-anonymous-default-export
+            kind: equals
+            value: error
+          - key: rules.unicorn/prefer-array-some
+            kind: equals
+            value: error
+          - key: rules.typescript/no-base-to-string
+            kind: equals
+            value: error
+          - key: rules.typescript/no-misused-spread
+            kind: equals
+            value: error
+          - key: rules.no-restricted-properties.[]
+            kind: object-shape
+            match: any
+            requiredKeys: [message]
+            forbiddenKeys: [object]
+            requiredValues:
+              property: bind
+          - key: overrides.[].rules.no-restricted-properties.[]
+            kind: object-shape
+            match: any
+            requiredKeys: [message]
+            forbiddenKeys: [object]
+            requiredValues:
+              property: bind
+      - files:
+          - '**/.oxlintrc.json'
+        when:
+          - key: extends
+        valueAssertions:
+          - kind: ancestor-override-subset
+          - key: plugins
+            kind: equals-file
+            file: .oxlintrc.json
+            fromKey: plugins

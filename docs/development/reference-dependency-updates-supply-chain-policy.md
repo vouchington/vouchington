@@ -13,5 +13,5 @@ not add a separate `pnpm audit` or OSV npm scan to CI.
 For a reviewed urgent pnpm release, add only the exact `package@version` selector to
 `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`; scoped packages use
 `@scope/package@version`. Add the same selector to a `temporaryGroups` entry under
-`pnpm-release-age-policy` in [the rules policy](../../.no-mistakes/rules/policies.yml). That checked-in configuration is the audit trail: it records the selector set, rationale, and
+`pnpm-release-age-policy` in [the rules policy](../../.no-mistakes/rules/policies/dependencies.yml). That checked-in configuration is the audit trail: it records the selector set, rationale, and
 `eligibleForRemovalAt` timestamp.

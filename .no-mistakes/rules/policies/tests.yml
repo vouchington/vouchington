@@ -1,0 +1,244 @@
+- name: test sources do not embed exact Git revisions
+  rule: no-test-git-sha
+  scope: repository
+  include:
+    - '**/*.test.*'
+    - '**/*.spec.*'
+    - '**/*.stories.*'
+    - '**/*.fixtures.*'
+    - '**/tests/**'
+    - '**/__tests__/**'
+    - '**/__snapshots__/**'
+    - '**/integration-tests/**'
+    - '**/test-helpers/**'
+    - '**/test-support.*'
+    - '**/*-fixture.*'
+    - '**/*-fixtures.*'
+    - '**/*-test-helper.*'
+    - '**/*-test-support.*'
+    - 'web/storybook/**'
+  exclude:
+    - '**/pnpm-lock.yaml'
+- name: Vitest configs allow parallel files and derive worker counts from the environment
+  rule: vitest-project-policy
+  scope: repository
+  options:
+    config: vitest.config.mts
+    helpers: ['test-helpers/vitest-config/*.mts']
+    declared:
+      forbiddenValues: { fileParallelism: [false] }
+      forbidLiteralKinds: { maxWorkers: [number] }
+
+- name: Vitest project excludes keep the default dependency-directory globs
+  rule: vitest-default-excludes
+  scope: repository
+  options:
+    files: ['vitest.config.mts', 'test-helpers/vitest-config/*projects.mts']
+
+# Advisory during the #3160 fixture migration; make blocking once findings reach zero.
+- name: Vitest tests do not scan the live repository
+  rule: test-no-live-repository-scan
+  severity: advisory
+  scope: repository
+  options:
+    roots:
+      - vitest: true
+    runtimeAssets:
+      - root: backend/data-stores/psql/migrations
+        reason: Shipped migration files are enumerated to report database migration status.
+
+- name: web no unmocked dynamic imports
+  rule: test-no-unmocked-dynamic-imports
+  tests:
+    vitest:
+      - web
+
+- name: integration tests use real dependencies
+  rule: integration-test-no-mocks
+  scope: repository
+  include:
+    - integration-tests/**/*.mts
+  options:
+    forbiddenModules:
+      - msw
+      - nock
+      - sinon
+
+- name: test email fixtures use voucha test domain
+  rule: test-email-domain-policy
+  scope: repository
+  include:
+    - '**/*.test.*'
+    - '**/*.spec.*'
+    - '**/__tests__/**'
+    - '**/__snapshots__/**'
+    - backend/test-helpers/**
+    - web/test-helpers/**
+    - test-helpers/**
+    - integration-tests/**
+    - playwright/**
+  options:
+    bannedDomains:
+      - example.com
+    allowedEmailPatterns:
+      - '(?i)^tests(?:\+[a-z0-9._%${}-]+|%2b[a-z0-9._%${}-]+)(?:@|%40)voucha\.ai$'
+    replacement: tests+<hash>@voucha.ai
+    extensions:
+      - .cjs
+      - .css
+      - .csv
+      - .cts
+      - .html
+      - .js
+      - .json
+      - .jsonc
+      - .md
+      - .mjs
+      - .mts
+      - .sql
+      - .ts
+      - .tsx
+      - .txt
+      - .xml
+      - .yml
+      - .yaml
+
+- name: vitest project mapping
+  rule: vitest-project-mapping
+  scope: repository
+  options:
+    testExtensions:
+      - .test.mts
+      - .test.ts
+      - .test.tsx
+      - .stories.ts
+      - .stories.tsx
+
+- name: vitest test correspondence
+  rule: vitest-test-correspondence
+  scope: repository
+  options:
+    scopes:
+      - backend
+      - web
+      - lambdas
+      - cloudflare-worker
+    direction: test-to-source
+    stemSuffixesToStrip:
+      - .stripe
+      - .no-data.mock
+      - .no-data
+      - .real-glide.mock
+      - .real-glide
+      - .actions.mock
+      - .call-efficiency.mock
+      - .mock
+      - .generated
+      - .routes
+      - .topic-ratings.generated
+      - .hardening
+      - .probes
+      - .stamping
+      - .rollover
+      - .spend-cap-recheck
+      - .spend-cap.real-glide.mock
+      - .spend-cap-rollover.real-glide.mock
+      - .spend-cap
+      - .spend-cap-moderation
+      - .autotagger
+      - .spend-cap-story-post
+      - .spend-cap-mid-loop
+      - .mid-loop-breach.mock
+      - .bound
+
+- name: Vitest CI path coverage
+  rule: vitest-ci-path-coverage
+  scope: repository
+  options:
+    projectFilters:
+      # Target-less full-suite trigger of the shadow test plan (.no-mistakes/testPlan).
+      root-config: [tooling, backend]
+      ts-shared: [ts-shared]
+      static-analysis-tools: [tooling]
+      static-analysis-ast-grep: [tooling]
+      dev-tools: [tooling]
+      ci-tools: [tooling]
+      github-actions: [tooling]
+      git-hooks: [tooling]
+      playwright-helpers: [tooling]
+      i18n-extract-codemod: [tooling]
+      i18n-route-bounds: [tooling]
+      docker-deploy: [tooling]
+      backend/data-stores/analytics: [backend]
+      backend/services/analytics: [backend]
+      backend/analytics-integration: [backend]
+      backend-data-stores: [backend]
+      backend-post-revision-retirement: [backend]
+      backend-platform-stats-cache: [backend]
+      backend-activitypub-capacity: [backend, postgres-schema]
+      backend-mocks: [backend]
+      backend-migration-initializers: [backend]
+      backend-real-glide-mq: [backend]
+      backend-embedding-creation-capacity: [backend]
+      backend-no-data-mocks: [backend]
+      backend-modules: [backend]
+      backend-test-helpers: [backend]
+      backend-contract-artifacts: [backend]
+      backend-email-templates: [backend]
+      backend-postgres-schema: [postgres-schema]
+      backend-anthropic: [backend-credentialed]
+      backend-aws: [backend-credentialed]
+      backend-openai: [backend-credentialed]
+      backend-lightpanda: [backend-credentialed]
+      web: [web]
+      web-storybook: [storybook]
+      web-storybook-browser: [storybook]
+      web-api: [web-integration]
+      web-integration: [web-integration]
+      lambdas: [lambdas]
+      lambdas-mocks: [lambdas]
+      lambdas-portability: [lambdas, portability]
+      cloudflare-worker: [cloudflare-worker]
+      cloudflare-worker-mocks: [cloudflare-worker]
+      cloudflare-worker-portability: [cloudflare-worker, portability]
+    workflows:
+      - path: ci/no-mistakes-workflows/ci-path-coverage.yml
+        job: detect-changes
+        stepId: filter
+
+- name: tests must not pin exact dependency versions
+  rule: test-no-dependency-pins
+  scope: repository
+
+- name: tests and test helpers avoid oversized inline fixtures
+  rule: test-fixture-size-cap
+  scope: repository
+  options:
+    threshold: 1000
+    exemptions: [1536]
+    eachCalls: [it.each, test.each]
+    eachTableMode: all-elements
+    scopes:
+      tests:
+        - '**/*.test.ts'
+        - '**/*.test.tsx'
+        - '**/*.test.mts'
+        - '**/*.spec.ts'
+        - '**/*.spec.tsx'
+        - '**/*.spec.mts'
+      helpers:
+        - '**/test-helpers/**/*.ts'
+        - '**/test-helpers/**/*.mts'
+        - 'test-helpers/**/*.ts'
+        - 'test-helpers/**/*.mts'
+
+# Retries hide flaky tests. Playwright's shared config sets none; fix flakes at the root.
+- name: tests do not retry
+  rule: test-no-retries
+  scope: repository
+  options:
+    testCommands:
+      - [pnpm, test]
+      - [pnpm, run, test]
+      - [node, ci/run-vitest-project-group.mts]
+    files: [playwright/config/shared-config.mts]

@@ -1,0 +1,22 @@
+- name: git identity is not mutated by repo scripts
+  rule: no-git-identity-mutation
+  scope: repository
+
+- name: shell scripts pass shellcheck
+  rule: shellcheck-runner
+  scope: repository
+  options:
+    shellFiles:
+      - ci/lint-links.sh
+      - ci/check-needs-results.sh
+      - ci/coverage-artifacts.sh
+      - ci/with-node-test-options
+    shebangDirs:
+      - .
+    trackedOnly: true
+    shellcheck:
+      severity: warning
+
+- name: zsh scripts do not assign to readonly status
+  rule: zsh-readonly-parameter
+  scope: repository

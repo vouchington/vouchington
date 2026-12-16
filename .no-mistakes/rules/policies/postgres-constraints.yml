@@ -1,0 +1,51 @@
+- name: foreign keys have a supporting index
+  rule: postgres-fk-index
+  scope: repository
+  options:
+    sqlInclude:
+      - backend/data-stores/psql/migrations/**/*.sql
+    allowDirective: fk-index-guard-allow
+    allowedColumns: []
+    allowedTables: []
+
+- name: NOT VALID constraints have a matching VALIDATE CONSTRAINT
+  rule: postgres-constraint-validate
+  scope: repository
+  options:
+    sqlInclude:
+      - backend/data-stores/psql/migrations/**/*.sql
+
+- name: foreign keys declare an explicit ON DELETE action
+  rule: postgres-require-fk-on-delete
+  scope: repository
+  options:
+    sqlInclude:
+      - backend/data-stores/psql/migrations/**/*.sql
+
+- name: added foreign keys and checks use named constraints
+  rule: postgres-require-named-constraints
+  scope: repository
+  options:
+    sqlInclude:
+      - backend/data-stores/psql/migrations/**/*.sql
+
+- name: counter columns have nonnegative checks
+  rule: postgres-column-check-constraints
+  scope: repository
+  severity: advisory
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    columns:
+      - pattern: '*_count'
+        types: [smallint, integer, bigint]
+        require: non-negative
+
+- name: btree indexes are not a strict prefix of another live index
+  rule: postgres-redundant-index
+  scope: repository
+  options:
+    sqlInclude:
+      - backend/data-stores/psql/migrations/**/*.sql
+      - backend/data-stores/psql/config-driven/**/*.sql
+      - backend/data-stores/psql/views/**/*.sql
+    allowDirective: redundant-index-guard-allow

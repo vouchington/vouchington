@@ -1,0 +1,104 @@
+# finite-set-consistency enforces the basic set-equality invariants from
+# finite-enum-ripple-guard.mts (topicTypes backend/web/SQL, PostType/SQL).
+# Slug-property consistency, factory-arg validation, and route-config
+# structural checks remain in the repo-local parser (Voucha-specific logic).
+- name: topicTypes cross-surface set consistency
+  rule: finite-set-consistency
+  scope: repository
+  options:
+    sets:
+      - name: backendTopicTypes
+        file: backend/types/entities/topic.mts
+        kind: ts-const-object-keys
+        target: topicTypes
+      - name: webTopicTypes
+        file: web/types/topics.ts
+        kind: ts-const-object-keys
+        target: topicTypes
+      - name: sqlTopicTypes
+        file: backend/data-stores/psql/migrations/0060-00-00-topics-taxonomy.sql
+        kind: sql-enum
+        target: topic_types
+    comparisons:
+      - left: backendTopicTypes
+        right: webTopicTypes
+      - left: backendTopicTypes
+        right: sqlTopicTypes
+
+- name: copyright timeline audience SQL enum consistency
+  rule: finite-set-consistency
+  scope: repository
+  options:
+    sets:
+      - name: copyrightTimelineEventAudiences
+        file: backend/services/copyright-notices/timeline-visibility.mts
+        kind: ts-const-object-keys
+        target: copyrightTimelineEventAudience
+      - name: copyrightLifecycleEventTypes
+        file: backend/data-stores/psql/migrations/0634-00-00-copyright-notices.sql
+        kind: sql-enum
+        target: copyright_notice_lifecycle_change_types
+    comparisons:
+      - left: copyrightTimelineEventAudiences
+        right: copyrightLifecycleEventTypes
+
+# finite-set-consistency equal-set for Claude skill discovery:
+# every .agents/skills/<name>/SKILL.md ↔ .claude/skills/<name>.
+- name: Claude skill discovery set consistency
+  rule: finite-set-consistency
+  scope: repository
+  options:
+    sets:
+      - name: agentSkills
+        kind: path-regex-capture
+        pattern: '^\.agents/skills/(?<value>[^/]+)/SKILL\.md$'
+      - name: claudeSkillDiscovery
+        kind: path-regex-capture
+        pattern: '^\.claude/skills/(?<value>[^/]+)$'
+    comparisons:
+      - left: agentSkills
+        right: claudeSkillDiscovery
+
+# The behavior tests share this list; the static gate owns the live hook inventory.
+- name: active Husky hooks match the exercised hook names
+  rule: finite-set-consistency
+  scope: repository
+  options:
+    sets:
+      - name: exercisedHuskyHooks
+        file: .husky/husky-hooks.test.mts
+        kind: ts-array-literal
+        target: ACTIVE_HOOK_NAMES
+        minSize: 5
+      - name: trackedActiveHuskyHooks
+        kind: path-regex-capture
+        # Git hook names have no dot; this excludes README/tests without hiding an active hook.
+        pattern: '^\.husky/(?<value>[a-z][a-z-]*)$'
+        minSize: 5
+    comparisons:
+      - left: exercisedHuskyHooks
+        right: trackedActiveHuskyHooks
+
+# Replaces ci/backend-package-json-workspaces-sync.test.mts (deleted). The
+# `../ts-shared/*` entries are covered separately by
+# `package-json-nested-workspace-coverage` above.
+- name: backend/package.json workspaces match pnpm-workspace.yaml
+  rule: finite-set-consistency
+  scope: repository
+  options:
+    sets:
+      - name: workspaceYamlBackendPackages
+        file: pnpm-workspace.yaml
+        kind: yaml-sequence
+        key: packages
+        stripPrefix: 'backend/'
+        minSize: 1
+      - name: packageJsonWorkspaces
+        file: backend/package.json
+        kind: yaml-string-selector
+        key: workspaces.[]
+        excludePrefix: '../'
+        minSize: 1
+    comparisons:
+      - left: workspaceYamlBackendPackages
+        right: packageJsonWorkspaces

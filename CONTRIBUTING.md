@@ -44,7 +44,7 @@ published to a registry. npm's own docs recommend the `UNLICENSED` `license`
 value for exactly that case. That field is npm-registry metadata about
 publishability, not a statement of your rights to the source — the actual
 license grant for this repository is [LICENSE](LICENSE), described above.
-The `package-json-required-fields` rule in `.no-mistakes/rules/policies.yml`
+The `package-json-required-fields` rule in `.no-mistakes/rules/policies/package-json.yml`
 enforces this convention.
 
 ## Before your commit lands

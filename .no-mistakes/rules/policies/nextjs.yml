@@ -1,0 +1,32 @@
+- name: web no Next.js API routes
+  rule: nextjs-no-api-routes
+  projects:
+    - web
+  # Operational browser bootstrap, not an application API. The exact web fallback keeps
+  # web-first and Worker-first deploys compatible while the Worker owns the steady-state response.
+  exclude:
+    - web/app/runtime-sentry-config.js/route.ts
+
+- name: web no Next.js caching
+  rule: nextjs-no-caching
+  projects:
+    - web
+
+- name: Next.js redirect destinations resolve to App Router pages
+  rule: nextjs-redirect-destinations
+  scope: repository
+  severity: error
+  options:
+    configPath: web/next.config.ts
+    appRoot: web/app
+    includeRewrites: false
+    trackedRoutesOnly: true
+
+- name: server route folders hold no client code
+  rule: server-route-client-boundary
+  scope: repository
+  projects: [backend]
+  severity: error
+  exclude:
+    - '**/*.test.*'
+    - '**/__tests__/**'
