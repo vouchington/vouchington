@@ -9,8 +9,8 @@ import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import { getCommunity } from '../get.mts'
 import { getCommunityMember } from '../members/get.mts'
-import { assertNotBanned, communityBannedError, selectActiveBanIssuer } from '../bans/get.mts'
-import { claimCommunityAdmission } from '../bans/claim-admission.mts'
+import { communityBannedError, selectActiveBanIssuer } from '../bans/get.mts'
+import { claimUnbannedCommunityAdmission } from '../bans/claim-admission.mts'
 import type { CommunityInvite } from '../types.mts'
 import { invalidateCommunityMemberUserMetrics } from '../members/invalidate-user-metrics.mts'
 import { hashCommunityInviteCode } from './code.mts'
@@ -70,10 +70,9 @@ async function redeemInviteCodeOn(
   assert(community, 404, 'Community not found')
   assert(!community.archived_at, 403, 'Community is archived')
 
-  await claimCommunityAdmission(found.community_id, currentUserId, query)
   const existing = await getCommunityMember(found.community_id, currentUserId, options)
   assert(!existing, 409, 'You are already a member of this community')
-  await assertNotBanned(found.community_id, currentUserId, options)
+  await claimUnbannedCommunityAdmission(found.community_id, currentUserId, options)
   await assertCommunityMembershipCapacity(currentUserId, found.community_id, options)
 
   // Accepting the invite and adding the member are one statement: the member row is derived from

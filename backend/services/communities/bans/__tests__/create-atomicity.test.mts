@@ -7,16 +7,13 @@ import {
   insertTestCommunityMember,
 } from '@voucha/test-helpers'
 import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
-import { runCleanupBehindTestWrite } from '@voucha/test-helpers/postgres-client-lock-observer'
-import { beginTransaction, write } from '@data-stores/psql'
-import sql from 'sql-template-strings'
+import { runOverlappingTestCommunityAdmissionClaims } from '@voucha/test-helpers/community-admission-claim'
 import { findOpenCaseForEntity } from '@services/moderation-cases'
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from '../../types.mts'
 import { getCommunityMember } from '../../members/get.mts'
 import { insertApprovedCommunityMember } from '../../members/insert-approved.mts'
 import { banUserFromCommunity } from '../create.mts'
-import { claimCommunityAdmission } from '../claim-admission.mts'
 import { getActiveCommunityBan } from '../get.mts'
 import { reconcileBannedCommunityMembership } from '../reconcile-membership.mts'
 
@@ -32,19 +29,7 @@ describe('banUserFromCommunity transaction atomicity', () => {
 
   it('keeps a same-pair claim exclusive until its transaction finishes', async () => {
     const user = await createTestUser()
-    await runCleanupBehindTestWrite(
-      'claimCommunityAdmission',
-      query => claimCommunityAdmission(community.id, user.id, query),
-      async () => {
-        await using query = await beginTransaction()
-        await claimCommunityAdmission(community.id, user.id, query)
-        await query.commit()
-      },
-    )
-
-    const { rows } = await write(sql`/* checkCommunityAdmissionClaim */
-      SELECT user_id FROM community_admission_claims
-      WHERE community_id = ${community.id} AND user_id = ${user.id}`)
+    const rows = await runOverlappingTestCommunityAdmissionClaims(community.id, user.id)
     expect(rows).toHaveLength(0)
   })
 

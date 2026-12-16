@@ -27,7 +27,7 @@ export async function joinCommunity(
   await using query = await beginTransaction()
   const options = { query }
 
-  await claimCommunityAdmission(communityId, currentUserId, query)
+  await claimCommunityAdmission(communityId, currentUserId, options)
   const member = await insertJoinedCommunityMember(communityId, currentUserId, options)
 
   await query.commit()

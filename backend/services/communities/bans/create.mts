@@ -64,7 +64,7 @@ export async function banUserFromCommunity(
       }
     }
 
-    await claimCommunityAdmission(communityId, targetUserId, query)
+    await claimCommunityAdmission(communityId, targetUserId, options)
 
     // Always insert a fresh row. Multiple concurrent active bans are allowed; a re-ban on an
     // already-banned user creates a second active row. Naturally expired bans (lifted_at IS NULL

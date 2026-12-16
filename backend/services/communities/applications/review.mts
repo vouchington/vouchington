@@ -6,8 +6,7 @@ import { getPrivateUserByAny } from '@services/users/get'
 import { currentUserCanModerateCommunity } from '../authorization.mts'
 import type { CommunityWithOwner } from '../get.mts'
 import { getCommunityWithViewer } from '../load-with-viewer.mts'
-import { assertNotBanned } from '../bans/get.mts'
-import { claimCommunityAdmission } from '../bans/claim-admission.mts'
+import { claimUnbannedCommunityAdmission } from '../bans/claim-admission.mts'
 import { getApplication } from './get.mts'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { enqueueSendCommunityApplicationDecisionEmail } from '@queues/emails/enqueues'
@@ -42,8 +41,7 @@ export async function approveApplication(
   await using query = await beginTransaction()
   const options = { query }
 
-  await claimCommunityAdmission(application.community_id, application.user_id, query)
-  await assertNotBanned(application.community_id, application.user_id, options)
+  await claimUnbannedCommunityAdmission(application.community_id, application.user_id, options)
 
   const { rowCount } = await write(
     sql`/* approveApplication */
