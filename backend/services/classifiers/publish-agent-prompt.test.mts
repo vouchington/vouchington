@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { describe, it, expect, onTestFinished } from 'vitest'
 import { beginTransaction } from '@voucha/test-helpers'
 import {
+  createPromptRace,
+  promptHistory,
   deactivatePrompt,
   promptReceipt,
   reseedPrompts,
@@ -15,6 +17,48 @@ import { getActiveAgentPrompt } from './agent-prompt.mts'
 import { publishAgentPrompt } from './publish-agent-prompt.mts'
 
 describe('agent prompt publication', () => {
+  it('commits only one concurrent publication of the same revision', async () => {
+    const slug = 'story-post'
+    const before = await getActiveAgentPrompt(slug)
+    const scope = await createPromptRace(before.promptVersionId)
+    await using first = await beginTransaction()
+    await using second = await beginTransaction()
+    expect(first.client).not.toBe(second.client)
+    await scope(first)
+    await scope(second)
+
+    async function publish(query: typeof first, prompt: string) {
+      try {
+        const result = await publishAgentPrompt(
+          {
+            slug,
+            expectedId: before.promptVersionId,
+            prompt,
+            modelClass: 'openai/luna',
+            modelVersion: '6',
+          },
+          query,
+        )
+        await query.commit()
+        return { id: result.promptVersionId, prompt }
+      } catch (err) {
+        await query.rollback()
+        throw err
+      }
+    }
+    const results = await Promise.allSettled([publish(first, 'First'), publish(second, 'Second')])
+    const winners = results.filter(result => result.status === 'fulfilled')
+    expect(winners).toHaveLength(1)
+    expect(results.filter(result => result.status === 'rejected')).toMatchObject([
+      { reason: { status: 409 } },
+    ])
+    await using check = await beginTransaction()
+    await scope(check)
+    const history = await promptHistory(check, before.classifierId)
+    expect(history).toHaveLength(2)
+    expect(history.filter(row => row.active)).toMatchObject(winners.map(result => result.value))
+  })
+
   it.each(['story-post', 'autotagger-agent'] as const)(
     'publishes %s inside a rollback-only transaction',
     async slug => {
