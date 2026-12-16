@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { beginTransaction } from '@voucha/test-helpers'
 import type { QueryExecutor } from '../types.mts'
 import { getMonthlyPartitionUpperBound, getPartitionDropRefusal } from './partition-drop-guard.mts'
 import { guardAndRetireMonthlyPartition } from './guard-and-retire-monthly-partition.mts'

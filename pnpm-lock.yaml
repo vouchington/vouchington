@@ -10476,9 +10476,6 @@ importers:
       '@services/users':
         specifier: workspace:^
         version: link:../users
-      '@vouchington/postgres':
-        specifier: ^0.7.0
-        version: 0.7.0
 
   backend/services/queue-domain-controls:
     dependencies:
