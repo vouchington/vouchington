@@ -13,7 +13,12 @@ type SeededTarget = { id: string; copyright_notice_id: string }
 export async function seedDisputeCopyrightCoverage(
   query: TransactionQuery,
   topicId: string,
-  { placements, targets, history }: { placements: number; targets: number; history: number },
+  {
+    placements,
+    targets,
+    history,
+    notices = 1,
+  }: { placements: number; targets: number; history: number; notices?: number },
 ): Promise<{ ids: string[]; targets: SeededTarget[] }> {
   const postId = await insertTestPost(
     {
@@ -64,14 +69,15 @@ export async function seedDisputeCopyrightCoverage(
      WITH notice AS (
        INSERT INTO copyright_notices (jurisdiction, legal_basis, received_at, last_legal_activity_at,
          claimant_contact_ciphertext, work_description, policy_version)
-       VALUES ('us_dmca', 'copyright', $1, $1, 'synthetic-ciphertext', 'EXPLAIN notice budget', 'explain')
+       SELECT 'us_dmca', 'copyright', $1, $1, 'synthetic-ciphertext', 'EXPLAIN notice budget', 'explain'
+       FROM generate_series(1, $4::int)
        RETURNING id
      )
      INSERT INTO copyright_notice_targets (copyright_notice_id, placement_id, placement_revision, hosted_use_url)
      SELECT notice.id, $2, revision, 'https://example.invalid/explain-notice-budget'
      FROM notice CROSS JOIN generate_series(1, $3::int) AS revisions(revision)
      RETURNING id, copyright_notice_id`,
-    [OLD, rows[0]!.placement_id, targets],
+    [OLD, rows[0]!.placement_id, targets, notices],
   )
   return { ids, targets: targetRows }
 }
