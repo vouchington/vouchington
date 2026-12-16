@@ -1,6 +1,6 @@
-import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
+import { isSerializationFailure } from '@modules/utils/serialization-conflict'
 import { cleanupUserOwnedCommunities } from './cleanup-user-communities.mts'
-import type { UserPurgeCursor, UserPurgeResult } from './user-purge-types.mts'
+import type { UserPurgeCursor, UserPurgePageResult, UserPurgeResult } from './user-purge-types.mts'
 import type { RetentionWorkBudget } from './work-budget.mts'
 import { getDataRetentionLimits } from './config.mts'
 import {
@@ -24,7 +24,7 @@ export async function cleanupSoftDeletedUser(
   publicationBatchSize = getDataRetentionLimits().batchSize,
   budget: RetentionWorkBudget = { remainingRows: publicationBatchSize },
   cursor?: UserPurgeCursor,
-): Promise<UserPurgeResult> {
+): Promise<UserPurgePageResult> {
   if (budget.remainingRows === 0) return { deleted: 0, hasMore: true }
   // Ownership work already ends a page. Choose its isolation before BEGIN, then rediscover
   // candidates inside the transaction. Only a READ COMMITTED page may reach the final DELETE.
@@ -45,20 +45,21 @@ export async function cleanupSoftDeletedUser(
       null,
       Math.min(publicationBatchSize, budget.remainingRows),
     )
-    budget.remainingRows -= publication.processed
-    if (publication.hasMore || budget.remainingRows === 0) {
+    const remainingRows = budget.remainingRows - publication.processed
+    if (publication.hasMore || remainingRows === 0) {
       await query.commit()
+      budget.remainingRows = remainingRows
       return { deleted: 0, hasMore: true }
     }
     if (ownershipPage) {
       const page = await cleanupUserOwnedCommunities(
         query,
         targetId,
-        Math.min(publicationBatchSize, budget.remainingRows),
+        Math.min(publicationBatchSize, remainingRows),
         cursor,
       )
       await query.commit()
-      budget.remainingRows -= page.processed
+      budget.remainingRows = remainingRows - page.processed
       await Promise.all(page.afterCommit.map(effect => effect().catch(onError)))
       return {
         deleted: 0,
@@ -66,6 +67,7 @@ export async function cleanupSoftDeletedUser(
         ...(page.userPurge ? { userPurge: page.userPurge } : {}),
       }
     }
+    budget.remainingRows = remainingRows
     // An ownership change after the probe must go through a serializable page before cascading.
     if (
       (await ownsCommunity(query, targetId)) ||
@@ -84,9 +86,18 @@ export async function cleanupSoftDeletedUser(
     await query.commit()
     return { deleted, hasMore: false }
   }
-  return ownershipPage
-    ? conflictOnSerializationFailure(run, 'Conflicting community change, please retry.')
-    : run()
+  try {
+    return await run()
+  } catch (err) {
+    if (!ownershipPage || !isSerializationFailure(err)) throw err
+    console.info('data_retention_user_purge_serialization_deferred', { deferredPages: 1 })
+    return {
+      deleted: 0,
+      hasMore: true,
+      serializationDeferred: true,
+      ...(cursor ? { userPurge: cursor } : {}),
+    }
+  }
 }
 
 async function ownsCommunity(query: QueryExecutor, userId: string): Promise<boolean> {

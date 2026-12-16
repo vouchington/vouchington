@@ -25,7 +25,7 @@ export async function cleanupSoftDeletedUsers(
     deleted += result.deleted
     hasMore = result.hasMore
     if (result.userPurge) return { deleted, hasMore, userPurge: result.userPurge }
-    if (options.userPurge) return { deleted, hasMore }
+    if (result.serializationDeferred || options.userPurge) return { deleted, hasMore }
     if (!hasMore) break
   }
   return { deleted, hasMore }

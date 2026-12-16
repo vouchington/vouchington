@@ -14,7 +14,7 @@ export async function conflictOnSerializationFailure<T>(
   }
 }
 
-function isSerializationFailure(error: unknown): boolean {
+export function isSerializationFailure(error: unknown): boolean {
   return (error as { code?: string } | null)?.code === '40001'
 }
 

@@ -7,7 +7,18 @@ import {
   insertTestRetentionReceipt,
 } from './auth-session-retention.mts'
 import { beginTransaction, read, write } from '@data-stores/psql'
+import type { UserPurgePageResult } from '../services/data-retention/user-purge-types.mts'
 import sql from 'sql-template-strings'
+
+export async function runUserPurgePage<Result extends UserPurgePageResult>(
+  runPage: () => Promise<Result>,
+): Promise<Result> {
+  for (let pass = 0; pass < 5; pass++) {
+    const result = await runPage()
+    if (!result.hasMore || !result.serializationDeferred) return result
+  }
+  throw new Error('User purge page was deferred by serialization conflicts on all 5 passes')
+}
 
 export async function getTestPurgeCommunity(id: string) {
   const { rows } = await read<{
