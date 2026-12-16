@@ -21,7 +21,6 @@ const sentryMocks = vi.hoisted(() => {
     addBreadcrumb: vi.fn<VitestLooseMock>(),
   }
   globalMocks[key] = mocks
-  mocks.captureMessage ??= vi.fn<VitestLooseMock>()
   return mocks
 })
 
