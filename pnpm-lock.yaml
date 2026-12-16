@@ -1309,7 +1309,7 @@ importers:
         version: 0.4.0(@jongleberry/api-server@3.1.0)(valkyries@0.16.0)
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -1467,7 +1467,7 @@ importers:
         version: 0.7.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -2191,7 +2191,7 @@ importers:
         version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -2479,14 +2479,14 @@ importers:
         specifier: workspace:^
         version: link:../request-client-info
       '@sentry/node':
-        specifier: ^11.24.0
-        version: 11.24.0(rollup@4.63.4)
+        specifier: ^11.25.0
+        version: 11.25.0(rollup@4.63.4)
       '@ts-shared/utils':
         specifier: workspace:^
         version: link:../../../ts-shared/utils
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
 
   backend/modules/openai-utils:
     dependencies:
@@ -2546,7 +2546,7 @@ importers:
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
@@ -2712,7 +2712,7 @@ importers:
         version: 0.2.1
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -4564,7 +4564,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -4663,7 +4663,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -4815,7 +4815,7 @@ importers:
         version: 2.6.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -5030,7 +5030,7 @@ importers:
         version: 2.6.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -5289,7 +5289,7 @@ importers:
         version: 0.0.5
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -5387,7 +5387,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -5477,7 +5477,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -5608,7 +5608,7 @@ importers:
         version: 0.7.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -5751,7 +5751,7 @@ importers:
         version: 0.2.1
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       ssrf-guard:
         specifier: ^2.2.0
         version: 2.2.0
@@ -5859,7 +5859,7 @@ importers:
         version: 0.2.1
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       ssrf-guard:
         specifier: ^2.2.0
         version: 2.2.0
@@ -6013,7 +6013,7 @@ importers:
         version: 0.2.1
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -6671,7 +6671,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -7288,7 +7288,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -7492,7 +7492,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -7881,7 +7881,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -8030,7 +8030,7 @@ importers:
         version: 0.0.5
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -8103,7 +8103,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       '@vouchington/session-jwt':
         specifier: ^0.0.3
         version: 0.0.3
@@ -8439,7 +8439,7 @@ importers:
         version: 0.7.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       '@vouchington/uuid-v7':
         specifier: ^0.0.0
         version: 0.0.0
@@ -8527,7 +8527,7 @@ importers:
         version: 0.2.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       '@vouchington/stripe':
         specifier: ^0.2.1
         version: 0.2.1(stripe@23.3.0(@types/node@26.6.11))
@@ -8664,7 +8664,7 @@ importers:
         version: 2.6.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -9204,7 +9204,7 @@ importers:
         version: 0.7.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -9268,7 +9268,7 @@ importers:
         version: 0.7.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -9445,7 +9445,7 @@ importers:
         version: link:../../config
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -9528,7 +9528,7 @@ importers:
         version: 0.7.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       confusables:
         specifier: ^1.1.1
         version: 1.1.1
@@ -10389,7 +10389,7 @@ importers:
         version: 0.7.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       '@vouchington/uuid-v7':
         specifier: ^0.0.0
         version: 0.0.0
@@ -11831,7 +11831,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -11945,7 +11945,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -12070,7 +12070,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -12189,7 +12189,7 @@ importers:
         version: link:../../types
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -12474,7 +12474,7 @@ importers:
         version: 0.0.2
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       sql-template-strings:
         specifier: ^2.2.2
         version: 2.2.2
@@ -12526,7 +12526,7 @@ importers:
         version: 0.2.1
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-errors:
         specifier: ^2.0.1
         version: 2.0.1
@@ -12683,7 +12683,7 @@ importers:
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -12796,7 +12796,7 @@ importers:
         version: 0.0.5
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -12978,7 +12978,7 @@ importers:
         version: 0.7.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -13300,8 +13300,8 @@ importers:
         specifier: workspace:^
         version: link:../queues/psql
       '@sentry/node':
-        specifier: ^11.24.0
-        version: 11.24.0(rollup@4.63.4)
+        specifier: ^11.25.0
+        version: 11.25.0(rollup@4.63.4)
       '@services/reporting-daily-rollups':
         specifier: workspace:^
         version: link:../services/reporting-daily-rollups
@@ -14278,7 +14278,7 @@ importers:
         version: 0.0.1(playwright-core@1.65.2)
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       ssrf-guard:
         specifier: ^2.2.0
         version: 2.2.0
@@ -14407,7 +14407,7 @@ importers:
         version: link:../../services/urls
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
@@ -15663,8 +15663,8 @@ importers:
   cloudflare-worker:
     dependencies:
       '@sentry/cloudflare':
-        specifier: ^11.24.0
-        version: 11.24.0(@cloudflare/workers-types@5.20261208.1)(rollup@4.63.4)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2))
+        specifier: ^11.25.0
+        version: 11.25.0(@cloudflare/workers-types@5.20261208.1)(rollup@4.63.4)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2))
       '@ts-shared/cache':
         specifier: workspace:^
         version: link:../ts-shared/cache
@@ -15837,8 +15837,8 @@ importers:
         specifier: ^3.1188.0
         version: 3.1188.0
       '@sentry/aws-serverless':
-        specifier: ^11.24.0
-        version: 11.24.0(rollup@4.63.4)
+        specifier: ^11.25.0
+        version: 11.25.0(rollup@4.63.4)
       '@ts-shared/deploy-environment':
         specifier: workspace:^
         version: link:../../ts-shared/deploy-environment
@@ -16049,7 +16049,7 @@ importers:
         version: 0.0.0
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       '@vouchington/utils':
         specifier: ^0.16.0
         version: 0.16.0
@@ -16126,8 +16126,8 @@ importers:
         specifier: ^1.4.4
         version: 1.4.4(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@sentry/nextjs':
-        specifier: ^11.24.0
-        version: 11.24.0(@cloudflare/workers-types@5.20261207.1)(next@16.5.1(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2))
+        specifier: ^11.25.0
+        version: 11.25.0(@cloudflare/workers-types@5.20261208.1)(next@16.5.1(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2))
       '@simplewebauthn/browser':
         specifier: ^14.2.0
         version: 14.2.0
@@ -16184,7 +16184,7 @@ importers:
         version: 0.1.0(react@19.3.1)
       '@vouchington/sentry':
         specifier: ^0.10.0
-        version: 0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))
+        version: 0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))
       '@vouchington/server-utils':
         specifier: ^0.2.0
         version: 0.2.0
@@ -20416,20 +20416,20 @@ packages:
     peerDependencies:
       selderee: ~0.12.0
 
-  '@sentry/aws-serverless@11.24.0':
-    resolution: {integrity: sha512-6bhIL4fqQ1hoJAz/NTF4lukRKDJ8yjON04gnWAZXiSNs5fsUNDVeyNs2aFP5hr1I/h/NF9Kxv/tzldbHN9XKWw==}
+  '@sentry/aws-serverless@11.25.0':
+    resolution: {integrity: sha512-gTOKmjNKxnb3qx4k9Zr9+FA0SNkBCemdwe3yjR+1OrZgClFmoESBHA7xWXF5Ajh3MKklzvH6N38c05Hs6VSnSQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/browser-utils@11.24.0':
-    resolution: {integrity: sha512-l4BdNeou22JbZAa3C9v8H/cqtvnIFB9sf2AxA25pu6SPBA6+Eleys9JjqUNP8baaFUT9pW2Lv9gKLoh88oTplg==}
+  '@sentry/browser-utils@11.25.0':
+    resolution: {integrity: sha512-nj9vVEXKPdt0yk8a42mwpkn3BR8M8mrog+NI7KweDMPOPaCQJ0cBmyRcuAXXEw8oM9ctmQEN1XdsElKl36GQOQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/browser@11.24.0':
-    resolution: {integrity: sha512-BDfNBIo9TNcoLFz1Fa0Ca0CB6OAbDsZNdyibxWsXdmDviGsFUy8zopbR5/AbpZPpLY/pJtLJlywgFxXq4jnfvQ==}
+  '@sentry/browser@11.25.0':
+    resolution: {integrity: sha512-6Ys7j1+4QqVu8YRsgJZmojbVAFNwCBEIh2rbbDSyQX7LrPYFE/aOus5GrGS388qvLHOVNh6aXnCrSqKEHATOPQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/bundler-plugins@11.24.0':
-    resolution: {integrity: sha512-6MHOy8QzlQ6ZMo0BahyakjNAgJUFRZfs+7Vy/DvkYb7ka7al2q21BQQfXb0p1Nv6EYtGpDJLoVccngqmVOF3cQ==}
+  '@sentry/bundler-plugins@11.25.0':
+    resolution: {integrity: sha512-M+X7D09S1SDJ66iV52mCGHjFaF7YQ0xmZHgM3C507mhFur2ODS81xLyQ/cZVxNdD35gNLbXi7KcZNrifGREi9Q==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
     peerDependencies:
       rollup: '>=3.2.0'
@@ -20440,14 +20440,17 @@ packages:
       webpack:
         optional: true
 
-  '@sentry/cloudflare@11.24.0':
-    resolution: {integrity: sha512-/II0M48rHWS6g+CXAUOvSobgowA1vjrMlKHv59n057GbTtRnm+ir7Sv8YnesEdPl5OX3GTGRJqokhvXTgRFnRQ==}
+  '@sentry/cloudflare@11.25.0':
+    resolution: {integrity: sha512-JWabE4cyUiRrwamP3cfwT6otfRtsAKLmK1+rex1AVcu6R2MLXaYiARyY00Q5X01THOP7ex9mGKIREtQNhsxuRA==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
     peerDependencies:
+      '@cloudflare/config': ^1.0.0
       '@cloudflare/workers-types': ^4.x || ^5.x
       vite: ^6.1.0 || ^7.0.0 || ^8.0.0
       wrangler: ^4.x
     peerDependenciesMeta:
+      '@cloudflare/config':
+        optional: true
       '@cloudflare/workers-types':
         optional: true
       vite:
@@ -20455,24 +20458,24 @@ packages:
       wrangler:
         optional: true
 
-  '@sentry/conventions@0.37.0':
-    resolution: {integrity: sha512-5bJK79u1g3ATUn9pbv7v5DrBSBjc30Ae9NkjSj6YhR6PlZO80gHyppXnl7O6hsujwuRHhb9hVWIUA1dlkD1YFQ==}
+  '@sentry/conventions@0.38.0':
+    resolution: {integrity: sha512-JMjECG8vRRZUffebxoqx9BVorVd0J0u4t9xJGY3E2VAGce47v/C6JutV+5muoEXHgDrx68OnMFaQA8qNeD/0tw==}
     engines: {node: '>=14'}
 
-  '@sentry/core@11.24.0':
-    resolution: {integrity: sha512-iDz/1vLF9CmJlZhhiK8I8lr6T2F0o+1A6SiniP65rnYc/3HmYJkwIeQtEGoDLN7KnHwAHH3UQKCMqz44/gzgAA==}
+  '@sentry/core@11.25.0':
+    resolution: {integrity: sha512-N07+U8TLxjw8KNjC+R2E7987jnLx/NI5hcK7nVQoSVih4+40J+fi92ZJnTGrcvwmVRzrofo1vCkl1BTvEv5Qew==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/feedback@11.24.0':
-    resolution: {integrity: sha512-gkDb4phOcMyTLakBAAa3MVPKe3CJkS/8xGrV4uOiJ4izzHYPJBbc05YMpQTtdcka5VONBxjtJqaeTqvzf7jaqw==}
+  '@sentry/feedback@11.25.0':
+    resolution: {integrity: sha512-3dhaCYAustMDhug3dV8wvkq3CaoF4o4noMbelDTH8vqGLXqwS+FmYJoF/1zTxu2T1dCtgHQr7pi6447LRWoV2w==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/nextjs@11.24.0':
-    resolution: {integrity: sha512-yVV85DawU0970PAv9ht00WuPUA/IaDLmZfO+eg9ltb4Rak02VchL6HeMhAN1ZePo29Cu2BsWS1hV4gTSUkNr4A==}
+  '@sentry/nextjs@11.25.0':
+    resolution: {integrity: sha512-Esp+nml9OGkcjFbiYXmHcp1xQLjLa9iaoESjtDPjiOXc0yZbmgqFEGx/p8CWaP6HcIeootObEMEiEhWPxemjJw==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
     peerDependencies:
-      '@sentry/bun': 11.24.0
-      '@sentry/deno': 11.24.0
+      '@sentry/bun': 11.25.0
+      '@sentry/deno': 11.25.0
       next: ^14.0 || ^15.0.0-rc.0 || ^16.0.0-0
     peerDependenciesMeta:
       '@sentry/bun':
@@ -20480,18 +20483,18 @@ packages:
       '@sentry/deno':
         optional: true
 
-  '@sentry/node@11.24.0':
-    resolution: {integrity: sha512-oujK6DLO/aEg0dX+NIyY74DRtEhtUmPn87pZQnfH5p+85RTKUYEvmKo4QyNSIFOumORVhERjEJ4mQ688eck6aw==}
+  '@sentry/node@11.25.0':
+    resolution: {integrity: sha512-PWQgsP16ad3KXlATUPALR9idK8eM7+eHhEMD3eaI3QcJJRQQQAbPeih6OEMyvit6dagc/TLWs0I+SH16e8YTEQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/opentelemetry@11.24.0':
-    resolution: {integrity: sha512-Sen/mSCZ6cAzEeisRLBa7LeH0EAIZ6z6yYsDEXxDnmDWi2CPr6pOcofhDIb6QsiQXKg544flTBhNv5F7bvmJrg==}
+  '@sentry/opentelemetry@11.25.0':
+    resolution: {integrity: sha512-+5VfzPmMCbaUg9+sL459GyYpzLCcmPN4ZJ5TyeGjp3IGLtN9BaDG4zeCscYmcGlf9XBSvgWSIAPLw4CWyUwSXg==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
     peerDependencies:
       '@opentelemetry/api': ^1.9.0
 
-  '@sentry/react@11.24.0':
-    resolution: {integrity: sha512-2jWKKiJeQw+nVQ2JJI6w8gTdmHc104HIV5rtZxcZfNHf+bTGO8BFKGEcUlyeIUxS9ryI2nLZBs3PqZyzuinnLQ==}
+  '@sentry/react@11.25.0':
+    resolution: {integrity: sha512-RI1twcqztqlmwBfv+CEo32p7pNyD4zwGm4t719+ZV1uk2nLsp1XDwdUHk+aAWLagatF8obFqgrIbH8gzJMcTHw==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
     peerDependencies:
       react: 17.x || 18.x || 19.x
@@ -20500,24 +20503,24 @@ packages:
       react-router:
         optional: true
 
-  '@sentry/replay-canvas@11.24.0':
-    resolution: {integrity: sha512-NhpJWVErV9LXgNJ7U+4ufrYeyjjChPB+NhYmdqLmyY4zv3/ckLHYseRhkLZx3uayyK41+Fn/gbHBwkV/Fte0WQ==}
+  '@sentry/replay-canvas@11.25.0':
+    resolution: {integrity: sha512-/0/kJnfUxNmZ7+vkT2yc7Z2JWDcoBU6BNcGijyMqBV+hBVBjwy4o++fZJe4ZbKG9gf4QxCxV/nOcm/z3tJa/sQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/replay@11.24.0':
-    resolution: {integrity: sha512-ASqeb0sWFgq6J+qyKiUSMwR/Y4Qz8adE+mYWGapSLPQtJ+DlbHui3mYMjeHz0RD//C4e81r/aaKXQegfrrAiZg==}
+  '@sentry/replay@11.25.0':
+    resolution: {integrity: sha512-Xqw3Z64PCwmcYMdpgLr+YpgpX/VEeYbEpB8ZdwJ59YskjHXjRh8N2ygpAYQ4U93QO+X5lqlshs+0lgEaPLBivQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/server-runtime-injection@11.24.0':
-    resolution: {integrity: sha512-5yxQA35oTaYi2GnHWyobGT1hOBPCBBz0MJ6wV7elCZ9mW+Cf0Q8I+jJVjL6X5J52AeDMQKDQbNFL1JFWjxzx3g==}
+  '@sentry/server-runtime-injection@11.25.0':
+    resolution: {integrity: sha512-9hAdm4x7KchDjDcVrrfF4qs2cMxigGBydDG0NZz0Cg4HUGHaVE+LB1xyLTLN+p5qrVcyZeHp6FQ2p3G+uB4mng==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/server-utils@11.24.0':
-    resolution: {integrity: sha512-ZdG409H/Bi/FES6IpkYB+3UcDH9RyzwGBGpCqVrtKdrKE9dP6QWrrpDkNzSpKELCABE1qwX5XfJJEvWryMilwA==}
+  '@sentry/server-utils@11.25.0':
+    resolution: {integrity: sha512-0Or6tHZUJ10MLdkdYGPNVltrFVxuY12WqY1KeiPnFd4FMAlmo71CUeGsasLwHk0MMKV48qprt4LN5XaQatpaPw==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
-  '@sentry/vercel-edge@11.24.0':
-    resolution: {integrity: sha512-rTJ0M/cSVKbjJoo01QDEIZ1oEfaR+RPWgJlPKTr/eX9tpeDIJdQupHuYSqTa9NwkGBUl47EctJKtfIqSPRV+QQ==}
+  '@sentry/vercel-edge@11.25.0':
+    resolution: {integrity: sha512-W32spcG3KQIaslVYfBky2GLwNDZv7QYNGcBb3UD/K2BU/DCzA0UcOsDO3sInGLaGdLsF93/PVavIsjT6xTS7uw==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@shaderfrog/glsl-parser@7.0.1':
@@ -29227,36 +29230,36 @@ snapshots:
       domhandler: 5.0.3
       selderee: 0.12.0
 
-  '@sentry/aws-serverless@11.24.0(rollup@4.63.4)':
+  '@sentry/aws-serverless@11.25.0(rollup@4.63.4)':
     dependencies:
-      '@sentry/conventions': 0.37.0
-      '@sentry/core': 11.24.0
-      '@sentry/node': 11.24.0(rollup@4.63.4)
-      '@sentry/server-runtime-injection': 11.24.0
-      '@sentry/server-utils': 11.24.0
+      '@sentry/conventions': 0.38.0
+      '@sentry/core': 11.25.0
+      '@sentry/node': 11.25.0(rollup@4.63.4)
+      '@sentry/server-runtime-injection': 11.25.0
+      '@sentry/server-utils': 11.25.0
       '@types/aws-lambda': 8.10.164
     transitivePeerDependencies:
       - rollup
       - webpack
 
-  '@sentry/browser-utils@11.24.0':
+  '@sentry/browser-utils@11.25.0':
     dependencies:
-      '@sentry/conventions': 0.37.0
-      '@sentry/core': 11.24.0
+      '@sentry/conventions': 0.38.0
+      '@sentry/core': 11.25.0
       web-vitals: 6.2.3
 
-  '@sentry/browser@11.24.0':
+  '@sentry/browser@11.25.0':
     dependencies:
-      '@sentry/browser-utils': 11.24.0
-      '@sentry/conventions': 0.37.0
-      '@sentry/core': 11.24.0
-      '@sentry/feedback': 11.24.0
-      '@sentry/replay': 11.24.0
-      '@sentry/replay-canvas': 11.24.0
+      '@sentry/browser-utils': 11.25.0
+      '@sentry/conventions': 0.38.0
+      '@sentry/core': 11.25.0
+      '@sentry/feedback': 11.25.0
+      '@sentry/replay': 11.25.0
+      '@sentry/replay-canvas': 11.25.0
 
-  '@sentry/bundler-plugins@11.24.0(rollup@4.63.4)':
+  '@sentry/bundler-plugins@11.25.0(rollup@4.63.4)':
     dependencies:
-      '@sentry/core': 11.24.0
+      '@sentry/core': 11.25.0
       glob: 14.0.6
       magic-string: 1.4.5
       oxc-parser: 0.152.0
@@ -29264,31 +29267,14 @@ snapshots:
     optionalDependencies:
       rollup: 4.63.4
 
-  '@sentry/cloudflare@11.24.0(@cloudflare/workers-types@5.20261207.1)(rollup@4.63.4)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2))':
+  '@sentry/cloudflare@11.25.0(@cloudflare/workers-types@5.20261208.1)(rollup@4.63.4)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2))':
     dependencies:
       '@opentelemetry/api': 1.9.1
-      '@sentry/bundler-plugins': 11.24.0(rollup@4.63.4)
-      '@sentry/conventions': 0.37.0
-      '@sentry/core': 11.24.0
-      '@sentry/opentelemetry': 11.24.0(@opentelemetry/api@1.9.1)
-      '@sentry/server-utils': 11.24.0
-      magic-string: 0.30.21
-    optionalDependencies:
-      '@cloudflare/workers-types': 5.20261207.1
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
-      wrangler: 4.172.1(@types/node@26.6.11)(vitest@5.1.2)
-    transitivePeerDependencies:
-      - rollup
-      - webpack
-
-  '@sentry/cloudflare@11.24.0(@cloudflare/workers-types@5.20261208.1)(rollup@4.63.4)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2))':
-    dependencies:
-      '@opentelemetry/api': 1.9.1
-      '@sentry/bundler-plugins': 11.24.0(rollup@4.63.4)
-      '@sentry/conventions': 0.37.0
-      '@sentry/core': 11.24.0
-      '@sentry/opentelemetry': 11.24.0(@opentelemetry/api@1.9.1)
-      '@sentry/server-utils': 11.24.0
+      '@sentry/bundler-plugins': 11.25.0(rollup@4.63.4)
+      '@sentry/conventions': 0.38.0
+      '@sentry/core': 11.25.0
+      '@sentry/opentelemetry': 11.25.0(@opentelemetry/api@1.9.1)
+      '@sentry/server-utils': 11.25.0
       magic-string: 0.30.21
     optionalDependencies:
       '@cloudflare/workers-types': 5.20261208.1
@@ -29298,34 +29284,35 @@ snapshots:
       - rollup
       - webpack
 
-  '@sentry/conventions@0.37.0': {}
+  '@sentry/conventions@0.38.0': {}
 
-  '@sentry/core@11.24.0':
+  '@sentry/core@11.25.0':
     dependencies:
-      '@sentry/conventions': 0.37.0
+      '@sentry/conventions': 0.38.0
 
-  '@sentry/feedback@11.24.0':
+  '@sentry/feedback@11.25.0':
     dependencies:
-      '@sentry/core': 11.24.0
+      '@sentry/core': 11.25.0
 
-  '@sentry/nextjs@11.24.0(@cloudflare/workers-types@5.20261207.1)(next@16.5.1(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2))':
+  '@sentry/nextjs@11.25.0(@cloudflare/workers-types@5.20261208.1)(next@16.5.1(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2))':
     dependencies:
       '@opentelemetry/api': 1.9.1
       '@rollup/plugin-commonjs': 28.0.1(rollup@4.63.4)
-      '@sentry/browser-utils': 11.24.0
-      '@sentry/bundler-plugins': 11.24.0(rollup@4.63.4)
-      '@sentry/cloudflare': 11.24.0(@cloudflare/workers-types@5.20261207.1)(rollup@4.63.4)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2))
-      '@sentry/conventions': 0.37.0
-      '@sentry/core': 11.24.0
-      '@sentry/node': 11.24.0(rollup@4.63.4)
-      '@sentry/opentelemetry': 11.24.0(@opentelemetry/api@1.9.1)
-      '@sentry/react': 11.24.0(react@19.3.1)
-      '@sentry/server-runtime-injection': 11.24.0
-      '@sentry/server-utils': 11.24.0
-      '@sentry/vercel-edge': 11.24.0
+      '@sentry/browser-utils': 11.25.0
+      '@sentry/bundler-plugins': 11.25.0(rollup@4.63.4)
+      '@sentry/cloudflare': 11.25.0(@cloudflare/workers-types@5.20261208.1)(rollup@4.63.4)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2))
+      '@sentry/conventions': 0.38.0
+      '@sentry/core': 11.25.0
+      '@sentry/node': 11.25.0(rollup@4.63.4)
+      '@sentry/opentelemetry': 11.25.0(@opentelemetry/api@1.9.1)
+      '@sentry/react': 11.25.0(react@19.3.1)
+      '@sentry/server-runtime-injection': 11.25.0
+      '@sentry/server-utils': 11.25.0
+      '@sentry/vercel-edge': 11.25.0
       next: 16.5.1(@opentelemetry/api@1.9.1)(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       rollup: 4.63.4
     transitivePeerDependencies:
+      - '@cloudflare/config'
       - '@cloudflare/workers-types'
       - react
       - react-router
@@ -29333,59 +29320,59 @@ snapshots:
       - webpack
       - wrangler
 
-  '@sentry/node@11.24.0(rollup@4.63.4)':
+  '@sentry/node@11.25.0(rollup@4.63.4)':
     dependencies:
       '@opentelemetry/api': 1.9.1
-      '@sentry/bundler-plugins': 11.24.0(rollup@4.63.4)
-      '@sentry/conventions': 0.37.0
-      '@sentry/core': 11.24.0
-      '@sentry/opentelemetry': 11.24.0(@opentelemetry/api@1.9.1)
-      '@sentry/server-runtime-injection': 11.24.0
-      '@sentry/server-utils': 11.24.0
+      '@sentry/bundler-plugins': 11.25.0(rollup@4.63.4)
+      '@sentry/conventions': 0.38.0
+      '@sentry/core': 11.25.0
+      '@sentry/opentelemetry': 11.25.0(@opentelemetry/api@1.9.1)
+      '@sentry/server-runtime-injection': 11.25.0
+      '@sentry/server-utils': 11.25.0
     transitivePeerDependencies:
       - rollup
       - webpack
 
-  '@sentry/opentelemetry@11.24.0(@opentelemetry/api@1.9.1)':
+  '@sentry/opentelemetry@11.25.0(@opentelemetry/api@1.9.1)':
     dependencies:
       '@opentelemetry/api': 1.9.1
-      '@sentry/conventions': 0.37.0
-      '@sentry/core': 11.24.0
+      '@sentry/conventions': 0.38.0
+      '@sentry/core': 11.25.0
 
-  '@sentry/react@11.24.0(react@19.3.1)':
+  '@sentry/react@11.25.0(react@19.3.1)':
     dependencies:
-      '@sentry/browser': 11.24.0
-      '@sentry/conventions': 0.37.0
-      '@sentry/core': 11.24.0
+      '@sentry/browser': 11.25.0
+      '@sentry/conventions': 0.38.0
+      '@sentry/core': 11.25.0
       react: 19.3.1
 
-  '@sentry/replay-canvas@11.24.0':
+  '@sentry/replay-canvas@11.25.0':
     dependencies:
-      '@sentry/browser-utils': 11.24.0
-      '@sentry/core': 11.24.0
-      '@sentry/replay': 11.24.0
+      '@sentry/browser-utils': 11.25.0
+      '@sentry/core': 11.25.0
+      '@sentry/replay': 11.25.0
 
-  '@sentry/replay@11.24.0':
+  '@sentry/replay@11.25.0':
     dependencies:
-      '@sentry/browser-utils': 11.24.0
-      '@sentry/core': 11.24.0
+      '@sentry/browser-utils': 11.25.0
+      '@sentry/core': 11.25.0
 
-  '@sentry/server-runtime-injection@11.24.0':
+  '@sentry/server-runtime-injection@11.25.0':
     dependencies:
-      '@sentry/core': 11.24.0
-      '@sentry/server-utils': 11.24.0
+      '@sentry/core': 11.25.0
+      '@sentry/server-utils': 11.25.0
 
-  '@sentry/server-utils@11.24.0':
+  '@sentry/server-utils@11.25.0':
     dependencies:
       '@opentelemetry/api': 1.9.1
-      '@sentry/conventions': 0.37.0
-      '@sentry/core': 11.24.0
+      '@sentry/conventions': 0.38.0
+      '@sentry/core': 11.25.0
 
-  '@sentry/vercel-edge@11.24.0':
+  '@sentry/vercel-edge@11.25.0':
     dependencies:
       '@opentelemetry/api': 1.9.1
-      '@sentry/core': 11.24.0
-      '@sentry/server-utils': 11.24.0
+      '@sentry/core': 11.25.0
+      '@sentry/server-utils': 11.25.0
 
   '@shaderfrog/glsl-parser@7.0.1': {}
 
@@ -30388,14 +30375,14 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  '@vouchington/sentry@0.10.0(@sentry/browser@11.24.0)(@sentry/core@11.24.0)(@sentry/node@11.24.0(rollup@4.63.4))':
+  '@vouchington/sentry@0.10.0(@sentry/browser@11.25.0)(@sentry/core@11.25.0)(@sentry/node@11.25.0(rollup@4.63.4))':
     dependencies:
-      '@sentry/core': 11.24.0
+      '@sentry/core': 11.25.0
       '@vouchington/utils': 0.16.0
       http-errors: 2.0.1
     optionalDependencies:
-      '@sentry/browser': 11.24.0
-      '@sentry/node': 11.24.0(rollup@4.63.4)
+      '@sentry/browser': 11.25.0
+      '@sentry/node': 11.25.0(rollup@4.63.4)
 
   '@vouchington/server-utils@0.2.0': {}
 
