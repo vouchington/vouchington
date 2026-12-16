@@ -54,6 +54,7 @@ test.describe('Admin AI Costs', () => {
   })
 
   test.afterAll(async () => {
+    protectPlaywrightHookTimeouts(test.info())
     await reservation?.release()
   })
 
