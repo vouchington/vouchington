@@ -1,4 +1,4 @@
-import { appendTopicFileFailures, splitTopicTokens } from './seed-topic-csv-rows.mts'
+import { topicFileFailures, splitTopicTokens } from './seed-topic-csv-rows.mts'
 
 export type TopicCsvFile = {
   file: string
@@ -56,11 +56,14 @@ export function invalidTopicRowFailures(
 }
 
 export function seedTopicCsvCatalogFailures(files: readonly TopicCsvFile[]): TopicCsvCatalog {
-  const failures: string[] = []
   const globalSlugs = new Set<string>()
   const slugToType = new Map<string, string>()
+  let rowCount = 0
+  let feedCount = 0
   for (const { rows } of files) {
+    rowCount += rows.length
     for (const row of rows) {
+      if (row.rss_feed_url) feedCount++
       globalSlugs.add(row.slug)
       slugToType.set(row.slug, row.topic_type)
     }
@@ -68,35 +71,27 @@ export function seedTopicCsvCatalogFailures(files: readonly TopicCsvFile[]): Top
 
   const slugToFile = new Map<string, string>()
   const referralSeen = new Map<string, string>()
-  let rowCount = 0
-  let feedCount = 0
-  for (const { file, rows } of files) {
-    rowCount += rows.length
-    feedCount += appendTopicFileFailures(
-      failures,
-      file,
-      rows,
-      globalSlugs,
-      slugToType,
-      slugToFile,
-      referralSeen,
-    )
+  const failures = files.flatMap(({ file, rows }) => [
+    ...topicFileFailures(file, rows, globalSlugs, slugToType, slugToFile, referralSeen),
+  ])
+  return {
+    failures: [...failures, ...catalogReferenceFailures(files)],
+    rowCount,
+    feedCount,
   }
-  appendCatalogReferenceFailures(failures, files)
-  return { failures, rowCount, feedCount }
 }
 
-function appendCatalogReferenceFailures(failures: string[], files: readonly TopicCsvFile[]): void {
+function* catalogReferenceFailures(files: readonly TopicCsvFile[]): Generator<string> {
   const rows = files.flatMap(file => file.rows)
   const knownSlugs = new Set(rows.flatMap(row => (row.slug?.trim() ? [row.slug.trim()] : [])))
   for (const row of rows) {
     const slug = row.slug?.trim() || 'row'
     for (const parent of splitTopicTokens(row.parent_slugs)) {
-      if (!knownSlugs.has(parent)) failures.push(`${slug}: parent_slugs -> "${parent}"`)
+      if (!knownSlugs.has(parent)) yield `${slug}: parent_slugs -> "${parent}"`
     }
     const company = row.referral_company_slug?.trim()
     if (company && !knownSlugs.has(company)) {
-      failures.push(`${slug}: referral_company_slug -> "${company}"`)
+      yield `${slug}: referral_company_slug -> "${company}"`
     }
   }
 }

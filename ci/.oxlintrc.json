@@ -32,6 +32,10 @@
   },
   "overrides": [
     {
+      "files": ["**/seed-topic-csv-*.mts"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["**/*.{ts,mts,tsx}"],
       "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}"],
       "rules": { "no-mistakes/no-object-assign-error": "error" }
