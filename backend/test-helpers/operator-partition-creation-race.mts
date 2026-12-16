@@ -7,13 +7,17 @@ import { createPrivateRaceSchema } from './private-race-schema.mts'
 const beginBoundedTransaction = setup.beginBoundedTransaction
 type TransactionBudget = Parameters<typeof beginBoundedTransaction>[0]
 
-export async function createOperatorPartitionRaceSchema(includePublic = false) {
-  // Private race schemas have freshly created, unanalyzed DEFAULTs.
+export function allowEmptyPartitionSplitsForTest() {
   const thresholds = vi.spyOn(PARTITION_POLICIES.splitThresholds, 'get').mockReturnValue({
     ...PARTITION_POLICIES.defaultSplitThresholds,
     minimumSplitRows: 0,
   })
   onTestFinished(() => thresholds.mockRestore())
+}
+
+export async function createOperatorPartitionRaceSchema(includePublic = false) {
+  // Private race schemas have freshly created, unanalyzed DEFAULTs.
+  allowEmptyPartitionSplitsForTest()
   const begin = beginTransaction
   const schema = await createPrivateRaceSchema()
   return async function beginScopedTransaction(budget?: TransactionBudget) {
