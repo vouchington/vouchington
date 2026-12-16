@@ -14,8 +14,8 @@ import type { CommunityBan, CommunityMemberRole } from '../types.mts'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { openOrGetOpenCase, maybeResolveCase } from '@services/moderation-cases'
 import { invalidateCommunityMemberUserMetrics } from '../members/invalidate-user-metrics.mts'
-import { reconcileBannedCommunityMembership } from './reconcile-membership.mts'
-import { claimCommunityAdmission } from './claim-admission.mts'
+import { recordCommunityBanReconciliation } from './reconcile-membership.mts'
+import { enqueueCommunityBanReconciliation } from '@queues/community-ban-reconciliation/enqueues'
 
 export async function banUserFromCommunity(
   currentUser: PrivateUser,
@@ -64,8 +64,6 @@ export async function banUserFromCommunity(
       }
     }
 
-    await claimCommunityAdmission(communityId, targetUserId, options)
-
     // Always insert a fresh row. Multiple concurrent active bans are allowed; a re-ban on an
     // already-banned user creates a second active row. Naturally expired bans (lifted_at IS NULL
     // but expires_at in the past) are left untouched so moderation history preserves their
@@ -77,6 +75,13 @@ export async function banUserFromCommunity(
     RETURNING id, case_id, community_id, user_id, banned_by_id, reason, expires_at,
       created_at, updated_at, lifted_at, lifted_by_id
     `,
+      options,
+    )
+
+    const ban = rows[0] as CommunityBan
+    const reconciliationId = await recordCommunityBanReconciliation(
+      communityId,
+      targetUserId,
       options,
     )
 
@@ -117,14 +122,14 @@ export async function banUserFromCommunity(
     )
     await maybeResolveCase(caseId, currentUser.id, options)
 
-    const ban = rows[0] as CommunityBan
-
     await query.commit()
-    return { ban, targetRoleBeforeBan }
+    return { ban, targetRoleBeforeBan, reconciliationId }
   }, 'Conflicting community change, please retry.')
 
-  // A SERIALIZABLE snapshot may predate an admission that held the claim first.
-  await reconcileBannedCommunityMembership(communityId, targetUserId)
+  void enqueueCommunityBanReconciliation(
+    { id: result.reconciliationId },
+    { jobId: result.reconciliationId },
+  ).catch(onError)
 
   // Free agent prompt slots for banned moderators/owners
   if (result.targetRoleBeforeBan === 'moderator' || result.targetRoleBeforeBan === 'owner') {

@@ -7,6 +7,7 @@ const SCHEDULED_JOB_API_ORDER = [
   'activitypub-outbound-votes-recovery',
   'ses-inbound-reconciliation',
   'community-activity-digest-weekly',
+  'community-ban-reconciliation',
   'notification-push-intent-recovery',
   'post-proof-expiry',
   'media-delivery-registry-reconciliation',

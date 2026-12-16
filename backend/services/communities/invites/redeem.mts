@@ -10,7 +10,6 @@ import assert from 'http-assert'
 import { getCommunity } from '../get.mts'
 import { getCommunityMember } from '../members/get.mts'
 import { assertNotBanned, communityBannedError, selectActiveBanIssuer } from '../bans/get.mts'
-import { claimCommunityAdmission } from '../bans/claim-admission.mts'
 import type { CommunityInvite } from '../types.mts'
 import { invalidateCommunityMemberUserMetrics } from '../members/invalidate-user-metrics.mts'
 import { hashCommunityInviteCode } from './code.mts'
@@ -70,7 +69,6 @@ async function redeemInviteCodeOn(
   assert(community, 404, 'Community not found')
   assert(!community.archived_at, 403, 'Community is archived')
 
-  await claimCommunityAdmission(found.community_id, currentUserId, options)
   const existing = await getCommunityMember(found.community_id, currentUserId, options)
   assert(!existing, 409, 'You are already a member of this community')
   await assertNotBanned(found.community_id, currentUserId, options)
@@ -84,6 +82,7 @@ async function redeemInviteCodeOn(
   } = await writeCommunityMembershipMutation<{
     accepted_count: number
     banned: boolean
+    admitted: boolean
   }>(
     sql`/* redeemInviteCode:accept */
     WITH ban AS MATERIALIZED (`.append(selectActiveBanIssuer(found.community_id, currentUserId))
@@ -124,15 +123,21 @@ async function redeemInviteCodeOn(
         END
       FROM accepted
       ON CONFLICT (community_id, user_id) WHERE removed_at IS NULL DO NOTHING
+      RETURNING community_id, user_id
+    ), reconciliation AS (
+      INSERT INTO community_ban_reconciliations (community_id, user_id)
+      SELECT community_id, user_id FROM added
     )
     SELECT (SELECT COUNT(*)::int FROM accepted) AS accepted_count,
-      EXISTS (SELECT 1 FROM ban) AS banned
+      EXISTS (SELECT 1 FROM ban) AS banned,
+      EXISTS (SELECT 1 FROM added) AS admitted
     `),
     { userIds: [currentUserId], communityIds: [found.community_id] },
     options,
   )
   if (result?.banned) throw communityBannedError()
   assert(result?.accepted_count === 1, 409, 'Invite has already been redeemed')
+  assert(result.admitted, 409, 'You are already a member of this community')
   await deletePendingInvitesForMember(found.community_id, currentUserId, options)
 
   return {

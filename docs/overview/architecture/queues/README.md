@@ -104,6 +104,9 @@ Drain moderation-summary jobs with the old release and schema before applying th
 
 ### Decisions
 
+- **Community ban reconciliation has a dedicated I/O queue.** Bans and admissions write
+  reconciliation events in the same transaction as the domain change. The [worker](../../../../backend/workers/community-ban-reconciliation/README.md)
+  consumes one event per job delivery, and a recurring sweep recovers missed deliveries.
 - **Landing-page analytics are a cache, not a record.** A read that misses Valkey enqueues one
   `landing-page-analytics.compute` job per page and answers `pending`; the worker queries Athena
   and writes the result with a TTL. A lost or failed job leaves the page pending until the next

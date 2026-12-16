@@ -6,7 +6,6 @@ import assert from 'http-assert'
 import { enqueueDetectBanEvasionOnJoin } from '@queues/moderation-signals/enqueues'
 import onError from '@modules/on-error'
 import { communityBannedError, selectActiveBanIssuer } from '../bans/get.mts'
-import { claimCommunityAdmission } from '../bans/claim-admission.mts'
 import { deletePendingInvitesForMember } from '../invites/delete-pending-for-member.mts'
 import type { Community, CommunityMember } from '../types.mts'
 import { invalidateCommunityMemberUserMetrics } from './invalidate-user-metrics.mts'
@@ -27,7 +26,6 @@ export async function joinCommunity(
   await using query = await beginTransaction()
   const options = { query }
 
-  await claimCommunityAdmission(communityId, currentUserId, options)
   const member = await insertJoinedCommunityMember(communityId, currentUserId, options)
 
   await query.commit()
@@ -84,11 +82,19 @@ async function insertJoinedCommunityMember(
   await assertCommunityMembershipCapacity(currentUserId, communityId, options)
   const { rows } = await writeCommunityMembershipMutation(
     sql`/* joinCommunity */
-    INSERT INTO community_members (community_id, user_id, role)
-    SELECT ${communityId}, ${currentUserId}, 'member'
-    WHERE NOT EXISTS (`.append(selectActiveBanIssuer(communityId, currentUserId)).append(sql`)
-    RETURNING id, community_id, user_id, role, approved_by_id, created_at, updated_at,
+    WITH added AS (
+      INSERT INTO community_members (community_id, user_id, role)
+      SELECT ${communityId}, ${currentUserId}, 'member'
+      WHERE NOT EXISTS (`.append(selectActiveBanIssuer(communityId, currentUserId)).append(sql`)
+      RETURNING id, community_id, user_id, role, approved_by_id, created_at, updated_at,
+        removed_at, removed_by_id
+    ), reconciliation AS (
+      INSERT INTO community_ban_reconciliations (community_id, user_id)
+      SELECT community_id, user_id FROM added
+    )
+    SELECT id, community_id, user_id, role, approved_by_id, created_at, updated_at,
       removed_at, removed_by_id
+    FROM added
     `),
     { userIds: [currentUserId], communityIds: [communityId] },
     options,

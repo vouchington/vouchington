@@ -23,6 +23,11 @@ import {
 } from '@queues/vote-aggregation/enqueues/vote-weight'
 import { enqueueReconcileTopicAliasCategoryMappings } from '@queues/rss-feed-maintenance/enqueues/topic-aliases'
 import type { BloomFilterEntityType } from '@queues/bloom-filters/types'
+import { enqueueCommunityBanReconciliation } from '@queues/community-ban-reconciliation/enqueues'
+import {
+  QUEUE_NAME as COMMUNITY_BAN_RECONCILIATION_QUEUE,
+  RECONCILE_COMMUNITY_BAN_JOB,
+} from '@queues/community-ban-reconciliation/config'
 
 function createVoteWeightTrigger(): () => Promise<unknown> {
   return async () =>
@@ -37,6 +42,14 @@ function createBloomFilterTrigger(entityType: BloomFilterEntityType): () => Prom
 }
 
 export const EXISTING_RECURRING_DISPATCHER_BACKFILLS: BackfillEntry[] = [
+  {
+    id: 'community-ban-reconciliation',
+    queue_name: COMMUNITY_BAN_RECONCILIATION_QUEUE,
+    job_name: RECONCILE_COMMUNITY_BAN_JOB,
+    description: 'Drain committed community ban and admission events',
+    source_table: 'community_ban_reconciliations',
+    trigger: () => enqueueCommunityBanReconciliation({}),
+  },
   {
     id: 'topic-aliases-category-mapping-reconciliation',
     queue_name: 'rss-feed-maintenance',

@@ -8,6 +8,7 @@ import {
   WEB_PROVENANCE,
   insertTestCommunityInvite,
   getTestCommunityInviteStorage,
+  listTestCommunityBanReconciliationIds,
 } from '@voucha/test-helpers'
 import { createApplication } from './create.mts'
 import { approveApplication, rejectApplication } from './review.mts'
@@ -54,6 +55,9 @@ describe('review', () => {
 
       const membership = await getCommunityMember(community.id, applicant.id)
       expect(membership).not.toBeNull()
+      expect(await listTestCommunityBanReconciliationIds(community.id, applicant.id)).toHaveLength(
+        1,
+      )
       expect(
         renderedOfKind(await listNotifications(applicant.id), 'community_application_approved')
           .title,

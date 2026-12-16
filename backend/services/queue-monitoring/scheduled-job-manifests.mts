@@ -11,6 +11,7 @@ import { scheduledJobManifest as crawlReferralLinks } from '@queues/crawl-referr
 import { scheduledJobManifest as emailDigests } from '@queues/email-digests/enqueues/schedules'
 import { scheduledJobManifest as entityListeners } from '@queues/entity-listeners/enqueues/schedules'
 import { scheduledJobManifest as evalRetention } from '@queues/eval-retention/enqueues/schedules'
+import { scheduledJobManifest as communityBanReconciliation } from '@queues/community-ban-reconciliation/enqueues/schedules'
 import { scheduledJobManifest as findYourFriends } from '@queues/find-your-friends/enqueues/schedules'
 import { scheduledJobManifest as hackerNewsFlags } from '@queues/hacker-news-flags/enqueues/schedules'
 import { scheduledJobManifest as hackerNews } from '@queues/hacker-news/enqueues/schedules'
@@ -72,6 +73,7 @@ export const SCHEDULED_JOB_MANIFESTS = [
   background,
   backgroundCpu,
   bloomFilters,
+  communityBanReconciliation,
   crawlBrowser,
   crawlEmbeds,
   emails,

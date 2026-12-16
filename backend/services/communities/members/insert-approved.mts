@@ -22,6 +22,10 @@ export async function insertApprovedCommunityMember(
       SELECT ${communityId}, ${userId}, 'member', ${approvedById}
       WHERE NOT EXISTS (SELECT 1 FROM ban)
       ON CONFLICT (community_id, user_id) WHERE removed_at IS NULL DO NOTHING
+      RETURNING community_id, user_id
+    ), reconciliation AS (
+      INSERT INTO community_ban_reconciliations (community_id, user_id)
+      SELECT community_id, user_id FROM added
     )
     SELECT EXISTS (SELECT 1 FROM ban) AS banned
   `),

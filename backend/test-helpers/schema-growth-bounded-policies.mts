@@ -54,8 +54,8 @@ export const EXPLICIT_BOUNDED_TABLES = new Map<string, string>([
   ],
   ['migrations', 'The migration ledger has exactly one row per checked-in migration.'],
   [
-    'community_admission_claims',
-    'The unique pair key bounds claims to in-flight ban and admission writes. The owning transaction deletes its claim before commit, so no claim history accumulates.',
+    'community_ban_reconciliations',
+    'The dedicated worker consumes pending reconciliation events one at a time. Acknowledgement deletes each event with its repair, so completed events do not accumulate.',
   ],
   [
     'post_admission_claims',

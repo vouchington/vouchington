@@ -2812,6 +2812,38 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
+        "description": "Reconcile memberships from committed community ban and admission events",
+        "id": "community-ban-reconciliation",
+        "kind": "scheduled-jobs",
+        "schedule": "* * * * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "community-ban-reconciliation",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "* * * * *",
+    },
+    "schedulerId": "community-ban-reconciliation",
+    "template": {
+      "data": {},
+      "name": "reconcileCommunityBan",
+      "opts": {
+        "attempts": 3,
+        "backoff": {
+          "delay": 1000,
+          "type": "exponential",
+        },
+        "priority": 0,
+        "removeOnComplete": true,
+        "removeOnFail": true,
+      },
+    },
+  },
+  {
+    "environment": "all",
+    "operatorSurfaces": [
+      {
         "description": "Retire excess eval history and resume incomplete deletions",
         "id": "evals-retire-runs",
         "kind": "scheduled-jobs",
@@ -4406,6 +4438,14 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
     "queue_name": "background",
     "schedule": "0 9 * * 1",
     "triggerName": "enqueueCommunityActivityDigestScheduleTick",
+  },
+  {
+    "description": "Reconcile memberships from committed community ban and admission events",
+    "id": "community-ban-reconciliation",
+    "job_name": "reconcileCommunityBan",
+    "queue_name": "community-ban-reconciliation",
+    "schedule": "* * * * *",
+    "triggerName": "trigger",
   },
   {
     "description": "Re-enqueue pending browser-push intents after a worker or queue failure",
