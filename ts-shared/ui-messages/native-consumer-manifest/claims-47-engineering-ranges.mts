@@ -30,5 +30,9 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_47_ENGINEERING_RANGES = [
     'admin.postgresql.partitionSizes',
     'admin.postgresql.rowThresholds',
     'admin.postgresql.splitRequirements',
-  ].map(key => ({ key, consumers: ['dotnet', 'swift'] as const, pending: true })),
+  ].map<NativeConsumerManifestEntry>(key => ({
+    key,
+    consumers: ['dotnet', 'swift'],
+    pending: true,
+  })),
 ] as const satisfies readonly NativeConsumerManifestEntry[]
