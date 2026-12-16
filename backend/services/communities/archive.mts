@@ -1,7 +1,4 @@
-import {
-  conflictOnSerializationFailure,
-  retrySerializationConflict,
-} from '@modules/utils/serialization-conflict'
+import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import {
   beginTransaction,
   registerPostCommitAction,
@@ -62,7 +59,7 @@ export async function archiveCommunities(
     return updated
   }
   if (options?.query || options?.client) return withTransactionOptions(options, run)
-  return retrySerializationConflict(async () => {
+  return conflictOnSerializationFailure(async () => {
     await using transaction = await beginTransaction({ serializable: true })
     const updated = await run(transaction)
     await transaction.commit()
@@ -140,8 +137,7 @@ export async function updateCommunityAndSetArchiveState(
   membership?: CommunityMember | null,
   loadedCommunity?: CommunityWithOwner,
 ): Promise<CommunityWithOwner> {
-  const handleConflict = archive ? retrySerializationConflict : conflictOnSerializationFailure
-  const change = await handleConflict(async () => {
+  const change = await conflictOnSerializationFailure(async () => {
     await using transaction = await beginTransaction({ serializable: archive })
     const currentCommunity =
       loadedCommunity ?? (await getCommunity(communityId, { query: transaction }))

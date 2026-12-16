@@ -16,10 +16,6 @@ export async function retrySerializableTransaction<T>(work: () => Promise<T>): P
   return work()
 }
 
-export function retrySerializationConflict<T>(work: () => Promise<T>, message: string): Promise<T> {
-  return conflictOnSerializationFailure(() => retrySerializableTransaction(work), message)
-}
-
 /** A SERIALIZABLE transaction lost a read/write dependency race; the caller sees 409 and may resubmit. */
 export async function conflictOnSerializationFailure<T>(
   work: () => Promise<T>,

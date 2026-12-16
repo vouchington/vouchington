@@ -1,4 +1,4 @@
-import { retrySerializationConflict } from '@modules/utils/serialization-conflict'
+import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import { deleteCommunitySlot } from '../delete-community-slot.mts'
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
 import { beginTransaction } from '@data-stores/psql'
@@ -19,7 +19,7 @@ export async function removeMember(
   const communityId = community.id
   assert(!community.archived_at, 403, 'Community is archived')
 
-  const removal = await retrySerializationConflict(async () => {
+  const removal = await conflictOnSerializationFailure(async () => {
     await using query = await beginTransaction({ serializable: true })
 
     const options = { query }
