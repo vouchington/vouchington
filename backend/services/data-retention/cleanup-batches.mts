@@ -1,4 +1,4 @@
-import type { UserPurgeCursor, UserPurgeResult } from './user-purge-types.mts'
+import type { UserPurgeCursor, UserPurgePageResult } from './user-purge-types.mts'
 import { assertWhitelistedSqlIdentifier, write, type QueryOptions } from '@data-stores/psql'
 import { DELETED_USER_ID } from '@services/users/constants'
 import sql from 'sql-template-strings'
@@ -19,7 +19,7 @@ export async function cleanupSoftDeletedUserBatch(
   lowerBoundDate?: Date,
   cursor?: UserPurgeCursor,
   userIds?: readonly string[],
-): Promise<UserPurgeResult> {
+): Promise<UserPurgePageResult> {
   if (cursor) {
     const result = await cleanupSoftDeletedUser(
       cursor.userId,
@@ -86,6 +86,7 @@ export async function cleanupSoftDeletedUserBatch(
     // An eligibility loss or empty attempt still consumes one bounded user attempt.
     if (before === budget.remainingRows) budget.remainingRows--
     deleted += result.deleted
+    if (result.serializationDeferred) return { ...result, deleted }
     if (result.userPurge) return { deleted, hasMore: true, userPurge: result.userPurge }
     hasMore ||= result.hasMore
   }

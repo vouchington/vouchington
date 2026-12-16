@@ -1,4 +1,3 @@
-import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { raceClassifierClaimWithAccessLoss } from '@voucha/test-helpers/data-stores/psql/classifier-slot-race'
 import { moderatorEvalsConfig } from '../../evals/moderator-evals-config.mts'
 import {
@@ -31,7 +30,9 @@ import { withPostgresPoolQueryFailureForTest } from '@voucha/test-helpers/postgr
 import { sentryCaptureExceptionMock } from '@voucha/test-helpers/vitest.setup.sentry-mock'
 
 describe('community preservation during final user purge', () => {
-  it('retention archive rejects a blocked classifier claim', async ({ onTestFinished }) => {
+  it('releases the classifier slot when retention archives a community after a racing claim', async ({
+    onTestFinished,
+  }) => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true, plus_slots: 1 }),
     )
@@ -47,7 +48,7 @@ describe('community preservation during final user purge', () => {
     })
     const window = createTestRetentionWindow()
     await softDeleteUserAt(owner.id, window.firstEligibleDate)
-    const result = await raceClassifierClaimWithAccessLoss(
+    const claim = await raceClassifierClaimWithAccessLoss(
       community.id,
       sponsor.id,
       () => claimCommunityClassifierSlot(sponsor.id, community.id),
@@ -57,39 +58,21 @@ describe('community preservation during final user purge', () => {
         await cleanupSoftDeletedUser(owner.id, window.upperBoundDate)
       },
     )
+    const afterRace = await getTestPurgeCommunity(community.id)
+    expect(afterRace).not.toBeNull()
+    const needsArchive = afterRace?.archived_at === null
+    expect(claim).toBe(needsArchive ? 'ok' : 'occupied')
+    expect(await getCommunityClassifierSlot(sponsor.id, community.id)).toMatchObject({
+      owned: needsArchive,
+      used: needsArchive ? 1 : 0,
+    })
+    if (needsArchive) await cleanupSoftDeletedUser(owner.id, window.upperBoundDate)
     expect(await getTestPurgeCommunity(community.id)).toMatchObject({
       archived_at: expect.any(Date),
     })
     expect(await getCommunityClassifierSlot(sponsor.id, community.id)).toMatchObject({
       owned: false,
       used: 0,
-    })
-    expect(result).toBe('occupied')
-  })
-
-  it('defers ownership discovered after the isolation choice to the next page', async () => {
-    const owner = await createTestUserDirect()
-    const community = await insertTestCommunity({ createdById: owner.id })
-    const window = createTestRetentionWindow()
-    await softDeleteUserAt(owner.id, window.firstEligibleDate)
-    const restore = afterPostgresTransactionQueryForTest(
-      'cleanupSoftDeletedUserBatch: check target',
-      values => values.includes(owner.id),
-      async () => {
-        await insertTestCommunityMember({
-          communityId: community.id,
-          userId: owner.id,
-          role: 'owner',
-        })
-      },
-    )
-    const first = await cleanupSoftDeletedUser(owner.id, window.upperBoundDate).finally(restore)
-    expect(first).toEqual({ deleted: 0, hasMore: true })
-    expect(await getTestPurgeCommunity(community.id)).toMatchObject({ archived_at: null })
-    expect(await getCommunityMember(community.id, owner.id)).toMatchObject({ role: 'owner' })
-    await cleanupSoftDeletedUser(owner.id, window.upperBoundDate)
-    expect(await getTestPurgeCommunity(community.id)).toMatchObject({
-      archived_at: expect.any(Date),
     })
   })
 

@@ -9,12 +9,86 @@ import {
   suspendTestUser,
   unsuspendTestUser,
 } from '@voucha/test-helpers'
-import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
+import {
+  afterPostgresTransactionQueryForTest,
+  interceptPostgresTransactionsForTest,
+} from '@voucha/test-helpers/injected-postgres-transactions'
+import { rejectQuery } from '@voucha/test-helpers/injected-failures'
 import { getTestPurgeCommunity } from '@voucha/test-helpers/user-purge-communities'
 import { getCommunityMember } from '../../communities/members/get.mts'
 import { cleanupSoftDeletedUser } from '../cleanup-soft-deleted-user.mts'
+import { cleanupSoftDeletedUsers } from '../cleanup-soft-deleted-users.mts'
 
 describe('retention successor eligibility', () => {
+  it.each([false, true])('defers an aborted archive page (resumed page: %s)', async resumed => {
+    const owner = await createTestUserDirect()
+    const community = await insertTestCommunity({ createdById: owner.id })
+    const membership = await insertTestCommunityMember({
+      communityId: community.id,
+      userId: owner.id,
+      role: 'owner',
+    })
+    const window = createTestRetentionWindow()
+    await softDeleteUserAt(owner.id, window.firstEligibleDate)
+    const userPurge = resumed
+      ? { userId: owner.id, communityId: community.id, afterModeratorId: membership.id }
+      : undefined
+    const options = {
+      now: window.now,
+      retentionDays: window.retentionDays,
+      userIds: [owner.id],
+      batchSize: 2,
+      maxBatches: 2,
+      ...(userPurge ? { userPurge } : {}),
+    }
+    const restore = interceptPostgresTransactionsForTest(
+      query =>
+        rejectQuery(
+          query,
+          statement => statement.includes('cleanupUserOwnedCommunities:removeArchivedOwners'),
+          Object.assign(new Error('serialization failure'), { code: '40001' }),
+        ),
+      true,
+    )
+    const deferred = await cleanupSoftDeletedUsers(options).finally(restore)
+    expect(deferred).toEqual({
+      deleted: 0,
+      hasMore: true,
+      ...(userPurge ? { userPurge } : {}),
+    })
+    await expect(getTestPurgeCommunity(community.id)).resolves.toMatchObject({ archived_at: null })
+    await cleanupSoftDeletedUsers(options)
+    await expect(getTestPurgeCommunity(community.id)).resolves.toMatchObject({
+      archived_at: expect.any(Date),
+    })
+  })
+
+  it('defers ownership discovered after the isolation choice to the next page', async () => {
+    const owner = await createTestUserDirect()
+    const community = await insertTestCommunity({ createdById: owner.id })
+    const window = createTestRetentionWindow()
+    await softDeleteUserAt(owner.id, window.firstEligibleDate)
+    const restore = afterPostgresTransactionQueryForTest(
+      'cleanupSoftDeletedUserBatch: check target',
+      values => values.includes(owner.id),
+      async () => {
+        await insertTestCommunityMember({
+          communityId: community.id,
+          userId: owner.id,
+          role: 'owner',
+        })
+      },
+    )
+    const first = await cleanupSoftDeletedUser(owner.id, window.upperBoundDate).finally(restore)
+    expect(first).toEqual({ deleted: 0, hasMore: true })
+    expect(await getTestPurgeCommunity(community.id)).toMatchObject({ archived_at: null })
+    expect(await getCommunityMember(community.id, owner.id)).toMatchObject({ role: 'owner' })
+    await cleanupSoftDeletedUser(owner.id, window.upperBoundDate)
+    expect(await getTestPurgeCommunity(community.id)).toMatchObject({
+      archived_at: expect.any(Date),
+    })
+  })
+
   it('archives with only the transaction using the regular writer for successor scans', async () => {
     const owner = await createTestUserDirect()
     const community = await insertTestCommunity({ createdById: owner.id })

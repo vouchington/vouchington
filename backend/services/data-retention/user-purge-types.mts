@@ -9,4 +9,5 @@ export type UserPurgeResult = {
   hasMore: boolean
   userPurge?: UserPurgeCursor
 }
+export type UserPurgePageResult = UserPurgeResult & { serializationDeferred?: true }
 export type UserPurgeAfterCommit = () => Promise<void>
