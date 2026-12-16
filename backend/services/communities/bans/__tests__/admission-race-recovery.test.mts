@@ -96,10 +96,8 @@ describe('admission that commits beside an uncommitted ban', () => {
         expect(await listTestCommunityBanReconciliationIds(community.id, member.id)).toHaveLength(1)
 
         // Commit A. A serialization failure is retried once through the production ban path.
-        const failure: { code?: string } | undefined = await banner
-          .commit()
-          .catch((err: { code?: string }) => err)
-        expect(failure?.code).toBeOneOf([undefined, '40001'])
+        const failure: unknown = await banner.commit().catch((err: unknown) => err)
+        expect((failure as { code?: string } | undefined)?.code).toBeOneOf([undefined, '40001'])
         committed = failure === undefined
       }
       if (!committed) await banUserFromCommunity(owner, community.id, member.id)
