@@ -1,3 +1,4 @@
+import { v7 as uuidv7 } from 'uuid'
 import type { FiniteValue } from '@data-stores/psql/finite-values/index'
 import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -30,6 +31,7 @@ type InsertTestAiUsageRecordOptions = {
   // to place a row at a specific point in the id-ordered ledger (e.g. a UTC-day boundary) --
   // see backend/services/ai-usage/__tests__/daily-total.test.mts.
   id?: string
+  createdAt?: Date
 }
 
 export async function insertTestAiUsageRecord(
@@ -53,7 +55,8 @@ export async function insertTestAiUsageRecord(
     costMicrounits = 25,
     currencyCode = 'usd',
     pricingStatus = 'priced',
-    id,
+    createdAt,
+    id = createdAt && uuidv7({ msecs: createdAt.getTime() }),
   } = options
   // ai_usage_records_check requires cost_microunits AND currency_code to be NULL together when
   // unpriced -- both or neither, per the real recordAiUsage convention.
