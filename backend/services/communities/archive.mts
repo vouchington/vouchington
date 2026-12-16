@@ -36,6 +36,13 @@ export async function archiveCommunities(
     const statement = sql`/* archiveCommunities */`.append(communityUpdateReturning(sql``, update))
     const { rows } = await query<CommunityRowWithOwner>(statement)
     const updated = rows.map(mapCommunityWithOwner)
+    if (updated.length) {
+      await query(sql`
+        /* archiveCommunities: release the sole sponsor of each newly archived community */
+        DELETE FROM community_classifier_slots
+        WHERE community_id = ANY(${updated.map(community => community.id)}::uuid[])
+      `)
+    }
     registerPostCommitAction(query, () =>
       invalidate.communities(...updated.flatMap(community => [community.id, community.slug])),
     )

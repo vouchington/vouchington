@@ -1,3 +1,4 @@
+import { deleteCommunitySlot } from '../delete-community-slot.mts'
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
 import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -81,7 +82,7 @@ export async function banUserFromCommunity(
     : sql`AND role <> 'owner'`
   // The kick WHERE is the promotion guard: RETURNING the role of the row this statement removed,
   // with no follow-up membership read.
-  await writeCommunityMembershipMutation<{ role: CommunityMemberRole }>(
+  const kick = await writeCommunityMembershipMutation<{ role: CommunityMemberRole }>(
     sql`/* banUserFromCommunity:kick */
     UPDATE community_members
     SET removed_at = CURRENT_TIMESTAMP, removed_by_id = ${currentUser.id}
@@ -96,6 +97,8 @@ export async function banUserFromCommunity(
     options,
   )
 
+  if (kick.rows[0]?.role === 'moderator')
+    await deleteCommunitySlot(query, communityId, targetUserId)
   await recordModeratorAction(
     currentUser.id,
     {

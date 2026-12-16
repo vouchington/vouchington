@@ -1,3 +1,4 @@
+import { deleteCommunitySlot } from '../delete-community-slot.mts'
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -54,6 +55,7 @@ export async function removeMember(
     options,
   )
 
+  if (rowCount) await deleteCommunitySlot(query, communityId, targetUserId)
   await query.commit()
   const shouldDeactivatePrompts =
     targetMembership.role === 'moderator' || targetMembership.role === 'owner'

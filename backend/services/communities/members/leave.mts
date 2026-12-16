@@ -1,3 +1,4 @@
+import { deleteCommunitySlot } from '../delete-community-slot.mts'
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -48,6 +49,7 @@ export async function leaveCommunity(
     422,
     'Owners cannot leave a community. Transfer ownership first or delete the community.',
   )
+  await deleteCommunitySlot(query, communityId, currentUserId)
   await query.commit()
   await invalidateCommunityMemberUserMetrics(currentUserId)
 }

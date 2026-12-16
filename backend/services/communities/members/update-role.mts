@@ -1,3 +1,4 @@
+import { deleteCommunitySlot } from '../delete-community-slot.mts'
 import { writeCommunityMembershipMutation } from '@services/communities/members/write-membership'
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -66,6 +67,7 @@ export async function updateMemberRole(
 
   const transition = rows[0]
   const changed = transition !== undefined
+  if (changed && role === 'member') await deleteCommunitySlot(query, communityId, targetUserId)
   const [notificationInTransaction = null] = changed
     ? await createCommunityLifecycleNotifications(
         [
