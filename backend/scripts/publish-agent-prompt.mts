@@ -1,8 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { shutdownDataStoresForOneOffCommand } from '@data-stores/graceful-shutdown'
-import { getActiveAgentPrompt } from '@services/classifiers/agent-prompt'
-import { publishAgentPrompt } from '@services/classifiers/publish-agent-prompt'
+import onError from '@modules/on-error'
 
 async function main() {
   const {
@@ -19,16 +18,19 @@ async function main() {
   if (agent !== 'story-post' && agent !== 'autotagger-agent')
     throw new Error('Choose --agent story-post or --agent autotagger-agent')
   if ([file, model, pin, expected].every(value => value === undefined)) {
+    const { getActiveAgentPrompt } = await import('@services/classifiers/agent-prompt')
     const { promptVersionId, selection } = await getActiveAgentPrompt(agent)
     console.log(JSON.stringify({ promptVersionId, selection }))
     return
   }
   if (!expected || !file || !model || pin?.trim() === '')
     throw new Error('Supply --expected ID --file PATH --model CLASS [--pin VERSION]')
+  const prompt = await readFile(file, 'utf8')
+  const { publishAgentPrompt } = await import('@services/classifiers/publish-agent-prompt')
   const result = await publishAgentPrompt({
     slug: agent,
     expectedId: expected,
-    prompt: await readFile(file, 'utf8'),
+    prompt,
     modelClass: model,
     modelVersion: pin ?? null,
   })
@@ -36,6 +38,9 @@ async function main() {
 }
 try {
   await main()
+} catch (err) {
+  process.exitCode = 1
+  onError(err instanceof Error ? err : new Error(String(err), { cause: err }))
 } finally {
   await shutdownDataStoresForOneOffCommand()
 }
