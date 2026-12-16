@@ -1,4 +1,6 @@
 'use client'
+import { PartitionSummary } from './partition-summary'
+import type { PartitionStatusResponseBody } from '@/types/api-responses'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -17,12 +19,14 @@ import { PsqlActionButton } from './postgresql-action-button'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function PostgreSQLActionsCard({
+  partitions,
   actionLoading,
   onAction,
   setPendingAction,
   setPendingClassifierAction,
   setPendingRequestAction,
 }: {
+  partitions: PartitionStatusResponseBody | null
   actionLoading: Record<string, boolean>
   onAction: (action: PsqlAction) => void
   setPendingAction: (action: PartitionAction) => void
@@ -144,15 +148,6 @@ export function PostgreSQLActionsCard({
           <div className='flex flex-wrap gap-3'>
             <Button
               variant='outline'
-              disabled={!validRange || actionLoading.createPartitions}
-              onClick={() =>
-                setPendingClassifierAction('createPartitions', { fromDate, toDate, maxDefaultRows })
-              }
-            >
-              Create Classifier Range
-            </Button>
-            <Button
-              variant='outline'
               disabled={!validRange || actionLoading.cleanupPartitions}
               onClick={() => setPendingClassifierAction('cleanupPartitions', { fromDate, toDate })}
             >
@@ -167,21 +162,23 @@ export function PostgreSQLActionsCard({
           <div className='flex flex-wrap gap-3'>
             <Button
               variant='outline'
-              disabled={!validRange || actionLoading.createPartitions}
-              onClick={() =>
-                setPendingRequestAction('createPartitions', { fromDate, toDate, maxDefaultRows })
-              }
-            >
-              Create Export Request Range
-            </Button>
-            <Button
-              variant='outline'
               disabled={!validRange || actionLoading.cleanupPartitions}
               onClick={() => setPendingRequestAction('cleanupPartitions', { fromDate, toDate })}
             >
               Retire Export Request Range
             </Button>
           </div>
+          {partitions && (
+            <PartitionSummary
+              tables={partitions.tables}
+              disabled={!validRange || Boolean(actionLoading.createPartitions)}
+              onSplit={operator => {
+                const choose =
+                  operator === 'classifier' ? setPendingClassifierAction : setPendingRequestAction
+                choose('createPartitions', { fromDate, toDate, maxDefaultRows })
+              }}
+            />
+          )}
         </div>
       </CardContent>
     </Card>

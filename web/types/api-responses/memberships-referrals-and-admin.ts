@@ -38,6 +38,7 @@ export interface PsqlJobEnqueueResponse {
 
 export interface PartitionInfo {
   name: string
+  bound: string
   size_bytes: number
   drop_refusal:
     | 'no-declared-retention'
@@ -50,6 +51,10 @@ export interface PartitionInfo {
 
 interface PartitionTable {
   name: string
+  estimated_rows: number
+  minimum_split_rows: number
+  high_water_rows: number
+  split_operator: 'classifier' | 'user-data-request' | null
   partition_count: number
   total_size_bytes: number
   partitions: PartitionInfo[]

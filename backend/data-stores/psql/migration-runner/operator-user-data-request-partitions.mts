@@ -1,3 +1,4 @@
+import { assertPartitionMinimum } from '../partition-sizes.mts'
 import { beginBoundedTransaction } from '../setup.mts'
 import type { QueryExecutor } from '../types.mts'
 import {
@@ -48,6 +49,7 @@ export async function guardAndCreateUserDataRequestRange(
   const attached = attachedRangeCount(children, range.nameSuffix, range.fromId, range.toId)
   if (attached === TABLES.length) return
   if (attached !== 0) throw new Error('Request history range is only partly attached')
+  await assertPartitionMinimum(query, 'user-data-request')
 
   // Refuse an already oversized DEFAULT before starting DDL. The statement timeout
   // bounds ATTACH validation if rows arrive after this sample.

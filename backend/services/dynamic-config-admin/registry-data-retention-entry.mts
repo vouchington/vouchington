@@ -73,13 +73,6 @@ export const dataRetentionRegistryEntry = defineDynamicConfigNamespace({
       maxValue: DATA_RETENTION_MAX_VALUES.max_batches_per_run,
       integer: true,
     },
-    partition_status_probe_limit: {
-      description:
-        'Maximum eligible partition children checked for in-flight rows in one admin status request. Remaining children are marked check-pending and rechecked during cleanup.',
-      minValue: 1,
-      maxValue: DATA_RETENTION_MAX_VALUES.partition_status_probe_limit,
-      integer: true,
-    },
     identity_attempt_retention_months: {
       description: 'Age in calendar months before deleting tombstoned verification attempts.',
       minValue: 84,

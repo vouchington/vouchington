@@ -22,20 +22,38 @@ const partitionStatus: PartitionStatusResponseBody = {
   tables: [
     {
       name: 'crawls',
+      estimated_rows: 0,
+      minimum_split_rows: 10,
+      high_water_rows: 100,
+      split_operator: null,
       partition_count: 3,
       total_size_bytes: 0,
       partitions: [
-        { name: 'crawls_2026_01', size_bytes: 0, drop_refusal: 'inside-retention' },
-        { name: 'crawls_2026_02', size_bytes: 0, drop_refusal: 'check-pending' },
-        { name: 'crawls_2026_03', size_bytes: 0, drop_refusal: null },
+        {
+          name: 'crawls_2026_01',
+          bound: 'DEFAULT',
+          size_bytes: 0,
+          drop_refusal: 'inside-retention',
+        },
+        { name: 'crawls_2026_02', bound: 'DEFAULT', size_bytes: 0, drop_refusal: 'check-pending' },
+        { name: 'crawls_2026_03', bound: 'DEFAULT', size_bytes: 0, drop_refusal: null },
       ],
     },
     {
       name: 'ai_usage_records',
+      estimated_rows: 0,
+      minimum_split_rows: 10,
+      high_water_rows: 100,
+      split_operator: null,
       partition_count: 1,
       total_size_bytes: 0,
       partitions: [
-        { name: 'ai_usage_records__p_2025_01', size_bytes: 0, drop_refusal: 'in-flight' },
+        {
+          name: 'ai_usage_records__p_2025_01',
+          bound: 'DEFAULT',
+          size_bytes: 0,
+          drop_refusal: 'in-flight',
+        },
       ],
     },
   ],
@@ -140,16 +158,22 @@ describe('PartitionConfirmDialog', () => {
         ...partitionStatus.tables,
         {
           name: 'topic_classifier_results',
+          estimated_rows: 0,
+          minimum_split_rows: 10,
+          high_water_rows: 100,
+          split_operator: null,
           partition_count: 2,
           total_size_bytes: 0,
           partitions: [
             {
               name: 'topic_classifier_results__r_20200201_20200202',
+              bound: 'DEFAULT',
               size_bytes: 0,
               drop_refusal: 'check-pending',
             },
             {
               name: 'topic_classifier_results__r_20200101_20200102',
+              bound: 'DEFAULT',
               size_bytes: 0,
               drop_refusal: 'inside-retention',
             },

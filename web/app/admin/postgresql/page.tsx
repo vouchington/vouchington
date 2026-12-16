@@ -27,6 +27,7 @@ export default function PostgreSQLPage() {
       {state.error && <PostgreSQLInlineError error={state.error} />}
       <PostgreSQLStatusCards status={state.status} />
       <PostgreSQLActionsCard
+        partitions={state.partitions}
         actionLoading={state.actionLoading}
         onAction={state.handleAction}
         setPendingAction={state.choosePartitionAction}

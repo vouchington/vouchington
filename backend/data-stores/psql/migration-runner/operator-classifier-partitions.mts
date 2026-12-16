@@ -1,4 +1,5 @@
 /* oxlint-disable no-await-in-loop -- each partition DDL step depends on the prior step on one transaction connection. */
+import { assertPartitionMinimum } from '../partition-sizes.mts'
 import { beginBoundedTransaction } from '../setup.mts'
 import type { QueryExecutor } from '../types.mts'
 import { getPartitionDropAgeRefusal } from './partition-drop-guard.mts'
@@ -77,6 +78,7 @@ export async function createClassifierResultRange(
       `/* createClassifierResultRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`,
     )
     if (await hasClassifierRange(preflight, range)) return
+    await assertPartitionMinimum(preflight, 'classifier')
     await assertDefaultsFitRange(preflight, range.fromId, range.toId, range.maxDefaultRows)
     await preflight.commit()
   }
@@ -99,6 +101,7 @@ export async function guardAndCreateClassifierResultRange(
   }
   await query(`/* createClassifierResultRange:lockBudget */ SET LOCAL lock_timeout = '2000ms'`)
   if (await hasClassifierRange(query, range)) return
+  await assertPartitionMinimum(query, 'classifier')
 
   // All DDL and FK validation commit together; failure restores every DEFAULT.
   for (const table of TABLES) {

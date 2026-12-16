@@ -1,5 +1,6 @@
 import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
-import { vi } from 'vitest'
+import { PARTITION_POLICIES } from '@data-stores/psql/schema-growth-registry'
+import { onTestFinished, vi } from 'vitest'
 import * as setup from '../data-stores/psql/setup.mts'
 import { createPrivateRaceSchema } from './private-race-schema.mts'
 
@@ -7,6 +8,12 @@ const beginBoundedTransaction = setup.beginBoundedTransaction
 type TransactionBudget = Parameters<typeof beginBoundedTransaction>[0]
 
 export async function createOperatorPartitionRaceSchema(includePublic = false) {
+  // Private race schemas have freshly created, unanalyzed DEFAULTs.
+  const thresholds = vi.spyOn(PARTITION_POLICIES.splitThresholds, 'get').mockReturnValue({
+    ...PARTITION_POLICIES.defaultSplitThresholds,
+    minimumSplitRows: 0,
+  })
+  onTestFinished(() => thresholds.mockRestore())
   const begin = beginTransaction
   const schema = await createPrivateRaceSchema()
   return async function beginScopedTransaction(budget?: TransactionBudget) {

@@ -1,8 +1,8 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
-import { enqueuePsqlJob, fetchMigrations } from '@/lib/api/client/psql'
-import type { MigrationStatusResponse } from '@/types/api-responses'
+import { enqueuePsqlJob, fetchMigrations, fetchPartitions } from '@/lib/api/client/psql'
+import type { MigrationStatusResponse, PartitionStatusResponseBody } from '@/types/api-responses'
 import { isPostgreSQLStreamSnapshot } from '../stream-snapshots'
 import { useSnapshotStream } from '../use-snapshot-stream'
 export type PartitionAction = 'createPartitions' | 'cleanupPartitions'
@@ -29,6 +29,7 @@ export const PARTITION_ACTION_TOOLTIPS: Record<PartitionAction, string> = {
 }
 const STREAM_FALLBACK_INTERVAL_MS = 30_000
 export function usePostgreSQLAdminState() {
+  const [partitions, setPartitions] = useState<PartitionStatusResponseBody | null>(null)
   const [status, setStatus] = useState<MigrationStatusResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -40,10 +41,28 @@ export function usePostgreSQLAdminState() {
   const streamSnapshotAppliedRef = useRef(false)
   const loadDataPendingRef = useRef(false)
 
+  const partitionRequest = useRef(0)
+  function loadPartitions() {
+    const request = ++partitionRequest.current
+    return fetchPartitions()
+      .then(data => {
+        if (request === partitionRequest.current) setPartitions(data)
+        return data
+      })
+      .catch((err: unknown) => {
+        if (request !== partitionRequest.current) return
+        setPartitions(null)
+        onError(err, { fallback: 'Could not load partition sizes' })
+      })
+  }
+
   async function loadData(silent = false, shouldApply: () => boolean = () => true) {
     if (loadDataPendingRef.current) return
     loadDataPendingRef.current = true
-    if (!silent) setLoading(true)
+    if (!silent) {
+      setLoading(true)
+      void loadPartitions()
+    }
     try {
       const nextStatus = await fetchMigrations()
       if (shouldApply()) {
@@ -88,6 +107,7 @@ export function usePostgreSQLAdminState() {
   })
 
   useEffect(() => {
+    void loadPartitions()
     // Initial REST load so the page is never blank if SSE fails or is slow.
     fetchMigrations()
       .then(data => setStatus(prev => prev ?? data))
@@ -152,6 +172,7 @@ export function usePostgreSQLAdminState() {
   }
 
   return {
+    partitions,
     actionLoading,
     chooseClassifierPartitionAction,
     chooseRequestPartitionAction,

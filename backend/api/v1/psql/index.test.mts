@@ -73,7 +73,7 @@ describe('POST /api/v1/psql/jobs', () => {
       .expect(422)
   })
 
-  it('admits a valid classifier range only for an authorized administrator', async () => {
+  it('refuses undersized classifier splits after authorization and allows retirement', async () => {
     const range = { fromDate: '2020-02-01', toDate: '2020-02-02', maxDefaultRows: 100 }
     const administrator = await createTestUser({ administrator: true })
     const authorizedRequest = createRequest()
@@ -82,7 +82,7 @@ describe('POST /api/v1/psql/jobs', () => {
       await authorizedRequest
         .post('/api/v1/psql/jobs')
         .send({ type, classifierRange: range })
-        .expect(200)
+        .expect(type === 'createPartitions' ? 409 : 200)
     }
 
     const regularUser = await createTestUser()
@@ -94,7 +94,7 @@ describe('POST /api/v1/psql/jobs', () => {
       .expect(403)
   })
 
-  it('accepts one request-history range and rejects overlapping range families', async () => {
+  it('refuses undersized request-history splits and rejects overlapping range families', async () => {
     const administrator = await createTestUser({ administrator: true })
     const request = createRequest()
     await request.authenticateAs(administrator)
@@ -102,7 +102,7 @@ describe('POST /api/v1/psql/jobs', () => {
     await request
       .post('/api/v1/psql/jobs')
       .send({ type: 'createPartitions', requestRange: range })
-      .expect(200)
+      .expect(409)
     await request
       .post('/api/v1/psql/jobs')
       .send({ type: 'cleanupPartitions', requestRange: range })

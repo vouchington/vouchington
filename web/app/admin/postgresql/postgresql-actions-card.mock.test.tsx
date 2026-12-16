@@ -15,6 +15,20 @@ describe('PostgreSQLActionsCard classifier ranges', () => {
     render(
       <TooltipProvider>
         <PostgreSQLActionsCard
+          partitions={{
+            tables: [
+              {
+                name: 'topic_classifier_results',
+                split_operator: 'classifier',
+                estimated_rows: 10,
+                minimum_split_rows: 10,
+                high_water_rows: 100,
+                partition_count: 0,
+                total_size_bytes: 0,
+                partitions: [],
+              },
+            ],
+          }}
           actionLoading={{}}
           onAction={vi.fn<Parameters<typeof PostgreSQLActionsCard>[0]['onAction']>()}
           setPendingAction={vi.fn<

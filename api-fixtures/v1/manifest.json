@@ -46655,6 +46655,12 @@
           "PartitionInfo": {
             "additionalProperties": false,
             "properties": {
+              "bound": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              },
               "drop_refusal": {
                 "required": true,
                 "schema": {
@@ -46720,6 +46726,24 @@
           "PartitionTable": {
             "additionalProperties": false,
             "properties": {
+              "estimated_rows": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "high_water_rows": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
+              "minimum_split_rows": {
+                "required": true,
+                "schema": {
+                  "type": "number"
+                }
+              },
               "name": {
                 "required": true,
                 "schema": {
@@ -46740,6 +46764,25 @@
                     "type": "ref"
                   },
                   "type": "array"
+                }
+              },
+              "split_operator": {
+                "required": true,
+                "schema": {
+                  "type": "union",
+                  "variants": [
+                    {
+                      "type": "literal",
+                      "value": "classifier"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "user-data-request"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "total_size_bytes": {
@@ -115102,7 +115145,7 @@
       "migratedFrom": ["backend/api/v1/psql/index.mts"],
       "path": "/api/v1/psql/partitions",
       "responseSchema": {
-        "hash": "f4bc580cfa98d1139d6d93704d281b07d9e7b2a85a1d29acbaeda138e9576912",
+        "hash": "2c86f9a03415474b6629b28319f28012d30c3a10eda03e23f36603198fde8fd7",
         "key": "web.admin.psql.partitions.default"
       },
       "route": {

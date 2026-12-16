@@ -31,7 +31,6 @@ export const DEFAULT_DATA_RETENTION_CONFIG = {
   community_purge_batch_size: 25,
   topic_import_attempt_batch_size: 25,
   max_batches_per_run: 200,
-  partition_status_probe_limit: 64,
   identity_attempt_retention_months: 84,
   deletion_proof_retention_months: 36,
   released_hold_retention_months: 36,
@@ -64,7 +63,6 @@ export const DATA_RETENTION_MAX_VALUES: DataRetentionConfig = {
   community_purge_batch_size: 250,
   topic_import_attempt_batch_size: 250,
   max_batches_per_run: 2_000,
-  partition_status_probe_limit: 256,
   identity_attempt_retention_months: 1200,
   deletion_proof_retention_months: 1200,
   released_hold_retention_months: 1200,
@@ -122,10 +120,6 @@ export function readDataRetentionField(field: keyof DataRetentionConfig): number
 
 export function getTopicImportAttemptDeletionBatchSize(): number {
   return readDataRetentionField('topic_import_attempt_batch_size')
-}
-
-export function getPartitionStatusProbeLimit(): number {
-  return readDataRetentionField('partition_status_probe_limit')
 }
 
 export function getClassifierRetentionDays(): number {

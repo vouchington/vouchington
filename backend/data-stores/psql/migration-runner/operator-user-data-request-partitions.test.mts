@@ -1,3 +1,4 @@
+import { PartitionBelowMinimumError } from '../partition-sizes.mts'
 import { describe, expect, it } from 'vitest'
 import type { QueryExecutor } from '../types.mts'
 import { parseClassifierPartitionRange } from './classifier-partition-range.mts'
@@ -14,7 +15,7 @@ const tables = ['user_data_requests', 'user_data_request_attempts'] as const
 
 type Refusal = 'unfinished' | 'recent' | 'artifacts' | 'attempts'
 
-function captureOperator() {
+function captureOperator(attemptRows = 10_000_000) {
   const statements: string[] = []
   let attached = false
   let defaults = 0
@@ -22,6 +23,14 @@ function captureOperator() {
   let wrongBounds = false
   const query = (async (statement: string) => {
     statements.push(statement)
+    if (statement.includes('listPartitionStatusRows')) {
+      return {
+        rows: tables.map(name => ({
+          name,
+          estimated_rows: name === tables[1] ? attemptRows : 10_000_000,
+        })),
+      }
+    }
     if (statement.includes('readUserDataRequestPartitionChildren')) {
       return {
         rows: tables.flatMap(table => [
@@ -73,6 +82,14 @@ function position(statements: readonly string[], marker: string): number {
 }
 
 describe('operator export-request range SQL contract', () => {
+  it('refuses the whole split before DDL when only attempts are below minimum', async () => {
+    const capture = captureOperator(9_999_999)
+    await expect(guardAndCreateUserDataRequestRange(capture.query, input)).rejects.toBeInstanceOf(
+      PartitionBelowMinimumError,
+    )
+    expect(capture.statements.at(-1)).toContain('listPartitionStatusRows')
+  })
+
   it('seals attempts before moving requests, then restores attempts and active claims', async () => {
     const capture = captureOperator()
     capture.defaultRows(2)
