@@ -11,7 +11,11 @@ import { createEvalRetentionWorker } from './workers.mts'
 describe('eval retention queue', () => {
   it('sets the shared queue limit before activating a worker', async () => {
     const worker = await createEvalRetentionWorker()
-    onTestFinished(() => closeAndUnregisterGlideMQInstance(worker))
+    onTestFinished(async () => {
+      // Interrupt the blocking read. The registry helper's second close is a no-op.
+      await worker.close(true)
+      await closeAndUnregisterGlideMQInstance(worker)
+    })
     await waitForRealGlideEvent(worker.waitUntilReady(), 'eval retention worker startup')
     const key = `${workerQueuePrefix ?? 'glide'}:{${QUEUE_NAME}}:meta`
     expect(await workerQueueCommandClient.hget(key, 'globalConcurrency')).toBe('1')
