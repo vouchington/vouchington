@@ -93,14 +93,14 @@ describe('reconcile-post batches', () => {
       'Batched subscribed author post',
       postCreatedAt,
     )
-    const pushedBatches: number[] = []
+    let pushedBatches: number[] = []
     const firstBatchStarted = Promise.withResolvers<void>()
     const releaseFirstBatch = Promise.withResolvers<void>()
 
     const resultPromise = reconcileNotificationsForPost(postId, {
       batchSize: 2,
       onCreatedNotifications: async batch => {
-        pushedBatches.push(batch.length)
+        pushedBatches = [...pushedBatches, batch.length]
         if (pushedBatches.length === 1) {
           firstBatchStarted.resolve()
           await releaseFirstBatch.promise
@@ -194,13 +194,13 @@ describe('reconcile-post batches', () => {
     expect((await listNotifications(subscriber!.id)).results).toHaveLength(0)
 
     await setPostModerationFlaggedForTest({ postId, flagged: false })
-    const pushedBatches: number[] = []
+    let pushedBatches: number[] = []
 
     await expect(
       reconcileNotificationsForPost(postId, {
         batchSize: 1,
         onCreatedNotifications: batch => {
-          pushedBatches.push(batch.length)
+          pushedBatches = [...pushedBatches, batch.length]
         },
       }),
     ).resolves.toMatchObject({ created: 0, pruned: 0 })

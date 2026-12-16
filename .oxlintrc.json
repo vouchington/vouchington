@@ -1666,6 +1666,10 @@
       }
     },
     {
+      "files": ["**/backend/services/notifications/**/*.{mts,ts,js,mjs,cjs,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["**/backend/services/memberships/**/*.{mts,ts,js,mjs,cjs,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

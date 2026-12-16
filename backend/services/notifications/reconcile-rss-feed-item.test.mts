@@ -244,12 +244,12 @@ describe('reconcile-rss-feed-item', () => {
       'Batched RSS item',
       itemCreatedAt,
     )
-    const pushedBatches: number[] = []
+    let pushedBatches: number[] = []
 
     const result = await reconcileNotificationsForRssFeedItem(itemId, {
       batchSize: 2,
       onCreatedNotifications: batch => {
-        pushedBatches.push(batch.length)
+        pushedBatches = [...pushedBatches, batch.length]
       },
     })
 
