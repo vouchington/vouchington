@@ -1,0 +1,235 @@
+- name: Next.js middleware files are renamed to proxy
+  rule: banned-renamed-files
+  scope: repository
+  options:
+    scope: web
+    bannedBasenames:
+      - name: middleware
+        message: rename middleware.{ts,mts,js} to proxy.ts (Next.js 16+)
+    extensions:
+      - .ts
+      - .mts
+      - .js
+
+- name: no webpack config files
+  rule: banned-renamed-files
+  scope: repository
+  options:
+    bannedBasenames:
+      - name: webpack.config
+        message: >-
+          webpack config files are not allowed; this project uses Turbopack for Next.js and Vite for Storybook
+    extensions:
+      - .js
+      - .cjs
+      - .mjs
+      - .ts
+      - .mts
+      - .cts
+
+- name: banned repository paths
+  rule: banned-paths
+  scope: repository
+  severity: error
+  options:
+    bannedPaths:
+      - glob: '**/*test-helpers*'
+        message: File basenames must not contain test-helpers; use a descriptive name under an allowed helper directory.
+      - glob: '*/*/**/test-helpers/**'
+        message: Test helpers must live under test-helpers/** or <top-level>/test-helpers/**.
+      - glob: '**/test-helper/**'
+        message: Test helpers must live under test-helpers/** or <top-level>/test-helpers/**.
+      - glob: '**/test-support/**'
+        message: Test helpers must live under test-helpers/** or <top-level>/test-helpers/**.
+      - glob: '**/test-utils/**'
+        message: Test helpers must live under test-helpers/** or <top-level>/test-helpers/**.
+      - glob: '**/testutils/**'
+        message: Test helpers must live under test-helpers/** or <top-level>/test-helpers/**.
+      - glob: '**/test-utilities/**'
+        message: Test helpers must live under test-helpers/** or <top-level>/test-helpers/**.
+      - glob: '**/testutilities/**'
+        message: Test helpers must live under test-helpers/** or <top-level>/test-helpers/**.
+      - glob: '**/testing-helper/**'
+        message: Test helpers must live under test-helpers/** or <top-level>/test-helpers/**.
+      - glob: '**/testing-helpers/**'
+        message: Test helpers must live under test-helpers/** or <top-level>/test-helpers/**.
+      - glob: swift-clients/**
+        message: Native Swift source belongs in vouchington/vouchington-clients
+      - glob: dotnet-clients/**
+        message: Native .NET source belongs in vouchington/vouchington-clients
+      - glob: ci/coverage-dotnet-lcov-merge.mts
+        message: Native .NET coverage tooling belongs in vouchington/vouchington-clients
+      - glob: ci/coverage-dotnet-lcov-runs.mts
+        message: Native .NET coverage tooling belongs in vouchington/vouchington-clients
+      - glob: ci/__fixtures__/stale-dotnet-app.mts
+        message: Native .NET fixtures belong in vouchington/vouchington-clients
+      - glob: ci/swift-source-offset.mts
+        message: Native Swift coverage tooling belongs in vouchington/vouchington-clients
+      - glob: ci/swift-resolved-pin-delta.mts
+        message: Native Swift dependency tooling belongs in vouchington/vouchington-clients
+      - glob: ci/swift-resolved-pin-delta.test.mts
+        message: Native Swift dependency tooling belongs in vouchington/vouchington-clients
+      - glob: dev/setup-local-macos
+        message: Host setup belongs in vouchington-machines
+      - glob: dev/setup-local-linux
+        message: Host setup belongs in vouchington-machines
+      - glob: web/pages/**
+        message: Next.js pages router files are not allowed
+      - glob: web/src/pages/**
+        message: Next.js pages router files are not allowed
+      - glob: 'web/app/**/[[]topicType[]]/**'
+        message: >-
+          [topicType] dynamic segments are banned; use explicit routes per topic type.
+      - glob: '**/*.[pP][aA][tT][cC][hH]'
+        message: >-
+          patch and diff files are not allowed; fix the underlying problem upstream or file and link a Vouchington issue labeled dependencies
+      - glob: '**/*.[dD][iI][fF][fF]'
+        message: >-
+          patch and diff files are not allowed; fix the underlying problem upstream or file and link a Vouchington issue labeled dependencies
+
+# repo-file-policy separately requires and reads the canonical default.rules file.
+- name: Codex rules have one canonical source
+  rule: banned-paths
+  scope: repository
+  include:
+    - '.codex/rules/*.rules'
+  exclude:
+    - .codex/rules/default.rules
+  options:
+    bannedPaths:
+      - glob: '.codex/rules/*.rules'
+        message: Codex rules must live in .codex/rules/default.rules.
+
+- name: tracked code files are not empty placeholders
+  rule: no-empty-or-comments-only-files
+  scope: repository
+  options:
+    extensions:
+      - .ts
+      - .mts
+      - .cts
+      - .tsx
+      - .js
+      - .jsx
+      - .mjs
+      - .cjs
+      - .sql
+      - .rs
+      - .css
+
+- name: TypeScript extension policy
+  rule: file-extension-policy
+  scope: repository
+  options:
+    allowlist:
+      - .dependency-cruiser.cjs
+      - backend/.dependency-cruiser.cjs
+      - backend/dependency-cruiser-rules/api-fixtures-typescript-reachability.cjs
+      - backend/dependency-cruiser-rules/data-stores-primary.cjs
+      - backend/dependency-cruiser-rules/data-stores-secondary.cjs
+      - backend/dependency-cruiser-rules/entity-relations-build-insert-query.cjs
+      - backend/dependency-cruiser-rules/package-boundaries.cjs
+      - backend/dependency-cruiser-rules/workspace-package-relative-import-boundaries.cjs
+      - lambdas/.dependency-cruiser.cjs
+      - web/.dependency-cruiser.cjs
+      - web/postcss.config.mjs
+      - web/public/service-worker.js
+      - web/public/service-worker-push.js
+    scopes:
+      - path: backend
+        bannedExtensions: [.js, .mjs, .cjs, .cts, .ts]
+      - path: lambdas
+        bannedExtensions: [.js, .mjs, .cjs, .cts, .ts]
+      - path: cloudflare-worker
+        bannedExtensions: [.js, .mjs, .cjs, .cts, .ts]
+      - path: playwright
+        bannedExtensions: [.js, .mjs, .cjs, .cts, .ts]
+      - path: web
+        bannedExtensions: [.js, .mjs, .cjs, .cts]
+
+- name: backend queue worker package layout
+  rule: strict-package-layout
+  scope: repository
+  options:
+    testFilePatterns:
+      - '*.test.mts'
+      - '*.spec.mts'
+      - '*.generated.test.mts'
+    testDirName: __tests__
+    packages:
+      - root: backend/queues
+        sourceExtension: .mts
+        allowedRootFiles:
+          - package.json
+          - config.mts
+          - maintenance-config.mts
+          - queue-names.mts
+          - types.mts
+          - queues.mts
+          - enqueues.mts
+        allowedSubdirs:
+          - enqueues
+          - payload
+      - root: backend/workers
+        sourceExtension: .mts
+        allowedRootFiles:
+          - package.json
+          - types.mts
+          - workers.mts
+          - processors.mts
+          - work-limits.mts
+          - test-support.mts
+        allowedSubdirs:
+          - workers
+          - processors
+
+- name: backend agent test coverage
+  rule: require-test-per-subdir
+  scope: repository
+  options:
+    roots: [backend/agents]
+    testGlob: '*.test.mts'
+    directChild: true
+
+- name: backend package required files
+  rule: require-files-in-subdirs
+  scope: repository
+  # These seven producers and processors use the shared background-cpu queue/worker.
+  # Other workers retain their own processor entrypoint. Queue producers need no
+  # singleton file; real dedicated queue modules are checked through their imports.
+  exclude:
+    - backend/queues/gemini-embeddings/**
+    - backend/queues/gemini-embeddings-batch/**
+    - backend/queues/content-analysis/**
+    - backend/queues/crawl-dispatch/**
+    - backend/queues/crawl-referral-links/**
+    - backend/queues/crawler/**
+    - backend/queues/unfurl-referral-links/**
+    - backend/workers/gemini-embeddings/**
+    - backend/workers/gemini-embeddings-batch/**
+    - backend/workers/content-analysis/**
+    - backend/workers/crawl-dispatch/**
+    - backend/workers/crawl-referral-links/**
+    - backend/workers/crawler/**
+    - backend/workers/unfurl-referral-links/**
+  options:
+    packages:
+      - root: backend/queues
+        # Shared-queue producers do not own a queue singleton module.
+        requiredFiles: [package.json, config.mts]
+        requireAnyOf:
+          - [enqueues.mts, 'enqueues/*.mts']
+      - root: backend/workers
+        requiredFiles: [package.json]
+        requireAnyOf:
+          - [workers.mts, 'workers/*.mts']
+      - root: backend/services
+        requiredFiles: [package.json, index.mts]
+      - root: backend/agents
+        requiredFiles: [package.json, index.mts]
+      - root: backend/data-stores
+        requiredFiles: [package.json, index.mts]
+      - root: backend/modules
+        requiredFiles: [package.json, index.mts]
+      - root: backend/entrypoints
+        requiredFiles: [package.json, serve.mts]

@@ -1,0 +1,260 @@
+- name: Only canonical API routes may start an SSE response
+  rule: forbidden-calls
+  scope: repository
+  # The AST-grep call-inventory rule also catches raw calls through unresolved dynamic imports.
+  message: >-
+    New SSE routes must join the reviewed route inventory before calling startSSE.
+  exclude:
+    # Direct startSSE lifecycle and cycle-budget tests, not production SSE route implementations.
+    - 'backend/api/__tests__/sse-helpers-start.test.mts'
+    # Test-only /events response exercises startSSE's listener budget and pipeline teardown.
+    - 'backend/api/__tests__/sse-listener-budget.test.mts'
+    # Admin article-sync job status on GET /api/v1/admin/article-syncs/:jobId/stream.
+    - 'backend/api/v1/admin/article-syncs.mts'
+    # Shared authenticated snapshot stream for the admin PostgreSQL and Valkey stream endpoints.
+    - 'backend/api/v1/admin/index-routes/snapshot-stream.mts'
+    # Authorized image-processing state on GET /api/v1/images/:id/state/stream.
+    - 'backend/api/v1/images/index-routes/images-by-imageid-state-stream-get.mts'
+    # Staff queue statistics on GET /api/v1/mq/stream.
+    - 'backend/api/v1/mq/index-routes/mq-stream-get.mts'
+    # Authorized batch-import progress on GET /api/v1/imports/:batchId/stream.
+    - 'backend/api/v1/my/imports/stream.mts'
+    # Authorized user data-export progress on GET /api/v1/users/:idOrSlug/data-request/stream.
+    - 'backend/api/v1/users/data-request.mts'
+  options:
+    roots:
+      - glob:
+          - 'backend/api/**/*.mts'
+    traversal: file
+    unknownCalls: ignore
+    targets:
+      - function:
+          file: backend/api/sse-helpers.mts
+          symbol: startSSE
+
+- name: Durable app-owned IDs in creation paths use UUIDv7
+  rule: forbidden-calls
+  scope: repository
+  message: >-
+    randomUUID()/v4() are reserved for temporary markers, tokens, and other opaque non-durable values; mint durable app-owned IDs as UUIDv7.
+  options:
+    roots:
+      - file: backend/services/embeddings-batch/orchestrator/create.mts
+      - file: backend/services/admin-imports/seed-csvs.mts
+      - file: backend/api/v1/posts/posts-routes/posts-create-post.mts
+      - file: backend/api/v1/communities/posts-honeypot-response.mts
+    traversal: direct
+    unknownCalls: ignore
+    targets:
+      - exact: crypto.randomUUID
+      - moduleExport:
+          module: node:crypto
+          export: randomUUID
+      - moduleExport:
+          module: crypto
+          export: randomUUID
+      - moduleExport:
+          module: uuid
+          export: v4
+
+- name: Tests use the shared database
+  rule: forbidden-calls
+  scope: repository
+  message: >-
+    Tests must use the shared dirty database and scope fixtures to their own rows; isolated database cases are forbidden.
+  options:
+    roots:
+      - vitest: true
+      - playwright: true
+    traversal: file
+    unknownCalls: ignore
+    targets:
+      - terminal: runIsolatedDatabaseCase
+
+- name: Vitest tests do not invoke real timers
+  rule: forbidden-calls
+  scope: repository
+  options:
+    roots:
+      - vitest: true
+    traversal: file
+    unknownCalls: ignore
+    targets:
+      - global: setTimeout
+      - moduleExport:
+          module: node:timers
+          export: setTimeout
+      - moduleExport:
+          module: node:timers/promises
+          export: setTimeout
+
+- name: Playwright tests do not invoke fixed sleeps
+  rule: forbidden-calls
+  scope: repository
+  options:
+    roots:
+      - playwright: true
+    traversal: file
+    unknownCalls: ignore
+    targets:
+      - global: setTimeout
+      - terminal: waitForTimeout
+      - moduleExport:
+          module: node:timers
+          export: setTimeout
+      - moduleExport:
+          module: node:timers/promises
+          export: setTimeout
+
+- name: Vitest tests do not poll or wait on timers
+  rule: forbidden-calls
+  scope: repository
+  options:
+    roots:
+      - vitest: true
+    traversal: file
+    unknownCalls: ignore
+    targets:
+      - global: setInterval
+      - global: setImmediate
+      - moduleExport:
+          module: node:timers
+          export: setInterval
+      - moduleExport:
+          module: node:timers
+          export: setImmediate
+      - moduleExport:
+          module: node:timers/promises
+          export: setInterval
+      - moduleExport:
+          module: node:timers/promises
+          export: setImmediate
+      - exact: vi.waitFor
+      - exact: vi.waitUntil
+      - exact: expect.poll
+
+- name: Test helpers and vitest setup do not invoke real timers or polls
+  rule: forbidden-calls
+  scope: repository
+  options:
+    roots:
+      - glob:
+          - 'test-helpers/**/*.mts'
+          - 'test-helpers/**/*.ts'
+          - '**/test-helpers/**/*.mts'
+          - '**/test-helpers/**/*.ts'
+          - '**/vitest.setup*.mts'
+          - '**/vitest.setup*.ts'
+    traversal: file
+    unknownCalls: ignore
+    targets:
+      - global: setTimeout
+      - global: setInterval
+      - global: setImmediate
+      - moduleExport:
+          module: node:timers
+          export: setTimeout
+      - moduleExport:
+          module: node:timers
+          export: setInterval
+      - moduleExport:
+          module: node:timers
+          export: setImmediate
+      - moduleExport:
+          module: node:timers/promises
+          export: setTimeout
+      - moduleExport:
+          module: node:timers/promises
+          export: setInterval
+      - moduleExport:
+          module: node:timers/promises
+          export: setImmediate
+      - exact: vi.waitFor
+      - exact: vi.waitUntil
+      - exact: expect.poll
+
+- name: Playwright tests do not poll on timers
+  rule: forbidden-calls
+  scope: repository
+  options:
+    roots:
+      - playwright: true
+    traversal: file
+    unknownCalls: ignore
+    targets:
+      - global: setInterval
+      - global: setImmediate
+      - moduleExport:
+          module: node:timers
+          export: setInterval
+      - moduleExport:
+          module: node:timers
+          export: setImmediate
+      - moduleExport:
+          module: node:timers/promises
+          export: setInterval
+      - moduleExport:
+          module: node:timers/promises
+          export: setImmediate
+
+- name: Vitest tests do not assert benchmarks
+  rule: forbidden-calls
+  scope: repository
+  options:
+    roots:
+      - vitest: true
+    traversal: file
+    unknownCalls: ignore
+    targets:
+      - exact: performance.now
+      - exact: process.memoryUsage
+- name: Vitest tests do not run live no-mistakes analysis
+  rule: forbidden-calls
+  scope: repository
+  options:
+    roots:
+      - vitest: true
+    traversal: transitive
+    unknownCalls: ignore
+    targets:
+      - moduleExport: { module: no-mistakes, export: analyzeProject }
+      - moduleExport: { module: no-mistakes, export: analyzeTypeScriptModules }
+      - moduleExport: { module: no-mistakes, export: check }
+      - moduleExport: { module: no-mistakes, export: ciTopology }
+      - moduleExport: { module: no-mistakes, export: ciTopologyImpact }
+      - moduleExport: { module: no-mistakes, export: dependencies }
+      - moduleExport: { module: no-mistakes, export: importUsages }
+      - moduleExport: { module: no-mistakes, export: resolveCheck }
+      - moduleExport: { module: no-mistakes, export: resolveConfig }
+      - moduleExport: { module: no-mistakes, export: symbols }
+      - moduleExport: { module: no-mistakes, export: testsPlan }
+      - moduleExport: { module: no-mistakes, export: validateMermaidMarkdown }
+- name: Vitest tests do not load the live workflow topology
+  rule: forbidden-calls
+  scope: repository
+  options:
+    roots:
+      - vitest: true
+    traversal: file
+    unknownCalls: ignore
+    targets:
+      - function: { file: ci/repo-topology.mts, symbol: loadRepoTopology }
+- name: integration tests do not call mock helpers
+  rule: forbidden-calls
+  scope: repository
+  include:
+    - integration-tests/**/*.mts
+  options:
+    roots:
+      - vitest: true
+    traversal: file
+    unknownCalls: ignore
+    targets:
+      - exact: vi.mock
+      - exact: vi.doMock
+      - exact: vi.importMock
+      - exact: vi.fn
+      - exact: vi.spyOn
+      - exact: vi.stubGlobal
+      - exact: jest.mock
+      - exact: jest.doMock

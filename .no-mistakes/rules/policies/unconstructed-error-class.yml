@@ -1,0 +1,7 @@
+- name: exported error classes are constructed in production
+  rule: unconstructed-error-class
+  scope: repository
+  options:
+    testFiles:
+      - 'test-helpers/**'
+      - '**/test-helpers/**'

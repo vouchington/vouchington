@@ -1,0 +1,27 @@
+- name: web/components/ui story coverage
+  rule: required-companion-imports
+  scope: repository
+  options:
+    sourceDirs:
+      - web/components/ui
+    directChildOnly: true
+    sourceExtensions:
+      - .tsx
+    excludeBasenames:
+      # Colocated availability-state Vitest suite; sourceDirs sees it, but __tests__ companions do not.
+      - availability-indicator.test.tsx
+      # Colocated breadcrumb/Next Link mock suite, not a UI component requiring a story.
+      - breadcrumb.mock.test.tsx
+      # Colocated Embla keyboard/mock suite, outside the __tests__ companion globs.
+      - carousel.mock.test.tsx
+      # Colocated checkbox interaction suite, not a story-bearing source component.
+      - checkbox-card.test.tsx
+      # Colocated error-boundary recovery suite, outside the __tests__ companion globs.
+      - error-boundary.test.tsx
+    companionGlobs:
+      - web/storybook/**/*.stories.ts
+      - web/storybook/**/*.stories.tsx
+      - web/**/__tests__/**/*.test.ts
+      - web/**/__tests__/**/*.test.tsx
+    specifierTemplate: '@/{sourcePath}'
+    stripSourcePrefix: web

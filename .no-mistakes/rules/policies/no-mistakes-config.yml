@@ -1,0 +1,3 @@
+- name: no-mistakes globs match tracked files
+  rule: no-mistakes-config
+  scope: repository

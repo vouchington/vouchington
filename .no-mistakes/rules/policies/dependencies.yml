@@ -1,0 +1,282 @@
+- name: repository package-manager lockfiles
+  rule: lockfile-allowlist
+  scope: repository
+  options:
+    allowed:
+      - integration-tests/*/pnpm-lock.yaml
+    bannedBasenames:
+      - package-lock.json
+      - npm-shrinkwrap.json
+      - yarn.lock
+      - bun.lock
+      - bun.lockb
+
+- name: pnpm overrides ban
+  rule: pnpm-overrides-ban
+  scope: repository
+
+- name: first-party package release-age exemptions stay synchronized
+  rule: pnpm-release-age-policy
+  scope: repository
+  options:
+    permanentPackages:
+      - name: '@vouchington/api-client'
+        reason: First-party browser and server API client primitives published by the repo author.
+      - name: '@vouchington/dynamic-config'
+        reason: First-party dynamic-config primitives published by the repo author.
+      - name: '@jongleberry/api-server'
+        reason: First-party API server utility published by the repo author.
+      - name: '@jongleberry/vurst-ai'
+        reason: First-party AI utility published by the repo author.
+      - name: '@jongleberry/vurst-ai-darwin-arm64'
+        reason: First-party macOS ARM64 AI native package published by the repo author.
+      - name: '@jongleberry/vurst-ai-darwin-x64'
+        reason: First-party macOS x64 AI native package published by the repo author.
+      - name: '@jongleberry/vurst-ai-linux-arm64-gnu'
+        reason: First-party Linux ARM64 AI native package published by the repo author.
+      - name: '@jongleberry/vurst-ai-linux-x64-gnu'
+        reason: First-party Linux x64 AI native package published by the repo author.
+      - name: '@jongleberry/vurst-html'
+        reason: First-party HTML utility published by the repo author.
+      - name: '@jongleberry/vurst-html-darwin-arm64'
+        reason: First-party macOS ARM64 HTML native package published by the repo author.
+      - name: '@jongleberry/vurst-html-darwin-x64'
+        reason: First-party macOS x64 HTML native package published by the repo author.
+      - name: '@jongleberry/vurst-html-linux-arm64-gnu'
+        reason: First-party Linux ARM64 HTML native package published by the repo author.
+      - name: '@jongleberry/vurst-html-linux-x64-gnu'
+        reason: First-party Linux x64 HTML native package published by the repo author.
+      - name: '@jongleberry/vurst-markdown'
+        reason: First-party Markdown utility published by the repo author.
+      - name: '@jongleberry/vurst-markdown-darwin-arm64'
+        reason: First-party macOS ARM64 Markdown native package published by the repo author.
+      - name: '@jongleberry/vurst-markdown-darwin-x64'
+        reason: First-party macOS x64 Markdown native package published by the repo author.
+      - name: '@jongleberry/vurst-markdown-linux-arm64-gnu'
+        reason: First-party Linux ARM64 Markdown native package published by the repo author.
+      - name: '@jongleberry/vurst-markdown-linux-x64-gnu'
+        reason: First-party Linux x64 Markdown native package published by the repo author.
+      - name: '@jongleberry/vurst-prompt'
+        reason: First-party prompt utility published by the repo author.
+      - name: '@jongleberry/vurst-runtime'
+        reason: First-party runtime utility published by the repo author.
+      - name: '@vouchington/ai'
+        reason: First-party provider-neutral model-call primitives published by the repo author.
+      - name: '@vouchington/auth'
+        reason: First-party injected authentication protocol engines published by the repo author.
+      - name: '@vouchington/aws'
+        reason: First-party AWS command builders and request-handler configuration published by the repo author.
+      - name: '@vouchington/browser-crawl'
+        reason: First-party policy-injected browser crawl and page measurement primitives published by the repo author.
+      - name: '@vouchington/csv'
+        reason: First-party CSV parsing and safe serialization primitives published by the repo author.
+      - name: '@vouchington/crawler-html'
+        reason: First-party HTML decoding and extraction primitives published by the repo author.
+      - name: '@vouchington/embeds'
+        reason: First-party policy-injected HTML unfurl and oEmbed primitives published by the repo author.
+      - name: '@vouchington/email'
+        reason: First-party email rendering and catalog primitives published by the repo author.
+      - name: '@vouchington/domain-verification'
+        reason: First-party DNS and well-known domain-verification primitives published by the repo author.
+      - name: '@vouchington/edge'
+        reason: First-party policy-injected edge runtime primitives published by the repo author.
+      - name: '@vouchington/explain-plan'
+        reason: First-party injected-client PostgreSQL EXPLAIN capture and plan analysis published by the repo author.
+      - name: '@vouchington/frontmatter'
+        reason: First-party deterministic YAML frontmatter serializer published by the repo author.
+      - name: '@vouchington/html-sanitizer'
+        reason: First-party allowlist HTML fragment sanitizer published by the repo author.
+      - name: '@vouchington/html-utils'
+        reason: First-party HTML entity and text-safe escaping primitives published by the repo author.
+      - name: '@vouchington/http-transport'
+        reason: First-party policy-injected HTTP transport contracts published by the repo author.
+      - name: '@vouchington/image-resize'
+        reason: First-party image transformation and negotiation utilities published by the repo author.
+      - name: '@vouchington/localization'
+        reason: First-party localization catalog contracts, locale fallback, and selector validation published by the repo author.
+      - name: '@vouchington/localization-compiler'
+        reason: First-party localization JSON-to-SQLite compiler and Node resolver published by the repo author.
+      - name: '@vouchington/mcp-server'
+        reason: First-party MCP server building blocks published by the repo author.
+      - name: '@vouchington/media'
+        reason: First-party media validation, streaming, and S3 utilities published by the repo author.
+      - name: '@vouchington/memberships'
+        reason: First-party membership catalog, SKU grouping, and status utilities published by the repo author.
+      - name: '@vouchington/oauth-client'
+        reason: First-party OAuth client primitives (AT Protocol) published by the repo author.
+      - name: '@vouchington/oauth-server'
+        reason: First-party OAuth authorization-server primitives published by the repo author.
+      - name: '@vouchington/pagination'
+        reason: First-party pagination primitives published by the repo author.
+      - name: '@vouchington/phone-validation'
+        reason: First-party phone validation primitives published by the repo author.
+      - name: '@vouchington/postgres'
+        reason: First-party PostgreSQL runtime published by the repo author.
+      - name: '@vouchington/queue-errors'
+        reason: First-party GlideMQ retry-classification runtime published by the repo author.
+      - name: '@vouchington/rate-limit'
+        reason: First-party policy-injected route and edge rate-limit runtime published by the repo author.
+      - name: '@vouchington/request-contract-validation'
+        reason: First-party request-contract carrier compiler published by the repo author.
+      - name: '@vouchington/rss-crawler'
+        reason: First-party transport-injected RSS crawler published by the repo author.
+      - name: '@vouchington/rss-parser'
+        reason: First-party RSS, Atom, RDF, and JSON Feed parser published by the repo author.
+      - name: '@vouchington/robots'
+        reason: First-party robots.txt parsing and evaluation primitives published by the repo author.
+      - name: '@vouchington/script-loader'
+        reason: First-party React script-loading and Turnstile hooks published by the repo author.
+      - name: '@vouchington/sentry'
+        reason: First-party Sentry init, scrubbing and coded-error primitives published by the repo author.
+      - name: '@vouchington/server-utils'
+        reason: First-party Node and Bun server primitives (API errors, HTTP signatures, URL signing, token secrets) published by the repo author.
+      - name: '@vouchington/session-jwt'
+        reason: First-party portable JWT primitive library published by the repo author.
+      - name: '@vouchington/stripe'
+        reason: First-party Stripe primitives published by the repo author.
+      - name: '@vouchington/utils'
+        reason: First-party generic utility primitives published by the repo author.
+      - name: '@vouchington/uuid-v7'
+        reason: First-party UUIDv7 generation, validation, bounds, and conversion primitives published by the repo author.
+      - name: '@vouchington/worker-runtime'
+        reason: First-party generic worker runtime (queue selection, GlideMQ factory and enqueue helpers, SQS consumers, lifecycle, schedule manifests) published by the repo author.
+      - name: coverage-check
+        reason: First-party transitive dependency of vouchington-tooling.
+      - name: eslint-plugin-no-mistakes
+        reason: First-party ESLint plugin published by the repo author.
+      - name: eslint-plugin-vouchington
+        reason: First-party Vouchington house-style ESLint plugin published by the repo author.
+      - name: gh-pr-attach-screenshots
+        reason: First-party GitHub PR helper published by the repo author.
+      - name: lingua-rs
+        reason: First-party N-API language-detection addon whose hotfixes must bypass the release gate.
+      - name: no-mistakes
+        reason: First-party structural analysis tool used by CI static analysis.
+      - name: no-mistakes-darwin-arm64
+        reason: First-party no-mistakes native package for macOS ARM64.
+      - name: no-mistakes-linux-arm64-gnu
+        reason: First-party no-mistakes native package for Linux ARM64 with glibc.
+      - name: no-mistakes-linux-x64-gnu
+        reason: First-party no-mistakes native package for Linux x64 with glibc.
+      - name: no-mistakes-win32-x64-msvc
+        reason: First-party no-mistakes native package for Windows x64 with MSVC.
+      - name: ssrf-guard
+        reason: First-party SSRF protection utility published by the repo author.
+      - name: valkyries
+        reason: First-party utility published by the repo author.
+      - name: vouchington-tooling
+        reason: First-party CLI and extractable tooling libraries published by the repo author.
+    scopedPrefixes:
+      - '@jongleberry/'
+      - '@jonathanong/'
+      - '@vouchington/'
+    workspaceYaml: pnpm-workspace.yaml
+    dependabotPath: .github/dependabot.yml
+    lockfilePath: pnpm-lock.yaml
+
+- name: workspace package dependency graph has no cycles
+  rule: workspace-package-cycles
+  scope: repository
+
+- name: lightweight entrypoints must not reach worker-cpu-only modules
+  rule: forbidden-dependencies
+  scope: repository
+  options:
+    roots:
+      - backend/entrypoints/api/serve.mts
+      - backend/entrypoints/worker-io/serve.mts
+    forbiddenModules:
+      - sharp
+      - sharp/**
+      - '@jongleberry/vurst-ai'
+      - '@jongleberry/vurst-ai/**'
+
+- name: api entrypoint must not reach worker-only npm modules
+  rule: forbidden-dependencies
+  scope: repository
+  options:
+    roots:
+      - backend/entrypoints/api/serve.mts
+    forbiddenModules:
+      - web-push
+      - web-push/**
+      - pg-copy-streams
+      - pg-copy-streams/**
+
+- name: EXPLAIN domains run independently
+  rule: forbidden-dependencies
+  scope: repository
+  include:
+    - backend/scripts/explain-analyze/run-ordered-scenarios-*.mts
+  options:
+    roots:
+      - backend/scripts/explain-analyze
+    forbiddenFiles:
+      - backend/scripts/explain-analyze/run-ordered-scenarios-*.mts
+    relationships: [import]
+
+- name: api workspace closure excludes worker-only packages
+  rule: forbidden-workspace-closure
+  scope: repository
+  options:
+    packages:
+      - '@entrypoints/api'
+    forbidden:
+      - sharp
+      - '@jongleberry/vurst-ai'
+      - web-push
+      - '@entrypoints/worker-cpu'
+    dependencyTypes:
+      - dependencies
+      - optionalDependencies
+    lockfile: pnpm-lock.yaml
+
+- name: worker-io workspace closure excludes worker-cpu-only packages
+  rule: forbidden-workspace-closure
+  scope: repository
+  options:
+    packages:
+      - '@entrypoints/worker-io'
+    forbidden:
+      - sharp
+      - '@jongleberry/vurst-ai'
+      - '@entrypoints/worker-cpu'
+    dependencyTypes:
+      - dependencies
+      - optionalDependencies
+    lockfile: pnpm-lock.yaml
+
+- name: Production dependency declarations
+  rule: production-dependency-declarations
+  scope: repository
+  options:
+    workspaceRoots: [backend, ts-shared]
+    allowedFields: [dependencies, optionalDependencies, peerDependencies]
+    testFilePatterns:
+      - '**/__tests__/**'
+      - '**/*.test.*'
+      - '**/*.d.*ts' # declaration files: no runtime imports, so excluded from the check
+      - '**/test-helpers/**'
+      - '**/*test-helpers.mts'
+
+- name: lychee version pin matches mise
+  rule: version-pin-consistency
+  scope: repository
+  options:
+    sourceFile: .mise.toml
+    sourceKey: tools.aqua:lycheeverse/lychee
+    anchors:
+      - file: .github/workflows/lint-links.yml
+        pattern: 'lychee-version:\s*.?(\d+\.\d+\.\d+)'
+        label: lychee
+
+- name: gitleaks version pin matches mise
+  rule: version-pin-consistency
+  scope: repository
+  options:
+    sourceFile: .mise.toml
+    sourceKey: tools.aqua:gitleaks/gitleaks
+    anchors:
+      - file: .github/workflows/gitleaks.yml
+        pattern: 'version:\s*(\d+\.\d+\.\d+)'
+        label: gitleaks

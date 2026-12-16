@@ -1,0 +1,35 @@
+- name: web Playwright selector coverage
+  rule: playwright-coverage
+  projects:
+    - web
+
+- name: web unique Playwright test IDs
+  rule: playwright-unique-test-ids
+  projects:
+    - web
+
+- name: web unique HTML IDs
+  rule: playwright-unique-html-ids
+  projects:
+    - web
+
+# Flags getByRole/getByLabel/getByText only when the app source has the same
+# static copy next to a data-pw. i18n `t(...)` copy is invisible, so those
+# locators stay silent without suppressions (#9503).
+- name: web Playwright prefer test-id locators
+  rule: playwright-prefer-test-id-locators
+  projects:
+    - web
+  tests:
+    playwright:
+      - chromium
+
+# Serial mode couples a spec's tests to their order.
+# Source: playwright-authoring, "Keep each scenario independent of test order and of earlier state".
+- name: Playwright specs do not run serial
+  rule: playwright-no-serial
+  scope: repository
+  options:
+    fixtures:
+      - { module: playwright/helpers/test.mts, export: test }
+    allowlist: []

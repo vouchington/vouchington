@@ -1,0 +1,122 @@
+- name: updated_at columns require their maintenance trigger
+  rule: postgres-column-requires-trigger
+  scope: repository
+  severity: error
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    requirements:
+      - column: updated_at
+        function: fn_update_updated_at
+        timing: before
+        events: [update]
+        forEachRow: true
+        allowColumnList: false
+    allow:
+      - object: table:posts
+        reason: 'posts.updated_at records content edits; its trigger intentionally fires only for content-column updates.'
+
+- name: updated_at clock triggers preserve their required structure
+  rule: postgres-column-requires-trigger
+  scope: repository
+  severity: error
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    requirements:
+      - column: updated_at
+        function: fn_update_updated_at
+        timing: before
+        events: [update]
+        forEachRow: true
+        allowColumnList: true
+
+- name: reject text primary and foreign keys
+  rule: postgres-key-column-types
+  scope: repository
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    allowedTypes:
+      [uuid, bigint, boolean, bytea, integer, 'numeric(5,4)', smallint, 'timestamp with time zone']
+    allowEnumTypes: true
+    allow:
+      - object: 'constraint:migrations.migrations_pkey'
+        reason: 'owned by the migration runner'
+
+- name: reject text finite sets
+  rule: postgres-finite-text-columns
+  scope: repository
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    columnTypes: [text, 'character varying']
+    namePatterns: ['(^|_)(status|state|kind|type|source|category|mode|channel)$']
+    allow:
+      - object: 'column:activitypub_inbox_activities.activity_type'
+        reason: 'ActivityPub sender-defined activity type; see decision 8.'
+      - object: 'column:oauth_authorization_requests.client_state'
+        reason: 'OAuth client opaque state is replayed exactly; see decision 8.'
+      - object: 'column:session_referral_attributions.utm_source'
+        reason: 'UTM source is user-controlled analytics input; see decision 8.'
+      - object: 'column:media_types.mime_type'
+        reason: 'MIME values are provider-defined lookup keys; see decision 8.'
+      - object: 'column:stripe_event_types.stripe_event_type'
+        reason: 'Stripe event types are provider-defined open lookup values; #2513 stores their relational identity as UUID.'
+      - object: 'column:copyright_trusted_flaggers.awarding_member_state'
+        reason: 'Two-letter ISO member-state code is an external open standard, not a platform finite enum.'
+- name: reject relational arrays
+  rule: postgres-array-columns
+  scope: repository
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    neverAllowElementTypes: [uuid]
+    allowEnumElements: true
+    allow:
+      - object: 'column:eval_cases.expected_labels'
+        reason: 'Frozen expected model labels are literal answers, independent of any live entity.'
+      - object: 'column:eval_run_arms.provider_batch_ids'
+        reason: 'External provider batch receipts are opaque protocol strings, with no local owner.'
+      - object: 'column:hostname_crawler_configurations.content_selectors'
+        reason: 'Decision 12 allowed protocol, search, or numeric array: CSS selectors that narrow HTML parsing to specific content areas.'
+      - object: 'column:hostname_crawler_configurations.css_selectors_to_remove'
+        reason: 'Decision 12 allowed protocol, search, or numeric array: CSS selectors of elements to strip before parsing HTML content.'
+      - object: 'column:hostname_crawler_configurations.link_hrefs_to_remove'
+        reason: 'Decision 12 allowed protocol, search, or numeric array: Link href values to strip (exact match) before parsing.'
+      - object: 'column:hostname_crawler_configurations.link_text_content_to_remove'
+        reason: 'Decision 12 allowed protocol, search, or numeric array: Link text values to strip (exact match) before parsing.'
+      - object: 'column:oauth_clients.redirect_uris'
+        reason: 'Decision 12 allowed protocol, search, or numeric array: Exact validated redirect URIs registered for the client.'
+      - object: 'column:post_topic_recommendations.aliases'
+        reason: 'Decision 12 allowed protocol, search, or numeric array: Alternative names or aliases for the proposed topic.'
+      - object: 'column:referral_program_link_validation_rules.example_urls'
+        reason: 'Decision 12 allowed protocol, search, or numeric array: Example URLs for testing the pattern rules.'
+      - object: 'column:rss_feeds.unreliable_status_codes'
+        reason: 'Decision 12 allowed protocol, search, or numeric array: RSS feed fetch HTTP status codes that should retry instead of soft-deleting this feed. NULL = inherit from hostname. Empty array = no unreliable statuses, overriding hostname defaults.'
+      - object: 'column:topics.aliases'
+        reason: 'Decision 12 allowed protocol, search, or numeric array: Alternative names for search purposes. Projected by fn_project_topic_aliases from linked topic_aliases.'
+      - object: 'column:url_hostnames.unreliable_status_codes'
+        reason: 'Decision 12 allowed protocol, search, or numeric array: RSS feed fetch HTTP status codes that should retry instead of soft-deleting feeds for this hostname. NULL = no hostname override. Example: ARRAY[404] for unreliable YouTube feeds.'
+      - object: 'column:url_hostnames.web_risk_threat_types'
+        reason: 'Decision 12 allowed protocol, search, or numeric array: Google Web Risk threat types returned for the checked URL.'
+      - object: 'column:user_passkeys.transports'
+        reason: 'Decision 12 allowed protocol, search, or numeric array: Supported transport methods (usb, ble, nfc, internal, etc.).'
+      - object: 'column:users.moderation_email_days_of_week'
+        reason: 'Decision 12 allowed protocol, search, or numeric array: Days of week for selected-day moderation email cadence, 1=Monday and 7=Sunday.'
+
+- name: JSON documents do not hide relation ids
+  rule: postgres-json-relation-ids
+  scope: repository
+  severity: error
+  options:
+    importSpecifier: '@data-stores/psql'
+    executorFactoryNames:
+      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    idKeyPattern: '(^id$|Id$|_id$)'
+    include:
+      - backend/**/*.{ts,mts,js}
+    exclude:
+      - '**/*.test.*'
+      - '**/__tests__/**'
+      - '**/test-helpers/**'
+    sqlInclude:
+      - backend/data-stores/psql/migrations/**/*.sql
+      - backend/data-stores/psql/config-driven/**/*.sql

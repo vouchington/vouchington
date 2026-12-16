@@ -1,0 +1,6 @@
+- name: web unique exports
+  rule: unique-exports
+  projects:
+    - web-app
+    - web-components
+    - web-lib

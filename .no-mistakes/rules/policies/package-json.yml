@@ -1,0 +1,80 @@
+- name: package dependencies resolve from registries
+  rule: package-json-registry-only
+  scope: repository
+  options:
+    lockfile: pnpm-lock.yaml
+
+- name: tracked package.json files are workspace members
+  rule: package-json-workspace-coverage
+  scope: repository
+  options:
+    requireNamedPackage: true
+    packageRoots:
+      - .agents
+      - .claude
+      - .codex
+      - .cursor
+      - .github
+      - .husky
+      - .no-mistakes
+      - api-contracts
+      - api-fixtures
+      - articles
+      - ast-grep-rules
+      - backend
+      - ci
+      - cloudflare-worker
+      - dev
+      - docs
+      - email-templates
+      - integration-tests
+      - lambdas
+      - localization
+      - monitors
+      - playwright
+      - seed
+      - scripts
+      - static-code-analysis
+      - test-helpers
+      - ts-shared
+      - web
+
+- name: package manifests use the repository field shape
+  rule: package-json-required-fields
+  scope: repository
+  options:
+    requireScopedName: true
+    unscopedNameExceptions: [voucha, web]
+
+- name: scoped package manifests are private unlicensed modules
+  rule: package-json-required-fields
+  scope: repository
+  exclude:
+    - package.json
+    - web/package.json
+  options:
+    private: true
+    type: module
+    license: UNLICENSED
+
+- name: package entrypoints are declared when index.mts exists
+  rule: package-json-required-fields
+  scope: repository
+  exclude:
+    - package.json
+    - backend/scripts/package.json
+    - web/package.json
+  options:
+    mainWhenFileExists: index.mts
+
+- name: nested workspaces exactly cover ts-shared dependencies
+  rule: package-json-nested-workspace-coverage
+  scope: repository
+  options:
+    roots:
+      - backend
+      - web
+      - cloudflare-worker
+      - lambdas/*
+    dependencyNamePrefixes:
+      - '@ts-shared/'

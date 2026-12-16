@@ -1,0 +1,310 @@
+- name: PostgreSQL object names follow the relational naming contract
+  rule: postgres-object-naming
+  scope: repository
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    patterns:
+      index: '^idx_{table}__[a-z0-9_]+$'
+      uniqueIndex: '^(idx|uq)_{table}__[a-z0-9_]+$'
+      trigger: '^trigger_[a-z0-9_]+$'
+      function: '^fn_[a-z0-9_]+$'
+      triggerFunction: '^fn_(reject|update|project|create|lock|register|ensure)_[a-z0-9_]+$'
+      view: '^view_[a-z0-9_]+$'
+      materializedView: '^mv_[a-z0-9_]+$'
+      table: '^[a-z][a-z0-9_]*$'
+      column: '^[a-z][a-z0-9_]*$'
+      enum: '^[a-z][a-z0-9_]*$'
+    checkConstraintBackedIndexes: false
+    tableMinWords: 2
+    abbreviations: { enabled: true, minLetters: 3 }
+    plural:
+      enabled: true
+      objects: [table, enum]
+      uncountable: [data, metadata, feedback, media, evidence, information, series]
+      # Preserve provider acronyms.
+      nonPluralTokens: [rewards, status, analysis, sms, news, bonus, alias, census, ses, itunes]
+      ignorePatterns: ['^(retained_)?relation__']
+    deniedTokens:
+      - { token: ap, replacement: activitypub }
+      - { token: og, replacement: open_graph }
+      - { token: mod, replacement: moderator }
+      - { token: mipr, replacement: membership_ineligible_purchase_reversal }
+      - { token: op, replacement: operation }
+      - { token: ack, replacement: acknowledgment }
+      - { token: pct, replacement: percent }
+      - { token: ms, replacement: milliseconds }
+      - { token: hn, replacement: hacker_news }
+      - { token: lang, replacement: language }
+      - { token: config, replacement: configuration }
+      - { token: cfg, replacement: configuration }
+      - { token: rel, replacement: relation }
+      - { token: uid, replacement: user_id }
+      - { token: pos, replacement: positive }
+      - { token: pub, replacement: published }
+      - { token: conv, replacement: conversation }
+      - { token: msg, replacement: message }
+      - { token: uniq, replacement: unique }
+      - { token: fk, replacement: foreign_key }
+      - { token: ses, replacement: amazon_ses }
+    spelling: { acknowledgement: acknowledgment, blacklist: blocklist, whitelist: allowlist }
+    doubleUnderscore:
+      allowPattern: '^(retained_relation__[a-z0-9]+(_[a-z0-9]+)*__[a-z0-9]+(_[a-z0-9]+)*__[a-z0-9]+(_[a-z0-9]+)*|relation__[a-z0-9]+(_[a-z0-9]+)*__[a-z0-9]+(_[a-z0-9]+)*__[a-z0-9]+(_[a-z0-9]+)*(__votes)?)$'
+    allow:
+      - { object: table:agents, reason: 'Core one-word entity.' }
+      - { object: table:classifiers, reason: 'Core one-word entity.' }
+      - { object: table:communities, reason: 'Core one-word entity.' }
+      - { object: table:conversations, reason: 'Core one-word entity.' }
+      - { object: table:countries, reason: 'Core one-word entity.' }
+      - { object: table:crawls, reason: 'Core one-word entity.' }
+      - { object: table:currencies, reason: 'Core one-word entity.' }
+      - {
+          object: table:experiences,
+          reason: 'Core one-word entity named in the approved experience storage contract.',
+        }
+      - { object: table:households, reason: 'Core one-word entity.' }
+      - { object: table:images, reason: 'Core one-word entity.' }
+      - { object: table:individuals, reason: 'Core one-word entity.' }
+      - { object: table:memberships, reason: 'Core one-word entity.' }
+      - { object: table:notifications, reason: 'Core one-word entity.' }
+      - { object: table:posts, reason: 'Core one-word entity.' }
+      - { object: table:stories, reason: 'Core one-word entity.' }
+      - { object: table:topics, reason: 'Core one-word entity.' }
+      - { object: table:urls, reason: 'Core one-word entity.' }
+      - { object: table:users, reason: 'Core one-word entity.' }
+      - { object: table:migrations, reason: 'Migration ledger.' }
+      - {
+          object: table:copyright_notice_submission_guidance,
+          reason: 'Singular guidance is one submission document.',
+        }
+      - {
+          object: column:url_hostnames.should_follow_link_rel,
+          reason: 'rel is the HTML attribute name.',
+        }
+
+- name: PostgreSQL identifiers fit PostgreSQL limits
+  rule: postgres-identifier-length
+  scope: repository
+  options:
+    sqlInclude:
+      - backend/data-stores/psql/migrations/**/*.sql
+      - backend/data-stores/psql/views/**/*.sql
+      - backend/data-stores/psql/config-driven/**/*.sql
+    maxBytes: 63
+
+- name: enforce PostgreSQL column names and foreign-key semantics
+  rule: postgres-column-naming
+  scope: repository
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    typeRules:
+      - {
+          types: ['timestamp with time zone', 'timestamp without time zone'],
+          namePattern: '_at$',
+          hint: 'end timestamp columns in _at',
+        }
+      - {
+          types: [date],
+          namePattern: '(^day|_on)$',
+          hint: 'name date columns day or end them in _on',
+        }
+      - {
+          types: [boolean],
+          namePattern: '(^|_)(is|has|can|should)_',
+          hint: 'name boolean columns as predicates',
+        }
+    nameTypeRules:
+      - {
+          namePattern: '_at$',
+          types: ['timestamp with time zone'],
+          hint: 'a column ending in _at holds a timestamp with time zone',
+        }
+      - {
+          namePattern: '^cursor_.*_id$',
+          types: [uuid],
+          hint: 'a keyset cursor holds the swept table uuid primary key',
+        }
+    ignoreTablePatterns:
+      [
+        '^(retained_)?relation__[a-z0-9]+(_[a-z0-9]+)*__[a-z0-9]+(_[a-z0-9]+)*__[a-z0-9]+(_[a-z0-9]+)*$',
+      ]
+    forbiddenColumnNames:
+      [
+        {
+          pattern: '(^|_)table(_name)?$',
+          hint: 'a column must not name a table; use one table per target, or an enum',
+        },
+      ]
+    foreignKeys:
+      targetSuffixes: [{ tables: [users, retained_user_identities], suffixes: [_user_id, _by_id] }]
+      targetNames:
+        - { tablePattern: '^retained_(.+)_identities$', name: '$1' }
+        - { tablePattern: '^oauth_grant_retention_anchors$', name: grant }
+        - { tablePattern: '^experience_series$', name: experience_series }
+      reservedSuffixes:
+        - { suffix: _user_id, types: [uuid], tables: [users, retained_user_identities] }
+        - { suffix: _by_id, types: [uuid], tables: [users, retained_user_identities] }
+        - {
+            suffix: _url,
+            types: [text, 'character varying'],
+            tables: [urls],
+            hint: 'store the URL in urls and reference it',
+          }
+        - {
+            suffix: _uri,
+            types: [text, 'character varying'],
+            tables: [urls],
+            hint: 'store the URL in urls and reference it',
+          }
+        - {
+            suffix: _link,
+            types: [text, 'character varying'],
+            tables: [urls],
+            hint: 'store the URL in urls and reference it',
+          }
+        - {
+            suffix: _endpoint,
+            types: [text, 'character varying'],
+            tables: [urls],
+            hint: 'store the URL in urls and reference it',
+          }
+      targetMatch: last-word
+      allowReferencedColumnName: true
+      followCompositeForeignKeys: true
+      singular: { people: person, aliases: alias, statuses: status, media: media, data: data }
+      requireForeignKey:
+        types: [uuid]
+        namePattern: '_id$'
+        exempt:
+          - {
+              namePattern: '^cursor_',
+              reason: 'Keyset cursor positions may name rows that are already deleted',
+            }
+          - {
+              namePattern: '^sweep_upper_bound_',
+              reason: 'Sweep upper bounds fix the end of a keyset sweep and may outlive the row',
+            }
+          - {
+              namePattern: '(^|_)(device|session)_id$',
+              reason: 'Device and session ids are issued in signed tokens, not stored in a table',
+            }
+    allow:
+      - object: column:eval_runs.job_id
+        reason: 'The submission ID outlives the consumed job and never authorizes access.'
+      - object: column:eval_jobs.byo_key_id
+        reason: 'Admission snapshot survives key replacement and revocation. Provider calls independently verify the active key and owner.'
+      - object: column:eval_runs.byo_key_id
+        reason: 'Historical billing attribution survives key deletion and never authorizes provider access.'
+      - object: column:vote_ballot_cleanup_cursors.sweep_cutoff_id
+        reason: 'Frozen exclusive UUIDv7 sweep end may outlive a ballot; it is a range checkpoint.'
+      - object: column:history_retention_cursors.sweep_cutoff_id
+        reason: 'Frozen UUIDv7 sweep end may outlive a deleted history row; it is an operational checkpoint, not a relationship.'
+      - object: column:membership_entitlement_effects.membership_change_id
+        reason: 'The originating change ID deduplicates the effect after audit expiry. Delivery uses the live user.'
+      - object: column:membership_refund_attributions.latest_change_id
+        reason: 'The originating change ID orders refund attribution after audit expiry. The foreign keys identify the refund target.'
+      - object: column:media_delivery_registry_projection_work_items.failed_change_id
+        reason: 'The exact failed transition ID stays on the replay work item after audit expiry.'
+      - object: column:domain_blocklist_sources.url
+        reason: 'Decision 13 external blocklist source address; exact URL is input to the downloader.'
+      - object: column:urls.url
+        reason: 'Decision 13 canonical URL registry text; this is the referenced URL value itself.'
+      - object: column:notification_push_intent_subscription_receipts.endpoint
+        reason: 'Decision 13 capability-bearing Web Push endpoint retained for exact delivery replay.'
+      - object: column:web_push_endpoint_owners.endpoint
+        reason: 'Decision 13 capability-bearing Web Push endpoint ownership key.'
+      - object: column:web_push_subscriptions.endpoint
+        reason: 'Decision 13 capability-bearing Web Push endpoint from the browser protocol.'
+      - object: column:rss_feed_item_category_snapshot_reconciliations.change_id
+        reason: 'Opaque notification enqueue identity with no owning entity row; stable across exact snapshot replay and fresh after each edit or acknowledged-row recreation.'
+      - object: column:rss_feed_item_category_projection_results.change_id
+        reason: 'Opaque notification enqueue identity of the completed snapshot; has no owning entity row and survives acknowledgement of the pending reconciliation.'
+      - object: 'column:activitypub_inbox_activities.actor_uri'
+        reason: "Decision 13 allowed URL group: The activity's `actor` field (the sending remote actor's ActivityPub id), recorded for operational visibility."
+      - object: 'column:bluesky_follow_records.record_uri'
+        reason: "Decision 13 allowed URL group: The full AT-URI (at://<follower_did>/app.bsky.graph.follow/<rkey>) returned by createRecord, passed verbatim to deleteRecord on unfollow. Not decomposed into repo/rkey columns — @atproto/api's Agent.deleteFollow(uri) parses it directly."
+      - object: 'column:copyright_notice_targets.hosted_use_url'
+        reason: 'Decision 13 allowed URL group: Immutable URL snapshot supplied or resolved for the identified hosted use.'
+      - object: 'column:copyright_territorial_notice_receipts.hosted_use_url'
+        reason: 'Decision 13 allowed URL group: URL of the hosted use identified in the notice.'
+      - object: 'column:crawls.embed_oembed_url'
+        reason: "Decision 13 allowed URL group: oEmbed endpoint discovered from this crawl's URL or HTML."
+      - object: 'column:membership_purchase_intents.provider_checkout_url'
+        reason: 'Decision 13 allowed URL group: Provider checkout URL retained for an exact launch replay.'
+      - object: 'column:oauth_authorization_codes.redirect_uri'
+        reason: 'Decision 13 allowed URL group: Callback URI bound to the code exchange.'
+      - object: 'column:oauth_authorization_requests.redirect_uri'
+        reason: 'Decision 13 allowed URL group: Validated callback URI for this authorization request.'
+      - object: 'column:oauth_authorizations.redirect_uri'
+        reason: 'Decision 13 allowed URL group: Server-selected public provider callback URI; callers cannot supply or override it.'
+      - object: 'column:oauth_clients.metadata_url'
+        reason: 'Decision 13 allowed URL group: HTTPS URL of the Client ID Metadata Document for a client identified by URL; NULL for clients registered through dynamic client registration.'
+      - object: 'column:podcast_shows.cover_art_url'
+        reason: 'Decision 13 allowed URL group: Raw <itunes:image href> value. Proxied to /sideload/ at API-response time.'
+      - object: 'column:remote_actor_identities.actor_uri'
+        reason: "Decision 13 allowed URL group: The remote actor's stable ActivityPub id is retained for exact replay after its live cache expires; enrolling unknown remote hosts in crawlable urls would change federation behavior."
+      - object: 'column:remote_actors.inbox_url'
+        reason: "Decision 13 allowed URL group: The remote actor's inbox URL for outbound deliveries addressed to this actor specifically."
+      - object: 'column:remote_actors.shared_inbox_url'
+        reason: "Decision 13 allowed URL group: The remote actor's shared inbox URL, when advertised, for batched outbound deliveries to the same remote instance."
+      - object: 'column:rss_feed_items.enclosure_url'
+        reason: 'Decision 13 allowed URL group: URL of the media enclosure (podcast audio, video file).'
+      - object: 'column:rss_feed_items.thumbnail_url'
+        reason: 'Decision 13 allowed URL group: URL of a thumbnail image for the item.'
+      - object: 'column:session_referral_attributions.landing_url'
+        reason: 'Decision 13 allowed URL group: The URL the referred session landed on (max 2048 chars).'
+      - object: 'column:url_hostnames.web_risk_checked_url'
+        reason: 'Decision 13 allowed URL group: URL that produced the Google Web Risk positive verdict for this hostname.'
+      - object: 'column:user_rss_feed_import_rows.input_url'
+        reason: 'Decision 13 allowed URL group: Trimmed user-submitted RSS feed URL.'
+      - object: 'column:agent_moderations.moderation_transparency_community_id'
+        reason: 'Decision 14 transparency-report community scope.'
+      - object: 'column:moderation_appeals.moderation_transparency_community_id'
+        reason: 'Decision 14 transparency-report community scope.'
+      - object: 'column:moderation_reports.moderation_transparency_community_id'
+        reason: 'Decision 14 transparency-report community scope.'
+      - object: 'column:moderator_actions.moderation_transparency_community_id'
+        reason: 'Decision 14 transparency-report community scope.'
+      - object: 'column:post_clearance_changes.moderation_transparency_community_id'
+        reason: 'Decision 14 transparency-report community scope.'
+      - object: 'column:moderation_transparency_released_daily_rollups.community_id'
+        reason: 'Decision 14 transparency-report community scope.'
+      - object: 'column:oauth_authorization_server_events.access_token_id'
+        reason: 'Decision 14 immutable OAuth audit id.'
+      - object: 'column:oauth_authorization_server_events.authorization_request_id'
+        reason: 'Decision 14 immutable OAuth audit id.'
+      - object: 'column:oauth_authorization_server_events.client_id'
+        reason: 'Decision 14 immutable OAuth audit id.'
+      - object: 'column:oauth_authorization_server_events.refresh_token_family_id'
+        reason: 'Decision 14 immutable OAuth audit id.'
+      - object: 'column:oauth_native_session_token_mints.access_token_id'
+        reason: 'Immutable mint audit snapshot; token deletion must not erase issuance evidence.'
+      - object: 'column:oauth_native_session_token_mints.client_id'
+        reason: 'Immutable mint audit snapshot; client deletion must not erase issuance evidence.'
+      - object: 'column:oauth_native_session_token_mints.grant_id'
+        reason: 'Immutable mint audit snapshot; grant deletion must not erase issuance evidence.'
+      - object: 'column:oauth_authorization_exchange_attempts.exchange_claim_id'
+        reason: 'Decision 14 fencing token.'
+      - object: 'column:oauth_authorizations.exchange_claim_id'
+        reason: 'Decision 14 fencing token.'
+      - object: 'column:user_data_request_attempts.processing_attempt_id'
+        reason: 'Decision 14 fencing token.'
+      - object: 'column:user_data_requests.processing_attempt_id'
+        reason: 'Decision 14 fencing token.'
+      - object: 'column:user_deletion_requests.processing_attempt_id'
+        reason: 'Decision 14 fencing token.'
+      - object: 'column:oauth_authorizations.login_attempt_id'
+        reason: 'Decision 14 external authentication id.'
+      - object: 'column:mcp_call_audit_events.correlation_id'
+        reason: 'Decision 14 external request correlation id.'
+      - object: 'column:post_votes.outbound_activitypub_like_activity_id'
+        reason: 'Decision 14 pre-allocated external ActivityPub id.'
+      - object: 'column:post_votes.outbound_activitypub_original_like_activity_id'
+        reason: 'Original external ActivityPub Like protocol id retained for UndoLike replay.'
+      - object: 'column:follower_distribution_deliveries.delivery_id'
+        reason: 'Decision 14 pre-allocated id.'
+      - object: 'column:retained_image_placement_bindings.placement_id'
+        reason: 'Decision 14 natural key.'
+      - object: 'column:topic_alias_category_mapping_reconciliations.topic_alias_id'
+        reason: 'Decision 14 reviewed tombstone key: no foreign key because alias deletion must leave reconciliation work to clear stale mappings.'
+      - object: 'column:membership_ineligible_purchase_reversal_refund_scans.cursor_stripe_refund_id'
+        reason: 'Stripe page cursor is provider text, not a UUID keyset position; see the A3 probe and decision 14.'

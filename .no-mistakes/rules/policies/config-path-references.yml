@@ -1,0 +1,12 @@
+- name: Configuration paths reference tracked repository content
+  rule: config-path-references
+  scope: repository
+  options:
+    presets:
+      - no-mistakes
+      - oxlintrc
+      - knip
+      - dependabot
+      - sgconfig
+      - syncpack
+      - pnpm-workspace-filters

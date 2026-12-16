@@ -1,0 +1,12 @@
+- name: queue loops enqueue with the bulk function
+  rule: no-single-enqueue-in-loop
+  scope: repository
+  include:
+    - 'backend/**/*.mts'
+  exclude:
+    - 'backend/**/*.test.mts'
+    - 'backend/**/__tests__/**'
+    - 'backend/test-helpers/**'
+  options:
+    singleExportPattern: '^enqueue[A-Z]'
+    bulkExportPattern: 'Bulk'

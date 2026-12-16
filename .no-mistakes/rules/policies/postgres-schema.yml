@@ -1,0 +1,77 @@
+- name: migration columns stay in their original table definitions
+  rule: postgres-no-add-column
+  scope: repository
+  options:
+    sqlInclude:
+      - backend/data-stores/psql/migrations/**/*.sql
+    allowedMigrations: []
+
+- name: materialized views are bounded and indexed
+  rule: postgres-materialized-view-shape
+  scope: repository
+  severity: advisory
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    minAdditionalIndexes: 1
+    windowFunctions: [fn_min_uuidv7]
+    allowBaseTables:
+      - table: currencies
+        reason: 'code is a currency_codes enum primary key, so the catalogue has at most the finite enum values'
+
+- name: tables views and columns have schema comments
+  rule: postgres-required-comments
+  scope: repository
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    objects: [table, view, materialized-view, column]
+    # These patterns carry forward COMMENT_EXEMPT_COLUMN_NAMES and
+    # COMMENT_EXEMPT_COLUMN_PATTERNS from the replaced live-DB helper.
+    exemptColumnNamePatterns:
+      - '^(id|created_at|updated_at|created_by_id|updated_by_id|deleted_at|deleted_by_id)$'
+      - '^gemini_embedding_2_'
+      - '^lingua_rs_'
+      - '^llm_moderation_'
+      - '^(search_vector$|votes_(count|score)_)'
+    allow:
+      - object: table:migrations
+        reason: 'The migration runner owns this internal ledger.'
+      - object: column:migrations.checksum
+        reason: 'The checksum is migration-runner integrity metadata.'
+
+- name: NM-11 status beside lifecycle timestamps
+  rule: postgres-status-with-lifecycle-timestamps
+  scope: repository
+  options:
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    statusColumns:
+      - status
+      - state
+    lifecycleVerbs:
+      - approved
+      - rejected
+      - claimed
+      - leased
+      - paid
+      - bounced
+      - completed
+      - cancelled
+      - canceled
+      - failed
+      - started
+      - finished
+      - sent
+      - delivered
+      - published
+      - archived
+      - revoked
+      - expired
+      - resolved
+      - dismissed
+      - processed
+      - dispatched
+      - ignored
+      - blocked
+      - stale
+      - exchanged
+      - acknowledged
+    minLifecycleColumns: 2

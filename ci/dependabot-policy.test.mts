@@ -38,7 +38,7 @@ function readDependabotUpdates(): Update[] {
 }
 
 function readReleaseAgePolicy(): ReleaseAgeOptions {
-  const rules = readYamlFile('.no-mistakes/rules/policies.yml') as NoMistakesRule[]
+  const rules = readYamlFile('.no-mistakes/rules/policies/dependencies.yml') as NoMistakesRule[]
   const policy = rules.find(entry => entry.rule === 'pnpm-release-age-policy')
   if (!policy?.options) throw new Error('pnpm-release-age-policy options not found')
   return policy.options

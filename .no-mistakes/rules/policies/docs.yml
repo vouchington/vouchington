@@ -1,0 +1,109 @@
+- name: agent docs max size
+  rule: agents-md-max-size
+  scope: repository
+  options:
+    maxLines: 180
+    maxChars: 6000
+    advisoryCharsRemaining: 500
+
+- name: root agent instructions stay concise
+  rule: agents-md-max-size
+  scope: repository
+  include:
+    - AGENTS.md
+  options:
+    maxLines: 180
+    maxChars: 3000
+    advisoryCharsRemaining: 250
+
+- name: developer Markdown is reachable from agent instructions
+  rule: markdown-reachability
+  scope: repository
+  include:
+    - '**/*.md'
+  exclude:
+    - '**/AGENTS.md'
+    - articles/**
+    - .agents/skills/**
+    # REVIEW.md is read by code-review bots, not reached by people from the docs.
+    - REVIEW.md
+  options:
+    rootFilenames: [AGENTS.md]
+    excludeRoots: ['docs/**']
+    indexFilenames: [README.md, SCHEDULED.md]
+    maxDepth: 3
+
+- name: large Markdown has a focused visual structure
+  rule: markdown-structure-budget
+  scope: repository
+  include:
+    - '**/*.md'
+  exclude:
+    - '**/AGENTS.md'
+    - articles/**
+  options:
+    maxLines: 180
+    maxChars: 12000
+    maxTables: 1
+    maxMermaid: 1
+
+- name: markdown link filename text matches target
+  rule: markdown-link-display-text
+  scope: repository
+  include:
+    - '**/*.md'
+
+- name: tests must not eval markdown shell fences
+  rule: markdown-eval-tests
+  scope: repository
+  options:
+    include: ['**/*.test.mts']
+
+- name: Markdown Mermaid fences parse
+  rule: markdown-mermaid-validation
+  scope: repository
+  include:
+    - '**/*.md'
+
+- name: dependency policy documentation stays canonical
+  rule: doc-consistency
+  scope: repository
+  options:
+    requiredFiles:
+      - docs/development/dependency-updates.md
+      - docs/development/reference-dependency-updates-supply-chain-policy.md
+    requiredSubstrings:
+      - file: docs/development/dependency-updates.md
+        substring: '[Supply-chain policy](reference-dependency-updates-supply-chain-policy.md)'
+
+- name: remaining split-requirement parents link canonical children
+  rule: markdown-child-links
+  scope: repository
+  options:
+    groups:
+      - parents: ['docs/requirements/navigation/COMPONENTS.md']
+        children:
+          - 'docs/requirements/navigation/reference-components-*.md'
+        requireWholeFile: true
+      - parents: ['docs/requirements/security/SECURITY.md']
+        children:
+          - 'docs/requirements/security/reference-security-observability-scrubbing.md'
+        requireWholeFile: true
+      - parents: ['docs/requirements/trust-safety/trust-system.md']
+        children:
+          - 'docs/requirements/trust-safety/reference-trust-system-*.md'
+        requireWholeFile: true
+      - parents: ['docs/requirements/users/memberships.md']
+        children:
+          - 'docs/requirements/users/reference-memberships-*.md'
+        requireWholeFile: true
+
+# Source: AGENTS.md, "Local skills live in .agents/skills/<name>/SKILL.md".
+# Nested supporting directories (references/) belong to their skill and carry no SKILL.md.
+- name: local skills carry a SKILL.md entrypoint
+  rule: required-local-docs
+  scope: repository
+  options:
+    roots: [.agents/skills]
+    requiredFile: SKILL.md
+    codeExtensions: [md]
