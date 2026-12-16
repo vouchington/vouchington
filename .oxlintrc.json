@@ -1471,6 +1471,10 @@
       }
     },
     {
+      "files": ["**/backend/test-helpers/user-vouch-*.mts"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["**/backend/test-helpers/mcp-tool-registration*.mts"],
       "rules": {
         // Test tool registration. Listing and dispatch read the shared registry, so install fixtures there and remove them by identity during cleanup.

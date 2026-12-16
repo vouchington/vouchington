@@ -9,16 +9,19 @@ export async function withOwnedVouchStats<Result>(targetId: string, action: () =
   const retry = await import('../data-stores/valkey-glide-mq/glide-mq-retry.mts')
   const queue = (await import('@queues/background/queues')).background
   const worker = getSharedBackgroundWorker()
-  type Admission = { jobs?: Promise<unknown>; owned: boolean }
+  type Admission = () => Promise<unknown>
   type End = { failed: boolean; reason?: unknown }
   const context = new AsyncLocalStorage<Admission>()
-  const admissions: Admission[] = []
+  const admissions = new Set<Admission>()
   const ends = new Map<string, End>()
   const waiters = new Map<string, (end: End) => void>()
-  const failures: unknown[] = []
+  let failures: readonly unknown[] = []
+  const recordFailure = (reason: unknown) => {
+    failures = [...failures, reason]
+  }
   const ownedJobs = new Map<string, Job>()
   const stateReads = new Set<Promise<void>>()
-  const attemptDiagnostics: Array<{ jobId: string; reason: unknown }> = []
+  let attemptErrors: readonly Error[] = []
   let observationExpired = false
   let sdkFailed = false
   let deadline: AbortSignal | undefined
@@ -37,7 +40,7 @@ export async function withOwnedVouchStats<Result>(targetId: string, action: () =
   const completed = (job: Job) => terminal(job, false)
   const failed = (job: Job | undefined, error: Error) => {
     if (!owns(job) || !job?.id) return
-    attemptDiagnostics.push({ jobId: job.id, reason: error })
+    attemptErrors = [...attemptErrors, error]
     ownedJobs.set(job.id, job)
     // Failed events include attempts; a real state read distinguishes retries from terminal state.
     const reading = job
@@ -48,7 +51,7 @@ export async function withOwnedVouchStats<Result>(targetId: string, action: () =
         return undefined
       })
       .catch((err: unknown) => {
-        failures.push(err)
+        recordFailure(err)
       })
     stateReads.add(reading)
     void reading.finally(() => stateReads.delete(reading))
@@ -58,7 +61,7 @@ export async function withOwnedVouchStats<Result>(targetId: string, action: () =
   }
   const sdkError = (err: unknown) => {
     sdkFailed = true
-    failures.push(err)
+    recordFailure(err)
   }
   const unfinished = () => [...ownedJobs.keys()].filter(id => !ends.has(`elections:${id}`))
   const bounded = <Value,>(promise: Promise<Value>): Promise<Value> => {
@@ -110,9 +113,11 @@ export async function withOwnedVouchStats<Result>(targetId: string, action: () =
     const acquiredRetrySpy = vi.spyOn(retry, 'retryTransientEnqueue')
     retrySpy = acquiredRetrySpy
     acquiredRetrySpy.mockImplementation(fn => {
-      const item: Admission = { owned: false }
-      const jobs = context.run(item, () => retryReal(fn))
-      item.jobs = jobs
+      // addBulk can run before retryReal returns. Read its promise only when settling admissions.
+      const jobs = context.run(
+        (): Promise<unknown> => jobs,
+        () => retryReal(fn),
+      )
       void jobs.catch(() => undefined)
       return jobs
     })
@@ -120,27 +125,22 @@ export async function withOwnedVouchStats<Result>(targetId: string, action: () =
     bulkSpy = acquiredBulkSpy
     acquiredBulkSpy.mockImplementation(jobs => {
       const item = context.getStore()
-      if (item && jobs.some(job => owns(job as Job)) && !item.owned) {
-        item.owned = true
-        admissions.push(item)
+      if (item && jobs.some(job => owns(job as Job))) {
+        admissions.add(item)
       }
       return Reflect.apply(bulkReal, queue, [jobs])
     })
-    try {
-      result = await action()
-    } catch (err) {
-      failures.push(err)
-    }
-    if (!admissions.length && !failures.length)
-      failures.push(new Error('No actual owned user-vouch admission observed'))
+    result = await action()
+    if (!admissions.size && !failures.length)
+      recordFailure(new Error('No actual owned user-vouch admission observed'))
   } catch (err) {
-    failures.push(err)
+    recordFailure(err)
   }
   // Settle admissions first; retry bounds saturation only, not native-operation wall time.
   try {
-    for (const item of admissions) {
+    for (const getJobs of admissions) {
       try {
-        const jobs = await item.jobs
+        const jobs = await getJobs()
         if (!Array.isArray(jobs)) throw new Error('Owned admission did not return job array')
         for (const job of jobs as Array<Job | null>) {
           if (job === null) {
@@ -150,7 +150,7 @@ export async function withOwnedVouchStats<Result>(targetId: string, action: () =
           } else ownedJobs.set(job.id, job)
         }
       } catch (err) {
-        failures.push(err)
+        recordFailure(err)
       }
     }
     const data = { electionId: targetId, orderingKey: 'user_vouch' } // skip the 6s debounce
@@ -162,14 +162,14 @@ export async function withOwnedVouchStats<Result>(targetId: string, action: () =
         if (end.failed) throw end.reason
       }),
     )
-    for (const item of observed) if (item.status === 'rejected') failures.push(item.reason)
+    for (const item of observed) if (item.status === 'rejected') recordFailure(item.reason)
     try {
       await bounded(Promise.all([...stateReads]))
     } catch (err) {
-      failures.push(err)
+      recordFailure(err)
     }
     if (unfinished().length)
-      failures.push(
+      recordFailure(
         new Error(
           `Unfinished owned native jobs: ${unfinished().join(', ')}. Canonical worker teardown owns remaining work; this observer did not cancel or drain it.`,
         ),
@@ -187,12 +187,12 @@ export async function withOwnedVouchStats<Result>(targetId: string, action: () =
       try {
         cleanup()
       } catch (err) {
-        failures.push(err)
+        recordFailure(err)
       }
     }
   }
   if (observationExpired || sdkFailed) {
-    for (const diagnostic of attemptDiagnostics) failures.push(diagnostic.reason)
+    failures = [...failures, ...attemptErrors]
   }
   if (failures.length === 1) throw failures[0]
   if (failures.length > 1) throw new AggregateError(failures, 'Owned vote work failed')
