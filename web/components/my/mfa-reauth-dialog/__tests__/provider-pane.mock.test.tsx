@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  available: true,
+  available: vi.fn<() => boolean>(),
   apple: vi.fn<VitestLooseMock>(),
   google: vi.fn<VitestLooseMock>(),
   begin: vi.fn<typeof import('@/lib/api/client').beginSdkProviderReAuth>(),
@@ -10,10 +10,10 @@ const mocks = vi.hoisted(() => ({
   broker: vi.fn<typeof import('@/lib/auth/provider-reauth-broker').startBrokerProviderReAuth>(),
 }))
 vi.mock(import('@/hooks/use-apple-auth'), () => ({
-  useAppleAuth: () => ({ isAvailable: mocks.available, isLoaded: true, login: mocks.apple }),
+  useAppleAuth: () => ({ isAvailable: mocks.available(), isLoaded: true, login: mocks.apple }),
 }))
 vi.mock(import('@/hooks/use-google-auth'), () => ({
-  useGoogleAuth: () => ({ isAvailable: mocks.available, isLoaded: true, login: mocks.google }),
+  useGoogleAuth: () => ({ isAvailable: mocks.available(), isLoaded: true, login: mocks.google }),
 }))
 vi.mock(import('@/lib/api/client'), () => ({
   beginSdkProviderReAuth: mocks.begin,
@@ -28,7 +28,7 @@ import { ProviderReAuthPane } from '../provider-pane'
 describe('linked provider confirmation', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.available = true
+    mocks.available.mockReturnValue(true)
     mocks.begin.mockResolvedValue({
       flow_id: 'new-flow',
       nonce: 'new-nonce',
@@ -85,7 +85,7 @@ describe('linked provider confirmation', () => {
   })
 
   it('does not begin confirmation while the configured SDK is unavailable', () => {
-    mocks.available = false
+    mocks.available.mockReturnValue(false)
     render(
       <ProviderReAuthPane
         provider='google'

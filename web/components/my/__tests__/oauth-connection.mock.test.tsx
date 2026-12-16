@@ -8,13 +8,13 @@ import { render, screen, act } from '@testing-library/react'
 import { OAuthConnection } from '../oauth-connection'
 import type { OAuthButtonProps } from '@/components/auth/oauth-provider-button'
 
-const capturedOnAvailabilityChange = vi.hoisted(() => ({
-  fn: null as ((v: boolean) => void) | null,
-}))
+const captureAvailability = vi.hoisted(() =>
+  vi.fn<(callback: OAuthButtonProps['onAvailabilityChange']) => void>(),
+)
 
 vi.mock(import('@/components/auth/oauth-login-button'), () => ({
   OAuthLoginButton: ({ onAvailabilityChange }: OAuthButtonProps) => {
-    capturedOnAvailabilityChange.fn = onAvailabilityChange ?? null
+    captureAvailability(onAvailabilityChange)
     return (
       <button
         type='button'
@@ -55,7 +55,6 @@ const mockAccount = {
 
 describe('OAuthConnection', () => {
   beforeEach(() => {
-    capturedOnAvailabilityChange.fn = null
     vi.clearAllMocks()
   })
 
@@ -87,7 +86,7 @@ describe('OAuthConnection', () => {
       />,
     )
     act(() => {
-      capturedOnAvailabilityChange.fn?.(false)
+      captureAvailability.mock.lastCall?.[0]?.(false)
     })
     expect((container.firstChild as HTMLElement).hidden).toBe(true)
   })
@@ -127,7 +126,7 @@ describe('OAuthConnection', () => {
       />,
     )
     act(() => {
-      capturedOnAvailabilityChange.fn?.(true)
+      captureAvailability.mock.lastCall?.[0]?.(true)
     })
     expect(screen.getByTestId('oauth-login-btn')).toBeInTheDocument()
   })
