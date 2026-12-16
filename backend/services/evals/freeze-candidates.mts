@@ -27,6 +27,7 @@ type StoryChoiceInput = {
 
 export type FrozenCandidateSnapshot = (StoryChoiceCandidate & {
   acceptableBands?: readonly ('below-lower' | 'between' | 'at-or-above-upper')[]
+  syntheticTopicSlug?: string
   topicRole?: 'acceptable' | 'forbidden'
   candidateId?: string
   criteria?: ScoreCriterion[]
