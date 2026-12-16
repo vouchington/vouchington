@@ -40,6 +40,10 @@ an outstanding request from PostgreSQL. Synchronous pages enqueue their next del
 checkpointing. The claim revision distinguishes it from the active delivery, and a new claim
 is still required before any provider call.
 
+Eval history retention uses the [periodic sweep](../../../backend/workers/eval-retention/README.md) as its backfill. Each sweep finds both
+sets over the current cap and runs whose cleanup was interrupted. PostgreSQL keeps the retirement
+marker until the run has no children and can be deleted. Queue loss delays cleanup until the next sweep.
+
 AI agent jobs set `removeOnFail` to `true`. For report-judgement reruns, appeal and dispute
 resolution, and copyright recommendation runs, the worker records the failure in PostgreSQL on its
 last attempt or when it throws `UnrecoverableError`. A crash or a stall past the limit skips that

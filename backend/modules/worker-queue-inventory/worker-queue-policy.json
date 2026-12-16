@@ -3,6 +3,7 @@
   "ioCapableQueues": [
     "background",
     "emails",
+    "eval-retention",
     "hacker-news",
     "hacker-news-flags",
     "find-your-friends",

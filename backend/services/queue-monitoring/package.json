@@ -43,6 +43,7 @@
     "@queues/email-digests": "workspace:^",
     "@queues/emails": "workspace:^",
     "@queues/entity-listeners": "workspace:^",
+    "@queues/eval-retention": "workspace:^",
     "@queues/find-your-friends": "workspace:^",
     "@queues/follower-distributions": "workspace:^",
     "@queues/gemini-embeddings-batch": "workspace:^",

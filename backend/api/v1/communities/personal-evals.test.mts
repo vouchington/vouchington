@@ -18,6 +18,7 @@ import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { processEvalJob } from '@services/eval-runner'
 import { randomBytes } from 'node:crypto'
 import { evalConfig } from '@services/evals/config'
+import { startEvalRunRetirement } from '@services/evals/retention'
 import { vi, describe, expect, it, onTestFinished } from 'vitest'
 import { setupModerator } from '@voucha/test-helpers/api/personal-evals'
 import {
@@ -230,10 +231,8 @@ describe('personal eval controls', () => {
     onTestFinished(() => {
       vi.unstubAllEnvs()
     })
-    vi.stubEnv(
-      'VOUCHA_STORED_SECRET_ENCRYPTION_KEYS',
-      `test:base64url:${randomBytes(32).toString('base64url')}`,
-    )
+    const encryptionKey = `test:base64url:${randomBytes(32).toString('base64url')}`
+    vi.stubEnv('VOUCHA_STORED_SECRET_ENCRYPTION_KEYS', encryptionKey)
     const key = randomBytes(32).toString('hex')
     const fixture = createVertexHttpFixture()
     fixture.agent
@@ -272,9 +271,8 @@ describe('personal eval controls', () => {
     expect(queued.body.runs).toMatchObject([
       { id: run.body.id, ...suiteFacts, status: 'queued', model: 'gpt-6-luna' },
     ])
-    // A newer submission fills the history window before the older one publishes.
+    // Publish in reverse submission order so the sweeper must use publication order.
     const newer = await start(matching.id).expect(200)
-    expect(newer.body.id).not.toBe(run.body.id)
     const deps = {
       decisionFetch: async () => {
         throw new Error('unavailable')
@@ -284,15 +282,17 @@ describe('personal eval controls', () => {
     await processEvalJob(newer.body.id, deps)
     await processEvalJob(newer.body.id, deps)
     await processEvalJob(run.body.id, deps)
-    const running = await request.get(path).expect(200)
-    expect(running.body.runs).toContainEqual(
+    expect((await request.get(path).expect(200)).body.runs).toContainEqual(
       expect.objectContaining({ id: run.body.id, status: 'running', model: 'gpt-6-luna' }),
     )
     await processEvalJob(run.body.id, deps)
-    const finished = await request.get(path).expect(200)
-    expect(finished.body.runs).toMatchObject([
+    const { runs } = (await request.get(path).expect(200)).body
+    expect(runs).toMatchObject([
       { id: run.body.id, ...suiteFacts, status: 'failed', model: 'gpt-6-luna', errors: 3 },
+      { id: newer.body.id, ...suiteFacts, status: 'failed', model: 'gpt-6-luna', errors: 3 },
     ])
+    await startEvalRunRetirement(suite.body.id)
+    expect((await request.get(path).expect(200)).body.runs).toEqual([runs[0]])
     await request.delete(`/api/v1/my/eval-provider-keys/${matching.id}`).expect(200)
     await request.delete(`/api/v1/my/eval-provider-keys/${saved.body.key.id}`).expect(200)
     expect((await request.get(path).expect(200)).body.keys).toEqual([])

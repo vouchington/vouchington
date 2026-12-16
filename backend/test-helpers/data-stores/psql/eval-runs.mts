@@ -26,6 +26,15 @@ export function removeEvalSet(evalSetId: string) {
   return write('/* removeEvalSet */ DELETE FROM eval_sets WHERE id = $1', [evalSetId])
 }
 
+export function insertEvalSetAtId(id: string, classifierId: string, actorId: string) {
+  return write(
+    `/* insertEvalSetAtId */
+     INSERT INTO eval_sets (id, classifier_id, grader_kind, created_by_id)
+     VALUES ($1, $2, 'classifier', $3)`,
+    [id, classifierId, actorId],
+  )
+}
+
 export function overlapEvalSample(
   setId: string,
   replace: () => Promise<unknown>,

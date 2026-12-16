@@ -2379,6 +2379,7 @@
     "eval_runs.idx_eval_runs__history",
     "eval_runs.idx_eval_runs__judge_prompt",
     "eval_runs.idx_eval_runs__requester",
+    "eval_runs.idx_eval_runs__retiring",
     "eval_runs.idx_eval_runs__set_classifier",
     "eval_runs.pk_eval_runs",
     "eval_runs.uq_eval_runs__scope",

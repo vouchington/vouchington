@@ -146,6 +146,7 @@ export async function assertPromotableEvalPrompt(
  JOIN eval_runs r ON r.id = a.eval_run_id
  WHERE a.eval_set_id = $1 AND (r.id = $2 OR r.job_id = $2) AND a.classifier_id = $3
  AND a.prompt_version_id = $4 AND a.is_production_equivalent AND r.status = 'completed'
+ AND r.retirement_started_at IS NULL
  LIMIT 1`,
     [id, runId, set.classifier_id, promptId],
   )

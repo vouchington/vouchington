@@ -15,6 +15,8 @@ export const evalLimits = {
   // Eight 30-second Decisions calls leave six minutes for local work in a ten-minute claim.
   decisions_page_size: { defaultValue: 8, maxValue: 8 },
   job_retention_days: { defaultValue: 7, maxValue: 7 },
+  retirement_set_page_size: { defaultValue: 25, maxValue: 100 },
+  retirement_child_page_size: { defaultValue: 500, maxValue: 1_000 },
   runs_per_set: { defaultValue: 100, maxValue: 1_000 },
 }
 
@@ -32,6 +34,8 @@ export const evalConfig = new DynamicConfig({
     pilot_timeout_seconds: 'number',
     decisions_page_size: 'number',
     job_retention_days: 'number',
+    retirement_set_page_size: 'number',
+    retirement_child_page_size: 'number',
     runs_per_set: 'number',
   },
   defaultFields: {
@@ -45,6 +49,8 @@ export const evalConfig = new DynamicConfig({
     pilot_timeout_seconds: evalLimits.pilot_timeout_seconds.defaultValue,
     decisions_page_size: evalLimits.decisions_page_size.defaultValue,
     job_retention_days: evalLimits.job_retention_days.defaultValue,
+    retirement_set_page_size: evalLimits.retirement_set_page_size.defaultValue,
+    retirement_child_page_size: evalLimits.retirement_child_page_size.defaultValue,
     runs_per_set: evalLimits.runs_per_set.defaultValue,
   },
 })

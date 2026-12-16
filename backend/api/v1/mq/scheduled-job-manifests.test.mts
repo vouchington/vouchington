@@ -66,6 +66,7 @@ const EXPECTED_SCHEDULED_JOBS = [
   'background/email-digests-engagement',
   'background/entityListenerReconciliation',
   'background/evals-reconcile',
+  'eval-retention/evals-retire-runs',
   'background/hostnameBlockingRecovery',
   'find-your-friends/dispatchFacebookFriends',
   'find-your-friends/dispatchXFriends',
@@ -149,7 +150,7 @@ describe('scheduled job manifest catalog', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('imports the registered manifests and exact scheduled jobs', () => {
-    expect(SCHEDULED_JOB_MANIFESTS).toHaveLength(15)
+    expect(SCHEDULED_JOB_MANIFESTS).toHaveLength(16)
     expect(
       SCHEDULED_JOB_MANIFESTS.flatMap(manifest =>
         manifest.jobs.map(job => `${manifest.queueName}/${job.schedulerId}`),
