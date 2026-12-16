@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect, onTestFinished } from 'vitest'
-import { beginTransaction } from '@voucha/test-helpers'
+import { beginTransaction, getTestPostgresBackendProcessId } from '@voucha/test-helpers'
+import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
 import {
+  createPromptRace,
+  promptHistory,
   deactivatePrompt,
   promptReceipt,
   reseedPrompts,
@@ -15,6 +18,49 @@ import { getActiveAgentPrompt } from './agent-prompt.mts'
 import { publishAgentPrompt } from './publish-agent-prompt.mts'
 
 describe('agent prompt publication', () => {
+  it('commits only one concurrent publication of the same revision', async () => {
+    const slug = 'story-post'
+    const before = await getActiveAgentPrompt(slug)
+    const scope = await createPromptRace(before.promptVersionId)
+    await using first = await beginTransaction()
+    await scope(first)
+    const input = {
+      slug,
+      expectedId: before.promptVersionId,
+      prompt: 'First',
+      modelClass: 'openai/luna',
+      modelVersion: '6',
+    } as const
+    const winner = await publishAgentPrompt(input, first)
+    async function compete() {
+      await using second = await beginTransaction()
+      await scope(second)
+      return await publishAgentPrompt({ ...input, prompt: 'Second' }, second)
+    }
+    await withTestOwnedPostgresWait(
+      {
+        holderProcessId: await getTestPostgresBackendProcessId(first),
+        pool: 'write',
+        lock: { kind: 'transaction' },
+        queryMarker: '/* publishAgentPrompt */',
+        releaseHolder: () => first[Symbol.asyncDispose](),
+      },
+      async waitForLock => {
+        const pending = Promise.allSettled([compete()])
+        await waitForLock(pending)
+        await first.commit()
+        expect(await pending).toMatchObject([{ status: 'rejected', reason: { status: 409 } }])
+      },
+    )
+    await using check = await beginTransaction()
+    await scope(check)
+    const history = await promptHistory(check, before.classifierId)
+    expect(history).toHaveLength(2)
+    expect(history.filter(row => row.active)).toMatchObject([
+      { id: winner.promptVersionId, prompt: input.prompt },
+    ])
+  })
+
   it.each(['story-post', 'autotagger-agent'] as const)(
     'publishes %s inside a rollback-only transaction',
     async slug => {
