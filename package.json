@@ -38,6 +38,7 @@
     "article-links:check": "IMAGE_ORIGIN=https://images.example.test node ci/check-article-links.mts",
     "ast-grep:config-check": "node ci/check-ast-grep-config.mts",
     "mcp:catalog": "node backend/scripts/generate-mcp-catalog.mts",
+    "prompt:publish": "node backend/scripts/publish-agent-prompt.mts",
     "native-localization:check": "node dev/native-localization.mts --validate",
     "localization:catalog": "node dev/localization/catalog.mts",
     "test:integration:web": "bash -c 'if [ -f .env ]; then source .env; fi; unset CF_WORKER_SECRET; node ci/run-vitest-project-group.mts web-integration \"$@\"' --",
