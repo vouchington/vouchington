@@ -55,11 +55,13 @@ export async function expireEvalCases(query: QueryExecutor = write) {
   const { expiryBatchSize } = getEvalConfig()
   const { rowCount } = await query(
     `/* expireEvalCases */
-     DELETE FROM eval_cases WHERE id IN (
-       SELECT id FROM eval_cases
+     DELETE FROM eval_cases c USING (
+       SELECT id, source_deleted_at FROM eval_cases
        WHERE source_deleted_at <= CURRENT_TIMESTAMP - INTERVAL '90 days'
        ORDER BY source_deleted_at, id LIMIT $1
-     ) AND source_deleted_at <= CURRENT_TIMESTAMP - INTERVAL '90 days' RETURNING 1`,
+     ) due
+     WHERE c.id = due.id AND c.source_deleted_at IS NOT DISTINCT FROM due.source_deleted_at
+     RETURNING 1`,
     [expiryBatchSize],
   )
   return rowCount

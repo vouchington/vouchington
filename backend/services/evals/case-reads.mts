@@ -87,10 +87,12 @@ async function readCasePages(
          'priority', e.priority, 'required', e.is_required, 'source_visibility', e.source_visibility
        ) END AS snapshot
        FROM eval_cases e JOIN eval_sets s ON s.id = e.eval_set_id
+       LEFT JOIN posts p ON p.id = e.source_post_id
+       LEFT JOIN rss_feed_items item ON item.id = e.source_rss_feed_item_id
        WHERE e.eval_set_id = $1 AND e.id = ANY($2::uuid[]) AND e.id >= $3
          AND ($4 = 'platform' OR e.source_visibility IN ('public', 'custom'))
-         AND ($7::boolean OR e.source_deleted_at IS NULL
-              OR e.source_deleted_at > CURRENT_TIMESTAMP - INTERVAL '90 days')
+         AND ($7::boolean OR COALESCE(e.source_deleted_at, p.deleted_at, item.deleted_at, 'infinity'::timestamptz)
+              > CURRENT_TIMESTAMP - INTERVAL '90 days')
          AND ($7::boolean OR CASE WHEN s.community_id IS NULL THEN $5::boolean ELSE $6::boolean END)
        ORDER BY e.id LIMIT $8`,
       [

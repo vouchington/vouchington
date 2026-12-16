@@ -48,9 +48,10 @@ export async function runEvalScenarios(): Promise<void> {
     setIds.push(evalSetId)
     await seedEvalCases(setIds, admin.id)
     // Offline plan capture exercises admission without spending a moderator's quota.
+    const itemId = await loadClassifierComparisonRssFeedItemId()
     const caseId = await addEvalCaseWithTopics(admin.id, {
       evalSetId,
-      source: { kind: 'rss', id: await loadClassifierComparisonRssFeedItemId() },
+      source: { kind: 'rss', id: itemId },
       expectedLabels: ['technology'],
       candidates: [
         { key: 'technology', title: 'Technology', body: 'Does the article discuss technology?' },
@@ -105,6 +106,7 @@ export async function runEvalScenarios(): Promise<void> {
       undefined,
       'readEvalCasePage',
     )
+    await captureEvalExpiry(evalSetId, itemId, SET_COUNT * ROWS_PER_SET + 1, PAGE_SIZE)
     const storySetId = await createEvalSet(admin.id, {
       classifierId: classifierComparisonClassifiers.community,
       communityId: null,
@@ -120,7 +122,6 @@ export async function runEvalScenarios(): Promise<void> {
       required: false,
     })
     await updateEvalCaseExpectedLabels(admin.id, storySetId, storyCaseId, ['none'])
-    await captureEvalExpiry(evalSetId, SET_COUNT * ROWS_PER_SET + 1, PAGE_SIZE)
     await captureStoryPostScenario(admin.id, id => setIds.push(id))
   } finally {
     restore()

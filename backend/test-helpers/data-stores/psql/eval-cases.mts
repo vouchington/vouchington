@@ -77,9 +77,7 @@ export async function ageDeletedEvalCase(query: TransactionQuery, id: string, da
   )
 }
 
-// Reproduce the commit order when the capture read a live source before deletion,
-// but inserted its frozen case after the deletion trigger finished.
-export async function insertLateEvalCase(query: TransactionQuery, setId: string, postId: string) {
+export async function deletePostBeforeEvalCapture(postId: string, query: QueryExecutor = write) {
   const {
     rows: [source],
   } = await query<{ deleted_at: Date }>(
@@ -87,6 +85,13 @@ export async function insertLateEvalCase(query: TransactionQuery, setId: string,
       WHERE id = $1 RETURNING deleted_at`,
     [postId],
   )
+  return source!.deleted_at
+}
+
+// Reproduce the commit order when the capture read a live source before deletion,
+// but inserted its frozen case after the deletion trigger finished.
+export async function insertLateEvalCase(query: TransactionQuery, setId: string, postId: string) {
+  const deletedAt = await deletePostBeforeEvalCapture(postId, query)
   const { rows: captures } = await query<{ id: string }>(
     `/* insertLateEvalCase */
       INSERT INTO eval_cases (id, eval_set_id, source_post_id, input_snapshot, source_visibility,
@@ -100,5 +105,5 @@ export async function insertLateEvalCase(query: TransactionQuery, setId: string,
   await query(`/* positionEvalRepair */ UPDATE eval_case_repair_cursors
     SET cursor_case_id = uuidv7(INTERVAL '-48 years') WHERE is_singleton`)
   const [first, second, newer] = captures.map(row => row.id).toSorted()
-  return { id: second!, older: first!, newer: newer!, deletedAt: source!.deleted_at }
+  return { id: second!, older: first!, newer: newer!, deletedAt }
 }

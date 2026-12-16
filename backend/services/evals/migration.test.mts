@@ -32,6 +32,7 @@ describe('eval case migration', () => {
       expect((await readStoredEvalCase(late.id, query))?.fixture).toMatchObject({
         source_deleted_at: null,
       })
+      expect(await getEvalCasesForRun(setId, [late.id], 'platform', query)).toEqual([])
       expect(await repairEvalCaseSources(query)).toBe(late.id)
       expect((await readStoredEvalCase(late.older, query))?.fixture).toMatchObject({
         source_deleted_at: null,
