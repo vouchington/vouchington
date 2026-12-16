@@ -34,55 +34,6 @@ export function getPartitionDropAgeRefusal(
   return candidate.upperBound.getTime() > cutoff ? 'inside-retention' : null
 }
 
-/** One catalog-status round trip; each child contributes only index-backed LIMIT 1 probes. */
-export async function getPartitionDropStatusRefusals(
-  query: QueryExecutor,
-  candidates: readonly PartitionDropCandidate[],
-  policies: Readonly<Record<string, PartitionDropPolicy>>,
-  referenceDate: Date,
-  maxProbes: number,
-): Promise<Map<string, PartitionDropStatusReason | null>> {
-  if (!Number.isSafeInteger(maxProbes) || maxProbes <= 0) {
-    throw new Error('maxProbes must be a positive safe integer')
-  }
-  const refusals = new Map<string, PartitionDropStatusReason | null>()
-  const probes: string[] = []
-  for (const candidate of candidates) {
-    const policy = policies[candidate.table]
-    const ageRefusal = getPartitionDropAgeRefusal(candidate, policy, referenceDate)
-    if (ageRefusal) {
-      refusals.set(candidate.partition, ageRefusal)
-      continue
-    }
-    if (!policy) continue
-    const partition = assertSafeSqlIdentifier(candidate.partition)
-    const checks: string[] = []
-    const inFlightChecks = (policy.inFlightPredicates ?? []).map(
-      predicate => `EXISTS (SELECT 1 FROM ${partition} WHERE ${predicate} LIMIT 1)`,
-    )
-    if (inFlightChecks.length > 0) {
-      checks.push(`WHEN ${inFlightChecks.join(' OR ')} THEN 'in-flight'`)
-    }
-    if (checks.length === 0) {
-      refusals.set(candidate.partition, null)
-      continue
-    }
-    // The cleanup transaction always performs the full check; status stays bounded for large catalogs.
-    if (probes.length >= maxProbes) {
-      refusals.set(candidate.partition, 'check-pending')
-      continue
-    }
-    probes.push(`SELECT '${partition}'::text AS partition_name,
-      CASE ${checks.join(' ')} ELSE NULL END AS reason`)
-  }
-  if (probes.length === 0) return refusals
-  const { rows } = await query(`/* getPartitionDropStatusRefusals */ ${probes.join(' UNION ALL ')}`)
-  for (const row of rows) {
-    refusals.set(row.partition_name as string, row.reason as PartitionDropRefusal | null)
-  }
-  return refusals
-}
-
 /** Evaluate with the partition locked by the caller before irreversible DDL. */
 export async function getPartitionDropRefusal(
   query: QueryExecutor,

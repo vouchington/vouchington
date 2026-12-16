@@ -1,5 +1,5 @@
 import { mockLucideReact } from '@/test-helpers/lucide-icons'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock(import('@/components/ui/breadcrumb'), () => ({
@@ -44,6 +44,18 @@ describe('PostgreSQLHeader', () => {
     )
     expect(screen.getByRole('heading', { level: 1, name: 'PostgreSQL' })).toBeInTheDocument()
     expect(screen.getByText('Database migrations and management')).toBeInTheDocument()
+  })
+
+  it('refreshes partition sizes without passing the click event as the silent flag', () => {
+    const loadData = vi.fn<() => void>()
+    render(
+      <PostgreSQLHeader
+        loadData={loadData}
+        loading={false}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(loadData).toHaveBeenCalledExactlyOnceWith()
   })
 
   it('renders the refresh button in loading state', () => {

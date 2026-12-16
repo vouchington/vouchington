@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { enqueuePsqlJob, fetchMigrations } from '@/lib/api/client/psql'
+import { enqueuePsqlJob, fetchMigrations, fetchPartitions } from '@/lib/api/client/psql'
 import { usePostgreSQLAdminState } from './postgresql-state'
 
 type PsqlClient = typeof import('@/lib/api/client/psql')
@@ -102,6 +102,7 @@ function defer<T>() {
 
 describe('usePostgreSQLAdminState', () => {
   beforeEach(() => {
+    vi.mocked(fetchPartitions).mockResolvedValue({ tables: [] })
     MockEventSource.instances = []
     vi.stubGlobal('EventSource', MockEventSource)
     mockedFetch.mockResolvedValue(EMPTY_STATUS)

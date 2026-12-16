@@ -1,3 +1,8 @@
+import { write } from '@data-stores/psql'
+import {
+  assertPartitionMinimum,
+  PartitionBelowMinimumError,
+} from '@data-stores/psql/partition-sizes'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { currentUserCanAccessPsqlAdmin } from '@services/psql-admin/authorization'
@@ -70,6 +75,14 @@ app.route('/api/v1/psql/jobs').post(async (ctx: Context) => {
       await enqueueRunConfigDriven()
       break
     case 'createPartitions':
+      if (classifierRange || requestRange) {
+        try {
+          await assertPartitionMinimum(write, classifierRange ? 'classifier' : 'user-data-request')
+        } catch (err) {
+          if (err instanceof PartitionBelowMinimumError) ctx.throw(409, err.message)
+          throw err
+        }
+      }
       await enqueueCreatePartitions({ classifierRange, requestRange })
       break
     case 'cleanupPartitions':

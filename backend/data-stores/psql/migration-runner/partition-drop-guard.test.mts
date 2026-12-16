@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { beginTransaction } from '@voucha/test-helpers'
 import type { QueryExecutor } from '../types.mts'
-import {
-  getMonthlyPartitionUpperBound,
-  getPartitionDropRefusal,
-  getPartitionDropStatusRefusals,
-} from './partition-drop-guard.mts'
+import { getMonthlyPartitionUpperBound, getPartitionDropRefusal } from './partition-drop-guard.mts'
 import { guardAndRetireMonthlyPartition } from './guard-and-retire-monthly-partition.mts'
 
 const now = new Date('2026-10-23T00:00:00.000Z')
@@ -28,34 +23,6 @@ describe('partition drop guard', () => {
       new Date('2026-02-01T00:00:00.000Z'),
     )
     expect(getMonthlyPartitionUpperBound('rss_feed_crawls', 'crawls__p_2026_01')).toBeNull()
-  })
-
-  it('rejects an invalid status probe limit', async () => {
-    await using query = await beginTransaction()
-    await expect(getPartitionDropStatusRefusals(query, [], {}, now, 0)).rejects.toThrow(
-      'maxProbes must be a positive safe integer',
-    )
-  })
-
-  it('reports age refusal or an eligible child without probes when policy has no row checks', async () => {
-    await using query = await beginTransaction()
-    const statuses = await getPartitionDropStatusRefusals(
-      query,
-      [
-        {
-          ...candidate,
-          partition: 'crawls__p_2026_10',
-          upperBound: new Date('2026-11-01T00:00:00.000Z'),
-        },
-        { ...candidate, partition: 'crawls__p_2025_01', upperBound: new Date('2025-02-01') },
-      ],
-      { crawls: { minimumRetentionDays: 30 } },
-      now,
-      1,
-    )
-
-    expect(statuses.get('crawls__p_2026_10')).toBe('inside-retention')
-    expect(statuses.get('crawls__p_2025_01')).toBeNull()
   })
 
   it('refuses a missing minimum or a partition without an upper bound', async () => {
@@ -102,46 +69,6 @@ describe('partition drop guard', () => {
     await expect(
       getPartitionDropRefusal(queryWithResults({}), oldCandidate, policy, now),
     ).resolves.toBeNull()
-  })
-
-  it('checks eligible partition statuses in one query with index-stopping probes', async () => {
-    const statements: string[] = []
-    const query = (async (statement: string) => {
-      statements.push(statement)
-      return {
-        rows: [
-          { partition_name: 'crawls__p_2025_01', reason: 'in-flight' },
-          ...(statement.includes("'crawls__p_2025_02'::text")
-            ? [{ partition_name: 'crawls__p_2025_02', reason: null }]
-            : []),
-        ],
-      }
-    }) as unknown as QueryExecutor
-    const statuses = await getPartitionDropStatusRefusals(
-      query,
-      [
-        { ...candidate, partition: 'crawls__p_2025_01', upperBound: new Date('2025-02-01') },
-        { ...candidate, partition: 'crawls__p_2025_02', upperBound: new Date('2025-03-01') },
-      ],
-      { crawls: { minimumRetentionDays: 30, inFlightPredicates: ['completed_at IS NULL'] } },
-      now,
-      2,
-    )
-    expect(statements).toHaveLength(1)
-    expect(statements[0]).toContain('LIMIT 1')
-    expect(statuses.get('crawls__p_2025_01')).toBe('in-flight')
-    expect(statuses.get('crawls__p_2025_02')).toBeNull()
-    const capped = await getPartitionDropStatusRefusals(
-      query,
-      [
-        { ...candidate, partition: 'crawls__p_2025_01', upperBound: new Date('2025-02-01') },
-        { ...candidate, partition: 'crawls__p_2025_02', upperBound: new Date('2025-03-01') },
-      ],
-      { crawls: { minimumRetentionDays: 30, inFlightPredicates: ['completed_at IS NULL'] } },
-      now,
-      1,
-    )
-    expect(capped.get('crawls__p_2025_02')).toBe('check-pending')
   })
 
   it('locks and checks the child on one transaction before detach', async () => {

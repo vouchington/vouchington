@@ -1,32 +1,43 @@
 {
   "tables": [
     {
+      "estimated_rows": 1000,
+      "high_water_rows": 100000000,
+      "minimum_split_rows": 10000000,
       "name": "posts",
       "partition_count": 2,
       "partitions": [
         {
+          "bound": "FOR VALUES FROM ('2026-06-01') TO ('2026-07-01')",
           "drop_refusal": "no-declared-retention",
           "name": "posts_2026_06",
           "size_bytes": 523776000
         },
         {
+          "bound": "FOR VALUES FROM ('2026-07-01') TO ('2026-08-01')",
           "drop_refusal": "no-declared-retention",
           "name": "posts_2026_07",
           "size_bytes": 463878321
         }
       ],
+      "split_operator": null,
       "total_size_bytes": 987654321
     },
     {
+      "estimated_rows": 1000,
+      "high_water_rows": 100000000,
+      "minimum_split_rows": 10000000,
       "name": "rss_feed_items",
       "partition_count": 1,
       "partitions": [
         {
+          "bound": "FOR VALUES FROM ('2026-07-01') TO ('2026-08-01')",
           "drop_refusal": "no-declared-retention",
           "name": "rss_feed_items_2026_07",
           "size_bytes": 12345678
         }
       ],
+      "split_operator": null,
       "total_size_bytes": 12345678
     }
   ]

@@ -2973,15 +2973,21 @@
     "tables": [
       {
         "name": "posts",
+        "estimated_rows": 1000,
+        "minimum_split_rows": 10000000,
+        "high_water_rows": 100000000,
+        "split_operator": null,
         "partition_count": 2,
         "partitions": [
           {
             "name": "posts_2026_06",
+            "bound": "FOR VALUES FROM ('2026-06-01') TO ('2026-07-01')",
             "size_bytes": 523776000,
             "drop_refusal": "no-declared-retention"
           },
           {
             "name": "posts_2026_07",
+            "bound": "FOR VALUES FROM ('2026-07-01') TO ('2026-08-01')",
             "size_bytes": 463878321,
             "drop_refusal": "no-declared-retention"
           }
@@ -2990,10 +2996,15 @@
       },
       {
         "name": "rss_feed_items",
+        "estimated_rows": 1000,
+        "minimum_split_rows": 10000000,
+        "high_water_rows": 100000000,
+        "split_operator": null,
         "partition_count": 1,
         "partitions": [
           {
             "name": "rss_feed_items_2026_07",
+            "bound": "FOR VALUES FROM ('2026-07-01') TO ('2026-08-01')",
             "size_bytes": 12345678,
             "drop_refusal": "no-declared-retention"
           }

@@ -29190,6 +29190,9 @@
     "PartitionInfo": {
       "additionalProperties": false,
       "properties": {
+        "bound": {
+          "type": "string"
+        },
         "name": {
           "type": "string"
         },
@@ -29197,7 +29200,7 @@
           "type": "number"
         }
       },
-      "required": ["name", "size_bytes"],
+      "required": ["name", "size_bytes", "bound"],
       "type": "object"
     },
     "PartitionStatus": {
@@ -29216,6 +29219,15 @@
     "PartitionTable": {
       "additionalProperties": false,
       "properties": {
+        "estimated_rows": {
+          "type": "number"
+        },
+        "high_water_rows": {
+          "type": "number"
+        },
+        "minimum_split_rows": {
+          "type": "number"
+        },
         "name": {
           "type": "string"
         },
@@ -29228,11 +29240,31 @@
           },
           "type": "array"
         },
+        "split_operator": {
+          "anyOf": [
+            {
+              "enum": ["classifier", "user-data-request"],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "total_size_bytes": {
           "type": "number"
         }
       },
-      "required": ["name", "partition_count", "partitions", "total_size_bytes"],
+      "required": [
+        "name",
+        "partition_count",
+        "partitions",
+        "total_size_bytes",
+        "estimated_rows",
+        "minimum_split_rows",
+        "high_water_rows",
+        "split_operator"
+      ],
       "type": "object"
     },
     "PasskeyAuthenticationOptions": {

@@ -17,6 +17,35 @@ vi.mock(import('./postgresql-header'), () => ({ PostgreSQLHeader: () => <div /> 
 vi.mock(import('./postgresql-status-cards'), () => ({ PostgreSQLStatusCards: () => <div /> }))
 vi.mock(import('./sync-articles-card'), () => ({ SyncArticlesCard: () => <div /> }))
 
+function getStatus(path: string) {
+  return Promise.resolve(
+    path === '/api/v1/psql/partitions'
+      ? {
+          tables: [
+            {
+              name: 'topic_classifier_results',
+              split_operator: 'classifier',
+              estimated_rows: 10,
+              minimum_split_rows: 10,
+              high_water_rows: 100,
+              partition_count: 0,
+              partitions: [],
+            },
+            {
+              name: 'user_data_requests',
+              split_operator: 'user-data-request',
+              estimated_rows: 10,
+              minimum_split_rows: 10,
+              high_water_rows: 100,
+              partition_count: 0,
+              partitions: [],
+            },
+          ],
+        }
+      : { applied: [], pending: [], total: 0 },
+  )
+}
+
 class MockEventSource {
   onerror: (() => void) | null = null
   addEventListener() {}
@@ -34,7 +63,7 @@ describe('PostgreSQLPage classifier operator', () => {
   it('sends the selected range and row budget through confirmation to the PSQL job API', async () => {
     vi.stubGlobal('EventSource', MockEventSource)
     const { get: mockGet, post: mockPost } = spyOnPsqlRequestClient()
-    mockGet.mockResolvedValue({ applied: [], pending: [], total: 0 })
+    mockGet.mockImplementation(getStatus)
     mockPost.mockResolvedValue({ success: true })
 
     render(
@@ -68,7 +97,7 @@ describe('PostgreSQLPage classifier operator', () => {
   it('confirms the export request range as its own partition action', async () => {
     vi.stubGlobal('EventSource', MockEventSource)
     const { get: mockGet, post: mockPost } = spyOnPsqlRequestClient()
-    mockGet.mockResolvedValue({ applied: [], pending: [], total: 0 })
+    mockGet.mockImplementation(getStatus)
     mockPost.mockResolvedValue({ success: true })
 
     render(

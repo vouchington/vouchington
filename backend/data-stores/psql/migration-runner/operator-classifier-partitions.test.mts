@@ -27,6 +27,9 @@ function createCapture() {
     | undefined
   const query = (async (statement: string) => {
     statements.push(statement)
+    if (statement.includes('listPartitionStatusRows')) {
+      return { rows: tables.map(name => ({ name, estimated_rows: 10_000_000 })) }
+    }
     if (failAt && statement.includes(failAt)) throw new Error(`injected ${failAt} failure`)
     if (statement.includes('readClassifierChildren')) {
       const rows =

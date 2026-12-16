@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { psql } from '@queues/psql/queues'
+import { allowEmptyPartitionSplitsForTest } from '@voucha/test-helpers/operator-partition-creation-race'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
 import { verifyDeviceJwt } from '@ts-shared/session-jwt'
@@ -73,7 +75,35 @@ describe('POST /api/v1/psql/jobs', () => {
       .expect(422)
   })
 
-  it('admits a valid classifier range only for an authorized administrator', async () => {
+  it.each([
+    { field: 'classifierRange', family: 'classifier' },
+    { field: 'requestRange', family: 'request' },
+  ])(
+    'queues the requested $field when the parents meet their minimum',
+    async ({ field, family }) => {
+      const administrator = await createTestUser({ administrator: true })
+      const request = createRequest()
+      await request.authenticateAs(administrator)
+      allowEmptyPartitionSplitsForTest()
+      const range = { fromDate: '2017-05-13', toDate: '2017-05-17', maxDefaultRows: 37 }
+      const id = `${family}-range__create__${range.fromDate}_${range.toDate}`
+      expect(await psql.getJob(id)).toBeFalsy()
+      onTestFinished(async () => {
+        await (await psql.getJob(id))?.remove()
+      })
+
+      const response = await request
+        .post('/api/v1/psql/jobs')
+        .send({ type: 'createPartitions', [field]: range })
+        .expect(200)
+      expect(response.body).toEqual({ success: true })
+      const job = await psql.getJob(id)
+      expect(job?.name).toBe('createPartitions')
+      expect(job?.data).toEqual({ [field]: range })
+    },
+  )
+
+  it('refuses undersized classifier splits after authorization and allows retirement', async () => {
     const range = { fromDate: '2020-02-01', toDate: '2020-02-02', maxDefaultRows: 100 }
     const administrator = await createTestUser({ administrator: true })
     const authorizedRequest = createRequest()
@@ -82,7 +112,7 @@ describe('POST /api/v1/psql/jobs', () => {
       await authorizedRequest
         .post('/api/v1/psql/jobs')
         .send({ type, classifierRange: range })
-        .expect(200)
+        .expect(type === 'createPartitions' ? 409 : 200)
     }
 
     const regularUser = await createTestUser()
@@ -94,7 +124,7 @@ describe('POST /api/v1/psql/jobs', () => {
       .expect(403)
   })
 
-  it('accepts one request-history range and rejects overlapping range families', async () => {
+  it('refuses undersized request-history splits and rejects overlapping range families', async () => {
     const administrator = await createTestUser({ administrator: true })
     const request = createRequest()
     await request.authenticateAs(administrator)
@@ -102,7 +132,7 @@ describe('POST /api/v1/psql/jobs', () => {
     await request
       .post('/api/v1/psql/jobs')
       .send({ type: 'createPartitions', requestRange: range })
-      .expect(200)
+      .expect(409)
     await request
       .post('/api/v1/psql/jobs')
       .send({ type: 'cleanupPartitions', requestRange: range })
