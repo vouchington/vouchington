@@ -19,6 +19,11 @@ import { cleanupModerationEmbeddingFamilies } from './cleanup-moderation-embeddi
 import { cleanupClassifierVoteFamilies } from './cleanup-classifier-vote-families.mts'
 import { cleanupTerminalRetentionFamilies } from './cleanup-terminal-retention-families.mts'
 import { cleanupHackerNewsReferences } from './cleanup-hacker-news.mts'
+import {
+  cleanupMembershipProviderEvidence,
+  type MembershipProviderEvidenceCleanupOptions,
+  type MembershipProviderEvidenceCleanupPage,
+} from './cleanup-membership-provider-evidence.mts'
 
 export { cleanupObsoleteAgentModerations }
 export type { AgentModerationRetentionOptions }
@@ -32,10 +37,23 @@ export function runAgentModerationRetentionCleanupPage(
   return cleanupObsoleteAgentModerations(applyRetentionLimits(limits, overrides))
 }
 
+export function runDataRetentionCleanup(
+  limits: DataRetentionLimits,
+  options: { membershipProviderEvidence: MembershipProviderEvidenceCleanupOptions },
+): Promise<MembershipProviderEvidenceCleanupPage>
+export function runDataRetentionCleanup(
+  limits: DataRetentionLimits,
+  options?: DataRetentionCleanupOptions,
+): Promise<DataRetentionCleanupResult>
 export async function runDataRetentionCleanup(
   limits: DataRetentionLimits,
-  options: DataRetentionCleanupOptions = {},
-): Promise<DataRetentionCleanupResult> {
+  options:
+    | DataRetentionCleanupOptions
+    | { membershipProviderEvidence: MembershipProviderEvidenceCleanupOptions } = {},
+): Promise<DataRetentionCleanupResult | MembershipProviderEvidenceCleanupPage> {
+  if ('membershipProviderEvidence' in options)
+    return cleanupMembershipProviderEvidence(limits.batchSize, options.membershipProviderEvidence)
+
   const historyFailures: Error[] = []
   let result: DataRetentionCleanupResult
   try {

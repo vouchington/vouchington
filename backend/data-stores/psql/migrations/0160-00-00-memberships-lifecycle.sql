@@ -154,6 +154,9 @@ CREATE INDEX IF NOT EXISTS idx_membership_provider_evidence_records__pending_id
 CREATE INDEX IF NOT EXISTS idx_membership_provider_evidence_records__rejected_at
   ON membership_provider_evidence_records (rejected_at, id)
   WHERE rejected_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_membership_provider_evidence_records__verified_received_at
+  ON membership_provider_evidence_records (received_at, id)
+  WHERE verified_at IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS membership_provider_observations (
   id UUID PRIMARY KEY DEFAULT uuidv7(), membership_provider_context_id UUID NOT NULL,
@@ -1140,7 +1143,9 @@ COMMENT ON COLUMN membership_lineage_bindings.bound_at IS 'When the lineage beca
 COMMENT ON COLUMN membership_lineage_bindings.released_at IS 'When final account deletion released this binding.';
 COMMENT ON COLUMN membership_lineage_bindings.release_reason IS 'Auditable reason the lineage binding was released.';
 
-COMMENT ON TABLE membership_provider_evidence_records IS 'Encrypted provider evidence retained for verification, replay protection, and audit.';
+COMMENT ON TABLE membership_provider_evidence_records IS 'Encrypted provider evidence retained for verification, replay protection, and audit.
+Retention window: Rejected evidence becomes eligible 30 days after rejection. Verified evidence becomes eligible after seven full calendar years following the UTC year of receipt. References from source state, renewal notice work, verification requests, membership history, or Google Play acknowledgments defer deletion.
+Retention owner: runDataRetentionCleanup (Payments).';
 COMMENT ON COLUMN membership_provider_evidence_records.membership_provider_context_id IS 'Provider, environment, and application that produced the evidence.';
 COMMENT ON COLUMN membership_provider_evidence_records.membership_provider_lineage_id IS 'Provider lineage asserted by the evidence, when known.';
 COMMENT ON COLUMN membership_provider_evidence_records.provider_event_id IS 'Optional provider event identity used for replay protection.';
@@ -1151,7 +1156,9 @@ COMMENT ON COLUMN membership_provider_evidence_records.verified_at IS 'When prov
 COMMENT ON COLUMN membership_provider_evidence_records.rejected_at IS 'When provider verification rejected the evidence.';
 COMMENT ON COLUMN membership_provider_evidence_records.rejection_reason IS 'Bounded reason for rejecting the evidence.';
 
-COMMENT ON TABLE membership_provider_observations IS 'Immutable normalized entitlement observations derived from verified provider evidence.';
+COMMENT ON TABLE membership_provider_observations IS 'Immutable normalized entitlement observations derived from verified provider evidence.
+Retention window: Deleted with eligible evidence, after seven full calendar years following the UTC year of receipt or 30 days from evidence rejection if later invalidated. Source state and renewal notice work references defer deletion.
+Retention owner: runDataRetentionCleanup (Payments).';
 COMMENT ON COLUMN membership_provider_observations.membership_provider_context_id IS 'Provider context constrained to match the evidence, lineage, and mapped products.';
 COMMENT ON COLUMN membership_provider_observations.membership_provider_evidence_record_id IS 'Evidence record from which this observation was normalized.';
 COMMENT ON COLUMN membership_provider_observations.membership_provider_lineage_id IS 'Provider lineage observed in the entitlement.';

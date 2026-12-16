@@ -74,6 +74,11 @@ export type CopyrightRetentionFamily = (typeof COPYRIGHT_RETENTION_FAMILIES)[num
 
 export type CopyrightCasePurgeJobData = { noticeId: string }
 
+export type MembershipProviderEvidenceRetentionData = {
+  now?: string
+  after?: { at: string; id: string }
+}
+
 /** UTC calendar boundaries for one operator-managed, half-open UUIDv7 batch range. */
 export type ClassifierPartitionRange = {
   fromDate: string
@@ -160,6 +165,8 @@ export type PsqlJobPayloads = {
   createPartitions: PsqlPartitionJobData
   cleanupPartitions: PsqlPartitionJobData
   dataRetentionCleanup: PsqlRetentionJobData
+  cleanupRejectedMembershipProviderEvidence: MembershipProviderEvidenceRetentionData
+  cleanupVerifiedMembershipProviderEvidence: MembershipProviderEvidenceRetentionData
   cleanupTerminalActivityIdentities: TerminalActivityRetentionData
   moderationRetentionCleanup: ModerationRetentionJobData
   aiRetentionContinuation: AIRetentionContinuationData

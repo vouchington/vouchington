@@ -23,6 +23,7 @@ import processPsql from './processors.mts'
 import { processModerationRetentionCleanup } from './processors/moderation-retention.mts'
 import { createAIRetentionContinuationProcessor } from './processors/retention-continuation.mts'
 import { processCopyrightCasePurge } from './processors/copyright-case-purge.mts'
+import { processMembershipProviderEvidenceRetention } from './processors/membership-provider-evidence-retention.mts'
 
 const processTerminalActivityRetention = createTerminalActivityRetentionProcessor(
   cleanupActivityPubTerminalIdentities,
@@ -34,6 +35,11 @@ const operationalTombstoneRetention = createOperationalTombstoneRetentionHandler
 )
 
 async function processPsqlJob(job: PsqlJob): Promise<unknown> {
+  if (
+    job.name === 'cleanupRejectedMembershipProviderEvidence' ||
+    job.name === 'cleanupVerifiedMembershipProviderEvidence'
+  )
+    return processMembershipProviderEvidenceRetention(job)
   if (job.name === COPYRIGHT_CASE_PURGE_JOB_NAME) {
     return processCopyrightCasePurge(job)
   }

@@ -4,6 +4,9 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
   IF TG_OP = 'DELETE' THEN
+    IF current_setting('app.membership_provider_evidence_retention', true) = 'on' THEN
+      RETURN OLD;
+    END IF;
     RAISE EXCEPTION 'membership provider evidence records are immutable';
   END IF;
 

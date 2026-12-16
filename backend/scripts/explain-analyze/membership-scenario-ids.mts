@@ -14,4 +14,6 @@ export const MEMBERSHIP_SCENARIO_IDS = [
   'membership-entitlement-effect-claim-at-default',
   'membership-entitlement-effect-complete-at-default',
   'membership-refund-reconciliation-dispatch-at-default',
+  'membership-rejected-evidence-retention',
+  'membership-verified-evidence-retention',
 ] as const

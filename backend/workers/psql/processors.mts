@@ -48,7 +48,9 @@ import { processCopyrightHistoryRetention } from './processors/copyright-history
 import { processMonthlyDataRetention } from './processors/monthly-data-retention.mts'
 
 type ProcessPsqlDependencies = PartitionCleanupDependencies & {
-  runDataRetentionCleanup: typeof runDataRetentionCleanup
+  runDataRetentionCleanup: (
+    ...args: Parameters<typeof runDataRetentionCleanup>
+  ) => ReturnType<typeof runDataRetentionCleanup>
   cleanupExperienceSeries: typeof cleanupExperienceSeries
   createPartitions: typeof createMonthlyPartitions
   refreshMaterializedView: typeof refreshMaterializedView
@@ -178,6 +180,8 @@ export default async function processPsql(
     case 'copyright.history-retention':
       return processCopyrightHistoryRetention(data, options?.copyright?.limits)
     case 'aiRetentionContinuation':
+    case 'cleanupRejectedMembershipProviderEvidence':
+    case 'cleanupVerifiedMembershipProviderEvidence':
     case 'cleanupDeletedConversations':
     case 'cleanupOperationalTombstones':
     case 'cleanupTerminalActivityIdentities':
