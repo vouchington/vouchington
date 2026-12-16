@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
 const {
@@ -169,7 +170,7 @@ describe('next.config', () => {
 
   it('uploads source maps and injects debug IDs when the trusted build flag is set', async () => {
     vi.stubEnv('SENTRY_SOURCE_MAP_UPLOAD', '1')
-    vi.stubEnv('SENTRY_RELEASE', '0123456789abcdef0123456789abcdef01234567')
+    vi.stubEnv('SENTRY_RELEASE', randomBytes(20).toString('hex'))
     vi.resetModules()
     await vi.importActual<typeof import('../next.config')>('../next.config')
     expect(sentryConfigCall.sentryBuildOptions).toMatchObject({
