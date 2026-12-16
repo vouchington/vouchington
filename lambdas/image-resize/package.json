@@ -30,7 +30,7 @@
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1187.0",
     "@aws-sdk/client-s3": "^3.1187.0",
-    "@fontsource/inter": "^5.3.0",
+    "@fontsource/inter": "^5.3.1",
     "@lambdas/shared": "workspace:^",
     "@ts-shared/url-signing": "workspace:^",
     "@vouchington/image-resize": "^0.2.0",
