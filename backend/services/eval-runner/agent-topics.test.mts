@@ -1,8 +1,9 @@
+import { refreshDailyAiCostTotalMicrounits } from '@services/ai-usage/daily-total'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { claimEvalJob } from '@services/evals/job-store'
 import { makeEvalDue } from '@voucha/test-helpers/data-stores/psql/eval-runner'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
-import { savePersonalKey } from '@services/evals/provider-keys'
+import { removePersonalKey, savePersonalKey } from '@services/evals/provider-keys'
 import { spendCapConfig } from '@services/ai-usage/spend-cap-config'
 import { ModelProviderError } from '@vouchington/ai/providers'
 import { randomUUID, randomBytes } from 'node:crypto'
@@ -112,6 +113,7 @@ describe('seeded topic agent', () => {
       error_kind: 'invalid_output',
       cost_microunits: direct.attempt.cost_microunits,
     })
+    await refreshDailyAiCostTotalMicrounits()
     const restore = overrideDynamicConfigFieldsForTest(spendCapConfig, {
       enabled: true,
       daily_cap_microunits: 0,
@@ -133,6 +135,34 @@ describe('seeded topic agent', () => {
     const saved = await savePersonalKey(id, 'anthropic', key, async () => true)
     const personal = await pilot([submit], saved.id)
     expect(personal.toolTurn.mock.calls[0]?.[2]?.apiKey).toBe(key)
+    const revoked = await requestEvalRun(id, {
+      evalSetId,
+      promptVersionIds: [promptVersionId],
+      pilotCaseId: caseId,
+      byoKeyId: saved.id,
+    })
+    const revoke = vi.fn<NonNullable<Dependencies['toolTurn']>>(async () => {
+      await removePersonalKey(id, saved.id)
+      return search('lounge')
+    })
+    await processEvalJob(revoked, { toolTurn: revoke })
+    expect(revoke).toHaveBeenCalledTimes(1)
+    const {
+      results: [cancelled],
+    } = await listEvalRuns(id, evalSetId)
+    expect(cancelled).toMatchObject({
+      status: 'cancelled',
+      agent_cost_microunits: direct.attempt.cost_microunits,
+    })
+    const cancelledAttempts = await listEvalAttempts(id, {
+      evalSetId,
+      caseId,
+      runId: cancelled!.id,
+      promptVersionId,
+    })
+    expect(cancelledAttempts.results).toMatchObject([
+      { error_kind: 'cancelled', cost_microunits: direct.attempt.cost_microunits },
+    ])
     const full = await requestEvalRun(id, {
       evalSetId,
       promptVersionIds: [promptVersionId],

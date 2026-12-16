@@ -22,6 +22,8 @@ Run `pnpm run db:seed:evals` from a checkout with the target database configured
 
 ### Staging verification
 
+Use a fresh staging database for the frozen band and tool-loop suites. If staging already contains earlier goldens, preserve curator work separately and coordinate a disposable staging reset before seeding. Rerunning the insert-only seed cannot refresh existing cases.
+
 1. After staging migrations, run a one-off task from the deployed API image with the command override `["seed-golden-evals.mts"]`. Keep the API entrypoint and staging database configuration. Wait for exit code zero.
 2. On a fresh database, verify that the inserted count equals twice the length of `autotaggerGoldenFixtures` plus the length of `postClassifierGoldenFixtures` in `@modules/eval-goldens`. The command inserts cases only for newly created sets. A second run reports zero and leaves existing sets, archived cases and curator edits untouched. After a schema reset, run it again.
 3. Enable `evals.admin_enabled` in staging. As an administrator, open `/admin/evals` and verify that `autotagger-agent` and `tagging` each match the autotagger fixture count and `post-classifier` matches the post classifier fixture count.
@@ -31,6 +33,6 @@ Run `pnpm run db:seed:evals` from a checkout with the target database configured
 
 The autotagger agent and tagging classifier share the same topic examples. The post classifier uses its production question IDs. Marketplace and self-promotion cases have high priority because they affect solicitation enforcement. Other post moderation cases have medium priority, and discovery tags have low priority.
 
-The two classifier suites store binary expected labels. The classifier grader fails neutral scores for both positive and negative labels. The autotagger agent suite grades a single JSON topic selection. It does not exercise topic search or submission through the production tool loop.
+The two seeded classifier suites accept the middle band for both positive and negative examples. Scores at the upper threshold count as positive. Ordinary binary cases keep strict grading. The autotagger agent searches the frozen synthetic slate and submits candidate IDs through the production tool loop. Verify that attempts record the loop end reason and turn count. A stalled or exhausted conversation fails even when the expected set is empty.
 
 Vitest owns the mock call-efficiency tests and provider smoke tests. Keep their shared golden fixtures when changing eval coverage.

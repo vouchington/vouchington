@@ -15,10 +15,15 @@ import { checkpointEvalJob, type EvalJob } from '@services/evals/job-store'
 import type { Attempt } from '@services/evals/run-types'
 import type { Prompt } from '@services/evals/admission-classifiers'
 import type { Dependencies } from './dispatch.mts'
-import { reportFailure } from './failures.mts'
+import { isAdmissionFailure, reportFailure } from './failures.mts'
 import { evalPilotFailure } from './execution.mts'
 import { collectBatchUsage, checkpointPaidAttempt } from './usage.mts'
-import { advanceRound, type loadCases, checkpointImmediateStep } from './history.mts'
+import {
+  advanceRound,
+  type loadCases,
+  checkpointImmediateStep,
+  checkpointFinalAttempt,
+} from './history.mts'
 import type { planRequests } from './rounds.mts'
 import { gradeTopics, prepareTopicInput, frozenTopicTools } from './topics.mts'
 
@@ -27,7 +32,7 @@ class LostClaim extends Error {}
 
 // One bounded conversation per claim. A worker lost mid-conversation leaves an
 // interrupted attempt with its accrued charges and never repeats a paid turn.
-async function scoreAgentTopics(
+export async function scoreAgentTopics(
   job: EvalJob,
   prompt: Prompt,
   planned: ReturnType<typeof planRequests>,
@@ -164,12 +169,13 @@ async function scoreAgentTopics(
     }
   } catch (err) {
     if (err instanceof LostClaim) return
+    if (isAdmissionFailure(err)) return checkpointFinalAttempt(withAttempt('ready'), err.message)
     if (signal.aborted && err === signal.reason)
       attempt = { ...attempt, passed: null, error_kind: 'timeout' }
     else if (!(err instanceof Stopped)) throw err
   }
   const saved = withAttempt('ready')
-  if (remaining.length === 1) return saved
+  if (remaining.length === 1) return checkpointFinalAttempt(saved)
   await checkpointImmediateStep(saved, true)
   return undefined
 }

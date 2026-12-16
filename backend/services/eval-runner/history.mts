@@ -132,3 +132,30 @@ export async function advanceRound(job: EvalJob, cases: Awaited<ReturnType<typeo
   }
   return publish(job)
 }
+
+// A billing checkpoint contains an interrupted placeholder. Replace it before
+// publishing so a lost publication can retry without repeating the conversation.
+export async function checkpointFinalAttempt(job: EvalJob, refusal?: string) {
+  const p = job.progress
+  const current = p.attempts.at(-1)!
+  const final: EvalJob =
+    refusal === undefined
+      ? job
+      : {
+          ...job,
+          progress: {
+            ...p,
+            refusal,
+            attempts: [
+              ...p.attempts.slice(0, -1),
+              {
+                ...current,
+                passed: null,
+                error_kind: 'cancelled',
+                grader_detail: { reason: refusal },
+              },
+            ],
+          },
+        }
+  return (await checkpointEvalJob(final, 600)) ? final : undefined
+}
