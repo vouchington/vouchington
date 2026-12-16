@@ -1734,6 +1734,7 @@
       - .real-glide
       - .actions.mock
       - .call-efficiency.mock
+      - .notification.mock
       - .mock
       - .generated
       - .routes
