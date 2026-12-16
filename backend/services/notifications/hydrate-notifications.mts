@@ -71,7 +71,7 @@ async function readCommunities(
       )
   `,
     undefined,
-    options,
+    { ...options, readOnly: false },
   )
   return rows
 }

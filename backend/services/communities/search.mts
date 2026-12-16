@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, withPrimaryReads } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
@@ -175,6 +175,11 @@ export async function searchCommunities(
   ) vm ON TRUE`)
   candidates.append(communitySelectedSortOrder(sort))
   const searchQuery = sql`/* searchCommunities */`.append(candidates)
-  const { rows } = await read(searchQuery, options)
+  // Private discovery depends on the current ban state before reconciliation.
+  const readPage = () => read(searchQuery, options)
+  const viewer = options?.currentUser
+  const { rows } = await (viewer && !viewer.roles.includes('administrator')
+    ? withPrimaryReads(readPage)
+    : readPage())
   return mapCommunitySearchResult(rows, { limit, needsMetrics: true, sort })
 }

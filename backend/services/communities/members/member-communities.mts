@@ -1,4 +1,4 @@
-import { read } from '@data-stores/psql'
+import { read, withPrimaryReads } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { decodeScopedUuidCursor, encodeScopedUuidCursor } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
@@ -45,7 +45,10 @@ export async function listUserMemberCommunities(
     ) page
     INNER JOIN community_members loaded ON loaded.id = page.id
     ORDER BY page.id ASC`)
-  const { rows } = await read<CommunityMember>(query, options)
+  const readPage = () => read<CommunityMember>(query, options)
+  const { rows } = await (currentUser && !currentUser.roles.includes('administrator')
+    ? withPrimaryReads(readPage)
+    : readPage())
   const hasNextPage = rows.length > limit
   const results = rows.slice(0, limit)
   const end = results.at(-1)
@@ -79,7 +82,10 @@ export async function countUserMemberCommunities(
   query.append(sql`
       LIMIT ${profileCountProbeLimit(cap)}
     ) probe`)
-  const { rows } = await read(query, options)
+  const readCount = () => read(query, options)
+  const { rows } = await (currentUser && !currentUser.roles.includes('administrator')
+    ? withPrimaryReads(readCount)
+    : readCount())
   return toCappedCount((rows[0] as { count: string }).count, cap)
 }
 
