@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { background } from '@queues/background/queues'
 import { upsertSchedules as upsertBloomFilterSchedules } from '@queues/bloom-filters/enqueues/schedules'
 import { upsertSchedules as upsertMembershipSchedules } from '@queues/memberships/enqueues/schedules'
+import { memberships } from '@queues/memberships/queues'
 import { upsertSchedules as upsertPsqlSchedules } from '@queues/psql/enqueues/schedules'
 import { upsertSchedules as upsertEmailSchedules } from '@queues/emails/enqueues/schedules'
 import { upsertSchedules as upsertCrawlEmbedsSchedules } from '@queues/crawl-embeds/enqueues/schedules'
@@ -23,17 +25,23 @@ describe('worker-io SCHEDULE_DEFINITIONS load functions', () => {
   })
 
   it('registers the background (including account recovery) and Stripe recovery schedules', async () => {
+    // Record registrations without starting recurring work in the shared test queues.
+    using backgroundUpsert = vi.spyOn(background, 'upsertJobScheduler').mockResolvedValue(undefined)
+    using membershipsUpsert = vi
+      .spyOn(memberships, 'upsertJobScheduler')
+      .mockResolvedValue(undefined)
     const upsertBackgroundSchedules = await SCHEDULE_DEFINITIONS.find(
       d => d.queueName === 'background',
     )!.load()
-    await expect(
-      Promise.all([upsertBackgroundSchedules(), upsertMembershipSchedules()]),
-    ).resolves.toHaveLength(2)
+    await Promise.all([upsertBackgroundSchedules(), upsertMembershipSchedules()])
+    expect(backgroundUpsert.mock.calls.map(([id]) => id)).toContain('accountDataRequestRecovery')
+    expect(membershipsUpsert.mock.calls.map(([id]) => id)).toContain('stripeEventRecovery')
   })
   it('registers eval retirement and exposes the operator trigger', async () => {
     const upsert = await SCHEDULE_DEFINITIONS.find(d => d.queueName === 'eval-retention')!.load()
-    await upsert()
     const schedule = evalRetentionManifest.jobs[0]!
+    onTestFinished(() => evalRetentionQueue.removeJobScheduler(schedule.schedulerId))
+    await upsert()
     expect(await evalRetentionQueue.getJobScheduler(schedule.schedulerId)).toMatchObject({
       template: { name: 'retireEvalRuns' },
     })
