@@ -88,6 +88,7 @@ export async function deleteRetiredEvalRunPage(runId: string) {
   )
   if (attempts) return { attempts, labels: 0, arms: 0, runs: 0 }
 
+  // Match the label key and probe the page's heap locations to keep the delete scan bounded.
   const { rows } = await write<{ labels: number; arms: number; runs: number }>(
     `/* deleteDrainedEvalRunRows */
      WITH retired AS MATERIALIZED (
@@ -96,13 +97,16 @@ export async function deleteRetiredEvalRunPage(runId: string) {
        SELECT id FROM eval_run_arms WHERE eval_run_id = (SELECT id FROM retired)
        ORDER BY prompt_version_id LIMIT 1
      ), label_page AS MATERIALIZED (
-       SELECT ctid AS row_id FROM eval_run_case_labels
+       SELECT ctid AS row_id, eval_run_id, eval_case_id, position FROM eval_run_case_labels
        WHERE eval_run_id = $1 AND EXISTS (SELECT 1 FROM retired)
          AND NOT EXISTS (SELECT 1 FROM arm)
        ORDER BY eval_case_id, position LIMIT $2
      ), removed_labels AS (
-       DELETE FROM eval_run_case_labels WHERE ctid = ANY (ARRAY(SELECT row_id FROM label_page))
-       RETURNING position
+       DELETE FROM eval_run_case_labels labels USING label_page
+       WHERE labels.eval_run_id = label_page.eval_run_id AND labels.eval_case_id = label_page.eval_case_id
+         AND labels.position = label_page.position
+         AND labels.ctid = ANY (ARRAY(SELECT row_id FROM label_page))
+       RETURNING labels.position
      ), removed_arm AS (
        DELETE FROM eval_run_arms
        WHERE id = (SELECT id FROM arm) AND NOT EXISTS (
