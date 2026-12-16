@@ -8,6 +8,8 @@ export type PersonalOptions = {
   models: Record<string, string>
   runs: {
     id: string
+    classifier_slug: string
+    created_at: string
     set_id: string
     model: string
     status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
@@ -18,6 +20,8 @@ export type PersonalOptions = {
   sets: {
     provider: string
     source_visibilities: string[]
+    classifier_slug: string
+    created_at: string
     preview: string | null
     id: string
     production: string

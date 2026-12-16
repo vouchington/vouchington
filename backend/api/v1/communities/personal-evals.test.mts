@@ -264,11 +264,17 @@ describe('personal eval controls', () => {
     const queued = await request.get(path).expect(200)
     expect(queued.body.sets[0].source_visibilities).toEqual(['custom'])
     expect(queued.body.sets[0].preview).toContain('Mentions dogs')
+    const { classifier_slug, created_at } = queued.body.sets[0]
+    expect(classifier_slug).toBe('community-moderation')
+    expect(created_at).toMatch(/^\d{4}-/)
+    expect(run.body).toStrictEqual({ id: expect.any(String) })
+    const suiteFacts = { classifier_slug, created_at, set_id: suite.body.id }
     expect(queued.body.runs).toMatchObject([
-      { id: run.body.id, status: 'queued', model: 'gpt-6-luna' },
+      { id: run.body.id, ...suiteFacts, status: 'queued', model: 'gpt-6-luna' },
     ])
     // A newer submission fills the history window before the older one publishes.
     const newer = await start(matching.id).expect(200)
+    expect(newer.body.id).not.toBe(run.body.id)
     const deps = {
       decisionFetch: async () => {
         throw new Error('unavailable')
@@ -280,7 +286,9 @@ describe('personal eval controls', () => {
     await processEvalJob(run.body.id, deps)
     await processEvalJob(run.body.id, deps)
     const finished = await request.get(path).expect(200)
-    expect(finished.body.runs).toMatchObject([{ id: run.body.id, status: 'failed', errors: 3 }])
+    expect(finished.body.runs).toMatchObject([
+      { id: run.body.id, ...suiteFacts, status: 'failed', errors: 3 },
+    ])
     await request.delete(`/api/v1/my/eval-provider-keys/${matching.id}`).expect(200)
     await request.delete(`/api/v1/my/eval-provider-keys/${saved.body.key.id}`).expect(200)
     expect((await request.get(path).expect(200)).body.keys).toEqual([])

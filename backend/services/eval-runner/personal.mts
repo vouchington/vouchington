@@ -1,3 +1,4 @@
+import { recentPersonalRuns } from './personal-history.mts'
 import { addCommunityRevisionCase, type RevisionCaseInput } from '@services/evals'
 import { getEvalConfig } from '@services/evals/config'
 import { evalPage, evalPageSize } from '@services/evals/pagination'
@@ -34,13 +35,15 @@ export async function personalOptions(currentUserId: string, communityId: string
   const { rows } = await write<{
     id: string
     prompt_id: string
+    classifier_slug: string
+    created_at: Date
     preview: string | null
     source_visibilities: string[]
     model_class: string
     model_version: string | null
   }>(
     `/* personalEvalOptions */
- SELECT s.id,p.id AS prompt_id,p.model_class,p.model_version,summary.source_visibilities,
+ SELECT s.id,cl.slug AS classifier_slug,s.created_at,p.id AS prompt_id,p.model_class,p.model_version,summary.source_visibilities,
  (SELECT left(concat_ws(' · ',nullif(c.candidate_snapshot->0->>'body',''),
  nullif(c.input_snapshot->>'title',''),c.input_snapshot->>'body'), 240)
  FROM eval_cases c LEFT JOIN posts post ON post.id=c.source_post_id
@@ -48,7 +51,7 @@ export async function personalOptions(currentUserId: string, communityId: string
  WHERE c.eval_set_id=s.id AND c.archived_at IS NULL AND c.source_visibility IN ('public','custom')
  AND c.source_deleted_at IS NULL AND post.deleted_at IS NULL AND item.deleted_at IS NULL
  ORDER BY c.id LIMIT 1) AS preview
- FROM eval_sets s JOIN classifier_prompt_versions p ON p.classifier_id=s.classifier_id
+ FROM eval_sets s JOIN classifiers cl ON cl.id=s.classifier_id JOIN classifier_prompt_versions p ON p.classifier_id=s.classifier_id
  CROSS JOIN LATERAL (
    SELECT array_agg(DISTINCT c.source_visibility::text ORDER BY c.source_visibility::text) AS source_visibilities
    FROM eval_cases c WHERE c.eval_set_id=s.id AND c.archived_at IS NULL
@@ -74,8 +77,19 @@ export async function personalOptions(currentUserId: string, communityId: string
     runs: await recentPersonalRuns(currentUserId, communityId),
     models: { openai: 'gpt-6-luna', gemini: 'gemini-decision-1', openrouter: 'Prompt model' },
     sets: page.results.map(
-      ({ id, preview, source_visibilities, prompt_id, model_class, model_version }) => ({
+      ({
         id,
+        classifier_slug,
+        created_at,
+        preview,
+        source_visibilities,
+        prompt_id,
+        model_class,
+        model_version,
+      }) => ({
+        id,
+        classifier_slug,
+        created_at,
         preview,
         source_visibilities,
         prompt_id,
@@ -152,42 +166,4 @@ export async function createPersonalSuite(
   )
   assert(rows[0], 409, 'Eval suite unavailable')
   return rows[0]
-}
-
-// Read active and published runs in one snapshot so publication cannot hide or
-// duplicate a job. Return counts only, never worker progress or provider output.
-async function recentPersonalRuns(currentUserId: string, communityId: string) {
-  const { rows } = await write<{
-    id: string
-    set_id: string
-    model: string
-    status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled'
-    passed: number
-    failed: number
-    errors: number
-  }>(
-    `/* recentPersonalRuns */
- WITH recent AS (
-   SELECT j.id AS job_id, j.id, j.eval_set_id, CASE WHEN j.revision=0 THEN 'queued' ELSE 'running' END AS status,
-     j.progress->'arms'->0->>'model' AS model
-   FROM eval_jobs j JOIN eval_sets s ON s.id=j.eval_set_id
-   WHERE j.requested_by_id=$1 AND s.community_id=$2 AND j.byo_key_id IS NOT NULL
-   UNION ALL
-   SELECT r.job_id, r.id, r.eval_set_id, r.status::text, NULL FROM eval_runs r
-   WHERE r.requested_by_id=$1 AND r.community_id=$2 AND r.byo_key_id IS NOT NULL AND r.job_id IS NOT NULL
-   ORDER BY id DESC LIMIT 10
- )
- SELECT r.job_id AS id,r.eval_set_id AS set_id,r.status,coalesce(r.model,arm.model) AS model,
-   counts.passed, counts.failed, counts.errors
- FROM recent r LEFT JOIN eval_run_arms arm ON arm.eval_run_id=r.id
- CROSS JOIN LATERAL (
-   SELECT (count(*) FILTER (WHERE a.has_passed AND a.error_kind IS NULL))::int AS passed,
-     (count(*) FILTER (WHERE NOT a.has_passed AND a.error_kind IS NULL))::int AS failed,
-     count(a.error_kind)::int AS errors
-   FROM eval_attempts a WHERE a.eval_run_arm_id=arm.id
- ) counts
- ORDER BY r.id DESC LIMIT 10`,
-    [currentUserId, communityId],
-  )
-  return rows
 }

@@ -1098,9 +1098,9 @@ GET `/api/v1/communities/:idOrSlug/classifier-slot` returns the optional top-lev
 the field is `true`. An absent field means unavailable. Swift and .NET adoption of this field
 is pending (`pending: true`).
 
-Each suite’s `source_visibilities` lists all distinct case visibilities. Only offer a personal run
-for a nonempty list containing exclusively `public` or `custom`. Swift and .NET adoption is pending
-(`pending: true`).
+The server lists only eligible suites. Options and history include the suite’s `classifier_slug`
+and `created_at`. Clients format suite labels with a localized untitled fallback and derive run
+references from the submission ID. Swift and .NET adoption is pending (`pending: true`).
 
 The options response includes a suite `preview` and the requester’s ten latest personal
 `runs` with job ID, suite ID, model, status and attempt counts (passed, failed and errors).

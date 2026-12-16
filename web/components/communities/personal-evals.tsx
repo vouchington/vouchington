@@ -1,6 +1,7 @@
 'use client'
 
-import { PersonalEvalResults, SuitePreview } from './personal-eval-results'
+import { PersonalEvalResults, SuitePreview, SuitePages } from './personal-eval-results'
+import { personalLabels } from './personal-eval-labels'
 import onError, { onSuccess } from '@/lib/on-error'
 import { ApiError, isExpectedApiError } from '@vouchington/api-client'
 import { useState, useTransition } from 'react'
@@ -24,12 +25,12 @@ export function PersonalEvals({ slug }: { slug: string }) {
   const [notice, setNotice] = useState('')
   const [busy, start] = useTransition()
   const [readError, setReadError] = useState('')
-  const [runId, setRunId] = useState('')
+  const [queued, setQueued] = useState('')
+  const names = personalLabels(options, queued, t('extracted.communities.personalEvals.unnamed'))
   async function reload(before?: string) {
     setReadError('')
     try {
-      const page = await api.load(before)
-      setOptions(page)
+      setOptions(await api.load(before))
     } catch (err) {
       const fallback = t('extracted.communities.personalEvals.refreshFailed')
       setReadError(onError(err, { fallback }))
@@ -39,7 +40,7 @@ export function PersonalEvals({ slug }: { slug: string }) {
     if (busy) return
     start(async () => {
       setNotice('')
-      setRunId('')
+      setQueued('')
       setReadError('')
       try {
         await action()
@@ -157,12 +158,14 @@ export function PersonalEvals({ slug }: { slug: string }) {
                       disabled={busy}
                       onClick={() =>
                         perform(
-                          async () => setRunId((await api.run(set.id, key.id)).id),
+                          async () => setQueued((await api.run(set.id, key.id)).id),
                           t('extracted.communities.personalEvals.queued'),
                         )
                       }
                     >
-                      {t('extracted.communities.personalEvals.run', { number: set.id.slice(-12) })}
+                      {t('extracted.communities.personalEvals.run', {
+                        number: names.suites.get(set.id)!,
+                      })}
                     </Button>
                   </div>
                 ))}
@@ -170,30 +173,22 @@ export function PersonalEvals({ slug }: { slug: string }) {
               </div>
             )
           })}
-          <div className='flex gap-2'>
-            {options.next_cursor && (
-              <Button
-                disabled={busy}
-                variant='outline'
-                onClick={() => start(() => reload(options.next_cursor ?? undefined))}
-              >
-                {t('extracted.communities.personalEvals.older')}
-              </Button>
-            )}
-            <Button
-              disabled={busy}
-              variant='outline'
-              onClick={() => start(() => reload())}
-            >
-              {t('extracted.communities.personalEvals.newest')}
-            </Button>
-          </div>
+          <SuitePages
+            busy={busy}
+            cursor={options.next_cursor}
+            load={before => start(() => reload(before))}
+          />
         </>
       )}
       {notice && <p>{notice}</p>}
-      {runId && <p>{t('extracted.communities.personalEvals.runId', { id: runId })}</p>}
       {readError && <p>{readError}</p>}
-      {options && <PersonalEvalResults runs={options.runs} />}
+      {options && (
+        <PersonalEvalResults
+          runs={options.runs}
+          names={names}
+          queued={queued}
+        />
+      )}
     </section>
   )
 }
