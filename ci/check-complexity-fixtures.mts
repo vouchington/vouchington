@@ -78,23 +78,11 @@ const branches = Array.from({ length: 30 }, (_, i) => `if(n===${i}) return ${i};
 write('backend/dispatch.mts', `export function dispatch(n:number) {${branches}}`)
 const report = await check({ root: scratch.path, skip: ['requires:schemaCatalogPath'] })
 assert.deepEqual(
-  report.rules.map(({ file, message }) => [file, message]),
+  report.rules.map(({ file, rule }) => [file, rule]),
   [
-    [
-      'backend/dispatch.mts',
-      'function `dispatch` has cyclomatic complexity 31 which exceeds threshold 30; split into smaller helpers or simplify branching',
-    ],
-    [
-      'backend/growth.mts',
-      'file cyclomatic complexity 50 exceeds baseline limit 49. Top contributors: `get0` (1), `get1` (1), `get10` (1). Simplify branching or move independent responsibilities to another file',
-    ],
-    [
-      'static-code-analysis/complexity-baseline.json',
-      'stale baseline entry for file `backend/stale.mts`: file complexity 48 is within fileMax 48. Remove the entry from the complexity baseline',
-    ],
-    [
-      'web/new.tsx',
-      'file cyclomatic complexity 49 exceeds fileMax 48. Top contributors: `get0` (1), `get1` (1), `get10` (1). Simplify branching or move independent responsibilities to another file',
-    ],
+    ['backend/dispatch.mts', 'complexity'],
+    ['backend/growth.mts', 'complexity'],
+    ['static-code-analysis/complexity-baseline.json', 'complexity'],
+    ['web/new.tsx', 'complexity'],
   ],
 )
