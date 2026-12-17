@@ -1,5 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import type { MergeReferenceTable, TopicMergeBookmarkTableName } from './merge-reference-sql.mts'
+import { deleteLosingBookmark, moveBookmark } from './merge-bookmark-writes.mts'
 
 export async function processTopicMergeClaimReferencePage(
   query: TransactionQuery,
@@ -74,25 +75,26 @@ export async function processTopicMergeBookmarkReferencePage(
   // Only source-incident rows are selected. A parent edge pointing at the merge
   // destination would become a self-relation; leave any existing destination
   // self-relation alone.
-  if (topicColumns.length === 2 && row.next_subject === row.next_object) {
+  if (table === 'relation__topic__parent__topic' && row.next_subject === row.next_object) {
     await query(
-      `/* processTopicMergeBookmarkPage self relation */ DELETE FROM ${table}
+      `/* processTopicMergeBookmarkPage self relation */ DELETE FROM relation__topic__parent__topic
       WHERE subject_id = $1::uuid AND object_id = $2::uuid`,
       [row.subject_id, row.object_id],
     )
     return 1
   }
   if (row.destination_exists)
-    await query(
-      `/* processTopicMergeBookmarkPage loser */ DELETE FROM ${table}
-    WHERE subject_id = $1::uuid AND object_id = $2::uuid`,
+    await deleteLosingBookmark(
+      query,
+      table,
       row.source_wins ? [row.next_subject, row.next_object] : [row.subject_id, row.object_id],
     )
   if (!row.destination_exists || row.source_wins)
-    await query(
-      `/* processTopicMergeBookmarkPage move */ UPDATE ${table}
-    SET subject_id = $3::uuid,object_id = $4::uuid WHERE subject_id = $1::uuid AND object_id = $2::uuid`,
-      [row.subject_id, row.object_id, row.next_subject, row.next_object],
-    )
+    await moveBookmark(query, table, [
+      row.subject_id,
+      row.object_id,
+      row.next_subject,
+      row.next_object,
+    ])
   return 1
 }
