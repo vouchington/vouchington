@@ -42,15 +42,17 @@ export async function finalizeGithubFriendSync(
   const batchSize = getOauthGithubWorkLimit('friend_mutation_batch_size')
   const maxBatches = getOauthGithubWorkLimit('max_finalize_batches_per_run')
   let lastFinalizedKey = options?.after ?? ''
-  for (let batch = 0; batch < maxBatches; batch += 1) {
+  for (let batch = 0; batch < maxBatches; batch++) {
     // oxlint-disable-next-line no-await-in-loop -- each bounded candidate page follows the previous commit.
-    const staleFriendIds = await getStaleGithubFriendIds(
+    const page = await getStaleGithubFriendIds(
       githubAccountId,
       syncStartTime,
       batchSize,
       lastFinalizedKey,
       options,
     )
+    lastFinalizedKey = page.nextCursor
+    const staleFriendIds = page.ids
     options?.onStaleFriendPage?.(staleFriendIds)
     if (staleFriendIds.length === 0) {
       // oxlint-disable-next-line no-await-in-loop -- completion follows the final bounded candidate read.
@@ -66,7 +68,6 @@ export async function finalizeGithubFriendSync(
       options,
     )
     if (!deleted) return null
-    lastFinalizedKey = staleFriendIds.at(-1)!
   }
   return lastFinalizedKey
 }
@@ -104,7 +105,7 @@ async function getStaleGithubFriendIds(
   batchSize: number,
   after: string,
   options?: { query?: QueryExecutor },
-): Promise<string[]> {
+): Promise<{ ids: string[]; nextCursor: string }> {
   const { rows } = await write(
     `/* getStaleGithubFriendIds */ SELECT github_friend_id
      FROM github_friends
@@ -114,7 +115,8 @@ async function getStaleGithubFriendIds(
     [githubAccountId, syncStartTime, batchSize, after],
     options,
   )
-  return rows.map(row => (row as { github_friend_id: string }).github_friend_id)
+  const ids = rows.map(row => (row as { github_friend_id: string }).github_friend_id)
+  return { ids, nextCursor: ids.at(-1) ?? after }
 }
 
 async function deleteGithubFriendBatch(

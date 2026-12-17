@@ -39,15 +39,17 @@ export async function finalizeFacebookFriendSync(
   const batchSize = getOauthFacebookWorkLimit('friend_mutation_batch_size')
   const maxBatches = getOauthFacebookWorkLimit('max_finalize_batches_per_run')
   let lastFinalizedKey = after
-  for (let batch = 0; batch < maxBatches; batch += 1) {
+  for (let batch = 0; batch < maxBatches; batch++) {
     // oxlint-disable-next-line no-await-in-loop -- each bounded candidate page follows the previous commit.
-    const staleFriendIds = await getStaleFacebookFriendIds(
+    const page = await getStaleFacebookFriendIds(
       facebookAccountId,
       syncStartTime,
       batchSize,
       lastFinalizedKey,
       options,
     )
+    lastFinalizedKey = page.nextCursor
+    const staleFriendIds = page.ids
     if (staleFriendIds.length === 0) {
       // oxlint-disable-next-line no-await-in-loop -- completion follows the final bounded candidate read.
       await markFacebookFriendSyncComplete(facebookAccountId, userId, syncStartTime, options)
@@ -62,7 +64,6 @@ export async function finalizeFacebookFriendSync(
       options,
     )
     if (!deleted) return null
-    lastFinalizedKey = staleFriendIds.at(-1)!
   }
   return lastFinalizedKey
 }
@@ -100,7 +101,7 @@ async function getStaleFacebookFriendIds(
   batchSize: number,
   after: string,
   options?: { query?: QueryExecutor },
-): Promise<string[]> {
+): Promise<{ ids: string[]; nextCursor: string }> {
   const { rows } = await write(
     `/* getStaleFacebookFriendIds */ SELECT facebook_friend_id
      FROM facebook_friends
@@ -110,7 +111,8 @@ async function getStaleFacebookFriendIds(
     [facebookAccountId, syncStartTime, batchSize, after],
     options,
   )
-  return rows.map(row => (row as { facebook_friend_id: string }).facebook_friend_id)
+  const ids = rows.map(row => (row as { facebook_friend_id: string }).facebook_friend_id)
+  return { ids, nextCursor: ids.at(-1) ?? after }
 }
 
 async function deleteFacebookFriendBatch(
