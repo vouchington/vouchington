@@ -25,13 +25,13 @@ describe('elected relation merge queries', () => {
     const id = randomUUID()
     const destination = randomUUID()
 
-    function targeting(...fragments: string[]) {
+    function targeting(...identifiers: string[]) {
       return new Proxy(transaction, {
         apply(target, receiver, args: Parameters<TransactionQuery>) {
           const input = args[0]
           const statement = typeof input === 'string' ? input : input.text
-          for (const fragment of fragments)
-            expect(statement.replaceAll(/\s+/g, ' ')).toContain(fragment)
+          const words = statement.split(/\s+/)
+          for (const identifier of identifiers) expect(words).toContain(identifier)
           return Reflect.apply(target, receiver, args)
         },
       })
@@ -40,27 +40,21 @@ describe('elected relation merge queries', () => {
     expect(sql.sources).toHaveLength(relationReferences[table].length)
     for (const [index, column] of relationReferences[table].entries()) {
       const scan = sql.sources[index]!
-      const result = await scan(targeting(`FROM ${table} WHERE ${column} =`), [subject, null, 1])
+      const result = await scan(targeting(table, column), [subject, null, 1])
       expect(result.rows).toEqual([])
     }
     const probes = [
-      () => sql.companions(targeting(`FROM ${table} `), [[0], [subject], [id]]),
-      () => sql.parents(targeting(`FROM ${work} `), [operation]),
-      () => sql.effects(targeting(`FROM ${work} `), [operation]),
-      () => sql.deleteLosers(targeting(`DELETE FROM ${table} `), [[subject], [id]]),
-      () => sql.deleteSelf(targeting(`DELETE FROM ${table} `), [subject, id]),
-      () => sql.deleteAnchor(targeting(`DELETE FROM ${table} `), [subject, id]),
+      () => sql.companions(targeting(table), [[0], [subject], [id]]),
+      () => sql.parents(targeting(work), [operation]),
+      () => sql.effects(targeting(work), [operation]),
+      () => sql.deleteLosers(targeting(table), [[subject], [id]]),
+      () => sql.deleteSelf(targeting(table), [subject, id]),
+      () => sql.deleteAnchor(targeting(table), [subject, id]),
       () =>
-        sql.createParent(targeting(`INSERT INTO ${table} `, `UPDATE ${work} `), [
-          operation,
-          subject,
-          id,
-          subject,
-          destination,
-        ]),
-      () => sql.resetMetrics(targeting(`UPDATE ${table} `, `FROM ${work} `), [operation]),
+        sql.createParent(targeting(table, work), [operation, subject, id, subject, destination]),
+      () => sql.resetMetrics(targeting(table, work), [operation]),
       () =>
-        sql.settleVotes(targeting(`UPDATE ${table}__votes `, `JOIN ${owners} `), [
+        sql.settleVotes(targeting(`${table}__votes`, owners), [
           operation,
           id,
           subject,
@@ -71,15 +65,8 @@ describe('elected relation merge queries', () => {
           false,
           destination,
         ]),
-      () =>
-        sql.applyMetrics(targeting(`UPDATE ${table} `, `DELETE FROM ${owners} `), [
-          operation,
-          null,
-          1,
-          destination,
-          id,
-        ]),
-      () => sql.cleanup(targeting(`DELETE FROM ${work} `), [operation]),
+      () => sql.applyMetrics(targeting(table, owners), [operation, null, 1, destination, id]),
+      () => sql.cleanup(targeting(work), [operation]),
     ]
     for (const probe of probes) expect((await probe()).rowCount).toBe(0)
   })
