@@ -1,4 +1,4 @@
-import { embeddingThresholdsConfig } from '@services/embeddings/thresholds'
+import { embeddingThresholdsConfig } from '../services/embeddings/thresholds.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { beforeAll, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
