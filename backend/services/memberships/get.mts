@@ -102,7 +102,11 @@ export async function getRetainedDirectMembershipSourceByStripeIdentity(
 ): Promise<{ membershipId: string | null; userId: string; status: MembershipStatus } | null> {
   const { rows } = await write(
     sql`/* getRetainedDirectMembershipSourceByStripeIdentity */
-    SELECT source.user_id, historical_membership.id AS membership_id,
+    SELECT source.user_id,
+      (SELECT id FROM memberships
+       WHERE membership_source_id = source.id
+       ORDER BY id DESC
+       LIMIT 1) AS membership_id,
       CASE
         WHEN source_state.cancelled_at IS NOT NULL THEN 'cancelled'
         WHEN source_state.expired_at IS NOT NULL THEN 'expired'
@@ -116,12 +120,6 @@ export async function getRetainedDirectMembershipSourceByStripeIdentity(
     INNER JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id
     INNER JOIN membership_source_states source_state
       ON source_state.membership_source_id = source.id
-    LEFT JOIN LATERAL (
-      SELECT id FROM memberships
-      WHERE membership_source_id = source.id
-      ORDER BY id DESC
-      LIMIT 1
-    ) historical_membership ON true
     WHERE source.source_kind = 'direct'
       AND source.user_id IS NOT NULL
       AND context.provider = ${sourceIdentity.provider}
