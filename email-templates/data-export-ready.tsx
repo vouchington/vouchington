@@ -1,3 +1,4 @@
+import { defineEmail } from './define-email.tsx'
 import {
   type EmailTranslator,
   type EmailRenderResultPromise,
@@ -75,11 +76,6 @@ const DataExportReadyEmail: PreviewableEmailComponent<DataExportReadyComponentPr
     )
   })()
 
-DataExportReadyEmail.PreviewProps = {
-  downloadUrl: 'https://voucha.ai/downloads/preview',
-  expiresInDays: 7,
-}
-
 async function renderDataExportReadyEmail(
   props: DataExportReadyEmailProps,
 ): EmailRenderResultPromise {
@@ -93,7 +89,12 @@ async function renderDataExportReadyEmail(
   })
 }
 
-const RenderableDataExportReadyEmail = Object.assign(DataExportReadyEmail, {
-  render: renderDataExportReadyEmail,
-})
+const RenderableDataExportReadyEmail = defineEmail(
+  DataExportReadyEmail,
+  renderDataExportReadyEmail,
+  {
+    downloadUrl: 'https://voucha.ai/downloads/preview',
+    expiresInDays: 7,
+  },
+)
 export default RenderableDataExportReadyEmail

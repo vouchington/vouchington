@@ -1,3 +1,4 @@
+import { defineEmail } from './define-email.tsx'
 import {
   type EmailTranslator,
   type EmailRenderResultPromise,
@@ -95,12 +96,6 @@ const LoginTokenEmail: PreviewableEmailComponent<LoginTokenEmailComponentProps> 
   )
 }
 
-LoginTokenEmail.PreviewProps = {
-  emailAddress: 'tests+preview@voucha.ai',
-  token: 'ABCDEFG234',
-  expiration: '15 minutes',
-}
-
 function getExpirationLabel(t: EmailTranslator, expiration: string): string {
   return expiration === `${LOGIN_TOKEN_EXPIRATION_MINUTES} minutes`
     ? t('expirationLabel')
@@ -121,5 +116,9 @@ async function renderLoginTokenEmail(props: LoginTokenEmailProps): EmailRenderRe
   })
 }
 
-const RenderableLoginTokenEmail = Object.assign(LoginTokenEmail, { render: renderLoginTokenEmail })
+const RenderableLoginTokenEmail = defineEmail(LoginTokenEmail, renderLoginTokenEmail, {
+  emailAddress: 'tests+preview@voucha.ai',
+  token: 'ABCDEFG234',
+  expiration: '15 minutes',
+})
 export default RenderableLoginTokenEmail

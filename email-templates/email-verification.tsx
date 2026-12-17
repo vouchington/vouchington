@@ -1,3 +1,4 @@
+import { defineEmail } from './define-email.tsx'
 import {
   type EmailRenderResultPromise,
   type PreviewableEmailComponent,
@@ -56,10 +57,6 @@ const EmailVerificationEmail: PreviewableEmailComponent<EmailVerificationEmailPr
     )
   })()
 
-EmailVerificationEmail.PreviewProps = {
-  token: 'ABCDEFG234',
-}
-
 async function renderEmailVerificationEmail(
   props: EmailVerificationEmailProps,
 ): EmailRenderResultPromise {
@@ -73,7 +70,11 @@ async function renderEmailVerificationEmail(
   })
 }
 
-const RenderableEmailVerificationEmail = Object.assign(EmailVerificationEmail, {
-  render: renderEmailVerificationEmail,
-})
+const RenderableEmailVerificationEmail = defineEmail(
+  EmailVerificationEmail,
+  renderEmailVerificationEmail,
+  {
+    token: 'ABCDEFG234',
+  },
+)
 export default RenderableEmailVerificationEmail

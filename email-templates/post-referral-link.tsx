@@ -25,25 +25,24 @@ const PostReferralLinkEmail = createRecommendationEmail(
       })),
     }
   },
+  {
+    userName: 'Alex',
+    referralPrograms: [
+      {
+        name: 'Travel Cards',
+        url: 'https://voucha.ai/referral-programs/travel-cards',
+        linkCount: 3,
+      },
+      {
+        name: 'Food Delivery',
+        url: 'https://voucha.ai/referral-programs/food-delivery',
+        linkCount: 1,
+      },
+    ],
+    settingsUrl: 'https://voucha.ai/my/landing-pages',
+    unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
+    physicalAddress: '123 Placeholder St, Suite 100, San Francisco, CA 94105',
+  },
 )
-
-PostReferralLinkEmail.PreviewProps = {
-  userName: 'Alex',
-  referralPrograms: [
-    {
-      name: 'Travel Cards',
-      url: 'https://voucha.ai/referral-programs/travel-cards',
-      linkCount: 3,
-    },
-    {
-      name: 'Food Delivery',
-      url: 'https://voucha.ai/referral-programs/food-delivery',
-      linkCount: 1,
-    },
-  ],
-  settingsUrl: 'https://voucha.ai/my/landing-pages',
-  unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
-  physicalAddress: '123 Placeholder St, Suite 100, San Francisco, CA 94105',
-}
 
 export default PostReferralLinkEmail

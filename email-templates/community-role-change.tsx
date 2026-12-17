@@ -1,3 +1,4 @@
+import { defineEmail } from './define-email.tsx'
 import {
   type EmailRenderResultPromise,
   type PreviewableEmailComponent,
@@ -64,13 +65,6 @@ const CommunityRoleChangeEmail: PreviewableEmailComponent<CommunityRoleChangeEma
     )
   })()
 
-CommunityRoleChangeEmail.PreviewProps = {
-  communityName: 'Travel Hackers',
-  communityUrl: 'https://voucha.ai/communities/travel-hackers',
-  newRole: 'moderator',
-  direction: 'promoted',
-}
-
 async function renderCommunityRoleChangeEmail(
   props: CommunityRoleChangeEmailProps,
 ): EmailRenderResultPromise {
@@ -86,7 +80,14 @@ async function renderCommunityRoleChangeEmail(
   })
 }
 
-const RenderableCommunityRoleChangeEmail = Object.assign(CommunityRoleChangeEmail, {
-  render: renderCommunityRoleChangeEmail,
-})
+const RenderableCommunityRoleChangeEmail = defineEmail(
+  CommunityRoleChangeEmail,
+  renderCommunityRoleChangeEmail,
+  {
+    communityName: 'Travel Hackers',
+    communityUrl: 'https://voucha.ai/communities/travel-hackers',
+    newRole: 'moderator',
+    direction: 'promoted',
+  },
+)
 export default RenderableCommunityRoleChangeEmail

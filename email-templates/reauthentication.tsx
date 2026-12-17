@@ -1,3 +1,4 @@
+import { defineEmail } from './define-email.tsx'
 import {
   type EmailRenderResultPromise,
   type PreviewableEmailComponent,
@@ -58,11 +59,6 @@ const ReauthenticationEmail: PreviewableEmailComponent<ReauthenticationEmailProp
     )
   })()
 
-ReauthenticationEmail.PreviewProps = {
-  token: 'ABCDEFG234',
-  expiresInMinutes: 15,
-}
-
 async function renderReauthenticationEmail(
   props: ReauthenticationEmailProps,
 ): EmailRenderResultPromise {
@@ -76,7 +72,12 @@ async function renderReauthenticationEmail(
   })
 }
 
-const RenderableReauthenticationEmail = Object.assign(ReauthenticationEmail, {
-  render: renderReauthenticationEmail,
-})
+const RenderableReauthenticationEmail = defineEmail(
+  ReauthenticationEmail,
+  renderReauthenticationEmail,
+  {
+    token: 'ABCDEFG234',
+    expiresInMinutes: 15,
+  },
+)
 export default RenderableReauthenticationEmail

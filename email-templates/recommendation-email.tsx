@@ -1,3 +1,4 @@
+import { defineEmail } from './define-email.tsx'
 import {
   emailOptional,
   type EmailRenderResultPromise,
@@ -44,6 +45,7 @@ function recommendationEmailText({
 // The sent HTML renders the same component the React Email preview server shows.
 export function createRecommendationEmail<TProps extends object>(
   toLayoutProps: (props: TProps) => RecommendationEmailLayoutProps,
+  previewProps: NoInfer<TProps>,
 ): PreviewableEmailComponent<TProps> & { render: (props: TProps) => EmailRenderResultPromise } {
   const Email: PreviewableEmailComponent<TProps> = props => (
     <RecommendationEmailLayout {...toLayoutProps(props)} />
@@ -57,5 +59,5 @@ export function createRecommendationEmail<TProps extends object>(
       text: recommendationEmailText(layoutProps),
     })
   }
-  return Object.assign(Email, { render: renderEmail })
+  return defineEmail(Email, renderEmail, previewProps)
 }
