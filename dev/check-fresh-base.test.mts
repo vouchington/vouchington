@@ -3,10 +3,9 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 const scriptPath = fileURLToPath(new URL('./check-fresh-base', import.meta.url))
-const testDirs: string[] = []
 
 function git(cwd: string, ...args: string[]) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
@@ -14,7 +13,7 @@ function git(cwd: string, ...args: string[]) {
 
 function makeTempDir() {
   const dir = mkdtempSync(join(tmpdir(), 'voucha-check-fresh-base-'))
-  testDirs.push(dir)
+  onTestFinished(() => rmSync(dir, { force: true, recursive: true }))
   return dir
 }
 
@@ -25,8 +24,7 @@ function commit(cwd: string, file: string, contents: string) {
 }
 
 function makeRepo({ withOriginMain = true } = {}) {
-  const cwd = mkdtempSync(join(tmpdir(), 'voucha-check-fresh-base-'))
-  testDirs.push(cwd)
+  const cwd = makeTempDir()
 
   git(cwd, 'init', '-b', 'main')
   git(cwd, 'config', 'user.email', 'tests+fresh-base@voucha.ai')
@@ -71,10 +69,6 @@ function additionalContext(stdout: string) {
 }
 
 describe('dev/check-fresh-base', () => {
-  afterEach(() => {
-    for (const dir of testDirs.splice(0)) rmSync(dir, { force: true, recursive: true })
-  })
-
   it('stays silent when HEAD matches origin/main', () => {
     const result = runCheck(makeRepo())
 

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { onTestFinished, describe, expect, it, vi } from 'vitest'
 import {
   createBenchmarkCleanup,
   createFreshBenchmarkDatabase,
@@ -17,11 +17,8 @@ const scriptPath = fileURLToPath(new URL('../benchmark-topic-metrics', import.me
 const refuseOnMainPath = fileURLToPath(new URL('../lib/refuse-on-main.sh', import.meta.url))
 const dbTargetPath = fileURLToPath(new URL('../lib/db-target.sh', import.meta.url))
 const dbNameFromUrlPath = fileURLToPath(new URL('../lib/db-name-from-url.sh', import.meta.url))
-const temporaryDirectories: string[] = []
 
 describe('benchmark-topic-metrics CLI', () => {
-  registerTemporaryDirectoryCleanup()
-
   it('keeps help and invalid arguments side-effect-free', async () => {
     const root = await makeRepository()
     const bin = await makeFakeBin()
@@ -68,8 +65,6 @@ describe('benchmark-topic-metrics CLI', () => {
 })
 
 describe('topic metrics benchmark database lifecycle', () => {
-  registerTemporaryDirectoryCleanup()
-
   it('shares cleanup across signals after the database has been created', async () => {
     let database: { drop: () => Promise<void> } | undefined
     const closePools = vi.fn<() => Promise<void>>(async () => {})
@@ -100,11 +95,7 @@ describe('topic metrics benchmark database lifecycle', () => {
   })
 
   it('drops exactly the database it created and only once', async () => {
-    const calls: Array<{ file: string; args: string[] }> = []
-    const run: CommandRunner = async (file, args) => {
-      calls.push({ file, args })
-      return { stdout: '' }
-    }
+    const run = vi.fn<CommandRunner>(async () => ({ stdout: '' }))
 
     const database = await createFreshBenchmarkDatabase(
       run,
@@ -114,7 +105,7 @@ describe('topic metrics benchmark database lifecycle', () => {
     await database.drop()
     await database.drop()
 
-    expect(calls).toEqual([
+    expect(run.mock.calls.map(([file, args]) => ({ file, args }))).toEqual([
       {
         file: 'psql',
         args: [
@@ -136,9 +127,9 @@ describe('topic metrics benchmark database lifecycle', () => {
   })
 
   it('registers the drop handle before creation resolves', async () => {
-    const events: string[] = []
+    const events = vi.fn<(value: string) => void>()
     const run: CommandRunner = async file => {
-      events.push(file)
+      events(file)
       return { stdout: '' }
     }
     let resolved = false
@@ -149,14 +140,19 @@ describe('topic metrics benchmark database lifecycle', () => {
       'voucha-d123456789abc_topic_metrics_candidate',
       () => {
         expect(resolved).toBe(false)
-        events.push('registered')
+        events('registered')
       },
     ).then(() => {
       resolved = true
-      events.push('resolved')
+      events('resolved')
     })
 
-    expect(events).toEqual(['psql', 'createdb', 'registered', 'resolved'])
+    expect(events.mock.calls.map(([value]) => value)).toEqual([
+      'psql',
+      'createdb',
+      'registered',
+      'resolved',
+    ])
   })
 
   it('waits for in-flight database creation before signal cleanup drops it', async () => {
@@ -203,9 +199,9 @@ describe('topic metrics benchmark database lifecycle', () => {
   })
 
   it('never creates or drops a database that already exists', async () => {
-    const calls: string[] = []
+    const calls = vi.fn<(value: string) => void>()
     const run: CommandRunner = async file => {
-      calls.push(file)
+      calls(file)
       return { stdout: '1\n' }
     }
 
@@ -216,23 +212,13 @@ describe('topic metrics benchmark database lifecycle', () => {
         'voucha-d123456789abc_topic_metrics_baseline',
       ),
     ).rejects.toThrow('refusing existing benchmark database')
-    expect(calls).toEqual(['psql'])
+    expect(calls.mock.calls.map(([value]) => value)).toEqual(['psql'])
   })
 })
 
-function registerTemporaryDirectoryCleanup(): void {
-  afterEach(async () => {
-    await Promise.all(
-      temporaryDirectories
-        .splice(0)
-        .map(directory => rm(directory, { recursive: true, force: true })),
-    )
-  })
-}
-
 async function makeRepository(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), 'voucha-topic-metrics-benchmark-'))
-  temporaryDirectories.push(root)
+  onTestFinished(() => rm(root, { force: true, recursive: true }))
   await mkdir(join(root, 'dev', 'lib'), { recursive: true })
   await Promise.all([
     copyExecutable(scriptPath, join(root, 'dev', 'benchmark-topic-metrics')),
@@ -246,7 +232,7 @@ async function makeRepository(): Promise<string> {
 
 async function makeFakeBin(): Promise<string> {
   const bin = await mkdtemp(join(tmpdir(), 'voucha-topic-metrics-benchmark-bin-'))
-  temporaryDirectories.push(bin)
+  onTestFinished(() => rm(bin, { force: true, recursive: true }))
   await Promise.all([
     writeExecutable(
       join(bin, 'git'),

@@ -11,7 +11,7 @@ import {
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { acquireLock, launchLockDir, LaunchLockHeldError, staleLockMs } from './launch-lock.mts'
 
 describe('launch lock', () => {
@@ -57,11 +57,11 @@ describe('launch lock', () => {
 
   it('neither deletes nor restores a live lock it moved by mistake, and fails as held', () => {
     plantLock(111)
-    const lines: string[] = []
+    const lines = vi.fn<(value: string) => void>()
     expect(() =>
       acquireLock(root, {
         isAlive: () => false,
-        log: line => lines.push(line),
+        log: lines,
         renameSync: (from, to) => {
           // Another launcher took over and holds a fresh lock before this rename runs.
           rmSync(from, { recursive: true })
@@ -75,7 +75,7 @@ describe('launch lock', () => {
     const moved = siblings().filter(name => name.startsWith('launch.lock.stale-'))
     expect(moved).toHaveLength(1)
     expect(readFileSync(owner(join(dirname(lock()), moved[0]!)), 'utf8')).toBe(token(222, 'live'))
-    expect(lines.join('\n')).toContain(moved[0])
+    expect(lines.mock.calls.flat().join('\n')).toContain(moved[0])
   })
 
   it('retries without deleting when its rename finds the stale lock already taken', () => {

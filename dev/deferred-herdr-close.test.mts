@@ -1,8 +1,9 @@
+import type { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { closeWithHerdr, herdrCloseTimeoutMs, runDeferredClose } from './deferred-herdr-close.mts'
 import { staleLockMs } from './launch-lock.mts'
 import { launchServers, servers } from './herdr-servers.mts'
@@ -119,12 +120,10 @@ describe('deferred herdr close', () => {
   })
 
   it('bounds the herdr close well under the stale lock age', () => {
-    const calls: unknown[][] = []
-    closeWithHerdr('herdr', ['tab', 'close', 't1'], ((...args: unknown[]) => {
-      calls.push(args)
-    }) as never)
+    const execute = vi.fn<(...args: unknown[]) => string | Buffer>(() => Buffer.alloc(0))
+    closeWithHerdr('herdr', ['tab', 'close', 't1'], execute as typeof execFileSync)
 
-    expect(calls).toEqual([
+    expect(execute.mock.calls).toEqual([
       ['herdr', ['tab', 'close', 't1'], { stdio: 'ignore', timeout: herdrCloseTimeoutMs }],
     ])
     expect(herdrCloseTimeoutMs).toBeLessThan(staleLockMs)

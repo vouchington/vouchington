@@ -2,7 +2,7 @@ import { readFileSync, rmSync } from 'node:fs'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { launchLockDir } from './launch-lock.mts'
 import { launchServers, readState, servers, stateFile } from './herdr-servers.mts'
 import type { DeferredClose } from './caller-command.mts'
@@ -180,7 +180,7 @@ describe('herdr dev servers', () => {
         const fake = createFakeHerdr({ root, openWorkspaceId: 'wMain' })
         launch(fake)
         const { tabs } = readState(root)!
-        const deferred: DeferredClose[] = []
+        const deferred = vi.fn<(value: DeferredClose) => void>()
         const run = (extra: Partial<Parameters<typeof stopServers>[0]> = {}) =>
           stopServers({
             herdr: fake.herdr,
@@ -189,7 +189,7 @@ describe('herdr dev servers', () => {
             log,
             pid: 300,
             parentOf,
-            deferClose: options => deferred.push(options),
+            deferClose: deferred,
             ...extra,
           })
         return { fake, tabs, deferred, run }
@@ -204,16 +204,14 @@ describe('herdr dev servers', () => {
           ...servers.filter(name => name !== 'backend').map(name => tabs[name]),
         ])
         expect(fake.tabs.has(tabs.backend!)).toBe(true)
-        expect(deferred).toEqual([
-          {
-            waitPid: 200,
-            closeArgs: ['tab', 'close', tabs.backend],
-            root,
-            stateFile: stateFile(root),
-            expectedState: readFileSync(stateFile(root), 'utf8'),
-            lockDir: launchLockDir(root),
-          },
-        ])
+        expect(deferred).toHaveBeenCalledExactlyOnceWith({
+          waitPid: 200,
+          closeArgs: ['tab', 'close', tabs.backend],
+          root,
+          stateFile: stateFile(root),
+          expectedState: readFileSync(stateFile(root), 'utf8'),
+          lockDir: launchLockDir(root),
+        })
       })
 
       it('keeps the state file until the deferred close runs', () => {
@@ -224,48 +222,50 @@ describe('herdr dev servers', () => {
 
       it('lets the parent command keep running past stop-services: the close waits for its pid', () => {
         const alive = new Set([200])
-        const order: string[] = []
+        const order = vi.fn<(value: string) => void>()
         const { fake, tabs, run } = setup()
         run({
           deferClose: options => {
             // Model the detached watcher: it closes only once the waited-on pid is gone.
             const watcher = () => {
               if (alive.has(options.waitPid)) {
-                order.push('still waiting')
+                order('still waiting')
                 return
               }
               fake.herdr(options.closeArgs)
               rmSync(options.stateFile, { force: true })
-              order.push('closed')
+              order('closed')
             }
             watcher()
             alive.delete(options.waitPid)
-            order.push('parent finished')
+            order('parent finished')
             watcher()
           },
         })
 
-        expect(order).toEqual(['still waiting', 'parent finished', 'closed'])
+        expect(order.mock.calls.flat()).toEqual(['still waiting', 'parent finished', 'closed'])
         expect(fake.tabs.has(tabs.backend!)).toBe(false)
         expect(stateExists()).toBe(false)
       })
 
       it('leaves the caller tab open and the state in place when the command is unidentifiable', () => {
         const { fake, tabs, deferred, run } = setup()
-        const lines: string[] = []
-        run({ parentOf: () => undefined, log: line => lines.push(line) })
+        const lines = vi.fn<(value: string) => void>()
+        run({ parentOf: () => undefined, log: lines })
 
-        expect(deferred).toEqual([])
+        expect(deferred).not.toHaveBeenCalled()
         expect(fake.tabs.has(tabs.backend!)).toBe(true)
         expect(stateExists()).toBe(true)
-        expect(lines.join('\n')).toContain('Could not identify the caller command')
+        expect(lines.mock.calls.flat().join('\n')).toContain(
+          'Could not identify the caller command',
+        )
       })
 
       it('leaves the caller tab open when the caller pane is unknown', () => {
         const { fake, tabs, deferred, run } = setup()
         run({ caller: { tabId: tabs.backend } })
 
-        expect(deferred).toEqual([])
+        expect(deferred).not.toHaveBeenCalled()
         expect(fake.tabs.has(tabs.backend!)).toBe(true)
       })
 
