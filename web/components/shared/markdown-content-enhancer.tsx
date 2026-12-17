@@ -1,7 +1,6 @@
-/* eslint-disable react-you-might-not-need-an-effect/no-event-handler */
 'use client'
 
-import { useMemo, useState, useEffect, useRef } from 'react'
+import { useMemo, useState, useRef } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { createPortal } from 'react-dom'
 import { ProxiedImage as Image } from '@/components/shared/proxied-image'
@@ -47,7 +46,7 @@ interface MarkdownContentEnhancerProps {
  * The server-rendered HTML is emitted untouched (byte-identical with the SSR pass),
  * so crawlers and JS-disabled users see the full content on first paint.
  *
- * After hydration, a useEffect walks the rendered DOM and upgrades:
+ * After hydration, the container's ref callback walks the rendered DOM and upgrades:
  * - <img> → next/image (with lazy-loading, unoptimized for same-origin sideload URLs)
  * - <pre><code class="language-*"> → Shiki-highlighted code blocks
  * - external <a> hrefs → outbound UTM-tagged URLs
@@ -60,7 +59,6 @@ export function MarkdownContentEnhancer({
   features,
   lang,
 }: MarkdownContentEnhancerProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null)
   const imageCleanupRef = useRef<(() => void) | null>(null)
   const [imagePortals, setImagePortals] = useState<ImagePortal[]>([])
   const shouldRewriteUtm = features.utm === true
@@ -70,7 +68,6 @@ export function MarkdownContentEnhancer({
     () => (container: HTMLDivElement | null) => {
       imageCleanupRef.current?.()
       imageCleanupRef.current = null
-      containerRef.current = container
       if (!container) return
       if (container.childNodes.length === 0 && html.length > 0) return
       const portals: ImagePortal[] = []
@@ -125,6 +122,17 @@ export function MarkdownContentEnhancer({
         highlightCodeBlocks(container).catch(Sentry.captureException)
       }
 
+      // Outbound UTM tagging: rewrite external <a> hrefs so the destination's
+      // analytics records voucha.ai as the referrer.
+      if (shouldRewriteUtm) {
+        const anchors = container.querySelectorAll<HTMLAnchorElement>('a[href]')
+        anchors.forEach(anchor => {
+          const href = anchor.getAttribute('href') ?? ''
+          if (!isExternalHref(href) || anchor.hasAttribute('data-no-utm')) return
+          anchor.href = appendUtm(href, OUTBOUND_UTM)
+        })
+      }
+
       if (shouldEnhanceImages) {
         imageCleanupRef.current = () => {
           portals.forEach(portal => {
@@ -134,22 +142,8 @@ export function MarkdownContentEnhancer({
         }
       }
     },
-    [html, features.code, features.images, features.eagerFirstImage],
+    [html, features.code, features.images, features.eagerFirstImage, shouldRewriteUtm],
   )
-
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container || !shouldRewriteUtm) return
-
-    // Outbound UTM tagging: rewrite external <a> hrefs so the destination's
-    // analytics records voucha.ai as the referrer.
-    const anchors = container.querySelectorAll<HTMLAnchorElement>('a[href]')
-    anchors.forEach(anchor => {
-      const href = anchor.getAttribute('href') ?? ''
-      if (!isExternalHref(href) || anchor.hasAttribute('data-no-utm')) return
-      anchor.href = appendUtm(href, OUTBOUND_UTM)
-    })
-  }, [html, shouldRewriteUtm])
 
   return (
     <>
