@@ -53,15 +53,6 @@ export function CommandSearch({
   useSearchEffect(query, activeTab, featureFlags.fediverse === true, setResults, setLoading)
   const postContinuation = usePostContinuation(query, activeTab, results, setResults)
 
-  // Reset query and tab when dialog closes. Focus the input when it opens.
-  const [wasOpen, setWasOpen] = useState(open)
-  if (wasOpen !== open) {
-    setWasOpen(open)
-    if (!open) {
-      setQuery('')
-      setActiveTab('all')
-    }
-  }
   useEffect(() => {
     if (open) inputRef.current?.focus()
   }, [inputRef, open])

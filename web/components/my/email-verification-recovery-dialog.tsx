@@ -32,15 +32,7 @@ export function EmailVerificationRecoveryDialog({
   const submitting = useRef(false)
   const authentication = useFreshAuthentication()
 
-  function reset() {
-    setStep('add')
-    setEmail('')
-    setPendingEmail('')
-    setToken('')
-  }
-
   function close() {
-    reset()
     onOpenChange(false)
   }
 
@@ -71,7 +63,6 @@ export function EmailVerificationRecoveryDialog({
       const proof = await authentication.requestAuthentication()
       if (!proof) return
       await verifyMyEmailAddress(pendingEmail, value, proof)
-      reset()
       onVerified()
     } catch (err) {
       onError(err, {
@@ -88,7 +79,7 @@ export function EmailVerificationRecoveryDialog({
     <>
       <Dialog
         open={open}
-        onOpenChange={next => (next ? onOpenChange(true) : close())}
+        onOpenChange={onOpenChange}
       >
         <DialogContent>
           <DialogHeader>
