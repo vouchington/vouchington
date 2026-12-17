@@ -1,3 +1,4 @@
+import { embeddingThresholdsConfig } from '@services/embeddings/thresholds'
 import { expect, it, describe } from 'vitest'
 import { searchTopicsByPostEmbedding } from './by-post-embedding.mts'
 import { topicsWorkConfig } from '../work-limits.mts'
@@ -27,18 +28,22 @@ describe('by-post-embedding', () => {
     })
   }
 
-  it('returns topics similar to post embedding', async () => {
+  it('narrows post-anchored topics when topic distance decreases', async ({ onTestFinished }) => {
+    await embeddingThresholdsConfig.waitForInitialization()
     const user = await createTestUser()
     const post = await createTestPost({ user: user })
     const topic = await createTestTopic({ user: user })
 
     const embedding = makeRandomEmbedding()
     await addDummyEmbeddingToPost(post.id, { embedding })
-    await addMatchingTopicEmbedding(topic.id, makeNearbyEmbedding(embedding, 0.01))
+    await addMatchingTopicEmbedding(topic.id, makeNearbyEmbedding(embedding, 0.5))
 
-    const results = await searchTopicsByPostEmbedding(post.id, 10)
-
-    expect(results.map(r => r.id)).toContain(topic.id)
+    const ids = async () => (await searchTopicsByPostEmbedding(post.id, 10)).map(row => row.id)
+    expect(await ids()).toContain(topic.id)
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(embeddingThresholdsConfig, { topic_distance: 0.05 }),
+    )
+    expect(await ids()).not.toContain(topic.id)
   })
 
   it('returns empty array when post has no embedding', async () => {

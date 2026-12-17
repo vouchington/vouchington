@@ -1,9 +1,41 @@
+import { embeddingThresholdsConfig } from '@services/embeddings/thresholds'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { createTestUser, insertTestModerationReport, insertTestPost } from '@voucha/test-helpers'
+import {
+  addDummyEmbeddingToPost,
+  makeNearbyEmbedding,
+  makeRandomEmbedding,
+  createTestUser,
+  insertTestModerationReport,
+  insertTestPost,
+} from '@voucha/test-helpers'
 import { withPostgresPoolQueryFailureForTest } from '@voucha/test-helpers/postgres-pool-query-failure'
 import { sentryCaptureExceptionMock } from '../../../test-helpers/vitest.setup.sentry-mock.mts'
 import { listClusteredModerationReports } from '../clustered.mts'
+
+describe('moderation duplicate groups', () => {
+  it('groups similar posts when spam similarity decreases', async ({ onTestFinished }) => {
+    await embeddingThresholdsConfig.waitForInitialization()
+    const { owned, list } = await createOwnedReports()
+    const base = makeRandomEmbedding()
+    await Promise.all(
+      owned.map(({ postId }) =>
+        addDummyEmbeddingToPost(postId, { embedding: makeNearbyEmbedding(base, 0.3) }),
+      ),
+    )
+    const id = `embeddings:${owned
+      .map(row => row.postId)
+      .toSorted()
+      .join(':')}`
+    const groups = async () => (await list()).duplicate_clusters.map(group => group.id)
+    expect(await groups()).not.toContain(id)
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(embeddingThresholdsConfig, { spam_similarity: 0.8 }),
+    )
+    expect(await groups()).toContain(id)
+  })
+})
 
 describe('clustered moderation report enrichment failures', () => {
   it('keeps owned reports visible with empty indicators when the indicator query fails', async () => {

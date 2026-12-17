@@ -135,25 +135,28 @@ async function finishHistory(
   cursor: BanEmbeddingHistoryCursor,
   options: QueryOptions,
 ): Promise<HistorySignals | { continuation: BanEmbeddingHistoryCursor }> {
+  const cutoff = getEmbeddingThreshold('ban_evasion_similarity')
+  const best = cursor.best && cursor.best.score >= cutoff ? cursor.best : undefined
   const [embeddingCurrent, hashCurrent] = await Promise.all([
-    cursor.best === undefined ||
-      isBanHistoryMatchCurrent(communityId, candidateUserId, cursor.best, options),
+    best === undefined || isBanHistoryMatchCurrent(communityId, candidateUserId, best, options),
     cursor.hashMatch === undefined ||
       isBanHistoryMatchCurrent(communityId, candidateUserId, cursor.hashMatch, options),
   ])
   // A post or ban changed during the scan. Find the next best current match from a fresh fence.
   return embeddingCurrent && hashCurrent
-    ? historySignals(cursor)
+    ? historySignals(cursor, best)
     : { continuation: startHistory(new Date()) }
 }
 
-function historySignals(cursor: BanEmbeddingHistoryCursor): HistorySignals {
+function historySignals(
+  cursor: BanEmbeddingHistoryCursor,
+  best?: BanEmbeddingHistoryCursor['best'],
+): HistorySignals {
   return {
     hasCandidate: cursor.hasCandidate ?? false,
-    embedding:
-      cursor.best && cursor.best.score >= getEmbeddingThreshold('ban_evasion_similarity')
-        ? { matched: true, score: cursor.best.score, sourceUserId: cursor.best.sourceUserId }
-        : { matched: false, score: 0 },
+    embedding: best
+      ? { matched: true, score: best.score, sourceUserId: best.sourceUserId }
+      : { matched: false, score: 0 },
     contentHash: cursor.hashMatch
       ? { matched: true, score: 1, sourceUserId: cursor.hashMatch.sourceUserId }
       : { matched: false, score: 0 },

@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+import { startHistory } from '../history-page.mts'
 import { embeddingThresholdsConfig } from '@services/embeddings/thresholds'
 import { describe, it, expect, beforeAll } from 'vitest'
 import {
@@ -30,6 +32,42 @@ describe('ban history embedding signal', () => {
     owner = await createTestUser()
     community = await insertTestCommunity({ createdById: owner.id, visibility: 'public' })
     await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+  })
+
+  it('restarts for stale qualifying embeddings or hashes only', async ({ onTestFinished }) => {
+    await embeddingThresholdsConfig.waitForInitialization()
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(embeddingThresholdsConfig, {
+        ban_evasion_similarity: 0.8,
+      }),
+    )
+    const scope = await insertTestCommunity({ createdById: owner.id, visibility: 'public' })
+    // The ban and posts referenced by the saved cursor no longer exist.
+    const pair = {
+      banId: randomUUID(),
+      sourceUserId: randomUUID(),
+      sourcePostId: randomUUID(),
+      candidatePostId: randomUUID(),
+    }
+    const resume = (score: number, hash = false) =>
+      scanBanPostHistory(scope.id, owner.id, undefined, {
+        ...startHistory(new Date()),
+        hasCandidate: true,
+        best: { ...pair, score },
+        hashMatch: hash ? pair : undefined,
+      })
+    await expect(resume(0.79)).resolves.toEqual({
+      hasCandidate: true,
+      embedding: { matched: false, score: 0 },
+      contentHash: { matched: false, score: 0 },
+    })
+    await expect(resume(0.8)).resolves.toEqual({
+      continuation: expect.objectContaining({
+        asOf: expect.any(String),
+        afterBanId: expect.any(String),
+      }),
+    })
+    await expect(resume(0.79, true)).resolves.toHaveProperty('continuation')
   })
 
   it('returns matched=false when candidate has no posts with embeddings', async () => {

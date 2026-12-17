@@ -1,3 +1,4 @@
+import { embeddingThresholdsConfig } from '@services/embeddings/thresholds'
 import { createHash, randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { PrivateUser } from '@services/users/types'
@@ -68,6 +69,28 @@ describe('semantic topic candidate window', () => {
 
   beforeAll(async () => {
     testUser = await createTestUser()
+  })
+
+  it('applies search distance to the secondary topic anchor', async ({ onTestFinished }) => {
+    await embeddingThresholdsConfig.waitForInitialization()
+    const base = makeRandomEmbedding()
+    const tag = randomUUID()
+    const [candidate, anchor] = await seedRankedTopics(testUser.id, base, [0, 0.2], tag)
+    const ids = async () =>
+      (
+        await getTopicIds({
+          semantic_search_query: tag,
+          semanticSearchEmbedding: base,
+          similar_topic_id: anchor,
+          sort: 'relevance',
+          limit: 10,
+        })
+      ).results.map(row => row.id)
+    expect(await ids()).toContain(candidate)
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(embeddingThresholdsConfig, { search_distance: 0.1 }),
+    )
+    expect(await ids()).not.toContain(candidate)
   })
 
   it('caps semantic pagination at semantic_topic_candidate_limit', async () => {
