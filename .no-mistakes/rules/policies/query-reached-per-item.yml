@@ -34,10 +34,6 @@
       # Each finalize pass is a counted loop of at most max_finalize_batches_per_run (DynamicConfig hard max 100) batches in backend/services/oauth-facebook/work-limits.mts; the run then returns a continuation job instead of looping on.
       - {
           file: backend/services/oauth-facebook/friends-persistence.mts,
-          callee: 'getStaleFacebookFriendIds',
-        }
-      - {
-          file: backend/services/oauth-facebook/friends-persistence.mts,
           callee: 'markFacebookFriendSyncComplete',
         }
       - {
@@ -54,10 +50,6 @@
       # Each finalize pass is a counted loop of at most max_finalize_batches_per_run (DynamicConfig hard max 100) batches in backend/services/oauth-github/work-limits.mts; the run then returns a continuation job instead of looping on.
       - {
           file: backend/services/oauth-github/friends-persistence.mts,
-          callee: 'getStaleGithubFriendIds',
-        }
-      - {
-          file: backend/services/oauth-github/friends-persistence.mts,
           callee: 'markGithubFriendSyncComplete',
         }
       - {
@@ -69,7 +61,6 @@
       # persistXFriendPage chunks one provider page (at most the asserted provider page size) by friend_mutation_batch_size, one set-based INSERT...UNNEST transaction per chunk.
       - { file: backend/services/oauth-x/friend-pages.mts, callee: 'persistXFriendBatch' }
       # Each finalize pass is a counted loop of at most max_finalize_batches_per_run (DynamicConfig hard max 100) batches in backend/services/oauth-x/work-limits.mts; the run then returns a continuation job instead of looping on.
-      - { file: backend/services/oauth-x/friend-pages.mts, callee: 'getStaleXFriendIds' }
       - { file: backend/services/oauth-x/friend-pages.mts, callee: 'markXFriendSyncComplete' }
       - { file: backend/services/oauth-x/friend-pages.mts, callee: 'deleteXFriendBatch' }
       # The provider page loop is counted by max_provider_pages_per_run (DynamicConfig hard max 100); each page is one external fetch plus one persisted page, and the run returns a continuation job at the cap.

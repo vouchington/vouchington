@@ -33,15 +33,17 @@ export async function finalizeXFriendSync(
   const batchSize = getOauthXWorkLimit('friend_mutation_batch_size')
   const maxBatches = getOauthXWorkLimit('max_finalize_batches_per_run')
   let lastFinalizedKey = after
-  for (let batch = 0; batch < maxBatches; batch += 1) {
+  for (let batch = 0; batch < maxBatches; batch++) {
     // oxlint-disable-next-line no-await-in-loop -- each bounded candidate page follows the previous commit.
-    const staleFriendIds = await getStaleXFriendIds(
+    const page = await getStaleXFriendIds(
       xAccountId,
       syncStartTime,
       batchSize,
       lastFinalizedKey,
       options,
     )
+    lastFinalizedKey = page.nextCursor
+    const staleFriendIds = page.ids
     if (staleFriendIds.length === 0) {
       // oxlint-disable-next-line no-await-in-loop -- completion follows the final bounded candidate read.
       await markXFriendSyncComplete(xAccountId, userId, syncStartTime, options)
@@ -56,7 +58,6 @@ export async function finalizeXFriendSync(
       options,
     )
     if (!deleted) return null
-    lastFinalizedKey = staleFriendIds.at(-1)!
   }
   return lastFinalizedKey
 }
@@ -99,7 +100,7 @@ async function getStaleXFriendIds(
   batchSize: number,
   after: string,
   options?: { query?: TransactionQuery },
-): Promise<string[]> {
+): Promise<{ ids: string[]; nextCursor: string }> {
   const { rows } = await write(
     `/* getStaleXFriendIds */ SELECT x_friend_id
      FROM x_friends
@@ -109,7 +110,8 @@ async function getStaleXFriendIds(
     [xAccountId, syncStartTime, batchSize, after],
     options,
   )
-  return rows.map(row => (row as { x_friend_id: string }).x_friend_id)
+  const ids = rows.map(row => (row as { x_friend_id: string }).x_friend_id)
+  return { ids, nextCursor: ids.at(-1) ?? after }
 }
 
 async function deleteXFriendBatch(
