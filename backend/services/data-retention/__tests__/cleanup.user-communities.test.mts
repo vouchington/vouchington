@@ -64,7 +64,7 @@ describe('community preservation during final user purge', () => {
     const archived = afterRace?.archived_at instanceof Date
     // Other serializable transactions can cause both participants to abort.
     expect([
-      { archived: true, claim: 'occupied' },
+      { archived: true, claim: 'forbidden' },
       { archived: false, claim: 'ok' },
       { archived: false, claim: 'occupied' },
     ]).toContainEqual({ archived, claim })
