@@ -57,6 +57,7 @@ export const topicTermsOfServiceUrl = {
   },
   createParent(query: TransactionQuery, values: [string, string, string, string, string]) {
     return query(
+      // ast-grep-ignore: no-relation-insert-sql-outside-entity-relations -- This elected relation is not a bookmark. The merge must insert the parent and remap its votes in one statement.
       `/* createFinalRelationParent */
     WITH original AS MATERIALIZED (SELECT id, subject_id, object_id, created_at, created_by_id, deleted_at, deleted_by_id, CASE WHEN subject_id = $4::uuid THEN $5::uuid ELSE subject_id END AS next_subject, object_id AS next_object
       FROM relation__topic__terms_of_service__url WHERE subject_id = $2::uuid AND id = $3::uuid LIMIT 1),
