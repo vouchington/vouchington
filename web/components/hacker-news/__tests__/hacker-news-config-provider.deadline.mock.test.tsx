@@ -22,7 +22,11 @@ describe('Hacker News runtime visibility', () => {
         (_url, init) =>
           new Promise<Response>((_resolve, reject) => {
             const signal = init?.signal
-            signal?.addEventListener('abort', () => reject(signal.reason), { once: true })
+            signal?.addEventListener(
+              'abort',
+              () => reject(new DOMException('Aborted', 'AbortError')),
+              { once: true },
+            )
           }),
       )
       .mockResolvedValueOnce(Response.json({ ...config, references_visible: false }))
