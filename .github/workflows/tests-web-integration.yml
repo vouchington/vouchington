@@ -95,7 +95,7 @@ jobs:
     needs: [prep]
     # Consumer of the shared web build; its cache key includes runner.arch, so it matches the producer.
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 4
+    timeout-minutes: 19
     env:
       LINGUA_RS_SKIP_DOWNLOAD: '1'
     strategy:
@@ -161,14 +161,14 @@ jobs:
           port: ${{ job.services.valkey.ports['6379'] }}
       - uses: ./.github/actions/setup-backend
         id: setup-backend
-        timeout-minutes: 4
+        timeout-minutes: 12
 
       - working-directory: backend
         run: node data-stores/psql/migrate.mts
         timeout-minutes: 3
 
       - uses: ./.github/actions/build-web-targets
-        timeout-minutes: 4
+        timeout-minutes: 9
         with:
           artifact-suffix: web-integration-${{ matrix.shard }}
           shared-build-cache-mode: consumer
@@ -193,7 +193,10 @@ jobs:
         run: |
           source ci/test-plan/vitest-args.sh
           run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project web-integration
-        timeout-minutes: 4
+        # Fewer, longer-running shards (see ci/vitest/project-ownership.mts) push real per-shard
+        # test-execution time higher than the old <5m-per-shard target tolerated; this watchdog
+        # now matches the repo's 10-minute-hard-ceiling CI runtime target instead of the stale 5m.
+        timeout-minutes: 10
       - name: Upload web integration JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1
