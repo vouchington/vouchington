@@ -60,3 +60,17 @@ export async function createTestMemberFinancialOperation(options: {
     RETURNING id`)
   return rows[0]!.id
 }
+
+export async function createTestPendingCancellationOnSameSource(operationId: string) {
+  const { rows } = await write<{ id: string }>(sql`/* createTestPendingCancellationOnSameSource */
+    INSERT INTO membership_operations (
+      membership_source_id, membership_provider_lineage_id, membership_lineage_binding_id,
+      membership_provider_context_id, operation_kind, idempotency_key
+    )
+    SELECT membership_source_id, membership_provider_lineage_id, membership_lineage_binding_id,
+      membership_provider_context_id, 'cancel_source', ${`op-${randomUUID()}`}
+    FROM membership_operations
+    WHERE id = ${operationId}
+    RETURNING id`)
+  return rows[0]!.id
+}
