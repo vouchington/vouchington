@@ -71,7 +71,11 @@ export function PartitionSummary({
                     highWater: formatNumber(table.high_water_rows, locale),
                   })}
                 </p>
-                {table.split_refusal && <p className='text-destructive'>{table.split_refusal}</p>}
+                {table.split_refusal === 'validate_timeout' && (
+                  <p className='text-destructive'>
+                    {t('extracted.postgresql.splitValidationTimeout')}
+                  </p>
+                )}
                 {aboveHighWater(table) && (
                   <p className='text-destructive'>{t('extracted.postgresql.aboveHighWater')}</p>
                 )}
@@ -93,7 +97,7 @@ export function PartitionSummary({
                     disabled={creating || Boolean(blocker) || Boolean(table.split_refusal)}
                     onClick={() => onFirstSplit(operator)}
                   >
-                    Split future writes
+                    {t('extracted.postgresql.splitFutureWrites')}
                   </Button>
                 )}
               {operator && (
