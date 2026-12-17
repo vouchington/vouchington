@@ -22,7 +22,6 @@ const INDEFINITE_ENTITY_AND_CONTENT_TABLES = [
 ] as const
 const UNBOUNDED_AUDIT_AND_WORKFLOW_TABLES = [
   'community_agent_prompt_revisions',
-  'dynamic_configuration_revisions',
   'membership_verifications',
   'topic_merge_operations',
   'topic_merge_experience_templates',
