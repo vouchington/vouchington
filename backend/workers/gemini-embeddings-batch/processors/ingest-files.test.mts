@@ -4,6 +4,8 @@ import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { snapshotVertexOutput } from '@services/embeddings-batch/orchestrator/result-source'
 import { ingestResultFiles } from './ingest-files.mts'
 
+const firstManifestRow = `first,${'10'.repeat(32)}`
+
 describe('Vertex embedding file ingestion', () => {
   it('captures pages once, ignores empty shards, and downloads each pinned generation once', async () => {
     const fixture = createVertexHttpFixture()
@@ -50,6 +52,42 @@ describe('Vertex embedding file ingestion', () => {
     })
   })
 
+  const failedRows = [
+    JSON.stringify({ key: 'topic:second', status: 'INVALID_ARGUMENT' }),
+    JSON.stringify({ instance: { key: 'topic:third' }, error: { message: 'invalid input' } }),
+  ].join('\n')
+  const failedManifest = [`second,${'20'.repeat(32)}`, `third,${'30'.repeat(32)}`]
+
+  it('copies exactly the successful row when Vertex returns both failure formats', async () => {
+    const expected: Buffer[] = []
+    await runOneShard(success('first'), async path => {
+      expected.push(await readFile(path))
+    })
+    expect(expected).toHaveLength(1)
+
+    const copied: Buffer[] = []
+    await runOneShard(
+      success('first') + failedRows,
+      async path => {
+        copied.push(await readFile(path))
+      },
+      [firstManifestRow, ...failedManifest],
+    )
+    expect(copied).toEqual(expected)
+  })
+
+  it('completes without COPY when every Vertex row failed', async () => {
+    const paths: string[] = []
+    await runOneShard(
+      failedRows,
+      async path => {
+        paths.push(path)
+      },
+      failedManifest,
+    )
+    expect(paths).toEqual([])
+  })
+
   it.each([
     ['empty', '', 'missing submitted rows'],
     ['duplicate', success('first') + success('first'), 'duplicate'],
@@ -91,22 +129,27 @@ function success(id: string) {
   })}\n`
 }
 
-async function runOneShard(body: string, apply: (path: string) => Promise<void>) {
+async function runOneShard(
+  body: string,
+  apply: (path: string) => Promise<void>,
+  manifest = [firstManifestRow],
+) {
+  const records = manifest.length
   const fixture = createVertexHttpFixture()
   const endpoint = 'https://storage.googleapis.com'
   const bucket = fixture.agent.get(endpoint)
   bucket
     .intercept({ method: 'GET', path: /manifest.csv.*alt=media/ })
-    .reply(200, `first,${'10'.repeat(32)}`)
+    .reply(200, manifest.join('\n'))
   bucket.intercept({ method: 'GET', path: /a.jsonl.*generation=1/ }).reply(200, body)
   await fixture.run(() =>
     ingestResultFiles(
       {
         objects: [{ name: 'output/a.jsonl', generation: '1', size: 1 }],
-        records: 1,
+        records,
         endpoint,
       },
-      { key: 'manifest.csv', records: 1 },
+      { key: 'manifest.csv', records },
       'topics',
       apply,
     ),

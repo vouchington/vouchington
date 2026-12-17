@@ -49,7 +49,7 @@ retention is an infrastructure invariant: the application does not enforce bucke
 configuration.
 The worker pins each output shard to its listed generation and downloads it once per attempt.
 It stages decoded JSONL and the manifest in a private directory.
-Vurst validates the full batch and writes binary COPY files of up to 1,000 rows. Only then
+Vurst validates the full batch and writes bounded binary COPY files. Only then
 does the worker open transactions and apply those files in order. It removes the directory
 on success or error.
 

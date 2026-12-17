@@ -7,9 +7,10 @@ export async function getBatchManifestSource(batchId: string) {
   const { rows } = await read<{
     records: number
     data: { manifestGcsUri?: string }
-  }>('/* loadBatchManifest */ SELECT records, data FROM gemini_embedding_batches WHERE id = $1', [
-    batchId,
-  ])
+  }>(
+    '/* getBatchManifestSource */ SELECT records, data FROM gemini_embedding_batches WHERE id = $1',
+    [batchId],
+  )
   const batch = rows[0]
   if (!batch?.data.manifestGcsUri || batch.records < 1 || batch.records > MAX_BATCH_RECORDS)
     throw new Error('Vertex batch has no valid submitted manifest')
