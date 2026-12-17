@@ -4,13 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 describe('lint-links', () => {
   const execFileAsync = promisify(execFile)
   const lintLinksPath = fileURLToPath(new URL('lint-links.sh', import.meta.url))
-  const testDirs: string[] = []
-
   function cleanGitEnv() {
     const env = { ...process.env }
 
@@ -22,13 +20,9 @@ describe('lint-links', () => {
     return env
   }
 
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   async function makeRepo() {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-lint-links-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
 
     await writeFile(join(dir, 'README.md'), '# README\n\nhttps://example.com\n')
     await writeFile(join(dir, 'lychee.toml'), 'exclude_path = []\n')
@@ -45,7 +39,7 @@ describe('lint-links', () => {
    */
   async function makeFakeLycheeBin() {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-lychee-bin-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     const lycheePath = join(dir, 'lychee')
 
     await writeFile(
@@ -184,7 +178,7 @@ exit 0
       'https://sentry.io/settings/account/other',
     ]
     const fixtureDir = await mkdtemp(join(tmpdir(), 'voucha-lychee-matcher-'))
-    testDirs.push(fixtureDir)
+    onTestFinished(() => rm(fixtureDir, { force: true, recursive: true }))
     const fixturePath = join(fixtureDir, 'matcher-input.md')
     const markdown = [...excludedUrls, ...unexcludedUrls]
       .map((url, index) => `[probe ${index + 1}](${url})`)

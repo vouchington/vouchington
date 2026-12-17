@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 import { LIBPQ_RESOURCE_ENV_NAMES, WORKTREE_RESOURCE_ENV_NAMES } from '../db-env-names.mts'
 import {
   envForDbBackedToolingProject,
@@ -12,19 +12,13 @@ import {
   loadCurrentWorktreeEnv,
 } from '../tooling-test-env.mts'
 
-const tmpDirs: string[] = []
-
 async function makeTmpDir() {
   const dir = await mkdtemp(join(tmpdir(), 'voucha-tooling-env-test-'))
-  tmpDirs.push(dir)
+  onTestFinished(() => rmSync(dir, { force: true, recursive: true }))
   return dir
 }
 
 describe('tooling test environment', () => {
-  afterEach(() => {
-    for (const dir of tmpDirs.splice(0)) rmSync(dir, { force: true, recursive: true })
-  })
-
   it('loads, validates, and isolates the current worktree environment', async () => {
     const tmpDir = await makeTmpDir()
     const worktreeDir = basename(tmpDir)

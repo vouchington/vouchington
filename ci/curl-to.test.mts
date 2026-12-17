@@ -4,21 +4,15 @@ import { chmod, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 const execFileAsync = promisify(execFile)
 
 describe('curl-to ci_download_to retries', () => {
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   // Fake curl that replays `statuses` in order (the last repeats), counting calls.
   async function run(statuses: string[], expectedSha256?: string) {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-curl-to-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     const counter = join(dir, 'calls')
     await writeFile(counter, '')
     await writeFile(

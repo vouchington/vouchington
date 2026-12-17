@@ -5,20 +5,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 const execFileAsync = promisify(execFile)
 
 describe('prepare-trivy-db', () => {
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   async function runPrepareTrivyDb(options: { ghcrExit?: number; mirrorExit?: number } = {}) {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-trivy-db-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     const callsPath = join(dir, 'calls.txt')
     const trivyPath = join(dir, 'trivy')
 
@@ -73,7 +67,7 @@ esac
 
   it('runs the lockfile script without re-resolving tooling dependencies', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-trivy-db-fallback-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     const callsPath = join(dir, 'calls.txt')
     const pnpmCallsPath = join(dir, 'pnpm-calls.txt')
     // Prebuilt tarball of package/scripts/gha/prepare-trivy-db.sh, so the test spawns no tar to build it.

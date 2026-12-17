@@ -3,20 +3,14 @@ import { chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/pr
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 const execFileAsync = promisify(execFile)
 
 describe('download-with-diagnostics', () => {
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   async function makeFakeCurl(script: string) {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-download-curl-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     const curlPath = join(dir, 'curl')
     await writeFile(curlPath, script)
     await chmod(curlPath, 0o755)
@@ -30,7 +24,7 @@ describe('download-with-diagnostics', () => {
     summary?: string
   }) {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-download-test-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     const binDir = await makeFakeCurl(options.curlScript)
     const destination = join(dir, 'download.bin')
     const summary = options.summary ?? join(dir, 'summary.md')
@@ -219,7 +213,7 @@ printf '200'
 
   it('tolerates a summary-write failure without masking the download error', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-download-summary-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     // Use a directory path as the summary so the append write fails
     const summaryDir = join(dir, 'summary-is-a-dir')
     await mkdir(summaryDir)

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { openPlans, pullRequest } from './plan-completion-data.mts'
 import { runPlanCompletionSnapshot } from './plan-completion.mts'
@@ -54,15 +54,13 @@ function strandedSiblingGh(options: {
   duplicateOpenSibling: boolean
   commentPages: readonly (readonly PlanComment[])[]
   fallback: { body: string } | { id: number }
-}): { calls: string[][]; runGh: (args: string[]) => Promise<string> } {
-  const calls: string[][] = []
+}) {
   const timeline = [
     crossReferencedPull(1),
     crossReferencedPull(2),
     ...(options.duplicateOpenSibling ? [crossReferencedPull(2)] : []),
   ]
-  const runGh = async (args: string[]): Promise<string> => {
-    calls.push(args)
+  const runGh = vi.fn<(args: string[]) => Promise<string>>(async args => {
     if (args.includes('POST') || args.includes('PATCH')) {
       return JSON.stringify({ id: options.commentId })
     }
@@ -80,8 +78,8 @@ function strandedSiblingGh(options: {
     }
     if (args.some(arg => arg.includes('/comments'))) return JSON.stringify(options.commentPages)
     return JSON.stringify(options.fallback)
-  }
-  return { calls, runGh }
+  })
+  return runGh
 }
 
 describe('plan completion snapshot', () => {
@@ -99,7 +97,7 @@ describe('plan completion snapshot', () => {
   it.each([1, 2])(
     'suppresses writes when live author authorization disappears at read %s',
     async lossAt => {
-      const { calls, runGh } = strandedSiblingGh({
+      const runGh = strandedSiblingGh({
         commentId: 99,
         commentPages: [[]],
         duplicateOpenSibling: false,
@@ -118,12 +116,13 @@ describe('plan completion snapshot', () => {
         },
       })
       expect(reads).toBe(lossAt)
+      const calls = runGh.mock.calls.map(([args]) => args)
       expect(calls.some(call => call.includes('POST') || call.includes('PATCH'))).toBe(false)
     },
   )
 
   it('reads complete pages before mutating its own advisory comment', async () => {
-    const { calls, runGh } = strandedSiblingGh({
+    const runGh = strandedSiblingGh({
       commentId: 99,
       commentPages: [[]],
       duplicateOpenSibling: true,
@@ -132,6 +131,7 @@ describe('plan completion snapshot', () => {
 
     await runPlanCompletionSnapshot({ repository: 'vouchington/vouchington', runGh })
 
+    const calls = runGh.mock.calls.map(([args]) => args)
     expect(calls[0]).toContain('repos/vouchington/vouchington/issues')
     expect(calls[0]).toEqual(expect.arrayContaining(['-X', 'GET']))
     expect(
@@ -143,7 +143,7 @@ describe('plan completion snapshot', () => {
   })
 
   it('updates an existing own marker comment and reads it back', async () => {
-    const { calls, runGh } = strandedSiblingGh({
+    const runGh = strandedSiblingGh({
       commentId: 50,
       commentPages: [
         [
@@ -160,14 +160,13 @@ describe('plan completion snapshot', () => {
 
     await runPlanCompletionSnapshot({ repository: 'vouchington/vouchington', runGh })
 
+    const calls = runGh.mock.calls.map(([args]) => args)
     expect(calls.some(call => call.includes('PATCH'))).toBe(true)
     expect(calls.at(-1)).toContain('repos/vouchington/vouchington/issues/comments/50')
   })
 
   it('does not write a comment when the snapshot has no advisory', async () => {
-    const calls: string[][] = []
-    const runGh = async (args: string[]): Promise<string> => {
-      calls.push(args)
+    const runGh = vi.fn<(args: string[]) => Promise<string>>(async args => {
       if (args.some(arg => arg.endsWith('/issues')))
         return JSON.stringify([
           [{ number: 726, state: 'open', author_association: 'MEMBER', title: 'Plan: test' }],
@@ -181,17 +180,16 @@ describe('plan completion snapshot', () => {
         })
       if (args.some(arg => arg.endsWith('/timeline'))) return JSON.stringify([[]])
       return JSON.stringify([[]])
-    }
+    })
 
     await runPlanCompletionSnapshot({ repository: 'vouchington/vouchington', runGh })
 
+    const calls = runGh.mock.calls.map(([args]) => args)
     expect(calls.some(call => call.includes('POST') || call.includes('PATCH'))).toBe(false)
   })
 
   it('clears a previous own warning after the Plan recovers', async () => {
-    const calls: string[][] = []
-    const runGh = async (args: string[]): Promise<string> => {
-      calls.push(args)
+    const runGh = vi.fn<(args: string[]) => Promise<string>>(async args => {
       if (args.includes('POST') || args.includes('PATCH')) return JSON.stringify({ id: 50 })
       if (args.some(arg => arg.endsWith('/issues')))
         return JSON.stringify([
@@ -218,18 +216,17 @@ describe('plan completion snapshot', () => {
           ],
         ])
       return JSON.stringify({ id: 50 })
-    }
+    })
 
     await runPlanCompletionSnapshot({ repository: 'vouchington/vouchington', runGh })
 
+    const calls = runGh.mock.calls.map(([args]) => args)
     const update = calls.find(call => call.includes('PATCH'))
     expect(update).toContain(`body=${RECOVERED}`)
   })
 
   it('fails before writes when a cross-reference timeline row is malformed', async () => {
-    const calls: string[][] = []
-    const runGh = async (args: string[]): Promise<string> => {
-      calls.push(args)
+    const runGh = vi.fn<(args: string[]) => Promise<string>>(async args => {
       if (args.some(arg => arg.endsWith('/issues')))
         return JSON.stringify([
           [{ number: 726, state: 'open', author_association: 'MEMBER', title: 'Plan: test' }],
@@ -247,11 +244,12 @@ describe('plan completion snapshot', () => {
           ],
         ])
       return JSON.stringify({})
-    }
+    })
 
     await expect(
       runPlanCompletionSnapshot({ repository: 'vouchington/vouchington', runGh }),
     ).rejects.toThrow('Timeline pull request candidate has invalid url')
+    const calls = runGh.mock.calls.map(([args]) => args)
     expect(calls.some(call => call.includes('POST') || call.includes('PATCH'))).toBe(false)
   })
 })

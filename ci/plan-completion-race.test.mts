@@ -1,13 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { runPlanCompletionSnapshot } from './plan-completion.mts'
 
 describe('plan completion advisory races', () => {
   it('does not recreate a deleted recovery marker', async () => {
-    const calls: string[][] = []
     let commentReads = 0
-    const runGh = async (args: string[]): Promise<string> => {
-      calls.push(args)
+    const runGh = vi.fn<(args: string[]) => Promise<string>>(async args => {
       if (args.some(arg => arg.endsWith('/issues')))
         return JSON.stringify([
           [{ number: 726, state: 'open', author_association: 'MEMBER', title: 'Plan: test' }],
@@ -37,18 +35,17 @@ describe('plan completion advisory races', () => {
         )
       }
       return JSON.stringify({})
-    }
+    })
 
     await runPlanCompletionSnapshot({ repository: 'vouchington/vouchington', runGh })
 
+    const calls = runGh.mock.calls.map(([args]) => args)
     expect(calls.some(call => call.includes('POST') || call.includes('PATCH'))).toBe(false)
   })
 
   it('skips a Plan that closes between the snapshot and the advisory write', async () => {
-    const calls: string[][] = []
     let planReads = 0
-    const runGh = async (args: string[]): Promise<string> => {
-      calls.push(args)
+    const runGh = vi.fn<(args: string[]) => Promise<string>>(async args => {
       if (args.some(arg => arg.endsWith('/issues')))
         return JSON.stringify([
           [{ number: 726, state: 'open', author_association: 'MEMBER', title: 'Plan: test' }],
@@ -91,10 +88,11 @@ describe('plan completion advisory races', () => {
         })
       if (args.some(arg => arg.includes('/comments'))) return JSON.stringify([[]])
       return JSON.stringify({})
-    }
+    })
 
     await runPlanCompletionSnapshot({ repository: 'vouchington/vouchington', runGh })
 
+    const calls = runGh.mock.calls.map(([args]) => args)
     expect(calls.some(call => call.includes('POST') || call.includes('PATCH'))).toBe(false)
   })
 })

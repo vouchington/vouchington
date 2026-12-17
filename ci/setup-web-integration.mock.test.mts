@@ -19,8 +19,8 @@ interface MockChildProcess extends EventEmitter {
   stderr: EventEmitter
 }
 
-const spawnCalls: SpawnCall[] = []
-const buildEvents: string[] = []
+let spawnCalls: SpawnCall[] = []
+let buildEvents: string[] = []
 
 vi.mock<typeof import('node:fs')>(
   import('node:fs'),
@@ -44,18 +44,21 @@ vi.mock<typeof import('node:child_process')>(
     ({
       spawn: vi.fn<MockSpawn>((_command, args, options) => {
         const buildName = Array.isArray(args) ? args.map(String).join(' ') : ''
-        spawnCalls.push({
-          args: Array.isArray(args) ? args.map(String) : [],
-          env:
-            typeof options === 'object' && options !== null && 'env' in options
-              ? (options.env ?? {})
-              : {},
-        })
+        spawnCalls = [
+          ...spawnCalls,
+          {
+            args: Array.isArray(args) ? args.map(String) : [],
+            env:
+              typeof options === 'object' && options !== null && 'env' in options
+                ? (options.env ?? {})
+                : {},
+          },
+        ]
         const child = new EventEmitter() as unknown as MockChildProcess
         child.stderr = new EventEmitter()
-        buildEvents.push(`start:${buildName}`)
+        buildEvents = [...buildEvents, `start:${buildName}`]
         queueMicrotask(() => {
-          buildEvents.push(`exit:${buildName}`)
+          buildEvents = [...buildEvents, `exit:${buildName}`]
           child.emit('close', 0)
         })
         return child as unknown as ReturnType<typeof import('node:child_process').spawn>
@@ -79,8 +82,8 @@ describe('setup-web-integration', () => {
     vi.resetModules()
     const fs = await import('node:fs')
 
-    spawnCalls.length = 0
-    buildEvents.length = 0
+    spawnCalls = []
+    buildEvents = []
     vi.mocked(fs.mkdirSync).mockClear()
     // mockReset (not mockClear) -- the write-failure test below installs a throwing
     // mockImplementation that would otherwise leak into every later test in this file.

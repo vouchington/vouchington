@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 import type { ImportUsagesResult } from 'no-mistakes'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it, vi } from 'vitest'
 
 import {
   runtimeImportSpecifiers,
@@ -13,11 +13,9 @@ import {
 
 type ImportUsage = ImportUsagesResult['files'][number]['imports'][number]
 
-const roots: string[] = []
-
 function workspace(files: Record<string, string>): string {
   const root = mkdtempSync(join(tmpdir(), 'storybook-optimize-deps-'))
-  roots.push(root)
+  onTestFinished(() => rmSync(root, { force: true, recursive: true }))
   for (const [path, source] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true })
     writeFileSync(join(root, path), source)
@@ -36,21 +34,15 @@ function usage(specifier: string, kind: ImportUsage['kind'] = 'static'): ImportU
 }
 
 function fakeImports(byPackage: Record<string, string[]>) {
-  const calls: string[][] = []
-  const read: ReadImportUsages = (_root, files) => {
-    calls.push(files)
+  const read = vi.fn<ReadImportUsages>((_root, files) => {
     const directory = Object.keys(byPackage).find(dir => files[0].startsWith(`${dir}/`))
     const imports = (directory === undefined ? [] : byPackage[directory]).map(s => usage(s))
     return Promise.resolve({ roots: [], files: [{ path: files[0], imports }] })
-  }
-  return { calls, read }
+  })
+  return { read }
 }
 
 describe('Storybook browser optimizeDeps audit', () => {
-  afterEach(() => {
-    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
-  })
-
   it('maps only static and dynamic bare specifiers', () => {
     const result: ImportUsagesResult = {
       roots: [],
@@ -101,7 +93,9 @@ describe('Storybook browser optimizeDeps audit', () => {
       readImports: imports.read,
     })
     expect(errors).toEqual([])
-    expect(imports.calls).toEqual([['ts-shared/feature-flags/src/index.ts']])
+    expect(imports.read.mock.calls.map(([, files]) => files)).toEqual([
+      ['ts-shared/feature-flags/src/index.ts'],
+    ])
   })
 
   it('reports undeclared nested children and runtime imports missing exact includes', async () => {
@@ -138,7 +132,7 @@ describe('Storybook browser optimizeDeps audit', () => {
         readImports: imports.read,
       }),
     ).resolves.toEqual([])
-    expect(imports.calls).toEqual([])
+    expect(imports.read.mock.calls.map(([, files]) => files)).toEqual([])
 
     await expect(
       storybookBrowserOptimizeDepsErrors({

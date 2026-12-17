@@ -32,7 +32,7 @@
   },
   "overrides": [
     {
-      "files": ["**/seed-topic-csv-*.mts"],
+      "files": ["**/seed-topic-csv-*.mts", "**/*.test.mts"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {

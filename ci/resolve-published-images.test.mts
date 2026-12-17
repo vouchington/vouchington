@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 const execFileAsync = promisify(execFile)
 const SCRIPT = resolve('ci/resolve-published-images.sh')
@@ -33,15 +33,9 @@ type Scenario = {
 }
 
 describe('resolve-published-images', () => {
-  const dirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(dirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   async function run(scenario: Scenario = {}) {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-resolve-images-'))
-    dirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     const bin = join(dir, 'bin')
     const argsDir = join(dir, 'args')
     await mkdir(join(dir, '.github'))

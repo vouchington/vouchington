@@ -82,7 +82,7 @@ describe('tooling test runner', () => {
       stdout: new EventEmitter(),
     })
     let interval: (() => void) | undefined
-    const killed: Array<{ pid: number; signal: NodeJS.Signals }> = []
+    let killed: Array<{ pid: number; signal: NodeJS.Signals }> = []
     const deps: ToolingWatchedRunDeps = {
       spawn: (() => child) as unknown as ToolingWatchedRunDeps['spawn'],
       now: () => now,
@@ -94,7 +94,7 @@ describe('tooling test runner', () => {
         interval = undefined
       },
       killProcessGroup: (pid, signal) => {
-        killed.push({ pid, signal })
+        killed = [...killed, { pid, signal }]
         child.emit('close', null, signal)
       },
       onParentSignal: () => {},
