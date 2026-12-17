@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { runPlanCompletionSnapshot } from './plan-completion.mts'
 
@@ -20,9 +20,8 @@ function timeline(number: number) {
   }
 }
 
-function basicSnapshot(calls: string[][], commentPages: unknown[][]) {
-  return async (args: string[]): Promise<string> => {
-    calls.push(args)
+function basicSnapshot(commentPages: unknown[][]) {
+  return vi.fn<(args: string[]) => Promise<string>>(async args => {
     if (args.some(arg => arg.endsWith('/issues')))
       return JSON.stringify([
         [{ number: 726, state: 'open', author_association: 'MEMBER', title: 'Plan: test' }],
@@ -55,36 +54,32 @@ function basicSnapshot(calls: string[][], commentPages: unknown[][]) {
       return JSON.stringify({ body: BODY, id: 99, user: { login: 'github-actions[bot]' } })
     if (args.some(arg => arg.includes('/comments'))) return JSON.stringify(commentPages)
     return JSON.stringify({})
-  }
+  })
 }
 
 describe('plan completion snapshot boundaries', () => {
   it('uses every timeline page and leaves an unchanged own warning idempotent across deliveries', async () => {
-    const calls: string[][] = []
-    const runGh = basicSnapshot(calls, [
-      [{ body: BODY, id: 99, user: { login: 'github-actions[bot]' } }],
-    ])
+    const runGh = basicSnapshot([[{ body: BODY, id: 99, user: { login: 'github-actions[bot]' } }]])
 
     await runPlanCompletionSnapshot({ repository: 'vouchington/vouchington', runGh })
     await runPlanCompletionSnapshot({ repository: 'vouchington/vouchington', runGh })
 
+    const calls = runGh.mock.calls.map(([args]) => args)
     expect(calls.some(call => call.includes('--paginate') && call.includes('--slurp'))).toBe(true)
     expect(calls.some(call => call.includes('POST') || call.includes('PATCH'))).toBe(false)
   })
 
   it('does not treat a human marker as workflow-owned', async () => {
-    const calls: string[][] = []
-    const runGh = basicSnapshot(calls, [[{ body: BODY, id: 55, user: { login: 'human' } }]])
+    const runGh = basicSnapshot([[{ body: BODY, id: 55, user: { login: 'human' } }]])
 
     await runPlanCompletionSnapshot({ repository: 'vouchington/vouchington', runGh })
 
+    const calls = runGh.mock.calls.map(([args]) => args)
     expect(calls.some(call => call.includes('POST'))).toBe(true)
   })
 
   it('preloads every Plan comment page before allowing an earlier warning write', async () => {
-    const calls: string[][] = []
-    const runGh = async (args: string[]): Promise<string> => {
-      calls.push(args)
+    const runGh = vi.fn<(args: string[]) => Promise<string>>(async args => {
       if (args.some(arg => arg.endsWith('/issues')))
         return JSON.stringify([
           [
@@ -123,11 +118,12 @@ describe('plan completion snapshot boundaries', () => {
       if (args.some(arg => arg.endsWith('/issues/727/comments')))
         throw new Error('later comments unavailable')
       return JSON.stringify({})
-    }
+    })
 
     await expect(
       runPlanCompletionSnapshot({ repository: 'vouchington/vouchington', runGh }),
     ).rejects.toThrow('later comments unavailable')
+    const calls = runGh.mock.calls.map(([args]) => args)
     expect(calls.some(call => call.includes('POST') || call.includes('PATCH'))).toBe(false)
   })
 })

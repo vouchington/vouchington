@@ -3,14 +3,12 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { delimiter, join, resolve } from 'node:path'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 import { parse as parseYaml } from 'yaml'
-
-const fixtures: string[] = []
 
 function createFixture(): { root: string; bin: string } {
   const root = mkdtempSync(join(tmpdir(), 'build-infra-action-'))
-  fixtures.push(root)
+  onTestFinished(() => rmSync(root, { force: true, recursive: true }))
   const bin = join(root, 'bin')
   mkdirSync(bin)
   return { root, bin }
@@ -57,10 +55,6 @@ const scripts = {
 }
 
 describe('composite build infrastructure shell scripts', () => {
-  afterEach(() => {
-    for (const fixture of fixtures.splice(0)) rmSync(fixture, { recursive: true, force: true })
-  })
-
   it('wires the composite steps to the shell scripts covered here', () => {
     expect([scripts.mode, scripts.restored, scripts.build]).toEqual([
       'ci/build-infra/validate-shared-build-cache-mode.sh',

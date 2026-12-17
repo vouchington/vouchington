@@ -1,7 +1,7 @@
 import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 import { checkNoMistakesTestPolicy } from './check-no-mistakes-test-policy.mts'
 import {
@@ -17,19 +17,13 @@ import {
   workflowWithWrongOrder,
 } from './test-helpers/no-mistakes-test-policy-fixtures.mts'
 
-const fixtureRoots: string[] = []
-
 function fixture(options: Parameters<typeof makeNoMistakesPolicyFixture>[0] = {}) {
   const input = makeNoMistakesPolicyFixture(options)
-  fixtureRoots.push(input.root)
+  onTestFinished(() => rmSync(input.root, { force: true, recursive: true }))
   return input
 }
 
 describe('no-mistakes CI contention policy', () => {
-  afterEach(() => {
-    for (const root of fixtureRoots.splice(0)) rmSync(root, { recursive: true, force: true })
-  })
-
   it('accepts the ordered static and backend analysis commands and small test inputs', () => {
     const input = fixture({ tests: acceptedTestSources, otherWorkflows: unrelatedWorkflows })
     expect(checkNoMistakesTestPolicy(input)).toEqual([])

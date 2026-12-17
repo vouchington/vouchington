@@ -3,18 +3,18 @@ import { runLiveMcpCatalogCheck } from './live-mcp-catalog-check.mts'
 
 describe('live MCP catalog check lifecycle', () => {
   it('checks only after startup and then closes every resource', async () => {
-    const events: string[] = []
+    let events: string[] = []
     await runLiveMcpCatalogCheck({
       ready: Promise.resolve(),
       check: () => {
-        events.push('check')
+        events = [...events, 'check']
       },
       closeResources: [
         async () => {
-          events.push('valkey')
+          events = [...events, 'valkey']
         },
         async () => {
-          events.push('postgres')
+          events = [...events, 'postgres']
         },
       ],
     })

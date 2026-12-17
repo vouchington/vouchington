@@ -19,7 +19,7 @@ interface MockChildProcess extends EventEmitter {
   stderr: EventEmitter
 }
 
-const spawnCalls: SpawnCall[] = []
+let spawnCalls: SpawnCall[] = []
 
 // Every knob below is read from `process.env` at call time rather than a shared module-scope
 // variable, so each test can configure the mock from inside its own `it()` body without
@@ -39,13 +39,16 @@ vi.mock<typeof import('node:child_process')>(
   () =>
     ({
       spawn: vi.fn<MockSpawn>((command, args, options) => {
-        spawnCalls.push({
-          command,
-          args: Array.isArray(args) ? args.map(String) : [],
-          cwd: typeof options?.cwd === 'string' ? options.cwd : undefined,
-          env: options?.env ?? {},
-          stdin: Array.isArray(options?.stdio) ? options.stdio[0] : undefined,
-        })
+        spawnCalls = [
+          ...spawnCalls,
+          {
+            command,
+            args: Array.isArray(args) ? args.map(String) : [],
+            cwd: typeof options?.cwd === 'string' ? options.cwd : undefined,
+            env: options?.env ?? {},
+            stdin: Array.isArray(options?.stdio) ? options.stdio[0] : undefined,
+          },
+        ]
         const child = new EventEmitter() as unknown as MockChildProcess
         child.stderr = new EventEmitter()
         queueMicrotask(() => {
@@ -66,7 +69,7 @@ describe('run-pnpm-command', () => {
 
   beforeEach(() => {
     vi.resetModules()
-    spawnCalls.length = 0
+    spawnCalls = []
     process.env = { ...originalEnv }
     delete process.env.VOUCHINGTON_MOCK_CHILD_EXIT_CODE
     delete process.env.VOUCHINGTON_MOCK_CHILD_STDERR_LINES
@@ -102,7 +105,7 @@ describe('run-pnpm-command', () => {
   it('forwards stderr line-by-line to onStderrLine while still writing every byte to real stderr', async () => {
     process.env.VOUCHINGTON_MOCK_CHILD_STDERR_LINES = JSON.stringify(['compiling...', 'done'])
     const writeSpy = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
-    const seenLines: string[] = []
+    let seenLines: string[] = []
 
     try {
       const { runPnpm } = await import('./run-pnpm-command.mts')
@@ -111,7 +114,11 @@ describe('run-pnpm-command', () => {
         '/repo',
         ['--dir', 'web', 'build'],
         {},
-        { onStderrLine: line => seenLines.push(line) },
+        {
+          onStderrLine: line => {
+            seenLines = [...seenLines, line]
+          },
+        },
       )
 
       expect(seenLines).toEqual(['compiling...', 'done'])

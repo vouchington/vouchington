@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 import { parse as parseYaml } from 'yaml'
 import { assertWorkflowCommandDrift, getCiLocalTargets } from './ci-local.mts'
 import type { CiLocalTarget } from './ci-local/types.mts'
@@ -12,15 +12,9 @@ import type { CiLocalTarget } from './ci-local/types.mts'
 describe('ci-local', () => {
   const execFileAsync = promisify(execFile)
   const scriptPath = fileURLToPath(new URL('ci-local.mts', import.meta.url))
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   async function makeWorkflowRepo(contents: string): Promise<string> {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-ci-local-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     await mkdir(join(dir, '.github', 'workflows'), { recursive: true })
     await writeFile(join(dir, '.github', 'workflows', 'test.yml'), contents)
     return dir

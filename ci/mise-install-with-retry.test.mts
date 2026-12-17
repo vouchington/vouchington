@@ -3,17 +3,11 @@ import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 const execFileAsync = promisify(execFile)
 
 describe('mise-install-with-retry', () => {
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   // Fake mise that fails the first `failures` calls with `message`, logging each call's args and
   // whether the seeded corrupt download was still cached.
   async function run(
@@ -32,7 +26,7 @@ describe('mise-install-with-retry', () => {
       message = 'mise error: no checksum entry found',
     } = options
     const dir = await mkdtemp(join(tmpdir(), 'voucha-mise-retry-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     const counter = join(dir, 'calls')
     await writeFile(counter, '')
     const cacheSeen = join(dir, 'cache-seen')

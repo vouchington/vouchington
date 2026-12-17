@@ -121,8 +121,8 @@ describe('tooling hang watchdog', () => {
 
   it('SIGKILLs the process group after a terminate-worker line plus grace', () => {
     let now = 0
-    const killed: Array<{ pid: number; signal: NodeJS.Signals }> = []
-    const stderr: string[] = []
+    let killed: Array<{ pid: number; signal: NodeJS.Signals }> = []
+    let stderr = ''
     let interval: (() => void) | undefined
     const watchdog = startToolingHangWatchdog(2309074, {
       now: () => now,
@@ -134,11 +134,11 @@ describe('tooling hang watchdog', () => {
         interval = undefined
       },
       killProcessGroup: (pid, signal) => {
-        killed.push({ pid, signal })
+        killed = [...killed, { pid, signal }]
       },
       stderr: {
         write: chunk => {
-          stderr.push(String(chunk))
+          stderr += String(chunk)
           return true
         },
       },
@@ -147,13 +147,13 @@ describe('tooling hang watchdog', () => {
     now = TOOLING_HANG_GRACE_MS
     interval?.()
     expect(killed).toEqual([{ pid: 2309074, signal: 'SIGKILL' }])
-    expect(stderr.join('')).toContain('[vitest-teardown-overrun]')
+    expect(stderr).toContain('[vitest-teardown-overrun]')
     watchdog.stop()
   })
 
   it('writes unfinished-file diagnostics when the wall clock kills', () => {
     let now = 0
-    const stderr: string[] = []
+    let stderr = ''
     let interval: (() => void) | undefined
     startToolingHangWatchdog(
       7,
@@ -168,7 +168,7 @@ describe('tooling hang watchdog', () => {
         reportUnfinished: () => '[tooling-deadline] unfinished a.test.mts\n',
         stderr: {
           write: chunk => {
-            stderr.push(String(chunk))
+            stderr += String(chunk)
             return true
           },
         },
@@ -177,12 +177,12 @@ describe('tooling hang watchdog', () => {
     )
     now = TOOLING_HANG_WALL_CLOCK_MS
     interval?.()
-    expect(stderr.join('')).toContain('[tooling-deadline] unfinished a.test.mts')
+    expect(stderr).toContain('[tooling-deadline] unfinished a.test.mts')
   })
 
   it('still SIGKILLs the process group when the unfinished-file reporter throws', () => {
     let now = 0
-    const killed: number[] = []
+    let killed: number[] = []
     let interval: (() => void) | undefined
     startToolingHangWatchdog(
       9,
@@ -194,7 +194,7 @@ describe('tooling hang watchdog', () => {
         },
         clearInterval: () => undefined,
         killProcessGroup: pid => {
-          killed.push(pid)
+          killed = [...killed, pid]
         },
         reportUnfinished: () => {
           throw new Error('ps failed')

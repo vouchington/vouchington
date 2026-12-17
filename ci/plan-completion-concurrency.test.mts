@@ -19,9 +19,9 @@ function gate() {
 
 function snapshotFixture() {
   const plans = Array.from({ length: PLAN_COUNT }, (_, index) => index + 1)
-  const counts: Record<Phase, number> = { comments: 0, plan: 0, pull: 0, timeline: 0 }
-  const maximum: Record<Phase, number> = { ...counts }
-  const writes: number[] = []
+  let counts: Record<Phase, number> = { comments: 0, plan: 0, pull: 0, timeline: 0 }
+  let maximum: Record<Phase, number> = { ...counts }
+  let writes: number[] = []
   const bodies = new Map<number, string>()
   let pending: ReturnType<typeof gate>[] = []
   let batch = gate()
@@ -31,10 +31,10 @@ function snapshotFixture() {
   async function readPhase(phase: Phase) {
     if (uncontrolled) return
     const request = gate()
-    pending.push(request)
-    counts[phase] += 1
+    pending = [...pending, request]
+    counts = { ...counts, [phase]: counts[phase] + 1 }
     inFlight += 1
-    maximum[phase] = Math.max(maximum[phase], inFlight)
+    maximum = { ...maximum, [phase]: Math.max(maximum[phase], inFlight) }
     const total = phase === 'pull' ? PLAN_COUNT * 2 : PLAN_COUNT
     if (pending.length >= 4 || counts[phase] === total) batch.resolve()
     try {
@@ -57,7 +57,7 @@ function snapshotFixture() {
     const number = Number(path.split('/').at(-1))
     if (args.includes('POST')) {
       const plan = Number(path.split('/').at(-2))
-      writes.push(plan)
+      writes = [...writes, plan]
       bodies.set(plan, args.find(arg => arg.startsWith('body='))!.slice(5))
       return JSON.stringify({ id: plan })
     }
@@ -118,12 +118,18 @@ function snapshotFixture() {
 
   return {
     bodies,
-    counts,
-    maximum,
+    get counts() {
+      return counts
+    },
+    get maximum() {
+      return maximum
+    },
     plans,
     release,
     runGh,
-    writes,
+    get writes() {
+      return writes
+    },
     get ready() {
       return batch.promise
     },
