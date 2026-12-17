@@ -59,16 +59,28 @@ case "${1:-}" in
     docker stop --time 120 "$POSTGRES_CONTAINER_ID" >/dev/null
     require_clean_shutdown --volumes-from "$POSTGRES_CONTAINER_ID:ro"
     echo "Stopped PostgreSQL and checkpointed in $((SECONDS - stop_started))s"
-    # A cleanly stopped server needs only the WAL segment holding its shutdown checkpoint. The
-    # other ~1 GB of recycled segments hold stale bytes that were ~100 MB of the 278 MB archive,
-    # and a slow runner could not download that within its budget (#8641).
+    # A cleanly stopped server needs only the WAL holding its shutdown checkpoint. The other
+    # ~1 GB of recycled segments hold stale bytes that were ~100 MB of the 278 MB archive, and a
+    # slow runner could not download that within its budget (#8641). The checkpoint record can
+    # cross into the next segment, so prune only when pg_waldump reads the whole record from the
+    # checkpoint's segment alone; otherwise keep every segment.
     # $PGDATA expands inside the container.
     # shellcheck disable=SC2016
     docker run --rm --user postgres --volumes-from "$POSTGRES_CONTAINER_ID" --entrypoint sh "$PG_IMAGE" -c '
       set -eu
-      keep="$(LC_ALL=C pg_controldata "$PGDATA" | sed -n "s/^Latest checkpoint.s REDO WAL file: *//p")"
+      control="$(LC_ALL=C pg_controldata "$PGDATA")"
+      keep="$(printf "%s\n" "$control" | sed -n "s/^Latest checkpoint.s REDO WAL file: *//p")"
+      location="$(printf "%s\n" "$control" | sed -n "s/^Latest checkpoint location: *//p")"
       [ -f "$PGDATA/pg_wal/$keep" ]
-      find "$PGDATA/pg_wal" -maxdepth 1 -type f -name "????????????????????????" ! -name "$keep" -delete'
+      probe="$(mktemp -d)"
+      cp "$PGDATA/pg_wal/$keep" "$probe/"
+      if pg_waldump --path "$probe" --start "$location" --limit 1 >/dev/null; then
+        find "$PGDATA/pg_wal" -maxdepth 1 -type f -name "????????????????????????" ! -name "$keep" -delete
+        echo "Kept WAL segment $keep, which holds the shutdown checkpoint at $location"
+      else
+        echo "The shutdown checkpoint at $location crosses segment $keep; keeping all WAL"
+      fi
+      rm -rf "$probe"'
     require_clean_shutdown --volumes-from "$POSTGRES_CONTAINER_ID:ro"
     mkdir -p "$archive_dir"
     archive_started=$SECONDS
