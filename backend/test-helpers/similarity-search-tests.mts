@@ -1,6 +1,13 @@
+import { embeddingThresholdsConfig } from '../services/embeddings/thresholds.mts'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { beforeAll, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
-import { createTestUser, makeRandomEmbedding, seedSearchEmbeddingCache } from '@voucha/test-helpers'
+import {
+  createTestUser,
+  makeNearbyEmbedding,
+  makeRandomEmbedding,
+  seedSearchEmbeddingCache,
+} from '@voucha/test-helpers'
 import type { PrivateUser } from '../services/users/types.mts'
 
 type IdPage = {
@@ -64,16 +71,21 @@ export function registerSimilaritySearchTests(options: {
     expect(result.page_info.has_next_page).toBe(false)
   })
 
-  it('finds a matching row from a cache-seeded semantic query', async () => {
+  it('narrows semantic results when search distance decreases', async ({ onTestFinished }) => {
+    await embeddingThresholdsConfig.waitForInitialization()
     const sharedEmbedding = makeRandomEmbedding()
     const inputSha256 = createHash('sha256').update(options.semanticHash).digest()
     const testQuery = `${options.semanticHash}-${Date.now()}-${Math.random()}`
     await seedSearchEmbeddingCache(testQuery, sharedEmbedding)
 
     const id = await options.insert(user.id, 'semantic')
-    await options.updateEmbedding(id, inputSha256, sharedEmbedding)
-
-    const result = await options.searchSemantic(user, testQuery)
-    expect(result.results.some(row => row.id === id)).toBe(true)
+    await options.updateEmbedding(id, inputSha256, makeNearbyEmbedding(sharedEmbedding, 0.5))
+    const ids = async () =>
+      (await options.searchSemantic(user, testQuery)).results.map(row => row.id)
+    expect(await ids()).toContain(id)
+    onTestFinished(
+      overrideDynamicConfigFieldsForTest(embeddingThresholdsConfig, { search_distance: 0.05 }),
+    )
+    expect(await ids()).not.toContain(id)
   })
 }
