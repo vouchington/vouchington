@@ -1,7 +1,9 @@
 /.github/CODEOWNERS @jonathanong
 /.no-mistakes/postgres-locks.json @jonathanong
+/.no-mistakes/rules/analysis-overrides.yml @jonathanong
 /.no-mistakes/rules/analysis-skip-policy.yml @jonathanong
 /.no-mistakes/rules/postgres-machinery.yml @jonathanong
 /.no-mistakes/rules/sql-analysis-skips.yml @jonathanong
 /static-code-analysis/postgres-catalog-counts.json @jonathanong
+/static-code-analysis/postgres-service-sql.json @jonathanong
 /static-code-analysis/sql-analysis-skips.json @jonathanong
