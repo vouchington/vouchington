@@ -59,11 +59,23 @@ case "${1:-}" in
     docker stop --time 120 "$POSTGRES_CONTAINER_ID" >/dev/null
     require_clean_shutdown --volumes-from "$POSTGRES_CONTAINER_ID:ro"
     echo "Stopped PostgreSQL and checkpointed in $((SECONDS - stop_started))s"
+    # A cleanly stopped server needs only the WAL segment holding its shutdown checkpoint. The
+    # other ~1 GB of recycled segments hold stale bytes that were ~100 MB of the 278 MB archive,
+    # and a slow runner could not download that within its budget (#8641).
+    # $PGDATA expands inside the container.
+    # shellcheck disable=SC2016
+    docker run --rm --user postgres --volumes-from "$POSTGRES_CONTAINER_ID" --entrypoint sh "$PG_IMAGE" -c '
+      set -eu
+      keep="$(LC_ALL=C pg_controldata "$PGDATA" | sed -n "s/^Latest checkpoint.s REDO WAL file: *//p")"
+      [ -f "$PGDATA/pg_wal/$keep" ]
+      find "$PGDATA/pg_wal" -maxdepth 1 -type f -name "????????????????????????" ! -name "$keep" -delete'
+    require_clean_shutdown --volumes-from "$POSTGRES_CONTAINER_ID:ro"
     mkdir -p "$archive_dir"
     archive_started=$SECONDS
     # The tar stream goes directly to zstd. Skip Docker's second copy in the container log.
+    # Level 9 makes the archive 8% smaller than level 3 for a few more seconds of compression.
     docker run --rm --log-driver none --volumes-from "$POSTGRES_CONTAINER_ID:ro" "$PG_IMAGE" \
-      tar -C "$data_root" -cf - . | zstd -T0 -3 -q -o "$archive"
+      tar -C "$data_root" -cf - . | zstd -T0 -9 -q -o "$archive"
     echo "Archived the data directory in $((SECONDS - archive_started))s"
     ls -l "$archive"
     ;;
