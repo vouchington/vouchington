@@ -31,6 +31,6 @@
   "devDependencies": {
     "@services/users": "workspace:^",
     "@voucha/test-helpers": "workspace:^",
-    "openai": "^7.71.0"
+    "openai": "^7.72.0"
   }
 }
