@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { OAuthCancelledError } from '@vouchington/utils/oauth-popup'
@@ -11,7 +11,6 @@ import { ProviderIcon } from './oauth-provider-icons'
 export interface OAuthButtonProps {
   onToken: (token: OAuthLoginToken) => Promise<void>
   disabled?: boolean
-  onAvailabilityChange?: (available: boolean) => void
 }
 
 interface AuthState {
@@ -27,7 +26,6 @@ export function ProviderButton({
   getToken,
   provider,
   buttonClassName,
-  onAvailabilityChange,
 }: {
   label: string
   auth: AuthState
@@ -37,9 +35,6 @@ export function ProviderButton({
 } & OAuthButtonProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submittingRef = useRef(false)
-  useEffect(() => {
-    onAvailabilityChange?.(auth.isAvailable)
-  }, [auth.isAvailable, onAvailabilityChange])
   if (!auth.isAvailable) return null
 
   async function signInWithProvider() {

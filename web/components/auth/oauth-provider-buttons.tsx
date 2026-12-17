@@ -1,6 +1,5 @@
 'use client'
 
-import { useEffect } from 'react'
 import { useAppleAuth } from '@/hooks/use-apple-auth'
 import { useGoogleAuth } from '@/hooks/use-google-auth'
 import { useXAuth } from '@/hooks/use-x-auth'
@@ -12,12 +11,8 @@ import { FacebookUnavailableButton } from './facebook-unavailable-button'
 import { providerButtonClassNames } from './oauth-provider-configs'
 import { ProviderButton, type OAuthButtonProps } from './oauth-provider-button'
 
-export function FacebookLoginButton({ onAvailabilityChange, ...props }: OAuthButtonProps) {
+export function FacebookLoginButton(props: OAuthButtonProps) {
   const auth = useFacebookSDK()
-  useEffect(() => {
-    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-pass-data-to-parent -- SDK availability is only known inside this child
-    onAvailabilityChange?.(auth.isAvailable)
-  }, [auth.isAvailable, onAvailabilityChange])
   return (
     <div
       className='contents'

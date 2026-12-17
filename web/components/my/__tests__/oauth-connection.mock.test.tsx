@@ -4,26 +4,18 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock(import('@/components/my/use-fresh-authentication'), () => ({
   useFreshAuthentication: useFreshAuthenticationMock,
 }))
-import { render, screen, act } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { OAuthConnection } from '../oauth-connection'
-import type { OAuthButtonProps } from '@/components/auth/oauth-provider-button'
-
-const captureAvailability = vi.hoisted(() =>
-  vi.fn<(callback: OAuthButtonProps['onAvailabilityChange']) => void>(),
-)
 
 vi.mock(import('@/components/auth/oauth-login-button'), () => ({
-  OAuthLoginButton: ({ onAvailabilityChange }: OAuthButtonProps) => {
-    captureAvailability(onAvailabilityChange)
-    return (
-      <button
-        type='button'
-        data-pw='oauth-login-btn'
-      >
-        Connect
-      </button>
-    )
-  },
+  OAuthLoginButton: () => (
+    <button
+      type='button'
+      data-pw='oauth-login-btn'
+    >
+      Connect
+    </button>
+  ),
 }))
 
 vi.mock(import('@/components/auth/oauth-provider-icons'), () => ({
@@ -78,19 +70,6 @@ describe('OAuthConnection', () => {
     expect(screen.getByTestId('oauth-login-btn')).toBeInTheDocument()
   })
 
-  it('hides everything when disconnected and provider becomes unavailable', () => {
-    const { container } = render(
-      <OAuthConnection
-        provider='google'
-        initialAccount={null}
-      />,
-    )
-    act(() => {
-      captureAvailability.mock.lastCall?.[0]?.(false)
-    })
-    expect((container.firstChild as HTMLElement).hidden).toBe(true)
-  })
-
   it('hides disconnected providers that are not backend configured', () => {
     const { container } = render(
       <OAuthConnection
@@ -113,33 +92,6 @@ describe('OAuthConnection', () => {
       />,
     )
 
-    expect((container.firstChild as HTMLElement).hidden).toBe(false)
-    expect(screen.getByText('Test User')).toBeInTheDocument()
-    expect(screen.getByText('Disconnect')).toBeInTheDocument()
-  })
-
-  it('shows when disconnected and provider becomes available', () => {
-    render(
-      <OAuthConnection
-        provider='google'
-        initialAccount={null}
-      />,
-    )
-    act(() => {
-      captureAvailability.mock.lastCall?.[0]?.(true)
-    })
-    expect(screen.getByTestId('oauth-login-btn')).toBeInTheDocument()
-  })
-
-  it('shows connected section regardless of initial providerAvailable state', () => {
-    // When connected, hidden = (!account && providerAvailable === false) is always false
-    // because !account is false. Verify the section is visible on initial connected render.
-    const { container } = render(
-      <OAuthConnection
-        provider='google'
-        initialAccount={mockAccount}
-      />,
-    )
     expect((container.firstChild as HTMLElement).hidden).toBe(false)
     expect(screen.getByText('Test User')).toBeInTheDocument()
     expect(screen.getByText('Disconnect')).toBeInTheDocument()
