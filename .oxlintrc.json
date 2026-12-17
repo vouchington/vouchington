@@ -1292,9 +1292,8 @@
     {
       "files": [
         "**/dev/initialize-tests/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/dev/test-helpers/initialize.mts",
-        "**/dev/test-helpers/initialize-worktree-dir.mts",
-        "**/dev/initialize-secrets.test.mts"
+        "**/dev/test-helpers/initialize*.mts",
+        "**/dev/initialize*.test.mts"
       ],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
