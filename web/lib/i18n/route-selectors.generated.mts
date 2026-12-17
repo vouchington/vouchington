@@ -13,7 +13,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/admin/moderation-analytics", selectorId: "web.route.7bc2cc991df428b7.9104cfb643c85d02", hasMembership: true },
   { pattern: "/admin/modlog", selectorId: "web.route.5d65abfcb49b98a0.347dbc748ae277ad", hasMembership: true },
   { pattern: "/admin/oauth-clients", selectorId: "web.route.b500dae3153f6d8c.dd16820ec95cef12", hasMembership: true },
-  { pattern: "/admin/postgresql", selectorId: "web.route.68196528bb41f8e4.e67ba0ab78d09f6c", hasMembership: true },
+  { pattern: "/admin/postgresql", selectorId: "web.route.68196528bb41f8e4.7c9a544e6f932e5b", hasMembership: true },
   { pattern: "/admin/queues", selectorId: "web.route.810a90778cfe5da6.8ae05b1deb3a422b", hasMembership: true },
   { pattern: "/admin/topic-claims", selectorId: "web.route.139d536f5af97a41.1b4dbc2e0d45c456", hasMembership: true },
   { pattern: "/admin/valkey", selectorId: "web.route.669a33444624b5a4.c6118009bc308ffb", hasMembership: true },

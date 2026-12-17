@@ -29,7 +29,9 @@ export const NATIVE_CONSUMER_MANIFEST_CLAIMS_47_ENGINEERING_RANGES = [
     'admin.postgresql.noSplitOperator',
     'admin.postgresql.partitionSizes',
     'admin.postgresql.rowThresholds',
+    'admin.postgresql.splitFutureWrites',
     'admin.postgresql.splitRequirements',
+    'admin.postgresql.splitValidationTimeout',
   ].map<NativeConsumerManifestEntry>(key => ({
     key,
     consumers: ['dotnet', 'swift'],

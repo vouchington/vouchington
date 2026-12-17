@@ -1,7 +1,11 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
+import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
+import { UiMessagesHydrator } from '@/lib/i18n/ui-messages-hydrator'
 import { spyOnPsqlRequestClient } from '@/test-helpers/lib/api/client/psql-request-spy'
+import type { PartitionStatusResponseBody } from '@/types/api-responses'
 import PostgreSQLPage from './page'
 
 vi.mock(import('@/lib/on-error'), () => ({
@@ -13,13 +17,19 @@ vi.mock(import('./postgresql-header'), () => ({ PostgreSQLHeader: () => <div /> 
 vi.mock(import('./postgresql-status-cards'), () => ({ PostgreSQLStatusCards: () => <div /> }))
 vi.mock(import('./sync-articles-card'), () => ({ SyncArticlesCard: () => <div /> }))
 
-function getStatus(path: string) {
+type SplitStatus = Pick<
+  PartitionStatusResponseBody['tables'][number],
+  'first_split_pending' | 'split_refusal'
+>
+
+function getStatus(path: string, splitStatus: SplitStatus = {}) {
   return Promise.resolve(
     path === '/api/v1/psql/partitions'
       ? {
           tables: [
             {
               name: 'topic_classifier_results',
+              ...splitStatus,
               split_operator: 'classifier',
               estimated_rows: 10,
               minimum_split_rows: 10,
@@ -66,7 +76,7 @@ describe('PostgreSQLPage classifier operator', () => {
   it('queues a forward split for the DEFAULT-only family without dates', async () => {
     vi.stubGlobal('EventSource', MockEventSource)
     const { get, post } = spyOnPsqlRequestClient()
-    get.mockImplementation(getStatus)
+    get.mockImplementation(path => getStatus(path))
     post.mockResolvedValue({ success: true })
     render(
       <TooltipProvider>
@@ -83,10 +93,43 @@ describe('PostgreSQLPage classifier operator', () => {
     })
   })
 
+  it('explains a timed-out first split in French and preserves PostgreSQL identifiers', async () => {
+    vi.stubGlobal('EventSource', MockEventSource)
+    const { get } = spyOnPsqlRequestClient()
+    get.mockImplementation(path =>
+      getStatus(path, { first_split_pending: true, split_refusal: 'validate_timeout' }),
+    )
+    const catalog = await loadJsonMessages('fr')
+
+    render(
+      <UiLocaleProvider uiLocale='fr'>
+        <UiMessagesHydrator
+          locale='fr'
+          catalog={catalog}
+        >
+          <TooltipProvider>
+            <PostgreSQLPage />
+          </TooltipProvider>
+        </UiMessagesHydrator>
+      </UiLocaleProvider>,
+    )
+
+    const summary = within(await screen.findByRole('region', { name: 'Taille des partitions' }))
+    expect(summary.getByRole('button', { name: 'Scinder les futures écritures' })).toBeDisabled()
+    expect(
+      summary.getByText(
+        'Le délai de validation de la partition a expiré. Relancez la scission après le nettoyage.',
+      ),
+    ).toBeVisible()
+    fireEvent.click(summary.getByText('topic_classifier_results (1)'))
+    expect(summary.getByText('topic_classifier_results__default · DEFAULT')).toBeVisible()
+    expect(summary.queryByText('validate_timeout')).toBeNull()
+  })
+
   it('sends the selected range and row budget through confirmation to the PSQL job API', async () => {
     vi.stubGlobal('EventSource', MockEventSource)
     const { get: mockGet, post: mockPost } = spyOnPsqlRequestClient()
-    mockGet.mockImplementation(getStatus)
+    mockGet.mockImplementation(path => getStatus(path))
     mockPost.mockResolvedValue({ success: true })
 
     render(
@@ -120,7 +163,7 @@ describe('PostgreSQLPage classifier operator', () => {
   it('confirms the export request range as its own partition action', async () => {
     vi.stubGlobal('EventSource', MockEventSource)
     const { get: mockGet, post: mockPost } = spyOnPsqlRequestClient()
-    mockGet.mockImplementation(getStatus)
+    mockGet.mockImplementation(path => getStatus(path))
     mockPost.mockResolvedValue({ success: true })
 
     render(
