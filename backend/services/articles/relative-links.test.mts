@@ -73,9 +73,23 @@ describe('rewriteRelativeArticleLinks', () => {
     expect(rewriteRelativeArticleLinks(untouched)).toBe(untouched)
   })
 
-  it('rewrites a link that follows a closed code block', () => {
-    expect(rewriteRelativeArticleLinks('```\n[code](./a.md)\n```\n[real](./b.md)')).toBe(
-      '```\n[code](./a.md)\n```\n[real](/article/b)',
+  it.each([
+    ['a backtick fence', '```\n[code](./a.md)\n```'],
+    ['a tilde fence', '~~~md\n[code](./a.md)\n~~~'],
+    ['a list fence', '- ```md\n  [code](./a.md)\n  ```'],
+    ['a blockquote fence', '> ```md\n> [code](./a.md)\n> ```'],
+    ['an unclosed list fence', '- ```md\n  [code](./a.md)'],
+    ['an unclosed blockquote fence', '> ```md\n> [code](./a.md)'],
+    ['an indented block', '    [code](./a.md)'],
+  ])('preserves links inside %s and rewrites the following link', (_, code) => {
+    expect(rewriteRelativeArticleLinks(`${code}\n[real](./b.md)`)).toBe(
+      `${code}\n[real](/article/b)`,
+    )
+  })
+
+  it('rewrites the preceding link and preserves an unclosed fence through end of input', () => {
+    expect(rewriteRelativeArticleLinks('[real](./b.md)\n```md\n[code](./a.md)')).toBe(
+      '[real](/article/b)\n```md\n[code](./a.md)',
     )
   })
 })
