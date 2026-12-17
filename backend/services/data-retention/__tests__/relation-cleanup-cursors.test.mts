@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { v7 } from 'uuid'
+import { beginTransaction } from '@data-stores/psql'
+import { listRetainedRelationPage } from '../list-retained-relation-page.mts'
 import { electedRelationMetadata } from '@services/users/relation-impact-targets'
 import { withTestRetainedRelationCleanupReservation } from '../../../test-helpers/entities/retained-relation-cursors.mts'
 
@@ -15,6 +17,13 @@ function retainedRootFamily(subjectType: string): 'user' | 'post' | 'topic' | 'r
 }
 
 describe('retained relation cleanup cursors', () => {
+  it('rejects an unmapped relation before issuing a cursor query', async () => {
+    await using query = await beginTransaction()
+    expect(() => listRetainedRelationPage(query, 'relation__unknown', [v7(), v7(), 2])).toThrow(
+      RangeError,
+    )
+  })
+
   it('ensures all family cursors and reuses them on replay while leaving foreign tuples', async () => {
     await withTestRetainedRelationCleanupReservation(
       async ({

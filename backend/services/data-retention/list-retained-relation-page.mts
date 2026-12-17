@@ -143,6 +143,6 @@ export function listRetainedRelationPage(
         values,
       )
     default:
-      throw new Error(`Unknown elected relation table: ${relationTable}`)
+      throw new RangeError(`Unknown elected relation table: ${relationTable}`)
   }
 }
