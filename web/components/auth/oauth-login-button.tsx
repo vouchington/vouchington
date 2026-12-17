@@ -35,13 +35,7 @@ export function OAuthLoginButton(props: Props) {
   )
 }
 
-function OAuthLoginButtonContent({
-  provider,
-  onToken,
-  disabled,
-  onAvailabilityChange,
-  broker,
-}: Props) {
+function OAuthLoginButtonContent({ provider, onToken, disabled, broker }: Props) {
   if (broker && isOAuthBrokerProvider(provider)) {
     return (
       <OAuthBrokerButton
@@ -53,7 +47,7 @@ function OAuthLoginButtonContent({
       />
     )
   }
-  const buttonProps: OAuthButtonProps = { onToken, disabled, onAvailabilityChange }
+  const buttonProps: OAuthButtonProps = { onToken, disabled }
   switch (provider) {
     case 'facebook': {
       return <FacebookLoginButton {...buttonProps} />

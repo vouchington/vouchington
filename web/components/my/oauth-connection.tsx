@@ -42,7 +42,6 @@ export function OAuthConnection({
   const authentication = useFreshAuthentication()
   const [account, setAccount] = useState(initialAccount)
   const [loading, setLoading] = useState(false)
-  const [providerAvailable, setProviderAvailable] = useState<boolean | null>(null)
   const label = providerLabels[provider]
 
   async function handleConnect(token: OAuthLoginToken) {
@@ -83,7 +82,7 @@ export function OAuthConnection({
 
   return (
     <div
-      hidden={!account && (!providerConfigured || providerAvailable === false)}
+      hidden={!account && !providerConfigured}
       className='space-y-4'
     >
       <MfaReauthDialog {...authentication.dialogProps} />
@@ -120,7 +119,6 @@ export function OAuthConnection({
         <OAuthLoginButton
           provider={provider}
           onToken={handleConnect}
-          onAvailabilityChange={setProviderAvailable}
           broker={
             brokerEnabled
               ? {
