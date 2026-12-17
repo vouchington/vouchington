@@ -44,10 +44,17 @@ export function installUserAdminRouteHarness(): UserAdminRouteHarness {
   let clientRuntimeActive = false
   let clientCookieValue: string | undefined
 
+  let userCookieHeader: UserAdminRouteHarness['userCookieHeader']
+  let topicId: UserAdminRouteHarness['topicId']
+
   const harness: UserAdminRouteHarness = {
-    userCookieHeader: {},
-    topicId: '',
-    withClientRuntime: (run, cookieHeader) => withClientRuntime(run, cookieHeader),
+    get userCookieHeader() {
+      return userCookieHeader
+    },
+    get topicId() {
+      return topicId
+    },
+    withClientRuntime,
   }
 
   beforeAll(async () => {
@@ -73,11 +80,11 @@ export function installUserAdminRouteHarness(): UserAdminRouteHarness {
     const user = await createTestUser()
     const admin = await createTestUser({ administrator: true })
 
-    harness.userCookieHeader = await createWebApiTestCookieHeader(user.id)
+    userCookieHeader = await createWebApiTestCookieHeader(user.id)
     await createWebApiTestCookieHeader(admin.id)
 
     const topic = await createTestTopic({ user: admin })
-    harness.topicId = topic.id
+    topicId = topic.id
 
     await createTestPost({ user })
     await insertTestPost({
@@ -88,7 +95,7 @@ export function installUserAdminRouteHarness(): UserAdminRouteHarness {
       clearanceStatus: 'rejected',
     })
 
-    const rssFeedId = await createTestRssFeedWithTiming(topic.id)
+    const rssFeedId = await createTestRssFeedWithTiming(topicId)
     await createTestRssFeedItemWithUrl(rssFeedId)
 
     await createHousehold(user)
