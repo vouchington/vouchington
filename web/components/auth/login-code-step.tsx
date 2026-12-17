@@ -1,4 +1,3 @@
-/* eslint-disable react-you-might-not-need-an-effect/no-event-handler */
 'use client'
 
 import { useRef, useEffect, type SyntheticEvent } from 'react'
@@ -41,6 +40,7 @@ export function LoginCodeStep({
   const otpInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- focuses the OTP input after the step renders; the input does not exist until then, so the parent's handler cannot focus it
     if (active) {
       otpInputRef.current?.focus({ preventScroll: true })
     }

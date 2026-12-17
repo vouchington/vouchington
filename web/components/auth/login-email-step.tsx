@@ -1,4 +1,3 @@
-/* eslint-disable react-you-might-not-need-an-effect/no-event-handler */
 'use client'
 
 import { useRef, useEffect, type RefObject, type SubmitEvent } from 'react'
@@ -54,6 +53,7 @@ export function LoginEmailStep({
   const t = useTranslations()
   const emailInputRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- focuses the email input after the step becomes visible; the parent's handler runs before the input is shown
     if (active) emailInputRef.current?.focus()
   }, [active])
   return (
