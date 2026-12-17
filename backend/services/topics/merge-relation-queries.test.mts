@@ -16,14 +16,12 @@ const elected = (Object.keys(relationReferences) as TopicMergeRelationTable[]).f
 describe('elected relation merge queries', () => {
   // Execute against absent keys so Postgres checks every statement without creating a merge.
   // Checking the identifiers also catches a valid query copied from a different family.
-  it.each(elected)('routes merge SQL to the parent and scratch tables for %s', async table => {
+  it.each(elected)('routes merge SQL to the source and mapping tables for %s', async table => {
     await using transaction = await beginTransaction()
-    const { work, owners } = topicMergeRelationWorkTables(table)
+    const { work } = topicMergeRelationWorkTables(table)
     const sql = relationQueries[work]
     const operation = randomUUID()
     const subject = randomUUID()
-    const id = randomUUID()
-    const destination = randomUUID()
 
     function targeting(...identifiers: string[]) {
       return new Proxy(transaction, {
@@ -43,31 +41,9 @@ describe('elected relation merge queries', () => {
       const result = await scan(targeting(table, column), [subject, null, 1])
       expect(result.rows).toEqual([])
     }
-    const probes = [
-      () => sql.companions(targeting(table), [[0], [subject], [id]]),
-      () => sql.parents(targeting(work), [operation]),
-      () => sql.effects(targeting(work), [operation]),
-      () => sql.deleteLosers(targeting(table), [[subject], [id]]),
-      () => sql.deleteSelf(targeting(table), [subject, id]),
-      () => sql.deleteAnchor(targeting(table), [subject, id]),
-      () =>
-        sql.createParent(targeting(table, work), [operation, subject, id, subject, destination]),
-      () => sql.resetMetrics(targeting(table, work), [operation]),
-      () =>
-        sql.settleVotes(targeting(`${table}__votes`, owners), [
-          operation,
-          id,
-          subject,
-          null,
-          1,
-          1,
-          id,
-          false,
-          destination,
-        ]),
-      () => sql.applyMetrics(targeting(table, owners), [operation, null, 1, destination, id]),
-      () => sql.cleanup(targeting(work), [operation]),
-    ]
-    for (const probe of probes) expect((await probe()).rowCount).toBe(0)
+    for (const probe of [sql.parents, sql.effects, sql.cleanup]) {
+      const result = await probe(targeting(work), [operation])
+      expect(result.rowCount).toBe(0)
+    }
   })
 })

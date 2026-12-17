@@ -25,15 +25,29 @@ export async function processTopicMergeRelationFinalizationPage(
   if (cursor.phase === 3) {
     // Every child was independently drained before deleting a parent. Retained old FKs survive.
     const losers = parents.slice(1)
-    await relationQueries[work].deleteLosers(query, [
-      losers.map(parent => parent.old_subject_id),
-      losers.map(parent => parent.old_relation_id),
-    ])
+    await query(
+      `/* processTopicMergeRelationPage delete losers */ DELETE FROM ${table} relation
+      USING unnest($1::uuid[], $2::uuid[]) loser(subject_id, id)
+      WHERE relation.subject_id = loser.subject_id AND relation.id = loser.id`,
+      [losers.map(parent => parent.old_subject_id), losers.map(parent => parent.old_relation_id)],
+    )
     if (!anchor.next_relation_id) {
-      await relationQueries[work].deleteSelf(query, [anchor.old_subject_id, anchor.old_relation_id])
+      await query(
+        `/* processTopicMergeRelationPage self cleanup */
+        DELETE FROM ${table} WHERE subject_id = $1::uuid AND id = $2::uuid`,
+        [anchor.old_subject_id, anchor.old_relation_id],
+      )
       return { cursor: { ...initialTopicMergeRelationCursor, phase: 6 }, hasMore: true }
     }
-    await createFinalRelationParent(query, work, operationId, anchor, sourceId, destinationId)
+    await createFinalRelationParent(
+      query,
+      table,
+      work,
+      operationId,
+      anchor,
+      sourceId,
+      destinationId,
+    )
     return { cursor: { ...initialTopicMergeRelationCursor, phase: 4 }, hasMore: true }
   }
   if (cursor.phase === 4) {
@@ -60,10 +74,11 @@ export async function processTopicMergeRelationFinalizationPage(
   }
   if (cursor.phase === 6) {
     if (anchor.old_relation_id !== anchor.next_relation_id)
-      await relationQueries[work].deleteAnchor(query, [
-        anchor.old_subject_id,
-        anchor.old_relation_id,
-      ])
+      await query(
+        `/* processTopicMergeRelationPage old anchor */ DELETE FROM ${table}
+        WHERE subject_id = $1::uuid AND id = $2::uuid`,
+        [anchor.old_subject_id, anchor.old_relation_id],
+      )
     return { cursor: { ...initialTopicMergeRelationCursor, phase: 7 }, hasMore: true }
   }
   if (cursor.phase !== 7) throw new Error('Invalid topic relation merge phase')
@@ -72,20 +87,45 @@ export async function processTopicMergeRelationFinalizationPage(
   return { cursor: initialTopicMergeRelationCursor, hasMore: true }
 }
 
+const FINAL_RELATION_PARENT_COLUMNS =
+  'id, subject_id, object_id, created_at, created_by_id, deleted_at, deleted_by_id'
+
 async function createFinalRelationParent(
   query: TransactionQuery,
+  table: keyof typeof relationReferences,
   work: TopicMergeRelationMappingTable,
   operationId: string,
   anchor: TopicMergeRelationWorkItem,
   sourceId: string,
   destinationId: string,
 ) {
-  await relationQueries[work].createParent(query, [
-    operationId,
-    anchor.old_subject_id,
-    anchor.old_relation_id,
-    sourceId,
-    destinationId,
-  ])
-  await relationQueries[work].resetMetrics(query, [operationId])
+  const columns: readonly string[] = relationReferences[table]
+  const subject = columns.includes('subject_id')
+    ? 'CASE WHEN subject_id = $4::uuid THEN $5::uuid ELSE subject_id END'
+    : 'subject_id'
+  const object = columns.includes('object_id')
+    ? 'CASE WHEN object_id = $4::uuid THEN $5::uuid ELSE object_id END'
+    : 'object_id'
+  await query(
+    `/* createFinalRelationParent */
+    WITH original AS MATERIALIZED (SELECT ${FINAL_RELATION_PARENT_COLUMNS}, ${subject} AS next_subject, ${object} AS next_object
+      FROM ${table} WHERE subject_id = $2::uuid AND id = $3::uuid LIMIT 1),
+    inserted AS (INSERT INTO ${table} (${FINAL_RELATION_PARENT_COLUMNS})
+      SELECT uuidv7(), next_subject, next_object, created_at, created_by_id, deleted_at, deleted_by_id
+      FROM original WHERE next_subject <> subject_id OR next_object <> object_id
+      RETURNING subject_id, id),
+    target AS (SELECT subject_id, id FROM inserted UNION ALL SELECT subject_id, id FROM original
+      WHERE next_subject = subject_id AND next_object = object_id)
+    UPDATE ${work} SET next_subject_id = target.subject_id, next_relation_id = target.id
+    FROM target WHERE operation_id = $1::uuid`,
+    [operationId, anchor.old_subject_id, anchor.old_relation_id, sourceId, destinationId],
+  )
+  await query(
+    `/* createFinalRelationParent reset metrics */ UPDATE ${table} SET
+    votes_score_up = 0, votes_score_none = 0, votes_score_down = 0,
+    votes_count_up = 0, votes_count_none = 0, votes_count_down = 0
+    WHERE subject_id = (SELECT next_subject_id FROM ${work} WHERE operation_id = $1::uuid AND priority = 1)
+      AND id = (SELECT next_relation_id FROM ${work} WHERE operation_id = $1::uuid AND priority = 1)`,
+    [operationId],
+  )
 }

@@ -1,5 +1,3 @@
-import { topicMergeRelationWorkTables } from './merge-relation-page-types.mts'
-import { relationQueries } from './merge-relation-queries.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import { relationElectionTables, relationReferences } from './merge-relations.mts'
 
@@ -19,6 +17,7 @@ export type ElectedTopicRelationGroup = {
 }
 
 type RelationPair = { subject_id: string; object_id: string }
+type CompanionRow = Omit<ElectedTopicRelation, 'priority'> & { group_index: number }
 
 /** One bounded page discovers at most four exact companions per source pair in one query. */
 export async function inspectElectedTopicRelationGroups(
@@ -63,8 +62,16 @@ export async function inspectElectedTopicRelationGroups(
     )
   })
   // Companions live in the same concrete relation table as the selected edge.
-  const { rows } = await relationQueries[topicMergeRelationWorkTables(table).work].companions(
-    query,
+  const { rows } = await query<CompanionRow>(
+    `/* inspectElectedTopicRelationGroups */ WITH requested(group_index, subject_id, object_id) AS (
+      SELECT * FROM unnest($1::integer[], $2::uuid[], $3::uuid[])
+    ) SELECT requested.group_index, companion.id, companion.subject_id,
+      companion.object_id, companion.deleted_at FROM requested
+    CROSS JOIN LATERAL (
+      SELECT id, subject_id, object_id, deleted_at FROM ${table}
+      WHERE subject_id = requested.subject_id AND object_id = requested.object_id
+      ORDER BY id LIMIT 1
+    ) companion`,
     [
       requested.map(item => item.groupIndex),
       requested.map(item => item.subjectId),
