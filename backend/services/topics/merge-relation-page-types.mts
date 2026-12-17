@@ -66,3 +66,11 @@ export function topicMergeRelationWorkTables(table: TopicMergeRelationTable): {
     owners: owners as TopicMergeRelationOwnerTable,
   }
 }
+
+export type CompanionRow = {
+  id: string
+  subject_id: string
+  object_id: string
+  deleted_at: Date | null
+  group_index: number
+}
