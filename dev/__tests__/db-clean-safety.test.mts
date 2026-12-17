@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { stageToolingWorktreeScripts } from '../test-helpers/tooling-worktree-scripts.mts'
 
 const execFileAsync = promisify(execFile)
@@ -17,11 +17,10 @@ const flushValkeyPath = fileURLToPath(new URL('../lib/flush-valkey.sh', import.m
 const worktreeResourceEnvPath = fileURLToPath(
   new URL('../lib/worktree-resource-env.sh', import.meta.url),
 )
-const testDirs: string[] = []
 
 async function makeRepo(databaseUrl: string) {
   const dir = await mkdtemp(join(tmpdir(), 'voucha-db-clean-safety-'))
-  testDirs.push(dir)
+  onTestFinished(() => rm(dir, { force: true, recursive: true }))
   await mkdir(join(dir, 'dev', 'lib'), { recursive: true })
   await writeFile(join(dir, 'dev', 'db-clean'), await readFile(dbCleanPath, 'utf8'))
   await chmod(join(dir, 'dev', 'db-clean'), 0o755)
@@ -57,7 +56,7 @@ async function makeRepo(databaseUrl: string) {
 
 async function makeFakeBin() {
   const dir = await mkdtemp(join(tmpdir(), 'voucha-db-clean-safety-bin-'))
-  testDirs.push(dir)
+  onTestFinished(() => rm(dir, { force: true, recursive: true }))
   await writeFile(
     join(dir, 'git'),
     `#!/usr/bin/env bash
@@ -102,10 +101,6 @@ async function runDbClean(cwd: string, binDir: string, env: Record<string, strin
 }
 
 describe('dev/db-clean non-local safety', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('refuses hostnames that only look like numeric loopback addresses', async () => {
     const cwd = await makeRepo('postgres://127.shared.example.com/voucha-test')
     const { logPath, run } = await runDbClean(cwd, await makeFakeBin())

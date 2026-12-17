@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { runWorktreeResourceEnv as run } from './test-helpers/initialize.mts'
 
@@ -9,21 +9,15 @@ import { runWorktreeResourceEnv as run } from './test-helpers/initialize.mts'
 // worktree_resource_is_main/validate_backend_init/refuse_shared_resources_*)
 // to stay under the 300-line test-file cap once web-init coverage was added.
 describe('worktree_resource_validate_web_init', () => {
-  const testDirs: string[] = []
-
-  afterEach(async () =>
-    Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true }))),
-  )
-
   async function makeToplevel() {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-resource-env-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     return dir
   }
 
   async function makeIsolatedTmp() {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-isolated-tmp-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     return dir
   }
 

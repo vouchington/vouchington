@@ -4,22 +4,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { sourceBashArgs } from './test-helpers/initialize.mts'
 
 describe('orphan-scan worktree resource discovery', () => {
   const execFileAsync = promisify(execFile)
   const helperPath = fileURLToPath(new URL('./lib/orphan-scan.sh', import.meta.url))
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
 
   it('lists a live Grok checkout so cleanup will not treat its database as orphaned', async () => {
     const home = await mkdtemp(join(tmpdir(), 'voucha-orphan-home-'))
-    testDirs.push(home)
+    onTestFinished(() => rm(home, { force: true, recursive: true }))
     const clone = join(home, '.grok', 'worktrees', 'filaments', '2026-08-16-deadbeef')
     await mkdir(join(clone, 'dev', 'lib'), { recursive: true })
     await mkdir(join(clone, '.git'))
@@ -40,7 +35,7 @@ describe('orphan-scan worktree resource discovery', () => {
 
   it('appends a checkout path only once', async () => {
     const home = await mkdtemp(join(tmpdir(), 'voucha-orphan-dedupe-'))
-    testDirs.push(home)
+    onTestFinished(() => rm(home, { force: true, recursive: true }))
     const clone = join(home, '.grok', 'worktrees', 'filaments', '2026-08-16-deadbeef')
     await mkdir(join(clone, 'dev', 'lib'), { recursive: true })
     await mkdir(join(clone, '.git'))
@@ -63,7 +58,7 @@ describe('orphan-scan worktree resource discovery', () => {
 
   it('omits a registry path that is not a Voucha checkout', async () => {
     const home = await mkdtemp(join(tmpdir(), 'voucha-orphan-registry-'))
-    testDirs.push(home)
+    onTestFinished(() => rm(home, { force: true, recursive: true }))
     const foreign = join(home, 'other-repo')
     await mkdir(join(foreign, '.git'), { recursive: true })
     const registryDir = join(home, '.voucha')
@@ -82,7 +77,7 @@ describe('orphan-scan worktree resource discovery', () => {
 
   it('protects resources referenced by a registered linked worktree in another clone', async () => {
     const home = await mkdtemp(join(tmpdir(), 'voucha-orphan-cross-clone-'))
-    testDirs.push(home)
+    onTestFinished(() => rm(home, { force: true, recursive: true }))
     const checkout = join(home, 'other-clone', '.codex', 'worktrees', 'feature')
     await mkdir(join(checkout, 'dev', 'lib'), { recursive: true })
     await writeFile(join(checkout, '.git'), 'gitdir: /other-clone/.git/worktrees/feature\n')
@@ -149,7 +144,7 @@ export VALKEY_CONTAINER=voucha-valkey-d222222222222
     ],
   ])('fails the %s scan when a live owner identity cannot be generated', async (_kind, scan) => {
     const checkout = await mkdtemp(join(tmpdir(), 'voucha-orphan-digest-failure-'))
-    testDirs.push(checkout)
+    onTestFinished(() => rm(checkout, { force: true, recursive: true }))
     await writeFile(join(checkout, '.git'), 'gitdir: /fake/.git/worktrees/test\n')
 
     const { stdout } = await execFileAsync(
@@ -170,7 +165,7 @@ export VALKEY_CONTAINER=voucha-valkey-d222222222222
 
   it('protects canonical resources while .env still names stale targets', async () => {
     const home = await mkdtemp(join(tmpdir(), 'voucha-orphan-custom-db-'))
-    testDirs.push(home)
+    onTestFinished(() => rm(home, { force: true, recursive: true }))
     const clone = join(home, '.grok', 'worktrees', 'filaments', '2026-08-16-deadbeef')
     await mkdir(join(clone, 'dev', 'lib'), { recursive: true })
     await mkdir(join(clone, '.git'))
@@ -211,7 +206,7 @@ export WORKTREE_DIR=stale-identity
 
   it('reclaims canonical resources when current .env intentionally names custom targets', async () => {
     const clone = await mkdtemp(join(tmpdir(), 'voucha-orphan-current-custom-'))
-    testDirs.push(clone)
+    onTestFinished(() => rm(clone, { force: true, recursive: true }))
     await mkdir(join(clone, '.git'))
 
     const { stdout } = await execFileAsync(
@@ -262,7 +257,7 @@ export WORKTREE_DIR=stale-identity
 
   it('treats a derived Valkey name as owned before .env exists', async () => {
     const home = await mkdtemp(join(tmpdir(), 'voucha-orphan-valkey-'))
-    testDirs.push(home)
+    onTestFinished(() => rm(home, { force: true, recursive: true }))
     const clone = join(home, '.grok', 'worktrees', 'filaments', '2026-08-16-deadbeef')
     await mkdir(join(clone, 'dev', 'lib'), { recursive: true })
     await mkdir(join(clone, '.git'))

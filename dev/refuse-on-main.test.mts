@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { runSourcedBash, sourceBashArgs } from './test-helpers/initialize.mts'
 
@@ -12,27 +12,21 @@ describe('refuse-on-main', () => {
   const execFileAsync = promisify(execFile)
   const helperPath = fileURLToPath(new URL('./lib/refuse-on-main.sh', import.meta.url))
 
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   async function makeToplevel() {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-refuse-on-main-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     return dir
   }
 
   async function makeIsolatedTmp() {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-isolated-tmp-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     return dir
   }
 
   async function makeGrokToplevel() {
     const parent = await mkdtemp(join(tmpdir(), 'voucha-grok-parent-'))
-    testDirs.push(parent)
+    onTestFinished(() => rm(parent, { force: true, recursive: true }))
     const dir = join(parent, '.grok', 'worktrees', 'clone')
     await mkdir(dir, { recursive: true })
     return dir
@@ -154,7 +148,6 @@ describe('refuse-on-main', () => {
       const processTmpdir = `${await makeIsolatedTmp()}/`
       const child = join(processTmpdir, 'clone')
       await mkdir(child, { recursive: true })
-      testDirs.push(child)
 
       const allowed = await run({
         gitToplevel: child,
@@ -166,7 +159,7 @@ describe('refuse-on-main', () => {
 
       const sibling = join(dirname(processTmpdir), `${basename(processTmpdir)}sibling`)
       await mkdir(sibling, { recursive: true })
-      testDirs.push(sibling)
+      onTestFinished(() => rm(sibling, { force: true, recursive: true }))
 
       const refused = await run({
         gitToplevel: sibling,

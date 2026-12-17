@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { evaluateDbBackedTestSetup } from '../check-db-backed-test-setup.mts'
 import { collectDbBackedTestSetupInput } from './probes.mts'
@@ -14,17 +14,15 @@ import { initializeBashArgs, sourceBashArgs } from '../test-helpers/initialize.m
 describe('worktree resource identity adapter', () => {
   const execFileAsync = promisify(execFile)
   const helperPath = fileURLToPath(new URL('../lib/worktree-resource-env.sh', import.meta.url))
-  const testDirs: string[] = []
 
-  afterEach(async () => {
+  afterEach(() => {
     vi.unstubAllEnvs()
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
   })
 
   async function makeRoot(...parts: string[]) {
     const parent = await mkdtemp(join(tmpdir(), 'voucha-worktree-identity-'))
     const root = join(parent, ...parts)
-    testDirs.push(parent)
+    onTestFinished(() => rm(parent, { force: true, recursive: true }))
     await mkdir(root, { recursive: true })
     return root
   }

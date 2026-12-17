@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { sourceBashArgs } from './test-helpers/initialize.mts'
 
@@ -13,15 +13,10 @@ import { sourceBashArgs } from './test-helpers/initialize.mts'
 describe('orphan-scan linear identity derivation', () => {
   const execFileAsync = promisify(execFile)
   const helperPath = fileURLToPath(new URL('./lib/orphan-scan.sh', import.meta.url))
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
 
   async function linkedCheckout(prefix: string, env?: string): Promise<string> {
     const checkout = await mkdtemp(join(tmpdir(), prefix))
-    testDirs.push(checkout)
+    onTestFinished(() => rm(checkout, { force: true, recursive: true }))
     await writeFile(join(checkout, '.git'), 'gitdir: /fake/.git/worktrees/test\n')
     if (env !== undefined) await writeFile(join(checkout, '.env'), env)
     return checkout

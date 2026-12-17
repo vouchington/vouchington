@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { chmod, lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import {
   PLANNING_IMPACT_MARKER_NAME,
@@ -13,11 +13,10 @@ import {
 
 const scriptPath = join(import.meta.dirname, 'planning-impact-dir.mts')
 const fixtureTempParent = tmpdir()
-const tempRoots: string[] = []
 
 async function makeTempRoot(): Promise<string> {
   const root = await mkdtemp(join(fixtureTempParent, 'voucha-planning-impact-test-'))
-  tempRoots.push(root)
+  onTestFinished(() => rm(root, { force: true, recursive: true }))
   return root
 }
 
@@ -49,10 +48,9 @@ function cleanupInput(input: string, root: string): { status: number; stderr: st
 }
 
 describe('planning-impact-dir', () => {
-  afterEach(async () => {
+  afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
-    await Promise.all(tempRoots.splice(0).map(root => rm(root, { recursive: true, force: true })))
   })
 
   it('removes the created private directory and preserves its sibling', async () => {
