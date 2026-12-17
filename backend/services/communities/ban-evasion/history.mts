@@ -65,47 +65,76 @@ export async function scanBanPostHistory(
     }
     remaining -= page.count
   }
+  // Each step reserves the ban and source rows and needs room for at least one candidate.
+  const maxSteps = Math.floor((remaining - 1) / SOURCE_ROWS_PER_STEP)
+  let historyCursor = cursor
   let exhausted = false
-  while (remaining > SOURCE_ROWS_PER_STEP) {
+  for (let step = 0; step < maxSteps; step++) {
     const limit = remaining - SOURCE_ROWS_PER_STEP
-    // no-mistakes-disable-next-line query-reached-per-item: each keyset step consumes the shared run budget.
-    const nextPage = readBanPostHistoryPage(
+    // oxlint-disable-next-line no-await-in-loop -- each bounded step needs the cursor from the preceding one.
+    const page = await advanceBanHistory(
       communityId,
       candidateUserId,
       triggeringPostId,
       limit,
-      cursor,
+      historyCursor,
       options,
     )
-    // oxlint-disable-next-line no-await-in-loop -- each bounded step needs the cursor from the preceding one.
-    const page = await nextPage
-    if (page.ban_id === null) {
+    historyCursor = page.cursor
+    if (page.rowsRead === 0) {
       exhausted = true
       break
     }
+    remaining -= page.rowsRead
+    if (remaining <= SOURCE_ROWS_PER_STEP) break
+  }
+  return exhausted
+    ? finishHistory(communityId, candidateUserId, historyCursor, options)
+    : { continuation: historyCursor }
+}
 
-    remaining -= SOURCE_ROWS_PER_STEP + page.candidate_count
-    const sameBan = cursor.banId === page.ban_id
-    if (page.source_id === null) {
-      cursor = {
+async function advanceBanHistory(
+  communityId: string,
+  candidateUserId: string,
+  triggeringPostId: string | undefined,
+  limit: number,
+  cursor: BanEmbeddingHistoryCursor,
+  options: QueryOptions,
+): Promise<{ cursor: BanEmbeddingHistoryCursor; rowsRead: number }> {
+  const page = await readBanPostHistoryPage(
+    communityId,
+    candidateUserId,
+    triggeringPostId,
+    limit,
+    cursor,
+    options,
+  )
+  if (page.ban_id === null) return { cursor, rowsRead: 0 }
+  const rowsRead = SOURCE_ROWS_PER_STEP + page.candidate_count
+  const sameBan = cursor.banId === page.ban_id
+  if (page.source_id === null) {
+    return {
+      cursor: {
         ...cursor,
         afterBanId: page.ban_id,
         banId: undefined,
         afterSourceId: undefined,
         sourceId: undefined,
         afterCandidateId: undefined,
-      }
-      continue
+      },
+      rowsRead,
     }
+  }
 
-    const moreCandidates = page.candidate_count === limit
-    const source = {
-      banId: page.ban_id,
-      sourceUserId: page.source_user_id!,
-      sourcePostId: page.source_id,
-    }
-    const score = page.similarity
-    cursor = {
+  const moreCandidates = page.candidate_count === limit
+  const source = {
+    banId: page.ban_id,
+    sourceUserId: page.source_user_id!,
+    sourcePostId: page.source_id,
+  }
+  const score = page.similarity
+  return {
+    cursor: {
       ...cursor,
       banId: page.ban_id,
       afterSourceId: moreCandidates ? (sameBan ? cursor.afterSourceId : undefined) : page.source_id,
@@ -122,11 +151,9 @@ export async function scanBanPostHistory(
         (page.hash_candidate_id === null
           ? undefined
           : { ...source, candidatePostId: page.hash_candidate_id }),
-    }
+    },
+    rowsRead,
   }
-  return exhausted
-    ? finishHistory(communityId, candidateUserId, cursor, options)
-    : { continuation: cursor }
 }
 
 async function finishHistory(
