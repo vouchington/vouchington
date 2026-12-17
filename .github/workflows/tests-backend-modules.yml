@@ -44,7 +44,9 @@ jobs:
         timeout-minutes: 1
       - uses: ./.github/actions/setup-backend
         id: setup-backend
-        timeout-minutes: 4
+        timeout-minutes: 2
+        with:
+          deadline-seconds: '60'
       - uses: ./.github/actions/cache-fake-gcs-server
         timeout-minutes: 4
       - name: Run backend module tests

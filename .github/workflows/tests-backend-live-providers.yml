@@ -169,7 +169,7 @@ jobs:
       contents: read
       id-token: write
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 4
     env:
       AWS_REGION: us-west-2
       VITEST_MAX_WORKERS: '3'
@@ -229,12 +229,19 @@ jobs:
           container: ${{ job.services.valkey.id }}
           port: ${{ job.services.valkey.ports['6379'] }}
       - uses: ./.github/actions/setup-backend
-        timeout-minutes: 3
+        timeout-minutes: 2
+        with:
+          deadline-seconds: '60'
       - name: Set service ports
         timeout-minutes: 1
         run: |
           echo "DATABASE_URL=postgres://postgres@localhost:${{ job.services.postgres.ports['5432'] }}/postgres" >> "$GITHUB_ENV"
       - uses: ./.github/actions/download-artifact
+        # One listing page (4 × 5s plus backoff) and two 15s archive attempts plus backoff.
+        env:
+          ARTIFACT_LIST_TIMEOUT_SECONDS: '5'
+          ARTIFACT_ARCHIVE_TIMEOUT_SECONDS: '15'
+          CI_DOWNLOAD_ATTEMPTS: '2'
         timeout-minutes: 2
         with:
           name: backend-postgres-${{ github.run_id }}

@@ -6,6 +6,12 @@ description: >
   the locked lingua-rs version unless the job sets LINGUA_RS_SKIP_DOWNLOAD. The
   AWS Emulator binary is cached the same way, keyed on its pinned version.
 
+inputs:
+  deadline-seconds:
+    description: Total seconds for Node, pnpm and dependency installation, excluding caches and email templates.
+    required: false
+    default: '270'
+
 runs:
   using: composite
   steps:
@@ -41,6 +47,8 @@ runs:
         path: .cache/aws-emulator
         key: aws-emulator-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('backend/test-helpers/aws-emulator.mts') }}
     - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+      with:
+        deadline-seconds: ${{ inputs.deadline-seconds }}
     - name: Build email-templates
       # Build explicitly so the backend can resolve @email-templates/core even
       # when generated output was absent before install.

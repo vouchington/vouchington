@@ -30,7 +30,7 @@ jobs:
     if: ${{ inputs.validate_native_images || github.event_name == 'workflow_dispatch' }}
     # Docker and native ARM64 compilation require a full VM matching the shipping images.
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 3
+    timeout-minutes: 4
     permissions:
       contents: read
     steps:
