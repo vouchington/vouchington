@@ -27,6 +27,7 @@ import {
   LazyWriteDialog,
   writePreloadHandlers,
 } from './navbar/lazy-dialogs'
+import { SignedInActions } from './navbar/signed-in-actions'
 import { IntentSwitcher } from './navbar/intent-switcher'
 import { useNavbarKeyboardShortcuts } from './navbar/use-keyboard-shortcuts'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -132,16 +133,20 @@ export function Navbar({
                     <Mail className='size-4' />
                   </Link>
                 </Button>
-                <InboxButton />
-                <NavbarWriteButton
-                  onOpenWrite={() => setWriteOpen(true)}
-                  preloadHandlers={writePreloadHandlers}
-                />
-
-                <ProfileMenu
-                  user={profileMenuUser}
-                  onLogout={handleLogout}
-                />
+                <SignedInActions
+                  inbox={<InboxButton />}
+                  profile={
+                    <ProfileMenu
+                      user={profileMenuUser}
+                      onLogout={handleLogout}
+                    />
+                  }
+                >
+                  <NavbarWriteButton
+                    onOpenWrite={() => setWriteOpen(true)}
+                    preloadHandlers={writePreloadHandlers}
+                  />
+                </SignedInActions>
               </>
             ) : pathname !== '/login' ? (
               <Button
