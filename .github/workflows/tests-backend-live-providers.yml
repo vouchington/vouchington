@@ -169,7 +169,7 @@ jobs:
       contents: read
       id-token: write
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 3
     env:
       AWS_REGION: us-west-2
       VITEST_MAX_WORKERS: '3'
@@ -229,7 +229,7 @@ jobs:
           container: ${{ job.services.valkey.id }}
           port: ${{ job.services.valkey.ports['6379'] }}
       - uses: ./.github/actions/setup-backend
-        timeout-minutes: 6
+        timeout-minutes: 3
       - name: Set service ports
         timeout-minutes: 1
         run: |
@@ -269,7 +269,7 @@ jobs:
           VITEST_COVERAGE_ENABLED: 'false'
         run: |
           pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend-anthropic
-        timeout-minutes: 5
+        timeout-minutes: 3
       - name: Upload Anthropic JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1

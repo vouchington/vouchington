@@ -23,10 +23,6 @@
     rejectStepExceedingJob: true
     rejectJobAtOrAboveStepSum: true
     allow:
-      # Eight reviewed multi-platform source indexes are staged and fetched back from GHCR;
-      # the first hosted bootstrap will establish measured runtime for this provisional cap.
-      - job: '.github/workflows/dependency-mirror.yml#mirror'
-        maxMinutes: 29
       # Steps sum to 15m; cap 14m is below it; healthy runtime ~1m (max 0.8m, n=5).
       - job: '.github/workflows/checks-static.yml#static-lambdas'
         maxMinutes: 14
@@ -40,10 +36,6 @@
       # ubuntu-slim platform cap), so a slow step cannot consume all other step allowances.
       - job: '.github/workflows/ghcr-cleanup.yml#cleanup'
         maxMinutes: 11
-      # Native shipping images share the backend build path without cloud boot or publication.
-      # The job cap is tighter than its 26m step sum while retaining the 20m build allowance.
-      - job: '.github/workflows/checks-backend-smoke.yml#native-images'
-        maxMinutes: 25
       # Backend validation and publication share one build path; the 30m cap preserves the
       # measured build/smoke/scan margin plus the 8m-capped GHCR publication step. See #31.
       - job: '.github/workflows/publish-backend-images.yml#build'
@@ -52,38 +44,14 @@
       # measured build/smoke/scan margin plus the 8m-capped GHCR publication step.
       - job: '.github/workflows/publish-web-images.yml#build'
         maxMinutes: 25
-      # Healthy maximum was 219 seconds across 558 GitHub-hosted successes in #2260; independent
-      # step deadlines remain diagnostic guards, while this is the fail-fast end-to-end cap.
-      - job: '.github/workflows/tests-web-api.yml#web-api-tests'
-        maxMinutes: 27
-      # Steps sum to 25m; cap 23m is below it; healthy max was 97 seconds across 78
-      # GitHub-hosted successes in #2260.
-      - job: '.github/workflows/initialize-smoke-test.yml#initialize-smoke-test'
-        maxMinutes: 23
-      # The former single job's healthy maximum was 442 seconds across 75 GitHub-hosted
-      # successes in #2260; #7024 split it into these two parallel jobs (416 s combined in
-      # run 46583298949). Each cap stays below its job's step sum.
-      - job: '.github/workflows/static-code-analysis.yml#static-types'
-        maxMinutes: 15
       - job: '.github/workflows/static-code-analysis.yml#static-code-analysis'
         maxMinutes: 18
       # Healthy maximum was 150 seconds across 80 GitHub-hosted successes in #2260.
       - job: '.github/workflows/static-code-analysis.yml#no-mistakes'
         maxMinutes: 20
-      # Healthy maximum was 347 seconds across 555 GitHub-hosted successes in #2260.
-      - job: '.github/workflows/storybook.yml#storybook'
-        maxMinutes: 30
-      # Backend setup, prepared PostgreSQL download/restore and optional AWS role acquisition
-      # precede the credentialed-test watchdog; the job cap also bounds reports and failure logs.
-      - job: '.github/workflows/tests-backend-credentialed.yml#backend-credentialed-tests'
-        maxMinutes: 20
       # Preparation owns SQL safety and fresh staging bootstrap; retain the 15m job cap.
       - job: '.github/workflows/prepare-postgres.yml#prepare-postgres'
         maxMinutes: 15
-      # Steps sum to 26m; cap 25m is below it; healthy maximum was 134 seconds across 65
-      # GitHub-hosted successes in #2260.
-      - job: '.github/workflows/tests-backend-modules.yml#backend-modules'
-        maxMinutes: 25
       # Scheduled forward-clock shards migrate a clock-shifted database and install libfaketime
       # before a 20m Vitest step; there is no --bail, so a failing run lists every broken test.
       - job: '.github/workflows/forward-clock.yml#suites'
@@ -106,29 +74,9 @@
       # GitHub-hosted successes in #2260.
       - job: '.github/workflows/tests-portability.yml#portability-linux'
         maxMinutes: 18
-      # Step budgets sum ~23m; real max ~1.3m (n=24) via proxy data. See #8078.
-      - job: '.github/workflows/tests-postgres-schema.yml#postgres-schema-tests'
-        maxMinutes: 20
-      # Steps sum to 27m; cap 26m is below it; healthy maximum was 345 seconds across 75
-      # GitHub-hosted successes in #2260.
-      - job: '.github/workflows/tests-tooling.yml#tooling'
-        maxMinutes: 26
-      # Steps sum to 20m; cap 19m is below it; healthy maximum was 100 seconds across 81
-      # GitHub-hosted successes in #2260.
-      - job: '.github/workflows/tests-ts-shared.yml#ts-shared'
-        maxMinutes: 19
-      # Fail-safe ceiling for setup/test/GitHub-artifact-upload steps, retained from the
-      # pre-revert coverage-transport budget less the 7m cut from the bounded web build step.
-      - job: '.github/workflows/tests-web-integration.yml#web-integration-tests'
-        maxMinutes: 19
       # Healthy max was 381 seconds (the test step 337) across 1,552 GitHub-hosted successes in #2260.
       - job: '.github/workflows/tests-web.yml#web-tests'
         maxMinutes: 30
-      # Nightly and dispatch-only paid live providers, one job each. Each cap is below its step
-      # sum: the database-backed jobs sum to 22-23m (cap 15m).
-      # Lightpanda sums to 13m with a 10m cap, within the default allowance.
-      - job: '.github/workflows/tests-backend-live-providers.yml#backend-anthropic'
-        maxMinutes: 15
       - job: '.github/workflows/tests-backend-live-providers.yml#backend-openai'
         maxMinutes: 15
 

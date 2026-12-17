@@ -10,12 +10,7 @@ permissions:
 jobs:
   initialize-smoke-test:
     runs-on: ubuntu-latest
-    # Chains three full ./dev/initialize passes (monorepo, backend, web) plus
-    # PostgreSQL provisioning, each individually allowed up to 5 minutes below.
-    # See the .no-mistakes/rules/policies/github-actions.yml github-actions-job-timeouts allow-list entry for
-    # this job (repository default cap is 10m) for the step-budget accounting
-    # behind this value.
-    timeout-minutes: 23
+    timeout-minutes: 2
     # These idle services only pre-pull the images ./dev/initialize and prepare-postgres.sh start.
     # The runner retries a failed service image pull, while their own `docker run` fails on one
     # reset GHCR blob fetch (#5513). Keep the refs identical so `docker run` finds them locally;
@@ -60,15 +55,15 @@ jobs:
       - name: Initialize monorepo
         env:
           SKIP_NVM_INSTALL: '1'
-        timeout-minutes: 5
+        timeout-minutes: 2
         run: cd "$SMOKE_WORKTREE" && ./dev/initialize monorepo
       - name: Ensure PostgreSQL is available
-        timeout-minutes: 5
+        timeout-minutes: 2
         run: source .github/workflows/initialize-smoke-test/prepare-postgres.sh
       - name: Initialize backend
         env:
           SKIP_NVM_INSTALL: '1'
-        timeout-minutes: 5
+        timeout-minutes: 2
         run: cd "$SMOKE_WORKTREE" && ./dev/initialize backend
       - name: Initialize web
         env:
@@ -77,5 +72,5 @@ jobs:
           S3_AWS_SECRET_ACCESS_KEY: initialize-smoke-secret-key
           S3_BUCKET_IMAGES: initialize-smoke-images
           S3_BUCKET_IMAGE_UPLOADS: initialize-smoke-image-uploads
-        timeout-minutes: 5
+        timeout-minutes: 2
         run: cd "$SMOKE_WORKTREE" && ./dev/initialize web

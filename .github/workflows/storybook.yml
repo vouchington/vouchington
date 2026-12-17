@@ -79,7 +79,7 @@ permissions:
 jobs:
   storybook:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 4
     # No write permissions here: this job checks out and runs PR-controlled code.
     permissions:
       actions: read
@@ -99,9 +99,9 @@ jobs:
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
-        timeout-minutes: 5
+        timeout-minutes: 4
         with:
-          deadline-seconds: '270'
+          deadline-seconds: '210'
       - name: Run Storybook snapshots
         shell: bash
         if: inputs.node_test_selection != '[]'
@@ -159,7 +159,7 @@ jobs:
       - name: Install Playwright Chromium
         if: inputs.browser_test_selection != '[]'
         uses: vouchington/vouchington-tooling/.github/actions/setup-playwright@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
-        timeout-minutes: 5
+        timeout-minutes: 4
       - name: Clear stale coverage before browser run
         if: inputs.browser_test_selection != '[]'
         timeout-minutes: 1
@@ -187,7 +187,7 @@ jobs:
         # The runner owns one monotonic 300-second session budget across at most three startup
         # attempts. Semantic module progress disables retry and distinguishes active browser work
         # from a pre-test startup failure. Leave one workflow minute for process-group cleanup.
-        timeout-minutes: 6
+        timeout-minutes: 4
       - name: Upload Storybook browser JUnit report
         if: ${{ !cancelled() && inputs.browser_test_selection != '[]' }}
         timeout-minutes: 1

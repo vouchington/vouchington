@@ -16,7 +16,7 @@ jobs:
   mirror:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 29
+    timeout-minutes: 4
     permissions:
       contents: read
       packages: write
@@ -43,7 +43,7 @@ jobs:
         run: source "$GITHUB_WORKSPACE/.github/workflows/dependency-mirror-install-regctl.sh"
 
       - name: Stage and publish reviewed image digests
-        timeout-minutes: 26
+        timeout-minutes: 4
         env:
           REGCTL: ${{ runner.temp }}/regctl-v0.11.7-linux-amd64
           GHCR_TOKEN: ${{ github.token }}

@@ -16,7 +16,7 @@ permissions:
 jobs:
   ts-shared:
     runs-on: ubuntu-latest
-    timeout-minutes: 19
+    timeout-minutes: 2
     permissions:
       actions: read
       contents: read
@@ -36,7 +36,7 @@ jobs:
         timeout-minutes: 1
       - uses: ./.github/actions/setup-backend
         id: setup-backend
-        timeout-minutes: 5
+        timeout-minutes: 2
       - name: Run ts-shared tests
         env:
           VITEST_CI_REPORTERS: run
@@ -44,7 +44,7 @@ jobs:
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
         run: |
           pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project ts-shared
-        timeout-minutes: 5
+        timeout-minutes: 2
       - name: Upload ts-shared JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1
@@ -65,7 +65,7 @@ jobs:
         id: full-lcov-1
         if: ${{ inputs.publish_coverage }}
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 2
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         with:
           suite: ts-shared
@@ -73,7 +73,7 @@ jobs:
         id: full-lcov-1-retry
         if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 2
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         with:
           suite: ts-shared
