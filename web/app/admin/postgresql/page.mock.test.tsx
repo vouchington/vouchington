@@ -76,7 +76,7 @@ describe('PostgreSQLPage classifier operator', () => {
   it('queues a forward split for the DEFAULT-only family without dates', async () => {
     vi.stubGlobal('EventSource', MockEventSource)
     const { get, post } = spyOnPsqlRequestClient()
-    get.mockImplementation(getStatus)
+    get.mockImplementation(path => getStatus(path))
     post.mockResolvedValue({ success: true })
     render(
       <TooltipProvider>
@@ -129,7 +129,7 @@ describe('PostgreSQLPage classifier operator', () => {
   it('sends the selected range and row budget through confirmation to the PSQL job API', async () => {
     vi.stubGlobal('EventSource', MockEventSource)
     const { get: mockGet, post: mockPost } = spyOnPsqlRequestClient()
-    mockGet.mockImplementation(getStatus)
+    mockGet.mockImplementation(path => getStatus(path))
     mockPost.mockResolvedValue({ success: true })
 
     render(
@@ -163,7 +163,7 @@ describe('PostgreSQLPage classifier operator', () => {
   it('confirms the export request range as its own partition action', async () => {
     vi.stubGlobal('EventSource', MockEventSource)
     const { get: mockGet, post: mockPost } = spyOnPsqlRequestClient()
-    mockGet.mockImplementation(getStatus)
+    mockGet.mockImplementation(path => getStatus(path))
     mockPost.mockResolvedValue({ success: true })
 
     render(
