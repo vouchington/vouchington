@@ -43,7 +43,8 @@ inputs:
   resume:
     description: >-
       Resume a partial archive on retry. Use for large artifacts on slow links. Allows up to
-      three archive requests of 150 seconds each, with 5 and 10 seconds of backoff.
+      six archive requests of 210 seconds each, with 5, 10, 15, 20 and 25 seconds of backoff
+      (1,335 seconds in all).
     required: false
     default: 'false'
   path:

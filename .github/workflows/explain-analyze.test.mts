@@ -106,7 +106,7 @@ describe('explain-analyze seed artifact', () => {
       '${{ inputs.minimum-speed-bytes-per-second }}',
     )
     const stepSeconds = (download?.['timeout-minutes'] ?? 0) * 60
-    expect(stepSeconds).toBeGreaterThan(3 * 150 + 15 + 67)
+    expect(stepSeconds).toBeGreaterThan(6 * 210 + 75 + 67)
 
     const stepMinutes = (name: string) =>
       job.steps.find(step => step.name === name)?.['timeout-minutes'] ?? 0

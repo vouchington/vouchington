@@ -299,9 +299,10 @@ jobs:
     needs: [seed-explain]
     if: ${{ !cancelled() && needs.seed-explain.result == 'success' }}
     runs-on: ubuntu-latest
-    # Allow the 10-minute seed download, up to 15 minutes for the scale fixture plus partition
-    # proof, and 5 minutes for setup, result upload, and teardown. Domain groups cap at 13 minutes.
-    timeout-minutes: 30
+    # Allow the 25-minute seed download (a slow runner needs most of it, #8641), up to 15 minutes
+    # for the scale fixture plus partition proof, and 5 minutes for setup, result upload, and
+    # teardown. Healthy shards take 6-11 minutes. Domain groups cap at 13 minutes.
+    timeout-minutes: 45
     strategy:
       # A failed shard already blocks the queue. Keep full diagnostics on PRs and main.
       fail-fast: ${{ github.event_name == 'merge_group' }}
@@ -348,8 +349,9 @@ jobs:
         if: steps.checkout-2.outcome != 'success'
         timeout-minutes: 1
       - uses: ./.github/actions/download-artifact
-        # 3 x 150 s archive requests + 15 s backoff, up to 67 s per list page, then verify/extract.
-        timeout-minutes: 10
+        # 6 x 210 s archive requests + 75 s backoff, up to 67 s per list page, then verify/extract.
+        # Healthy downloads take p99 33 s; a slow runner (~240-470 KB/s, #8641) needs most of the budget.
+        timeout-minutes: 25
         with:
           name: explain-seeded-postgres-${{ github.run_id }}
           # Keep bytes from slow transfers, and retry when a connection stops making progress.

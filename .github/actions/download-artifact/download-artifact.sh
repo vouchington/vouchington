@@ -19,8 +19,8 @@ archive_attempts="${CI_DOWNLOAD_ATTEMPTS:-5}"
 archive_timeout=120
 list_request_timeout=30
 if [[ "$resume" == 'true' ]]; then
-  archive_attempts=3
-  archive_timeout=150
+  archive_attempts=6
+  archive_timeout=210
   list_request_timeout=15
 fi
 
@@ -106,7 +106,8 @@ while IFS= read -r artifact; do
   fi
   archive="$scratch/${id}.zip"
   # The default five attempts cover transient GitHub 503s (#7377). Resume mode spends its budget
-  # on three longer requests and keeps the partial bytes between transient failures.
+  # on six longer requests and keeps the partial bytes between them: 6 x 210 s = 1,260 s of
+  # transfer completes a 295 MB archive at 234 KB/s, the slowest runner measured (#8641).
   # Apply the caller's low-speed threshold for 20 seconds. The request deadline also bounds
   # transfers that continue to make progress.
   CI_DOWNLOAD_RESUME="$resume" CI_DOWNLOAD_ATTEMPTS="$archive_attempts" \

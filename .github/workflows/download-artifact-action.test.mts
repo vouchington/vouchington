@@ -53,14 +53,14 @@ describe('download-artifact composite action', () => {
     ['restarts after a server error on resume', 'stall\n500\n200', 3, 0, undefined],
     ['restarts on a rejected range', 'stall\n200\n200', 3, 0, undefined],
     ['rejects a bad digest after resuming', 'stall\n206\n200', 3, 1, `sha256:${'0'.repeat(64)}`],
-    ['stops after three stalled requests', 'stall', 3, 1, undefined],
+    ['stops after six stalled requests', 'stall', 6, 1, undefined],
   ] as const)('%s', (_label, statuses, attempts, status, digest) => {
     const { root, bin } = setup([{ id: 11, name: 'db', content: 'dump', digest }])
     writeFileSync(join(root, 'zip.statuses'), `${statuses}\n`)
     const result = run(root, bin, { ARTIFACT_NAME: 'db', ARTIFACT_RESUME: 'true' })
     expect(result.status).toBe(status)
     expect(Number(readFileSync(join(root, 'zip.count'), 'utf8'))).toBe(attempts)
-    expect(readFileSync(join(root, 'curl.log'), 'utf8')).toMatch(/--continue-at -.*--max-time 150/)
+    expect(readFileSync(join(root, 'curl.log'), 'utf8')).toMatch(/--continue-at -.*--max-time 210/)
     const output = join(root, 'out/file.txt')
     const extracted = existsSync(output) ? readFileSync(output, 'utf8') : null
     expect(extracted).toBe(status === 0 ? 'dump' : null)

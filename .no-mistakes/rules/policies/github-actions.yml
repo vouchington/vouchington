@@ -124,10 +124,11 @@
       # Healthy max was 381 seconds (the test step 337) across 1,552 GitHub-hosted successes in #2260.
       - job: '.github/workflows/tests-web.yml#web-tests'
         maxMinutes: 30
-      # A shard allows 10m for the resumable seed transfer, up to 15m for the scale fixture and
-      # partition proof, and 5m for setup, results upload, and teardown. Healthy runtime is 6m to 11m.
+      # A shard allows 25m for the resumable seed transfer (slow runners, #8641), up to 15m for the
+      # scale fixture and partition proof, and 5m for setup, results upload, and teardown. Healthy
+      # runtime is 6m to 11m.
       - job: '.github/workflows/explain-analyze.yml#explain-analyze'
-        maxMinutes: 30
+        maxMinutes: 45
       # Setup, restore, the crawl-tier check, both seeds (up to 9m), the data directory archive and
       # its uploads; steps sum to 38m, cap 20m is below it.
       - job: '.github/workflows/explain-analyze.yml#seed-explain'
