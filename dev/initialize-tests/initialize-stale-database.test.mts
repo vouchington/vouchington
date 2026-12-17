@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { readMigrationFile } from '@vouchington/postgres'
 import { findMigrationLedgerDrift, parseMigrationLedger } from '../lib/migration-ledger-drift.mts'
@@ -14,7 +14,7 @@ import {
   staleRecentlyViewedTopics,
   stubPsql,
 } from '../test-helpers/initialize-db.mts'
-import { cleanupWorktreeDirs, makeWorktreeDir } from '../test-helpers/initialize.mts'
+import { makeWorktreeDir } from '../test-helpers/initialize.mts'
 
 // Runs reset_database_if_schema_mismatch against DB_NAME's default database URL, returning the
 // dropdb/createdb calls it made.
@@ -29,8 +29,6 @@ async function resetIfSchemaMismatch(worktreeDir: string, script: string, snapsh
 }
 
 describe('initialize stale database checks', () => {
-  afterEach(cleanupWorktreeDirs)
-
   const migrationId = '0634-00-00-copyright-notices.sql'
   const migrationPath = fileURLToPath(
     new URL(`../../backend/data-stores/psql/migrations/${migrationId}`, import.meta.url),

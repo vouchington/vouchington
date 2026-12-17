@@ -1,25 +1,8 @@
-import { mkdir, mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { runInitializeHelperStatus } from '../test-helpers/initialize.mts'
-
-const testDirs: string[] = []
-
-async function makeWorktreeDir(...parts: string[]) {
-  const root = await mkdtemp(join(tmpdir(), 'voucha-dev-initialize-'))
-  const dir = join(root, ...parts)
-  await mkdir(dir, { recursive: true })
-  testDirs.push(root)
-  return dir
-}
+import { makeWorktreeDir, runInitializeHelperStatus } from '../test-helpers/initialize.mts'
 
 describe('initialize retry helpers', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('retries a transient command failure until it succeeds', async () => {
     const cwd = await makeWorktreeDir('feature-retry-success')
 

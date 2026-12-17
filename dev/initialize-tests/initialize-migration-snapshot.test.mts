@@ -1,13 +1,11 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import { stubPsql, runRecordedInitialize } from '../test-helpers/initialize-db.mts'
-import { cleanupWorktreeDirs, makeWorktreeDir } from '../test-helpers/initialize.mts'
+import { makeWorktreeDir } from '../test-helpers/initialize.mts'
 
 describe('initialize migration snapshot', () => {
-  afterEach(cleanupWorktreeDirs)
-
   const migrationId = '0634-00-00-copyright-notices.sql'
 
   it('saves the applied migration ledger beside the initialization marker', async () => {

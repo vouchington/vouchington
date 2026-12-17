@@ -1,10 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import {
-  cleanupWorktreeDirs,
-  makeWorktreeDir,
-  runInitializeHelper,
-} from '../test-helpers/initialize.mts'
+import { makeWorktreeDir, runInitializeHelper } from '../test-helpers/initialize.mts'
 
 // print_mode_summary's `case "$requested_mode"` branches read a fixed set of
 // globals that main() normally assigns before calling it (port assignments,
@@ -31,10 +27,6 @@ function exportGlobals(overrides: Partial<typeof MODE_SUMMARY_GLOBALS> = {}) {
 }
 
 describe('dev/initialize print_mode_summary', () => {
-  afterEach(async () => {
-    await cleanupWorktreeDirs()
-  })
-
   it('reminds the caller to source .env as the first web-mode step', async () => {
     const output = await runInitializeHelper({
       cwd: await makeWorktreeDir('feature-mode-summary-web-source-env'),

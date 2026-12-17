@@ -1,23 +1,16 @@
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { initializeBashArgs, runInitializeHelperStatus } from '../test-helpers/initialize.mts'
+import {
+  makeWorktreeDir,
+  initializeBashArgs,
+  runInitializeHelperStatus,
+} from '../test-helpers/initialize.mts'
 
 const execFileAsync = promisify(execFile)
-
-const testDirs: string[] = []
-
-async function makeWorktreeDir(...parts: string[]) {
-  const root = await mkdtemp(join(tmpdir(), 'voucha-dev-initialize-'))
-  const dir = join(root, ...parts)
-  await mkdir(dir, { recursive: true })
-  testDirs.push(root)
-  return dir
-}
 
 async function runHelper({ cwd, script, home }: { cwd: string; script: string; home?: string }) {
   const result = await execFileAsync('bash', initializeBashArgs(script), {
@@ -41,10 +34,6 @@ async function fileExists(filePath: string): Promise<boolean> {
 }
 
 describe('initialize cache cleanup helpers', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   describe('clear_dev_caches', () => {
     it('removes the Wrangler state, Wrangler runtime, and Next.js cache directories when present', async () => {
       const cwd = await makeWorktreeDir('feature-clear-dev-caches')

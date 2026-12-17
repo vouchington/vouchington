@@ -1,11 +1,7 @@
 import { writeFile } from 'node:fs/promises'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import {
-  cleanupWorktreeDirs,
-  makeWorktreeDir,
-  runInitializeHelper,
-} from '../test-helpers/initialize.mts'
+import { makeWorktreeDir, runInitializeHelper } from '../test-helpers/initialize.mts'
 
 // Baseline shell state write_worktree_env needs under `set -euo pipefail`:
 // enough for the DATABASE_URL/port export lines, without pre-seeding any of
@@ -37,8 +33,6 @@ async function writeWorktreeEnv(cwd: string, mode: string, extraShellVars = '') 
 }
 
 describe('write_worktree_env backend/web anti-drift', () => {
-  afterEach(cleanupWorktreeDirs)
-
   const WEB_ONLY_SECRETS = [
     'CF_WORKER_SECRET',
     'WEB_PUSH_PUBLIC_KEY',
@@ -133,8 +127,6 @@ export NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY=oldtssite
 })
 
 describe('resolve_preserved_env_var', () => {
-  afterEach(cleanupWorktreeDirs)
-
   it('prefers an intentionally empty shell value over a non-empty .env fallback', async () => {
     const cwd = await makeWorktreeDir('feature-resolve-prefers-empty-shell')
     await writeFile(`${cwd}/.env`, 'export FOO=fromenv\n')

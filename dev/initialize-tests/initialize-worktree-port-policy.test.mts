@@ -1,18 +1,17 @@
 import { execFile } from 'node:child_process'
-import { copyFile, cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { copyFile, cp, mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
+
+import { makeInitializeTempDir } from '../test-helpers/initialize.mts'
 
 const execFileAsync = promisify(execFile)
 const initializePath = fileURLToPath(new URL('../initialize', import.meta.url))
-const testDirs: string[] = []
 
 async function run(script: string, env = '') {
-  const root = await mkdtemp(join(tmpdir(), 'voucha-worktree-port-policy-'))
-  testDirs.push(root)
+  const root = await makeInitializeTempDir('voucha-worktree-port-policy-')
   await mkdir(join(root, 'worktree'))
   await writeFile(join(root, 'worktree', '.env'), env)
   const command = `source "$1" >/dev/null 2>&1; source "$REPO_ROOT/node_modules/vouchington-tooling/scripts/worktree/git-worktrees.sh"; ${script}`
@@ -24,8 +23,7 @@ async function run(script: string, env = '') {
 }
 
 async function copyInitializeToMetacharacterPath(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "voucha-worktree-port-policy-#-'-"))
-  testDirs.push(root)
+  const root = await makeInitializeTempDir("voucha-worktree-port-policy-#-'-")
   await mkdir(join(root, 'dev'), { recursive: true })
   await copyFile(initializePath, join(root, 'dev', 'initialize'))
   await cp(fileURLToPath(new URL('../lib', import.meta.url)), join(root, 'dev', 'lib'), {
@@ -53,10 +51,6 @@ docker() { return 1; }
 `
 
 describe('initialize worktree port policy', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('loads the policy when the worktree path contains URL metacharacters', async () => {
     const copiedInitialize = await copyInitializeToMetacharacterPath()
     const result = await execFileAsync(

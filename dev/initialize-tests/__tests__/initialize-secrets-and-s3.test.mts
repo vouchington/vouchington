@@ -2,21 +2,13 @@ import { dirname, join } from 'node:path'
 
 import { mkdir, writeFile } from 'node:fs/promises'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { runInitializeHelperStatus } from '../../test-helpers/initialize.mts'
+import { makeWorktreeDir, runInitializeHelperStatus } from '../../test-helpers/initialize.mts'
 
-import {
-  makeWorktreeDir,
-  runHelper,
-  removeWorktreeDirs,
-} from '../../test-helpers/initialize-worktree-dir.mts'
+import { runHelper } from '../../test-helpers/initialize-worktree-dir.mts'
 
 describe('initialize secrets and S3 helpers', () => {
-  afterEach(async () => {
-    await removeWorktreeDirs()
-  })
-
   it('uses CF_WORKER_SECRET from shared environment when already set', async () => {
     const cwd = await makeWorktreeDir('feature-cf-secret-shared')
 

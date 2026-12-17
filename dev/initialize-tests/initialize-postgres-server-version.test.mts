@@ -1,14 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import {
-  cleanupWorktreeDirs,
-  makeWorktreeDir,
-  runInitializeHelper,
-} from '../test-helpers/initialize.mts'
+import { makeWorktreeDir, runInitializeHelper } from '../test-helpers/initialize.mts'
 
 describe('initialize local PostgreSQL server version', () => {
-  afterEach(cleanupWorktreeDirs)
-
   it('fails when the running server is older than the installed PostgreSQL', async () => {
     const cwd = await makeWorktreeDir('feature-db-server-version-stale')
 

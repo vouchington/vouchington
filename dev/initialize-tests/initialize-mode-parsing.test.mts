@@ -1,23 +1,12 @@
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { initializeBashArgs } from '../test-helpers/initialize.mts'
+import { makeWorktreeDir, initializeBashArgs } from '../test-helpers/initialize.mts'
 
 const execFileAsync = promisify(execFile)
-
-const testDirs: string[] = []
-
-async function makeWorktreeDir(...parts: string[]) {
-  const root = await mkdtemp(join(tmpdir(), 'voucha-dev-initialize-'))
-  const dir = join(root, ...parts)
-  await mkdir(dir, { recursive: true })
-  testDirs.push(root)
-  return dir
-}
 
 async function runHelper({ cwd, script, home }: { cwd: string; script: string; home?: string }) {
   const result = await execFileAsync('bash', initializeBashArgs(script), {
@@ -75,10 +64,6 @@ IMAGE_LAMBDA_PORT=${WEB_PORTS.imageLambda}
 }
 
 describe('initialize mode parsing', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   describe('dev/initialize mode parsing', () => {
     it('print_usage outputs all three modes', async () => {
       const output = await runHelper({

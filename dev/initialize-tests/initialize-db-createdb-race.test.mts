@@ -1,22 +1,16 @@
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
 
-import { initializeBashArgs, runInitializeHelperStatus } from '../test-helpers/initialize.mts'
+import { dirname } from 'node:path'
+import { promisify } from 'node:util'
+import { describe, expect, it } from 'vitest'
+
+import {
+  makeWorktreeDir,
+  initializeBashArgs,
+  runInitializeHelperStatus,
+} from '../test-helpers/initialize.mts'
 
 const execFileAsync = promisify(execFile)
-const testDirs: string[] = []
-
-async function makeWorktreeDir(...parts: string[]) {
-  const root = await mkdtemp(join(tmpdir(), 'voucha-dev-initialize-'))
-  const dir = join(root, ...parts)
-  await mkdir(dir, { recursive: true })
-  testDirs.push(root)
-  return dir
-}
 
 async function runHelper({ cwd, script, home }: { cwd: string; script: string; home?: string }) {
   const result = await execFileAsync('bash', initializeBashArgs(script), {
@@ -31,10 +25,6 @@ async function runHelper({ cwd, script, home }: { cwd: string; script: string; h
 }
 
 describe('ensure_database_exists createdb race handling', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('stops on noninteractive authentication failure before attempting creation', async () => {
     const cwd = await makeWorktreeDir('feature-db-auth')
     const result = await runInitializeHelperStatus({

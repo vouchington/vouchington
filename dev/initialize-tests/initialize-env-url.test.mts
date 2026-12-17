@@ -1,20 +1,17 @@
 import { execFile } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { initializeBashArgs } from '../test-helpers/initialize.mts'
+import { makeInitializeTempDir, initializeBashArgs } from '../test-helpers/initialize.mts'
 
 const execFileAsync = promisify(execFile)
-const testDirs: string[] = []
 
 async function makeWorktreeDir(...parts: string[]) {
-  const root = await mkdtemp(join(tmpdir(), 'voucha-dev-initialize-env-url-'))
+  const root = await makeInitializeTempDir('voucha-dev-initialize-env-url-')
   const dir = join(root, ...parts)
   await mkdir(dir, { recursive: true })
-  testDirs.push(root)
   return dir
 }
 
@@ -28,10 +25,6 @@ async function runHelper({ cwd, script }: { cwd: string; script: string }) {
 }
 
 describe('initialize generated DATABASE_URL', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('includes the effective PGPORT in the generated local DATABASE_URL', async () => {
     const cwd = await makeWorktreeDir('feature-db-url-port')
     const output = await runHelper({

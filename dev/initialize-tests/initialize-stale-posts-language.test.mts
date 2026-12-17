@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import {
   answerPsql,
@@ -7,7 +7,7 @@ import {
   runRecordedInitialize,
   stubPsql,
 } from '../test-helpers/initialize-db.mts'
-import { cleanupWorktreeDirs, makeWorktreeDir } from '../test-helpers/initialize.mts'
+import { makeWorktreeDir } from '../test-helpers/initialize.mts'
 
 // Posts-language drift is the third detector, so earlier probes must report healthy.
 function postsLanguageProbe(reply: string) {
@@ -35,8 +35,6 @@ async function resetPostsLanguage(worktreeDir: string, dbName: string, reply: st
 }
 
 describe('initialize posts language stale database checks', () => {
-  afterEach(cleanupWorktreeDirs)
-
   it('resets a stale database when posts language columns are missing', async () => {
     const output = await resetPostsLanguage(
       'feature-db-reset-posts-language',

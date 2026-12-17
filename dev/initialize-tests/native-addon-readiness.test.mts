@@ -1,12 +1,11 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
+
+import { makeInitializeTempDir } from '../test-helpers/initialize.mts'
 
 import { type RunProcessResult, runProcess } from '../test-helpers/run-process.mts'
-
-const testDirs: string[] = []
 
 const nativeAddonConsumers: (readonly [string, string, string?])[] = [
   ['lingua-rs', 'backend/services/language-detection/package.json'],
@@ -24,8 +23,7 @@ const nativeAddonReadinessPath = fileURLToPath(
 )
 
 async function makeNativeAddonFixture(addons: ReadonlyMap<string, string>): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), 'voucha-native-addon-readiness-'))
-  testDirs.push(root)
+  const root = await makeInitializeTempDir('voucha-native-addon-readiness-')
 
   await Promise.all(
     nativeAddonConsumers.map(async ([, consumerPackagePath]) => {
@@ -75,10 +73,6 @@ async function runNativeAddonReadiness(root: string): Promise<RunProcessResult> 
 }
 
 describe('native addon readiness', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('accepts every installed native addon', async () => {
     const root = await makeNativeAddonFixture(
       new Map(nativeAddonConsumers.map(([packageName]) => [packageName, 'module.exports = {}\n'])),

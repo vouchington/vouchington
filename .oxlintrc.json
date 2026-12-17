@@ -1290,6 +1290,14 @@
   },
   "overrides": [
     {
+      "files": [
+        "**/dev/initialize-tests/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/dev/test-helpers/initialize*.mts",
+        "**/dev/initialize*.test.mts"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["**/integration-tests/test-helpers/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

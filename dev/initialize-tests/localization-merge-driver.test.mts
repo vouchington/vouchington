@@ -1,17 +1,17 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { chmod, mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
+
+import { makeInitializeTempDir } from '../test-helpers/initialize.mts'
 
 const execFileAsync = promisify(execFile)
 const mergeDriverSetupPath = fileURLToPath(
   new URL('../lib/localization-merge-driver.sh', import.meta.url),
 )
-const testDirs: string[] = []
 const driver = 'vouchington-localization git-merge %O %A %B --path %P'
 
 async function git(cwd: string, args: string[], env: NodeJS.ProcessEnv = {}) {
@@ -22,8 +22,7 @@ async function git(cwd: string, args: string[], env: NodeJS.ProcessEnv = {}) {
 }
 
 async function makeRepository() {
-  const root = await mkdtemp(join(tmpdir(), 'voucha-localization-merge-driver-'))
-  testDirs.push(root)
+  const root = await makeInitializeTempDir('voucha-localization-merge-driver-')
   const repo = join(root, 'repo')
   await git(root, ['init', '--initial-branch=main', repo])
   await git(repo, ['config', 'user.name', 'localization-test'])
@@ -50,10 +49,6 @@ async function configure(cwd: string) {
 }
 
 describe('localization merge driver bootstrap', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('configures a fresh clone and remains idempotent', async () => {
     const { repo } = await makeRepository()
 
