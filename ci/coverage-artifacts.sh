@@ -19,4 +19,4 @@ fi
 config="$(mktemp "${RUNNER_TEMP:-${TMPDIR:-/var/tmp}}/coverage-patch.XXXXXX.yml")"
 trap 'rm -f "$config"' EXIT
 node ci/coverage-area-rules.mts "$area" "${COVERAGE_BASE:?}" "${COVERAGE_HEAD:?}" >"$config"
-pnpm exec no-mistakes check --root . --config "$config" --only coverage-patch
+pnpm exec no-mistakes check --root . --config "$config" --only coverage-patch --only crap

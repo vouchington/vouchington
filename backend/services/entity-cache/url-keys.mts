@@ -4,9 +4,6 @@ import { isHostname } from '@ts-shared/utils/urls'
 import { normalizeKey } from '@ts-shared/utils/strings'
 import { getCacheKeys } from './classify-cache-keys.mts'
 
-// Split out of keys.mts (concern: URL/hostname key resolution) to keep keys.mts under the
-// scc-complexity budget; re-exported from keys.mts so `@services/entity-cache/keys` consumers
-// resolve unchanged.
 export const getUrlCacheKeys = (...keys: unknown[]): Promise<string[]> => {
   // UUID keys are used by the urls entity cache (keyed by entity ID).
   const { ids } = getCacheKeys(keys)

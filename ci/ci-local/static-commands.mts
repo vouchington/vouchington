@@ -116,7 +116,7 @@ export const staticCommands: CiLocalCommand[] = [
   ),
   workflowCommand(
     'repo Node static checks',
-    'node static-code-analysis/run-node-checks.mts --checks config-inventory-policy,repo-file-policy,scc-complexity,targeted-guardrails',
+    'node static-code-analysis/run-node-checks.mts --checks config-inventory-policy,repo-file-policy,targeted-guardrails',
     'static-code-analysis.yml',
   ),
   workflowCommand(

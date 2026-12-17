@@ -61,7 +61,6 @@
       "Bash(gh issue *)",
       "Bash(rg *)",
       "Bash(pnpm exec ast-grep *)",
-      "Bash(scc *)",
       "Bash(ps aux)",
       "Bash(ps aux *)",
       "Bash(gh pr comment *)",

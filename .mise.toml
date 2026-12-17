@@ -10,8 +10,6 @@ shellcheck = "0.11.0"
 actionlint = "1.7.12"
 # renovate: datasource=github-releases depName=zizmorcore/zizmor
 zizmor = "1.26.1"
-# renovate: datasource=github-releases depName=boyter/scc extractVersion=^v(?<version>.*)$
-"github:boyter/scc" = "3.7.0"
 # lychee is not in mise's default registry; use the aqua backend (built into mise).
 # CI passes its own pin as lychee-version in .github/workflows/lint-links.yml (a
 # checksum-verified RUNNER_TEMP install) — keep both pins in sync (enforced by
