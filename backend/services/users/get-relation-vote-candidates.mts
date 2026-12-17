@@ -1,4 +1,3 @@
-/* oxlint-disable no-await-in-loop -- fixed relation families and ordered stream consumption use bounded pages serially. */
 import { getEntityRelationVoteTableIdentifier } from '@data-stores/psql/config-driven/utils/election-sql-identifiers'
 import type { QueryExecutor } from '@data-stores/psql/types'
 import { entityRelationMetadatum } from '@services/entity-relations/metadata'
@@ -17,18 +16,18 @@ export async function getRelationVoteCandidates(
   userId: string,
   batchSize: number,
 ): Promise<RelationVoteCandidate[]> {
-  const candidates: RelationVoteCandidate[] = []
-  for (const { table_name: family } of entityRelationMetadatum.filter(
-    metadata => metadata.election,
-  )) {
-    const statement = sql`/* deleteUserEntityRelationVotesBatch:candidates */
-      SELECT id, ${family}::elected_entity_relations AS entity_relation, subject_id, entity_relation_id
-      FROM `
+  const families = entityRelationMetadatum.filter(metadata => metadata.election)
+  if (families.length === 0) return []
+
+  const statement = sql`/* deleteUserEntityRelationVotesBatch:candidates */ `
+  families.forEach(({ table_name: family }, index) => {
+    if (index > 0) statement.append(' UNION ALL ')
+    statement.append(sql`(SELECT id, ${family}::elected_entity_relations AS entity_relation,
+      subject_id, entity_relation_id FROM `)
     statement.append(getEntityRelationVoteTableIdentifier(family))
-    statement.append(sql` WHERE user_id = ${userId} ORDER BY id LIMIT ${batchSize}`)
-    // no-mistakes-disable-next-line query-reached-per-item: fixed metadata families each read at most batchSize user-owned events in one deletion transaction
-    const { rows } = await query<RelationVoteCandidate>(statement)
-    candidates.push(...rows)
-  }
-  return candidates.toSorted((left, right) => left.id.localeCompare(right.id)).slice(0, batchSize)
+    statement.append(sql` WHERE user_id = ${userId} ORDER BY id LIMIT ${batchSize})`)
+  })
+  statement.append(sql` ORDER BY id LIMIT ${batchSize}`)
+  const { rows } = await query<RelationVoteCandidate>(statement)
+  return rows
 }
