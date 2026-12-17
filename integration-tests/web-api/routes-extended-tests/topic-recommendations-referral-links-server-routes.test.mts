@@ -6,11 +6,8 @@ import * as clientRoutes from '@/lib/api/client'
 import { createIntegrationClientReads } from '@/test-helpers/integration-client-reads'
 import * as serverRoutes from '@/lib/api/server'
 import {
-  createTestPost,
-  createTestTopic,
   createTestUser,
   createTestUserWithAge,
-  insertTestCommunity,
   createReferralProgramFixture,
   safeUsername,
   readTestContentProvenance,
@@ -71,20 +68,17 @@ describe('routes-extended', () => {
     })
 
     const EIGHT_DAYS_MS = 8 * 24 * 60 * 60 * 1000
-    const user = await createTestUserWithAge(EIGHT_DAYS_MS)
-    const admin = await createTestUser({ administrator: true })
+    const [user, admin] = await Promise.all([
+      createTestUserWithAge(EIGHT_DAYS_MS),
+      createTestUser({ administrator: true }),
+    ])
     userUsername = user.username!
 
-    userCookieHeader = await createWebApiTestCookieHeader(user.id)
-    await createWebApiTestCookieHeader(admin.id)
-
-    await createTestTopic({ user: admin })
-
-    await createTestPost({ user })
-
-    await insertTestCommunity({ createdById: admin.id })
-
-    const referralProgram = await createReferralProgramFixture({ createdById: admin.id })
+    const [cookieHeader, referralProgram] = await Promise.all([
+      createWebApiTestCookieHeader(user.id),
+      createReferralProgramFixture({ createdById: admin.id }),
+    ])
+    userCookieHeader = cookieHeader
     referralProgramId = referralProgram.referralProgramId
 
     const topicRecommendationId = randomUUID()
