@@ -1291,6 +1291,28 @@
   "overrides": [
     {
       "files": [
+        "**/dev/__tests__/cleanup-db-host.test.mts",
+        "**/dev/__tests__/cleanup-reclaim.test.mts",
+        "**/dev/__tests__/db-clean-safety.test.mts",
+        "**/dev/__tests__/db-clean.test.mts",
+        "**/dev/__tests__/rebase-onto-main.test.mts",
+        "**/dev/__tests__/shell-cli-contract.test.mts",
+        "**/dev/__tests__/teardown-db-host.test.mts",
+        "**/dev/check-db-backed-test-setup/identity.test.mts",
+        "**/dev/orphan-scan-linear.test.mts",
+        "**/dev/orphan-scan.test.mts",
+        "**/dev/planning-impact-dir.test.mts",
+        "**/dev/refuse-on-main.test.mts",
+        "**/dev/worktree-resource-env-web-init.test.mts",
+        "**/dev/worktree-resource-env.test.mts",
+        "**/dev/worktree-resource-identity-failure.test.mts"
+      ],
+      "rules": {
+        "no-mistakes/no-object-mutation": "error"
+      }
+    },
+    {
+      "files": [
         "**/dev/initialize-tests/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/dev/test-helpers/initialize*.mts",
         "**/dev/initialize*.test.mts"

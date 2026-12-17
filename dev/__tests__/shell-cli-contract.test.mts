@@ -3,11 +3,10 @@ import { access, chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 const execFileAsync = promisify(execFile)
 const repoRoot = resolve(import.meta.dirname, '../..')
-const tempDirs: string[] = []
 const surplusArguments: Record<string, string[]> = {
   'benchmark-topic-metrics': ['--label', 'candidate', 'extra'],
   'claude-cloud': ['backend', 'web'],
@@ -21,7 +20,7 @@ const surplusArguments: Record<string, string[]> = {
 
 async function makeTempDir(prefix: string): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), prefix))
-  tempDirs.push(dir)
+  onTestFinished(() => rm(dir, { force: true, recursive: true }))
   return dir
 }
 
@@ -39,10 +38,6 @@ async function runScript(script: string, args: string[], cwd: string, path: stri
 }
 
 describe('dev shell CLI contracts', () => {
-  afterEach(async () => {
-    await Promise.all(tempDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it.each([
     'benchmark-topic-metrics',
     'claude-cloud',

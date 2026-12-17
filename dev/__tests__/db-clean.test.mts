@@ -5,12 +5,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { stageToolingWorktreeScripts } from '../test-helpers/tooling-worktree-scripts.mts'
 
 const execFileAsync = promisify(execFile)
 const scriptDir = fileURLToPath(new URL('..', import.meta.url))
-const testDirs: string[] = []
 async function copyLib(dir: string, name: string) {
   await writeFile(
     join(dir, 'dev', 'lib', name),
@@ -20,7 +19,7 @@ async function copyLib(dir: string, name: string) {
 
 async function makeRepo(databaseUrl: string) {
   const dir = await mkdtemp(join(tmpdir(), 'voucha-db-clean-'))
-  testDirs.push(dir)
+  onTestFinished(() => rm(dir, { force: true, recursive: true }))
   await mkdir(join(dir, 'dev', 'lib'), { recursive: true })
   await writeFile(join(dir, 'dev', 'db-clean'), await readFile(join(scriptDir, 'db-clean'), 'utf8'))
   await chmod(join(dir, 'dev', 'db-clean'), 0o755)
@@ -42,7 +41,7 @@ async function makeRepo(databaseUrl: string) {
 
 async function makeFakeBin() {
   const dir = await mkdtemp(join(tmpdir(), 'voucha-db-clean-bin-'))
-  testDirs.push(dir)
+  onTestFinished(() => rm(dir, { force: true, recursive: true }))
   await writeFile(
     join(dir, 'git'),
     `#!/usr/bin/env bash
@@ -97,10 +96,6 @@ async function runDbClean(cwd: string, binDir: string, env: Record<string, strin
 }
 
 describe('dev/db-clean', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('uses the DATABASE_URL host and port when recreating the database', async () => {
     const cwd = await makeRepo('postgres://localhost:15432/voucha-test')
     const log = await runDbClean(cwd, await makeFakeBin())

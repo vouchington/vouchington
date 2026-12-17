@@ -14,17 +14,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { stageToolingWorktreeScripts } from '../test-helpers/tooling-worktree-scripts.mts'
 
 const execFileAsync = promisify(execFile)
 const devDir = fileURLToPath(new URL('..', import.meta.url))
-const testDirs: string[] = []
 
 async function makeRepo({ withCli }: { withCli: boolean }) {
   const dir = await mkdtemp(join(tmpdir(), 'voucha-cleanup-reclaim-'))
-  testDirs.push(dir)
+  onTestFinished(() => rm(dir, { force: true, recursive: true }))
   await execFileAsync('git', ['init', '-q'], { cwd: dir })
   await mkdir(join(dir, 'dev'), { recursive: true })
   await cp(join(devDir, 'cleanup'), join(dir, 'dev', 'cleanup'))
@@ -57,10 +56,6 @@ async function runCleanup(dir: string, bin: string, flags: string[]) {
 }
 
 describe('dev/cleanup worktree reclaim', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('is a dry run without --yes', async () => {
     const { dir, bin } = await makeRepo({ withCli: true })
     const out = await runCleanup(dir, bin, [])

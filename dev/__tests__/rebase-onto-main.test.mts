@@ -3,16 +3,15 @@ import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 const execFileAsync = promisify(execFile)
-const dirs: string[] = []
 
 async function runRebase(args: string[], env: Record<string, string>) {
   const root = await mkdtemp(join(tmpdir(), 'voucha-rebase-onto-main-'))
-  dirs.push(root)
+  onTestFinished(() => rm(root, { force: true, recursive: true }))
   const bin = await mkdtemp(join(tmpdir(), 'voucha-rebase-onto-main-bin-'))
-  dirs.push(bin)
+  onTestFinished(() => rm(bin, { force: true, recursive: true }))
   await writeFile(
     join(bin, 'git'),
     `#!/usr/bin/env bash
@@ -66,10 +65,6 @@ if [ "$1 $2" = "pr view" ]; then printf 'lower-head\\n'; fi
 }
 
 describe('rebase-onto-main', () => {
-  afterEach(async () => {
-    await Promise.all(dirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('fetches and rebases when a sandbox marker is set', async () => {
     const result = await runRebase([], { SANDBOX_RUNTIME: '1', CURSOR_SANDBOX: 'seatbelt' })
     expect(result.exitCode).toBe(0)

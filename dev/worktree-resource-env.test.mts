@@ -1,32 +1,26 @@
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { runWorktreeResourceEnv as run } from './test-helpers/initialize.mts'
 
 describe('worktree-resource-env', () => {
-  const testDirs: string[] = []
-
-  afterEach(async () =>
-    Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true }))),
-  )
-
   async function makeToplevel() {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-resource-env-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     return dir
   }
 
   async function makeIsolatedTmp() {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-isolated-tmp-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { force: true, recursive: true }))
     return dir
   }
 
   async function makeGrokToplevel() {
     const parent = await mkdtemp(join(tmpdir(), 'voucha-grok-parent-'))
-    testDirs.push(parent)
+    onTestFinished(() => rm(parent, { force: true, recursive: true }))
     const dir = join(parent, '.grok', 'worktrees', 'clone')
     await mkdir(dir, { recursive: true })
     return dir

@@ -4,24 +4,19 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 import { sourceBashArgs } from './test-helpers/initialize.mts'
 
 describe('worktree resource identity digest failures', () => {
   const execFileAsync = promisify(execFile)
   const helperPath = fileURLToPath(new URL('./lib/worktree-resource-env.sh', import.meta.url))
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
 
   it.each(['SHA256(stdin)=', 'SHA2-256(stdin)='])(
     'accepts the %s OpenSSL digest prefix',
     async prefix => {
       const repoRoot = await mkdtemp(join(tmpdir(), 'voucha-resource-identity-prefix-'))
-      testDirs.push(repoRoot)
+      onTestFinished(() => rm(repoRoot, { force: true, recursive: true }))
       await writeFile(join(repoRoot, '.git'), 'gitdir: /fake/.git/worktrees/test\n')
 
       const { stdout } = await execFileAsync(
@@ -78,7 +73,7 @@ describe('worktree resource identity digest failures', () => {
     ['worktree_resource_owned_valkey_container'],
   ])('%s fails closed', async functionName => {
     const repoRoot = await mkdtemp(join(tmpdir(), 'voucha-resource-identity-failure-'))
-    testDirs.push(repoRoot)
+    onTestFinished(() => rm(repoRoot, { force: true, recursive: true }))
     await writeFile(join(repoRoot, '.git'), 'gitdir: /fake/.git/worktrees/test\n')
 
     for (const opensslBody of ['return 23', "printf 'SHA2-256(stdin)= not-a-digest\\n'"]) {

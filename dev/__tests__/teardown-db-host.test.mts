@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { stageToolingWorktreeScripts } from '../test-helpers/tooling-worktree-scripts.mts'
 
 const execFileAsync = promisify(execFile)
@@ -16,11 +16,10 @@ const dbTargetPath = fileURLToPath(new URL('../lib/db-target.sh', import.meta.ur
 const worktreeResourceEnvPath = fileURLToPath(
   new URL('../lib/worktree-resource-env.sh', import.meta.url),
 )
-const testDirs: string[] = []
 
 async function makeRepo(databaseUrl: string, worktreeDir?: string) {
   const dir = await mkdtemp(join(tmpdir(), 'voucha-teardown-'))
-  testDirs.push(dir)
+  onTestFinished(() => rm(dir, { force: true, recursive: true }))
   const effectiveWorktreeDir =
     worktreeDir ??
     `d${createHash('sha256')
@@ -65,7 +64,7 @@ export WORKTREE_DIR=${effectiveWorktreeDir}
 
 async function makeFakeBin() {
   const dir = await mkdtemp(join(tmpdir(), 'voucha-teardown-bin-'))
-  testDirs.push(dir)
+  onTestFinished(() => rm(dir, { force: true, recursive: true }))
   await writeFile(
     join(dir, 'git'),
     `#!/usr/bin/env bash
@@ -109,10 +108,6 @@ async function runTeardown(cwd: string, binDir: string, env: Record<string, stri
 }
 
 describe('dev/teardown database host handling', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('uses the DATABASE_URL host and port when dropping the database', async () => {
     const cwd = await makeRepo('postgres://localhost:15432/voucha-test')
     const log = await runTeardown(cwd, await makeFakeBin())

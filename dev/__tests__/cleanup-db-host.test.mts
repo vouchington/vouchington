@@ -4,18 +4,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { stageToolingWorktreeScripts } from '../test-helpers/tooling-worktree-scripts.mts'
 
 const execFileAsync = promisify(execFile)
 const cleanupPath = fileURLToPath(new URL('../cleanup', import.meta.url))
 const devLibPath = fileURLToPath(new URL('../lib', import.meta.url))
-const testDirs: string[] = []
 
 async function makeRepo() {
   const dir = await mkdtemp(join(tmpdir(), 'voucha-cleanup-'))
   const liveWorktree = join(dir, 'live-worktree')
-  testDirs.push(dir)
+  onTestFinished(() => rm(dir, { force: true, recursive: true }))
   await mkdir(join(dir, 'dev'), { recursive: true })
   await mkdir(liveWorktree, { recursive: true })
   await writeFile(join(dir, 'dev', 'cleanup'), await readFile(cleanupPath, 'utf8'))
@@ -40,7 +39,7 @@ async function makeRepo() {
 
 async function makeFakeBin(repoRoot: string, liveWorktree: string) {
   const dir = await mkdtemp(join(tmpdir(), 'voucha-cleanup-bin-'))
-  testDirs.push(dir)
+  onTestFinished(() => rm(dir, { force: true, recursive: true }))
   await writeFile(
     join(dir, 'git'),
     `#!/usr/bin/env bash
@@ -111,10 +110,6 @@ async function runCleanup(cwd: string, binDir: string, env: Record<string, strin
 }
 
 describe('dev/cleanup database host handling', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('scans and drops orphaned databases using the current DATABASE_URL host and port', async () => {
     const { dir, liveWorktree } = await makeRepo()
     const log = await runCleanup(dir, await makeFakeBin(dir, liveWorktree), {
