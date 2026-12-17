@@ -144,6 +144,7 @@ function trackedPaths(root: string): string[] {
 }
 
 if (import.meta.main) {
+  await import('./check-complexity-fixtures.mts')
   const paths = trackedPaths(repoRoot)
   const errors = checkNoMistakesTestPolicy({
     root: repoRoot,
