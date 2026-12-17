@@ -43,6 +43,22 @@
     "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
   },
   {
+    "annotation": "claimCommunityClassifierSlot: move",
+    "maxCount": 3,
+    "reason": "A serialization failure can restart the claim twice. Each attempt that moves a slot deletes its source once before commit.",
+    "permanent": true,
+    "code": "backend/services/classifiers/community-slots.mts:80-87",
+    "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
+  },
+  {
+    "annotation": "claimCommunityClassifierSlot: replace a lapsed allocation",
+    "maxCount": 3,
+    "reason": "A serialization failure can restart the claim twice. Each attempt that replaces a lapsed allocation deletes it once before commit.",
+    "permanent": true,
+    "code": "backend/services/classifiers/community-slots.mts:89-95",
+    "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
+  },
+  {
     "annotation": "claimCommunityClassifierSlot: moderator",
     "maxCount": 3,
     "reason": "A serialization failure can restart the classifier claim up to twice. Each fresh snapshot must recheck moderator eligibility.",
