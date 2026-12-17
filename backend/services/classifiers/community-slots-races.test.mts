@@ -1,5 +1,6 @@
 import { overlapClassifierClaimWithUnrelatedMemberInsert } from '@voucha/test-helpers/data-stores/psql/classifier-slot-race'
 import { describe, expect, it } from 'vitest'
+import { interceptPostgresTransactionQueriesForTest } from '@voucha/test-helpers/injected-transaction-queries'
 import {
   createTestMembership,
   createTestUser,
@@ -27,6 +28,27 @@ describe('community classifier slot races', () => {
 
     onTestFinished(overlapClassifierClaimWithUnrelatedMemberInsert(unrelated.id, member.id))
     expect(await claimCommunityClassifierSlot(moderator.id, target.id)).toBe('ok')
+  })
+
+  it('returns occupied after three serialization failures', async ({ onTestFinished }) => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
+    const moderator = await createTestUser()
+    await createTestMembership({ user_id: moderator.id })
+    const target = await moderatedCommunity(moderator.id)
+    let attempts = 0
+    onTestFinished(
+      interceptPostgresTransactionQueriesForTest(
+        (statement, values) =>
+          statement.includes('/* claimCommunityClassifierSlot */') && values[0] === target.id,
+        async () => {
+          attempts += 1
+          throw Object.assign(new Error('Serialization failure'), { code: '40001' })
+        },
+      ),
+    )
+
+    expect(await claimCommunityClassifierSlot(moderator.id, target.id)).toBe('occupied')
+    expect(attempts).toBe(3)
   })
 
   it('gives one moderator the free slot when two moderators claim it', async ({
