@@ -244,6 +244,14 @@
       "reason": "inserts or reads unowned aliases only; no existing alias ownership changes or post-topic projection exists."
     },
     {
+      "path": "backend/services/topics/merge-sql-post-category-topic.mts",
+      "reason": "After category references move, finalizeTopicMergeDomain records the destination publication change when the topic redirect commits."
+    },
+    {
+      "path": "backend/services/topics/merge-sql-topic-publisher-type-topic.mts",
+      "reason": "After publisher type references move, finalizeTopicMergeDomain records the destination publication change when the topic redirect commits."
+    },
+    {
       "path": "backend/services/topics/unlink-topic-alias-phase.mts",
       "reason": "unlink-topic-alias-page.mts records the returned post and feed-item ids as a publication change inside the same transaction."
     },
