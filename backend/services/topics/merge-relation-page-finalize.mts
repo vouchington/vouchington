@@ -1,3 +1,4 @@
+import { relationQueries } from './merge-relation-queries.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import { relationReferences } from './merge-relations.mts'
 import { applyRelationMetrics, settleRelationVotes } from './merge-relation-children.mts'
@@ -82,10 +83,7 @@ export async function processTopicMergeRelationFinalizationPage(
   }
   if (cursor.phase !== 7) throw new Error('Invalid topic relation merge phase')
   // The owner scratch is empty after metric pages. Four mapping rows are the finite control set.
-  await query(
-    `/* processTopicMergeRelationPage cleanup */ DELETE FROM ${work} WHERE operation_id = $1::uuid`,
-    [operationId],
-  )
+  await relationQueries[work].cleanup(query, [operationId])
   return { cursor: initialTopicMergeRelationCursor, hasMore: true }
 }
 

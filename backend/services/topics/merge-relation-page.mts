@@ -1,3 +1,4 @@
+import { relationQueries } from './merge-relation-queries.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import {
   entityRelationMetadatum,
@@ -11,7 +12,6 @@ import {
   initialTopicMergeRelationCursor,
   topicMergeRelationWorkTables,
   type TopicMergeRelationCursor,
-  type TopicMergeRelationWorkItem,
 } from './merge-relation-page-types.mts'
 import {
   readTopicMergeRelationEffectTargets,
@@ -93,12 +93,7 @@ export async function processTopicMergeRelationPage(
     )
     return { cursor: { ...initialTopicMergeRelationCursor, phase: 1 }, hasMore: true }
   }
-  const { rows: parents } = await query<TopicMergeRelationWorkItem>(
-    `/* processTopicMergeRelationPage parents */
-    SELECT priority, old_subject_id, old_relation_id, next_subject_id, next_relation_id
-    FROM ${work} WHERE operation_id = $1::uuid ORDER BY priority LIMIT 4`,
-    [operationId],
-  )
+  const { rows: parents } = await relationQueries[work].parents(query, [operationId])
   const anchor = parents[0]!
   if (!anchor) throw new Error('Topic merge relation mapping missing')
   if (cursor.phase === 1 || cursor.phase === 2) {
