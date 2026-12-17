@@ -15849,8 +15849,8 @@ importers:
         version: 2.2.0
     devDependencies:
       '@types/aws-lambda':
-        specifier: ^8.10.164
-        version: 8.10.164
+        specifier: ^8.10.165
+        version: 8.10.165
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
@@ -20970,8 +20970,8 @@ packages:
   '@types/aria-query@5.0.4':
     resolution: {integrity: sha512-rfT93uj5s0PRL7EzccGMs3brplhcrghnDoV26NqKhCAS1hVo+WdNsPvE/yb6ilfr5hi2MEk6d5EWJTKdxg8jVw==}
 
-  '@types/aws-lambda@8.10.164':
-    resolution: {integrity: sha512-XOnrazWcOd6yWPnR7DxqCBPPYciDjHq+NN8LPwwqBCJNXLyPJgKo47fZpJ113+oyAn9Zti0Cf6H4k6yPcE3WFg==}
+  '@types/aws-lambda@8.10.165':
+    resolution: {integrity: sha512-zV/gCSRMFsLEmU/IjbDSP62ASJYKQx2CGR1nuwUFJapA3kDYdB1xQ9JUkUDo+N0Mx9j69qTJK6i41ZpGvILvQQ==}
 
   '@types/body-parser@1.19.6':
     resolution: {integrity: sha512-HLFeCYgz89uk22N5Qg3dvGvsv46B8GLvKKo1zKG4NybA8U2DiEO3w9lqGg29t/tfLRJpJ6iQxnVw4OnB7MoM9g==}
@@ -27255,7 +27255,7 @@ snapshots:
       '@opentelemetry/instrumentation': 0.223.0(@opentelemetry/api@1.9.1)(supports-color@10.2.2)
       '@opentelemetry/propagator-aws-xray': 2.2.0(@opentelemetry/api@1.9.1)
       '@opentelemetry/semantic-conventions': 1.43.0
-      '@types/aws-lambda': 8.10.164
+      '@types/aws-lambda': 8.10.165
     transitivePeerDependencies:
       - supports-color
 
@@ -29223,7 +29223,7 @@ snapshots:
       '@sentry/node': 11.25.0(rollup@4.63.4)
       '@sentry/server-runtime-injection': 11.25.0
       '@sentry/server-utils': 11.25.0
-      '@types/aws-lambda': 8.10.164
+      '@types/aws-lambda': 8.10.165
     transitivePeerDependencies:
       - rollup
       - webpack
@@ -29715,7 +29715,7 @@ snapshots:
 
   '@types/aria-query@5.0.4': {}
 
-  '@types/aws-lambda@8.10.164': {}
+  '@types/aws-lambda@8.10.165': {}
 
   '@types/body-parser@1.19.6':
     dependencies:
