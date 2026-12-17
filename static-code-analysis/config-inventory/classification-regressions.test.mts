@@ -1,18 +1,12 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 import { collectConfigInventory } from './index.mts'
 import type { SharedContext } from 'vouchington-tooling/shared-context'
 
 describe('config inventory classification regressions', () => {
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('keeps credentials, resource identifiers, and reviewed env vars out of DynamicConfig', async () => {
     const ctx = await makeRepoFixture({
       'backend/config/reviewed.mts': [
@@ -196,7 +190,7 @@ describe('config inventory classification regressions', () => {
 
   async function makeRepoFixture(files: Record<string, string>): Promise<SharedContext> {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-config-classification-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { recursive: true, force: true }))
     const trackedFiles = Object.keys(files)
     for (const [file, content] of Object.entries(files)) {
       await mkdir(join(dir, file, '..'), { recursive: true })

@@ -1,20 +1,14 @@
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 import { checkLivingDocsPinGuard } from './living-docs-pin-guard.mts'
 
 describe('living docs pin guard', () => {
-  const roots: string[] = []
-
-  afterEach(() => {
-    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
-  })
-
   function check(files: Record<string, string>, tracked = Object.keys(files)): string[] {
     const root = mkdtempSync(join(tmpdir(), 'living-docs-pin-'))
-    roots.push(root)
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }))
     for (const [path, content] of Object.entries(files)) {
       const absolute = join(root, path)
       mkdirSync(dirname(absolute), { recursive: true })
@@ -76,7 +70,7 @@ describe('living docs pin guard', () => {
 
   it('reports a tracked configured page that is missing on disk', () => {
     const root = mkdtempSync(join(tmpdir(), 'living-docs-pin-'))
-    roots.push(root)
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }))
     const errors: string[] = []
     checkLivingDocsPinGuard(root, ['docs/development/system-dependencies.md'], errors)
     expect(errors).toEqual([

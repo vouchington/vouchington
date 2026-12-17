@@ -1,18 +1,12 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 import { checkConfigInventoryPolicy } from './index.mts'
 import type { SharedContext } from 'vouchington-tooling/shared-context'
 
 describe('workflow env policy', () => {
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('reports workflow env declarations that have no code or external consumer', async () => {
     const ctx = await makeRepoFixture({
       '.github/workflows/ci.yml': [
@@ -146,7 +140,7 @@ describe('workflow env policy', () => {
 
   async function makeRepoFixture(files: Record<string, string>): Promise<SharedContext> {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-workflow-env-policy-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { recursive: true, force: true }))
     const trackedFiles = Object.keys(files)
     for (const [file, content] of Object.entries(files)) {
       await mkdir(join(dir, file, '..'), { recursive: true })

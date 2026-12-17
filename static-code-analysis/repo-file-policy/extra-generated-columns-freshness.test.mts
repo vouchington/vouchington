@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 import type { SchemaSnapshot } from '@vouchington/postgres/pg-schema-snapshot'
 import type { DeclaredConfig } from 'no-mistakes'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 import {
   checkExtraGeneratedColumnsFreshness,
@@ -13,7 +13,6 @@ import {
 
 const MIGRATIONS_SQL_INCLUDE = 'backend/data-stores/psql/migrations/**/*.sql'
 const trackedPlaceholder = 'backend/data-stores/psql/migrations/.no-mistakes-schema-placeholder.sql'
-const roots: string[] = []
 
 function schemaFixture(): Pick<SchemaSnapshot, 'tables'> {
   return {
@@ -66,16 +65,12 @@ function configFixture(
 
 async function createConfigRoot(config: DeclaredConfig): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), 'generated-column-policy-'))
-  roots.push(root)
+  onTestFinished(() => rm(root, { recursive: true, force: true }))
   await writeFile(join(root, '.no-mistakes.yml'), JSON.stringify(config))
   return root
 }
 
 describe('extraGeneratedColumns freshness policy', () => {
-  afterEach(async () => {
-    await Promise.all(roots.splice(0).map(root => rm(root, { force: true, recursive: true })))
-  })
-
   it('accepts matching tracked migration and generated-column config fixtures', async () => {
     const config = configFixture()
     const root = await createConfigRoot(config)

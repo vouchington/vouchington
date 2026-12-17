@@ -1,16 +1,15 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 import { checkClientParityMatrixGuard } from './client-parity-matrix-guard.mts'
 
 const matrixFile = 'docs/requirements/CLIENT-PARITY-MATRIX.md'
-const roots: string[] = []
 
 function run(lines: string[]): string[] {
   const root = mkdtempSync(join(tmpdir(), 'voucha-matrix-metadata-'))
-  roots.push(root)
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }))
   mkdirSync(join(root, 'docs/requirements'), { recursive: true })
   writeFileSync(
     join(root, matrixFile),
@@ -28,10 +27,6 @@ function run(lines: string[]): string[] {
 }
 
 describe('client parity matrix metadata guard', () => {
-  afterEach(() => {
-    for (const root of roots.splice(0)) rmSync(root, { force: true, recursive: true })
-  })
-
   it('accepts plain archival issue identifiers without footer definitions', () => {
     expect(run(['[#1111] reference'])).toEqual([])
   })

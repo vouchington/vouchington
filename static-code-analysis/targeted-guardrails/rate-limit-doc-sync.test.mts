@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 import { checkTargetedGuardrails } from './index.mts'
 import { checkRateLimitDocBindingsSync } from './rate-limit-doc-sync.mts'
@@ -30,12 +30,6 @@ ${rows}
 }
 
 describe('rate-limit binding documentation sync guard', () => {
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('keeps documented bindings in sync with Env rate-limit bindings', () => {
     const bindings = ['RATE_LIMITER_GET_HEAD', 'RATE_LIMITER_SERVER_ACTION']
 
@@ -97,7 +91,7 @@ export interface MoreEnv {
 
   it('does not flag unrelated Env changes while rate-limit bindings stay in sync', async () => {
     const repoRoot = await mkdtemp(join(testRoot, 'voucha-targeted-guardrails-'))
-    testDirs.push(repoRoot)
+    onTestFinished(() => rm(repoRoot, { recursive: true, force: true }))
     const sourceFile = 'cloudflare-worker/src/types.mts'
     const docFile = 'docs/overview/infrastructure/cloudflare-worker/reference-rate-limiting.md'
     await mkdir(join(repoRoot, 'cloudflare-worker/src'), { recursive: true })
@@ -125,7 +119,7 @@ export interface MoreEnv {
 
   it('reports a missing reference path when rate-limit source remains tracked', async () => {
     const repoRoot = await mkdtemp(join(testRoot, 'voucha-targeted-guardrails-'))
-    testDirs.push(repoRoot)
+    onTestFinished(() => rm(repoRoot, { recursive: true, force: true }))
     const sourceFile = 'cloudflare-worker/src/types.mts'
     const docFile = 'docs/overview/infrastructure/cloudflare-worker/reference-rate-limiting.md'
     await mkdir(join(repoRoot, 'cloudflare-worker/src'), { recursive: true })
@@ -145,7 +139,7 @@ export interface MoreEnv {
 
   it('checks reference-document changes against the current Env bindings', async () => {
     const repoRoot = await mkdtemp(join(testRoot, 'voucha-targeted-guardrails-'))
-    testDirs.push(repoRoot)
+    onTestFinished(() => rm(repoRoot, { recursive: true, force: true }))
     const sourceFile = 'cloudflare-worker/src/types.mts'
     const docFile = 'docs/overview/infrastructure/cloudflare-worker/reference-rate-limiting.md'
     await mkdir(join(repoRoot, 'cloudflare-worker/src'), { recursive: true })
@@ -168,7 +162,7 @@ export interface MoreEnv {
 
   it('does not let an untracked reference document satisfy a tracked source', async () => {
     const repoRoot = await mkdtemp(join(testRoot, 'voucha-targeted-guardrails-'))
-    testDirs.push(repoRoot)
+    onTestFinished(() => rm(repoRoot, { recursive: true, force: true }))
     const sourceFile = 'cloudflare-worker/src/types.mts'
     const docFile = 'docs/overview/infrastructure/cloudflare-worker/reference-rate-limiting.md'
     await mkdir(join(repoRoot, 'cloudflare-worker/src'), { recursive: true })
@@ -192,7 +186,7 @@ export interface MoreEnv {
 
   it('does not let an untracked source satisfy a tracked reference document', async () => {
     const repoRoot = await mkdtemp(join(testRoot, 'voucha-targeted-guardrails-'))
-    testDirs.push(repoRoot)
+    onTestFinished(() => rm(repoRoot, { recursive: true, force: true }))
     const sourceFile = 'cloudflare-worker/src/types.mts'
     const docFile = 'docs/overview/infrastructure/cloudflare-worker/reference-rate-limiting.md'
     await mkdir(join(repoRoot, 'cloudflare-worker/src'), { recursive: true })

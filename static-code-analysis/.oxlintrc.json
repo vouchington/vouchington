@@ -32,6 +32,31 @@
   },
   "overrides": [
     {
+      "files": [
+        "**/__tests__/ast-grep-backend-manifests.test.mts",
+        "**/config-inventory/canonical-doc-policy.test.mts",
+        "**/config-inventory/classification-regressions.test.mts",
+        "**/config-inventory/collect.shared-reader.test.mts",
+        "**/config-inventory/docs-drift.test.mts",
+        "**/config-inventory/index.test.mts",
+        "**/config-inventory/typed-env-contract.test.mts",
+        "**/config-inventory/workflow-env-policy.test.mts",
+        "**/i18n-extract/file-list.test.mts",
+        "**/i18n-extract/route-usage.test.mts",
+        "**/repo-file-policy-worker-client.test.mts",
+        "**/repo-file-policy/client-parity-matrix-metadata-guard.test.mts",
+        "**/repo-file-policy/extra-generated-columns-freshness.test.mts",
+        "**/repo-file-policy/lifecycle-scenario-contract.test.mts",
+        "**/repo-file-policy/living-docs-pin-guard.test.mts",
+        "**/repo-file-policy/local-llm-endpoint-policy-contract.test.mts",
+        "**/repo-file-policy/moderation-history-guard.test.mts",
+        "**/repo-file-policy/uuidv7-created-at-ddl-guard-identifiers.test.mts",
+        "**/repo-file-policy/uuidv7-created-at-ddl-guard.test.mts",
+        "**/targeted-guardrails/rate-limit-doc-sync.test.mts"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["**/repo-file-policy/post-publication-reader-inventory*.mts"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

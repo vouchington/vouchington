@@ -3,7 +3,7 @@ import { copyFile, mkdir, mkdtemp, rm, unlink, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 import {
   getTrackedBackendPackageManifests,
   scanTrackedBackendPackageManifests,
@@ -13,11 +13,10 @@ const repository = fileURLToPath(new URL('../../', import.meta.url))
 const ruleFile = 'backend-knip-test-export-exclusions.yml'
 const missingExclusions = '{"exports":{"./*":"./*.mts"}}'
 const validManifest = '{"exports":{"./*":"./*.mts","./*.test.mts":null,"./*/__tests__/*":null}}'
-const directories: string[] = []
 
 async function fixture() {
   const root = await mkdtemp(join(tmpdir(), 'ast-grep-manifests-'))
-  directories.push(root)
+  onTestFinished(() => rm(root, { recursive: true, force: true }))
   execFileSync('git', ['init', '-q', root])
   return root
 }
@@ -46,10 +45,6 @@ async function runAggregate(root: string) {
 }
 
 describe('tracked backend manifest AST guard', () => {
-  afterEach(async () => {
-    await Promise.all(directories.splice(0).map(root => rm(root, { recursive: true, force: true })))
-  })
-
   it('discovers only tracked existing backend manifests and rejects a tracked violation', async () => {
     const root = await fixture()
     await write(root, 'backend/package.json', validManifest, true)

@@ -1,18 +1,13 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 import { parsePostgresSql } from 'no-mistakes'
 
 import { checkUuidv7CreatedAtDdl } from './uuidv7-created-at-ddl-guard.mts'
 
 describe('uuidv7 created_at DDL identifier identity', () => {
-  const testDirs: string[] = []
   const migrationPath = 'backend/data-stores/psql/migrations/0999-00-00-test.sql'
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
 
   it.each([
     [
@@ -62,7 +57,7 @@ describe('uuidv7 created_at DDL identifier identity', () => {
     ],
   ] as const)('matches SQL identifier identity for %s', async (_label, columns, expected) => {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-uuidv7-identifiers-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { recursive: true, force: true }))
     await mkdir(dirname(join(dir, migrationPath)), { recursive: true })
     const sql = `CREATE TABLE widgets (${columns});`
     expect((await parsePostgresSql({ sql })).diagnostics).toHaveLength(0)

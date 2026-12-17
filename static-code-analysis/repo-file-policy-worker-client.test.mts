@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, onTestFinished, describe, expect, it } from 'vitest'
 
 import { runRepoFilePolicyInWorker } from './repo-file-policy-worker-client.mts'
 import { clearFakeGitEnv, installFakeGit } from 'vouchington-tooling/shared-context'
@@ -13,22 +13,20 @@ import { clearFakeGitEnv, installFakeGit } from 'vouchington-tooling/shared-cont
 // a git-repo error instead of running the policy with the supplied file list.
 describe('repo-file-policy-worker-client', () => {
   const tempRoot = process.env.RUNNER_TEMP || tmpdir()
-  const testDirs: string[] = []
   const originalPath = process.env.PATH
 
-  afterEach(async () => {
+  afterEach(() => {
     process.env.PATH = originalPath
     clearFakeGitEnv()
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
   })
 
   it('uses the parent-supplied tracked-file list instead of spawning git in the worker', async () => {
     const binDir = await mkdtemp(join(tempRoot, 'voucha-fake-git-'))
-    testDirs.push(binDir)
+    onTestFinished(() => rm(binDir, { recursive: true, force: true }))
     installFakeGit({ binDir, isInsideWorkTree: false, pathPrefix: originalPath })
 
     const dir = await mkdtemp(join(tempRoot, 'voucha-worker-client-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { recursive: true, force: true }))
 
     await expect(runRepoFilePolicyInWorker(dir, true, [])).rejects.toThrow(
       'Workspace coverage configuration must be tracked',

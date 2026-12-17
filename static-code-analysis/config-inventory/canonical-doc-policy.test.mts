@@ -1,5 +1,5 @@
 import { rm } from 'node:fs/promises'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 import { checkConfigInventoryPolicy } from './index.mts'
 import { makeRepoFixture } from '../test-helpers/config-inventory/repo-fixture.mts'
@@ -13,18 +13,12 @@ const canonicalDocs: Record<string, string> = {
 }
 
 describe('config inventory canonical documentation policy', () => {
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   async function makeCanonicalFixture(files = canonicalDocs) {
     const fixture = await makeRepoFixture({
       ...files,
       'pnpm-workspace.yaml': 'minimumReleaseAge: 2880\n',
     })
-    testDirs.push(fixture.dir)
+    onTestFinished(() => rm(fixture.dir, { recursive: true, force: true }))
     return fixture.ctx
   }
 

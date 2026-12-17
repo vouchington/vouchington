@@ -1,16 +1,12 @@
 import { rm } from 'node:fs/promises'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 import { checkConfigInventoryPolicy, collectConfigInventory } from './index.mts'
 import { GENERIC_REVIEW_REASON } from './review-reasons.mts'
 import { makeRepoFixture } from '../test-helpers/config-inventory/repo-fixture.mts'
 
 describe('config inventory', () => {
-  const testDirs: string[] = []
   const environmentVariablesIndexDoc = 'docs/overview/infrastructure/environment-variables.md'
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
 
   it('collects env vars, DynamicConfig namespaces, and package-manager gates', async () => {
     const fixture = await makeRepoFixture({
@@ -75,7 +71,7 @@ describe('config inventory', () => {
         'allowBuilds:\r\n  sharp: true\r\npackageExtensions:\r\n  # comment\r\n  "@ghostery/adblocker-puppeteer@*":\r\n    peerDependenciesMeta:\r\n      puppeteer:\r\n        optional: true\r\nminimumReleaseAge: 2880\r\nminimumReleaseAgeExclude:\r\n  - valkyries',
     })
 
-    testDirs.push(fixture.dir)
+    onTestFinished(() => rm(fixture.dir, { recursive: true, force: true }))
     const inventory = await collectConfigInventory(fixture.ctx)
 
     expect(inventory.envVars).toEqual(
@@ -229,7 +225,7 @@ describe('config inventory', () => {
       'pnpm-workspace.yaml': 'minimumReleaseAge: 2880\n',
     })
 
-    testDirs.push(fixture.dir)
+    onTestFinished(() => rm(fixture.dir, { recursive: true, force: true }))
     const inventory = await collectConfigInventory(fixture.ctx)
     const errors = (await checkConfigInventoryPolicy(fixture.ctx)).errors
 
