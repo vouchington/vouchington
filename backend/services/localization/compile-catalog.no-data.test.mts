@@ -4,6 +4,8 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { catalogFromMessages } from '@vouchington/localization'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { runCompileCli } from './compile-catalog.mts'
+import { getLocalizationDatabase } from './database.mts'
+import { localizationBatchPayload } from './resolve.mts'
 
 const directories: string[] = []
 
@@ -35,9 +37,6 @@ function sourceDirectory(): string {
 async function expectCompiledCatalog(source: string, output: string): Promise<void> {
   const revision = await runCompileCli(['--source', source, '--output', output])
   vi.stubEnv('LOCALIZATION_SQLITE_PATH', resolve(output))
-  vi.resetModules()
-  const { getLocalizationDatabase } = await import('./database.mts')
-  const { localizationBatchPayload } = await import('./resolve.mts')
   const database = getLocalizationDatabase()
   try {
     const payload = localizationBatchPayload({
@@ -62,7 +61,7 @@ describe('runCompileCli', () => {
       rmSync(directory, { recursive: true, force: true })
   })
 
-  it('compiles relative source and output paths into a readable runtime catalog and validates CLI flags', async () => {
+  it('compiles relative source and output paths into a readable runtime catalog', async () => {
     const source = relative(process.cwd(), sourceDirectory())
     const output = relative(process.cwd(), join(scratchDirectory(), 'nested', 'catalog.sqlite'))
 
@@ -71,6 +70,9 @@ describe('runCompileCli', () => {
     await expectCompiledCatalog(source, output)
 
     expect(existsSync(dirname(resolve(output)))).toBe(true)
+  })
+
+  it('rejects CLI flags that have no value', async () => {
     await expect(runCompileCli(['--source'])).rejects.toThrow(/Missing value/)
     await expect(runCompileCli(['--output', ''])).rejects.toThrow(/Missing value/)
   })
