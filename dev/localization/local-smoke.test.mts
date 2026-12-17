@@ -1,6 +1,6 @@
 import { createServer, type RequestListener } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 import { listenOnRunnerUnreservedEphemeralPort } from 'vouchington-tooling/runner-port-policy'
 import {
   assertBackendLocalizationReady,
@@ -15,35 +15,26 @@ import {
   parseSsrLocalizationRevision,
 } from './ssr-revision-diagnostic.mts'
 
-const servers: ReturnType<typeof createServer>[] = []
-
 async function listen(handler: RequestListener): Promise<string> {
   const server = createServer(handler)
-  servers.push(server)
+  onTestFinished(async () => {
+    await server[Symbol.asyncDispose]()
+  })
   await listenOnRunnerUnreservedEphemeralPort(server, '127.0.0.1')
   return backendLocalizationUrl((server.address() as AddressInfo).port.toString())
 }
 
 async function listenOrigin(handler: RequestListener): Promise<string> {
   const server = createServer(handler)
-  servers.push(server)
+  onTestFinished(async () => {
+    await server[Symbol.asyncDispose]()
+  })
   await listenOnRunnerUnreservedEphemeralPort(server, '127.0.0.1')
   const { port } = server.address() as AddressInfo
   return `http://127.0.0.1:${port}`
 }
 
 describe('localization smoke readiness', () => {
-  afterEach(async () => {
-    await Promise.all(
-      servers.splice(0).map(
-        server =>
-          new Promise<void>(resolve => {
-            server.close(() => resolve())
-          }),
-      ),
-    )
-  })
-
   it('accepts the live localization response shape without reading a catalog', async () => {
     const url = await listen((request, response) => {
       if (
@@ -89,17 +80,6 @@ describe('localization smoke readiness', () => {
 })
 
 describe('SSR localization revision diagnostic', () => {
-  afterEach(async () => {
-    await Promise.all(
-      servers.splice(0).map(
-        server =>
-          new Promise<void>(resolve => {
-            server.close(() => resolve())
-          }),
-      ),
-    )
-  })
-
   it('parses the development HTML marker', () => {
     expect(
       parseSsrLocalizationRevision(

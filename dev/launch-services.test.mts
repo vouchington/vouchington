@@ -3,8 +3,8 @@ import type { HerdrRun } from './herdr-client.mts'
 import { launchCli } from './launch-services.mts'
 
 const output = () => {
-  const lines: string[] = []
-  return { lines, out: (text: string) => lines.push(text), err: (text: string) => lines.push(text) }
+  const write = vi.fn<(text: string) => void>()
+  return { out: write, err: write }
 }
 
 describe('./dev/servers', () => {
@@ -23,7 +23,7 @@ describe('./dev/servers', () => {
     const io = output()
     const prepare = vi.fn<() => number>(() => 0)
     expect(launchCli([], { prepare, isMain: () => false, env: {}, ...io })).toBe(1)
-    expect(io.lines.join('')).toContain('Run ./dev/servers from a herdr pane')
+    expect(io.out.mock.calls.flat().join('')).toContain('Run ./dev/servers from a herdr pane')
     expect(prepare).not.toHaveBeenCalled()
   })
 
@@ -55,7 +55,7 @@ describe('./dev/servers', () => {
         ...io,
       }),
     ).toBe(1)
-    expect(io.lines.join('')).toContain('socket closed')
+    expect(io.out.mock.calls.flat().join('')).toContain('socket closed')
   })
 
   it('refuses in the main checkout before preparing or touching herdr', () => {
@@ -65,7 +65,7 @@ describe('./dev/servers', () => {
     expect(
       launchCli([], { prepare, herdr, isMain: () => true, env: { HERDR_ENV: '1' }, ...io }),
     ).toBe(1)
-    expect(io.lines.join('')).toContain('herdr worktree create')
+    expect(io.out.mock.calls.flat().join('')).toContain('herdr worktree create')
     expect(prepare).not.toHaveBeenCalled()
     expect(herdr).not.toHaveBeenCalled()
   })

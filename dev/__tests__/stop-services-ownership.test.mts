@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 import { stageToolingWorktreeScripts } from '../test-helpers/tooling-worktree-scripts.mts'
 
 const execFileAsync = promisify(execFile)
@@ -14,11 +14,10 @@ const refuseOnMainPath = fileURLToPath(new URL('../lib/refuse-on-main.sh', impor
 const worktreeResourceEnvPath = fileURLToPath(
   new URL('../lib/worktree-resource-env.sh', import.meta.url),
 )
-const testDirs: string[] = []
 
 async function makeRepo() {
   const dir = await mkdtemp(join(tmpdir(), 'voucha-stop-services-ownership-'))
-  testDirs.push(dir)
+  onTestFinished(() => rm(dir, { force: true, recursive: true }))
 
   await mkdir(join(dir, 'dev', 'lib'), { recursive: true })
   await writeFile(join(dir, 'dev', 'stop-services'), await readFile(stopServicesPath, 'utf8'))
@@ -43,7 +42,7 @@ async function makeRepo() {
 
 async function makeFakeBin() {
   const dir = await mkdtemp(join(tmpdir(), 'voucha-stop-services-ownership-bin-'))
-  testDirs.push(dir)
+  onTestFinished(() => rm(dir, { force: true, recursive: true }))
   await writeFile(
     join(dir, 'docker'),
     `#!/usr/bin/env bash
@@ -71,10 +70,6 @@ async function readLog(cwd: string) {
 }
 
 describe('stop-services resource ownership', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('ignores inherited Valkey configuration when the worktree has no web environment', async () => {
     const cwd = await makeRepo()
     const logPath = join(cwd, 'commands.log')
