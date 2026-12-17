@@ -1,3 +1,4 @@
+import { globSync } from 'node:fs'
 import { stringify } from 'yaml'
 import { coverageConfigForScope } from '../test-helpers/vitest-config/coverage-config.mts'
 
@@ -28,29 +29,50 @@ const pools: Record<string, Pool[]> = {
   lambdas: [{ include: [`lambdas/${sources}`], exclude: [devServer], min: 100 }],
 }
 
-export function areaCoverageRules(area: string, base: string, head: string) {
+export function areaCoverageRules(area: string, base: string, head: string, lcovFiles: string[]) {
   if (!Object.hasOwn(pools, area)) throw new Error(`Unknown coverage area: ${area}`)
   const { exclude } = coverageConfigForScope(undefined)
   return {
-    rules: pools[area].map(pool => ({
-      rule: 'coverage-patch',
-      scope: 'repository',
-      include: pool.include,
-      exclude: [...(exclude ?? []), ...(pool.exclude ?? [])],
-      options: {
-        aggregate: 'diff',
-        min: pool.min,
-        base,
-        head,
-        ignoreWhitespaceEol: true,
-        lcovFiles: ['coverage-artifacts/**/lcov.info'],
-      },
-    })),
+    rules: pools[area].flatMap(pool => {
+      const files = {
+        scope: 'repository',
+        include: pool.include,
+        exclude: [...(exclude ?? []), ...(pool.exclude ?? [])],
+      }
+      return [
+        {
+          ...files,
+          rule: 'coverage-patch',
+          options: {
+            aggregate: 'diff',
+            min: pool.min,
+            base,
+            head,
+            ignoreWhitespaceEol: true,
+            lcovFiles,
+          },
+        },
+        {
+          ...files,
+          rule: 'crap',
+          options: {
+            scope: { kind: 'diff', base },
+            max: 30,
+            unknownCoverage: 'complexity',
+            lcovFiles,
+          },
+        },
+      ]
+    }),
   }
 }
 
 if (import.meta.main) {
   const [, , area, base, head] = process.argv
   if (!area || !base || !head) throw new Error('Expected coverage area, base and head')
-  process.stdout.write(stringify(areaCoverageRules(area, base, head)))
+  process.stdout.write(
+    stringify(
+      areaCoverageRules(area, base, head, globSync('coverage-artifacts/**/lcov.info').toSorted()),
+    ),
+  )
 }

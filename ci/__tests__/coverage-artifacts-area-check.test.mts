@@ -31,7 +31,7 @@ describe('coverage-artifacts area-check', () => {
         join(cwd, 'pnpm'),
         `#!/usr/bin/env bash
 set -eu
-[[ "$*" == "exec no-mistakes check --root . --config $7 --only coverage-patch" ]]
+[[ "$*" == "exec no-mistakes check --root . --config $7 --only coverage-patch --only crap" ]]
 cp "$7" received.yml
 cp "${directory}/lcov.info" received.info
 exit ${status}
@@ -54,7 +54,7 @@ exit ${status}
       })
       expect(result).toMatchObject({ status })
       expect(parse(readFileSync(join(cwd, 'received.yml'), 'utf8'))).toEqual(
-        areaCoverageRules('web', 'base-ref', 'head-ref'),
+        areaCoverageRules('web', 'base-ref', 'head-ref', [join(directory, 'lcov.info')]),
       )
       expect(readFileSync(join(cwd, 'received.info'), 'utf8')).toBe(lcov)
     },

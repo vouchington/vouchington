@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import { check as checkRules, resolveConfig } from 'no-mistakes'
-import { checkSccComplexity } from 'vouchington-tooling/scc-complexity'
 import { buildSharedContext, type SharedContext } from 'vouchington-tooling/shared-context'
 
 import { checkConfigInventoryPolicy } from './config-inventory/index.mts'
@@ -29,10 +28,6 @@ async function runOne(check: CheckName, ctx: SharedContext): Promise<CheckResult
       const report = await checkRepoFilePolicy(ctx, {
         declaredConfig: await resolveConfig({ root: ctx.repoRoot, view: 'declared' }),
       })
-      return { name: check, errors: report.errors }
-    }
-    case 'scc-complexity': {
-      const report = await checkSccComplexity(ctx)
       return { name: check, errors: report.errors }
     }
     case 'targeted-guardrails': {

@@ -1,0 +1,551 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "backend/api/app.mts",
+      "symbol": "arrow#2",
+      "max": 35
+    },
+    {
+      "file": "backend/api/v1/posts/post-routes/post-detail-route.mts",
+      "symbol": "arrow#1",
+      "max": 32
+    },
+    {
+      "file": "backend/mcp/community-moderation-contract.mts",
+      "symbol": "communityModerationInput",
+      "max": 36
+    },
+    {
+      "file": "backend/modules/model-providers/batch.mts",
+      "symbol": "pollJsonBatch",
+      "max": 32
+    },
+    {
+      "file": "backend/modules/model-providers/gemini-answer.mts",
+      "symbol": "parseAnswer",
+      "max": 38
+    },
+    {
+      "file": "backend/scripts/explain-analyze/plan-custom/media-delivery-replay.mts",
+      "symbol": "assertMediaDeliveryReplayPlan",
+      "max": 37
+    },
+    {
+      "file": "backend/scripts/explain-analyze/plan-custom/rss-feed-page-workload.mts",
+      "symbol": "assertRssFeedPageWorkloadIsBounded",
+      "max": 32
+    },
+    {
+      "file": "backend/scripts/explain-analyze/plan-cutoff-page.mts",
+      "symbol": "assertCutoffPage",
+      "max": 39
+    },
+    {
+      "file": "backend/scripts/explain-analyze/plan-gates.mts",
+      "symbol": "evaluateExpectation",
+      "max": 33
+    },
+    {
+      "file": "backend/services/contribution-gating/admission.mts",
+      "symbol": "runContributionAdmission",
+      "max": 33
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-post-moderation-ledger-page.mts",
+      "symbol": "runPostModerationDuePage",
+      "max": 32
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-vote-ballots.mts",
+      "symbol": "cleanupOrdinarySupersededVoteBallotTable",
+      "max": 35
+    },
+    {
+      "file": "backend/services/elections-votes/vote-handler.mts",
+      "symbol": "applyVoteMutation",
+      "max": 37
+    },
+    {
+      "file": "backend/services/entity-listener-reconciliation/candidates-query.mts",
+      "symbol": "streamEntityReconciliationRows",
+      "max": 71
+    },
+    {
+      "file": "backend/services/entity-listener-reconciliation/reporting-candidates.mts",
+      "symbol": "reportingCandidateUnion",
+      "max": 31
+    },
+    {
+      "file": "backend/services/entity-relation-actions/authorization.mts",
+      "symbol": "currentUserCanBookmarkTarget",
+      "max": 38
+    },
+    {
+      "file": "backend/services/eval-runner/story-post-judge.mts",
+      "symbol": "judgePendingAttempts",
+      "max": 32
+    },
+    {
+      "file": "backend/services/eval-runner/synchronous.mts",
+      "symbol": "scoreDecisions",
+      "max": 32
+    },
+    {
+      "file": "backend/services/evals/story-post-metrics.mts",
+      "symbol": "storyPostMetrics",
+      "max": 34
+    },
+    {
+      "file": "backend/services/jwt-session/device-authority-mint.mts",
+      "symbol": "mintAuthenticatedDeviceAuthority::arrow#1",
+      "max": 33
+    },
+    {
+      "file": "backend/services/mcp-tools/call-tool.mts",
+      "symbol": "callMcpTool",
+      "max": 35
+    },
+    {
+      "file": "backend/services/memberships/create/persist.mts",
+      "symbol": "createMembershipWithQuery",
+      "max": 43
+    },
+    {
+      "file": "backend/services/my/landing-pages/resolve-items.mts",
+      "symbol": "resolveLandingPageWithItems",
+      "max": 31
+    },
+    {
+      "file": "backend/services/notifications/render-notification-text.mts",
+      "symbol": "renderNotificationText",
+      "max": 52
+    },
+    {
+      "file": "backend/services/posts/content.mts",
+      "symbol": "createTopicRecommendationEmbeddingContent",
+      "max": 34
+    },
+    {
+      "file": "backend/services/posts/search/get-ids.mts",
+      "symbol": "getPostIds",
+      "max": 31
+    },
+    {
+      "file": "backend/services/posts/update.mts",
+      "symbol": "updatePost::updatePostInTransaction::updatePostRows",
+      "max": 33
+    },
+    {
+      "file": "backend/services/rss-feeds/fetch.mts",
+      "symbol": "fetchRssFeed",
+      "max": 40
+    },
+    {
+      "file": "backend/services/rss-feeds/search.mts",
+      "symbol": "searchRssFeeds",
+      "max": 36
+    },
+    {
+      "file": "backend/services/search-params/parse-posts.mts",
+      "symbol": "resolvePostsSearchParams",
+      "max": 31
+    },
+    {
+      "file": "backend/services/sitemaps/generation-page.mts",
+      "symbol": "generateSitemapPage",
+      "max": 31
+    },
+    {
+      "file": "backend/services/stripe/membership-provider-facts/snapshot.mts",
+      "symbol": "getAuthoritativeStripeMembershipSnapshot",
+      "max": 38
+    },
+    {
+      "file": "backend/services/stripe/membership-sync/detect-ineligible-purchase.mts",
+      "symbol": "detectIneligibleStripePurchaseFromInvoicePayment",
+      "max": 34
+    },
+    {
+      "file": "backend/services/user-financial-profiles/upsert.mts",
+      "symbol": "upsertProfile",
+      "max": 34
+    },
+    {
+      "file": "backend/workers/crawler/processors.mts",
+      "symbol": "processCrawlerJob",
+      "max": 37
+    },
+    {
+      "file": "backend/workers/psql/processors.mts",
+      "symbol": "processPsql",
+      "max": 49
+    },
+    {
+      "file": "ci/test-plan/report.mts",
+      "symbol": "describePlan",
+      "max": 35
+    },
+    {
+      "file": "ci/vitest-project-command-policy.mts",
+      "symbol": "vitestProjectCommandPolicyViolations",
+      "max": 31
+    },
+    {
+      "file": "ci/vitest-reporter-policy.mts",
+      "symbol": "vitestReporterPolicyViolations",
+      "max": 48
+    },
+    {
+      "file": "ci/workflow-revision-policy.mts",
+      "symbol": "prRevisionPairViolations",
+      "max": 34
+    },
+    {
+      "file": "ci/workflow-safety-policy.mts",
+      "symbol": "workflowSafetyViolations",
+      "max": 33
+    },
+    {
+      "file": "cloudflare-worker/src/request-handler.mts",
+      "symbol": "fetchInner",
+      "max": 46
+    },
+    {
+      "file": "cloudflare-worker/src/sitemap-routing.mts",
+      "symbol": "getSitemapOriginPath",
+      "max": 31
+    },
+    {
+      "file": "dev/fake-vertex-google.mts",
+      "symbol": "createFakeGoogleHandler::arrow#1",
+      "max": 42
+    },
+    {
+      "file": "static-code-analysis/repo-file-policy/lifecycle-scenario-contract.mts",
+      "symbol": "validateLifecycleScenarioContract",
+      "max": 37
+    },
+    {
+      "file": "web/components/posts/experience-detail.tsx",
+      "symbol": "ExperienceDetail",
+      "max": 37
+    },
+    {
+      "file": "web/components/posts/post-card.tsx",
+      "symbol": "PostCard",
+      "max": 32
+    },
+    {
+      "file": "web/components/posts/post-detail-overflow-menu.tsx",
+      "symbol": "PostDetailOverflowMenu",
+      "max": 33
+    },
+    {
+      "file": "web/components/topics/topic-detail-tabs.tsx",
+      "symbol": "TopicDetailTabs",
+      "max": 39
+    },
+    {
+      "file": "web/components/topics/topic-route-layout.tsx",
+      "symbol": "TopicRouteLayout",
+      "max": 38
+    },
+    {
+      "file": "web/lib/routes/post-route-factories.tsx",
+      "symbol": "createPostDetailPage::PostDetailRoutePage",
+      "max": 39
+    },
+    {
+      "file": "web/proxy.ts",
+      "symbol": "proxy",
+      "max": 48
+    }
+  ],
+  "fileTotals": [
+    {
+      "file": "backend/agents/copyright-email-intake/output.mts",
+      "max": 52
+    },
+    {
+      "file": "backend/api/app-origin-guard.mts",
+      "max": 53
+    },
+    {
+      "file": "backend/api/v1/communities/news.mts",
+      "max": 52
+    },
+    {
+      "file": "backend/api/v1/feeds/index-routes/feeds-rss-feed-items-by-feed-type-get.mts",
+      "max": 50
+    },
+    {
+      "file": "backend/modules/request-client-info/listener.mts",
+      "max": 60
+    },
+    {
+      "file": "backend/scripts/explain-analyze/excessive-plan-work.mts",
+      "max": 54
+    },
+    {
+      "file": "backend/scripts/explain-analyze/plan-custom/core-special.mts",
+      "max": 64
+    },
+    {
+      "file": "backend/scripts/explain-analyze/plan-custom/media-delivery-replay.mts",
+      "max": 56
+    },
+    {
+      "file": "backend/scripts/explain-analyze/plan-custom/rss-feed-page-workload.mts",
+      "max": 66
+    },
+    {
+      "file": "backend/scripts/explain-analyze/plan-custom/semantic-nearest.mts",
+      "max": 58
+    },
+    {
+      "file": "backend/scripts/explain-analyze/plan-custom/topic-viewer-prefix-source.mts",
+      "max": 51
+    },
+    {
+      "file": "backend/scripts/explain-analyze/plan-gates.mts",
+      "max": 66
+    },
+    {
+      "file": "backend/scripts/explain-analyze/plan-max-processed-rows.mts",
+      "max": 59
+    },
+    {
+      "file": "backend/scripts/explain-analyze/plan-uuid-page-delete.mts",
+      "max": 51
+    },
+    {
+      "file": "backend/services/bookmarks/get.mts",
+      "max": 49
+    },
+    {
+      "file": "backend/services/classifier-runs/run-remote-checks.mts",
+      "max": 52
+    },
+    {
+      "file": "backend/services/classifiers/classifier-decision-persistence-validation.mts",
+      "max": 50
+    },
+    {
+      "file": "backend/services/classifiers/decision-input.mts",
+      "max": 52
+    },
+    {
+      "file": "backend/services/contribution-gating/limit-validation.mts",
+      "max": 51
+    },
+    {
+      "file": "backend/services/copyright-notices/dsa-statement-payload.mts",
+      "max": 50
+    },
+    {
+      "file": "backend/services/data-retention/cleanup-vote-ballots.mts",
+      "max": 56
+    },
+    {
+      "file": "backend/services/embeddings/single/request.mts",
+      "max": 50
+    },
+    {
+      "file": "backend/services/entity-listener-reconciliation/candidates-query.mts",
+      "max": 71
+    },
+    {
+      "file": "backend/services/entity-references/index.mts",
+      "max": 57
+    },
+    {
+      "file": "backend/services/eval-runner/story-choice.mts",
+      "max": 53
+    },
+    {
+      "file": "backend/services/evals/scoring.mts",
+      "max": 70
+    },
+    {
+      "file": "backend/services/jwt-session/dbsc-proof.mts",
+      "max": 52
+    },
+    {
+      "file": "backend/services/jwt-session/device-authority.mts",
+      "max": 57
+    },
+    {
+      "file": "backend/services/mcp-tools/classify-calls.mts",
+      "max": 51
+    },
+    {
+      "file": "backend/services/memberships/apple/verify-transaction.mts",
+      "max": 49
+    },
+    {
+      "file": "backend/services/memberships/google/subscription-verifier.mts",
+      "max": 50
+    },
+    {
+      "file": "backend/services/memberships/microsoft/authoritative-record-candidates.mts",
+      "max": 52
+    },
+    {
+      "file": "backend/services/notifications/render-notification-text.mts",
+      "max": 64
+    },
+    {
+      "file": "backend/services/posts/authorization.mts",
+      "max": 51
+    },
+    {
+      "file": "backend/services/posts/content.mts",
+      "max": 58
+    },
+    {
+      "file": "backend/services/rss-feed-items/chapters-normalize.mts",
+      "max": 50
+    },
+    {
+      "file": "backend/services/rss-feeds/discover-feed.mts",
+      "max": 49
+    },
+    {
+      "file": "backend/services/stripe/membership-provider-facts/snapshot.mts",
+      "max": 60
+    },
+    {
+      "file": "backend/services/urls/hacker-news-algolia.mts",
+      "max": 50
+    },
+    {
+      "file": "backend/workers/psql/processors.mts",
+      "max": 51
+    },
+    {
+      "file": "backend/workers/ses-inbound/processors/streamed-mail-parts.mts",
+      "max": 51
+    },
+    {
+      "file": "ci/check-scheduled-job-schedules.mts",
+      "max": 54
+    },
+    {
+      "file": "ci/plan-completion-data.mts",
+      "max": 53
+    },
+    {
+      "file": "ci/timeout-headroom.mts",
+      "max": 62
+    },
+    {
+      "file": "ci/vitest-project-command-policy.mts",
+      "max": 49
+    },
+    {
+      "file": "ci/vitest-reporter-policy.mts",
+      "max": 53
+    },
+    {
+      "file": "ci/workflow-cache-pnpm-parsing.mts",
+      "max": 65
+    },
+    {
+      "file": "ci/workflow-revision-policy.mts",
+      "max": 59
+    },
+    {
+      "file": "cloudflare-worker/src/request-handler.mts",
+      "max": 51
+    },
+    {
+      "file": "dev/fake-vertex-google.mts",
+      "max": 51
+    },
+    {
+      "file": "dev/planning-impact-dir.mts",
+      "max": 56
+    },
+    {
+      "file": "playwright/helpers/route-sweep/dynamic-routes.mts",
+      "max": 53
+    },
+    {
+      "file": "ts-shared/session-jwt/payload-validation.mts",
+      "max": 55
+    },
+    {
+      "file": "web/app/(my)/my/data/use-data-request-stream.ts",
+      "max": 59
+    },
+    {
+      "file": "web/components/admin/use-integrity-penalties.ts",
+      "max": 50
+    },
+    {
+      "file": "web/components/comments/use-comment-tree-state.ts",
+      "max": 49
+    },
+    {
+      "file": "web/components/copyright/copyright-email-approval-model.ts",
+      "max": 54
+    },
+    {
+      "file": "web/components/evals/embedding-calibration.tsx",
+      "max": 52
+    },
+    {
+      "file": "web/components/evals/use-eval-workspace.ts",
+      "max": 55
+    },
+    {
+      "file": "web/components/evals/workspace.tsx",
+      "max": 56
+    },
+    {
+      "file": "web/components/moderation/use-moderation-queue-hotkeys.ts",
+      "max": 50
+    },
+    {
+      "file": "web/components/news/use-news-item-story-continuations.ts",
+      "max": 52
+    },
+    {
+      "file": "web/components/notifications/use-notification-push-actions.ts",
+      "max": 50
+    },
+    {
+      "file": "web/components/rss-feed-items/rss-feed-item-modal-shell.tsx",
+      "max": 49
+    },
+    {
+      "file": "web/components/shared/infinite-scroll.tsx",
+      "max": 49
+    },
+    {
+      "file": "web/lib/podcast-player/context.tsx",
+      "max": 58
+    },
+    {
+      "file": "web/lib/routes/post-comment-factories.tsx",
+      "max": 50
+    },
+    {
+      "file": "web/proxy.ts",
+      "max": 51
+    },
+    {
+      "file": "web/public/service-worker-push.js",
+      "max": 78
+    },
+    {
+      "file": "web/storybook/mocks/story-mutation-bodies.ts",
+      "max": 49
+    },
+    {
+      "file": "web/storybook/mocks/story-topic-routes.ts",
+      "max": 54
+    }
+  ]
+}

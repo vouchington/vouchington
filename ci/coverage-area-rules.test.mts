@@ -4,11 +4,13 @@ import { areaCoverageRules } from './coverage-area-rules.mts'
 
 const areas = ['backend', 'web', 'tooling', 'lambdas', 'cloudflare-worker']
 const rules = areas.flatMap(area =>
-  areaCoverageRules(area, 'base', 'head').rules.map(rule => ({
-    area,
-    ...rule,
-    matches: picomatch(rule.include, { ignore: rule.exclude }),
-  })),
+  areaCoverageRules(area, 'base', 'head', ['coverage-artifacts/shard/lcov.info']).rules.map(
+    rule => ({
+      area,
+      ...rule,
+      matches: picomatch(rule.include, { ignore: rule.exclude }),
+    }),
+  ),
 )
 
 describe('PR patch coverage', () => {
@@ -33,7 +35,17 @@ describe('PR patch coverage', () => {
           aggregate: 'diff',
           min,
           ignoreWhitespaceEol: true,
-          lcovFiles: ['coverage-artifacts/**/lcov.info'],
+          lcovFiles: ['coverage-artifacts/shard/lcov.info'],
+        },
+      },
+      {
+        area,
+        rule: 'crap',
+        options: {
+          scope: { kind: 'diff', base: 'base' },
+          max: 30,
+          unknownCoverage: 'complexity',
+          lcovFiles: ['coverage-artifacts/shard/lcov.info'],
         },
       },
     ])
@@ -54,6 +66,8 @@ describe('PR patch coverage', () => {
   })
 
   it('rejects an unknown owner', () => {
-    expect(() => areaCoverageRules('docs', 'base', 'head')).toThrow('Unknown coverage area')
+    expect(() =>
+      areaCoverageRules('docs', 'base', 'head', ['coverage-artifacts/shard/lcov.info']),
+    ).toThrow('Unknown coverage area')
   })
 })

@@ -10,6 +10,7 @@ shellcheck = "0.11.0"
 actionlint = "1.7.12"
 # renovate: datasource=github-releases depName=zizmorcore/zizmor
 zizmor = "1.26.1"
+# pnpm cloc uses SCC for line counts. no-mistakes checks complexity.
 # renovate: datasource=github-releases depName=boyter/scc extractVersion=^v(?<version>.*)$
 "github:boyter/scc" = "3.7.0"
 # lychee is not in mise's default registry; use the aqua backend (built into mise).

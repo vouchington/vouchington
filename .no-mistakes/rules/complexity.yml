@@ -1,0 +1,9 @@
+- rule: complexity
+  scope: repository
+  severity: error
+  include: ['**/*.{js,mts,jsx,ts,tsx}']
+  exclude: ['**/fixtures/**', '**/__tests__/**', '**/test-helpers/**', '**/*.test.*', '**/*.spec.*']
+  options:
+    max: 30
+    fileMax: 48
+    baselineFile: static-code-analysis/complexity-baseline.json
