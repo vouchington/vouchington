@@ -1,4 +1,3 @@
-/* eslint-disable react-you-might-not-need-an-effect/no-event-handler */
 'use client'
 
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
@@ -47,6 +46,7 @@ export function DiscussionFields({
   )
 
   useEffect(() => {
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- focuses the newly added category input after it renders; the input does not exist when the add handler runs
     if (pendingFocusIndexRef.current === null) return
     const idx = pendingFocusIndexRef.current
     pendingFocusIndexRef.current = null

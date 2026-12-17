@@ -1,4 +1,3 @@
-/* eslint-disable react-you-might-not-need-an-effect/no-event-handler */
 'use client'
 
 import { useEffect } from 'react'
@@ -12,6 +11,7 @@ interface LoginUrlCleanupProps {
 export function LoginUrlCleanup({ enabled }: LoginUrlCleanupProps) {
   // oxlint-disable-next-line react-doctor/no-effect-event-handler -- URL cleanup on mount is a side effect, not an event handler
   useEffect(() => {
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- strips login state from the browser URL after the page loads; the URL bar is outside React and no event handler runs on arrival
     if (!enabled) return
     if (typeof window === 'undefined') return
 

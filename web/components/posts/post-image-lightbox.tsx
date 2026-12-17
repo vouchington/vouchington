@@ -1,4 +1,3 @@
-/* eslint-disable react-you-might-not-need-an-effect/no-event-handler */
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -44,6 +43,7 @@ export function PostImageLightbox({
   const [api, setApi] = useState<CarouselApi>()
 
   useEffect(() => {
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- moves the Embla carousel to the opened image once its API exists; the API arrives after mount, outside any click handler
     if (api && open) {
       api.scrollTo(startIndex, true)
     }

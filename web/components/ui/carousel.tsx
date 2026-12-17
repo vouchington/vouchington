@@ -1,4 +1,3 @@
-/* eslint-disable react-you-might-not-need-an-effect/no-event-handler */
 'use client'
 
 import * as React from 'react'
@@ -81,6 +80,7 @@ function Carousel({
   }
 
   React.useEffect(() => {
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- the Embla API is created inside this component, so it can only reach the parent's setApi from here
     if (!api || !setApi) {
       return
     }

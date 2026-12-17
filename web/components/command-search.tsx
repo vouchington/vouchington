@@ -1,4 +1,3 @@
-/* eslint-disable react-you-might-not-need-an-effect/no-event-handler */
 'use client'
 
 /**
@@ -63,6 +62,7 @@ export function CommandSearch({
     }
   }
   useEffect(() => {
+    // oxlint-disable-next-line react-you-might-not-need-an-effect/no-event-handler -- focuses the search input after the dialog opens; the input mounts with the dialog, after the opening handler runs
     if (open) inputRef.current?.focus()
   }, [inputRef, open])
 
