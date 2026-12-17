@@ -224,7 +224,7 @@ importers:
         version: link:../../services/ai-usage
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -258,10 +258,10 @@ importers:
         version: link:../../services/users
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       openai:
         specifier: ^7.71.0
-        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -310,7 +310,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@modules/eval-goldens':
         specifier: workspace:^
@@ -347,7 +347,7 @@ importers:
         version: link:../../services/classifiers
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -369,7 +369,7 @@ importers:
         version: link:../../services/classifiers
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
 
   backend/agents/community-moderation:
     dependencies:
@@ -437,7 +437,7 @@ importers:
         version: link:../../test-helpers
       openai:
         specifier: ^7.71.0
-        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
 
   backend/agents/copyright-appeal-recommendation:
     dependencies:
@@ -517,7 +517,7 @@ importers:
         version: link:../../../ts-shared/utils
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -548,10 +548,10 @@ importers:
         version: link:../../services/topic-claims
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       openai:
         specifier: ^7.71.0
-        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
     devDependencies:
       '@services/users':
         specifier: workspace:^
@@ -594,7 +594,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -628,10 +628,10 @@ importers:
         version: link:../../services/moderation-reports
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       openai:
         specifier: ^7.71.0
-        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -693,10 +693,10 @@ importers:
         version: link:../../services/stories
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       openai:
         specifier: ^7.71.0
-        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
     devDependencies:
       '@services/classifiers':
         specifier: workspace:^
@@ -2467,7 +2467,7 @@ importers:
         version: link:../vertex
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -2477,7 +2477,7 @@ importers:
         version: 0.2.0
       openai:
         specifier: ^7.71.0
-        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
 
   backend/modules/on-error:
     dependencies:
@@ -2510,7 +2510,7 @@ importers:
         version: link:../utils
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/queue-errors':
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
@@ -2519,7 +2519,7 @@ importers:
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
       openai:
         specifier: ^7.71.0
-        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
 
   backend/modules/pagination:
     dependencies:
@@ -2668,7 +2668,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       undici:
         specifier: ^8.14.1
         version: 8.14.1
@@ -2763,8 +2763,8 @@ importers:
         specifier: workspace:^
         version: link:../aws
       google-auth-library:
-        specifier: ^11.3.4
-        version: 11.3.4(supports-color@10.2.2)
+        specifier: ^11.4.0
+        version: 11.4.0(supports-color@10.2.2)
 
   backend/modules/worker-queue-inventory:
     dependencies:
@@ -4044,7 +4044,7 @@ importers:
         version: link:../types
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/mcp-server':
         specifier: ^0.2.1
         version: 0.2.1(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))
@@ -4373,7 +4373,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/postgres':
         specifier: ^0.7.0
         version: 0.7.0
@@ -6876,7 +6876,7 @@ importers:
         version: link:../../../ts-shared/deploy-environment
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/image-resize':
         specifier: ^0.2.0
         version: 0.2.0(@types/node@26.6.11)
@@ -7397,7 +7397,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -7458,7 +7458,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0
@@ -9833,10 +9833,10 @@ importers:
         version: link:../ai-usage
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       openai:
         specifier: ^7.71.0
-        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
     devDependencies:
       '@voucha/test-helpers':
         specifier: workspace:^
@@ -13349,7 +13349,7 @@ importers:
         version: link:../types
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/aws':
         specifier: ^0.2.1
         version: 0.2.1(@aws-sdk/client-cloudwatch@3.1188.0)(@aws-sdk/client-firehose@3.1188.0)(@aws-sdk/client-iam@3.1188.0)(@aws-sdk/client-s3@3.1188.0)(@aws-sdk/client-ses@3.1188.0)(@aws-sdk/client-sqs@3.1188.0)(@smithy/node-http-handler@4.14.2)
@@ -13397,7 +13397,7 @@ importers:
         version: 0.110.0(vitest@5.1.2)
       openai:
         specifier: ^7.71.0
-        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
       otpauth:
         specifier: ^9.6.0
         version: 9.6.0
@@ -13812,7 +13812,7 @@ importers:
         version: link:../../types
       '@vouchington/ai':
         specifier: ^0.5.0
-        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
+        version: 0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))
       '@vouchington/queue-errors':
         specifier: ^0.2.1
         version: 0.2.1(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))
@@ -13824,7 +13824,7 @@ importers:
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
       openai:
         specifier: ^7.71.0
-        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
       p-map:
         specifier: ^7.1.2
         version: 7.1.2
@@ -15199,7 +15199,7 @@ importers:
         version: link:../../test-helpers
       openai:
         specifier: ^7.71.0
-        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+        version: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
 
   backend/workers/post-mentions:
     dependencies:
@@ -22831,8 +22831,8 @@ packages:
     resolution: {integrity: sha512-vQKXkjX2W/gG5tm4ONpQTQe/7kDnij4Zb7M+QD7px80jVo9xZLwep2jz3UuYvY18WrsJkzKPGafp1nvwshe/0w==}
     engines: {node: ^20.19.0 || >=22.12.0}
 
-  google-auth-library@11.3.4:
-    resolution: {integrity: sha512-RaYCDoeYIIFTRgH8hesSxqLrmtC2l+DB3cSCS/SN1TPGjI2VpPdJmF3bfRLUn8VvP/4I2Af9fsktw2f9SvVSVg==}
+  google-auth-library@11.4.0:
+    resolution: {integrity: sha512-srwp45k3yG3hyZhE/RphOhRyFO5bEW7uSKtDfJ8qBL76bgP7gRO16rFbXAF1yzltPPaPLzSG+irOCrtnMONiQg==}
     engines: {node: '>=22'}
 
   google-logging-utils@1.1.3:
@@ -25176,6 +25176,7 @@ packages:
       next: '>=15'
       no-mistakes: '*'
       react: '>=18'
+      typescript: '>=5'
       vitest: '>=5'
     peerDependenciesMeta:
       '@playwright/test':
@@ -25189,6 +25190,8 @@ packages:
       no-mistakes:
         optional: true
       react:
+        optional: true
+      typescript:
         optional: true
       vitest:
         optional: true
@@ -30220,12 +30223,12 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.0
 
-  '@vouchington/ai@0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))':
+  '@vouchington/ai@0.5.0(@anthropic-ai/sdk@1.16.0(zod@4.6.7))(openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7))':
     dependencies:
       ajv: 8.20.0
     optionalDependencies:
       '@anthropic-ai/sdk': 1.16.0(zod@4.6.7)
-      openai: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
+      openai: 7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7)
 
   '@vouchington/api-client@0.3.1(react@19.3.1)':
     optionalDependencies:
@@ -31620,7 +31623,7 @@ snapshots:
     dependencies:
       picomatch: 4.0.7
 
-  google-auth-library@11.3.4(supports-color@10.2.2):
+  google-auth-library@11.4.0(supports-color@10.2.2):
     dependencies:
       base64-js: 1.5.1
       ecdsa-sig-formatter: 1.0.11
@@ -32782,11 +32785,11 @@ snapshots:
       regex: 6.1.0
       regex-recursion: 6.0.2
 
-  openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.3.4(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7):
+  openai@7.71.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(google-auth-library@11.4.0(supports-color@10.2.2))(undici@8.14.1)(ws@8.23.1)(zod@4.6.7):
     optionalDependencies:
       '@aws-sdk/credential-provider-node': 3.972.101
       '@smithy/signature-v4': 5.7.6
-      google-auth-library: 11.3.4(supports-color@10.2.2)
+      google-auth-library: 11.4.0(supports-color@10.2.2)
       undici: 8.14.1
       ws: 8.23.1
       zod: 4.6.7
