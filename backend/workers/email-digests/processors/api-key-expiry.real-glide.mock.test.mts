@@ -24,7 +24,11 @@ describe('API-key reminder sweep with real PostgreSQL and GlideMQ', () => {
 
   it('persists every due key across a page boundary without claiming delivery', async () => {
     const owner = await createTestUser()
-    const ids = await insertTestApiKeysDueForReminder(owner.id, 101)
+    overrideDynamicConfigFieldsForTest(apiKeyExpiryConfig, {
+      batch_size: 2,
+      max_batches_per_run: 1000,
+    })
+    const ids = await insertTestApiKeysDueForReminder(owner.id, 3)
     await dispatchApiKeyExpiryReminders()
     const jobs = (
       await Promise.all(QUEUE_STATES.map(state => background.getJobs(state, 0, -1)))
