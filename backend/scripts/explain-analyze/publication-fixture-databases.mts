@@ -18,10 +18,10 @@ function quoteIdentifier(identifier: string): string {
 export async function runIsolatedFixtures(domains: readonly ExplainDomain[]): Promise<void> {
   const names = fixturesForDomains(domains).map(fixture => fixture.name)
   if (names.length === 0) return
-  await continueAfterFailure('isolated fixture database', () => captureOnCopy(names))
+  await continueAfterFailure('isolated fixture database', () => captureWithAdminPool(names))
 }
 
-async function captureOnCopy(names: readonly string[]): Promise<void> {
+async function captureWithAdminPool(names: readonly string[]): Promise<void> {
   const source = new URL(resolveDatabaseConnectionString())
   if (!isLocalPostgresUrl(source)) {
     throw new Error('Isolated fixtures require a local PostgreSQL seed')
@@ -37,6 +37,19 @@ async function captureOnCopy(names: readonly string[]): Promise<void> {
     max: 1,
     statement_timeout: 90_000,
   })
+  try {
+    await captureOnDatabaseCopy(admin, source, sourceName, names)
+  } finally {
+    await admin.end()
+  }
+}
+
+async function captureOnDatabaseCopy(
+  admin: Pool,
+  source: URL,
+  sourceName: string,
+  names: readonly string[],
+): Promise<void> {
   const database = `voucha_tmp_6909_${randomUUID().replaceAll('-', '')}`
   try {
     await admin.query(
@@ -50,13 +63,9 @@ async function captureOnCopy(names: readonly string[]): Promise<void> {
       })
     }
   } finally {
-    try {
-      await admin.query(
-        `/* dropIsolatedFixtureDatabase */ DROP DATABASE IF EXISTS ${quoteIdentifier(database)} WITH (FORCE)`,
-      )
-    } finally {
-      await admin.end()
-    }
+    await admin.query(
+      `/* dropIsolatedFixtureDatabase */ DROP DATABASE IF EXISTS ${quoteIdentifier(database)} WITH (FORCE)`,
+    )
   }
 }
 

@@ -9,7 +9,7 @@ import {
   createBoundedCursorApi,
   resolveCursorOptionsFromQueryOptions,
 } from './bounded-cursor-api.mts'
-import pg from 'pg'
+import { Pool } from 'pg'
 import onError from '@modules/on-error'
 import { createPsql, type Psql } from '@vouchington/postgres'
 import { resolveDatabaseConnectionString } from './connection-string-env.mts'
@@ -21,8 +21,6 @@ import { maybeCaptureQuery, runWithSingleQueryCapture } from './query-capture.mt
 import { recordQueryTiming } from './query-timing.mts'
 import { assertNotCrossWorktreeConnection } from './worktree-guard.mts'
 import { normalizeTopicReferenceQuery } from './topic-reference-errors.mts'
-
-const { Pool } = pg
 
 export const databaseName = 'voucha'
 const connectionString = withLibpqCompat(resolveDatabaseConnectionString())

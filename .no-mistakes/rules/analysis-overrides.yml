@@ -8,7 +8,7 @@
     importSpecifier: '@data-stores/psql'
     executorFactoryNames:
       [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
-    executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
+    executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, Pool, QueryOptions]
     extraExecutorNames: [readPool, writePool]
     include:
       - backend/**/*.{ts,mts}
