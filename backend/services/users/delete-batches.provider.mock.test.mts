@@ -31,6 +31,7 @@ import {
   isTestUserDeletionExternalWorkCompleted,
   rotateTestUserDeletionAttemptDuringProviderCall,
 } from '@voucha/test-helpers'
+import { withIsolatedRssSnapshotGeneration } from '@voucha/test-helpers/rss-snapshot-generation-scope'
 import { addTestStripeDeletionWork } from '@voucha/test-helpers/entities/stripe-customer-deletion'
 import {
   getUserDeletionCompletionAuditForTest,
@@ -146,52 +147,54 @@ describe('user deletion provider work', () => {
     await addUserDeletionExternalWorks(request.id, 's3-export', [exportKey])
     await markUserDeletionAttemptStartedForTest(request.id, request.processingAttemptId)
     mockS3Send.mockResolvedValue({})
-    const generation = await rssSnapshotGeneration.getRssSnapshotLegalGeneration()
-    const purge = vi.spyOn(cachePurge, 'purgeCacheTags')
+    await withIsolatedRssSnapshotGeneration(async () => {
+      const generation = await rssSnapshotGeneration.getRssSnapshotLegalGeneration()
+      const purge = vi.spyOn(cachePurge, 'purgeCacheTags')
 
-    await expect(
-      processUserDeletionExternalWork(request.id, request.processingAttemptId),
-    ).resolves.toEqual({ hasMore: true })
-    expect(sentS3Inputs()).toEqual([{ Bucket: S3Buckets.userExports, Key: exportKey }])
-    expect(purge).not.toHaveBeenCalled()
-    expect(await rssSnapshotGeneration.getRssSnapshotLegalGeneration()).toBe(generation)
-
-    vi.stubEnv('CF_WORKER_ROUTE', 'https://127.0.0.1:9')
-    vi.stubEnv('CF_WORKER_SECRET', 'test-secret')
-    vi.stubEnv('SKIP_CACHE_PURGE', 'false')
-    try {
-      await expect(
-        processUserDeletionExternalWork(request.id, request.processingAttemptId),
-      ).rejects.toThrow('Cache purge request failed')
-      expect(
-        (await getUserDeletionCompletionAuditForTest(request.id)).externalWorks.find(
-          work => work.workKey === 'legal-removal',
-        )?.completedAt,
-      ).toBeNull()
-      vi.stubEnv('ENVIRONMENT', 'staging')
-      vi.stubEnv('SKIP_CACHE_PURGE', 'true')
-      await expect(
-        processUserDeletionExternalWork(request.id, request.processingAttemptId),
-      ).rejects.toThrow('Cache purge confirmation required')
-      expect(
-        (await getUserDeletionCompletionAuditForTest(request.id)).externalWorks.find(
-          work => work.workKey === 'legal-removal',
-        )?.completedAt,
-      ).toBeNull()
-      vi.stubEnv('ENVIRONMENT', 'development')
       await expect(
         processUserDeletionExternalWork(request.id, request.processingAttemptId),
       ).resolves.toEqual({ hasMore: true })
-      expect(
-        (await getUserDeletionCompletionAuditForTest(request.id)).externalWorks.find(
-          work => work.workKey === 'legal-removal',
-        )?.completedAt,
-      ).toBeInstanceOf(Date)
-      expect(purge).toHaveBeenCalledTimes(3)
-      expect(await rssSnapshotGeneration.getRssSnapshotLegalGeneration()).not.toBe(generation)
-    } finally {
-      vi.unstubAllEnvs()
-    }
+      expect(sentS3Inputs()).toEqual([{ Bucket: S3Buckets.userExports, Key: exportKey }])
+      expect(purge).not.toHaveBeenCalled()
+      expect(await rssSnapshotGeneration.getRssSnapshotLegalGeneration()).toBe(generation)
+
+      vi.stubEnv('CF_WORKER_ROUTE', 'https://127.0.0.1:9')
+      vi.stubEnv('CF_WORKER_SECRET', 'test-secret')
+      vi.stubEnv('SKIP_CACHE_PURGE', 'false')
+      try {
+        await expect(
+          processUserDeletionExternalWork(request.id, request.processingAttemptId),
+        ).rejects.toThrow('Cache purge request failed')
+        expect(
+          (await getUserDeletionCompletionAuditForTest(request.id)).externalWorks.find(
+            work => work.workKey === 'legal-removal',
+          )?.completedAt,
+        ).toBeNull()
+        vi.stubEnv('ENVIRONMENT', 'staging')
+        vi.stubEnv('SKIP_CACHE_PURGE', 'true')
+        await expect(
+          processUserDeletionExternalWork(request.id, request.processingAttemptId),
+        ).rejects.toThrow('Cache purge confirmation required')
+        expect(
+          (await getUserDeletionCompletionAuditForTest(request.id)).externalWorks.find(
+            work => work.workKey === 'legal-removal',
+          )?.completedAt,
+        ).toBeNull()
+        vi.stubEnv('ENVIRONMENT', 'development')
+        await expect(
+          processUserDeletionExternalWork(request.id, request.processingAttemptId),
+        ).resolves.toEqual({ hasMore: true })
+        expect(
+          (await getUserDeletionCompletionAuditForTest(request.id)).externalWorks.find(
+            work => work.workKey === 'legal-removal',
+          )?.completedAt,
+        ).toBeInstanceOf(Date)
+        expect(purge).toHaveBeenCalledTimes(3)
+        expect(await rssSnapshotGeneration.getRssSnapshotLegalGeneration()).not.toBe(generation)
+      } finally {
+        vi.unstubAllEnvs()
+      }
+    })
   })
 
   it('completes Stripe work when the customer is already missing', async () => {
