@@ -166,7 +166,7 @@
     "playwright": "^1.65.2",
     "squawk-cli": "^2.74.0",
     "syncpack": "^15.4.0",
-    "tsrs": "^7.1.0-rc.2",
+    "tsrs": "^7.1.0-rc.3",
     "vitest": "^5.1.2",
     "vouchington-tooling": "^6.0.0",
     "yaml": "^2.9.1",
