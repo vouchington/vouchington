@@ -148,7 +148,7 @@
     "@vouchington/session-jwt": "^0.0.3",
     "@vouchington/utils": "^0.16.0",
     "@vouchington/worker-runtime": "^0.3.2",
-    "dependency-cruiser": "^18.9.0",
+    "dependency-cruiser": "^18.9.1",
     "eslint-plugin-no-mistakes": "^0.110.0",
     "eslint-plugin-playwright": "^2.12.2",
     "eslint-plugin-react-you-might-not-need-an-effect": "^1.4.0",
