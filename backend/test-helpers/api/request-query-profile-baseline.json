@@ -35,6 +35,14 @@
     "routes": ["DELETE /api/v1/posts/:id/vote", "POST /api/v1/mcp", "PUT /api/v1/posts/:id/vote"]
   },
   {
+    "annotation": "claimCommunityClassifierSlot: moderator",
+    "maxCount": 3,
+    "reason": "A serialization failure can restart the classifier claim up to twice. Each fresh snapshot must recheck moderator eligibility.",
+    "permanent": true,
+    "code": "backend/services/classifiers/community-slots.mts:41",
+    "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
+  },
+  {
     "annotation": "claimContributionAdmission.insert",
     "maxCount": null,
     "reason": "Each imported topic is its own reservation, idempotency key and claim transaction, and the loop stops at the first in-progress item (import-topics.mts:78-92, admission-reservations.mts:37)",
@@ -452,6 +460,14 @@
     "permanent": true,
     "code": "backend/services/user-warnings/issue-warning.mts:26-34",
     "routes": ["POST /api/v1/admin/warnings", "POST /api/v1/communities/:idOrSlug/warnings"]
+  },
+  {
+    "annotation": "preferTupleSerializableLocks",
+    "maxCount": 3,
+    "reason": "A serialization failure can restart the classifier claim up to twice. Each fresh transaction sets its local planner options.",
+    "permanent": true,
+    "code": "backend/data-stores/psql/setup.mts:58",
+    "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
   },
   {
     "annotation": "readBlueskyLinkAuthorization",

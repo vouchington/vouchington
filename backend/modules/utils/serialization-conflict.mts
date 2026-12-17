@@ -1,6 +1,21 @@
 import createHttpError from 'http-errors'
 import { POST_WRITE_SERIALIZATION_CONFLICT } from '@modules/on-error/error-codes'
 
+const MAX_SERIALIZABLE_ATTEMPTS = 3
+
+/** The callback owns a fresh transaction per attempt, including commit and disposal. */
+export async function retrySerializableTransaction<T>(work: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; attempt < MAX_SERIALIZABLE_ATTEMPTS; attempt += 1) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- Wait for rollback before retrying.
+      return await work()
+    } catch (err) {
+      if (!isSerializationFailure(err)) throw err
+    }
+  }
+  return work()
+}
+
 /** A SERIALIZABLE transaction lost a read/write dependency race; the caller sees 409 and may resubmit. */
 export async function conflictOnSerializationFailure<T>(
   work: () => Promise<T>,

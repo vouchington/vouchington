@@ -1,4 +1,6 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
+import { insertTestCommunityMember } from '../../entities/community-members.mts'
+import { runBeforePostgresStatementForTest } from '../../injected-failures.mts'
 import { waitForBlockedTestWriters } from '../../postgres-lock-wait.mts'
 
 /** Hold the unique key until the claim has read eligibility and access loss has committed. */
@@ -23,4 +25,32 @@ export async function raceClassifierClaimWithAccessLoss<T>(
     await holder.rollback()
   }
   return await pending
+}
+
+async function forceSequentialScans(query: QueryExecutor) {
+  await query(`
+    /* forceSequentialScans */
+    SELECT set_config('enable_seqscan', 'on', true),
+      set_config('enable_indexscan', 'off', true),
+      set_config('enable_indexonlyscan', 'off', true),
+      set_config('enable_bitmapscan', 'off', true)
+  `)
+}
+
+export function overlapClassifierClaimWithUnrelatedMemberInsert(
+  communityId: string,
+  userId: string,
+) {
+  return runBeforePostgresStatementForTest('/* claimCommunityClassifierSlot */', async claim => {
+    // Force relation-wide predicate reads to reproduce SSI escalation regardless of table size.
+    await forceSequentialScans(claim)
+    await claim('/* readMembersForClassifierClaimRace */ SELECT 1 FROM community_members LIMIT 1')
+    await using writer = await beginTransaction({ serializable: true })
+    await forceSequentialScans(writer)
+    await writer(
+      '/* readSlotsForClassifierClaimRace */ SELECT 1 FROM community_classifier_slots LIMIT 1',
+    )
+    await insertTestCommunityMember({ communityId, userId, query: writer })
+    await writer.commit()
+  })
 }
