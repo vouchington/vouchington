@@ -56,9 +56,46 @@ export function installRoutesExtendedHarness(
   let clientRuntimeActive = false
   let clientCookieValue: string | undefined
 
-  const harness = {
-    withClientRuntime: (run, cookieHeader) => withClientRuntime(run, cookieHeader),
-  } as RoutesExtendedHarness
+  let user: RoutesExtendedHarness['user']
+  let admin: RoutesExtendedHarness['admin']
+  let userCookieHeader: RoutesExtendedHarness['userCookieHeader']
+  let adminCookieHeader: RoutesExtendedHarness['adminCookieHeader']
+  let topic: RoutesExtendedHarness['topic']
+  let compareTopicA: RoutesExtendedHarness['compareTopicA']
+  let compareTopicB: RoutesExtendedHarness['compareTopicB']
+  let post: RoutesExtendedHarness['post']
+  let referralProgram: RoutesExtendedHarness['referralProgram']
+
+  const harness: RoutesExtendedHarness = {
+    get user() {
+      return user
+    },
+    get admin() {
+      return admin
+    },
+    get userCookieHeader() {
+      return userCookieHeader
+    },
+    get adminCookieHeader() {
+      return adminCookieHeader
+    },
+    get topic() {
+      return topic
+    },
+    get compareTopicA() {
+      return compareTopicA
+    },
+    get compareTopicB() {
+      return compareTopicB
+    },
+    get post() {
+      return post
+    },
+    get referralProgram() {
+      return referralProgram
+    },
+    withClientRuntime,
+  }
 
   beforeAll(async () => {
     backendServer = createWebApiTestServer(serverApp.callback())
@@ -80,34 +117,32 @@ export function installRoutesExtendedHarness(
       },
     })
 
-    const user = await createTestUserWithAge(EIGHT_DAYS_MS)
-    const admin = await createTestUser({ administrator: true })
-    harness.user = user
-    harness.admin = admin
-    harness.userCookieHeader = await createWebApiTestCookieHeader(user.id)
-    harness.adminCookieHeader = await createWebApiMfaTestCookieHeader(admin.id)
+    user = await createTestUserWithAge(EIGHT_DAYS_MS)
+    admin = await createTestUser({ administrator: true })
+    userCookieHeader = await createWebApiTestCookieHeader(user.id)
+    adminCookieHeader = await createWebApiMfaTestCookieHeader(admin.id)
 
-    harness.topic = await createTestTopic({ user: admin })
+    topic = await createTestTopic({ user: admin })
 
     const compareTopicsId = randomUUID()
-    harness.compareTopicA = await createTestTopic({
+    compareTopicA = await createTestTopic({
       user: admin,
       slug: `ext-compare-a-${compareTopicsId}`,
       name: `Extended Compare Topic A ${compareTopicsId}`,
     })
-    harness.compareTopicB = await createTestTopic({
+    compareTopicB = await createTestTopic({
       user: admin,
       slug: `ext-compare-b-${compareTopicsId}`,
       name: `Extended Compare Topic B ${compareTopicsId}`,
     })
 
-    harness.post = await createTestPost({ user })
+    post = await createTestPost({ user })
     if (options.seedCommunity) {
       await options.seedCommunity(admin.id)
     } else {
       await insertTestCommunity({ createdById: admin.id })
     }
-    harness.referralProgram = await createReferralProgramFixture({ createdById: admin.id })
+    referralProgram = await createReferralProgramFixture({ createdById: admin.id })
 
     const topicRecommendationId = randomUUID()
     await withClientRuntime(
@@ -117,7 +152,7 @@ export function installRoutesExtendedHarness(
           topic_title: `Extended Test Topic ${topicRecommendationId}`,
           topic_slug: `ext-test-topic-rec-${topicRecommendationId}`,
         }),
-      harness.userCookieHeader,
+      userCookieHeader,
     )
   })
 

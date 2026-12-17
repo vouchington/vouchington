@@ -66,17 +66,45 @@ export function installClientContentRouteHarness(
   let clientRuntimeActive = false
   let clientCookieValue: string | undefined
 
+  let userId: ClientContentRouteHarness['userId']
+  let userCookieHeader: ClientContentRouteHarness['userCookieHeader']
+  let adminCookieHeader: ClientContentRouteHarness['adminCookieHeader']
+  let verifiedUserCookieHeader: ClientContentRouteHarness['verifiedUserCookieHeader']
+  let topicId: ClientContentRouteHarness['topicId']
+  let rssFeedId: ClientContentRouteHarness['rssFeedId']
+  let rssFeedItemId: ClientContentRouteHarness['rssFeedItemId']
+  let rssFeedItemTitle: ClientContentRouteHarness['rssFeedItemTitle']
+  let storyId = ''
+
   const harness: ClientContentRouteHarness = {
-    userId: '',
-    userCookieHeader: {},
-    adminCookieHeader: {},
-    verifiedUserCookieHeader: {},
-    topicId: '',
-    rssFeedId: '',
-    rssFeedItemId: '',
-    rssFeedItemTitle: '',
-    storyId: '',
-    withClientRuntime: (run, cookieHeader) => withClientRuntime(run, cookieHeader),
+    get userId() {
+      return userId
+    },
+    get userCookieHeader() {
+      return userCookieHeader
+    },
+    get adminCookieHeader() {
+      return adminCookieHeader
+    },
+    get verifiedUserCookieHeader() {
+      return verifiedUserCookieHeader
+    },
+    get topicId() {
+      return topicId
+    },
+    get rssFeedId() {
+      return rssFeedId
+    },
+    get rssFeedItemId() {
+      return rssFeedItemId
+    },
+    get rssFeedItemTitle() {
+      return rssFeedItemTitle
+    },
+    get storyId() {
+      return storyId
+    },
+    withClientRuntime,
   }
 
   beforeAll(async () => {
@@ -104,26 +132,23 @@ export function installClientContentRouteHarness(
     const admin = await createTestUser({ administrator: true })
     const verifiedUser = await createTestUser()
     await setUserVerificationFields(verifiedUser.id, { verificationStatus: 'verified' })
-    harness.userId = user.id
-    harness.userCookieHeader = await createWebApiTestCookieHeader(user.id)
-    harness.adminCookieHeader = await createWebApiMfaTestCookieHeader(admin.id)
-    harness.verifiedUserCookieHeader = await createWebApiTestCookieHeader(verifiedUser.id)
+    userId = user.id
+    userCookieHeader = await createWebApiTestCookieHeader(user.id)
+    adminCookieHeader = await createWebApiMfaTestCookieHeader(admin.id)
+    verifiedUserCookieHeader = await createWebApiTestCookieHeader(verifiedUser.id)
 
     const topic = await createTestTopic({ user: admin })
-    harness.topicId = topic.id
-    harness.rssFeedId = await createTestRssFeedWithTiming(harness.topicId)
-    const item = await createTestRssFeedItemWithUrl(
-      harness.rssFeedId,
-      options.rssFeedItemOptions?.(),
-    )
-    harness.rssFeedItemId = item.id
-    harness.rssFeedItemTitle = item.title
+    topicId = topic.id
+    rssFeedId = await createTestRssFeedWithTiming(topicId)
+    const item = await createTestRssFeedItemWithUrl(rssFeedId, options.rssFeedItemOptions?.())
+    rssFeedItemId = item.id
+    rssFeedItemTitle = item.title
     const ctx: ClientContentFixtureContext = { harness, user, admin, verifiedUser }
     await options.afterPrimaryItem?.(ctx)
 
     const story = await insertTestStory({ title: 'Test Story for API' })
-    harness.storyId = story.id
-    await setTestItemStoryId(harness.rssFeedItemId, harness.storyId)
+    storyId = story.id
+    await setTestItemStoryId(rssFeedItemId, storyId)
     await options.afterStoryLinked?.(ctx)
   })
 
