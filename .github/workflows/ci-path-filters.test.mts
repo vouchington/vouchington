@@ -74,6 +74,7 @@ describe('detect-changes path filters', () => {
   it('runs backend catalog checks for a baseline-only change', () => {
     const backend = loadDetectChangesFilters()['backend']
     expect(filterMatches(backend, 'static-code-analysis/postgres-catalog-counts.json')).toBe(true)
+    expect(filterMatches(backend, 'static-code-analysis/postgres-service-sql.json')).toBe(true)
   })
 
   it('routes catalog generator sources and their existing owners without all scripts', () => {

@@ -243,3 +243,26 @@
       - dev/valkey-logs
       - 'dev/**/*.sh'
       - 'ci/**/*.sh'
+
+# The service lock inventory caps unresolved executor inputs per file.
+- name: PostgreSQL service SQL stays within the reviewed statement counts
+  rule: postgres-catalog-counts
+  scope: repository
+  severity: error
+  include: ['backend/services/**/*.{ts,mts,js,sql}']
+  exclude: ['**/*.test.*', '**/__tests__/**', '**/test-helpers/**']
+  options:
+    unanalyzable: advise
+    importSpecifier: '@data-stores/psql'
+    executorFactoryNames:
+      [beginTransaction, beginBoundedTransaction, checkoutPoolClient, getTransactionClient]
+    executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
+    extraExecutorNames: [readPool, writePool]
+    sqlInclude: ['backend/services/**/*.sql']
+    schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
+    baselineFile: static-code-analysis/postgres-service-sql.json
+    shapes:
+      - name: materialized
+        select: { kind: sql-shape, shape: materialized }
+      - name: lateral
+        select: { kind: sql-shape, shape: lateral }
