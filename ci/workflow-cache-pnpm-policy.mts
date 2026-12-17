@@ -47,7 +47,13 @@ export function workflowCachePnpmViolations(sources: YamlSources): string[] {
     violations.push(
       `pnpm install must be owned by setup-node-pnpm; direct sites: ${directInstalls.join(', ')}`,
     )
-  const setupResult = setupStepViolations(setupSteps)
+  const backend = `${ACTION}setup-backend/action.yml`
+  const setupResult = setupStepViolations(
+    setupSteps,
+    sources.has(backend)
+      ? parsed(sources, backend).inputs?.['deadline-seconds']?.default
+      : undefined,
+  )
   violations.push(...setupResult.violations)
   scriptFree.push(...setupResult.scriptFree)
   for (const path of workflowPaths) {
