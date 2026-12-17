@@ -51,15 +51,18 @@ export async function getMembershipPendingState(userId: string) {
       WITH member_operations AS MATERIALIZED (
         SELECT operation.id, operation.membership_provider_context_id,
           operation.operation_kind, operation.failed_at
-        FROM membership_operations operation
-        WHERE operation.completed_at IS NULL
-          AND operation.membership_source_id = ANY(ARRAY(
-            -- no-mistakes-disable-next-line postgres-bounded-statements -- The source index restricts this to the same member. Source age does not determine operation age, so capping source IDs could exclude the newest pending operation on an older source.
-            SELECT source.id FROM membership_sources source
-            WHERE source.user_id = ${userId}
-          ))
-        -- NULLS LAST keeps generic plans on the source index instead of walking the global ID index backwards.
-        ORDER BY operation.id DESC NULLS LAST
+        FROM membership_sources source
+        -- A source's older operations cannot outrank its own first page in the member-wide page.
+        CROSS JOIN LATERAL (
+          SELECT pending.id, pending.membership_provider_context_id,
+            pending.operation_kind, pending.failed_at
+          FROM membership_operations pending
+          WHERE pending.membership_source_id = source.id AND pending.completed_at IS NULL
+          ORDER BY pending.id DESC
+          LIMIT ${operationPageSize}
+        ) operation
+        WHERE source.user_id = ${userId}
+        ORDER BY operation.id DESC
         LIMIT ${operationPageSize}
       )
       SELECT operation.id, provider_context.provider, operation.operation_kind AS kind,
