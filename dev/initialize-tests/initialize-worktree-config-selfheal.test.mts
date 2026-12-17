@@ -1,19 +1,15 @@
 import { execFile } from 'node:child_process'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { initializeBashArgs } from '../test-helpers/initialize.mts'
+import { makeInitializeTempDir, initializeBashArgs } from '../test-helpers/initialize.mts'
 
 const execFileAsync = promisify(execFile)
 
-const testDirs: string[] = []
-
 async function makeSharedConfig(contents: string) {
-  const dir = await mkdtemp(join(tmpdir(), 'voucha-heal-shared-git-config-'))
-  testDirs.push(dir)
+  const dir = await makeInitializeTempDir('voucha-heal-shared-git-config-')
   const configPath = join(dir, 'config')
   await writeFile(configPath, contents)
   return configPath
@@ -25,10 +21,6 @@ async function healConfig(configPath: string) {
 }
 
 describe('heal_shared_git_config', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('strips a stray core.worktree pointing at a linked worktree', async () => {
     const configPath = await makeSharedConfig(
       '[core]\n\trepositoryformatversion = 0\n\tworktree = /repo/.claude/worktrees/reset-9651b0ad-recovery\n',

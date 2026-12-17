@@ -1,17 +1,11 @@
 import { symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import {
-  cleanupWorktreeDirs,
-  makeWorktreeDir,
-  runInitializeHelper,
-} from './test-helpers/initialize.mts'
+import { makeWorktreeDir, runInitializeHelper } from './test-helpers/initialize.mts'
 
 describe('initialize-secrets', () => {
-  afterEach(cleanupWorktreeDirs)
-
   describe('dev/initialize secret helpers', () => {
     it('sources initialize from a worktree path containing spaces and apostrophes', async () => {
       const cwd = await makeWorktreeDir("feature path's initializer")

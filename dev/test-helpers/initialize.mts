@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
+import { onTestFinished } from 'vitest'
 import { type RunProcessResult, runProcess } from './run-process.mts'
 
 const execFileAsync = promisify(execFile)
@@ -11,7 +12,6 @@ const initializePath = fileURLToPath(new URL('../initialize', import.meta.url))
 const worktreeResourceEnvPath = fileURLToPath(
   new URL('../lib/worktree-resource-env.sh', import.meta.url),
 )
-const testDirs: string[] = []
 
 export function initializeBashArgs(script: string, args: string[] = []): string[] {
   return sourceBashArgs(
@@ -140,11 +140,16 @@ export function worktreeEnvAssignments(worktreeDir: string): string {
   ].join('\n')
 }
 
+export async function makeInitializeTempDir(prefix: string) {
+  const dir = await mkdtemp(join(tmpdir(), prefix))
+  onTestFinished(() => rm(dir, { force: true, recursive: true }))
+  return dir
+}
+
 export async function makeWorktreeDir(...parts: string[]) {
-  const root = await mkdtemp(join(tmpdir(), 'voucha-dev-initialize-'))
+  const root = await makeInitializeTempDir('voucha-dev-initialize-')
   const dir = join(root, ...parts)
   await mkdir(dir, { recursive: true })
-  testDirs.push(root)
   return dir
 }
 
@@ -173,8 +178,4 @@ export async function runInitializeHelper({
   })
 
   return result.stdout.trim()
-}
-
-export async function cleanupWorktreeDirs() {
-  await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
 }

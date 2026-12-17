@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import {
   answerPsql,
@@ -8,7 +8,7 @@ import {
   staleRecentlyViewedTopics,
   stubPsql,
 } from '../test-helpers/initialize-db.mts'
-import { cleanupWorktreeDirs, makeWorktreeDir } from '../test-helpers/initialize.mts'
+import { makeWorktreeDir } from '../test-helpers/initialize.mts'
 
 // Records every psql argument, unlike recordPsqlTarget which keeps only the target and flag.
 const recordEveryPsqlCall = `printf 'psql:%s:%s:%s\\n' "\${PGHOST:-}" "\${PGPORT:-}" "$*" >> "$record"`
@@ -21,8 +21,6 @@ async function runResetTarget(worktreeDir: string, script: string) {
 }
 
 describe('initialize reset target safety', () => {
-  afterEach(cleanupWorktreeDirs)
-
   it('does not treat an explicit local PGHOST as making a remote DATABASE_URL reset safe', async () => {
     const output = await runResetTarget(
       'feature-db-reset-explicit-local-env',

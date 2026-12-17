@@ -1,20 +1,16 @@
-import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { runInitializeHelper, runInitializeHelperStatus } from '../test-helpers/initialize.mts'
+import {
+  makeInitializeTempDir,
+  runInitializeHelper,
+  runInitializeHelperStatus,
+} from '../test-helpers/initialize.mts'
 
 describe('initialize worktree resource registry', () => {
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('registers linked siblings across the clone but excludes protected main', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'voucha-resource-registry-'))
-    testDirs.push(root)
+    const root = await makeInitializeTempDir('voucha-resource-registry-')
     const home = join(root, 'home')
     const isolatedTmp = join(root, 'isolated-tmp')
     const main = join(root, 'repository')
@@ -42,8 +38,7 @@ describe('initialize worktree resource registry', () => {
   })
 
   it('keeps a registered full clone non-main after TMPDIR changes', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'voucha-resource-registry-clone-'))
-    testDirs.push(root)
+    const root = await makeInitializeTempDir('voucha-resource-registry-clone-')
     const home = join(root, 'home')
     const clone = join(root, 'clone')
     const laterTmpdir = join(root, 'later-tmp')
@@ -68,8 +63,7 @@ describe('initialize worktree resource registry', () => {
   })
 
   it('does not make a future protected main checkout disposable', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'voucha-resource-registry-reuse-'))
-    testDirs.push(root)
+    const root = await makeInitializeTempDir('voucha-resource-registry-reuse-')
     const home = join(root, 'home')
     const checkout = join(root, 'checkout')
     const isolatedTmp = join(root, 'isolated-tmp')
@@ -94,8 +88,7 @@ describe('initialize worktree resource registry', () => {
   })
 
   it('names the registry path when the registry cannot be written', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'voucha-resource-registry-eperm-'))
-    testDirs.push(root)
+    const root = await makeInitializeTempDir('voucha-resource-registry-eperm-')
     const home = join(root, 'home')
     const checkout = join(root, 'checkout')
     await mkdir(checkout, { recursive: true })
@@ -114,8 +107,7 @@ describe('initialize worktree resource registry', () => {
   })
 
   it('rejects a path where a worktree resource id is expected', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'voucha-resource-dir-shape-'))
-    testDirs.push(root)
+    const root = await makeInitializeTempDir('voucha-resource-dir-shape-')
 
     const result = await runInitializeHelperStatus({
       cwd: root,
@@ -135,8 +127,7 @@ describe('initialize worktree resource registry', () => {
   })
 
   it('names the foreign lock holder and says no marker was written', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'voucha-resource-lock-holder-'))
-    testDirs.push(root)
+    const root = await makeInitializeTempDir('voucha-resource-lock-holder-')
     const home = join(root, 'home')
     const lockRoot = join(home, '.voucha', 'worktree-resource-operations')
     await mkdir(lockRoot, { recursive: true })

@@ -1,17 +1,11 @@
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import {
-  cleanupWorktreeDirs,
-  makeWorktreeDir,
-  runInitializeHelper,
-} from '../test-helpers/initialize.mts'
+import { makeWorktreeDir, runInitializeHelper } from '../test-helpers/initialize.mts'
 
 describe('initialize local PostgreSQL service', () => {
-  afterEach(cleanupWorktreeDirs)
-
   it('reuses the authoritative DATABASE_URL for connection recovery', async () => {
     const cwd = await makeWorktreeDir('feature-db-connection-recovery')
     const output = await runInitializeHelper({

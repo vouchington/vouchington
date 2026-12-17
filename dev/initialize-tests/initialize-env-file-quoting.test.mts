@@ -1,12 +1,7 @@
 import { dirname } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import {
-  cleanupWorktreeDirs,
-  initializeBashArgs,
-  makeWorktreeDir,
-  runSourcedBash,
-} from '../test-helpers/initialize.mts'
+import { initializeBashArgs, makeWorktreeDir, runSourcedBash } from '../test-helpers/initialize.mts'
 import { runProcess } from '../test-helpers/run-process.mts'
 
 // The worktree .env is read two ways: `source .env` (bash/zsh) and `node --env-file=.env`
@@ -159,8 +154,6 @@ write_worktree_env >/dev/null
 }
 
 describe('worktree .env quoting round-trip', () => {
-  afterEach(cleanupWorktreeDirs)
-
   it.each([
     { mode: 'web', keys: [...SHARED_KEYS, ...WEB_KEYS] },
     { mode: 'backend', keys: [...SHARED_KEYS, ...BACKEND_KEYS] },

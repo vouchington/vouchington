@@ -1,21 +1,17 @@
 import { execFile } from 'node:child_process'
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { delimiter, join } from 'node:path'
 import { promisify } from 'node:util'
 import { HOST_STORAGE_MINIMUM_FREE_BYTES } from 'vouchington-tooling/host-storage'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { initializeBashArgs } from '../test-helpers/initialize.mts'
+import { makeInitializeTempDir, initializeBashArgs } from '../test-helpers/initialize.mts'
 import { runProcess } from '../test-helpers/run-process.mts'
 
 const execFileAsync = promisify(execFile)
 
-const testDirs: string[] = []
-
 async function makeFakePnpm(): Promise<{ bin: string; countFile: string; root: string }> {
-  const root = await mkdtemp(join(tmpdir(), 'voucha-dev-initialize-deps-'))
-  testDirs.push(root)
+  const root = await makeInitializeTempDir('voucha-dev-initialize-deps-')
   const bin = join(root, 'bin')
   const countFile = join(root, 'pnpm-count')
   await mkdir(bin)
@@ -43,8 +39,7 @@ fi
 }
 
 async function makeFailingNvm(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), 'voucha-dev-initialize-nvm-'))
-  testDirs.push(root)
+  const root = await makeInitializeTempDir('voucha-dev-initialize-nvm-')
   await writeFile(
     join(root, 'nvm.sh'),
     `nvm() {
@@ -94,10 +89,6 @@ async function runInstallDependencies(fake: {
 }
 
 describe('initialize dependency install', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('runs native addon readiness after dependency installation and before mise or success state', async () => {
     const source = await readFile(new URL('../initialize', import.meta.url), 'utf8')
     const install = source.indexOf(

@@ -1,18 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { runInitializeHelperStatus } from '../../test-helpers/initialize.mts'
+import { makeWorktreeDir, runInitializeHelperStatus } from '../../test-helpers/initialize.mts'
 
-import {
-  makeWorktreeDir,
-  runHelper,
-  removeWorktreeDirs,
-} from '../../test-helpers/initialize-worktree-dir.mts'
+import { runHelper } from '../../test-helpers/initialize-worktree-dir.mts'
 
 describe('initialize secrets and S3 helpers', () => {
-  afterEach(async () => {
-    await removeWorktreeDirs()
-  })
-
   it('allows blank or incomplete S3 credential pairs with opt-in setup guidance', async () => {
     const cwd = await makeWorktreeDir('feature-s3-credentials-incomplete')
 

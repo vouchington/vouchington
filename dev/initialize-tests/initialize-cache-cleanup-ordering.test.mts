@@ -1,10 +1,11 @@
 import { execFile } from 'node:child_process'
-import { chmod, cp, mkdir, mkdtemp, rm, stat, symlink, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { chmod, cp, mkdir, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
+
+import { makeInitializeTempDir } from '../test-helpers/initialize.mts'
 
 import { runProcess } from '../test-helpers/run-process.mts'
 
@@ -12,11 +13,8 @@ const execFileAsync = promisify(execFile)
 const initializePath = fileURLToPath(new URL('../initialize', import.meta.url))
 const devRoot = dirname(initializePath)
 
-const testDirs: string[] = []
-
 async function makeInitializeFixtureRepo() {
-  const root = await mkdtemp(join(tmpdir(), 'voucha-dev-initialize-main-'))
-  testDirs.push(root)
+  const root = await makeInitializeTempDir('voucha-dev-initialize-main-')
 
   await mkdir(join(root, 'dev'), { recursive: true })
   await cp(initializePath, join(root, 'dev', 'initialize'))
@@ -28,8 +26,7 @@ async function makeInitializeFixtureRepo() {
 }
 
 async function makePathBin(commands: string[]) {
-  const bin = await mkdtemp(join(tmpdir(), 'voucha-dev-initialize-bin-'))
-  testDirs.push(bin)
+  const bin = await makeInitializeTempDir('voucha-dev-initialize-bin-')
 
   for (const command of commands) {
     if (command === 'df') {
@@ -67,8 +64,7 @@ async function writeCacheSentinels(root: string) {
 }
 
 async function makeIsolatedTmp() {
-  const dir = await mkdtemp(join(tmpdir(), 'voucha-dev-initialize-isolated-tmp-'))
-  testDirs.push(dir)
+  const dir = await makeInitializeTempDir('voucha-dev-initialize-isolated-tmp-')
   return dir
 }
 
@@ -123,10 +119,6 @@ async function expectCacheSentinelsToExist(
 }
 
 describe('initialize main web cache cleanup ordering', () => {
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('preserves Wrangler and Next.js caches until Docker checks pass', async () => {
     const scenarios = [
       { expected: 'Docker is not installed' },

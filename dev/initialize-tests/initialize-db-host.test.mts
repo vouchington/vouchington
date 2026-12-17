@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import {
   answerPsql,
@@ -8,11 +8,7 @@ import {
   staleRecentlyViewedTopics,
   stubPsql,
 } from '../test-helpers/initialize-db.mts'
-import {
-  cleanupWorktreeDirs,
-  makeWorktreeDir,
-  worktreeEnvAssignments,
-} from '../test-helpers/initialize.mts'
+import { makeWorktreeDir, worktreeEnvAssignments } from '../test-helpers/initialize.mts'
 
 // dev/initialize's backend phase lets DATABASE_URL name the database before creating it.
 const deriveDbNameFromUrl = `url_db_name=$(db_name_from_url)
@@ -39,8 +35,6 @@ async function runWithDbStubs(
 }
 
 describe('initialize database host handling', () => {
-  afterEach(cleanupWorktreeDirs)
-
   it('uses the DATABASE_URL host and port when creating a missing database', async () => {
     const output = await runWithDbStubs(
       'feature-db-create-host-port',
