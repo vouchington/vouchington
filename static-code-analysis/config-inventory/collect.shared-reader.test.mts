@@ -1,6 +1,6 @@
 import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { onTestFinished, describe, expect, it, vi } from 'vitest'
 
 import { collectConfigInventory } from './collect.mts'
 import { checkWorkflowEnvReferences } from './workflow-env-policy.mts'
@@ -8,19 +8,13 @@ import { checkImagePublisherTestRole } from './image-publisher-test-role-policy.
 import { makeRepoFixture } from '../test-helpers/config-inventory/repo-fixture.mts'
 
 describe('collectConfigInventory shared reader', () => {
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('uses the shared reader to discover environment variables', async () => {
     const files = {
       'backend/config/example.mts': 'process.env.SHARED_READER_ENV\n',
       'package.json': '{"scripts":{}}',
     }
     const fixture = await makeRepoFixture(files)
-    testDirs.push(fixture.dir)
+    onTestFinished(() => rm(fixture.dir, { recursive: true, force: true }))
     fixture.ctx.readTrackedFile = vi.fn<(file: string) => string | null>(
       file => files[file as keyof typeof files] ?? null,
     )
@@ -78,7 +72,7 @@ describe('collectConfigInventory shared reader', () => {
       [actionPath]: '#!/usr/bin/env bash\necho "${ACTION_SHELL_ENV}"',
       '.github/actions/fixture/ignored.test.sh': 'echo "$SKIPPED_ACTION_ENV"',
     })
-    testDirs.push(fixture.dir)
+    onTestFinished(() => rm(fixture.dir, { recursive: true, force: true }))
     await writeFile(
       join(fixture.dir, '.github/workflows/untracked.sh'),
       'echo "$UNTRACKED_WORKFLOW_ENV"',
@@ -144,7 +138,7 @@ describe('collectConfigInventory shared reader', () => {
       [buildPath]: 'echo "$SHARED_BUILD_CACHE_MODE"',
       'ci/ignored.test.sh': 'echo "$SKIPPED_CI_ENV"',
     })
-    testDirs.push(fixture.dir)
+    onTestFinished(() => rm(fixture.dir, { recursive: true, force: true }))
     await writeFile(join(fixture.dir, 'ci/untracked.sh'), 'echo "$UNTRACKED_CI_ENV"')
 
     const inventory = await collectConfigInventory(fixture.ctx)
@@ -169,7 +163,7 @@ describe('collectConfigInventory shared reader', () => {
       'package.json': 'minimumReleaseAge: 2880\n',
       'pnpm-workspace.yaml': 'minimumReleaseAge: 1440\n',
     })
-    testDirs.push(fixture.dir)
+    onTestFinished(() => rm(fixture.dir, { recursive: true, force: true }))
 
     const inventory = await collectConfigInventory(fixture.ctx)
 
@@ -186,7 +180,7 @@ describe('collectConfigInventory shared reader', () => {
     const fixture = await makeRepoFixture({
       'backend/config/unreadable.mts': 'process.env.HIDDEN_SOURCE_ENV',
     })
-    testDirs.push(fixture.dir)
+    onTestFinished(() => rm(fixture.dir, { recursive: true, force: true }))
     fixture.ctx.readTrackedFile = () => null
     const inventory = await collectConfigInventory(fixture.ctx)
     expect(inventory.envVars.filter(row => row.contractKey === null)).toEqual([])
@@ -211,7 +205,7 @@ process.env.NEXT_PUBLIC_FIXTURE`,
       '.github/actions/fixture/action.yml':
         'runs:\n  using: composite\n  steps:\n    - env:\n        ACTION_ONLY_ENV: fixture\n',
     })
-    testDirs.push(fixture.dir)
+    onTestFinished(() => rm(fixture.dir, { recursive: true, force: true }))
     const inventory = await collectConfigInventory(fixture.ctx)
     expect(inventory.dynamicConfigs.map(row => row.namespace)).toEqual([
       'fixture-constant',
@@ -246,7 +240,7 @@ process.env.NEXT_PUBLIC_FIXTURE`,
         'on:\n  workflow_call:\n    secrets:\n      AWS_TEST_ROLE_ARN:\n        required: true\n',
     }
     const fixture = await makeRepoFixture(files)
-    testDirs.push(fixture.dir)
+    onTestFinished(() => rm(fixture.dir, { recursive: true, force: true }))
     const inventory = await collectConfigInventory(fixture.ctx)
     expect(checkImagePublisherTestRole(inventory)).toEqual([])
     expect(checkWorkflowEnvReferences(fixture.ctx, inventory)).toEqual([])
@@ -255,7 +249,7 @@ process.env.NEXT_PUBLIC_FIXTURE`,
     )) {
       const finite = Object.fromEntries(Object.entries(files).filter(([path]) => path !== missing))
       const negative = await makeRepoFixture(finite)
-      testDirs.push(negative.dir)
+      onTestFinished(() => rm(negative.dir, { recursive: true, force: true }))
       const result = await collectConfigInventory(negative.ctx)
       expect(checkImagePublisherTestRole(result)).toEqual([
         missing.endsWith('.md')

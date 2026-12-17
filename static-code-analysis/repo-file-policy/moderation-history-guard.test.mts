@@ -1,20 +1,14 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 import { checkModerationHistoryGuard } from './moderation-history-guard.mts'
 
 describe('moderation-history-guard', () => {
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   async function makeRepo() {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-moderation-history-guard-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { recursive: true, force: true }))
     return dir
   }
 

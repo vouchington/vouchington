@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 import { checkConfigInventoryPolicy } from './index.mts'
 import type { SharedContext } from 'vouchington-tooling/shared-context'
@@ -9,12 +9,6 @@ import type { SharedContext } from 'vouchington-tooling/shared-context'
 const ENVIRONMENT_VARIABLES_INDEX = 'docs/overview/infrastructure/environment-variables.md'
 
 describe('typed env contract docs drift', () => {
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('requires typed local env vars to appear in the local env-var docs', async () => {
     const ctx = await makeRepoFixture({
       [ENVIRONMENT_VARIABLES_INDEX]: './dev/config-inventory\n',
@@ -33,7 +27,7 @@ describe('typed env contract docs drift', () => {
 
   async function makeRepoFixture(files: Record<string, string>): Promise<SharedContext> {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-config-doc-drift-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { recursive: true, force: true }))
     const trackedFiles = Object.keys(files)
     for (const [file, content] of Object.entries(files)) {
       await mkdir(join(dir, file, '..'), { recursive: true })

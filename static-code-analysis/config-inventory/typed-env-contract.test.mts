@@ -1,18 +1,12 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 import { collectConfigInventory } from './index.mts'
 import type { SharedContext } from 'vouchington-tooling/shared-context'
 
 describe('typed env contract integration', () => {
-  const testDirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(testDirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   it('loads typed contract metadata and constant indirection from ts-shared/env-contract', async () => {
     const ctx = await makeRepoFixture({
       'backend/services/typed-contract/consumer.mts':
@@ -41,7 +35,7 @@ describe('typed env contract integration', () => {
 
   async function makeRepoFixture(files: Record<string, string>): Promise<SharedContext> {
     const dir = await mkdtemp(join(tmpdir(), 'voucha-config-typed-contract-'))
-    testDirs.push(dir)
+    onTestFinished(() => rm(dir, { recursive: true, force: true }))
     const trackedFiles = Object.keys(files)
     for (const [file, content] of Object.entries(files)) {
       await mkdir(join(dir, file, '..'), { recursive: true })

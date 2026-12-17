@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { DependencyResult } from 'no-mistakes'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 import { dependencyPaths, dependencyResult, scanDependencyResult } from './route-usage.mts'
 
 function result(files: DependencyResult['files']): DependencyResult {
@@ -54,15 +54,9 @@ describe('dependencyPaths', () => {
 })
 
 describe('scanDependencyResult aliases', () => {
-  const dirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(dirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   async function withFiles(files: Record<string, string>): Promise<string> {
     const root = await mkdtemp(join(tmpdir(), 'route-usage-'))
-    dirs.push(root)
+    onTestFinished(() => rm(root, { recursive: true, force: true }))
     for (const [file, content] of Object.entries(files)) {
       await mkdir(join(root, file, '..'), { recursive: true })
       await writeFile(join(root, file), content)
@@ -127,15 +121,9 @@ describe('scanDependencyResult aliases', () => {
 })
 
 describe('scanDependencyResult', () => {
-  const dirs: string[] = []
-
-  afterEach(async () => {
-    await Promise.all(dirs.splice(0).map(dir => rm(dir, { force: true, recursive: true })))
-  })
-
   async function withFiles(files: Record<string, string>): Promise<string> {
     const root = await mkdtemp(join(tmpdir(), 'route-scan-'))
-    dirs.push(root)
+    onTestFinished(() => rm(root, { recursive: true, force: true }))
     for (const [file, content] of Object.entries(files)) {
       await mkdir(join(root, file, '..'), { recursive: true })
       await writeFile(join(root, file), content)

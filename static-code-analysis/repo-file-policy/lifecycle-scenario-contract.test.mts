@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { onTestFinished, describe, expect, it } from 'vitest'
 
 import {
   LIFECYCLE_ADAPTERS,
@@ -10,15 +10,10 @@ import {
 } from './lifecycle-scenario-contract.mts'
 
 describe('lifecycle scenario contract', () => {
-  const roots: string[] = []
   const schemaContent = readFileSync(
     new URL('../../api-fixtures/v1/lifecycle-scenarios.schema.json', import.meta.url),
     'utf8',
   )
-
-  afterEach(() => {
-    for (const root of roots.splice(0)) rmSync(root, { force: true, recursive: true })
-  })
 
   function fixture(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {
@@ -65,7 +60,7 @@ describe('lifecycle scenario contract', () => {
     mutateEvidence?: (root: string) => void,
   ): string[] {
     const root = mkdtempSync(join(tmpdir(), 'voucha-lifecycle-contract-'))
-    roots.push(root)
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }))
     const schemaPath = join(root, 'api-fixtures/v1/lifecycle-scenarios.schema.json')
     mkdirSync(dirname(schemaPath), { recursive: true })
     writeFileSync(schemaPath, schema)
