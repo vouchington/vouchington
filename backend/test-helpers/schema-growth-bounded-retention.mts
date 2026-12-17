@@ -112,6 +112,10 @@ export const RETENTION_BOUNDED_TABLES = new Map<string, string>([
     'copyright_trusted_flagger_changes',
     'A persisted raw UUIDv7 cursor removes superseded status transitions past the configured retention window (default 1095 days, floor 366 days); each designation retains its latest transition and chains of legally held accounts.',
   ],
+  [
+    'dynamic_configuration_revisions',
+    'One row per administrator edit to a namespace in the code-defined dynamic config registry. History cleanup deletes revisions older than 12 calendar months once each key has config_history_retained_revisions_per_key newer revisions (default 50, at most 500); reads take one key through the (configuration_key, id DESC) index.',
+  ],
   ['user_sessions', 'Bounded cleanup deletes expired sessions after the audit retention window.'],
   [
     'user_agent_string_cleanup_candidates',
