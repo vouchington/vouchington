@@ -106,8 +106,7 @@ export function HackerNewsConfigProvider({
   const active = hasSubscribers && visible
   useEffect(() => {
     if (!active) return undefined
-    const controller = new AbortController()
-    let inFlight = false
+    let inFlight: AbortController | undefined
     let cancelled = false
     const serverConfig: HackerNewsConfig = {
       references_visible: initialReferencesVisible,
@@ -116,10 +115,13 @@ export function HackerNewsConfigProvider({
     const seen = { config: observedConfig.current }
     async function refresh() {
       if (inFlight || cancelled) return
-      inFlight = true
+      const controller = new AbortController()
+      inFlight = controller
+      const deadline = setTimeout(() => controller.abort(), 10_000)
       try {
         const next = await getHackerNewsConfigClient(controller.signal)
         if (cancelled) return
+        if (controller.signal.aborted) return
         const changed =
           next.references_visible !== seen.config.references_visible ||
           next.post_time_range_cap !== seen.config.post_time_range_cap
@@ -143,7 +145,8 @@ export function HackerNewsConfigProvider({
       } catch {
         // Keep the last known setting until the next successful read.
       } finally {
-        inFlight = false
+        clearTimeout(deadline)
+        inFlight = undefined
       }
     }
     void refresh()
@@ -152,7 +155,7 @@ export function HackerNewsConfigProvider({
     }, 30_000)
     return () => {
       cancelled = true
-      controller.abort()
+      inFlight?.abort()
       clearInterval(timer)
     }
   }, [active, router, initialReferencesVisible, initialPostTimeRangeCap])

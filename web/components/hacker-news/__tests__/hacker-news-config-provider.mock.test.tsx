@@ -35,9 +35,10 @@ describe('Hacker News runtime visibility', () => {
           <HackerNewsFilterToggle />
         </HackerNewsConfigProvider>,
       )
-      await act(() => vi.advanceTimersByTimeAsync(30_000))
+      await act(() => vi.advanceTimersByTimeAsync(0))
       expect(fetchMock).toHaveBeenCalledOnce()
       const firstSignal = fetchMock.mock.calls[0]?.[1]?.signal
+      expect(firstSignal?.aborted).toBe(false)
       visibility.mockReturnValue('hidden')
       fireEvent(document, new Event('visibilitychange'))
       expect(firstSignal?.aborted).toBe(true)
