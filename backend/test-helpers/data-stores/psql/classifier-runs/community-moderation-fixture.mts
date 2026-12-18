@@ -11,6 +11,7 @@ import {
   createCommunityModerationRunAdapter,
   SLOT_LIMITS_BY_PLAN,
 } from '../../../../services/community-agent-prompts/index.mts'
+import { turnOffCommunityClassifierGating } from './community-moderation-gating-off.mts'
 import { createPostModerationContent } from '../../../../services/posts/content.mts'
 import { getPostByAny } from '../../../../services/posts/get.mts'
 import type { Post } from '../../../../services/posts/types.mts'
@@ -63,6 +64,7 @@ export async function createCommunityModerationFixture(
     markdown?: string
   } = {},
 ) {
+  await turnOffCommunityClassifierGating()
   const ruleTexts = options.ruleTexts ?? ['No spam', 'No harassment']
   const creator = await createProMember()
   const author = await createTestUser()
