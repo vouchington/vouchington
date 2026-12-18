@@ -5,7 +5,7 @@ import {
   mockOnError,
   mockUpdate,
   mockWithdraw,
-  tableAuth,
+  setTableUser,
 } from '@/test-helpers/components/topic-recommendations/topic-recommendations-table.mock-support'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -33,7 +33,7 @@ vi.mock(
 describe('TopicRecommendationsTable', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    tableAuth.currentUser = { account_type: null, id: 'user-1', roles: [] } as User
+    setTableUser({ account_type: null, id: 'user-1', roles: [] } as User)
   })
 
   function renderTable({
@@ -45,7 +45,7 @@ describe('TopicRecommendationsTable', () => {
     isAdmin?: boolean
     tableData?: PostsResponseBody
   } = {}) {
-    tableAuth.currentUser = { account_type: null, id: currentUserId, roles: [] } as User
+    setTableUser({ account_type: null, id: currentUserId, roles: [] } as User)
     return render(
       <TopicRecommendationsTable
         data={tableData}

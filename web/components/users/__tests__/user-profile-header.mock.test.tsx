@@ -1,6 +1,6 @@
 import {
   baseUser,
-  mockProfileAuth,
+  setProfileUser,
   resetUserProfileHeaderDoubles,
 } from '@/test-helpers/components/users/user-profile-header.mock-support'
 
@@ -146,7 +146,7 @@ describe('UserProfileHeader', () => {
   })
 
   it('viewing own profile (currentUserId === user.id): no FollowButton, no subscribe bookmark button', () => {
-    mockProfileAuth.currentUser = { id: 'user-abc' } as User
+    setProfileUser({ id: 'user-abc' } as User)
     render(<UserProfileHeader user={baseUser} />)
     // canFollow = 'user-abc' !== 'user-abc' = false → slot skipped entirely
     // canManageBookmarks = false → slot skipped entirely
@@ -155,7 +155,7 @@ describe('UserProfileHeader', () => {
   })
 
   it('signed-in viewing another profile: FollowButton renders; subscribe button is not in hero (moved to aside)', async () => {
-    mockProfileAuth.currentUser = { id: 'user-xyz' } as User
+    setProfileUser({ id: 'user-xyz' } as User)
     render(<UserProfileHeader user={baseUser} />)
     // canFollow = 'user-xyz' !== 'user-abc' = true → FollowButton slot renders
     // Subscribe to Posts was moved to UserActionsAside — not rendered in this component

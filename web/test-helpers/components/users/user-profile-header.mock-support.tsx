@@ -11,7 +11,11 @@ import { vi } from 'vitest'
 configure({ testIdAttribute: 'data-pw' })
 
 const mockNav = createNavMock()
-const mockProfileAuth: { currentUser: User | null } = { currentUser: null }
+let currentUser: User | null = null
+
+function setProfileUser(user: User | null) {
+  currentUser = user
+}
 
 vi.mock(
   import('next/navigation'),
@@ -57,8 +61,8 @@ vi.mock(
   () =>
     ({
       useAuth: () => ({
-        currentUser: mockProfileAuth.currentUser,
-        isAuthenticated: mockProfileAuth.currentUser !== null,
+        currentUser,
+        isAuthenticated: currentUser !== null,
         logout: vi.fn<() => Promise<void>>(),
         setUser: vi.fn<(user: User | null) => void>(),
       }),
@@ -130,7 +134,7 @@ const baseUser: User = {
 
 function resetUserProfileHeaderDoubles() {
   mockNav.reset()
-  mockProfileAuth.currentUser = null
+  setProfileUser(null)
 }
 
-export { baseUser, mockProfileAuth, resetUserProfileHeaderDoubles }
+export { baseUser, setProfileUser, resetUserProfileHeaderDoubles }

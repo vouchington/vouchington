@@ -5,7 +5,11 @@ import type { User } from '@/types/user'
 import { vi } from 'vitest'
 import { createNavMock, navMockModule } from 'vouchington-tooling/next-navigation-mock'
 
-export const tableAuth: { currentUser: User | null } = { currentUser: null }
+let currentUser: User | null = null
+
+export function setTableUser(user: User | null) {
+  currentUser = user
+}
 
 export const mockNav = createNavMock()
 
@@ -38,15 +42,15 @@ vi.mock(
   () =>
     ({
       useAuth: () => ({
-        currentUser: tableAuth.currentUser,
-        isAuthenticated: tableAuth.currentUser !== null,
+        currentUser,
+        isAuthenticated: currentUser !== null,
         logout: vi.fn<() => Promise<void>>(),
         setUser: vi.fn<(user: User | null) => void>(),
       }),
       useOptionalAuth: () =>
-        tableAuth.currentUser
+        currentUser
           ? {
-              currentUser: tableAuth.currentUser,
+              currentUser,
               isAuthenticated: true,
               logout: vi.fn<() => Promise<void>>(),
               setUser: vi.fn<(user: User | null) => void>(),

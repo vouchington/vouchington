@@ -55,6 +55,18 @@
   "overrides": [
     {
       "files": [
+        "components/shared/__tests__/follower-share-actions.part-*.test.tsx",
+        "components/topic-recommendations/__tests__/topic-recommendations-table*.test.tsx",
+        "components/users/__tests__/user-profile-header.mock.test.tsx",
+        "lib/__tests__/email-verification-recovery.mock.test.tsx",
+        "test-helpers/components/shared/follower-share-actions.mock-support.tsx",
+        "test-helpers/components/topic-recommendations/topic-recommendations-table.mock-support.tsx",
+        "test-helpers/components/users/user-profile-header.mock-support.tsx"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": [
         "components/posts/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "lib/api/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
       ],
