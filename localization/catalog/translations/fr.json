@@ -1523,6 +1523,7 @@
 {"id":"copy.extracted.components.asideDrawer.togglePageSidebar_d151700b","value":"Basculer la barre latérale de la page"},
 {"id":"copy.extracted.components.asideDrawer.toggleSidebarShortcuthint_f1704b4a","value":"Basculer la barre latérale ({shortcutHint})"},
 {"id":"copy.extracted.components.commandSearch.noResultsFound_7ecdbfee","value":"Aucun résultat trouvé."},
+{"id":"copy.extracted.components.commandSearch.searchFailedPleaseTryAgain_46a6a88b","value":"La recherche a échoué. Veuillez réessayer."},
 {"id":"copy.extracted.components.commandSearch.search_7f553822","value":"Rechercher..."},
 {"id":"copy.extracted.components.commandSearch.searching_78c9d9f6","value":"Recherche en cours..."},
 {"id":"copy.extracted.components.commandSearch.typeToSearch_6552c370","value":"Tapez pour rechercher..."},

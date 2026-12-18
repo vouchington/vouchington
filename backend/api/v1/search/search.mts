@@ -11,7 +11,7 @@ import { apiQuery } from '../../api-query-contract.mts'
 import { defineQueryContract, queryInteger, queryString } from '@vouchington/pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { searchOmnisearch } from '@services/search'
-import { resolveHashtagTopicSearch } from '@services/search-params'
+import { resolveHashtagTopicSearch, validateTopicSearchTerms } from '@services/search-params'
 import { detectSearchSort, hasTextSearch } from '@modules/search-utils'
 import { decodePostSearchCursor } from '@services/posts/search/get-ids-page-info'
 
@@ -37,6 +37,7 @@ app.route('/api/v1/search').get(async ctx => {
   if (ctx.query.limit !== undefined) query.limit = limit
   validateRequestContract(ctx, 'GET:/api/v1/search', { query })
 
+  validateTopicSearchTerms(ctx.query, [], true)
   const hashtagResult = await resolveHashtagTopicSearch(rawQ)
   const textSearchQuery = hashtagResult.textSearchQuery
   const hashtagTopicIds = hashtagResult.topicIds

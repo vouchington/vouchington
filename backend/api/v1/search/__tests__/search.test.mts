@@ -244,6 +244,14 @@ describe('GET /api/v1/search', () => {
     })
   })
 
+  it('rejects more hashtags than the topic search term limit before resolving them', async () => {
+    const request = createRequest()
+    const tags = Array.from({ length: 6 }, (_, index) => `%23omnisearch-cap-${index}`).join('%20')
+
+    const response = await request.get(`/api/v1/search?q=${tags}`).expect(400)
+    expect(response.body.message).toContain('Too many hashtag topic identifiers (max 5)')
+  })
+
   it('keeps post-authored title language metadata separate from its display fallback', async () => {
     const title = `omnisearch-language-${createRandomString(10)}`
     const post = await createTestPost({ user, title })

@@ -39,5 +39,5 @@ The URL search endpoint (`GET /api/v1/urls?query=`) requires a minimum query len
 Post-search hashtag terms are ANDed together. Linked hashtags become topic terms, so aliases
 rolling up to a selected topic do not impose a second exact-hashtag restriction. Standalone
 hashtags retain their exact membership filter. Input validation rejects excess hashtag terms
-before resolving them; REST, the website and MCP share this resolution and rejection behavior.
+before resolving them; REST (including the top-bar `GET /api/v1/search`), the website and MCP share this resolution and rejection behavior.
 Topic search applies those terms on the sort-key walk and stops at the page limit.
