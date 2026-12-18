@@ -55,6 +55,23 @@ describe('InboxButton with a capped unread count', () => {
     expect(api.getMyUnreadNotificationsSummaryClient).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the badge and mark-all after deleting a full page listed past a lower cap', async () => {
+    const ids = Array.from({ length: 10 }, (_, index) => `notif-page-${index}`)
+    api.getMyUnreadNotificationsSummaryClient.mockResolvedValue(
+      referralClickInboxSummary(ids, { unread_count: 2, unread_count_capped: true }),
+    )
+    render(<InboxButton />)
+    const deleteButtons = () => screen.queryAllByRole('button', { name: 'Delete notification' })
+    await waitFor(() => expect(deleteButtons()).toHaveLength(ids.length))
+    for (let remaining = ids.length; remaining > 0; remaining -= 1) {
+      fireEvent.click(deleteButtons()[0]!)
+      await waitFor(() => expect(deleteButtons()).toHaveLength(remaining - 1))
+    }
+    expect(screen.getByRole('button', { name: 'Open inbox, 1+ unread' })).toBeInTheDocument()
+    expect(screen.getByText('Mark all as read').closest('button')).toBeEnabled()
+    expect(api.getMyUnreadNotificationsSummaryClient).toHaveBeenCalledTimes(1)
+  })
+
   it('refetches the count after marking a notification read', async () => {
     render(<InboxButton />)
     fireEvent.click(await screen.findByText('Someone clicked your referral link'))
