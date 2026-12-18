@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEmailVerificationRecovery } from '../email-verification-recovery-context'
 import { EmailVerificationRecoveryProvider } from '../email-verification-recovery'
 
-const { authState, dialogImportReadMock, toastSuccessMock } = vi.hoisted(() => ({
-  authState: { currentUser: null as { id: string } | null },
+const { mockOptionalAuth, dialogImportReadMock, toastSuccessMock } = vi.hoisted(() => ({
+  mockOptionalAuth: vi.fn<() => { currentUser: { id: string } | null }>(),
   dialogImportReadMock: vi.fn<VitestLooseMock>(),
   toastSuccessMock: vi.fn<VitestLooseMock>(),
 }))
@@ -13,7 +13,7 @@ vi.mock(
   import('@/lib/auth/context'),
   () =>
     ({
-      useOptionalAuth: () => ({ currentUser: authState.currentUser }),
+      useOptionalAuth: mockOptionalAuth,
     }) as unknown as typeof import('@/lib/auth/context'),
 )
 vi.mock(
@@ -55,13 +55,13 @@ function RecoveryConsumer({ onVerified }: { onVerified?: () => void }) {
 describe('EmailVerificationRecoveryProvider', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    authState.currentUser = { id: 'u1' }
+    mockOptionalAuth.mockReturnValue({ currentUser: { id: 'u1' } })
   })
 
   it('does not import the dialog chunk for a signed-out visitor', async () => {
-    authState.currentUser = null
-    const idleCallbacks: Array<() => void> = []
-    vi.stubGlobal('requestIdleCallback', (callback: () => void) => idleCallbacks.push(callback))
+    mockOptionalAuth.mockReturnValue({ currentUser: null })
+    const requestIdle = vi.fn<(callback: () => void) => number>(() => 1)
+    vi.stubGlobal('requestIdleCallback', requestIdle)
     vi.stubGlobal('cancelIdleCallback', vi.fn<VitestLooseMock>())
     try {
       render(
@@ -69,10 +69,7 @@ describe('EmailVerificationRecoveryProvider', () => {
           <RecoveryConsumer />
         </EmailVerificationRecoveryProvider>,
       )
-      await act(async () => {
-        for (const callback of idleCallbacks) callback()
-      })
-      expect(idleCallbacks).toHaveLength(0)
+      expect(requestIdle).not.toHaveBeenCalled()
       expect(dialogImportReadMock).not.toHaveBeenCalled()
     } finally {
       vi.unstubAllGlobals()
@@ -80,8 +77,8 @@ describe('EmailVerificationRecoveryProvider', () => {
   })
 
   it('preloads the dialog chunk for a signed-in viewer when idle, without mounting it', async () => {
-    const idleCallbacks: Array<() => void> = []
-    vi.stubGlobal('requestIdleCallback', (callback: () => void) => idleCallbacks.push(callback))
+    const requestIdle = vi.fn<(callback: () => void) => number>(() => 1)
+    vi.stubGlobal('requestIdleCallback', requestIdle)
     vi.stubGlobal('cancelIdleCallback', vi.fn<VitestLooseMock>())
     try {
       render(
@@ -92,7 +89,7 @@ describe('EmailVerificationRecoveryProvider', () => {
       expect(dialogImportReadMock).not.toHaveBeenCalled()
 
       await act(async () => {
-        for (const callback of idleCallbacks) callback()
+        for (const [callback] of requestIdle.mock.calls) callback()
       })
 
       expect(dialogImportReadMock).toHaveBeenCalled()

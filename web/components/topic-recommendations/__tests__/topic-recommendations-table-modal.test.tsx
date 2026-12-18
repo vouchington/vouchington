@@ -5,7 +5,7 @@ import {
   mockOnError,
   mockOnSuccess,
   mockReject,
-  tableAuth,
+  setTableUser,
 } from '@/test-helpers/components/topic-recommendations/topic-recommendations-table.mock-support'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -19,7 +19,7 @@ const mockRouterRefresh = mockNav.refresh
 describe('TopicRecommendationsTable — modal actions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    tableAuth.currentUser = { account_type: null, id: 'user-1', roles: [] } as User
+    setTableUser({ account_type: null, id: 'user-1', roles: [] } as User)
   })
 
   function renderTable({
@@ -31,7 +31,7 @@ describe('TopicRecommendationsTable — modal actions', () => {
     isAdmin?: boolean
     tableData?: PostsResponseBody
   } = {}) {
-    tableAuth.currentUser = { account_type: null, id: currentUserId, roles: [] } as User
+    setTableUser({ account_type: null, id: currentUserId, roles: [] } as User)
     return render(
       <TopicRecommendationsTable
         data={tableData}

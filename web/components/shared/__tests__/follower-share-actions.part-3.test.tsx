@@ -1,7 +1,4 @@
-import {
-  mockAuth,
-  toast,
-} from '@/test-helpers/components/shared/follower-share-actions.mock-support'
+import { toast } from '@/test-helpers/components/shared/follower-share-actions.mock-support'
 
 import { FollowerShareActions } from '../follower-share-actions'
 
@@ -15,7 +12,6 @@ import { sendRssFeedItemToFollowers } from '@/lib/api/client/rss-feeds'
 import { fetchFollowerUsers } from '@/lib/api/client/users'
 
 import type { FollowerDistributionAcceptedResponseBody } from '@/types/api-responses'
-import type { User } from '@/types/user'
 
 import { act, fireEvent, render, screen } from '@testing-library/react'
 
@@ -24,7 +20,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 describe('FollowerShareActions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockAuth.currentUser = { id: 'user-1' } as User
     vi.mocked(fetchFollowerUsers).mockResolvedValue({
       results: [
         { account_type: null, id: 'user-2', username: 'alpha' },

@@ -3,10 +3,8 @@ import { vi } from 'vitest'
 import { Button } from '@/components/ui/button'
 import type { User } from '@/types/user'
 
-const { mockAuth, toast } = vi.hoisted(() => ({
-  mockAuth: {
-    currentUser: { id: 'user-1' } as User | null,
-  },
+const { currentUser, toast } = vi.hoisted(() => ({
+  currentUser: { id: 'user-1' } as User,
   toast: {
     success: vi.fn<VitestLooseMock>(),
     error: vi.fn<VitestLooseMock>(),
@@ -20,8 +18,8 @@ vi.mock(
   () =>
     ({
       useAuth: () => ({
-        currentUser: mockAuth.currentUser,
-        isAuthenticated: mockAuth.currentUser !== null,
+        currentUser,
+        isAuthenticated: true,
         logout: vi.fn<() => Promise<void>>(),
         setUser: vi.fn<(user: User | null) => void>(),
       }),
@@ -124,4 +122,4 @@ vi.mock(
     }) as unknown as typeof import('@/components/shared/entity-autocomplete'),
 )
 
-export { mockAuth, toast }
+export { toast }
