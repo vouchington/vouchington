@@ -110,7 +110,6 @@
 {"file":"backend/services/copyright-notices/eu-reporting.mts","key":"1abc6642f32c0af20281ad17ee167659#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/elections-votes/shared/vote-queries.mts","key":"1abe921675ae2c050c4302bb6fbf9ae3#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-reports/judgement-backfill-page.mts","key":"1ac749d6d2259c362dcd7dfb563b479e#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/data-retention/cleanup-retained-identities.mts","key":"1ad494aac502e1357d0d5a943886b13b#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"1ae5624b8c00472735200fc62fd6784d#1","file":"backend/services/data-retention/cleanup-auth-session-candidates.mts","category":"skip-locked"}
 {"key":"1b023048798abf00c45228edeca3b87f#1","file":"backend/services/data-retention/cleanup-agent-moderation-page.mts","category":"for-update"}
 {"key":"1c48a68a447f99af4983f7fa6c6a3aec#1","file":"backend/services/posts/review-successions/candidates.mts","category":"for-no-key-update"}
@@ -299,7 +298,6 @@
 {"file":"backend/services/moderation-reports/post-moderation-context.mts","key":"456095fc977a18cd71261afb8478dd72#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/posts/hashtag-votes.mts","key":"45a69786cdacbd41907a5db8535e951d#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/restrictions.mts","key":"461d1046406d52bb5ec6fbbf3ec95e8c#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/data-retention/cleanup-retained-identities.mts","key":"463bd8336002e1d5aa4ab74b4ffbd1b6#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/images/placements.mts","key":"468cda23eaad8a8afe7a5372eea090bc#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-reports/community-get-helpers.mts","key":"46a0908aeddee282d61e9174f75f3ae9#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/embeddings-batch/orchestrator/persist-batch.mts","key":"47f58c291d13b103f8df55d27432b040#1","reason":"executor SQL could not be resolved","count":1}
@@ -354,7 +352,6 @@
 {"file":"backend/services/users/update-username-publication.mts","key":"538edde594bd9783215f68b56310498c#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/rss-feeds/state-transaction.mts","key":"53a9db18f6971c6ddfa6d5414b6fdee4#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"53ebe607f96f9981cdf0d29d9133d11e#1","file":"backend/services/bluesky-accounts/native-callback-failure.mts","category":"for-update"}
-{"file":"backend/services/data-retention/cleanup-retained-identities.mts","key":"541a62e7d06eb5e1ebc550e8671e53d9#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/hostname-blocking/delete-url-relation-page.mts","key":"541ee41b94edb92071ae27f1c12b2e15#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/case-collection-pages.mts","key":"543b1dac23a51ff6e886c5eac4bb2b8a#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/dsa-statement-submission-sweep.mts","key":"5478f371e5eddb5b101034ed7853e1e9#1","reason":"executor SQL could not be resolved","count":1}

@@ -13,7 +13,7 @@
     "@vouchington/localization-compiler": "^0.3.1",
     "@vouchington/postgres": "^0.8.0",
     "jsonc-parser": "^3.3.1",
-    "no-mistakes": "^0.110.0",
+    "no-mistakes": "^0.111.2",
     "picomatch": "^4.0.4",
     "rehype-stringify": "^10.0.1",
     "remark-gfm": "^4.0.1",
