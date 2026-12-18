@@ -187,3 +187,7 @@ export interface MyNudgeSignals {
   follows_users: boolean
   follows_topics: boolean
 }
+
+export interface MyNudgeSignalsResponseBody {
+  nudge_signals: MyNudgeSignals
+}

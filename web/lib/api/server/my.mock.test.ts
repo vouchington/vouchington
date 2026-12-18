@@ -51,7 +51,7 @@ describe('my server api helpers', () => {
 
   it('reads the nudge signals for the authenticated viewer', async () => {
     const signals = { has_posted: true, follows_users: false, follows_topics: true }
-    mockGet.mockResolvedValueOnce(signals)
+    mockGet.mockResolvedValueOnce({ nudge_signals: signals })
     await expect(getMyNudgeSignals()).resolves.toEqual(signals)
     expect(mockGet).toHaveBeenCalledWith('/api/v1/my/nudge-signals')
   })

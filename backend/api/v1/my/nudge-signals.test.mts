@@ -23,7 +23,7 @@ async function getSignals(user: PrivateUser) {
   const request = createRequest()
   await request.authenticateAs(user)
   const response = await request.get('/api/v1/my/nudge-signals').expect(200)
-  return response.body
+  return response.body.nudge_signals
 }
 
 async function createUser(): Promise<PrivateUser> {

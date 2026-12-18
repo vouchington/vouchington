@@ -7,5 +7,6 @@ import { getNudgeSignals } from '@services/my/nudge-signals'
 app.route('/api/v1/my/nudge-signals').get(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'GET:/api/v1/my/nudge-signals')
 
-  ctx.json(await getNudgeSignals(currentUser.id))
+  const nudge_signals = await getNudgeSignals(currentUser.id)
+  ctx.json({ nudge_signals })
 })
