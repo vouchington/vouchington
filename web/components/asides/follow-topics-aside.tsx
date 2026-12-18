@@ -5,7 +5,7 @@ import { FollowTopicsAsideContent } from './follow-topics-aside-content'
 export async function FollowTopicsAside() {
   const user = await getCurrentUser()
   if (!user) return null
-  if (await followsAnyTopic(user)) return null
+  if (await followsAnyTopic()) return null
 
   return <FollowTopicsAsideContent />
 }

@@ -2,6 +2,7 @@ import { withRollbackFixture } from './rollback-fixture.mts'
 import assert from 'node:assert/strict'
 import { read, write } from '@data-stores/psql'
 import { getUserPostTypeFacets } from '@services/posts/search/get-facets'
+import { getNudgeSignals } from '@services/my/nudge-signals'
 import { PROFILE_COUNT_CAP_DEFAULT } from '@services/users/profile-count-cap'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture, seedUser } from '../run-support.mts'
@@ -125,6 +126,26 @@ async function runProfilePostTypeCountsScenario(): Promise<void> {
         assert(PROFILE_POST_COUNT_PER_TYPE > PROFILE_COUNT_CAP_DEFAULT)
         const capped = { count: PROFILE_COUNT_CAP_DEFAULT, capped: true }
         assert.deepEqual(counts, { review: capped, discussion: capped, comment: capped })
+      })
+      registerScenarioContract('feed-nudge-signals', {
+        expectations: [
+          // Each EXISTS arm stops at its first row, whatever the author's post total.
+          { kind: 'maxProcessedRows', relation: 'posts', max: 10 },
+          {
+            kind: 'usesIndexes',
+            indexes: [...indexLeaves.review, ...indexLeaves.discussion, ...indexLeaves.comment],
+            anyOf: true,
+            queryContains: 'getNudgeSignals',
+          },
+        ],
+        forbidSequentialScans: ['posts'],
+        crossPartition: {
+          posts: "The author's first post of each type can sit in any id range.",
+        },
+      })
+      await runAndCapture('feed-nudge-signals', async () => {
+        const signals = await getNudgeSignals(author.id)
+        assert.equal(signals.has_posted, true)
       })
     })
   } finally {

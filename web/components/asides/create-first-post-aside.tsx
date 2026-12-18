@@ -5,7 +5,7 @@ import { CreateFirstPostAsideContent } from './create-first-post-aside-content'
 export async function CreateFirstPostAside() {
   const user = await getCurrentUser()
   if (!user) return null
-  if (await hasCreatedPost(user)) return null
+  if (await hasCreatedPost()) return null
 
   return <CreateFirstPostAsideContent />
 }
