@@ -93,7 +93,7 @@ jobs:
 
   web-integration-tests:
     needs: [prep]
-    # Consumer of the shared web build; its cache key includes runner.arch, so it matches the producer.
+    # Consumer of the shared web build; its runner architecture must match the producer.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 19
     env:
@@ -172,6 +172,7 @@ jobs:
         with:
           artifact-suffix: web-integration-${{ matrix.shard }}
           shared-build-cache-mode: consumer
+          runtime-source: ${{ inputs.shared_build_available && 'static-web' || 'web-integration-producer' }}
           web-build-fs-cache-enabled: ${{ vars.WEB_BUILD_FS_CACHE_ENABLED }}
 
       - name: Clear stale web integration JUnit report
