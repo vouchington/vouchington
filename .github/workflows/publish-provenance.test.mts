@@ -54,27 +54,29 @@ describe.each(cases)('$path image provenance', config => {
     expect(workflow.jobs?.publish).not.toHaveProperty('permissions')
   })
 
-  it('gates publication on both checks of the same build archive', () => {
+  it('validates locally before handing the archive to merge-group publication', () => {
     const jobs = workflow.jobs
-    expect(jobs?.publish?.needs).toEqual(['build', 'scan'])
-    expect(jobs?.publish?.if).toBe("github.event_name == 'merge_group'")
-    const artifact = jobs?.build?.steps?.find(step =>
-      step.uses?.startsWith('actions/upload-artifact@'),
-    )?.with?.name
-    expect(artifact).toBeDefined()
     const buildSteps = jobs?.build?.steps ?? []
-    const smoke = buildSteps.findIndex(step => step.with?.phase === 'smoke')
-    expect(smoke).toBeGreaterThan(buildSteps.findIndex(step => step.with?.phase === 'build'))
-    expect(buildSteps.findIndex(step => step.id === 'archive')).toBeGreaterThan(smoke)
-    expect(jobs?.scan?.needs).toBe('build')
-    expect(jobs?.scan?.steps?.some(step => step.with?.phase === 'scan')).toBe(true)
-    for (const phase of ['scan', 'publish']) {
-      const job = jobs?.[phase]
-      const download = job?.steps?.find(step => step.uses === './.github/actions/download-artifact')
-      expect(download?.with?.name).toBe(artifact)
-      expect(download?.with?.['expected-names']).toBe(artifact)
-      expect(job?.steps?.some(step => step.run?.includes('sha256sum -c -'))).toBe(true)
-    }
+    expect(buildSteps.flatMap(step => step.with?.phase ?? [])).toEqual(['build', 'smoke', 'scan'])
+    const scan = buildSteps.findIndex(step => step.with?.phase === 'scan')
+    const archive = buildSteps.findIndex(step => step.id === 'archive')
+    const upload = buildSteps.findIndex(step => step.uses?.startsWith('actions/upload-artifact@'))
+    expect(archive).toBeGreaterThan(scan)
+    expect(upload).toBeGreaterThan(archive)
+    expect(buildSteps[archive]?.if).toBe("github.event_name == 'merge_group'")
+    expect(buildSteps[upload]?.if).toBe(
+      "github.event_name == 'merge_group' && steps.archive.outcome == 'success'",
+    )
+    expect(jobs?.publish?.needs).toBe('build')
+    expect(jobs?.publish?.if).toBe(
+      "github.event_name == 'merge_group' && needs.build.outputs.archive != ''",
+    )
+    const artifact = buildSteps[upload]?.with?.name
+    expect(artifact).toBeDefined()
+    const download = steps.find(step => step.uses === './.github/actions/download-artifact')
+    expect(download?.with?.name).toBe(artifact)
+    expect(download?.with?.['expected-names']).toBe(artifact)
+    expect(steps.some(step => step.run?.includes('sha256sum -c -'))).toBe(true)
   })
 
   it('keeps the merge-group caller permissioned for attestations', () => {

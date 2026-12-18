@@ -35,7 +35,7 @@ jobs:
       packages: read
       id-token: write
     outputs:
-      archive: ${{ steps.archive.outputs.sha256 }}
+      archive: ${{ steps.upload.outcome == 'success' && steps.archive.outputs.sha256 || '' }}
       active_worker_images: ${{ steps.build.outputs.active_worker_images }}
     env:
       IMAGE_REPOSITORY: voucha-validation
@@ -89,7 +89,15 @@ jobs:
         with:
           container: ${{ job.services.valkey.id }}
 
+      - uses: ./.github/actions/build-backend-images
+        timeout-minutes: 4
+        with:
+          phase: scan
+
+      # Transfer is publication-only. A failed handoff skips deployment without ejecting the group.
       - name: Archive runtime images
+        if: github.event_name == 'merge_group'
+        continue-on-error: true
         id: archive
         timeout-minutes: 2
         shell: bash
@@ -97,6 +105,9 @@ jobs:
           WORKERS: ${{ steps.build.outputs.active_worker_images }}
         run: bash .github/actions/build-backend-images/archive.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        id: upload
+        if: github.event_name == 'merge_group' && steps.archive.outcome == 'success'
+        continue-on-error: true
         timeout-minutes: 2
         with:
           name: runtime-images-backend
@@ -105,57 +116,16 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 7
-
-  scan:
-    needs: build
-    permissions:
-      actions: read
-      contents: read
-      packages: read
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    env:
-      IMAGE_REPOSITORY: voucha-validation
-      SHA_TAG: sha-${{ github.sha }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/download-artifact
-        timeout-minutes: 3
-        env:
-          ARTIFACT_LIST_TIMEOUT_SECONDS: '5'
-          ARTIFACT_ARCHIVE_TIMEOUT_SECONDS: '55'
-          CI_DOWNLOAD_ATTEMPTS: '2'
-        with:
-          name: runtime-images-backend
-          expected-names: runtime-images-backend
-          wait-timeout-seconds: '15'
-          path: ${{ runner.temp }}/runtime
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ github.run_id }}
-      - name: Verify and load runtime images
+      - name: Report advisory image transfer failure
+        if: github.event_name == 'merge_group' && (steps.archive.outcome == 'failure' || steps.upload.outcome == 'failure')
         timeout-minutes: 1
-        shell: bash
-        env:
-          ARCHIVE_SHA: ${{ needs.build.outputs.archive }}
-        run: |
-          cd "$RUNNER_TEMP/runtime"
-          echo "$ARCHIVE_SHA  images.tar.zst" | sha256sum -c -
-          zstd -dc images.tar.zst | docker image load
-      - uses: ./.github/actions/build-backend-images
-        timeout-minutes: 4
-        with:
-          phase: scan
+        run: echo "::warning::Runtime archive failed. Publication will skip this commit."
 
   publish:
     # After validation, a checkout or transfer failure also leaves deployment to skip this SHA.
     continue-on-error: ${{ github.event_name == 'merge_group' }}
-    needs: [build, scan]
-    if: github.event_name == 'merge_group'
+    needs: build
+    if: github.event_name == 'merge_group' && needs.build.outputs.archive != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
