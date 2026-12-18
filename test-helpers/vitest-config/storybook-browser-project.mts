@@ -118,7 +118,11 @@ export const storybookBrowserProject: TestProjectConfiguration = {
       enabled: isStorybookBrowserEnabled,
       headless: true,
       connectTimeout: storybookBrowserConnectionTimeoutMs,
-      provider: playwright({ launchOptions: { channel: 'chromium' } }),
+      provider: playwright({
+        launchOptions: {
+          channel: process.env['STORYBOOK_BROWSER_CHANNEL'] === 'chrome' ? 'chrome' : 'chromium',
+        },
+      }),
       instances: [{ browser: 'chromium' as const }],
     },
   },

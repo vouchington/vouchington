@@ -219,12 +219,6 @@ jobs:
         with:
           deadline-seconds: '60'
           install-attempt-timeout-seconds: '19'
-      - name: Install Playwright Chromium
-        if: inputs.browser_test_selection != '[]'
-        uses: ./.github/actions/setup-chromium
-        timeout-minutes: 2
-        with:
-          timeout-seconds: '30'
       - name: Clear stale coverage before browser run
         if: inputs.browser_test_selection != '[]'
         timeout-minutes: 1
@@ -244,6 +238,8 @@ jobs:
           STORYBOOK_BROWSER_SESSION_BUDGET_MS: '180000'
           VITEST_STORYBOOK_BROWSER: '1'
           VITEST_STORYBOOK_BROWSER_MAX_WORKERS: '1'
+          # Use the hosted Ubuntu image’s Chrome to avoid a browser download on each shard.
+          STORYBOOK_BROWSER_CHANNEL: chrome
           STORYBOOK_BROWSER_COVERAGE: ${{ inputs.publish_coverage && '1' || '0' }}
           # Browser mode remains serial despite the two-worker CI fallback.
           VITEST_MAX_WORKERS: '1'
