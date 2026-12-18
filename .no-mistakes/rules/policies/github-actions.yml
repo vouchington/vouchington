@@ -23,9 +23,6 @@
     rejectStepExceedingJob: true
     rejectJobAtOrAboveStepSum: true
     allow:
-      # Steps sum to 15m; cap 14m is below it; healthy runtime ~1m (max 0.8m, n=5).
-      - job: '.github/workflows/checks-static.yml#static-lambdas'
-        maxMinutes: 14
       # Steps sum to 16m; cap 15m is below it; healthy runtime ~4m (web build cap 9m).
       - job: '.github/workflows/tests-playwright.yml#shards'
         maxMinutes: 15
@@ -46,9 +43,6 @@
         maxMinutes: 25
       - job: '.github/workflows/static-code-analysis.yml#static-code-analysis'
         maxMinutes: 18
-      # Healthy maximum was 150 seconds across 80 GitHub-hosted successes in #2260.
-      - job: '.github/workflows/static-code-analysis.yml#no-mistakes'
-        maxMinutes: 20
       # Preparation owns SQL safety and fresh staging bootstrap; retain the 15m job cap.
       - job: '.github/workflows/prepare-postgres.yml#prepare-postgres'
         maxMinutes: 15
@@ -60,20 +54,9 @@
       # Reporting and full LCOV persistence include a bounded upload retry within the whole-job cap.
       - job: '.github/workflows/tests-backend-unit.yml#backend-tests'
         maxMinutes: 29
-      # Steps sum to 19m; cap 18m is below it; healthy maximum was 87 seconds across 37
-      # GitHub-hosted successes in #2260.
-      - job: '.github/workflows/tests-cloudflare-worker.yml#cloudflare-worker-tests'
-        maxMinutes: 18
-      # Steps sum to 12m; cap 11m is below it; healthy runtime ~1.6m (max, n=5).
-      - job: '.github/workflows/tests-lambdas.yml#lambdas-tests'
-        maxMinutes: 11
       # Fail-safe for backend/browser setup plus the bounded 9m web build before credentialed browser setup and execution begin.
       - job: '.github/workflows/tests-playwright-credentialed.yml#playwright-credentialed-tests'
         maxMinutes: 13
-      # Steps sum to 19m; cap 18m is below it; healthy maximum was 78 seconds across 81
-      # GitHub-hosted successes in #2260.
-      - job: '.github/workflows/tests-portability.yml#portability-linux'
-        maxMinutes: 18
       # Steps sum to 27m; cap 26m is below it; healthy maximum was 345 seconds across 75
       # GitHub-hosted successes in #2260.
       - job: '.github/workflows/tests-tooling.yml#tooling'
@@ -82,9 +65,6 @@
       # pre-revert coverage-transport budget less the 7m cut from the bounded web build step.
       - job: '.github/workflows/tests-web-integration.yml#web-integration-tests'
         maxMinutes: 19
-      # Healthy max was 381 seconds (the test step 337) across 1,552 GitHub-hosted successes in #2260.
-      - job: '.github/workflows/tests-web.yml#web-tests'
-        maxMinutes: 30
       - job: '.github/workflows/tests-backend-live-providers.yml#backend-openai'
         maxMinutes: 15
 

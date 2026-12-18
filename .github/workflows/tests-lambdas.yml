@@ -16,7 +16,7 @@ permissions:
 jobs:
   lambdas-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 11
+    timeout-minutes: 8
     permissions:
       actions: read
       contents: read
@@ -35,9 +35,9 @@ jobs:
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
-        timeout-minutes: 5
+        timeout-minutes: 2
         with:
-          deadline-seconds: '270'
+          deadline-seconds: '90'
       - name: Clear stale lambdas JUnit report
         timeout-minutes: 1
         run: rm -f test-report.junit.xml
