@@ -35,14 +35,6 @@
     "routes": ["DELETE /api/v1/posts/:id/vote", "POST /api/v1/mcp", "PUT /api/v1/posts/:id/vote"]
   },
   {
-    "annotation": "claimCommunityClassifierSlot: moderator",
-    "maxCount": 3,
-    "reason": "A serialization failure can restart the classifier claim up to twice. Each fresh snapshot must recheck moderator eligibility.",
-    "permanent": true,
-    "code": "backend/services/classifiers/community-slots.mts:41",
-    "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
-  },
-  {
     "annotation": "claimContributionAdmission.insert",
     "maxCount": null,
     "reason": "Each imported topic is its own reservation, idempotency key and claim transaction, and the loop stops at the first in-progress item (import-topics.mts:78-92, admission-reservations.mts:37)",
@@ -540,16 +532,16 @@
   },
   {
     "annotation": "readSlotInventory: assignments",
-    "maxCount": 4,
-    "reason": "Each of up to three serializable claim attempts reads the slot inventory to choose a position. The successful response reads it once more after commit.",
+    "maxCount": 2,
+    "reason": "The claim reads slot assignments to choose a position. The successful response reads it once more after commit.",
     "permanent": true,
     "code": "backend/services/classifiers/community-slots.mts:20-63",
     "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
   },
   {
     "annotation": "readSlotInventory: entitlement",
-    "maxCount": 4,
-    "reason": "Each of up to three serializable claim attempts reads the current plan to enforce its limit. The successful response reads it once more after commit.",
+    "maxCount": 2,
+    "reason": "The claim reads the current plan to enforce its limit. The successful response reads it once more after commit.",
     "permanent": true,
     "code": "backend/services/classifiers/community-slots.mts:20-63",
     "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
