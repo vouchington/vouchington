@@ -62,6 +62,7 @@ export function useSearchEffect(
           if (!signal.aborted) {
             setResults(prev => ({
               ...prev,
+              searchKey: `${activeTab}\0${query}`,
               fediverse: fediverse.buckets.flatMap(bucket => bucket.items),
             }))
           }

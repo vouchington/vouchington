@@ -24,6 +24,7 @@ function SearchEffectProbe() {
   return (
     <>
       <div data-testid='loading'>{String(loading)}</div>
+      <div data-testid='search-key'>{results.searchKey}</div>
       <div data-testid='topics'>{results.topics.map(topic => topic.name).join(',')}</div>
       <div data-testid='fediverse'>{results.fediverse.map(item => item.title).join(',')}</div>
     </>
@@ -136,5 +137,6 @@ describe('useSearchEffect', () => {
     expect(screen.getByTestId('loading')).toHaveTextContent('false')
     expect(screen.getByTestId('topics')).toHaveTextContent('')
     expect(screen.getByTestId('fediverse')).toHaveTextContent('Remote Video')
+    expect(screen.getByTestId('search-key')).toHaveTextContent('all\0fast')
   })
 })
