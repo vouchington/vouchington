@@ -1,3 +1,4 @@
+import { listRetainedRelationPage } from './list-retained-relation-page.mts'
 import {
   beginTransaction,
   read,
@@ -144,17 +145,11 @@ async function cleanupRelationFamily(
            ORDER BY candidate.subject_id, candidate.id LIMIT $3`,
           [keys.map(key => key.subjectId), keys.map(key => key.relationId), pageSize + 1],
         )
-      : await query<{ subject_id: string; id: string }>(
-          `/* listRetainedRelationCleanupCandidates */
-           SELECT candidate.subject_id, candidate.id FROM ${owner} candidate
-           WHERE (candidate.subject_id, candidate.id) > ($1::uuid, $2::uuid)
-           ORDER BY candidate.subject_id, candidate.id LIMIT $3`,
-          [
-            cursor?.cursor_subject_id ?? NIL_UUID,
-            cursor?.cursor_relation_id ?? NIL_UUID,
-            pageSize + 1,
-          ],
-        )
+      : await listRetainedRelationPage(query, relationTable, [
+          cursor?.cursor_subject_id ?? NIL_UUID,
+          cursor?.cursor_relation_id ?? NIL_UUID,
+          pageSize + 1,
+        ])
     const page = candidates.slice(0, pageSize)
     const { rowCount } = await query(
       `/* deleteUnreferencedRetainedRelationPage */
