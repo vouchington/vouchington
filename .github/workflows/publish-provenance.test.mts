@@ -14,7 +14,10 @@ type Step = {
 
 type Workflow = {
   permissions?: Record<string, string>
-  jobs?: Record<string, { permissions?: Record<string, string>; steps?: Step[] }>
+  jobs?: Record<
+    string,
+    { needs?: string | string[]; if?: string; permissions?: Record<string, string>; steps?: Step[] }
+  >
 }
 
 const readWorkflow = (path: string): [string, Workflow] => {
@@ -43,12 +46,33 @@ const cases = [
 
 describe.each(cases)('$path image provenance', config => {
   const [, workflow] = readWorkflow(config.path)
-  const steps = workflow.jobs?.build?.steps ?? []
+  const steps = workflow.jobs?.publish?.steps ?? []
   const publishIndex = steps.findIndex(step => step.id === 'publish')
 
-  it('inherits the caller envelope only in the publishing build job', () => {
+  it('inherits the caller envelope only in the publish job', () => {
     expect(workflow.permissions).toBeUndefined()
-    expect(workflow.jobs?.build).not.toHaveProperty('permissions')
+    expect(workflow.jobs?.publish).not.toHaveProperty('permissions')
+  })
+
+  it('gates publication on both checks of the same build archive', () => {
+    const jobs = workflow.jobs
+    expect(jobs?.publish?.needs).toEqual(['build', 'smoke', 'scan'])
+    expect(jobs?.publish?.if).toBe("github.event_name == 'merge_group'")
+    const artifact = jobs?.build?.steps?.find(step =>
+      step.uses?.startsWith('actions/upload-artifact@'),
+    )?.with?.name
+    expect(artifact).toBeDefined()
+    for (const phase of ['smoke', 'scan']) {
+      const job = jobs?.[phase]
+      expect(job?.needs).toBe('build')
+      expect(job?.steps?.some(step => step.with?.phase === phase)).toBe(true)
+    }
+    for (const phase of ['smoke', 'scan', 'publish']) {
+      const job = jobs?.[phase]
+      const download = job?.steps?.find(step => step.uses === './.github/actions/download-artifact')
+      expect(download?.with?.name).toBe(artifact)
+      expect(job?.steps?.some(step => step.run?.includes('sha256sum -c -'))).toBe(true)
+    }
   })
 
   it('keeps the merge-group caller permissioned for attestations', () => {

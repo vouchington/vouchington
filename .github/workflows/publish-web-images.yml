@@ -17,8 +17,7 @@ on:
 # Pull requests only validate the image. A merge group publishes and attests it as advisory work: a
 # registry or attestation failure there must not eject unrelated queued PRs. Main never builds: a
 # deploy run (main-*.yml) reuses the merge group's attested image and skips a commit without one.
-# The build job has no permissions declaration, so it inherits whatever the caller granted:
-# read-only for a PR, write for a merge group.
+# Only publication inherits the merge group’s write permissions.
 #
 # There is no concurrency block because each run publishes only its own immutable sha-<commit> tag.
 
@@ -31,9 +30,13 @@ jobs:
         (github.event_name == 'merge_group' && startsWith(github.ref, 'refs/heads/gh-readonly-queue/main/'))
       )
     runs-on: ubuntu-24.04-arm
-    # The publish path runs everything a validation run does and then pushes the web image to
-    # GHCR, so it gets its own ceiling rather than shaving the validation path's margin to fit.
-    timeout-minutes: 23
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+    outputs:
+      archive: ${{ steps.archive.outputs.sha256 }}
     env:
       IMAGE_REPOSITORY: voucha-validation
       SHA_TAG: sha-${{ github.sha }}
@@ -43,6 +46,70 @@ jobs:
         with:
           persist-credentials: false
 
+      # Only a publishing run uploads source maps and names a Sentry release.
+      - uses: ./.github/actions/build-web-images
+        timeout-minutes: 6
+        with:
+          phase: build
+          next-public-asset-prefix: ${{ vars.NEXT_PUBLIC_ASSET_PREFIX }}
+          sentry-auth-token: ${{ github.event_name == 'merge_group' && secrets.SENTRY_AUTH_TOKEN || '' }}
+          sentry-source-map-upload: ${{ github.event_name == 'merge_group' && secrets.SENTRY_AUTH_TOKEN != '' && 'true' || 'false' }}
+          sentry-release: ${{ github.event_name == 'merge_group' && github.sha || '' }}
+
+      - name: Archive runtime images
+        id: archive
+        timeout-minutes: 2
+        shell: bash
+        run: bash .github/actions/build-web-images/archive.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        timeout-minutes: 2
+        with:
+          name: runtime-images-web
+          path: ${{ runner.temp }}/images.tar.zst
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  smoke:
+    needs: build
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+      id-token: write
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    env:
+      IMAGE_REPOSITORY: voucha-validation
+      SHA_TAG: sha-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 2
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/download-artifact
+        timeout-minutes: 3
+        env:
+          ARTIFACT_LIST_TIMEOUT_SECONDS: '5'
+          ARTIFACT_ARCHIVE_TIMEOUT_SECONDS: '60'
+          CI_DOWNLOAD_ATTEMPTS: '2'
+        with:
+          name: runtime-images-web
+          path: ${{ runner.temp }}/runtime
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
+      - name: Verify and load runtime images
+        timeout-minutes: 1
+        shell: bash
+        env:
+          ARCHIVE_SHA: ${{ needs.build.outputs.archive }}
+        run: |
+          cd "$RUNNER_TEMP/runtime"
+          echo "$ARCHIVE_SHA  images.tar.zst" | sha256sum -c -
+          zstd -dc images.tar.zst | docker image load
       - uses: vouchington/vouchington-tooling/.github/actions/setup-aws@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         timeout-minutes: 2
         with:
@@ -50,22 +117,91 @@ jobs:
           aws-region: us-west-2
           action-timeout-s: 90
 
-      # Only a publishing run uploads source maps and names a Sentry release.
       - uses: ./.github/actions/build-web-images
-        timeout-minutes: 12
+        timeout-minutes: 4
         with:
-          next-public-asset-prefix: ${{ vars.NEXT_PUBLIC_ASSET_PREFIX }}
-          sentry-auth-token: ${{ github.event_name == 'merge_group' && secrets.SENTRY_AUTH_TOKEN || '' }}
-          sentry-source-map-upload: ${{ github.event_name == 'merge_group' && secrets.SENTRY_AUTH_TOKEN != '' && 'true' || 'false' }}
-          sentry-release: ${{ github.event_name == 'merge_group' && github.sha || '' }}
+          phase: smoke
 
-      # Deliberately the last build step in the job. Everything published here has already passed the
-      # Docker smoke test and the Trivy CRITICAL/HIGH gate, so the image that reaches the registry
-      # is the image that was tested -- which is the whole point of publishing from this
-      # repository rather than rebuilding somewhere else.
-      #
-      # The image is pushed from the local daemon rather than built with a registry output, which
-      # would upload it before any of those checks had run.
+  scan:
+    needs: build
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    env:
+      TRIVY_DB_TIMEOUT: 30s
+      TRIVY_TIMEOUT: 20s
+      IMAGE_REPOSITORY: voucha-validation
+      SHA_TAG: sha-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 2
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/download-artifact
+        timeout-minutes: 3
+        env:
+          ARTIFACT_LIST_TIMEOUT_SECONDS: '5'
+          ARTIFACT_ARCHIVE_TIMEOUT_SECONDS: '60'
+          CI_DOWNLOAD_ATTEMPTS: '2'
+        with:
+          name: runtime-images-web
+          path: ${{ runner.temp }}/runtime
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
+      - name: Verify and load runtime images
+        timeout-minutes: 1
+        shell: bash
+        env:
+          ARCHIVE_SHA: ${{ needs.build.outputs.archive }}
+        run: |
+          cd "$RUNNER_TEMP/runtime"
+          echo "$ARCHIVE_SHA  images.tar.zst" | sha256sum -c -
+          zstd -dc images.tar.zst | docker image load
+      - uses: ./.github/actions/build-web-images
+        timeout-minutes: 4
+        with:
+          phase: scan
+
+  publish:
+    needs: [build, smoke, scan]
+    if: github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    env:
+      IMAGE_REPOSITORY: voucha-validation
+      SHA_TAG: sha-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 2
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/download-artifact
+        timeout-minutes: 3
+        env:
+          ARTIFACT_LIST_TIMEOUT_SECONDS: '5'
+          ARTIFACT_ARCHIVE_TIMEOUT_SECONDS: '60'
+          CI_DOWNLOAD_ATTEMPTS: '2'
+        with:
+          name: runtime-images-web
+          path: ${{ runner.temp }}/runtime
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
+      - name: Verify and load runtime images
+        timeout-minutes: 1
+        shell: bash
+        env:
+          ARCHIVE_SHA: ${{ needs.build.outputs.archive }}
+        run: |
+          cd "$RUNNER_TEMP/runtime"
+          echo "$ARCHIVE_SHA  images.tar.zst" | sha256sum -c -
+          zstd -dc images.tar.zst | docker image load
       - name: Publish validated web image to GHCR
         id: publish
         continue-on-error: ${{ github.event_name == 'merge_group' }}
