@@ -51,7 +51,14 @@ describe('moderator evaluations', () => {
       membership: { role: 'moderator' },
       community: { id: 'c', slug: 'news' },
     })
-    get.mockResolvedValueOnce({ keys, slot: false, can_write: true, results: [], page_info: {} })
+    get.mockResolvedValueOnce({
+      keys,
+      slot: false,
+      enabled: true,
+      can_write: true,
+      results: [],
+      page_info: {},
+    })
     await expect(metadata()).resolves.toMatchObject({ title: 'Classifier evaluations' })
   })
   it('says moderator evals are off instead of listing no sets', async () => {
@@ -98,6 +105,7 @@ describe('moderator evaluations', () => {
       results: path === '/api/v1/evals' ? [suite] : [],
       keys: [...keys, { id: 'router', provider: 'openrouter', last_four: '1234' }],
       slot: true,
+      enabled: true,
       can_write: true,
     }))
     render(await page())
@@ -151,7 +159,14 @@ describe('moderator evaluations', () => {
     fill(/^Prompt/, 'older')
     fill(/Classifier question/, 'Dogs?')
     get
-      .mockResolvedValueOnce({ results: [suite], keys, slot: true, can_write: true, page_info: {} })
+      .mockResolvedValueOnce({
+        results: [suite],
+        keys,
+        slot: true,
+        enabled: true,
+        can_write: true,
+        page_info: {},
+      })
       .mockResolvedValueOnce(older)
     fireEvent.click(screen.getByText('Add case and run pilot'))
     await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Case added and pilot queued.'))
@@ -160,7 +175,14 @@ describe('moderator evaluations', () => {
     fill(/^Prompt/, 'active')
     fill(/^Prompt/, 'older')
     get
-      .mockResolvedValueOnce({ results: [suite], keys, slot: true, can_write: true, page_info: {} })
+      .mockResolvedValueOnce({
+        results: [suite],
+        keys,
+        slot: true,
+        enabled: true,
+        can_write: true,
+        page_info: {},
+      })
       .mockResolvedValueOnce(older)
     fireEvent.click(screen.getByText('Start full run'))
     await waitFor(() =>
@@ -209,6 +231,7 @@ describe('moderator evaluations', () => {
         return {
           keys,
           slot: false,
+          enabled: true,
           can_write: true,
           results: created ? [suite] : [],
           page_info: pageInfo,
