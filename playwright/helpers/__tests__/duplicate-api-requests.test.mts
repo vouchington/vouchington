@@ -45,16 +45,29 @@ describe('duplicate API request detection', () => {
     )
   })
 
+  it('skips an allow-listed exact path and query but still checks other queries', () => {
+    const requests = [
+      { method: 'GET', url: '/api/v1/communities?member_id=me&limit=10' },
+      { method: 'GET', url: '/api/v1/communities?member_id=me&limit=10' },
+      { method: 'GET', url: '/api/v1/communities?limit=5' },
+      { method: 'GET', url: '/api/v1/communities?limit=5' },
+    ]
+    const allowed = { '/api/v1/communities?member_id=me&limit=10': 'tracked in an issue' }
+    expect(findDuplicateApiRequests(requests, allowed)).toStrictEqual([
+      'GET /api/v1/communities?limit=5 ×2',
+    ])
+  })
+
   it('counts only requests made between start and stop, and starts empty on each load', () => {
     const load = new PageLoadApiRequests(ORIGIN)
     load.record('GET', `${ORIGIN}/api/v1/before-start`)
     load.start()
-    load.record('GET', `${ORIGIN}/api/v1/content-limits`)
-    load.record('GET', `${ORIGIN}/api/v1/content-limits`)
-    expect(load.stop()).toStrictEqual(['GET /api/v1/content-limits ×2'])
-    load.record('GET', `${ORIGIN}/api/v1/content-limits`)
+    load.record('GET', `${ORIGIN}/api/v1/example-config`)
+    load.record('GET', `${ORIGIN}/api/v1/example-config`)
+    expect(load.stop()).toStrictEqual(['GET /api/v1/example-config ×2'])
+    load.record('GET', `${ORIGIN}/api/v1/example-config`)
     load.start()
-    load.record('GET', `${ORIGIN}/api/v1/content-limits`)
+    load.record('GET', `${ORIGIN}/api/v1/example-config`)
     expect(load.stop()).toStrictEqual([])
   })
 })

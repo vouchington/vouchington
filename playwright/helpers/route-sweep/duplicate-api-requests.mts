@@ -1,9 +1,16 @@
 /**
- * Endpoints a page may request more than once during one load, keyed by pathname. Each entry
- * names why the repeat is intended (polling, pagination) or the issue that tracks removing it.
- * Pagination with a different cursor is a different URL and needs no entry.
+ * Requests a page may send more than once during one load, keyed by pathname (any query) or by
+ * an exact path and query. Each entry names why the repeat is intended (polling) or the issue that
+ * tracks removing it. Pagination with a different cursor is a different URL and needs no entry.
  */
-const KNOWN_DUPLICATE_API_REQUESTS: Readonly<Record<string, string>> = {}
+const KNOWN_DUPLICATE_API_REQUESTS: Readonly<Record<string, string>> = {
+  '/api/v1/content-limits':
+    'useContentLimits fetches once per list row; #8704 reads the limits once in the root layout. Remove when it merges.',
+  '/api/v1/captcha-config':
+    'useTurnstileAlwaysApprove fetches once per Turnstile form, and post pages render several; #8720.',
+  '/api/v1/communities?member_id=me&limit=10':
+    'CommunitiesSidebarGroup mounts twice on some community routes; #8721.',
+}
 
 export interface RecordedApiRequest {
   method: string
@@ -25,7 +32,7 @@ export function recordApiRequest(
 
 /**
  * Returns `METHOD /path?query ×N` for each method and URL (query included) requested more than
- * once, skipping endpoints in the allow list.
+ * once, skipping requests in the allow list.
  */
 export function findDuplicateApiRequests(
   requests: readonly RecordedApiRequest[],
@@ -34,7 +41,7 @@ export function findDuplicateApiRequests(
   const counts = new Map<string, number>()
   for (const { method, url } of requests) {
     const pathname = new URL(url, 'http://route-sweep.invalid').pathname
-    if (Object.hasOwn(allowed, pathname)) continue
+    if (Object.hasOwn(allowed, pathname) || Object.hasOwn(allowed, url)) continue
     const key = `${method} ${url}`
     counts.set(key, (counts.get(key) ?? 0) + 1)
   }
