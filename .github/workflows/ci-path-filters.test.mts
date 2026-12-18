@@ -38,6 +38,22 @@ const pr9389Files = [
 ] as const
 
 describe('detect-changes path filters', () => {
+  it.each([
+    ['playwright-credentialed', 'web/components/topics/settings/image-section.tsx'],
+    ['playwright-credentialed', '.github/workflows/tests-playwright-credentialed.yml'],
+    [
+      'playwright-credentialed',
+      '.github/workflows/tests-playwright-credentialed-run-playwright-credentialed-tests.sh',
+    ],
+    ['backend-credentialed', '.github/workflows/tests-backend-credentialed.yml'],
+    [
+      'backend-credentialed',
+      '.github/workflows/tests-backend-credentialed-check-backend-credentialed-test-credentials.sh',
+    ],
+  ])('requests full %s coverage for %s', (suite, path) => {
+    expect(filterMatches(primaryPathFilters[suite], path)).toBe(true)
+  })
+
   it('routes moved shared CI action bodies through the original action selector', () => {
     const shared = loadDetectChangesFilters()['workflow-action-changes']
     for (const path of [

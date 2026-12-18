@@ -36,6 +36,10 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
+      # Browser interactions and workflow commands can lack import edges. A matching
+      # credentialed path requests the full suite even if the plan selected a subset.
+      playwright-credentialed: ${{ needs.changes.outputs.playwright-credentialed != 'true' && steps.publish.outputs.playwright-credentialed || '' }}
+      backend-credentialed: ${{ needs.changes.outputs.backend-credentialed != 'true' && steps.publish.outputs.backend-credentialed || '' }}
       backend-modules: ${{ steps.publish.outputs.backend-modules }}
       backend-unit: ${{ steps.publish.outputs.backend-unit }}
       postgres-schema: ${{ steps.publish.outputs.postgres-schema }}
@@ -295,10 +299,15 @@ jobs:
   # this job publishes no LCOV. A failure keeps this check red, and keeps
   # the Nightly run red, without blocking a pull request or a merge group.
   test-backend-credentialed:
-    needs: [changes, prepare-postgres]
-    if: needs.changes.outputs.trusted-secret-context == 'true'
+    needs: [changes, prepare-postgres, plan]
+    if: >-
+      !cancelled() && needs.changes.result == 'success' &&
+      needs.prepare-postgres.result == 'success' &&
+      needs.changes.outputs.trusted-secret-context == 'true' &&
+      needs.plan.outputs.backend-credentialed != '[]'
     uses: ./.github/workflows/tests-backend-credentialed.yml
     with:
+      test_selection: ${{ needs.plan.outputs.backend-credentialed }}
       trusted_secret_context: ${{ needs.changes.outputs.trusted-secret-context == 'true' }}
       prepared_database: true
     secrets:
@@ -790,10 +799,15 @@ jobs:
   # `web` gate does not wait on it and it publishes no LCOV. A failure keeps this check red, and
   # keeps the Nightly run red, without blocking a pull request or a merge group.
   test-playwright-credentialed:
-    needs: [changes, static-web]
-    if: needs.changes.outputs.area-web == 'true' && needs.changes.outputs.trusted-secret-context == 'true'
+    needs: [changes, static-web, plan]
+    if: >-
+      !cancelled() && needs.changes.result == 'success' &&
+      needs.static-web.result == 'success' &&
+      needs.changes.outputs.area-web == 'true' && needs.changes.outputs.trusted-secret-context == 'true' &&
+      needs.plan.outputs.playwright-credentialed != '[]'
     uses: ./.github/workflows/tests-playwright-credentialed.yml
     with:
+      test_selection: ${{ needs.plan.outputs.playwright-credentialed }}
       trusted_secret_context: ${{ needs.changes.outputs.trusted-secret-context == 'true' }}
     secrets:
       AWS_TEST_ROLE_ARN: ${{ needs.changes.outputs.trusted-secret-context == 'true' && secrets.AWS_TEST_ROLE_ARN || '' }}

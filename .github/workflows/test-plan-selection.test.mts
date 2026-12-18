@@ -22,9 +22,11 @@ describe('PR test selection', () => {
       test('./backend/example.test.mts', 'backend-mocks', 'backend-data-stores'),
       test('web/example.test.tsx', 'web', 'web-api'),
       test('web/storybook/example.stories.tsx', 'web-storybook-browser'),
+      test('backend/modules/aws/s3.test.mts', 'backend-aws'),
       test('ts-shared/example.test.mts', 'ts-shared'),
     )
     expect(Object.fromEntries(vitestSelection(text))).toEqual({
+      'backend-credentialed': ['backend/modules/aws/s3.test.mts'],
       'backend-unit': ['backend/example.test.mts'],
       web: ['web/example.test.tsx'],
       'web-api': ['web/example.test.tsx'],
@@ -41,14 +43,17 @@ describe('PR test selection', () => {
   })
 
   it('keeps only the regular Playwright specs and preserves the empty plan', () => {
-    const paths = playwrightSelection(
-      plan(
-        { test_file: './playwright/tests/example.spec.mts' },
-        { test_file: 'playwright/setup/init.setup.mts' },
-        { test_file: 'playwright/credentialed/example.spec.mts' },
-      ),
+    const text = plan(
+      { test_file: './playwright/tests/example.spec.mts' },
+      { test_file: 'playwright/setup/init.setup.mts' },
+      { test_file: 'playwright/credentialed/example.spec.mts' },
     )
-    expect(decodeSelection(encodeSelection(paths))).toEqual(['playwright/tests/example.spec.mts'])
+    expect(playwrightSelection(text, 'credentialed')).toEqual([
+      'playwright/credentialed/example.spec.mts',
+    ])
+    expect(decodeSelection(encodeSelection(playwrightSelection(text)))).toEqual([
+      'playwright/tests/example.spec.mts',
+    ])
     expect(decodeSelection(encodeSelection([]))).toEqual([])
     expect(decodeSelection()).toBeUndefined()
   })

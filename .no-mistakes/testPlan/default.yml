@@ -8,6 +8,7 @@ playwright:
         paths:
           - cloudflare-worker/wrangler.local.jsonc
           - playwright.config.*
+          - playwright.credentialed.config.*
           - playwright/config/**
           - playwright/setup/**
           - ci/setup-web-integration.mts
@@ -36,8 +37,6 @@ playwright:
   environments:
     pullRequest:
       globalConfigFallback: false
-      exclude:
-        - playwright/credentialed/**
       groups:
         - type: direct
         - type: coverage

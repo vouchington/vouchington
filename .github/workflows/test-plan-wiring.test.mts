@@ -45,7 +45,18 @@ describe('PR test planner wiring', () => {
     )
   })
 
+  it.each(['backend-credentialed', 'playwright-credentialed'])(
+    'runs all of %s on a credentialed path match even for an empty or partial plan',
+    suite => {
+      expect(jobs['plan']?.outputs?.[suite]).toBe(
+        `\${{ needs.changes.outputs.${suite} != 'true' && steps.publish.outputs.${suite} || '' }}`,
+      )
+    },
+  )
+
   it.each([
+    ['test-playwright-credentialed', 'playwright-credentialed'],
+    ['test-backend-credentialed', 'backend-credentialed'],
     ['test-backend-modules', 'backend-modules'],
     ['test-backend-unit', 'backend-unit'],
     ['test-web', 'web'],

@@ -67,6 +67,7 @@ const vitest = publish('vitest', process.env['VITEST_FULL'] === 'true', text => 
 })
 const playwright = publish('playwright', process.env['PLAYWRIGHT_FULL'] === 'true', text => [
   ['playwright', playwrightSelection(text)],
+  ['playwright-credentialed', playwrightSelection(text, 'credentialed')],
 ])
 
 const report = {
