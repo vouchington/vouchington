@@ -69,7 +69,9 @@ export async function checkExtraGeneratedColumnsFreshness(
   for (const table of migrationCreateTableNames) expected.delete(table)
 
   if (generatedColumnRule !== undefined) {
-    compareExtraGeneratedCreatedAtTables(NO_MISTAKES_PATH, generatedColumnRule, expected, errors)
+    errors.push(
+      ...compareExtraGeneratedCreatedAtTables(NO_MISTAKES_PATH, generatedColumnRule, expected),
+    )
   }
 
   const predicateRules = config.rules?.filter(rule => rule.rule === PREDICATE_RULE) ?? []
@@ -80,7 +82,7 @@ export async function checkExtraGeneratedColumnsFreshness(
   }
   for (const [index, rule] of predicateRules.entries()) {
     const file = `${NO_MISTAKES_PATH}#${PREDICATE_RULE}[${index}]`
-    compareExtraGeneratedCreatedAtTables(file, rule, expected, errors)
+    errors.push(...compareExtraGeneratedCreatedAtTables(file, rule, expected))
     if (rule.options?.extraGeneratedColumns?.some(entry => entry.sourceColumn !== 'id')) {
       errors.push(`::error file=${file}::generated-column sourceColumn must be id`)
     }
@@ -113,8 +115,8 @@ function compareExtraGeneratedCreatedAtTables(
   file: string,
   rule: NoMistakesRule,
   expected: ReadonlySet<string>,
-  errors: string[],
-): void {
+): string[] {
+  const errors: string[] = []
   const actual = findExtraGeneratedCreatedAtTables(rule)
   for (const table of expected) {
     if (actual.has(table)) continue
@@ -124,4 +126,5 @@ function compareExtraGeneratedCreatedAtTables(
     if (expected.has(table)) continue
     errors.push(`::error file=${file}::stale generated created_at table entry: ${table}`)
   }
+  return errors
 }

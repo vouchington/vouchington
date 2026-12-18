@@ -9,7 +9,8 @@ import {
   type ShellQuotingViolation,
 } from './gh-api-shell-quoting.mts'
 
-function reportViolations(file: string, violations: ShellQuotingViolation[], errors: string[]) {
+function violationMessages(file: string, violations: ShellQuotingViolation[]): string[] {
+  const errors: string[] = []
   for (const violation of violations) {
     errors.push(
       `::error file=${file},line=${violation.line}::${file}:${violation.line}: unquoted ` +
@@ -17,6 +18,7 @@ function reportViolations(file: string, violations: ShellQuotingViolation[], err
         'stray shell operator cannot silently truncate the call (issue #10956)',
     )
   }
+  return errors
 }
 
 // Repo-wide enforcement counterpart to gh-api-shell-quoting.test.mts: this is the guard that
@@ -26,8 +28,8 @@ function reportViolations(file: string, violations: ShellQuotingViolation[], err
 export function checkGhApiShellQuoting(
   repoRoot: string,
   trackedFiles: readonly string[],
-  errors: string[],
-): void {
+): string[] {
+  const errors: string[] = []
   for (const file of trackedFiles) {
     if (isGhApiWorkflowFile(file)) {
       const content = readFileSync(join(repoRoot, file), 'utf8')
@@ -38,15 +40,17 @@ export function checkGhApiShellQuoting(
         errors.push(`::error file=${file}::${file}: invalid YAML (${(err as Error).message})`)
         continue
       }
-      reportViolations(file, violations, errors)
+      errors.push(...violationMessages(file, violations))
       continue
     }
     if (isGhApiShellScriptFile(file)) {
-      reportViolations(
-        file,
-        shellScriptViolations(readFileSync(join(repoRoot, file), 'utf8')),
-        errors,
+      errors.push(
+        ...violationMessages(
+          file,
+          shellScriptViolations(readFileSync(join(repoRoot, file), 'utf8')),
+        ),
       )
     }
   }
+  return errors
 }

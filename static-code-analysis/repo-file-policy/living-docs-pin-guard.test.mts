@@ -14,8 +14,7 @@ describe('living docs pin guard', () => {
       mkdirSync(dirname(absolute), { recursive: true })
       writeFileSync(absolute, content)
     }
-    const errors: string[] = []
-    checkLivingDocsPinGuard(root, tracked, errors)
+    const errors = checkLivingDocsPinGuard(root, tracked)
     return errors
   }
 
@@ -71,8 +70,7 @@ describe('living docs pin guard', () => {
   it('reports a tracked configured page that is missing on disk', () => {
     const root = mkdtempSync(join(tmpdir(), 'living-docs-pin-'))
     onTestFinished(() => rmSync(root, { recursive: true, force: true }))
-    const errors: string[] = []
-    checkLivingDocsPinGuard(root, ['docs/development/system-dependencies.md'], errors)
+    const errors = checkLivingDocsPinGuard(root, ['docs/development/system-dependencies.md'])
     expect(errors).toEqual([
       expect.stringContaining(
         'system-dependencies.md: living-docs pin policy page is missing on disk',

@@ -5,20 +5,16 @@ import { checkMonetaryMigration } from './monetary-migration-guard.mts'
 
 describe('monetary contract guard', () => {
   it('checks final monetary storage from schema metadata', () => {
-    const errors: string[] = []
-    checkMonetarySnapshot(
-      {
-        tables: {
-          invoices: {
-            columns: {
-              amount_minor_units: { type: 'numeric' },
-              currency_code: { type: 'integer' },
-            },
+    const errors = checkMonetarySnapshot({
+      tables: {
+        invoices: {
+          columns: {
+            amount_minor_units: { type: 'numeric' },
+            currency_code: { type: 'integer' },
           },
         },
-      } as never,
-      errors,
-    )
+      },
+    } as never)
     expect(errors).toEqual([
       expect.stringContaining('currency_code must be CURRENCY_CODES'),
       expect.stringContaining('amount_minor_units stores integer money as numeric'),
@@ -26,9 +22,7 @@ describe('monetary contract guard', () => {
   })
 
   it('rejects decimal and floating-point storage for monetary columns', async () => {
-    const errors: string[] = []
-
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       [
         'CREATE TABLE invoices (',
@@ -37,7 +31,6 @@ describe('monetary contract guard', () => {
         '  cost_usd DOUBLE PRECISION',
         ');',
       ].join('\n'),
-      errors,
     )
 
     expect(errors).toEqual([
@@ -47,9 +40,7 @@ describe('monetary contract guard', () => {
   })
 
   it('rejects ambiguous cents and dollars column names even when integer-backed', async () => {
-    const errors: string[] = []
-
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       [
         'CREATE TABLE invoices (',
@@ -59,7 +50,6 @@ describe('monetary contract guard', () => {
         '  currency_code currency_codes',
         ');',
       ].join('\n'),
-      errors,
     )
 
     expect(errors).toEqual([
@@ -69,9 +59,7 @@ describe('monetary contract guard', () => {
   })
 
   it('requires integer monetary columns to have a currency association', async () => {
-    const errors: string[] = []
-
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       [
         'CREATE TABLE invoices (',
@@ -79,7 +67,6 @@ describe('monetary contract guard', () => {
         '  amount_minor_units BIGINT',
         ');',
       ].join('\n'),
-      errors,
     )
 
     expect(errors).toEqual([expect.stringContaining('invoices.amount_minor_units')])
@@ -87,8 +74,7 @@ describe('monetary contract guard', () => {
   })
 
   it('does not treat an unrelated currency-like column as a money association', async () => {
-    const errors: string[] = []
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       [
         'CREATE TABLE invoices (',
@@ -96,17 +82,14 @@ describe('monetary contract guard', () => {
         '  settlement_currency_code currency_codes',
         ');',
       ].join('\n'),
-      errors,
     )
     expect(errors).toEqual([expect.stringContaining('invoices.amount_minor_units')])
   })
 
   it('checks ALTER TABLE ADD COLUMN money definitions', async () => {
-    const errors: string[] = []
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       'ALTER TABLE invoices ADD COLUMN amount_minor_units NUMERIC(10, 2);',
-      errors,
     )
     expect(errors).toEqual([
       expect.stringContaining('stores money as pg_catalog.numeric'),
@@ -115,15 +98,13 @@ describe('monetary contract guard', () => {
   })
 
   it('checks ALTER TABLE ALTER COLUMN money and currency definitions', async () => {
-    const errors: string[] = []
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       [
         'ALTER TABLE invoices ALTER COLUMN amount_minor_units TYPE NUMERIC(10, 2);',
         'ALTER TABLE invoices ALTER COLUMN annual_fee TYPE DOUBLE PRECISION;',
         'ALTER TABLE invoices ALTER COLUMN currency_code TYPE INTEGER;',
       ].join('\n'),
-      errors,
     )
     expect(errors).toEqual([
       expect.stringContaining('invoices.currency_code must be CURRENCY_CODES'),
@@ -133,55 +114,46 @@ describe('monetary contract guard', () => {
   })
 
   it('allows unrelated ALTER TABLE ALTER COLUMN type changes', async () => {
-    const errors: string[] = []
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       [
         'ALTER TABLE invoices ALTER COLUMN confidence TYPE NUMERIC(4, 3);',
         'ALTER TABLE invoices ALTER COLUMN amount_minor_units TYPE BIGINT;',
         'ALTER TABLE invoices ALTER COLUMN currency_code TYPE currency_codes;',
       ].join('\n'),
-      errors,
     )
     expect(errors).toEqual([])
   })
 
   it('ignores unrelated ALTER TABLE operations beside monetary columns', async () => {
-    const errors: string[] = []
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       [
         'CREATE TABLE invoices (amount_minor_units BIGINT, currency_code currency_codes, note TEXT);',
         'ALTER TABLE invoices DROP COLUMN note;',
       ].join('\n'),
-      errors,
     )
     expect(errors).toEqual([])
   })
 
   it('fails closed when a migration cannot be parsed', async () => {
-    const errors: string[] = []
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       'CREATE TABLE invoices ( amount_minor_units BIGINT,, );',
-      errors,
     )
     expect(errors).toEqual([expect.stringContaining('could not parse monetary migration')])
   })
 
   it('rejects the whole migration when invalid SQL follows a valid money statement', async () => {
-    const errors: string[] = []
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       'CREATE TABLE invoices (amount_minor_units NUMERIC); CREATE TABLE broken (,);',
-      errors,
     )
     expect(errors).toEqual([expect.stringContaining('could not parse monetary migration')])
   })
 
   it('ignores money definitions inside a valid DO block', async () => {
-    const errors: string[] = []
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       [
         'CREATE TABLE invoices (amount_minor_units BIGINT, currency_code currency_codes);',
@@ -191,37 +163,30 @@ describe('monetary contract guard', () => {
         '  END IF;',
         'END $$;',
       ].join('\n'),
-      errors,
     )
     expect(errors).toEqual([])
   })
 
   it('still fails closed on malformed monetary SQL beside an ignored DO block', async () => {
-    const errors: string[] = []
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       ['DO $$ BEGIN NULL; END $$;', 'CREATE TABLE invoices (amount_minor_units BIGINT,,);'].join(
         '\n',
       ),
-      errors,
     )
     expect(errors).toEqual([expect.stringContaining('could not parse monetary migration')])
   })
 
   it('requires currency association columns to use the currency enum', async () => {
-    const errors: string[] = []
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       'CREATE TABLE invoices (amount_minor_units BIGINT, currency_code INTEGER);',
-      errors,
     )
     expect(errors).toEqual([expect.stringContaining('currency_code must be CURRENCY_CODES')])
   })
 
   it('allows integer money with record or field-specific currency codes and unrelated analytics', async () => {
-    const errors: string[] = []
-
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       [
         'CREATE TABLE invoices (',
@@ -235,21 +200,17 @@ describe('monetary contract guard', () => {
         '  ranking_score DOUBLE PRECISION',
         ');',
       ].join('\n'),
-      errors,
     )
 
     expect(errors).toEqual([])
   })
 
   it('rejects legacy and storage-shaped names in public first-party contracts', () => {
-    const errors: string[] = []
-
-    checkMonetaryContractFile(
+    const errors = checkMonetaryContractFile(
       'backend/api/v1/invoices/index.mts',
       ['export type Invoice = {', '  price_cents: number', '  cost_microunits: number', '}'].join(
         '\n',
       ),
-      errors,
     )
 
     expect(errors).toEqual([
@@ -264,8 +225,7 @@ describe('monetary contract guard', () => {
     ] as const
 
     for (const [file, content] of cases) {
-      const errors: string[] = []
-      checkMonetaryContractFile(file, content, errors)
+      const errors = checkMonetaryContractFile(file, content)
       expect(errors).toEqual([expect.stringContaining('nested Money')])
     }
   })
@@ -285,8 +245,7 @@ describe('monetary contract guard', () => {
     ] as const
 
     for (const [file, content] of cases) {
-      const errors: string[] = []
-      checkMonetaryContractFile(file, content, errors)
+      const errors = checkMonetaryContractFile(file, content)
       expect(errors).toEqual([])
     }
   })

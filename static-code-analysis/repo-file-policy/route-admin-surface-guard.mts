@@ -155,9 +155,9 @@ const ENTITY_ADMIN_SURFACE_REQUIREMENTS: RequiredFilePolicy[] = [
 export function checkRouteAdminSurfaceGuard(
   repoRoot: string,
   trackedFileSet: ReadonlySet<string>,
-  errors: string[],
   remaining?: () => number,
-): void {
+): string[] {
+  const errors: string[] = []
   const shouldEnforceAdminSurfaceFiles =
     (trackedFileSet.has('pnpm-lock.yaml') && trackedFileSet.has('web/package.json')) ||
     ENTITY_ADMIN_SURFACE_REQUIREMENTS.some(policy => trackedFileSet.has(policy.file))
@@ -196,4 +196,5 @@ export function checkRouteAdminSurfaceGuard(
       }
     }
   }
+  return errors
 }

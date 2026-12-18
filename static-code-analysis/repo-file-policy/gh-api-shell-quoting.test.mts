@@ -269,11 +269,9 @@ describe('static guard routing', () => {
         join(root, '.github/workflows/check.yml'),
         'jobs:\n  check:\n    steps:\n      - run: gh api repos/x/y?per_page=1&state=open\n',
       )
-      const errors: string[] = []
-      checkGhApiShellQuoting(root, ['.github/workflows/check.yml'], errors)
+      const errors = checkGhApiShellQuoting(root, ['.github/workflows/check.yml'])
       expect(errors).toHaveLength(1)
-      const ignored: string[] = []
-      checkGhApiShellQuoting(root, [], ignored)
+      const ignored = checkGhApiShellQuoting(root, [])
       expect(ignored).toEqual([])
     } finally {
       await rm(root, { recursive: true, force: true })

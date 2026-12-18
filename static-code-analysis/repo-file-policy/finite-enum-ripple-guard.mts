@@ -12,11 +12,10 @@ const NON_POST_COLLECTION_ROUTE_SLUGS = new Set(['test-markdown-html'])
 
 export function checkFiniteEnumRippleGuard(
   ctx: SharedContext,
-  errors: string[],
   existingTrackedFiles = ctx.trackedFiles.filter(file => existsSync(join(ctx.repoRoot, file))),
-): void {
+): string[] {
   const files = collectFiniteEnumFiles(existingTrackedFiles)
-  errors.push(...checkFiniteEnumRipple(ctx, finiteEnumConfiguration(files)))
+  return checkFiniteEnumRipple(ctx, finiteEnumConfiguration(files))
 }
 
 /** Classifies the already-existing tracked inventory once for every enum ripple check. */

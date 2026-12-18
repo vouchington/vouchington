@@ -18,8 +18,7 @@ describe('moderation-history-guard', () => {
   }
 
   async function runGuard(repoRoot: string, trackedFiles: string[]): Promise<string[]> {
-    const errors: string[] = []
-    await checkModerationHistoryGuard(repoRoot, trackedFiles, errors)
+    const errors = await checkModerationHistoryGuard(repoRoot, trackedFiles)
     return errors
   }
 

@@ -10,11 +10,6 @@ const CLIENT_PARITY_MATRIX_DOC = 'docs/requirements/CLIENT-PARITY-MATRIX.md'
 const RESIDUAL_GAP_RE =
   /\b(?:remain(?:s|ing)?|still|missing|absent|placeholder|read-only|read only|web-only|web only|not exposed|external fallback|fallback|no pending state|catalog placeholder|unavailable)\b/i
 
-function error(errors: string[], source: MatrixSourceLocation, message: string): void {
-  const file = source.file ?? CLIENT_PARITY_MATRIX_DOC
-  errors.push(`::error file=${file},line=${source.line}::${file}: ${message}`)
-}
-
 function hasResidualGapLanguage(row: ParsedMatrixRow): boolean {
   return RESIDUAL_GAP_RE.test(row.text)
 }
@@ -37,15 +32,20 @@ function rowsBySurfaceKey(rows: ParsedMatrixRow[]): Map<string, ParsedMatrixRow[
   return bySurface
 }
 
+function formatError(source: MatrixSourceLocation, message: string): string {
+  const file = source.file ?? CLIENT_PARITY_MATRIX_DOC
+  return `::error file=${file},line=${source.line}::${file}: ${message}`
+}
+
 export function checkClientParityMatrixGuard(
   repoRoot: string,
   trackedFiles: readonly string[],
-  errors: string[],
-): void {
-  if (!trackedFiles.includes(CLIENT_PARITY_MATRIX_DOC)) return
+): string[] {
+  const compositionErrors: string[] = []
+  if (!trackedFiles.includes(CLIENT_PARITY_MATRIX_DOC)) return compositionErrors
 
   const filePath = join(repoRoot, CLIENT_PARITY_MATRIX_DOC)
-  if (!existsSync(filePath)) return
+  if (!existsSync(filePath)) return compositionErrors
 
   const composition = readCanonicalMarkdownChildren(
     repoRoot,
@@ -53,16 +53,18 @@ export function checkClientParityMatrixGuard(
     readFileSync(filePath, 'utf8'),
     trackedFiles,
     new Map(),
-    errors,
+    compositionErrors,
   )
   const { issueLinkDefinitions, rows } = parseClientParityMatrix(composition)
-  if (rows.length === 0) return
+  if (rows.length === 0) return compositionErrors
 
+  const errors = [...compositionErrors]
   for (const definition of issueLinkDefinitions)
-    error(
-      errors,
-      definition,
-      `archival issue reference [#${definition.issueId}] must remain plain text; remove its link definition`,
+    errors.push(
+      formatError(
+        definition,
+        `archival issue reference [#${definition.issueId}] must remain plain text; remove its link definition`,
+      ),
     )
 
   for (const row of rows) {
@@ -70,20 +72,21 @@ export function checkClientParityMatrixGuard(
       (row.tableKind === 'A' || row.tableKind === 'B') &&
       (!row.webStatus || !row.swiftStatus || !row.dotnetStatus)
     ) {
-      error(errors, row, 'summary row contains a blank or unknown client status')
+      errors.push(formatError(row, 'summary row contains a blank or unknown client status'))
     }
     if (row.tableKind === 'C' && row.statusKind === 'full') {
-      error(errors, row, 'Table C must contain active gaps only; remove closed history')
+      errors.push(formatError(row, 'Table C must contain active gaps only; remove closed history'))
     }
     if (row.tableKind === 'C' && row.statusKind === undefined) {
-      error(
-        errors,
-        row,
-        'active gap Current state must begin with None, Plumb, Present, Read-only, or Partial',
+      errors.push(
+        formatError(
+          row,
+          'active gap Current state must begin with None, Plumb, Present, Read-only, or Partial',
+        ),
       )
     }
     if (row.tableKind === 'C' && row.clients !== 'Swift + .NET') {
-      error(errors, row, 'active gap Client(s) must be exactly "Swift + .NET"')
+      errors.push(formatError(row, 'active gap Client(s) must be exactly "Swift + .NET"'))
     }
   }
 
@@ -96,10 +99,11 @@ export function checkClientParityMatrixGuard(
       hasResidualGapLanguage(row)
     )
       continue
-    error(
-      errors,
-      row,
-      `row stays ${row.statusKind} but issue ${issueLabel(row.closedByIssueIds)} is cited as closed; name the remaining gap explicitly`,
+    errors.push(
+      formatError(
+        row,
+        `row stays ${row.statusKind} but issue ${issueLabel(row.closedByIssueIds)} is cited as closed; name the remaining gap explicitly`,
+      ),
     )
   }
 
@@ -107,10 +111,11 @@ export function checkClientParityMatrixGuard(
     if (!surfaceRows.some(row => row.statusKind === 'full')) continue
     for (const row of surfaceRows) {
       if (row.statusKind === undefined || row.statusKind === 'full') continue
-      error(
-        errors,
-        row,
-        `surface "${surfaceKey}" is marked full elsewhere but this row stays ${row.statusKind}`,
+      errors.push(
+        formatError(
+          row,
+          `surface "${surfaceKey}" is marked full elsewhere but this row stays ${row.statusKind}`,
+        ),
       )
     }
   }
@@ -118,12 +123,14 @@ export function checkClientParityMatrixGuard(
   for (const row of rows) {
     for (const issueId of row.openArrowIssueIds) {
       if (closedByIssueIds.has(issueId)) {
-        error(
-          errors,
-          row,
-          `open arrow [#${issueId}] is stale because another row closes the same issue`,
+        errors.push(
+          formatError(
+            row,
+            `open arrow [#${issueId}] is stale because another row closes the same issue`,
+          ),
         )
       }
     }
   }
+  return errors
 }

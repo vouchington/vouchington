@@ -42,20 +42,16 @@ function addSource(
 
 describe('post-publication writer inventory regressions', () => {
   it('recognizes story topic capture only from its owning module', () => {
-    const accepted: string[] = []
-    checkPostPublicationWriterInventory(
+    const accepted = checkPostPublicationWriterInventory(
       context(
         "import { recordStoryTopicPublicationChanges } from '@services/post-publication/capture-story-topics'\nUPDATE posts SET title = $1\nrecordStoryTopicPublicationChanges(query, changes)",
       ),
-      accepted,
     )
     expect(accepted).toEqual([])
-    const rejected: string[] = []
-    checkPostPublicationWriterInventory(
+    const rejected = checkPostPublicationWriterInventory(
       context(
         "import { recordStoryTopicPublicationChanges } from './untrusted.mts'\nUPDATE posts SET title = $1\nrecordStoryTopicPublicationChanges(query, changes)",
       ),
-      rejected,
     )
     expect(rejected).toContain(
       `${inventoryPath}: captured writer ${writerPath} must call an approved publication capture helper`,
@@ -63,10 +59,8 @@ describe('post-publication writer inventory regressions', () => {
   })
 
   it('rejects a capture call without an approved imported binding', () => {
-    const errors: string[] = []
-    checkPostPublicationWriterInventory(
+    const errors = checkPostPublicationWriterInventory(
       context('UPDATE posts SET title = $1\nrecordPostPublicationChange(query, change)'),
-      errors,
     )
     expect(errors).toContain(
       `${inventoryPath}: captured writer ${writerPath} must call an approved publication capture helper`,
@@ -74,18 +68,15 @@ describe('post-publication writer inventory regressions', () => {
   })
 
   it('accepts a top-level aliased capture binding', () => {
-    const errors: string[] = []
-    checkPostPublicationWriterInventory(
+    const errors = checkPostPublicationWriterInventory(
       context(
         "import { recordPostPublicationChange as capture } from '@services/post-publication'\ncapture(query, change)",
       ),
-      errors,
     )
     expect(errors).toEqual([])
   })
 
   it('rejects a non-string exclusion reason without throwing', () => {
-    const errors: string[] = []
     const malformedInventory = {
       ...inventory,
       excluded_writers: [{ path: 'backend/services/posts/excluded.mts', reason: null }],
@@ -98,14 +89,11 @@ describe('post-publication writer inventory regressions', () => {
     const read = malformedContext.readTrackedFile
     malformedContext.readTrackedFile = path =>
       path === inventoryPath ? JSON.stringify(malformedInventory) : read(path)
-    expect(() =>
-      checkPostPublicationWriterInventory(malformedContext as never, errors),
-    ).not.toThrow()
+    const errors = checkPostPublicationWriterInventory(malformedContext as never)
     expect(errors).toContain(`${inventoryPath}: exclusions require a path and reason`)
   })
 
   it('classifies quoted SQL and capture opt-outs outside services', () => {
-    const errors: string[] = []
     const ctx = context() as {
       trackedFiles: string[]
       trackedFileSet: Set<string>
@@ -116,14 +104,13 @@ describe('post-publication writer inventory regressions', () => {
     addSource(ctx, quotedWriter, "const query = 'UPDATE posts SET title = $1'")
     addSource(ctx, bypassWriter, 'run({ capturePublication: false })')
 
-    checkPostPublicationWriterInventory(ctx as never, errors)
+    const errors = checkPostPublicationWriterInventory(ctx as never)
 
     expect(errors).toContain(`${inventoryPath}: unclassified publication writer ${quotedWriter}`)
     expect(errors).toContain(`${inventoryPath}: unclassified publication writer ${bypassWriter}`)
   })
 
   it('preserves combined diagnostic order', () => {
-    const errors: string[] = []
     const ctx = context('recordPostPublicationChange(query, change)') as {
       trackedFiles: string[]
       trackedFileSet: Set<string>
@@ -135,7 +122,7 @@ describe('post-publication writer inventory regressions', () => {
       'const query = `UPDATE posts SET title = $1`',
     )
     addSource(ctx, 'backend/agents/publication-bypass.mts', 'run({ capturePublication: false })')
-    checkPostPublicationWriterInventory(ctx as never, errors)
+    const errors = checkPostPublicationWriterInventory(ctx as never)
     expect(errors).toEqual([
       `${inventoryPath}: captured writer ${writerPath} must call an approved publication capture helper`,
       `${inventoryPath}: unclassified publication writer backend/services/posts/new-writer.mts`,
@@ -148,8 +135,7 @@ describe('post-publication writer inventory regressions', () => {
   ] as const)('requires the configured capture module boundary %s', (module, approved) => {
     const ctx = context(`import {recordPostPublicationChange as capture} from '${module}'
       const query = \`UPDATE posts SET title = $1\`;capture(query, change)`)
-    const errors: string[] = []
-    checkPostPublicationWriterInventory(ctx, errors)
+    const errors = checkPostPublicationWriterInventory(ctx)
     expect(errors).toEqual(
       approved
         ? []

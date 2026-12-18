@@ -46,19 +46,18 @@ export async function checkRepoFilePolicy(
   options: RepoFilePolicyOptions,
 ): Promise<{ errors: string[] }> {
   await initSqlAst()
-  const errors: string[] = []
 
   if (!ctx.isInsideGitRepo) {
-    errors.push(`::error::${ctx.repoRoot} is not inside a git repository`)
-    return { errors }
+    return { errors: [`::error::${ctx.repoRoot} is not inside a git repository`] }
   }
 
   const trackedFiles = ctx.trackedFiles.filter(file => existsSync(join(ctx.repoRoot, file)))
   const trackedFileSet = ctx.trackedFileSet
   const config = options.declaredConfig
-  errors.push(...(await checkWorkspaceRootCoverage(ctx.repoRoot, ctx.trackedFiles, config)))
-  errors.push(
-    ...checkBoundedWorkTunables(
+  const diagnostics: string[][] = []
+  diagnostics.push(await checkWorkspaceRootCoverage(ctx.repoRoot, ctx.trackedFiles, config))
+  diagnostics.push(
+    checkBoundedWorkTunables(
       ctx.repoRoot,
       trackedFiles,
       trackedFileSet.has(workTunableAllowlistFile) ? workTunableAllowlist : [],
@@ -66,29 +65,28 @@ export async function checkRepoFilePolicy(
     ),
   )
 
-  checkMigrationTables(ctx.repoRoot, trackedFiles, errors)
-  await checkMonetaryContracts(ctx.repoRoot, trackedFiles, errors, ctx.readTrackedFile)
-  errors.push(...checkCanonicalChildLinks(ctx, { parents: SPLIT_PARENT_PATHS }).errors)
-  await checkUuidv7CreatedAtDdl(ctx.repoRoot, trackedFiles, errors)
-  await checkModerationHistoryGuard(ctx.repoRoot, trackedFiles, errors)
-  checkRouteAdminSurfaceGuard(ctx.repoRoot, trackedFileSet, errors, options.remaining)
-  checkFiniteEnumRippleGuard(ctx, errors, trackedFiles)
-  checkSchemaDocDriftGuard(ctx.repoRoot, trackedFiles, errors, ctx.readTrackedFile)
-  checkClientParityMatrixGuard(ctx.repoRoot, trackedFiles, errors)
-  checkLifecycleScenarioContract(ctx.repoRoot, trackedFiles, errors)
-  checkLocalLlmEndpointPolicyContract(ctx.repoRoot, trackedFiles, errors)
-  const readerErrors = checkPostPublicationReaderInventory(ctx)
-  const remainingErrors: string[] = []
-  checkPostPublicationWriterInventory(ctx, remainingErrors)
-  checkGhApiShellQuoting(ctx.repoRoot, trackedFiles, remainingErrors)
-  checkMiseGithubTokenGuard(ctx.repoRoot, trackedFiles, remainingErrors)
+  diagnostics.push(checkMigrationTables(ctx.repoRoot, trackedFiles))
+  diagnostics.push(await checkMonetaryContracts(ctx.repoRoot, trackedFiles, ctx.readTrackedFile))
+  diagnostics.push(checkCanonicalChildLinks(ctx, { parents: SPLIT_PARENT_PATHS }).errors)
+  diagnostics.push(await checkUuidv7CreatedAtDdl(ctx.repoRoot, trackedFiles))
+  diagnostics.push(await checkModerationHistoryGuard(ctx.repoRoot, trackedFiles))
+  diagnostics.push(checkRouteAdminSurfaceGuard(ctx.repoRoot, trackedFileSet, options.remaining))
+  diagnostics.push(checkFiniteEnumRippleGuard(ctx, trackedFiles))
+  diagnostics.push(checkSchemaDocDriftGuard(ctx.repoRoot, trackedFiles, ctx.readTrackedFile))
+  diagnostics.push(checkClientParityMatrixGuard(ctx.repoRoot, trackedFiles))
+  diagnostics.push(checkLifecycleScenarioContract(ctx.repoRoot, trackedFiles))
+  diagnostics.push(checkLocalLlmEndpointPolicyContract(ctx.repoRoot, trackedFiles))
+  diagnostics.push(checkPostPublicationReaderInventory(ctx))
+  diagnostics.push(checkPostPublicationWriterInventory(ctx))
+  diagnostics.push(checkGhApiShellQuoting(ctx.repoRoot, trackedFiles))
+  diagnostics.push(checkMiseGithubTokenGuard(ctx.repoRoot, trackedFiles))
   const ghaWorkspacePolicy = await checkGhaWorkspacePolicy(ctx, {
     workflowDirectories: ['.github/workflows', 'ci/no-mistakes-workflows'],
   })
-  remainingErrors.push(...ghaWorkspacePolicy.errors)
-  checkLivingDocsPinGuard(ctx.repoRoot, trackedFiles, remainingErrors)
-  remainingErrors.push(...(await checkPublicSourceLiterals(ctx)).errors)
+  diagnostics.push(ghaWorkspacePolicy.errors)
+  diagnostics.push(checkLivingDocsPinGuard(ctx.repoRoot, trackedFiles))
+  diagnostics.push((await checkPublicSourceLiterals(ctx)).errors)
   if (trackedFileSet.has(webIdRouteSegmentAllowlistFile))
-    checkWebIdRouteSegments(trackedFiles, remainingErrors)
-  return { errors: [...errors, ...readerErrors, ...remainingErrors] }
+    diagnostics.push(checkWebIdRouteSegments(trackedFiles))
+  return { errors: diagnostics.flat() }
 }

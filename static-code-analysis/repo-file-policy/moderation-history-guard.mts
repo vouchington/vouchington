@@ -59,8 +59,8 @@ function parseAllowDirectiveLines(rawContent: string): Set<number> {
 export async function checkModerationHistoryGuard(
   repoRoot: string,
   trackedFiles: string[],
-  errors: string[],
-): Promise<void> {
+): Promise<string[]> {
+  const errors: string[] = []
   for (const file of trackedFiles) {
     if (!file.startsWith('backend/data-stores/psql/migrations/')) continue
     if (!file.endsWith('.sql')) continue
@@ -114,4 +114,5 @@ export async function checkModerationHistoryGuard(
       }
     }
   }
+  return errors
 }

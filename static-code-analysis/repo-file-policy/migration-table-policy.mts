@@ -21,11 +21,8 @@ export function migrationTableNames(
 }
 
 /** Reject stored polymorphic targets in migration source. */
-export function checkMigrationTables(
-  repoRoot: string,
-  trackedFiles: readonly string[],
-  errors: string[],
-): void {
+export function checkMigrationTables(repoRoot: string, trackedFiles: readonly string[]): string[] {
+  const errors: string[] = []
   for (const { file, content, columns } of migrationTables(repoRoot, trackedFiles)) {
     const entityType = columns.find(column => column.name === 'entity_type')
     const entityId = columns.find(column => column.name === 'entity_id')
@@ -42,4 +39,5 @@ export function checkMigrationTables(
       `::error file=${file},line=${line}::polymorphic entity_type/entity_id targets are forbidden; use concrete nullable foreign keys with an exact-one-target check`,
     )
   }
+  return errors
 }

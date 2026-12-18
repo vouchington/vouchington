@@ -102,12 +102,10 @@ runs:
         join(root, '.github/workflows/ok.yml'),
         workflow('      - run: mise install\n        env:\n          MISE_GITHUB_TOKEN: abc'),
       )
-      const errors: string[] = []
-      checkMiseGithubTokenGuard(
-        root,
-        ['.github/workflows/broken.yml', '.github/workflows/ok.yml'],
-        errors,
-      )
+      const errors = checkMiseGithubTokenGuard(root, [
+        '.github/workflows/broken.yml',
+        '.github/workflows/ok.yml',
+      ])
       expect(errors).toEqual([
         '::error file=.github/workflows/broken.yml::.github/workflows/broken.yml: invalid YAML ' +
           '(Flow sequence in block collection must be sufficiently indented and end with a ] at ' +
@@ -131,8 +129,7 @@ runs:
         await mkdir(dirname(join(root, file)), { recursive: true })
         await writeFile(join(root, file), content)
       }
-      const errors: string[] = []
-      checkMiseGithubTokenGuard(root, Object.keys(files), errors)
+      const errors = checkMiseGithubTokenGuard(root, Object.keys(files))
       const message = (file: string, line: number) =>
         `::error file=${file},line=${line}::${file}:${line}: step runs mise install without ` +
         'MISE_GITHUB_TOKEN; set it to ${{ github.token }} at step level (anonymous GitHub API ' +

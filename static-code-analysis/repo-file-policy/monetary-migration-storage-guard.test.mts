@@ -5,12 +5,9 @@ import { checkMonetaryMigration } from './monetary-migration-guard.mts'
 
 describe('monetary migration storage guard', () => {
   it('rejects FLOAT, DEC, and money declarations for monetary columns', async () => {
-    const errors: string[] = []
-
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       'CREATE TABLE invoices (annual_fee FLOAT, service_fee FLOAT(24), total_fee FLOAT(53), renewal_fee DEC(10,2), late_fee money, processing_fee MONEY[]);',
-      errors,
     )
 
     expect(errors).toEqual([
@@ -24,20 +21,16 @@ describe('monetary migration storage guard', () => {
   })
 
   it('rejects money and MONEY[] in the final monetary storage snapshot', () => {
-    const errors: string[] = []
-    checkMonetarySnapshot(
-      {
-        tables: {
-          invoices: {
-            columns: {
-              annual_fee: { type: 'money' },
-              service_fee: { type: 'MONEY[]' },
-            },
+    const errors = checkMonetarySnapshot({
+      tables: {
+        invoices: {
+          columns: {
+            annual_fee: { type: 'money' },
+            service_fee: { type: 'MONEY[]' },
           },
         },
-      } as never,
-      errors,
-    )
+      },
+    } as never)
 
     expect(errors).toEqual([
       expect.stringContaining('invoices.annual_fee stores money as money'),
@@ -46,33 +39,25 @@ describe('monetary migration storage guard', () => {
   })
 
   it('keeps provider-raw membership refund currency as text', async () => {
-    const snapshotErrors: string[] = []
-    checkMonetarySnapshot(
-      {
-        tables: {
-          membership_refunds: { columns: { currency_code: { type: 'text' } } },
-          invoices: { columns: { currency_code: { type: 'text' } } },
-        },
-      } as never,
-      snapshotErrors,
-    )
+    const snapshotErrors = checkMonetarySnapshot({
+      tables: {
+        membership_refunds: { columns: { currency_code: { type: 'text' } } },
+        invoices: { columns: { currency_code: { type: 'text' } } },
+      },
+    } as never)
     expect(snapshotErrors).toEqual([
       expect.stringContaining('invoices.currency_code must be CURRENCY_CODES'),
     ])
 
-    const migrationErrors: string[] = []
-    await checkMonetaryMigration(
+    const migrationErrors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       'CREATE TABLE membership_refunds (currency_code TEXT); CREATE TABLE invoices (currency_code currency_codes);',
-      migrationErrors,
     )
     expect(migrationErrors).toEqual([])
   })
 
   it('requires integer-unit money columns to use BIGINT storage', async () => {
-    const errors: string[] = []
-
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       [
         'CREATE TABLE invoices (',
@@ -82,7 +67,6 @@ describe('monetary migration storage guard', () => {
         '  currency_code currency_codes',
         ');',
       ].join('\n'),
-      errors,
     )
 
     expect(errors).toEqual([
@@ -93,9 +77,7 @@ describe('monetary migration storage guard', () => {
   })
 
   it('rejects BIGINT arrays for integer-unit money columns', async () => {
-    const errors: string[] = []
-
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       [
         'CREATE TABLE invoices (',
@@ -107,7 +89,6 @@ describe('monetary migration storage guard', () => {
         'ALTER TABLE payouts ADD COLUMN fee_minor_units BIGINT[];',
         'ALTER TABLE payouts ADD COLUMN currency_code currency_codes;',
       ].join('\n'),
-      errors,
     )
 
     expect(errors).toEqual([
@@ -123,9 +104,7 @@ describe('monetary migration storage guard', () => {
   })
 
   it('rejects quoted and schema-qualified custom bigint types', async () => {
-    const errors: string[] = []
-
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       [
         'CREATE TABLE invoices (',
@@ -137,7 +116,6 @@ describe('monetary migration storage guard', () => {
         'ALTER TABLE payouts ADD COLUMN cost_microunits "bigint";',
         'ALTER TABLE payouts ADD COLUMN currency_code currency_codes;',
       ].join('\n'),
-      errors,
     )
 
     expect(errors).toEqual([
@@ -149,9 +127,7 @@ describe('monetary migration storage guard', () => {
   })
 
   it('allows scalar built-in BIGINT and unquoted int8 columns', async () => {
-    const errors: string[] = []
-
-    await checkMonetaryMigration(
+    const errors = await checkMonetaryMigration(
       'backend/data-stores/psql/migrations/9999-money.sql',
       [
         'CREATE TABLE invoices (',
@@ -160,7 +136,6 @@ describe('monetary migration storage guard', () => {
         '  currency_code currency_codes',
         ');',
       ].join('\n'),
-      errors,
     )
 
     expect(errors).toEqual([])

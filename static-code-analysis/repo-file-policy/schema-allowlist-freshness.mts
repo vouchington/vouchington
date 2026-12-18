@@ -156,8 +156,8 @@ export function checkSchemaAllowlistFreshness(
   trackedFiles: string[],
   schema: Pick<SchemaSnapshot, 'tables'>,
   allowlistModules: ReadonlyMap<string, readonly AllowlistEntries[]>,
-  errors: string[],
-): void {
+): string[] {
+  const errors: string[] = []
   for (const file of trackedFiles) {
     if (!isSchemaAllowlistFile(file)) continue
     const exports = allowlistModules.get(file)
@@ -173,4 +173,5 @@ export function checkSchemaAllowlistFreshness(
       }
     }
   }
+  return errors
 }

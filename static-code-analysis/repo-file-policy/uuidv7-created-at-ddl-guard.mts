@@ -18,8 +18,8 @@ import { parsePostgresSql, type PostgresSqlExpressionRoot } from 'no-mistakes'
 export async function checkUuidv7CreatedAtDdl(
   repoRoot: string,
   trackedFiles: string[],
-  errors: string[],
-): Promise<void> {
+): Promise<string[]> {
+  const errors: string[] = []
   for (const file of trackedFiles) {
     if (!isMigrationSqlFile(file)) continue
 
@@ -76,6 +76,7 @@ export async function checkUuidv7CreatedAtDdl(
       )
     }
   }
+  return errors
 }
 
 /** Only casts/grouping may wrap the UUID policy's required root function call. */

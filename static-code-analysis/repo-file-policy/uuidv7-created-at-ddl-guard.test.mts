@@ -18,8 +18,7 @@ describe('uuidv7-created-at-ddl-guard', () => {
   }
 
   async function runGuard(repoRoot: string, trackedFiles: string[]): Promise<string[]> {
-    const errors: string[] = []
-    await checkUuidv7CreatedAtDdl(repoRoot, trackedFiles, errors)
+    const errors = await checkUuidv7CreatedAtDdl(repoRoot, trackedFiles)
     return errors
   }
 

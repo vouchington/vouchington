@@ -21,8 +21,7 @@ function run(lines: string[]): string[] {
       ...lines,
     ].join('\n'),
   )
-  const errors: string[] = []
-  checkClientParityMatrixGuard(root, [matrixFile], errors)
+  const errors = checkClientParityMatrixGuard(root, [matrixFile])
   return errors
 }
 

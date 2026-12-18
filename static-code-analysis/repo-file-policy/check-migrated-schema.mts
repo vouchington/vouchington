@@ -39,7 +39,7 @@ export async function checkMigratedSchema({
       declaredConfig,
     )),
   )
-  checkMonetarySnapshot(schema, errors)
+  errors.push(...checkMonetarySnapshot(schema))
   errors.push(
     ...checkRelationalStorage(schema, {
       snapshotPath: 'static-code-analysis/repo-file-policy/relational-storage-catalog.mts',
@@ -47,6 +47,6 @@ export async function checkMigratedSchema({
       enforceCatalogFreshness,
     }),
   )
-  checkSchemaAllowlistFreshness(existingFiles, schema, schemaAllowlistModules, errors)
+  errors.push(...checkSchemaAllowlistFreshness(existingFiles, schema, schemaAllowlistModules))
   return errors
 }
