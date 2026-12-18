@@ -18,6 +18,7 @@ export function buildItemTopicPredicateMatch(
       .append(itemId)
       .append(sql`), FALSE) OR `)
   }
+  // Filter inside BOOL_OR so the positive-score trending index cannot drive each item probe.
   query
     .append(sql`COALESCE((SELECT BOOL_OR(`)
     .append(matchesTopic(sql`relation.object_id`))
@@ -27,11 +28,12 @@ export function buildItemTopicPredicateMatch(
     .append(sql` AND relation.deleted_at IS NULL AND relation.votes_score_net > 0), FALSE)
     OR COALESCE((SELECT BOOL_OR(`)
     .append(matchesTopic(sql`alias.topic_id`))
-    .append(sql`) FROM relation__rss_feed_item__category__topic_alias relation
+    .append(sql`) FILTER (WHERE relation.votes_score_net > 0)
+      FROM relation__rss_feed_item__category__topic_alias relation
       JOIN topic_aliases alias ON alias.id = relation.object_id
       WHERE relation.subject_id = `)
     .append(itemId)
-    .append(sql` AND relation.deleted_at IS NULL AND relation.votes_score_net > 0), FALSE))`)
+    .append(sql` AND relation.deleted_at IS NULL), FALSE))`)
   return query
 }
 

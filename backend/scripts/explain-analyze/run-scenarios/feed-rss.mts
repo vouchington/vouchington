@@ -4,6 +4,7 @@ import { registerScenarioContract } from '../plan-expectations.mts'
 import { seedUuid } from '../seed-data/common.mts'
 import {
   registerRssFeedPageScenario,
+  runRssFeedUnanalyzedAliasScenarios,
   runRssFeedFirstAndContinuationScenarios,
 } from './rss-feed-pages.mts'
 import { runRssFeedSparseFollowScenarios } from './rss-feed-sparse-follows.mts'
@@ -33,10 +34,7 @@ export async function runFeedRssScenarios(): Promise<void> {
   await write(
     '/* prepareRssFeedPageStoryLookups */ REINDEX INDEX rss_feed_items_default_story_id_published_at_id_idx',
   )
-  await runRssFeedFirstAndContinuationScenarios('rss-feed-item-feed', seedUser, {
-    limit: 25,
-    time_range: '1w',
-  })
+  await runRssFeedUnanalyzedAliasScenarios(seedUser)
   registerRssFeedPageScenario('rss-feed-item-feed-follow-rss-feeds')
   await runAndCapture('rss-feed-item-feed-follow-rss-feeds', () =>
     getRssFeedItemFeedIds(seedUser, {

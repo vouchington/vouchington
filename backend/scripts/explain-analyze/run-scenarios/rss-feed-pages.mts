@@ -2,7 +2,11 @@ import type { PrivateUser } from '@services/users/types'
 import type { RssFeedItemFeedOptions, RssFeedItemFeedResponse } from '@services/feeds/types'
 import { getRssFeedItemFeedIds } from '@services/feeds'
 import { getRssFeedItemsWorkLimit } from '@services/rss-feed-items/work-limits'
-import { runAndCapture } from '../run-support.mts'
+import { collectPlanNodes } from '@vouchington/explain-plan'
+import { results as firstResults, repeatedResults } from '../capture-results.mts'
+import { assertMaxProcessedRows } from '../plan-max-processed-rows.mts'
+import { withRollbackFixture } from './rollback-fixture.mts'
+import { getExplainPlanCacheModes, runAndCapture } from '../run-support.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { withSeedAnchorClock } from '../seed-clock.mts'
 import { RSS_FEED_ITEM_SEED_COUNT } from '../seed-data/common.mts'
@@ -10,7 +14,14 @@ import { RSS_FEED_WEEKLY_WORKLOAD_ITEM_COUNT } from '../seed-data/rss-feed-weekl
 
 const RSS_FEED_SEEDED_ITEM_ROWS = RSS_FEED_ITEM_SEED_COUNT + RSS_FEED_WEEKLY_WORKLOAD_ITEM_COUNT + 1
 
+const aliasRowCap = {
+  kind: 'maxProcessedRows',
+  relation: 'relation__rss_feed_item__category__topic_alias',
+  max: RSS_FEED_SEEDED_ITEM_ROWS * 2,
+} as const
+
 const feedPageExpectations = [
+  aliasRowCap,
   { kind: 'custom', name: 'rssFeedPageWorkload' },
   {
     kind: 'maxProcessedRows',
@@ -132,4 +143,36 @@ export async function runRssFeedFirstAndContinuationScenarios(
     },
     suffix,
   )
+}
+
+export async function runRssFeedUnanalyzedAliasScenarios(user: PrivateUser): Promise<void> {
+  const scenarioId = 'rss-feed-item-feed'
+  await withRollbackFixture(async transaction => {
+    // Shadow the analyzed table for both pages and their EXPLAIN passes. Without statistics
+    // the old score predicate scanned the trending index once per item and exceeded the alias cap.
+    await transaction(`/* prepareRssFeedAliasLinks */
+      CREATE TEMP TABLE relation__rss_feed_item__category__topic_alias (
+        LIKE public.relation__rss_feed_item__category__topic_alias INCLUDING INDEXES
+      ) ON COMMIT DROP`)
+    const { rowCount } = await transaction(`/* copyRssFeedAliasLinks */
+      INSERT INTO pg_temp.relation__rss_feed_item__category__topic_alias
+      SELECT * FROM public.relation__rss_feed_item__category__topic_alias`)
+    if (!rowCount) throw new Error('RSS feed alias probes require seeded links')
+    await runRssFeedFirstAndContinuationScenarios(scenarioId, user, {
+      limit: 25,
+      time_range: '1w',
+    })
+  })
+  // Shape checks are advisory. Fail the run on excess alias work in either capture pass.
+  for (const pass of [firstResults, repeatedResults]) {
+    for (const page of [scenarioId, `${scenarioId}-after`]) {
+      for (const mode of getExplainPlanCacheModes()) {
+        const plan = pass.find(
+          result => result.scenario_id === page && result.plan_cache_mode === mode,
+        )
+        if (!plan) throw new Error(`Missing ${page} capture for ${mode}`)
+        assertMaxProcessedRows(plan, collectPlanNodes(plan.plan), aliasRowCap)
+      }
+    }
+  }
 }
