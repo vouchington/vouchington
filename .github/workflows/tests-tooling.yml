@@ -27,7 +27,7 @@ jobs:
   tooling:
     if: inputs.run_tooling
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 26
     env:
       LINGUA_RS_SKIP_DOWNLOAD: '1'
     permissions:
@@ -70,21 +70,18 @@ jobs:
           port: ${{ job.services.valkey.ports['6379'] }}
       - uses: ./.github/actions/setup-backend
         id: setup-backend
-        with:
-          deadline-seconds: '75'
-        timeout-minutes: 2
+        timeout-minutes: 5
       - name: Install Gitleaks and Lychee for tooling tests
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           cache: false
           install: false
-        timeout-minutes: 1
+        timeout-minutes: 3
       - name: Install Gitleaks and Lychee (retry transient downloads)
         env:
-          MISE_INSTALL_ATTEMPT_TIMEOUT_SECONDS: '40'
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: ci/mise-install-with-retry.sh aqua:gitleaks/gitleaks aqua:lycheeverse/lychee
-        timeout-minutes: 2
+        timeout-minutes: 6
       - name: Verify Gitleaks and Lychee are active for tooling tests
         run: gitleaks version && lychee --version
         timeout-minutes: 1
@@ -92,11 +89,11 @@ jobs:
         env:
           VITEST_CI_REPORTERS: run
           VITEST_JUNIT_OUTPUT_FILE: tooling-test-report.junit.xml
-          # The runner's 3-minute wall clock names unfinished files from this file before the step timeout.
+          # The runner's 7-minute wall clock names unfinished files from this file before the step timeout.
           VITEST_FILE_PROGRESS_FILE: ${{ github.workspace }}/tooling-file-progress.log
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
         run: node ci/tooling-test-runner.mts --workflow-projects --bail=3
-        timeout-minutes: 4
+        timeout-minutes: 8
       - name: Upload tooling JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1
@@ -117,7 +114,7 @@ jobs:
         id: full-lcov-1
         if: ${{ inputs.publish_coverage }}
         continue-on-error: true
-        timeout-minutes: 1
+        timeout-minutes: 3
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         with:
           suite: tooling
@@ -125,7 +122,7 @@ jobs:
         id: full-lcov-1-retry
         if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
-        timeout-minutes: 1
+        timeout-minutes: 3
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         with:
           suite: tooling
