@@ -1,3 +1,4 @@
+import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
 import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
@@ -15,13 +16,11 @@ const mockRssFeedItemViewTracker = vi.hoisted(() =>
   vi.fn<(props: { itemId: string }) => null>(() => null),
 )
 
-vi.mock(import('next/navigation'), async importOriginal => {
-  const original = await importOriginal()
-  return {
-    ...original,
-    useSearchParams: () => new original.ReadonlyURLSearchParams('rss_item=current'),
-  }
-})
+vi.mock(
+  import('next/navigation'),
+  () => navMockModule as unknown as typeof import('next/navigation'),
+)
+createNavMock().setSearchParams('rss_item=current')
 
 vi.mock(import('@/lib/api/server'), () => ({
   getRssFeedItem: mockGetRssFeedItem,
