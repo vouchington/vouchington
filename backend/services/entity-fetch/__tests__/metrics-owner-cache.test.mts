@@ -3,6 +3,8 @@ import {
   createTestPost as insertRawTestPost,
   createTestTopic,
   createTestUser,
+  followTopic,
+  followUser,
   insertTestCommunity,
 } from '@voucha/test-helpers'
 import { createTestPost } from '@voucha/test-helpers/services/posts/test-support'
@@ -21,6 +23,8 @@ import { updatePost } from '@services/posts/update'
 import { joinCommunity } from '@services/communities/members/join'
 import { suspendUser } from '@services/users/suspension'
 import { deleteUser } from '@services/users/delete'
+import { deleteUserAndDrainForTest } from '@voucha/test-helpers/services/users/delete-test-support'
+import { mergeTopicIdsForTest } from '@voucha/test-helpers/merge-topics'
 import { upsertRecentlyViewed } from '@services/recently-viewed/store'
 import type { PrivateUser } from '@services/users/types'
 import { getOwnerProfileMetricsCached } from '../metrics-owner-cache.mts'
@@ -38,6 +42,8 @@ const userRelation = (
   predicate: EntityRelationPredicateType,
 ) => getEntityRelationMetadataOrThrow({ subjectType: 'user', objectType, predicate })
 
+// Every eviction leaves a 60-second marker during which fills are not stored, so setup that must
+// precede a cached read inserts rows directly instead of going through an evicting writer.
 const isCached = async (userId: string) => (await caches.user_metrics_owner.get(userId)) !== null
 
 describe('owner profile metrics cache', () => {
@@ -56,7 +62,9 @@ describe('owner profile metrics cache', () => {
 
   it('refuses admins, who read their metrics live', async () => {
     const admin = await createTestUser({ administrator: true })
-    await expect(getOwnerProfileMetricsCached(admin)).rejects.toThrow('Admins read their profile metrics live')
+    await expect(getOwnerProfileMetricsCached(admin)).rejects.toThrow(
+      'Admins read their profile metrics live',
+    )
   })
 
   describe('posts', () => {
@@ -71,7 +79,7 @@ describe('owner profile metrics cache', () => {
 
     it('drops a post the owner deletes on the next read', async () => {
       const owner = await createTestUser()
-      const post = await createTestPost({ user: owner, post_type: 'discussion' })
+      const post = await insertRawTestPost({ user: owner, post_type: 'discussion' })
       expect((await ownerMetrics(owner)).count.discussions).toBe(1)
 
       await deletePost(owner, post)
@@ -96,16 +104,24 @@ describe('owner profile metrics cache', () => {
   })
 
   describe('relations', () => {
-    it('counts a follow for both users and drops it after an unfollow', async () => {
+    it('counts a follow for both users on the next read', async () => {
       const [owner, followee] = await Promise.all([createTestUser(), createTestUser()])
-      const follow = userRelation('user', 'follow')
       await Promise.all([ownerMetrics(owner), ownerMetrics(followee)])
 
-      await upsertEntityRelation(owner, follow, owner, [followee])
+      await upsertEntityRelation(owner, userRelation('user', 'follow'), owner, [followee])
+
+      expect((await ownerMetrics(owner)).count.users_following).toBe(1)
+      expect((await ownerMetrics(followee)).count.users_followers).toBe(1)
+    })
+
+    it('drops an unfollow for both users on the next read', async () => {
+      const [owner, followee] = await Promise.all([createTestUser(), createTestUser()])
+      await followUser(owner, followee)
       expect((await ownerMetrics(owner)).count.users_following).toBe(1)
       expect((await ownerMetrics(followee)).count.users_followers).toBe(1)
 
-      await softDeleteEntityRelation(owner, follow, owner, [followee])
+      await softDeleteEntityRelation(owner, userRelation('user', 'follow'), owner, [followee])
+
       expect((await ownerMetrics(owner)).count.users_following).toBe(0)
       expect((await ownerMetrics(followee)).count.users_followers).toBe(0)
     })
@@ -176,6 +192,30 @@ describe('owner profile metrics cache', () => {
     await suspendUser(admin, owner.id, 'allow')
 
     expect((await ownerMetrics(owner)).count.discussions).toBe(0)
+  })
+
+  it("drops a deleted follower from the owner's followers on the next read", async () => {
+    const [owner, follower] = await Promise.all([createTestUser(), createTestUser()])
+    await followUser(follower, owner)
+    expect((await ownerMetrics(owner)).count.users_followers).toBe(1)
+
+    await deleteUserAndDrainForTest(follower, follower)
+
+    expect((await ownerMetrics(owner)).count.users_followers).toBe(0)
+  })
+
+  it('counts one topic after a merge of two topics the owner follows', async () => {
+    const [owner, admin] = await Promise.all([
+      createTestUser(),
+      createTestUser({ administrator: true }),
+    ])
+    const [source, destination] = await Promise.all([createTestTopic(), createTestTopic()])
+    await Promise.all([followTopic(owner, source), followTopic(owner, destination)])
+    expect((await ownerMetrics(owner)).count.topics_following).toBe(2)
+
+    await mergeTopicIdsForTest(admin, source.id, destination.id)
+
+    expect((await ownerMetrics(owner)).count.topics_following).toBe(1)
   })
 
   it('evicts the entry when the owner deletes their account', async () => {

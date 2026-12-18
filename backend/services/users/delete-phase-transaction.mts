@@ -1,5 +1,6 @@
 import { assertWhitelistedSqlIdentifier, beginTransaction } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
+import { evictOwnerMetricsAfterWrite } from '@services/entity-relations/owner-metrics-eviction'
 import sql from 'sql-template-strings'
 
 export async function withUserDeletionTransaction<T>(
@@ -90,5 +91,11 @@ export async function deleteUserSubjectRelationRows(
     WHERE relation.subject_id = candidates.subject_id
       AND relation.object_id = candidates.object_id`)
   await query(deleteStatement)
+  // Each user on the object side loses a follower, blocker or similar from their own counts.
+  if (table.endsWith('__user'))
+    await evictOwnerMetricsAfterWrite(
+      query,
+      candidates.map(candidate => candidate.object_id),
+    )
   return candidates.length
 }

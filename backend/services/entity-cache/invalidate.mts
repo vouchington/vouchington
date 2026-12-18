@@ -85,7 +85,9 @@ export const invalidate = {
   }),
   /** Evicts only the owner's view, by user id, for writes that change an owner-only input. */
   owner_user_metrics: wrap(async (...userIds: string[]): Promise<void> => {
-    await caches.user_metrics_owner.invalidateCacheGetByAny(...new Set(userIds))
+    await deleteFromCachesInChunks([
+      { cache: caches.user_metrics_owner, keys: [...new Set(userIds)] },
+    ])
   }),
   // rss_feed_items bloom filter is populated in services/rss-feed-items/upsert.mts at write time.
   rss_feed_items: wrap(async (...keys: unknown[]): Promise<void> => {

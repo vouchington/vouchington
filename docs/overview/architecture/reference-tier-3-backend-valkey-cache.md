@@ -34,13 +34,16 @@ Administrators stay live because they see counts the owner does not.
 
 The owner entry is filled only by the owner's own read, from the primary, and holds no
 recently-viewed counts: those change on every page view and are read from Valkey on each request.
-It is evicted on the owner's post writes (the `identity_author` publication key, which also covers
-suspension), on every user relation write for each user side of the row (follows, saves, hides,
-mutes, blocks, community proxies), by `invalidate.user_metrics` (community membership), by
-`invalidate.usersWithMetrics` (account deletion), and by the debounced metrics refresh job. A
-change to someone else's root that the owner commented on (deleted, archived, unapproved, made
-followers-only, or its author suspended) reaches the owner's comment count only when the one-hour
-TTL ends.
+It is evicted after commit on the owner's post writes (the `identity_author` publication key,
+which also covers every suspension path), on every user relation write for each user side of the
+row (follows, saves, hides, mutes, blocks), on topic-merge moves of a user's topic bookmarks, on
+the account-deletion purge of a deleted user's relations (for each user on the object side), by
+`invalidate.user_metrics` (community membership), by `invalidate.usersWithMetrics` (account
+deletion), and by the debounced metrics refresh job. Every eviction leaves valkyries' 60-second
+invalidation marker, so the owner's reads in the minute after a write compute live and are not
+stored. A change to someone else's root that the owner commented on (deleted, archived,
+unapproved, made followers-only, or its author suspended) reaches the owner's comment count only
+when the one-hour TTL ends.
 
 #### Search/List Cache
 

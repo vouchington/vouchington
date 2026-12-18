@@ -78,8 +78,8 @@ app
     const [user_metrics, profile_links, user_bio_html, user_vouch_election] = await Promise.all([
       !currentUser
         ? getUserMetricsByAnyCached(resolvedUser.id)
-        : selfUser && !isAdminViewer
-          ? getOwnerProfileMetricsCached(selfUser)
+        : currentUser.id === resolvedUser.id && !isAdminViewer
+          ? getOwnerProfileMetricsCached(currentUser)
           : getUserProfileMetricsByAny(resolvedUser.id, { currentUser }),
       listProfileLinks(resolvedUser.id),
       includeBio && resolvedUser.markdown ? renderMarkdown(resolvedUser.markdown) : null,
