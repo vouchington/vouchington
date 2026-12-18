@@ -1,6 +1,7 @@
 import { navigateTo } from '../hydration.mts'
 import {
   expect,
+  test,
   type ConsoleMessage,
   type Page,
   type Request,
@@ -10,6 +11,7 @@ import { DESKTOP_VIEWPORT } from 'vouchington-tooling/playwright'
 import { SHORT_WAIT_TIMEOUT_MS } from '../timeouts.mts'
 import { KNOWN_390PX_OVERFLOW_BUG_PATTERNS, KNOWN_BARE_TITLE_BUG_PATTERNS } from './aliases.mts'
 import { ROUTE_SWEEP_MOBILE_VIEWPORT, type RouteSweepPersona } from './catalog.mts'
+import { PageLoadApiRequests } from './duplicate-api-requests.mts'
 
 /**
  * Narrow allowlist for known local-only browser noise.
@@ -36,6 +38,7 @@ interface ResolvedSweepRoute {
 
 interface RouteSweepBuffers {
   appConsoleErrors: string[]
+  loadApiRequests: PageLoadApiRequests
   myApiRequests: string[]
   unauthorizedResponses: string[]
 }
@@ -50,6 +53,7 @@ async function assertSingleRoute(
   buffers.appConsoleErrors.length = 0
   buffers.myApiRequests.length = 0
   buffers.unauthorizedResponses.length = 0
+  buffers.loadApiRequests.start()
 
   await page.setViewportSize(DESKTOP_VIEWPORT)
   await navigateTo(page, route.path)
@@ -66,6 +70,12 @@ async function assertSingleRoute(
       `[${persona}] ${route.path} (desktop): expected page-specific <title>, got ${JSON.stringify(desktopTitle)}`,
     ).toBe(true)
   }
+
+  // The load ends here; the 390px resize below may remount components and refetch.
+  expect(
+    buffers.loadApiRequests.stop(),
+    `[${persona}] ${route.path}: the load sent the same API request more than once; fetch shared data once (server render or a shared store) or allow-list it in KNOWN_DUPLICATE_API_REQUESTS`,
+  ).toStrictEqual([])
 
   await page.setViewportSize(ROUTE_SWEEP_MOBILE_VIEWPORT)
   await expect(
@@ -132,8 +142,11 @@ export async function assertRouteSweepBatch(
   routes: readonly ResolvedSweepRoute[],
 ): Promise<void> {
   const forbidMyApi = persona === 'signed-out'
+  const baseURL = test.info().project.use.baseURL
+  if (!baseURL) throw new Error('Route sweep needs a baseURL to tell app API requests apart')
   const buffers: RouteSweepBuffers = {
     appConsoleErrors: [],
+    loadApiRequests: new PageLoadApiRequests(new URL(baseURL).origin),
     myApiRequests: [],
     unauthorizedResponses: [],
   }
@@ -147,6 +160,7 @@ export async function assertRouteSweepBatch(
     }
   }
   const onRequest = (request: Request) => {
+    buffers.loadApiRequests.record(request.method(), request.url())
     if (!forbidMyApi) return
     const { pathname } = new URL(request.url())
     if (pathname.startsWith('/api/v1/my/')) {

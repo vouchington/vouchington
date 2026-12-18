@@ -18,3 +18,8 @@ export {
   isPageSpecificTitle,
 } from './assert.mts'
 export { captureSignedOutNetworkAndConsole } from './signed-out.mts'
+export {
+  findDuplicateApiRequests,
+  KNOWN_DUPLICATE_API_REQUESTS,
+  recordApiRequest,
+} from './duplicate-api-requests.mts'
