@@ -78,7 +78,16 @@ export const invalidate = {
   }),
   user_metrics: wrap(async (...keys: unknown[]): Promise<void> => {
     const userKeys = await getUserCacheKeys(...keys)
-    await caches.user_metrics.invalidateCacheGetByAny(...userKeys)
+    await deleteFromCachesInChunks([
+      { cache: caches.user_metrics, keys: userKeys },
+      { cache: caches.user_metrics_owner, keys: userKeys },
+    ])
+  }),
+  /** Evicts only the owner's view, by user id, for writes that change an owner-only input. */
+  owner_user_metrics: wrap(async (...userIds: string[]): Promise<void> => {
+    await deleteFromCachesInChunks([
+      { cache: caches.user_metrics_owner, keys: [...new Set(userIds)] },
+    ])
   }),
   // rss_feed_items bloom filter is populated in services/rss-feed-items/upsert.mts at write time.
   rss_feed_items: wrap(async (...keys: unknown[]): Promise<void> => {
@@ -115,7 +124,12 @@ async function invalidateUserCaches(keys: unknown[], includeMetrics: boolean): P
   const invalidation = deleteFromCachesInChunks([
     { cache: caches.users_private, keys: userKeys },
     { cache: caches.users_public, keys: userKeys },
-    ...(includeMetrics ? [{ cache: caches.user_metrics, keys: userKeys }] : []),
+    ...(includeMetrics
+      ? [
+          { cache: caches.user_metrics, keys: userKeys },
+          { cache: caches.user_metrics_owner, keys: userKeys },
+        ]
+      : []),
   ])
   await invalidation
 }

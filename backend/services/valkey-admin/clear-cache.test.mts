@@ -24,7 +24,12 @@ describe('getCacheGroups', () => {
   it('returns correct prefixes for users group', () => {
     const groups = getCacheGroups()
     const usersGroup = groups.find(g => g.name === 'users')
-    expect(usersGroup!.prefixes).toEqual(['users_private', 'users_public', 'user_metrics'])
+    expect(usersGroup!.prefixes).toEqual([
+      'users_private',
+      'users_public',
+      'user_metrics',
+      'user_metrics_owner',
+    ])
   })
 
   it('returns correct prefixes for posts group', () => {
@@ -60,7 +65,7 @@ describe('cache clearing', () => {
 
     expect(invalidateManyMock).toHaveBeenCalledTimes(1)
     expect(invalidateManyMock).toHaveBeenCalledWith(
-      ['users_private', 'users_public', 'user_metrics'],
+      ['users_private', 'users_public', 'user_metrics', 'user_metrics_owner'],
       cacheValkeyClient,
     )
   })

@@ -28,6 +28,7 @@ export async function invalidateUserStrict(...keys: unknown[]): Promise<void> {
     { cache: caches.users_private, keys: userKeys },
     { cache: caches.users_public, keys: userKeys },
     { cache: caches.user_metrics, keys: userKeys },
+    { cache: caches.user_metrics_owner, keys: userKeys },
   ])
 }
 

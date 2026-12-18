@@ -20,6 +20,33 @@ there. Any
 viewer-aware tab counts used for `N+` / `0+` UI are computed at request time for authenticated
 topic detail responses and are not written into the shared entity cache.
 
+User profile metrics have two cached audiences, and every other viewer computes live:
+
+| Entry                | Key                 | Who reads it                         | Why others cannot share it                                                        |
+| -------------------- | ------------------- | ------------------------------------ | --------------------------------------------------------------------------------- |
+| `user_metrics`       | user id or username | Anonymous viewers                    | —                                                                                 |
+| `user_metrics_owner` | user id             | The owner, when not an administrator | Owner-only counts: private and unapproved posts, anonymous posts, `private_count` |
+
+Signed-in non-owners stay live because their counts depend on the viewer: a `users` or
+followers-only post counts only for some viewers, a comment on a followers-only root counts only for
+followers of the root's author, and a users-roster community counts only for signed-in viewers.
+Administrators stay live because they see counts the owner does not.
+
+The owner entry is filled only by the owner's own read, from the primary, and holds no
+recently-viewed counts: those change on every page view and are read from Valkey on each request.
+It is evicted after commit on the owner's post writes (the `identity_author` publication key,
+which also covers every suspension path), on every user relation write for each user side of the
+row (follows, saves, hides, mutes, blocks), on topic-merge moves of a user's topic bookmarks, on
+the account-deletion purge of a deleted user's relations (for each user on the object side), by
+`invalidate.user_metrics` (community membership), by `invalidate.usersWithMetrics` (account
+deletion), and by the debounced metrics refresh job. Every eviction leaves valkyries' 60-second
+invalidation marker, so the owner's reads in the minute after a write compute live and are not
+stored. A change to someone else's root that the owner commented on (deleted, archived,
+unapproved, made followers-only, or its author suspended) reaches the owner's comment count only
+when the one-hour TTL ends. Likewise, when someone else deletes a post, topic or user the owner saved,
+hid, followed, subscribed to, blocked or muted, the owner's `private_count` drops it only when the
+TTL ends: evicting every holder of a relation to a deleted target would be an unbounded fan-out.
+
 #### Search/List Cache
 
 Cached wrappers for list/search queries, used for logged-out users only. Config: `backend/services/entity-cache/search-cache.mts`.

@@ -29,6 +29,12 @@ export const caches = {
     prefix: 'user_metrics',
     ttlSeconds: CACHE_TTLS_SECONDS.user_metrics,
   }),
+  // The owner's own view of their profile metrics, keyed by user id only. Only the owner's own
+  // read fills it (see @services/entity-fetch/metrics-owner-cache).
+  user_metrics_owner: new ValkeyCache({
+    prefix: 'user_metrics_owner',
+    ttlSeconds: CACHE_TTLS_SECONDS.user_metrics_owner,
+  }),
   topics: new EntityBloomCache('topics', {
     prefix: `topics:${TOPIC_PLACEMENT_SHAPE_CACHE_VERSION}`,
     ttlSeconds: CACHE_TTLS_SECONDS.topics,

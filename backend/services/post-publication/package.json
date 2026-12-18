@@ -25,6 +25,7 @@
     "@data-stores/valkey": "workspace:^",
     "@modules/feed-query-builders": "workspace:^",
     "@queues/post-publication": "workspace:^",
+    "@services/entity-cache": "workspace:^",
     "@voucha/config": "workspace:^",
     "@voucha/types": "workspace:^",
     "sql-template-strings": "^2.2.2",

@@ -1,6 +1,7 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import type { MergeReferenceTable, TopicMergeBookmarkTableName } from './merge-reference-sql.mts'
 import { deleteLosingBookmark, moveBookmark } from './merge-bookmark-writes.mts'
+import { evictOwnerMetricsAfterWrite } from '@services/entity-relations/owner-metrics-eviction'
 
 export async function processTopicMergeClaimReferencePage(
   query: TransactionQuery,
@@ -96,5 +97,8 @@ export async function processTopicMergeBookmarkReferencePage(
       row.next_subject,
       row.next_object,
     ])
+  // A user who had both topics bookmarked now has one, so their own profile counts change.
+  if (table.startsWith('relation__user__'))
+    await evictOwnerMetricsAfterWrite(query, [row.subject_id])
   return 1
 }
