@@ -15,11 +15,13 @@ export async function confirmAccountChange(page: Page, userId: string): Promise<
   const dialog = page.getByTestId('mfa-reauth-dialog')
   await expect(dialog).toBeVisible()
   await insertTestTotpAuthenticator(userId, randomSuffix())
-  // A lone method shows its pane directly; several methods show a selector first.
-  const totpInput = dialog.locator('input[inputmode="numeric"]')
+  // The selected pane can appear alongside the method selector.
+  const totpInput = dialog.getByRole('textbox', {
+    name: 'Enter the 6-digit code from your authenticator app',
+  })
   const totpChoice = dialog.getByRole('button', { name: /Authenticator app/i })
-  await expect(totpInput.or(totpChoice)).toBeVisible()
-  if (await totpChoice.isVisible()) await totpChoice.click()
+  await expect(totpInput.or(totpChoice).first()).toBeVisible()
+  if (!(await totpInput.isVisible())) await totpChoice.click()
   await totpInput.pressSequentially(generateTestTotpCode())
   await expect(dialog).toBeHidden()
 }
