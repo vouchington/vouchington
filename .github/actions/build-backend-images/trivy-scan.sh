@@ -5,7 +5,7 @@ scan_error_exit=0
 for target in api $ACTIVE_WORKER_IMAGES; do
   image="$IMAGE_REPOSITORY/$target:$IMAGE_TAG"
   target_exit=0
-  trivy image \
+  TRIVY_TIMEOUT=20s trivy image \
     --scanners vuln \
     --quiet \
     --pkg-types os \

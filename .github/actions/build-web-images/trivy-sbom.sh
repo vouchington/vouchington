@@ -4,7 +4,7 @@
 # here can never trigger. Keep the SBOM free of vulnerability filters so it
 # remains a complete OS and language package component inventory for the
 # uploaded artifact, not a truncated gate report.
-trivy image \
+TRIVY_TIMEOUT=20s trivy image \
   --quiet \
   --skip-db-update \
   --exit-code 0 \

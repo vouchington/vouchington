@@ -60,8 +60,8 @@ esac
     const dbTag = /trivy-db:(\S+)$/.exec(calls[0] ?? '')?.[1] ?? ''
     expect(dbTag).toMatch(/^\d+$/)
     expect(calls).toEqual([
-      `image --download-db-only --no-progress --timeout 75s --db-repository mirror.gcr.io/aquasec/trivy-db:${dbTag}`,
-      `image --download-db-only --no-progress --timeout 75s --db-repository ghcr.io/aquasecurity/trivy-db:${dbTag}`,
+      `image --download-db-only --no-progress --timeout 30s --db-repository mirror.gcr.io/aquasec/trivy-db:${dbTag}`,
+      `image --download-db-only --no-progress --timeout 30s --db-repository ghcr.io/aquasecurity/trivy-db:${dbTag}`,
     ])
   })
 

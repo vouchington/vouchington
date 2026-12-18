@@ -104,10 +104,12 @@ jobs:
         timeout-minutes: 3
         env:
           ARTIFACT_LIST_TIMEOUT_SECONDS: '5'
-          ARTIFACT_ARCHIVE_TIMEOUT_SECONDS: '60'
+          ARTIFACT_ARCHIVE_TIMEOUT_SECONDS: '55'
           CI_DOWNLOAD_ATTEMPTS: '2'
         with:
           name: runtime-images-backend
+          expected-names: runtime-images-backend
+          wait-timeout-seconds: '15'
           path: ${{ runner.temp }}/runtime
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
@@ -150,11 +152,9 @@ jobs:
       actions: read
       contents: read
       packages: read
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
-      TRIVY_DB_TIMEOUT: 30s
-      TRIVY_TIMEOUT: 20s
       IMAGE_REPOSITORY: voucha-validation
       SHA_TAG: sha-${{ github.sha }}
     steps:
@@ -167,10 +167,12 @@ jobs:
         timeout-minutes: 3
         env:
           ARTIFACT_LIST_TIMEOUT_SECONDS: '5'
-          ARTIFACT_ARCHIVE_TIMEOUT_SECONDS: '60'
+          ARTIFACT_ARCHIVE_TIMEOUT_SECONDS: '55'
           CI_DOWNLOAD_ATTEMPTS: '2'
         with:
           name: runtime-images-backend
+          expected-names: runtime-images-backend
+          wait-timeout-seconds: '15'
           path: ${{ runner.temp }}/runtime
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
@@ -190,9 +192,11 @@ jobs:
           phase: scan
 
   publish:
+    # After validation, a checkout or transfer failure also leaves deployment to skip this SHA.
+    continue-on-error: ${{ github.event_name == 'merge_group' }}
     needs: [build, smoke, scan]
     if: github.event_name == 'merge_group'
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       IMAGE_REPOSITORY: voucha-validation
@@ -207,10 +211,12 @@ jobs:
         timeout-minutes: 3
         env:
           ARTIFACT_LIST_TIMEOUT_SECONDS: '5'
-          ARTIFACT_ARCHIVE_TIMEOUT_SECONDS: '60'
+          ARTIFACT_ARCHIVE_TIMEOUT_SECONDS: '55'
           CI_DOWNLOAD_ATTEMPTS: '2'
         with:
           name: runtime-images-backend
+          expected-names: runtime-images-backend
+          wait-timeout-seconds: '15'
           path: ${{ runner.temp }}/runtime
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
@@ -278,7 +284,7 @@ jobs:
       # continue-on-error hides the failure from the job result, so surface it as an annotation.
       - name: Report advisory merge-group publication failure
         timeout-minutes: 1
-        if: ${{ always() && github.event_name == 'merge_group' && (steps.publish.outcome == 'failure' || steps.attest-api.outcome == 'failure' || steps.attest-worker-cpu.outcome == 'failure' || steps.attest-worker-io.outcome == 'failure') }}
+        if: ${{ always() && github.event_name == 'merge_group' && (failure() || steps.publish.outcome == 'failure' || steps.attest-api.outcome == 'failure' || steps.attest-worker-cpu.outcome == 'failure' || steps.attest-worker-io.outcome == 'failure') }}
         run: echo "::warning::Merge-group GHCR publication or attestation failed; a deploy skips a commit whose image is missing or unattested."
 
       - name: Log out of GHCR
