@@ -232,11 +232,6 @@
         }
       # Chunk loops over categorySqlBatches (categories.mts:66,149), one SELECT per batch.
       - { file: backend/services/rss-feed-items/categories.mts, callee: 'readCategoryDataChunk' }
-      # Closed set: the literal ['topic', 'topic_alias'] kinds (reconcile-category-votes.mts:65).
-      - {
-          file: backend/services/rss-feed-items/reconcile-category-votes.mts,
-          callee: 'retractUnsupportedCategorizerVotesForKind',
-        }
       # Chunk loop over urlChunks (upsert-prepare.mts:46), one addUrls call per chunk.
       - { file: backend/services/rss-feed-items/upsert-prepare.mts, callee: 'addUrls' }
       # Chunk loop of RSS_FEED_ITEM_SQL_BATCH_SIZE items (upsert-write-locks.mts:48), one statement per chunk.

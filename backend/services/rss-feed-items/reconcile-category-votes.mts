@@ -17,7 +17,6 @@ type CategoryRelationKind = 'topic' | 'topic_alias'
 type CategoryRelationMapping = {
   rss_feed_item_id: string
   object_id: string
-  kind: CategoryRelationKind
 }
 
 const relationMetadata = {
@@ -37,39 +36,36 @@ export async function retractUnsupportedCategorizerVotes(
   staleCategories: readonly StaleCategory[],
   query: QueryExecutor,
 ): Promise<void> {
-  const mappings = staleCategories.flatMap(category => [
-    ...(category.topic_id
-      ? [
-          {
-            rss_feed_item_id: category.rss_feed_item_id,
-            object_id: category.topic_id,
-            kind: 'topic' as const,
-          },
-        ]
-      : []),
-    ...(category.topic_alias_id
-      ? [
-          {
-            rss_feed_item_id: category.rss_feed_item_id,
-            object_id: category.topic_alias_id,
-            kind: 'topic_alias' as const,
-          },
-        ]
-      : []),
-  ])
-  if (mappings.length === 0) return
+  const topics = new Map<string, CategoryRelationMapping>()
+  const aliases = new Map<string, CategoryRelationMapping>()
+  for (const { rss_feed_item_id, topic_id, topic_alias_id } of staleCategories) {
+    if (topic_id) {
+      topics.set(`${rss_feed_item_id}:${topic_id}`, { rss_feed_item_id, object_id: topic_id })
+    }
+    if (topic_alias_id) {
+      aliases.set(`${rss_feed_item_id}:${topic_alias_id}`, {
+        rss_feed_item_id,
+        object_id: topic_alias_id,
+      })
+    }
+  }
+  if (!topics.size && !aliases.size) return
   const categorizer = await getSystemUserByUsername(RSS_FEED_CATEGORIZER_USERNAME)
   if (!categorizer) throw new Error(`Missing system user: ${RSS_FEED_CATEGORIZER_USERNAME}`)
-  await Promise.all(
-    (['topic', 'topic_alias'] as const).map(kind =>
-      retractUnsupportedCategorizerVotesForKind(
-        categorizer.id,
-        dedupeMappings(mappings.filter(mapping => mapping.kind === kind)),
-        relationMetadata[kind],
-        query,
-      ),
+  await Promise.all([
+    retractUnsupportedCategorizerVotesForKind(
+      categorizer.id,
+      [...topics.values()],
+      relationMetadata.topic,
+      query,
     ),
-  )
+    retractUnsupportedCategorizerVotesForKind(
+      categorizer.id,
+      [...aliases.values()],
+      relationMetadata.topic_alias,
+      query,
+    ),
+  ])
 }
 
 async function retractUnsupportedCategorizerVotesForKind(
@@ -114,12 +110,4 @@ async function retractUnsupportedCategorizerVotesForKind(
     metadata,
     { query, enqueueVoteStats: false },
   )
-}
-
-function dedupeMappings(mappings: CategoryRelationMapping[]): CategoryRelationMapping[] {
-  return [
-    ...new Map(
-      mappings.map(mapping => [`${mapping.rss_feed_item_id}:${mapping.object_id}`, mapping]),
-    ).values(),
-  ]
 }
