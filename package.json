@@ -156,7 +156,7 @@
     "gh-pr-attach-screenshots": "^0.2.0",
     "glide-mq": "^0.20.0",
     "jscpd": "^5.4.3",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.2.0",
     "knip": "^6",
     "no-mistakes": "^0.110.0",
     "oxfmt": "^0.82.0",
