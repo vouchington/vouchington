@@ -3,7 +3,7 @@
  * names why the repeat is intended (polling, pagination) or the issue that tracks removing it.
  * Pagination with a different cursor is a different URL and needs no entry.
  */
-export const KNOWN_DUPLICATE_API_REQUESTS: Readonly<Record<string, string>> = {}
+const KNOWN_DUPLICATE_API_REQUESTS: Readonly<Record<string, string>> = {}
 
 export interface RecordedApiRequest {
   method: string
