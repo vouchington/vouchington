@@ -11,10 +11,11 @@ type RootTableRow = {
 }[RetainedIdentityFamily]
 
 /**
- * Each family's root table, as a module-local array of literals read only through `find`, so
- * no-mistakes analyzes every family's statements. A keyed lookup, an exported, imported or derived
- * array, or iterating this array leaves them unanalyzed, so the sweep walks ROOT_FAMILIES keys.
- * `satisfies` keeps each table equal to the registry's; a registered family without a row throws.
+ * Sweep order and each family's root table, as a module-local array of literals so no-mistakes
+ * analyzes every family's statements. A keyed lookup, an exported or imported array, or a loop
+ * directly over this array leaves them unanalyzed; the sweep walks a spread copy of its families.
+ * `satisfies` keeps each table equal to the registry's; the registry test checks every family is
+ * listed, in registry order.
  */
 const ROOT_TABLES = [
   { family: 'community_bridge', table: 'post_publication_community_identities' },
@@ -28,6 +29,7 @@ const ROOT_TABLES = [
   { family: 'rss_feed_item', table: 'retained_rss_feed_item_identities' },
   { family: 'image', table: 'retained_image_identities' },
 ] as const satisfies readonly RootTableRow[]
+const SWEEP_ORDER = [...ROOT_TABLES.map(row => row.family)]
 
 export type RetainedIdentityCleanupPage = {
   family: RetainedIdentityFamily
@@ -44,7 +46,7 @@ export async function cleanupRetainedIdentityRoots(
   if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 1_000)
     throw new RangeError('Retained identity cleanup page size must be between 1 and 1000')
   const results: RetainedIdentityCleanupPage[] = []
-  for (const family of Object.keys(ROOT_FAMILIES) as RetainedIdentityFamily[]) {
+  for (const family of SWEEP_ORDER) {
     const ids = idsByFamily?.[family]
     if (idsByFamily && !ids?.length) continue
     if (ids && ids.length > pageSize)
