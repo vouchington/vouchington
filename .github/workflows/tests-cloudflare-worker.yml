@@ -38,7 +38,7 @@ jobs:
         timeout-minutes: 3
         with:
           deadline-seconds: '150'
-          install-attempt-timeout-seconds: '65'
+          install-attempt-timeout-seconds: '55'
       - name: Clear stale Cloudflare Worker JUnit report
         timeout-minutes: 1
         run: rm -f test-report.junit.xml

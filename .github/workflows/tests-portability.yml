@@ -39,7 +39,7 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '90'
-          install-attempt-timeout-seconds: '35'
+          install-attempt-timeout-seconds: '25'
       - name: Run portability tests
         env:
           VITEST_CI_REPORTERS: run

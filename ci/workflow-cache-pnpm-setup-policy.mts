@@ -32,13 +32,17 @@ export function setupStepViolations(
       // setup-node-pnpm v6 defaults to a 270s deadline and 80s per attempt.
       const deadline = Number(rawDeadline ?? defaults?.['deadline-seconds']?.default ?? 270)
       const attempt = Number(step.with?.[attemptKey] ?? defaults?.[attemptKey]?.default ?? 80)
-      // Allow 15s for downloads (only 6s fit alongside two normal installs in 45s).
-      const downloads = deadline === 45 ? 6 : 15
+      // v6 can spend one grace period stopping pnpm and reserves another for the retry.
+      const grace = Number(step.env?.INSTALL_KILL_GRACE_MS ?? 10000) / 1000
+      // The 45s job needs fast downloads to fit two 15s installs.
+      const downloads = deadline === 45 ? 8 : 15
       const backoff = 5
       if (
         !Number.isInteger(attempt) ||
         attempt <= 0 ||
-        downloads + 2 * attempt + backoff > deadline
+        !Number.isFinite(grace) ||
+        grace <= 0 ||
+        downloads + 2 * (attempt + grace) + backoff > deadline
       )
         violations.push(`${owner}: setup deadline must fit two install attempts and backoff`)
       if (

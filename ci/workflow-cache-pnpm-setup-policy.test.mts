@@ -38,7 +38,14 @@ runs:
     )
     sources.set(
       caller,
-      `${job}\n        with:\n          deadline-seconds: 60\n          install-attempt-timeout-seconds: 20\n          warm-emulator: true`,
+      `${job}\n        with:\n          deadline-seconds: 60\n          install-attempt-timeout-seconds: 19\n          warm-emulator: true`,
+    )
+    expect(workflowCachePnpmViolations(sources)).toContain(
+      `${caller}#test: setup deadline must fit two install attempts and backoff`,
+    )
+    sources.set(
+      caller,
+      `${sources.get(caller)}\n        env:\n          INSTALL_KILL_GRACE_MS: '1000'`,
     )
     expect(workflowCachePnpmViolations(sources)).toEqual([])
     sources.set(backend, sources.get(backend)!.replace('${{ inputs.deadline-seconds }}', '150'))

@@ -162,7 +162,7 @@ jobs:
         timeout-minutes: 3
         with:
           deadline-seconds: '150'
-          install-attempt-timeout-seconds: '65'
+          install-attempt-timeout-seconds: '55'
       - name: Build and protect Storybook artifact
         timeout-minutes: 5
         run: source .github/workflows/main-storybook/build.sh

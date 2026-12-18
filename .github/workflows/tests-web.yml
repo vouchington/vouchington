@@ -105,7 +105,7 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '90'
-          install-attempt-timeout-seconds: '35'
+          install-attempt-timeout-seconds: '25'
       - name: Run web tests
         env:
           CI_PROJECT: web
