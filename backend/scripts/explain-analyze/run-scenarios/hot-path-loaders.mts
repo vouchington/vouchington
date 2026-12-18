@@ -15,6 +15,7 @@ import {
   getIndividualRewardsProgramStatuses,
   getUserPostsCollection,
   getPostsByAnyBatch,
+  getPrivateUserByAny,
   getPublicUsersByAnyBatch,
   getBookmarksForEntityGroups,
   listProfileLinks,
@@ -49,6 +50,15 @@ export async function runHotPathLoaderScenarios() {
   // Post elections + communities batches are shared between the feed and post-detail paths.
   await runAndCapture('post-elections-batch', () => getPostElectionsByIdBatch(postIds))
   await runAndCapture('post-communities-batch', () => getCommunitiesByIdBatch(communityIds))
+
+  registerScenarioContract('private-user-by-id', {
+    // Resolve the identifier, hydrate the user and read the vote weight by key.
+    expectations: [{ kind: 'maxProcessedRows', relation: 'users', max: 3 }],
+  })
+  await runAndCapture('private-user-by-id', async () => {
+    const user = await getPrivateUserByAny(seedUser.id)
+    if (user?.id !== seedUser.id) throw new Error('Expected the seeded private user')
+  })
 
   // Author/profile links: loaded by both the post-detail and user-profile routes.
   await runAndCapture('profile-links', () => listProfileLinks(seedUser.id))

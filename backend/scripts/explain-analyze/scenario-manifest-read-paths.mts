@@ -8,6 +8,7 @@ export const READ_PATHS_SCENARIO_IDS: readonly string[] = [
   'rss-public-post-snapshots-absent',
   'feed-shared-by-users-batch',
   'individual-cards-page',
+  'private-user-by-id',
   'profile-links',
   'profile-links-at-cap',
   'post-and-creator-bookmarks',

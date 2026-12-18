@@ -80,15 +80,13 @@ export const getPrivateUserByAny = async (
   const query = options.readOnly === false ? write : read
   const { rows } = await query<PrivateUser>(
     `/* getPrivateUserByAny */
-    WITH user_data AS (
-      SELECT *
+    SELECT view_users_private.* FROM view_users_private
+    WHERE view_users_private.id = (
+      SELECT users.id
       FROM users
       WHERE ${filters.join(' AND ')}
       LIMIT 1
     )
-
-    SELECT view_users_private.* FROM view_users_private
-    JOIN user_data ON user_data.id = view_users_private.id
     LIMIT 1
   `,
     values,
