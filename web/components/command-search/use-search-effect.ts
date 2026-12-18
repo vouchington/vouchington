@@ -44,9 +44,7 @@ export function useSearchEffect(
     // The server's message (for example the hashtag limit) reaches the user through onError.
     const reportSearchError = (err: unknown) =>
       onError(err, {
-        fallback: t(
-          'extracted.communities.communityListAutocomplete.searchFailedPleaseTryAgain_46a6a88b',
-        ),
+        fallback: t('extracted.components.commandSearch.searchFailedPleaseTryAgain_46a6a88b'),
         tags: { component: 'command-search' },
       })
 
