@@ -29,8 +29,8 @@
     "@vouchington/localization-compiler": "^0.3.1"
   },
   "devDependencies": {
-    "@react-email/render": "^2.3.1",
-    "@react-email/ui": "^6.11.19",
+    "@react-email/render": "^2.3.2",
+    "@react-email/ui": "^6.11.20",
     "@ts-shared/languages": "workspace:^",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
@@ -39,7 +39,7 @@
     "esbuild": "^0.28.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-email": "^6.11.19",
+    "react-email": "^6.11.20",
     "vitest": "^5.1.2"
   }
 }
