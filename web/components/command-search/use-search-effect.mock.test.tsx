@@ -1,10 +1,16 @@
 import { act, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { EMPTY_RESULTS, type SearchResults } from '../command-search-data'
+import { EMPTY_RESULTS, searchByTab, type SearchResults } from '../command-search-data'
 import { useSearchEffect } from './use-search-effect'
 import { fetchCombinedSearch } from '@/lib/api/client/search'
 import { fetchFediverseSearch } from '@/lib/api/client/fediverse'
+import onError from '@/lib/on-error'
+
+vi.mock(import('../command-search-data'), async importOriginal => ({
+  ...(await importOriginal()),
+  searchByTab: vi.fn<VitestLooseMock>(),
+}))
 
 vi.mock(import('@/lib/api/client/search'), () => ({
   fetchCombinedSearch: vi.fn<VitestLooseMock>(),
@@ -14,13 +20,15 @@ vi.mock(import('@/lib/api/client/fediverse'), () => ({
   fetchFediverseSearch: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(import('@/lib/on-error'), () => ({ default: vi.fn<VitestLooseMock>() }))
+
 const mockFetchCombinedSearch = vi.mocked(fetchCombinedSearch)
 const mockFetchFediverseSearch = vi.mocked(fetchFediverseSearch)
 
-function SearchEffectProbe() {
+function SearchEffectProbe({ tab = 'all' }: { tab?: 'all' | 'topics' }) {
   const [results, setResults] = useState<SearchResults>(EMPTY_RESULTS)
   const [loading, setLoading] = useState(false)
-  useSearchEffect('fast', 'all', true, setResults, setLoading)
+  useSearchEffect('fast', tab, true, setResults, setLoading)
   return (
     <>
       <div data-testid='loading'>{String(loading)}</div>
@@ -118,7 +126,8 @@ describe('useSearchEffect', () => {
   })
 
   it('still renders Fediverse results when the combined search is rejected', async () => {
-    mockFetchCombinedSearch.mockRejectedValueOnce(new Error('Too many hashtag topic identifiers'))
+    const rejection = new Error('Too many hashtag topic identifiers')
+    mockFetchCombinedSearch.mockRejectedValueOnce(rejection)
     mockFetchFediverseSearch.mockResolvedValueOnce({
       buckets: [
         { provider: 'peertube', status: 'ok', items: [makeFediverseResult('Remote Video')] },
@@ -138,5 +147,25 @@ describe('useSearchEffect', () => {
     expect(screen.getByTestId('topics')).toHaveTextContent('')
     expect(screen.getByTestId('fediverse')).toHaveTextContent('Remote Video')
     expect(screen.getByTestId('search-key')).toHaveTextContent('all\0fast')
+    expect(onError).toHaveBeenCalledWith(
+      rejection,
+      expect.objectContaining({ fallback: 'Search failed. Please try again.' }),
+    )
+  })
+
+  it('reports a rejected per-tab search through onError', async () => {
+    const rejection = new Error('tab search rejected')
+    vi.mocked(searchByTab).mockRejectedValueOnce(rejection)
+
+    render(<SearchEffectProbe tab='topics' />)
+
+    await act(async () => {
+      vi.advanceTimersByTime(350)
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(screen.getByTestId('loading')).toHaveTextContent('false')
+    expect(onError).toHaveBeenCalledWith(rejection, expect.anything())
   })
 })
