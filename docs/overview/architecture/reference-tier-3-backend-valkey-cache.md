@@ -43,7 +43,9 @@ deletion), and by the debounced metrics refresh job. Every eviction leaves valky
 invalidation marker, so the owner's reads in the minute after a write compute live and are not
 stored. A change to someone else's root that the owner commented on (deleted, archived,
 unapproved, made followers-only, or its author suspended) reaches the owner's comment count only
-when the one-hour TTL ends.
+when the one-hour TTL ends. Likewise, when someone else deletes a post, topic or user the owner saved,
+hid, followed, subscribed to, blocked or muted, the owner's `private_count` drops it only when the
+TTL ends: evicting every holder of a relation to a deleted target would be an unbounded fan-out.
 
 #### Search/List Cache
 
