@@ -39,7 +39,7 @@ const DELETE_NAMES = [
   'code-review-payload-abc123',
   'lcov-full-web-shard-1',
   'playwright-otel-output-shard-2',
-  'browser-debug-log-storybook',
+  'browser-debug-log-storybook-1',
   'web-integration-artifacts',
   'web-integration-shard-2-artifacts',
   'web-test-report-debug',
