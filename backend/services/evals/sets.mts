@@ -1,4 +1,4 @@
-import { authorizeEvalScope, type AuthorizedEvalSet } from './authorization.mts'
+import { authorizeEvalScope, type AuthorizedEvalSet, type EvalActor } from './authorization.mts'
 import { validatePrecisionFloor } from './precision-floor.mts'
 import { write, type QueryExecutor } from '@data-stores/psql'
 import assert from 'http-assert'
@@ -8,16 +8,16 @@ type SetInput = ({ classifierId: string } | { classifierSlug: string }) & {
   precisionFloor?: number
   graderKind: 'classifier' | 'topics' | 'story_choice' | 'story_post'
 }
-export async function createEvalSet(currentUserId: string, input: SetInput) {
-  return (await insertEvalSet(currentUserId, input, { query: write })).id
+export async function createEvalSet(actor: EvalActor, input: SetInput) {
+  return (await insertEvalSet(actor, input, { query: write })).id
 }
 
 export async function insertEvalSet(
-  currentUserId: string,
+  actor: EvalActor,
   input: SetInput,
   { query }: { query: QueryExecutor },
 ) {
-  const administrator = await authorizeEvalScope(currentUserId, input.communityId, query)
+  const administrator = await authorizeEvalScope(actor, input.communityId, query)
   const { precisionFloor = 0.8 } = input
   validatePrecisionFloor(precisionFloor)
   assert(
@@ -29,7 +29,7 @@ export async function insertEvalSet(
   const { rows } = await query<Omit<AuthorizedEvalSet, 'administrator'>>(sql`/* createEvalSet */
     WITH classifier AS (
       SELECT id, primitive
-      FROM classifiers CROSS JOIN fn_lock_active_user_for_mutation(${currentUserId})
+      FROM classifiers CROSS JOIN fn_lock_active_user_for_mutation(${actor.id})
       WHERE (id = ${'classifierId' in input ? input.classifierId : null}
         OR slug = ${'classifierSlug' in input ? input.classifierSlug : null})
         AND deleted_at IS NULL
@@ -37,7 +37,7 @@ export async function insertEvalSet(
       LIMIT 1
     ), inserted AS (
       INSERT INTO eval_sets (classifier_id, community_id, grader_kind, created_by_id, precision_floor)
-      SELECT id, ${input.communityId}, ${input.graderKind}, ${currentUserId}, ${precisionFloor}
+      SELECT id, ${input.communityId}, ${input.graderKind}, ${actor.id}, ${precisionFloor}
       FROM classifier
       RETURNING id, classifier_id, community_id, grader_kind, precision_floor, archived_at
     )

@@ -1,6 +1,6 @@
 import { write, type QueryExecutor } from '@data-stores/psql'
 import assert from 'http-assert'
-import { authorizeEvalSet } from './authorization.mts'
+import { authorizeEvalSet, type EvalActor } from './authorization.mts'
 import { getEvalConfig } from './config.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 import type { PlannedCase } from './run-types.mts'
@@ -23,11 +23,11 @@ type EvalCase = PlannedCase & {
 // This projection is also the export boundary. Check live deletion on the primary in case
 // admission overlapped the delete transaction and missed its UPDATE of existing cases.
 export async function listEvalCases(
-  currentUserId: string,
+  actor: EvalActor,
   evalSetId: string,
   options: { before?: string; limit?: number } = {},
 ) {
-  const { community_id } = await authorizeEvalSet(currentUserId, evalSetId)
+  const { community_id } = await authorizeEvalSet(actor, evalSetId)
   const limit = evalPageSize(options.limit)
   const { rows } = await write<
     EvalCase & { source_deleted_at: Date | null; pilot_available: boolean }
@@ -77,7 +77,7 @@ async function readCasePages(
   const { maxCases } = getEvalConfig()
   for (let start = 0; start < ids.length; start += maxCases) {
     const page = ids.slice(start, start + maxCases)
-    const { adminEnabled, moderatorEnabled } = getEvalConfig()
+    const { globalEnabled, moderatorEnabled } = getEvalConfig()
     // oxlint-disable-next-line no-await-in-loop -- keep one bounded page in flight
     const { rows } = await query<CaseRow>( // no-mistakes-disable-line query-reached-per-item: one query per requested key page bounded by evals.max_cases (hard max 1000)
       `/* readEvalCasePage */
@@ -100,7 +100,7 @@ async function readCasePages(
         page,
         page[0],
         keySource,
-        adminEnabled,
+        globalEnabled,
         moderatorEnabled,
         purpose === 'settlement',
         page.length,

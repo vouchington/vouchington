@@ -1,16 +1,16 @@
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
-import { authorizeEvalSet } from './authorization.mts'
+import { authorizeEvalSet, type EvalActor } from './authorization.mts'
 import { validateStoryChoiceExpected, type FrozenCandidateSnapshot } from './freeze-candidates.mts'
 
 /** Update a frozen case's expected labels, validating against its captured candidate slate. */
 export async function updateEvalCaseExpectedLabels(
-  currentUserId: string,
+  actor: EvalActor,
   evalSetId: string,
   caseId: string,
   expectedLabels: readonly string[],
 ) {
-  const set = await authorizeEvalSet(currentUserId, evalSetId)
+  const set = await authorizeEvalSet(actor, evalSetId)
   assert(!set.archived_at, 404, 'Eval set unavailable')
   const { rows } = await write<{ candidate_snapshot: FrozenCandidateSnapshot }>(
     `/* evalCaseCandidatesForLabelEdit */

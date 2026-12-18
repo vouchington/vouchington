@@ -20,14 +20,14 @@ import type { prepareEvalDecision, runEvalDecision } from './decisions.mts'
 import { addEvalCaseWithStoryCandidates, processEvalJob, requestEvalRun } from './index.mts'
 
 async function createRunSuite(provider: 'openai' | 'anthropic' | 'gemini') {
-  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
   const admin = await createTestUser({ administrator: true })
   const { storyClassifierId } = await createClassifierFixture()
   const promptVersionId = await createEvalPrompt(storyClassifierId, provider, undefined, {
     lower: 0.65,
     upper: 0.95,
   })
-  const evalSetId = await createEvalSet(admin.id, {
+  const evalSetId = await createEvalSet(admin, {
     classifierId: storyClassifierId,
     communityId: null,
     graderKind: 'story_choice',
@@ -69,13 +69,13 @@ describe('story choice eval runs (real PG)', () => {
       title: 'Negative article',
     })
 
-    const posCase = await addEvalCaseWithStoryCandidates(admin.id, {
+    const posCase = await addEvalCaseWithStoryCandidates(admin, {
       evalSetId,
       source: { kind: 'rss', id: positiveItem.itemId },
       priority: 'high',
       required: true,
     })
-    const negCase = await addEvalCaseWithStoryCandidates(admin.id, {
+    const negCase = await addEvalCaseWithStoryCandidates(admin, {
       evalSetId,
       source: { kind: 'rss', id: noneItem.itemId },
       expectedLabels: ['none'],
@@ -83,7 +83,7 @@ describe('story choice eval runs (real PG)', () => {
       required: false,
     })
 
-    const job = await requestEvalRun(admin.id, {
+    const job = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [promptVersionId],
       attempts: 3,
@@ -115,10 +115,10 @@ describe('story choice eval runs (real PG)', () => {
 
     const {
       results: [run],
-    } = await listEvalRuns(admin.id, evalSetId)
+    } = await listEvalRuns(admin, evalSetId)
     expect(run).toMatchObject({ status: 'completed', is_production_equivalent: true })
 
-    const posAttempts = await listEvalAttempts(admin.id, {
+    const posAttempts = await listEvalAttempts(admin, {
       evalSetId,
       runId: run!.id,
       promptVersionId,
@@ -136,7 +136,7 @@ describe('story choice eval runs (real PG)', () => {
       },
     })
 
-    const negAttempts = await listEvalAttempts(admin.id, {
+    const negAttempts = await listEvalAttempts(admin, {
       evalSetId,
       runId: run!.id,
       promptVersionId,
@@ -153,7 +153,7 @@ describe('story choice eval runs (real PG)', () => {
     expect(scored.verdict).toBe('met')
 
     const thresholds = await getEvalSetThresholds(
-      admin.id,
+      admin,
       evalSetId,
       promptVersionId,
       [
@@ -173,7 +173,7 @@ describe('story choice eval runs (real PG)', () => {
     'batches frozen story_choice cases with %s and excludes non-equivalent scores from thresholds',
     async provider => {
       const { admin, promptVersionId, evalSetId } = await createRunSuite(provider)
-      const caseId = await addEvalCaseWithStoryCandidates(admin.id, {
+      const caseId = await addEvalCaseWithStoryCandidates(admin, {
         evalSetId,
         source: { kind: 'custom', title: 'Incoming custom', body: 'Body text' },
         expectedLabels: ['story:s1'],
@@ -190,7 +190,7 @@ describe('story choice eval runs (real PG)', () => {
         required: false,
       })
 
-      const job = await requestEvalRun(admin.id, {
+      const job = await requestEvalRun(admin, {
         evalSetId,
         promptVersionIds: [promptVersionId],
         attempts: 3,
@@ -227,10 +227,10 @@ describe('story choice eval runs (real PG)', () => {
 
       const {
         results: [run],
-      } = await listEvalRuns(admin.id, evalSetId)
+      } = await listEvalRuns(admin, evalSetId)
       expect(run).toMatchObject({ status: 'completed', is_production_equivalent: false })
 
-      const { results } = await listEvalAttempts(admin.id, {
+      const { results } = await listEvalAttempts(admin, {
         evalSetId,
         runId: run!.id,
         promptVersionId,
@@ -244,7 +244,7 @@ describe('story choice eval runs (real PG)', () => {
       })
 
       const thresholds = await getEvalSetThresholds(
-        admin.id,
+        admin,
         evalSetId,
         promptVersionId,
         [{ id: caseId, expected_labels: ['story:s1'] }],

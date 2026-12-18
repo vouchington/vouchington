@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '../../services/evals/authorization.mts'
 import { onTestFinished } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -12,13 +13,13 @@ const quote = 'Quoted source text'
 
 export async function comparison(kind: 'post' | 'rss' | 'custom' = 'custom') {
   onTestFinished(
-    overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true, runs_per_set: 2 }),
+    overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true, runs_per_set: 2 }),
   )
   const admin = await createTestUser({ administrator: true })
   const { id } = admin
   const { classifierId, promptVersionId, storyPromptVersionId, rssFeedItemId } =
     await createClassifierFixture()
-  const evalSetId = await createEvalSet(id, {
+  const evalSetId = await createEvalSet(await loadEvalJobActor(id), {
     classifierId,
     communityId: null,
     graderKind: 'classifier',
@@ -35,7 +36,7 @@ export async function comparison(kind: 'post' | 'rss' | 'custom' = 'custom') {
           broadcast: 'followers',
         })
       : rssFeedItemId
-  const caseId = await addEvalCase(id, {
+  const caseId = await addEvalCase(await loadEvalJobActor(id), {
     evalSetId,
     source: kind === 'custom' ? { kind, title: 'Example', body: 'Input' } : { kind, id: sourceId },
     expectedLabels: ['yes'],

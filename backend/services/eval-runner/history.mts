@@ -5,6 +5,7 @@ import { hasPendingReceipts, checkpointEvalJob, type EvalJob } from '@services/e
 import assert from 'http-assert'
 import { getEvalCaseIdsForSettlement, getEvalCasesForRun } from '@services/evals/case-reads'
 import { recordEvalRun } from '@services/evals/runs'
+import { loadEvalJobActor } from '@services/evals/authorization'
 
 export async function loadCases(job: EvalJob) {
   const { plannedCases, keyId } = job.progress
@@ -29,7 +30,7 @@ function addAgentCost(sum: number, item: { cost_microunits: number }) {
 export async function publish(job: EvalJob, attempts = job.progress.attempts) {
   const { arms, keyId, planned } = job.progress
   await recordEvalRun(
-    job.requested_by_id,
+    await loadEvalJobActor(job.requested_by_id),
     {
       eval_set_id: job.eval_set_id,
       arms,

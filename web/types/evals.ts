@@ -20,6 +20,7 @@ export type Suite = {
 export type Workspace = Page<Suite> & {
   can_write: boolean
   administrator: boolean
+  enabled: boolean
   slot: boolean
   quota: boolean
   keys: { id: string; provider: string; last_four: string }[]

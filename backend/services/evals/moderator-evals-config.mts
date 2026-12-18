@@ -2,7 +2,7 @@ import { DynamicConfig } from '@data-stores/valkey'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
 export const MAX_CLASSIFIER_SLOTS = 20
-const defaults = { enabled: false, plus_slots: 2, pro_slots: 5, discovery_boost: 1 }
+const defaults = { enabled: true, plus_slots: 2, pro_slots: 5, discovery_boost: 1 }
 
 export const moderatorEvalsConfig = new DynamicConfig({
   key: 'moderator-evals',

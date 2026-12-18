@@ -48,13 +48,13 @@ function makeScoreAnswer(threeLevel: number, defaultScale: number) {
 
 describe('score classifier evals', () => {
   it('grades score classifiers across default and custom multi-level criteria', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const topic = await createTestTopic({ user: admin, name: `Score topic ${randomUUID()}` })
     const { classifierId, promptVersionId, batchPromptVersionId, candidateId } =
       await createScoreClassifierFixture(topic.id)
 
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId,
       communityId: null,
       graderKind: 'classifier',
@@ -63,7 +63,7 @@ describe('score classifier evals', () => {
       await removeEvalSet(evalSetId)
     })
 
-    const caseId = await addEvalCase(admin.id, {
+    const caseId = await addEvalCase(admin, {
       evalSetId,
       source: { kind: 'custom', title: 'Quality review', body: 'Thorough analysis.' },
       priority: 'medium',
@@ -85,7 +85,7 @@ describe('score classifier evals', () => {
       ],
     })
 
-    const job = await requestEvalRun(admin.id, {
+    const job = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [promptVersionId, batchPromptVersionId],
       attempts: 3,
@@ -117,7 +117,7 @@ describe('score classifier evals', () => {
     await processEvalJob(job, deps)
     const {
       results: [run],
-    } = await listEvalRuns(admin.id, evalSetId)
+    } = await listEvalRuns(admin, evalSetId)
     expect(run?.arms[0]?.effective_bounds?.candidates['three-level']).toMatchObject({
       lower: 0.25,
       upper: 0.75,
@@ -125,7 +125,7 @@ describe('score classifier evals', () => {
     })
 
     const openaiAttempts = (
-      await listEvalAttempts(admin.id, { evalSetId, runId: run!.id, promptVersionId, caseId })
+      await listEvalAttempts(admin, { evalSetId, runId: run!.id, promptVersionId, caseId })
     ).results
     expect(openaiAttempts.map(a => a.passed)).toEqual([false, false, true])
     expect(openaiAttempts[2]).toMatchObject({
@@ -137,7 +137,7 @@ describe('score classifier evals', () => {
     })
 
     const draftAttempts = (
-      await listEvalAttempts(admin.id, {
+      await listEvalAttempts(admin, {
         evalSetId,
         runId: run!.id,
         promptVersionId: batchPromptVersionId,

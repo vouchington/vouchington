@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { claimCommunityClassifierSlot } from '@services/classifiers/community-slots'
@@ -25,8 +26,12 @@ describe('retained personal run outcomes', () => {
     await insertTestCommunityMember({ communityId, userId: id, role: 'moderator' })
     await createTestMembership({ user_id: id })
     expect(await claimCommunityClassifierSlot(id, communityId)).toBe('ok')
-    const setId = await createEvalSet(id, { communityId, classifierId, graderKind: 'classifier' })
-    const caseId = await addEvalCase(id, {
+    const setId = await createEvalSet(await loadEvalJobActor(id), {
+      communityId,
+      classifierId,
+      graderKind: 'classifier',
+    })
+    const caseId = await addEvalCase(await loadEvalJobActor(id), {
       evalSetId: setId,
       source: { kind: 'custom', title: 'Example', body: 'Text' },
       expectedLabels: ['yes'],
@@ -50,7 +55,7 @@ describe('retained personal run outcomes', () => {
     const claim = await claimEvalJob(jobId)
     const pass = { ...attempt, prompt_version_id: promptVersionId, eval_case_id: caseId }
     const runId = await recordEvalRun(
-      id,
+      await loadEvalJobActor(id),
       { ...run, eval_set_id: setId, arms, planned_cases: plannedCases, status: 'failed' },
       [
         pass,
@@ -71,7 +76,7 @@ describe('retained personal run outcomes', () => {
     await removeEvalCaseFixture(caseId)
     expect(await recentPersonalRuns(id, communityId)).toMatchObject(counts)
     await expect(
-      applyClassifierEvalThreshold(id, {
+      applyClassifierEvalThreshold(await loadEvalJobActor(id), {
         evalSetId: setId,
         runId,
         promptVersionId,

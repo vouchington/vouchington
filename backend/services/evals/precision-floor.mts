@@ -1,7 +1,7 @@
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
-import { authorizeEvalSet } from './authorization.mts'
+import { authorizeEvalSet, type EvalActor } from './authorization.mts'
 import { evalStoryChoiceThresholds } from './story-choice-thresholds.mts'
 import { evalThresholds } from './thresholds.mts'
 
@@ -14,11 +14,11 @@ export function validatePrecisionFloor(value: number) {
 }
 
 export async function updateEvalSetPrecisionFloor(
-  currentUserId: string,
+  actor: EvalActor,
   evalSetId: string,
   precisionFloor: number,
 ) {
-  await authorizeEvalSet(currentUserId, evalSetId)
+  await authorizeEvalSet(actor, evalSetId)
   validatePrecisionFloor(precisionFloor)
   const { rowCount } = await write(sql`/* updateEvalSetPrecisionFloor */
     UPDATE eval_sets SET precision_floor = ${precisionFloor} WHERE id = ${evalSetId} AND archived_at IS NULL`)
@@ -26,13 +26,13 @@ export async function updateEvalSetPrecisionFloor(
 }
 
 export async function getEvalSetThresholds(
-  currentUserId: string,
+  actor: EvalActor,
   evalSetId: string,
   promptVersionId: string,
   cases: Parameters<typeof evalThresholds>[1],
   attempts: Parameters<typeof evalThresholds>[2],
 ) {
-  const set = await authorizeEvalSet(currentUserId, evalSetId)
+  const set = await authorizeEvalSet(actor, evalSetId)
   if (set.grader_kind === 'story_choice') {
     return evalStoryChoiceThresholds(promptVersionId, cases, attempts, set.precision_floor)
   }

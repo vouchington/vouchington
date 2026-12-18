@@ -3,7 +3,7 @@ import { beginTransaction, write } from '@data-stores/psql'
 import { getEmbeddingThreshold } from '@services/embeddings/thresholds'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
-import { authorizeEvalScope } from './authorization.mts'
+import { authorizeEvalScope, type EvalActor } from './authorization.mts'
 import { evalLimits, getEvalConfig } from './config.mts'
 import {
   candidates,
@@ -87,7 +87,7 @@ type Row = Pick<Candidate, 'distance' | 'rank' | 'hint'> & {
 }
 
 export async function calibration(
-  actor: string,
+  actor: EvalActor,
   input: CalibrationAction,
   start = beginTransaction,
 ) {
@@ -97,7 +97,7 @@ export async function calibration(
   if (action === 'sample') {
     const conflict = 'Calibration sample changed. Please retry.'
     try {
-      await conflictOnSerializationFailure(() => sample(actor, field, start), conflict)
+      await conflictOnSerializationFailure(() => sample(actor.id, field, start), conflict)
     } catch (err) {
       // Concurrent MERGE inserts can reach the unique key before serialization fails.
       if (

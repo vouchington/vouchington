@@ -20,9 +20,9 @@ describe('evaluation configuration', () => {
       fullRunsPerCommunity: expected,
     })
   })
-  it('ships both eval gates off and rolls them out independently', () => {
+  it('ships both eval gates on and switches them independently', () => {
     expect(evalConfig.defaultFields).toMatchObject({
-      admin_enabled: false,
+      global_enabled: true,
       max_cases: 100,
       job_retention_days: 7,
       receipt_retention_days: 10,
@@ -31,10 +31,10 @@ describe('evaluation configuration', () => {
     })
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
-        admin_enabled: true,
+        global_enabled: false,
       }),
     )
-    expect(getEvalConfig()).toMatchObject({ adminEnabled: true, moderatorEnabled: false })
+    expect(getEvalConfig()).toMatchObject({ globalEnabled: false, moderatorEnabled: true })
   })
 
   it.each([

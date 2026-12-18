@@ -1,3 +1,4 @@
+import { loadEvalJobActor as actorOf } from '@services/evals/authorization'
 import { storeCredential } from './personal.mts'
 import { createVertexHttpFixture } from '@voucha/test-helpers/vertex-http'
 import { createEvalSet } from '@services/evals/sets'
@@ -52,6 +53,9 @@ async function personal(provider: 'openrouter' | 'gemini' | 'anthropic' | 'opena
   }
 }
 
+const runFor = async (id: string, input: Parameters<typeof requestEvalRun>[1]) =>
+  requestEvalRun(await actorOf(id), input)
+
 describe('personal eval admission', () => {
   it.each(['openai', 'gemini'] as const)(
     'rejects a mismatched %s key before enqueue',
@@ -61,18 +65,16 @@ describe('personal eval admission', () => {
         classifierId,
         provider === 'openai' ? 'gemini' : 'openai',
       )
-      await expect(
-        requestEvalRun(id, { ...run, promptVersionIds: [prompt] }),
-      ).rejects.toMatchObject({
+      await expect(runFor(id, { ...run, promptVersionIds: [prompt] })).rejects.toMatchObject({
         status: 400,
         message: 'Key provider must match the selected prompt version',
       })
-      expect((await listEvalRuns(id, run.evalSetId)).results).toEqual([])
+      expect((await listEvalRuns(await actorOf(id), run.evalSetId)).results).toEqual([])
     },
   )
   it('completes every personal topic attempt after two passes with room for all IDs', async () => {
     const { id, run, classifierId, request } = await personal('anthropic')
-    const evalSetId = await createEvalSet(id, {
+    const evalSetId = await createEvalSet(await actorOf(id), {
       classifierId,
       communityId: null,
       graderKind: 'topics',
@@ -86,7 +88,7 @@ describe('personal eval admission', () => {
       body: '',
     }))
     const expectedLabels = candidates.map(c => c.key)
-    const caseId = await addEvalCaseWithTopics(id, {
+    const caseId = await addEvalCaseWithTopics(await actorOf(id), {
       evalSetId,
       source: { kind: 'custom', title: 'Example', body: '' },
       expectedLabels,
@@ -94,7 +96,7 @@ describe('personal eval admission', () => {
       priority: 'medium',
       required: false,
     })
-    const job = await requestEvalRun(id, {
+    const job = await runFor(id, {
       ...request,
       evalSetId,
       attempts: 3,
@@ -108,8 +110,8 @@ describe('personal eval admission', () => {
     expect(personalGenerate.mock.calls[0]![1].maxOutputTokens).toBeGreaterThan(4096)
     const {
       results: [saved],
-    } = await listEvalRuns(id, evalSetId)
-    const { results } = await listEvalAttempts(id, {
+    } = await listEvalRuns(await actorOf(id), evalSetId)
+    const { results } = await listEvalAttempts(await actorOf(id), {
       evalSetId,
       caseId,
       runId: saved!.id,
@@ -138,7 +140,7 @@ describe('personal eval admission', () => {
 
   it('does not fence a stale claim or a revoked credential', async () => {
     const { id, run } = await personal()
-    const job = await requestEvalRun(id, run)
+    const job = await runFor(id, run)
     const before = await personalProgress(job)
     expect(before[0].progress).not.toHaveProperty('keyId')
     expect(before[0].progress).not.toHaveProperty('pilot')
@@ -160,7 +162,7 @@ describe('personal eval admission', () => {
     async reason => {
       const { id, request, run, caseId, postId } = await personal()
       const { evalSetId } = request
-      const second = await addEvalCase(id, {
+      const second = await addEvalCase(await actorOf(id), {
         evalSetId,
         source: { kind: 'custom', title: 'Second', body: 'Frozen' },
         priority: 'medium',
@@ -169,23 +171,23 @@ describe('personal eval admission', () => {
         candidates: [{ key: 'a', title: 'Frozen topic', body: 'original text' }],
       })
       await restrictEvalSource(second, postId, 'public')
-      const job = await requestEvalRun(id, { ...request, attempts: 3, byoKeyId: run.byoKeyId })
-      const admin_enabled = reason !== 'disabled'
-      const restore = overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled })
+      const job = await runFor(id, { ...request, attempts: 3, byoKeyId: run.byoKeyId })
+      const global_enabled = reason !== 'disabled'
+      const restore = overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled })
       onTestFinished(restore)
       if (reason !== 'disabled') await restrictEvalSource(caseId, postId, reason)
       const decisionFetch = vi.fn<StructuredDecisionFetch>()
       await processEvalJob(job, { decisionFetch })
       expect(decisionFetch).not.toHaveBeenCalled()
       restore()
-      const expected = admin_enabled ? [{ status: 'cancelled' }] : []
-      expect((await listEvalRuns(id, evalSetId)).results).toMatchObject(expected)
+      const expected = global_enabled ? [{ status: 'cancelled' }] : []
+      expect((await listEvalRuns(await actorOf(id), evalSetId)).results).toMatchObject(expected)
     },
   )
   it.each(['private', 'restricted'])('rejects %s cases before enqueue', async visibility => {
     const { id, run, caseId, postId } = await personal()
     await restrictEvalSource(caseId, postId, visibility)
-    await expect(requestEvalRun(id, run)).rejects.toMatchObject({ status: 403 })
+    await expect(runFor(id, run)).rejects.toMatchObject({ status: 403 })
   })
   it('validates and stores OpenRouter credentials with a metadata request', async () => {
     const { id, key } = await personal()
@@ -208,9 +210,7 @@ describe('personal eval admission', () => {
   })
   it('rejects Anthropic classifier keys before enqueue', async () => {
     const { id, run } = await personal('anthropic')
-    await expect(requestEvalRun(id, run)).rejects.toThrow(
-      'Anthropic keys cannot run classifier evals',
-    )
+    await expect(runFor(id, run)).rejects.toThrow('Anthropic keys cannot run classifier evals')
   })
   it.each([
     ['openai', 'https://api.openai.com/v1/decisions', 'gpt-6-luna'],
@@ -220,7 +220,7 @@ describe('personal eval admission', () => {
     'bills all three %s attempts as personal Decisions usage',
     async (provider, url, model) => {
       const { id, key, request, run, history } = await personal(provider)
-      const job = await requestEvalRun(id, { ...request, attempts: 3, byoKeyId: run.byoKeyId })
+      const job = await runFor(id, { ...request, attempts: 3, byoKeyId: run.byoKeyId })
       const recordUsage = vi
         .fn<NonNullable<Dependencies['recordUsage']>>()
         .mockResolvedValue(undefined)
@@ -264,7 +264,7 @@ describe('personal eval admission', () => {
   )
   it('treats rejected Gemini credentials as a user error', async () => {
     const { id, run, history } = await personal()
-    const job = await requestEvalRun(id, run)
+    const job = await runFor(id, run)
     sentryCaptureExceptionMock.mockClear()
     await processEvalJob(job, {
       decisionFetch: async () => makeStructuredDecisionResponse({}, 403),
@@ -274,7 +274,7 @@ describe('personal eval admission', () => {
   })
   it('keeps provider errors and credentials out of progress and history', async () => {
     const { id, run, key, history } = await personal()
-    const job = await requestEvalRun(id, run)
+    const job = await runFor(id, run)
     const progress = await personalProgress(job)
     expect(JSON.stringify(progress)).not.toContain(key)
     const checkCap = vi.fn<() => Promise<null>>(async () => null)

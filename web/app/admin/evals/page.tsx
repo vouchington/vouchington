@@ -27,7 +27,7 @@ export default async function AdminEvalsPage() {
         title='Classifier evaluations'
         description='Test a prompt against labeled examples before changing it in production.'
       />
-      <EmbeddingCalibration />
+      {initial.enabled && <EmbeddingCalibration />}
       <EvalWorkspace initial={initial} />
     </div>
   )

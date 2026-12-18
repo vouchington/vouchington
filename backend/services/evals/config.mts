@@ -25,7 +25,7 @@ export const evalLimits = {
 export const evalConfig = new DynamicConfig({
   key: 'evals',
   fieldTypes: {
-    admin_enabled: 'boolean',
+    global_enabled: 'boolean',
     pilots_per_case: 'number',
     full_runs_per_community: 'number',
     max_arms: 'number',
@@ -41,7 +41,7 @@ export const evalConfig = new DynamicConfig({
     runs_per_set: 'number',
   },
   defaultFields: {
-    admin_enabled: false,
+    global_enabled: true,
     pilots_per_case: evalLimits.pilots_per_case.defaultValue,
     full_runs_per_community: evalLimits.full_runs_per_community.defaultValue,
     max_arms: evalLimits.max_arms.defaultValue,
@@ -61,7 +61,7 @@ export const evalConfig = new DynamicConfig({
 export function getEvalConfig() {
   const pagination = getPaginationLimits()
   return {
-    adminEnabled: evalConfig.fields.get('admin_enabled') === true,
+    globalEnabled: evalConfig.fields.get('global_enabled') === true,
     moderatorEnabled: moderatorEvalsEnabled(),
     pilotsPerCase: getBoundedPositiveIntegerField(
       evalConfig,

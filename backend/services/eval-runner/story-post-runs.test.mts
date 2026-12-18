@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createEvalSet, getEvalCaseForRun, listEvalAttempts, listEvalRuns } from '@services/evals'
@@ -51,13 +52,13 @@ function judgeResponse(overrides: Partial<Record<StoryPostRubricRuleKey, boolean
 type JudgeMock = ReturnType<typeof judgeResponse>
 
 async function createStoryPostSuite() {
-  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
   const admin = await createTestUser({ administrator: true })
   const { classifierId, promptVersionId } = await createStoryPostTestClassifier(
     `story-post-test-${randomUUID()}`,
     'anthropic',
   )
-  const evalSetId = await createEvalSet(admin.id, {
+  const evalSetId = await createEvalSet(admin, {
     classifierId,
     communityId: null,
     graderKind: 'story_post',
@@ -66,7 +67,7 @@ async function createStoryPostSuite() {
     await removeEvalSet(evalSetId)
     await removeStoryPostTestClassifier(classifierId, promptVersionId)
   })
-  const caseId = await addEvalCaseWithStoryPost(admin.id, {
+  const caseId = await addEvalCaseWithStoryPost(admin, {
     evalSetId,
     source: { kind: 'custom', title: 'City Grid Plan', publishedAt: '2026-10-01T12:00:00Z' },
     expectedLabels: [],
@@ -90,7 +91,7 @@ async function runPilotJob(
   caseId: string,
   deps: Parameters<typeof processEvalJob>[1],
 ) {
-  const jobId = await requestEvalRun(adminId, {
+  const jobId = await requestEvalRun(await loadEvalJobActor(adminId), {
     evalSetId,
     promptVersionIds: [promptVersionId],
     pilotCaseId: caseId,
@@ -98,8 +99,8 @@ async function runPilotJob(
   await processEvalJob(jobId, { checkCap: async () => null, ...deps })
   const {
     results: [run],
-  } = await listEvalRuns(adminId, evalSetId)
-  const { results: attempts } = await listEvalAttempts(adminId, {
+  } = await listEvalRuns(await loadEvalJobActor(adminId), evalSetId)
+  const { results: attempts } = await listEvalAttempts(await loadEvalJobActor(adminId), {
     evalSetId,
     runId: run!.id,
     promptVersionId,
@@ -115,10 +116,10 @@ describe('story_post eval cases and pilot judge runs', () => {
     const { id: communityId } = await insertTestCommunity({ createdById: admin.id })
     await insertTestCommunityMember({ communityId, userId: admin.id, role: 'moderator' })
     await expect(
-      createEvalSet(admin.id, { classifierId, communityId, graderKind: 'story_post' }),
+      createEvalSet(admin, { classifierId, communityId, graderKind: 'story_post' }),
     ).rejects.toMatchObject({ status: 400 })
     await expect(
-      addEvalCaseWithStoryPost(admin.id, {
+      addEvalCaseWithStoryPost(admin, {
         evalSetId,
         source: { kind: 'custom', title: 'X' },
         expectedLabels: ['unexpected'],
@@ -135,7 +136,7 @@ describe('story_post eval cases and pilot judge runs', () => {
       { byoKeyId: randomUUID() },
     ]) {
       await expect(
-        requestEvalRun(admin.id, {
+        requestEvalRun(admin, {
           evalSetId,
           promptVersionIds: [promptVersionId],
           pilotCaseId: caseId,
@@ -161,14 +162,14 @@ describe('story_post eval cases and pilot judge runs', () => {
       postType: 'story',
     })
     await insertTestPostStory(postId, story.id, admin.id)
-    const postCaseId = await addEvalCaseWithStoryPost(admin.id, {
+    const postCaseId = await addEvalCaseWithStoryPost(admin, {
       evalSetId,
       source: { kind: 'post', id: postId },
       expectedLabels: [],
       priority: 'medium',
       required: false,
     })
-    const storyCaseId = await addEvalCaseWithStoryPost(admin.id, {
+    const storyCaseId = await addEvalCaseWithStoryPost(admin, {
       evalSetId,
       source: { kind: 'story', id: story.id },
       expectedLabels: [],
@@ -263,7 +264,7 @@ describe('story_post eval cases and pilot judge runs', () => {
 
   it('advances without duplicate generation when reclaim follows final judge checkpoint', async () => {
     const { admin, promptVersionId, evalSetId, caseId } = await createStoryPostSuite()
-    const jobId = await requestEvalRun(admin.id, {
+    const jobId = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [promptVersionId],
       pilotCaseId: caseId,
@@ -293,6 +294,6 @@ describe('story_post eval cases and pilot judge runs', () => {
       recordUsage: async () => {},
     })
     expect(pilot).toHaveBeenCalledTimes(1)
-    expect((await listEvalRuns(admin.id, evalSetId)).results[0]!.status).toBe('completed')
+    expect((await listEvalRuns(admin, evalSetId)).results[0]!.status).toBe('completed')
   })
 })

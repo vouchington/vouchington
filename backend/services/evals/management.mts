@@ -1,6 +1,11 @@
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
-import { assertGlobalAdminEvalSet, authorizeEvalScope, authorizeEvalSet } from './authorization.mts'
+import {
+  assertGlobalAdminEvalSet,
+  authorizeEvalScope,
+  authorizeEvalSet,
+  type EvalActor,
+} from './authorization.mts'
 import { getEvalConfig } from './config.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 import { readSlotTarget } from './community-slot-inventory.mts'
@@ -10,12 +15,29 @@ import { createEvalSet } from './sets.mts'
 import type { PlannedCase } from './run-types.mts'
 
 export async function listEvalSets(
-  currentUserId: string,
+  actor: EvalActor,
   community: string | null,
   before?: string,
   versions?: { setId?: string; before?: string; id?: string },
 ) {
-  const administrator = await authorizeEvalScope(currentUserId, community)
+  // The workspace read still checks the administrator or moderator role, then reports that the
+  // feature is off so the page can say so.
+  const administrator = await authorizeEvalScope(actor, community, write, 403, {
+    allowDisabled: true,
+  })
+  const { globalEnabled, moderatorEnabled } = getEvalConfig()
+  const enabled = community === null ? globalEnabled : moderatorEnabled
+  if (!enabled) {
+    return {
+      ...evalPage([], evalPageSize()),
+      results: [],
+      administrator,
+      slot: false,
+      quota: false,
+      keys: [],
+      enabled,
+    }
+  }
   const limit = evalPageSize()
   const versionLimit = Math.min(limit, 10)
   const { rows } = await write<{
@@ -71,7 +93,7 @@ export async function listEvalSets(
     ).rows.length >= getEvalConfig().fullRunsPerCommunity
   const keys =
     community && moderatorEvalsEnabled()
-      ? (await listPersonalKeys(currentUserId)).filter(key => key.provider !== 'anthropic')
+      ? (await listPersonalKeys(actor.id)).filter(key => key.provider !== 'anthropic')
       : []
   const page = evalPage(rows, limit)
   const results = page.results.map(row => {
@@ -82,23 +104,23 @@ export async function listEvalSets(
       versions_next_cursor: versionsPage.next_cursor,
     }
   })
-  return { ...page, results, administrator, slot, quota, keys }
+  return { ...page, results, administrator, slot, quota, keys, enabled }
 }
 
 export async function createClassifierSet(
-  currentUserId: string,
+  actor: EvalActor,
   communityId: string | null,
   slug: string,
 ) {
-  return createEvalSet(currentUserId, {
+  return createEvalSet(actor, {
     communityId,
     classifierSlug: communityId ? 'community-moderation' : slug,
     graderKind: 'classifier',
   })
 }
 
-export async function archiveEvalSet(currentUserId: string, id: string) {
-  await authorizeEvalSet(currentUserId, id)
+export async function archiveEvalSet(actor: EvalActor, id: string) {
+  await authorizeEvalSet(actor, id)
   const result = await write(
     `/* archiveEvalSet */ UPDATE eval_sets SET archived_at=CURRENT_TIMESTAMP WHERE id=$1 AND archived_at IS NULL`,
     [id],
@@ -107,12 +129,12 @@ export async function archiveEvalSet(currentUserId: string, id: string) {
 }
 
 export async function updateEvalCase(
-  currentUserId: string,
+  actor: EvalActor,
   id: string,
   caseId: string,
   change: Partial<Omit<PlannedCase, 'id'>>,
 ) {
-  const set = await authorizeEvalSet(currentUserId, id)
+  const set = await authorizeEvalSet(actor, id)
   assert(!set.archived_at, 404, 'Eval set unavailable')
   const result = await write(
     `/* updateEvalCase */ UPDATE eval_cases SET priority=coalesce($3,priority),is_required=coalesce($4,is_required)
@@ -122,8 +144,8 @@ export async function updateEvalCase(
   assert(result.rowCount, 404, 'Eval case unavailable')
 }
 
-export async function archiveEvalCase(currentUserId: string, id: string, caseId: string) {
-  const set = await authorizeEvalSet(currentUserId, id)
+export async function archiveEvalCase(actor: EvalActor, id: string, caseId: string) {
+  const set = await authorizeEvalSet(actor, id)
   assert(!set.archived_at, 404, 'Eval set unavailable')
   const result = await write(
     `/* archiveEvalCase */ UPDATE eval_cases SET archived_at=CURRENT_TIMESTAMP
@@ -134,12 +156,12 @@ export async function archiveEvalCase(currentUserId: string, id: string, caseId:
 }
 
 export async function assertPromotableEvalPrompt(
-  currentUserId: string,
+  actor: EvalActor,
   id: string,
   runId: string,
   promptId: string,
 ) {
-  const set = await authorizeEvalSet(currentUserId, id)
+  const set = await authorizeEvalSet(actor, id)
   assertGlobalAdminEvalSet(set)
   const target = await write(
     `/* evaluatedPrompt */ SELECT a.prompt_version_id FROM eval_run_arms a

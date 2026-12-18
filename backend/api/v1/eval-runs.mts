@@ -20,7 +20,7 @@ app.route('/api/v1/evals/:setId/runs').get(async (ctx: Context) => {
   })
   const setId = validateUUIDParam(ctx, 'setId')
   const before = ctx.query.before as string | undefined
-  const page = await listEvalRuns(user.id, setId, { before })
+  const page = await listEvalRuns(user, setId, { before })
   ctx.json({
     page_info: {
       start_cursor: page.results[0]?.id ?? null,
@@ -53,7 +53,7 @@ app.route('/api/v1/evals/:setId/runs').post(async (ctx: Context) => {
   const setId = validateUUIDParam(ctx, 'setId')
 
   ctx.json({
-    id: await requestEvalRun(user.id, {
+    id: await requestEvalRun(user, {
       evalSetId: setId,
       promptVersionIds: body.promptVersionIds,
       measureComparison: body.promptVersionIds.length > 1,
@@ -70,7 +70,7 @@ app.route('/api/v1/evals/:setId/runs/:runId').get(async (ctx: Context) => {
   const setId = validateUUIDParam(ctx, 'setId')
   const runId = validateUUIDParam(ctx, 'runId')
 
-  ctx.json(await evalRunDetail(user.id, setId, runId))
+  ctx.json(await evalRunDetail(user, setId, runId))
 })
 app.route('/api/v1/evals/:setId/runs/:runId/:promptId/thresholds').get(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'GET:/api/v1/evals/:setId/runs/:runId/:promptId/thresholds')
@@ -85,7 +85,7 @@ app.route('/api/v1/evals/:setId/runs/:runId/:promptId/thresholds').get(async (ct
   const promptId = validateUUIDParam(ctx, 'promptId')
   const candidateId = ctx.query.candidateId as string | undefined
 
-  ctx.json(await evalRunThresholds(user.id, setId, runId, promptId, candidateId))
+  ctx.json(await evalRunThresholds(user, setId, runId, promptId, candidateId))
 })
 app.route('/api/v1/evals/:setId/runs/:runId/:promptId/promote').post(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'POST:/api/v1/evals/:setId/runs/:runId/:promptId/promote')
@@ -99,7 +99,7 @@ app.route('/api/v1/evals/:setId/runs/:runId/:promptId/promote').post(async (ctx:
   const runId = validateUUIDParam(ctx, 'runId')
   const promptId = validateUUIDParam(ctx, 'promptId')
 
-  await promoteEvalPrompt(user.id, setId, runId, promptId)
+  await promoteEvalPrompt(user, setId, runId, promptId)
   ctx.json({ ok: true })
 })
 app.route('/api/v1/evals/:setId/runs/:runId/:promptId/thresholds').post(async (ctx: Context) => {
@@ -115,5 +115,5 @@ app.route('/api/v1/evals/:setId/runs/:runId/:promptId/thresholds').post(async (c
   const runId = validateUUIDParam(ctx, 'runId')
   const promptId = validateUUIDParam(ctx, 'promptId')
 
-  ctx.json(await applyEvalRunThreshold(user.id, setId, runId, promptId, body.candidateId))
+  ctx.json(await applyEvalRunThreshold(user, setId, runId, promptId, body.candidateId))
 })

@@ -10,7 +10,7 @@ import { moderatorEvalsEnabled } from './moderator-evals-config.mts'
 import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import { enqueueEvalJob } from '@queues/background/enqueues/evals'
-import { authorizeEvalSet, type AuthorizedEvalSet } from './authorization.mts'
+import { authorizeEvalSet, type AuthorizedEvalSet, type EvalActor } from './authorization.mts'
 import { getEvalConfig } from './config.mts'
 import { saveEvalJob } from './job-store.mts'
 import { resolveRunJudge } from './judge-prompt.mts'
@@ -30,10 +30,10 @@ type Request = {
     }
 )
 
-export async function requestEvalRun(actor: string, request: Request, enqueue = enqueueEvalJob) {
+export async function requestEvalRun(actor: EvalActor, request: Request, enqueue = enqueueEvalJob) {
   await using query = await beginTransaction()
   const set = await authorizeEvalSet(actor, request.evalSetId, { query })
-  const jobId = await admitEvalRun(actor, request, { query, set })
+  const jobId = await admitEvalRun(actor.id, request, { query, set })
   await query.commit()
   await awaitReportedEnqueueAdmission(() => enqueue(jobId))
   return jobId

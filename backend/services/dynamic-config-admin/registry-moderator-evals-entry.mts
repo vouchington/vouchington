@@ -16,7 +16,7 @@ export const moderatorEvalsRegistryEntry = defineDynamicConfigNamespace({
   fields: {
     enabled: {
       description:
-        'Require slots for live community classification and enable moderator evaluations. Keep off until moderator evaluations and quotas are ready.',
+        'Require a paid moderator slot for live community classification and enable moderator evaluations. Turning it off stops slot enforcement and hides moderator evaluations.',
     },
     discovery_boost: {
       description:

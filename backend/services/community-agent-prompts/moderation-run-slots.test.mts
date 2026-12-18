@@ -24,8 +24,8 @@ describe('community classifier dispatch', () => {
 
   it('settles a request without reserving a provider run for an unsponsored community', async () => {
     await moderatorEvalsConfig.waitForInitialization()
-    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
     const fixture = await createCommunityModerationFixture()
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
     await requestCommunityModerationFixtureRun(fixture)
     await expect(reserveClassifierRun(adapter, fixture.subject)).resolves.toEqual({
       kind: 'no-work',

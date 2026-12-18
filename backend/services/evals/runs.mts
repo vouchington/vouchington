@@ -1,7 +1,7 @@
 import { consumeEvalJob } from './quota.mts'
 import { beginTransaction, write } from '@data-stores/psql'
 import assert from 'http-assert'
-import { authorizeEvalSet } from './authorization.mts'
+import { authorizeEvalSet, type EvalActor } from './authorization.mts'
 import { evalPageSize } from './pagination.mts'
 
 import { assertRunPlan, type Run, type Attempt } from './run-types.mts'
@@ -9,7 +9,7 @@ import { assertRunPlan, type Run, type Attempt } from './run-types.mts'
 // Publish one immutable terminal record, including partial results after early stopping.
 // The runner owns work in progress. No provider calls happen inside this transaction.
 export async function recordEvalRun(
-  currentUserId: string,
+  actor: EvalActor,
   run: Run,
   attempts: Attempt[],
   claim?: { id: string; revision: number },
@@ -24,16 +24,16 @@ export async function recordEvalRun(
             [run.eval_set_id],
           )
         ).rows[0]
-      : await authorizeEvalSet(currentUserId, run.eval_set_id)
+      : await authorizeEvalSet(actor, run.eval_set_id)
   assert(set, 404, 'Eval set unavailable')
   assertRunPlan(run, attempts)
   await using query = await beginTransaction()
   // lock-reason: prevents: restoring requester identity after deletion; writer: deleteUser.
   await query(`/* recordEvalRun.lockActiveUser */ SELECT fn_lock_active_user_for_mutation($1)`, [
-    currentUserId,
+    actor.id,
   ])
   if (claim) {
-    await consumeEvalJob({ query, claim, currentUserId, run, attempts })
+    await consumeEvalJob({ query, claim, currentUserId: actor.id, run, attempts })
   }
   const { rows } = await query<{ id: string }>(
     `/* recordEvalRun */
@@ -46,7 +46,7 @@ export async function recordEvalRun(
       run.eval_set_id,
       set.classifier_id,
       set.community_id,
-      currentUserId,
+      actor.id,
       run.byo_key_id,
       run.status,
       run.attempts_per_arm,
@@ -117,7 +117,7 @@ export async function recordEvalRun(
 // Read one case at a time. Raw responses and explanations may quote the source, so
 // the results projection suppresses both after deletion, including for exports.
 export async function listEvalAttempts(
-  currentUserId: string,
+  actor: EvalActor,
   input: {
     evalSetId: string
     runId: string
@@ -127,7 +127,7 @@ export async function listEvalAttempts(
     limit?: number
   },
 ) {
-  await authorizeEvalSet(currentUserId, input.evalSetId)
+  await authorizeEvalSet(actor, input.evalSetId)
   const limit = evalPageSize(input.limit)
   const { rows } = await write<
     Omit<Attempt, 'cost_microunits'> & {

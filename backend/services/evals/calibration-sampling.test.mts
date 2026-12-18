@@ -36,11 +36,11 @@ describe('calibration sampling', () => {
   })
   it('uses stored topic vectors and rejects non-admin access', async () => {
     onTestFinished(
-      overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true, max_cases: 10 }),
+      overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true, max_cases: 10 }),
     )
     const user = await createTestUser()
     await expect(
-      calibration(user.id, { field: 'topic_distance', action: 'sample' }),
+      calibration(user, { field: 'topic_distance', action: 'sample' }),
     ).rejects.toMatchObject({ status: 403 })
     const embedding = makeRandomEmbedding()
     const ids: string[] = []
@@ -63,24 +63,24 @@ describe('calibration sampling', () => {
     expect([pair?.anchor, pair?.target]).toEqual(ids.toSorted())
     const admin = await createTestUser({ administrator: true })
     const field = 'search_distance'
-    const first = await calibration(admin.id, { field, action: 'sample' })
+    const first = await calibration(admin, { field, action: 'sample' })
     onTestFinished(async () => {
       await removeEvalSet(first.setId!)
     })
     const example = first.rows[0]!
     expect(example.label).toBeNull()
-    const labelled = await calibration(admin.id, {
+    const labelled = await calibration(admin, {
       field,
       action: 'label',
       id: example.id,
       label: 'same',
     })
     expect(labelled.rows.find(row => row.id === example.id)?.label).toBe('same')
-    const replace = () => calibration(admin.id, { field, action: 'sample' })
+    const replace = () => calibration(admin, { field, action: 'sample' })
     await expect(
-      calibration(admin.id, { field, action: 'sample' }, overlapEvalSample(first.setId!, replace)),
+      calibration(admin, { field, action: 'sample' }, overlapEvalSample(first.setId!, replace)),
     ).rejects.toMatchObject({ status: 409, cause: { code: '40001' } })
-    const refreshed = await calibration(admin.id, { field, action: 'read' })
+    const refreshed = await calibration(admin, { field, action: 'read' })
     expect(refreshed.rows.find(row => row.id === example.id)?.label).toBe('same')
     const edited = ids[1]!
     await editTestTopicContent(
@@ -91,10 +91,10 @@ describe('calibration sampling', () => {
     expect(
       (await candidates(field)).some(row => row.anchor === edited || row.target === edited),
     ).toBe(false)
-    const read = await calibration(admin.id, { field, action: 'read' })
+    const read = await calibration(admin, { field, action: 'read' })
     expect(read.rows.some(row => row.id === example.id)).toBe(false)
     await expect(
-      calibration(admin.id, { field, action: 'label', id: example.id, label: 'different' }),
+      calibration(admin, { field, action: 'label', id: example.id, label: 'different' }),
     ).rejects.toMatchObject({ status: 404 })
     for (const name of ['story_distance', 'spam_similarity', 'ban_evasion_similarity'] as const) {
       const pairs = await candidates(name)

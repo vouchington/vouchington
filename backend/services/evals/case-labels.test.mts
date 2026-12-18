@@ -11,10 +11,10 @@ import { createEvalSet } from './sets.mts'
 
 describe('eval case expected labels', () => {
   it('updates active cases and rejects archived cases or archived sets', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId } = await createClassifierFixture()
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId: storyClassifierId,
       communityId: null,
       graderKind: 'story_choice',
@@ -36,7 +36,7 @@ describe('eval case expected labels', () => {
         storyId: 's2',
       },
     ]
-    const case1 = await addEvalCase(admin.id, {
+    const case1 = await addEvalCase(admin, {
       evalSetId,
       source: { kind: 'custom', title: 'Case 1', body: 'Case 1' },
       candidates,
@@ -44,7 +44,7 @@ describe('eval case expected labels', () => {
       priority: 'high',
       required: true,
     })
-    const case2 = await addEvalCase(admin.id, {
+    const case2 = await addEvalCase(admin, {
       evalSetId,
       source: { kind: 'custom', title: 'Case 2', body: 'Case 2' },
       candidates,
@@ -53,14 +53,14 @@ describe('eval case expected labels', () => {
       required: false,
     })
 
-    await updateEvalCaseExpectedLabels(admin.id, evalSetId, case1, ['none'])
+    await updateEvalCaseExpectedLabels(admin, evalSetId, case1, ['none'])
     expect((await readStoredEvalCase(case1))?.fixture).toMatchObject({
       expected_labels: ['none'],
     })
 
-    await archiveEvalCase(admin.id, evalSetId, case1)
+    await archiveEvalCase(admin, evalSetId, case1)
     await expect(
-      updateEvalCaseExpectedLabels(admin.id, evalSetId, case1, ['story:s1']),
+      updateEvalCaseExpectedLabels(admin, evalSetId, case1, ['story:s1']),
     ).rejects.toMatchObject({
       status: 404,
       message: 'Eval case unavailable',
@@ -69,9 +69,9 @@ describe('eval case expected labels', () => {
       expected_labels: ['none'],
     })
 
-    await archiveEvalSet(admin.id, evalSetId)
+    await archiveEvalSet(admin, evalSetId)
     await expect(
-      updateEvalCaseExpectedLabels(admin.id, evalSetId, case2, ['none']),
+      updateEvalCaseExpectedLabels(admin, evalSetId, case2, ['none']),
     ).rejects.toMatchObject({
       status: 404,
       message: 'Eval set unavailable',
@@ -82,10 +82,10 @@ describe('eval case expected labels', () => {
   })
 
   it('rejects invalid, duplicate, or blank classifier candidate inputs in addEvalCase', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { classifierId, storyClassifierId } = await createClassifierFixture()
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId,
       communityId: null,
       graderKind: 'classifier',
@@ -105,24 +105,24 @@ describe('eval case expected labels', () => {
       ],
       [{ key: 'ok', title: ' ', body: '' }],
     ]) {
-      await expect(addEvalCase(admin.id, { ...base, candidates })).rejects.toMatchObject({
+      await expect(addEvalCase(admin, { ...base, candidates })).rejects.toMatchObject({
         status: 422,
       })
     }
-    const choiceSetId = await createEvalSet(admin.id, {
+    const choiceSetId = await createEvalSet(admin, {
       classifierId: storyClassifierId,
       communityId: null,
       graderKind: 'classifier',
     })
     const choiceBase = { ...base, evalSetId: choiceSetId, expectedLabels: [] }
     await expect(
-      addEvalCase(admin.id, {
+      addEvalCase(admin, {
         ...choiceBase,
         candidates: [{ key: 'none', title: 'T', body: 'B' }],
       }),
     ).rejects.toMatchObject({ status: 422 })
     await expect(
-      addEvalCase(admin.id, { ...choiceBase, candidates: [{ key: 'a', title: 'T', body: 'B' }] }),
+      addEvalCase(admin, { ...choiceBase, candidates: [{ key: 'a', title: 'T', body: 'B' }] }),
     ).resolves.toEqual(expect.any(String))
   })
 })

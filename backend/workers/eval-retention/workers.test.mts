@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { RETIRE_EVAL_RUNS_JOB, type EvalRetentionData } from '@queues/eval-retention/config'
 import { addEvalCase, listEvalRuns, recordEvalRun } from '@services/evals'
@@ -14,7 +15,7 @@ import { createExactRetentionWindow } from '../../test-helpers/retention-window.
 import { processEvalRetentionSweep } from './workers.mts'
 
 async function publishTwoRuns(actorId: string, evalSetId: string, promptVersionId: string) {
-  const caseId = await addEvalCase(actorId, {
+  const caseId = await addEvalCase(await loadEvalJobActor(actorId), {
     evalSetId,
     source: { kind: 'custom', title: 'Retention', body: 'Example' },
     expectedLabels: ['yes'],
@@ -40,15 +41,15 @@ async function publishTwoRuns(actorId: string, evalSetId: string, promptVersionI
       },
     ],
   }
-  const older = await recordEvalRun(actorId, run, [])
-  const newest = await recordEvalRun(actorId, run, [])
+  const older = await recordEvalRun(await loadEvalJobActor(actorId), run, [])
+  const newest = await recordEvalRun(await loadEvalJobActor(actorId), run, [])
   return { id: evalSetId, older, newest }
 }
 
 describe('eval retention worker', () => {
   it('advances to a later idle set while the earlier set still has a pending run', async () => {
     onTestFinished(
-      overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true, runs_per_set: 1 }),
+      overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true, runs_per_set: 1 }),
     )
     const actor = await createTestUser({ administrator: true })
     const { classifierId } = await createClassifierFixtureData()
@@ -80,15 +81,15 @@ describe('eval retention worker', () => {
 
     await expect(processEvalRetentionSweep(job)).rejects.toBeInstanceOf(DelayedError)
     expect(job.data).toEqual({ after: first.id, before, madeProgress: true })
-    expect((await listEvalRuns(actor.id, first.id)).results.map(result => result.id)).toEqual([
+    expect((await listEvalRuns(actor, first.id)).results.map(result => result.id)).toEqual([
       first.newest,
     ])
-    expect((await listEvalRuns(actor.id, second.id)).results).toHaveLength(2)
+    expect((await listEvalRuns(actor, second.id)).results).toHaveLength(2)
 
     await expect(processEvalRetentionSweep(job)).rejects.toBeInstanceOf(DelayedError)
     expect(job.data).toEqual({ after: second.id, before, madeProgress: true })
     expect(await startEvalRunRetirement(first.id)).toBe(first.older)
-    expect((await listEvalRuns(actor.id, second.id)).results.map(result => result.id)).toEqual([
+    expect((await listEvalRuns(actor, second.id)).results.map(result => result.id)).toEqual([
       second.newest,
     ])
 

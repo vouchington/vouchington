@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect, onTestFinished } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -29,7 +30,7 @@ function openAiArm(
   }
 }
 
-function completedRun(
+async function completedRun(
   userId: string,
   evalSetId: string,
   caseIds: string[],
@@ -41,7 +42,7 @@ function completedRun(
   }[] = [],
 ) {
   return recordEvalRun(
-    userId,
+    await loadEvalJobActor(userId),
     {
       eval_set_id: evalSetId,
       is_complete_suite: true,
@@ -71,34 +72,53 @@ function completedRun(
 }
 
 describe('eval management', () => {
-  it('hides the disabled admin scope and existing sets uniformly', async () => {
+  it('reports the disabled admin scope to administrators and hides existing sets uniformly', async () => {
     await evalConfig.waitForInitialization()
     const admin = await createTestUser({ administrator: true })
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const fixture = await createClassifierFixture()
-    const setId = await createEvalSet(admin.id, {
+    const setId = await createEvalSet(admin, {
       classifierId: fixture.classifierId,
       communityId: null,
       graderKind: 'classifier',
     })
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: false }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: false }))
     const request = createRequest()
     await request.authenticateAs(admin)
-    await request.get('/api/v1/evals').expect(404)
+    const listed = await request.get('/api/v1/evals').expect(200)
+    expect(listed.body).toMatchObject({ enabled: false, results: [], administrator: true })
+    const nonAdmin = createRequest()
+    await nonAdmin.authenticateAs(await createTestUser())
+    await nonAdmin.get('/api/v1/evals').expect(403)
     const missing = await request.get(`/api/v1/evals/${randomUUID()}/cases`).expect(404)
     const existing = await request.get(`/api/v1/evals/${setId}/cases`).expect(404)
     expect(existing.body.message).toBe('Eval set unavailable')
     expect(existing.body.message).toBe(missing.body.message)
   })
+  it('requires a second factor in the session for the administrator scope', async () => {
+    await evalConfig.waitForInitialization()
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
+    const admin = await createTestUser({ administrator: true })
+    const withoutMfa = createRequest()
+    await withoutMfa.authenticateAsRaw(admin)
+    const plain = createRequest()
+    await plain.authenticateAsRaw(await createTestUser())
+    const denied = await withoutMfa.get('/api/v1/evals').expect(403)
+    expect(denied.body.message).toBe((await plain.get('/api/v1/evals').expect(403)).body.message)
+    await withoutMfa.post('/api/v1/evals').send({ classifier: 'tagging' }).expect(403)
+    const withMfa = createRequest()
+    await withMfa.authenticateAsMfa(admin)
+    await withMfa.get('/api/v1/evals').expect(200)
+  })
   it('pages prompt versions by descending ID within the requested set', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     onTestFinished(overrideDynamicConfigFieldsForTest(paginationConfig, { default_limit: 1 }))
     const user = await createTestUser({ administrator: true })
     const request = createRequest()
     await request.authenticateAs(user)
     const fixture = await createClassifierFixture()
     await fixture.activateClassifierConfigurations()
-    const setId = await createEvalSet(user.id, {
+    const setId = await createEvalSet(user, {
       classifierId: fixture.classifierId,
       communityId: null,
       graderKind: 'classifier',
@@ -121,7 +141,7 @@ describe('eval management', () => {
   })
   it('scores a recorded pilot, calibrates only its own arm and retains archived evidence', async () => {
     await evalConfig.waitForInitialization()
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const user = await createTestUser({ administrator: true })
     const request = createRequest()
     await request.authenticateAs(user)
@@ -211,7 +231,7 @@ describe('eval management', () => {
   })
   it('maps concurrent promotion conflict (23505) to 409 and promotes cleanly afterwards', async () => {
     await evalConfig.waitForInitialization()
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const user = await createTestUser({ administrator: true })
     const request = createRequest()
     await request.authenticateAs(user)
@@ -246,11 +266,11 @@ describe('eval management', () => {
       '/* activateClassifierPromptVersion */',
       values => values[0] === draftA,
       async () => {
-        await promoteEvalPrompt(user.id, setId, runId, draftB)
+        await promoteEvalPrompt(user, setId, runId, draftB)
       },
     )
     onTestFinished(restore)
-    await expect(promoteEvalPrompt(user.id, setId, runId, draftA)).rejects.toMatchObject({
+    await expect(promoteEvalPrompt(user, setId, runId, draftA)).rejects.toMatchObject({
       status: 409,
     })
     restore()

@@ -5,10 +5,9 @@ import ModeratorEvalsPage, {
   generateMetadata,
 } from '@/app/(communities)/communities/[slug]/settings/moderation/evals/page'
 
-const { user, community, slot, mockOnError, mockOnSuccess } = vi.hoisted(() => ({
+const { user, community, mockOnError, mockOnSuccess } = vi.hoisted(() => ({
   user: vi.fn<VitestLooseMock>(),
   community: vi.fn<VitestLooseMock>(),
-  slot: vi.fn<VitestLooseMock>(),
   mockOnError: vi.fn<VitestLooseMock>(),
   mockOnSuccess: vi.fn<VitestLooseMock>(),
 }))
@@ -17,13 +16,6 @@ vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: user }))
 vi.mock(
   import('@/lib/api/server'),
   () => ({ getCommunity: community }) as unknown as typeof import('@/lib/api/server'),
-)
-vi.mock(
-  import('@/lib/api/server/community-automod'),
-  () =>
-    ({
-      getCommunityClassifierSlot: slot,
-    }) as unknown as typeof import('@/lib/api/server/community-automod'),
 )
 const keys = [{ id: 'k', provider: 'openai', last_four: '5678' }]
 const page = () => ModeratorEvalsPage({ params: Promise.resolve({ slug: 'news' }) })
@@ -44,7 +36,6 @@ describe('moderator evaluations', () => {
     user.mockResolvedValueOnce({ id: 'u' })
     community.mockResolvedValueOnce({ membership: { role: 'member' } })
     await expect(page()).rejects.toThrow(/404/)
-    expect(slot).not.toHaveBeenCalled()
     user.mockResolvedValueOnce({ id: 'u' })
     community.mockResolvedValueOnce({ membership: { role: 'member' } })
     await expect(metadata()).resolves.toEqual({})
@@ -53,16 +44,33 @@ describe('moderator evaluations', () => {
       membership: { role: 'moderator' },
       community: { id: 'c', slug: 'news' },
     })
-    slot.mockResolvedValueOnce({ personal_evals_enabled: false })
+    get.mockResolvedValueOnce(null)
     await expect(metadata()).resolves.toEqual({})
     user.mockResolvedValueOnce({ id: 'u' })
     community.mockResolvedValueOnce({
       membership: { role: 'moderator' },
       community: { id: 'c', slug: 'news' },
     })
-    slot.mockResolvedValueOnce({ personal_evals_enabled: true })
-    get.mockResolvedValueOnce({ keys, slot: false, can_write: true, results: [], page_info: {} })
+    get.mockResolvedValueOnce({
+      keys,
+      slot: false,
+      enabled: true,
+      can_write: true,
+      results: [],
+      page_info: {},
+    })
     await expect(metadata()).resolves.toMatchObject({ title: 'Classifier evaluations' })
+  })
+  it('says moderator evals are off instead of listing no sets', async () => {
+    user.mockResolvedValue({ id: 'u' })
+    community.mockResolvedValue({
+      membership: { role: 'moderator' },
+      community: { id: 'c', slug: 'news' },
+    })
+    get.mockResolvedValue({ keys: [], enabled: false, can_write: true, results: [], page_info: {} })
+    render(await page())
+    expect(screen.getByText('Moderator evals are turned off.')).toBeVisible()
+    expect(screen.queryByText('No evaluation sets yet.')).toBeNull()
   })
   it('keeps Jev available for personal runs without offering a platform pilot', async () => {
     user.mockResolvedValue({ id: 'u' })
@@ -70,7 +78,6 @@ describe('moderator evaluations', () => {
       membership: { role: 'moderator' },
       community: { id: 'c', slug: 'news' },
     })
-    slot.mockResolvedValue({ personal_evals_enabled: true })
     const suite = {
       id: 's',
       classifier: 'news',
@@ -91,6 +98,7 @@ describe('moderator evaluations', () => {
       results: path === '/api/v1/evals' ? [suite] : [],
       keys: [...keys, { id: 'router', provider: 'openrouter', last_four: '1234' }],
       slot: true,
+      enabled: true,
       can_write: true,
     }))
     render(await page())
@@ -144,7 +152,14 @@ describe('moderator evaluations', () => {
     fill(/^Prompt/, 'older')
     fill(/Classifier question/, 'Dogs?')
     get
-      .mockResolvedValueOnce({ results: [suite], keys, slot: true, can_write: true, page_info: {} })
+      .mockResolvedValueOnce({
+        results: [suite],
+        keys,
+        slot: true,
+        enabled: true,
+        can_write: true,
+        page_info: {},
+      })
       .mockResolvedValueOnce(older)
     fireEvent.click(screen.getByText('Add case and run pilot'))
     await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Case added and pilot queued.'))
@@ -153,7 +168,14 @@ describe('moderator evaluations', () => {
     fill(/^Prompt/, 'active')
     fill(/^Prompt/, 'older')
     get
-      .mockResolvedValueOnce({ results: [suite], keys, slot: true, can_write: true, page_info: {} })
+      .mockResolvedValueOnce({
+        results: [suite],
+        keys,
+        slot: true,
+        enabled: true,
+        can_write: true,
+        page_info: {},
+      })
       .mockResolvedValueOnce(older)
     fireEvent.click(screen.getByText('Start full run'))
     await waitFor(() =>
@@ -179,7 +201,6 @@ describe('moderator evaluations', () => {
       membership: { role: 'moderator' },
       community: { id: 'c', slug: 'news' },
     })
-    slot.mockResolvedValue({ personal_evals_enabled: true })
     const suite = {
       id: 's',
       classifier: 'community-moderation',
@@ -203,6 +224,7 @@ describe('moderator evaluations', () => {
         return {
           keys,
           slot: false,
+          enabled: true,
           can_write: true,
           results: created ? [suite] : [],
           page_info: pageInfo,

@@ -1,3 +1,4 @@
+import type { EvalActor } from '@services/evals/authorization'
 import { captureAutotaggerCandidateTopicIds } from '@services/autotagger/candidates'
 import { readAutotaggerCandidateTopics } from '@services/autotagger/read-candidate-topics'
 import { write } from '@data-stores/psql'
@@ -5,11 +6,11 @@ import { addEvalCase } from '@services/evals'
 
 /** Resolve the live slate only after case authorization, before storing the snapshot. */
 export function addEvalCaseWithTopics(
-  currentUserId: string,
+  actor: EvalActor,
   input: Parameters<typeof addEvalCase>[1],
   enqueue?: Parameters<typeof addEvalCase>[2],
 ) {
-  return addEvalCase(currentUserId, input, enqueue, async source => {
+  return addEvalCase(actor, input, enqueue, async source => {
     const ids = await captureAutotaggerCandidateTopicIds(
       write,
       source.kind === 'post'

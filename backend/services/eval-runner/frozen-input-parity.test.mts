@@ -29,9 +29,9 @@ import { getPostByAny } from '../posts/get.mts'
 import { prepareEvalDecision } from './decisions.mts'
 
 async function createParitySet(classifierSlug: string) {
-  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
   const admin = await createTestUser({ administrator: true })
-  const evalSetId = await createEvalSet(admin.id, {
+  const evalSetId = await createEvalSet(admin, {
     classifierSlug,
     communityId: null,
     graderKind: 'classifier',
@@ -74,7 +74,7 @@ describe('frozen classifier input parity', () => {
       title: 'My travel rewards',
       markdown: 'Compare **travel cards** and their benefits.',
     })
-    const caseId = await addEvalCase(admin.id, {
+    const caseId = await addEvalCase(admin, {
       ...grading,
       evalSetId,
       source: { kind: 'post', id: postId },
@@ -107,7 +107,7 @@ describe('frozen classifier input parity', () => {
         summary: 'Unused summary.',
       },
     })
-    const caseId = await addEvalCase(admin.id, {
+    const caseId = await addEvalCase(admin, {
       ...grading,
       evalSetId,
       source: { kind: 'rss', id: itemId },
@@ -158,7 +158,7 @@ describe('frozen classifier input parity', () => {
         { id: randomUUID(), text: 'Do not post private account numbers.' },
         { id: randomUUID(), text: 'Do not advertise referral codes.' },
       ]
-      const caseId = await addEvalCase(admin.id, {
+      const caseId = await addEvalCase(admin, {
         ...grading,
         evalSetId,
         source: { kind: 'post', id: postId },

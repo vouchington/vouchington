@@ -31,7 +31,7 @@ const grading = { expectedLabels: ['topic'], priority: 'high', required: true } 
 async function createSuite() {
   onTestFinished(
     overrideDynamicConfigFieldsForTest(evalConfig, {
-      admin_enabled: true,
+      global_enabled: true,
       max_cases: 2,
     }),
   )
@@ -45,7 +45,7 @@ async function createSuite() {
     activateCommunityPromptConfiguration,
   } = await createClassifierCommunityPromptFixture()
   await insertTestCommunityMember({ communityId, userId: admin.id, role: 'moderator' })
-  const evalSetId = await createEvalSet(admin.id, {
+  const evalSetId = await createEvalSet(admin, {
     classifierId,
     communityId: null,
     graderKind: 'classifier',
@@ -77,12 +77,12 @@ describe('eval cases', () => {
     const { admin, evalSetId } = await createSuite()
     const author = await createTestUser()
     const source = await postSource(author.id)
-    const id = await addEvalCase(admin.id, { evalSetId, source, ...grading })
+    const id = await addEvalCase(admin, { evalSetId, source, ...grading })
     const post = await getPostByAny(source.id)
     await deletePost(author, post!)
     const stored = await readStoredEvalCase(id)
     expect(stored?.fixture).toMatchObject({ source_deleted_at: null })
-    const { results } = await listEvalCases(admin.id, evalSetId)
+    const { results } = await listEvalCases(admin, evalSetId)
     expect(results[0]?.input_snapshot).toEqual({
       title: '[source deleted]',
       body: '[source deleted]',
@@ -97,7 +97,7 @@ describe('eval cases', () => {
   it('removes even a source author who also created the set and added the case', async () => {
     const { admin, evalSetId } = await createSuite()
     const source = await postSource(admin.id)
-    const id = await addEvalCase(admin.id, { evalSetId, source, ...grading })
+    const id = await addEvalCase(admin, { evalSetId, source, ...grading })
     await deleteUser(admin, admin)
     const stored = await readStoredEvalCase(id)
     expect(stored?.suite).toMatchObject({ created_by_id: null })
@@ -122,18 +122,18 @@ describe('eval cases', () => {
           unpublishedAt: state === 'unpublished' ? new Date() : null,
         })
       }
-      const other = await createEvalSet(admin.id, {
+      const other = await createEvalSet(admin, {
         communityId,
         classifierId: communityPromptClassifierId,
         graderKind: 'classifier',
       })
-      const id = await addEvalCase(admin.id, { evalSetId, source, ...grading })
+      const id = await addEvalCase(admin, { evalSetId, source, ...grading })
       const eligible = await isPostInPublicEligibilityView(source.id)
       expect(eligible).toBe(state === 'approved')
       const runnable = await getEvalCaseForRun(evalSetId, id, 'platform')
       expect(runnable.source_visibility).toBe(eligible ? 'public' : 'restricted')
       await expect(
-        addEvalCase(admin.id, { evalSetId: other, source, ...grading }),
+        addEvalCase(admin, { evalSetId: other, source, ...grading }),
       ).rejects.toMatchObject({ status: 409 })
       if (eligible) return
       await expect(getEvalCaseForRun(evalSetId, id, 'byo')).rejects.toMatchObject({ status: 403 })
@@ -154,20 +154,20 @@ describe('eval cases', () => {
       visibility: 'private',
     })
     const source = await postSource(author.id, privateCommunity.id)
-    const other = await createEvalSet(admin.id, {
+    const other = await createEvalSet(admin, {
       communityId,
       classifierId: communityPromptClassifierId,
       graderKind: 'classifier',
     })
     await expect(
-      addEvalCase(admin.id, { evalSetId: other, source, ...grading }),
+      addEvalCase(admin, { evalSetId: other, source, ...grading }),
     ).rejects.toMatchObject({ status: 409 })
     await insertTestCommunityMember({
       communityId: privateCommunity.id,
       userId: author.id,
       role: 'moderator',
     })
-    const own = await createEvalSet(author.id, {
+    const own = await createEvalSet(author, {
       communityId: privateCommunity.id,
       classifierId: communityPromptClassifierId,
       graderKind: 'classifier',
@@ -177,7 +177,7 @@ describe('eval cases', () => {
     expect(await claimCommunityClassifierSlot(author.id, privateCommunity.id)).toBe('ok')
     await activateCommunityPromptConfiguration()
     await addEvalCase(
-      author.id,
+      author,
       {
         evalSetId: own,
         source,
@@ -186,8 +186,8 @@ describe('eval cases', () => {
       },
       async () => undefined,
     )
-    const id = await addEvalCase(admin.id, { evalSetId, source, ...grading })
-    await expect(listEvalCases(author.id, evalSetId)).rejects.toMatchObject({ status: 404 })
+    const id = await addEvalCase(admin, { evalSetId, source, ...grading })
+    await expect(listEvalCases(author, evalSetId)).rejects.toMatchObject({ status: 404 })
     await expect(getEvalCaseForRun(evalSetId, id, 'byo')).rejects.toMatchObject({ status: 403 })
     expect((await getEvalCaseForRun(evalSetId, id, 'platform')).source_visibility).toBe('private')
   })
@@ -203,7 +203,7 @@ describe('eval cases', () => {
       description: '<br>',
       'media:description': 'Video description',
     })
-    const id = await addEvalCase(admin.id, {
+    const id = await addEvalCase(admin, {
       evalSetId,
       source: { kind: 'rss', id: rssFeedItemId },
       ...grading,
@@ -227,11 +227,11 @@ describe('eval cases', () => {
     await activateCommunityPromptConfiguration()
     await createTestMembership({ user_id: admin.id })
     expect(await claimCommunityClassifierSlot(admin.id, communityId)).toBe('ok')
-    const communitySetId = await createEvalSet(admin.id, community)
+    const communitySetId = await createEvalSet(admin, community)
     const input = { source: { kind: 'custom', title: 'Test', body: 'Body' } as const, ...grading }
-    const globalCase = await addEvalCase(admin.id, { evalSetId, ...input })
+    const globalCase = await addEvalCase(admin, { evalSetId, ...input })
     const localId = await addEvalCase(
-      admin.id,
+      admin,
       {
         evalSetId: communitySetId,
         ...input,
@@ -249,26 +249,26 @@ describe('eval cases', () => {
     const [off, on] = gate === 'admin' ? scopes : ([scopes[1], scopes[0]] as const)
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
-        admin_enabled: gate !== 'admin',
+        global_enabled: gate !== 'admin',
       }),
     )
     await expect(getEvalCasesForRun(off.set, [off.id], 'byo')).resolves.toEqual([])
     await expect(getEvalCasesForRun(on.set, [off.id, on.id], 'byo')).resolves.toMatchObject([
       { id: on.id },
     ])
-    await expect(createEvalSet(admin.id, off.input)).rejects.toMatchObject({ status: 404 })
-    await expect(listEvalCases(admin.id, off.set)).rejects.toMatchObject({ status: 404 })
+    await expect(createEvalSet(admin, off.input)).rejects.toMatchObject({ status: 404 })
+    await expect(listEvalCases(admin, off.set)).rejects.toMatchObject({ status: 404 })
     await expect(getEvalCaseForRun(off.set, off.id, 'platform')).rejects.toMatchObject({
       status: 403,
     })
-    await expect(createEvalSet(admin.id, on.input)).resolves.toEqual(expect.any(String))
-    expect((await listEvalCases(admin.id, on.set)).results).toMatchObject([{ id: on.id }])
+    await expect(createEvalSet(admin, on.input)).resolves.toEqual(expect.any(String))
+    expect((await listEvalCases(admin, on.set)).results).toMatchObject([{ id: on.id }])
     expect((await getEvalCaseForRun(on.set, on.id, 'platform')).id).toBe(on.id)
   })
 
   it('pages newest first and applies the configured case cap to RSS and custom inputs', async () => {
     const { admin, evalSetId, rssFeedItemId } = await createSuite()
-    const first = await addEvalCase(admin.id, {
+    const first = await addEvalCase(admin, {
       evalSetId,
       source: { kind: 'rss', id: rssFeedItemId },
       ...grading,
@@ -276,15 +276,15 @@ describe('eval cases', () => {
     const source = { kind: 'custom', title: 'Title', body: 'Body', author_id: admin.id } as const
     const candidate = { key: 'a', title: 'Story', body: 'Summary', user_id: admin.id }
     const input = { evalSetId, source, ...grading, candidates: [candidate] }
-    const second = await addEvalCase(admin.id, input)
-    await expect(addEvalCase(admin.id, input)).rejects.toMatchObject({ status: 409 })
-    const latest = await listEvalCases(admin.id, evalSetId, { limit: 1 })
+    const second = await addEvalCase(admin, input)
+    await expect(addEvalCase(admin, input)).rejects.toMatchObject({ status: 409 })
+    const latest = await listEvalCases(admin, evalSetId, { limit: 1 })
     expect(latest).toMatchObject({
       has_next_page: true,
       next_cursor: second,
       results: [{ id: second }],
     })
-    const older = await listEvalCases(admin.id, evalSetId, {
+    const older = await listEvalCases(admin, evalSetId, {
       before: latest.next_cursor!,
       limit: 1,
     })

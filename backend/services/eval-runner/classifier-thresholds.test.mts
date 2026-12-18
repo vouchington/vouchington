@@ -33,12 +33,12 @@ function curvePoint(
 
 describe('classifier threshold tuning', () => {
   it('matches a hand-computed threshold curve, applies suggestions through classifier services, and records updated bounds', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const fixture = await createClassifierFixture()
     await fixture.activateClassifierConfigurations()
 
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId: fixture.classifierId,
       communityId: null,
       graderKind: 'classifier',
@@ -57,7 +57,7 @@ describe('classifier threshold tuning', () => {
     ]
     const caseIds: string[] = []
     for (const obs of observations) {
-      const id = await addEvalCase(admin.id, {
+      const id = await addEvalCase(admin, {
         evalSetId,
         source: { kind: 'custom', title: obs.title, body: obs.title },
         priority: 'medium',
@@ -68,7 +68,7 @@ describe('classifier threshold tuning', () => {
       caseIds.push(id)
     }
 
-    const job1 = await requestEvalRun(admin.id, {
+    const job1 = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [fixture.promptVersionId],
       attempts: 3,
@@ -93,9 +93,9 @@ describe('classifier threshold tuning', () => {
       checkCap: async () => null,
       decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch: fetchRun1 }),
     })
-    const run1 = (await listEvalRuns(admin.id, evalSetId)).results[0]!
+    const run1 = (await listEvalRuns(admin, evalSetId)).results[0]!
 
-    const chart = await loadRunThresholdChart(admin.id, {
+    const chart = await loadRunThresholdChart(admin, {
       evalSetId,
       runId: run1.id,
       promptVersionId: fixture.promptVersionId,
@@ -134,8 +134,8 @@ describe('classifier threshold tuning', () => {
       curvePoint(0.9201, 12, 6, 6, 0.5, 1, 2 / 3),
     ])
 
-    await updateEvalSetPrecisionFloor(admin.id, evalSetId, 0.75)
-    const crossed = await loadRunThresholdChart(admin.id, {
+    await updateEvalSetPrecisionFloor(admin, evalSetId, 0.75)
+    const crossed = await loadRunThresholdChart(admin, {
       evalSetId,
       runId: run1.id,
       promptVersionId: fixture.promptVersionId,
@@ -148,8 +148,8 @@ describe('classifier threshold tuning', () => {
     })
     expect(fetchRun1).toHaveBeenCalledTimes(12)
 
-    await updateEvalSetPrecisionFloor(admin.id, evalSetId, 0.8)
-    const applied = await applyClassifierEvalThreshold(admin.id, {
+    await updateEvalSetPrecisionFloor(admin, evalSetId, 0.8)
+    const applied = await applyClassifierEvalThreshold(admin, {
       evalSetId,
       runId: run1.id,
       promptVersionId: fixture.promptVersionId,
@@ -183,7 +183,7 @@ describe('classifier threshold tuning', () => {
 
     // Borderline score 0.78 (> 0.75 before tuning) is now neutral under <= 0.8099.
     const borderlineCaseId = caseIds[0]!
-    const job2 = await requestEvalRun(admin.id, {
+    const job2 = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [fixture.promptVersionId],
       pilotCaseId: borderlineCaseId,
@@ -200,7 +200,7 @@ describe('classifier threshold tuning', () => {
       decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch: fetchRun2 }),
     })
 
-    const run2 = (await listEvalRuns(admin.id, evalSetId)).results[0]!
+    const run2 = (await listEvalRuns(admin, evalSetId)).results[0]!
     expect(run1.arms[0]?.effective_bounds?.candidates[fixture.topicCandidateId]).toMatchObject({
       lower: 0.25,
       upper: 0.75,
@@ -210,7 +210,7 @@ describe('classifier threshold tuning', () => {
       upper: 0.8099,
     })
     const run2Attempt = (
-      await listEvalAttempts(admin.id, {
+      await listEvalAttempts(admin, {
         evalSetId,
         runId: run2.id,
         promptVersionId: fixture.promptVersionId,
@@ -224,7 +224,7 @@ describe('classifier threshold tuning', () => {
     })
 
     expect(
-      await applyClassifierEvalThreshold(admin.id, {
+      await applyClassifierEvalThreshold(admin, {
         evalSetId,
         runId: run1.id,
         promptVersionId: fixture.promptVersionId,
@@ -234,7 +234,7 @@ describe('classifier threshold tuning', () => {
     ).toMatchObject({ outcome: 'changed' })
 
     const draftPrompt = await createEvalPrompt(fixture.classifierId, 'openai')
-    const draftJob = await requestEvalRun(admin.id, {
+    const draftJob = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [draftPrompt],
       pilotCaseId: borderlineCaseId,
@@ -243,9 +243,9 @@ describe('classifier threshold tuning', () => {
       checkCap: async () => null,
       decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch: fetchRun2 }),
     })
-    const draftRun = (await listEvalRuns(admin.id, evalSetId)).results[0]!
+    const draftRun = (await listEvalRuns(admin, evalSetId)).results[0]!
     expect(
-      await applyClassifierEvalThreshold(admin.id, {
+      await applyClassifierEvalThreshold(admin, {
         evalSetId,
         runId: draftRun.id,
         promptVersionId: draftPrompt,
@@ -256,7 +256,7 @@ describe('classifier threshold tuning', () => {
 
     onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
     const geminiPrompt = await createEvalPrompt(fixture.classifierId, 'gemini')
-    const geminiJob = await requestEvalRun(admin.id, {
+    const geminiJob = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [geminiPrompt],
       pilotCaseId: borderlineCaseId,
@@ -273,9 +273,9 @@ describe('classifier threshold tuning', () => {
             }),
         }),
     })
-    const geminiRun = (await listEvalRuns(admin.id, evalSetId)).results[0]!
+    const geminiRun = (await listEvalRuns(admin, evalSetId)).results[0]!
     await expect(
-      applyClassifierEvalThreshold(admin.id, {
+      applyClassifierEvalThreshold(admin, {
         evalSetId,
         runId: geminiRun.id,
         promptVersionId: geminiPrompt,
@@ -290,7 +290,7 @@ describe('classifier threshold tuning', () => {
       promptVersionId: fixture.promptVersionId,
       candidateId: fixture.topicCandidateId,
     }
-    await expect(applyClassifierEvalThreshold(admin.id, incomplete)).rejects.toThrow(
+    await expect(applyClassifierEvalThreshold(admin, incomplete)).rejects.toThrow(
       'Incomplete eval sample',
     )
   })

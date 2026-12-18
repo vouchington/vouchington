@@ -1,22 +1,22 @@
 import { write, type QueryExecutor } from '@data-stores/psql'
-import { authorizeEvalSet } from './authorization.mts'
+import { authorizeEvalSet, type EvalActor } from './authorization.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 import type { HistoryRow } from './run-types.mts'
 export async function listEvalRuns(
-  currentUserId: string,
+  actor: EvalActor,
   evalSetId: string,
   options: { before?: string; limit?: number } = {},
 ) {
-  return (await readEvalHistory(currentUserId, evalSetId, options)).page
+  return (await readEvalHistory(actor, evalSetId, options)).page
 }
 
 export async function readEvalHistory(
-  currentUserId: string,
+  actor: EvalActor,
   evalSetId: string,
   options: { before?: string; limit?: number; runId?: string; query?: QueryExecutor } = {},
 ) {
   const { query = write } = options
-  const scope = await authorizeEvalSet(currentUserId, evalSetId, { query })
+  const scope = await authorizeEvalSet(actor, evalSetId, { query })
   const limit = evalPageSize(options.limit)
   const { rows } = await query<HistoryRow>(
     `/* listEvalRuns */

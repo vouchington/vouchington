@@ -9,7 +9,7 @@ import { personalEvals } from '@/lib/api/client/personal-evals'
 
 export function Personal({ model }: { model: Model }) {
   const { workspace, communityId, change, perform, reload } = model
-  if (!communityId || !workspace.can_write) return null
+  if (!communityId || !workspace.can_write || !workspace.enabled) return null
   const api = personalEvals(communityId)
   return (
     <section className='space-y-3'>

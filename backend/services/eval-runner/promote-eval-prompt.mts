@@ -1,20 +1,16 @@
+import type { EvalActor } from '@services/evals/authorization'
 import assert from 'http-assert'
 import { activateClassifierPromptVersion } from '@services/classifiers/activate-classifier-prompt-version'
 import { assertPromotableEvalPrompt } from '@services/evals/management'
 
 export async function promoteEvalPrompt(
-  currentUserId: string,
+  actor: EvalActor,
   evalSetId: string,
   runId: string,
   promptId: string,
 ) {
-  const { classifierId } = await assertPromotableEvalPrompt(
-    currentUserId,
-    evalSetId,
-    runId,
-    promptId,
-  )
-  const result = await activateClassifierPromptVersion(currentUserId, {
+  const { classifierId } = await assertPromotableEvalPrompt(actor, evalSetId, runId, promptId)
+  const result = await activateClassifierPromptVersion(actor.id, {
     classifierId,
     promptVersionId: promptId,
   })

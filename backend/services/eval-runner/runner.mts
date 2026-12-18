@@ -11,7 +11,7 @@ import {
   publish,
 } from './history.mts'
 import { assertDailySpendCapNotBreached } from '@services/ai-usage/spend-cap-guard'
-import { authorizeEvalSet } from '@services/evals/authorization'
+import { authorizeEvalSet, loadEvalJobActor } from '@services/evals/authorization'
 import {
   claimEvalJob,
   checkpointEvalJob,
@@ -38,7 +38,7 @@ import { scoreDecisions } from './synchronous.mts'
 async function advance(job: EvalJob, deps: Dependencies) {
   const p = job.progress
   const actor = job.requested_by_id
-  const set = await authorizeEvalSet(actor, job.eval_set_id)
+  const set = await authorizeEvalSet(await loadEvalJobActor(actor), job.eval_set_id)
   const arm = p.arms[p.armIndex]!
   const [prompt] = await loadPrompts(set.classifier_id, [arm.prompt_version_id])
   assert(prompt, 409, 'Eval prompt unavailable')

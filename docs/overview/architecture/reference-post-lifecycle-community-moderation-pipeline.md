@@ -29,10 +29,10 @@ flowchart TD
 
 ### Classifier slots
 
-The moderator evals rollout owner enables `moderator-evals.enabled` only after community evals
-(#7866), slots (#7869) and quotas (#7870) are deployed together. Announce the change to moderators
-first. No community gets a slot automatically. The default is off, so deploying the table leaves
-existing dispatch unchanged and hides slot controls.
+`moderator-evals.enabled` defaults to on, so live community classification requires an active
+slot from the first deploy and moderator evals are available. No community gets a slot
+automatically. Turning the flag off stops slot enforcement and hides slot controls and moderator
+evals.
 
 Discovery and Trending apply `moderator-evals.discovery_boost` to communities with an active
 slot. Setting it to zero disables the boost. Ranking changes appear at the next successful

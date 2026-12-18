@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { geminiTextConfig } from '@services/ai-usage/gemini-config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -9,7 +10,10 @@ import { requestEvalRun, processEvalJob } from './index.mts'
 describe('Gemini evals', () => {
   it('fails a disabled Gemini pilot before calling the provider', async () => {
     const { id, request, caseId, history } = await setup(true, 'gemini')
-    const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })
+    const job = await requestEvalRun(await loadEvalJobActor(id), {
+      ...request,
+      pilotCaseId: caseId,
+    })
     onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: false }))
     const pilot = vi.fn<() => Promise<never>>().mockRejectedValue(new Error('unexpected call'))
     await processEvalJob(job, { checkCap: async () => null, pilot })
@@ -22,7 +26,10 @@ describe('Gemini evals', () => {
   it('calls Vertex once for a Gemini pilot and records its usage on replay', async () => {
     const { id, request, caseId, history } = await setup(true, 'gemini')
     const { answer } = evalVertex()
-    const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })
+    const job = await requestEvalRun(await loadEvalJobActor(id), {
+      ...request,
+      pilotCaseId: caseId,
+    })
     await processEvalJob(job, { checkCap: async () => null })
     await processEvalJob(job)
     expect(answer).toHaveBeenCalledExactlyOnceWith()
@@ -36,7 +43,7 @@ describe('Gemini evals', () => {
   it('reconciles a billed invalid Gemini answer and sends only the remaining attempt', async () => {
     const { id, request, history, caseId } = await setup(false, 'gemini')
     const { answer } = evalVertex(true)
-    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
     const checkCap = vi.fn<() => Promise<null>>(async () => null)
     await processEvalJob(job, { checkCap })
     await makeEvalDue(job)
@@ -58,7 +65,7 @@ describe('Gemini evals', () => {
   it('drains paid Vertex rows after prompt retirement without retaining their content', async () => {
     const { id, request, history } = await setup(true, 'gemini')
     const { answer } = evalVertex()
-    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
     await processEvalJob(job, { checkCap: async () => null })
     await retireEvalPrompt(request.promptVersionIds[0]!)
     await makeEvalDue(job)
@@ -83,7 +90,7 @@ describe('Gemini evals', () => {
       }
       return response
     })
-    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
     await processEvalJob(job, { checkCap: async () => null })
     await makeEvalDue(job)
     await expect(processEvalJob(job)).rejects.toMatchObject({ status: 404 })

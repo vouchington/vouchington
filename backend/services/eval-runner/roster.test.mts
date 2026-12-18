@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { addEvalCase, listEvalAttempts, scoreEvalRun } from '@services/evals'
 import {
   setupBatch as setup,
@@ -11,7 +12,7 @@ import { processEvalJob, requestEvalRun } from './index.mts'
 describe('admitted eval cases', () => {
   it('isolates invalid keys while grading the rest of the batch', async () => {
     const { id, request, history } = await setup()
-    const bad = await addEvalCase(id, {
+    const bad = await addEvalCase(await loadEvalJobActor(id), {
       evalSetId: request.evalSetId,
       source: { kind: 'custom', title: 'bad', body: 'input' },
       priority: 'medium',
@@ -20,7 +21,7 @@ describe('admitted eval cases', () => {
       candidates: [{ key: 'bad', title: 'bad', body: 'bad' }],
     })
     await setEvalCaseCandidates(bad, [{ key: 'bad key', title: 'bad', body: 'bad' }])
-    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
     await processEvalJob(job, { checkCap: async () => null, submit: async () => 'valid' })
     await makeEvalDue(job)
     await processEvalJob(job, {
@@ -31,7 +32,7 @@ describe('admitted eval cases', () => {
     const { run, attempts } = await history()
     expect(attempts).toHaveLength(2)
     expect(attempts.every(a => a.passed)).toBe(true)
-    const invalid = await listEvalAttempts(id, {
+    const invalid = await listEvalAttempts(await loadEvalJobActor(id), {
       evalSetId: request.evalSetId,
       caseId: bad,
       runId: run.id,
@@ -48,7 +49,7 @@ describe('admitted eval cases', () => {
     'keeps a required %s case open after an ungraded attempt and a pass',
     async provider => {
       const { id, request, history } = await setup(true, provider, true)
-      const job = await requestEvalRun(id, { ...request, attempts: 3 })
+      const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
       const checkCap = async () => null
       const pass = { result: response(provider) }
       const fail = {
@@ -91,12 +92,12 @@ describe('admitted eval cases', () => {
       expectedLabels: ['a'],
       candidates: [{ key: 'a', title: 'Story', body: '' }],
     }
-    const unrun = await addEvalCase(id, {
+    const unrun = await addEvalCase(await loadEvalJobActor(id), {
       ...extra,
       source: { kind: 'custom', title: 'Unrun', body: 'Frozen' },
     })
-    const job = await requestEvalRun(id, { ...request, attempts: 3 })
-    await addEvalCase(id, {
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
+    await addEvalCase(await loadEvalJobActor(id), {
       ...extra,
       source: { kind: 'custom', title: 'Later', body: 'Excluded' },
     })

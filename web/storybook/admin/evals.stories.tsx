@@ -7,6 +7,7 @@ const meta = {
   args: {
     initial: {
       administrator: true,
+      enabled: true,
       can_write: true,
       slot: true,
       quota: false,

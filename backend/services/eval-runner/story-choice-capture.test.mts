@@ -29,14 +29,14 @@ describe('story choice eval case capture and edits (real PG)', () => {
   it('freezes candidates, defaults expected label from story membership, allows edits, and enforces validation', async () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
-        admin_enabled: true,
+        global_enabled: true,
       }),
     )
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId, communityId } = await createClassifierFixture()
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
     await insertTestCommunityMember({ communityId, userId: admin.id, role: 'moderator' })
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId: storyClassifierId,
       communityId: null,
       graderKind: 'story_choice',
@@ -61,7 +61,7 @@ describe('story choice eval case capture and edits (real PG)', () => {
     })
     await setTestItemStoryId(clustered.itemId, story.id)
 
-    const caseId = await addEvalCaseWithStoryCandidates(admin.id, {
+    const caseId = await addEvalCaseWithStoryCandidates(admin, {
       evalSetId,
       source: { kind: 'rss', id: clustered.itemId },
       priority: 'medium',
@@ -76,7 +76,7 @@ describe('story choice eval case capture and edits (real PG)', () => {
     })
     const {
       results: [stored],
-    } = await listEvalCases(admin.id, evalSetId)
+    } = await listEvalCases(admin, evalSetId)
     expect(stored!.id).toBe(caseId)
     expect(stored!.expected_labels).toEqual([`story:${story.id}`])
     expect(stored!.candidate_snapshot.map(c => c.key)).toEqual([`story:${story.id}`])
@@ -84,18 +84,18 @@ describe('story choice eval case capture and edits (real PG)', () => {
     expect(JSON.stringify(stored)).not.toContain(laterCloser.itemId)
 
     // Admin can override at creation or edit expected_labels afterward, and invalid edits fail.
-    await updateEvalCaseExpectedLabels(admin.id, evalSetId, caseId, ['none'])
+    await updateEvalCaseExpectedLabels(admin, evalSetId, caseId, ['none'])
     expect((await getEvalCaseForRun(evalSetId, caseId, 'platform')).expected_labels).toEqual([
       'none',
     ])
     await expect(
-      updateEvalCaseExpectedLabels(admin.id, evalSetId, caseId, ['story:unknown']),
+      updateEvalCaseExpectedLabels(admin, evalSetId, caseId, ['story:unknown']),
     ).rejects.toMatchObject({ status: 400 })
-    await expect(
-      updateEvalCaseExpectedLabels(admin.id, evalSetId, caseId, []),
-    ).rejects.toMatchObject({ status: 400 })
+    await expect(updateEvalCaseExpectedLabels(admin, evalSetId, caseId, [])).rejects.toMatchObject({
+      status: 400,
+    })
 
-    const overridden = await addEvalCaseWithStoryCandidates(admin.id, {
+    const overridden = await addEvalCaseWithStoryCandidates(admin, {
       evalSetId,
       source: { kind: 'rss', id: clustered.itemId },
       expectedLabels: ['none'],
@@ -108,14 +108,14 @@ describe('story choice eval case capture and edits (real PG)', () => {
 
     // Validation rejections: community set, post source, manual candidates on RSS, 0 neighbors.
     await expect(
-      createEvalSet(admin.id, {
+      createEvalSet(admin, {
         classifierId: storyClassifierId,
         communityId,
         graderKind: 'story_choice',
       }),
     ).rejects.toMatchObject({ status: 400 })
     await expect(
-      addEvalCaseWithStoryCandidates(admin.id, {
+      addEvalCaseWithStoryCandidates(admin, {
         evalSetId,
         source: { kind: 'post', id: randomUUID() },
         expectedLabels: ['none'],
@@ -124,7 +124,7 @@ describe('story choice eval case capture and edits (real PG)', () => {
       }),
     ).rejects.toMatchObject({ status: 400 })
     await expect(
-      addEvalCaseWithStoryCandidates(admin.id, {
+      addEvalCaseWithStoryCandidates(admin, {
         evalSetId,
         source: { kind: 'rss', id: clustered.itemId },
         candidates: [{ key: 'story:x', title: 'Manual', body: '' }],
@@ -139,7 +139,7 @@ describe('story choice eval case capture and edits (real PG)', () => {
       title: 'Isolated item',
     })
     await expect(
-      addEvalCaseWithStoryCandidates(admin.id, {
+      addEvalCaseWithStoryCandidates(admin, {
         evalSetId,
         source: { kind: 'rss', id: isolated.itemId },
         priority: 'low',
@@ -149,14 +149,14 @@ describe('story choice eval case capture and edits (real PG)', () => {
   })
 
   it('snapshots expected labels at run admission when a case is edited mid-run', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId } = await createClassifierFixture()
     const promptVersionId = await createEvalPrompt(storyClassifierId, 'openai', undefined, {
       lower: 0.65,
       upper: 0.95,
     })
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId: storyClassifierId,
       communityId: null,
       graderKind: 'story_choice',
@@ -165,7 +165,7 @@ describe('story choice eval case capture and edits (real PG)', () => {
       await removeEvalSet(evalSetId)
     })
 
-    const caseId = await addEvalCaseWithStoryCandidates(admin.id, {
+    const caseId = await addEvalCaseWithStoryCandidates(admin, {
       evalSetId,
       source: { kind: 'custom', title: 'Incoming custom', body: 'Body text' },
       expectedLabels: ['story:s1'],
@@ -195,18 +195,18 @@ describe('story choice eval case capture and edits (real PG)', () => {
     }))
     const deps = { decide, checkCap: async () => null }
 
-    const job1 = await requestEvalRun(admin.id, {
+    const job1 = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [promptVersionId],
       attempts: 3,
     })
     await processEvalJob(job1, deps)
-    await updateEvalCaseExpectedLabels(admin.id, evalSetId, caseId, ['none'])
+    await updateEvalCaseExpectedLabels(admin, evalSetId, caseId, ['none'])
     await makeEvalDue(job1)
     await processEvalJob(job1, deps)
 
-    const { results: runsAfterFirst } = await listEvalRuns(admin.id, evalSetId)
-    const run1Attempts = await listEvalAttempts(admin.id, {
+    const { results: runsAfterFirst } = await listEvalRuns(admin, evalSetId)
+    const run1Attempts = await listEvalAttempts(admin, {
       evalSetId,
       runId: runsAfterFirst[0]!.id,
       promptVersionId,
@@ -221,7 +221,7 @@ describe('story choice eval case capture and edits (real PG)', () => {
       [true, 'story:s1'],
     ])
 
-    const job2 = await requestEvalRun(admin.id, {
+    const job2 = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [promptVersionId],
       attempts: 3,
@@ -230,9 +230,9 @@ describe('story choice eval case capture and edits (real PG)', () => {
     await makeEvalDue(job2)
     await processEvalJob(job2, deps)
 
-    const { results: runsAfterSecond } = await listEvalRuns(admin.id, evalSetId)
+    const { results: runsAfterSecond } = await listEvalRuns(admin, evalSetId)
     const run2 = runsAfterSecond.find(r => r.id !== runsAfterFirst[0]!.id)!
-    const run2Attempts = await listEvalAttempts(admin.id, {
+    const run2Attempts = await listEvalAttempts(admin, {
       evalSetId,
       runId: run2.id,
       promptVersionId,
@@ -245,10 +245,10 @@ describe('story choice eval case capture and edits (real PG)', () => {
   })
 
   it('requires explicit expectedLabels when currentStoryId is absent from the captured slate', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId } = await createClassifierFixture()
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId: storyClassifierId,
       communityId: null,
       graderKind: 'story_choice',
@@ -273,7 +273,7 @@ describe('story choice eval case capture and edits (real PG)', () => {
     await setTestItemStoryId(soloMember.itemId, soloStory.id)
 
     await expect(
-      addEvalCaseWithStoryCandidates(admin.id, {
+      addEvalCaseWithStoryCandidates(admin, {
         evalSetId,
         source: { kind: 'rss', id: soloMember.itemId },
         priority: 'medium',
@@ -281,7 +281,7 @@ describe('story choice eval case capture and edits (real PG)', () => {
       }),
     ).rejects.toMatchObject({ status: 400 })
 
-    const caseId = await addEvalCaseWithStoryCandidates(admin.id, {
+    const caseId = await addEvalCaseWithStoryCandidates(admin, {
       evalSetId,
       source: { kind: 'rss', id: soloMember.itemId },
       expectedLabels: ['none'],

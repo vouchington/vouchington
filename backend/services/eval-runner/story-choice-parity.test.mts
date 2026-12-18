@@ -31,10 +31,10 @@ import { addEvalCaseWithStoryCandidates } from './index.mts'
 
 describe('story choice eval parity', () => {
   it('matches production Choice state and questions and decodes Choice Decisions responses', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId } = await createClassifierFixture()
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId: storyClassifierId,
       communityId: null,
       graderKind: 'story_choice',
@@ -87,7 +87,7 @@ describe('story choice eval parity', () => {
       promptTemplate: prompt,
     })
 
-    const caseId = await addEvalCaseWithStoryCandidates(admin.id, {
+    const caseId = await addEvalCaseWithStoryCandidates(admin, {
       evalSetId,
       source: { kind: 'rss', id: incoming.itemId },
       priority: 'high',
@@ -143,10 +143,10 @@ describe('story choice eval parity', () => {
   })
 
   it('captures and prepares content-only RSS candidates without title or description', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId } = await createClassifierFixture()
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId: storyClassifierId,
       communityId: null,
       graderKind: 'story_choice',
@@ -179,7 +179,7 @@ describe('story choice eval parity', () => {
       title: 'Incoming article',
     })
 
-    const caseId = await addEvalCaseWithStoryCandidates(admin.id, {
+    const caseId = await addEvalCaseWithStoryCandidates(admin, {
       evalSetId,
       source: { kind: 'rss', id: incoming.itemId },
       priority: 'medium',

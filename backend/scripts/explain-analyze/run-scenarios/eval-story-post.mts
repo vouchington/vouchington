@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { write } from '@data-stores/psql'
 import { addEvalCaseWithStoryPost } from '@services/eval-runner'
 import { createEvalSet } from '@services/evals'
@@ -7,13 +8,13 @@ export async function captureStoryPostScenario(adminId: string, registerSet: (id
     "/* storyPostClassifier */ SELECT id FROM classifiers WHERE slug = 'story-post' LIMIT 1",
   )
   if (!storyClassifiers[0]) return
-  const storyPostSetId = await createEvalSet(adminId, {
+  const storyPostSetId = await createEvalSet(await loadEvalJobActor(adminId), {
     classifierId: storyClassifiers[0].id,
     communityId: null,
     graderKind: 'story_post',
   })
   registerSet(storyPostSetId)
-  await addEvalCaseWithStoryPost(adminId, {
+  await addEvalCaseWithStoryPost(await loadEvalJobActor(adminId), {
     evalSetId: storyPostSetId,
     source: { kind: 'custom', title: 'Story', publishedAt: '2026-10-01T00:00:00Z' },
     expectedLabels: [],
