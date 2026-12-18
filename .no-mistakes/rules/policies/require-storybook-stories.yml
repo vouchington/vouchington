@@ -26,6 +26,9 @@
       'components/communities/community-news-page.tsx#CommunityNewsPage': >-
         Async server community/news/auth fetch composition; entities/news covers NewsItemClusterList
         and NewsFilters, with shared dropdown, empty/error state and RSS modal pieces covered.
+      'components/content-limits/content-limits-provider.tsx#ContentLimitsProvider': >-
+        Context provider with no UI of its own; it renders its children unchanged. The forms that
+        read the caps through useContentLimits have their own stories and tests.
       'components/feed/feed-post-list-page.tsx#FeedPostListPage': >-
         Async server feed/auth fetch composition; FeedTopSection, PostFilters and PostViewToggle
         have design-system/feed stories, and PostList has entities/posts stories.
