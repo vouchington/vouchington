@@ -244,6 +244,15 @@ per `private_count` key with the same meaning as `count_capped`. The earlier `us
 `count.topics_following`, `count.users_following`, `count.users_followers` and
 `private_count.posts_following`. Swift and .NET drop those fields from their models and fixtures.
 
+## Feed nudge signals
+
+`GET /api/v1/my/nudge-signals` returns `nudge_signals` with `has_posted`, `follows_users` and
+`follows_topics` as booleans for the signed-in user. Web reads it to decide whether to show the
+"Create your first post", "Find people" and "Follow topics" sidebar cards, instead of reading the
+viewer's whole profile. `has_posted` counts any non-deleted review, discussion or comment,
+community posts included. The endpoint is web-only: Swift and .NET show no such cards and need no
+change. MCP has no nudge tool, so the change adds no MCP surface.
+
 ## Referral-link reads
 
 REST and the no-topic mode of `get_referral_links` share one list. A `user_id` for someone else

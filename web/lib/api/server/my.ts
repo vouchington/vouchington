@@ -28,6 +28,7 @@ type HeaderOptions = { headers?: Record<string, string> }
 type PaginationOptions = { after?: string; limit?: number; headers?: Record<string, string> }
 
 export { getMyCards } from './my-cards'
+export { getMyNudgeSignals } from './my-nudge-signals'
 export { getMyFinancialProfile, getMyExperienceSubjects } from './financial-profile'
 
 export const getMyProfile = cache(async (options?: HeaderOptions): Promise<ProfileResponseBody> =>

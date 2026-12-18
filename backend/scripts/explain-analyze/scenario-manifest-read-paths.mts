@@ -22,4 +22,5 @@ export const READ_PATHS_SCENARIO_IDS: readonly string[] = [
   'rss-item-and-feed-bookmarks-at-cap',
   'user-profile-metrics',
   'profile-post-type-counts',
+  'feed-nudge-signals',
 ]

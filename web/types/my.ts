@@ -180,3 +180,14 @@ export interface AuthSession {
     last_minted_at: string
   }[]
 }
+
+// GET /api/v1/my/nudge-signals: whether the viewer has done what each feed nudge card asks for.
+export interface MyNudgeSignals {
+  has_posted: boolean
+  follows_users: boolean
+  follows_topics: boolean
+}
+
+export interface MyNudgeSignalsResponseBody {
+  nudge_signals: MyNudgeSignals
+}
