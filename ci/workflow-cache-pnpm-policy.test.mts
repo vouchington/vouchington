@@ -113,12 +113,12 @@ describe('workflow cache and pnpm policies', () => {
     const inner = `runs:
   using: composite
   steps:
-    - id: hash
-      run: echo "lockfile-hash=$(sha256sum pnpm-lock.yaml)"
+    - id: inputs
+      run: version=$(node -p "require('playwright-core/package.json').version") && echo "version=$version"
     - uses: actions/cache@sha
       with:
         path: ~/.cache/ms-playwright
-        key: \${{ runner.os }}-\${{ runner.arch }}-\${{ steps.hash.outputs.lockfile-hash }}
+        key: playwright-browsers-\${{ runner.os }}-\${{ runner.arch }}-\${{ steps.inputs.outputs.version }}-chromium
     - name: Nested install
       run: pnpm exec playwright install chromium
 `
@@ -147,9 +147,9 @@ describe('workflow cache and pnpm policies', () => {
     ],
     [
       'Playwright cache key',
-      'steps.hash.outputs.lockfile-hash',
-      'steps.hash.outputs.bad',
-      '.github/workflows/test.yml: "- uses: actions/cache@sha" must key on steps.*.outputs.lockfile-hash.',
+      'steps.inputs.outputs.version',
+      'steps.inputs.outputs.lockfile-hash',
+      '.github/workflows/test.yml: "- uses: actions/cache@sha" must use the shared Playwright browser key.',
     ],
     [
       'Playwright install',
@@ -200,15 +200,15 @@ describe('workflow cache and pnpm policies', () => {
   it.each([
     [
       'lockfile hash computation',
+      `node -p "require('playwright-core/package.json').version"`,
       'sha256sum pnpm-lock.yaml',
-      'sha256sum package.json',
-      '.github/workflows/test.yml: "- uses: actions/cache@sha" keys on lockfile-hash but no step computes it.',
+      '.github/workflows/test.yml: "- uses: actions/cache@sha" must derive the version from playwright-core.',
     ],
     [
       'OS and architecture cache scope',
       'runner.arch',
       'github.ref',
-      '.github/workflows/test.yml: "- uses: actions/cache@sha" must scope its key by runner.os/runner.arch.',
+      '.github/workflows/test.yml: "- uses: actions/cache@sha" must use the shared Playwright browser key.',
     ],
     [
       'restore keys',

@@ -30,12 +30,12 @@ export const base = new Map<string, string>([
           node-version-file: '.nvmrc'
           package-manager-cache: false
       - uses: ${setup}
-      - id: hash
-        run: echo "lockfile-hash=$(sha256sum pnpm-lock.yaml)" >> "$GITHUB_OUTPUT"
+      - id: inputs
+        run: version=$(node -p "require('playwright-core/package.json').version") && echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@sha
         with:
           path: ~/.cache/ms-playwright
-          key: \${{ runner.os }}-\${{ runner.arch }}-\${{ steps.hash.outputs.lockfile-hash }}
+          key: playwright-browsers-\${{ runner.os }}-\${{ runner.arch }}-\${{ steps.inputs.outputs.version }}-chromium
       - name: Install browsers
         run: pnpm exec playwright install chromium
       - uses: docker/build-push-action@sha
