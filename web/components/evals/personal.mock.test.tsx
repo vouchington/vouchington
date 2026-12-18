@@ -29,6 +29,11 @@ function fill(name: RegExp, value: string) {
 }
 describe('moderator evaluations', () => {
   beforeEach(() => {
+    user.mockResolvedValue({ id: 'u' })
+    community.mockResolvedValue({
+      membership: { role: 'moderator' },
+      community: { id: 'c', slug: 'news' },
+    })
     mockOnError.mockReset()
     mockOnSuccess.mockReset()
   })
@@ -37,24 +42,12 @@ describe('moderator evaluations', () => {
     await expect(page()).rejects.toThrow(/NEXT_REDIRECT/)
     user.mockResolvedValueOnce(null)
     await expect(metadata()).resolves.toEqual({})
-    user.mockResolvedValueOnce({ id: 'u' })
     community.mockResolvedValueOnce({ membership: { role: 'member' } })
     await expect(page()).rejects.toThrow(/404/)
-    user.mockResolvedValueOnce({ id: 'u' })
     community.mockResolvedValueOnce({ membership: { role: 'member' } })
     await expect(metadata()).resolves.toEqual({})
-    user.mockResolvedValueOnce({ id: 'u' })
-    community.mockResolvedValueOnce({
-      membership: { role: 'moderator' },
-      community: { id: 'c', slug: 'news' },
-    })
     get.mockResolvedValueOnce(null)
     await expect(metadata()).resolves.toEqual({})
-    user.mockResolvedValueOnce({ id: 'u' })
-    community.mockResolvedValueOnce({
-      membership: { role: 'moderator' },
-      community: { id: 'c', slug: 'news' },
-    })
     get.mockResolvedValueOnce({
       keys,
       slot: false,
@@ -66,22 +59,12 @@ describe('moderator evaluations', () => {
     await expect(metadata()).resolves.toMatchObject({ title: 'Classifier evaluations' })
   })
   it('says moderator evals are off instead of listing no sets', async () => {
-    user.mockResolvedValue({ id: 'u' })
-    community.mockResolvedValue({
-      membership: { role: 'moderator' },
-      community: { id: 'c', slug: 'news' },
-    })
     get.mockResolvedValue({ keys: [], enabled: false, can_write: true, results: [], page_info: {} })
     render(await page())
     expect(screen.getByText('Moderator evals are turned off.')).toBeVisible()
     expect(screen.queryByText('No evaluation sets yet.')).toBeNull()
   })
   it('keeps Jev available for personal runs without offering a platform pilot', async () => {
-    user.mockResolvedValue({ id: 'u' })
-    community.mockResolvedValue({
-      membership: { role: 'moderator' },
-      community: { id: 'c', slug: 'news' },
-    })
     const suite = {
       id: 's',
       classifier: 'news',
@@ -218,11 +201,6 @@ describe('moderator evaluations', () => {
     )
   })
   it('allows personal examples, personal runs, and key management without a slot', async () => {
-    user.mockResolvedValue({ id: 'u' })
-    community.mockResolvedValue({
-      membership: { role: 'moderator' },
-      community: { id: 'c', slug: 'news' },
-    })
     const suite = {
       id: 's',
       classifier: 'community-moderation',

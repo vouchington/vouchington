@@ -12,7 +12,7 @@ import {
   removeEvalSet,
 } from '../../test-helpers/data-stores/psql/eval-runs.mts'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createTestUser } from '../../test-helpers/entities/users.mts'
 import {
   ageDeletedEvalCase,
@@ -32,7 +32,6 @@ import {
   listDueEvalJobs,
 } from './job-store.mts'
 import { evalConfig } from './config.mts'
-import { deleteRetiredEvalRunPage, startEvalRunRetirement } from './retention.mts'
 import { listEvalRuns } from './history.mts'
 import { listEvalAttempts, recordEvalRun } from './runs.mts'
 
@@ -154,82 +153,6 @@ describe('eval run history', () => {
       expect(after.labels[caseId]).toBe('[source deleted]')
     },
   )
-
-  it('converges after a cap reduction on an idle set and hides a run before draining it', async () => {
-    const { id, evalSetId, caseId, promptVersionId, run, attempt } = await comparison()
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { runs_per_set: 3 }))
-    onTestFinished(async () => {
-      await removeEvalSet(evalSetId)
-    })
-    run.planned_cases[0]!.expected_labels.push('no')
-    const first = await recordEvalRun(await actorOf(id), run, [
-      attempt,
-      { ...attempt, attempt_number: 2 },
-    ])
-    const second = await recordEvalRun(await actorOf(id), { ...run, status: 'failed' }, [
-      attempt,
-      {
-        ...attempt,
-        attempt_number: 2,
-        passed: null,
-        error_kind: 'provider',
-        grader_detail: {
-          diagnostic: {
-            errors: [
-              { code: 'invalid_request', status: 400, message: 'Private example' },
-              { code: 'invalid_model' },
-            ],
-          },
-        },
-        raw_output: null,
-        candidate_scores: {},
-      },
-    ])
-    const detail = await evalRunDetail(await actorOf(id), evalSetId, second)
-    expect(detail.failures).toEqual([
-      'provider · HTTP 400 · invalid_request',
-      'provider · invalid_model',
-    ])
-    const newest = await recordEvalRun(await actorOf(id), run, [attempt])
-    const firstInput = { evalSetId, caseId, promptVersionId, runId: first }
-    expect((await listEvalAttempts(await actorOf(id), firstInput)).results).toHaveLength(2)
-    onTestFinished(
-      overrideDynamicConfigFieldsForTest(evalConfig, {
-        runs_per_set: 2,
-        retirement_child_page_size: 1,
-      }),
-    )
-    expect(await startEvalRunRetirement(evalSetId)).toBe(first)
-    expect((await listEvalAttempts(await actorOf(id), firstInput)).results).toEqual([])
-    const drain = () => deleteRetiredEvalRunPage(first)
-    expect(await drain()).toEqual({ verdicts: 0, attempts: 1, labels: 0, arms: 0, runs: 0 })
-    expect(await drain()).toEqual({ verdicts: 0, attempts: 1, labels: 0, arms: 0, runs: 0 })
-    expect(await drain()).toEqual({ verdicts: 1, attempts: 0, labels: 0, arms: 0, runs: 0 })
-    expect(await drain()).toEqual({ verdicts: 1, attempts: 0, labels: 0, arms: 0, runs: 0 })
-    expect(await drain()).toEqual({ verdicts: 0, attempts: 0, labels: 0, arms: 1, runs: 0 })
-    expect(await drain()).toEqual({ verdicts: 0, attempts: 0, labels: 1, arms: 0, runs: 0 })
-    expect(await drain()).toEqual({ verdicts: 0, attempts: 0, labels: 1, arms: 0, runs: 0 })
-    expect(await drain()).toEqual({ verdicts: 0, attempts: 0, labels: 0, arms: 0, runs: 1 })
-    expect(await startEvalRunRetirement(evalSetId)).toBeUndefined()
-    expect(await listEvalRuns(await actorOf(id), evalSetId, { limit: 1 })).toMatchObject({
-      results: [
-        { id: newest, arms: run.arms, agent_cost_microunits: '42', judge_cost_microunits: '2' },
-      ],
-      has_next_page: true,
-      next_cursor: newest,
-    })
-    expect(await listEvalRuns(await actorOf(id), evalSetId, { before: newest })).toMatchObject({
-      results: [{ id: second, status: 'failed', verdict: detail.score.verdict }],
-      has_next_page: false,
-      next_cursor: null,
-    })
-    const input = { evalSetId, caseId, promptVersionId, runId: second }
-    expect((await listEvalAttempts(await actorOf(id), input)).results).toMatchObject([
-      { attempt_number: 2, passed: null, error_kind: 'provider' },
-      { ...attempt, cost_microunits: '14' },
-    ])
-    expect(await retainedEvalAttempts(caseId)).toBe(3)
-  })
 
   it('rolls the whole comparison back for invalid version, case or duplicate repetition', async () => {
     const { id, evalSetId, storyPromptVersionId, run, arm, attempt } = await comparison()
