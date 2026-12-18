@@ -1,6 +1,7 @@
 import type { NewsCommunityDiscussionTarget } from '@/components/news/community-discussion-types'
 import { parseRssItemId, RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
-import { RssItemNavigation } from './rss-item-navigation'
+import { Suspense } from 'react'
+import { RssItemNavigation, RssItemRoute } from './rss-item-navigation'
 import { renderItem } from './render-rss-item'
 
 type SearchParams = Record<string, string | string[] | undefined>
@@ -45,11 +46,15 @@ export async function RssFeedItemModal({
   const content = await renderItem(initial.id, closeUrl, communityDiscussionTarget)
   if (!content) return null
   return (
-    <RssItemNavigation
-      key={initial.id}
-      loadItemAction={loadItemAction}
-    >
-      {content}
-    </RssItemNavigation>
+    <Suspense fallback={null}>
+      <RssItemRoute>
+        <RssItemNavigation
+          key={initial.id}
+          loadItemAction={loadItemAction}
+        >
+          {content}
+        </RssItemNavigation>
+      </RssItemRoute>
+    </Suspense>
   )
 }

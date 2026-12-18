@@ -53,7 +53,7 @@ export async function getRssFeedItemEmbedsByItems(
       JOIN urls canonical ON canonical.id = COALESCE(u.canonical_url_id, u.id)
     ),
     targets AS (SELECT DISTINCT canonical_id FROM canonical_urls),
-    crawl AS MATERIALIZED (
+    crawl AS (
       SELECT
         cu.canonical_id,
         NULLIF(TRIM(c.title), '') AS crawl_title,
@@ -78,8 +78,9 @@ export async function getRssFeedItemEmbedsByItems(
           AND c.response_status_code BETWEEN 200 AND 299
         ORDER BY c.id DESC LIMIT 1
       ) c ON TRUE
+      LIMIT ${itemIds.length}
     ),
-    embed_crawl AS MATERIALIZED (
+    embed_crawl AS (
       SELECT
         cu.canonical_id,
         NULLIF(TRIM(c.embed_metadata #>> '{thumbnail,url}'), '') AS embed_thumbnail_url,
@@ -148,6 +149,7 @@ export async function getRssFeedItemEmbedsByItems(
           ORDER BY LOWER(tag.key), tag.position
         ) normalized
       ) tags
+      LIMIT ${itemIds.length}
     )
     SELECT
       i.rss_feed_item_id, cu.source_url, i.media_type,
@@ -174,10 +176,7 @@ export async function getRssFeedItemEmbedsByItems(
         ec.og_description,
         ec.twitter_description
       ) AS description,
-      COALESCE(
-        ec.embed_provider_name,
-        ec.og_provider_name
-      ) AS provider_name,
+      COALESCE(ec.embed_provider_name, ec.og_provider_name) AS provider_name,
       ec.display_embed_kind, ec.display_provider_key, ec.display_provider_resource_id,
       ec.display_player_url, ec.display_player_width, ec.display_player_height,
       COALESCE(ec.display_embed_metadata_resolved, false) AS display_embed_metadata_resolved,

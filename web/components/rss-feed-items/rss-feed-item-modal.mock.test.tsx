@@ -15,10 +15,17 @@ const mockRssFeedItemViewTracker = vi.hoisted(() =>
   vi.fn<(props: { itemId: string }) => null>(() => null),
 )
 
+vi.mock(import('next/navigation'), async importOriginal => {
+  const original = await importOriginal()
+  return {
+    ...original,
+    useSearchParams: () => new original.ReadonlyURLSearchParams('rss_item=current'),
+  }
+})
+
 vi.mock(import('@/lib/api/server'), () => ({
   getRssFeedItem: mockGetRssFeedItem,
 }))
-
 vi.mock(import('@/lib/i18n/get-resolved-ui-locale'), () => ({
   getResolvedUiLocale: mockGetResolvedUiLocale,
 }))
@@ -30,7 +37,6 @@ vi.mock(import('./rss-feed-item-modal-shell'), () => ({
     </section>
   ),
 }))
-
 vi.mock(import('@/components/news/news-item-actions'), () => ({
   NewsItemActions: () => <div data-testid='news-item-actions' />,
 }))
@@ -48,7 +54,6 @@ vi.mock(
 vi.mock(import('./rss-feed-item-view-tracker'), () => ({
   RssFeedItemViewTracker: mockRssFeedItemViewTracker,
 }))
-
 vi.mock(import('@/components/feed/podcast-episode-player'), () => ({
   PodcastEpisodePlayer: ({
     episode,

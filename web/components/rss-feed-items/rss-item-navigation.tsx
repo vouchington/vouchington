@@ -1,11 +1,19 @@
 'use client'
 
+import { useSearchParams } from 'next/navigation'
 import { useMemo, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import onError from '@/lib/on-error'
 import { RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
 
 import { Navigation } from './rss-item-navigation-context'
+// Removing rss_item must unmount the local navigation state, even when Next
+// reuses the cached route tree for a subsequent click on the same article.
+export function RssItemRoute({ children }: { children: ReactNode }) {
+  const params = useSearchParams()
+  return params?.has(RSS_ITEM_PARAM) ? children : null
+}
+
 export function RssItemNavigation({
   children,
   loadItemAction,
