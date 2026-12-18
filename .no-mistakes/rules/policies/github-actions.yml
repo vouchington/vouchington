@@ -37,8 +37,6 @@
       # measured build/smoke/scan margin plus the 8m-capped GHCR publication step.
       - job: '.github/workflows/publish-web-images.yml#build'
         maxMinutes: 25
-      - job: '.github/workflows/static-code-analysis.yml#static-code-analysis'
-        maxMinutes: 18
       # Preparation owns SQL safety and fresh staging bootstrap; retain the 15m job cap.
       - job: '.github/workflows/prepare-postgres.yml#prepare-postgres'
         maxMinutes: 15

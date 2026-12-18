@@ -78,7 +78,7 @@ jobs:
 
   static-code-analysis:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 10
     permissions:
       contents: read
       issues: read
@@ -105,9 +105,9 @@ jobs:
         run: source ci/ensure-static-base.sh
         timeout-minutes: 2
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
-        timeout-minutes: 5
+        timeout-minutes: 2
         with:
-          deadline-seconds: '270'
+          deadline-seconds: '90'
       - name: Check query-profile baseline issues are open
         # Pull requests and merge groups run it only when the baseline file changes. Scheduled and
         # manual runs always run it, so an issue closed elsewhere is still caught.
@@ -135,29 +135,30 @@ jobs:
         with:
           cache: false
           install: false
-        timeout-minutes: 3
+        timeout-minutes: 2
       - name: Install CI tools via mise (retry transient downloads)
         env:
+          MISE_INSTALL_ATTEMPT_TIMEOUT_SECONDS: '40'
           MISE_GITHUB_TOKEN: ${{ github.token }}
-        run: ci/mise-install-with-retry.sh
-        timeout-minutes: 6
+        run: ci/mise-install-with-retry.sh ripgrep shellcheck aqua:Kampfkarren/selene actionlint zizmor
+        timeout-minutes: 2
       - name: ast-grep
         run: pnpm run ast-grep
-        timeout-minutes: 3
+        timeout-minutes: 2
       - name: jscpd clone-size threshold
         run: pnpm exec jscpd .
-        timeout-minutes: 3
+        timeout-minutes: 2
 
       - name: jscpd dead-code baseline
         run: pnpm run jscpd:dead-code
-        timeout-minutes: 3
+        timeout-minutes: 2
       - run: pnpm exec syncpack lint && pnpm exec syncpack format --check
         timeout-minutes: 2
       - name: Repo Node static checks
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'HEAD^1' }}
         run: node static-code-analysis/run-node-checks.mts --checks config-inventory-policy,repo-file-policy,targeted-guardrails
-        timeout-minutes: 5
+        timeout-minutes: 2
       - name: Dependency license policy
         # The audit fetches the whole dependency store into a temporary directory (#4172). Pull
         # requests and merge groups run it only when a dependency input changes; scheduled and
@@ -168,7 +169,7 @@ jobs:
         shell: bash
         run: |
           source "$GITHUB_WORKSPACE/.github/workflows/static-code-analysis-dependency-license-policy.sh"
-        timeout-minutes: 5
+        timeout-minutes: 2
       - name: Check Trivy policy
         run: pnpm exec vouchington trivy-policy --cleanup-url-prefix https://github.com/vouchington/vouchington/issues/
         timeout-minutes: 2
@@ -193,7 +194,7 @@ jobs:
         run: node ci/check-effective-vitest-timeouts.mts
         timeout-minutes: 2
       - name: dependency-cruiser
-        timeout-minutes: 5
+        timeout-minutes: 2
         run: |
           set -euo pipefail
           node static-code-analysis/run-tooling-dependency-cruiser.mts --cache
@@ -202,9 +203,9 @@ jobs:
         timeout-minutes: 2
         run: node static-code-analysis/run-vitest-setup-cruise.mts
       - run: pnpm exec knip --treat-config-hints-as-errors
-        timeout-minutes: 5
+        timeout-minutes: 2
       - run: pnpm run knip:production-exports
-        timeout-minutes: 5
+        timeout-minutes: 2
       - run: pnpm exec oxfmt --check
         timeout-minutes: 2
       - run: pnpm run selene
