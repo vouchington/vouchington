@@ -12,4 +12,3 @@ if selection:
     count = max(1, math.ceil(len(files) / 280))
 shards = list(range(1, count + 1))
 print("shards=" + json.dumps(shards))
-print("artifacts=" + " ".join(f"storybook-results-{shard}" for shard in shards))

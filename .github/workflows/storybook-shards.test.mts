@@ -27,9 +27,7 @@ describe('Storybook browser shard planning', () => {
     const output = execFileSync('python3', [join(scripts, 'plan.py'), selection], {
       encoding: 'utf8',
     })
-    const [matrix = '', artifacts] = output.trim().split('\n')
-    expect(JSON.parse(matrix.replace(/^shards=/, ''))).toEqual(shards)
-    expect(artifacts).toBe(`artifacts=${shards.map(id => `storybook-results-${id}`).join(' ')}`)
+    expect(JSON.parse(output.trim().replace(/^shards=/, ''))).toEqual(shards)
   })
 })
 

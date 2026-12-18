@@ -82,7 +82,7 @@ jobs:
     timeout-minutes: 3
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
-      artifacts: ${{ steps.plan.outputs.artifacts }}
+      artifacts: ${{ steps.reports.outputs.artifacts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -101,6 +101,13 @@ jobs:
         env:
           CI_TEST_SELECTION: ${{ inputs.browser_test_selection }}
         run: python3 .github/workflows/storybook/plan.py "$CI_TEST_SELECTION" >> "$GITHUB_OUTPUT"
+      - name: List expected browser reports
+        id: reports
+        timeout-minutes: 1
+        env:
+          SHARDS: ${{ steps.plan.outputs.shards }}
+        run: |
+          jq -er '"artifacts=" + (map("storybook-results-\(.)") | join(" "))' <<< "$SHARDS" >> "$GITHUB_OUTPUT"
 
   snapshots:
     if: inputs.node_test_selection != '[]'
