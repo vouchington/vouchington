@@ -23,6 +23,10 @@ vi.mock(import('@/lib/i18n/use-translations'), () => ({
 }))
 
 const mockNav = createNavMock()
+vi.mock(import('../../rss-item-navigation-context'), () => ({
+  useRssItemNavigation: () => mockNav,
+}))
+
 mockNav.setSearchParams('rss_item=item-3')
 mockNav.setPathname('/news')
 const mockLoadMore = vi.fn<VitestLooseMock>()
@@ -112,9 +116,7 @@ describe('RssFeedItemModalShell auto-load-more on Next', () => {
       )
     })
 
-    expect(mockNav.push).toHaveBeenCalledWith(expect.stringContaining('rss_item=item-4'), {
-      scroll: false,
-    })
+    expect(mockNav.push).toHaveBeenCalledWith(expect.stringContaining('rss_item=item-4'))
   })
 
   it('does not call loadMore again while hasNextPage remains true (pendingAdvance held)', async () => {
@@ -264,7 +266,7 @@ describe('RssFeedItemModalShell auto-load-more on Next', () => {
     })
 
     expect(mockLoadMore).not.toHaveBeenCalled()
-    expect(mockNav.push).toHaveBeenCalledWith('/news', { scroll: false })
+    expect(mockNav.push).toHaveBeenCalledWith('/news')
   })
 
   it('does not call loadMore when item is not in orderedItemIds but hasNextPage=true', () => {

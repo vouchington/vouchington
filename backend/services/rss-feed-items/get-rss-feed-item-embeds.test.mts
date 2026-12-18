@@ -15,6 +15,36 @@ function sideloadSource(url: string): string {
 }
 
 describe('getRssFeedItemEmbedsByItems', () => {
+  it('projects mixed-case string tags and ignores non-string Open Graph values', async () => {
+    const urlId = await createTestUrlWithHostname()
+    const feed = await insertTestRssFeedDirect({})
+    const id = await insertTestRssFeedItem({
+      rssFeedId: feed.id,
+      urlId,
+      guid: randomUUID(),
+      itemData: { title: 'RSS fallback' },
+      contentSha256: createHash('sha256').update(randomUUID()).digest(),
+    })
+    await insertTestCrawl({
+      urlId,
+      statusCode: 200,
+      markdown: 'Source',
+      metaTags: {
+        'OG:Title': { text: 'ignored' },
+        'Twitter:Title': '  Preview  ',
+        'OG:Description': '  Summary  ',
+        'og:site_NAME': 'Publisher',
+      },
+    })
+    const embeds = await getRssFeedItemEmbedsByItems([{ id, url: { id: urlId } }])
+    expect(embeds[id]).toMatchObject({
+      title: 'Preview',
+      description: 'Summary',
+      provider_name: 'Publisher',
+      show_id: feed.id,
+    })
+  })
+
   it('projects crawl-derived fields only for administrator access', async () => {
     const urlId = await createTestUrlWithHostname()
     const feed = await insertTestRssFeedDirect({})

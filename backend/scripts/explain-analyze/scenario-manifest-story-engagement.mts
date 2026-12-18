@@ -19,6 +19,7 @@ export const STORY_ENGAGEMENT_SCENARIO_IDS: readonly string[] = [
   'review-succession-candidates',
   'remote-follower-inbox-late-cursor',
   'rss-item-embeds-at-feed-cap',
+  'rss-source-page-embeds',
   'rss-stories-by-id-batch-at-cap',
   'rss-visible-story-posts-batch-at-cap',
   'story-search-best',

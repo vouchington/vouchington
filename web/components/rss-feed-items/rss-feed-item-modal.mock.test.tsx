@@ -1,3 +1,4 @@
+import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
 import '@/test-helpers/components/shared/markdown-highlighter.mock-support'
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
@@ -15,10 +16,15 @@ const mockRssFeedItemViewTracker = vi.hoisted(() =>
   vi.fn<(props: { itemId: string }) => null>(() => null),
 )
 
+vi.mock(
+  import('next/navigation'),
+  () => navMockModule as unknown as typeof import('next/navigation'),
+)
+createNavMock().setSearchParams('rss_item=current')
+
 vi.mock(import('@/lib/api/server'), () => ({
   getRssFeedItem: mockGetRssFeedItem,
 }))
-
 vi.mock(import('@/lib/i18n/get-resolved-ui-locale'), () => ({
   getResolvedUiLocale: mockGetResolvedUiLocale,
 }))
@@ -30,7 +36,6 @@ vi.mock(import('./rss-feed-item-modal-shell'), () => ({
     </section>
   ),
 }))
-
 vi.mock(import('@/components/news/news-item-actions'), () => ({
   NewsItemActions: () => <div data-testid='news-item-actions' />,
 }))
@@ -48,7 +53,6 @@ vi.mock(
 vi.mock(import('./rss-feed-item-view-tracker'), () => ({
   RssFeedItemViewTracker: mockRssFeedItemViewTracker,
 }))
-
 vi.mock(import('@/components/feed/podcast-episode-player'), () => ({
   PodcastEpisodePlayer: ({
     episode,

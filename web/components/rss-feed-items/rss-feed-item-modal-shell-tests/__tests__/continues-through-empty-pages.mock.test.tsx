@@ -16,6 +16,9 @@ vi.mock(import('@/lib/i18n/use-translations'), () => ({
 }))
 
 const mockNav = createNavMock()
+vi.mock(import('../../rss-item-navigation-context'), () => ({
+  useRssItemNavigation: () => mockNav,
+}))
 
 function createModal() {
   const loadMore = vi.fn<() => void>()
@@ -65,10 +68,7 @@ describe('RSS modal continuation', () => {
     expect(mockNav.push).not.toHaveBeenCalled()
 
     rerender(modal(['item-3', 'item-4'], null))
-    expect(mockNav.push).toHaveBeenCalledExactlyOnceWith(
-      expect.stringContaining('rss_item=item-4'),
-      { scroll: false },
-    )
+    expect(mockNav.push).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('rss_item=item-4'))
   })
 
   it('pauses after the empty-page limit and resumes on the next press', () => {
@@ -87,10 +87,7 @@ describe('RSS modal continuation', () => {
     fireEvent.keyDown(window, { key: 'ArrowRight' })
     expect(loadMore).toHaveBeenCalledTimes(MAX_CONSECUTIVE_EMPTY_PAGES + 1)
     rerender(modal(['item-3', 'item-4'], null))
-    expect(mockNav.push).toHaveBeenCalledExactlyOnceWith(
-      expect.stringContaining('rss_item=item-4'),
-      { scroll: false },
-    )
+    expect(mockNav.push).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('rss_item=item-4'))
   })
 
   it.each([{ nextIds: [] }, { nextIds: ['item-4'] }])(

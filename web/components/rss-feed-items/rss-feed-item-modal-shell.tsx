@@ -2,13 +2,15 @@
 'use client'
 
 import { Suspense, type ReactNode, useCallback, useEffect, useRef } from 'react'
-import { useRouter, usePathname, useSearchParams } from 'next/navigation'
+import { useRssItemFocus } from './use-rss-item-focus'
+import { useRssItemNavigation } from './rss-item-navigation-context'
+import { useRssItemUrls } from './use-rss-item-urls'
 import { Dialog, DialogContent, DialogDescription } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { MAX_CONSECUTIVE_EMPTY_PAGES } from '@/components/shared/use-consecutive-empty-pages'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useRssItemNav } from '@/lib/rss-item-nav-context'
-import { RSS_ITEM_HIDDEN_EVENT, RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
+import { RSS_ITEM_HIDDEN_EVENT } from '@/lib/rss-item-modal'
 import { RssFeedItemModalFooter } from './rss-feed-item-modal-footer'
 import { RssFeedItemModalHeader } from './rss-feed-item-modal-header'
 import { createScrollNavKeyHandler } from './rss-feed-item-modal-shell-keydown'
@@ -50,13 +52,10 @@ function RssFeedItemModalShellContent({
   titleUrl,
 }: RssFeedItemModalShellProps) {
   const t = useTranslations()
-  const { push } = useRouter()
-  const pathname = usePathname()
-  const currentSearchParams = useSearchParams()
+  const { push, error } = useRssItemNavigation()
   const navContext = useRssItemNav()
-  const previousButtonRef = useRef<HTMLButtonElement>(null)
-  const nextButtonRef = useRef<HTMLButtonElement>(null)
-  const pendingFocusDirectionRef = useRef<'previous' | 'next' | null>(null)
+  const { previousButtonRef, nextButtonRef, pendingFocusDirectionRef } =
+    useRssItemFocus(currentItemId)
   const pendingAdvanceRef = useRef<{
     itemId: string
     cursor: string | null
@@ -64,53 +63,28 @@ function RssFeedItemModalShellContent({
     pages: number
   } | null>(null)
   const prevLoadingMoreRef = useRef(false)
-  function buildNavUrl(itemId: string): string {
-    const params = new URLSearchParams(currentSearchParams?.toString() ?? '')
-    params.delete('rss_item_nav')
-    params.set(RSS_ITEM_PARAM, itemId)
-    return `${pathname}?${params.toString()}`
-  }
-  let effectivePreviousUrl: string | null | undefined = previousUrl
-  let effectiveNextUrl: string | null | undefined = nextUrl
-  if (navContext) {
-    const ids = navContext.orderedItemIds
-    const idx = ids.indexOf(currentItemId)
-    if (idx !== -1) {
-      effectivePreviousUrl = idx > 0 ? buildNavUrl(ids[idx - 1]!) : null
-      effectiveNextUrl = idx < ids.length - 1 ? buildNavUrl(ids[idx + 1]!) : null
-    } else {
-      effectivePreviousUrl = null
-      effectiveNextUrl = null
-    }
-  }
+  const { effectivePreviousUrl, effectiveNextUrl } = useRssItemUrls(
+    currentItemId,
+    previousUrl,
+    nextUrl,
+  )
   const atEnd = navContext?.orderedItemIds.at(-1) === currentItemId
   useScrollCurrentRssItemIntoView(currentItemId)
-  useEffect(() => {
-    const dir = pendingFocusDirectionRef.current
-    if (!dir) return undefined
-    pendingFocusDirectionRef.current = null
-    const id = requestAnimationFrame(() => {
-      if (dir === 'previous') previousButtonRef.current?.focus()
-      else nextButtonRef.current?.focus()
-    })
-    return () => cancelAnimationFrame(id)
-  }, [currentItemId])
-
   const navigatePrevious = useCallback(() => {
     if (!effectivePreviousUrl) return false
     pendingAdvanceRef.current = null
     pendingFocusDirectionRef.current = 'previous'
     previousButtonRef.current?.focus()
-    push(effectivePreviousUrl, { scroll: false })
+    push(effectivePreviousUrl)
     return true
-  }, [effectivePreviousUrl, push])
+  }, [effectivePreviousUrl, push, pendingFocusDirectionRef, previousButtonRef])
 
   const navigateNext = useCallback(() => {
     if (effectiveNextUrl) {
       pendingAdvanceRef.current = null
       pendingFocusDirectionRef.current = 'next'
       nextButtonRef.current?.focus()
-      push(effectiveNextUrl, { scroll: false })
+      push(effectiveNextUrl)
       return true
     }
     if (pendingAdvanceRef.current) return true
@@ -125,10 +99,18 @@ function RssFeedItemModalShellContent({
       return true
     }
     return false
-  }, [effectiveNextUrl, push, navContext, atEnd, currentItemId])
+  }, [
+    effectiveNextUrl,
+    push,
+    navContext,
+    atEnd,
+    currentItemId,
+    pendingFocusDirectionRef,
+    nextButtonRef,
+  ])
   const navigateClose = useCallback(() => {
     pendingAdvanceRef.current = null
-    push(closeUrl, { scroll: false })
+    push(closeUrl)
   }, [closeUrl, push])
   useEffect(() => {
     const wasLoading = prevLoadingMoreRef.current
@@ -185,15 +167,25 @@ function RssFeedItemModalShellContent({
           titleUrl={titleUrl}
         />
         <ScrollArea className='min-h-0 min-w-0'>{children}</ScrollArea>
-        <RssFeedItemModalFooter
-          actions={actions}
-          canNavigateNext={!!(effectiveNextUrl || (atEnd && navContext?.hasNextPage))}
-          canNavigatePrevious={!!effectivePreviousUrl}
-          navigateNext={navigateNext}
-          navigatePrevious={navigatePrevious}
-          nextButtonRef={nextButtonRef}
-          previousButtonRef={previousButtonRef}
-        />
+        <div>
+          {error && (
+            <p
+              role='alert'
+              className='text-destructive'
+            >
+              {error}
+            </p>
+          )}
+          <RssFeedItemModalFooter
+            actions={actions}
+            canNavigateNext={!!(effectiveNextUrl || (atEnd && navContext?.hasNextPage))}
+            canNavigatePrevious={!!effectivePreviousUrl}
+            navigateNext={navigateNext}
+            navigatePrevious={navigatePrevious}
+            nextButtonRef={nextButtonRef}
+            previousButtonRef={previousButtonRef}
+          />
+        </div>
       </DialogContent>
     </Dialog>
   )
