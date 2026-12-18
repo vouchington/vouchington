@@ -72,7 +72,7 @@ export default async function ModmailThreadPage({ params }: PageProps) {
     <PageWithAside showFooter={false}>
       <div className='space-y-4'>
         <Breadcrumbs items={breadcrumbItems} />
-        <div className='flex items-start justify-between gap-4'>
+        <div className='flex items-start justify-between gap-4 pr-12'>
           <PageHeader
             title={t('extracted.threadid.page.modmailThread_a7191508')}
             description={t('extracted.threadid.page.communityCommunityname_2c7d4f10', {

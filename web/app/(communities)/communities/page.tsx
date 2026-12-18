@@ -121,7 +121,7 @@ export default async function CommunitiesPage({ searchParams }: PageProps) {
           data={createItemListSchema(communityItemListItems, 'Communities')}
         />
         <Breadcrumbs items={breadcrumbItems} />
-        <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between pr-12'>
           <PageHeader
             title={t('extracted.communities.page.communities_c864f329')}
             description={t('extracted.communities.page.discoverAndJoinCommunities_3e08c1f2')}

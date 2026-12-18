@@ -41,7 +41,7 @@ export default async function MessagesPage() {
         data-pw='messages-inbox'
       >
         <Breadcrumbs items={breadcrumbs} />
-        <div className='flex items-start justify-between'>
+        <div className='flex items-start justify-between pr-12'>
           <PageHeader
             title={t('extracted.messages.page.messages_04d7b483')}
             description={t('extracted.messages.page.yourDirectMessageConversations_4d5e6f7a')}

@@ -5,10 +5,9 @@
  * - The aside toggle takes no layout height: the content column starts at the top of <main>.
  * - The aside toggle never covers the page title or the header action buttons.
  */
-import type { Locator } from '@playwright/test'
 import { AUTH_STATE } from '../../helpers/auth-state.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
-import { expect, test } from '../../helpers/test.mts'
+import { expect, test, type Locator } from '../../helpers/test.mts'
 import {
   DESKTOP_VIEWPORT,
   MOBILE_VIEWPORTS,

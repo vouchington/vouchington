@@ -25,7 +25,7 @@ export default function GrowthDashboard({ metrics }: Props) {
       className='space-y-8'
       data-pw='localization-growth-dashboard'
     >
-      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pr-12'>
         <div>
           <h1
             data-pw='growth-dashboard-heading'

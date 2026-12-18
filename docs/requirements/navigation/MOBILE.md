@@ -49,7 +49,8 @@ sticky below 1024px so the button stays reachable while scrolling, and static at
 it scrolls away with the page header. While the desktop aside is open, the button sits just left
 of the aside (offset by the 334px aside width). It keeps a 44px hit target, its tooltip, and the
 `Cmd/Ctrl+\` shortcut. Because it covers the top-right corner, page headers with right-aligned
-actions (such as "Add News Source") reserve `pr-12` so the button never covers them.
+actions (such as "Add News Source", "Mark all as read" or "Create community") reserve `pr-12` so the
+button never covers them. A new page header with right-aligned actions does the same.
 
 These behaviors are encapsulated in `AsideColumn` and `AsideDrawer` components. Do not apply aside
 visibility classes directly in page layouts.

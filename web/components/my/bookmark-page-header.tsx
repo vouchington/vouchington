@@ -34,7 +34,7 @@ export function BookmarkPageHeader({ routeKey, actions }: BookmarkPageHeaderProp
   return (
     <div className='space-y-3'>
       <Breadcrumbs items={breadcrumbItems} />
-      <div className='flex flex-wrap items-start justify-between gap-3'>
+      <div className='flex flex-wrap items-start justify-between gap-3 pr-12'>
         <h1
           data-pw='bookmark-page-heading'
           className='min-w-0 max-w-full leading-none'
