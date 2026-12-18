@@ -18,28 +18,25 @@ describe('merge page routing', () => {
     expect(statements()).toEqual([expect.stringContaining(`DELETE FROM ${table} `)])
   })
 
-  it.each([null, crypto.randomUUID()])(
-    'uses a distinct reference table per compatibility probe with cursor %s',
-    async cursor => {
-      // Position zero checks identities. Each remaining position owns one source and collision scan.
-      const tables = await Promise.all(
+  it('keeps each distinct compatibility probe on the same table across pages', async () => {
+    const source = crypto.randomUUID()
+    const destination = crypto.randomUUID()
+    async function tablesByPosition(cursor: string | null) {
+      // Position zero checks identities. The remaining positions each scan one reference table.
+      return Promise.all(
         Array.from({ length: topicMergeCompatibilityProbeCount - 1 }, async (_, index) => {
           const { query, statements } = captureEmptyPage()
-          await processTopicMergeCompatibilityPage(
-            query,
-            crypto.randomUUID(),
-            crypto.randomUUID(),
-            index + 1,
-            cursor,
-            1,
-          )
-          const table = statements()[0]?.match(/FROM (\w+) s\b/u)?.[1]
+          await processTopicMergeCompatibilityPage(query, source, destination, index + 1, cursor, 1)
+          const [statement] = statements()
+          const table = statement?.match(/FROM (\w+) s\b/u)?.[1]
           expect(table).toBeDefined()
-          expect(statements()[0]).toContain(`FROM ${table} d`)
+          expect(statement).toContain(`FROM ${table} d`)
           return table
         }),
       )
-      expect(new Set(tables).size).toBe(tables.length)
-    },
-  )
+    }
+    const first = await tablesByPosition(null)
+    expect(new Set(first).size).toBe(first.length)
+    expect(await tablesByPosition(crypto.randomUUID())).toEqual(first)
+  })
 })
