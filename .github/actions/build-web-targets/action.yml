@@ -109,5 +109,4 @@ runs:
         path: ${{ runner.temp }}/runtime.tar.zst
         compression-level: 0
         overwrite: true
-        # no-mistakes-disable-next-line github-actions-action-input-policy: Same-run runtime hand-off expires after one day under #8676.
-        retention-days: 1
+        retention-days: 7
