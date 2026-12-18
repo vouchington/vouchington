@@ -1,7 +1,7 @@
 import { navigateTo } from '../hydration.mts'
+import { test } from '../test.mts'
 import {
   expect,
-  test,
   type ConsoleMessage,
   type Page,
   type Request,
