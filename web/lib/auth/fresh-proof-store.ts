@@ -3,17 +3,16 @@
 /**
  * Holds the one unused fresh-authentication proof the server still honors. Memory only: it is
  * never written to browser storage, and it is dropped once any request that carried it has been
- * answered as used, or the server-reported lifetime has passed.
+ * answered, or the server-reported lifetime has passed. A failure before a request is sent (a
+ * cancelled browser prompt, say) leaves it in place.
  */
-
-const PROOF_ERROR_CODE = 'MFA_REAUTH_REQUIRED'
 
 export type FreshProofStore = {
   /** The unused, unexpired proof not currently riding a request, else null. */
   take(): string | null
   remember(token: string, ttlSeconds: number): void
   clear(): void
-  /** Wraps a fetch so a request carrying the held proof reports its outcome to the store. */
+  /** Wraps a fetch so a request carrying the held proof retires it once the server answers. */
   observe(base: typeof fetch): typeof fetch
 }
 
@@ -54,22 +53,12 @@ export function createFreshProofStore(now: () => number = Date.now): FreshProofS
           if (held === proof) held = null
           throw err
         }
-        if (held === proof) {
-          if (response.ok || (await readErrorCode(response)) === PROOF_ERROR_CODE) held = null
-          else proof.inFlight = false
-        }
+        // The request reached the server, which may have spent the proof before failing a later
+        // step (a Bluesky handle lookup, for one), so any answer retires it.
+        if (held === proof) held = null
         return response
       }
     },
-  }
-}
-
-async function readErrorCode(response: Response): Promise<string | undefined> {
-  try {
-    const body = (await response.clone().json()) as { code?: unknown }
-    return typeof body.code === 'string' ? body.code : undefined
-  } catch {
-    return undefined
   }
 }
 
