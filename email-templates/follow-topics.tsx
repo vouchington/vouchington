@@ -21,24 +21,23 @@ const FollowTopicsEmail = createRecommendationEmail(
       })),
     }
   },
+  {
+    userName: 'Alex',
+    topics: [
+      {
+        name: 'Credit Cards',
+        url: 'https://voucha.ai/topics/credit-cards',
+        reason: 'Your circle follows this topic often.',
+      },
+      {
+        name: 'Travel',
+        url: 'https://voucha.ai/topics/travel',
+      },
+    ],
+    settingsUrl: 'https://voucha.ai/my/topics/following',
+    unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
+    physicalAddress: '123 Placeholder St, Suite 100, San Francisco, CA 94105',
+  },
 )
-
-FollowTopicsEmail.PreviewProps = {
-  userName: 'Alex',
-  topics: [
-    {
-      name: 'Credit Cards',
-      url: 'https://voucha.ai/topics/credit-cards',
-      reason: 'Your circle follows this topic often.',
-    },
-    {
-      name: 'Travel',
-      url: 'https://voucha.ai/topics/travel',
-    },
-  ],
-  settingsUrl: 'https://voucha.ai/my/topics/following',
-  unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
-  physicalAddress: '123 Placeholder St, Suite 100, San Francisco, CA 94105',
-}
 
 export default FollowTopicsEmail

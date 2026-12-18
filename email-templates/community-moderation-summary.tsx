@@ -1,3 +1,4 @@
+import { defineEmail } from './define-email.tsx'
 import {
   emailOptional,
   type EmailRenderResultPromise,
@@ -107,60 +108,6 @@ const CommunityModerationSummaryEmail: PreviewableEmailComponent<
     )
   })()
 
-CommunityModerationSummaryEmail.PreviewProps = {
-  userName: 'Alex',
-  generatedForDate: 'July 9, 2026',
-  settingsUrl: 'https://voucha.ai/my/notification-settings',
-  unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
-  physicalAddress: '123 Placeholder St, Suite 100, San Francisco, CA 94105',
-  communities: [
-    {
-      communityId: 'travel-hackers',
-      name: 'Travel Hackers',
-      url: 'https://voucha.ai/communities/travel-hackers/settings/moderation',
-      pendingPostReviews: 2,
-      pendingApplications: 1,
-      pendingReports: 3,
-      escalatedItems: 1,
-      suspectedBanEvaders: 0,
-      newMembers: 7,
-      departedMembers: 2,
-      netMemberChange: 5,
-      totalActiveMembers: 128,
-      newDiscussionPosts: 4,
-      newReviewPosts: 2,
-      newExperiencePosts: 1,
-      topDiscussionTitle: 'Best credit card for a Japan trip?',
-      topDiscussionReplyCount: 12,
-      activeMemberCount: 41,
-      activeMemberRate: 0.32,
-    },
-    {
-      communityId: 'card-pros',
-      name: 'Card Pros',
-      url: 'https://voucha.ai/communities/card-pros/settings/moderation',
-      pendingPostReviews: 0,
-      pendingApplications: 4,
-      pendingReports: 1,
-      escalatedItems: 0,
-      suspectedBanEvaders: 2,
-      newMembers: 1,
-      departedMembers: 2,
-      netMemberChange: -1,
-      totalActiveMembers: 64,
-      newDiscussionPosts: 0,
-      newReviewPosts: 0,
-      newExperiencePosts: 0,
-      topDiscussionTitle: null,
-      topDiscussionReplyCount: 0,
-      activeMemberCount: 6,
-      activeMemberRate: 0.09,
-    },
-  ],
-  remainingCommunityCount: 0,
-  countCap: 100,
-}
-
 async function renderCommunityModerationSummaryEmail(
   props: CommunityModerationSummaryEmailProps,
 ): EmailRenderResultPromise {
@@ -174,7 +121,61 @@ async function renderCommunityModerationSummaryEmail(
   })
 }
 
-const RenderableCommunityModerationSummaryEmail = Object.assign(CommunityModerationSummaryEmail, {
-  render: renderCommunityModerationSummaryEmail,
-})
+const RenderableCommunityModerationSummaryEmail = defineEmail(
+  CommunityModerationSummaryEmail,
+  renderCommunityModerationSummaryEmail,
+  {
+    userName: 'Alex',
+    generatedForDate: 'July 9, 2026',
+    settingsUrl: 'https://voucha.ai/my/notification-settings',
+    unsubscribeUrl: 'https://voucha.ai/my/notification-settings',
+    physicalAddress: '123 Placeholder St, Suite 100, San Francisco, CA 94105',
+    communities: [
+      {
+        communityId: 'travel-hackers',
+        name: 'Travel Hackers',
+        url: 'https://voucha.ai/communities/travel-hackers/settings/moderation',
+        pendingPostReviews: 2,
+        pendingApplications: 1,
+        pendingReports: 3,
+        escalatedItems: 1,
+        suspectedBanEvaders: 0,
+        newMembers: 7,
+        departedMembers: 2,
+        netMemberChange: 5,
+        totalActiveMembers: 128,
+        newDiscussionPosts: 4,
+        newReviewPosts: 2,
+        newExperiencePosts: 1,
+        topDiscussionTitle: 'Best credit card for a Japan trip?',
+        topDiscussionReplyCount: 12,
+        activeMemberCount: 41,
+        activeMemberRate: 0.32,
+      },
+      {
+        communityId: 'card-pros',
+        name: 'Card Pros',
+        url: 'https://voucha.ai/communities/card-pros/settings/moderation',
+        pendingPostReviews: 0,
+        pendingApplications: 4,
+        pendingReports: 1,
+        escalatedItems: 0,
+        suspectedBanEvaders: 2,
+        newMembers: 1,
+        departedMembers: 2,
+        netMemberChange: -1,
+        totalActiveMembers: 64,
+        newDiscussionPosts: 0,
+        newReviewPosts: 0,
+        newExperiencePosts: 0,
+        topDiscussionTitle: null,
+        topDiscussionReplyCount: 0,
+        activeMemberCount: 6,
+        activeMemberRate: 0.09,
+      },
+    ],
+    remainingCommunityCount: 0,
+    countCap: 100,
+  },
+)
 export default RenderableCommunityModerationSummaryEmail

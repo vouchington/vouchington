@@ -1,3 +1,4 @@
+import { defineEmail } from './define-email.tsx'
 import {
   type EmailRenderResultPromise,
   resolveEmailLocale,
@@ -69,7 +70,5 @@ async function renderApiKeyExpiryEmail(props: ApiKeyExpiryEmailProps): EmailRend
   })
 }
 
-const RenderableApiKeyExpiryEmail = Object.assign(ApiKeyExpiryEmail, {
-  render: renderApiKeyExpiryEmail,
-})
+const RenderableApiKeyExpiryEmail = defineEmail(ApiKeyExpiryEmail, renderApiKeyExpiryEmail)
 export default RenderableApiKeyExpiryEmail

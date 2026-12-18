@@ -1,3 +1,4 @@
+import { defineEmail } from './define-email.tsx'
 import {
   type EmailRenderResultPromise,
   type PreviewableEmailComponent,
@@ -65,12 +66,6 @@ const CommunityApplicationDecisionEmail: PreviewableEmailComponent<
   )
 }
 
-CommunityApplicationDecisionEmail.PreviewProps = {
-  communityName: 'Travel Hackers',
-  communityUrl: 'https://voucha.ai/communities/travel-hackers',
-  status: 'approved',
-}
-
 async function renderCommunityApplicationDecisionEmail(
   props: CommunityApplicationDecisionEmailProps,
 ): EmailRenderResultPromise {
@@ -90,8 +85,13 @@ async function renderCommunityApplicationDecisionEmail(
   })
 }
 
-const RenderableCommunityApplicationDecisionEmail = Object.assign(
+const RenderableCommunityApplicationDecisionEmail = defineEmail(
   CommunityApplicationDecisionEmail,
-  { render: renderCommunityApplicationDecisionEmail },
+  renderCommunityApplicationDecisionEmail,
+  {
+    communityName: 'Travel Hackers',
+    communityUrl: 'https://voucha.ai/communities/travel-hackers',
+    status: 'approved',
+  },
 )
 export default RenderableCommunityApplicationDecisionEmail

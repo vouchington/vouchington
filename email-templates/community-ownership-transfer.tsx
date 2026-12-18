@@ -1,3 +1,4 @@
+import { defineEmail } from './define-email.tsx'
 import {
   type EmailRenderResultPromise,
   type PreviewableEmailComponent,
@@ -60,12 +61,6 @@ const CommunityOwnershipTransferEmail: PreviewableEmailComponent<
     )
   })()
 
-CommunityOwnershipTransferEmail.PreviewProps = {
-  communityName: 'Travel Hackers',
-  communityUrl: 'https://voucha.ai/communities/travel-hackers',
-  recipientRole: 'new_owner',
-}
-
 async function renderCommunityOwnershipTransferEmail(
   props: CommunityOwnershipTransferEmailProps,
 ): EmailRenderResultPromise {
@@ -81,7 +76,13 @@ async function renderCommunityOwnershipTransferEmail(
   })
 }
 
-const RenderableCommunityOwnershipTransferEmail = Object.assign(CommunityOwnershipTransferEmail, {
-  render: renderCommunityOwnershipTransferEmail,
-})
+const RenderableCommunityOwnershipTransferEmail = defineEmail(
+  CommunityOwnershipTransferEmail,
+  renderCommunityOwnershipTransferEmail,
+  {
+    communityName: 'Travel Hackers',
+    communityUrl: 'https://voucha.ai/communities/travel-hackers',
+    recipientRole: 'new_owner',
+  },
+)
 export default RenderableCommunityOwnershipTransferEmail

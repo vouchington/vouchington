@@ -1,3 +1,4 @@
+import { defineEmail } from './define-email.tsx'
 import {
   type EmailRenderResultPromise,
   type PreviewableEmailComponent,
@@ -54,15 +55,6 @@ const RenewalPriceIncreaseEmail: PreviewableEmailComponent<
     )
   })()
 
-RenewalPriceIncreaseEmail.PreviewProps = {
-  plan: 'plus',
-  interval: 'month',
-  currentPrice: { amount: 900, currency: 'usd' },
-  newPrice: { amount: 1200, currency: 'usd' },
-  renewsAt: '2026-08-01T00:00:00.000Z',
-  membershipUrl: 'https://voucha.ai/my/membership',
-}
-
 async function renderRenewalPriceIncreaseEmail(
   props: RenewalPriceIncreaseEmailProps,
 ): EmailRenderResultPromise {
@@ -85,7 +77,16 @@ async function renderRenewalPriceIncreaseEmail(
   })
 }
 
-const RenderableRenewalPriceIncreaseEmail = Object.assign(RenewalPriceIncreaseEmail, {
-  render: renderRenewalPriceIncreaseEmail,
-})
+const RenderableRenewalPriceIncreaseEmail = defineEmail(
+  RenewalPriceIncreaseEmail,
+  renderRenewalPriceIncreaseEmail,
+  {
+    plan: 'plus',
+    interval: 'month',
+    currentPrice: { amount: 900, currency: 'usd' },
+    newPrice: { amount: 1200, currency: 'usd' },
+    renewsAt: '2026-08-01T00:00:00.000Z',
+    membershipUrl: 'https://voucha.ai/my/membership',
+  },
+)
 export default RenderableRenewalPriceIncreaseEmail

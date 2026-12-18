@@ -1,3 +1,4 @@
+import { defineEmail } from './define-email.tsx'
 import {
   type EmailRenderResultPromise,
   type PreviewableEmailComponent,
@@ -90,12 +91,6 @@ const CommunityInviteEmail: PreviewableEmailComponent<CommunityInviteEmailProps>
     )
   })()
 
-CommunityInviteEmail.PreviewProps = {
-  communityName: 'Travel Hackers',
-  inviterName: 'John',
-  code: 'abc12345',
-}
-
 async function renderCommunityInviteEmail(
   props: CommunityInviteEmailProps,
 ): EmailRenderResultPromise {
@@ -112,7 +107,13 @@ async function renderCommunityInviteEmail(
   })
 }
 
-const RenderableCommunityInviteEmail = Object.assign(CommunityInviteEmail, {
-  render: renderCommunityInviteEmail,
-})
+const RenderableCommunityInviteEmail = defineEmail(
+  CommunityInviteEmail,
+  renderCommunityInviteEmail,
+  {
+    communityName: 'Travel Hackers',
+    inviterName: 'John',
+    code: 'abc12345',
+  },
+)
 export default RenderableCommunityInviteEmail

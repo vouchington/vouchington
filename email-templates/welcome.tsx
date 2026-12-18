@@ -1,3 +1,4 @@
+import { defineEmail } from './define-email.tsx'
 import {
   emailOptional,
   type EmailRenderResultPromise,
@@ -71,10 +72,6 @@ const WelcomeEmail: PreviewableEmailComponent<WelcomeEmailProps> = ({ userName, 
   )
 }
 
-WelcomeEmail.PreviewProps = {
-  userName: 'Alex',
-}
-
 async function renderWelcomeEmail(props: WelcomeEmailProps): EmailRenderResultPromise {
   const locale = resolveEmailLocale(props.uiLocale, SUPPORTED_UI_LOCALES, DEFAULT_UI_LOCALE)
   const t = emailCopy(locale, 'welcome')
@@ -86,5 +83,7 @@ async function renderWelcomeEmail(props: WelcomeEmailProps): EmailRenderResultPr
   })
 }
 
-const RenderableWelcomeEmail = Object.assign(WelcomeEmail, { render: renderWelcomeEmail })
+const RenderableWelcomeEmail = defineEmail(WelcomeEmail, renderWelcomeEmail, {
+  userName: 'Alex',
+})
 export default RenderableWelcomeEmail
