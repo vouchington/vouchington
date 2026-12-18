@@ -30,6 +30,7 @@ type OAuthBrokerCompletionMessage =
     }
 
 function scheduleOAuthCompletion(callback: () => void): () => void {
+  // timer-allow: Finish the pending OAuth exchange after the broker delay.
   const timeout = window.setTimeout(callback, POLL_INTERVAL_MS)
   return () => window.clearTimeout(timeout)
 }

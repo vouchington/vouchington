@@ -34,7 +34,7 @@ export const DYNAMIC_CONFIG_DECLARATIONS = [
   defineWebApiFixture<HackerNewsConfig>()(
     'native.hacker-news-config.default',
     nativeHackerNewsConfigDefault,
-    context => context.client.hackerNewsConfig.getHackerNewsConfigClient(),
+    context => context.server.hackerNewsConfig.getHackerNewsConfig(),
   ),
   defineWebApiFixture<{ history: DynamicConfigHistoryEntry[] }>()(
     'native.dynamic-config.history.default',

@@ -16,6 +16,7 @@ const ACTIVATION_POLL_INTERVAL_MS = 2_000
 const MAX_ACTIVATION_ATTEMPTS = 10
 
 function scheduleNextActivationPoll(callback: () => void): ReturnType<typeof setTimeout> {
+  // timer-allow: Track pending membership activation after checkout.
   return setTimeout(callback, ACTIVATION_POLL_INTERVAL_MS)
 }
 

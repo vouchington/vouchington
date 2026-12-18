@@ -55,5 +55,6 @@ function preserveCurrentScrollPosition() {
   const restore = () => window.scrollTo({ top: scrollY, left: 0, behavior: 'instant' })
   queueMicrotask(restore)
   requestAnimationFrame(restore)
+  // timer-allow: Restore local UI state after the current event.
   window.setTimeout(restore, 0)
 }

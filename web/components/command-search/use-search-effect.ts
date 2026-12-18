@@ -38,6 +38,7 @@ export function useSearchEffect(
     const abortController = new AbortController()
     const signal = abortController.signal
 
+    // timer-allow: Debounce command searches while typing.
     const timer = setTimeout(async () => {
       if (activeTab === 'all') {
         try {

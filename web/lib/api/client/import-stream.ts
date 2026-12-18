@@ -85,6 +85,7 @@ export async function streamImportProgress(
       clearInterval(interval)
       reject(new DOMException('Aborted', 'AbortError'))
     }
+    // timer-allow: Track an active import until completion or cancellation.
     interval = setInterval(() => {
       if (inFlight) return
       inFlight = true

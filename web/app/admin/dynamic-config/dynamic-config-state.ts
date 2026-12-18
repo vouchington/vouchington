@@ -68,6 +68,7 @@ export function useDynamicConfigState() {
 
   useEffect(() => {
     queueMicrotask(loadData)
+    // timer-allow: Keep the operator view current across concurrent config edits.
     const interval = setInterval(() => {
       void loadData()
     }, 10_000)

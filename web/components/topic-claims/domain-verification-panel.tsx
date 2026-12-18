@@ -147,6 +147,7 @@ export function DomainVerificationPanel({
   function handleCopy(text: string) {
     void navigator.clipboard.writeText(text).then(() => {
       dispatch({ type: 'set_copied', value: true })
+      // timer-allow: Clear local clipboard feedback.
       setTimeout(() => dispatch({ type: 'set_copied', value: false }), 2000)
     })
   }

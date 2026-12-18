@@ -4,7 +4,6 @@ import * as clientAdminOAuthClients from '../../../lib/api/client/admin-oauth-cl
 import * as clientApiKeys from '../../../lib/api/client/api-keys'
 import * as clientAuth from '../../../lib/api/client/auth'
 import * as clientCaptchaConfig from '../../../lib/api/client/captcha-config'
-import * as clientHackerNewsConfig from '../../../lib/api/client/hacker-news-config'
 import * as clientCommunities from '../../../lib/api/client/communities'
 import * as clientCommunityBans from '../../../lib/api/client/community-bans'
 import * as clientCommunityAgentPrompts from '../../../lib/api/client/community-agent-prompts'
@@ -56,6 +55,7 @@ import * as serverCommunityRestrictions from '../../../lib/api/server/community-
 import * as serverEntityRelations from '../../../lib/api/server/entity-relations'
 import * as serverFeatureFlags from '../../../lib/api/server/feature-flags'
 import * as serverFeeds from '../../../lib/api/server/feeds'
+import * as serverHackerNewsConfig from '../../../lib/api/server/hacker-news-config'
 import * as serverContentLimits from '../../../lib/api/server/content-limits'
 import * as serverGrowthMetrics from '../../../lib/api/server/growth-metrics'
 import * as serverHouseholds from '../../../lib/api/server/households'
@@ -84,7 +84,6 @@ export const WEB_FIXTURE_ENDPOINT_CONTEXT = {
     apiKeys: clientApiKeys,
     auth: clientAuth,
     captchaConfig: clientCaptchaConfig,
-    hackerNewsConfig: clientHackerNewsConfig,
     communities: clientCommunities,
     communityBans: clientCommunityBans,
     communityAgentPrompts: clientCommunityAgentPrompts,
@@ -135,6 +134,7 @@ export const WEB_FIXTURE_ENDPOINT_CONTEXT = {
     communityModeration: serverCommunityModeration,
     communityModeratorVacation: serverCommunityModeratorVacation,
     communityRestrictions: serverCommunityRestrictions,
+    hackerNewsConfig: serverHackerNewsConfig,
     contentLimits: serverContentLimits,
     entityRelations: serverEntityRelations,
     featureFlags: serverFeatureFlags,

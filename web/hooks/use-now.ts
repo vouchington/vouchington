@@ -32,6 +32,7 @@ function subscribe(notify: () => void): () => void {
   subscribers.add(notify)
   refreshNow()
   if (!timer) {
+    // timer-allow: Share a local clock across relative timestamps.
     timer = setInterval(tick, 30_000)
   }
   return () => {

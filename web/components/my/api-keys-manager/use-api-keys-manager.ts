@@ -144,6 +144,7 @@ export function useApiKeysManager(
       await navigator.clipboard.writeText(text)
       setCopied(true)
       if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current)
+      // timer-allow: Clear local clipboard feedback.
       copyTimeoutRef.current = setTimeout(() => setCopied(false), 2000)
     } catch {
       toast.error(t('extracted.my.apiKeysManager.failedToCopyToClipboard_978a1dc5'))

@@ -26,6 +26,7 @@ export function preloadDialogsWhenIdle(importDialogs: readonly DialogImport[]): 
       const handle = window.requestIdleCallback(run)
       cancelIdle = () => cancelIdleCallback(handle)
     } else {
+      // timer-allow: Defer dialog preload when idle callbacks are unavailable.
       const handle = window.setTimeout(run, 1)
       cancelIdle = () => window.clearTimeout(handle)
     }

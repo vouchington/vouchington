@@ -32,6 +32,7 @@ export function ShareLandingPageBanner({ username }: ShareLandingPageBannerProps
       await navigator.clipboard.writeText(appendUtm(fullUrl, SHARE_UTM))
       setCopied(true)
       if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current)
+      // timer-allow: Clear local clipboard feedback.
       copyTimeoutRef.current = setTimeout(() => setCopied(false), 2000)
     } catch {
       toast.error(t('extracted.users.shareLandingPageBanner.failedToCopyToClipboard_978a1dc5'))

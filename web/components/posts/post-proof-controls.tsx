@@ -27,7 +27,6 @@ const LOADING_STATUS: PostProofStatus = {
   proofVerified: false,
   legalHold: false,
 }
-
 export function PostProofControls({
   postId,
   isOwner,
@@ -107,6 +106,7 @@ export function PostProofControls({
       link.click()
       setDownloaded({ proofId, facts: renderedProofFacts })
       if (proofId !== status?.proofId) reloadProof()
+      // timer-allow: Release the temporary proof URL after download.
       setTimeout(() => URL.revokeObjectURL(url), 60_000)
     } catch (err) {
       onError(err, { fallback: t('shared.proof.loadFailed') })

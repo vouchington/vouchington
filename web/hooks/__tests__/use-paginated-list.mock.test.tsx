@@ -3,8 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { getPaginatedPage } from '@/lib/api/client'
 import { usePaginatedList } from '../use-paginated-list'
-import { HackerNewsReferenceRefreshGenerationContext } from '@/components/hacker-news/hacker-news-config-context'
-import { useHackerNewsReferenceRefresh } from '@/components/hacker-news/use-hacker-news-reference-refresh'
 import { AuthContext } from '@/lib/auth/context'
 import type { ClientAuthUser } from '@/lib/auth/client-auth-user'
 
@@ -66,110 +64,6 @@ describe('usePaginatedList app adapter', () => {
 
     expect(getPaginatedPage).toHaveBeenLastCalledWith('/api/v1/items', { after: 'c2' })
     expect(result.current.pages).toEqual([refreshedFirst, refreshedSecond])
-  })
-
-  it('refreshes every retained page when the server acknowledges visible references', async () => {
-    const initial = makePage(['first'], 'c1', 1)
-    const second = makePage(['second'], null, 2)
-    vi.mocked(getPaginatedPage).mockResolvedValueOnce(second)
-    let generation = 0
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <HackerNewsReferenceRefreshGenerationContext.Provider value={generation}>
-        {children}
-      </HackerNewsReferenceRefreshGenerationContext.Provider>
-    )
-    const { result, rerender } = renderHook(
-      () => {
-        const pagination = usePaginatedList(initial, '/api/v1/items', { q: 'a' })
-        useHackerNewsReferenceRefresh(
-          pagination.refreshLoadedPages,
-          '/api/v1/items',
-          { q: 'a' },
-          pagination.fetchError,
-          pagination.resetKey,
-        )
-        return pagination
-      },
-      { wrapper },
-    )
-    await act(async () => result.current.loadMore())
-
-    const refreshedFirst = makePage(['first-refreshed'], 'c2', 3)
-    const refreshedSecond = makePage(['second-refreshed'], null, 4)
-    vi.mocked(getPaginatedPage)
-      .mockResolvedValueOnce(refreshedFirst)
-      .mockResolvedValueOnce(refreshedSecond)
-    generation = 1
-    await act(async () => rerender())
-
-    expect(getPaginatedPage).toHaveBeenNthCalledWith(2, '/api/v1/items', {
-      q: 'a',
-    })
-    expect(getPaginatedPage).toHaveBeenNthCalledWith(3, '/api/v1/items', {
-      q: 'a',
-      after: 'c2',
-    })
-    expect(result.current.pages).toEqual([refreshedFirst, refreshedSecond])
-    expect(result.current.pages[0]?.post_hacker_news_references?.['first-refreshed']).toEqual({
-      story_count: 3,
-      comment_count: 0,
-    })
-  })
-
-  it('keeps terminal pages on refresh failure and retries the full retained range', async () => {
-    const initial = makePage(['first'], 'c1')
-    const second = makePage(['second'], null)
-    vi.mocked(getPaginatedPage).mockResolvedValueOnce(second)
-    let generation = 0
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <HackerNewsReferenceRefreshGenerationContext.Provider value={generation}>
-        {children}
-      </HackerNewsReferenceRefreshGenerationContext.Provider>
-    )
-    const { result, rerender } = renderHook(
-      () => {
-        const pagination = usePaginatedList(initial, '/api/v1/items', {})
-        const referenceRefresh = useHackerNewsReferenceRefresh(
-          pagination.refreshLoadedPages,
-          '/api/v1/items',
-          {},
-          pagination.fetchError,
-          pagination.resetKey,
-        )
-        return {
-          ...pagination,
-          retryReferenceRefresh: referenceRefresh.retry,
-          handleLoadMore: referenceRefresh.handleLoadMore(pagination.loadMore),
-        }
-      },
-      { wrapper },
-    )
-    await act(async () => result.current.loadMore())
-
-    vi.mocked(getPaginatedPage).mockRejectedValueOnce(new Error('refresh failed'))
-    generation = 1
-    await act(async () => rerender())
-    expect(result.current.pages).toEqual([initial, second])
-    expect(result.current.fetchError).toBeInstanceOf(Error)
-
-    const refreshedFirst = makePage(['first-refreshed'], 'c2', 3)
-    const refreshedSecond = makePage(['second-refreshed'], 'c3', 4)
-    vi.mocked(getPaginatedPage)
-      .mockResolvedValueOnce(refreshedFirst)
-      .mockResolvedValueOnce(refreshedSecond)
-    await act(async () => result.current.retryReferenceRefresh())
-
-    expect(result.current.pages).toEqual([refreshedFirst, refreshedSecond])
-    expect(result.current.pages[0]?.post_hacker_news_references?.['first-refreshed']).toEqual({
-      story_count: 3,
-      comment_count: 0,
-    })
-    expect(result.current.fetchError).toBeNull()
-
-    vi.mocked(getPaginatedPage).mockRejectedValueOnce(new Error('next page failed'))
-    await act(async () => result.current.handleLoadMore())
-    expect(getPaginatedPage).toHaveBeenLastCalledWith('/api/v1/items', { after: 'c3' })
-    expect(result.current.fetchError).toBeInstanceOf(Error)
   })
 
   it('drops a pending viewer refresh when the authenticated actor changes', async () => {

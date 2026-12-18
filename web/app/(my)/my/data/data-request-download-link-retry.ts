@@ -36,6 +36,7 @@ export function createDownloadLinkRetry({
       return
     }
     count += 1
+    // timer-allow: Retry unavailable export download links.
     timer = setTimeout(() => {
       timer = null
       if (!isCurrent()) return

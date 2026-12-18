@@ -40,6 +40,7 @@ export function useSnapshotStream(options: SnapshotStreamOptions): void {
     function startRestFallback() {
       if (fallback.interval !== null) return
       runRestFallback()
+      // timer-allow: Keep admin snapshots current during stream outages.
       fallback.interval = setInterval(runRestFallback, fallbackIntervalMs)
     }
 
@@ -58,6 +59,7 @@ export function useSnapshotStream(options: SnapshotStreamOptions): void {
         SNAPSHOT_STREAM_REATTACH_MAX_MS,
       )
       reattachFailures += 1
+      // timer-allow: Back off before reconnecting a closed admin stream.
       reattachTimer = setTimeout(() => {
         reattachTimer = undefined
         closed.close()

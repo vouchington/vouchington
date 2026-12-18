@@ -109,9 +109,9 @@ export function useExposureCooldown(): UseExposureCooldownReturn {
           confirmation.lastSettledAtMs = Date.now()
         })
     }
-
     // eslint-disable-next-line react-you-might-not-need-an-effect/no-external-store-subscription -- polls the server for cooldown expiry on a timer; this is not a subscribable external store
     confirmExpiredCooldown()
+    // timer-allow: Confirm expiry with the server before lifting the moderation cooldown.
     const intervalId = setInterval(confirmExpiredCooldown, COOLDOWN_CONFIRMATION_INTERVAL_MS)
 
     return () => {
