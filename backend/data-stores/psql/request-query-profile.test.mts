@@ -1,3 +1,4 @@
+import { retrySerializableTransaction } from '@modules/utils/serialization-conflict'
 import { EventEmitter } from 'node:events'
 import { readFileSync } from 'node:fs'
 import type http from 'node:http'
@@ -16,6 +17,69 @@ const BASELINE_URL = new URL(
 )
 
 describe('request query profile baseline', () => {
+  it('counts only the committed attempt and rejects repeats within it', async () => {
+    const { profileRequestQueries } =
+      await import('../../test-helpers/api/request-query-profile.mts')
+    const { withRequestQueryProfileGuard } =
+      await import('../../test-helpers/api/request-query-profile-violations.mts')
+    const query = () =>
+      recordQueryTiming({
+        pool: 'read',
+        durationMs: 0,
+        rowCount: 0,
+        error: false,
+        annotation: 'retryProbe',
+      })
+    const serve = (repeat: boolean) =>
+      withRequestQueryProfileGuard(async () => {
+        const res = new EventEmitter() as unknown as http.ServerResponse
+        const req = {
+          method: 'GET',
+          url: '/api/v1/rss-feeds/recommended',
+          headers: {},
+        } as http.IncomingMessage
+        let calls = 0
+        await profileRequestQueries(
+          req,
+          res,
+          () =>
+            retrySerializableTransaction(async () => {
+              query()
+              if (++calls === 1) throw Object.assign(new Error('retry'), { code: '40001' })
+              if (repeat) query()
+            }),
+          matcher,
+        )
+        res.emit('finish')
+        expect(calls).toBe(2)
+      })
+    await serve(false)
+    await expect(serve(true)).rejects.toThrow('retryProbe (x2)')
+  })
+
+  it('retains the final failed attempt when retries are exhausted', async () => {
+    const profile = createRequestQueryProfile()
+    const conflict = Object.assign(new Error('retry'), { code: '40001' })
+    let calls = 0
+    await expect(
+      profile.run(() =>
+        retrySerializableTransaction(async () => {
+          calls += 1
+          recordQueryTiming({
+            pool: 'read',
+            durationMs: 0,
+            rowCount: 0,
+            error: false,
+            annotation: 'retryProbe',
+          })
+          throw conflict
+        }),
+      ),
+    ).rejects.toBe(conflict)
+    expect(calls).toBe(3)
+    expect(profile.summarize().totalQueries).toBe(1)
+  })
+
   it('attributes queries recorded by a module instance loaded after vi.resetModules()', async () => {
     const profile = createRequestQueryProfile()
     vi.resetModules()
