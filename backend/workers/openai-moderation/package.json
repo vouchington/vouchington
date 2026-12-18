@@ -28,6 +28,6 @@
   },
   "devDependencies": {
     "@voucha/test-helpers": "workspace:^",
-    "openai": "^7.72.0"
+    "openai": "^7.73.0"
   }
 }
