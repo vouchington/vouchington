@@ -12,6 +12,11 @@ const { panelMock, rangeFilterMock, getModerationTransparencyOrNullMock, getTran
     getTranslationsMock: vi.fn<VitestLooseMock>(),
   }))
 
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  usePathname: () => '/moderation-transparency',
+}))
+
 vi.mock(import('@/components/moderation/moderation-transparency-panel'), () => ({
   ModerationTransparencyPanel: panelMock,
 }))

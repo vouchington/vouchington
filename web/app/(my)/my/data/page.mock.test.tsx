@@ -17,6 +17,11 @@ vi.mock(import('@/lib/api/server/users'), () => ({
   getUserDataRequestServer: mockGetUserDataRequest,
 }))
 
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  usePathname: () => '/my/data',
+}))
+
 vi.mock(import('./data-request-section'), () => ({
   DataRequestSection: ({
     userId,

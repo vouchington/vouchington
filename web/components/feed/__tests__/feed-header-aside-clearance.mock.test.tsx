@@ -48,8 +48,8 @@ function EmptyAside() {
   return <div />
 }
 
-describe('Feed and listing header clearance for AsideDrawer toggle', () => {
-  it('reserves right clearance on tablet and aligns cleanly on desktop in FeedTopSection', () => {
+describe('Feed and listing header clearance for the floating AsideDrawer toggle', () => {
+  it('reserves right clearance for the floating AsideDrawer toggle in FeedTopSection', () => {
     render(
       <FeedTopSection
         category='news'
@@ -61,10 +61,10 @@ describe('Feed and listing header clearance for AsideDrawer toggle', () => {
     )
 
     const actionRow = screen.getByRole('button', { name: 'Add News Source' }).parentElement
-    expect(actionRow).toHaveClass('gap-3', 'sm:pr-12', 'lg:pr-0')
+    expect(actionRow).toHaveClass('gap-3', 'pr-12')
   })
 
-  it('reserves right clearance on tablet and aligns cleanly on desktop in MediaItemListingView', () => {
+  it('reserves right clearance for the floating AsideDrawer toggle in MediaItemListingView', () => {
     render(
       <MediaItemListingView
         collectionSchema={{ '@context': 'https://schema.org', '@type': 'CollectionPage' }}
@@ -79,6 +79,6 @@ describe('Feed and listing header clearance for AsideDrawer toggle', () => {
     )
 
     const headerRow = screen.getByRole('button', { name: 'Add News Source' }).parentElement
-    expect(headerRow).toHaveClass('sm:pr-12', 'lg:pr-0')
+    expect(headerRow).toHaveClass('pr-12')
   })
 })

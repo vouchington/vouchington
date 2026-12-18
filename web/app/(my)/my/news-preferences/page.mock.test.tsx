@@ -9,6 +9,11 @@ const { mockGetTopics, mockGetEntityBookmarks } = vi.hoisted(() => ({
   mockGetEntityBookmarks: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  usePathname: () => '/my/news-preferences',
+}))
+
 vi.mock(import('@/lib/api/server/topics'), () => ({
   getTopics: mockGetTopics,
 }))

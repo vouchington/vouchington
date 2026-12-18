@@ -11,6 +11,11 @@ const { mockGetCurrentUser, mockHeaders } = vi.hoisted(() => ({
   mockHeaders: vi.fn<() => Promise<HeaderBag>>(),
 }))
 
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  usePathname: () => '/my/sources/import-export',
+}))
+
 vi.mock(
   import('next/headers'),
   () =>

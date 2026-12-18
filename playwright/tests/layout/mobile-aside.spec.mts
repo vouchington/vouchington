@@ -84,10 +84,7 @@ test.describe('Mobile aside behavior', () => {
       const toggleBox = await toggleBtn.boundingBox()
       const toggleLayout = requireTestValue(toggleBox, 'Expected aside toggle layout box')
 
-      // Navbar is 48px (h-12). The toggle button should overlap with the top of the main
-      // content area (not create a separate row below it).
-      // The button starts at sticky top-12 (48px) + 4px py-1 = ~52px from top.
-      // Main content starts at top of page minus navbar padding.
+      // The toggle floats at the top-right of the content column and takes no layout space.
       // Verify: the button's bottom edge (toggleBox.y + height) is less than 120px from top
       // — if it pushed content, the gap would be much larger.
       expect(toggleLayout.y + toggleLayout.height).toBeLessThan(120)

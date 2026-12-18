@@ -52,13 +52,15 @@ test.describe('Aside toggle button positioning', () => {
     const aside = page.locator('main aside')
     await expect(aside).toBeVisible()
 
-    // The toggle button wrapper should be sticky at top-14 (56px) matching aside column offset.
-    // DOM: button → div.flex.justify-end → div.mx-auto.max-w-[1200px] → div.sticky.top-14
+    // The toggle floats in a zero-height wrapper that is sticky at top-14 (56px), matching the
+    // aside column offset, so it takes no layout space.
+    // DOM: button → div.absolute → div.mx-auto.max-w-[1200px] → div.sticky.top-14.h-0
     const toggleWrapper = page.getByLabel('Toggle page sidebar', { exact: true }).locator('..')
     const wrapperClass = await toggleWrapper.evaluate(
       el => el.parentElement?.parentElement?.className ?? '',
     )
     expect(wrapperClass).toContain('top-14')
+    expect(wrapperClass).toContain('h-0')
     expect(wrapperClass).not.toContain('top-12')
   })
 })
