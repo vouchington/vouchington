@@ -35,6 +35,7 @@ jobs:
     with:
       web_runtime_only: true
     permissions:
+      actions: read
       contents: read
 
   prep:
