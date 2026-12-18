@@ -123,6 +123,8 @@ function setInboxSnapshot(next: Partial<InboxSnapshot>) {
 
 function invalidateInflightRequests() {
   requestId += 1
+  // The invalidated request skips its own cleanup, so clear its loading state here.
+  if (snapshot.loading) setInboxSnapshot({ loading: false })
 }
 
 function removeFromInbox(notificationId: string, { refetchCapped = false } = {}) {
@@ -156,13 +158,28 @@ function removeNotification(
   summary: NotificationsUnreadSummaryResponseBody,
   notificationId: string,
 ): NotificationsUnreadSummaryResponseBody {
+  const results = summary.results.filter(result => result.id !== notificationId)
   return {
     ...summary,
-    // A capped count stays a lower bound after one removal, so it decrements and keeps the flag.
-    unread_count: Math.max(summary.unread_count - 1, 0),
-    results: summary.results.filter(result => result.id !== notificationId),
+    ...countAfterRemoval(summary, results.length),
+    results,
     notifications: Object.fromEntries(
       Object.entries(summary.notifications).filter(([id]) => id !== notificationId),
     ),
   }
+}
+
+/**
+ * A capped count of N means more than N unread, so after one removal more than N - 1 remain. That
+ * stays a capped count while it covers the listed rows and is above zero; otherwise the listed rows
+ * (or the one row known to remain) become an uncapped count, so a capped inbox never shows as empty.
+ */
+function countAfterRemoval(
+  { unread_count: count, unread_count_capped: capped }: NotificationsUnreadSummaryResponseBody,
+  listed: number,
+): Pick<NotificationsUnreadSummaryResponseBody, 'unread_count' | 'unread_count_capped'> {
+  if (!capped) return { unread_count: Math.max(count - 1, 0), unread_count_capped: false }
+  const bound = count - 1
+  if (bound >= Math.max(listed, 1)) return { unread_count: bound, unread_count_capped: true }
+  return { unread_count: Math.max(listed, 1), unread_count_capped: false }
 }

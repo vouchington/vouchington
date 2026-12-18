@@ -41,6 +41,15 @@ describe('InboxButton with a capped unread count', () => {
     expect(api.getMyUnreadNotificationsSummaryClient).toHaveBeenCalledTimes(1)
   })
 
+  it('never lets a capped count fall to an empty inbox', async () => {
+    api.getMyUnreadNotificationsSummaryClient.mockResolvedValue(
+      referralClickInboxSummary(notificationId, { unread_count: 1, unread_count_capped: true }),
+    )
+    render(<InboxButton />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete notification' }))
+    expect(await screen.findByRole('button', { name: 'Open inbox, 1 unread' })).toBeInTheDocument()
+  })
+
   it('refetches the count after marking a notification read', async () => {
     render(<InboxButton />)
     fireEvent.click(await screen.findByText('Someone clicked your referral link'))
