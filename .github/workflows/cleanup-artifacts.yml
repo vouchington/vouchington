@@ -64,12 +64,14 @@ jobs:
 
           # Seed keys end in hash-date-hash. Keep platform, architecture and tool versions distinct.
           suffix = re.compile(r'(?:-(?:[0-9a-fA-F]{7,64}|\d{4}-\d{2}-\d{2}))+$')
+          # Existing web runtime keys append a run number and attempt after the commit.
+          web_run = re.compile(r'(?<=-web-build-targets-ci-production-worker-assets-v1)-[0-9a-f]{40}-\d+-\d+$')
           entries, _ = inventory('Before')
           seen = set()
           for cache in sorted(entries, key=lambda c: (c['created_at'], c['id']), reverse=True):
               if cache['ref'] != 'refs/heads/main':
                   continue
-              family = suffix.sub('', cache['key'])
+              family = suffix.sub('', web_run.sub('', cache['key']))
               if family in seen:
                   subprocess.run(['gh', 'api', '--method', 'DELETE', f"{endpoint}/{cache['id']}"], check=True)
                   print(f"Deleted {cache['id']} {cache['key']!r} ({cache['size_in_bytes']} bytes)")
