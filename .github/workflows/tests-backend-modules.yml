@@ -47,9 +47,10 @@ jobs:
         timeout-minutes: 2
         env:
           INSTALL_KILL_GRACE_MS: '1000'
+          INSTALL_RETRY_BACKOFF_MS: '1000'
         with:
           deadline-seconds: '60'
-          install-attempt-timeout-seconds: '19'
+          install-attempt-timeout-seconds: '23'
       - uses: ./.github/actions/cache-fake-gcs-server
         timeout-minutes: 4
       - name: Run backend module tests

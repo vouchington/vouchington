@@ -63,10 +63,11 @@ function fitsRetry(step: Step, deadline: number, defaults: Host['inputs']): bool
       80,
   )
   const graceMs = positiveInteger(step.env?.INSTALL_KILL_GRACE_MS ?? 10000)
-  // The 45s job needs fast downloads to fit two 15s installs.
-  const downloads = deadline === 45 ? 8 : 15
-  const backoff = 5
-  const remainingMs = (deadline - downloads - attempt - backoff) * 1000 - graceMs
+  const backoffMs = positiveInteger(step.env?.INSTALL_RETRY_BACKOFF_MS ?? 5000)
+  // Budget for binary downloads before install. v6 checks the actual remaining
+  // time again at runtime and skips a retry if downloads took too long.
+  const downloads = deadline === 45 ? 12 : deadline === 60 ? 11 : 15
+  const remainingMs = (deadline - downloads - attempt) * 1000 - backoffMs - graceMs
   // attemptLimitMs reserves another shutdown window before admitting the retry.
   return remainingMs - graceMs >= attempt * 1000
 }

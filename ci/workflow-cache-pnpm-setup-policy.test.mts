@@ -5,7 +5,7 @@ import { workflowCachePnpmViolations } from './workflow-cache-pnpm-policy.mts'
 describe('setup-backend deadlines', () => {
   it.each([
     [45, 15],
-    [60, 19],
+    [60, 23],
   ])('checks the default and forwarded retry budget for a %is deadline', (deadline, attempt) => {
     const sources = new Map(base)
     const backend = `${action}setup-backend/action.yml`
@@ -48,9 +48,17 @@ runs:
     )
     sources.set(
       caller,
-      `${sources.get(caller)}\n        env:\n          INSTALL_KILL_GRACE_MS: '1000'`,
+      `${sources.get(caller)}\n        env:\n          INSTALL_KILL_GRACE_MS: '1000'\n          INSTALL_RETRY_BACKOFF_MS: '1000'`,
     )
     expect(workflowCachePnpmViolations(sources)).toEqual([])
+    const valid = sources.get(caller)!
+    for (const backoff of ['1001', '0', '1e3', '1.5']) {
+      sources.set(caller, valid.replace("BACKOFF_MS: '1000'", `BACKOFF_MS: '${backoff}'`))
+      expect(workflowCachePnpmViolations(sources)).toContain(
+        `${caller}#test: setup deadline must fit two install attempts and backoff`,
+      )
+    }
+    sources.set(caller, valid)
     sources.set(backend, sources.get(backend)!.replace('${{ inputs.deadline-seconds }}', '150'))
     expect(workflowCachePnpmViolations(sources)).toContain(
       `${backend}: setup must forward deadline-seconds`,

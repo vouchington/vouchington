@@ -28,11 +28,14 @@ in each package.
 ### pnpm install retries
 
 The pinned `setup-node-pnpm` installer in vouchington-tooling reads `INSTALL_KILL_GRACE_MS`
-to set the delay between SIGTERM and SIGKILL. It also reserves that interval before starting
-a retry. The 45s and 60s setup steps use one second instead of the default ten so a stalled
-install leaves room for another attempt. Budget for downloads, two attempts, both shutdown
-intervals and the five-second backoff. The 45s job needs downloads to finish within eight
-seconds to fit two 15s attempts.
+for the interval between SIGTERM and SIGKILL and `INSTALL_RETRY_BACKOFF_MS` for the delay
+before retrying a timeout or network error. The 45s and 60s setup steps set both to 1000 ms.
+Shortening the default five-second backoff frees four seconds for downloads or installation.
+
+Reserve one shutdown interval per attempt. The 45s budget fits 12s of downloads, two 15s
+attempts, two 1s shutdown intervals and a 1s backoff. The 60s budget fits 11s of downloads
+and two 23s attempts with the same reserves. The installer checks the remaining time again
+after backoff. Slow downloads can leave too little time to admit a retry.
 
 ## Principles
 

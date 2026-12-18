@@ -135,9 +135,10 @@ jobs:
         timeout-minutes: 2
         env:
           INSTALL_KILL_GRACE_MS: '1000'
+          INSTALL_RETRY_BACKOFF_MS: '1000'
         with:
           deadline-seconds: '60'
-          install-attempt-timeout-seconds: '19'
+          install-attempt-timeout-seconds: '23'
       - name: Run Storybook snapshots
         shell: bash
         if: inputs.node_test_selection != '[]'
