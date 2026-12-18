@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { checkpointPaidAttempt } from './usage.mts'
 import { rejectQuery, rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
 import { claimEvalJob, listDueEvalJobs, checkpointEvalJob } from '@services/evals/job-store'
@@ -20,7 +21,7 @@ import type { Dependencies } from './dispatch.mts'
 describe('batch usage recovery', () => {
   async function pollAfterDeletion(recordUsage: typeof recordAiUsage) {
     const { admin, request } = await setupBatch()
-    const job = await requestEvalRun(admin.id, { ...request, attempts: 3 })
+    const job = await requestEvalRun(admin, { ...request, attempts: 3 })
     await processEvalJob(job, { submit: async () => 'paid', checkCap: async () => null })
     await makeEvalDue(job)
     await processEvalJob(job, {
@@ -58,7 +59,7 @@ describe('batch usage recovery', () => {
 
   it('posts both charges without polling a completed receipt again after a write failure', async () => {
     const { id, request, history } = await setupBatch()
-    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
     const submit = vi.fn<NonNullable<Dependencies['submit']>>(async () => 'batch-1')
     const paid = storyResponse()
     const poll = vi.fn<NonNullable<Dependencies['poll']>>(
@@ -86,7 +87,10 @@ describe('batch usage recovery', () => {
 describe('paid eval checkpoints', () => {
   it('posts a synchronous result even when its first checkpoint fails', async () => {
     const { id, request, caseId } = await setup(true, 'openai')
-    const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })
+    const job = await requestEvalRun(await loadEvalJobActor(id), {
+      ...request,
+      pilotCaseId: caseId,
+    })
     const agentSlug = `eval-test-${randomUUID()}`
     const decide = vi.fn<NonNullable<Dependencies['decide']>>(async () => ({
       result: response('openai'),
@@ -116,7 +120,7 @@ describe('paid eval checkpoints', () => {
 
   async function judgeAfterCleanup() {
     const { id, request } = await setupBatch()
-    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
     const expired = await ageEvalJob(job)
     const claim = (await claimEvalJob(expired))!
     await listDueEvalJobs(25)
@@ -170,7 +174,7 @@ describe('paid eval checkpoints', () => {
 
   it('keeps expired cancellation history publishable after the final receipt clears', async () => {
     const { id, request, history } = await setupBatch()
-    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
     await processEvalJob(job, { submit: async () => 'paid', checkCap: async () => null })
     const expired = await ageEvalJob(job)
     const claim = (await claimEvalJob(expired))!

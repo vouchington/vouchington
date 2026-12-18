@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '../../services/evals/authorization.mts'
 import { randomUUID } from 'node:crypto'
 import { evalConfig } from '../../services/evals/config.mts'
 import { addEvalCase, listEvalRuns, listEvalAttempts } from '../../services/evals/index.mts'
@@ -20,7 +21,7 @@ export async function setup(
   const { id } = admin
   const { classifierId, postId } = await createClassifierFixture()
   const promptVersionId = await createEvalPrompt(classifierId, provider)
-  const evalSetId = await createEvalSet(id, {
+  const evalSetId = await createEvalSet(await loadEvalJobActor(id), {
     classifierId,
     communityId: null,
     graderKind,
@@ -28,7 +29,7 @@ export async function setup(
   onTestFinished(async () => {
     await removeEvalSet(evalSetId)
   })
-  const caseId = await addEvalCase(id, {
+  const caseId = await addEvalCase(await loadEvalJobActor(id), {
     evalSetId,
     source:
       custom || graderKind === 'story_choice'
@@ -41,10 +42,10 @@ export async function setup(
   })
   const request = { evalSetId, promptVersionIds: [promptVersionId] }
   async function history() {
-    const { results } = await listEvalRuns(id, evalSetId)
+    const { results } = await listEvalRuns(await loadEvalJobActor(id), evalSetId)
     expect(results).toHaveLength(1)
     const run = results[0]!
-    const attempts = await listEvalAttempts(id, {
+    const attempts = await listEvalAttempts(await loadEvalJobActor(id), {
       evalSetId,
       runId: run.id,
       promptVersionId,

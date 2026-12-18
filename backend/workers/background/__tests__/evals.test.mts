@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import * as deletion from '@services/evals/deletion'
 import { randomUUID } from 'node:crypto'
 import {
@@ -32,7 +33,7 @@ async function pendingPilot(enqueue: (id: string) => Promise<void> = async () =>
   const admin = await createTestUser({ administrator: true })
   const { classifierId } = await createClassifierFixtureData()
   const promptVersionId = await createEvalPrompt(classifierId, 'openai')
-  const evalSetId = await createEvalSet(admin.id, {
+  const evalSetId = await createEvalSet(admin, {
     classifierId,
     communityId: null,
     graderKind: 'classifier',
@@ -40,7 +41,7 @@ async function pendingPilot(enqueue: (id: string) => Promise<void> = async () =>
   onTestFinished(async () => {
     await removeEvalSet(evalSetId)
   })
-  const caseId = await addEvalCase(admin.id, {
+  const caseId = await addEvalCase(admin, {
     evalSetId,
     source: { kind: 'custom', title: 'Test', body: 'Frozen text' },
     expectedLabels: ['yes'],
@@ -49,7 +50,7 @@ async function pendingPilot(enqueue: (id: string) => Promise<void> = async () =>
     required: true,
   })
   const evalJobId = await requestEvalRun(
-    admin.id,
+    admin,
     {
       evalSetId,
       promptVersionIds: [promptVersionId],
@@ -174,9 +175,9 @@ describe('eval background work', () => {
       .mockRejectedValue(new Error('unexpected second charge'))
     await processEvalJob(evalJobId, { pilot, checkCap: async () => null })
     expect(pilot).not.toHaveBeenCalled()
-    const { results } = await listEvalRuns(actor, evalSetId)
+    const { results } = await listEvalRuns(await loadEvalJobActor(actor), evalSetId)
     expect(results).toMatchObject([{ status: 'failed' }])
-    const attempts = await listEvalAttempts(actor, {
+    const attempts = await listEvalAttempts(await loadEvalJobActor(actor), {
       evalSetId,
       caseId,
       promptVersionId,

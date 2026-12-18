@@ -66,7 +66,7 @@ describe('shared global and per-community classifier evals', () => {
       markdown: 'Private body',
     })
 
-    const globalSetId = await createEvalSet(admin.id, {
+    const globalSetId = await createEvalSet(admin, {
       classifierId: fixture.classifierId,
       communityId: null,
       graderKind: 'classifier',
@@ -76,11 +76,11 @@ describe('shared global and per-community classifier evals', () => {
       communityId: fixture.communityId,
       graderKind: 'classifier' as const,
     }
-    await expect(createEvalSet(admin.id, scope)).rejects.toMatchObject({ status: 403 })
+    await expect(createEvalSet(admin, scope)).rejects.toMatchObject({ status: 403 })
     await expect(
-      createEvalSet(moderator.id, { ...scope, classifierId: fixture.classifierId }),
+      createEvalSet(moderator, { ...scope, classifierId: fixture.classifierId }),
     ).rejects.toMatchObject({ status: 404 })
-    const communitySetId = await createEvalSet(moderator.id, scope)
+    const communitySetId = await createEvalSet(moderator, scope)
     onTestFinished(async () => {
       await removeEvalSet(globalSetId)
       await removeEvalSet(communitySetId)
@@ -92,10 +92,10 @@ describe('shared global and per-community classifier evals', () => {
       expectedLabels: [],
     }
     await expect(
-      addEvalCase(moderator.id, { ...grading, source: { kind: 'rss', id: fixture.rssFeedItemId } }),
+      addEvalCase(moderator, { ...grading, source: { kind: 'rss', id: fixture.rssFeedItemId } }),
     ).rejects.toMatchObject({ status: 400 })
     await expect(
-      addEvalCase(moderator.id, { ...grading, source: { kind: 'post', id: foreignPostId } }),
+      addEvalCase(moderator, { ...grading, source: { kind: 'post', id: foreignPostId } }),
     ).rejects.toMatchObject({ status: 409 })
     await recordCommunityAgentPromptChange(
       moderator.id,
@@ -142,7 +142,7 @@ describe('shared global and per-community classifier evals', () => {
       })
       await expect(
         addCommunityRevisionCase(
-          moderator.id,
+          moderator,
           fixture.communityId,
           scope.classifierId,
           {
@@ -157,7 +157,7 @@ describe('shared global and per-community classifier evals', () => {
     }
     expect(enqueue).not.toHaveBeenCalled()
     await addCommunityRevisionCase(
-      moderator.id,
+      moderator,
       fixture.communityId,
       scope.classifierId,
       {
@@ -168,7 +168,7 @@ describe('shared global and per-community classifier evals', () => {
       },
       enqueue,
     )
-    const cases = await listEvalCases(moderator.id, communitySetId)
+    const cases = await listEvalCases(moderator, communitySetId)
     expect(cases.results).toMatchObject([
       {
         candidate_snapshot: [
@@ -193,9 +193,9 @@ describe('shared global and per-community classifier evals', () => {
       checkCap: async () => null,
       decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
     })
-    const communityRun = (await listEvalRuns(moderator.id, communitySetId)).results[0]!
+    const communityRun = (await listEvalRuns(moderator, communitySetId)).results[0]!
 
-    const chart = await loadRunThresholdChart(moderator.id, {
+    const chart = await loadRunThresholdChart(moderator, {
       evalSetId: communitySetId,
       runId: communityRun.id,
       promptVersionId: fixture.communityPromptVersionId,
@@ -203,7 +203,7 @@ describe('shared global and per-community classifier evals', () => {
     })
     expect(chart.effectiveBounds?.default).toEqual({ lower: 0.25, upper: 0.75 })
     expect(chart.upper).toMatchObject([{ threshold: 0.9099 }])
-    const otherChart = await loadRunThresholdChart(moderator.id, {
+    const otherChart = await loadRunThresholdChart(moderator, {
       evalSetId: communitySetId,
       runId: communityRun.id,
       promptVersionId: fixture.communityPromptVersionId,
@@ -211,7 +211,7 @@ describe('shared global and per-community classifier evals', () => {
     })
     expect(otherChart.upper).toMatchObject([{ threshold: 0.0999 }])
     const full = await requestEvalRun(
-      moderator.id,
+      moderator,
       {
         evalSetId: communitySetId,
         promptVersionIds: [fixture.communityPromptVersionId],
@@ -224,21 +224,21 @@ describe('shared global and per-community classifier evals', () => {
       decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
     })
     expect(fetch).toHaveBeenCalledTimes(4)
-    expect((await listEvalRuns(moderator.id, communitySetId)).results[0]).toMatchObject({
+    expect((await listEvalRuns(moderator, communitySetId)).results[0]).toMatchObject({
       status: 'completed',
       is_complete_suite: true,
     })
 
     // Set-scoped calls deny unauthorized viewers with 404 so callers cannot probe whether a set exists.
     await expect(
-      loadRunThresholdChart(outsider.id, {
+      loadRunThresholdChart(outsider, {
         evalSetId: communitySetId,
         runId: communityRun.id,
         promptVersionId: fixture.communityPromptVersionId,
       }),
     ).rejects.toMatchObject({ status: 404 })
     await expect(
-      addEvalCase(moderator.id, {
+      addEvalCase(moderator, {
         evalSetId: globalSetId,
         source: { kind: 'custom', title: 'Global', body: 'Blocked' },
         priority: 'low',

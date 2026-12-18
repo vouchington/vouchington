@@ -1,9 +1,28 @@
 import { write, type QueryExecutor } from '@data-stores/psql'
 import assert from 'http-assert'
+import type { PrivateUser } from '@voucha/types/entities/user'
 import { getEvalConfig } from './config.mts'
 
+/**
+ * Who is acting. The administrator role comes from the caller's session roles, which drop
+ * `administrator` without a second factor, never from `user_roles`. Background jobs have no
+ * session; they load the actor with `loadEvalJobActor` after admission checked the session.
+ */
+export type EvalActor = Pick<PrivateUser, 'id' | 'roles'>
+
+/** The actor for a queued job: its requester's stored roles, because no session exists there. */
+export async function loadEvalJobActor(userId: string, query: QueryExecutor = write) {
+  const { rows } = await query<{ roles: string[] }>(
+    `/* loadEvalJobActor */
+     SELECT COALESCE(array_agg(rt.slug), '{}') AS roles FROM user_roles ur
+     JOIN user_role_types rt ON rt.id = ur.role_type_id WHERE ur.user_id = $1`,
+    [userId],
+  )
+  return { id: userId, roles: rows[0]?.roles ?? [] } satisfies EvalActor
+}
+
 export async function authorizeEvalScope(
-  currentUserId: string,
+  actor: EvalActor,
   communityId: string | null,
   query: QueryExecutor = write,
   denial: 403 | 404 = 403,
@@ -15,12 +34,9 @@ export async function authorizeEvalScope(
     404,
     denial === 404 ? 'Eval set unavailable' : 'Evals disabled',
   )
-  const { rows } = await query<{ administrator: boolean; moderator: boolean }>(
+  const { rows } = await query<{ moderator: boolean }>(
     `/* authorizeEvalScope */
      SELECT EXISTS (
-         SELECT 1 FROM user_roles ur JOIN user_role_types rt ON rt.id = ur.role_type_id
-         WHERE ur.user_id = actor.id AND rt.slug = 'administrator'
-       ) AS administrator, EXISTS (
          SELECT 1 FROM community_members member
          WHERE member.community_id = $2 AND member.user_id = actor.id
            AND member.removed_at IS NULL AND member.role IN ('owner', 'moderator')
@@ -29,10 +45,10 @@ export async function authorizeEvalScope(
        AND ($2::uuid IS NULL OR EXISTS (
          SELECT 1 FROM communities WHERE id = $2 AND deleted_at IS NULL AND archived_at IS NULL
        ))`,
-    [currentUserId, communityId],
+    [actor.id, communityId],
   )
   assert(
-    communityId === null ? rows[0]?.administrator : rows[0]?.moderator,
+    communityId === null ? rows[0] && actor.roles?.includes('administrator') : rows[0]?.moderator,
     denial,
     denial === 404 ? 'Eval set unavailable' : 'Eval scope unavailable',
   )
@@ -40,7 +56,7 @@ export async function authorizeEvalScope(
 }
 
 export async function authorizeEvalSet(
-  currentUserId: string,
+  actor: EvalActor,
   evalSetId: string,
   { query = write }: { query?: QueryExecutor } = {},
 ) {
@@ -62,7 +78,7 @@ export async function authorizeEvalSet(
   )
   const set = rows[0]
   assert(set, 404, 'Eval set unavailable')
-  const administrator = await authorizeEvalScope(currentUserId, set.community_id, query, 404)
+  const administrator = await authorizeEvalScope(actor, set.community_id, query, 404)
   return { ...set, administrator }
 }
 

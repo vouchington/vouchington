@@ -154,7 +154,7 @@ describe('personal eval controls', () => {
                       randomBytes(32).toString('hex'),
                       async () => true,
                     )
-                  : createPersonalSuite(moderator.id, community.id, {
+                  : createPersonalSuite(moderator, community.id, {
                       rule: 'Mentions dogs',
                       text: 'A cat',
                       matches: false,
@@ -175,7 +175,7 @@ describe('personal eval controls', () => {
     'omits mixed, solely %s and empty suites',
     async visibility => {
       const { moderator, request, path, community } = await setupModerator(true)
-      const { id } = await createPersonalSuite(moderator.id, community.id, {
+      const { id } = await createPersonalSuite(moderator, community.id, {
         rule: 'Mentions dogs',
         text: 'A cat',
         matches: false,
@@ -183,9 +183,9 @@ describe('personal eval controls', () => {
       const { postId } = await createClassifierFixture()
       await createTestMembership({ user_id: moderator.id })
       expect(await claimCommunityClassifierSlot(moderator.id, community.id)).toBe('ok')
-      const { results } = await listEvalCases(moderator.id, id)
+      const { results } = await listEvalCases(moderator, id)
       const caseId = await addEvalCase(
-        moderator.id,
+        moderator,
         {
           evalSetId: id,
           source: { kind: 'custom', title: 'Example', body: 'A dog' },
@@ -199,9 +199,9 @@ describe('personal eval controls', () => {
       expect((await request.get(path).expect(200)).body.sets).toHaveLength(1)
       await restrictEvalSource(caseId, postId, visibility)
       expect((await request.get(path).expect(200)).body.sets).toEqual([])
-      await archiveEvalCase(moderator.id, id, results[0]!.id)
+      await archiveEvalCase(moderator, id, results[0]!.id)
       expect((await request.get(path).expect(200)).body.sets).toEqual([])
-      await archiveEvalCase(moderator.id, id, caseId)
+      await archiveEvalCase(moderator, id, caseId)
       expect((await request.get(path).expect(200)).body.sets).toEqual([])
     },
   )

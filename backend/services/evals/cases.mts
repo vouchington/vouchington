@@ -8,7 +8,7 @@ import { enqueueEvalJob } from '@queues/background/enqueues/evals'
 import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
-import { authorizeEvalSet, type AuthorizedEvalSet } from './authorization.mts'
+import { authorizeEvalSet, type AuthorizedEvalSet, type EvalActor } from './authorization.mts'
 import { getEvalConfig } from './config.mts'
 import type { StoryPostCapture, StoryPostCaptureResult } from './story-post-case.mts'
 import type { TopicCapture } from './topic-case.mts'
@@ -16,14 +16,14 @@ import type { StoryChoiceCapture, FrozenCandidateSnapshot } from './freeze-candi
 import { freezeEvalCase, type EvalCaseInput } from './freeze-case.mts'
 
 export async function addEvalCase(
-  currentUserId: string,
+  actor: EvalActor,
   input: EvalCaseInput,
   enqueue = enqueueEvalJob,
   capture?: TopicCapture,
   captureStoryPost?: StoryPostCapture,
   captureStoryChoice?: StoryChoiceCapture,
 ) {
-  const set = await authorizeEvalSet(currentUserId, input.evalSetId)
+  const set = await authorizeEvalSet(actor, input.evalSetId)
   assert(
     !set.community_id || input.source.kind !== 'rss',
     400,
@@ -40,7 +40,7 @@ export async function addEvalCase(
   )
   await using query = await beginTransaction()
   const { caseId, jobId } = await insertCase(
-    currentUserId,
+    actor.id,
     { ...input, expectedLabels },
     {
       query,
@@ -64,7 +64,7 @@ export type RevisionCaseInput = {
 }
 
 export async function addCommunityRevisionCase(
-  currentUserId: string,
+  actor: EvalActor,
   communityId: string,
   classifierId: string,
   input: RevisionCaseInput,
@@ -74,11 +74,11 @@ export async function addCommunityRevisionCase(
   const set =
     input.set_id === undefined
       ? await insertEvalSet(
-          currentUserId,
+          actor,
           { communityId, classifierId, graderKind: 'classifier' },
           { query },
         )
-      : await authorizeEvalSet(currentUserId, input.set_id, { query })
+      : await authorizeEvalSet(actor, input.set_id, { query })
   assert(
     set.community_id === communityId && set.classifier_id === classifierId && !set.archived_at,
     404,
@@ -86,7 +86,7 @@ export async function addCommunityRevisionCase(
   )
   const candidates = await freezeCommunityRevisions(communityId, input.revision_ids, { query })
   const { jobId } = await insertCase(
-    currentUserId,
+    actor.id,
     {
       evalSetId: set.id,
       source: input.source,

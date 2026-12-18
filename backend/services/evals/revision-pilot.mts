@@ -1,18 +1,18 @@
 import { withRunLabels } from './run-labels.mts'
 import { beginTransaction } from '@data-stores/psql'
 import assert from 'http-assert'
-import { authorizeEvalSet } from './authorization.mts'
+import { authorizeEvalSet, type EvalActor } from './authorization.mts'
 import { evalThresholds } from './thresholds.mts'
 
 type Observation = Parameters<typeof evalThresholds>[2][number] & { expected_label_count: number }
 
 export async function readRevisionPilot(
-  userId: string,
+  actor: EvalActor,
   communityId: string,
   setId: string,
   pilotId: string,
 ) {
-  const set = await authorizeEvalSet(userId, setId)
+  const set = await authorizeEvalSet(actor, setId)
   assert(
     set.community_id === communityId && set.grader_kind === 'classifier',
     404,

@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { refreshDailyAiCostTotalMicrounits } from '@services/ai-usage/daily-total'
 import { removeEvalSet } from '@voucha/test-helpers/data-stores/psql/eval-runs'
 import { claimEvalJob } from '@services/evals/job-store'
@@ -42,7 +43,7 @@ describe('seeded topic agent', () => {
       await Promise.all(Object.values(sets).map(removeEvalSet))
     })
     const { promptVersionId } = await getActiveAgentPrompt('autotagger-agent')
-    const { results: cases } = await listEvalCases(id, evalSetId)
+    const { results: cases } = await listEvalCases(await loadEvalJobActor(id), evalSetId)
     const { id: caseId, expected_labels: topic_ids } = cases[0]!
     async function pilot(
       turns: (ReturnType<typeof makeToolTurnResult> | Error)[],
@@ -53,7 +54,7 @@ describe('seeded topic agent', () => {
         if (turn instanceof Error) toolTurn.mockRejectedValueOnce(turn)
         else toolTurn.mockResolvedValueOnce(turn)
       }
-      const job = await requestEvalRun(id, {
+      const job = await requestEvalRun(await loadEvalJobActor(id), {
         evalSetId,
         promptVersionIds: [promptVersionId],
         pilotCaseId: caseId,
@@ -63,10 +64,15 @@ describe('seeded topic agent', () => {
       expect(toolTurn).toHaveBeenCalledTimes(turns.length)
       const {
         results: [run],
-      } = await listEvalRuns(id, evalSetId)
+      } = await listEvalRuns(await loadEvalJobActor(id), evalSetId)
       const {
         results: [attempt],
-      } = await listEvalAttempts(id, { evalSetId, caseId, runId: run!.id, promptVersionId })
+      } = await listEvalAttempts(await loadEvalJobActor(id), {
+        evalSetId,
+        caseId,
+        runId: run!.id,
+        promptVersionId,
+      })
       return { attempt: attempt!, toolTurn }
     }
     const submit = makeToolTurnResult([{ name: 'submit_topics', input: { topic_ids } }])
@@ -135,7 +141,7 @@ describe('seeded topic agent', () => {
     const saved = await savePersonalKey(id, 'anthropic', key, async () => true)
     const personal = await pilot([submit], saved.id)
     expect(personal.toolTurn.mock.calls[0]?.[2]?.apiKey).toBe(key)
-    const revoked = await requestEvalRun(id, {
+    const revoked = await requestEvalRun(await loadEvalJobActor(id), {
       evalSetId,
       promptVersionIds: [promptVersionId],
       pilotCaseId: caseId,
@@ -149,12 +155,12 @@ describe('seeded topic agent', () => {
     expect(revoke).toHaveBeenCalledTimes(1)
     const {
       results: [cancelled],
-    } = await listEvalRuns(id, evalSetId)
+    } = await listEvalRuns(await loadEvalJobActor(id), evalSetId)
     expect(cancelled).toMatchObject({
       status: 'cancelled',
       agent_cost_microunits: direct.attempt.cost_microunits,
     })
-    const cancelledAttempts = await listEvalAttempts(id, {
+    const cancelledAttempts = await listEvalAttempts(await loadEvalJobActor(id), {
       evalSetId,
       caseId,
       runId: cancelled!.id,
@@ -163,7 +169,7 @@ describe('seeded topic agent', () => {
     expect(cancelledAttempts.results).toMatchObject([
       { error_kind: 'cancelled', cost_microunits: direct.attempt.cost_microunits },
     ])
-    const full = await requestEvalRun(id, {
+    const full = await requestEvalRun(await loadEvalJobActor(id), {
       evalSetId,
       promptVersionIds: [promptVersionId],
       attempts: 3,

@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import type { Dependencies } from './dispatch.mts'
 import { describe, it, expect, onTestFinished, vi } from 'vitest'
 import { createEvalSet } from '@services/evals/sets'
@@ -78,7 +79,7 @@ describe('topic sets', () => {
   })
   it('persists custom labels and reports a forbidden choice on a pilot', async () => {
     const { id, classifierId, request } = await setup(true)
-    const evalSetId = await createEvalSet(id, {
+    const evalSetId = await createEvalSet(await loadEvalJobActor(id), {
       classifierId,
       communityId: null,
       graderKind: 'topics',
@@ -97,18 +98,22 @@ describe('topic sets', () => {
       candidates: snapshot.candidate_snapshot,
     } as const
     await expect(
-      addEvalCaseWithTopics(id, { ...input, forbiddenLabels: ['c'] }),
+      addEvalCaseWithTopics(await loadEvalJobActor(id), { ...input, forbiddenLabels: ['c'] }),
     ).rejects.toMatchObject({ status: 400 })
-    const caseId = await addEvalCaseWithTopics(id, input)
-    const job = await requestEvalRun(id, { ...request, evalSetId, pilotCaseId: caseId })
+    const caseId = await addEvalCaseWithTopics(await loadEvalJobActor(id), input)
+    const job = await requestEvalRun(await loadEvalJobActor(id), {
+      ...request,
+      evalSetId,
+      pilotCaseId: caseId,
+    })
     await processEvalJob(job, {
       checkCap: async () => null,
       pilot: async () => ({ ...response(), output: { topic_ids: ['a', 'c', 'd'] } }),
     })
     const {
       results: [run],
-    } = await listEvalRuns(id, evalSetId)
-    const { results } = await listEvalAttempts(id, {
+    } = await listEvalRuns(await loadEvalJobActor(id), evalSetId)
+    const { results } = await listEvalAttempts(await loadEvalJobActor(id), {
       evalSetId,
       caseId,
       runId: run!.id,
@@ -117,8 +122,10 @@ describe('topic sets', () => {
     expect(results).toMatchObject([
       { passed: false, grader_detail: { unexpected: ['d'], forbidden: ['d'], missing: [] } },
     ])
-    await updateEvalCaseExpectedLabels(id, evalSetId, caseId, ['b'])
-    await expect(updateEvalCaseExpectedLabels(id, evalSetId, caseId, ['c'])).rejects.toMatchObject({
+    await updateEvalCaseExpectedLabels(await loadEvalJobActor(id), evalSetId, caseId, ['b'])
+    await expect(
+      updateEvalCaseExpectedLabels(await loadEvalJobActor(id), evalSetId, caseId, ['c']),
+    ).rejects.toMatchObject({
       status: 400,
     })
   })
@@ -126,7 +133,7 @@ describe('topic sets', () => {
     'batches frozen post topics with %s',
     async provider => {
       const { id, classifierId, request } = await setup(true, provider)
-      const evalSetId = await createEvalSet(id, {
+      const evalSetId = await createEvalSet(await loadEvalJobActor(id), {
         classifierId,
         communityId: null,
         graderKind: 'topics',
@@ -139,7 +146,7 @@ describe('topic sets', () => {
       )
       const { post, embedding } = await createAutotaggerPostFixture({ topicCount: 0 })
       const topic = await createNearbyTopic(embedding, 0.05)
-      const caseId = await addEvalCaseWithTopics(id, {
+      const caseId = await addEvalCaseWithTopics(await loadEvalJobActor(id), {
         evalSetId,
         source: { kind: 'post', id: post.id },
         expectedLabels: [topic.id],
@@ -148,7 +155,11 @@ describe('topic sets', () => {
       })
       const before = await productionEffects(post.id)
       const newer = await createNearbyTopic(embedding, 0.001)
-      const job = await requestEvalRun(id, { ...request, evalSetId, attempts: 3 })
+      const job = await requestEvalRun(await loadEvalJobActor(id), {
+        ...request,
+        evalSetId,
+        attempts: 3,
+      })
       const submit = vi.fn<NonNullable<Dependencies['submit']>>(async () => 'topics-batch')
       await processEvalJob(job, { checkCap: async () => null, submit })
       const inputs = submit.mock.calls.flatMap(([, items]) => items.map(item => item.request.input))
@@ -174,10 +185,10 @@ describe('topic sets', () => {
       })
       const {
         results: [run],
-      } = await listEvalRuns(id, evalSetId)
+      } = await listEvalRuns(await loadEvalJobActor(id), evalSetId)
       expect(run).toMatchObject({ status: 'completed', is_production_equivalent: false })
       const promptVersionId = request.promptVersionIds[0]!
-      const { results } = await listEvalAttempts(id, {
+      const { results } = await listEvalAttempts(await loadEvalJobActor(id), {
         caseId,
         evalSetId,
         runId: run!.id,

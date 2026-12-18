@@ -26,7 +26,7 @@ describe('eval case migration', () => {
     )
     const admin = await createTestUser({ administrator: true })
     const { classifierId, postId } = await createClassifierFixture()
-    const setId = await createEvalSet(admin.id, {
+    const setId = await createEvalSet(admin, {
       classifierId,
       communityId: null,
       graderKind: 'classifier',
@@ -60,17 +60,17 @@ describe('eval case migration', () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const fixture = await createClassifierFixture()
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId: fixture.classifierId,
       communityId: null,
       graderKind: 'classifier',
     })
     const options = { evalSetId, priority: 'medium', required: false, expectedLabels: [] } as const
-    const post = await addEvalCase(admin.id, {
+    const post = await addEvalCase(admin, {
       ...options,
       source: { kind: 'post', id: fixture.postId },
     })
-    const item = await addEvalCase(admin.id, {
+    const item = await addEvalCase(admin, {
       ...options,
       source: { kind: 'rss', id: fixture.rssFeedItemId },
     })
@@ -97,13 +97,13 @@ describe('eval case migration', () => {
     ).toEqual([deletedAt, deletedAt])
     expect(await getEvalCaseForRun(evalSetId, post, 'platform')).toEqual(priorPost)
     expect(await getEvalCaseForRun(evalSetId, item, 'platform')).toEqual(priorItem)
-    const otherSet = await createEvalSet(admin.id, {
+    const otherSet = await createEvalSet(admin, {
       classifierId: fixture.classifierId,
       communityId: null,
       graderKind: 'classifier',
     })
     const other = await createClassifierFixture()
-    const foreign = await addEvalCase(admin.id, {
+    const foreign = await addEvalCase(admin, {
       ...options,
       evalSetId: otherSet,
       source: { kind: 'post', id: other.postId },

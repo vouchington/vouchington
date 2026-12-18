@@ -25,7 +25,7 @@ app.route('/api/v1/evals').get(async (ctx: Context) => {
 
   const before = ctx.query.before as string | undefined
   const { has_next_page, next_cursor, ...sets } = await listEvalSets(
-    user.id,
+    user,
     (ctx.query.communityId as string | undefined) ?? null,
     before,
     {
@@ -51,7 +51,7 @@ app.route('/api/v1/evals').post(async (ctx: Context) => {
   const body = await parseJsonBody<{ classifier: string; communityId?: string }>(ctx)
   validateRequestContract(ctx, 'POST:/api/v1/evals', { body })
 
-  ctx.json({ id: await createClassifierSet(user.id, body.communityId ?? null, body.classifier) })
+  ctx.json({ id: await createClassifierSet(user, body.communityId ?? null, body.classifier) })
 })
 app.route('/api/v1/evals/:setId').patch(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'PATCH:/api/v1/evals/:setId')
@@ -61,7 +61,7 @@ app.route('/api/v1/evals/:setId').patch(async (ctx: Context) => {
   validateRequestContract(ctx, 'PATCH:/api/v1/evals/:setId', { path: ctx.params, body })
   const setId = validateUUIDParam(ctx, 'setId')
 
-  await updateEvalSetPrecisionFloor(user.id, setId, body.floor)
+  await updateEvalSetPrecisionFloor(user, setId, body.floor)
   ctx.json({ ok: true })
 })
 app.route('/api/v1/evals/:setId').delete(async (ctx: Context) => {
@@ -72,7 +72,7 @@ app.route('/api/v1/evals/:setId').delete(async (ctx: Context) => {
   validateRequestContract(ctx, 'DELETE:/api/v1/evals/:setId', { path: ctx.params })
   const setId = validateUUIDParam(ctx, 'setId')
 
-  await archiveEvalSet(user.id, setId)
+  await archiveEvalSet(user, setId)
   ctx.json({ ok: true })
 })
 app.route('/api/v1/evals/:setId/cases').get(async (ctx: Context) => {
@@ -85,7 +85,7 @@ app.route('/api/v1/evals/:setId/cases').get(async (ctx: Context) => {
   })
   const setId = validateUUIDParam(ctx, 'setId')
   const before = ctx.query.before as string | undefined
-  const { results, has_next_page, next_cursor } = await listEvalCases(user.id, setId, { before })
+  const { results, has_next_page, next_cursor } = await listEvalCases(user, setId, { before })
   ctx.json({
     results,
     page_info: { has_next_page, start_cursor: results[0]?.id ?? null, end_cursor: next_cursor },
@@ -99,7 +99,7 @@ app.route('/api/v1/evals/:setId/cases').post(async (ctx: Context) => {
   validateRequestContract(ctx, 'POST:/api/v1/evals/:setId/cases', { path: ctx.params, body })
   const setId = validateUUIDParam(ctx, 'setId')
 
-  ctx.json({ id: await addEvalCase(user.id, { ...body, evalSetId: setId }) })
+  ctx.json({ id: await addEvalCase(user, { ...body, evalSetId: setId }) })
 })
 app.route('/api/v1/evals/:setId/cases/:caseId').patch(async (ctx: Context) => {
   const user = await requireAuth(ctx, 'PATCH:/api/v1/evals/:setId/cases/:caseId')
@@ -113,7 +113,7 @@ app.route('/api/v1/evals/:setId/cases/:caseId').patch(async (ctx: Context) => {
   const setId = validateUUIDParam(ctx, 'setId')
   const caseId = validateUUIDParam(ctx, 'caseId')
 
-  await updateEvalCase(user.id, setId, caseId, body)
+  await updateEvalCase(user, setId, caseId, body)
   ctx.json({ ok: true })
 })
 app.route('/api/v1/evals/:setId/cases/:caseId').delete(async (ctx: Context) => {
@@ -125,6 +125,6 @@ app.route('/api/v1/evals/:setId/cases/:caseId').delete(async (ctx: Context) => {
   const setId = validateUUIDParam(ctx, 'setId')
   const caseId = validateUUIDParam(ctx, 'caseId')
 
-  await archiveEvalCase(user.id, setId, caseId)
+  await archiveEvalCase(user, setId, caseId)
   ctx.json({ ok: true })
 })

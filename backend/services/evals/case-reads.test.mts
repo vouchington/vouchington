@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import {
   deletePostBeforeEvalCapture,
   readStoredEvalCase,
@@ -19,7 +20,11 @@ describe('frozen eval case reads', () => {
     await restrictEvalSource(caseId, postId, 'private')
     expect((await readStoredEvalCase(caseId))?.fixture).toMatchObject({ source_deleted_at: null })
     await expect(
-      requestEvalRun(id, { ...request, pilotCaseId: caseId }, async () => {}),
+      requestEvalRun(
+        await loadEvalJobActor(id),
+        { ...request, pilotCaseId: caseId },
+        async () => {},
+      ),
     ).rejects.toThrow('No eligible eval suite')
     expect(await getEvalCasesForRun(request.evalSetId, [caseId], 'platform')).toEqual([])
   })
@@ -33,7 +38,7 @@ describe('frozen eval case reads', () => {
         caseId,
         postId,
       } = await setup(true)
-      const second = await addEvalCase(id, {
+      const second = await addEvalCase(await loadEvalJobActor(id), {
         evalSetId,
         source: { kind: 'custom', title: 'Second', body: 'Frozen' },
         priority: 'medium',

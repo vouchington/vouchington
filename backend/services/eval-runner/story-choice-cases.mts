@@ -1,3 +1,4 @@
+import type { EvalActor } from '@services/evals/authorization'
 import { write } from '@data-stores/psql'
 import { firstVisibleRssTextField } from '@modules/utils'
 import { addEvalCase } from '@services/evals'
@@ -20,11 +21,11 @@ function rssItemTitleAndBody(item: ViewRssFeedItem) {
 
 /** Capture the live clustering retrieval slate once at case creation for offline grading. */
 export function addEvalCaseWithStoryCandidates(
-  currentUserId: string,
+  actor: EvalActor,
   input: Parameters<typeof addEvalCase>[1],
   enqueue?: Parameters<typeof addEvalCase>[2],
 ) {
-  return addEvalCase(currentUserId, input, enqueue, undefined, undefined, async rssFeedItemId => {
+  return addEvalCase(actor, input, enqueue, undefined, undefined, async rssFeedItemId => {
     const captured = await captureStoryClusteringEvalCandidates(write, rssFeedItemId)
     if (!captured) return null
     const representatives =

@@ -47,7 +47,7 @@ async function createStoryPostSuite(provider: 'anthropic' | 'openai' | 'gemini' 
     `story-post-batch-${randomUUID()}`,
     provider,
   )
-  const evalSetId = await createEvalSet(admin.id, {
+  const evalSetId = await createEvalSet(admin, {
     classifierId,
     communityId: null,
     graderKind: 'story_post',
@@ -56,7 +56,7 @@ async function createStoryPostSuite(provider: 'anthropic' | 'openai' | 'gemini' 
     await removeEvalSet(evalSetId)
     await removeStoryPostTestClassifier(classifierId, promptVersionId)
   })
-  const caseId = await addEvalCaseWithStoryPost(admin.id, {
+  const caseId = await addEvalCaseWithStoryPost(admin, {
     evalSetId,
     source: { kind: 'custom', title: 'City Grid Plan', publishedAt: '2026-10-01T12:00:00Z' },
     expectedLabels: [],
@@ -76,7 +76,7 @@ async function createStoryPostSuite(provider: 'anthropic' | 'openai' | 'gemini' 
 describe('story_post batch runs, failure handling, and rubric scoring', () => {
   it('stops early on 2 judge errors and respects mid-judge spend cap and replay fence', async () => {
     const { admin, promptVersionId, evalSetId, caseId } = await createStoryPostSuite('anthropic')
-    const errJob = await requestEvalRun(admin.id, {
+    const errJob = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [promptVersionId],
       pilotCaseId: caseId,
@@ -96,14 +96,14 @@ describe('story_post batch runs, failure handling, and rubric scoring', () => {
     expect(errJudge).toHaveBeenCalledTimes(2)
     const {
       results: [errRun],
-    } = await listEvalRuns(admin.id, evalSetId)
+    } = await listEvalRuns(admin, evalSetId)
     expect(errRun!.status).toBe('failed')
     expect(
-      (await listEvalAttempts(admin.id, { evalSetId, runId: errRun!.id, promptVersionId, caseId }))
+      (await listEvalAttempts(admin, { evalSetId, runId: errRun!.id, promptVersionId, caseId }))
         .results[0],
     ).toMatchObject({ passed: null, error_kind: 'grader' })
 
-    const capJob = await requestEvalRun(admin.id, {
+    const capJob = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [promptVersionId],
       pilotCaseId: caseId,
@@ -120,10 +120,10 @@ describe('story_post batch runs, failure handling, and rubric scoring', () => {
     })
     expect(capJudge).toHaveBeenCalledTimes(1)
     expect(
-      Number((await listEvalRuns(admin.id, evalSetId)).results[0]!.judge_cost_microunits),
+      Number((await listEvalRuns(admin, evalSetId)).results[0]!.judge_cost_microunits),
     ).toBeGreaterThan(0)
 
-    const replayJob = await requestEvalRun(admin.id, {
+    const replayJob = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [promptVersionId],
       pilotCaseId: caseId,
@@ -158,10 +158,10 @@ describe('story_post batch runs, failure handling, and rubric scoring', () => {
     expect(replayJudge).toHaveBeenCalledTimes(1)
     const {
       results: [replayRun],
-    } = await listEvalRuns(admin.id, evalSetId)
+    } = await listEvalRuns(admin, evalSetId)
     expect(
       (
-        await listEvalAttempts(admin.id, {
+        await listEvalAttempts(admin, {
           evalSetId,
           runId: replayRun!.id,
           promptVersionId,
@@ -178,7 +178,7 @@ describe('story_post batch runs, failure handling, and rubric scoring', () => {
     'batches generation across %s, grades via mocked judge, and scores rubric breakdown',
     async provider => {
       const { admin, promptVersionId, evalSetId, caseId } = await createStoryPostSuite(provider)
-      const jobId = await requestEvalRun(admin.id, {
+      const jobId = await requestEvalRun(admin, {
         evalSetId,
         promptVersionIds: [promptVersionId],
         attempts: 3,
@@ -211,9 +211,9 @@ describe('story_post batch runs, failure handling, and rubric scoring', () => {
       expect(judge).toHaveBeenCalledTimes(4)
       const {
         results: [run],
-      } = await listEvalRuns(admin.id, evalSetId)
+      } = await listEvalRuns(admin, evalSetId)
       expect(run).toMatchObject({ status: 'completed', is_production_equivalent: false })
-      const { results: attempts } = await listEvalAttempts(admin.id, {
+      const { results: attempts } = await listEvalAttempts(admin, {
         evalSetId,
         runId: run!.id,
         promptVersionId,
@@ -244,7 +244,7 @@ describe('story_post batch runs, failure handling, and rubric scoring', () => {
         await removeEvalSet(evalSetId)
         await removeClassifierPromptVersion(customJudgeId)
       })
-      const jobId = await requestEvalRun(admin.id, {
+      const jobId = await requestEvalRun(admin, {
         evalSetId,
         promptVersionIds: [promptVersionId],
         attempts: 3,
@@ -262,10 +262,10 @@ describe('story_post batch runs, failure handling, and rubric scoring', () => {
       expect(judge).not.toHaveBeenCalled()
       const {
         results: [run],
-      } = await listEvalRuns(admin.id, evalSetId)
+      } = await listEvalRuns(admin, evalSetId)
       expect(run!.status).toBe('cancelled')
       expect(Number(run!.agent_cost_microunits)).toBeGreaterThan(0)
-      const { results: attempts } = await listEvalAttempts(admin.id, {
+      const { results: attempts } = await listEvalAttempts(admin, {
         evalSetId,
         runId: run!.id,
         promptVersionId,

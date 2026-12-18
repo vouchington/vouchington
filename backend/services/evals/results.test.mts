@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
 import { removeEvalSet } from '../../test-helpers/data-stores/psql/eval-runs.mts'
 import { afterPostgresTransactionQueryForTest } from '../../test-helpers/injected-postgres-transactions.mts'
@@ -26,7 +27,7 @@ describe('eval run results threshold curves', () => {
       lower: 0.65,
       upper: 0.95,
     })
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId: storyClassifierId,
       communityId: null,
       graderKind: 'story_choice',
@@ -73,7 +74,7 @@ describe('eval run results threshold curves', () => {
     const caseIds: string[] = []
     for (const spec of specs) {
       caseIds.push(
-        await addEvalCase(admin.id, {
+        await addEvalCase(admin, {
           evalSetId,
           source: { kind: 'custom', title: spec.title, body: spec.title },
           candidates,
@@ -85,7 +86,7 @@ describe('eval run results threshold curves', () => {
     }
 
     const runId = await recordEvalRun(
-      admin.id,
+      admin,
       {
         eval_set_id: evalSetId,
         is_complete_suite: true,
@@ -123,8 +124,8 @@ describe('eval run results threshold curves', () => {
       })),
     )
 
-    await updateEvalCaseExpectedLabels(admin.id, evalSetId, caseIds[0]!, ['story:s2'])
-    const balanced = await evalRunThresholds(admin.id, evalSetId, runId, promptVersionId)
+    await updateEvalCaseExpectedLabels(admin, evalSetId, caseIds[0]!, ['story:s2'])
+    const balanced = await evalRunThresholds(admin, evalSetId, runId, promptVersionId)
     expect(balanced.upper).toEqual([])
     expect(balanced.lower.map(p => p.threshold)).toEqual([0.95, 0.9, 0.8])
     expect(balanced.lower[0]).toMatchObject({
@@ -146,15 +147,15 @@ describe('eval run results threshold curves', () => {
     expect(balanced.suggestion).toEqual({ lower: 0.9, upper: null })
     expect(balanced.reason).toBeNull()
 
-    await updateEvalSetPrecisionFloor(admin.id, evalSetId, 0.9)
-    expect(await evalRunThresholds(admin.id, evalSetId, runId, promptVersionId)).toMatchObject({
+    await updateEvalSetPrecisionFloor(admin, evalSetId, 0.9)
+    expect(await evalRunThresholds(admin, evalSetId, runId, promptVersionId)).toMatchObject({
       upper: [],
       suggestion: null,
       reason: 'insufficient_evidence',
     })
 
     await expect(
-      resolveApplicableEvalRunThreshold(admin.id, evalSetId, runId, promptVersionId, randomUUID()),
+      resolveApplicableEvalRunThreshold(admin, evalSetId, runId, promptVersionId, randomUUID()),
     ).rejects.toMatchObject({
       status: 409,
       message: 'Threshold unavailable for this candidate and prompt',
@@ -171,13 +172,19 @@ describe('eval retirement snapshots', () => {
         await removeEvalSet(evalSetId)
       })
       run.arms[0]!.is_production_equivalent = true
-      const runId = await recordEvalRun(id, run, [attempt])
-      await recordEvalRun(id, run, [attempt])
+      const runId = await recordEvalRun(await loadEvalJobActor(id), run, [attempt])
+      await recordEvalRun(await loadEvalJobActor(id), run, [attempt])
       onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { runs_per_set: 1 }))
       const read =
         marker === 'listEvalRuns'
-          ? () => evalRunThresholds(id, evalSetId, runId, promptVersionId)
-          : () => loadRunThresholdChart(id, { evalSetId, runId, promptVersionId })
+          ? async () =>
+              evalRunThresholds(await loadEvalJobActor(id), evalSetId, runId, promptVersionId)
+          : async () =>
+              loadRunThresholdChart(await loadEvalJobActor(id), {
+                evalSetId,
+                runId,
+                promptVersionId,
+              })
       const complete = await read()
       expect(complete.upper).toContainEqual(
         expect.objectContaining({ threshold: 0.7199, correct: 1 }),

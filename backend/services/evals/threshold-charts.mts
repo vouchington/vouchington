@@ -1,7 +1,7 @@
 import { beginTransaction } from '@data-stores/psql'
 import { withRunLabels } from './run-labels.mts'
 import assert from 'http-assert'
-import { authorizeEvalSet } from './authorization.mts'
+import { authorizeEvalSet, type EvalActor } from './authorization.mts'
 import type { Attempt, EffectiveBounds } from './run-types.mts'
 import { evalThresholds, incompleteThresholdSample } from './thresholds.mts'
 
@@ -31,7 +31,7 @@ type ThresholdObservationRow = Pick<
 
 /** Load stored run attempts and compute precision/recall threshold curves for one evaluated arm. */
 export async function loadRunThresholdChart(
-  currentUserId: string,
+  actor: EvalActor,
   input: {
     evalSetId: string
     runId: string
@@ -39,7 +39,7 @@ export async function loadRunThresholdChart(
     candidateKey?: string
   },
 ) {
-  const set = await authorizeEvalSet(currentUserId, input.evalSetId)
+  const set = await authorizeEvalSet(actor, input.evalSetId)
   assert(
     set.grader_kind === 'classifier',
     400,

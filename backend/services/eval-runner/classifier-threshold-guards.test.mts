@@ -36,7 +36,7 @@ describe('classifier threshold application guards', () => {
       fixture.promptVersionId,
     )
 
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId: fixture.classifierId,
       communityId: null,
       graderKind: 'classifier',
@@ -51,7 +51,7 @@ describe('classifier threshold application guards', () => {
       { title: 'C2', exp: [secondCandidateId], a: 0.15, b: 0.85 },
     ]
     for (const c of cases) {
-      await addEvalCase(admin.id, {
+      await addEvalCase(admin, {
         evalSetId,
         source: { kind: 'custom', title: c.title, body: c.title },
         priority: 'medium',
@@ -69,7 +69,7 @@ describe('classifier threshold application guards', () => {
       })
     }
 
-    const job = await requestEvalRun(admin.id, {
+    const job = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [fixture.promptVersionId],
       attempts: 3,
@@ -90,11 +90,11 @@ describe('classifier threshold application guards', () => {
       checkCap: async () => null,
       decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
     })
-    const run = (await listEvalRuns(admin.id, evalSetId)).results[0]!
+    const run = (await listEvalRuns(admin, evalSetId)).results[0]!
 
     // Mismatched candidateKey is rejected with 400.
     await expect(
-      applyClassifierEvalThreshold(admin.id, {
+      applyClassifierEvalThreshold(admin, {
         evalSetId,
         runId: run.id,
         promptVersionId: fixture.promptVersionId,
@@ -105,7 +105,7 @@ describe('classifier threshold application guards', () => {
 
     // Candidate with no key in the run cannot auto-apply (409), while explicit override works.
     await expect(
-      applyClassifierEvalThreshold(admin.id, {
+      applyClassifierEvalThreshold(admin, {
         evalSetId,
         runId: run.id,
         promptVersionId: fixture.promptVersionId,
@@ -113,7 +113,7 @@ describe('classifier threshold application guards', () => {
       }),
     ).rejects.toMatchObject({ status: 409 })
     expect(
-      await applyClassifierEvalThreshold(admin.id, {
+      await applyClassifierEvalThreshold(admin, {
         evalSetId,
         runId: run.id,
         promptVersionId: fixture.promptVersionId,
@@ -124,7 +124,7 @@ describe('classifier threshold application guards', () => {
 
     // A candidate created after the run has no frozen binding even if key-only scores match its topic.
     const lateTopic = await createTestTopic({ user: admin, name: `Late topic ${randomUUID()}` })
-    await addEvalCase(admin.id, {
+    await addEvalCase(admin, {
       evalSetId,
       source: { kind: 'custom', title: 'Late', body: 'Late body' },
       priority: 'medium',
@@ -132,7 +132,7 @@ describe('classifier threshold application guards', () => {
       expectedLabels: [`topic:${lateTopic.id}`],
       candidates: [{ key: `topic:${lateTopic.id}`, title: 'Late', body: 'Late?' }],
     })
-    const lateJob = await requestEvalRun(admin.id, {
+    const lateJob = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [fixture.promptVersionId],
       attempts: 3,
@@ -155,14 +155,14 @@ describe('classifier threshold application guards', () => {
       checkCap: async () => null,
       decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch: lateFetch }),
     })
-    const lateRun = (await listEvalRuns(admin.id, evalSetId)).results[0]!
+    const lateRun = (await listEvalRuns(admin, evalSetId)).results[0]!
     const lateCandidateId = await addTopicCandidate(
       fixture.classifierId,
       lateTopic.id,
       fixture.promptVersionId,
     )
     await expect(
-      applyClassifierEvalThreshold(admin.id, {
+      applyClassifierEvalThreshold(admin, {
         evalSetId,
         runId: lateRun.id,
         promptVersionId: fixture.promptVersionId,
@@ -170,7 +170,7 @@ describe('classifier threshold application guards', () => {
       }),
     ).rejects.toMatchObject({ status: 409 })
     expect(
-      await applyClassifierEvalThreshold(admin.id, {
+      await applyClassifierEvalThreshold(admin, {
         evalSetId,
         runId: lateRun.id,
         promptVersionId: fixture.promptVersionId,
@@ -180,7 +180,7 @@ describe('classifier threshold application guards', () => {
     ).toMatchObject({ outcome: 'changed' })
 
     // Omitting candidateKey calibrates solely from Candidate A's scores (not pooled with B).
-    const appliedA = await applyClassifierEvalThreshold(admin.id, {
+    const appliedA = await applyClassifierEvalThreshold(admin, {
       evalSetId,
       runId: run.id,
       promptVersionId: fixture.promptVersionId,

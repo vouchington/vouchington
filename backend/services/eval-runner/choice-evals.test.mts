@@ -23,7 +23,7 @@ describe('choice classifier evals', () => {
     const fixture = await createClassifierFixture()
     await fixture.activateClassifierConfigurations()
 
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId: fixture.storyClassifierId,
       communityId: null,
       graderKind: 'classifier',
@@ -48,7 +48,7 @@ describe('choice classifier evals', () => {
       { key: storyKey, candidateId: fixture.storyCandidateId, title: 'Launch', body: 'Details' },
       { key: 'story-other', title: 'Other', body: 'Unrelated news' },
     ]
-    const matchCaseId = await addEvalCase(admin.id, {
+    const matchCaseId = await addEvalCase(admin, {
       evalSetId,
       source: { kind: 'custom', title: 'Incoming news', body: 'Same launch event.' },
       priority: 'high',
@@ -71,7 +71,7 @@ describe('choice classifier evals', () => {
       ),
     ).rejects.toThrow(TypeError)
 
-    const emptyNoneCaseId = await addEvalCase(admin.id, {
+    const emptyNoneCaseId = await addEvalCase(admin, {
       evalSetId,
       source: { kind: 'custom', title: 'Brand new event', body: 'Matches nothing.' },
       priority: 'medium',
@@ -79,7 +79,7 @@ describe('choice classifier evals', () => {
       expectedLabels: [],
       candidates,
     })
-    const explicitNoneCaseId = await addEvalCase(admin.id, {
+    const explicitNoneCaseId = await addEvalCase(admin, {
       evalSetId,
       source: { kind: 'custom', title: 'Also new', body: 'Explicit none expected.' },
       priority: 'medium',
@@ -89,7 +89,7 @@ describe('choice classifier evals', () => {
     })
 
     await expect(
-      requestEvalRun(admin.id, {
+      requestEvalRun(admin, {
         evalSetId,
         promptVersionIds: [invalidChoicePrompt],
         pilotCaseId: matchCaseId,
@@ -101,7 +101,7 @@ describe('choice classifier evals', () => {
       chosen: string,
       probs: [number, number, number],
     ) => {
-      const job = await requestEvalRun(admin.id, {
+      const job = await requestEvalRun(admin, {
         evalSetId,
         promptVersionIds: [fixture.storyPromptVersionId],
         pilotCaseId,
@@ -129,14 +129,14 @@ describe('choice classifier evals', () => {
         checkCap: async () => null,
         decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
       })
-      return (await listEvalRuns(admin.id, evalSetId)).results[0]!
+      return (await listEvalRuns(admin, evalSetId)).results[0]!
     }
 
     const matchPilotRun = await runOpenAIPilot(matchCaseId, storyKey, [0.82, 0.1, 0.08])
     const nonePilotRun = await runOpenAIPilot(emptyNoneCaseId, 'none', [0.12, 0.1, 0.78])
 
     onTestFinished(overrideDynamicConfigFieldsForTest(geminiTextConfig, { enabled: true }))
-    const draftJob = await requestEvalRun(admin.id, {
+    const draftJob = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [draftChoicePrompt],
       attempts: 3,
@@ -176,7 +176,7 @@ describe('choice classifier evals', () => {
     }
     await processEvalJob(draftJob, deps)
     await processEvalJob(draftJob, deps)
-    const draftRun = (await listEvalRuns(admin.id, evalSetId)).results[0]!
+    const draftRun = (await listEvalRuns(admin, evalSetId)).results[0]!
 
     expect(matchPilotRun.arms[0]?.effective_bounds?.candidates[storyKey]).toMatchObject({
       lower: 0.25,
@@ -185,7 +185,7 @@ describe('choice classifier evals', () => {
     })
 
     const getAttempts = (runId: string, promptVersionId: string, caseId: string) =>
-      listEvalAttempts(admin.id, { evalSetId, runId, promptVersionId, caseId }).then(r => r.results)
+      listEvalAttempts(admin, { evalSetId, runId, promptVersionId, caseId }).then(r => r.results)
 
     expect(
       (await getAttempts(matchPilotRun.id, fixture.storyPromptVersionId, matchCaseId))[0],

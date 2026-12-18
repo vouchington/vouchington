@@ -4,6 +4,7 @@ import { write } from '@data-stores/psql'
 import { listEvalAttempts, listEvalRuns, recordEvalRun, scoreEvalRun } from '@services/evals'
 import { getEvalSetThresholds, updateEvalSetPrecisionFloor } from '@services/evals/precision-floor'
 import * as jobs from '@services/evals/job-store'
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { classifierComparisonPromptVersions } from '../seed-data/classifier-human-vote-comparison.mts'
@@ -32,7 +33,7 @@ export async function captureEvalHistory(
     arms: claim.progress.arms,
   }
   const runId = await recordEvalRun(
-    id,
+    await loadEvalJobActor(id),
     run,
     [1, 2, 3].map(attempt_number => ({
       prompt_version_id: promptVersionId,
@@ -68,14 +69,17 @@ export async function captureEvalHistory(
   await runAndCapture(
     'eval-run-page',
     async () => {
-      const page = await listEvalRuns(id, evalSetId, { before: runId, limit: 10 })
+      const page = await listEvalRuns(await loadEvalJobActor(id), evalSetId, {
+        before: runId,
+        limit: 10,
+      })
       assert.equal(page.has_next_page, true)
       assert.equal(page.results.length, 10)
     },
     undefined,
     'listEvalRuns',
   )
-  await updateEvalSetPrecisionFloor(id, evalSetId, 1)
+  await updateEvalSetPrecisionFloor(await loadEvalJobActor(id), evalSetId, 1)
   registerScenarioContract('eval-attempt-page', {
     seededRows,
     expectations: [{ kind: 'maxProcessedRows', relation: 'eval_attempts', max: 3 }],
@@ -83,7 +87,7 @@ export async function captureEvalHistory(
   await runAndCapture(
     'eval-attempt-page',
     async () => {
-      const { results, has_next_page } = await listEvalAttempts(id, {
+      const { results, has_next_page } = await listEvalAttempts(await loadEvalJobActor(id), {
         evalSetId,
         runId,
         promptVersionId,
@@ -92,7 +96,13 @@ export async function captureEvalHistory(
       })
       // A page of exclusively positive examples cannot calibrate a negative bound.
       const labels = [{ id: caseId, expected_labels: ['technology'] }]
-      const chart = await getEvalSetThresholds(id, evalSetId, promptVersionId, labels, results)
+      const chart = await getEvalSetThresholds(
+        await loadEvalJobActor(id),
+        evalSetId,
+        promptVersionId,
+        labels,
+        results,
+      )
       assert.equal(chart.precisionFloor, 1)
       assert.equal(chart.upper[0]?.correct, 2)
       assert.equal(chart.reason, 'insufficient_evidence')

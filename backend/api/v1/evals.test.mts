@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { randomUUID } from 'node:crypto'
 import { describe, it, expect, onTestFinished } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
@@ -29,7 +30,7 @@ function openAiArm(
   }
 }
 
-function completedRun(
+async function completedRun(
   userId: string,
   evalSetId: string,
   caseIds: string[],
@@ -41,7 +42,7 @@ function completedRun(
   }[] = [],
 ) {
   return recordEvalRun(
-    userId,
+    await loadEvalJobActor(userId),
     {
       eval_set_id: evalSetId,
       is_complete_suite: true,
@@ -76,7 +77,7 @@ describe('eval management', () => {
     const admin = await createTestUser({ administrator: true })
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const fixture = await createClassifierFixture()
-    const setId = await createEvalSet(admin.id, {
+    const setId = await createEvalSet(admin, {
       classifierId: fixture.classifierId,
       communityId: null,
       graderKind: 'classifier',
@@ -94,6 +95,21 @@ describe('eval management', () => {
     expect(existing.body.message).toBe('Eval set unavailable')
     expect(existing.body.message).toBe(missing.body.message)
   })
+  it('requires a second factor in the session for the administrator scope', async () => {
+    await evalConfig.waitForInitialization()
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
+    const admin = await createTestUser({ administrator: true })
+    const withoutMfa = createRequest()
+    await withoutMfa.authenticateAsRaw(admin)
+    const plain = createRequest()
+    await plain.authenticateAsRaw(await createTestUser())
+    const denied = await withoutMfa.get('/api/v1/evals').expect(403)
+    expect(denied.body.message).toBe((await plain.get('/api/v1/evals').expect(403)).body.message)
+    await withoutMfa.post('/api/v1/evals').send({ classifier: 'tagging' }).expect(403)
+    const withMfa = createRequest()
+    await withMfa.authenticateAsMfa(admin)
+    await withMfa.get('/api/v1/evals').expect(200)
+  })
   it('pages prompt versions by descending ID within the requested set', async () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     onTestFinished(overrideDynamicConfigFieldsForTest(paginationConfig, { default_limit: 1 }))
@@ -102,7 +118,7 @@ describe('eval management', () => {
     await request.authenticateAs(user)
     const fixture = await createClassifierFixture()
     await fixture.activateClassifierConfigurations()
-    const setId = await createEvalSet(user.id, {
+    const setId = await createEvalSet(user, {
       classifierId: fixture.classifierId,
       communityId: null,
       graderKind: 'classifier',
@@ -250,11 +266,11 @@ describe('eval management', () => {
       '/* activateClassifierPromptVersion */',
       values => values[0] === draftA,
       async () => {
-        await promoteEvalPrompt(user.id, setId, runId, draftB)
+        await promoteEvalPrompt(user, setId, runId, draftB)
       },
     )
     onTestFinished(restore)
-    await expect(promoteEvalPrompt(user.id, setId, runId, draftA)).rejects.toMatchObject({
+    await expect(promoteEvalPrompt(user, setId, runId, draftA)).rejects.toMatchObject({
       status: 409,
     })
     restore()

@@ -43,7 +43,7 @@ async function createSingleCaseSuite() {
     `story-post-edges-${randomUUID()}`,
     'anthropic',
   )
-  const evalSetId = await createEvalSet(admin.id, {
+  const evalSetId = await createEvalSet(admin, {
     classifierId,
     communityId: null,
     graderKind: 'story_post',
@@ -52,7 +52,7 @@ async function createSingleCaseSuite() {
     await removeEvalSet(evalSetId)
     await removeStoryPostTestClassifier(classifierId, promptVersionId)
   })
-  const caseId = await addEvalCaseWithStoryPost(admin.id, {
+  const caseId = await addEvalCaseWithStoryPost(admin, {
     evalSetId,
     source: { kind: 'custom', title: 'City Grid Plan', publishedAt: '2026-10-01T12:00:00Z' },
     expectedLabels: [],
@@ -113,7 +113,7 @@ describe('story_post judge paging, edge guards, and invalid batch outputs', () =
       }),
     )
     const { admin, promptVersionId, evalSetId, caseId } = await createSingleCaseSuite()
-    const jobId = await requestEvalRun(admin.id, {
+    const jobId = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [promptVersionId],
       attempts: 3,
@@ -169,9 +169,9 @@ describe('story_post judge paging, edge guards, and invalid batch outputs', () =
 
     const {
       results: [run],
-    } = await listEvalRuns(admin.id, evalSetId)
+    } = await listEvalRuns(admin, evalSetId)
     expect(run!.status).toBe('completed')
-    const { results: attempts } = await listEvalAttempts(admin.id, {
+    const { results: attempts } = await listEvalAttempts(admin, {
       evalSetId,
       runId: run!.id,
       promptVersionId,
@@ -217,7 +217,7 @@ describe('story_post judge paging, edge guards, and invalid batch outputs', () =
   it('records invalid_output when batch poll returns unparseable story post output', async () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const { admin, promptVersionId, evalSetId, caseId } = await createSingleCaseSuite()
-    const jobId = await requestEvalRun(admin.id, {
+    const jobId = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [promptVersionId],
       attempts: 3,
@@ -241,9 +241,9 @@ describe('story_post judge paging, edge guards, and invalid batch outputs', () =
     expect(judge).not.toHaveBeenCalled()
     const {
       results: [run],
-    } = await listEvalRuns(admin.id, evalSetId)
+    } = await listEvalRuns(admin, evalSetId)
     expect(run).toBeDefined()
-    const { results: attempts } = await listEvalAttempts(admin.id, {
+    const { results: attempts } = await listEvalAttempts(admin, {
       evalSetId,
       runId: run!.id,
       promptVersionId,

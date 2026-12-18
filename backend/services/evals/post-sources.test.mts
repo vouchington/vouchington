@@ -28,13 +28,13 @@ async function suite() {
   onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
   const admin = await createTestUser({ administrator: true })
   const { classifierId, storyId, rssFeedItemId, postId } = await createClassifierFixtureData()
-  const evalSetId = await createEvalSet(admin.id, {
+  const evalSetId = await createEvalSet(admin, {
     classifierId,
     communityId: null,
     graderKind: 'classifier',
   })
   const capture = (id: string) =>
-    addEvalCase(admin.id, {
+    addEvalCase(admin, {
       evalSetId,
       source: { kind: 'post', id },
       priority: 'high',
@@ -113,7 +113,7 @@ describe('eval post sources', () => {
     })
     const caseId = await capture(id)
     await removeCommentAsAgent(id)
-    expect((await listEvalCases(admin.id, evalSetId)).results).toMatchObject([
+    expect((await listEvalCases(admin, evalSetId)).results).toMatchObject([
       { input_snapshot: { title: '[source deleted]', body: '[source deleted]' } },
     ])
     expect((await readStoredEvalCase(caseId))?.fixture).toMatchObject({
@@ -137,7 +137,7 @@ describe('eval post sources', () => {
     )
     const caseId = await capture(post.id)
     await deletePendingRecommendation(user, post)
-    expect((await listEvalCases(admin.id, evalSetId)).results).toMatchObject([
+    expect((await listEvalCases(admin, evalSetId)).results).toMatchObject([
       { input_snapshot: { title: '[source deleted]', body: '[source deleted]' } },
     ])
     expect((await readStoredEvalCase(caseId))?.fixture).toMatchObject({
@@ -152,7 +152,7 @@ describe('eval post sources', () => {
     expect((await readStoredEvalCase(caseId))?.fixture).toMatchObject({
       source_deleted_at: null,
     })
-    expect((await listEvalCases(admin.id, evalSetId)).results).toMatchObject([
+    expect((await listEvalCases(admin, evalSetId)).results).toMatchObject([
       {
         input_snapshot: { title: '[source deleted]', body: '[source deleted]' },
       },

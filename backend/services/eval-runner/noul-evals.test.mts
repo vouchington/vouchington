@@ -35,7 +35,7 @@ describe('noul classifier evals', () => {
     expect(override).toMatchObject({ outcome: 'changed' })
     const thresholdId = override.outcome === 'changed' ? override.threshold.id : undefined
 
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId: fixture.classifierId,
       communityId: null,
       graderKind: 'classifier',
@@ -44,7 +44,7 @@ describe('noul classifier evals', () => {
       await removeEvalSet(evalSetId)
     })
 
-    const caseId = await addEvalCase(admin.id, {
+    const caseId = await addEvalCase(admin, {
       evalSetId,
       source: { kind: 'custom', title: 'Noul case', body: 'Evaluating strict bounds.' },
       priority: 'medium',
@@ -62,7 +62,7 @@ describe('noul classifier evals', () => {
     })
 
     const draftPrompt = await createEvalPrompt(fixture.classifierId, 'openai')
-    const job = await requestEvalRun(admin.id, {
+    const job = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [fixture.promptVersionId, draftPrompt],
       attempts: 3,
@@ -101,7 +101,7 @@ describe('noul classifier evals', () => {
     await processEvalJob(job, deps)
     const {
       results: [run],
-    } = await listEvalRuns(admin.id, evalSetId)
+    } = await listEvalRuns(admin, evalSetId)
     expect(run?.status).toBe('completed')
     const expectedBound = {
       lower: 0.2,
@@ -120,7 +120,7 @@ describe('noul classifier evals', () => {
     })
 
     const openaiAttempts = (
-      await listEvalAttempts(admin.id, {
+      await listEvalAttempts(admin, {
         evalSetId,
         runId: run!.id,
         promptVersionId: fixture.promptVersionId,
@@ -144,7 +144,7 @@ describe('noul classifier evals', () => {
     })
 
     const draftAttempts = (
-      await listEvalAttempts(admin.id, {
+      await listEvalAttempts(admin, {
         evalSetId,
         runId: run!.id,
         promptVersionId: draftPrompt,
@@ -180,7 +180,7 @@ describe('noul classifier evals', () => {
       ),
     ).toMatchObject({ outcome: 'changed' })
 
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId: fixture.classifierId,
       communityId: null,
       graderKind: 'classifier',
@@ -190,7 +190,7 @@ describe('noul classifier evals', () => {
     })
 
     const addSharedCase = (title: string, candidateId?: string) =>
-      addEvalCase(admin.id, {
+      addEvalCase(admin, {
         evalSetId,
         source: { kind: 'custom', title, body: title },
         priority: 'medium',
@@ -204,7 +204,7 @@ describe('noul classifier evals', () => {
     const caseB = await addSharedCase('Case B')
     const caseC = await addSharedCase('Case C', secondCandidateId)
 
-    const job = await requestEvalRun(admin.id, {
+    const job = await requestEvalRun(admin, {
       evalSetId,
       promptVersionIds: [fixture.promptVersionId],
       attempts: 3,
@@ -221,14 +221,14 @@ describe('noul classifier evals', () => {
       decide: (model, req) => runEvalDecision(model, req, { apiKey: 'test-key', fetch }),
     })
 
-    const run = (await listEvalRuns(admin.id, evalSetId)).results[0]!
+    const run = (await listEvalRuns(admin, evalSetId)).results[0]!
     expect(run.arms[0]?.effective_bounds?.by_candidate_id).toMatchObject({
       [fixture.topicCandidateId]: { lower: 0.2, upper: 0.7 },
       [secondCandidateId]: { lower: 0.2, upper: 0.9 },
     })
     const firstAttemptPassed = async (id: string) =>
       (
-        await listEvalAttempts(admin.id, {
+        await listEvalAttempts(admin, {
           evalSetId,
           runId: run.id,
           promptVersionId: fixture.promptVersionId,

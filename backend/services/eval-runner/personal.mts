@@ -7,7 +7,7 @@ import { COMMUNITY_MODERATION_CLASSIFIER_SLUG } from '@voucha/types/entities/com
 import { write } from '@data-stores/psql'
 import { resolvePromptModel } from '@modules/model-providers/prompt-model'
 import { validatePersonalCredential } from '@modules/model-providers/validate-key'
-import { authorizeEvalScope } from '@services/evals/authorization'
+import { authorizeEvalScope, type EvalActor } from '@services/evals/authorization'
 import {
   listPersonalKeys,
   personalModels,
@@ -28,10 +28,10 @@ export function storeCredential(currentUserId: string, provider: PersonalProvide
   )
 }
 
-export async function personalOptions(currentUserId: string, communityId: string, before?: string) {
-  await authorizeEvalScope(currentUserId, communityId)
+export async function personalOptions(actor: EvalActor, communityId: string, before?: string) {
+  await authorizeEvalScope(actor, communityId)
   const limit = evalPageSize()
-  const keys = await listPersonalKeys(currentUserId)
+  const keys = await listPersonalKeys(actor.id)
   const { rows } = await write<{
     id: string
     prompt_id: string
@@ -74,7 +74,7 @@ export async function personalOptions(currentUserId: string, communityId: string
   return {
     next_cursor: page.next_cursor,
     keys: keys.filter(key => key.provider !== 'anthropic'),
-    runs: await recentPersonalRuns(currentUserId, communityId),
+    runs: await recentPersonalRuns(actor.id, communityId),
     models: { openai: 'gpt-6-luna', gemini: 'gemini-decision-1', openrouter: 'Prompt model' },
     sets: page.results.map(
       ({
@@ -104,7 +104,7 @@ export async function personalOptions(currentUserId: string, communityId: string
 }
 
 export async function startPersonalRun(
-  currentUserId: string,
+  actor: EvalActor,
   communityId: string,
   setId: string,
   keyId: string,
@@ -121,7 +121,7 @@ export async function startPersonalRun(
   )
   const set = rows[0]
   assert(set, 404, 'Eval set unavailable')
-  return requestEvalRun(currentUserId, {
+  return requestEvalRun(actor, {
     evalSetId: setId,
     promptVersionIds: [set.prompt_id],
     attempts: 3,
@@ -131,17 +131,17 @@ export async function startPersonalRun(
 
 // Create both rows atomically so a failed case never strands an empty suite.
 export async function createPersonalSuite(
-  currentUserId: string,
+  actor: EvalActor,
   communityId: string,
   input: { rule: string; text: string; matches: boolean } | RevisionCaseInput,
 ) {
-  if (!('revision_ids' in input)) await authorizeEvalScope(currentUserId, communityId)
+  if (!('revision_ids' in input)) await authorizeEvalScope(actor, communityId)
   const classifier = await getActiveClassifierConfigurationBySlugFromPrimary(
     COMMUNITY_MODERATION_CLASSIFIER_SLUG,
   )
   assert(classifier?.candidateKind === 'community_prompt', 409, 'Community moderation unavailable')
   if ('revision_ids' in input)
-    return addCommunityRevisionCase(currentUserId, communityId, classifier.classifierId, input)
+    return addCommunityRevisionCase(actor, communityId, classifier.classifierId, input)
   assert(input.text.trim() && input.rule.trim(), 400, 'Provide a rule and sample text')
   // lock-reason: prevents: restoring creator identity after deletion; writer: deleteUser.
   const { rows } = await write<{ id: string }>(
@@ -158,7 +158,7 @@ export async function createPersonalSuite(
     [
       classifier.classifierId,
       communityId,
-      currentUserId,
+      actor.id,
       JSON.stringify({ title: '', body: input.text }),
       input.matches ? ['a'] : [],
       JSON.stringify([{ key: 'a', title: '', body: input.rule }]),

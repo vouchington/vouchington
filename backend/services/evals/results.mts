@@ -2,7 +2,7 @@ import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { readCaseLabels, caseDisplayLabels, restoreExpiredVerdicts } from './expired-verdicts.mts'
 import { withRunLabels } from './run-labels.mts'
 import assert from 'http-assert'
-import { assertGlobalAdminEvalSet } from './authorization.mts'
+import { assertGlobalAdminEvalSet, type EvalActor } from './authorization.mts'
 import { readEvalHistory } from './history.mts'
 import { scoreEvalRun } from './scoring.mts'
 import { evalStoryChoiceThresholds } from './story-choice-thresholds.mts'
@@ -21,7 +21,7 @@ type Observation = Pick<
 
 async function observations(
   { query }: { query: TransactionQuery },
-  actor: string,
+  actor: EvalActor,
   setId: string,
   runId: string,
   promptId?: string,
@@ -60,7 +60,7 @@ async function observations(
   return { scope, run, rows: observationsWithLabels }
 }
 
-export async function evalRunDetail(actor: string, setId: string, runId: string) {
+export async function evalRunDetail(actor: EvalActor, setId: string, runId: string) {
   await using query = await beginTransaction({ isolationLevel: 'repeatable read' })
   const { run, rows } = await observations({ query }, actor, setId, runId)
   const labels = await readCaseLabels(query, setId, run)
@@ -169,7 +169,7 @@ function computeRunThresholdCurve(
 }
 
 export async function evalRunThresholds(
-  actor: string,
+  actor: EvalActor,
   setId: string,
   runId: string,
   promptId: string,
@@ -182,7 +182,7 @@ export async function evalRunThresholds(
 }
 
 export async function resolveApplicableEvalRunThreshold(
-  actor: string,
+  actor: EvalActor,
   setId: string,
   runId: string,
   promptId: string,

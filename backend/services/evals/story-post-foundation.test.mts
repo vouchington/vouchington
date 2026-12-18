@@ -26,12 +26,12 @@ describe('story_post eval foundation', () => {
     const { classifierId, promptVersionId, rssFeedItemId, storyId, communityId } =
       await createClassifierFixture()
     await insertTestCommunityMember({ communityId, userId: admin.id, role: 'moderator' })
-    const evalSetId = await createEvalSet(admin.id, {
+    const evalSetId = await createEvalSet(admin, {
       classifierId,
       communityId: null,
       graderKind: 'story_post',
     })
-    const classifierSetId = await createEvalSet(admin.id, {
+    const classifierSetId = await createEvalSet(admin, {
       classifierId,
       communityId: null,
       graderKind: 'classifier',
@@ -42,10 +42,10 @@ describe('story_post eval foundation', () => {
     })
 
     await expect(
-      createEvalSet(admin.id, { classifierId, communityId, graderKind: 'story_post' }),
+      createEvalSet(admin, { classifierId, communityId, graderKind: 'story_post' }),
     ).rejects.toMatchObject({ status: 400 })
 
-    const customId = await addEvalCase(admin.id, {
+    const customId = await addEvalCase(admin, {
       evalSetId,
       source: { kind: 'custom', title: 'Custom Story', publishedAt: '2026-10-01T12:00:00Z' },
       expectedLabels: [],
@@ -58,7 +58,7 @@ describe('story_post eval foundation', () => {
     expect(customLoaded.candidate_snapshot).toEqual([
       { key: 'article_1', title: 'Headline', body: 'Article summary' },
     ])
-    const undatedId = await addEvalCase(admin.id, {
+    const undatedId = await addEvalCase(admin, {
       evalSetId,
       source: { kind: 'custom', title: 'Custom Undated' },
       expectedLabels: [],
@@ -81,7 +81,7 @@ describe('story_post eval foundation', () => {
       articles: [{ key: 'src_1', title: 'Source Headline', body: 'Source summary body' }],
     })
     const postCaseId = await addEvalCase(
-      admin.id,
+      admin,
       {
         evalSetId,
         source: { kind: 'post', id: storyPostId },
@@ -94,7 +94,7 @@ describe('story_post eval foundation', () => {
       capture,
     )
     const storyCaseId = await addEvalCase(
-      admin.id,
+      admin,
       {
         evalSetId,
         source: { kind: 'story', id: storyId },
@@ -163,7 +163,7 @@ describe('story_post eval foundation', () => {
       },
     ]) {
       await expect(
-        addEvalCase(admin.id, {
+        addEvalCase(admin, {
           evalSetId,
           priority: 'medium',
           required: false,
@@ -174,7 +174,7 @@ describe('story_post eval foundation', () => {
 
     const noopEnqueue = async () => {}
     const defaultJobId = await requestEvalRun(
-      admin.id,
+      admin,
       { evalSetId, promptVersionIds: [promptVersionId], pilotCaseId: customId },
       noopEnqueue,
     )
@@ -186,7 +186,7 @@ describe('story_post eval foundation', () => {
     expect(claimed.progress.judgeCostMicrounits).toBe(0)
 
     const explicitJobId = await requestEvalRun(
-      admin.id,
+      admin,
       {
         evalSetId,
         promptVersionIds: [promptVersionId],
@@ -201,7 +201,7 @@ describe('story_post eval foundation', () => {
 
     await expect(
       requestEvalRun(
-        admin.id,
+        admin,
         {
           evalSetId,
           promptVersionIds: [promptVersionId],
@@ -213,7 +213,7 @@ describe('story_post eval foundation', () => {
     ).rejects.toMatchObject({ status: 400 })
     await expect(
       requestEvalRun(
-        admin.id,
+        admin,
         {
           evalSetId,
           promptVersionIds: [promptVersionId],
@@ -224,7 +224,7 @@ describe('story_post eval foundation', () => {
       ),
     ).rejects.toMatchObject({ status: 400 })
 
-    const clsCaseId = await addEvalCase(admin.id, {
+    const clsCaseId = await addEvalCase(admin, {
       evalSetId: classifierSetId,
       source: { kind: 'custom', title: 'T', body: 'B' },
       expectedLabels: ['topic'],
@@ -233,7 +233,7 @@ describe('story_post eval foundation', () => {
     })
     await expect(
       requestEvalRun(
-        admin.id,
+        admin,
         {
           evalSetId: classifierSetId,
           promptVersionIds: [promptVersionId],

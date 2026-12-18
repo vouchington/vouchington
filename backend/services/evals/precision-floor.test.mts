@@ -10,7 +10,7 @@ async function createSuite() {
   onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
   const admin = await createTestUser({ administrator: true })
   const { classifierId } = await createClassifierFixture()
-  const evalSetId = await createEvalSet(admin.id, {
+  const evalSetId = await createEvalSet(admin, {
     classifierId,
     communityId: null,
     graderKind: 'topics',
@@ -21,7 +21,7 @@ async function createSuite() {
 describe('eval set precision floors', () => {
   it('uses each stored floor for the same scores and applies edits without rescoring', async () => {
     const { admin, classifierId, evalSetId } = await createSuite()
-    const relaxedId = await createEvalSet(admin.id, {
+    const relaxedId = await createEvalSet(admin, {
       classifierId,
       communityId: null,
       graderKind: 'topics',
@@ -29,7 +29,7 @@ describe('eval set precision floors', () => {
     })
     const chart = (setId: string) =>
       getEvalSetThresholds(
-        admin.id,
+        admin,
         setId,
         'test',
         [{ id: 'case', expected_labels: ['a', 'b'] }],
@@ -52,9 +52,9 @@ describe('eval set precision floors', () => {
       precisionFloor: 0.8,
       suggestion: { lower: 0.1001, upper: 0.8999 },
     })
-    await updateEvalSetPrecisionFloor(admin.id, relaxedId, 1)
+    await updateEvalSetPrecisionFloor(admin, relaxedId, 1)
     expect((await chart(relaxedId)).precisionFloor).toBe(1)
-    await updateEvalSetPrecisionFloor(admin.id, evalSetId, 0)
+    await updateEvalSetPrecisionFloor(admin, evalSetId, 0)
     expect((await chart(evalSetId)).precisionFloor).toBe(0)
   })
 
@@ -63,24 +63,22 @@ describe('eval set precision floors', () => {
     const outsider = await createTestUser()
     const input = { classifierId, communityId: null, graderKind: 'topics' } as const
     for (const precisionFloor of [-0.01, 1.01, NaN]) {
-      await expect(createEvalSet(admin.id, { ...input, precisionFloor })).rejects.toMatchObject({
+      await expect(createEvalSet(admin, { ...input, precisionFloor })).rejects.toMatchObject({
         status: 400,
       })
       await expect(
-        updateEvalSetPrecisionFloor(admin.id, evalSetId, precisionFloor),
+        updateEvalSetPrecisionFloor(admin, evalSetId, precisionFloor),
       ).rejects.toMatchObject({ status: 400 })
     }
-    await expect(createEvalSet(outsider.id, { ...input, precisionFloor: 0 })).rejects.toMatchObject(
-      { status: 403 },
-    )
-    await expect(updateEvalSetPrecisionFloor(outsider.id, evalSetId, 0)).rejects.toMatchObject({
+    await expect(createEvalSet(outsider, { ...input, precisionFloor: 0 })).rejects.toMatchObject({
+      status: 403,
+    })
+    await expect(updateEvalSetPrecisionFloor(outsider, evalSetId, 0)).rejects.toMatchObject({
       status: 404,
     })
-    await expect(
-      getEvalSetThresholds(outsider.id, evalSetId, 'test', [], []),
-    ).rejects.toMatchObject({ status: 404 })
-    expect((await getEvalSetThresholds(admin.id, evalSetId, 'test', [], [])).precisionFloor).toBe(
-      0.8,
-    )
+    await expect(getEvalSetThresholds(outsider, evalSetId, 'test', [], [])).rejects.toMatchObject({
+      status: 404,
+    })
+    expect((await getEvalSetThresholds(admin, evalSetId, 'test', [], [])).precisionFloor).toBe(0.8)
   })
 })

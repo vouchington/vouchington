@@ -1,6 +1,6 @@
 import { write, type QueryExecutor } from '@data-stores/psql'
 import assert from 'http-assert'
-import { authorizeEvalSet } from './authorization.mts'
+import { authorizeEvalSet, type EvalActor } from './authorization.mts'
 import { getEvalConfig } from './config.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 import type { PlannedCase } from './run-types.mts'
@@ -23,11 +23,11 @@ type EvalCase = PlannedCase & {
 // This projection is also the export boundary. Check live deletion on the primary in case
 // admission overlapped the delete transaction and missed its UPDATE of existing cases.
 export async function listEvalCases(
-  currentUserId: string,
+  actor: EvalActor,
   evalSetId: string,
   options: { before?: string; limit?: number } = {},
 ) {
-  const { community_id } = await authorizeEvalSet(currentUserId, evalSetId)
+  const { community_id } = await authorizeEvalSet(actor, evalSetId)
   const limit = evalPageSize(options.limit)
   const { rows } = await write<
     EvalCase & { source_deleted_at: Date | null; pilot_available: boolean }

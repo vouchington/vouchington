@@ -1,3 +1,4 @@
+import type { EvalActor } from '@services/evals/authorization'
 import { write } from '@data-stores/psql'
 import { setClassifierCandidateThreshold } from '@services/classifiers/change-classifier-candidate-threshold'
 import type { ClassifierThresholdOverride } from '@services/classifiers/threshold-validation'
@@ -52,10 +53,10 @@ function resolveExclusiveCandidateKeys(
 
 /** Apply a chart-suggested or admin-chosen threshold override through the classifier threshold service. */
 export async function applyClassifierEvalThreshold(
-  currentUserId: string,
+  actor: EvalActor,
   input: ApplyClassifierEvalThresholdInput,
 ) {
-  let chart = await loadRunThresholdChart(currentUserId, {
+  let chart = await loadRunThresholdChart(actor, {
     evalSetId: input.evalSetId,
     runId: input.runId,
     promptVersionId: input.promptVersionId,
@@ -114,7 +115,7 @@ export async function applyClassifierEvalThreshold(
         : 'Ambiguous candidate key for threshold calibration',
     )
     if (input.candidateKey === undefined) {
-      chart = await loadRunThresholdChart(currentUserId, {
+      chart = await loadRunThresholdChart(actor, {
         evalSetId: input.evalSetId,
         runId: input.runId,
         promptVersionId: input.promptVersionId,
@@ -128,7 +129,7 @@ export async function applyClassifierEvalThreshold(
   assert(targetOverride, 409, 'No suggested threshold available')
 
   const result = await setClassifierCandidateThreshold(
-    currentUserId,
+    actor.id,
     { classifierId: chart.set.classifier_id, candidateId: input.candidateId },
     targetOverride,
   )

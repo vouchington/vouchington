@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { evalConfig } from '@services/evals/config'
 import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
@@ -20,7 +21,9 @@ import {
 describe('eval worker', () => {
   it('excludes frozen cases when rollout stops after claim', async () => {
     const { id, caseId, request } = await setup()
-    const job = await claimEvalJob(await requestEvalRun(id, { ...request, pilotCaseId: caseId }))
+    const job = await claimEvalJob(
+      await requestEvalRun(await loadEvalJobActor(id), { ...request, pilotCaseId: caseId }),
+    )
     expect(job).toBeDefined()
     await expect(loadCases(job!)).resolves.toMatchObject([{ id: caseId }])
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: false }))
@@ -29,7 +32,10 @@ describe('eval worker', () => {
 
   it('runs one pilot from frozen candidates on replay', async () => {
     const { id, caseId, request, history } = await setup()
-    const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })
+    const job = await requestEvalRun(await loadEvalJobActor(id), {
+      ...request,
+      pilotCaseId: caseId,
+    })
     const pilot = vi.fn<() => Promise<ReturnType<typeof response>>>(async () => response())
     await processEvalJob(job, { pilot, checkCap: async () => null })
     await processEvalJob(job, { pilot })
@@ -47,7 +53,7 @@ describe('eval worker', () => {
     'records cap refusal without calling %s',
     async provider => {
       const { id, request, history } = await setup(false, provider)
-      const job = await requestEvalRun(id, { ...request, attempts: 3 })
+      const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
       const submit = vi.fn<() => Promise<string>>(async () => 'unexpected')
       await processEvalJob(job, {
         submit,
@@ -68,14 +74,14 @@ describe('eval worker', () => {
 
   it('recovers a pending batch and preserves successes alongside a missing result', async () => {
     const { id, request, history } = await setup()
-    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
     const submit = vi.fn<NonNullable<Dependencies['submit']>>(async () => 'batch-1')
     await processEvalJob(job, { checkCap: async () => null, submit })
     const keys = submit.mock.calls.flatMap(([, items]) => items.map(item => item.id))
     expect(new Set(keys).size).toBe(2)
     await makeEvalDue(job)
     await processEvalJob(job, { poll: async () => null })
-    expect((await listEvalRuns(id, request.evalSetId)).results).toEqual([])
+    expect((await listEvalRuns(await loadEvalJobActor(id), request.evalSetId)).results).toEqual([])
     await makeEvalDue(job)
     await processEvalJob(job, {
       poll: async (_, receipt) => {
@@ -109,7 +115,7 @@ describe('eval worker', () => {
 
   it('stops a medium verdict at two passes without adding a third observation', async () => {
     const { id, request, history } = await setup()
-    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
     async function round(receipt: string) {
       await processEvalJob(job, { checkCap: async () => null, submit: async () => receipt })
       await makeEvalDue(job)
@@ -133,13 +139,20 @@ describe('eval worker', () => {
     await moderatorEvalsConfig.waitForInitialization()
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: false }))
     await expect(
-      requestEvalRun(id, { ...request, pilotCaseId: caseId, byoKeyId: randomUUID() }),
+      requestEvalRun(await loadEvalJobActor(id), {
+        ...request,
+        pilotCaseId: caseId,
+        byoKeyId: randomUUID(),
+      }),
     ).rejects.toMatchObject({ status: 404 })
   })
 
   it('records provider status without persisting sensitive exception text', async () => {
     const { id, caseId, request, history } = await setup()
-    const job = await requestEvalRun(id, { ...request, pilotCaseId: caseId })
+    const job = await requestEvalRun(await loadEvalJobActor(id), {
+      ...request,
+      pilotCaseId: caseId,
+    })
     await processEvalJob(job, {
       checkCap: async () => null,
       pilot: async () => {
@@ -157,7 +170,7 @@ describe('eval worker', () => {
 
   it('closes a refused job without submitting new work', async () => {
     const { id, request, history } = await setup()
-    const job = await requestEvalRun(id, { ...request, attempts: 3 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 3 })
     await retireEvalPrompt(request.promptVersionIds[0]!)
     const submit = vi.fn<() => Promise<string>>(async () => 'unexpected')
     await processEvalJob(job, { submit })
@@ -171,7 +184,7 @@ describe('eval worker', () => {
 
   it('reconciles a paid batch after prompt retirement without exposing output or sending more work', async () => {
     const { id, request, history } = await setup()
-    const job = await requestEvalRun(id, { ...request, attempts: 5 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 5 })
     await processEvalJob(job, { checkCap: async () => null, submit: async () => 'paid' })
     await retireEvalPrompt(request.promptVersionIds[0]!)
     await makeEvalDue(job)
@@ -193,12 +206,12 @@ describe('eval worker', () => {
   it('uses a separate receipt per arm and freezes membership at admission', async () => {
     const { id, caseId, request, history, classifierId } = await setup()
     const second = await createEvalPrompt(classifierId)
-    const job = await requestEvalRun(id, {
+    const job = await requestEvalRun(await loadEvalJobActor(id), {
       ...request,
       promptVersionIds: [...request.promptVersionIds, second],
       attempts: 3,
     })
-    await addEvalCase(id, {
+    await addEvalCase(await loadEvalJobActor(id), {
       evalSetId: request.evalSetId,
       source: { kind: 'custom', title: 'Later', body: 'Excluded' },
       priority: 'low',
@@ -230,7 +243,7 @@ describe('eval worker', () => {
     expect(attempts).toHaveLength(2)
     expect(
       (
-        await listEvalAttempts(id, {
+        await listEvalAttempts(await loadEvalJobActor(id), {
           evalSetId: request.evalSetId,
           runId: run.id,
           promptVersionId: second,
@@ -242,7 +255,7 @@ describe('eval worker', () => {
 
   it('packs all remaining repetitions into one final batch for only undecided cases', async () => {
     const { id, caseId, request, history } = await setup()
-    const missed = await addEvalCase(id, {
+    const missed = await addEvalCase(await loadEvalJobActor(id), {
       evalSetId: request.evalSetId,
       source: { kind: 'custom', title: 'Critical', body: 'Requires four passes' },
       priority: 'critical',
@@ -250,7 +263,7 @@ describe('eval worker', () => {
       candidates: [{ key: 'a', title: 'Story', body: '' }],
       required: true,
     })
-    const job = await requestEvalRun(id, { ...request, attempts: 5 })
+    const job = await requestEvalRun(await loadEvalJobActor(id), { ...request, attempts: 5 })
     async function round(receipt: string, expected: string[]) {
       await processEvalJob(job, {
         checkCap: async () => null,
@@ -274,7 +287,7 @@ describe('eval worker', () => {
     expect(run.arms[0]?.provider_batch_ids).toEqual(['opening', 'final'])
     expect(
       (
-        await listEvalAttempts(id, {
+        await listEvalAttempts(await loadEvalJobActor(id), {
           evalSetId: request.evalSetId,
           runId: run.id,
           promptVersionId: request.promptVersionIds[0]!,

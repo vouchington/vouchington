@@ -45,7 +45,7 @@ describe('seedGoldenEvals', () => {
       const suite = body.results.find((row: { id: string }) => row.id === evalSetId)
       expect(suite.prompt_id).toEqual(expect.any(String))
       const job = await requestEvalRun(
-        admin.id,
+        admin,
         {
           evalSetId,
           promptVersionIds: [suite.prompt_id],

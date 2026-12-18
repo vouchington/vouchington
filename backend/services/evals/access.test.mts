@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '@services/evals/authorization'
 import { comparison } from '../../test-helpers/entities/eval-comparison.mts'
 import { softDeleteTestUserAndWaitBeforeCommit } from '@voucha/test-helpers/entities/users-lifecycle'
 import { withTestOwnedPostgresWait } from '@voucha/test-helpers/postgres-client-lock-observer'
@@ -48,7 +49,7 @@ describe('eval access and deletion', () => {
         role: role === 'member' ? 'member' : 'moderator',
       })
       if (role === 'removed moderator') await removeTestCommunityMember(communityId, actor.id)
-      const evalSetId = await createEvalSet(moderator.id, {
+      const evalSetId = await createEvalSet(moderator, {
         communityId,
         classifierId: communityPromptClassifierId,
         graderKind: 'classifier',
@@ -64,10 +65,10 @@ describe('eval access and deletion', () => {
         source: { kind: 'custom' as const, title: 'Example', body: 'Topic text' },
         candidates: [{ key: 'topic', title: 'Topic', body: 'Is this on topic?' }],
       }
-      const id = await addEvalCase(moderator.id, input)
-      await expect(listEvalCases(actor.id, evalSetId)).rejects.toMatchObject({ status: 404 })
-      await expect(addEvalCase(actor.id, input)).rejects.toMatchObject({ status: 404 })
-      expect((await listEvalCases(moderator.id, evalSetId)).results).toMatchObject([{ id }])
+      const id = await addEvalCase(moderator, input)
+      await expect(listEvalCases(actor, evalSetId)).rejects.toMatchObject({ status: 404 })
+      await expect(addEvalCase(actor, input)).rejects.toMatchObject({ status: 404 })
+      expect((await listEvalCases(moderator, evalSetId)).results).toMatchObject([{ id }])
     },
   )
 
@@ -104,20 +105,20 @@ describe('eval access and deletion', () => {
             async waitForLock => {
               const writing =
                 queryMarker === 'createEvalSet'
-                  ? createEvalSet(actor.id, {
+                  ? createEvalSet(actor, {
                       classifierId,
                       communityId: null,
                       graderKind: 'classifier',
                     })
                   : queryMarker === 'addEvalCase'
-                    ? addEvalCase(actor.id, {
+                    ? addEvalCase(actor, {
                         evalSetId,
                         source: { kind: 'custom', title: 'New', body: 'Text' },
                         expectedLabels: ['yes'],
                         priority: 'high',
                         required: true,
                       })
-                    : recordEvalRun(actor.id, run, [attempt])
+                    : recordEvalRun(actor, run, [attempt])
               await waitForLock(writing)
               release.resolve()
               return writing
@@ -133,8 +134,10 @@ describe('eval access and deletion', () => {
         added: false,
         requested: false,
       })
-      expect((await listEvalCases(id, evalSetId)).results).toMatchObject([{ id: caseId }])
-      expect((await listEvalRuns(id, evalSetId)).results).toEqual([])
+      expect((await listEvalCases(await loadEvalJobActor(id), evalSetId)).results).toMatchObject([
+        { id: caseId },
+      ])
+      expect((await listEvalRuns(await loadEvalJobActor(id), evalSetId)).results).toEqual([])
       expect(await retainedEvalAttempts(caseId)).toBe(0)
     },
   )
@@ -152,7 +155,7 @@ describe('eval access and deletion', () => {
       parentId: sourceId,
     })
     const candidates = [{ key: 'yes', title: 'Evidence', body: 'Surviving text' }]
-    const caseId = await addEvalCase(id, {
+    const caseId = await addEvalCase(await loadEvalJobActor(id), {
       evalSetId,
       source: { kind: 'post', id: comment },
       expectedLabels: ['yes'],
@@ -165,19 +168,26 @@ describe('eval access and deletion', () => {
       grader_detail: { evidence: 'Surviving text' },
     }
     const runId = await recordEvalRun(
-      id,
+      await loadEvalJobActor(id),
       { ...run, byo_key_id: null, planned_cases: [{ ...run.planned_cases[0]!, id: caseId }] },
       [{ ...attempt, eval_case_id: caseId, ...text }],
     )
     await deletePost(admin, (await getPostByAny(sourceId))!)
     const copy = { input_snapshot: { body: 'Surviving text' }, candidate_snapshot: candidates }
-    expect((await listEvalCases(id, evalSetId)).results).toMatchObject([
+    expect((await listEvalCases(await loadEvalJobActor(id), evalSetId)).results).toMatchObject([
       { id: caseId, source_deleted_at: null, ...copy },
       { input_snapshot: { body: '[source deleted]' } },
     ])
     expect(await getEvalCaseForRun(evalSetId, caseId, 'platform')).toMatchObject(copy)
     expect(
-      (await listEvalAttempts(id, { evalSetId, caseId, promptVersionId, runId })).results,
+      (
+        await listEvalAttempts(await loadEvalJobActor(id), {
+          evalSetId,
+          caseId,
+          promptVersionId,
+          runId,
+        })
+      ).results,
     ).toMatchObject([text])
   })
 })

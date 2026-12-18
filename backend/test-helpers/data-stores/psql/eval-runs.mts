@@ -1,3 +1,4 @@
+import { loadEvalJobActor } from '../../../services/evals/authorization.mts'
 import { recordEvalRun } from '../../../services/evals/runs.mts'
 import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 
@@ -53,7 +54,7 @@ export function overlapEvalSample(
 }
 
 type RunInput = Parameters<typeof recordEvalRun>[1]
-export function completedRun(
+export async function completedRun(
   userId: string,
   evalSetId: string,
   cases: RunInput['planned_cases'],
@@ -65,7 +66,7 @@ export function completedRun(
   }[],
 ) {
   return recordEvalRun(
-    userId,
+    await loadEvalJobActor(userId),
     {
       eval_set_id: evalSetId,
       is_complete_suite: true,

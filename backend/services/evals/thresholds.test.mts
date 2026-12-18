@@ -236,13 +236,13 @@ describe('offline eval threshold curves', () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId } = await createClassifierFixture()
-    const setId = await createEvalSet(admin.id, {
+    const setId = await createEvalSet(admin, {
       classifierId: storyClassifierId,
       communityId: null,
       graderKind: 'story_choice',
       precisionFloor: 0.5,
     })
-    expect(await getEvalSetThresholds(admin.id, setId, 'p1', storyCases, attempts)).toMatchObject({
+    expect(await getEvalSetThresholds(admin, setId, 'p1', storyCases, attempts)).toMatchObject({
       upper: [],
       suggestion: { lower: 0.7, upper: null },
     })

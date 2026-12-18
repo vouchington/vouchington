@@ -139,7 +139,7 @@ describe('eval run threshold calibration', () => {
       .query({ candidateId: fixture.topicCandidateId })
       .expect(200)
     expect(scopedPreview.body.suggestion).toEqual({ lower: 0.1501, upper: 0.9499 })
-    await updateEvalCaseExpectedLabels(user.id, setId, ids[0]!.id, [])
+    await updateEvalCaseExpectedLabels(user, setId, ids[0]!.id, [])
     const afterEdit = await request
       .get(thresholdsUrl)
       .query({ candidateId: fixture.topicCandidateId })
@@ -218,7 +218,7 @@ describe('eval run threshold calibration', () => {
       },
       { title: 'Miss body', candidates: onlyCandidate, expectedLabels: [] },
     ])
-    const jobId = await requestEvalRun(user.id, {
+    const jobId = await requestEvalRun(user, {
       evalSetId: setId,
       promptVersionIds: [draftId],
       attempts: 3,

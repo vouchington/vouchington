@@ -21,7 +21,7 @@ async function scope(ctx: Context, user: PrivateUser, writeKey = false) {
   const { idOrSlug } = ctx.params as { idOrSlug: string }
   const { community, membership } = await loadCommunityWithViewer(idOrSlug, user.id)
   ctx.assert(currentUserCanManageCommunityAiAgents(user, community, membership), 403, 'Forbidden')
-  if (writeKey) await authorizeEvalScope(user.id, community.id)
+  if (writeKey) await authorizeEvalScope(user, community.id)
   ctx.set('Cache-Control', 'private, no-store')
   return community.id
 }
@@ -42,10 +42,10 @@ app
         400,
         'Provide set_id and pilot_id',
       )
-      ctx.json(await readRevisionPilot(user.id, community, set_id, pilot_id))
+      ctx.json(await readRevisionPilot(user, community, set_id, pilot_id))
       return
     }
-    ctx.json(await personalOptions(user.id, community, ctx.query.before as string | undefined))
+    ctx.json(await personalOptions(user, community, ctx.query.before as string | undefined))
   })
   .put(async (ctx: Context) => {
     const user = await requireAuth(ctx, 'PUT:/api/v1/communities/:idOrSlug/personal-evals')
@@ -67,7 +67,7 @@ app
       path: ctx.params,
       body,
     })
-    ctx.json({ id: await startPersonalRun(user.id, community, body.set_id, body.key_id) })
+    ctx.json({ id: await startPersonalRun(user, community, body.set_id, body.key_id) })
   })
 
 app.route('/api/v1/communities/:idOrSlug/personal-evals/suites').post(async (ctx: Context) => {
@@ -79,5 +79,5 @@ app.route('/api/v1/communities/:idOrSlug/personal-evals/suites').post(async (ctx
     path: ctx.params,
     body,
   })
-  ctx.json(await createPersonalSuite(user.id, community, body))
+  ctx.json(await createPersonalSuite(user, community, body))
 })
