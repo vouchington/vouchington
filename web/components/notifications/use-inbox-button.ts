@@ -70,7 +70,7 @@ export function useInboxButton() {
       }
     }
 
-    if (readRecorded) removeFromInbox(notification.id)
+    if (readRecorded) removeFromInbox(notification.id, { refetchCapped: true })
     const safeTarget = resolveNotificationTarget(notification, snapshot.summary.communities)
     if (!safeTarget) {
       toast.error('Invalid notification target.')
@@ -125,12 +125,13 @@ function invalidateInflightRequests() {
   requestId += 1
 }
 
-function removeFromInbox(notificationId: string) {
+function removeFromInbox(notificationId: string, { refetchCapped = false } = {}) {
   invalidateInflightRequests()
   const { unread_count_capped: capped } = snapshot.summary
   setInboxSnapshot({ summary: removeNotification(snapshot.summary, notificationId) })
-  // A capped count is only a lower bound, so the client cannot work out the new count itself.
-  if (capped) void refreshInboxStore({ showError: false })
+  // A capped count is a lower bound, so only the server knows the new count. Marking read writes
+  // before the request returns; a delete is queued, and refetching could bring the row back.
+  if (capped && refetchCapped) void refreshInboxStore({ showError: false })
 }
 
 async function refreshInboxStore({ showError = true }: { showError?: boolean } = {}) {
@@ -157,10 +158,8 @@ function removeNotification(
 ): NotificationsUnreadSummaryResponseBody {
   return {
     ...summary,
-    // A capped count stays at the cap: the backlog past it still holds at least that many.
-    unread_count: summary.unread_count_capped
-      ? summary.unread_count
-      : Math.max(summary.unread_count - 1, 0),
+    // A capped count stays a lower bound after one removal, so it decrements and keeps the flag.
+    unread_count: Math.max(summary.unread_count - 1, 0),
     results: summary.results.filter(result => result.id !== notificationId),
     notifications: Object.fromEntries(
       Object.entries(summary.notifications).filter(([id]) => id !== notificationId),

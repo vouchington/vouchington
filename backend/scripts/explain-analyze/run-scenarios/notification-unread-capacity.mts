@@ -8,8 +8,7 @@ import { runAndCapture } from '../run-support.mts'
 import { seedNotificationInbox } from '../seed-data/notification-inbox.mts'
 
 const SCENARIO = 'notification-unread-summary-at-cap'
-const COUNT_QUERY = 'countUnreadNotifications'
-const PAGE_QUERY = 'getUnreadNotificationsSummary'
+const QUERY = 'getUnreadNotificationsSummary'
 
 export async function runNotificationUnreadCapacityScenario(): Promise<void> {
   const limit = 20
@@ -18,10 +17,8 @@ export async function runNotificationUnreadCapacityScenario(): Promise<void> {
   // row: the backlog is 20 times the rows the count may read.
   const cap = 99
   registerScenarioContract(SCENARIO, {
-    expectations: [
-      { kind: 'maxProcessedRows', relation: 'notifications', max: cap + 1, captureIndex: 0 },
-      { kind: 'maxProcessedRows', relation: 'notifications', max: limit, captureIndex: 1 },
-    ],
+    // The bounded count reads at most cap + 1 unread rows and the page at most limit rows.
+    expectations: [{ kind: 'maxProcessedRows', relation: 'notifications', max: cap + 1 + limit }],
   })
   await notificationsWorkConfig.waitForInitialization()
   const restoreCap = overrideDynamicConfigFieldsForTest(notificationsWorkConfig, {
@@ -49,8 +46,7 @@ export async function runNotificationUnreadCapacityScenario(): Promise<void> {
         assert.ok(summary.results.every(row => row.read_at === null))
       },
       undefined,
-      // Hydration reads also run; select the count (capture 0) and the page (capture 1).
-      [COUNT_QUERY, PAGE_QUERY],
+      QUERY,
       { transaction },
     )
   } finally {

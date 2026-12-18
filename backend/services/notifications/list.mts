@@ -101,27 +101,23 @@ export async function getUnreadNotificationsSummary(
 ): Promise<NotificationsUnreadSummaryResponseBody> {
   const safeLimit = Math.min(Math.max(limit, 1), 20)
   const cap = getNotificationsWorkLimit('unread_count_cap')
-  // Count at most cap + 1 unread rows: one past the cap proves the count is capped, and the read
-  // stays bounded however large the backlog grows.
-  const {
-    rows: [countRow],
-  } = await read<{ unread_count: number }>(
-    sql`/* countUnreadNotifications */
-    SELECT COUNT(*)::int AS unread_count
-    FROM (
-      SELECT 1
-      FROM notifications
-      WHERE user_id = ${userId}
-        AND deleted_at IS NULL
-        AND read_at IS NULL
-      LIMIT ${cap + 1}
-    ) AS bounded_unread
-  `,
-    options,
-  )
+  // The count is an uncorrelated subquery, so it runs once and shares the page's snapshot. It reads
+  // at most cap + 1 unread rows: one past the cap proves the count is capped, and the read stays
+  // bounded however large the backlog grows. With no unread rows the page is empty and the count 0.
   const { rows } = await read(
     sql`/* getUnreadNotificationsSummary */
     SELECT
+      (
+        SELECT COUNT(*)
+        FROM (
+          SELECT 1
+          FROM notifications
+          WHERE user_id = ${userId}
+            AND deleted_at IS NULL
+            AND read_at IS NULL
+          LIMIT ${cap + 1}
+        ) AS bounded_unread
+      )::int AS unread_count,
       id,
       user_id,
       entity_type,
@@ -167,9 +163,7 @@ export async function getUnreadNotificationsSummary(
       return [notification.id, notification]
     }),
   )
-  // The two reads are separate snapshots: a notification arriving between them is on the page but
-  // not in the count. The count never reports fewer unread rows than the page lists.
-  const rawCount = Math.max(countRow?.unread_count ?? 0, rows.length)
+  const rawCount = (rows[0]?.unread_count as number | undefined) ?? 0
 
   return {
     unread_count: Math.min(rawCount, cap),
