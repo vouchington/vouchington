@@ -66,6 +66,13 @@ async function cleanupSupersededVoteBallotTable(
   }
 }
 
+function validateBallotPage(batchSize: number, voteIds?: readonly string[]) {
+  if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 5_000)
+    throw new RangeError('Ballot cleanup batch size must be between 1 and 5000')
+  if (voteIds && voteIds.length > batchSize)
+    throw new RangeError('Scoped ballots must fit one page')
+}
+
 async function cleanupOrdinarySupersededVoteBallotTable(
   voteTable: string,
   batchSize: number,
@@ -73,10 +80,7 @@ async function cleanupOrdinarySupersededVoteBallotTable(
   voteIds?: readonly string[],
   borrowedQuery?: TransactionQuery,
 ): Promise<VoteBallotCleanupPage> {
-  if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 5_000)
-    throw new RangeError('Ballot cleanup batch size must be between 1 and 5000')
-  if (voteIds && voteIds.length > batchSize)
-    throw new RangeError('Scoped ballots must fit one page')
+  validateBallotPage(batchSize, voteIds)
   const config = voteTables.find(candidate => candidate.table === voteTable)
   if (!config) throw new RangeError(`Unknown ballot table: ${voteTable}`)
   // Election and relation schemas generate the ballot table and its matching entity column together.
