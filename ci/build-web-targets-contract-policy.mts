@@ -14,7 +14,9 @@ export type Deadlines = { restore: number; verify: number; build: number; killGr
 export type BuildWebTargetsUse = { job: string; runsOn: unknown; mode: unknown }
 export type CallerTimeout = { mode: unknown; job: string; timeoutMinutes: unknown }
 
-export function buildWebTargetsUses(workflows: Record<string, Workflow>): BuildWebTargetsUse[] {
+export function buildWebTargetsUses(
+  workflows: Record<string, Workflow>,
+): (BuildWebTargetsUse & CallerTimeout)[] {
   return Object.entries(workflows).flatMap(([file, workflow]) =>
     Object.entries(workflow.jobs ?? {}).flatMap(([jobName, job]) =>
       (job.steps ?? []).flatMap(step =>
@@ -23,6 +25,7 @@ export function buildWebTargetsUses(workflows: Record<string, Workflow>): BuildW
               {
                 job: `${file}#${jobName}`,
                 runsOn: job['runs-on'],
+                timeoutMinutes: step['timeout-minutes'],
                 mode: step.with?.['shared-build-cache-mode'],
               },
             ]
@@ -123,25 +126,10 @@ export function buildWebTargetsContractViolations(sources: ReadonlyMap<string, s
   if (modes.size !== 2 || !new Set(['producer', 'consumer']).isSubsetOf(modes))
     violations.push('build-web-targets must have producer and consumer callers')
   violations.push(...runnerParityViolations(uses))
-  const callers = Object.entries(workflows).flatMap(([file, workflow]) =>
-    Object.entries(workflow.jobs ?? {}).flatMap(([jobName, job]) =>
-      (job.steps ?? []).flatMap(step =>
-        step.uses === BUILD_WEB_TARGETS
-          ? [
-              {
-                job: `${file}#${jobName}`,
-                mode: step.with?.['shared-build-cache-mode'],
-                timeoutMinutes: step['timeout-minutes'],
-              },
-            ]
-          : [],
-      ),
-    ),
-  )
-  if (!callers.some(caller => caller.job === 'checks-static.yml#static-web'))
+  if (!uses.some(caller => caller.job === 'checks-static.yml#static-web'))
     violations.push('checks-static.yml#static-web must call build-web-targets')
   const action = sources.get(ACTION_PATH)
   if (action === undefined) throw new Error(`Missing ${ACTION_PATH}`)
-  violations.push(...timeoutViolations(callers, readDeadlines(action, sources)))
+  violations.push(...timeoutViolations(uses, readDeadlines(action, sources)))
   return violations
 }
