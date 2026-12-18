@@ -217,3 +217,16 @@ describe('EXPLAIN shard image pull', () => {
     }
   })
 })
+
+describe('explain-analyze seed cache', () => {
+  it('saves the seeded data directory only from main, and only on a miss', () => {
+    const save = explainJobs()['seed-explain'].steps.find(
+      step => step.name === 'Save the seeded PostgreSQL cache',
+    )
+
+    expect(save?.uses).toMatch(/^actions\/cache\/save@/)
+    expect(save?.if).toBe(
+      "steps.seed-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'",
+    )
+  })
+})
