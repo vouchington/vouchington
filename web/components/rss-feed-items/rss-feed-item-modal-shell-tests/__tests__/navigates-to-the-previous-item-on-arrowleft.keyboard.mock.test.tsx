@@ -11,6 +11,10 @@ vi.mock(
 )
 
 const mockNav = createNavMock()
+vi.mock(import('../../rss-item-navigation-context'), () => ({
+  useRssItemNavigation: () => mockNav,
+}))
+
 mockNav.setSearchParams('rss_item=item-1')
 mockNav.setPathname('/news')
 
@@ -51,7 +55,7 @@ describe('RssFeedItemModalShell keyboard navigation', () => {
 
     fireEvent.keyDown(window, { key: 'ArrowLeft' })
 
-    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=prev', { scroll: false })
+    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=prev')
   })
 
   it('navigates to the next item on ArrowRight', () => {
@@ -67,7 +71,7 @@ describe('RssFeedItemModalShell keyboard navigation', () => {
 
     fireEvent.keyDown(window, { key: 'ArrowRight' })
 
-    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next', { scroll: false })
+    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next')
   })
 
   it('focuses the Previous button when ArrowLeft is pressed', () => {

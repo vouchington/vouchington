@@ -3,6 +3,7 @@ import { beginTransaction, read } from '@data-stores/psql'
 import { paginationMaxima } from '@services/pagination/config'
 import { getRssFeedItemEmbedsByItems } from '@services/rss-feed-items/get-rss-feed-item-embeds'
 import sql from 'sql-template-strings'
+import { partitionIndexLeaves } from '../partition-index-leaves.mts'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { ITEM_URL_POOL } from '../seed-data/common.mts'
@@ -67,6 +68,42 @@ export async function runRssItemEmbedCapacityScenario(): Promise<void> {
         assert.equal(embeds[item.id]?.title, item.title)
         assert.equal(embeds[item.id]?.description, description)
         assert.equal(embeds[item.id]?.markdown, null)
+      }
+    },
+    undefined,
+    'getRssFeedItemEmbedsByItems',
+    { exactCapturedNames: ['getRssFeedItemEmbedsByItems'], transaction },
+  )
+
+  const page = items.slice(0, 25)
+  await transaction(sql`
+    /* seedRssSourcePageMetadata */
+    INSERT INTO crawls (url_id, response_status_code, completed_at, markdown, meta_tags)
+    SELECT url_id, 200, CURRENT_TIMESTAMP, 'Source',
+      (SELECT jsonb_object_agg('extra-' || n, md5(n::text)) FROM generate_series(1, 256) n)
+        || jsonb_build_object('OG:Description', 'Source preview', 'twitter:title', 'Source title')
+    FROM unnest(${page.map(item => item.url_id)}::uuid[]) AS page(url_id)
+  `)
+  registerScenarioContract('rss-source-page-embeds', {
+    crossPartition: { crawls: 'The most recent successful crawl can be in any retained month.' },
+    expectations: [
+      {
+        kind: 'usesIndexes',
+        indexes: await partitionIndexLeaves('idx_crawls__url_id__id_desc'),
+        anyOf: true,
+      },
+    ],
+  })
+  await runAndCapture(
+    'rss-source-page-embeds',
+    async () => {
+      const embeds = await getRssFeedItemEmbedsByItems(
+        page.map(item => ({ id: item.id, url: { id: item.url_id } })),
+        { query: transaction },
+      )
+      for (const item of page) {
+        assert.equal(embeds[item.id]?.title, 'Source title')
+        assert.equal(embeds[item.id]?.description, 'Source preview')
       }
     },
     undefined,

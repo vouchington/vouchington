@@ -9,6 +9,10 @@ vi.mock(
 )
 
 const mockNav = createNavMock()
+vi.mock(import('../../rss-item-navigation-context'), () => ({
+  useRssItemNavigation: () => mockNav,
+}))
+
 mockNav.setSearchParams('rss_item=item-3')
 mockNav.setPathname('/news')
 const mockLoadMore = vi.fn<VitestLooseMock>()

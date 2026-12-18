@@ -9,6 +9,10 @@ vi.mock(
 )
 
 const mockNav = createNavMock()
+vi.mock(import('../../rss-item-navigation-context'), () => ({
+  useRssItemNavigation: () => mockNav,
+}))
+
 mockNav.setSearchParams('rss_item=item-1')
 mockNav.setPathname('/news')
 
@@ -40,7 +44,7 @@ describe('RssFeedItemModalShell focus-aware ArrowUp/Down', () => {
 
     fireEvent.keyDown(window, { key: 'ArrowUp' })
 
-    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=prev', { scroll: false })
+    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=prev')
   })
 
   it('navigates to the next item on ArrowDown', () => {
@@ -52,7 +56,7 @@ describe('RssFeedItemModalShell focus-aware ArrowUp/Down', () => {
 
     fireEvent.keyDown(window, { key: 'ArrowDown' })
 
-    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next', { scroll: false })
+    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next')
   })
 
   it('does not navigate on ArrowUp or ArrowDown when focus is inside the scroll content', () => {
@@ -81,7 +85,7 @@ describe('RssFeedItemModalShell focus-aware ArrowUp/Down', () => {
     const viewport = document.querySelector('[data-radix-scroll-area-viewport]') as HTMLElement
     fireEvent.keyDown(viewport, { key: 'ArrowLeft' })
 
-    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=prev', { scroll: false })
+    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=prev')
   })
 
   it('does not navigate when another handler already called preventDefault on ArrowUp/Down', () => {

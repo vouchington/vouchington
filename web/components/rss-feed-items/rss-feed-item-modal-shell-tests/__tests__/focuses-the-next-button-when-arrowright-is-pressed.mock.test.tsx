@@ -12,6 +12,9 @@ vi.mock(
 )
 
 const mockNav = createNavMock()
+vi.mock(import('../../rss-item-navigation-context'), () => ({
+  useRssItemNavigation: () => mockNav,
+}))
 
 mockNav.setSearchParams('rss_item=item-1')
 
@@ -151,7 +154,7 @@ describe('RssFeedItemModalShell', () => {
 
     window.dispatchEvent(new window.CustomEvent('rss-item-hidden', { detail: { id: 'item-1' } }))
 
-    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next', { scroll: false })
+    expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next')
   })
 
   it('navigates to closeUrl when rss-item-hidden fires for the current item with no next', () => {
@@ -167,7 +170,7 @@ describe('RssFeedItemModalShell', () => {
 
     window.dispatchEvent(new window.CustomEvent('rss-item-hidden', { detail: { id: 'item-1' } }))
 
-    expect(mockNav.push).toHaveBeenCalledWith('/news', { scroll: false })
+    expect(mockNav.push).toHaveBeenCalledWith('/news')
   })
 
   it('navigates to closeUrl with scroll disabled when the dialog is closed', () => {
@@ -179,7 +182,7 @@ describe('RssFeedItemModalShell', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
-    expect(mockNav.push).toHaveBeenCalledWith('/news', { scroll: false })
+    expect(mockNav.push).toHaveBeenCalledWith('/news')
   })
 
   it('ignores rss-item-hidden for a different item id', () => {
