@@ -34,6 +34,6 @@
   "devDependencies": {
     "@voucha/test-helpers": "workspace:^",
     "@vouchington/server-utils": "^0.2.0",
-    "openai": "^7.71.0"
+    "openai": "^7.72.0"
   }
 }

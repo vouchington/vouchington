@@ -29,7 +29,7 @@
     "@services/user-warnings": "workspace:^",
     "@services/users": "workspace:^",
     "@vouchington/ai": "^0.5.0",
-    "openai": "^7.71.0"
+    "openai": "^7.72.0"
   },
   "devDependencies": {
     "@voucha/test-helpers": "workspace:^"
