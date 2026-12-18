@@ -1290,6 +1290,10 @@
   },
   "overrides": [
     {
+      "files": ["**/backend/services/classifiers/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": [
         "**/backend/test-helpers/{retained-binding-cleanup-lifetime,story-projection-lifetime}.test.mts"
       ],
