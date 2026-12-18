@@ -1,0 +1,13 @@
+import base64
+import gzip
+import json
+import math
+import sys
+
+# An empty planner output runs all ~490 files. The workflow skips [].
+selection = sys.argv[1]
+count = 2
+if selection:
+    files = [] if selection == "[]" else json.loads(gzip.decompress(base64.b64decode(selection)))
+    count = max(1, math.ceil(len(files) / 250))
+print("shards=" + json.dumps(list(range(1, count + 1))))

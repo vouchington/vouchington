@@ -83,21 +83,23 @@ jobs:
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.checkout_ref || github.sha }}
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.checkout_ref || github.sha }}
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
       - id: plan
         timeout-minutes: 1
         env:
-          SELECTION: ${{ inputs.browser_test_selection }}
-        run: |
-          node --input-type=module >> "$GITHUB_OUTPUT" <<'JS'
-          import { gunzipSync } from 'node:zlib'
-          const selection = process.env.SELECTION
-          const files = selection && selection !== '[]'
-            ? JSON.parse(gunzipSync(Buffer.from(selection, 'base64')).toString()).length
-            : 0
-          // Full runs without a planner selection cover roughly 490 files.
-          const count = selection ? Math.max(1, Math.ceil(files / 250)) : 2
-          console.log('shards=' + JSON.stringify(Array.from({ length: count }, (_, i) => i + 1)))
-          JS
+          CI_TEST_SELECTION: ${{ inputs.browser_test_selection }}
+        run: python3 .github/workflows/storybook/plan.py "$CI_TEST_SELECTION" >> "$GITHUB_OUTPUT"
 
   snapshots:
     if: inputs.node_test_selection != '[]'
@@ -263,7 +265,7 @@ jobs:
           path: |
             storybook-browser-test-report.junit.xml
             coverage/lcov.info
-          retention-days: 1
+          retention-days: 7
           if-no-files-found: error
       - name: Upload bounded Storybook browser diagnostics
         if: ${{ failure() && inputs.browser_test_selection != '[]' }}
@@ -324,7 +326,7 @@ jobs:
           SHARDS: ${{ needs.plan.outputs.shards }}
           COVERAGE: ${{ inputs.publish_coverage }}
           VITEST_JUNIT_OUTPUT_FILE: storybook-browser-test-report.junit.xml
-        run: python3 .github/workflows/storybook/merge.py
+        run: python3 .github/workflows/storybook/merge.py "$SHARDS" "$COVERAGE"
       - name: Upload Storybook browser JUnit report
         if: ${{ !cancelled() && inputs.browser_test_selection != '[]' }}
         timeout-minutes: 1
