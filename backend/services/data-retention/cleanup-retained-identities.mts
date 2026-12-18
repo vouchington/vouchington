@@ -6,6 +6,31 @@ import { ROOT_FAMILIES } from './retained-identity-root-references.mts'
 export { ROOT_FAMILIES } from './retained-identity-root-references.mts'
 
 export type RetainedIdentityFamily = keyof typeof ROOT_FAMILIES
+type RootTableRow = {
+  [F in RetainedIdentityFamily]: { family: F; table: (typeof ROOT_FAMILIES)[F]['table'] }
+}[RetainedIdentityFamily]
+
+/**
+ * Sweep order and each family's root table, as a module-local array of literals so no-mistakes
+ * analyzes every family's statements. A keyed lookup, an exported or imported array, or a loop
+ * directly over this array leaves them unanalyzed; the sweep walks a spread copy of its families.
+ * `satisfies` keeps each table equal to the registry's; the registry test checks every family is
+ * listed, in registry order.
+ */
+const ROOT_TABLES = [
+  { family: 'community_bridge', table: 'post_publication_community_identities' },
+  { family: 'copyright_notice', table: 'retained_copyright_notice_identities' },
+  { family: 'user', table: 'retained_user_identities' },
+  { family: 'remote_actor', table: 'remote_actor_identities' },
+  { family: 'membership', table: 'retained_membership_identities' },
+  { family: 'api_key', table: 'retained_api_key_identities' },
+  { family: 'topic', table: 'retained_topic_identities' },
+  { family: 'post', table: 'retained_post_identities' },
+  { family: 'rss_feed_item', table: 'retained_rss_feed_item_identities' },
+  { family: 'image', table: 'retained_image_identities' },
+] as const satisfies readonly RootTableRow[]
+const SWEEP_ORDER = [...ROOT_TABLES.map(row => row.family)]
+
 export type RetainedIdentityCleanupPage = {
   family: RetainedIdentityFamily
   scanned: number
@@ -21,7 +46,7 @@ export async function cleanupRetainedIdentityRoots(
   if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 1_000)
     throw new RangeError('Retained identity cleanup page size must be between 1 and 1000')
   const results: RetainedIdentityCleanupPage[] = []
-  for (const family of Object.keys(ROOT_FAMILIES) as RetainedIdentityFamily[]) {
+  for (const family of SWEEP_ORDER) {
     const ids = idsByFamily?.[family]
     if (idsByFamily && !ids?.length) continue
     if (ids && ids.length > pageSize)
@@ -39,7 +64,10 @@ async function cleanupRetainedIdentityFamily(
   transaction?: TransactionQuery,
 ): Promise<RetainedIdentityCleanupPage> {
   // The root determines the full reference list, including generated relation tables.
-  const { table, references } = ROOT_FAMILIES[family]
+  const root = ROOT_TABLES.find(candidate => candidate.family === family)
+  if (!root) throw new Error(`Unknown retained identity family ${family}`)
+  const { table } = root
+  const { references } = ROOT_FAMILIES[family]
   await using owned = transaction ? undefined : await beginTransaction()
   const query = transaction ?? owned!
   if (!identityIds)

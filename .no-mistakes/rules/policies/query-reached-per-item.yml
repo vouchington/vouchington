@@ -166,7 +166,7 @@
           file: backend/services/data-retention/cleanup-batches.mts,
           callee: 'cleanupSoftDeletedUser',
         }
-      # Closed set: one cursor transaction per key of the ROOT_FAMILIES constant (cleanup-retained-identities.mts:23); page size is validated to 1..1000.
+      # Closed set: one cursor transaction per row of the closed ROOT_TABLES array (cleanup-retained-identities.mts:49); page size is validated to 1..1000.
       - {
           file: backend/services/data-retention/cleanup-retained-identities.mts,
           callee: 'cleanupRetainedIdentityFamily',

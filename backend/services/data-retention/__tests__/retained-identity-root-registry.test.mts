@@ -41,6 +41,17 @@ function unregisteredRetainedForeignKeys(
 }
 
 describe('retained identity cleanup registry', () => {
+  it('sweeps every registered family in registry order', async () => {
+    const families = Object.keys(ROOT_FAMILIES) as (keyof typeof ROOT_FAMILIES)[]
+    const pages = await cleanupRetainedIdentityRoots(
+      1,
+      Object.fromEntries(families.map(family => [family, [v7()]])),
+    )
+    expect(pages).toEqual(
+      families.map(family => ({ family, scanned: 0, deleted: 0, hasMore: false })),
+    )
+  })
+
   it('accepts the copyright notice family in cleanup cursors', async () => {
     expect(await canStoreCopyrightNoticeCleanupCursorForTest()).toBe(true)
   })
