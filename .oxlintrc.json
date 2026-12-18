@@ -1290,6 +1290,10 @@
   },
   "overrides": [
     {
+      "files": ["**/backend/services/urls/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": [
         "**/backend/services/oauth-authorization-server/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
       ],
