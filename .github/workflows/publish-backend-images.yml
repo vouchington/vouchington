@@ -33,49 +33,10 @@ jobs:
       actions: read
       contents: read
       packages: read
+      id-token: write
     outputs:
       archive: ${{ steps.archive.outputs.sha256 }}
       active_worker_images: ${{ steps.build.outputs.active_worker_images }}
-    env:
-      IMAGE_REPOSITORY: voucha-validation
-      SHA_TAG: sha-${{ github.sha }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        with:
-          persist-credentials: false
-
-      - id: build
-        timeout-minutes: 6
-        uses: ./.github/actions/build-backend-images
-        with:
-          phase: build
-      - name: Archive runtime images
-        id: archive
-        timeout-minutes: 2
-        shell: bash
-        env:
-          WORKERS: ${{ steps.build.outputs.active_worker_images }}
-        run: bash .github/actions/build-backend-images/archive.sh
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        timeout-minutes: 2
-        with:
-          name: runtime-images-backend
-          path: ${{ runner.temp }}/images.tar.zst
-          compression-level: 0
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
-
-  smoke:
-    needs: build
-    permissions:
-      actions: read
-      contents: read
-      packages: read
-      id-token: write
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 8
     env:
       IMAGE_REPOSITORY: voucha-validation
       SHA_TAG: sha-${{ github.sha }}
@@ -100,29 +61,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/download-artifact
-        timeout-minutes: 3
-        env:
-          ARTIFACT_LIST_TIMEOUT_SECONDS: '5'
-          ARTIFACT_ARCHIVE_TIMEOUT_SECONDS: '55'
-          CI_DOWNLOAD_ATTEMPTS: '2'
+      - id: build
+        timeout-minutes: 6
+        uses: ./.github/actions/build-backend-images
         with:
-          name: runtime-images-backend
-          expected-names: runtime-images-backend
-          wait-timeout-seconds: '15'
-          path: ${{ runner.temp }}/runtime
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ github.run_id }}
-      - name: Verify and load runtime images
-        timeout-minutes: 1
-        shell: bash
-        env:
-          ARCHIVE_SHA: ${{ needs.build.outputs.archive }}
-        run: |
-          cd "$RUNNER_TEMP/runtime"
-          echo "$ARCHIVE_SHA  images.tar.zst" | sha256sum -c -
-          zstd -dc images.tar.zst | docker image load
+          phase: build
       - name: Configure Valkey
         uses: ./.github/actions/configure-valkey
         timeout-minutes: 1
@@ -145,6 +88,23 @@ jobs:
         timeout-minutes: 1
         with:
           container: ${{ job.services.valkey.id }}
+
+      - name: Archive runtime images
+        id: archive
+        timeout-minutes: 2
+        shell: bash
+        env:
+          WORKERS: ${{ steps.build.outputs.active_worker_images }}
+        run: bash .github/actions/build-backend-images/archive.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        timeout-minutes: 2
+        with:
+          name: runtime-images-backend
+          path: ${{ runner.temp }}/images.tar.zst
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
 
   scan:
     needs: build
@@ -194,7 +154,7 @@ jobs:
   publish:
     # After validation, a checkout or transfer failure also leaves deployment to skip this SHA.
     continue-on-error: ${{ github.event_name == 'merge_group' }}
-    needs: [build, smoke, scan]
+    needs: [build, scan]
     if: github.event_name == 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -35,6 +35,7 @@ jobs:
       actions: read
       contents: read
       packages: read
+      id-token: write
     outputs:
       archive: ${{ steps.archive.outputs.sha256 }}
     env:
@@ -56,6 +57,18 @@ jobs:
           sentry-source-map-upload: ${{ github.event_name == 'merge_group' && secrets.SENTRY_AUTH_TOKEN != '' && 'true' || 'false' }}
           sentry-release: ${{ github.event_name == 'merge_group' && github.sha || '' }}
 
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-aws@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+        timeout-minutes: 2
+        with:
+          role-arn: ${{ secrets.AWS_TEST_ROLE_ARN }}
+          aws-region: us-west-2
+          action-timeout-s: 90
+
+      - uses: ./.github/actions/build-web-images
+        timeout-minutes: 4
+        with:
+          phase: smoke
+
       - name: Archive runtime images
         id: archive
         timeout-minutes: 2
@@ -70,59 +83,6 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 7
-
-  smoke:
-    needs: build
-    permissions:
-      actions: read
-      contents: read
-      packages: read
-      id-token: write
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 8
-    env:
-      IMAGE_REPOSITORY: voucha-validation
-      SHA_TAG: sha-${{ github.sha }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/download-artifact
-        timeout-minutes: 3
-        env:
-          ARTIFACT_LIST_TIMEOUT_SECONDS: '5'
-          ARTIFACT_ARCHIVE_TIMEOUT_SECONDS: '55'
-          CI_DOWNLOAD_ATTEMPTS: '2'
-        with:
-          name: runtime-images-web
-          expected-names: runtime-images-web
-          wait-timeout-seconds: '15'
-          path: ${{ runner.temp }}/runtime
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ github.run_id }}
-      - name: Verify and load runtime images
-        timeout-minutes: 1
-        shell: bash
-        env:
-          ARCHIVE_SHA: ${{ needs.build.outputs.archive }}
-        run: |
-          cd "$RUNNER_TEMP/runtime"
-          echo "$ARCHIVE_SHA  images.tar.zst" | sha256sum -c -
-          zstd -dc images.tar.zst | docker image load
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-aws@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
-        timeout-minutes: 2
-        with:
-          role-arn: ${{ secrets.AWS_TEST_ROLE_ARN }}
-          aws-region: us-west-2
-          action-timeout-s: 90
-
-      - uses: ./.github/actions/build-web-images
-        timeout-minutes: 4
-        with:
-          phase: smoke
 
   scan:
     needs: build
@@ -172,7 +132,7 @@ jobs:
   publish:
     # After validation, a checkout or transfer failure also leaves deployment to skip this SHA.
     continue-on-error: ${{ github.event_name == 'merge_group' }}
-    needs: [build, smoke, scan]
+    needs: [build, scan]
     if: github.event_name == 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: 10
