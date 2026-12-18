@@ -78,9 +78,9 @@ export function shouldReadSchemaDocDriftFile(file: string): boolean {
 export function checkSchemaDocDriftGuard(
   repoRoot: string,
   trackedFiles: string[],
-  errors: string[],
   readTrackedFile?: (file: string) => string | null,
-): void {
+): string[] {
+  const errors: string[] = []
   const contentsByFile = new Map<string, string>()
 
   for (const file of trackedFiles) {
@@ -120,4 +120,5 @@ export function checkSchemaDocDriftGuard(
       )
     }
   }
+  return errors
 }

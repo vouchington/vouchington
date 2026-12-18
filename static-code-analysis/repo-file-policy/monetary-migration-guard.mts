@@ -31,12 +31,9 @@ type SqlTable = {
   name: string
 }
 
-export async function checkMonetaryMigration(
-  file: string,
-  content: string,
-  errors: string[],
-): Promise<void> {
-  if (!file.startsWith(MONETARY_MIGRATION_PREFIX) || !file.endsWith('.sql')) return
+export async function checkMonetaryMigration(file: string, content: string): Promise<string[]> {
+  const errors: string[] = []
+  if (!file.startsWith(MONETARY_MIGRATION_PREFIX) || !file.endsWith('.sql')) return errors
 
   let tables: SqlTable[]
   try {
@@ -47,7 +44,7 @@ export async function checkMonetaryMigration(
         err instanceof Error ? err.message : String(err)
       }`,
     )
-    return
+    return errors
   }
 
   for (const table of tables) {
@@ -99,4 +96,5 @@ export async function checkMonetaryMigration(
       }
     }
   }
+  return errors
 }

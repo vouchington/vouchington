@@ -33,6 +33,31 @@
   "overrides": [
     {
       "files": [
+        "**/repo-file-policy/check-migrated-schema.mts",
+        "**/repo-file-policy/client-parity-matrix-guard.mts",
+        "**/repo-file-policy/extra-generated-columns-freshness.mts",
+        "**/repo-file-policy/finite-enum-ripple-guard.mts",
+        "**/repo-file-policy/gh-api-shell-quoting-guard.mts",
+        "**/repo-file-policy/index.mts",
+        "**/repo-file-policy/lifecycle-scenario-contract.mts",
+        "**/repo-file-policy/living-docs-pin-guard.mts",
+        "**/repo-file-policy/local-llm-endpoint-policy-contract.mts",
+        "**/repo-file-policy/migration-table-policy.mts",
+        "**/repo-file-policy/mise-github-token-guard.mts",
+        "**/repo-file-policy/moderation-history-guard.mts",
+        "**/repo-file-policy/monetary-contract-guard.mts",
+        "**/repo-file-policy/monetary-migration-guard.mts",
+        "**/repo-file-policy/post-publication-writer-inventory.mts",
+        "**/repo-file-policy/route-admin-surface-guard.mts",
+        "**/repo-file-policy/schema-allowlist-freshness.mts",
+        "**/repo-file-policy/schema-doc-drift-guard.mts",
+        "**/repo-file-policy/uuidv7-created-at-ddl-guard.mts",
+        "**/repo-file-policy/web-id-route-segment-guard.mts"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": [
         "**/__tests__/ast-grep-backend-manifests.test.mts",
         "**/config-inventory/canonical-doc-policy.test.mts",
         "**/config-inventory/classification-regressions.test.mts",

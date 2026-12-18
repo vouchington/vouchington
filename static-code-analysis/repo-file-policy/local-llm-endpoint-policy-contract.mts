@@ -73,20 +73,20 @@ export function validateLocalLlmEndpointPolicyContract(
 export function checkLocalLlmEndpointPolicyContract(
   repoRoot: string,
   trackedFiles: readonly string[],
-  errors: string[],
-): void {
+): string[] {
+  const errors: string[] = []
   if (!trackedFiles.includes(LOCAL_LLM_ENDPOINT_POLICY_CONTRACT)) {
     errors.push(
       `::error file=${LOCAL_LLM_ENDPOINT_POLICY_CONTRACT}::${LOCAL_LLM_ENDPOINT_POLICY_CONTRACT}: file must be tracked`,
     )
-    return
+    return errors
   }
   const path = join(repoRoot, LOCAL_LLM_ENDPOINT_POLICY_CONTRACT)
   if (!existsSync(path)) {
     errors.push(
       `::error file=${LOCAL_LLM_ENDPOINT_POLICY_CONTRACT}::${LOCAL_LLM_ENDPOINT_POLICY_CONTRACT}: file must exist`,
     )
-    return
+    return errors
   }
   for (const diagnostic of validateLocalLlmEndpointPolicyContract(
     readFileSync(path, 'utf8'),
@@ -97,4 +97,5 @@ export function checkLocalLlmEndpointPolicyContract(
       `::error file=${LOCAL_LLM_ENDPOINT_POLICY_CONTRACT}::${LOCAL_LLM_ENDPOINT_POLICY_CONTRACT}: ${diagnostic}`,
     )
   }
+  return errors
 }

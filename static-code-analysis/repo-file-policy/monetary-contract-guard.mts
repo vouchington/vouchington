@@ -33,53 +33,57 @@ function isPublicContractFile(file: string): boolean {
   return !/(?:^|\/)(?:__tests__\/|test-helpers\/)|\.(?:mock\.)?test\./.test(file)
 }
 
-function addPublicPatternErrors(
+function publicPatternErrors(
   file: string,
   content: string,
   pattern: RegExp,
   message: (match: string) => string,
-  errors: string[],
-): void {
-  pattern.lastIndex = 0
+): string[] {
+  const errors: string[] = []
   for (const match of content.matchAll(pattern)) {
     errors.push(`::error file=${file}::${file}: ${message(match[0])}`)
   }
+  return errors
 }
 
-export function checkMonetaryContractFile(file: string, content: string, errors: string[]): void {
-  if (!isPublicContractFile(file)) return
+export function checkMonetaryContractFile(file: string, content: string): string[] {
+  const errors: string[] = []
+  if (!isPublicContractFile(file)) return errors
 
-  addPublicPatternErrors(
-    file,
-    content,
-    LEGACY_PUBLIC_IDENTIFIER,
-    name => `${name} is an ambiguous public money field; use nested Money or ScaledMoney`,
-    errors,
-  )
-  addPublicPatternErrors(
-    file,
-    content,
-    STORAGE_PUBLIC_IDENTIFIER,
-    name => `${name} exposes a storage unit on a public boundary; use nested Money or ScaledMoney`,
-    errors,
-  )
-  for (const pattern of [TYPESCRIPT_SCALAR_MONEY]) {
-    addPublicPatternErrors(
+  errors.push(
+    ...publicPatternErrors(
       file,
       content,
-      pattern,
+      LEGACY_PUBLIC_IDENTIFIER,
+      name => `${name} is an ambiguous public money field; use nested Money or ScaledMoney`,
+    ),
+  )
+  errors.push(
+    ...publicPatternErrors(
+      file,
+      content,
+      STORAGE_PUBLIC_IDENTIFIER,
+      name =>
+        `${name} exposes a storage unit on a public boundary; use nested Money or ScaledMoney`,
+    ),
+  )
+  errors.push(
+    ...publicPatternErrors(
+      file,
+      content,
+      TYPESCRIPT_SCALAR_MONEY,
       match => `${match.trim()} exposes scalar money; use nested Money or ScaledMoney`,
-      errors,
-    )
-  }
+    ),
+  )
+  return errors
 }
 
 export async function checkMonetaryContracts(
   repoRoot: string,
   trackedFiles: string[],
-  errors: string[],
   readTrackedFile?: (file: string) => string | null,
-): Promise<void> {
+): Promise<string[]> {
+  const errors: string[] = []
   for (const file of trackedFiles) {
     const needsMigrationCheck = file.startsWith(MONETARY_MIGRATION_PREFIX) && file.endsWith('.sql')
     const needsContractCheck = isPublicContractFile(file)
@@ -89,16 +93,15 @@ export async function checkMonetaryContracts(
     const content = readTrackedFile?.(file) ?? readFileSync(path, 'utf8')
     if (content === null) continue
     // oxlint-disable-next-line no-await-in-loop -- tracked file count is unbounded; serial checks keep error order deterministic
-    if (needsMigrationCheck) await checkMonetaryMigration(file, content, errors)
-    if (needsContractCheck) checkMonetaryContractFile(file, content, errors)
+    if (needsMigrationCheck) errors.push(...(await checkMonetaryMigration(file, content)))
+    if (needsContractCheck) errors.push(...checkMonetaryContractFile(file, content))
   }
+  return errors
 }
 
 /** Final storage facts complement, but never replace, migration authoring checks. */
-export function checkMonetarySnapshot(
-  schema: Pick<SchemaSnapshot, 'tables'>,
-  errors: string[],
-): void {
+export function checkMonetarySnapshot(schema: Pick<SchemaSnapshot, 'tables'>): string[] {
+  const errors: string[] = []
   for (const [tableName, table] of Object.entries(schema.tables)) {
     const currencyColumns = Object.keys(table.columns).filter(column =>
       column.endsWith('currency_code'),
@@ -139,4 +142,5 @@ export function checkMonetarySnapshot(
       }
     }
   }
+  return errors
 }

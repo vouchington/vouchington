@@ -162,20 +162,20 @@ export function validateLifecycleScenarioContract(
 export function checkLifecycleScenarioContract(
   repoRoot: string,
   trackedFiles: readonly string[],
-  errors: string[],
-): void {
+): string[] {
+  const errors: string[] = []
   if (!trackedFiles.includes(LIFECYCLE_SCENARIO_CONTRACT)) {
     errors.push(
       `::error file=${LIFECYCLE_SCENARIO_CONTRACT}::${LIFECYCLE_SCENARIO_CONTRACT}: file must be tracked`,
     )
-    return
+    return errors
   }
   const path = join(repoRoot, LIFECYCLE_SCENARIO_CONTRACT)
   if (!existsSync(path)) {
     errors.push(
       `::error file=${LIFECYCLE_SCENARIO_CONTRACT}::${LIFECYCLE_SCENARIO_CONTRACT}: file must exist`,
     )
-    return
+    return errors
   }
   for (const diagnostic of validateLifecycleScenarioContract(
     readFileSync(path, 'utf8'),
@@ -186,4 +186,5 @@ export function checkLifecycleScenarioContract(
       `::error file=${LIFECYCLE_SCENARIO_CONTRACT}::${LIFECYCLE_SCENARIO_CONTRACT}: ${diagnostic}`,
     )
   }
+  return errors
 }

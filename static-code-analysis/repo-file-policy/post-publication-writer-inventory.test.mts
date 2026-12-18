@@ -34,20 +34,15 @@ const inventory = {
 
 describe('post-publication writer inventory', () => {
   it('ignores repositories without the publication capture surface', () => {
-    const errors: string[] = []
-    checkPostPublicationWriterInventory(
-      {
-        trackedFiles: [],
-        trackedFileSet: new Set(),
-        readTrackedFile: () => null,
-      } as never,
-      errors,
-    )
+    const errors = checkPostPublicationWriterInventory({
+      trackedFiles: [],
+      trackedFileSet: new Set(),
+      readTrackedFile: () => null,
+    } as never)
     expect(errors).toEqual([])
   })
   it('accepts a registered captured writer', () => {
-    const errors: string[] = []
-    checkPostPublicationWriterInventory(context(inventory), errors)
+    const errors = checkPostPublicationWriterInventory(context(inventory))
     expect(errors).toEqual([])
   })
   it.each([
@@ -55,14 +50,12 @@ describe('post-publication writer inventory', () => {
     'recordPostRelatedUrlPublicationChanges(query, postIds)',
     'processAuthorDeletionPublicationBatch(query, userId, username, batchSize)',
   ])('accepts the focused capture helper %s', captureCall => {
-    const errors: string[] = []
     const captureImport = captureCall.slice(0, captureCall.indexOf('('))
     const ctx = context(inventory, captureCall, captureImport)
-    checkPostPublicationWriterInventory(ctx, errors)
+    const errors = checkPostPublicationWriterInventory(ctx)
     expect(errors).toEqual([])
   })
   it('rejects a new unlisted publication writer', () => {
-    const errors: string[] = []
     const ctx = context(inventory) as {
       trackedFiles: string[]
       trackedFileSet: Set<string>
@@ -75,39 +68,33 @@ describe('post-publication writer inventory', () => {
       path === 'backend/services/posts/new-writer.mts'
         ? 'const query = `DELETE FROM relation__post__category__topic_alias`'
         : read(path)
-    checkPostPublicationWriterInventory(ctx as never, errors)
+    const errors = checkPostPublicationWriterInventory(ctx as never)
     expect(errors).toContain(
       `${inventoryPath}: unclassified publication writer backend/services/posts/new-writer.mts`,
     )
   })
   it('rejects malformed inventory and stale paths', () => {
-    const malformed: string[] = []
-    checkPostPublicationWriterInventory(context({}), malformed)
+    const malformed = checkPostPublicationWriterInventory(context({}))
     expect(malformed).toContain(`${inventoryPath}: expected versioned capture and writer arrays`)
-    const stale: string[] = []
-    checkPostPublicationWriterInventory(
+    const stale = checkPostPublicationWriterInventory(
       context({ ...inventory, captured_writers: ['backend/services/posts/missing.mts'] }),
-      stale,
     )
     expect(stale).toContain(
       `${inventoryPath}: stale tracked path backend/services/posts/missing.mts`,
     )
   })
   it('does not accept a capture symbol in a comment', () => {
-    const errors: string[] = []
-    checkPostPublicationWriterInventory(
+    const errors = checkPostPublicationWriterInventory(
       context(
         inventory,
         '// recordPostPublicationChange(query, change)\nUPDATE posts SET title = $1',
       ),
-      errors,
     )
     expect(errors).toContain(
       `${inventoryPath}: captured writer ${writerPath} must call an approved publication capture helper`,
     )
   })
   it('classifies quoted, schema-qualified, and UPDATE ONLY writer SQL', () => {
-    const errors: string[] = []
     const ctx = context(inventory) as {
       trackedFiles: string[]
       trackedFileSet: Set<string>
@@ -120,20 +107,18 @@ describe('post-publication writer inventory', () => {
       path === 'backend/services/posts/qualified-writer.mts'
         ? 'const query = `UPDATE ONLY public."posts" SET title = $1`'
         : read(path)
-    checkPostPublicationWriterInventory(ctx as never, errors)
+    const errors = checkPostPublicationWriterInventory(ctx as never)
     expect(errors).toContain(
       `${inventoryPath}: unclassified publication writer backend/services/posts/qualified-writer.mts`,
     )
   })
   it('rejects capture-looking strings and unrelated executable calls', () => {
-    const errors: string[] = []
-    checkPostPublicationWriterInventory(
+    const errors = checkPostPublicationWriterInventory(
       context(
         inventory,
         'const note = "recordPostPublicationChange(query, change)"\nfunction recordPostPublicationChange() {}\nrecordPostPublicationChange',
         false,
       ),
-      errors,
     )
     expect(errors).toContain(
       `${inventoryPath}: captured writer ${writerPath} must call an approved publication capture helper`,
@@ -141,7 +126,6 @@ describe('post-publication writer inventory', () => {
   })
 
   it('rejects an unlisted dynamic SQL writer', () => {
-    const errors: string[] = []
     const ctx = context(inventory) as {
       trackedFiles: string[]
       trackedFileSet: Set<string>
@@ -153,12 +137,11 @@ describe('post-publication writer inventory', () => {
     const read = ctx.readTrackedFile
     ctx.readTrackedFile = candidate =>
       candidate === path ? "const query = `UPDATE ${'posts'} SET value = $1`" : read(candidate)
-    checkPostPublicationWriterInventory(ctx as never, errors)
+    const errors = checkPostPublicationWriterInventory(ctx as never)
     expect(errors).toContain(`${inventoryPath}: unclassified publication writer ${path}`)
   })
 
   it('detects an unlisted generated post-topic relation writer', () => {
-    const errors: string[] = []
     const ctx = context(inventory) as {
       trackedFiles: string[]
       trackedFileSet: Set<string>
@@ -172,12 +155,11 @@ describe('post-publication writer inventory', () => {
       candidate === path
         ? 'const query = buildInsertQuery(relation, creator, pairs)'
         : read(candidate)
-    checkPostPublicationWriterInventory(ctx as never, errors)
+    const errors = checkPostPublicationWriterInventory(ctx as never)
     expect(errors).toContain(`${inventoryPath}: unclassified publication writer ${path}`)
   })
 
   it('rejects an unlisted generated entity-relation vote writer', () => {
-    const errors: string[] = []
     const ctx = context(inventory) as {
       trackedFiles: string[]
       trackedFileSet: Set<string>
@@ -197,12 +179,11 @@ describe('post-publication writer inventory', () => {
         query.append(sql\`UPDATE \`)
         query.append(table)`
         : read(candidate)
-    checkPostPublicationWriterInventory(ctx as never, errors)
+    const errors = checkPostPublicationWriterInventory(ctx as never)
     expect(errors).toContain(`${inventoryPath}: unclassified publication writer ${path}`)
   })
 
   it('requires generated post-topic writers to call the relation publication wrapper', () => {
-    const errors: string[] = []
     const path = 'backend/services/entity-relations/generated-writer.mts'
     const generatedInventory = { ...inventory, captured_writers: [writerPath, path] }
     const ctx = context(generatedInventory) as {
@@ -217,14 +198,13 @@ describe('post-publication writer inventory', () => {
       candidate === path
         ? 'const query = buildInsertQuery(relation, creator, pairs)'
         : read(candidate)
-    checkPostPublicationWriterInventory(ctx as never, errors)
+    const errors = checkPostPublicationWriterInventory(ctx as never)
     expect(errors).toContain(
       `${inventoryPath}: captured writer ${path} must call an approved publication capture helper`,
     )
   })
 
   it('detects an unlisted config-driven entity-table writer', () => {
-    const errors: string[] = []
     const ctx = context(inventory) as {
       trackedFiles: string[]
       trackedFileSet: Set<string>
@@ -244,12 +224,11 @@ describe('post-publication writer inventory', () => {
           query.append(sql\`UPDATE \`)
           query.append(table)`
         : read(candidate)
-    checkPostPublicationWriterInventory(ctx as never, errors)
+    const errors = checkPostPublicationWriterInventory(ctx as never)
     expect(errors).toContain(`${inventoryPath}: unclassified publication writer ${path}`)
   })
 
   it('does not classify interpolation outside a DML table position', () => {
-    const errors: string[] = []
     const ctx = context(inventory) as {
       trackedFiles: string[]
       trackedFileSet: Set<string>
@@ -261,12 +240,11 @@ describe('post-publication writer inventory', () => {
     const read = ctx.readTrackedFile
     ctx.readTrackedFile = candidate =>
       candidate === path ? 'const query = `SELECT ${column} FROM posts`' : read(candidate)
-    checkPostPublicationWriterInventory(ctx as never, errors)
+    const errors = checkPostPublicationWriterInventory(ctx as never)
     expect(errors).toEqual([])
   })
 
   it('detects canonical RSS history and stories writers', () => {
-    const errors: string[] = []
     const ctx = context(inventory) as {
       trackedFiles: string[]
       trackedFileSet: Set<string>
@@ -285,7 +263,7 @@ describe('post-publication writer inventory', () => {
       ctx.readTrackedFile = candidate =>
         candidate === path ? `const query = \`${sql}\`` : read(candidate)
     }
-    checkPostPublicationWriterInventory(ctx as never, errors)
+    const errors = checkPostPublicationWriterInventory(ctx as never)
     expect(errors).toContain(
       `${inventoryPath}: unclassified publication writer backend/services/rss-feeds/history.mts`,
     )

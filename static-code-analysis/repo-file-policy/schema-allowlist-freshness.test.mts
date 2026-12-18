@@ -20,9 +20,7 @@ describe('schema allowlist freshness', () => {
     const modules: ReadonlyMap<string, readonly AllowlistEntries[]> = new Map([
       [file, [composed, new Map([['missing_table', 'reason']])]],
     ])
-    const errors: string[] = []
-
-    checkSchemaAllowlistFreshness([file], schema, modules, errors)
+    const errors = checkSchemaAllowlistFreshness([file], schema, modules)
 
     expect(errors).toEqual([
       `::error file=${file}::stale PostgreSQL schema allowlist entry: removed.id`,
@@ -63,13 +61,10 @@ describe('schema allowlist freshness', () => {
 
   it('rejects a new tracked allowlist without a registered evaluated module', () => {
     const file = 'backend/test-helpers/new-schema-allowlist.mts'
-    const errors: string[] = []
-
-    checkSchemaAllowlistFreshness(
+    const errors = checkSchemaAllowlistFreshness(
       ['backend/test-helpers/unrelated.mts', file],
       schema,
       new Map(),
-      errors,
     )
 
     expect(errors).toEqual([
@@ -81,13 +76,10 @@ describe('schema allowlist freshness', () => {
     const outsideHelpers = 'scripts/example-allowlist.mts'
     const allowlistTest = 'backend/test-helpers/x-allowlist.test.mts'
     const emptyExports = 'backend/test-helpers/empty-allowlist.mts'
-    const errors: string[] = []
-
-    checkSchemaAllowlistFreshness(
+    const errors = checkSchemaAllowlistFreshness(
       [outsideHelpers, allowlistTest, emptyExports],
       schema,
       new Map([[emptyExports, []]]),
-      errors,
     )
 
     expect(errors).toEqual([])

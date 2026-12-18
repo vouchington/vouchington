@@ -39,23 +39,24 @@ type Inventory = {
   excluded_writers: Array<{ path: string; reason: string }>
 }
 
-export function checkPostPublicationWriterInventory(ctx: SharedContext, errors: string[]): void {
+export function checkPostPublicationWriterInventory(ctx: SharedContext): string[] {
+  const errors: string[] = []
   if (!ctx.trackedFileSet.has(INVENTORY_PATH)) {
     if (ctx.trackedFileSet.has(CAPTURE_API))
       errors.push(`${INVENTORY_PATH}: missing required post-publication writer inventory`)
-    return
+    return errors
   }
   const content = ctx.readTrackedFile?.(INVENTORY_PATH)
   if (content == null) {
     errors.push(`${INVENTORY_PATH}: missing required post-publication writer inventory`)
-    return
+    return errors
   }
   let inventory: Inventory
   try {
     inventory = JSON.parse(content) as Inventory
   } catch {
     errors.push(`${INVENTORY_PATH}: invalid JSON`)
-    return
+    return errors
   }
   if (
     inventory.version !== 1 ||
@@ -64,7 +65,7 @@ export function checkPostPublicationWriterInventory(ctx: SharedContext, errors: 
     !Array.isArray(inventory.excluded_writers)
   ) {
     errors.push(`${INVENTORY_PATH}: expected versioned capture and writer arrays`)
-    return
+    return errors
   }
   const classified = new Set(inventory.captured_writers)
   const analyses = new Map<string, PostPublicationWriterSourceAnalysis | null>()
@@ -100,6 +101,7 @@ export function checkPostPublicationWriterInventory(ctx: SharedContext, errors: 
     if (analysis && writesEligibilityState(analysis) && !classified.has(path))
       errors.push(`${INVENTORY_PATH}: unclassified publication writer ${path}`)
   }
+  return errors
 }
 
 function writesEligibilityState(analysis: PostPublicationWriterSourceAnalysis): boolean {

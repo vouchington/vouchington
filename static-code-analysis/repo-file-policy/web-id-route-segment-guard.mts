@@ -25,10 +25,10 @@ export function collectIdRouteSegments(trackedFiles: readonly string[]): Set<str
 /** New id route segments must be allowlisted with a "no natural key" reason; stale entries fail. */
 export function checkWebIdRouteSegments(
   trackedFiles: readonly string[],
-  errors: string[],
   allowlist: ReadonlyMap<string, string> = webIdRouteSegmentAllowlist,
-): void {
-  if (!trackedFiles.some(file => file.startsWith('web/app/'))) return
+): string[] {
+  const errors: string[] = []
+  if (!trackedFiles.some(file => file.startsWith('web/app/'))) return errors
   const found = collectIdRouteSegments(trackedFiles)
   for (const [route, reason] of allowlist) {
     if (reason.trim() !== '') continue
@@ -53,4 +53,5 @@ export function checkWebIdRouteSegments(
         'longer exists, remove the entry',
     )
   }
+  return errors
 }

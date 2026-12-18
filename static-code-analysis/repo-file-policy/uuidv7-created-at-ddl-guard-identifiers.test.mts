@@ -62,8 +62,7 @@ describe('uuidv7 created_at DDL identifier identity', () => {
     const sql = `CREATE TABLE widgets (${columns});`
     expect((await parsePostgresSql({ sql })).diagnostics).toHaveLength(0)
     await writeFile(join(dir, migrationPath), sql)
-    const errors: string[] = []
-    await checkUuidv7CreatedAtDdl(dir, [migrationPath], errors)
+    const errors = await checkUuidv7CreatedAtDdl(dir, [migrationPath])
     expect(errors).toHaveLength(expected)
   })
 })

@@ -40,7 +40,7 @@ describe('schema doc drift guard path prefilter', () => {
     }
 
     const reads: string[] = []
-    checkSchemaDocDriftGuard(repoRoot, [...sources.keys()], [], file => {
+    checkSchemaDocDriftGuard(repoRoot, [...sources.keys()], file => {
       reads.push(file)
       return sources.get(file) ?? null
     })
@@ -59,8 +59,7 @@ describe('schema doc drift guard path prefilter', () => {
     await mkdir(dirname(join(repoRoot, file)), { recursive: true })
     await writeFile(join(repoRoot, file), content)
 
-    const errors: string[] = []
-    checkSchemaDocDriftGuard(repoRoot, [file], errors, () => content)
+    const errors = checkSchemaDocDriftGuard(repoRoot, [file], () => content)
 
     expect(errors).toContain(
       `::error file=${file}::${file}: moderation_appeals.status is derived from lifecycle fields; do not write a physical status column`,

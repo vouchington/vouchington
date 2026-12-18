@@ -71,8 +71,8 @@ export function miseTokenViolations(content: string): MiseTokenViolation[] {
 export function checkMiseGithubTokenGuard(
   repoRoot: string,
   trackedFiles: readonly string[],
-  errors: string[],
-): void {
+): string[] {
+  const errors: string[] = []
   for (const file of trackedFiles) {
     if (!isGhApiWorkflowFile(file)) continue
     let violations: MiseTokenViolation[]
@@ -90,4 +90,5 @@ export function checkMiseGithubTokenGuard(
       )
     }
   }
+  return errors
 }

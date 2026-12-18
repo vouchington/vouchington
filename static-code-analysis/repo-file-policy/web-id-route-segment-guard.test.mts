@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { checkWebIdRouteSegments, collectIdRouteSegments } from './web-id-route-segment-guard.mts'
 
 function check(files: string[], allowlist: Array<[string, string]>): string[] {
-  const errors: string[] = []
-  checkWebIdRouteSegments(files, errors, new Map(allowlist))
+  const errors = checkWebIdRouteSegments(files, new Map(allowlist))
   return errors
 }
 

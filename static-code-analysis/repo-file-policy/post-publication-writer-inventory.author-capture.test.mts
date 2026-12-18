@@ -26,15 +26,11 @@ describe('current author publication capture contract', () => {
         `import { ${symbol} } from '@services/post-publication'\nUPDATE posts SET title = $1\n${symbol}(query, userId)`,
       ],
     ])
-    const errors: string[] = []
-    checkPostPublicationWriterInventory(
-      {
-        trackedFiles: [...files.keys()],
-        trackedFileSet: new Set(files.keys()),
-        readTrackedFile: (path: string) => files.get(path) ?? null,
-      } as never,
-      errors,
-    )
+    const errors = checkPostPublicationWriterInventory({
+      trackedFiles: [...files.keys()],
+      trackedFileSet: new Set(files.keys()),
+      readTrackedFile: (path: string) => files.get(path) ?? null,
+    } as never)
     expect(errors).toContain(
       `${inventoryPath}: captured writer ${writerPath} must call an approved publication capture helper`,
     )

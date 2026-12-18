@@ -44,8 +44,8 @@ function livingDocsPinDiagnostics(path: string, content: string): string[] {
 export function checkLivingDocsPinGuard(
   repoRoot: string,
   trackedFiles: readonly string[],
-  errors: string[],
-): void {
+): string[] {
+  const errors: string[] = []
   const tracked = new Set(trackedFiles)
   if (tracked.has(DOCS_PINNING_POLICY_PATH)) {
     for (const { path } of LIVING_DOCS_PIN_CASES) {
@@ -62,4 +62,5 @@ export function checkLivingDocsPinGuard(
     }
     errors.push(...livingDocsPinDiagnostics(path, readFileSync(absolute, 'utf8')))
   }
+  return errors
 }
