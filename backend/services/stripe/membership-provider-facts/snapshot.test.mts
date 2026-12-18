@@ -64,11 +64,27 @@ describe('Stripe scheduled membership renewals', () => {
     })
   })
 
-  it('records the mapped price from the schedule phase starting at period end', async () => {
+  it('records the highest provider product ID for each of the current and scheduled renewal prices', async () => {
     const applicationId = `test-snapshot-stripe-${randomUUID()}`
     const user = await createTestUser()
-    const currentSku = await createTestSku({ plan: 'plus', provider_application_id: applicationId })
-    const renewalSku = await createTestSku({ plan: 'pro', provider_application_id: applicationId })
+    async function createPriceMappings(plan: 'plus' | 'pro') {
+      const priceId = `price_${randomUUID()}`
+      const mappings = await Promise.all(
+        Array.from({ length: 3 }, () =>
+          createTestSku({
+            plan,
+            provider_application_id: applicationId,
+            stripe_price_id: priceId,
+            sku_id: randomUUID(),
+          }),
+        ),
+      )
+      return mappings.toSorted((a, b) =>
+        b.membership_provider_product_id.localeCompare(a.membership_provider_product_id),
+      )[0]!
+    }
+    const currentSku = await createPriceMappings('plus')
+    const renewalSku = await createPriceMappings('pro')
     const subscriptionId = `sub_scheduled_renewal_${randomUUID()}`
     const event = makeStripeEvent(`evt_scheduled_renewal_${randomUUID()}`, subscriptionId)
     await insertStripeEvent(event)
