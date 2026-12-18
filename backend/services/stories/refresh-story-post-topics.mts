@@ -1,35 +1,24 @@
-import { read, write } from '@data-stores/psql'
+import { createAsyncGeneratorFromCursor, write } from '@data-stores/psql'
 import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import { getStoriesWorkLimit } from './work-limits.mts'
 
 export async function readPriorStoryPostCategoryTopicIds(
   postId: string,
-  options: QueryOptions,
+  query: TransactionQuery,
 ): Promise<string[]> {
-  const pageSize = getStoriesWorkLimit('crawl_effect_page_size')
   const priorTopicIds: string[] = []
-  let afterTopicId: string | null = null
-  while (true) {
-    const cursorTopicId: string | null = afterTopicId
-    // oxlint-disable-next-line no-await-in-loop -- keyset page advances sequentially through this story post's existing category topics
-    const result: { rows: Array<{ object_id: string }> } = await read<{ object_id: string }>( // no-mistakes-disable-line query-reached-per-item: keyset pagination over one story post's category topics in DynamicConfig crawl_effect_page_size pages (hard max 1000)
-      sql`/* refreshStoryPostForStory:priorTopics */
-          SELECT object_id
-          FROM relation__post__category__topic
-          WHERE subject_id = ${postId}
-            AND deleted_at IS NULL
-            AND (${cursorTopicId}::uuid IS NULL OR object_id > ${cursorTopicId}::uuid)
-          ORDER BY object_id ASC
-          LIMIT ${pageSize}
-        `,
-      options,
-    )
-    for (const row of result.rows) {
-      priorTopicIds.push(row.object_id)
-    }
-    if (result.rows.length < pageSize) break
-    afterTopicId = result.rows.at(-1)!.object_id
+  for await (const row of createAsyncGeneratorFromCursor<{ object_id: string }>(
+    sql`/* refreshStoryPostForStory:priorTopics */
+      SELECT object_id
+      FROM relation__post__category__topic
+      WHERE subject_id = ${postId}
+        AND deleted_at IS NULL
+      ORDER BY object_id ASC
+    `,
+    { client: query.client, batchSize: getStoriesWorkLimit('crawl_effect_page_size') },
+  )) {
+    priorTopicIds.push(row.object_id)
   }
   return priorTopicIds
 }
