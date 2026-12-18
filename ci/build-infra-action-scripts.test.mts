@@ -85,46 +85,19 @@ describe('composite build infrastructure shell scripts', () => {
     )
   })
 
-  it('marks the restored cache complete only after a successful bounded manifest check', () => {
+  it('fails the consumer when bounded manifest verification fails', () => {
     const { root, bin } = createFixture()
-    const output = join(root, 'github-output')
     const argsLog = join(root, 'python-args')
     writeExecutable(
       join(bin, 'python3'),
       'printf \'%s\\n\' "$*" >> "$PYTHON_ARGS_LOG"\nexit "${PYTHON_EXIT:-0}"\n',
     )
-    writeFileSync(output, '')
-    const baseEnv = { GITHUB_WORKSPACE: root, GITHUB_OUTPUT: output, PYTHON_ARGS_LOG: argsLog }
-
-    const hit = runScript(scripts.restored, root, bin, {
-      ...baseEnv,
-      CACHE_HIT: 'true',
-      PYTHON_EXIT: '0',
-    })
-    expect(hit.status).toBe(0)
-    expect(readFileSync(output, 'utf8')).toBe('complete=true\n')
+    const baseEnv = { GITHUB_WORKSPACE: root, PYTHON_ARGS_LOG: argsLog }
+    expect(runScript(scripts.restored, root, bin, baseEnv).status).toBe(0)
     expect(readFileSync(argsLog, 'utf8')).toBe(
-      `${root}/node_modules/vouchington-tooling/scripts/run-bounded.py 30 node ci/web-build-cache-manifest.mts verify\n`,
+      `${root}/node_modules/vouchington-tooling/scripts/run-bounded.py 15 node ci/web-build-cache-manifest.mts verify\n`,
     )
-
-    writeFileSync(output, '')
-    const miss = runScript(scripts.restored, root, bin, {
-      ...baseEnv,
-      CACHE_HIT: 'false',
-    })
-    expect(miss.status).toBe(0)
-    expect(readFileSync(output, 'utf8')).toBe('complete=false\n')
-    expect(readFileSync(argsLog, 'utf8')).toContain('ci/web-build-cache-manifest.mts verify\n')
-    expect(readFileSync(argsLog, 'utf8').match(/run-bounded\.py/g)).toHaveLength(1)
-
-    writeFileSync(output, '')
-    const invalid = runScript(scripts.restored, root, bin, {
-      ...baseEnv,
-      CACHE_HIT: 'true',
-      PYTHON_EXIT: '7',
-    })
-    expect(invalid.status).toBe(0)
-    expect(readFileSync(output, 'utf8')).toBe('complete=false\n')
+    expect(runScript(scripts.restored, root, bin, { ...baseEnv, PYTHON_EXIT: '7' }).status).toBe(7)
   })
 
   it('sources the workspace env file, then applies the existing build overrides and deadline', () => {
@@ -132,7 +105,7 @@ describe('composite build infrastructure shell scripts', () => {
     const envLog = join(root, 'python-env')
     writeFileSync(
       join(root, '.env'),
-      'FROM_DOTENV=loaded\nNEXT_TEST_BUILD=1\nNEXT_PUBLIC_ASSET_PREFIX=from-dotenv\n',
+      'FROM_DOTENV=loaded\nNEXT_TEST_BUILD=0\nNEXT_PUBLIC_ASSET_PREFIX=from-dotenv\n',
     )
     writeExecutable(join(bin, 'python3'), [
       'printf "args=%s\\n" "$*" >> "$PYTHON_ENV_LOG"',
@@ -148,9 +121,9 @@ describe('composite build infrastructure shell scripts', () => {
     expect(result.status).toBe(0)
     expect(readFileSync(envLog, 'utf8')).toBe(
       [
-        `args=${root}/node_modules/vouchington-tooling/scripts/run-bounded.py 300 node ci/setup-web-integration.mts`,
+        `args=${root}/node_modules/vouchington-tooling/scripts/run-bounded.py 210 node ci/setup-web-integration.mts`,
         'dotenv=loaded',
-        'next_test=0',
+        'next_test=1',
         'asset_prefix=<>',
         'cache_enabled=true',
         'timings=/runner/temp/web-build-timings.json',

@@ -108,6 +108,7 @@ jobs:
     # minutes. Step ceilings sum past this cap; see the CI job timeout budgets reference.
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -119,10 +120,9 @@ jobs:
         if: steps.checkout-2.outcome != 'success'
         timeout-minutes: 1
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
-        timeout-minutes: 3
+        timeout-minutes: 4
         with:
-          deadline-seconds: '150'
-          install-attempt-timeout-seconds: '55'
+          deadline-seconds: '210'
       - name: Next.js pages-router check
         if: inputs.web
         timeout-minutes: 1
