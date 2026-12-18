@@ -1,5 +1,9 @@
 name: Cache fake-gcs-server
 description: Restore the pinned emulator after Node and workspace dependencies are installed.
+inputs:
+  warm-emulator:
+    description: Populate this architecture's emulator cache on a main miss from one shard.
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -10,18 +14,36 @@ runs:
         node --input-type=module -e "
           const { FAKE_GCS_SERVER_PACKAGE } = await import('./backend/test-helpers/gcs-emulator-package.mts')
           console.log('version=' + FAKE_GCS_SERVER_PACKAGE.version)" >> "$GITHUB_OUTPUT"
-    - name: Cache fake-gcs-server binary
+    - name: Restore fake-gcs-server binary
       id: cache
       continue-on-error: true
       env:
         SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .cache/fake-gcs-server/${{ steps.fake-gcs-server.outputs.version }}
         key: fake-gcs-server-${{ runner.os }}-${{ runner.arch }}-${{ steps.fake-gcs-server.outputs.version }}
-    - name: Discard incomplete fake-gcs-server restore
-      if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+    - name: Discard incomplete cache restore
+      if: ${{ steps.cache.outputs.cache-matched-key == '' }}
       shell: bash
       env:
         VERSION: ${{ steps.fake-gcs-server.outputs.version }}
       run: rm -rf -- ".cache/fake-gcs-server/${VERSION:?}"
+    - name: Verify and measure fake-gcs-server
+      id: size-cache
+      if: ${{ github.ref == 'refs/heads/main' && inputs.warm-emulator == 'true' && steps.cache.outputs.cache-matched-key == '' }}
+      continue-on-error: true
+      shell: bash
+      env:
+        VERSION: ${{ steps.fake-gcs-server.outputs.version }}
+      run: |
+        set -euo pipefail
+        node --input-type=module -e "import { ensureFakeGcsServerBinary } from './backend/test-helpers/gcs-emulator-package.mts'; await ensureFakeGcsServerBinary()"
+        bash .github/workflows/cache-size.sh ".cache/fake-gcs-server/${VERSION:?}"
+    - name: Save fake-gcs-server
+      if: ${{ github.ref == 'refs/heads/main' && inputs.warm-emulator == 'true' && steps.cache.outputs.cache-matched-key == '' && steps.size-cache.outputs.fits == 'true' }}
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .cache/fake-gcs-server/${{ steps.fake-gcs-server.outputs.version }}
+        key: fake-gcs-server-${{ runner.os }}-${{ runner.arch }}-${{ steps.fake-gcs-server.outputs.version }}

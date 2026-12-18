@@ -50,11 +50,9 @@ jobs:
         id: pnpm-version
         timeout-minutes: 2
         uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
-      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         timeout-minutes: 1
         with:
-          node-version-file: 'false'
-          install: false
           cache: false
           version: ${{ steps.pnpm-version.outputs.version }}
       - name: Resolve planner version
@@ -66,11 +64,20 @@ jobs:
       # The planner is a pinned registry package: cache its install by version so only a bump
       # installs. The key is shared with the PR test planner, which installs the same package.
       - name: Restore planner install
+        id: planner-cache
+        continue-on-error: true
         timeout-minutes: 2
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/no-mistakes-${{ steps.planner.outputs.version }}
           key: test-plan-shadow-no-mistakes-${{ runner.os }}-${{ runner.arch }}-${{ steps.planner.outputs.version }}
+      - name: Discard incomplete planner-cache restore
+        if: ${{ steps.planner-cache.outputs.cache-matched-key == '' }}
+        timeout-minutes: 1
+        shell: bash
+        env:
+          VERSION: ${{ steps.planner.outputs.version }}
+        run: rm -rf -- "$RUNNER_TEMP/no-mistakes-${VERSION:?}"
       - name: Compute test plans
         # Install, the compare lookup and fetch, and two plans of at most 150 s each.
         timeout-minutes: 8
@@ -81,6 +88,26 @@ jobs:
         # the assemble step records a fallback.
         continue-on-error: true
         run: source .github/workflows/main-tests-compute-plans.sh
+      - name: Measure planner-cache input
+        id: size-planner-cache
+        if: ${{ github.ref == 'refs/heads/main' && steps.planner-cache.outputs.cache-matched-key == '' }}
+        timeout-minutes: 1
+        continue-on-error: true
+        shell: bash
+        env:
+          VERSION: ${{ steps.planner.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -x "$RUNNER_TEMP/no-mistakes-${VERSION:?}"/node_modules/.bin/no-mistakes
+          bash .github/workflows/cache-size.sh "$RUNNER_TEMP/no-mistakes-${VERSION:?}"
+      - name: Save planner-cache
+        if: ${{ github.ref == 'refs/heads/main' && steps.planner-cache.outputs.cache-matched-key == '' && steps.size-planner-cache.outputs.fits == 'true' }}
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/no-mistakes-${{ steps.planner.outputs.version }}
+          key: test-plan-shadow-no-mistakes-${{ runner.os }}-${{ runner.arch }}-${{ steps.planner.outputs.version }}
       - name: Assemble test-plan-main.json
         if: ${{ !cancelled() }}
         timeout-minutes: 1

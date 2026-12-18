@@ -29,7 +29,10 @@ runs:
     expect(workflowCachePnpmViolations(sources)).toContain(violation)
     sources.set(caller, `${job}\n        with:\n          deadline-seconds: 120`)
     expect(workflowCachePnpmViolations(sources)).toContain(violation)
-    sources.set(caller, `${job}\n        with:\n          deadline-seconds: 60`)
+    sources.set(
+      caller,
+      `${job}\n        with:\n          deadline-seconds: 60\n          warm-emulator: true`,
+    )
     expect(workflowCachePnpmViolations(sources)).toEqual([])
     sources.set(backend, sources.get(backend)!.replace('${{ inputs.deadline-seconds }}', '150'))
     expect(workflowCachePnpmViolations(sources)).toContain(

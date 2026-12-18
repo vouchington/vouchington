@@ -12,7 +12,10 @@ export function setupStepViolations(
   const scriptFree: string[] = []
   for (const { owner, step } of setupSteps) {
     for (const input of Object.keys(step.with ?? {}))
-      if (input !== 'deadline-seconds' && !(setupNodePnpm(step) && input === 'install-scripts'))
+      if (
+        input !== 'deadline-seconds' &&
+        input !== (setupNodePnpm(step) ? 'install-scripts' : 'warm-emulator')
+      )
         violations.push(`${owner}: unexpected setup input ${input}`)
     const rawDeadline = step.with?.['deadline-seconds']
     if (owner === `${ACTION}setup-backend/action.yml` && setupNodePnpm(step)) {

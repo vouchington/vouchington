@@ -80,12 +80,10 @@ jobs:
         id: pnpm-version
         timeout-minutes: 2
         uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
-      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: steps.range.outputs.vitest-full != 'true' || steps.range.outputs.playwright-full != 'true'
         timeout-minutes: 1
         with:
-          node-version-file: 'false'
-          install: false
           cache: false
           version: ${{ steps.pnpm-version.outputs.version }}
       - name: Resolve planner version

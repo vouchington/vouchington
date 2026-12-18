@@ -162,6 +162,8 @@ jobs:
       - uses: ./.github/actions/setup-backend
         id: setup-backend
         timeout-minutes: 12
+        with:
+          warm-emulator: ${{ matrix.shard == 1 }}
 
       - working-directory: backend
         run: node data-stores/psql/migrate.mts

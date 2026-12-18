@@ -158,7 +158,7 @@ jobs:
         run: node ci/artifact-upload-outcome.mts "$FAMILY" "$SUITE" "$FIRST_OUTCOME" "$RETRY_OUTCOME"
       - name: Install Playwright Chromium
         if: inputs.browser_test_selection != '[]'
-        uses: vouchington/vouchington-tooling/.github/actions/setup-playwright@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+        uses: ./.github/actions/setup-chromium
         timeout-minutes: 2
         with:
           timeout-seconds: '30'
