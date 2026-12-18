@@ -1,21 +1,12 @@
 import { resolveFriendReferencePage } from '@services/oauth-accounts/resolve-friend-reference-page'
-import type { TransactionQuery } from '@data-stores/psql'
-import { describe, expect, it, vi } from 'vitest'
+import { captureEmptyPage } from '@voucha/test-helpers/query-routing'
+import { describe, expect, it } from 'vitest'
 import { eraseUnlinkedFriendEdges, providers } from '../cleanup-unlinked-friend-edges.mts'
 import { PLANS } from '../cleanup-operational-tombstone-plans.mts'
 import {
   deleteUnreferencedTombstonePage,
   listCandidates,
 } from '../cleanup-operational-tombstone-candidates.mts'
-
-function captureEmptyPage() {
-  const record = vi.fn<(text: string) => void>()
-  const query = (async (text: string) => {
-    record(text)
-    return { rows: [], rowCount: 0 }
-  }) as unknown as TransactionQuery
-  return { query, statements: () => record.mock.calls.map(([text]) => text) }
-}
 
 describe('cleanup table routing', () => {
   it.each(providers)('resolves pending references for %s', async provider => {

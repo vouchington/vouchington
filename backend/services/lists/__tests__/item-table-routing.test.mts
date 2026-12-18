@@ -1,5 +1,5 @@
-import * as psql from '@data-stores/psql'
-import { describe, expect, it, vi } from 'vitest'
+import { captureEmptyWrites } from '@voucha/test-helpers/query-routing'
+import { describe, expect, it } from 'vitest'
 import { getListItemStorageConfig } from '../catalog.mts'
 import { addListItems, removeListItem } from '../items.mts'
 import type { ListItemType } from '../types.mts'
@@ -13,8 +13,7 @@ describe('list storage routing', () => {
       const { table, entityColumn } = getListItemStorageConfig(kind)
       const list = crypto.randomUUID()
       const id = crypto.randomUUID()
-      const empty = { rows: [], rowCount: 0, fields: [], command: 'SELECT', oid: 0 }
-      using write = vi.spyOn(psql, 'write').mockResolvedValue(empty)
+      using write = captureEmptyWrites()
       await addListItems(list, kind, [id])
       expect(write).toHaveBeenNthCalledWith(
         1,

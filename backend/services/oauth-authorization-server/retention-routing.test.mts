@@ -1,5 +1,6 @@
+import type { TransactionQuery } from '@data-stores/psql'
 import * as cleanup from '@data-stores/psql/cleanup-page'
-import * as psql from '@data-stores/psql'
+import { captureEmptyWrites } from '@voucha/test-helpers/query-routing'
 import { describe, expect, it, vi } from 'vitest'
 import { deleteExpiredOAuthAuthorizationServerArtifacts } from './retention.mts'
 
@@ -12,13 +13,11 @@ describe('OAuth retention routing', () => {
         ? [{ id: crypto.randomUUID() }]
         : []
       return { rows, rowCount: rows.length }
-    }) as unknown as psql.TransactionQuery
+    }) as unknown as TransactionQuery
     using page = vi
       .spyOn(cleanup, 'runCleanupPage')
       .mockImplementation(operation => operation(query))
-    using pending = vi
-      .spyOn(psql, 'write')
-      .mockResolvedValue({ rows: [], rowCount: 0, fields: [], command: 'SELECT', oid: 0 })
+    using pending = captureEmptyWrites()
     await deleteExpiredOAuthAuthorizationServerArtifacts(64)
     expect(page).toHaveBeenCalledTimes(1)
     expect(pending).toHaveBeenCalledOnce()
