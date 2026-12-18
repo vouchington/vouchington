@@ -3,13 +3,17 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const GIB = 1024 ** 3
+// Give downstream jobs a full sweep interval to restore their exact run's entry.
+const RUN_GRACE_MS = 6 * 60 * 60 * 1000
+const RUN_KEY =
+  /(?:^|[-_:/.])(?:[a-f\d]{40}|\d{9,16}|(?:run(?:[-_]?id)?|attempt)[-_:]?\d+|sha[-_:]?[a-f\d]{7,40})(?=$|[-_:/.])/iu
 type Cache = { id: number; key: string; ref: string; created_at: string; size_in_bytes: number }
 type Page = { actions_caches: Cache[] }
 
 function family(key: string): string {
   // Web runtimes append run and attempt after the SHA. Seed keys end in hash-date-hash.
   return key
-    .replace(/(-web-build-targets-ci-production-worker-assets-v1)-[a-f0-9]{40}-\d+-\d+$/u, '$1')
+    .replace(/-(?:[a-f\d]{40}-\d+|\d{9,16})-\d+$/iu, '')
     .replace(/(?:-(?:[a-f\d]{7,64}|\d{4}-\d{2}-\d{2}))+$/iu, '')
 }
 
@@ -20,7 +24,7 @@ function totals(entries: Cache[]) {
   }
 }
 
-export function planCaches(pages: Page[]) {
+export function planCaches(pages: Page[], now = Date.now()) {
   const inventory = new Map(
     pages.flatMap(page => page.actions_caches.map(cache => [cache.id, cache] as const)),
   )
@@ -32,7 +36,8 @@ export function planCaches(pages: Page[]) {
   )) {
     if (cache.ref !== 'refs/heads/main') continue
     const name = family(cache.key)
-    if (seen.has(name)) {
+    const eligible = !RUN_KEY.test(cache.key) || Date.parse(cache.created_at) < now - RUN_GRACE_MS
+    if (seen.has(name) && eligible) {
       remove.push(cache.id)
       inventory.delete(cache.id)
     }

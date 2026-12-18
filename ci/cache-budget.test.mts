@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { planCaches, writePlan } from './cache-budget.mts'
 
+const sixHoursLater = Date.parse('2026-12-17T06:00:00Z')
 const gib = 1024 ** 3
 const sha = 'a'.repeat(64)
 function cache(id: number, key: string, bytes = 100, ref = 'refs/heads/main') {
@@ -45,8 +46,42 @@ describe('Actions cache budget', () => {
       'tool-2.0.2',
     ]
     expect(
-      planCaches([{ actions_caches: entries.map((key, i) => cache(i + 1, key)) }]).remove,
+      planCaches(
+        [{ actions_caches: entries.map((key, i) => cache(i + 1, key)) }],
+        sixHoursLater + 1,
+      ).remove,
     ).toEqual([5, 3, 1])
+  })
+
+  it.each([
+    `Linux-ARM64-web-build-targets-ci-production-worker-assets-v1-${sha.slice(0, 40)}-12345678901-1`,
+    'build-12345678901-2',
+    `build-${sha.slice(0, 40)}`,
+    'worker-attempt-2-input-abcdef12',
+    'worker-run_id-123-input-abcdef12',
+  ])('gives active run keys six hours before pruning %s', key => {
+    const pages = [{ actions_caches: [cache(1, key), cache(2, key)] }]
+    expect(planCaches(pages, sixHoursLater - 1).remove).toEqual([])
+    expect(planCaches(pages, sixHoursLater).remove).toEqual([])
+    expect(planCaches(pages, sixHoursLater + 1).remove).toEqual([1])
+  })
+
+  it('prunes superseded inputs immediately while counting protected runtime bytes', () => {
+    const pages = [
+      {
+        actions_caches: [
+          cache(1, `input-${sha}`),
+          cache(2, `input-${'b'.repeat(64)}`),
+          cache(3, 'build-12345678901-1', gib + 1),
+          cache(4, 'build-12345678902-1'),
+        ],
+      },
+    ]
+    expect(planCaches(pages, sixHoursLater - 1)).toMatchObject({
+      remove: [1],
+      overBudget: true,
+      after: { count: 3 },
+    })
   })
 
   it('counts every ref and accepts exactly five GiB at one GiB each', () => {

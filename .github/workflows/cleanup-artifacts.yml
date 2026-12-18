@@ -98,10 +98,11 @@ jobs:
       - name: Delete superseded main caches
         timeout-minutes: 4
         run: |
-          while IFS= read -r id; do [[ "$id" =~ ^[0-9]+$ ]] || exit 1
-            gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" && echo "Deleted cache $id" || exit 1
-          done < pending.ids
+          failed=0; while IFS= read -r id; do [[ "$id" =~ ^[0-9]+$ ]] || { failed=1; continue; }
+            code=$(curl -sS --max-time 15 -o /dev/null -w "%{http_code}" -X DELETE -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/caches/$id") || code=000
+            echo "DELETE cache $id returned $code"; [[ "$code" == 204 || "$code" == 404 ]] || failed=1; done < pending.ids; exit "$failed"
       - name: Check actual repository usage after pruning
+        if: ${{ !cancelled() }}
         shell: bash
         timeout-minutes: 1
         run: |
