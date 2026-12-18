@@ -70,7 +70,7 @@ export function useInboxButton() {
       }
     }
 
-    if (readRecorded) removeFromInbox(notification.id, { refetchCapped: true })
+    if (readRecorded) removeFromInbox(notification.id)
     const safeTarget = resolveNotificationTarget(notification, snapshot.summary.communities)
     if (!safeTarget) {
       toast.error('Invalid notification target.')
@@ -127,13 +127,11 @@ function invalidateInflightRequests() {
   if (snapshot.loading) setInboxSnapshot({ loading: false })
 }
 
-function removeFromInbox(notificationId: string, { refetchCapped = false } = {}) {
+// No refetch here: the unread summary reads a replica that may not have the mark-read yet, and a
+// delete is queued, so either could bring the row back. Reopening the inbox refetches the count.
+function removeFromInbox(notificationId: string) {
   invalidateInflightRequests()
-  const { unread_count_capped: capped } = snapshot.summary
   setInboxSnapshot({ summary: removeNotification(snapshot.summary, notificationId) })
-  // A capped count is a lower bound, so only the server knows the new count. Marking read writes
-  // before the request returns; a delete is queued, and refetching could bring the row back.
-  if (capped && refetchCapped) void refreshInboxStore({ showError: false })
 }
 
 async function refreshInboxStore({ showError = true }: { showError?: boolean } = {}) {

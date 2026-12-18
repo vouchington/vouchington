@@ -72,10 +72,11 @@ describe('InboxButton with a capped unread count', () => {
     expect(api.getMyUnreadNotificationsSummaryClient).toHaveBeenCalledTimes(1)
   })
 
-  it('refetches the count after marking a notification read', async () => {
+  it('lowers the bound after marking a notification read without refetching from a replica', async () => {
     render(<InboxButton />)
     fireEvent.click(await screen.findByText('Someone clicked your referral link'))
-    await waitFor(() => expect(api.getMyUnreadNotificationsSummaryClient).toHaveBeenCalledTimes(2))
+    expect(await screen.findByRole('button', { name: 'Open inbox, 1+ unread' })).toBeInTheDocument()
     expect(api.markMyNotificationRead).toHaveBeenCalledWith(notificationId)
+    expect(api.getMyUnreadNotificationsSummaryClient).toHaveBeenCalledTimes(1)
   })
 })
