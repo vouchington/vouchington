@@ -23,12 +23,6 @@
     rejectStepExceedingJob: true
     rejectJobAtOrAboveStepSum: true
     allow:
-      # Steps sum to 16m; cap 15m is below it; healthy runtime ~4m (web build cap 9m).
-      - job: '.github/workflows/tests-playwright.yml#shards'
-        maxMinutes: 15
-      # Steps sum to 21m; cap 16m is below it; healthy runtime ~4m (web build cap 9m).
-      - job: '.github/workflows/tests-web-integration.yml#prep'
-        maxMinutes: 16
       # Backend validation and publication share one build path; the 30m cap preserves the
       # measured build/smoke/scan margin plus the 8m-capped GHCR publication step. See #31.
       - job: '.github/workflows/publish-backend-images.yml#build'
@@ -48,17 +42,10 @@
       # Reporting and full LCOV persistence include a bounded upload retry within the whole-job cap.
       - job: '.github/workflows/tests-backend-unit.yml#backend-tests'
         maxMinutes: 29
-      # Fail-safe for backend/browser setup plus the bounded 9m web build before credentialed browser setup and execution begin.
-      - job: '.github/workflows/tests-playwright-credentialed.yml#playwright-credentialed-tests'
-        maxMinutes: 13
       # Steps sum to 27m; cap 26m is below it; healthy maximum was 345 seconds across 75
       # GitHub-hosted successes in #2260.
       - job: '.github/workflows/tests-tooling.yml#tooling'
         maxMinutes: 26
-      # Fail-safe ceiling for setup/test/GitHub-artifact-upload steps, retained from the
-      # pre-revert coverage-transport budget less the 7m cut from the bounded web build step.
-      - job: '.github/workflows/tests-web-integration.yml#web-integration-tests'
-        maxMinutes: 19
 
 - name: workflow tests do not restate timeout-minutes literals
   rule: github-actions-test-timeout-literals
@@ -218,6 +205,7 @@
           playwright,
           postgres-schema,
           prepare-postgres,
+          static-web,
           storybook,
           storybook-deploy-gate,
           web-api,
@@ -258,14 +246,16 @@
         [backend-tests, backend-unit-timings, check-query-profile-baseline, prep, prepare-postgres]
       .github/workflows/tests-cloudflare-worker.yml: [cloudflare-worker-tests]
       .github/workflows/tests-lambdas.yml: [lambdas-tests]
-      .github/workflows/tests-playwright-credentialed.yml: [playwright-credentialed-tests]
-      .github/workflows/tests-playwright.yml: [playwright-tests, playwright-timings, shards]
+      .github/workflows/tests-playwright-credentialed.yml:
+        [playwright-credentialed-tests, static-web]
+      .github/workflows/tests-playwright.yml:
+        [playwright-tests, playwright-timings, shards, static-web]
       .github/workflows/tests-portability.yml: [portability-linux]
       .github/workflows/tests-postgres-schema.yml: [postgres-schema-tests, prepare-postgres]
       .github/workflows/tests-tooling.yml: [i18n-route-bounds, tooling]
       .github/workflows/tests-ts-shared.yml: [ts-shared]
       .github/workflows/tests-web-api.yml: [prep, web-api-tests]
-      .github/workflows/tests-web-integration.yml: [prep, web-integration-tests]
+      .github/workflows/tests-web-integration.yml: [prep, web-integration-tests, static-web]
       .github/workflows/tests-web.yml: [prep, web-tests]
       .github/workflows/tooling.yml:
         [
@@ -354,6 +344,10 @@
         - '.github/workflows/cloudflare-worker.yml#static-cloudflare-worker'
         - '.github/workflows/lambdas.yml#static-lambdas'
         - '.github/workflows/backend-web.yml#static-web'
+        - '.github/workflows/tests-web-integration.yml#static-web'
+        - '.github/workflows/tests-playwright-credentialed.yml#static-web'
+        - '.github/workflows/tests-playwright.yml#static-web'
+        - '.github/workflows/main-tests.yml#static-web'
       .github/workflows/ci-area-coverage.yml:
         - '.github/workflows/backend-web.yml#coverage'
         - '.github/workflows/cloudflare-worker.yml#coverage'
@@ -517,6 +511,8 @@
       .github/workflows/main-tests.yml#lambdas:
         { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#web-api:
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
+      .github/workflows/main-tests.yml#static-web:
         { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#web-integration:
         { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }

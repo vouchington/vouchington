@@ -4,18 +4,36 @@ import {
   boundedSeconds,
   buildWebTargetsContractViolations,
   expectedMinutes,
-  restoreSeconds,
+  readDeadlines,
   runnerParityViolations,
   timeoutViolations,
   type Deadlines,
 } from './build-web-targets-contract-policy.mts'
 
-const deadlines: Deadlines = { restore: 120, verify: 30, build: 300, killGrace: 13 }
+const deadlines: Deadlines = {
+  lookup: 7,
+  compilerRestore: 39,
+  archive: 17,
+  restore: 120,
+  verify: 30,
+  build: 150,
+  killGrace: 13,
+}
 const action = `runs:
   using: composite
   steps:
-    - run: |
-        timeout -k 5s 100s bash download
+    - name: Locate compiler cache on main
+      run: timeout -k 2s 5s node ci/latest-timings-run.mts
+    - name: Restore compiler cache from a main push
+      run: |
+        timeout -k 2s 5s gh api
+        timeout -k 2s 20s bash download-artifact
+        timeout -k 2s 8s tar --zstd -xf compiler.tar.zst
+    - name: Archive web runtime with symlinks and executable modes
+      run: timeout -k 2s 15s tar -cf runtime.tar.zst
+    - name: Restore shared web build runtime paths
+      run: |
+        timeout -k 5s 100s bash download-artifact
         timeout -k 5s 10s tar --zstd -xf runtime.tar.zst
     - name: Validate restored web build runtime paths
       run: bash "$GITHUB_WORKSPACE/ci/build-infra/validate-restored-web-targets.sh"
@@ -25,13 +43,13 @@ const action = `runs:
 const restoredTargetsScript =
   'python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 30 node ci/web-build-cache-manifest.mts verify\n'
 const buildTargetsScript =
-  'python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 300 node ci/setup-web-integration.mts\n'
+  'python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 150 node ci/setup-web-integration.mts\n'
 const producer = `jobs:
   static-web:
     runs-on: label-one
     steps:
       - uses: ./.github/actions/build-web-targets
-        timeout-minutes: 9
+        timeout-minutes: 5
         with:
           shared-build-cache-mode: producer
 `
@@ -40,7 +58,7 @@ const consumer = `jobs:
     runs-on: label-one
     steps:
       - uses: ./.github/actions/build-web-targets
-        timeout-minutes: 9
+        timeout-minutes: 4
         with:
           shared-build-cache-mode: consumer
 `
@@ -78,37 +96,25 @@ describe('build-web-targets contracts', () => {
     ])
   })
 
-  it('counts pre-build and kill-grace time, not only the build deadline', () => {
-    expect(expectedMinutes(deadlines)).toBe(9)
-    expect(expectedMinutes({ ...deadlines, restore: 0, verify: 0, killGrace: 0 })).toBe(6)
-    expect(expectedMinutes({ ...deadlines, verify: 45 })).toBe(10)
-  })
-
-  it('reports callers whose step ceiling is missing or does not match the deadlines', () => {
-    const suffix = '(restore, verify, build and kill grace deadlines plus 60s)'
+  it('budgets one watchdog and upload margin on each independent path', () => {
+    expect(readDeadlines(action, sources)).toEqual(deadlines)
+    expect(expectedMinutes(deadlines, 'producer')).toBe(5)
+    expect(expectedMinutes({ ...deadlines, compilerRestore: 53 }, 'producer')).toBe(5)
+    expect(expectedMinutes({ ...deadlines, compilerRestore: 54 }, 'producer')).toBe(6)
+    expect(expectedMinutes(deadlines, 'consumer')).toBe(4)
     expect(
-      timeoutViolations(
-        [
-          { job: 'a.yml#build', timeoutMinutes: 9 },
-          { job: 'b.yml#test', timeoutMinutes: 6 },
-          { job: 'd.yml#test', timeoutMinutes: undefined },
-        ],
-        deadlines,
-      ),
-    ).toEqual([
-      `b.yml#test: timeout-minutes is 6, expected 9 ${suffix}`,
-      `d.yml#test: timeout-minutes is undefined, expected 9 ${suffix}`,
-    ])
+      timeoutViolations([{ job: 'test', mode: 'consumer', timeoutMinutes: undefined }], deadlines),
+    ).toEqual(['test: timeout-minutes is undefined, expected 4 for consumer'])
   })
 
   it('rejects a broken caller timeout through the whole policy', () => {
     const broken = new Map(sources)
     broken.set(
       '.github/workflows/test.yml',
-      consumer.replace('timeout-minutes: 9', 'timeout-minutes: 6'),
+      consumer.replace('timeout-minutes: 4', 'timeout-minutes: 6'),
     )
     expect(buildWebTargetsContractViolations(broken)).toEqual([
-      'test.yml#test: timeout-minutes is 6, expected 9 (restore, verify, build and kill grace deadlines plus 60s)',
+      'test.yml#test: timeout-minutes is 6, expected 4 for consumer',
     ])
   })
 
@@ -155,8 +161,8 @@ describe('build-web-targets contracts', () => {
     expect(() =>
       boundedSeconds('node ci/setup-web-integration.mts', 'node ci/setup-web-integration\\.mts'),
     ).toThrow('under run-bounded.py')
-    expect(() => restoreSeconds('timeout -k 5s 100s bash download')).toThrow(
-      'bound its artifact restore',
+    expect(() => readDeadlines(action.replace('timeout -k 5s 100s ', ''), sources)).toThrow(
+      'bound Restore shared web build runtime paths',
     )
   })
 })

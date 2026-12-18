@@ -29,15 +29,9 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   experimental: {
     authInterrupts: true,
-    // Local NEXT_TEST_BUILD=1 builds skip Turbopack's default minification.
+    // NEXT_TEST_BUILD=1 builds skip Turbopack's default minification.
     turbopackMinify: isTestBuild ? false : undefined,
-    // Turbopack's persistent filesystem cache for builds. Off by default (matching
-    // Next.js 16's own experimental default): in CI the cache grew to 1.5 GB per
-    // job with every job building independently (no cross-job cache sharing), far
-    // past what's worth keeping around. WEB_BUILD_FS_CACHE_ENABLED is a repo
-    // variable (`vars.WEB_BUILD_FS_CACHE_ENABLED`) for investigating the cache
-    // again later without editing code. With it unset/false, web/.next/cache
-    // stays near-empty (~260 KB) and this has no effect.
+    // CI restores the producer's compressed cache. Local builds opt in explicitly.
     turbopackFileSystemCacheForBuild: process.env.WEB_BUILD_FS_CACHE_ENABLED === 'true',
     optimizePackageImports: ['lucide-react', 'recharts'],
     // Next defaults this pool to os.cpus().length - 1. Size it from the stricter

@@ -4,7 +4,7 @@
 
 ## Production builds only
 
-Playwright and web-integration tests run against production builds, never dev servers: the Next.js standalone server and the pre-built Cloudflare Worker bundle are the only accepted modes for automation. `next dev` and on-the-fly `wrangler dev` are dev-loop only. Local automation builds default to `NEXT_TEST_BUILD=1` (React Compiler stays on; minification and gzip are skipped); CI sets `NEXT_TEST_BUILD=0`. Set it to 0 locally when reproducing CI's fully optimized build. A compiler-enabled build test can use the local build, but Vitest and Storybook intentionally keep their normal transforms.
+Playwright and web-integration tests run against production builds, never dev servers: the Next.js standalone server and the pre-built Cloudflare Worker bundle are the only accepted modes for automation. `next dev` and on-the-fly `wrangler dev` are dev-loop only. Local and CI automation builds use `NEXT_TEST_BUILD=1` (React Compiler stays on; minification and gzip are skipped). Set it to 0 locally to reproduce a fully optimized release build. A compiler-enabled build test can use the local build, but Vitest and Storybook intentionally keep their normal transforms.
 
 In-build TypeScript checking is disabled for every build (`typescript.ignoreBuildErrors`); the dedicated typecheck step gates instead, so direct `pnpm --dir web build` runs bypass it and need `pnpm run typecheck:web`.
 

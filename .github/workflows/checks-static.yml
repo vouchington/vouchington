@@ -11,6 +11,9 @@ on:
       backend:
         type: boolean
         default: false
+      web_runtime_only:
+        type: boolean
+        default: false
       web:
         type: boolean
         default: false
@@ -99,12 +102,13 @@ jobs:
     if: inputs.web
     # The standalone build includes native packages (sharp) and its cache key includes runner.arch, so
     # every consumer (integration, Playwright, credentialed Playwright) must run on this runner arch
-    # or it misses the cache and rebuilds in each shard. Move them together.
+    # or runtime verification fails. Move them together.
     runs-on: ubuntu-24.04-arm
     # Fail-fast budget: every Web suite waits on this job, which healthy runs finish in under 4
     # minutes. Step ceilings sum past this cap; see the CI job timeout budgets reference.
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -116,26 +120,73 @@ jobs:
         if: steps.checkout-2.outcome != 'success'
         timeout-minutes: 1
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
-        timeout-minutes: 5
+        timeout-minutes: 4
         with:
-          deadline-seconds: '270'
+          deadline-seconds: '210'
+          install-attempt-timeout-seconds: '80'
       - name: Next.js pages-router check
+        if: ${{ !inputs.web_runtime_only }}
         timeout-minutes: 1
         run: source .github/workflows/checks-static-no-next-pages-router.sh
       - name: Check web dependencies
+        if: ${{ !inputs.web_runtime_only }}
         run: pnpm exec depcruise --config web/.dependency-cruiser.cjs --output-type err --cache --cache-strategy content web
         timeout-minutes: 2
       - uses: ./.github/actions/build-web-targets
-        timeout-minutes: 9
+        id: runtime
+        timeout-minutes: 5
         with:
-          artifact-suffix: static-web
           shared-build-cache-mode: producer
-          web-build-fs-cache-enabled: ${{ vars.WEB_BUILD_FS_CACHE_ENABLED }}
       - name: Smoke test web
+        if: ${{ !inputs.web_runtime_only }}
         run: ./web/scripts/tests/smoke-test-web.sh
         timeout-minutes: 2
         env:
           IMAGE_ORIGIN: http://localhost:3100
+
+      # Optional transfers have independent deadlines after runtime publication.
+      - name: Compress and size compiler cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.runtime.outputs.compiler-hit != 'true'
+        id: size
+        timeout-minutes: 1
+        continue-on-error: true
+        shell: bash
+        run: |
+          timeout -k 2s 20s tar -I 'zstd -T0 -1' -cf "$RUNNER_TEMP/compiler.tar.zst" web/.next/cache/turbopack
+          if (( $(stat -c %s "$RUNNER_TEMP/compiler.tar.zst") <= 999000000 )); then echo 'fits=true' >> "$GITHUB_OUTPUT"; fi
+      - name: Save Next compiler cache
+        if: steps.size.outputs.fits == 'true'
+        timeout-minutes: 1
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: web-runtime-compiler-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'web/next.config.ts') }}
+          path: ${{ runner.temp }}/compiler.tar.zst
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
+      - name: Summarize web build timings
+        # Renders via ci/write-web-build-timings-summary.mts rather than a raw `cat` into a JSON
+        # fence, for readability (issue #10937). Tolerates a missing timings file silently.
+        if: always() && steps.runtime.outcome != 'skipped'
+        timeout-minutes: 1
+        continue-on-error: true
+        shell: bash
+        run: node ci/write-web-build-timings-summary.mts "${{ runner.temp }}/web-build-timings.json"
+      - name: Upload web build timings
+        # Best-effort evidence of real recorded step times, captured on success and failure alike
+        # via `if: always()`. The upload itself must not fail an otherwise-successful build, so it
+        # is non-blocking.
+        if: always() && steps.runtime.outcome != 'skipped'
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: web-build-timings-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/web-build-timings.json
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 7
 
   static-lambdas:
     if: inputs.lambdas

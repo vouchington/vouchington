@@ -29,10 +29,19 @@ env:
   NODE_ENV: test
 
 jobs:
+  static-web:
+    if: ${{ !inputs.shared_build_available }}
+    uses: ./.github/workflows/checks-static.yml
+    with:
+      web: true
+      web_runtime_only: true
+    permissions:
+      actions: read
+      contents: read
+
   prep:
-    # Fallback producer of the shared web build; it must share the consumers' runner arch.
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 16
+    timeout-minutes: 6
     env:
       LINGUA_RS_SKIP_DOWNLOAD: '1'
     permissions:
@@ -78,24 +87,15 @@ jobs:
         id: shards
         with:
           total: ${{ steps.shard-total.outputs.shard-total }}
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
-        if: ${{ !inputs.shared_build_available && steps.shards.outputs.total != '1' }}
-        timeout-minutes: 5
-        with:
-          deadline-seconds: '270'
-      - uses: ./.github/actions/build-web-targets
-        if: ${{ !inputs.shared_build_available && steps.shards.outputs.total != '1' }}
-        timeout-minutes: 9
-        with:
-          artifact-suffix: web-integration-producer
-          shared-build-cache-mode: producer
-          web-build-fs-cache-enabled: ${{ vars.WEB_BUILD_FS_CACHE_ENABLED }}
 
   web-integration-tests:
-    needs: [prep]
+    needs: [prep, static-web]
+    if: >-
+      !cancelled() && needs.prep.result == 'success' &&
+      (inputs.shared_build_available || needs.static-web.result == 'success')
     # Consumer of the shared web build; its runner architecture must match the producer.
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 19
+    timeout-minutes: 10
     env:
       LINGUA_RS_SKIP_DOWNLOAD: '1'
     strategy:
@@ -139,6 +139,8 @@ jobs:
       - name: Set service ports
         timeout-minutes: 1
         run: |
+          # Reserve 100s for service startup and 150s for teardown and two LCOV attempts.
+          echo "WEB_TEST_DEADLINE=$(( $(date +%s) + 600 - 100 - 150 ))" >> "$GITHUB_ENV"
           echo "DATABASE_URL=postgres://postgres@localhost:${{ job.services.postgres.ports['5432'] }}/postgres" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -161,21 +163,20 @@ jobs:
           port: ${{ job.services.valkey.ports['6379'] }}
       - uses: ./.github/actions/setup-backend
         id: setup-backend
-        timeout-minutes: 12
+        timeout-minutes: 4
         with:
+          deadline-seconds: '210'
+          install-attempt-timeout-seconds: '80'
           warm-emulator: ${{ matrix.shard == 1 }}
 
       - working-directory: backend
         run: node data-stores/psql/migrate.mts
-        timeout-minutes: 3
+        timeout-minutes: 1
 
       - uses: ./.github/actions/build-web-targets
-        timeout-minutes: 9
+        timeout-minutes: 3
         with:
-          artifact-suffix: web-integration-${{ matrix.shard }}
           shared-build-cache-mode: consumer
-          runtime-source: ${{ inputs.shared_build_available && 'static-web' || 'web-integration-producer' }}
-          web-build-fs-cache-enabled: ${{ vars.WEB_BUILD_FS_CACHE_ENABLED }}
 
       - name: Clear stale web integration JUnit report
         timeout-minutes: 1
@@ -195,11 +196,9 @@ jobs:
         shell: bash
         run: |
           source ci/test-plan/vitest-args.sh
-          run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project web-integration
-        # Fewer, longer-running shards (see ci/vitest/project-ownership.mts) push real per-shard
-        # test-execution time higher than the old <5m-per-shard target tolerated; this watchdog
-        # now matches the repo's 10-minute-hard-ceiling CI runtime target instead of the stale 5m.
-        timeout-minutes: 10
+          budget=$((WEB_TEST_DEADLINE - $(date +%s))); (( budget > 0 )) || exit 1
+          run_vitest_with_selection python3 node_modules/vouchington-tooling/scripts/run-bounded.py "$((budget < 210 ? budget : 210))" pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project web-integration
+        timeout-minutes: 4
       - name: Upload web integration JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1
@@ -221,7 +220,7 @@ jobs:
         id: full-lcov-1
         if: ${{ inputs.publish_coverage }}
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 1
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         with:
           suite: web-integration-shard-${{ matrix.shard }}
@@ -229,7 +228,7 @@ jobs:
         id: full-lcov-1-retry
         if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 1
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         with:
           suite: web-integration-shard-${{ matrix.shard }}

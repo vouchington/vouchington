@@ -114,6 +114,7 @@ jobs:
     needs: [static-web]
     uses: ./.github/workflows/tests-playwright-credentialed.yml
     with:
+      shared_build_available: true
       trusted_secret_context: true
     secrets:
       AWS_TEST_ROLE_ARN: ${{ secrets.AWS_TEST_ROLE_ARN }}

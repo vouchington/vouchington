@@ -231,27 +231,40 @@ jobs:
       actions: read
       contents: read
 
-  # No static-web job builds the shared web build first, so the integration and Playwright suites
-  # each produce their own.
+  # Serialize producers so a slower older build cannot displace newer pending suites.
+  static-web:
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-static-web' || format('main-tests-static-web-{0}', github.ref) }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/checks-static.yml
+    with:
+      web: true
+      web_runtime_only: true
+    permissions:
+      actions: read
+      contents: read
+
   web-integration:
+    needs: [static-web]
     concurrency:
       group: ${{ github.ref == 'refs/heads/main' && 'main-tests-web-integration' || format('main-tests-web-integration-{0}', github.ref) }}
       cancel-in-progress: false
     uses: ./.github/workflows/tests-web-integration.yml
     with:
-      shared_build_available: false
+      shared_build_available: true
       publish_coverage: false
     permissions:
       actions: read
       contents: read
 
   playwright:
+    needs: [static-web]
     concurrency:
       group: ${{ github.ref == 'refs/heads/main' && 'main-tests-playwright' || format('main-tests-playwright-{0}', github.ref) }}
       cancel-in-progress: false
     uses: ./.github/workflows/tests-playwright.yml
     with:
-      shared_build_available: false
+      shared_build_available: true
     permissions:
       actions: read
       contents: read

@@ -1,7 +1,8 @@
 import { parse as load } from 'yaml'
 
 const BUILD_WEB_TARGETS = './.github/actions/build-web-targets'
-const POST_DEADLINE_MARGIN_SECONDS = 60
+// Reserve one minute for manifest stamping, runtime upload and step overhead.
+const RUNTIME_UPLOAD_SECONDS = 60
 const KILL_GRACE_SECONDS = 13
 const ACTION_PATH = '.github/actions/build-web-targets/action.yml'
 const RESTORED_TARGETS_STEP = 'Validate restored web build runtime paths'
@@ -10,11 +11,21 @@ const BUILD_TARGETS_STEP = 'Build web targets'
 type Step = { uses?: string; with?: Record<string, unknown>; 'timeout-minutes'?: unknown }
 type Workflow = { jobs?: Record<string, { 'runs-on'?: unknown; steps?: Step[] }> }
 type CompositeAction = { runs?: { steps?: Array<{ name?: string; run?: string }> } }
-export type Deadlines = { restore: number; verify: number; build: number; killGrace: number }
+export type Deadlines = {
+  lookup: number
+  compilerRestore: number
+  archive: number
+  restore: number
+  verify: number
+  build: number
+  killGrace: number
+}
 export type BuildWebTargetsUse = { job: string; runsOn: unknown; mode: unknown }
-export type CallerTimeout = { job: string; timeoutMinutes: unknown }
+export type CallerTimeout = { mode: unknown; job: string; timeoutMinutes: unknown }
 
-export function buildWebTargetsUses(workflows: Record<string, Workflow>): BuildWebTargetsUse[] {
+export function buildWebTargetsUses(
+  workflows: Record<string, Workflow>,
+): (BuildWebTargetsUse & CallerTimeout)[] {
   return Object.entries(workflows).flatMap(([file, workflow]) =>
     Object.entries(workflow.jobs ?? {}).flatMap(([jobName, job]) =>
       (job.steps ?? []).flatMap(step =>
@@ -23,6 +34,7 @@ export function buildWebTargetsUses(workflows: Record<string, Workflow>): BuildW
               {
                 job: `${file}#${jobName}`,
                 runsOn: job['runs-on'],
+                timeoutMinutes: step['timeout-minutes'],
                 mode: step.with?.['shared-build-cache-mode'],
               },
             ]
@@ -57,9 +69,15 @@ export function boundedSeconds(action: string, command: string): number {
   if (!match) throw new TypeError(`build-web-targets must run ${command} under run-bounded.py`)
   return Number(match[1])
 }
-export function restoreSeconds(action: string): number {
-  const limits = [...action.matchAll(/timeout -k (\d+)s (\d+)s (?:bash|tar) /g)]
-  if (limits.length !== 2) throw new TypeError('build-web-targets must bound its artifact restore')
+function stepRun(action: string, name: string): string {
+  const composite = load(action) as CompositeAction
+  return composite.runs?.steps?.find(step => step.name === name)?.run ?? ''
+}
+
+function timedSeconds(action: string, name: string, count: number): number {
+  const run = stepRun(action, name)
+  const limits = [...run.matchAll(/timeout -k ([1-9]\d*)s ([1-9]\d*)s /g)]
+  if (limits.length !== count) throw new TypeError(`build-web-targets must bound ${name}`)
   return limits.reduce((sum, limit) => sum + Number(limit[1]) + Number(limit[2]), 0)
 }
 function actionScript(
@@ -67,9 +85,8 @@ function actionScript(
   stepName: string,
   sources: ReadonlyMap<string, string>,
 ): string {
-  const composite = load(action) as CompositeAction
-  const run = composite.runs?.steps?.find(step => step.name === stepName)?.run
-  const match = run && /^bash "\$GITHUB_WORKSPACE\/(.+)"$/.exec(run)
+  const run = stepRun(action, stepName)
+  const match = /^bash "\$GITHUB_WORKSPACE\/(.+)"$/.exec(run)
   if (!match) throw new TypeError(`build-web-targets step ${stepName} must run a workspace script`)
   const script = sources.get(match[1])
   if (script === undefined) throw new Error(`Missing ${match[1]}`)
@@ -77,7 +94,10 @@ function actionScript(
 }
 export function readDeadlines(action: string, sources: ReadonlyMap<string, string>): Deadlines {
   return {
-    restore: restoreSeconds(action),
+    lookup: timedSeconds(action, 'Locate compiler cache on main', 1),
+    compilerRestore: timedSeconds(action, 'Restore compiler cache from a main push', 3),
+    archive: timedSeconds(action, 'Archive web runtime with symlinks and executable modes', 1),
+    restore: timedSeconds(action, 'Restore shared web build runtime paths', 2),
     verify: boundedSeconds(
       actionScript(action, RESTORED_TARGETS_STEP, sources),
       'node ci/web-build-cache-manifest\\.mts verify',
@@ -89,28 +109,29 @@ export function readDeadlines(action: string, sources: ReadonlyMap<string, strin
     killGrace: KILL_GRACE_SECONDS,
   }
 }
-export function expectedMinutes(deadlines: Deadlines): number {
-  const total =
-    deadlines.restore +
-    deadlines.verify +
-    deadlines.build +
-    2 * deadlines.killGrace +
-    POST_DEADLINE_MARGIN_SECONDS
-  return Math.ceil(total / 60)
+export function expectedMinutes(deadlines: Deadlines, mode: unknown): number {
+  const work =
+    mode === 'producer'
+      ? deadlines.lookup +
+        deadlines.compilerRestore +
+        deadlines.build +
+        deadlines.archive +
+        RUNTIME_UPLOAD_SECONDS
+      : deadlines.restore + deadlines.verify + 60
+  return Math.ceil((work + deadlines.killGrace) / 60)
 }
 export function timeoutViolations(
   callers: readonly CallerTimeout[],
   deadlines: Deadlines,
 ): string[] {
-  const expected = expectedMinutes(deadlines)
-  return callers.flatMap(caller =>
-    caller.timeoutMinutes === expected
+  return callers.flatMap(caller => {
+    const expected = expectedMinutes(deadlines, caller.mode)
+    return caller.timeoutMinutes === expected
       ? []
       : [
-          `${caller.job}: timeout-minutes is ${JSON.stringify(caller.timeoutMinutes)}, expected ${expected} ` +
-            `(restore, verify, build and kill grace deadlines plus ${POST_DEADLINE_MARGIN_SECONDS}s)`,
-        ],
-  )
+          `${caller.job}: timeout-minutes is ${JSON.stringify(caller.timeoutMinutes)}, expected ${expected} for ${String(caller.mode)}`,
+        ]
+  })
 }
 export function buildWebTargetsContractViolations(sources: ReadonlyMap<string, string>): string[] {
   const workflows = Object.fromEntries(
@@ -126,19 +147,10 @@ export function buildWebTargetsContractViolations(sources: ReadonlyMap<string, s
   if (modes.size !== 2 || !new Set(['producer', 'consumer']).isSubsetOf(modes))
     violations.push('build-web-targets must have producer and consumer callers')
   violations.push(...runnerParityViolations(uses))
-  const callers = Object.entries(workflows).flatMap(([file, workflow]) =>
-    Object.entries(workflow.jobs ?? {}).flatMap(([jobName, job]) =>
-      (job.steps ?? []).flatMap(step =>
-        step.uses === BUILD_WEB_TARGETS
-          ? [{ job: `${file}#${jobName}`, timeoutMinutes: step['timeout-minutes'] }]
-          : [],
-      ),
-    ),
-  )
-  if (!callers.some(caller => caller.job === 'checks-static.yml#static-web'))
+  if (!uses.some(caller => caller.job === 'checks-static.yml#static-web'))
     violations.push('checks-static.yml#static-web must call build-web-targets')
   const action = sources.get(ACTION_PATH)
   if (action === undefined) throw new Error(`Missing ${ACTION_PATH}`)
-  violations.push(...timeoutViolations(callers, readDeadlines(action, sources)))
+  violations.push(...timeoutViolations(uses, readDeadlines(action, sources)))
   return violations
 }

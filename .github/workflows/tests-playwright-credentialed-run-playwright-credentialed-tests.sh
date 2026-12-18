@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Leave 10s for reaping, 60s for upload, and 60s for shell/post-step work.
+# Reserve 100s for service startup before the clock starts and 20s for teardown.
 deadline="${CREDENTIALED_JOB_DEADLINE_EPOCH:?Missing validated job deadline}"
 if [[ ! "$deadline" =~ ^[0-9]+$ ]]; then
   echo "::error::Invalid validated job deadline"
   exit 1
 fi
-remaining=$((deadline - $(date +%s) - 130))
+remaining=$((deadline - $(date +%s) - 120))
 if [ "$remaining" -le 0 ]; then
   echo "::error::Insufficient remaining job time; credentialed command was not started"
   exit 1
 fi
-command_budget=420
+command_budget=240
 if [ "$remaining" -lt "$command_budget" ]; then command_budget="$remaining"; fi
 spec_args=()
 if [ -n "${CI_TEST_SELECTION:-}" ]; then

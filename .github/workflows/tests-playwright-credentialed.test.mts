@@ -88,7 +88,7 @@ describe('credentialed Playwright command', () => {
             PATH: `${directory}:${process.env.PATH ?? ''}`,
             GITHUB_WORKSPACE: directory,
             GITHUB_OUTPUT: join(directory, 'outputs'),
-            CREDENTIALED_JOB_DEADLINE_EPOCH: String(1_000_000 + 780),
+            CREDENTIALED_JOB_DEADLINE_EPOCH: String(1_000_000 + 600),
             REAL_PYTHON: python.stdout.trim(),
             BOUND_ARGS: join(directory, 'bounded-args'),
             PLAYWRIGHT_ARGS: join(directory, 'playwright-args'),
@@ -99,7 +99,7 @@ describe('credentialed Playwright command', () => {
         expect(existsSync(join(directory, 'bounded-args'))).toBe(true)
         expect(readFileSync(join(directory, 'bounded-args'), 'utf8').trim().split('\n')).toEqual([
           join(directory, 'node_modules/vouchington-tooling/scripts/run-bounded.py'),
-          '420',
+          '240',
           'pnpm',
           'exec',
           './ci/with-node-test-options',

@@ -104,14 +104,17 @@ describe('area workflows', () => {
       `\${{ github.ref == 'refs/heads/main' && 'main-tests-${id}' || format('main-tests-${id}-{0}', github.ref) }}`
     expect(Object.keys(mainTests.on ?? {}).toSorted()).toEqual(['push', 'workflow_dispatch'])
     expect(mainTests.on?.push).toEqual({ branches: ['main'] })
-    // Prepares run one at a time, so the database suites behind them are released one run at a time.
-    expect(mainTests.jobs?.['prepare-postgres']?.concurrency).toEqual({
-      group: groupOf('prepare-postgres'),
-      'cancel-in-progress': false,
-    })
+    for (const id of ['prepare-postgres', 'static-web']) {
+      expect(mainTests.jobs?.[id]?.concurrency).toEqual({
+        group: groupOf(id),
+        'cancel-in-progress': false,
+      })
+    }
+    expect(mainTests.jobs?.['static-web']?.with).toEqual({ web: true, web_runtime_only: true })
     const gates = Object.entries(mainTests.jobs ?? {}).filter(([id]) => id.endsWith('-deploy-gate'))
     const jobs = Object.entries(mainTests.jobs ?? {}).filter(
-      ([id]) => !['plan', 'prepare-postgres'].includes(id) && !id.endsWith('-deploy-gate'),
+      ([id]) =>
+        !['plan', 'prepare-postgres', 'static-web'].includes(id) && !id.endsWith('-deploy-gate'),
     )
     expect(jobs.map(([id]) => id).toSorted()).toEqual([
       'backend-modules',

@@ -5,18 +5,17 @@ import { resolve } from 'node:path'
 
 const ROOT = process.cwd()
 const MANIFEST = resolve(ROOT, 'web/.next/standalone/web-build-cache-manifest.json')
-const PROFILE = 'ci-production-worker-assets-v1'
+const PROFILE = 'ci-test-worker-assets-v1'
 
 function expectedManifest() {
   const sourceSha = process.env.GITHUB_SHA
   const runId = process.env.GITHUB_RUN_ID
-  const attempt = process.env.GITHUB_RUN_ATTEMPT
   const os = process.env.RUNNER_OS
   const arch = process.env.RUNNER_ARCH
-  if (!sourceSha?.match(/^[a-f0-9]{40}$/) || !runId || !attempt || !os || !arch) {
+  if (!sourceSha?.match(/^[a-f0-9]{40}$/) || !runId || !os || !arch) {
     throw new Error('Missing shared web build cache identity from GitHub Actions')
   }
-  return { version: 1, profile: PROFILE, sourceSha, runId, attempt, os, arch }
+  return { version: 1, profile: PROFILE, sourceSha, runId, os, arch }
 }
 
 function hasCompleteRuntime(): boolean {
