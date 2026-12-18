@@ -74,7 +74,7 @@ RUN find /app/web/.next/standalone /app/web/.next/static -type f -name '*.map' -
 # apk upgrade here rather than in every consumer means the upgrade runs once.
 FROM ghcr.io/vouchington/dependency-bun:1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a AS base-alpine
 # Bump this after a security advisory so the cached package layer is rebuilt.
-ARG ALPINE_SECURITY_REFRESH=2026-08-26
+ARG ALPINE_SECURITY_REFRESH=2026-12-18
 RUN echo "Refreshing Alpine security packages: ${ALPINE_SECURITY_REFRESH}" && \
     apk update && apk upgrade --no-cache && rm -rf /var/cache/apk/*
 
