@@ -1,10 +1,9 @@
+import { deleteSupersededVoteBallots } from './delete-superseded-vote-ballots.mts'
+import { listOlderVoteBallotsForSuperseder } from './list-older-vote-ballots.mts'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { MINIMUM_TERMINAL_IDENTITY_RETENTION_DAYS } from '@services/ap-inbox-activities/config'
-import {
-  POST_VOTE_RETENTION_TALLY_SQL,
-  listVoteBallotSupersederCandidates,
-} from './cleanup-vote-ballot-candidates.mts'
+import { listVoteBallotSupersederCandidates } from './cleanup-vote-ballot-candidates.mts'
 import { voteTables } from './vote-ballot-tables.mts'
 import {
   checkpointVoteBallotCleanupCursor,
@@ -119,21 +118,9 @@ async function cleanupOrdinarySupersededVoteBallotTable(
     olderLimit + 1,
   ]
   if (voteTable === 'post_votes') olderArguments.push(replayCutoffId)
-  const { rows: olderCandidates } = await query<{ id: string; protected_source: boolean }>(
-    `/* listOlderVoteBallotsForSuperseder */
-     SELECT old.id, ${
-       voteTable === 'post_votes'
-         ? `COALESCE((
-       old.id >= $6::uuid AND old.outbound_activitypub_distributed_at IS NULL
-       AND (old.outbound_activitypub_like_activity_id IS NOT NULL
-         OR old.outbound_activitypub_original_like_activity_id IS NOT NULL)
-     ), FALSE)`
-         : 'FALSE'
-     } AS protected_source FROM ${table} old
-     WHERE old.${entityColumn} = $1::uuid AND old.user_id = $2::uuid
-       AND old.id < $3::uuid AND old.id < $4::uuid
-       ${voteTable === 'post_votes' ? 'AND old.ballot_retention_deferred_at IS NULL' : ''}
-     ORDER BY old.id LIMIT $5`,
+  const { rows: olderCandidates } = await listOlderVoteBallotsForSuperseder(
+    query,
+    table,
     olderArguments,
   )
   const page = olderCandidates.slice(0, olderLimit)
@@ -147,25 +134,12 @@ async function cleanupOrdinarySupersededVoteBallotTable(
         [superseder.entity_id, superseder.user_id, protectedIds, now],
       )
   }
-  const tallySql = voteTable === 'post_votes' ? POST_VOTE_RETENTION_TALLY_SQL : ''
-  const { rows: deletedRows } = await query<{ deleted: number }>(
-    `/* deleteSupersededVoteBallots */
-     WITH deleted AS (
-       DELETE FROM ${table} old
-       WHERE old.${entityColumn} = $1::uuid AND old.user_id = $2::uuid
-         AND old.id = ANY($3::uuid[])
-         AND EXISTS (SELECT 1 FROM ${table} newer WHERE newer.id = $4::uuid
-           AND newer.${entityColumn} = old.${entityColumn} AND newer.user_id = old.user_id)
-       RETURNING old.id${voteTable === 'post_votes' ? ', old.score' : ''}
-     )${tallySql}
-     SELECT COUNT(*)::int AS deleted FROM deleted`,
-    [
-      superseder.entity_id,
-      superseder.user_id,
-      page.flatMap(row => (row.protected_source ? [] : [row.id])),
-      superseder.id,
-    ],
-  )
+  const { rows: deletedRows } = await deleteSupersededVoteBallots(query, table, [
+    superseder.entity_id,
+    superseder.user_id,
+    page.flatMap(row => (row.protected_source ? [] : [row.id])),
+    superseder.id,
+  ])
   const olderHasMore = olderCandidates.length > olderLimit
   const hasMore = olderHasMore || candidates.length > supersederIndex + 1
   if (!voteIds)
