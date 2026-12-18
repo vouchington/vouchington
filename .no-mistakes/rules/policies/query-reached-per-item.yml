@@ -283,11 +283,6 @@
           file: backend/services/users/record-deleted-relation-impacts.mts,
           callee: 'recordRelationTableImpacts',
         }
-      # Capped page loop: `for (batch < maxBatches)` (api-key-expiry.mts:22), one keyset page per iteration.
-      - {
-          file: backend/workers/email-digests/processors/api-key-expiry.mts,
-          callee: 'getApiKeysDueForExpiryReminder',
-        }
       # Capped page loop: `for (batch < maxBatches)` (renewal-notification-check.mts:16), one keyset page per iteration.
       - {
           file: backend/workers/memberships/processors/renewal-notification-check.mts,
