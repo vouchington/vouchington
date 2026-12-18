@@ -27,7 +27,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 interface Props {
   open: boolean
   mfaStatus: MfaStatus
-  onVerified: (reAuthToken: string) => void
+  onVerified: (reAuthToken: string, proofTtlSeconds?: number) => void
   onClose: () => void
 }
 
@@ -40,7 +40,11 @@ export function MfaReauthDialog({ open, mfaStatus, onVerified, onClose }: Props)
   const [emailSent, setEmailSent] = useState(false)
   const [sentToEmail, setSentToEmail] = useState('')
   const [loading, setLoading] = useState(false)
-  const { resendSecondsLeft, sendEmail: handleSendEmail } = useReAuthEmailSend({
+  const {
+    resendSecondsLeft,
+    sendEmail: handleSendEmail,
+    releaseCooldown,
+  } = useReAuthEmailSend({
     setLoading,
     onRecentlySent: () => setEmailSent(true),
     onSent: emailAddress => {
@@ -52,6 +56,7 @@ export function MfaReauthDialog({ open, mfaStatus, onVerified, onClose }: Props)
   const discovery = useReAuthMethods(open)
   const methods = discovery.methods ? availableReAuthMethods(discovery.methods) : []
   const activeMethod = methods.includes(method) ? method : methods[0]
+  const proofTtlSeconds = discovery.methods?.proof_ttl_seconds
 
   function handleClose() {
     setMethod(defaultMethod)
@@ -64,7 +69,7 @@ export function MfaReauthDialog({ open, mfaStatus, onVerified, onClose }: Props)
   }
 
   function handleVerified(token: string) {
-    onVerified(token)
+    onVerified(token, proofTtlSeconds)
     handleClose()
   }
 
@@ -73,7 +78,7 @@ export function MfaReauthDialog({ open, mfaStatus, onVerified, onClose }: Props)
     setLoading(true)
     try {
       const result = await verifyReAuthTotp<{ re_auth_token: string }>(code)
-      onVerified(result.re_auth_token)
+      onVerified(result.re_auth_token, proofTtlSeconds)
       handleClose()
     } catch (err) {
       /* c8 ignore next 3 -- error path requires injecting a TOTP verify failure */
@@ -90,7 +95,8 @@ export function MfaReauthDialog({ open, mfaStatus, onVerified, onClose }: Props)
     setLoading(true)
     try {
       const result = await verifyReAuthEmail<{ re_auth_token: string }>(code)
-      onVerified(result.re_auth_token)
+      releaseCooldown()
+      onVerified(result.re_auth_token, proofTtlSeconds)
       handleClose()
     } catch (err) {
       /* c8 ignore next 3 -- error path requires injecting an email verify failure */
@@ -128,7 +134,7 @@ export function MfaReauthDialog({ open, mfaStatus, onVerified, onClose }: Props)
             setLoading={setLoading}
             onVerified={handleVerified}
           />
-          {methods.length > 0 && (
+          {methods.length > 1 && (
             <MethodSelector
               loading={loading}
               method={activeMethod}

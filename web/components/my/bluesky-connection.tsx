@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Separator } from '@/components/ui/separator'
 import { beginBlueskyAccountLink, disconnectBlueskyAccount } from '@/lib/api/client'
 import { ApiError } from '@vouchington/api-client'
 import { useFeatureFlags } from '@/lib/feature-flags/use-feature-flags'
@@ -116,6 +117,7 @@ function BlueskyConnectionContent({ initialAccount }: Props) {
   return (
     <div className='space-y-4'>
       <MfaReauthDialog {...authentication.dialogProps} />
+      <Separator />
       <h2
         className='text-lg font-semibold'
         data-pw='bluesky-connection-heading'

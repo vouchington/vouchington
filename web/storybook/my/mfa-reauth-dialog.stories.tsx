@@ -92,6 +92,7 @@ export const ProviderOnly: Story = {
       has_email: false,
       has_totp: false,
       has_passkey: false,
+      proof_ttl_seconds: 300,
       providers: ['github'],
     })
   },

@@ -9,6 +9,7 @@ export type ReAuthMethods = {
   has_email: boolean
   has_totp: boolean
   has_passkey: boolean
+  proof_ttl_seconds: number
   providers: OAuthProvider[]
 }
 export type ReAuthProof = { re_auth_token: string }

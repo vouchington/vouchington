@@ -4,7 +4,6 @@ const consumers = ['swift-core', 'swift-ui', 'dotnet-core'] as const
 const passkeyId = '00000000-0000-7000-8000-000000000741'
 const flowId = '00000000-0000-7000-8000-000000000742'
 const credentialId = Buffer.from('voucha-synthetic-passkey-credential').toString('base64url')
-const passkeyChallenge = Buffer.alloc(32, 0x42).toString('base64url')
 
 export const nativeReAuthApiFixtureCases: ApiFixtureCase[] = [
   {
@@ -33,7 +32,13 @@ export const nativeReAuthApiFixtureCases: ApiFixtureCase[] = [
     route: { routeTemplate: '/api/v1/auth/re-auth/methods' },
     auth: 'fixture-user',
     status: 200,
-    body: { has_email: true, has_totp: true, has_passkey: true, providers: ['google'] },
+    body: {
+      has_email: true,
+      has_totp: true,
+      has_passkey: true,
+      proof_ttl_seconds: 300,
+      providers: ['google'],
+    },
     consumers: [...consumers],
     migratedFrom: [],
   },
@@ -83,7 +88,7 @@ export const nativeReAuthApiFixtureCases: ApiFixtureCase[] = [
     body: {
       flow_id: flowId,
       options: {
-        challenge: passkeyChallenge,
+        challenge: Buffer.alloc(32, 0x42).toString('base64url'),
         timeout: 60000,
         rpId: 'voucha.ai',
         allowCredentials: [{ id: credentialId, type: 'public-key', transports: ['internal'] }],
@@ -110,7 +115,7 @@ export const nativeReAuthApiFixtureCases: ApiFixtureCase[] = [
           clientDataJSON: Buffer.from(
             JSON.stringify({
               type: 'webauthn.get',
-              challenge: passkeyChallenge,
+              challenge: Buffer.alloc(32, 0x42).toString('base64url'),
               origin: 'https://voucha.ai',
             }),
           ).toString('base64url'),

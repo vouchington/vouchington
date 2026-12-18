@@ -37,7 +37,11 @@ app.route('/api/v1/auth/passkeys/registration/options').post(async (ctx: Context
   ctx.assert(currentUser, 401, 'Unauthorized')
   assertNotSuspended(currentUser)
   await applyPasskeyMutationGuards(ctx, 'POST:/api/v1/auth/passkeys/registration/options')
-  const options = await getPasskeyRegistrationOptions(currentUser, deviceData.did)
+  const options = await getPasskeyRegistrationOptions(
+    currentUser,
+    deviceData.did,
+    getExpectedOrigin(ctx.req),
+  )
   ctx.json({ options })
 })
 

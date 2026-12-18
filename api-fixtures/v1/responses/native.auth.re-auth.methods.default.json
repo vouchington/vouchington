@@ -2,5 +2,6 @@
   "has_email": true,
   "has_passkey": true,
   "has_totp": true,
+  "proof_ttl_seconds": 300,
   "providers": ["google"]
 }

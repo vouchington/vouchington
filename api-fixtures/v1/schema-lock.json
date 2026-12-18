@@ -1920,7 +1920,7 @@
     },
     "native.auth.re-auth.methods.default": {
       "fixtureIds": ["native.auth.re-auth.methods.default"],
-      "hash": "9a755e22b27ce3c4602426eee7b9454ea3d6ad4ced41c13a2b546d426a519c7f"
+      "hash": "ca97352c996838b5e9022b8343152b7621e64053a2f6e3672b74fa59c4e7390c"
     },
     "native.auth.re-auth.passkeys.options": {
       "fixtureIds": ["native.auth.re-auth.passkeys.options"],

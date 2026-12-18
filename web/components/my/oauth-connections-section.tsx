@@ -27,10 +27,10 @@ export function OAuthConnectionsSection({ accounts }: Props) {
 
   return (
     <>
-      {OAUTH_PROVIDERS.map((provider, index) => (
+      {OAUTH_PROVIDERS.map(provider => (
         <OAuthConnection
           key={provider}
-          separator={index > 0}
+          separator
           provider={provider}
           initialAccount={accounts[provider]}
           providerConfigured={configuredProviders.includes(provider)}

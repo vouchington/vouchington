@@ -5,13 +5,13 @@ import {
   createTestPasskeyAuthenticator,
   getTestPasskeyCounter,
 } from '@voucha/test-helpers/entities/passkey-authentication'
-import { RP_ID } from '@services/passkeys/config'
 import { beginPasskeyReAuth, completePasskeyReAuth } from './passkey-reauth.mts'
 import {
   createTestAccountChangeActor,
   consumeTestAccountChangeProof,
 } from '@voucha/test-helpers/account-change'
 
+const RP_ID = 'localhost'
 const origin = `https://${RP_ID}`
 
 describe('fresh passkey account-change proof', () => {
@@ -23,6 +23,7 @@ describe('fresh passkey account-change proof', () => {
       deviceId: actor.session.did,
       sessionId: actor.session.sid,
       passkeyId: authenticator.passkeyId,
+      expectedOrigin: origin,
     }
     const { flow_id, options } = await beginPasskeyReAuth(user.id, session)
     expect(options.userVerification).toBe('preferred')
@@ -65,6 +66,7 @@ describe('fresh passkey account-change proof', () => {
         deviceId: actor.session.did,
         sessionId: actor.session.sid,
         passkeyId: authenticator.passkeyId,
+        expectedOrigin: origin,
       }),
     ).rejects.toMatchObject({ status: 404 })
   })
@@ -79,6 +81,7 @@ describe('fresh passkey account-change proof', () => {
         deviceId: actor.session.did,
         sessionId: actor.session.sid,
         passkeyId: authenticator.passkeyId,
+        expectedOrigin: origin,
       }
       const signer =
         mismatch === 'credential'

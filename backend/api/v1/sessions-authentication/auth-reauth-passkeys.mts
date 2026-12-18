@@ -23,6 +23,7 @@ app.route('/api/v1/auth/re-auth/passkeys/options').post(async ctx => {
       deviceId: session.did,
       sessionId: session.sid,
       passkeyId: body.passkey_id,
+      expectedOrigin: getExpectedOrigin(ctx.req),
     }),
   )
 })

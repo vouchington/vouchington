@@ -8,6 +8,7 @@ import {
   insertTestOAuthAccount,
   insertTestTotpAuthenticator,
 } from '@voucha/test-helpers'
+import { REAUTH_TTL_SECONDS } from '@services/mfa/re-auth'
 import { getConfiguredOAuthProviders } from '../../../../services/oauth-accounts/configuration.mts'
 import { backendResponseContracts } from '../../../../test-helpers/api-fixtures/response-contracts.mts'
 import { validateResponseContract } from '../../../../test-helpers/api-fixtures/contract-schema.mts'
@@ -29,7 +30,12 @@ describe('GET /api/v1/auth/re-auth/methods', () => {
         response.body,
       ),
     ).toEqual([])
-    expect(response.body).toMatchObject({ has_email: true, has_totp: false, has_passkey: false })
+    expect(response.body).toMatchObject({
+      has_email: true,
+      has_totp: false,
+      has_passkey: false,
+      proof_ttl_seconds: REAUTH_TTL_SECONDS,
+    })
     expect(response.body.providers).toEqual([])
   })
 

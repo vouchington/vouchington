@@ -84,6 +84,11 @@ describe('BlueskyConnection', () => {
     expect(document.querySelector('[data-pw="bluesky-connection-heading"]')).not.toBeNull()
   })
 
+  it('owns its leading divider only while rendered', () => {
+    render(<BlueskyConnection initialAccount={null} />)
+    expect(document.querySelectorAll('[data-pw="separator"]')).toHaveLength(1)
+  })
+
   it('shows a handle input and disabled connect button when disconnected', () => {
     render(<BlueskyConnection initialAccount={null} />)
     expect(document.querySelector('[data-pw="bluesky-connection-handle-input"]')).not.toBeNull()

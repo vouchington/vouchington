@@ -7894,6 +7894,12 @@
                 "type": "boolean"
               }
             },
+            "proof_ttl_seconds": {
+              "required": true,
+              "schema": {
+                "type": "number"
+              }
+            },
             "providers": {
               "required": true,
               "schema": {
@@ -103478,7 +103484,7 @@
       "migratedFrom": [],
       "path": "/api/v1/auth/re-auth/methods",
       "responseSchema": {
-        "hash": "9a755e22b27ce3c4602426eee7b9454ea3d6ad4ced41c13a2b546d426a519c7f",
+        "hash": "ca97352c996838b5e9022b8343152b7621e64053a2f6e3672b74fa59c4e7390c",
         "key": "native.auth.re-auth.methods.default"
       },
       "route": {

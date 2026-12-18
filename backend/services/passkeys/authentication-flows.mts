@@ -3,12 +3,19 @@ import { AuthError } from '@vouchington/auth'
 import { getPasskeyByCredentialId } from './get.mts'
 import { toPasskeyAuthenticationOptions } from './options.mts'
 import type { TransactionQuery } from '@data-stores/psql'
-import { createPasskeyProtocol, passkeyProtocol } from './protocol.mts'
+import { createPasskeyProtocol } from './protocol.mts'
 
-export async function getPasskeyAuthenticationOptions(userId: string, deviceId: string) {
+export async function getPasskeyAuthenticationOptions(
+  userId: string,
+  deviceId: string,
+  expectedOrigin: string,
+) {
   try {
     return toPasskeyAuthenticationOptions(
-      await passkeyProtocol.authentication.createOptions(userId, deviceId),
+      await createPasskeyProtocol({ expectedOrigin }).authentication.createOptions(
+        userId,
+        deviceId,
+      ),
     )
   } catch (err) {
     if (err instanceof AuthError && err.code === 'invalid_request') {
@@ -25,7 +32,7 @@ export async function verifyPasskeyAuthentication(
   response: unknown,
 ): Promise<{ verified: boolean; passkeyId: string }> {
   try {
-    const result = await passkeyProtocol.authentication.verify({
+    const result = await createPasskeyProtocol({ expectedOrigin }).authentication.verify({
       userId,
       deviceId,
       expectedOrigin,
@@ -55,9 +62,10 @@ type ReAuthScope = { sessionId: string; flowId: string; passkeyId: string; query
 export async function getPasskeyReAuthOptions(
   currentUserId: string,
   deviceId: string,
+  expectedOrigin: string,
   scope: ReAuthScope,
 ) {
-  const protocol = createReAuthProtocol(currentUserId, scope)
+  const protocol = createReAuthProtocol(currentUserId, expectedOrigin, scope)
   return toPasskeyAuthenticationOptions(
     await protocol.authentication.createOptions(currentUserId, deviceId),
   )
@@ -70,7 +78,7 @@ export async function verifyPasskeyReAuth(
   response: unknown,
   scope: ReAuthScope,
 ): Promise<void> {
-  const protocol = createReAuthProtocol(currentUserId, scope)
+  const protocol = createReAuthProtocol(currentUserId, expectedOrigin, scope)
   try {
     await protocol.authentication.verify({
       userId: currentUserId,
@@ -94,7 +102,7 @@ export async function verifyPasskeyReAuth(
   }
 }
 
-function createReAuthProtocol(currentUserId: string, scope: ReAuthScope) {
+function createReAuthProtocol(currentUserId: string, expectedOrigin: string, scope: ReAuthScope) {
   const { query, ...identity } = scope
-  return createPasskeyProtocol({ query, reAuth: { ...identity, currentUserId } })
+  return createPasskeyProtocol({ expectedOrigin, query, reAuth: { ...identity, currentUserId } })
 }

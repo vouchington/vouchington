@@ -1,6 +1,6 @@
 import createHttpError from 'http-errors'
 import { AuthError } from '@vouchington/auth'
-import { passkeyProtocol, createPasskeyProtocol } from './protocol.mts'
+import { createPasskeyProtocol } from './protocol.mts'
 import type { TransactionQuery } from '@data-stores/psql'
 import { toPasskeyRegistrationOptions } from './options.mts'
 import type { PublicPasskey } from './types.mts'
@@ -8,9 +8,13 @@ import type { PrivateUser } from '@voucha/types/entities/user'
 
 type PasskeyUser = Pick<PrivateUser, 'id' | 'username'>
 
-export async function getPasskeyRegistrationOptions(currentUser: PasskeyUser, deviceId: string) {
+export async function getPasskeyRegistrationOptions(
+  currentUser: PasskeyUser,
+  deviceId: string,
+  expectedOrigin: string,
+) {
   const name = currentUser.username ?? currentUser.id
-  const options = await passkeyProtocol.registration.createOptions(
+  const options = await createPasskeyProtocol({ expectedOrigin }).registration.createOptions(
     {
       id: currentUser.id,
       webAuthnUserId: Buffer.from(currentUser.id),
@@ -32,7 +36,7 @@ export async function verifyPasskeyRegistration(
 ): Promise<PublicPasskey> {
   const passkeyName = getPasskeyName(name)
   try {
-    return await createPasskeyProtocol(options).registration.verify({
+    return await createPasskeyProtocol({ ...options, expectedOrigin }).registration.verify({
       userId: currentUserId,
       deviceId,
       expectedOrigin,

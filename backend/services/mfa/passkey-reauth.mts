@@ -5,18 +5,26 @@ import { createReAuthToken } from './re-auth.mts'
 
 type ReAuthSession = { deviceId: string; sessionId: string; passkeyId: string }
 
-export async function beginPasskeyReAuth(currentUserId: string, session: ReAuthSession) {
+export async function beginPasskeyReAuth(
+  currentUserId: string,
+  session: ReAuthSession & { expectedOrigin: string },
+) {
   const flowId = uuidv7()
   return withActiveAccountSession(
     currentUserId,
     { sid: session.sessionId, did: session.deviceId },
     async query => {
-      const options = await getPasskeyReAuthOptions(currentUserId, session.deviceId, {
-        sessionId: session.sessionId,
-        flowId,
-        passkeyId: session.passkeyId,
-        query,
-      })
+      const options = await getPasskeyReAuthOptions(
+        currentUserId,
+        session.deviceId,
+        session.expectedOrigin,
+        {
+          sessionId: session.sessionId,
+          flowId,
+          passkeyId: session.passkeyId,
+          query,
+        },
+      )
       return { flow_id: flowId, options }
     },
   )

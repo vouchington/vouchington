@@ -81,6 +81,14 @@ export async function reserveEmailCodeRequestSlot(
   return { resendAfterSeconds }
 }
 
+/**
+ * Frees the session's re-auth interval slot once its code was admitted and used, so the next
+ * confirmation sends a new code at once. Unused codes keep the interval.
+ */
+export async function releaseReAuthEmailCodeRequestSlot(sessionId: string): Promise<void> {
+  await reAuthCodeIntervalLimiter.delete(sessionId)
+}
+
 async function validateThenReserveReAuthSlot(
   rawEmailAddress: string,
   sessionId: string,

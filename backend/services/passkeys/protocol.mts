@@ -4,7 +4,7 @@ import { RateLimiter } from '@data-stores/valkey-rate-limiter'
 import onError from '@modules/on-error'
 import { createPasskey } from './create.mts'
 import { getAndDeleteChallenge, storeChallenge } from './challenges.mts'
-import { RP_ID, RP_NAME } from './config.mts'
+import { getRpId, RP_NAME } from './config.mts'
 import {
   getPasskeyByCredentialId,
   getPasskeyByCredentialIdForUpdate,
@@ -25,19 +25,16 @@ type PasskeyReAuthScope = {
   passkeyId: string
 }
 
-export const passkeyProtocol = createPasskeyProtocol()
-
-export function createPasskeyProtocol(
-  options: {
-    query?: TransactionQuery
-    reAuth?: PasskeyReAuthScope
-  } = {},
-) {
+export function createPasskeyProtocol(options: {
+  expectedOrigin: string
+  query?: TransactionQuery
+  reAuth?: PasskeyReAuthScope
+}) {
   const scope = options.reAuth
   if (scope && !options.query)
     throw new Error('Passkey reauthentication requires its actor transaction')
   return createStringPasskeys<string, PublicPasskey, string>({
-    rpId: RP_ID,
+    rpId: getRpId(options.expectedOrigin),
     rpName: RP_NAME,
     challengeTtlSeconds: 300,
     timeoutMs: 60_000,

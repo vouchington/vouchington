@@ -4,7 +4,6 @@ import { getActiveTestUserSessions } from '@voucha/test-helpers/entities/user-se
 import { deletePasskey } from './delete.mts'
 import { v7 } from 'uuid'
 import { createTestPasskeyAuthenticator } from '@voucha/test-helpers/entities/passkey-authentication'
-import { RP_ID } from './config.mts'
 import { describe, it, expect } from 'vitest'
 import {
   createTestUser,
@@ -19,10 +18,13 @@ import {
 } from './discoverable-flows.mts'
 import { getAndDeleteChallenge } from './challenges.mts'
 
+const RP_ID = 'localhost'
+const ORIGIN = `https://${RP_ID}`
+
 describe('discoverable passkey flows', () => {
   it('returns options with userVerification required and empty allowCredentials', async () => {
     const deviceId = `disc-opts-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-    const options = await getDiscoverablePasskeyAuthenticationOptions(deviceId)
+    const options = await getDiscoverablePasskeyAuthenticationOptions(deviceId, ORIGIN)
 
     expect(options.userVerification).toBe('required')
     expect(options.allowCredentials).toHaveLength(0)
@@ -44,7 +46,7 @@ describe('discoverable passkey flows', () => {
   it('throws 400 for response missing id field', async () => {
     const suffix = `disc-no-id-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     const deviceId = `no-id-device-${suffix}`
-    await getDiscoverablePasskeyAuthenticationOptions(deviceId)
+    await getDiscoverablePasskeyAuthenticationOptions(deviceId, ORIGIN)
 
     await expect(verifyDiscoverable(deviceId, {})).rejects.toMatchObject({
       status: 400,
@@ -55,7 +57,7 @@ describe('discoverable passkey flows', () => {
   it('throws 401 for unknown credential (sign-in not sign-up guard)', async () => {
     const suffix = `disc-unknown-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     const deviceId = `unknown-device-${suffix}`
-    await getDiscoverablePasskeyAuthenticationOptions(deviceId)
+    await getDiscoverablePasskeyAuthenticationOptions(deviceId, ORIGIN)
 
     await expect(
       verifyDiscoverable(deviceId, { id: `nonexistent-cred-${suffix}` }),
@@ -66,19 +68,19 @@ describe('discoverable passkey flows', () => {
     const suffix = `disc-ratelimit-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     const deviceId = `ratelimit-device-${suffix}`
     for (let i = 0; i < 6; i++) {
-      await getDiscoverablePasskeyAuthenticationOptions(deviceId)
+      await getDiscoverablePasskeyAuthenticationOptions(deviceId, ORIGIN)
       await expect(
         verifyDiscoverable(deviceId, { id: `nonexistent-${suffix}-${i}` }),
       ).rejects.toMatchObject({ status: 401 })
     }
-    await getDiscoverablePasskeyAuthenticationOptions(deviceId)
+    await getDiscoverablePasskeyAuthenticationOptions(deviceId, ORIGIN)
     await expect(
       verifyDiscoverable(deviceId, { id: `nonexistent-${suffix}-7` }),
     ).rejects.toMatchObject({ status: 429 })
   })
 
   it('rejects empty deviceId while creating options', async () => {
-    await expect(getDiscoverablePasskeyAuthenticationOptions('')).rejects.toMatchObject({
+    await expect(getDiscoverablePasskeyAuthenticationOptions('', ORIGIN)).rejects.toMatchObject({
       status: 400,
       message: 'Device ID is required',
     })
@@ -103,14 +105,14 @@ describe('discoverable passkey flows', () => {
     async loaded => {
       const user = await createTestUser()
       const other = loaded === 'different' ? await createTestUser() : null
-      const authenticator = await createTestPasskeyAuthenticator(user.id, RP_ID, `https://${RP_ID}`)
+      const authenticator = await createTestPasskeyAuthenticator(user.id, RP_ID, ORIGIN)
       const deviceId = v7()
-      const options = await getDiscoverablePasskeyAuthenticationOptions(deviceId)
+      const options = await getDiscoverablePasskeyAuthenticationOptions(deviceId, ORIGIN)
       await expect(
         verifyDiscoverablePasskeyAuthentication({
           deviceId,
           sessionId: v7(),
-          expectedOrigin: `https://${RP_ID}`,
+          expectedOrigin: ORIGIN,
           response: authenticator.createAssertion(options.challenge, { userVerified: true }),
           fetchUser: async () => other,
         }),
@@ -123,13 +125,13 @@ describe('discoverable passkey flows', () => {
     async suspended => {
       const user = await createTestUser()
       if (suspended) await suspendTestUser(user.id)
-      const authenticator = await createTestPasskeyAuthenticator(user.id, RP_ID, `https://${RP_ID}`)
+      const authenticator = await createTestPasskeyAuthenticator(user.id, RP_ID, ORIGIN)
       const deviceId = v7()
-      const options = await getDiscoverablePasskeyAuthenticationOptions(deviceId)
+      const options = await getDiscoverablePasskeyAuthenticationOptions(deviceId, ORIGIN)
       const result = await verifyDiscoverablePasskeyAuthentication({
         deviceId,
         sessionId: v7(),
-        expectedOrigin: `https://${RP_ID}`,
+        expectedOrigin: ORIGIN,
         response: authenticator.createAssertion(options.challenge, { userVerified: true }),
         deviceContext: { user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0 Safari/537.36' },
         fetchUser: (userId, query) => getTestPrivateUserById(userId, { query }),
@@ -150,9 +152,9 @@ describe('discoverable passkey flows', () => {
 
   it('does not mint after its verified credential is removed before session admission', async () => {
     const user = await createTestUser()
-    const authenticator = await createTestPasskeyAuthenticator(user.id, RP_ID, `https://${RP_ID}`)
+    const authenticator = await createTestPasskeyAuthenticator(user.id, RP_ID, ORIGIN)
     const deviceId = v7()
-    const options = await getDiscoverablePasskeyAuthenticationOptions(deviceId)
+    const options = await getDiscoverablePasskeyAuthenticationOptions(deviceId, ORIGIN)
     await expect(
       observeTestPostgresQueryPools(
         'updatePasskeyCounter',
@@ -160,7 +162,7 @@ describe('discoverable passkey flows', () => {
           verifyDiscoverablePasskeyAuthentication({
             deviceId,
             sessionId: v7(),
-            expectedOrigin: `https://${RP_ID}`,
+            expectedOrigin: ORIGIN,
             response: authenticator.createAssertion(options.challenge, { userVerified: true }),
             deviceContext: {
               user_agent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0 Safari/537.36',
@@ -178,7 +180,7 @@ describe('discoverable passkey flows', () => {
     const suffix = `disc-malformed-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     await insertTestPasskey(user.id, suffix)
     const deviceId = `malformed-device-${suffix}`
-    await getDiscoverablePasskeyAuthenticationOptions(deviceId)
+    await getDiscoverablePasskeyAuthenticationOptions(deviceId, ORIGIN)
 
     await expect(verifyDiscoverable(deviceId, { id: `cred-${suffix}` })).rejects.toMatchObject({
       status: 401,
@@ -192,7 +194,7 @@ function verifyDiscoverable(deviceId: string, response: unknown, sessionId = `si
     fetchUser: async () => null,
     deviceId,
     sessionId,
-    expectedOrigin: 'https://localhost:8787',
+    expectedOrigin: ORIGIN,
     response,
   })
 }

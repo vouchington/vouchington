@@ -31,5 +31,7 @@ export function useResendCooldown() {
     if (seconds > 0) setSecondsLeft(seconds)
   }, [])
 
-  return { secondsLeft, startFromError, startFromResponse }
+  const reset = useCallback(() => setSecondsLeft(0), [])
+
+  return { secondsLeft, reset, startFromError, startFromResponse }
 }

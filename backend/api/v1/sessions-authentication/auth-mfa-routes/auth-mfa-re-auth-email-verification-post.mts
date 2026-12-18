@@ -3,7 +3,10 @@ import { sanitizeEmailAddress } from '@services/email-address-validator'
 import { getPrimaryEmailAddress } from '@services/my/email-addresses'
 import { completeEmailReAuth } from '@services/users/email-reauth'
 import { assertNotSuspended } from '@services/users/suspension'
-import { assertEmailTokenVerificationAllowed } from '@services/users/email-auth-rate-limits'
+import {
+  assertEmailTokenVerificationAllowed,
+  releaseReAuthEmailCodeRequestSlot,
+} from '@services/users/email-auth-rate-limits'
 import app from '../../../app.mts'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../../response-helpers.mts'
 
@@ -30,5 +33,6 @@ app.route('/api/v1/auth/mfa/re-auth/email/verification').post(async (ctx: Contex
     sessionId: session.sid,
   })
   const token = await completeEmailReAuth(currentUser.id, session, emailAddress, body.code)
+  await releaseReAuthEmailCodeRequestSlot(session.sid)
   ctx.json({ re_auth_token: token })
 })
