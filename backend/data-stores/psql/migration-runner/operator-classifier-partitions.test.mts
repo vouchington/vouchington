@@ -89,6 +89,10 @@ describe('operator classifier range sealing SQL contract', () => {
       })),
     )
     await guardAndCreateClassifierResultRange(capture.query, input, referenceDate)
+    const sample = capture.statements.find(statement =>
+      statement.includes('assertDefaultsFitRange'),
+    )
+    for (const table of tables) expect(sample).toContain(`FROM ONLY ${table}__default `)
     const positions = (marker: string) =>
       capture.statements.flatMap((statement, index) => (statement.includes(marker) ? [index] : []))
     expect(positions('assertDefaultsFitRange')[0]).toBeGreaterThan(
