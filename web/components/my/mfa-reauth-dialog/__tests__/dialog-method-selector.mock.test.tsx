@@ -76,7 +76,10 @@ describe('MfaReauthDialog method selector', () => {
 
   it('hands the server proof lifetime to the caller after an email code', async () => {
     mocks.verifyEmail.mockResolvedValue({ re_auth_token: 'proof-email' })
-    mocks.sendEmail.mockResolvedValue({ email_address: 'a@example.com', resend_after_seconds: 60 })
+    mocks.sendEmail.mockResolvedValue({
+      email_address: 'tests+mfa-reauth@voucha.ai',
+      resend_after_seconds: 60,
+    })
     await renderDialog({
       has_totp: false,
       has_email: true,

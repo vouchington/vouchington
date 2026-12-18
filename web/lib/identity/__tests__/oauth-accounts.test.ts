@@ -17,7 +17,7 @@ describe('oauth accounts of an identity', () => {
   })
 
   it('reports the linked provider and only that one', () => {
-    const github = { email_address: 'a@example.com' } as unknown as NonNullable<
+    const github = { email_address: 'tests+github@voucha.ai' } as unknown as NonNullable<
       PrivateIdentity['github_account']
     >
     const accounts = oauthAccountsOf({ ...identity, github_account: github })
