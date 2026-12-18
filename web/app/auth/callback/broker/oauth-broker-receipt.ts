@@ -13,7 +13,9 @@ export function waitForOAuthBrokerReceipt(
   let cancel: () => void = () => {}
   const result = new Promise<boolean>(resolve => {
     let settled = false
+    // timer-allow: Expire the receipt handshake.
     const timeout = window.setTimeout(() => finish(false), RECEIPT_TIMEOUT_MS)
+    // timer-allow: Detect a closed opener locally.
     const openerCheck = window.setInterval(() => {
       if (opener.closed === true) finish(false)
     }, RECEIPT_CHECK_INTERVAL_MS)

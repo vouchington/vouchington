@@ -150,6 +150,7 @@ export function useMembershipRefundSubmission(options: {
   useEffect(() => {
     const attempt = attemptRef.current
     if (reconciliationRetryAt === null || !attempt) return undefined
+    // timer-allow: Reconcile a pending refund at the server retry time.
     const timer = window.setTimeout(
       () => {
         setReconciliationRetryAt(null)

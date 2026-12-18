@@ -1,3 +1,4 @@
+import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-config-provider'
 import { getHackerNewsConfig } from '@/lib/api/server/hacker-news-config'
 /**
  * Post list page component (Server Component)
@@ -84,50 +85,52 @@ export async function PostListPage({ config, searchParams, beforePosts }: PostLi
   })
 
   return (
-    <PageWithAside aside={PostsDiscoveryAside}>
-      <div className='space-y-4'>
-        <AnonymousStructuredDataScript
-          data={createCollectionPageSchema({
-            title: t(config.title),
-            description: t(config.description),
-            path: `/${config.pluralPath}`,
-          })}
-        />
-        {breadcrumbItems.length > 0 && (
-          <AnonymousStructuredDataScript data={createBreadcrumbSchema(breadcrumbItems, t)} />
-        )}
+    <HackerNewsConfigProvider initialConfig={hnConfig}>
+      <PageWithAside aside={PostsDiscoveryAside}>
+        <div className='space-y-4'>
+          <AnonymousStructuredDataScript
+            data={createCollectionPageSchema({
+              title: t(config.title),
+              description: t(config.description),
+              path: `/${config.pluralPath}`,
+            })}
+          />
+          {breadcrumbItems.length > 0 && (
+            <AnonymousStructuredDataScript data={createBreadcrumbSchema(breadcrumbItems, t)} />
+          )}
 
-        <PostListTopSection
-          config={config}
-          filters={
-            <PostFilters
-              defaultSort='hot'
-              showTimeRange
-              showHackerNewsFilter
+          <PostListTopSection
+            config={config}
+            filters={
+              <PostFilters
+                defaultSort='hot'
+                showTimeRange
+                showHackerNewsFilter
+              />
+            }
+            viewToggle={<PostViewToggle />}
+            isAuthenticated={!!currentUser}
+            userRoles={currentUser?.roles ?? []}
+          />
+
+          {beforePosts}
+
+          {data ? (
+            <PostList
+              data={data}
+              nextPageEndpoint='/api/v1/posts'
+              nextPageParams={queryParams}
+              emptyState={emptyState}
+              hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
             />
-          }
-          viewToggle={<PostViewToggle />}
-          isAuthenticated={!!currentUser}
-          userRoles={currentUser?.roles ?? []}
-        />
-
-        {beforePosts}
-
-        {data ? (
-          <PostList
-            data={data}
-            nextPageEndpoint='/api/v1/posts'
-            nextPageParams={queryParams}
-            emptyState={emptyState}
-            hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
-          />
-        ) : (
-          <ListSearchError
-            t={t}
-            message={searchError ?? 'Search failed'}
-          />
-        )}
-      </div>
-    </PageWithAside>
+          ) : (
+            <ListSearchError
+              t={t}
+              message={searchError ?? 'Search failed'}
+            />
+          )}
+        </div>
+      </PageWithAside>
+    </HackerNewsConfigProvider>
   )
 }

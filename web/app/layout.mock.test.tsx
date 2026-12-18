@@ -14,11 +14,6 @@ import {
   isReactElementWithProps,
 } from '@/test-helpers/app/react-element-tree'
 
-vi.mock(import('@/lib/api/server/hacker-news-config'), () => ({
-  getHackerNewsConfig: vi
-    .fn<typeof import('@/lib/api/server/hacker-news-config').getHackerNewsConfig>()
-    .mockResolvedValue({ references_visible: true, post_time_range_cap: '1y' }),
-}))
 const { CONTENT_LIMITS } = vi.hoisted(() => ({
   CONTENT_LIMITS: {
     post_images_max: 4,

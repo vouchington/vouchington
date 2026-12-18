@@ -9,7 +9,6 @@ import type { PostsListResponseBody } from '@/types/api-responses'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import type { RelationManagementActionConfig } from './relation-management-action'
 import { UserPostRelationList } from './user-post-relation-list'
-import { useHackerNewsReferenceRefresh } from '@/components/hacker-news/use-hacker-news-reference-refresh'
 
 interface PaginatedUserPostRelationListProps {
   data: PostsListResponseBody
@@ -29,13 +28,6 @@ export function PaginatedUserPostRelationList({
   const pagination = usePaginatedList(data, endpoint, {})
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
     pagination
-  const retryReferenceRefresh = useHackerNewsReferenceRefresh(
-    pagination.refreshLoadedPages,
-    endpoint,
-    {},
-    pagination.fetchError,
-    pagination.resetKey,
-  )
   const { remove: removePost, removedIds } = useQueryScopedRemovals(
     getPaginatedQueryKey(endpoint, {}),
   )
@@ -59,7 +51,7 @@ export function PaginatedUserPostRelationList({
     <InfiniteScroll
       hasNextPage={canLoadMore}
       endCursor={endCursor}
-      onLoadMore={retryReferenceRefresh.handleLoadMore(loadMore)}
+      onLoadMore={loadMore}
       loadingMore={loadingMore}
       fetchError={fetchError}
       clearError={clearError}

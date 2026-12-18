@@ -14,8 +14,6 @@ import {
 import { mergeClusterPages } from './news-item-cluster-sidecars'
 import { retainFirstStorySelections } from './news-item-cluster-selection-state'
 import type { MediaListing } from '@/lib/view-models/media-listing'
-import { useHackerNewsReferenceRefresh } from '@/components/hacker-news/use-hacker-news-reference-refresh'
-import { useHackerNewsReferenceRefreshGeneration } from '@/components/hacker-news/hacker-news-config-context'
 import { useNewsItemStoryContinuations } from './use-news-item-story-continuations'
 
 export type NewsItemClusterData = ReturnType<typeof useNewsItemClusters>['visibleClusters'][number]
@@ -26,14 +24,6 @@ export function useNewsItemClusters(
   nextPageParams: PaginatedListParams,
 ) {
   const pagination = usePaginatedList(data, nextPageEndpoint, nextPageParams)
-  const retryReferenceRefresh = useHackerNewsReferenceRefresh(
-    pagination.refreshLoadedPages,
-    nextPageEndpoint,
-    nextPageParams,
-    pagination.fetchError,
-    pagination.resetKey,
-  )
-  const referenceRefreshGeneration = useHackerNewsReferenceRefreshGeneration()
   const { pages } = pagination
   const viewerId = useAuth().currentUser?.id ?? null
   const [hiddenItemIds, setHiddenItemIds] = useState<Set<string>>(new Set())
@@ -66,7 +56,6 @@ export function useNewsItemClusters(
     selections,
     key: pagination.resetKey,
     viewerId,
-    generation: referenceRefreshGeneration,
   })
   const continuationPages = Object.entries(storyContinuations.byStory).flatMap(([storyId, state]) =>
     selections.get(storyId)?.primaryId === state.primaryId ? state.pages : [],
@@ -112,7 +101,7 @@ export function useNewsItemClusters(
     ...sidecars,
     expandedStoryIds: currentExpansion.ids,
     handleExpandedStoryIdsChange: setExpandedStoryIds,
-    handleLoadMore: retryReferenceRefresh.handleLoadMore(pagination.loadMore),
+    handleLoadMore: pagination.loadMore,
     handleLoadStoryMore: storyContinuations.loadMore,
     orderedItemIds,
     visibleClusters,

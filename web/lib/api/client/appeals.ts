@@ -111,6 +111,7 @@ async function pollForUpdatedAppealDraft(
     )
   }
   await new Promise<void>(resolve => {
+    // timer-allow: Wait for the requested appeal rerun to finish.
     setTimeout(resolve, RERUN_POLL_DELAY_MS)
   })
   return pollForUpdatedAppealDraft(appeal, attempt + 1)

@@ -40,6 +40,7 @@ export function ExposureCooldownModal({
 
   useEffect(() => {
     if (!open || !cooldownEndsAt) return undefined
+    // timer-allow: Display the local cooldown countdown.
     const id = setInterval(() => setNowMs(Date.now()), 1000)
     return () => clearInterval(id)
   }, [open, cooldownEndsAt])

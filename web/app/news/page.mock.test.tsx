@@ -13,6 +13,12 @@ const { mockGetCurrentUser, mockGetRssFeedItems, receiveFeed } = vi.hoisted(() =
   mockGetRssFeedItems: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(import('@/lib/api/server/hacker-news-config'), () => ({
+  getHackerNewsConfig: vi
+    .fn<typeof import('@/lib/api/server/hacker-news-config').getHackerNewsConfig>()
+    .mockResolvedValue({ references_visible: true, post_time_range_cap: '1y' }),
+}))
+
 vi.mock(import('@/lib/api/server'), () => ({
   getRssFeedItems: mockGetRssFeedItems,
 }))

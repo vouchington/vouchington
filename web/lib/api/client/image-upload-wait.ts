@@ -56,6 +56,7 @@ function getRemainingMs(timeoutAt: number, imageId: string): number {
 
 function createTimeoutSignal(signal: AbortSignal | undefined, timeoutMs: number) {
   const controller = new AbortController()
+  // timer-allow: Abort a stalled upload status request.
   const timeout = setTimeout(() => controller.abort(), timeoutMs)
   const onAbort = () => {
     clearTimeout(timeout)
@@ -73,13 +74,13 @@ function createTimeoutSignal(signal: AbortSignal | undefined, timeoutMs: number)
   }
 }
 
-/* c8 ignore next 2 -- V8 can mark the private helper signature uncovered; polling tests cover the body. */
 function delay(ms: number, signal: AbortSignal | undefined): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
       reject(new DOMException('Aborted', 'AbortError'))
       return
     }
+    // timer-allow: Pace upload status checks until the processing deadline.
     const timeout = setTimeout(resolve, ms)
     signal?.addEventListener(
       'abort',

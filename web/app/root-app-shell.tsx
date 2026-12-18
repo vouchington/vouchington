@@ -1,7 +1,5 @@
-import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-config-provider'
 import { ContentLimitsProvider } from '@/components/content-limits/content-limits-provider'
 import type { ContentLimitsResponse } from '@/lib/content-limits'
-import type { HackerNewsConfig } from '@/lib/hacker-news-config'
 import { StrictMode, type ReactNode } from 'react'
 import { AppSidebar } from '@/components/app-sidebar'
 import { SidebarSiteFooter } from '@/components/sidebar-site-footer'
@@ -40,7 +38,6 @@ import type { EnCatalog } from '@ts-shared/ui-messages'
 interface RootAppShellProps {
   contentLimits: ContentLimitsResponse | null
   currentUser: User | null
-  hackerNewsConfig: HackerNewsConfig
   globalFeatureFlags: FeatureFlags
   isStandaloneLandingPage: boolean
   initialPathname: string
@@ -54,7 +51,6 @@ export function RootAppShell({
   contentLimits,
   currentUser,
   globalFeatureFlags,
-  hackerNewsConfig,
   isStandaloneLandingPage,
   initialPathname,
   mainContent,
@@ -73,66 +69,64 @@ export function RootAppShell({
       >
         <HydrationMarker />
         <RuntimePublicConfigProvider config={runtimePublicConfig}>
-          <HackerNewsConfigProvider initialConfig={hackerNewsConfig}>
-            <ContentLimitsProvider limits={contentLimits}>
-              <ThemeProvider>
-                <TooltipProvider delayDuration={0}>
-                  <ListStyleProvider>
-                    <FeedStyleProvider>
-                      <UiLocaleProvider uiLocale={uiLocale}>
-                        <FeatureFlagsProvider globalFlags={globalFeatureFlags}>
-                          <AuthProvider initialUser={clientAuthUser}>
-                            <EmailVerificationRecoveryProvider>
-                              <VoteStoreProvider>
-                                {isStandaloneLandingPage ? (
-                                  <div className='min-h-svh bg-background'>
-                                    <LocalizedRouteBoundary
-                                      initialCatalog={uiMessages}
-                                      initialLocale={uiLocale}
-                                      initialPathname={initialPathname}
-                                    >
-                                      {mainContent}
-                                    </LocalizedRouteBoundary>
-                                  </div>
-                                ) : (
-                                  <NavIntentProvider>
-                                    <AsideProvider>
-                                      <SignedInMessagesSidebarProvider>
-                                        <SidebarProvider defaultOpen>
-                                          <div className='flex min-h-svh w-full'>
-                                            <AppSidebar siteFooter={<SidebarSiteFooter />} />
-                                            <SidebarInset className='min-w-0 flex-1 flex-col'>
-                                              <PodcastPlayerProvider>
-                                                <Navbar profileMenuUser={profileMenuUser} />
-                                                <SuspensionBanner notice={suspensionNotice} />
-                                                <LocalizedRouteBoundary
-                                                  initialCatalog={uiMessages}
-                                                  initialLocale={uiLocale}
-                                                  initialPathname={initialPathname}
-                                                >
-                                                  {mainContent}
-                                                </LocalizedRouteBoundary>
-                                                <PodcastPlayerSpacer />
-                                              </PodcastPlayerProvider>
-                                            </SidebarInset>
-                                          </div>
-                                        </SidebarProvider>
-                                      </SignedInMessagesSidebarProvider>
-                                    </AsideProvider>
-                                  </NavIntentProvider>
-                                )}
-                              </VoteStoreProvider>
-                            </EmailVerificationRecoveryProvider>
-                          </AuthProvider>
-                        </FeatureFlagsProvider>
-                      </UiLocaleProvider>
-                    </FeedStyleProvider>
-                  </ListStyleProvider>
-                </TooltipProvider>
-                <Toaster />
-              </ThemeProvider>
-            </ContentLimitsProvider>
-          </HackerNewsConfigProvider>
+          <ContentLimitsProvider limits={contentLimits}>
+            <ThemeProvider>
+              <TooltipProvider delayDuration={0}>
+                <ListStyleProvider>
+                  <FeedStyleProvider>
+                    <UiLocaleProvider uiLocale={uiLocale}>
+                      <FeatureFlagsProvider globalFlags={globalFeatureFlags}>
+                        <AuthProvider initialUser={clientAuthUser}>
+                          <EmailVerificationRecoveryProvider>
+                            <VoteStoreProvider>
+                              {isStandaloneLandingPage ? (
+                                <div className='min-h-svh bg-background'>
+                                  <LocalizedRouteBoundary
+                                    initialCatalog={uiMessages}
+                                    initialLocale={uiLocale}
+                                    initialPathname={initialPathname}
+                                  >
+                                    {mainContent}
+                                  </LocalizedRouteBoundary>
+                                </div>
+                              ) : (
+                                <NavIntentProvider>
+                                  <AsideProvider>
+                                    <SignedInMessagesSidebarProvider>
+                                      <SidebarProvider defaultOpen>
+                                        <div className='flex min-h-svh w-full'>
+                                          <AppSidebar siteFooter={<SidebarSiteFooter />} />
+                                          <SidebarInset className='min-w-0 flex-1 flex-col'>
+                                            <PodcastPlayerProvider>
+                                              <Navbar profileMenuUser={profileMenuUser} />
+                                              <SuspensionBanner notice={suspensionNotice} />
+                                              <LocalizedRouteBoundary
+                                                initialCatalog={uiMessages}
+                                                initialLocale={uiLocale}
+                                                initialPathname={initialPathname}
+                                              >
+                                                {mainContent}
+                                              </LocalizedRouteBoundary>
+                                              <PodcastPlayerSpacer />
+                                            </PodcastPlayerProvider>
+                                          </SidebarInset>
+                                        </div>
+                                      </SidebarProvider>
+                                    </SignedInMessagesSidebarProvider>
+                                  </AsideProvider>
+                                </NavIntentProvider>
+                              )}
+                            </VoteStoreProvider>
+                          </EmailVerificationRecoveryProvider>
+                        </AuthProvider>
+                      </FeatureFlagsProvider>
+                    </UiLocaleProvider>
+                  </FeedStyleProvider>
+                </ListStyleProvider>
+              </TooltipProvider>
+              <Toaster />
+            </ThemeProvider>
+          </ContentLimitsProvider>
         </RuntimePublicConfigProvider>
       </UiMessagesHydrator>
     </StrictMode>

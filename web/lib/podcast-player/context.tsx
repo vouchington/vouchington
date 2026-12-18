@@ -11,6 +11,7 @@ import type { PodcastEpisode } from './types'
 const POSITION_REPORT_INTERVAL_MS = 12_000
 
 function schedulePlaybackPositionReport(callback: () => void) {
+  // timer-allow: Save playback position while a podcast plays.
   return setTimeout(callback, POSITION_REPORT_INTERVAL_MS)
 }
 

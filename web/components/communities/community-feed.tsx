@@ -11,7 +11,6 @@ import type { CommunityPostsResponseBody } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { CommunityContributeActions } from './community-contribute-actions'
 import type { ContributionWait } from '@/lib/api/contribution-limit-message'
-import { useHackerNewsReferenceRefresh } from '@/components/hacker-news/use-hacker-news-reference-refresh'
 
 interface CommunityFeedProps {
   data: CommunityPostsResponseBody
@@ -40,13 +39,6 @@ export function CommunityFeed({
   const pagination = usePaginatedList(data, endpoint, nextPageParams)
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
     pagination
-  const retryReferenceRefresh = useHackerNewsReferenceRefresh(
-    pagination.refreshLoadedPages,
-    endpoint,
-    nextPageParams,
-    pagination.fetchError,
-    pagination.resetKey,
-  )
   const pinnedPostIds = data.pinned_post_ids ?? []
   const results = mergePageResultsById(pages).filter(r => !pinnedPostIds.includes(r.id))
   const posts = mergeRecords(pages, page => page.posts)
@@ -110,7 +102,7 @@ export function CommunityFeed({
         itemCount={visiblePosts.length}
         hasNextPage={hasNextPage && !!endCursor}
         endCursor={endCursor}
-        onLoadMore={retryReferenceRefresh.handleLoadMore(loadMore)}
+        onLoadMore={loadMore}
         loadingMore={loadingMore}
         fetchError={fetchError}
         clearError={clearError}

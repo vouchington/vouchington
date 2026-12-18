@@ -19,6 +19,7 @@ export function useResendCooldown() {
 
   useEffect(() => {
     if (secondsLeft <= 0) return
+    // timer-allow: Count down locally until resend is enabled.
     const timer = setTimeout(() => setSecondsLeft(current => current - 1), 1000)
     return () => clearTimeout(timer)
   }, [secondsLeft])

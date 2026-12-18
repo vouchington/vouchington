@@ -53,6 +53,7 @@ export function usePendingAiRefresh(
         cancelled = true
       }
     const flight = { inFlight: false }
+    // timer-allow: Refresh pending AI results until their deadlines.
     const interval = window.setInterval(() => {
       const now = Date.now()
       const newlyExpired = pendingKeys.filter(

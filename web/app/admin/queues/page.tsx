@@ -62,6 +62,7 @@ export default function QueuesPage() {
 
   useEffect(() => {
     void loadData()
+    // timer-allow: Show job and backfill progress on the queue dashboard.
     const refreshInterval = setInterval(() => {
       void loadData()
     }, REFRESH_INTERVAL_MS)

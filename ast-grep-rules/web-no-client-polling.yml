@@ -1,0 +1,46 @@
+id: web-no-client-polling
+language: Tsx
+severity: error
+message: >-
+  Avoid browser API polling. Prefer server rendering or events. For a necessary
+  timer, document its purpose immediately above the statement with
+  // timer-allow: <reason>.
+files:
+  - web/**/*.ts
+  - web/**/*.tsx
+  - web/**/*.mts
+ignores:
+  - web/**/*.test.*
+  - web/**/*.stories.*
+  - web/test-helpers/**
+  - web/storybook/**
+# A callback can schedule its successor through a hook, helper or promise.
+# Review the scheduling site even when no network call is visible here.
+rule:
+  all:
+    - kind: call_expression
+    - has:
+        field: function
+        regex: '(^|\.\s*|\[\s*["''])(setInterval|setTimeout)(["'']\s*\])?$'
+    - not:
+        inside:
+          stopBy:
+            kind: statement_block
+          follows:
+            kind: comment
+            regex: '^// timer-allow: \S.{8,}$'
+examples:
+  - code: 'setInterval(loadFeed, 30000)'
+    file: web/hooks/use-feed.ts
+    isValid: false
+  - code: 'function poll() { fetch("/api/feed").finally(() => window.setTimeout(poll, 5000)) }'
+    file: web/components/feed.tsx
+    isValid: false
+  - code: |
+      // timer-allow: Update only the local countdown.
+      const timer = window.setInterval(tick, 1000)
+    file: web/hooks/use-clock.ts
+    isValid: true
+  - code: 'router.refresh()'
+    file: web/components/feed.tsx
+    isValid: true

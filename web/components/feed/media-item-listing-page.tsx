@@ -1,3 +1,5 @@
+import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-config-provider'
+import { getHackerNewsConfig } from '@/lib/api/server/hacker-news-config'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { Suspense, type ReactNode } from 'react'
 import { DiscoveryAsides } from '@/components/asides/discovery-asides'
@@ -55,14 +57,16 @@ function mediaItemListEntries(data: RssFeedItemsFeedResponseBody | null): ItemLi
 }
 
 export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
-  const t = await getTranslations()
+  const [t, hnConfig] = await Promise.all([getTranslations(), getHackerNewsConfig()])
   const params = await config.searchParams
   const q = typeof params.q === 'string' ? params.q : undefined
   const topics = config.includeTopics ? joinSearchParamValues(params.topics) : undefined
   const queryParams = {
     ...(q ? { q } : {}),
     ...(topics ? { topics } : {}),
-    ...(params[HACKER_NEWS_FILTER_PARAM] === '1' ? { has_hacker_news_references: true } : {}),
+    ...(hnConfig.references_visible && params[HACKER_NEWS_FILTER_PARAM] === '1'
+      ? { has_hacker_news_references: true }
+      : {}),
     media_type: config.mediaType,
     limit: MEDIA_ITEM_LISTING_LIMIT,
   }
@@ -87,42 +91,44 @@ export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
   })
 
   return (
-    <MediaItemListingView
-      aside={MediaItemListingAside}
-      collectionSchema={createCollectionPageSchema({
-        title: config.title,
-        description: config.description,
-        path: config.path,
-      })}
-      breadcrumbSchema={
-        breadcrumbItems.length > 0 ? createBreadcrumbSchema(breadcrumbItems, t) : null
-      }
-      itemListSchema={createItemListSchema(mediaItemListEntries(data), config.title)}
-      breadcrumbItems={breadcrumbItems}
-      routeKey={config.routeKey}
-      headerActions={headerActions}
-      dataPw={config.dataPw}
-      feed={
-        data ? (
-          <NewsItemClusterList
-            data={projectMediaListing(data)}
-            nextPageEndpoint={NEXT_PAGE_ENDPOINT}
-            nextPageParams={{
-              ...queryParams,
-            }}
-          >
-            <RssFeedItemModal
-              pathname={config.path}
-              searchParams={params}
+    <HackerNewsConfigProvider initialConfig={hnConfig}>
+      <MediaItemListingView
+        aside={MediaItemListingAside}
+        collectionSchema={createCollectionPageSchema({
+          title: config.title,
+          description: config.description,
+          path: config.path,
+        })}
+        breadcrumbSchema={
+          breadcrumbItems.length > 0 ? createBreadcrumbSchema(breadcrumbItems, t) : null
+        }
+        itemListSchema={createItemListSchema(mediaItemListEntries(data), config.title)}
+        breadcrumbItems={breadcrumbItems}
+        routeKey={config.routeKey}
+        headerActions={headerActions}
+        dataPw={config.dataPw}
+        feed={
+          data ? (
+            <NewsItemClusterList
+              data={projectMediaListing(data)}
+              nextPageEndpoint={NEXT_PAGE_ENDPOINT}
+              nextPageParams={{
+                ...queryParams,
+              }}
+            >
+              <RssFeedItemModal
+                pathname={config.path}
+                searchParams={params}
+              />
+            </NewsItemClusterList>
+          ) : (
+            <ListSearchError
+              t={t}
+              message={searchError ?? 'Search failed'}
             />
-          </NewsItemClusterList>
-        ) : (
-          <ListSearchError
-            t={t}
-            message={searchError ?? 'Search failed'}
-          />
-        )
-      }
-    />
+          )
+        }
+      />
+    </HackerNewsConfigProvider>
   )
 }

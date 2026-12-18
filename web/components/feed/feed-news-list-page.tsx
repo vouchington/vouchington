@@ -1,3 +1,5 @@
+import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-config-provider'
+import { getHackerNewsConfig } from '@/lib/api/server/hacker-news-config'
 /**
  * Feed news list page component (Server Component)
  * Fetches RSS feed items and renders tabs, sub-filters, and list
@@ -30,7 +32,7 @@ const mediaTypeByCategory: Record<MediaFeedRouteConfig['category'], string> = {
 }
 
 export async function FeedNewsListPage({ config, searchParams, action }: FeedNewsListPageProps) {
-  const t = await getTranslations()
+  const [t, hnConfig] = await Promise.all([getTranslations(), getHackerNewsConfig()])
   const endpoint = `/api/v1/feeds/rss_feed_items/${config.feedType}`
   const query = typeof searchParams.q === 'string' ? searchParams.q : undefined
   const mediaType = mediaTypeByCategory[config.category]
@@ -38,7 +40,9 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
     limit: FEED_PAGE_LIMIT,
     ...(query ? { q: query } : {}),
     ...(mediaType ? { media_type: mediaType } : {}),
-    ...(searchParams[HACKER_NEWS_FILTER_PARAM] === '1' ? { has_hacker_news_references: true } : {}),
+    ...(hnConfig.references_visible && searchParams[HACKER_NEWS_FILTER_PARAM] === '1'
+      ? { has_hacker_news_references: true }
+      : {}),
   }
   const dataResult = await getRssFeedItemsFeed(config.feedType, {
     searchParams: queryParams,
@@ -54,32 +58,34 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
   const emptyState = getMediaFeedEmptyState(config.feedType, config.category)
 
   return (
-    <div className='space-y-4'>
-      <FeedTopSection
-        category={config.category}
-        activeFilterPath={config.path}
-        filters={<NewsFilters showHackerNewsFilter />}
-        viewToggle={<FeedViewToggle />}
-        action={action}
-      />
-      {data ? (
-        <NewsItemClusterList
-          data={projectMediaListing(data)}
-          nextPageEndpoint={endpoint}
-          nextPageParams={queryParams}
-          emptyState={emptyState}
-        >
-          <RssFeedItemModal
-            pathname={config.path}
-            searchParams={searchParams}
-          />
-        </NewsItemClusterList>
-      ) : (
-        <ListSearchError
-          t={t}
-          message={searchError ?? 'Search failed'}
+    <HackerNewsConfigProvider initialConfig={hnConfig}>
+      <div className='space-y-4'>
+        <FeedTopSection
+          category={config.category}
+          activeFilterPath={config.path}
+          filters={<NewsFilters showHackerNewsFilter />}
+          viewToggle={<FeedViewToggle />}
+          action={action}
         />
-      )}
-    </div>
+        {data ? (
+          <NewsItemClusterList
+            data={projectMediaListing(data)}
+            nextPageEndpoint={endpoint}
+            nextPageParams={queryParams}
+            emptyState={emptyState}
+          >
+            <RssFeedItemModal
+              pathname={config.path}
+              searchParams={searchParams}
+            />
+          </NewsItemClusterList>
+        ) : (
+          <ListSearchError
+            t={t}
+            message={searchError ?? 'Search failed'}
+          />
+        )}
+      </div>
+    </HackerNewsConfigProvider>
   )
 }

@@ -74,6 +74,7 @@ export function createArticleSyncStreamRecovery(continueJob: (jobId: string) => 
   }
 
   function scheduleJob(scheduledJobId: string) {
+    // timer-allow: Recover article sync progress after stream interruption.
     timer = setTimeout(() => {
       timer = undefined
       if (stopped || jobId !== scheduledJobId) return
