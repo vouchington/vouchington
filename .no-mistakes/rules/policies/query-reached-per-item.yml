@@ -258,8 +258,6 @@
           file: backend/services/stripe/event-charge-handlers.mts,
           callee: 'recordMembershipRefundEvent',
         }
-      # Closed surface-kind set: at most the two references built in topics/update.mts (topic-logo-image, topic-hero-image).
-      - { file: backend/services/topics/update.mts, callee: 'syncImageSurfacePlacement' }
       # Each pending request is a different follower user with their own relation limits and authorization, so it cannot share one batch; requests are one LIMIT batchSize page (auto-follow-on-approval.mts:38) followed with chunked concurrency.
       - {
           file: backend/services/user-import-export/auto-follow-on-approval.mts,

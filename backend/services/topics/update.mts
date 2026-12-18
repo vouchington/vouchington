@@ -26,7 +26,6 @@ import { enqueueReconcileMediaDeliveryRegistry } from '@queues/notifications/enq
 import {
   syncImageSurfacePlacement,
   assertImageDeliveryTransaction,
-  type ImageSurfaceReference,
 } from '@services/media-delivery-safety'
 
 type UpdateTopicOptions = QueryOptions & { allowTypeChange?: boolean } & (
@@ -55,20 +54,8 @@ export const updateTopic = async (
           query,
         )
       }
-      const references: (ImageSurfaceReference & { nextImageId?: string | null })[] = []
-      if (changes.logo_image_id !== undefined)
-        references.push({
-          surfaceKind: 'topic-logo-image',
-          topicId: topic.id,
-          nextImageId: changes.logo_image_id ?? null,
-        })
-      if (changes.hero_image_id !== undefined)
-        references.push({
-          surfaceKind: 'topic-hero-image',
-          topicId: topic.id,
-          nextImageId: changes.hero_image_id ?? null,
-        })
-      if (references.length) {
+      const { logo_image_id: logoImageId, hero_image_id: heroImageId } = changes
+      if (logoImageId !== undefined || heroImageId !== undefined) {
         const imageQuery = options.query ?? write
         assertImageDeliveryTransaction(imageQuery)
         // lock-reason: prevents: concurrent image edits making conflicting placement decisions on the same topic; writer: updateTopic
@@ -79,12 +66,19 @@ export const updateTopic = async (
           FOR UPDATE
         `)
         assert(activeTopics.length === 1, 409, 'Topic was merged or deleted')
-        for (const reference of references) {
-          // oxlint-disable-next-line no-await-in-loop -- one predeclared admission batch, then each exact owner binding.
+        if (logoImageId !== undefined) {
           await syncImageSurfacePlacement(
-            reference,
-            reference.nextImageId ?? null,
-            reference.nextImageId ? updater.id : null,
+            { surfaceKind: 'topic-logo-image', topicId: topic.id },
+            logoImageId,
+            logoImageId ? updater.id : null,
+            imageQuery,
+          )
+        }
+        if (heroImageId !== undefined) {
+          await syncImageSurfacePlacement(
+            { surfaceKind: 'topic-hero-image', topicId: topic.id },
+            heroImageId,
+            heroImageId ? updater.id : null,
             imageQuery,
           )
         }
