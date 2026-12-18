@@ -25179,7 +25179,6 @@ packages:
       next: '>=15'
       no-mistakes: '*'
       react: '>=18'
-      typescript: '>=5'
       vitest: '>=5'
     peerDependenciesMeta:
       '@playwright/test':
@@ -25193,8 +25192,6 @@ packages:
       no-mistakes:
         optional: true
       react:
-        optional: true
-      typescript:
         optional: true
       vitest:
         optional: true
