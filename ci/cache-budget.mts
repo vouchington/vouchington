@@ -5,9 +5,17 @@ import { join } from 'node:path'
 const GIB = 1024 ** 3
 // Give downstream jobs a full sweep interval to restore their exact run's entry.
 const RUN_GRACE_MS = 6 * 60 * 60 * 1000
+const IDLE_MS = 48 * 60 * 60 * 1000
 const RUN_KEY =
   /(?:^|[-_:/.])(?:[a-f\d]{40}|\d{9,16}|(?:run(?:[-_]?id)?|attempt)[-_:]?\d+|sha[-_:]?[a-f\d]{7,40})(?=$|[-_:/.])/iu
-type Cache = { id: number; key: string; ref: string; created_at: string; size_in_bytes: number }
+type Cache = {
+  id: number
+  key: string
+  ref: string
+  created_at: string
+  last_accessed_at: string
+  size_in_bytes: number
+}
 type Page = { actions_caches: Cache[] }
 
 function family(key: string): string {
@@ -34,14 +42,18 @@ export function planCaches(pages: Page[], now = Date.now()) {
   for (const cache of entries.toSorted(
     (a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id,
   )) {
-    if (cache.ref !== 'refs/heads/main') continue
-    const name = family(cache.key)
-    const eligible = !RUN_KEY.test(cache.key) || Date.parse(cache.created_at) < now - RUN_GRACE_MS
-    if (seen.has(name) && eligible) {
+    const pastGrace = Date.parse(cache.created_at) < now - RUN_GRACE_MS
+    let prune = pastGrace
+    if (cache.ref === 'refs/heads/main') {
+      const name = family(cache.key)
+      const idle = Date.parse(cache.last_accessed_at) < now - IDLE_MS
+      prune = (idle || seen.has(name)) && (pastGrace || !RUN_KEY.test(cache.key))
+      seen.add(name)
+    }
+    if (prune) {
       remove.push(cache.id)
       inventory.delete(cache.id)
     }
-    seen.add(name)
   }
   const remaining = [...inventory.values()]
   const oversized = remaining.filter(cache => cache.size_in_bytes > GIB)
@@ -55,8 +67,8 @@ export function planCaches(pages: Page[], now = Date.now()) {
   }
 }
 
-export function writePlan(directory: string, pages: Page[]): boolean {
-  const { remove, ...report } = planCaches(pages)
+export function writePlan(directory: string, pages: Page[], now = Date.now()): boolean {
+  const { remove, ...report } = planCaches(pages, now)
   const json = JSON.stringify(report, null, 2)
   mkdirSync(directory, { recursive: true })
   writeFileSync(join(directory, 'report.json'), `${json}\n`)

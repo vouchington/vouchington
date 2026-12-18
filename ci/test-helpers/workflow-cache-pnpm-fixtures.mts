@@ -33,6 +33,7 @@ export const base = new Map<string, string>([
       - id: inputs
         run: version=$(node -p "require('playwright-core/package.json').version") && echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@sha
+        if: github.ref == 'refs/heads/main'
         with:
           path: ~/.cache/ms-playwright
           key: playwright-browsers-\${{ runner.os }}-\${{ runner.arch }}-\${{ steps.inputs.outputs.version }}-chromium
