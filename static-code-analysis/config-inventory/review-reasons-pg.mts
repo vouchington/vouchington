@@ -40,7 +40,15 @@ export const PG_ENV_REVIEW_REASONS = new Map<string, string>([
     'Postgres read-pool size read by @vouchington/postgres at process start; keep environment-scoped.',
   ],
   [
+    'PG_READ_POOL_MIN',
+    'Postgres read-pool minimum idle connections read by @vouchington/postgres at process start (default 0, at most PG_READ_POOL_MAX); keep environment-scoped.',
+  ],
+  [
     'PG_WRITE_POOL_MAX',
     'Postgres write-pool size read by @vouchington/postgres at process start; keep environment-scoped.',
+  ],
+  [
+    'PG_WRITE_POOL_MIN',
+    'Postgres write-pool minimum idle connections read by @vouchington/postgres at process start (default 0, at most PG_WRITE_POOL_MAX); keep environment-scoped.',
   ],
 ])

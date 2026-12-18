@@ -143,7 +143,7 @@
     "@vouchington/api-client": "^0.3.1",
     "@vouchington/localization": "^0.3.1",
     "@vouchington/localization-compiler": "^0.3.1",
-    "@vouchington/postgres": "^0.7.0",
+    "@vouchington/postgres": "^0.8.0",
     "@vouchington/server-utils": "^0.2.0",
     "@vouchington/session-jwt": "^0.0.3",
     "@vouchington/utils": "^0.16.0",
