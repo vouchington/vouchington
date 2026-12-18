@@ -70,10 +70,7 @@ export function useInboxButton() {
       }
     }
 
-    if (readRecorded) {
-      invalidateInflightRequests()
-      setInboxSnapshot({ summary: removeNotification(snapshot.summary, notification.id) })
-    }
+    if (readRecorded) removeFromInbox(notification.id)
     const safeTarget = resolveNotificationTarget(notification, snapshot.summary.communities)
     if (!safeTarget) {
       toast.error('Invalid notification target.')
@@ -85,8 +82,7 @@ export function useInboxButton() {
   async function handleDeleteNotification(notificationId: string) {
     try {
       await deleteMyNotification(notificationId)
-      invalidateInflightRequests()
-      setInboxSnapshot({ summary: removeNotification(snapshot.summary, notificationId) })
+      removeFromInbox(notificationId)
     } catch (err) {
       onError(err, { fallback: 'Failed to delete notification.' })
     }
@@ -127,6 +123,14 @@ function setInboxSnapshot(next: Partial<InboxSnapshot>) {
 
 function invalidateInflightRequests() {
   requestId += 1
+}
+
+function removeFromInbox(notificationId: string) {
+  invalidateInflightRequests()
+  const { unread_count_capped: capped } = snapshot.summary
+  setInboxSnapshot({ summary: removeNotification(snapshot.summary, notificationId) })
+  // A capped count is only a lower bound, so the client cannot work out the new count itself.
+  if (capped) void refreshInboxStore({ showError: false })
 }
 
 async function refreshInboxStore({ showError = true }: { showError?: boolean } = {}) {

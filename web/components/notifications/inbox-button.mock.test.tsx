@@ -234,6 +234,16 @@ describe('inbox-button', () => {
       })
     })
 
+    it('refetches a capped count after a delete instead of keeping the stale lower bound', async () => {
+      const capped = { ...summaryWithNotification, unread_count: 2, unread_count_capped: true }
+      mockGetMyUnreadNotificationsSummaryClient.mockResolvedValueOnce(capped)
+      mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue(emptySummary)
+      render(<InboxButton />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Delete notification' }))
+      expect(await screen.findByRole('button', { name: 'Open inbox' })).toBeInTheDocument()
+      expect(mockGetMyUnreadNotificationsSummaryClient).toHaveBeenCalledTimes(2)
+    })
+
     it('reports a failed delete', async () => {
       mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue(summaryWithNotification)
       mockDeleteMyNotification.mockRejectedValue(new TypeError('Failed to fetch'))

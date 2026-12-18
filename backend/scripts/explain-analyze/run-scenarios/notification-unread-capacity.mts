@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { beginTransaction, write } from '@data-stores/psql'
 import { getUnreadNotificationsSummary } from '@services/notifications/list'
-import { getNotificationsWorkLimit } from '@services/notifications/work-limits'
+import { notificationsWorkConfig } from '@services/notifications/work-limits'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { registerScenarioContract } from '../plan-expectations.mts'
 import { runAndCapture } from '../run-support.mts'
 import { seedNotificationInbox } from '../seed-data/notification-inbox.mts'
@@ -13,15 +14,18 @@ const PAGE_QUERY = 'getUnreadNotificationsSummary'
 export async function runNotificationUnreadCapacityScenario(): Promise<void> {
   const limit = 20
   const unreadCount = 2_000
-  const cap = getNotificationsWorkLimit('unread_count_cap')
-  // The backlog must exceed the cap by far, so a count that still walked every unread row fails
-  // the processed-row bound below.
-  assert.ok(unreadCount > 10 * (cap + 1))
+  // Pinned, so a configured cap near the backlog size cannot hide a count that walks every unread
+  // row: the backlog is 20 times the rows the count may read.
+  const cap = 99
   registerScenarioContract(SCENARIO, {
     expectations: [
       { kind: 'maxProcessedRows', relation: 'notifications', max: cap + 1, captureIndex: 0 },
       { kind: 'maxProcessedRows', relation: 'notifications', max: limit, captureIndex: 1 },
     ],
+  })
+  await notificationsWorkConfig.waitForInitialization()
+  const restoreCap = overrideDynamicConfigFieldsForTest(notificationsWorkConfig, {
+    unread_count_cap: cap,
   })
   try {
     await using transaction = await beginTransaction()
@@ -45,10 +49,12 @@ export async function runNotificationUnreadCapacityScenario(): Promise<void> {
         assert.ok(summary.results.every(row => row.read_at === null))
       },
       undefined,
+      // Hydration reads also run; select the count (capture 0) and the page (capture 1).
       [COUNT_QUERY, PAGE_QUERY],
-      { exactCapturedNames: [COUNT_QUERY, PAGE_QUERY], transaction },
+      { transaction },
     )
   } finally {
+    restoreCap()
     await write('/* restoreUnreadCapacityStats */ ANALYZE notifications')
   }
 }

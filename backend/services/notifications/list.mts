@@ -119,7 +119,6 @@ export async function getUnreadNotificationsSummary(
   `,
     options,
   )
-  const rawCount = countRow?.unread_count ?? 0
   const { rows } = await read(
     sql`/* getUnreadNotificationsSummary */
     SELECT
@@ -168,6 +167,9 @@ export async function getUnreadNotificationsSummary(
       return [notification.id, notification]
     }),
   )
+  // The two reads are separate snapshots: a notification arriving between them is on the page but
+  // not in the count. The count never reports fewer unread rows than the page lists.
+  const rawCount = Math.max(countRow?.unread_count ?? 0, rows.length)
 
   return {
     unread_count: Math.min(rawCount, cap),
