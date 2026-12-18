@@ -38,48 +38,71 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      actions: write
+      actions: read
+      contents: read
+    outputs:
+      plan: ${{ steps.upload.outputs.artifact-id }}
     steps:
-      - name: Prune superseded main caches and check repository usage
-        timeout-minutes: 4
-        shell: python
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome != 'success'
+        with:
+          persist-credentials: false
+        timeout-minutes: 1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        timeout-minutes: 2
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Plan cache deletions and check the remaining budget
+        id: budget
+        timeout-minutes: 2
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        # no-mistakes-disable-next-line github-actions-max-inline-script-lines: This write-token job must run without checking out repository scripts.
+        run: node ci/cache-budget.mts "$RUNNER_TEMP/cache-plan"
+      - name: Publish cache IDs and budget report
+        id: upload
+        if: ${{ !cancelled() && steps.budget.outcome != 'skipped' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cache-plan-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/cache-plan
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  prune-caches:
+    needs: cache-budget
+    # An over-budget report must not prevent pruning. Only consume a successful upload.
+    if: ${{ !cancelled() && needs.cache-budget.outputs.plan != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download the planner's deletion list
+        timeout-minutes: 1
+        env:
+          PLAN_ID: ${{ needs.cache-budget.outputs.plan }}
         run: |
-          import json
-          import re
-          import subprocess
-
-          endpoint = 'repos/{owner}/{repo}/actions/caches'
-          gib = 1024 ** 3
-
-          def inventory(label):
-              pages = subprocess.check_output(['gh', 'api', '--paginate', '--slurp', endpoint + '?per_page=100'])
-              entries = {c['id']: c for page in json.loads(pages) for c in page['actions_caches']}
-              total = sum(c['size_in_bytes'] for c in entries.values())
-              print(f'{label}: {len(entries)} entries, {total} bytes', flush=True)
-              return entries.values(), total
-
-          # Seed keys end in hash-date-hash. Keep platform, architecture and tool versions distinct.
-          suffix = re.compile(r'(?:-(?:[0-9a-fA-F]{7,64}|\d{4}-\d{2}-\d{2}))+$')
-          # Existing web runtime keys append a run number and attempt after the commit.
-          web_run = re.compile(r'(?<=-web-build-targets-ci-production-worker-assets-v1)-[0-9a-f]{40}-\d+-\d+$')
-          entries, _ = inventory('Before')
-          seen = set()
-          for cache in sorted(entries, key=lambda c: (c['created_at'], c['id']), reverse=True):
-              if cache['ref'] != 'refs/heads/main':
-                  continue
-              family = suffix.sub('', web_run.sub('', cache['key']))
-              if family in seen:
-                  subprocess.run(['gh', 'api', '--method', 'DELETE', f"{endpoint}/{cache['id']}"], check=True)
-                  print(f"Deleted {cache['id']} {cache['key']!r} ({cache['size_in_bytes']} bytes)")
-              seen.add(family)
-
-          entries, total = inventory('After')
-          oversized = [c for c in entries if c['size_in_bytes'] > gib]
-          for cache in oversized:
-              print(f"Oversized {cache['key']!r} on {cache['ref']!r}: {cache['size_in_bytes']} bytes")
-          if oversized or total > 5 * gib:
-              raise SystemExit('Cache budget exceeded (1 GiB per entry, 5 GiB total)')
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$PLAN_ID/zip" > plan.zip
+          unzip -p plan.zip delete.txt > pending.ids
+      - name: Delete superseded main caches
+        timeout-minutes: 4
+        run: |
+          while IFS= read -r id; do [[ "$id" =~ ^[0-9]+$ ]] || exit 1
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" && echo "Deleted cache $id" || exit 1
+          done < pending.ids
+      - name: Report actual repository usage after pruning
+        timeout-minutes: 1
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/caches?per_page=100" |
+            jq '[.[].actions_caches[]] | {entries: length, bytes: (map(.size_in_bytes) | add // 0)}'

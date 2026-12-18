@@ -34,6 +34,7 @@ const KEEP_NAMES = [
 ]
 
 const DELETE_NAMES = [
+  'cache-plan-1',
   'backend-query-profile-hits-shard-2',
   'code-review-payload-abc123',
   'lcov-full-web-shard-1',

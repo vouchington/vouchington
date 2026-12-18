@@ -193,7 +193,7 @@
         [static-backend, static-cloudflare, static-lambdas, static-web]
       .github/workflows/ci-area-coverage.yml: [coverage]
       .github/workflows/ci-detect-changes.yml: [detect-changes]
-      .github/workflows/cleanup-artifacts.yml: [cache-budget, cleanup-sweep]
+      .github/workflows/cleanup-artifacts.yml: [cache-budget, cleanup-sweep, prune-caches]
       .github/workflows/cloudflare-worker.yml:
         [
           cancel-test-cloudflare-worker,
