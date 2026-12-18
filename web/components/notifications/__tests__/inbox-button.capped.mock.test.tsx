@@ -47,7 +47,12 @@ describe('InboxButton with a capped unread count', () => {
     )
     render(<InboxButton />)
     fireEvent.click(await screen.findByRole('button', { name: 'Delete notification' }))
-    expect(await screen.findByRole('button', { name: 'Open inbox, 1 unread' })).toBeInTheDocument()
+    // The page is now empty, but more than zero unread may remain past it.
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Delete notification' })).not.toBeInTheDocument(),
+    )
+    expect(screen.getByRole('button', { name: 'Open inbox, 1+ unread' })).toBeInTheDocument()
+    expect(api.getMyUnreadNotificationsSummaryClient).toHaveBeenCalledTimes(1)
   })
 
   it('refetches the count after marking a notification read', async () => {

@@ -170,16 +170,14 @@ function removeNotification(
 }
 
 /**
- * A capped count of N means more than N unread, so after one removal more than N - 1 remain. That
- * stays a capped count while it covers the listed rows and is above zero; otherwise the listed rows
- * (or the one row known to remain) become an uncapped count, so a capped inbox never shows as empty.
+ * A capped count of N means more than N unread, so after one removal more than N - 1 remain. The
+ * listed page need not cover the backlog, so a capped count stays capped: it never drops below the
+ * rows still listed or to zero. Reopening the inbox refetches the server's count.
  */
 function countAfterRemoval(
   { unread_count: count, unread_count_capped: capped }: NotificationsUnreadSummaryResponseBody,
   listed: number,
 ): Pick<NotificationsUnreadSummaryResponseBody, 'unread_count' | 'unread_count_capped'> {
   if (!capped) return { unread_count: Math.max(count - 1, 0), unread_count_capped: false }
-  const bound = count - 1
-  if (bound >= Math.max(listed, 1)) return { unread_count: bound, unread_count_capped: true }
-  return { unread_count: Math.max(listed, 1), unread_count_capped: false }
+  return { unread_count: Math.max(count - 1, listed, 1), unread_count_capped: true }
 }
