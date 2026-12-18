@@ -1,3 +1,4 @@
+import { encodeSelection } from '../../ci/test-plan/selection.mts'
 import { workflowStepScript } from '../../ci/workflow-step-script.mts'
 import {
   chmodSync,
@@ -21,9 +22,14 @@ const credentialedWorkflowText = readFileSync(
 )
 
 describe('credentialed Playwright command', () => {
-  it.each([7, 124, 130, 143])(
+  it.each([
+    [7, ['playwright/credentialed/image-upload.spec.mts']],
+    [124, undefined],
+    [130, undefined],
+    [143, undefined],
+  ] as const)(
     'bounds the credentialed command and preserves status %i',
-    commandExit => {
+    (commandExit, selected) => {
       const workflow = load(credentialedWorkflowText) as {
         jobs: Record<
           string,
@@ -37,6 +43,10 @@ describe('credentialed Playwright command', () => {
       const step = job.steps.find(candidate => candidate.id === 'run-playwright-credentialed')!
       const directory = mkdtempSync(join(tmpdir(), 'credentialed-bounded-step-'))
       try {
+        symlinkSync(join(process.cwd(), 'ci'), join(directory, 'ci'), 'dir')
+        const filters = selected
+          ? [String.raw`\/playwright\/credentialed\/image\x2dupload\.spec\.mts$`]
+          : []
         mkdirSync(join(directory, 'node_modules'))
         symlinkSync(
           join(process.cwd(), 'node_modules/vouchington-tooling'),
@@ -74,6 +84,7 @@ describe('credentialed Playwright command', () => {
           timeout: 5000,
           env: {
             ...process.env,
+            CI_TEST_SELECTION: selected ? encodeSelection(selected) : '',
             PATH: `${directory}:${process.env.PATH ?? ''}`,
             GITHUB_WORKSPACE: directory,
             GITHUB_OUTPUT: join(directory, 'outputs'),
@@ -96,6 +107,7 @@ describe('credentialed Playwright command', () => {
           'test',
           '--config',
           'playwright.credentialed.config.mts',
+          ...filters,
         ])
         expect(readFileSync(join(directory, 'playwright-args'), 'utf8').trim().split('\n')).toEqual(
           [
@@ -105,6 +117,7 @@ describe('credentialed Playwright command', () => {
             'test',
             '--config',
             'playwright.credentialed.config.mts',
+            ...filters,
           ],
         )
         expect(readFileSync(join(directory, 'outputs'), 'utf8')).toBe('retried=false\n')

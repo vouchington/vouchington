@@ -3,6 +3,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { projectToJob } from '../vitest/project-ownership-registry.mts'
 
 export const vitestSuites = {
+  'test-backend-credentialed': 'backend-credentialed',
   'test-backend-modules': 'backend-modules',
   'test-backend-unit': 'backend-unit',
   'test-postgres-schema': 'postgres-schema',
@@ -80,11 +81,14 @@ export function vitestSelection(text: string): Map<VitestSuite, string[]> {
   return new Map([...suites].map(([suite, files]) => [suite, [...files].toSorted()]))
 }
 
-export function playwrightSelection(text: string): string[] {
+export function playwrightSelection(
+  text: string,
+  directory: 'tests' | 'credentialed' = 'tests',
+): string[] {
   const specs = new Set<string>()
   for (const test of readTests(text)) {
     const file = testPath(test)
-    if (file.startsWith('playwright/tests/') && file.endsWith('.spec.mts')) specs.add(file)
+    if (file.startsWith(`playwright/${directory}/`) && file.endsWith('.spec.mts')) specs.add(file)
   }
   return [...specs].toSorted()
 }

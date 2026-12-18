@@ -46,6 +46,8 @@ describe('PR test planner wiring', () => {
   })
 
   it.each([
+    ['test-playwright-credentialed', 'playwright-credentialed'],
+    ['test-backend-credentialed', 'backend-credentialed'],
     ['test-backend-modules', 'backend-modules'],
     ['test-backend-unit', 'backend-unit'],
     ['test-web', 'web'],

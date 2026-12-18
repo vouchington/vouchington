@@ -36,6 +36,7 @@ playwright:
     chromium:
       include:
         - playwright/tests/**/*.spec.mts
+        - playwright/credentialed/**/*.spec.mts
     support-tests:
       include:
         - ci/playwright/**/*.test.mts
