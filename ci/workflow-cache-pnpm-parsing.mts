@@ -1,6 +1,7 @@
 import { parse as load } from 'yaml'
 
 export type Step = {
+  if?: unknown
   name?: string
   run?: string
   uses?: string

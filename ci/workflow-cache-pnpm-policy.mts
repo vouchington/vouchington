@@ -1,3 +1,4 @@
+import { cacheSaveViolations } from './workflow-cache-pnpm-save-policy.mts'
 import { setupStepViolations } from './workflow-cache-pnpm-setup-policy.mts'
 import { workflowCachePnpmSourceViolations } from './workflow-cache-pnpm-source-policy.mts'
 import {
@@ -28,6 +29,7 @@ export function workflowCachePnpmViolations(sources: YamlSources): string[] {
   let dockerBuildSteps = 0
   violations.push(...workflowCachePnpmSourceViolations(sources))
   for (const { owner, steps } of lists) {
+    violations.push(...cacheSaveViolations(owner, steps))
     for (const step of steps) {
       const command = step.with?.command
       if ([step.run, typeof command === 'string' ? command : undefined].some(runsPnpmInstall))

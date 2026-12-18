@@ -115,7 +115,7 @@ describe('workflow cache and pnpm policies', () => {
   steps:
     - id: inputs
       run: version=$(node -p "require('playwright-core/package.json').version") && echo "version=$version"
-    - uses: actions/cache@sha
+    - uses: actions/cache/restore@sha
       with:
         path: ~/.cache/ms-playwright
         key: playwright-browsers-\${{ runner.os }}-\${{ runner.arch }}-\${{ steps.inputs.outputs.version }}-chromium
