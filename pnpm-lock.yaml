@@ -13172,8 +13172,8 @@ importers:
         specifier: ^2.0.1
         version: 2.0.1
       tldts:
-        specifier: ^7.6.4
-        version: 7.6.4
+        specifier: ^7.6.7
+        version: 7.6.7
     devDependencies:
       '@types/http-errors':
         specifier: ^2.0.5
@@ -24834,11 +24834,14 @@ packages:
   tldts-core@7.6.4:
     resolution: {integrity: sha512-QywQ9lgQyZMuc3NVlqmuxHOhlwirSdvgD/vDLvX8dZYcYgy1cdri5rY/TXDHcF4J3VBSdJLcJNIJI6zGJ7jE+w==}
 
+  tldts-core@7.6.7:
+    resolution: {integrity: sha512-XKwBJNIoQbr1fSjG8c5XMlmRX4MEuSRSqKfwf/F7sfhRVAWR/azbpUdPJCnKo2c3T9bemDgCKPqAAH30Lr9k2A==}
+
   tldts-experimental@7.4.11:
     resolution: {integrity: sha512-xbNzxktqwNYSryb4FclztEZ+G5waTnMCVBnwoWD1Fq0gjOykgr0rQWe4/2TdIJYHbyjIol5pdNh7OmCRWxIltw==}
 
-  tldts@7.6.4:
-    resolution: {integrity: sha512-wp+ZdvQyov404xynNcjbXoJyeGM28W/aCwMmry/rJ+Y0SsObukJYkWwuxWGbNpIjeqMaEbNUtXPNtPPfI5cTFA==}
+  tldts@7.6.7:
+    resolution: {integrity: sha512-NXpO45vQGNakb48p6aosE8msUBe6DxBZQd3bRObCe5EXCYwRRrQLWQ26/cwaQbvMHvh6dsZn/c2QEzeBjPDRhw==}
     hasBin: true
 
   toidentifier@1.0.1:
@@ -33957,13 +33960,15 @@ snapshots:
 
   tldts-core@7.6.4: {}
 
+  tldts-core@7.6.7: {}
+
   tldts-experimental@7.4.11:
     dependencies:
       tldts-core: 7.6.4
 
-  tldts@7.6.4:
+  tldts@7.6.7:
     dependencies:
-      tldts-core: 7.6.4
+      tldts-core: 7.6.7
 
   toidentifier@1.0.1: {}
 
@@ -33971,7 +33976,7 @@ snapshots:
 
   tough-cookie@6.1.0:
     dependencies:
-      tldts: 7.6.4
+      tldts: 7.6.7
 
   tr46@0.0.3: {}
 
