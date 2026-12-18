@@ -71,8 +71,8 @@ jobs:
       - uses: ./.github/actions/setup-backend
         id: setup-backend
         with:
-          deadline-seconds: '90'
-        timeout-minutes: 3
+          deadline-seconds: '75'
+        timeout-minutes: 2
       - name: Install Gitleaks and Lychee for tooling tests
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
@@ -92,11 +92,11 @@ jobs:
         env:
           VITEST_CI_REPORTERS: run
           VITEST_JUNIT_OUTPUT_FILE: tooling-test-report.junit.xml
-          # The runner's 5-minute wall clock names unfinished files from this file before the step timeout.
+          # The runner's 3-minute wall clock names unfinished files from this file before the step timeout.
           VITEST_FILE_PROGRESS_FILE: ${{ github.workspace }}/tooling-file-progress.log
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
         run: node ci/tooling-test-runner.mts --workflow-projects --bail=3
-        timeout-minutes: 6
+        timeout-minutes: 4
       - name: Upload tooling JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1
