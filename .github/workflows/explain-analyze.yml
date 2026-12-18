@@ -46,8 +46,8 @@ jobs:
       (needs.prepare-postgres.result == 'success' ||
        (inputs.prepared_database && needs.prepare-postgres.result == 'skipped'))
     runs-on: ubuntu-latest
-    # Setup, restore, the crawl-tier check, both seeds, the data directory archive and its uploads.
-    timeout-minutes: 20
+    # CI jobs finish within 10 minutes. Healthy runs take 3.7m p50 and 5.2m max (25 runs, #8659).
+    timeout-minutes: 10
     outputs:
       anchor-date: ${{ steps.anchor.outputs.date }}
       postgres-image: ${{ steps.image.outputs.ref }}
@@ -299,9 +299,9 @@ jobs:
     needs: [seed-explain]
     if: ${{ !cancelled() && needs.seed-explain.result == 'success' }}
     runs-on: ubuntu-latest
-    # Allow the 10-minute seed download, up to 15 minutes for the scale fixture plus partition
-    # proof, and 5 minutes for setup, result upload, and teardown. Domain groups cap at 13 minutes.
-    timeout-minutes: 30
+    # CI jobs finish within 10 minutes. Healthy shards take 4m p50 and 8m max (183 shard runs,
+    # #8659); the seed download takes seconds (p99 33 s).
+    timeout-minutes: 10
     strategy:
       # A failed shard already blocks the queue. Keep full diagnostics on PRs and main.
       fail-fast: ${{ github.event_name == 'merge_group' }}
@@ -388,14 +388,15 @@ jobs:
         run: .github/workflows/explain-analyze-pg-waits.sh start
       - name: Run the EXPLAIN domain group
         if: ${{ matrix.shard != 'partition' && matrix.shard != 'hn-scale' }}
-        timeout-minutes: 13
+        # Measured 1.7m p50 and 6.6m max across 183 shard runs (#8659).
+        timeout-minutes: 9
         env: &native-coverage
           NATIVE_V8_COVERAGE_DIR: ${{ inputs.publish_coverage && format('{0}/backend/scripts/explain-analyze/output/pruning-v8', github.workspace) || '' }}
         run: bash .github/workflows/with-native-v8-coverage.sh node backend/scripts/explain-analyze/run.mts
       - name: Run the EXPLAIN scale fixture
         if: ${{ matrix.shard == 'partition' || matrix.shard == 'hn-scale' }}
-        # The slow partition and HN fixtures took 5.3 and 6.5 minutes respectively.
-        timeout-minutes: 12
+        # The slow partition and HN fixtures took 5.3 and 6.5 minutes at most.
+        timeout-minutes: 7
         env: *native-coverage
         run: bash .github/workflows/with-native-v8-coverage.sh node backend/scripts/explain-analyze/run.mts
       - name: Prove pruning on migrated explicit partitions

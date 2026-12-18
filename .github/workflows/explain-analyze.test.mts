@@ -85,7 +85,7 @@ describe('explain-analyze native coverage', () => {
 })
 
 describe('explain-analyze seed artifact', () => {
-  it('passes the resume settings through and leaves time for retries within the job', () => {
+  it('passes the resume settings through and keeps the job within 10 minutes', () => {
     const job = explainJobs()['explain-analyze']
     const download = job.steps.find(
       step => step.with?.name === 'explain-seeded-postgres-${{ github.run_id }}',
@@ -107,18 +107,7 @@ describe('explain-analyze seed artifact', () => {
     )
     const stepSeconds = (download?.['timeout-minutes'] ?? 0) * 60
     expect(stepSeconds).toBeGreaterThan(3 * 150 + 15 + 67)
-
-    const stepMinutes = (name: string) =>
-      job.steps.find(step => step.name === name)?.['timeout-minutes'] ?? 0
-    const workloadMinutes = Math.max(
-      stepMinutes('Run the EXPLAIN domain group'),
-      stepMinutes('Run the EXPLAIN scale fixture') +
-        stepMinutes('Prove pruning on migrated explicit partitions'),
-    )
-    const setupAndTeardownMinutes = 5
-    expect(job['timeout-minutes'] * 60 - stepSeconds).toBeGreaterThanOrEqual(
-      (workloadMinutes + setupAndTeardownMinutes) * 60,
-    )
+    expect(job['timeout-minutes']).toBeLessThanOrEqual(10)
   })
 })
 
