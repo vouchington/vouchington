@@ -14,12 +14,13 @@ export async function listEvalRuns(
     `/* evalHistoryGrades */
      SELECT a.eval_run_id AS id, v.case_position, v.has_passed AS passed
      FROM (SELECT DISTINCT ON (eval_run_id) id,eval_run_id FROM eval_run_arms
-       WHERE eval_run_id=ANY($1::uuid[]) ORDER BY eval_run_id,id) a
+       WHERE eval_run_id=ANY($1::uuid[]) ORDER BY eval_run_id,id LIMIT $3) a
      JOIN eval_run_arm_verdicts v ON v.eval_run_arm_id=a.id
      ORDER BY a.eval_run_id,v.case_position,v.attempt_number LIMIT $2`,
     [
       page.results.map(run => run.id),
       page.results.reduce((n, run) => n + run.planned_cases.length * run.attempts_per_arm, 0),
+      page.results.length,
     ],
   )
   const grades = Map.groupBy(rows, row => row.id)
