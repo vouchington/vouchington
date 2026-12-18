@@ -3,9 +3,12 @@
 /**
  * Holds the one unused fresh-authentication proof the server still honors. Memory only: it is
  * never written to browser storage, and it is dropped once any request that carried it has been
- * answered, or the server-reported lifetime has passed. A failure before a request is sent (a
+ * answered as used, or the server-reported lifetime has passed. A failure before a request is sent (a
  * cancelled browser prompt, say) leaves it in place.
  */
+
+const PROOF_ERROR_CODE = 'MFA_REAUTH_REQUIRED'
+const BLUESKY_LINK_PATH = '/api/v1/auth/bluesky/link'
 
 export type FreshProofStore = {
   /** The unused, unexpired proof not currently riding a request, else null. */
@@ -53,12 +56,36 @@ export function createFreshProofStore(now: () => number = Date.now): FreshProofS
           if (held === proof) held = null
           throw err
         }
-        // The request reached the server, which may have spent the proof before failing a later
-        // step (a Bluesky handle lookup, for one), so any answer retires it.
-        if (held === proof) held = null
+        if (held === proof) {
+          if (
+            response.ok ||
+            spendsProofBeforeFailing(input, init) ||
+            (await isProofError(response))
+          ) {
+            held = null
+          } else {
+            // The server rolled the change back and left the proof unused.
+            proof.inFlight = false
+          }
+        }
         return response
       }
     },
+  }
+}
+
+/** Starting a Bluesky link spends the proof before it resolves the handle, so a failure cannot reuse it. */
+function spendsProofBeforeFailing(input: Parameters<typeof fetch>[0], init?: RequestInit): boolean {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url
+  return init?.method === 'POST' && new URL(url, 'http://localhost').pathname === BLUESKY_LINK_PATH
+}
+
+async function isProofError(response: Response): Promise<boolean> {
+  try {
+    const body = (await response.clone().json()) as { code?: unknown }
+    return body.code === PROOF_ERROR_CODE
+  } catch {
+    return false
   }
 }
 

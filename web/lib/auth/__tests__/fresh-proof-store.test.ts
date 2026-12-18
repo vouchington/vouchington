@@ -36,16 +36,26 @@ describe('fresh proof store', () => {
     expect(store.take()).toBeNull()
   })
 
-  it('clears the proof after any server answer, since the server may have spent it', async () => {
+  it('keeps the proof after a failure that left it unused and clears it on a proof error', async () => {
     const { store, base, observed } = setup()
     store.remember(proof, 300)
     base.mockResolvedValueOnce(json(422, { code: 'VALIDATION_FAILED' }))
     await send(observed)
-    expect(store.take()).toBeNull()
+    expect(store.take()).toBe(proof)
 
-    store.remember(proof, 300)
     base.mockResolvedValueOnce(json(403, { code: 'MFA_REAUTH_REQUIRED' }))
     await send(observed)
+    expect(store.take()).toBeNull()
+  })
+
+  it('clears the proof when a Bluesky link fails after spending it', async () => {
+    const { store, base, observed } = setup()
+    store.remember(proof, 300)
+    base.mockResolvedValueOnce(json(422, { message: 'Handle not found' }))
+    await observed('/api/v1/auth/bluesky/link', {
+      method: 'POST',
+      body: JSON.stringify({ re_auth_token: proof }),
+    })
     expect(store.take()).toBeNull()
   })
 
