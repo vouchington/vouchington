@@ -57,3 +57,35 @@ runs:
     )
   })
 })
+
+describe('pnpm install retry admission', () => {
+  it.each([
+    ['26', '10000'],
+    ['025', '10000'],
+    ['2.5e1', '10000'],
+    ['25', '0x3e8'],
+    ['25', '1.5'],
+    ['25', '0'],
+  ])('rejects an attempt of %s seconds with %s ms grace', (attempt, grace) => {
+    const sources = new Map(base)
+    const caller = `${workflow}static.yml`
+    // 90s minus downloads and backoff leaves 70s. Two 25s attempts and
+    // both 10s cleanup periods fit exactly. Counting only one would allow 26s.
+    sources.set(
+      caller,
+      `jobs:
+  static:
+    steps:
+      - uses: ${setup}
+        timeout-minutes: 2
+        env:
+          INSTALL_KILL_GRACE_MS: '${grace}'
+        with:
+          deadline-seconds: '90'
+          install-attempt-timeout-seconds: '${attempt}'`,
+    )
+    expect(workflowCachePnpmViolations(sources)).toContain(
+      `${caller}#static: setup deadline must fit two install attempts and backoff`,
+    )
+  })
+})

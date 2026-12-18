@@ -50,22 +50,23 @@ export function setupStepViolations(
   return { violations, scriptFree }
 }
 
+// Match setup-node-pnpm v6's positiveInteger syntax before converting YAML inputs.
+function positiveInteger(raw: unknown): number {
+  const text = String(raw).trim()
+  return /^[1-9]\d*$/u.test(text) ? Number(text) : Number.NaN
+}
+
 function fitsRetry(step: Step, deadline: number, defaults: Host['inputs']): boolean {
-  const attempt = Number(
+  const attempt = positiveInteger(
     step.with?.['install-attempt-timeout-seconds'] ??
       defaults?.['install-attempt-timeout-seconds']?.default ??
       80,
   )
-  // v6 can spend one grace period stopping pnpm and reserves another for the retry.
-  const grace = Number(step.env?.INSTALL_KILL_GRACE_MS ?? 10000) / 1000
+  const graceMs = positiveInteger(step.env?.INSTALL_KILL_GRACE_MS ?? 10000)
   // The 45s job needs fast downloads to fit two 15s installs.
   const downloads = deadline === 45 ? 8 : 15
   const backoff = 5
-  return (
-    Number.isInteger(attempt) &&
-    attempt > 0 &&
-    Number.isFinite(grace) &&
-    grace > 0 &&
-    downloads + 2 * (attempt + grace) + backoff <= deadline
-  )
+  const remainingMs = (deadline - downloads - attempt - backoff) * 1000 - graceMs
+  // attemptLimitMs reserves another shutdown window before admitting the retry.
+  return remainingMs - graceMs >= attempt * 1000
 }
