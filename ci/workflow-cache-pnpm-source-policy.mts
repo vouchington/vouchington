@@ -9,8 +9,8 @@ import {
 export function workflowCachePnpmSourceViolations(sources: YamlSources): string[] {
   const violations: string[] = []
   let workflowSetupNodeCallSites = 0
-  const lockfileHashKeyRe = /\$\{\{\s*steps\.[\w-]+\.outputs\.lockfile-hash\s*\}\}/
-  const lockfileHashComputeRe = /lockfile-hash=\$\(\s*(?:sha256sum|shasum -a 256)\s+pnpm-lock\.yaml/
+  const browserKey =
+    'playwright-browsers-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.version }}-chromium'
   for (const [path, source] of sources) {
     violations.push(...cachePathViolations(source, path))
     const setupNodeBlocks = actionStepBlocks(source, /uses:\s+actions\/setup-node@/)
@@ -20,12 +20,10 @@ export function workflowCachePnpmSourceViolations(sources: YamlSources): string[
     for (const block of actionStepBlocks(source, /uses:\s+actions\/cache(?:\/restore|\/save)?@/)) {
       if (!block.includes('ms-playwright')) continue
       const firstLine = block.trim().split('\n')[0]
-      if (!lockfileHashKeyRe.test(block))
-        violations.push(`${path}: "${firstLine}" must key on steps.*.outputs.lockfile-hash.`)
-      else if (!lockfileHashComputeRe.test(source))
-        violations.push(`${path}: "${firstLine}" keys on lockfile-hash but no step computes it.`)
-      if (!block.includes('runner.os') || !block.includes('runner.arch'))
-        violations.push(`${path}: "${firstLine}" must scope its key by runner.os/runner.arch.`)
+      if (/^\s*key:\s*(.+)$/m.exec(block)?.[1]?.trim() !== browserKey)
+        violations.push(`${path}: "${firstLine}" must use the shared Playwright browser key.`)
+      if (!/version=\$\(node -p .*playwright-core\/package\.json['"]\)\.version/.test(source))
+        violations.push(`${path}: "${firstLine}" must derive the version from playwright-core.`)
       if (block.includes('restore-keys:'))
         violations.push(`${path}: Playwright cache "${firstLine}" must not declare restore-keys.`)
     }
