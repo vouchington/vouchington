@@ -3,7 +3,10 @@ import { action, base, setup, workflow } from './test-helpers/workflow-cache-pnp
 import { workflowCachePnpmViolations } from './workflow-cache-pnpm-policy.mts'
 
 describe('setup-backend deadlines', () => {
-  it('checks the forwarded backend deadline against each caller, including the default', () => {
+  it.each([
+    [45, 15],
+    [60, 19],
+  ])('checks the default and forwarded retry budget for a %is deadline', (deadline, attempt) => {
     const sources = new Map(base)
     const backend = `${action}setup-backend/action.yml`
     const caller = `${workflow}backend.yml`
@@ -32,13 +35,13 @@ runs:
     expect(workflowCachePnpmViolations(sources)).toContain(violation)
     sources.set(caller, `${job}\n        with:\n          deadline-seconds: 120`)
     expect(workflowCachePnpmViolations(sources)).toContain(violation)
-    sources.set(caller, `${job}\n        with:\n          deadline-seconds: 60`)
+    sources.set(caller, `${job}\n        with:\n          deadline-seconds: ${deadline}`)
     expect(workflowCachePnpmViolations(sources)).toContain(
       `${caller}#test: setup deadline must fit two install attempts and backoff`,
     )
     sources.set(
       caller,
-      `${job}\n        with:\n          deadline-seconds: 60\n          install-attempt-timeout-seconds: 19\n          warm-emulator: true`,
+      `${job}\n        with:\n          deadline-seconds: ${deadline}\n          install-attempt-timeout-seconds: ${attempt}\n          warm-emulator: true`,
     )
     expect(workflowCachePnpmViolations(sources)).toContain(
       `${caller}#test: setup deadline must fit two install attempts and backoff`,
