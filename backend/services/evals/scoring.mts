@@ -41,9 +41,10 @@ type Result = Pick<Attempt, 'eval_case_id' | 'prompt_version_id' | 'passed' | 'a
 }
 
 export function runVerdict(test: { verdict: string | null }[]) {
-  return test.some(row => row.verdict === 'missed')
+  const verdicts = new Set(test.map(row => row.verdict))
+  return verdicts.has('missed')
     ? 'missed'
-    : test.length && test.every(row => row.verdict === 'met')
+    : verdicts.size === 1 && verdicts.has('met')
       ? 'met'
       : 'undecided'
 }

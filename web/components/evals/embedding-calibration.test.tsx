@@ -55,6 +55,20 @@ describe('embedding calibration workspace', () => {
     get.mockReset()
     post.mockReset()
   })
+  it('ignores label shortcuts while the panel is collapsed', async () => {
+    get.mockResolvedValueOnce({ ...report, rows: [pair] })
+    render(
+      <details open>
+        <summary>Calibration</summary>
+        <EmbeddingCalibration />
+      </details>,
+    )
+    click('Story clustering')
+    await screen.findByText('River')
+    fireEvent.click(screen.getByText('Calibration'))
+    fireEvent.keyDown(document, { key: 's' })
+    expect(post).not.toHaveBeenCalled()
+  })
   it('confirms a sample by key, inspects both cutoffs and applies the suggestion', async () => {
     get.mockResolvedValueOnce({ ...report, size: 0, rows: [], suggestion: null })
     post

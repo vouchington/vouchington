@@ -492,16 +492,8 @@
       "max": 54
     },
     {
-      "file": "web/components/evals/embedding-calibration.tsx",
-      "max": 52
-    },
-    {
       "file": "web/components/evals/use-eval-workspace.ts",
       "max": 55
-    },
-    {
-      "file": "web/components/evals/workspace.tsx",
-      "max": 56
     },
     {
       "file": "web/components/moderation/use-moderation-queue-hotkeys.ts",

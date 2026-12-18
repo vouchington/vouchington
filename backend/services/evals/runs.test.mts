@@ -175,7 +175,10 @@ describe('eval run history', () => {
         error_kind: 'provider',
         grader_detail: {
           diagnostic: {
-            errors: [{ code: 'invalid_request', status: 400, message: 'Private example' }],
+            errors: [
+              { code: 'invalid_request', status: 400, message: 'Private example' },
+              { code: 'invalid_model' },
+            ],
           },
         },
         raw_output: null,
@@ -183,7 +186,10 @@ describe('eval run history', () => {
       },
     ])
     const detail = await evalRunDetail(await actorOf(id), evalSetId, second)
-    expect(detail.failures).toEqual(['provider · HTTP 400 · invalid_request'])
+    expect(detail.failures).toEqual([
+      'provider · HTTP 400 · invalid_request',
+      'provider · invalid_model',
+    ])
     const newest = await recordEvalRun(await actorOf(id), run, [attempt])
     const firstInput = { evalSetId, caseId, promptVersionId, runId: first }
     expect((await listEvalAttempts(await actorOf(id), firstInput)).results).toHaveLength(2)

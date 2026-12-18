@@ -13,9 +13,8 @@ export async function listEvalRuns(
   const { rows } = await write<{ id: string; case_position: number; passed: boolean | null }>(
     `/* evalHistoryGrades */
      SELECT a.eval_run_id AS id, v.case_position, v.has_passed AS passed
-     FROM unnest($1::uuid[]) AS r(id)
-     CROSS JOIN LATERAL (SELECT id,eval_run_id FROM eval_run_arms
-       WHERE eval_run_id=r.id ORDER BY id LIMIT 1) a
+     FROM (SELECT DISTINCT ON (eval_run_id) id,eval_run_id FROM eval_run_arms
+       WHERE eval_run_id=ANY($1::uuid[]) ORDER BY eval_run_id,id) a
      JOIN eval_run_arm_verdicts v ON v.eval_run_arm_id=a.id
      ORDER BY a.eval_run_id,v.case_position,v.attempt_number LIMIT $2`,
     [

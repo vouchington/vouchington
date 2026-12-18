@@ -8,13 +8,15 @@ export function failureReasons(rows: { error_kind: string | null; grader_detail:
       status?: unknown
       diagnostic?: { errors?: { code?: unknown; type?: unknown; status?: unknown }[] }
     } | null
-    const first = detail?.diagnostic?.errors?.[0]
-    const status = first?.status ?? detail?.status
-    const code = first?.code ?? first?.type ?? detail?.code
-    const parts: string[] = [error_kind]
-    if (typeof status === 'number' && Number.isInteger(status)) parts.push(`HTTP ${status}`)
-    if (typeof code === 'string' && /^[A-Za-z0-9_.-]{1,96}$/.test(code)) parts.push(code)
-    reasons.add(parts.join(' · '))
+    const errors = detail?.diagnostic?.errors
+    for (const diagnostic of errors?.length ? errors : [undefined]) {
+      const status = diagnostic?.status ?? detail?.status
+      const code = diagnostic?.code ?? diagnostic?.type ?? detail?.code
+      const parts: string[] = [error_kind]
+      if (typeof status === 'number' && Number.isInteger(status)) parts.push(`HTTP ${status}`)
+      if (typeof code === 'string' && /^[A-Za-z0-9_.-]{1,96}$/.test(code)) parts.push(code)
+      reasons.add(parts.join(' · '))
+    }
   }
   return [...reasons]
 }

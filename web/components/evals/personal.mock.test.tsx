@@ -11,6 +11,10 @@ const { user, community, mockOnError, mockOnSuccess } = vi.hoisted(() => ({
   mockOnError: vi.fn<VitestLooseMock>(),
   mockOnSuccess: vi.fn<VitestLooseMock>(),
 }))
+vi.mock(import('@/lib/i18n/get-translations'), () => ({
+  getTranslations: async () => (key: string) =>
+    key === 'evals.heading' ? 'Classifier evaluations' : key,
+}))
 vi.mock(import('@/lib/on-error'), () => ({ default: mockOnError, onSuccess: mockOnSuccess }))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: user }))
 vi.mock(
