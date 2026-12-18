@@ -36,8 +36,10 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      playwright-credentialed: ${{ steps.publish.outputs.playwright-credentialed }}
-      backend-credentialed: ${{ steps.publish.outputs.backend-credentialed }}
+      # Browser interactions and workflow commands can lack import edges. A matching
+      # credentialed path requests the full suite even if the plan selected a subset.
+      playwright-credentialed: ${{ needs.changes.outputs.playwright-credentialed != 'true' && steps.publish.outputs.playwright-credentialed || '' }}
+      backend-credentialed: ${{ needs.changes.outputs.backend-credentialed != 'true' && steps.publish.outputs.backend-credentialed || '' }}
       backend-modules: ${{ steps.publish.outputs.backend-modules }}
       backend-unit: ${{ steps.publish.outputs.backend-unit }}
       postgres-schema: ${{ steps.publish.outputs.postgres-schema }}

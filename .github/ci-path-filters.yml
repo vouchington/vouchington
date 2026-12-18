@@ -81,6 +81,9 @@ backend:
   - 'test-helpers/**'
   - 'ts-shared/**'
 backend-credentialed:
+  - '.github/workflows/backend-web.yml'
+  - '.github/workflows/tests-backend-credentialed.yml'
+  - '.github/workflows/tests-backend-credentialed-*.sh'
   - '.github/ci-path-filters.yml'
   - 'vitest.config.mts'
   - 'test-helpers/vitest-config/**'
@@ -172,6 +175,9 @@ playwright:
   - 'lambdas/image-resize/**'
   - 'lambdas/shared/**'
 playwright-credentialed:
+  - '.github/workflows/backend-web.yml'
+  - '.github/workflows/tests-playwright-credentialed.yml'
+  - '.github/workflows/tests-playwright-credentialed-*.sh'
   - 'playwright/config/**'
   - 'playwright/credentialed/**'
   - 'playwright.credentialed.config.mts'
