@@ -1,3 +1,4 @@
+import { getTranslations } from '@/lib/i18n/get-translations'
 export const dynamic = 'force-dynamic'
 import type { Metadata } from 'next'
 import { buildLoginHref } from '@/lib/auth/login-url'
@@ -32,7 +33,7 @@ export async function generateMetadata({
   const access = await loadAuthorizedCommunity(slug)
   if (access.kind !== 'authorized') return {}
   if (!(await getEvalWorkspace(access.community.id))) return {}
-  return createNoIndexMetadata('Classifier evaluations')
+  return createNoIndexMetadata((await getTranslations())('evals.heading'))
 }
 
 export default async function ModeratorEvalsPage({
@@ -52,17 +53,18 @@ export default async function ModeratorEvalsPage({
   const { community } = access
   const initial = await getEvalWorkspace(community.id)
   if (!initial) notFound()
+  const t = await getTranslations()
   const path = `/communities/${community.slug}/settings/moderation/evals`
   return (
     <div className='space-y-4'>
       <Breadcrumbs
         items={buildBreadcrumbsForPath(path, {
           isAuthenticated: true,
-          tail: [{ name: 'Evaluations', path }],
+          tail: [{ name: t('evals.title'), path }],
         })}
       />
-      <h1 className='text-2xl font-semibold'>Classifier evaluations</h1>
-      <p>Test moderation rules against examples from this community.</p>
+      <h1 className='text-2xl font-semibold'>{t('evals.heading')}</h1>
+      <p>{t('evals.community')}</p>
       <EvalWorkspace
         initial={initial}
         communityId={community.id}

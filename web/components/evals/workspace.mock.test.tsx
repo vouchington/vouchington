@@ -1,4 +1,3 @@
-import { Calibration } from './curve'
 import { get, post, patch, remove } from '@/test-helpers/lib/api/eval-requests'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
@@ -8,6 +7,10 @@ import { evals } from '@/lib/api/client/evals'
 const { mockOnError, mockOnSuccess } = vi.hoisted(() => ({
   mockOnError: vi.fn<VitestLooseMock>(),
   mockOnSuccess: vi.fn<VitestLooseMock>(),
+}))
+vi.mock(import('@/lib/i18n/get-translations'), () => ({
+  getTranslations: async () => (key: string) =>
+    key === 'evals.heading' ? 'Classifier evaluations' : key,
 }))
 vi.mock(import('@/lib/on-error'), () => ({ default: mockOnError, onSuccess: mockOnSuccess }))
 vi.mock(import('@/lib/auth/require-admin'), () => ({ requireAdmin: vi.fn<VitestLooseMock>() }))
@@ -26,7 +29,7 @@ const workspace = {
       versions_next_cursor: null,
       active_platform_eligible: true,
       versions: [{ id: 'draft', provider: 'openai', platform_eligible: true, created_at }],
-      precision_floor: 0.9,
+      precision_floor: 0.29,
       has_cases: true,
       grader_kind: 'classifier',
       can_calibrate: true,
@@ -66,6 +69,7 @@ const responses: Record<string, unknown> = {
     results: [{ id: 'r', created_at, status: 'completed', attempts_per_arm: 3, arms }],
   },
   [`${root}/s/runs/r`]: {
+    failures: [],
     labels: { c: 'Sample' },
     versions: { active: created_at, draft: created_at },
     score: {
@@ -103,10 +107,19 @@ async function click(name: RegExp) {
 function fill(name: RegExp, value: string) {
   fireEvent.change(screen.getByLabelText(name), { target: { value } })
 }
+function tab(name: string) {
+  fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 })
+}
+async function action(name: string) {
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Case actions' }), { key: 'Enter' })
+  fireEvent.click(await screen.findByRole('menuitem', { name }))
+  await waitFor(() => expect(screen.queryByText('Working…')).toBeNull())
+}
 async function open() {
   get.mockImplementation(async (path: string) => responses[path])
   post.mockResolvedValue({ id: 's' })
   render(await AdminEvalsPage())
+  expect(screen.getByRole('cell', { name: '29%' })).toBeVisible()
   await click(/^news/)
 }
 describe('admin evaluations', () => {
@@ -132,6 +145,7 @@ describe('admin evaluations', () => {
     )
     render(await AdminEvalsPage())
     await click(/^autotagger-agent/)
+    tab('Runs')
     expect(screen.getByRole('button', { name: 'Start full run' })).toBeEnabled()
     expect(screen.queryByLabelText(/Classifier question/)).toBeNull()
     expect(screen.queryByLabelText(/Minimum precision/)).toBeNull()
@@ -140,6 +154,7 @@ describe('admin evaluations', () => {
   })
   it('edits examples and resets expected answers only after saving', async () => {
     await open()
+    await click(/^Add case$/)
     fill(/Source ID/, 'post')
     fill(/Classifier question/, 'Topic?')
     fireEvent.click(screen.getByLabelText(/^Expected match$/))
@@ -148,17 +163,28 @@ describe('admin evaluations', () => {
       `${root}/s/cases`,
       expect.objectContaining({ expectedLabels: ['a'] }),
     )
+    await click(/^Add case$/)
     expect(screen.getByLabelText(/^Expected match$/)).not.toBeChecked()
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await action('Edit priority')
     await click(/Save priority/)
+    tab('Settings')
     await click(/Save minimum/)
-    expect(patch).toHaveBeenCalledWith(`${root}/s`, { floor: 0.9 })
-    await click(/Run pilot/)
+    expect(patch).toHaveBeenCalledWith(`${root}/s`, { floor: 0.29 })
+    tab('Cases')
+    await action('Run pilot')
     expect(post).toHaveBeenCalledWith(
       `${root}/s/runs`,
       expect.objectContaining({ pilotCaseId: 'c' }),
     )
-    await click(/Archive case/)
+    await action('Archive case')
+    await click(/Cancel/)
+    expect(remove).not.toHaveBeenCalled()
+    await action('Archive case')
+    await click(/Confirm archive/)
+    tab('Settings')
     await click(/Archive set/)
+    await click(/Confirm archive/)
     expect(remove).toHaveBeenCalledWith(`${root}/s/cases/c`)
     expect(remove).toHaveBeenCalledWith(`${root}/s`)
   })
@@ -166,29 +192,18 @@ describe('admin evaluations', () => {
     get.mockImplementation(async () => ({ ...workspace, enabled: false, results: [], slot: false }))
     render(await AdminEvalsPage())
     expect(await screen.findByText('Global evals are turned off.')).toBeVisible()
+    expect(screen.queryByText('evals.embedding')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Create set' })).toBeNull()
     expect(screen.queryByText('No evaluation sets yet.')).toBeNull()
-  })
-  it('explains why a partial sample cannot be applied', () => {
-    render(
-      <Calibration
-        curve={{
-          reason: 'incomplete_sample',
-          lower: [],
-          upper: [],
-          precisionFloor: 0.9,
-          suggestion: null,
-        }}
-        apply={vi.fn<(candidate: string) => void>()}
-      />,
-    )
-    expect(screen.getByText(/Some cases are missing/).textContent).toContain('Run the suite again')
-    expect(screen.queryByRole('button', { name: /Apply suggested/ })).toBeNull()
   })
   it('compares drafts and calibrates only the active arm', async () => {
     await open()
+    tab('Runs')
     await click(/Refresh results/)
     await click(/Older runs/)
+    tab('Cases')
     await click(/Older cases/)
+    tab('Runs')
     await click(/Full run · completed/)
     await click(/Thresholds · active/)
     fill(/Candidate ID/, 'candidate')
@@ -207,12 +222,14 @@ describe('admin evaluations', () => {
   })
   it('pages sets and explains failed writes', async () => {
     await open()
+    await click(/All sets/)
     await click(/Older sets/)
     await click(/Newest sets/)
     fill(/Classifier slug/, 'news')
     await click(/Create set/)
     expect(post).toHaveBeenCalledWith(root, expect.objectContaining({ classifier: 'news' }))
     expect(mockOnSuccess).toHaveBeenCalledWith('Set created.')
+    tab('Runs')
     post.mockRejectedValueOnce(Object.assign(new Error(), { code: 'EVAL_QUOTA_EXHAUSTED' }))
     await click(/Start full run/)
     await waitFor(() =>

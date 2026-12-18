@@ -15,6 +15,10 @@ export type Suite = {
   precision_floor: number
   can_calibrate: boolean
   has_cases: boolean
+  case_count: number
+  active_model: string | null
+  active_prompt_created_at: string | null
+  last_status: string | null
   personal_allowed: boolean
 }
 export type Workspace = Page<Suite> & {
@@ -36,6 +40,7 @@ export type Example = {
 export type HistoryItem = {
   id: string
   created_at: string
+  verdict: string
   attempts_per_arm: number
   status: string
   arms: { prompt_version_id: string; model: string; is_production_equivalent: boolean }[]
@@ -52,6 +57,7 @@ type CaseResult = {
   measurement: { rate: number; confidence95: Interval } | null
 }
 export type Detail = {
+  failures: string[]
   labels: Record<string, string>
   versions: Record<string, string>
   score: {

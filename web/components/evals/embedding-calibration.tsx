@@ -12,16 +12,13 @@ import {
 import { StalePairs } from './stale-pairs'
 import { EmbeddingCurve } from './embedding-curve'
 
-const shortcuts = new Map<string, 'same' | 'different' | 'skip'>([
-  ['s', 'same'],
-  ['d', 'different'],
-  ['k', 'skip'],
-])
+import { calibrationShortcut } from './calibration-shortcut'
 export function EmbeddingCalibration() {
   const [field, setField] = useState<Field>('story_distance')
   const [data, setData] = useState<Report>()
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
+  const panel = useRef<HTMLFieldSetElement>(null)
   const busy = useRef(false)
   const [editing, setEditing] = useState('')
   const pair = data?.rows.find(row => !row.stale && (editing ? row.id === editing : !row.label))
@@ -48,18 +45,8 @@ export function EmbeddingCalibration() {
   useLayoutEffect(() => {
     if (!pair || pending) return
     function key(event: KeyboardEvent) {
-      if (
-        !pair ||
-        event.altKey ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.repeat ||
-        event.target instanceof HTMLSelectElement ||
-        event.target instanceof HTMLInputElement ||
-        event.target instanceof HTMLTextAreaElement
-      )
-        return
-      const label = shortcuts.get(event.key)
+      if (!pair) return
+      const label = calibrationShortcut(event, panel.current)
       if (label) {
         event.preventDefault()
         void perform({ action: 'label', id: pair.id, label })
@@ -70,6 +57,7 @@ export function EmbeddingCalibration() {
   })
   return (
     <fieldset
+      ref={panel}
       disabled={pending}
       className='min-w-0 space-y-4 rounded-lg border p-4'
     >

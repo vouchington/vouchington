@@ -1,3 +1,5 @@
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { servesPrompt } from '@/lib/api/client/personal-evals'
 import type { Model } from './use-eval-workspace'
 import { Button } from '@/components/ui/button'
@@ -24,35 +26,45 @@ export function RunControls({
   model: Pick<Model, 'choose' | 'handleMoreVersions'>
   change: (task: () => Promise<unknown>, message: string) => void
 }) {
+  const t = useTranslations()
+  const locale = useUiLocale()
   const { prompt_id: active } = suite
   const provider =
     prompt === active ? suite.active_provider : suite.versions.find(v => v.id === prompt)?.provider
   const keys = workspace.keys.filter(key => servesPrompt(key.provider, provider))
   const blocked = !workspace.slot
-    ? 'No active classifier slot.'
+    ? t('evals.noActiveClassifierSlot')
     : workspace.quota
-      ? 'Community run quota exhausted.'
+      ? t('evals.communityRunQuotaExhausted')
       : null
   return (
     <div className='space-y-3'>
-      {blocked && <p>{blocked}</p>}
-      {!active && <p>No active prompt for this classifier.</p>}
-      {!suite.has_cases && suite.grader_kind === 'classifier' && <p>Add a case to start a run.</p>}
+      {blocked && !community && <p>{blocked}</p>}
+      {!active && <p>{t('evals.noActivePromptForThisClassifier')}</p>}
+      {!suite.has_cases && suite.grader_kind === 'classifier' && (
+        <p>{t('evals.addACaseToStartARun')}</p>
+      )}
       {prompt && (
-        <Label>
-          Prompt{' '}
+        <Label className='grid gap-1.5'>
+          {t('evals.prompt')}{' '}
           <NativeSelect
             name='prompt'
             value={prompt}
             onChange={event => model.choose(event.target.value)}
           >
-            {active && <option value={active}>Active</option>}
+            {active && <option value={active}>{t('evals.active')}</option>}
             {suite.versions.map(v => (
               <option
                 key={v.id}
                 value={v.id}
               >
-                {community ? 'Version' : 'Draft'} · {new Date(v.created_at).toISOString()}
+                {community ? t('evals.version') : t('evals.draft')} ·{' '}
+                {new Date(v.created_at).toLocaleString(locale, {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                  timeZone: 'UTC',
+                })}{' '}
+                UTC
               </option>
             ))}
           </NativeSelect>
@@ -60,63 +72,62 @@ export function RunControls({
       )}
       {suite.versions_next_cursor && (
         <Button
+          variant='outline'
           type='button'
           onClick={model.handleMoreVersions}
         >
-          More versions
+          {t('evals.moreVersions')}
         </Button>
       )}
-      {prompt && !platformEligible && (
-        <p>Platform runs and pilots are unavailable for this version.</p>
-      )}
+      {prompt && !platformEligible && <p>{t('evals.platformRunsAndPilotsAreUnavailableFor')}</p>}
       {!blocked && platformEligible && suite.has_cases && prompt && (
         <form
           className='flex flex-wrap items-center gap-2'
           action={data => {
             change(() => {
               if (data.has('compare') && active === prompt)
-                throw new EvalValidationError(
-                  'Choose a draft to compare against the active prompt.',
-                )
+                throw new EvalValidationError(t('evals.chooseADraftToCompareAgainstThe'))
               return evals.start(
                 suite.id,
                 data.has('compare') && active && active !== prompt ? [prompt, active] : [prompt],
               )
-            }, 'Run queued. Refresh results to check for completion.')
+            }, t('evals.runQueuedRefreshResultsToCheckFor'))
           }}
         >
           {!community && active && suite.active_platform_eligible && suite.versions.length > 0 && (
-            <Label>
+            <Label className='flex items-center gap-2'>
               <Input
+                className='size-4'
                 type='checkbox'
                 name='compare'
               />{' '}
-              Compare a draft against the active prompt
+              {t('evals.compareADraftAgainstTheActivePrompt')}
             </Label>
           )}
-          <Button type='submit'>Start full run</Button>
+          <Button type='submit'>{t('evals.startFullRun')}</Button>
         </form>
       )}
       {community &&
         (!keys.length ? (
-          <p>No matching personal key saved for this version.</p>
+          <p>{t('evals.noMatchingPersonalKeySavedForThis')}</p>
         ) : !suite.personal_allowed ? (
-          <p>Personal keys require public posts or custom text.</p>
+          <p>{t('evals.personalKeysRequirePublicPostsOrCustom')}</p>
         ) : (
           prompt &&
           suite.has_cases &&
           keys.map(k => (
             <Button
+              variant='outline'
               type='button'
               key={k.id}
               onClick={() =>
                 change(
                   () => evals.start(suite.id, [prompt], undefined, k.id),
-                  'Personal run queued.',
+                  t('evals.personalRunQueued'),
                 )
               }
             >
-              Run with {k.provider} · {k.last_four}
+              {t('evals.runWith', { provider: k.provider, digits: k.last_four })}
             </Button>
           ))
         ))}

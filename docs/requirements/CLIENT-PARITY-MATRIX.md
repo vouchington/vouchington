@@ -1144,6 +1144,8 @@ are pending on Swift and .NET (`pending: true`).
 
 GET `/api/v1/evals` lists non-active community prompt versions with `platform_eligible` and reports `active_platform_eligible` for the active prompt. The picker uses `active_provider` and each version’s `provider` to match personal keys. Pass `setId` and the returned `versions_next_cursor` as `versionBefore` to fetch older versions. Use `versionId` with `setId` to revalidate a selection. Community personal-eval suites also report `provider`. POST `/api/v1/evals/:setId/cases` accepts an optional `pilotPromptVersionId` for the automatic community pilot. GET on the same route returns `pilot_available` for each case based on remaining pilot quota. Swift and .NET support is pending.
 
+GET `/api/v1/evals` includes `case_count`, `active_model`, `active_prompt_created_at` and `last_status`. Run lists include the first arm’s `verdict`. Run details include `failures` with distinct attempt kinds and sanitized provider identifiers or HTTP status when available. Raw provider messages can quote private inputs and are discarded. Swift and .NET support is pending.
+
 GET `/api/v1/evals` includes `grader_kind` for each suite. Global topic suites support runs on seeded cases. The classifier case form and threshold controls apply only to classifier suites. Swift and .NET support remains pending.
 
 ### Embedding calibration

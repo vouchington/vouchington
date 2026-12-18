@@ -1,4 +1,5 @@
-import { write, type QueryExecutor } from '@data-stores/psql'
+import { scoreCase, runVerdict } from './scoring.mts'
+import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import { authorizeEvalSet, type EvalActor } from './authorization.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 import type { HistoryRow } from './run-types.mts'
@@ -7,7 +8,36 @@ export async function listEvalRuns(
   evalSetId: string,
   options: { before?: string; limit?: number } = {},
 ) {
-  return (await readEvalHistory(actor, evalSetId, options)).page
+  await using query = await beginTransaction({ isolationLevel: 'repeatable read' })
+  const { page } = await readEvalHistory(actor, evalSetId, { ...options, query })
+  // Only the first arm decides the verdict. Retained grades survive source expiry.
+  const { rows } = await query<{ id: string; case_position: number; passed: boolean | null }>(
+    `/* evalHistoryGrades */
+     SELECT a.eval_run_id AS id, v.case_position, v.has_passed AS passed
+     FROM (SELECT DISTINCT ON (eval_run_id) id,eval_run_id FROM eval_run_arms
+       WHERE eval_run_id=ANY($1::uuid[]) ORDER BY eval_run_id,id LIMIT $3) a
+     JOIN eval_run_arm_verdicts v ON v.eval_run_arm_id=a.id
+     ORDER BY a.eval_run_id,v.case_position,v.attempt_number LIMIT $2`,
+    [
+      page.results.map(run => run.id),
+      page.results.reduce((n, run) => n + run.planned_cases.length * run.attempts_per_arm, 0),
+      page.results.length,
+    ],
+  )
+  await query.commit()
+  const grades = Map.groupBy(rows, row => row.id)
+  return {
+    ...page,
+    results: page.results.map(run => {
+      const cases = Map.groupBy(grades.get(run.id) ?? [], row => row.case_position)
+      const verdict = runVerdict(
+        run.planned_cases.map((item, i) =>
+          scoreCase(item, cases.get(i + 1) ?? [], run.attempts_per_arm, 'fixed'),
+        ),
+      )
+      return { ...run, verdict }
+    }),
+  }
 }
 
 export async function readEvalHistory(

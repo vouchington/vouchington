@@ -1,150 +1,162 @@
+import { getFormText } from '@/lib/form-data'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { useState } from 'react'
+import {
+  Dialog,
+  DialogTitle,
+  DialogTrigger,
+  DialogContent,
+  DialogDescription,
+} from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { NativeSelect } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import type { Example } from '@/types/evals'
-function Priority({ example }: { example?: Example }) {
+function draftText(draft: FormData | undefined, name: string) {
+  return draft ? (getFormText(draft, name) ?? undefined) : undefined
+}
+export function Priority({ example, draft }: { example?: Example; draft?: FormData }) {
+  const t = useTranslations()
   return (
     <>
-      <Label>
-        Priority{' '}
+      <Label className='grid gap-1.5'>
+        {t('evals.priority')}{' '}
         <NativeSelect
           key={example?.priority}
           name='priority'
-          defaultValue={example?.priority ?? 'medium'}
+          defaultValue={example?.priority ?? draftText(draft, 'priority') ?? 'medium'}
         >
           {['critical', 'high', 'medium', 'low'].map(p => (
             <option key={p}>{p}</option>
           ))}
         </NativeSelect>
       </Label>
-      <Label>
+      <Label className='flex items-center gap-2'>
         <Input
+          className='size-4'
           name='required'
           type='checkbox'
-          defaultChecked={example?.required}
+          defaultChecked={example?.required ?? draft?.has('required')}
         />{' '}
-        Required
+        {t('evals.required')}
       </Label>
     </>
   )
 }
 
-export function AddCase({ add, pilot }: { add: (form: HTMLFormElement) => void; pilot: boolean }) {
-  return (
-    <form
-      className='grid gap-3 rounded-lg border p-4'
-      onSubmit={event => {
-        event.preventDefault()
-        add(event.currentTarget)
-      }}
-    >
-      <h3 className='font-semibold'>New case</h3>
-      <Label>
-        Source{' '}
-        <NativeSelect name='kind'>
-          <option value='post'>Post ID</option>
-          <option value='rss'>Feed item ID</option>
-          <option value='custom'>Custom text</option>
-        </NativeSelect>
-      </Label>
-      <Label>
-        Source ID or text
-        <Textarea
-          className='block w-full'
-          name='source'
-          required
-          maxLength={10000}
-        />
-      </Label>
-      <Label>
-        Candidate key (optional)
-        <Input
-          className='block w-full'
-          name='key0'
-          maxLength={128}
-        />
-      </Label>
-      <Label>
-        Classifier question
-        <Input
-          className='block w-full'
-          required
-          name='rules'
-          maxLength={10000}
-        />
-      </Label>
-      <Label>
-        <Input
-          type='checkbox'
-          name='match0'
-        />{' '}
-        Expected match
-      </Label>
-      <Label>
-        Second question (optional)
-        <Input
-          name='second'
-          className='block w-full'
-          maxLength={10000}
-        />
-      </Label>
-      <Label>
-        <Input
-          type='checkbox'
-          name='match1'
-        />{' '}
-        Expected second match
-      </Label>
-      <div className='flex flex-wrap items-center gap-3'>
-        <Priority />
-        <Button type='submit'>{pilot ? 'Add case and run pilot' : 'Add case'}</Button>
-      </div>
-    </form>
-  )
-}
-export function CaseRow({
-  example,
-  edit,
-  remove,
+export function AddCase({
+  add,
   pilot,
+  pending,
 }: {
-  example: Example
-  edit?: (data: FormData) => void
-  remove?: () => void
-  pilot?: () => void
+  pending: boolean
+  add: (form: HTMLFormElement, close: () => void) => void
+  pilot: boolean
 }) {
+  const t = useTranslations()
+  const [draft, setDraft] = useState<FormData>()
+  const [open, setOpen] = useState(false)
   return (
-    <article className='space-y-2 border-b py-3'>
-      <h4 className='font-medium'>{example.input_snapshot.title || 'Example'}</h4>
-      <p className='line-clamp-3 whitespace-pre-wrap'>{example.input_snapshot.body}</p>
-      <p>Expected labels · {example.expected_labels.join(', ') || 'No match'}</p>
-      {edit && (
-        <form
-          className='flex flex-wrap items-center gap-3'
-          action={edit}
-        >
-          <Priority example={example} />
-          <Button type='submit'>Save priority</Button>
-          {pilot && (
-            <Button
-              type='button'
-              onClick={pilot}
-            >
-              Run pilot
-            </Button>
-          )}
-          {remove && (
-            <Button
-              type='button'
-              onClick={remove}
-            >
-              Archive case
-            </Button>
-          )}
-        </form>
-      )}
-    </article>
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+    >
+      <DialogTrigger asChild>
+        <Button type='button'>{t('evals.addCase')}</Button>
+      </DialogTrigger>
+      <DialogContent className='max-h-[90dvh] overflow-y-auto'>
+        <DialogTitle>{t('evals.newCase')}</DialogTitle>
+        <DialogDescription>{t('evals.chooseASourceAndDescribeTheExpected')}</DialogDescription>
+        <fieldset disabled={pending}>
+          <form
+            className='grid gap-3'
+            onChange={event => setDraft(new FormData(event.currentTarget))}
+            onSubmit={event => {
+              event.preventDefault()
+              add(event.currentTarget, () => {
+                setDraft(undefined)
+                setOpen(false)
+              })
+            }}
+          >
+            <Label className='grid gap-1'>
+              {t('evals.source')}{' '}
+              <NativeSelect
+                name='kind'
+                defaultValue={draftText(draft, 'kind')}
+              >
+                <option value='post'>{t('evals.postId')}</option>
+                <option value='rss'>{t('evals.feedItemId')}</option>
+                <option value='custom'>{t('evals.customText')}</option>
+              </NativeSelect>
+            </Label>
+            <Label className='grid gap-1'>
+              {t('evals.sourceIdOrText')}
+              <Textarea
+                className='block w-full'
+                name='source'
+                defaultValue={draftText(draft, 'source')}
+                required
+                maxLength={10000}
+              />
+            </Label>
+            <Label className='grid gap-1.5'>
+              {t('evals.candidateKeyOptional')}
+              <Input
+                className='block w-full'
+                name='key0'
+                defaultValue={draftText(draft, 'key0')}
+                maxLength={128}
+              />
+            </Label>
+            <Label className='grid gap-1.5'>
+              {t('evals.classifierQuestion')}
+              <Input
+                className='block w-full'
+                required
+                name='rules'
+                defaultValue={draftText(draft, 'rules')}
+                maxLength={10000}
+              />
+            </Label>
+            <Label className='flex items-center gap-2'>
+              <Input
+                className='size-4'
+                type='checkbox'
+                name='match0'
+                defaultChecked={draft?.has('match0')}
+              />{' '}
+              {t('evals.expectedMatch')}
+            </Label>
+            <Label className='grid gap-1.5'>
+              {t('evals.secondQuestionOptional')}
+              <Input
+                name='second'
+                defaultValue={draftText(draft, 'second')}
+                className='block w-full'
+                maxLength={10000}
+              />
+            </Label>
+            <Label className='flex items-center gap-2'>
+              <Input
+                className='size-4'
+                type='checkbox'
+                name='match1'
+                defaultChecked={draft?.has('match1')}
+              />{' '}
+              {t('evals.expectedSecondMatch')}
+            </Label>
+            <div className='flex flex-wrap items-center gap-3'>
+              <Priority draft={draft} />
+              <Button type='submit'>
+                {pilot ? t('evals.addCaseAndRunPilot') : t('evals.addCase')}
+              </Button>
+            </div>
+          </form>
+        </fieldset>
+      </DialogContent>
+    </Dialog>
   )
 }

@@ -1,0 +1,108 @@
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { useState } from 'react'
+import { MoreHorizontal } from 'lucide-react'
+import { Dialog, DialogTitle, DialogContent, DialogDescription } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu'
+import { TableCell, TableRow } from '@/components/ui/table'
+import { Badge } from '@/components/ui/badge'
+import { Archive } from './display'
+import { Button } from '@/components/ui/button'
+import type { Example } from '@/types/evals'
+import { Priority } from './cases'
+export function CaseRow({
+  example,
+  edit,
+  remove,
+  pilot,
+}: {
+  example: Example
+  edit?: (data: FormData) => void
+  remove?: () => void
+  pilot?: () => void
+}) {
+  const t = useTranslations()
+  const [mode, setMode] = useState<'edit' | 'archive'>()
+  const title = example.input_snapshot.title || example.input_snapshot.body.slice(0, 80)
+  return (
+    <TableRow>
+      <TableCell className='w-1/2 whitespace-normal wrap-anywhere'>
+        <strong>{example.input_snapshot.title}</strong>
+        <p className='line-clamp-3 whitespace-pre-wrap text-muted-foreground'>
+          {example.input_snapshot.body}
+        </p>
+      </TableCell>
+      <TableCell>
+        <div className='flex flex-wrap gap-1'>
+          <Badge variant='secondary'>{example.priority}</Badge>
+          {example.required && <Badge variant='outline'>{t('evals.required')}</Badge>}
+        </div>
+      </TableCell>
+      <TableCell className='whitespace-normal wrap-anywhere'>
+        {example.expected_labels.join(', ') || t('evals.noMatch')}
+      </TableCell>
+      {edit && (
+        <TableCell>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant='ghost'
+                size='icon'
+                aria-label={t('evals.caseActions')}
+                type='button'
+              >
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align='end'>
+              <DropdownMenuItem onSelect={() => setMode('edit')}>
+                {t('evals.editPriority')}
+              </DropdownMenuItem>
+              {pilot && <DropdownMenuItem onSelect={pilot}>{t('evals.runPilot')}</DropdownMenuItem>}
+              {remove && (
+                <DropdownMenuItem
+                  className='text-destructive'
+                  onSelect={() => setMode('archive')}
+                >
+                  {t('evals.archiveCase')}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Dialog
+            open={mode === 'edit'}
+            onOpenChange={() => setMode(undefined)}
+          >
+            <DialogContent>
+              <DialogTitle>{t('evals.editPriority')}</DialogTitle>
+              <DialogDescription>{title}</DialogDescription>
+              <form
+                className='grid gap-4'
+                action={data => {
+                  edit(data)
+                  setMode(undefined)
+                }}
+              >
+                <Priority example={example} />
+                <Button type='submit'>{t('evals.savePriority')}</Button>
+              </form>
+            </DialogContent>
+          </Dialog>
+          {remove && (
+            <Archive
+              label={t('evals.archiveCase')}
+              name={title}
+              confirm={remove}
+              open={mode === 'archive'}
+              close={() => setMode(undefined)}
+            />
+          )}
+        </TableCell>
+      )}
+    </TableRow>
+  )
+}

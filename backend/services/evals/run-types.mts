@@ -128,3 +128,14 @@ function assertValidBounds({ lower, upper }: ThresholdBounds) {
     'Invalid classifier bounds',
   )
 }
+
+export type EvalObservation = Pick<
+  Attempt,
+  'prompt_version_id' | 'eval_case_id' | 'passed' | 'attempt_number' | 'candidate_scores'
+> & {
+  is_production_equivalent: boolean
+  expected_labels: string[]
+  error_kind: Attempt['error_kind']
+  grader_detail: unknown
+  candidate_snapshot: { key: string; candidateId?: string }[]
+}

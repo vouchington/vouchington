@@ -85,18 +85,23 @@ test('calibrate an active classifier from a bound suite', async ({ page }) => {
     const suite = page.getByRole('button', { name: fixture.classifierSlug })
     await expect(suite).toBeEnabled()
     await suite.click()
+    await page.getByRole('button', { name: 'Add case' }).click()
     await page.getByLabel('Source ID or text').fill(fixture.postId)
     await page.getByLabel('Candidate key (optional)').fill(fixture.topicCandidateId)
     await page.getByLabel('Classifier question').fill('Does this post discuss the topic?')
     await page.getByLabel('Expected match', { exact: true }).check()
+    await page.getByRole('dialog').getByRole('button', { name: 'Add case' }).click()
+    await expect(
+      page.getByRole('cell', { name: fixture.topicCandidateId, exact: true }),
+    ).toBeVisible()
     await page.getByRole('button', { name: 'Add case' }).click()
-    await expect(page.getByText(`Expected labels · ${fixture.topicCandidateId}`)).toBeVisible()
     await page.getByRole('combobox', { name: /^Source/ }).selectOption('custom')
     await page.getByLabel('Source ID or text').fill('Unrelated announcement')
     await page.getByLabel('Candidate key (optional)').fill(fixture.topicCandidateId)
     await page.getByLabel('Classifier question').fill('Does this post discuss the topic?')
-    await page.getByRole('button', { name: 'Add case' }).click()
-    await expect(page.getByText('Expected labels · No match')).toBeVisible()
+    await page.getByRole('dialog').getByRole('button', { name: 'Add case' }).click()
+    await expect(page.getByRole('cell', { name: 'No match' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Runs' }).click()
     await page.getByRole('button', { name: 'Start full run' }).click()
     await page.getByRole('button', { name: /Full run · completed/ }).click()
     await expect(page.getByRole('heading', { name: 'Full run · met' })).toBeVisible()
@@ -141,6 +146,7 @@ test('confirm a pair and apply the measured topic cutoff', async ({ page }) => {
       })
     }
     await navigateTo(page, '/admin/evals')
+    await page.getByText('Embedding calibration', { exact: true }).filter({ visible: true }).click()
     const read = page.waitForResponse(
       r =>
         new URL(r.url()).pathname === '/api/v1/embedding-calibration' &&
