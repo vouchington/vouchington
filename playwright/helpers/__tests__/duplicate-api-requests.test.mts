@@ -58,28 +58,56 @@ describe('duplicate API request detection', () => {
     ])
   })
 
-  it('counts only requests between the armed navigation and stop', () => {
+  it('counts only requests between the armed document commit and stop', () => {
     const load = new PageLoadApiRequests(ORIGIN)
     const record = (path: string) => load.record('GET', `${ORIGIN}${path}`, false)
-    const navigate = () => load.record('GET', `${ORIGIN}/communities`, true)
+    const navigate = () => load.record('GET', `${ORIGIN}/messages/new`, true)
 
     navigate()
+    load.commit()
     record('/api/v1/example-config')
     load.arm()
-    // The previous document can still send requests after arm(), before the navigation starts.
+    // The previous document can still send requests after arm(), before the navigation starts,
     record('/api/v1/example-config')
     navigate()
+    // and after it starts, until the new document commits.
+    record('/api/v1/example-config')
+    load.commit()
     record('/api/v1/example-config')
     record('/api/v1/example-config')
     expect(load.stop()).toStrictEqual(['GET /api/v1/example-config ×2'])
+  })
+
+  it('starts the load over at each redirect hop and ignores same-document navigations', () => {
+    const load = new PageLoadApiRequests(ORIGIN)
+    const record = (path: string) => load.record('GET', `${ORIGIN}${path}`, false)
+    const navigate = () => load.record('GET', `${ORIGIN}/messages`, true)
 
     record('/api/v1/example-config')
     load.arm()
     navigate()
-    // A redirect hop starts the load over.
+    load.commit()
     record('/api/v1/example-config')
     navigate()
+    load.commit()
     record('/api/v1/example-config')
-    expect(load.stop()).toStrictEqual([])
+    // A same-document navigation (history.pushState) commits without a navigation request.
+    load.commit()
+    record('/api/v1/example-config')
+    expect(load.stop()).toStrictEqual(['GET /api/v1/example-config ×2'])
+
+    // Nothing counts after stop(), even a commit, until the next arm().
+    load.commit()
+    record('/api/v1/example-config')
+    record('/api/v1/example-config')
+    expect(load.stop()).toStrictEqual(['GET /api/v1/example-config ×2'])
+  })
+
+  it('throws when the armed navigation never commits a document', () => {
+    const load = new PageLoadApiRequests(ORIGIN)
+    load.arm()
+    load.record('GET', `${ORIGIN}/messages/new`, true)
+    load.record('GET', `${ORIGIN}/api/v1/example-config`, false)
+    expect(() => load.stop()).toThrow('never committed a document')
   })
 })
