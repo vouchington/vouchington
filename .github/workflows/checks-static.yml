@@ -123,6 +123,7 @@ jobs:
         timeout-minutes: 4
         with:
           deadline-seconds: '210'
+          install-attempt-timeout-seconds: '80'
       - name: Next.js pages-router check
         if: ${{ !inputs.web_runtime_only }}
         timeout-minutes: 1

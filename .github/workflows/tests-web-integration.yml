@@ -166,6 +166,7 @@ jobs:
         timeout-minutes: 4
         with:
           deadline-seconds: '210'
+          install-attempt-timeout-seconds: '80'
           warm-emulator: ${{ matrix.shard == 1 }}
 
       - working-directory: backend
