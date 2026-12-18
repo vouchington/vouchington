@@ -67,14 +67,7 @@ describe('moderator evaluations', () => {
       membership: { role: 'moderator' },
       community: { id: 'c', slug: 'news' },
     })
-    get.mockResolvedValue({
-      keys: [],
-      slot: false,
-      enabled: false,
-      can_write: true,
-      results: [],
-      page_info: {},
-    })
+    get.mockResolvedValue({ keys: [], enabled: false, can_write: true, results: [], page_info: {} })
     render(await page())
     expect(screen.getByText('Moderator evals are turned off.')).toBeVisible()
     expect(screen.queryByText('No evaluation sets yet.')).toBeNull()
