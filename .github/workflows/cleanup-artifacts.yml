@@ -101,8 +101,10 @@ jobs:
           while IFS= read -r id; do [[ "$id" =~ ^[0-9]+$ ]] || exit 1
             gh api --method DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" && echo "Deleted cache $id" || exit 1
           done < pending.ids
-      - name: Report actual repository usage after pruning
+      - name: Check actual repository usage after pruning
+        shell: bash
         timeout-minutes: 1
         run: |
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/caches?per_page=100" |
-            jq '[.[].actions_caches[]] | {entries: length, bytes: (map(.size_in_bytes) | add // 0)}'
+            jq -e '[.[].actions_caches[]] | unique_by(.id) | {entries: length, bytes: (map(.size_in_bytes) | add // 0), largest: (map(.size_in_bytes) | max // 0)}
+              | ., (.bytes <= 5368709120 and .largest <= 1073741824)'
