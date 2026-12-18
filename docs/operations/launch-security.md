@@ -17,7 +17,7 @@ verified private alternative before launch. Keep report details out of public is
 ## Verify the candidate
 
 1. Compare the effective rules on the default branch with the
-   [required checks](../../.github/workflows/merge-group-self-cancel.test.mts). Confirm
+   required checks reported by the [CI workflows](../../.github/workflows). Confirm
    the [Gitleaks scan and its gate](../../.github/workflows/gitleaks.yml) succeeded for
    the change entering the queue. Check that secret scanning and push protection are enabled.
 2. Inspect the relevant [main test results](../../.github/workflows/main-tests.yml).
