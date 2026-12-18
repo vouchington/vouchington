@@ -3,6 +3,7 @@ import { test } from '../test.mts'
 import {
   expect,
   type ConsoleMessage,
+  type Frame,
   type Page,
   type Request,
   type Response,
@@ -169,6 +170,9 @@ export async function assertRouteSweepBatch(
       buffers.myApiRequests.push(`${request.method()} ${pathname}`)
     }
   }
+  const onFrameNavigated = (frame: Frame) => {
+    if (frame === page.mainFrame()) buffers.loadApiRequests.commit()
+  }
   const onResponse = (response: Response) => {
     if (!forbidMyApi) return
     if (response.status() === 401) {
@@ -178,6 +182,7 @@ export async function assertRouteSweepBatch(
 
   page.on('console', onConsole)
   page.on('request', onRequest)
+  page.on('framenavigated', onFrameNavigated)
   page.on('response', onResponse)
 
   try {
@@ -188,6 +193,7 @@ export async function assertRouteSweepBatch(
   } finally {
     page.off('console', onConsole)
     page.off('request', onRequest)
+    page.off('framenavigated', onFrameNavigated)
     page.off('response', onResponse)
   }
 }
