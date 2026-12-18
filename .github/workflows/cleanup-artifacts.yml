@@ -32,3 +32,52 @@ jobs:
     uses: vouchington/vouchington-tooling/.github/workflows/cleanup-artifacts.yml@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
     with:
       patterns-file: ci/cleanup-artifacts-patterns.json
+
+  cache-budget:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Prune superseded main caches and check repository usage
+        timeout-minutes: 4
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        # no-mistakes-disable-next-line github-actions-max-inline-script-lines: This write-token job must run without checking out repository scripts.
+        run: |
+          import json
+          import re
+          import subprocess
+
+          endpoint = 'repos/{owner}/{repo}/actions/caches'
+          gib = 1024 ** 3
+
+          def inventory(label):
+              pages = subprocess.check_output(['gh', 'api', '--paginate', '--slurp', endpoint + '?per_page=100'])
+              entries = {c['id']: c for page in json.loads(pages) for c in page['actions_caches']}
+              total = sum(c['size_in_bytes'] for c in entries.values())
+              print(f'{label}: {len(entries)} entries, {total} bytes', flush=True)
+              return entries.values(), total
+
+          # Seed keys end in hash-date-hash. Keep platform, architecture and tool versions distinct.
+          suffix = re.compile(r'(?:-(?:[0-9a-fA-F]{7,64}|\d{4}-\d{2}-\d{2}))+$')
+          entries, _ = inventory('Before')
+          seen = set()
+          for cache in sorted(entries, key=lambda c: (c['created_at'], c['id']), reverse=True):
+              if cache['ref'] != 'refs/heads/main':
+                  continue
+              family = suffix.sub('', cache['key'])
+              if family in seen:
+                  subprocess.run(['gh', 'api', '--method', 'DELETE', f"{endpoint}/{cache['id']}"], check=True)
+                  print(f"Deleted {cache['id']} {cache['key']!r} ({cache['size_in_bytes']} bytes)")
+              seen.add(family)
+
+          entries, total = inventory('After')
+          oversized = [c for c in entries if c['size_in_bytes'] > gib]
+          for cache in oversized:
+              print(f"Oversized {cache['key']!r} on {cache['ref']!r}: {cache['size_in_bytes']} bytes")
+          if oversized or total > 5 * gib:
+              raise SystemExit('Cache budget exceeded (1 GiB per entry, 5 GiB total)')
