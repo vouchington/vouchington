@@ -54,6 +54,16 @@ jobs:
         with:
           persist-credentials: false
 
+      # Keep setup and smoke within four minutes. Reserve 40s for downloads,
+      # backoff and shutdown around the two 35s install attempts.
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+        timeout-minutes: 2
+        with:
+          deadline-seconds: '110'
+          install-attempt-timeout-seconds: '35'
+        env:
+          LINGUA_RS_SKIP_DOWNLOAD: '1'
+
       # Only a publishing run uploads source maps and names a Sentry release.
       - uses: ./.github/actions/build-web-images
         timeout-minutes: 6
@@ -72,7 +82,7 @@ jobs:
           action-timeout-s: 90
 
       - uses: ./.github/actions/build-web-images
-        timeout-minutes: 4
+        timeout-minutes: 2
         with:
           phase: smoke
 

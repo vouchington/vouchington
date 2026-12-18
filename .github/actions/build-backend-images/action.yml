@@ -129,7 +129,7 @@ runs:
     - name: Install published tooling scripts
       if: ${{ inputs.phase == 'smoke' }}
       shell: bash
-      run: ci/install-vouchington-tooling.sh "$RUNNER_TEMP/vouchington-tooling" package.json
+      run: timeout -k 5s 75s ci/install-vouchington-tooling.sh "$RUNNER_TEMP/vouchington-tooling" package.json
     - name: Run API smoke test
       if: ${{ inputs.phase == 'smoke' }}
       id: api_smoke
@@ -153,6 +153,8 @@ runs:
         ACTIVE_WORKER_IMAGES: ${{ steps.images.outputs.active_worker_images }}
       run: '"$GITHUB_ACTION_PATH/worker-io-smoke.sh"'
 
+    # Within 240s, allow 45s for the installer, 80s for DB preparation and
+    # 6 x 15s for scans and SBOMs, leaving 25s for overhead and reporting.
     - name: Install Trivy
       if: ${{ inputs.phase == 'scan' }}
       id: install-trivy
@@ -161,7 +163,7 @@ runs:
       env:
         # renovate: datasource=github-releases depName=aquasecurity/trivy extractVersion=^v(?<version>.*)$
         TRIVY_VERSION: 0.71.2
-      run: '"$GITHUB_ACTION_PATH/install-trivy.sh"'
+      run: 'timeout 45s "$GITHUB_ACTION_PATH/install-trivy.sh"'
 
     - name: Trivy install guard
       if: ${{ inputs.phase == 'scan' && !cancelled() && steps.install-trivy.outcome != 'skipped' }}
@@ -171,7 +173,7 @@ runs:
     - name: Prepare Trivy database
       if: ${{ inputs.phase == 'scan' }}
       shell: bash
-      run: ./ci/prepare-trivy-db.sh
+      run: timeout 80s ./ci/prepare-trivy-db.sh
 
     - name: Scan OS packages in images with Trivy
       if: ${{ inputs.phase == 'scan' }}

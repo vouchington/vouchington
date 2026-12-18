@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Only Docker is replaced. Preserve the requested tags and a binary payload through zstd.
+set -euo pipefail
+case "$*" in
+  "image save "*)
+    shift 2
+    printf '%s\n' "$@"
+    printf '\0\377'
+    ;;
+  "image load")
+    cat > "$RUNNER_TEMP/loaded"
+    ;;
+  *) exit 1 ;;
+esac

@@ -85,11 +85,6 @@ runs:
         IMAGE_TAG: ${{ env.SHA_TAG }}
       run: 'source "$GITHUB_ACTION_PATH/report-image-size.sh"'
 
-    - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
-      if: ${{ inputs.phase == 'smoke' }}
-      env:
-        # The web image and its smoke test never load language detection.
-        LINGUA_RS_SKIP_DOWNLOAD: '1'
     - name: Run Docker smoke test
       if: ${{ inputs.phase == 'smoke' }}
       shell: bash
