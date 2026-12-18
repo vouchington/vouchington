@@ -1,3 +1,4 @@
+import { cacheSaveViolations } from './workflow-cache-pnpm-save-policy.mts'
 import { setupStepViolations } from './workflow-cache-pnpm-setup-policy.mts'
 import { workflowCachePnpmSourceViolations } from './workflow-cache-pnpm-source-policy.mts'
 import {
@@ -15,18 +16,6 @@ import {
   type YamlSources,
 } from './workflow-cache-pnpm-parsing.mts'
 
-// Require a standalone main guard in a flat conjunction so no alternative can bypass it.
-function requiresMain(condition: unknown): boolean {
-  if (typeof condition !== 'string') return false
-  const expression = condition.trim().replace(/^\$\{\{([\s\S]*)\}\}$/u, '$1')
-  return (
-    !/[|(){}]/u.test(expression) &&
-    expression
-      .split('&&')
-      .some(term => /^github\.ref\s*==\s*'refs\/heads\/main'$/u.test(term.trim()))
-  )
-}
-
 /** Pure policy evaluation. The static runner owns repository reads. */
 export function workflowCachePnpmViolations(sources: YamlSources): string[] {
   const violations: string[] = []
@@ -40,9 +29,8 @@ export function workflowCachePnpmViolations(sources: YamlSources): string[] {
   let dockerBuildSteps = 0
   violations.push(...workflowCachePnpmSourceViolations(sources))
   for (const { owner, steps } of lists) {
+    violations.push(...cacheSaveViolations(owner, steps))
     for (const step of steps) {
-      if (/^actions\/cache(?:\/save)?@/iu.test(step.uses ?? '') && !requiresMain(step.if))
-        violations.push(`${owner}: cache saves must require github.ref == 'refs/heads/main'`)
       const command = step.with?.command
       if ([step.run, typeof command === 'string' ? command : undefined].some(runsPnpmInstall))
         directInstalls.push(owner)
