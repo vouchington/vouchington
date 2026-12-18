@@ -65,7 +65,7 @@ describe.each(cases)('$path image provenance', config => {
     expect(upload).toBeGreaterThan(archive)
     expect(buildSteps[archive]?.if).toBe("github.event_name == 'merge_group'")
     expect(buildSteps[upload]?.if).toBe(
-      "github.event_name == 'merge_group' && steps.archive.outcome == 'success'",
+      "github.event_name == 'merge_group' && steps.archive.outcome == 'success' && steps.archive.outputs.sha256 != ''",
     )
     expect(jobs?.publish?.needs).toBe('build')
     expect(jobs?.publish?.if).toBe(

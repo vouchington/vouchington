@@ -56,6 +56,13 @@ jobs:
           --tmpfs /data:rw,size=64m
 
     steps:
+      # Reserve 1m for archiving, 2m for upload and 90s for runner setup and cleanup.
+      - name: Set latest archive start
+        id: handoff
+        if: github.event_name == 'merge_group'
+        timeout-minutes: 1
+        run: echo "deadline=$(( $(date +%s) + 330 ))" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         timeout-minutes: 2
         with:
@@ -99,14 +106,15 @@ jobs:
         if: github.event_name == 'merge_group'
         continue-on-error: true
         id: archive
-        timeout-minutes: 2
+        timeout-minutes: 1
         shell: bash
         env:
+          ARCHIVE_DEADLINE: ${{ steps.handoff.outputs.deadline }}
           WORKERS: ${{ steps.build.outputs.active_worker_images }}
         run: bash .github/actions/build-backend-images/archive.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         id: upload
-        if: github.event_name == 'merge_group' && steps.archive.outcome == 'success'
+        if: github.event_name == 'merge_group' && steps.archive.outcome == 'success' && steps.archive.outputs.sha256 != ''
         continue-on-error: true
         timeout-minutes: 2
         with:
