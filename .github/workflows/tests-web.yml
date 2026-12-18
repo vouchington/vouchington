@@ -75,7 +75,7 @@ jobs:
     needs: [prep]
     # Native ARM64 matches the production image architecture and draws from a separate hosted pool.
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
+    timeout-minutes: 10
     permissions:
       actions: read
       contents: read
@@ -102,9 +102,9 @@ jobs:
         if: steps.checkout-2.outcome != 'success'
         timeout-minutes: 1
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
-        timeout-minutes: 5
+        timeout-minutes: 2
         with:
-          deadline-seconds: '270'
+          deadline-seconds: '90'
       - name: Run web tests
         env:
           CI_PROJECT: web
@@ -117,10 +117,8 @@ jobs:
         run: |
           source ci/test-plan/vitest-args.sh
           run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project web
-        # Fewer, longer-running shards (see ci/vitest/project-ownership.mts) need a watchdog
-        # distinct from the sub-ten-minute job KPI. This job owns a four-worker candidate on public
-        # 4-vCPU runners; retain or retune it only after candidate-run KPI evidence.
-        timeout-minutes: 16
+        # Reserve time for setup, JUnit and coverage uploads within the job cap.
+        timeout-minutes: 7
       - name: Upload web-shard-${{ matrix.shard }} JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1
@@ -153,7 +151,7 @@ jobs:
         id: full-lcov-1
         if: ${{ inputs.publish_coverage }}
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 1
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         with:
           suite: web-shard-${{ matrix.shard }}
@@ -161,7 +159,7 @@ jobs:
         id: full-lcov-1-retry
         if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 1
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         with:
           suite: web-shard-${{ matrix.shard }}

@@ -4,10 +4,10 @@ import { formatTeardownOverrunDiagnostics } from 'vouchington-tooling/vitest-dia
 export const TOOLING_TEARDOWN_TIMEOUT_MS = 20_000
 export const TOOLING_HANG_GRACE_MS = 10_000
 /**
- * One minute under tests-tooling.yml's 8-minute "Run tooling tests" step, so the kill and its
+ * One minute under tests-tooling.yml's 6-minute "Run tooling tests" step, so the kill and its
  * diagnostics land before the step timeout cancels the runner with no output. Local runs omit it.
  */
-export const TOOLING_HANG_WALL_CLOCK_MS = 7 * 60_000
+export const TOOLING_HANG_WALL_CLOCK_MS = 5 * 60_000
 const PENDING_LIMIT = 512
 
 const WORKER_TERMINATE_PATTERN = /Timeout terminating (?:threads|forks) worker/

@@ -16,7 +16,7 @@ permissions:
 jobs:
   cloudflare-worker-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 8
     permissions:
       actions: read
       contents: read
@@ -35,9 +35,9 @@ jobs:
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
-        timeout-minutes: 5
+        timeout-minutes: 3
         with:
-          deadline-seconds: '270'
+          deadline-seconds: '150'
       - name: Clear stale Cloudflare Worker JUnit report
         timeout-minutes: 1
         run: rm -f test-report.junit.xml
@@ -47,7 +47,7 @@ jobs:
           VITEST_COVERAGE_ENABLED: ${{ inputs.publish_coverage && 'true' || 'false' }}
         run: |
           pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project cloudflare-worker --project cloudflare-worker-mocks
-        timeout-minutes: 5
+        timeout-minutes: 2
       - name: Upload Cloudflare Worker JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1
@@ -68,7 +68,7 @@ jobs:
         id: full-lcov-1
         if: ${{ inputs.publish_coverage }}
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 1
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         with:
           suite: cloudflare-worker
@@ -76,7 +76,7 @@ jobs:
         id: full-lcov-1-retry
         if: ${{ inputs.publish_coverage && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 1
         uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         with:
           suite: cloudflare-worker
