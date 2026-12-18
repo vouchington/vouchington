@@ -95,7 +95,7 @@ function runCredentialedStep({
       COMMAND_BUDGET: join(cwd, 'command-budget'),
       REAL_PYTHON: python.stdout.trim(),
       GITHUB_WORKSPACE: resolve('.'),
-      CREDENTIALED_JOB_DEADLINE_EPOCH: String(1000000 + 130 + remainingSeconds),
+      CREDENTIALED_JOB_DEADLINE_EPOCH: String(1000000 + 120 + remainingSeconds),
       PATH: `${cwd}:${process.env['PATH'] ?? ''}`,
     },
   })

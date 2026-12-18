@@ -41,23 +41,23 @@ function seedRuntime(workspace: string) {
 }
 
 describe('shared web build cache manifest', () => {
-  it('accepts a complete runtime tree from the same workflow attempt', () => {
+  it('accepts a complete runtime tree across attempts of the same run', () => {
     const workspace = mkdtempSync(join(tmpdir(), 'web-build-cache-manifest-'))
     try {
       seedRuntime(workspace)
       expect(run('write', workspace).status).toBe(0)
-      expect(run('verify', workspace).status).toBe(0)
+      expect(run('verify', workspace, { ...IDENTITY, GITHUB_RUN_ATTEMPT: '2' }).status).toBe(0)
     } finally {
       rmSync(workspace, { recursive: true, force: true })
     }
   })
 
-  it('rejects incomplete output and an entry from another attempt', () => {
+  it('rejects incomplete output and an entry from another run', () => {
     const workspace = mkdtempSync(join(tmpdir(), 'web-build-cache-manifest-'))
     try {
       seedRuntime(workspace)
       expect(run('write', workspace).status).toBe(0)
-      expect(run('verify', workspace, { ...IDENTITY, GITHUB_RUN_ATTEMPT: '2' }).status).not.toBe(0)
+      expect(run('verify', workspace, { ...IDENTITY, GITHUB_RUN_ID: '999999' }).status).not.toBe(0)
       rmSync(join(workspace, 'web/.next/static/asset.js'))
       expect(run('verify', workspace).status).not.toBe(0)
     } finally {

@@ -12,7 +12,7 @@ type Workflow = { jobs?: Record<string, { 'runs-on'?: unknown; steps?: Step[] }>
 type CompositeAction = { runs?: { steps?: Array<{ name?: string; run?: string }> } }
 export type Deadlines = { restore: number; verify: number; build: number; killGrace: number }
 export type BuildWebTargetsUse = { job: string; runsOn: unknown; mode: unknown }
-export type CallerTimeout = { job: string; timeoutMinutes: unknown }
+export type CallerTimeout = { mode: unknown; job: string; timeoutMinutes: unknown }
 
 export function buildWebTargetsUses(workflows: Record<string, Workflow>): BuildWebTargetsUse[] {
   return Object.entries(workflows).flatMap(([file, workflow]) =>
@@ -58,7 +58,10 @@ export function boundedSeconds(action: string, command: string): number {
   return Number(match[1])
 }
 export function restoreSeconds(action: string): number {
-  const limits = [...action.matchAll(/timeout -k (\d+)s (\d+)s (?:bash|tar) /g)]
+  const composite = load(action) as CompositeAction
+  const restore =
+    composite.runs?.steps?.find(step => step.run?.includes('download-artifact'))?.run ?? ''
+  const limits = [...restore.matchAll(/timeout -k (\d+)s (\d+)s (?:bash|tar) /g)]
   if (limits.length !== 2) throw new TypeError('build-web-targets must bound its artifact restore')
   return limits.reduce((sum, limit) => sum + Number(limit[1]) + Number(limit[2]), 0)
 }
@@ -89,28 +92,22 @@ export function readDeadlines(action: string, sources: ReadonlyMap<string, strin
     killGrace: KILL_GRACE_SECONDS,
   }
 }
-export function expectedMinutes(deadlines: Deadlines): number {
-  const total =
-    deadlines.restore +
-    deadlines.verify +
-    deadlines.build +
-    2 * deadlines.killGrace +
-    POST_DEADLINE_MARGIN_SECONDS
-  return Math.ceil(total / 60)
+export function expectedMinutes(deadlines: Deadlines, mode: unknown): number {
+  const work = mode === 'producer' ? deadlines.build : deadlines.restore + deadlines.verify
+  return Math.ceil((work + deadlines.killGrace + POST_DEADLINE_MARGIN_SECONDS) / 60)
 }
 export function timeoutViolations(
   callers: readonly CallerTimeout[],
   deadlines: Deadlines,
 ): string[] {
-  const expected = expectedMinutes(deadlines)
-  return callers.flatMap(caller =>
-    caller.timeoutMinutes === expected
+  return callers.flatMap(caller => {
+    const expected = expectedMinutes(deadlines, caller.mode)
+    return caller.timeoutMinutes === expected
       ? []
       : [
-          `${caller.job}: timeout-minutes is ${JSON.stringify(caller.timeoutMinutes)}, expected ${expected} ` +
-            `(restore, verify, build and kill grace deadlines plus ${POST_DEADLINE_MARGIN_SECONDS}s)`,
-        ],
-  )
+          `${caller.job}: timeout-minutes is ${JSON.stringify(caller.timeoutMinutes)}, expected ${expected} for ${String(caller.mode)}`,
+        ]
+  })
 }
 export function buildWebTargetsContractViolations(sources: ReadonlyMap<string, string>): string[] {
   const workflows = Object.fromEntries(
@@ -130,7 +127,13 @@ export function buildWebTargetsContractViolations(sources: ReadonlyMap<string, s
     Object.entries(workflow.jobs ?? {}).flatMap(([jobName, job]) =>
       (job.steps ?? []).flatMap(step =>
         step.uses === BUILD_WEB_TARGETS
-          ? [{ job: `${file}#${jobName}`, timeoutMinutes: step['timeout-minutes'] }]
+          ? [
+              {
+                job: `${file}#${jobName}`,
+                mode: step.with?.['shared-build-cache-mode'],
+                timeoutMinutes: step['timeout-minutes'],
+              },
+            ]
           : [],
       ),
     ),

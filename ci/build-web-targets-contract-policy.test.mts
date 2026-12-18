@@ -15,7 +15,7 @@ const action = `runs:
   using: composite
   steps:
     - run: |
-        timeout -k 5s 100s bash download
+        timeout -k 5s 100s bash download-artifact
         timeout -k 5s 10s tar --zstd -xf runtime.tar.zst
     - name: Validate restored web build runtime paths
       run: bash "$GITHUB_WORKSPACE/ci/build-infra/validate-restored-web-targets.sh"
@@ -31,7 +31,7 @@ const producer = `jobs:
     runs-on: label-one
     steps:
       - uses: ./.github/actions/build-web-targets
-        timeout-minutes: 9
+        timeout-minutes: 7
         with:
           shared-build-cache-mode: producer
 `
@@ -40,7 +40,7 @@ const consumer = `jobs:
     runs-on: label-one
     steps:
       - uses: ./.github/actions/build-web-targets
-        timeout-minutes: 9
+        timeout-minutes: 4
         with:
           shared-build-cache-mode: consumer
 `
@@ -78,37 +78,22 @@ describe('build-web-targets contracts', () => {
     ])
   })
 
-  it('counts pre-build and kill-grace time, not only the build deadline', () => {
-    expect(expectedMinutes(deadlines)).toBe(9)
-    expect(expectedMinutes({ ...deadlines, restore: 0, verify: 0, killGrace: 0 })).toBe(6)
-    expect(expectedMinutes({ ...deadlines, verify: 45 })).toBe(10)
-  })
-
-  it('reports callers whose step ceiling is missing or does not match the deadlines', () => {
-    const suffix = '(restore, verify, build and kill grace deadlines plus 60s)'
+  it('budgets one watchdog and upload margin on each independent path', () => {
+    expect(expectedMinutes(deadlines, 'producer')).toBe(7)
+    expect(expectedMinutes(deadlines, 'consumer')).toBe(4)
     expect(
-      timeoutViolations(
-        [
-          { job: 'a.yml#build', timeoutMinutes: 9 },
-          { job: 'b.yml#test', timeoutMinutes: 6 },
-          { job: 'd.yml#test', timeoutMinutes: undefined },
-        ],
-        deadlines,
-      ),
-    ).toEqual([
-      `b.yml#test: timeout-minutes is 6, expected 9 ${suffix}`,
-      `d.yml#test: timeout-minutes is undefined, expected 9 ${suffix}`,
-    ])
+      timeoutViolations([{ job: 'test', mode: 'consumer', timeoutMinutes: undefined }], deadlines),
+    ).toEqual(['test: timeout-minutes is undefined, expected 4 for consumer'])
   })
 
   it('rejects a broken caller timeout through the whole policy', () => {
     const broken = new Map(sources)
     broken.set(
       '.github/workflows/test.yml',
-      consumer.replace('timeout-minutes: 9', 'timeout-minutes: 6'),
+      consumer.replace('timeout-minutes: 4', 'timeout-minutes: 6'),
     )
     expect(buildWebTargetsContractViolations(broken)).toEqual([
-      'test.yml#test: timeout-minutes is 6, expected 9 (restore, verify, build and kill grace deadlines plus 60s)',
+      'test.yml#test: timeout-minutes is 6, expected 4 for consumer',
     ])
   })
 

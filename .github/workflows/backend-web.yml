@@ -808,6 +808,7 @@ jobs:
     uses: ./.github/workflows/tests-playwright-credentialed.yml
     with:
       test_selection: ${{ needs.plan.outputs.playwright-credentialed }}
+      shared_build_available: true
       trusted_secret_context: ${{ needs.changes.outputs.trusted-secret-context == 'true' }}
     secrets:
       AWS_TEST_ROLE_ARN: ${{ needs.changes.outputs.trusted-secret-context == 'true' && secrets.AWS_TEST_ROLE_ARN || '' }}

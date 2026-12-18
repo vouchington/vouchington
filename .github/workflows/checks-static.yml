@@ -11,6 +11,9 @@ on:
       backend:
         type: boolean
         default: false
+      web_runtime_only:
+        type: boolean
+        default: false
       web:
         type: boolean
         default: false
@@ -96,10 +99,10 @@ jobs:
           container: ${{ job.services.valkey.id }}
 
   static-web:
-    if: inputs.web
+    if: inputs.web || inputs.web_runtime_only
     # The standalone build includes native packages (sharp) and its cache key includes runner.arch, so
     # every consumer (integration, Playwright, credentialed Playwright) must run on this runner arch
-    # or it misses the cache and rebuilds in each shard. Move them together.
+    # or runtime verification fails. Move them together.
     runs-on: ubuntu-24.04-arm
     # Fail-fast budget: every Web suite waits on this job, which healthy runs finish in under 4
     # minutes. Step ceilings sum past this cap; see the CI job timeout budgets reference.
@@ -116,22 +119,24 @@ jobs:
         if: steps.checkout-2.outcome != 'success'
         timeout-minutes: 1
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
-        timeout-minutes: 5
+        timeout-minutes: 3
         with:
-          deadline-seconds: '270'
+          deadline-seconds: '150'
+          install-attempt-timeout-seconds: '55'
       - name: Next.js pages-router check
+        if: inputs.web
         timeout-minutes: 1
         run: source .github/workflows/checks-static-no-next-pages-router.sh
       - name: Check web dependencies
+        if: inputs.web
         run: pnpm exec depcruise --config web/.dependency-cruiser.cjs --output-type err --cache --cache-strategy content web
         timeout-minutes: 2
       - uses: ./.github/actions/build-web-targets
-        timeout-minutes: 9
+        timeout-minutes: 5
         with:
-          artifact-suffix: static-web
           shared-build-cache-mode: producer
-          web-build-fs-cache-enabled: ${{ vars.WEB_BUILD_FS_CACHE_ENABLED }}
       - name: Smoke test web
+        if: inputs.web
         run: ./web/scripts/tests/smoke-test-web.sh
         timeout-minutes: 2
         env:
