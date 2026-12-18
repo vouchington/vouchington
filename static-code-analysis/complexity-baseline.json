@@ -508,10 +508,6 @@
       "max": 50
     },
     {
-      "file": "web/components/news/use-news-item-story-continuations.ts",
-      "max": 52
-    },
-    {
       "file": "web/components/notifications/use-notification-push-actions.ts",
       "max": 50
     },
