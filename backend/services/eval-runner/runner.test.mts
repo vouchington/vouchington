@@ -1,5 +1,6 @@
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { evalConfig } from '@services/evals/config'
+import { moderatorEvalsConfig } from '@services/evals/moderator-evals-config'
 import { claimEvalJob } from '@services/evals/job-store'
 import { loadCases } from './history.mts'
 import type { Dependencies } from './dispatch.mts'
@@ -129,6 +130,8 @@ describe('eval worker', () => {
 
   it('rejects a personal key when moderator evals are disabled', async () => {
     const { id, caseId, request } = await setup(true)
+    await moderatorEvalsConfig.waitForInitialization()
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: false }))
     await expect(
       requestEvalRun(id, { ...request, pilotCaseId: caseId, byoKeyId: randomUUID() }),
     ).rejects.toMatchObject({ status: 404 })
