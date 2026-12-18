@@ -114,7 +114,7 @@ test('a moderator runs a pilot and full suite, then switches to a personal key a
       expect(run.request().postDataJSON().promptVersionIds).toStrictEqual([version])
       const { id } = await run.json()
       await finishJob(id, personal)
-      const history = await readEvalHistory(moderator.id, setId, { runId: id })
+      const history = await readEvalHistory(moderator, setId, { runId: id })
       const published = requireTestValue(history.page.results[0], 'Missing submitted run')
       expect(published.byo_key_id !== null).toBe(personal)
       await refresh.click()

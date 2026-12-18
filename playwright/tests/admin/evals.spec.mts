@@ -31,7 +31,7 @@ test('calibrate an active classifier from a bound suite', async ({ page }) => {
   const sets: string[] = []
   try {
     await evalConfig.setFields({ global_enabled: true })
-    const id = await createEvalSet(admin.id, {
+    const id = await createEvalSet(admin, {
       classifierId: fixture.classifierId,
       communityId: null,
       graderKind: 'classifier',
@@ -44,7 +44,7 @@ test('calibrate an active classifier from a bound suite', async ({ page }) => {
       expect(body.promptVersionIds).toStrictEqual([fixture.promptVersionId])
       expect(body.pilotCaseId).toBeUndefined()
       const job = await requestEvalRun(
-        admin.id,
+        admin,
         { evalSetId: id, promptVersionIds: body.promptVersionIds, attempts: 3 },
         async jobId => {
           for (let round = 0; round < 3; round++) {
