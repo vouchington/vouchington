@@ -79,7 +79,7 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 1
+    timeout-minutes: 3
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
       artifacts: ${{ steps.plan.outputs.artifacts }}
