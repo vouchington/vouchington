@@ -1,15 +1,19 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReAuthMethods } from '@/lib/api/client'
 
 const mocks = vi.hoisted(() => ({
   methods: vi.fn<typeof import('@/lib/api/client').getReAuthMethods>(),
+  verifyEmail: vi.fn<VitestLooseMock>(),
+  verifyTotp: vi.fn<VitestLooseMock>(),
+  onVerified: vi.fn<VitestLooseMock>(),
+  sendEmail: vi.fn<VitestLooseMock>(),
 }))
 vi.mock(import('@/lib/api/client'), () => ({
   getReAuthMethods: mocks.methods,
-  verifyReAuthEmail: vi.fn<VitestLooseMock>(),
-  verifyReAuthTotp: vi.fn<VitestLooseMock>(),
-  sendReAuthEmail: vi.fn<VitestLooseMock>(),
+  verifyReAuthEmail: mocks.verifyEmail,
+  verifyReAuthTotp: mocks.verifyTotp,
+  requestReAuthEmail: mocks.sendEmail,
 }))
 
 import { MfaReauthDialog } from '../../mfa-reauth-dialog'
@@ -23,7 +27,7 @@ async function renderDialog(methods: ReAuthMethods) {
       <MfaReauthDialog
         open
         mfaStatus={status}
-        onVerified={() => {}}
+        onVerified={(token, ttl) => mocks.onVerified(token, ttl)}
         onClose={() => {}}
       />,
     )
@@ -55,5 +59,34 @@ describe('MfaReauthDialog method selector', () => {
     })
     expect(await screen.findByRole('button', { name: 'Email verification' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Authenticator app' })).toBeVisible()
+  })
+
+  it('hands the server proof lifetime to the caller after an authenticator code', async () => {
+    mocks.verifyTotp.mockResolvedValue({ re_auth_token: 'proof-totp' })
+    await renderDialog({
+      has_totp: true,
+      has_email: false,
+      has_passkey: false,
+      proof_ttl_seconds: 123,
+      providers: [],
+    })
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: '123456' } })
+    await waitFor(() => expect(mocks.onVerified).toHaveBeenCalledWith('proof-totp', 123))
+  })
+
+  it('hands the server proof lifetime to the caller after an email code', async () => {
+    mocks.verifyEmail.mockResolvedValue({ re_auth_token: 'proof-email' })
+    mocks.sendEmail.mockResolvedValue({ email_address: 'a@example.com', resend_after_seconds: 60 })
+    await renderDialog({
+      has_totp: false,
+      has_email: true,
+      has_passkey: false,
+      proof_ttl_seconds: 77,
+      providers: [],
+    })
+    fireEvent.click(await screen.findByRole('button', { name: /send/i }))
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'ABCDEFGH23' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Verify' }))
+    await waitFor(() => expect(mocks.onVerified).toHaveBeenCalledWith('proof-email', 77))
   })
 })

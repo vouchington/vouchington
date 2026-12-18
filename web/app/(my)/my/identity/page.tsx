@@ -23,6 +23,7 @@ import { OAuthConnectionsSection } from '@/components/my/oauth-connections-secti
 import { PasskeyManager } from '@/components/my/passkey-manager'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { TotpManager } from '@/components/my/totp-manager'
+import { hasOAuthAccount, oauthAccountsOf } from '@/lib/identity/oauth-accounts'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export default async function IdentityPage() {
@@ -37,6 +38,7 @@ export default async function IdentityPage() {
       getAuthSessionsServer(),
     ])
   const { identity } = identityData
+  const oauthAccounts = oauthAccountsOf(identity)
 
   return (
     <FreshProofProvider>
@@ -52,17 +54,7 @@ export default async function IdentityPage() {
           initialProfileImagePlacement={identity.profile_image_placement}
           initialUseDisplayNameFrom={identity.use_display_name_from}
           initialFacebookAccount={identity.facebook_account ?? null}
-          hasOAuthAccount={
-            !!(
-              identity.facebook_account ||
-              identity.apple_account ||
-              identity.google_account ||
-              identity.x_account ||
-              identity.linkedin_account ||
-              identity.microsoft_account ||
-              identity.github_account
-            )
-          }
+          hasOAuthAccount={hasOAuthAccount(oauthAccounts)}
         />
 
         <Separator />
@@ -89,17 +81,7 @@ export default async function IdentityPage() {
 
         <div id='social' />
 
-        <OAuthConnectionsSection
-          accounts={{
-            facebook: identity.facebook_account ?? null,
-            apple: identity.apple_account ?? null,
-            google: identity.google_account ?? null,
-            x: identity.x_account ?? null,
-            linkedin: identity.linkedin_account ?? null,
-            microsoft: identity.microsoft_account ?? null,
-            github: identity.github_account ?? null,
-          }}
-        />
+        <OAuthConnectionsSection accounts={oauthAccounts} />
 
         <BlueskyConnection initialAccount={identity.bluesky_account ?? null} />
 
