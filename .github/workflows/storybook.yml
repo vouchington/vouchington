@@ -77,7 +77,30 @@ permissions:
   contents: read
 
 jobs:
-  storybook:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - id: plan
+        timeout-minutes: 1
+        env:
+          SELECTION: ${{ inputs.browser_test_selection }}
+        run: |
+          node --input-type=module >> "$GITHUB_OUTPUT" <<'JS'
+          import { gunzipSync } from 'node:zlib'
+          const selection = process.env.SELECTION
+          const files = selection && selection !== '[]'
+            ? JSON.parse(gunzipSync(Buffer.from(selection, 'base64')).toString()).length
+            : 0
+          // Full runs without a planner selection cover roughly 490 files.
+          const count = selection ? Math.max(1, Math.ceil(files / 250)) : 2
+          console.log('shards=' + JSON.stringify(Array.from({ length: count }, (_, i) => i + 1)))
+          JS
+
+  snapshots:
+    if: inputs.node_test_selection != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 7
     # No write permissions here: this job checks out and runs PR-controlled code.
@@ -159,6 +182,41 @@ jobs:
           FIRST_OUTCOME: ${{ steps.full-lcov-1.outcome }}
           RETRY_OUTCOME: ${{ steps.full-lcov-1-retry.outcome }}
         run: node ci/artifact-upload-outcome.mts "$FAMILY" "$SUITE" "$FIRST_OUTCOME" "$RETRY_OUTCOME"
+
+  browser:
+    needs: plan
+    if: inputs.browser_test_selection != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    # No write permissions here: this job checks out and runs PR-controlled code.
+    permissions:
+      actions: read
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.checkout_ref || github.sha }}
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.checkout_ref || github.sha }}
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+        timeout-minutes: 2
+        env:
+          INSTALL_KILL_GRACE_MS: '1000'
+        with:
+          deadline-seconds: '60'
+          install-attempt-timeout-seconds: '19'
       - name: Install Playwright Chromium
         if: inputs.browser_test_selection != '[]'
         uses: ./.github/actions/setup-chromium
@@ -177,6 +235,7 @@ jobs:
         shell: bash
         if: inputs.browser_test_selection != '[]'
         env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
           CI_TEST_SELECTION: ${{ inputs.browser_test_selection }}
           VITEST_CI_REPORTERS: run
           VITEST_JUNIT_OUTPUT_FILE: storybook-browser-test-report.junit.xml
@@ -189,11 +248,83 @@ jobs:
         run: |
           source ci/test-plan/vitest-args.sh
           api_port=$(python3 node_modules/vouchington-tooling/scripts/allocate-browser-safe-ports.py 1)
-          VITEST_STORYBOOK_BROWSER_API_PORT="$api_port" run_vitest_with_selection pnpm exec vouchington storybook-browser-runner --project web-storybook-browser --result-file .vitest-reports/web-storybook-browser.json --result-file coverage/lcov.info --result-file storybook-browser-test-report.junit.xml --completion-file .vitest-reports/web-storybook-browser.json --optimize-deps-config test-helpers/vitest-config/storybook-browser-optimize-deps.mts --progress-prefix '[storybook-browser-progress]' -- exec ./ci/with-node-test-options vitest run --bail=3 --project web-storybook-browser
+          VITEST_STORYBOOK_BROWSER_API_PORT="$api_port" run_vitest_with_selection pnpm exec vouchington storybook-browser-runner --project web-storybook-browser --result-file .vitest-reports/web-storybook-browser.json --result-file coverage/lcov.info --result-file storybook-browser-test-report.junit.xml --completion-file .vitest-reports/web-storybook-browser.json --optimize-deps-config test-helpers/vitest-config/storybook-browser-optimize-deps.mts --progress-prefix '[storybook-browser-progress]' -- exec ./ci/with-node-test-options vitest run --bail=3 --project web-storybook-browser --shard "$SHARD"
         # The runner owns one monotonic 180-second session budget across at most three startup
         # attempts. Semantic module progress disables retry and distinguishes active browser work
         # from a pre-test startup failure. Leave one workflow minute for process-group cleanup.
         timeout-minutes: 4
+      - name: Upload browser shard results
+        if: ${{ !cancelled() }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          overwrite: true
+          name: storybook-results-${{ matrix.shard }}
+          path: |
+            storybook-browser-test-report.junit.xml
+            coverage/lcov.info
+          retention-days: 1
+          if-no-files-found: error
+      - name: Upload bounded Storybook browser diagnostics
+        if: ${{ failure() && inputs.browser_test_selection != '[]' }}
+        timeout-minutes: 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          overwrite: true
+          name: browser-debug-log-storybook-${{ matrix.shard }}
+          path: storybook-browser-diagnostics.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  storybook:
+    needs: [plan, snapshots, browser]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    # No write permissions here: this job checks out and runs PR-controlled code.
+    permissions:
+      actions: read
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.checkout_ref || github.sha }}
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      # Retry once after a network stall; the first attempt's failure stays in the log.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.checkout_ref || github.sha }}
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+      - name: Require successful Storybook jobs
+        timeout-minutes: 1
+        if: ${{ failure() }}
+        run: exit 1
+      - name: Download browser shard results
+        if: ${{ !cancelled() && inputs.browser_test_selection != '[]' }}
+        timeout-minutes: 1
+        uses: ./.github/actions/download-artifact
+        with:
+          pattern: storybook-results-*
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
+          path: results
+      - name: Clear stale Storybook browser JUnit report
+        if: ${{ !cancelled() && inputs.browser_test_selection != '[]' }}
+        timeout-minutes: 1
+        run: rm -f storybook-browser-test-report.junit.xml
+      - name: Merge browser shard results
+        if: ${{ !cancelled() && inputs.browser_test_selection != '[]' }}
+        timeout-minutes: 1
+        env:
+          SHARDS: ${{ needs.plan.outputs.shards }}
+          COVERAGE: ${{ inputs.publish_coverage }}
+          VITEST_JUNIT_OUTPUT_FILE: storybook-browser-test-report.junit.xml
+        run: python3 .github/workflows/storybook/merge.py
       - name: Upload Storybook browser JUnit report
         if: ${{ !cancelled() && inputs.browser_test_selection != '[]' }}
         timeout-minutes: 1
@@ -203,16 +334,6 @@ jobs:
           overwrite: true
           name: storybook-browser-junit
           path: storybook-browser-test-report.junit.xml
-          retention-days: 7
-          if-no-files-found: ignore
-      - name: Upload bounded Storybook browser diagnostics
-        if: ${{ failure() && inputs.browser_test_selection != '[]' }}
-        timeout-minutes: 1
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          overwrite: true
-          name: browser-debug-log-storybook
-          path: storybook-browser-diagnostics.log
           retention-days: 7
           if-no-files-found: ignore
       - name: Preserve full web-storybook-browser LCOV

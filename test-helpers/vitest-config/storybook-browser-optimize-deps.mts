@@ -31,7 +31,7 @@ export const storybookBrowserOptimizeDeps = [
   '@ts-shared/utils > @vouchington/utils/text-metrics',
   '@ts-shared/utils > @vouchington/utils/urls',
   '@ts-shared/utils > @vouchington/utils/validation',
-  'jose',
+  '@ts-shared/session-jwt > jose',
   '@ts-shared/session-jwt > @vouchington/session-jwt',
   '@ts-shared/session-jwt > uuid',
   '@ts-shared/money > @vouchington/utils/money',
