@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { parse } from 'yaml'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { cleanup, run, setup } from './download-artifact-action.helpers.mts'
@@ -176,6 +177,25 @@ describe('download-artifact composite action', () => {
 
     const both = run(root, bin, { ARTIFACT_NAME: 'db', ARTIFACT_PATTERN: 'db' })
     expect(both.status).toBe(1)
+  })
+
+  it('waits for the web runtime when the first listing omits it', () => {
+    const action = parse(readFileSync('.github/actions/build-web-targets/action.yml', 'utf8')) as {
+      runs: { steps: Array<{ name: string; env?: Record<string, string> }> }
+    }
+    const env = action.runs.steps.find(
+      step => step.name === 'Restore shared web build runtime paths',
+    )?.env
+    const { root, bin } = setup([{ id: 60, name: 'web-runtime-static-web', content: 'runtime' }], 1)
+    const result = run(root, bin, {
+      ARTIFACT_NAME: env?.ARTIFACT_NAME ?? '',
+      ARTIFACT_EXPECTED_NAMES: env?.ARTIFACT_EXPECTED_NAMES ?? '',
+      ARTIFACT_POLL_INTERVAL_SECONDS: '0',
+      ARTIFACT_WAIT_TIMEOUT_SECONDS: '2',
+    })
+    expect(result.status).toBe(0)
+    expect(readFileSync(join(root, 'out/file.txt'), 'utf8')).toBe('runtime')
+    expect(readFileSync(join(root, 'list.count'), 'utf8').trim()).toBe('2')
   })
 
   it('re-reads a lagging listing until every expected artifact appears', () => {

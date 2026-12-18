@@ -121,7 +121,7 @@ describe('composite build infrastructure shell scripts', () => {
     expect(result.status).toBe(0)
     expect(readFileSync(envLog, 'utf8')).toBe(
       [
-        `args=${root}/node_modules/vouchington-tooling/scripts/run-bounded.py 210 node ci/setup-web-integration.mts`,
+        `args=${root}/node_modules/vouchington-tooling/scripts/run-bounded.py 150 node ci/setup-web-integration.mts`,
         'dotenv=loaded',
         'next_test=1',
         'asset_prefix=<>',

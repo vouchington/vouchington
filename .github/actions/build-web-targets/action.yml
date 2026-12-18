@@ -5,6 +5,11 @@ inputs:
     description: Produce the runtime once or restore it for a test job.
     required: true
 
+outputs:
+  compiler-hit:
+    description: Whether the producer restored the main compiler cache.
+    value: ${{ steps.restore-compiler.outcome == 'success' }}
+
 runs:
   using: composite
   steps:
@@ -22,6 +27,9 @@ runs:
       shell: bash
       env:
         ARTIFACT_NAME: web-runtime-static-web
+        ARTIFACT_EXPECTED_NAMES: web-runtime-static-web
+        ARTIFACT_WAIT_TIMEOUT_SECONDS: '15'
+        ARTIFACT_LIST_TIMEOUT_SECONDS: '5'
         ARTIFACT_PATH: ${{ runner.temp }}/web-runtime
         ARTIFACT_REPOSITORY: ${{ github.repository }}
         ARTIFACT_RUN_ID: ${{ github.run_id }}
@@ -43,9 +51,9 @@ runs:
         CACHE_NAME: web-runtime-compiler-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'web/next.config.ts') }}
       run: |
         echo "name=$CACHE_NAME" >> "$GITHUB_OUTPUT"
-        node ci/latest-timings-run.mts "$CACHE_NAME"
+        timeout -k 2s 5s node ci/latest-timings-run.mts "$CACHE_NAME"
     - name: Restore compiler cache from a main push
-      if: steps.compiler.outputs.run-id != ''
+      if: steps.compiler.outcome == 'success' && steps.compiler.outputs.run-id != ''
       id: restore-compiler
       continue-on-error: true
       shell: bash
@@ -56,9 +64,9 @@ runs:
         ARTIFACT_RUN_ID: ${{ steps.compiler.outputs.run-id }}
         GH_TOKEN: ${{ github.token }}
       run: |
-        timeout 10s gh api "repos/$ARTIFACT_REPOSITORY/actions/runs/$ARTIFACT_RUN_ID" --jq 'select(.event == "push" and .head_branch == "main" and .path == ".github/workflows/main-tests.yml") | .id' | grep -Fx "$ARTIFACT_RUN_ID"
-        timeout 35s bash .github/actions/download-artifact/download-artifact.sh
-        timeout 15s tar --zstd -xf "$ARTIFACT_PATH/compiler.tar.zst"
+        timeout -k 2s 5s gh api "repos/$ARTIFACT_REPOSITORY/actions/runs/$ARTIFACT_RUN_ID" --jq 'select(.event == "push" and .head_branch == "main" and .path == ".github/workflows/main-tests.yml") | .id' | grep -Fx "$ARTIFACT_RUN_ID"
+        timeout -k 2s 20s bash .github/actions/download-artifact/download-artifact.sh
+        timeout -k 2s 8s tar --zstd -xf "$ARTIFACT_PATH/compiler.tar.zst"
     - name: Discard incomplete compiler cache
       if: steps.restore-compiler.outcome == 'failure'
       shell: bash
@@ -70,25 +78,6 @@ runs:
         VOUCHINGTON_SETUP_WEB_TIMINGS_JSON: ${{ runner.temp }}/web-build-timings.json
         WEB_BUILD_FS_CACHE_ENABLED: 'true'
       run: bash "$GITHUB_WORKSPACE/ci/build-infra/build-web-targets.sh"
-    - name: Summarize web build timings
-      # Renders via ci/write-web-build-timings-summary.mts rather than a raw `cat` into a JSON
-      # fence, for readability (issue #10937). Tolerates a missing timings file silently.
-      if: always() && inputs.shared-build-cache-mode == 'producer'
-      shell: bash
-      run: node ci/write-web-build-timings-summary.mts "${{ runner.temp }}/web-build-timings.json"
-    - name: Upload web build timings
-      # Best-effort evidence of real recorded step times, captured on success and failure alike
-      # via `if: always()`. The upload itself must not fail an otherwise-successful build, so it
-      # is non-blocking.
-      if: always() && inputs.shared-build-cache-mode == 'producer'
-      continue-on-error: true
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-      with:
-        name: web-build-timings-${{ github.job }}-${{ github.run_id }}-${{ github.run_attempt }}
-        path: ${{ runner.temp }}/web-build-timings.json
-        if-no-files-found: warn
-        overwrite: true
-        retention-days: 7
     - name: Stamp shared web build manifest
       if: ${{ inputs.shared-build-cache-mode == 'producer' && success() }}
       shell: bash
@@ -98,7 +87,7 @@ runs:
       if: ${{ inputs.shared-build-cache-mode == 'producer' }}
       shell: bash
       run: |
-        tar -I 'zstd -T0 -1' -cf "$RUNNER_TEMP/runtime.tar.zst" web/.next/standalone web/.next/static cloudflare-worker/dist
+        timeout -k 2s 15s tar -I 'zstd -T0 -1' -cf "$RUNNER_TEMP/runtime.tar.zst" web/.next/standalone web/.next/static cloudflare-worker/dist
         du -h "$RUNNER_TEMP/runtime.tar.zst"
     - name: Upload web runtime
       if: ${{ steps.archive.outcome == 'success' }}
@@ -106,25 +95,6 @@ runs:
       with:
         name: web-runtime-static-web
         path: ${{ runner.temp }}/runtime.tar.zst
-        compression-level: 0
-        overwrite: true
-        retention-days: 7
-
-    - name: Compress and size compiler cache
-      if: inputs.shared-build-cache-mode == 'producer' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.restore-compiler.outcome != 'success'
-      id: size
-      continue-on-error: true
-      shell: bash
-      run: |
-        timeout -k 2s 20s tar -I 'zstd -T0 -1' -cf "$RUNNER_TEMP/compiler.tar.zst" web/.next/cache/turbopack
-        if (( $(stat -c %s "$RUNNER_TEMP/compiler.tar.zst") <= 999000000 )); then echo 'fits=true' >> "$GITHUB_OUTPUT"; fi
-    - name: Save Next compiler cache
-      if: steps.size.outputs.fits == 'true'
-      continue-on-error: true
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-      with:
-        name: web-runtime-compiler-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'web/next.config.ts') }}
-        path: ${{ runner.temp }}/compiler.tar.zst
         compression-level: 0
         overwrite: true
         retention-days: 7

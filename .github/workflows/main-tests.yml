@@ -231,7 +231,11 @@ jobs:
       actions: read
       contents: read
 
+  # Serialize producers so a slower older build cannot displace newer pending suites.
   static-web:
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'main-tests-static-web' || format('main-tests-static-web-{0}', github.ref) }}
+      cancel-in-progress: false
     uses: ./.github/workflows/checks-static.yml
     with:
       web: true

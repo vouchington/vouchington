@@ -512,6 +512,8 @@
         { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#web-api:
         { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
+      .github/workflows/main-tests.yml#static-web:
+        { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#web-integration:
         { pending: coalesce-latest, cancellation: retain-running, scope: [ref] }
       .github/workflows/main-tests.yml#playwright:

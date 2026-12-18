@@ -1,7 +1,8 @@
 import { parse as load } from 'yaml'
 
 const BUILD_WEB_TARGETS = './.github/actions/build-web-targets'
-const POST_DEADLINE_MARGIN_SECONDS = 60
+// Reserve one minute for manifest stamping, runtime upload and step overhead.
+const RUNTIME_UPLOAD_SECONDS = 60
 const KILL_GRACE_SECONDS = 13
 const ACTION_PATH = '.github/actions/build-web-targets/action.yml'
 const RESTORED_TARGETS_STEP = 'Validate restored web build runtime paths'
@@ -10,7 +11,15 @@ const BUILD_TARGETS_STEP = 'Build web targets'
 type Step = { uses?: string; with?: Record<string, unknown>; 'timeout-minutes'?: unknown }
 type Workflow = { jobs?: Record<string, { 'runs-on'?: unknown; steps?: Step[] }> }
 type CompositeAction = { runs?: { steps?: Array<{ name?: string; run?: string }> } }
-export type Deadlines = { restore: number; verify: number; build: number; killGrace: number }
+export type Deadlines = {
+  lookup: number
+  compilerRestore: number
+  archive: number
+  restore: number
+  verify: number
+  build: number
+  killGrace: number
+}
 export type BuildWebTargetsUse = { job: string; runsOn: unknown; mode: unknown }
 export type CallerTimeout = { mode: unknown; job: string; timeoutMinutes: unknown }
 
@@ -60,12 +69,15 @@ export function boundedSeconds(action: string, command: string): number {
   if (!match) throw new TypeError(`build-web-targets must run ${command} under run-bounded.py`)
   return Number(match[1])
 }
-export function restoreSeconds(action: string): number {
+function stepRun(action: string, name: string): string {
   const composite = load(action) as CompositeAction
-  const restore =
-    composite.runs?.steps?.find(step => step.run?.includes('download-artifact'))?.run ?? ''
-  const limits = [...restore.matchAll(/timeout -k (\d+)s (\d+)s (?:bash|tar) /g)]
-  if (limits.length !== 2) throw new TypeError('build-web-targets must bound its artifact restore')
+  return composite.runs?.steps?.find(step => step.name === name)?.run ?? ''
+}
+
+function timedSeconds(action: string, name: string, count: number): number {
+  const run = stepRun(action, name)
+  const limits = [...run.matchAll(/timeout -k ([1-9]\d*)s ([1-9]\d*)s /g)]
+  if (limits.length !== count) throw new TypeError(`build-web-targets must bound ${name}`)
   return limits.reduce((sum, limit) => sum + Number(limit[1]) + Number(limit[2]), 0)
 }
 function actionScript(
@@ -73,9 +85,8 @@ function actionScript(
   stepName: string,
   sources: ReadonlyMap<string, string>,
 ): string {
-  const composite = load(action) as CompositeAction
-  const run = composite.runs?.steps?.find(step => step.name === stepName)?.run
-  const match = run && /^bash "\$GITHUB_WORKSPACE\/(.+)"$/.exec(run)
+  const run = stepRun(action, stepName)
+  const match = /^bash "\$GITHUB_WORKSPACE\/(.+)"$/.exec(run)
   if (!match) throw new TypeError(`build-web-targets step ${stepName} must run a workspace script`)
   const script = sources.get(match[1])
   if (script === undefined) throw new Error(`Missing ${match[1]}`)
@@ -83,7 +94,10 @@ function actionScript(
 }
 export function readDeadlines(action: string, sources: ReadonlyMap<string, string>): Deadlines {
   return {
-    restore: restoreSeconds(action),
+    lookup: timedSeconds(action, 'Locate compiler cache on main', 1),
+    compilerRestore: timedSeconds(action, 'Restore compiler cache from a main push', 3),
+    archive: timedSeconds(action, 'Archive web runtime with symlinks and executable modes', 1),
+    restore: timedSeconds(action, 'Restore shared web build runtime paths', 2),
     verify: boundedSeconds(
       actionScript(action, RESTORED_TARGETS_STEP, sources),
       'node ci/web-build-cache-manifest\\.mts verify',
@@ -96,8 +110,15 @@ export function readDeadlines(action: string, sources: ReadonlyMap<string, strin
   }
 }
 export function expectedMinutes(deadlines: Deadlines, mode: unknown): number {
-  const work = mode === 'producer' ? deadlines.build : deadlines.restore + deadlines.verify
-  return Math.ceil((work + deadlines.killGrace + POST_DEADLINE_MARGIN_SECONDS) / 60)
+  const work =
+    mode === 'producer'
+      ? deadlines.lookup +
+        deadlines.compilerRestore +
+        deadlines.build +
+        deadlines.archive +
+        RUNTIME_UPLOAD_SECONDS
+      : deadlines.restore + deadlines.verify + 60
+  return Math.ceil((work + deadlines.killGrace) / 60)
 }
 export function timeoutViolations(
   callers: readonly CallerTimeout[],
