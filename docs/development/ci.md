@@ -25,6 +25,15 @@ for deletion count and elapsed time per run. The workflow defines the limits and
 Dispatch it with `apply` unchecked to preview the batch and see how many eligible versions remain
 in each package.
 
+### pnpm install retries
+
+The pinned `setup-node-pnpm` installer in vouchington-tooling reads `INSTALL_KILL_GRACE_MS`
+to set the delay between SIGTERM and SIGKILL. It also reserves that interval before starting
+a retry. The 45s and 60s setup steps use one second instead of the default ten so a stalled
+install leaves room for another attempt. Budget for downloads, two attempts, both shutdown
+intervals and the five-second backoff. The 45s job needs downloads to finish within eight
+seconds to fit two 15s attempts.
+
 ## Principles
 
 - Toolchains downloaded from GitHub Releases at job start (Node via `actions/setup-node`, gitleaks,
