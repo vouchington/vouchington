@@ -1,17 +1,17 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createStoryProjectionLifetime } from './story-projection-lifetime.mts'
 
 describe('owned story projection lifetime', () => {
   it('releases the exact owned claim before draining after a raw callback failure', async () => {
     const primary = new Error('callback')
     const work = { post_id: 'owned', lease_token: 'token' }
-    const events: unknown[] = []
+    const recordEvent = vi.fn<(value: unknown) => void>()
     const owner = createStoryProjectionLifetime({
       release: async value => {
-        events.push(value)
+        recordEvent(value)
       },
       drain: async id => {
-        events.push(id)
+        recordEvent(id)
       },
     })
     await expect(
@@ -23,7 +23,7 @@ describe('owned story projection lifetime', () => {
       }),
     ).rejects.toBe(primary)
     await owner.finish()
-    expect(events).toEqual([work, 'owned'])
+    expect(recordEvent.mock.calls.map(([value]) => value)).toEqual([work, 'owned'])
   })
 
   it('retains undefined primary and identical reasons from distinct cleanup operations', async () => {
@@ -98,14 +98,14 @@ describe('owned story projection lifetime', () => {
   })
 
   it('refuses unknown foreign claims and never releases or drains their identities', async () => {
-    const released: string[] = []
-    const drained: string[] = []
+    const release = vi.fn<(value: string) => void>()
+    const drain = vi.fn<(value: string) => void>()
     const owner = createStoryProjectionLifetime({
       release: async (work: { post_id: string }) => {
-        released.push(work.post_id)
+        release(work.post_id)
       },
       drain: async id => {
-        drained.push(id)
+        drain(id)
       },
     })
     await expect(
@@ -115,19 +115,19 @@ describe('owned story projection lifetime', () => {
       }),
     ).rejects.toThrow('unregistered projection claim')
     await owner.finish()
-    expect(released).toEqual([])
-    expect(drained).toEqual(['fixture'])
+    expect(release.mock.calls.map(([value]) => value)).toEqual([])
+    expect(drain.mock.calls.map(([value]) => value)).toEqual(['fixture'])
   })
 
   it('joins a running root and includes fixture ownership registered while finish waits', async () => {
     const entered = Promise.withResolvers<void>()
     const resume = Promise.withResolvers<void>()
     const primary = new Error('later callback')
-    const drained: string[] = []
+    const drain = vi.fn<(value: string) => void>()
     const owner = createStoryProjectionLifetime({
       release: async (_work: { post_id: string }) => {},
       drain: async id => {
-        drained.push(id)
+        drain(id)
       },
     })
     const root = owner.run(async () => {
@@ -141,20 +141,20 @@ describe('owned story projection lifetime', () => {
     const finish = owner.finish()
     expect(owner.finish()).toBe(finish)
     const observed = root.catch((err: unknown) => err)
-    expect(drained).toEqual([])
+    expect(drain.mock.calls.map(([value]) => value)).toEqual([])
     resume.resolve()
     expect(await observed).toBe(primary)
     await finish
-    expect(drained).toEqual(['first', 'second'])
+    expect(drain.mock.calls.map(([value]) => value)).toEqual(['first', 'second'])
   })
 
   it('drains a committed registered identity when its producer finalization fails', async () => {
     const primary = new Error('finalize')
-    const drained: string[] = []
+    const drain = vi.fn<(value: string) => void>()
     const owner = createStoryProjectionLifetime({
       release: async (_work: { post_id: string }) => {},
       drain: async id => {
-        drained.push(id)
+        drain(id)
       },
     })
     await expect(
@@ -164,16 +164,16 @@ describe('owned story projection lifetime', () => {
       }),
     ).rejects.toBe(primary)
     await owner.finish()
-    expect(drained).toEqual(['committed before finalize'])
+    expect(drain.mock.calls.map(([value]) => value)).toEqual(['committed before finalize'])
   })
 
   it('keeps ordered raw drain failures, attempts later owned IDs and repeats the same finish result', async () => {
     const secondary = new Error('second drain')
-    const drained: string[] = []
+    const drain = vi.fn<(value: string) => void>()
     const owner = createStoryProjectionLifetime({
       release: async (_work: { post_id: string }) => {},
       drain: async id => {
-        drained.push(id)
+        drain(id)
         if (id === 'first') {
           const rejection = Promise.withResolvers<void>()
           rejection.reject(undefined)
@@ -192,8 +192,8 @@ describe('owned story projection lifetime', () => {
     if (!(result instanceof AggregateError)) throw new Error('Expected cleanup rejection')
     expect(result.errors).toEqual([undefined, secondary])
     expect(result.cause).toBeUndefined()
-    expect(drained).toEqual(['first', 'second'])
+    expect(drain.mock.calls.map(([value]) => value)).toEqual(['first', 'second'])
     expect(await owner.finish().catch((err: unknown) => err)).toBe(result)
-    expect(drained).toEqual(['first', 'second'])
+    expect(drain.mock.calls.map(([value]) => value)).toEqual(['first', 'second'])
   })
 })

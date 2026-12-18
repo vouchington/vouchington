@@ -1291,6 +1291,12 @@
   "overrides": [
     {
       "files": [
+        "**/backend/test-helpers/{retained-binding-cleanup-lifetime,story-projection-lifetime}.test.mts"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": [
         "**/dev/__tests__/{benchmark-topic-metrics,cleanup-*,db-clean*,rebase-onto-main,shell-cli-contract,stop-services-ownership,teardown-db-host}.test.mts",
         "**/dev/check-db-backed-test-setup/*.test.mts",
         "**/dev/localization/*.test.mts",
