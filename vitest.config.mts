@@ -62,7 +62,7 @@ export default defineConfig({
     // [vitest-teardown]/[vitest-teardown-overrun] diagnostics for what was in flight.
     teardownTimeout: 20_000,
     // Backstop only — every project below must also declare its own explicit testTimeout/
-    // hookTimeout (enforced by dev/vitest-config.test.mts). Without an explicit per-project
+    // hookTimeout. Without an explicit per-project
     // value, a project silently falls back to Vitest's built-in 5000/10000 defaults, which is
     // how ts-shared broke `main` twice (#10762). This root value exists so a project added
     // between edits, or run ad hoc, never regresses to that silent default while the
