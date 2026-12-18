@@ -11,6 +11,12 @@ import { RSS_FEED_WEEKLY_WORKLOAD_ITEM_COUNT } from '../seed-data/rss-feed-weekl
 const RSS_FEED_SEEDED_ITEM_ROWS = RSS_FEED_ITEM_SEED_COUNT + RSS_FEED_WEEKLY_WORKLOAD_ITEM_COUNT + 1
 
 const feedPageExpectations = [
+  // A scan of the trending index per item would revisit the entire alias corpus.
+  {
+    kind: 'maxProcessedRows',
+    relation: 'relation__rss_feed_item__category__topic_alias',
+    max: RSS_FEED_SEEDED_ITEM_ROWS * 2,
+  },
   { kind: 'custom', name: 'rssFeedPageWorkload' },
   {
     kind: 'maxProcessedRows',
