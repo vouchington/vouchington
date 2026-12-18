@@ -32,3 +32,80 @@ jobs:
     uses: vouchington/vouchington-tooling/.github/workflows/cleanup-artifacts.yml@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
     with:
       patterns-file: ci/cleanup-artifacts-patterns.json
+
+  cache-budget:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      plan: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout.outcome != 'success'
+        with:
+          persist-credentials: false
+        timeout-minutes: 1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        timeout-minutes: 2
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Plan cache deletions and check the remaining budget
+        id: budget
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node ci/cache-budget.mts "$RUNNER_TEMP/cache-plan"
+      - name: Publish cache IDs and budget report
+        id: upload
+        if: ${{ !cancelled() && steps.budget.outcome != 'skipped' }}
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cache-plan-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/cache-plan
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  prune-caches:
+    needs: cache-budget
+    # An over-budget report must not prevent pruning. Only consume a successful upload.
+    if: ${{ !cancelled() && needs.cache-budget.outputs.plan != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download the planner's deletion list
+        timeout-minutes: 1
+        env:
+          PLAN_ID: ${{ needs.cache-budget.outputs.plan }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$PLAN_ID/zip" > plan.zip
+          unzip -p plan.zip delete.txt > pending.ids
+      - name: Delete superseded main caches
+        timeout-minutes: 4
+        run: |
+          failed=0; while IFS= read -r id; do [[ "$id" =~ ^[0-9]+$ ]] || { failed=1; continue; }
+            code=$(curl -sS --max-time 15 -o /dev/null -w "%{http_code}" -X DELETE -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/caches/$id") || code=000
+            echo "DELETE cache $id returned $code"; [[ "$code" == 204 || "$code" == 404 ]] || failed=1; done < pending.ids; exit "$failed"
+      - name: Check actual repository usage after pruning
+        if: ${{ !cancelled() }}
+        shell: bash
+        timeout-minutes: 1
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/caches?per_page=100" |
+            jq -e '[.[].actions_caches[]] | unique_by(.id) | {entries: length, bytes: (map(.size_in_bytes) | add // 0), largest: (map(.size_in_bytes) | max // 0)}
+              | ., (.bytes <= 5368709120 and .largest <= 1073741824)'

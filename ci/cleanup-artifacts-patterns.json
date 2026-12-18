@@ -35,6 +35,7 @@
     "wrangler-logs-*"
   ],
   "delete": [
+    "cache-plan-*",
     "backend-query-profile-hits-shard-*",
     "code-review-payload-*",
     "lcov-full-*",
