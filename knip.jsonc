@@ -15,7 +15,6 @@
         "dev/launch-services.mts",
         // The integration suite runs outside the root project globs and imports this listener.
         "integration-tests/test-helpers/loopback.mts",
-        "test-helpers/vitest.runner.backend-data-guards.mts",
       ],
       "project": [
         ".github/workflows/**/*.mts",
