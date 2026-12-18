@@ -123,7 +123,7 @@ export function buildWebTargetsContractViolations(sources: ReadonlyMap<string, s
   const uses = buildWebTargetsUses(workflows)
   const violations: string[] = []
   const modes = new Set(uses.map(use => use.mode))
-  if (modes.size !== 2 || !modes.has('producer') || !modes.has('consumer'))
+  if (modes.size !== 2 || !new Set(['producer', 'consumer']).isSubsetOf(modes))
     violations.push('build-web-targets must have producer and consumer callers')
   violations.push(...runnerParityViolations(uses))
   const callers = Object.entries(workflows).flatMap(([file, workflow]) =>
