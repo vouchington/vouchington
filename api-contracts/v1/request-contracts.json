@@ -26580,6 +26580,9 @@
         "unread_count": {
           "type": "number"
         },
+        "unread_count_capped": {
+          "type": "boolean"
+        },
         "actors": {
           "$ref": "#/components/schemas/Record_string_NotificationActor"
         },
@@ -26605,7 +26608,8 @@
         "public_texts",
         "results",
         "rss_feed_items",
-        "unread_count"
+        "unread_count",
+        "unread_count_capped"
       ],
       "type": "object"
     },

@@ -158,7 +158,9 @@ export interface NotificationsResponseBody extends Api.NotificationHydration {
 }
 
 export interface NotificationsUnreadSummaryResponseBody extends Api.NotificationHydration {
+  /** Exact up to the configured cap; capped reports a larger backlog as the cap. */
   unread_count: number
+  unread_count_capped: boolean
   results: NotificationResult[]
   notifications: Record<string, Notification>
 }

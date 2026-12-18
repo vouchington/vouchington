@@ -29,6 +29,7 @@ function forgetNotification(id: string): void {
       Object.entries(inboxView.notifications).filter(([notificationId]) => notificationId !== id),
     ),
     unread_count: results.length,
+    unread_count_capped: false,
   }
 }
 
@@ -42,7 +43,13 @@ ClientRequest.prototype.post = function storybookInboxPost<T>(
   options?: Parameters<ClientRequest['post']>[2],
 ): Promise<T> {
   if (inboxView && endpoint === '/api/v1/my/notifications/read-all') {
-    inboxView = { ...inboxView, unread_count: 0, results: [], notifications: {} }
+    inboxView = {
+      ...inboxView,
+      unread_count: 0,
+      unread_count_capped: false,
+      results: [],
+      notifications: {},
+    }
     return Promise.resolve(undefined as T)
   }
   return previousPost.call(this, endpoint, body, options) as Promise<T>

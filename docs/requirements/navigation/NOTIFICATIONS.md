@@ -3,7 +3,7 @@
 ## Inbox
 
 - Logged-in users have a top-right inbox button in the top bar
-- The inbox shows the unread count
+- The inbox shows the unread count, exact up to a configured cap (`unread_count_capped` marks a larger backlog)
 - That visible badge is part of the button's accessible name, including the `9+` cap, so screen readers hear the same count the badge shows
 - The inbox dropdown previews the newest unread notifications
 - The dropdown includes `Mark all as read`

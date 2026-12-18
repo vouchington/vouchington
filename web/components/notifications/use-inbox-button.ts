@@ -17,6 +17,7 @@ import { EMPTY_NOTIFICATION_HYDRATION } from './empty-notification-hydration'
 
 const EMPTY_SUMMARY: NotificationsUnreadSummaryResponseBody = {
   unread_count: 0,
+  unread_count_capped: false,
   results: [],
   notifications: {},
   ...EMPTY_NOTIFICATION_HYDRATION,
@@ -152,7 +153,10 @@ function removeNotification(
 ): NotificationsUnreadSummaryResponseBody {
   return {
     ...summary,
-    unread_count: Math.max(summary.unread_count - 1, 0),
+    // A capped count stays at the cap: the backlog past it still holds at least that many.
+    unread_count: summary.unread_count_capped
+      ? summary.unread_count
+      : Math.max(summary.unread_count - 1, 0),
     results: summary.results.filter(result => result.id !== notificationId),
     notifications: Object.fromEntries(
       Object.entries(summary.notifications).filter(([id]) => id !== notificationId),

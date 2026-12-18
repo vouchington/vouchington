@@ -148,3 +148,6 @@ export function notificationOutputProperties() {
 
 export const unreadCountSchema = () =>
   routePropertySchema(routeResponseSchema(UNREAD_SUMMARY), 'unread_count')
+
+export const unreadCountCappedSchema = () =>
+  routePropertySchema(routeResponseSchema(UNREAD_SUMMARY), 'unread_count_capped')

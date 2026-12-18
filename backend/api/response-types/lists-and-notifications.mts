@@ -43,7 +43,9 @@ export type NotificationsResponseBody = NotificationHydration & {
 }
 
 export type NotificationsUnreadSummaryResponseBody = NotificationHydration & {
+  /** Exact up to the configured cap; capped reports a larger backlog as the cap. */
   unread_count: number
+  unread_count_capped: boolean
   results: NotificationResult[]
   notifications: Record<string, Notification>
 }

@@ -191,6 +191,8 @@ describe('own-data read tools — real DB', () => {
 
       expect(tool['unread_count']).toBe(unread.length)
       expect(tool['unread_count']).toBe(route['unread_count'])
+      expect(tool['unread_count_capped']).toBe(false)
+      expect(route['unread_count_capped']).toBe(false)
       expect(
         (tool['results'] as Body[])
           .map(row => row['id'])

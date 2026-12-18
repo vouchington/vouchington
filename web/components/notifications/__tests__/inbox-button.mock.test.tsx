@@ -40,6 +40,7 @@ import { InboxButton } from '../inbox-button'
 
 const emptySummary = {
   unread_count: 0,
+  unread_count_capped: false,
   results: [],
   notifications: {},
   ...EMPTY_NOTIFICATION_HYDRATION,
@@ -48,6 +49,7 @@ const emptySummary = {
 const notificationId = 'notif-1'
 const summaryWithNotification = {
   unread_count: 1,
+  unread_count_capped: false,
   results: [{ id: notificationId }],
   ...EMPTY_NOTIFICATION_HYDRATION,
   notifications: {
@@ -80,6 +82,19 @@ describe('InboxButton (stub)', () => {
     render(<InboxButton />)
     expect(screen.getByRole('button', { name: 'Open inbox' })).toBeInTheDocument()
     expect(screen.queryByTestId('notification-row')).not.toBeInTheDocument()
+  })
+
+  it('marks a capped count below 10 as a lower bound', async () => {
+    mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue({
+      ...emptySummary,
+      unread_count: 3,
+      unread_count_capped: true,
+    })
+    render(<InboxButton />)
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Open inbox, 3+ unread' })).toBeInTheDocument()
+    })
   })
 
   it('renders NotificationRow stubs when notifications are present', async () => {
