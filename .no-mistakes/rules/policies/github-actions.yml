@@ -59,8 +59,6 @@
       # pre-revert coverage-transport budget less the 7m cut from the bounded web build step.
       - job: '.github/workflows/tests-web-integration.yml#web-integration-tests'
         maxMinutes: 19
-      - job: '.github/workflows/tests-backend-live-providers.yml#backend-openai'
-        maxMinutes: 15
 
 - name: workflow tests do not restate timeout-minutes literals
   rule: github-actions-test-timeout-literals
