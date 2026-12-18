@@ -91,8 +91,14 @@ export class PageLoadApiRequests {
     this.recording = true
   }
 
-  /** Stops recording and returns the duplicates, as `findDuplicateApiRequests` reports them. */
+  /**
+   * Stops recording and returns the duplicates, as `findDuplicateApiRequests` reports them. Throws
+   * when the armed navigation never committed a document, since nothing was counted then.
+   */
   stop(): string[] {
+    if (this.armed && !this.recording) {
+      throw new Error('The armed navigation never committed a document, so no request was counted')
+    }
     this.armed = false
     this.awaitingCommit = false
     this.recording = false

@@ -102,4 +102,12 @@ describe('duplicate API request detection', () => {
     record('/api/v1/example-config')
     expect(load.stop()).toStrictEqual(['GET /api/v1/example-config ×2'])
   })
+
+  it('throws when the armed navigation never commits a document', () => {
+    const load = new PageLoadApiRequests(ORIGIN)
+    load.arm()
+    load.record('GET', `${ORIGIN}/messages/new`, true)
+    load.record('GET', `${ORIGIN}/api/v1/example-config`, false)
+    expect(() => load.stop()).toThrow('never committed a document')
+  })
 })
