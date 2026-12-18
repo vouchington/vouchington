@@ -3,14 +3,8 @@
  * an exact path and query. Each entry names why the repeat is intended (polling) or the issue that
  * tracks removing it. Pagination with a different cursor is a different URL and needs no entry.
  */
-const KNOWN_DUPLICATE_API_REQUESTS: Readonly<Record<string, string>> = {
-  '/api/v1/content-limits':
-    'useContentLimits fetches once per list row; #8704 reads the limits once in the root layout. Remove when it merges.',
-  '/api/v1/captcha-config':
-    'useTurnstileAlwaysApprove fetches once per Turnstile form, and post pages render several; #8720.',
-  '/api/v1/communities?member_id=me&limit=10':
-    'CommunitiesSidebarGroup mounts twice on some community routes; #8721.',
-}
+// TEMPORARY: empty allow list for a report-only run; reverted before review.
+const KNOWN_DUPLICATE_API_REQUESTS: Readonly<Record<string, string>> = {}
 
 export interface RecordedApiRequest {
   method: string
@@ -81,6 +75,11 @@ export class PageLoadApiRequests {
       return
     }
     if (this.recording) recordApiRequest(this.requests, this.appOrigin, method, url)
+  }
+
+  // TEMPORARY report-only accessor; reverted before review.
+  snapshot(): readonly RecordedApiRequest[] {
+    return [...this.requests]
   }
 
   /** Stops recording and returns the duplicates, as `findDuplicateApiRequests` reports them. */
