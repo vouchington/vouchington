@@ -29,7 +29,7 @@ export default function ModerationAnalyticsDashboard({
       className='space-y-6'
       data-pw='moderation-analytics-dashboard'
     >
-      <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
+      <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between pr-12'>
         <div>
           <h1 className='text-xl font-bold sm:text-2xl md:text-3xl'>{title}</h1>
           {description && <p className='mt-1 text-sm text-muted-foreground'>{description}</p>}

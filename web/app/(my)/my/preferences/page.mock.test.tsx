@@ -6,6 +6,11 @@ const { mockGetCurrentUser } = vi.hoisted(() => ({
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  usePathname: () => '/my/preferences',
+}))
+
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockGetCurrentUser }))
 
 vi.mock(import('@/components/my/preferences-form'), () => ({
@@ -22,6 +27,11 @@ describe('PreferencesPage', () => {
     expect(screen.getByText('Display')).toBeInTheDocument()
     expect(screen.getByText('Customize your browsing experience')).toBeInTheDocument()
     expect(document.querySelector('[data-pw="settings-page-header"]')).toBeInTheDocument()
+    const title = screen.getByRole('heading', { level: 1, name: 'Display' })
+    expect(
+      title.compareDocumentPosition(screen.getByRole('navigation', { name: /settings/i })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
     expect(document.querySelector('[data-pw="preferences-form"]')).toBeInTheDocument()
   })
 })

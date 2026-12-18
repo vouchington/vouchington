@@ -10,6 +10,11 @@ const { mockGetMemberPendingModerationReports, mockGetCurrentUser, mockReportsCl
   }),
 )
 
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  usePathname: () => '/my/reports',
+}))
+
 vi.mock(import('@/lib/api/server'), () => ({
   getMemberPendingModerationReports: mockGetMemberPendingModerationReports,
 }))

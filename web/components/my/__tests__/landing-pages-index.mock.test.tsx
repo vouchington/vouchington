@@ -11,6 +11,7 @@ vi.mock(
   () =>
     ({
       useRouter: () => routerMock,
+      usePathname: () => '/my/landing-pages',
     }) as unknown as typeof import('next/navigation'),
 )
 

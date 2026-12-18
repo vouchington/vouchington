@@ -5,6 +5,11 @@ const { getMyRewardsProgramStatusesMock } = vi.hoisted(() => ({
   getMyRewardsProgramStatusesMock: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  usePathname: () => '/my/rewards-program-statuses',
+}))
+
 vi.mock(import('@/lib/api/server'), () => ({
   getMyRewardsProgramStatuses: getMyRewardsProgramStatusesMock,
 }))

@@ -6,6 +6,11 @@ const { getMySpendingCategoriesMock } = vi.hoisted(() => ({
   getMySpendingCategoriesMock: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  usePathname: () => '/my/spending-categories',
+}))
+
 vi.mock(import('@/lib/api/server'), () => ({
   getMySpendingCategories: getMySpendingCategoriesMock,
 }))

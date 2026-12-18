@@ -15,7 +15,7 @@ export function AdminPageHeader({
   title,
 }: AdminPageHeaderProps) {
   return (
-    <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+    <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pr-12'>
       <div>
         <h1
           data-pw={dataPw}

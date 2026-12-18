@@ -24,6 +24,11 @@ const serverUser: User = {
   ui_locale: 'es',
 }
 
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  usePathname: () => '/my/language',
+}))
+
 vi.mock(import('@/lib/i18n/get-translations'), () => ({
   getTranslations: () => Promise.resolve(translate),
 }))

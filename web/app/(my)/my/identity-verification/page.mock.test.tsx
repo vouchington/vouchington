@@ -6,6 +6,11 @@ const { getMyIdentityVerificationMock, getResolvedUiLocaleMock } = vi.hoisted(()
   getResolvedUiLocaleMock: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  usePathname: () => '/my/identity-verification',
+}))
+
 vi.mock(import('@/lib/api/server/my'), () => ({
   getMyIdentityVerification: getMyIdentityVerificationMock,
 }))

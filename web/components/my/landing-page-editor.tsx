@@ -29,7 +29,7 @@ export function LandingPageEditor({ initialPage, candidatesData, username }: Pro
       className='space-y-6'
       data-pw='landing-page-editor'
     >
-      <div className='flex items-start justify-between gap-4'>
+      <div className='flex items-start justify-between gap-4 pr-12'>
         <Button
           asChild
           variant='ghost'

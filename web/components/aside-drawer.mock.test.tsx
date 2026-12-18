@@ -164,7 +164,7 @@ describe('AsideDrawer', () => {
     expect(screen.getByTestId('page-aside-drawer')).toBeInTheDocument()
   })
 
-  it('uses static positioning on desktop so the toggle never floats over right-aligned page header actions when scrolled', () => {
+  it('floats the toggle without taking layout height', () => {
     render(
       <Wrapper>
         <AsideDrawer showFooter>
@@ -174,9 +174,10 @@ describe('AsideDrawer', () => {
     )
 
     const button = screen.getByRole('button', { name: 'Toggle page sidebar' })
-    const outerWrapper = button.parentElement?.parentElement?.parentElement
-    expect(outerWrapper).not.toBeNull()
-    expect(outerWrapper).toHaveClass('sticky', 'top-14', 'lg:static')
+    const floatingSlot = button.parentElement
+    const outerWrapper = floatingSlot?.parentElement?.parentElement
+    expect(floatingSlot).toHaveClass('absolute', 'top-1', 'right-0', 'lg:right-[334px]')
+    expect(outerWrapper).toHaveClass('sticky', 'top-14', 'h-0', 'lg:static')
     expect(outerWrapper).not.toHaveClass('top-12')
   })
 })

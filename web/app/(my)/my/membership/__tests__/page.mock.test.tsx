@@ -29,6 +29,7 @@ vi.mock(import('@/lib/api/server'), async importOriginal => ({
 vi.mock(import('next/navigation'), async importOriginal => ({
   ...(await importOriginal()),
   redirect: mockRedirect as unknown as typeof import('next/navigation').redirect,
+  usePathname: () => '/my/membership',
 }))
 
 vi.mock(import('../membership-activation-status'), () => ({

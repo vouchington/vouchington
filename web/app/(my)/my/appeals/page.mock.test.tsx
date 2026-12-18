@@ -6,6 +6,11 @@ const { mockGetModerationAppeals } = vi.hoisted(() => ({
   mockGetModerationAppeals: vi.fn<VitestLooseMock>(),
 }))
 
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  usePathname: () => '/my/appeals',
+}))
+
 vi.mock(import('@/lib/api/server/appeals'), () => ({
   getModerationAppeals: mockGetModerationAppeals,
 }))

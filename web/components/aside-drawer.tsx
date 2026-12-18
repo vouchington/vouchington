@@ -19,7 +19,7 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 
 /**
  * Toggle button that opens the aside as a right-side drawer on mobile.
- * The row keeps the button's hit target clear of the page content.
+ * The button floats at the content column's top-right edge and takes no layout space.
  * Visible at all viewports; on desktop, Cmd/Ctrl+\ toggles the AsideColumn instead.
  */
 export function AsideDrawer({
@@ -51,18 +51,20 @@ export function AsideDrawer({
 
   return (
     <>
-      {/* Toggle row. The button keeps a 44px hit target, so this row is not
-          zero-height. Stays sticky on mobile/tablet (<lg) for drawer access while
-          scrolling, and static on desktop (lg+) so it never floats over right-aligned
-          page header actions such as "Add News Source" as the user scrolls.
-          When the aside column is open on desktop, offset by the aside width (334px)
-          so the button sits at the right edge of the content column. */}
-      <div className='pointer-events-none sticky top-14 z-20 lg:static'>
-        <ContentContainer>
+      {/* Floating toggle. The wrapper has no height, so the button takes no layout space and
+          the page's first element starts at the top of the content column. The button hangs
+          from the column's top-right edge with a 44px hit target. Stays sticky on
+          mobile/tablet (<lg) for drawer access while scrolling, and static on desktop (lg+)
+          so it scrolls away with the page header instead of covering content. Page headers
+          with right-aligned actions (such as "Add News Source") reserve `pr-12` so the
+          button never covers them. When the aside column is open on desktop, offset by the
+          aside width (334px) so the button sits just left of the aside. */}
+      <div className='pointer-events-none sticky top-14 z-20 h-0 lg:static'>
+        <ContentContainer className='relative'>
           <div
             className={cn(
-              'flex justify-end py-1 transition-[margin-right] duration-300 ease-in-out',
-              desktopAsideOpen ? 'lg:mr-[334px]' : 'lg:mr-0',
+              'absolute top-1 right-0 transition-[right] duration-300 ease-in-out',
+              desktopAsideOpen ? 'lg:right-[334px]' : 'lg:right-0',
             )}
           >
             <TooltipButton

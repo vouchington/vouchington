@@ -86,6 +86,14 @@ describe('PageWithAside', () => {
       expect(screen.getByTestId('aside-drawer')).toBeInTheDocument()
     })
 
+    it('renders the floating AsideDrawer outside the content column so the page content starts at its top', () => {
+      render(<PageWithAside aside={TestAside}>content</PageWithAside>)
+      const drawer = screen.getByTestId('aside-drawer')
+      const wrapper = drawer.nextElementSibling
+      expect(wrapper).not.toContainElement(drawer)
+      expect(wrapper?.firstElementChild).toHaveTextContent('content')
+    })
+
     it('renders AsideColumn', () => {
       render(<PageWithAside aside={TestAside}>content</PageWithAside>)
       expect(screen.getByTestId('aside-column')).toBeInTheDocument()

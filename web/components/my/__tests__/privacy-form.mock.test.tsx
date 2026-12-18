@@ -11,6 +11,7 @@ import type { User } from '@/types/user'
 const refresh = vi.hoisted(() => vi.fn<() => void>())
 vi.mock(import('next/navigation'), async importOriginal => ({
   ...(await importOriginal()),
+  usePathname: () => '/my/privacy',
   useRouter: () => ({
     bfcacheId: 'privacy',
     refresh,

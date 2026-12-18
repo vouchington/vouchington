@@ -34,6 +34,11 @@ vi.mock(import('@/lib/api/server'), () => ({
   getHouseholds: mockGetHouseholds,
 }))
 
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  usePathname: () => '/my/household',
+}))
+
 vi.mock(import('@/components/my/household-page-content'), () => ({
   HouseholdPageContent: (props: object) => (
     <pre data-pw='household-manager'>{JSON.stringify(props)}</pre>

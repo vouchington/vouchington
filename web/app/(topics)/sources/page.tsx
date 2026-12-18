@@ -86,7 +86,7 @@ export default async function SourcesPage({ searchParams }: PageProps) {
           />
         )}
         <Breadcrumbs items={breadcrumbItems} />
-        <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
+        <div className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between pr-12'>
           <PageHeader
             title={t('extracted.sources.page.sources_caf85b08')}
             description={t('extracted.sources.page.browseRssFeedsJumpIntoTheLinked_9c1f4b52')}
