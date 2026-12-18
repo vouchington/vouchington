@@ -53,7 +53,7 @@ async function assertSingleRoute(
   buffers.appConsoleErrors.length = 0
   buffers.myApiRequests.length = 0
   buffers.unauthorizedResponses.length = 0
-  buffers.loadApiRequests.start()
+  buffers.loadApiRequests.arm()
 
   await page.setViewportSize(DESKTOP_VIEWPORT)
   await navigateTo(page, route.path)
@@ -160,7 +160,9 @@ export async function assertRouteSweepBatch(
     }
   }
   const onRequest = (request: Request) => {
-    buffers.loadApiRequests.record(request.method(), request.url())
+    const isMainFrameNavigation =
+      request.isNavigationRequest() && request.frame() === page.mainFrame()
+    buffers.loadApiRequests.record(request.method(), request.url(), isMainFrameNavigation)
     if (!forbidMyApi) return
     const { pathname } = new URL(request.url())
     if (pathname.startsWith('/api/v1/my/')) {

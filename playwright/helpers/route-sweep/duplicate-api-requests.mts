@@ -52,11 +52,14 @@ export function findDuplicateApiRequests(
 }
 
 /**
- * Records one page load's API requests: `start()` before navigating, `stop()` once the load is
- * checked, so later interactions (a resize that remounts, a click) are not counted.
+ * Records one page load's API requests. `arm()` before navigating; recording starts at the
+ * main-frame navigation request, so requests the previous document sends (a resize that remounts
+ * it, a late effect) are not counted. Each redirect hop starts over. `stop()` once the load is
+ * checked, so later interactions are not counted either.
  */
 export class PageLoadApiRequests {
   private readonly requests: RecordedApiRequest[] = []
+  private armed = false
   private recording = false
   private readonly appOrigin: string
 
@@ -64,17 +67,25 @@ export class PageLoadApiRequests {
     this.appOrigin = appOrigin
   }
 
-  start(): void {
+  arm(): void {
     this.requests.length = 0
-    this.recording = true
+    this.armed = true
+    this.recording = false
   }
 
-  record(method: string, url: string): void {
+  record(method: string, url: string, isMainFrameNavigation: boolean): void {
+    if (isMainFrameNavigation) {
+      if (!this.armed) return
+      this.requests.length = 0
+      this.recording = true
+      return
+    }
     if (this.recording) recordApiRequest(this.requests, this.appOrigin, method, url)
   }
 
   /** Stops recording and returns the duplicates, as `findDuplicateApiRequests` reports them. */
   stop(): string[] {
+    this.armed = false
     this.recording = false
     return findDuplicateApiRequests(this.requests)
   }

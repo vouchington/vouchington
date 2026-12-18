@@ -58,16 +58,28 @@ describe('duplicate API request detection', () => {
     ])
   })
 
-  it('counts only requests made between start and stop, and starts empty on each load', () => {
+  it('counts only requests between the armed navigation and stop', () => {
     const load = new PageLoadApiRequests(ORIGIN)
-    load.record('GET', `${ORIGIN}/api/v1/before-start`)
-    load.start()
-    load.record('GET', `${ORIGIN}/api/v1/example-config`)
-    load.record('GET', `${ORIGIN}/api/v1/example-config`)
+    const record = (path: string) => load.record('GET', `${ORIGIN}${path}`, false)
+    const navigate = () => load.record('GET', `${ORIGIN}/communities`, true)
+
+    navigate()
+    record('/api/v1/example-config')
+    load.arm()
+    // The previous document can still send requests after arm(), before the navigation starts.
+    record('/api/v1/example-config')
+    navigate()
+    record('/api/v1/example-config')
+    record('/api/v1/example-config')
     expect(load.stop()).toStrictEqual(['GET /api/v1/example-config ×2'])
-    load.record('GET', `${ORIGIN}/api/v1/example-config`)
-    load.start()
-    load.record('GET', `${ORIGIN}/api/v1/example-config`)
+
+    record('/api/v1/example-config')
+    load.arm()
+    navigate()
+    // A redirect hop starts the load over.
+    record('/api/v1/example-config')
+    navigate()
+    record('/api/v1/example-config')
     expect(load.stop()).toStrictEqual([])
   })
 })
