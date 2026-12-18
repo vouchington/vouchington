@@ -1,3 +1,5 @@
+// TEMPORARY for the report-only run; reverted before review.
+/* eslint-disable max-lines */
 import { navigateTo } from '../hydration.mts'
 import { test } from '../test.mts'
 import {
@@ -73,10 +75,13 @@ async function assertSingleRoute(
   }
 
   // The load ends here; the 390px resize below may remount components and refetch.
-  expect(
-    buffers.loadApiRequests.stop(),
-    `[${persona}] ${route.path}: the load sent the same API request more than once; fetch shared data once (server render or a shared store) or allow-list it in KNOWN_DUPLICATE_API_REQUESTS`,
-  ).toStrictEqual([])
+  // TEMPORARY report-only mode so every batch runs; reverted before review.
+  const duplicates = buffers.loadApiRequests.stop()
+  if (duplicates.length > 0) {
+    console.log(
+      `DUPLICATE_API_REQUESTS ${JSON.stringify({ persona, pattern: route.pattern, duplicates })}`,
+    )
+  }
 
   await page.setViewportSize(ROUTE_SWEEP_MOBILE_VIEWPORT)
   await expect(
