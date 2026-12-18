@@ -1,9 +1,9 @@
-import { ACTION, setupNodePnpm, type Step } from './workflow-cache-pnpm-parsing.mts'
+import { ACTION, setupNodePnpm, type Host, type Step } from './workflow-cache-pnpm-parsing.mts'
 
 /** Validate setup action inputs and deadlines in workflow and composite steps. */
 export function setupStepViolations(
   setupSteps: readonly { owner: string; step: Step }[],
-  backendDefault: string | undefined,
+  backendInputs: Host['inputs'],
 ): {
   violations: string[]
   scriptFree: string[]
@@ -14,20 +14,39 @@ export function setupStepViolations(
     for (const input of Object.keys(step.with ?? {}))
       if (
         input !== 'deadline-seconds' &&
+        input !== 'install-attempt-timeout-seconds' &&
         input !== (setupNodePnpm(step) ? 'install-scripts' : 'warm-emulator')
       )
         violations.push(`${owner}: unexpected setup input ${input}`)
+    const attemptKey = 'install-attempt-timeout-seconds'
     const rawDeadline = step.with?.['deadline-seconds']
     if (owner === `${ACTION}setup-backend/action.yml` && setupNodePnpm(step)) {
       // The caller owns the timeout. Require the composite to forward its input unchanged.
       if (rawDeadline !== '${{ inputs.deadline-seconds }}')
         violations.push(`${owner}: setup must forward deadline-seconds`)
+      if (step.with?.[attemptKey] !== '${{ inputs.install-attempt-timeout-seconds }}')
+        violations.push(`${owner}: setup must forward ${attemptKey}`)
     } else {
       const cap = step['timeout-minutes']
-      const deadline = Number(rawDeadline ?? (setupNodePnpm(step) ? undefined : backendDefault))
+      const defaults = setupNodePnpm(step) ? undefined : backendInputs
+      // setup-node-pnpm v6 defaults to a 270s deadline and 80s per attempt.
+      const deadline = Number(rawDeadline ?? defaults?.['deadline-seconds']?.default ?? 270)
+      const attempt = Number(step.with?.[attemptKey] ?? defaults?.[attemptKey]?.default ?? 80)
+      // Allow 15s for downloads (only 6s fit alongside two normal installs in 45s).
+      const downloads = deadline === 45 ? 6 : 15
+      const backoff = 5
+      if (
+        !Number.isInteger(attempt) ||
+        attempt <= 0 ||
+        downloads + 2 * attempt + backoff > deadline
+      )
+        violations.push(`${owner}: setup deadline must fit two install attempts and backoff`)
       if (
         typeof cap === 'number' && (!setupNodePnpm(step) || cap <= 5)
-          ? !Number.isInteger(deadline) || deadline <= 0 || deadline >= cap * 60
+          ? (setupNodePnpm(step) && rawDeadline === undefined) ||
+            !Number.isInteger(deadline) ||
+            deadline <= 0 ||
+            deadline >= cap * 60
           : rawDeadline !== undefined
       )
         violations.push(`${owner}: deadline is not below the step cap`)

@@ -25,6 +25,7 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '60'
+          install-attempt-timeout-seconds: '20'
       - name: Build backend email templates
         # Backend resolves the @email-templates/core package through its generated dist export.
         working-directory: email-templates
@@ -235,6 +236,7 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '90'
+          install-attempt-timeout-seconds: '35'
       - name: Install CI tools via mise
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         # Keep mise-action's implicit cache disabled under the hosted CI cache policy.

@@ -38,6 +38,7 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '90'
+          install-attempt-timeout-seconds: '35'
       - name: Clear stale lambdas JUnit report
         timeout-minutes: 1
         run: rm -f test-report.junit.xml

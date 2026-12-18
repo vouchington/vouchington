@@ -39,6 +39,7 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '45'
+          install-attempt-timeout-seconds: '17'
       - name: Run ts-shared tests
         env:
           VITEST_CI_REPORTERS: run

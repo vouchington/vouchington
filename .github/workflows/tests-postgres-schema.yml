@@ -88,6 +88,7 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '60'
+          install-attempt-timeout-seconds: '20'
       - uses: ./.github/actions/download-artifact
         # One listing page (4 × 5s plus backoff) and two 15s archive attempts plus backoff.
         env:

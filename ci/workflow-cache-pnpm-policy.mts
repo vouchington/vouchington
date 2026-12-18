@@ -50,9 +50,7 @@ export function workflowCachePnpmViolations(sources: YamlSources): string[] {
   const backend = `${ACTION}setup-backend/action.yml`
   const setupResult = setupStepViolations(
     setupSteps,
-    sources.has(backend)
-      ? parsed(sources, backend).inputs?.['deadline-seconds']?.default
-      : undefined,
+    sources.has(backend) ? parsed(sources, backend).inputs : undefined,
   )
   violations.push(...setupResult.violations)
   scriptFree.push(...setupResult.scriptFree)

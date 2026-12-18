@@ -240,6 +240,7 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '60'
+          install-attempt-timeout-seconds: '20'
       - name: Set service ports
         timeout-minutes: 1
         run: |

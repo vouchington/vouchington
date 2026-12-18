@@ -12,11 +12,14 @@ describe('setup-backend deadlines', () => {
       `inputs:
   deadline-seconds:
     default: '150'
+  install-attempt-timeout-seconds:
+    default: '80'
 runs:
   using: composite
   steps:
     - uses: ${setup}
       with:
+        install-attempt-timeout-seconds: \${{ inputs.install-attempt-timeout-seconds }}
         deadline-seconds: \${{ inputs.deadline-seconds }}`,
     )
     const job = `jobs:
@@ -29,9 +32,13 @@ runs:
     expect(workflowCachePnpmViolations(sources)).toContain(violation)
     sources.set(caller, `${job}\n        with:\n          deadline-seconds: 120`)
     expect(workflowCachePnpmViolations(sources)).toContain(violation)
+    sources.set(caller, `${job}\n        with:\n          deadline-seconds: 60`)
+    expect(workflowCachePnpmViolations(sources)).toContain(
+      `${caller}#test: setup deadline must fit two install attempts and backoff`,
+    )
     sources.set(
       caller,
-      `${job}\n        with:\n          deadline-seconds: 60\n          warm-emulator: true`,
+      `${job}\n        with:\n          deadline-seconds: 60\n          install-attempt-timeout-seconds: 20\n          warm-emulator: true`,
     )
     expect(workflowCachePnpmViolations(sources)).toEqual([])
     sources.set(backend, sources.get(backend)!.replace('${{ inputs.deadline-seconds }}', '150'))

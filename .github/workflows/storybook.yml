@@ -102,6 +102,7 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '60'
+          install-attempt-timeout-seconds: '20'
       - name: Run Storybook snapshots
         shell: bash
         if: inputs.node_test_selection != '[]'

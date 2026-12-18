@@ -162,6 +162,7 @@ jobs:
         timeout-minutes: 3
         with:
           deadline-seconds: '150'
+          install-attempt-timeout-seconds: '65'
       - name: Build and validate the image-resize deployment package
         timeout-minutes: 4
         run: source .github/workflows/main-lambdas/build.sh
