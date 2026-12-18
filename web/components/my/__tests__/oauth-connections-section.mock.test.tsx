@@ -92,6 +92,22 @@ describe('OAuthConnectionsSection', () => {
     expect(screen.queryByRole('button', { name: 'Connect facebook' })).toBeNull()
   })
 
+  it('renders no visible divider when no provider is configured or linked', () => {
+    const { container } = render(<OAuthConnectionsSection accounts={emptyAccounts} />)
+
+    const separators = [...container.querySelectorAll('[data-pw="separator"]')]
+    expect(separators.filter(separator => !separator.closest('[hidden]'))).toHaveLength(0)
+  })
+
+  it('renders one leading divider for a single linked provider', () => {
+    const { container } = render(
+      <OAuthConnectionsSection accounts={{ ...emptyAccounts, github: mockAccount }} />,
+    )
+
+    const separators = [...container.querySelectorAll('[data-pw="separator"]')]
+    expect(separators.filter(separator => !separator.closest('[hidden]'))).toHaveLength(1)
+  })
+
   it('keeps connected accounts visible when new connections for that provider are unavailable', () => {
     setRuntimePublicConfigForTest({ githubClientId: 'test-github-client-id' })
     mockGetConfiguredOAuthProviders.mockResolvedValue({ providers: [] })

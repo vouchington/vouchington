@@ -43,6 +43,20 @@ describe('Passkey API Routes', () => {
       expect(res.body.options.rp).toBeDefined()
       expect(res.body.options.user).toBeDefined()
     })
+
+    it('derives the RP ID from the Host header and ignores an untrusted x-forwarded-host', async () => {
+      const req = createRequest()
+      await req.authenticateAs(user)
+
+      const res = await req
+        .post('/api/v1/auth/passkeys/registration/options')
+        .set('Host', 'staging.rp-test.example:8443')
+        .set('x-forwarded-host', 'evil.example')
+        .send({})
+        .expect(200)
+
+      expect(res.body.options.rp.id).toBe('staging.rp-test.example')
+    })
   })
 
   // ─── Registration verify (requires auth) ──────────────────────────────────

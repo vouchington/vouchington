@@ -22,6 +22,13 @@ describe('useResendCooldown', () => {
     vi.useRealTimers()
   })
 
+  it('frees the wait at once when the server releases its interval', () => {
+    const { result } = renderHook(() => useResendCooldown())
+    act(() => result.current.startFromResponse({ resend_after_seconds: 60 }))
+    act(() => result.current.reset())
+    expect(result.current.secondsLeft).toBe(0)
+  })
+
   it('counts down the server interval to zero', () => {
     const { result } = renderHook(() => useResendCooldown())
     act(() => result.current.startFromResponse({ resend_after_seconds: 3 }))

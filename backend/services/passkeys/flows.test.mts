@@ -1,25 +1,22 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { AuthError, type AuthErrorCode } from '@vouchington/auth'
+import { describe, expect, it } from 'vitest'
 import { createTestUser, insertTestPasskey } from '@voucha/test-helpers'
 import {
   getPasskeyAuthenticationOptions,
   verifyPasskeyAuthentication,
 } from './authentication-flows.mts'
 import { getAndDeleteChallenge } from './challenges.mts'
-import { RP_ID } from './config.mts'
+import { randomUUID } from 'node:crypto'
 import { getPasskeyRegistrationOptions, verifyPasskeyRegistration } from './flows.mts'
-import { passkeyProtocol } from './protocol.mts'
+import { getRpId } from './config.mts'
+import { createTestPasskeyAuthenticator } from '@voucha/test-helpers/entities/passkey-authentication'
 
 const origin = 'https://localhost:8787'
-const authError = (code: AuthErrorCode) => new AuthError(code, 400, code)
 const verifyRegistration = (name = 'My Passkey', userId = 'user-id', deviceId = 'device-id') =>
   verifyPasskeyRegistration(userId, deviceId, origin, {}, name)
 const verifyAuthentication = (userId: string, response: unknown) =>
   verifyPasskeyAuthentication(userId, 'device-id', origin, response)
 
 describe('passkey flows', () => {
-  afterEach(() => vi.restoreAllMocks())
-
   describe('registration', () => {
     it('rejects an expired challenge', async () => {
       await expect(verifyRegistration()).rejects.toMatchObject({
@@ -35,10 +32,10 @@ describe('passkey flows', () => {
     it('preserves deployed policy and state key', async () => {
       const user = await createTestUser()
       const deviceId = `registration-key-${Date.now()}`
-      const options = await getPasskeyRegistrationOptions(user, deviceId)
+      const options = await getPasskeyRegistrationOptions(user, deviceId, origin)
 
       expect(options).toMatchObject({
-        rp: { id: RP_ID, name: 'Voucha' },
+        rp: { id: 'localhost', name: 'Voucha' },
         timeout: 60_000,
         attestation: 'none',
         authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' },
@@ -50,10 +47,25 @@ describe('passkey flows', () => {
       )
     })
 
+    it.each([
+      ['https://staging.voucha.ai', 'staging.voucha.ai'],
+      ['https://staging.voucha.ai:8443', 'staging.voucha.ai'],
+      ['http://localhost:3000', 'localhost'],
+    ])('issues options for %s with RP ID %s', async (requestOrigin, rpId) => {
+      expect(getRpId(requestOrigin)).toBe(rpId)
+      const user = await createTestUser()
+      const options = await getPasskeyRegistrationOptions(user, `rp-${randomUUID()}`, requestOrigin)
+      expect(options.rp.id).toBe(rpId)
+    })
+
+    it('rejects an unparseable origin', () => {
+      expect(() => getRpId('http://')).toThrow(expect.objectContaining({ status: 400 }))
+    })
+
     it('maps a failed verification after consuming its real challenge', async () => {
       const user = await createTestUser()
       const deviceId = `registration-failure-${Date.now()}-${Math.random().toString(36).slice(2)}`
-      await getPasskeyRegistrationOptions(user, deviceId)
+      await getPasskeyRegistrationOptions(user, deviceId, origin)
       await expect(verifyRegistration('My Passkey', user.id, deviceId)).rejects.toMatchObject({
         status: 400,
         message: 'Registration verification failed',
@@ -67,56 +79,54 @@ describe('passkey flows', () => {
       const suffix = `authentication-key-${Date.now()}-${Math.random().toString(36).slice(2)}`
       await insertTestPasskey(user.id, suffix)
       const deviceId = `authentication-device-${suffix}`
-      const options = await getPasskeyAuthenticationOptions(user.id, deviceId)
+      const options = await getPasskeyAuthenticationOptions(user.id, deviceId, origin)
 
       await expect(getAndDeleteChallenge(`passkey-auth:${user.id}:${deviceId}`)).resolves.toBe(
         options.challenge,
       )
     })
 
-    it('maps option failures', async () => {
-      const createOptions = vi.spyOn(passkeyProtocol.authentication, 'createOptions')
-      createOptions.mockRejectedValueOnce(authError('invalid_request'))
-      await expect(getPasskeyAuthenticationOptions('user-id', 'device-id')).rejects.toMatchObject({
-        status: 400,
-        message: 'No passkeys registered for this user',
-      })
-      const failure = new Error('unexpected')
-      createOptions.mockRejectedValueOnce(failure)
-      await expect(getPasskeyAuthenticationOptions('user-id', 'device-id')).rejects.toBe(failure)
-    })
-
-    it('maps verification results', async () => {
-      const verify = vi.spyOn(passkeyProtocol.authentication, 'verify')
-      verify.mockResolvedValueOnce({ userId: 'user-id', passkeyId: 'passkey-id' })
-      await expect(verifyAuthentication('user-id', {})).resolves.toEqual({
-        verified: true,
-        passkeyId: 'passkey-id',
-      })
-
-      for (const error of [new Error('unexpected'), authError('invalid_request')]) {
-        verify.mockRejectedValueOnce(error)
-        await expect(verifyAuthentication('user-id', {})).rejects.toBe(error)
-      }
-      verify.mockRejectedValueOnce(authError('challenge_expired'))
-      await expect(verifyAuthentication('user-id', {})).rejects.toMatchObject({
+    it('maps a missing credential list and an expired challenge', async () => {
+      await expect(
+        getPasskeyAuthenticationOptions(randomUUID(), 'device-id', origin),
+      ).rejects.toMatchObject({ status: 400, message: 'No passkeys registered for this user' })
+      await expect(verifyAuthentication(randomUUID(), {})).rejects.toMatchObject({
         status: 400,
         message: 'Authentication challenge expired or not found',
       })
-      verify.mockRejectedValueOnce(authError('invalid_credentials'))
-      await expect(verifyAuthentication('user-id', { id: 'unknown' })).rejects.toMatchObject({
-        status: 400,
-        message: 'Passkey not found',
-      })
+    })
 
+    it('verifies an assertion signed for the request host and rejects another RP ID', async () => {
       const user = await createTestUser()
-      const suffix = `authentication-failure-${Date.now()}`
-      const passkey = await insertTestPasskey(user.id, suffix)
-      verify.mockRejectedValueOnce(authError('invalid_credentials'))
-      await expect(verifyAuthentication(user.id, { id: `cred-${suffix}` })).resolves.toEqual({
-        verified: false,
-        passkeyId: passkey.id,
-      })
+      const stagingOrigin = 'https://staging.rp-test.example'
+      const authenticator = await createTestPasskeyAuthenticator(
+        user.id,
+        'staging.rp-test.example',
+        stagingOrigin,
+      )
+      const deviceId = `authentication-rp-${randomUUID()}`
+      const options = await getPasskeyAuthenticationOptions(user.id, deviceId, stagingOrigin)
+      expect(options.rpId).toBe('staging.rp-test.example')
+      await expect(
+        verifyPasskeyAuthentication(
+          user.id,
+          deviceId,
+          stagingOrigin,
+          authenticator.createAssertion(options.challenge),
+        ),
+      ).resolves.toEqual({ verified: true, passkeyId: authenticator.passkeyId })
+
+      const wrongDevice = `authentication-rp-wrong-${randomUUID()}`
+      const wrongOptions = await getPasskeyAuthenticationOptions(user.id, wrongDevice, origin)
+      expect(wrongOptions.rpId).toBe('localhost')
+      await expect(
+        verifyPasskeyAuthentication(
+          user.id,
+          wrongDevice,
+          origin,
+          authenticator.createAssertion(wrongOptions.challenge, { origin }),
+        ),
+      ).resolves.toEqual({ verified: false, passkeyId: authenticator.passkeyId })
     })
   })
 })

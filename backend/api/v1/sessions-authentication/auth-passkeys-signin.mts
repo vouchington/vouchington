@@ -38,7 +38,10 @@ app.route('/api/v1/auth/passkeys/authentication/options').post(async (ctx: Conte
     })
     deviceId = deviceToken.payload.did
   }
-  const options = await getDiscoverablePasskeyAuthenticationOptions(deviceId)
+  const options = await getDiscoverablePasskeyAuthenticationOptions(
+    deviceId,
+    getExpectedOrigin(ctx.req),
+  )
   ctx.json({ options })
 })
 

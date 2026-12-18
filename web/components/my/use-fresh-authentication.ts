@@ -5,9 +5,11 @@ import onError from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { getMfaStatusClient } from '@/lib/api/client'
 import type { MfaStatus } from '@/types/user'
+import { useFreshProofStore } from './fresh-proof-provider'
 
 export function useFreshAuthentication(initialStatus?: MfaStatus) {
   const t = useTranslations()
+  const proofStore = useFreshProofStore()
   const [requestId, setRequestId] = useState<number | null>(null)
   const [status, setStatus] = useState<MfaStatus>(
     initialStatus ?? { has_mfa: false, passkeys_count: 0, totp_count: 0 },
@@ -29,6 +31,8 @@ export function useFreshAuthentication(initialStatus?: MfaStatus) {
 
   async function requestAuthentication(): Promise<string | null> {
     if (!mounted.current) return null
+    const unused = proofStore?.take()
+    if (unused) return unused
     if (!initialStatus) {
       try {
         const currentStatus = await getMfaStatusClient<MfaStatus>()
@@ -58,8 +62,9 @@ export function useFreshAuthentication(initialStatus?: MfaStatus) {
     setRequestId(null)
   }
 
-  function verified(token: string) {
+  function verified(token: string, ttlSeconds?: number) {
     if (!pending.current || pending.current.id !== requestId) return
+    if (ttlSeconds !== undefined) proofStore?.remember(token, ttlSeconds)
     pending.current.resolve(token)
     pending.current = null
     setRequestId(null)

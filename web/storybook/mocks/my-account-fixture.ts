@@ -11,6 +11,7 @@ const defaultReAuthMethods: ReAuthMethods = {
   has_email: true,
   has_totp: true,
   has_passkey: true,
+  proof_ttl_seconds: 300,
   providers: [],
 }
 let reAuthMethods = defaultReAuthMethods

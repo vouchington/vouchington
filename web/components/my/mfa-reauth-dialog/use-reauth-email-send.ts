@@ -47,5 +47,10 @@ export function useReAuthEmailSend({
     }
   }
 
-  return { resendSecondsLeft: cooldown.secondsLeft, sendEmail }
+  return {
+    resendSecondsLeft: cooldown.secondsLeft,
+    sendEmail,
+    /** A used code frees the server interval, so the next confirmation may send at once. */
+    releaseCooldown: cooldown.reset,
+  }
 }

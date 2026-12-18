@@ -37,6 +37,7 @@ describe('fresh authentication client contract', () => {
       has_email: false,
       has_totp: false,
       has_passkey: true,
+      proof_ttl_seconds: 300,
       providers: ['google'],
     }
     await expectApiWrapperCall({

@@ -1,6 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ReactNode } from 'react'
 import type { MfaStatus } from '@/types/user'
+import { FreshProofProvider } from '../fresh-proof-provider'
 
 vi.mock(
   import('@/lib/api/client'),
@@ -99,5 +101,47 @@ describe('fresh authentication request ownership', () => {
     act(() => replaced.onVerified('replaced-proof'))
     act(() => result.current.dialogProps.onClose())
     await expect(second).resolves.toBeNull()
+  })
+
+  describe('shared unused proof', () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <FreshProofProvider>{children}</FreshProofProvider>
+    )
+
+    it('hands a verified proof to a later request in another section until it is used', async () => {
+      const { result } = renderHook(
+        () => ({ passkeys: useFreshAuthentication(status), totp: useFreshAuthentication(status) }),
+        { wrapper },
+      )
+      let first!: Promise<string | null>
+      act(() => {
+        first = result.current.passkeys.requestAuthentication()
+      })
+      act(() => result.current.passkeys.dialogProps.onVerified('shared-proof', 300))
+      await expect(first).resolves.toBe('shared-proof')
+
+      await expect(result.current.totp.requestAuthentication()).resolves.toBe('shared-proof')
+      expect(result.current.totp.dialogProps.open).toBe(false)
+    })
+
+    it('asks again once the server-reported lifetime has passed', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      try {
+        const { result } = renderHook(() => useFreshAuthentication(status), { wrapper })
+        let first!: Promise<string | null>
+        act(() => {
+          first = result.current.requestAuthentication()
+        })
+        act(() => result.current.dialogProps.onVerified('short-proof', 10))
+        await first
+        vi.setSystemTime(Date.now() + 10_000)
+        act(() => {
+          void result.current.requestAuthentication()
+        })
+        expect(result.current.dialogProps.open).toBe(true)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
   })
 })

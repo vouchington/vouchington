@@ -16,6 +16,7 @@ import { emailAuthLimitsConfig } from '@services/users/email-auth-limits-config'
 
 const loginTokens = '/api/v1/auth/email-address/tokens'
 const reAuthTokens = '/api/v1/auth/mfa/re-auth/email/tokens'
+const reAuthVerification = '/api/v1/auth/mfa/re-auth/email/verification'
 
 type TestRequest = ReturnType<typeof createRequest>
 
@@ -23,6 +24,13 @@ type TestRequest = ReturnType<typeof createRequest>
 // per-IP token limit with another file running at the same time.
 function postLogin(req: TestRequest, emailAddress: string) {
   return req.post(loginTokens).send({ emailAddress, cf_turnstile_response: TEST_CAPTCHA_TOKEN })
+}
+
+function lastReAuthToken(enqueue: { mock: { calls: unknown[][] } }): string {
+  const sent = enqueue.mock.calls.filter(([name]) => name === 'processSendReauthenticationToken')
+  const data = sent.at(-1)?.[1] as { variables: { token: string } } | undefined
+  if (!data) throw new Error('No re-authentication code was enqueued')
+  return data.variables.token
 }
 
 function enableInterval(seconds = 60) {
@@ -119,5 +127,31 @@ describe('email code request spacing', () => {
     const otherReq = createRequest()
     await otherReq.authenticateAs(otherUser)
     await otherReq.post(reAuthTokens).expect(200)
+  })
+
+  it('frees the re-authentication interval once its code is verified, not before', async () => {
+    enableInterval()
+    const enqueue = vi.spyOn(emails, 'add')
+    const user = await createTestUser()
+    const req = createRequest()
+    await req.authenticateAs(user)
+
+    await req.post(reAuthTokens).expect(200)
+    const issued = lastReAuthToken(enqueue)
+
+    await req
+      .post(reAuthVerification)
+      .send({ code: issued === '000000' ? '111111' : '000000' })
+      .expect(401)
+    await req.post(reAuthTokens).expect(429)
+
+    await req.post(reAuthVerification).send({ code: issued }).expect(200)
+    const second = await req.post(reAuthTokens).expect(200)
+    expect(second.body.resend_after_seconds).toBe(60)
+    await req.post(reAuthTokens).expect(429)
+    await req
+      .post(reAuthVerification)
+      .send({ code: lastReAuthToken(enqueue) })
+      .expect(200)
   })
 })

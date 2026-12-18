@@ -2,7 +2,7 @@ import createHttpError from 'http-errors'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { getPasskeyByCredentialId } from './get.mts'
 import { AuthError } from '@vouchington/auth'
-import { passkeyProtocol } from './protocol.mts'
+import { createPasskeyProtocol } from './protocol.mts'
 import { toPasskeyAuthenticationOptions } from './options.mts'
 import {
   createDeviceAndSessionTokens,
@@ -12,10 +12,15 @@ import {
 } from '@services/jwt-session'
 import type { PrivateUser } from '@voucha/types/entities/user'
 
-export async function getDiscoverablePasskeyAuthenticationOptions(deviceId: string) {
+export async function getDiscoverablePasskeyAuthenticationOptions(
+  deviceId: string,
+  expectedOrigin: string,
+) {
   if (!deviceId) throw createHttpError(400, 'Device ID is required')
   return toPasskeyAuthenticationOptions(
-    await passkeyProtocol.authentication.createDiscoverableOptions(deviceId),
+    await createPasskeyProtocol({ expectedOrigin }).authentication.createDiscoverableOptions(
+      deviceId,
+    ),
   )
 }
 
@@ -38,7 +43,9 @@ export async function verifyDiscoverablePasskeyAuthentication(opts: {
 
   let verification: { userId: string; passkeyId: string }
   try {
-    verification = await passkeyProtocol.authentication.verifyDiscoverable({
+    verification = await createPasskeyProtocol({
+      expectedOrigin: opts.expectedOrigin,
+    }).authentication.verifyDiscoverable({
       deviceId: opts.deviceId,
       expectedOrigin: opts.expectedOrigin,
       response: opts.response,

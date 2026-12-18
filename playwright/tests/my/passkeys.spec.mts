@@ -4,6 +4,7 @@ import { withCleanUser } from '../../helpers/auth.mts'
 import { confirmAccountChange } from '../../helpers/account-confirmation.mts'
 import { insertTestTotpAuthenticator } from '../../../backend/test-helpers/entities/totp.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
+import { addVirtualAuthenticator } from '../../helpers/virtual-authenticator.mts'
 import { insertTestPasskey } from '../../../backend/test-helpers/entities/passkeys.mts'
 
 test.describe('Passkey management', () => {
@@ -30,6 +31,27 @@ test.describe('Passkey management', () => {
     await expect(
       page.getByTestId(`passkey-item-${passkey.id}`).getByTestId('passkey-name'),
     ).toContainText(passkey.name)
+  })
+
+  test('adds a passkey through the real browser ceremony on the page host', async ({ page }) => {
+    await addVirtualAuthenticator(page)
+    const name = `Virtual ${randomSuffix()}`
+
+    await page.getByTestId('add-passkey-button').click()
+    await page.getByTestId('passkey-name-input').pressSequentially(name)
+    const optionsResponse = page.waitForResponse(
+      response =>
+        new URL(response.url()).pathname === '/api/v1/auth/passkeys/registration/options' &&
+        response.request().method() === 'POST',
+    )
+    await page.getByTestId('create-passkey-button').click()
+    await confirmAccountChange(page, userId)
+
+    const { options } = (await (await optionsResponse).json()) as {
+      options: { rp: { id: string } }
+    }
+    expect(options.rp.id).toBe(new URL(page.url()).hostname)
+    await expect(page.getByTestId('passkey-name').filter({ hasText: name })).toBeVisible()
   })
 
   test('renames a passkey', async ({ page }) => {

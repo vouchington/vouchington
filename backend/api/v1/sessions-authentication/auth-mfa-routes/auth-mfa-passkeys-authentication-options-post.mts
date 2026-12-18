@@ -1,5 +1,6 @@
 import type { Context } from '@jongleberry/api-server'
 import { peekLoginAttempt } from '@services/mfa'
+import { getExpectedOrigin } from '@modules/api-utils'
 import { getPasskeyAuthenticationOptions } from '@services/passkeys'
 import app from '../../../app.mts'
 import { parseJsonBody, validateRequestContract } from '../../../response-helpers.mts'
@@ -14,6 +15,10 @@ app.route('/api/v1/auth/mfa/passkeys/authentication/options').post(async (ctx: C
   const attempt = await peekLoginAttempt(body.login_attempt_id)
   ctx.assert(attempt, 401, 'Login attempt expired or invalid')
 
-  const options = await getPasskeyAuthenticationOptions(attempt.userId, attempt.deviceId)
+  const options = await getPasskeyAuthenticationOptions(
+    attempt.userId,
+    attempt.deviceId,
+    getExpectedOrigin(ctx.req),
+  )
   ctx.json({ options })
 })
