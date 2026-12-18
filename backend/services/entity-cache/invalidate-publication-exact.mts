@@ -29,6 +29,7 @@ export async function invalidateExactPublicationCacheKeys(
     { cache: caches.users_private, keys: userKeys },
     { cache: caches.users_public, keys: userKeys },
     { cache: caches.user_metrics, keys: userKeys },
+    { cache: caches.user_metrics_owner, keys: userKeys },
     { cache: caches.topics, keys: topicKeys },
     { cache: caches.topics_with_redirect, keys: topicKeys },
     { cache: caches.topic_metrics, keys: topicKeys },

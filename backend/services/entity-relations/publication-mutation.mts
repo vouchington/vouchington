@@ -8,6 +8,7 @@ import {
   getLocalHostnamePolicies,
 } from '@services/urls-hostnames/policies'
 import { getEntityRelationUrlTables } from './url-tables.mts'
+import { evictOwnerMetricsAfterCommit } from './owner-metrics-eviction.mts'
 import assert from 'http-assert'
 import { lockHostnameOwnershipForUrls } from '@services/urls-hostnames/ownership-lock'
 
@@ -44,6 +45,7 @@ export async function runRelationPublicationMutation<
     const capturePublication = options?.capturePublication !== false
     await options?.postMutationGuard?.assertAllowed(query)
     const changes = await mutation(query)
+    evictOwnerMetricsAfterCommit(query, relationTable, changes)
     if (!capturePublication && relationTable === 'relation__post__related__url') {
       await recomputeRegisteredPostHackerNewsFlags(
         changes.flatMap(change => (change.newly_active === false ? [] : [change.subject_id])),

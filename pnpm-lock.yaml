@@ -7079,6 +7079,9 @@ importers:
       '@queues/bloom-filters':
         specifier: workspace:^
         version: link:../../queues/bloom-filters
+      '@services/entity-relations':
+        specifier: workspace:^
+        version: link:../entity-relations
       '@types/http-errors':
         specifier: ^2.0.5
         version: 2.0.5
@@ -7289,6 +7292,9 @@ importers:
       '@queues/rss-feed-maintenance':
         specifier: workspace:^
         version: link:../../queues/rss-feed-maintenance
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../entity-cache
       '@services/post-publication':
         specifier: workspace:^
         version: link:../post-publication
@@ -10172,6 +10178,9 @@ importers:
       '@queues/post-publication':
         specifier: workspace:^
         version: link:../../queues/post-publication
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../entity-cache
       '@voucha/config':
         specifier: workspace:^
         version: link:../../config

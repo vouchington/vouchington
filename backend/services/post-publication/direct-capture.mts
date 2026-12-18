@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { registerPostCommitAction, type TransactionQuery } from '@data-stores/psql'
 import { enqueueBulkPostPublicationEffects } from '@queues/post-publication/enqueues'
+import { invalidate } from '@services/entity-cache/invalidate'
 import type { PublicationCapturedKey } from '@voucha/types/post-publication'
 import { hashCapturedPublicationKeys, splitCapturedPublicationKeys } from './captured-keys.mts'
 import { postPublicationScopeIdentifier } from './lock.mts'
@@ -42,9 +43,17 @@ export function enqueueBulkCapturedPublicationChangesAfterCommit(
       keyOffset: 0,
     }))
   })
+  // The author's own view of their profile counts every post they write, so it is evicted as soon
+  // as the change commits rather than when the effects job runs.
+  const authorIds = captures.flatMap(capture =>
+    capture.keys.flatMap(key => (key.kind === 'identity_author' ? [key.uuidValue] : [])),
+  )
   // Register on this query's action scope, so a rolled-back nested transaction drops its jobs.
   registerPostCommitAction(query, async () => {
-    await enqueueBulkPostPublicationEffects(payloads)
+    await Promise.all([
+      enqueueBulkPostPublicationEffects(payloads),
+      authorIds.length > 0 ? invalidate.owner_user_metrics(...authorIds) : undefined,
+    ])
   })
   return changeIds
 }

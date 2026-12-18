@@ -10,6 +10,7 @@ import {
   getProfileCountCap,
   profileCountProbeLimit,
   toCappedCount,
+  type CappedCount,
 } from '@services/users/profile-count-cap'
 
 const RELATION_PRIVATE_COUNT_COLLECTIONS = USER_PROFILE_COLLECTIONS.filter(
@@ -31,7 +32,7 @@ export async function getPrivateCounts(
   options: QueryOptions,
 ): Promise<PrivateCounts> {
   const cap = getProfileCountCap()
-  const [{ rows }, topicsViewed, rssFeedItemsViewed, rssFeedsViewed] = await Promise.all([
+  const [{ rows }, viewed] = await Promise.all([
     read(
       `/* getPrivateCounts */
     SELECT
@@ -40,25 +41,56 @@ export async function getPrivateCounts(
       [userId, profileCountProbeLimit(cap)],
       options,
     ),
+    getRecentlyViewedPrivateCounts(userId),
+  ])
+
+  const row = rows[0] as Record<string, number | string | null> | undefined
+  const relationCounts = Object.fromEntries(
+    RELATION_PRIVATE_COUNT_COLLECTIONS.map(collection => [
+      collection.metricKey,
+      toCappedCount(row?.[collection.metricKey], cap),
+    ]),
+  )
+  return toPrivateCounts({ ...relationCounts, ...viewed })
+}
+
+/**
+ * The recently-viewed counts, read from Valkey on every request. They change on every page view,
+ * so the owner's cached metrics never hold them; callers merge them in with `withRecentlyViewedCounts`.
+ */
+export async function getRecentlyViewedPrivateCounts(
+  userId: string,
+): Promise<Record<'topics_viewed' | 'rss_feed_items_viewed' | 'rss_feeds_viewed', CappedCount>> {
+  const cap = getProfileCountCap()
+  const [topicsViewed, rssFeedItemsViewed, rssFeedsViewed] = await Promise.all([
     countRecentlyViewed('topic', userId),
     countRecentlyViewed('rss_feed_item', userId),
     countRecentlyViewed('rss_feed', userId),
   ])
-
-  const row = rows[0] as Record<string, number | string | null> | undefined
-  const counts = {
-    ...Object.fromEntries(
-      RELATION_PRIVATE_COUNT_COLLECTIONS.map(collection => [
-        collection.metricKey,
-        toCappedCount(row?.[collection.metricKey], cap),
-      ]),
-    ),
+  return {
     topics_viewed: toCappedCount(topicsViewed, cap),
     rss_feed_items_viewed: toCappedCount(rssFeedItemsViewed, cap),
     rss_feeds_viewed: toCappedCount(rssFeedsViewed, cap),
   }
-  const entries = Object.entries(counts)
+}
 
+/** Replaces the recently-viewed entries of cached private counts with current values. */
+export function withRecentlyViewedCounts(
+  privateCounts: PrivateCounts,
+  viewed: Awaited<ReturnType<typeof getRecentlyViewedPrivateCounts>>,
+): PrivateCounts {
+  const merged = { ...privateCounts }
+  merged.private_count = { ...privateCounts.private_count }
+  merged.private_count_capped = { ...privateCounts.private_count_capped }
+  for (const [key, value] of Object.entries(viewed) as [keyof typeof viewed, CappedCount][]) {
+    merged.private_count[key] = value.count
+    merged.private_count_capped[key] = value.capped
+  }
+  return merged
+}
+
+function toPrivateCounts(counts: Record<string, CappedCount>): PrivateCounts {
+  const entries = Object.entries(counts)
   return {
     private_count: Object.fromEntries(
       entries.map(([key, value]) => [key, value.count]),

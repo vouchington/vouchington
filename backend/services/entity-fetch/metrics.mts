@@ -49,7 +49,12 @@ export const getUserMetricsByAnyCached = caches.user_metrics.cacheGetByAny(getUs
 export const refreshUserMetricsCache = wrapRefresh(async (...keys: unknown[]): Promise<void> => {
   const cacheKeys = await getUserCacheKeys(...keys)
   if (cacheKeys.length > 0) {
-    await caches.user_metrics.refreshById(cacheKeys, getUserMetricsByAny)
+    // The anonymous entry is recomputed here; the owner's view is only evicted, since this job
+    // has no owner to compute it for.
+    await Promise.all([
+      caches.user_metrics.refreshById(cacheKeys, getUserMetricsByAny),
+      caches.user_metrics_owner.invalidateCacheGetByAny(...cacheKeys),
+    ])
   }
 })
 

@@ -3,6 +3,7 @@ import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
 import { getDeletedFollowPairs, type DeletedEntityRelation } from './deleted-relation-results.mts'
 import type { DeletedFollowPair } from './enqueue-undo-follow-side-effects.mts'
+import { evictOwnerMetricsAfterWrite } from './owner-metrics-eviction.mts'
 
 export async function softDeleteUserFollowRelations(
   subjectUserId: string,
@@ -21,5 +22,10 @@ export async function softDeleteUserFollowRelations(
       AND deleted_at IS NULL
     RETURNING subject_id, object_id, outbound_activitypub_follow_activity_id
   `)
+  // Both sides' owner views count this follow: following for the subject, followers for each object.
+  await evictOwnerMetricsAfterWrite(
+    options.query,
+    rows.flatMap(row => [row.subject_id, row.object_id]),
+  )
   return getDeletedFollowPairs(rows)
 }
