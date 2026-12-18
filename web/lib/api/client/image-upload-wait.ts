@@ -74,7 +74,6 @@ function createTimeoutSignal(signal: AbortSignal | undefined, timeoutMs: number)
   }
 }
 
-/* c8 ignore next 2 -- V8 can mark the private helper signature uncovered; polling tests cover the body. */
 function delay(ms: number, signal: AbortSignal | undefined): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
