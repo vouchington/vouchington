@@ -454,14 +454,6 @@
     "routes": ["POST /api/v1/admin/warnings", "POST /api/v1/communities/:idOrSlug/warnings"]
   },
   {
-    "annotation": "preferTupleSerializableLocks",
-    "maxCount": 3,
-    "reason": "A serialization failure can restart the classifier claim up to twice. Each fresh transaction sets its local planner options.",
-    "permanent": true,
-    "code": "backend/data-stores/psql/setup.mts:58",
-    "routes": ["PUT /api/v1/communities/:idOrSlug/classifier-slot"]
-  },
-  {
     "annotation": "readBlueskyLinkAuthorization",
     "maxCount": null,
     "reason": "Reread after SDK session persistence claims or rejects the authorization in its own transaction; reuse the pre-write row through route and completion checks",
