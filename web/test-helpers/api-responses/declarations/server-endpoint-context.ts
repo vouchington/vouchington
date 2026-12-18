@@ -17,6 +17,7 @@ export interface WebFixtureServerEndpointContext {
     'getAdminOAuthClients'
   >
   readonly apiKeys: Pick<typeof import('@/lib/api/server/api-keys'), 'getMyApiKeys'>
+  readonly contentLimits: typeof import('@/lib/api/server/content-limits')
   readonly communities: Pick<
     typeof import('@/lib/api/server/communities'),
     | 'getCommunities'

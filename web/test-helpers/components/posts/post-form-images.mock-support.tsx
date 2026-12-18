@@ -43,8 +43,8 @@ vi.mock(import('@/lib/api/client/post-mutations'), () => ({
   setPostImages: vi.fn<VitestLooseMock>(),
 }))
 
-vi.mock(import('@/lib/api/client/content-limits'), () => ({
-  fetchContentLimits: vi.fn<VitestLooseMock>().mockResolvedValue({
+vi.mock(import('@/hooks/use-content-limits'), () => ({
+  useContentLimits: () => ({
     post_images_max: 20,
     review_experience_links_max_items: 20,
     copyright_claimant_targets_max: 20,

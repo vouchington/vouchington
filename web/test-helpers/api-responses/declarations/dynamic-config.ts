@@ -10,7 +10,7 @@ import nativeDynamicConfigUpdateNoOp from '../../../../api-fixtures/v1/responses
 import nativeFeatureFlagsDefault from '../../../../api-fixtures/v1/responses/native.feature-flags.default.json'
 import nativeHackerNewsConfigDefault from '../../../../api-fixtures/v1/responses/native.hacker-news-config.default.json'
 import type { CaptchaConfigResponse } from '@/lib/api/client/captcha-config'
-import type { ContentLimitsResponse } from '@/lib/api/client/content-limits'
+import type { ContentLimitsResponse } from '@/lib/content-limits'
 import type {
   DynamicConfigHistoryEntry,
   DynamicConfigNamespace,
@@ -29,7 +29,7 @@ export const DYNAMIC_CONFIG_DECLARATIONS = [
   defineWebApiFixture<ContentLimitsResponse>()(
     'native.content-limits.default',
     nativeContentLimitsDefault,
-    context => context.client.contentLimits.fetchContentLimits(),
+    context => context.server.contentLimits.getContentLimits(),
   ),
   defineWebApiFixture<HackerNewsConfig>()(
     'native.hacker-news-config.default',
