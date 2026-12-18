@@ -99,7 +99,7 @@ jobs:
           container: ${{ job.services.valkey.id }}
 
   static-web:
-    if: inputs.web || inputs.web_runtime_only
+    if: inputs.web
     # The standalone build includes native packages (sharp) and its cache key includes runner.arch, so
     # every consumer (integration, Playwright, credentialed Playwright) must run on this runner arch
     # or runtime verification fails. Move them together.
@@ -124,11 +124,11 @@ jobs:
         with:
           deadline-seconds: '210'
       - name: Next.js pages-router check
-        if: inputs.web
+        if: ${{ !inputs.web_runtime_only }}
         timeout-minutes: 1
         run: source .github/workflows/checks-static-no-next-pages-router.sh
       - name: Check web dependencies
-        if: inputs.web
+        if: ${{ !inputs.web_runtime_only }}
         run: pnpm exec depcruise --config web/.dependency-cruiser.cjs --output-type err --cache --cache-strategy content web
         timeout-minutes: 2
       - uses: ./.github/actions/build-web-targets
@@ -136,7 +136,7 @@ jobs:
         with:
           shared-build-cache-mode: producer
       - name: Smoke test web
-        if: inputs.web
+        if: ${{ !inputs.web_runtime_only }}
         run: ./web/scripts/tests/smoke-test-web.sh
         timeout-minutes: 2
         env:

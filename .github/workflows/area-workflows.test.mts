@@ -109,7 +109,7 @@ describe('area workflows', () => {
       group: groupOf('prepare-postgres'),
       'cancel-in-progress': false,
     })
-    expect(mainTests.jobs?.['static-web']?.with).toEqual({ web_runtime_only: true })
+    expect(mainTests.jobs?.['static-web']?.with).toEqual({ web: true, web_runtime_only: true })
     const gates = Object.entries(mainTests.jobs ?? {}).filter(([id]) => id.endsWith('-deploy-gate'))
     const jobs = Object.entries(mainTests.jobs ?? {}).filter(
       ([id]) =>

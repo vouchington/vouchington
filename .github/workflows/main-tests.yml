@@ -234,6 +234,7 @@ jobs:
   static-web:
     uses: ./.github/workflows/checks-static.yml
     with:
+      web: true
       web_runtime_only: true
     permissions:
       actions: read
