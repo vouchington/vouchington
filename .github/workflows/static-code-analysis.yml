@@ -23,8 +23,11 @@ jobs:
           persist-credentials: false
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         timeout-minutes: 2
+        env:
+          INSTALL_KILL_GRACE_MS: '1000'
         with:
           deadline-seconds: '60'
+          install-attempt-timeout-seconds: '19'
       - name: Build backend email templates
         # Backend resolves the @email-templates/core package through its generated dist export.
         working-directory: email-templates
@@ -108,6 +111,7 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '90'
+          install-attempt-timeout-seconds: '25'
       - name: Check query-profile baseline issues are open
         # Pull requests and merge groups run it only when the baseline file changes. Scheduled and
         # manual runs always run it, so an issue closed elsewhere is still caught.
@@ -235,6 +239,7 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '90'
+          install-attempt-timeout-seconds: '25'
       - name: Install CI tools via mise
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         # Keep mise-action's implicit cache disabled under the hosted CI cache policy.

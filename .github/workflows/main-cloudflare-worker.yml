@@ -162,6 +162,7 @@ jobs:
         timeout-minutes: 3
         with:
           deadline-seconds: '150'
+          install-attempt-timeout-seconds: '55'
       - name: Build and validate the Cloudflare Worker bundle
         timeout-minutes: 5
         run: source .github/workflows/main-cloudflare-worker/build.sh

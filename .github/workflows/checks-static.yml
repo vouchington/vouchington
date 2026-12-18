@@ -157,6 +157,7 @@ jobs:
         timeout-minutes: 3
         with:
           deadline-seconds: '150'
+          install-attempt-timeout-seconds: '55'
       - name: Check lambda dependencies
         run: pnpm exec depcruise --config lambdas/.dependency-cruiser.cjs --output-type err --cache --cache-strategy content lambdas
         timeout-minutes: 1
