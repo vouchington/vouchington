@@ -8,6 +8,7 @@
     "storybook-*",
     "next-static-*",
     "web-build-timings-*",
+    "web-runtime-*",
     "playwright-timings",
     "backend-unit-timings",
     "test-plan-main",

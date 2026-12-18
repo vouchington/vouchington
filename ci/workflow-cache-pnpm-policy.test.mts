@@ -48,9 +48,9 @@ describe('workflow cache and pnpm policies', () => {
     expect(cachePathsAreAllowed(value)).toBe(allowed)
   })
 
-  it('allows the exact web runtime paths only in build-web-targets', () => {
+  it('rejects web runtime cache paths even in build-web-targets', () => {
     const paths = ['web/.next/standalone', 'web/.next/static', 'cloudflare-worker/dist']
-    expect(cachePathsAreAllowed(paths, `${action}build-web-targets/action.yml`)).toBe(true)
+    expect(cachePathsAreAllowed(paths, `${action}build-web-targets/action.yml`)).toBe(false)
     expect(
       cachePathsAreAllowed([...paths, 'web/.next/cache'], `${action}build-web-targets/action.yml`),
     ).toBe(false)

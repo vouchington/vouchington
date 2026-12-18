@@ -14,9 +14,9 @@ const deadlines: Deadlines = { restore: 120, verify: 30, build: 300, killGrace: 
 const action = `runs:
   using: composite
   steps:
-    - uses: actions/cache/restore@sha
-      env:
-        SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
+    - run: |
+        timeout -k 5s 100s bash download
+        timeout -k 5s 10s tar --zstd -xf runtime.tar.zst
     - name: Validate restored web build runtime paths
       run: bash "$GITHUB_WORKSPACE/ci/build-infra/validate-restored-web-targets.sh"
     - name: Build web targets
@@ -155,6 +155,8 @@ describe('build-web-targets contracts', () => {
     expect(() =>
       boundedSeconds('node ci/setup-web-integration.mts', 'node ci/setup-web-integration\\.mts'),
     ).toThrow('under run-bounded.py')
-    expect(() => restoreSeconds('uses: actions/cache/restore')).toThrow('bound its cache restore')
+    expect(() => restoreSeconds('timeout -k 5s 100s bash download')).toThrow(
+      'bound its artifact restore',
+    )
   })
 })

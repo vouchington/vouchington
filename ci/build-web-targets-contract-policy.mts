@@ -2,7 +2,6 @@ import { parse as load } from 'yaml'
 
 const BUILD_WEB_TARGETS = './.github/actions/build-web-targets'
 const POST_DEADLINE_MARGIN_SECONDS = 60
-const RESTORE_LOOKUP_EXTRACT_ALLOWANCE_SECONDS = 60
 const KILL_GRACE_SECONDS = 13
 const ACTION_PATH = '.github/actions/build-web-targets/action.yml'
 const RESTORED_TARGETS_STEP = 'Validate restored web build runtime paths'
@@ -59,9 +58,9 @@ export function boundedSeconds(action: string, command: string): number {
   return Number(match[1])
 }
 export function restoreSeconds(action: string): number {
-  const match = /SEGMENT_DOWNLOAD_TIMEOUT_MINS: '([1-9]\d*)'/.exec(action)
-  if (!match) throw new TypeError('build-web-targets must bound its cache restore download')
-  return Number(match[1]) * 60 + RESTORE_LOOKUP_EXTRACT_ALLOWANCE_SECONDS
+  const limits = [...action.matchAll(/timeout -k (\d+)s (\d+)s (?:bash|tar) /g)]
+  if (limits.length !== 2) throw new TypeError('build-web-targets must bound its artifact restore')
+  return limits.reduce((sum, limit) => sum + Number(limit[1]) + Number(limit[2]), 0)
 }
 function actionScript(
   action: string,
@@ -124,7 +123,7 @@ export function buildWebTargetsContractViolations(sources: ReadonlyMap<string, s
   const uses = buildWebTargetsUses(workflows)
   const violations: string[] = []
   const modes = new Set(uses.map(use => use.mode))
-  if (modes.size !== 2 || !modes.has('producer') || !modes.has('consumer'))
+  if (modes.size !== 2 || !new Set(['producer', 'consumer']).isSubsetOf(modes))
     violations.push('build-web-targets must have producer and consumer callers')
   violations.push(...runnerParityViolations(uses))
   const callers = Object.entries(workflows).flatMap(([file, workflow]) =>

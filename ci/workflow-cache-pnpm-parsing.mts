@@ -20,9 +20,6 @@ const LINGUA_RS_PATH =
   'node_modules/.pnpm/lingua-rs@${{ steps.lingua-rs.outputs.version }}/node_modules/lingua-rs/lingua_rs.*.node'
 // Each entry is the exact path list one cache step may use.
 const ACTION_CACHE_PATHS: Readonly<Record<string, readonly (readonly string[])[]>> = {
-  [`${ACTION}build-web-targets/action.yml`]: [
-    ['web/.next/standalone', 'web/.next/static', 'cloudflare-worker/dist'],
-  ],
   // The AWS Emulator binary cache holds one verified, extracted file per pinned version.
   [`${ACTION}setup-backend/action.yml`]: [[LINGUA_RS_PATH], ['.cache/aws-emulator']],
   [`${ACTION}cache-fake-gcs-server/action.yml`]: [
