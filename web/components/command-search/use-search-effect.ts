@@ -47,21 +47,23 @@ export function useSearchEffect(
             setResults({ ...nextResults, searchKey: `${activeTab}\0${query}` })
             setLoading(false)
           }
-          if (fediverseEnabled) {
-            const fediverse = await fetchFediverseSearch({ q: query, limit: 3, signal }).catch(
-              () => ({ buckets: [] }),
-            )
-            if (!signal.aborted) {
-              setResults(prev => ({
-                ...prev,
-                fediverse: fediverse.buckets.flatMap(bucket => bucket.items),
-              }))
-            }
-          }
         } catch {
           if (!signal.aborted) {
             setResults(EMPTY_RESULTS)
             setLoading(false)
+          }
+        }
+        // The Fediverse request is independent: a rejected local search (for example
+        // too many hashtags) must not suppress it.
+        if (fediverseEnabled && !signal.aborted) {
+          const fediverse = await fetchFediverseSearch({ q: query, limit: 3, signal }).catch(
+            () => ({ buckets: [] }),
+          )
+          if (!signal.aborted) {
+            setResults(prev => ({
+              ...prev,
+              fediverse: fediverse.buckets.flatMap(bucket => bucket.items),
+            }))
           }
         }
       } else {

@@ -115,4 +115,26 @@ describe('useSearchEffect', () => {
 
     expect(screen.getByTestId('fediverse')).toHaveTextContent('Slow Video')
   })
+
+  it('still renders Fediverse results when the combined search is rejected', async () => {
+    mockFetchCombinedSearch.mockRejectedValueOnce(new Error('Too many hashtag topic identifiers'))
+    mockFetchFediverseSearch.mockResolvedValueOnce({
+      buckets: [
+        { provider: 'peertube', status: 'ok', items: [makeFediverseResult('Remote Video')] },
+      ],
+    })
+
+    render(<SearchEffectProbe />)
+
+    await act(async () => {
+      vi.advanceTimersByTime(350)
+      await Promise.resolve()
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    expect(screen.getByTestId('loading')).toHaveTextContent('false')
+    expect(screen.getByTestId('topics')).toHaveTextContent('')
+    expect(screen.getByTestId('fediverse')).toHaveTextContent('Remote Video')
+  })
 })
