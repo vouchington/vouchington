@@ -7,6 +7,9 @@ description: >
   AWS Emulator binary is cached the same way, keyed on its pinned version.
 
 inputs:
+  warm-emulator:
+    description: Populate this architecture's emulator cache on a main miss from one shard.
+    default: 'false'
   deadline-seconds:
     description: Total seconds for Node, pnpm and dependency installation, excluding caches and email templates.
     required: false
@@ -25,27 +28,39 @@ runs:
         echo "version=$version" >> "$GITHUB_OUTPUT"
     # Only the one native binary is cached, never node_modules: pnpm keeps files that already sit
     # in a package directory, and the postinstall then finds a checksum-matching binary and makes
-    # no network call. The cache saves in this action's post step when the job succeeds.
-    - name: Cache lingua-rs native binary
+    # no network call.
+    - name: Restore lingua-rs native binary
+      id: lingua
       if: ${{ env.LINGUA_RS_SKIP_DOWNLOAD != '1' }}
       continue-on-error: true
       env:
         SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: node_modules/.pnpm/lingua-rs@${{ steps.lingua-rs.outputs.version }}/node_modules/lingua-rs/lingua_rs.*.node
         key: lingua-rs-${{ runner.os }}-${{ runner.arch }}-${{ steps.lingua-rs.outputs.version }}
+    - name: Discard incomplete lingua restore
+      if: ${{ env.LINGUA_RS_SKIP_DOWNLOAD != '1' && steps.lingua.outputs.cache-matched-key == '' }}
+      shell: bash
+      env:
+        VERSION: ${{ steps.lingua-rs.outputs.version }}
+      run: rm -f -- node_modules/.pnpm/lingua-rs@"${VERSION:?}"/node_modules/lingua-rs/lingua_rs.*.node
     # The test harness downloads this verified, extracted binary once per version and arch, and
     # skips the download when it already sits in this directory. The key hashes the file holding
     # the pinned version, so a version bump misses and downloads once.
-    - name: Cache AWS Emulator binary
+    - name: Restore AWS Emulator binary
+      id: aws
       continue-on-error: true
       env:
         SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .cache/aws-emulator
-        key: aws-emulator-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('backend/test-helpers/aws-emulator.mts') }}
+        key: aws-emulator-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('backend/test-helpers/aws-emulator-pin.mts') }}
+    - name: Discard incomplete aws restore
+      if: ${{ steps.aws.outputs.cache-matched-key == '' }}
+      shell: bash
+      run: rm -rf -- .cache/aws-emulator
     - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
       with:
         deadline-seconds: ${{ inputs.deadline-seconds }}
@@ -55,3 +70,37 @@ runs:
       shell: bash
       working-directory: email-templates
       run: pnpm run build
+    - name: Verify and measure AWS Emulator
+      id: size-aws
+      if: ${{ github.ref == 'refs/heads/main' && inputs.warm-emulator == 'true' && steps.aws.outputs.cache-matched-key == '' }}
+      continue-on-error: true
+      shell: bash
+      run: |
+        set -euo pipefail
+        node --input-type=module -e "import { ensureVouchaAwsEmulatorBinary } from './backend/test-helpers/aws-emulator.mts'; await ensureVouchaAwsEmulatorBinary()"
+        bash .github/workflows/cache-size.sh .cache/aws-emulator
+    - name: Save AWS Emulator
+      if: ${{ github.ref == 'refs/heads/main' && inputs.warm-emulator == 'true' && steps.aws.outputs.cache-matched-key == '' && steps.size-aws.outputs.fits == 'true' }}
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .cache/aws-emulator
+        key: aws-emulator-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('backend/test-helpers/aws-emulator-pin.mts') }}
+    - name: Measure lingua-rs
+      id: size-lingua
+      if: ${{ github.ref == 'refs/heads/main' && env.LINGUA_RS_SKIP_DOWNLOAD != '1' && steps.lingua.outputs.cache-matched-key == '' }}
+      continue-on-error: true
+      shell: bash
+      env:
+        VERSION: ${{ steps.lingua-rs.outputs.version }}
+      run: |
+        set -euo pipefail
+        test -f node_modules/.pnpm/lingua-rs@"${VERSION:?}"/node_modules/lingua-rs/lingua_rs.*.node
+        bash .github/workflows/cache-size.sh node_modules/.pnpm/lingua-rs@"${VERSION:?}"/node_modules/lingua-rs/lingua_rs.*.node
+    - name: Save lingua-rs
+      if: ${{ github.ref == 'refs/heads/main' && env.LINGUA_RS_SKIP_DOWNLOAD != '1' && steps.lingua.outputs.cache-matched-key == '' && steps.size-lingua.outputs.fits == 'true' }}
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: node_modules/.pnpm/lingua-rs@${{ steps.lingua-rs.outputs.version }}/node_modules/lingua-rs/lingua_rs.*.node
+        key: lingua-rs-${{ runner.os }}-${{ runner.arch }}-${{ steps.lingua-rs.outputs.version }}

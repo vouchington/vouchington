@@ -1,0 +1,44 @@
+name: Install Chromium
+description: Reuse the Chromium revision selected by the workspace lockfile.
+inputs:
+  timeout-seconds:
+    description: Deadline for each download attempt.
+    default: '120'
+runs:
+  using: composite
+  steps:
+    - name: Identify browser inputs
+      id: inputs
+      shell: bash
+      run: |
+        echo "lockfile-hash=$(sha256sum pnpm-lock.yaml | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        echo "PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright" >> "$GITHUB_ENV"
+    - name: Restore Chromium
+      id: browser
+      continue-on-error: true
+      env:
+        SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-browsers-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.lockfile-hash }}
+    - name: Install and verify Chromium
+      shell: bash
+      env:
+        MATCH: ${{ steps.browser.outputs.cache-matched-key }}
+        LIMIT: ${{ inputs.timeout-seconds }}
+        PLAYWRIGHT_BROWSER: chromium
+      run: bash "$GITHUB_ACTION_PATH/install.sh"
+    - name: Measure fresh browser install
+      id: size
+      if: github.ref == 'refs/heads/main' && steps.browser.outputs.cache-matched-key == ''
+      shell: bash
+      run: |
+        bash .github/workflows/cache-size.sh "$HOME/.cache/ms-playwright"
+    - name: Save Chromium
+      if: github.ref == 'refs/heads/main' && steps.browser.outputs.cache-matched-key == '' && steps.size.outputs.fits == 'true'
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-browsers-chromium-${{ runner.os }}-${{ runner.arch }}-${{ steps.inputs.outputs.lockfile-hash }}
