@@ -4,8 +4,6 @@
  * tracks removing it. Pagination with a different cursor is a different URL and needs no entry.
  */
 const KNOWN_DUPLICATE_API_REQUESTS: Readonly<Record<string, string>> = {
-  '/api/v1/content-limits':
-    'useContentLimits fetches once per list row; #8704 reads the limits once in the root layout. Remove when it merges.',
   '/api/v1/captcha-config':
     'useTurnstileAlwaysApprove fetches once per Turnstile form, and post pages render several; #8720.',
   '/api/v1/communities?member_id=me&limit=10':
