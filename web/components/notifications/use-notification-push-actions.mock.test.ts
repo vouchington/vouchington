@@ -235,9 +235,9 @@ describe('useNotificationPushActions', () => {
     expect(result.current.pushEnabled).toBe(false)
   })
   it('keeps a concurrent ownership change behind deletion and physical unsubscribe', async () => {
-    const events: string[] = []
+    let events: string[] = []
     const unsubscribe = vi.fn<() => Promise<boolean>>(async () => {
-      events.push('unsubscribe')
+      events = [...events, 'unsubscribe']
       return true
     })
     const registration = {
@@ -265,7 +265,7 @@ describe('useNotificationPushActions', () => {
         new Promise<void>(resolve => {
           deleteStarted.resolve()
           releaseDelete = () => {
-            events.push('delete')
+            events = [...events, 'delete']
             resolve()
           }
         }),
@@ -279,7 +279,7 @@ describe('useNotificationPushActions', () => {
     await deleteStarted.promise
     expect(deletePushMock).toHaveBeenCalledOnce()
     const concurrent = withWebPushOwnershipLock(async () => {
-      events.push('concurrent')
+      events = [...events, 'concurrent']
     })
     await Promise.resolve()
     expect(events).toEqual([])

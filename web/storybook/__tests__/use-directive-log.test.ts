@@ -8,8 +8,8 @@ function runFilter(
   logs: Array<{ level: 'info' | 'debug' | 'warn' | 'error'; log: BundleLog }>,
   previous?: (level: string, log: BundleLog) => void,
 ) {
-  const written: string[] = []
-  const forwarded: Seen[] = []
+  let written: string[] = []
+  let forwarded: Seen[] = []
   const { onLog, plugin } = createStorybookUseDirectiveLogFilter({
     previousOnLog: previous
       ? (level, log, defaultHandler) => {
@@ -18,14 +18,13 @@ function runFilter(
         }
       : undefined,
     write: line => {
-      written.push(line)
+      written = [...written, line]
     },
   })
-  for (const entry of logs) {
-    onLog(entry.level, entry.log, (level, log) => {
-      forwarded.push({ level, log })
-    })
+  const forward = (level: string, log: BundleLog) => {
+    forwarded = [...forwarded, { level, log }]
   }
+  for (const entry of logs) onLog(entry.level, entry.log, forward)
   const closeBundle = plugin.closeBundle
   if (typeof closeBundle === 'function') {
     void closeBundle.call({} as ThisParameterType<typeof closeBundle>)
@@ -62,7 +61,7 @@ describe('Storybook use-directive build log', () => {
   })
 
   it('forwards other warnings, errors, and a previously installed handler', () => {
-    const previous: string[] = []
+    let previous: string[] = []
     const { written, forwarded } = runFilter(
       [
         {
@@ -87,7 +86,7 @@ describe('Storybook use-directive build log', () => {
         },
       ],
       (level, log) => {
-        previous.push(`${level}:${log.code ?? ''}`)
+        previous = [...previous, `${level}:${log.code ?? ''}`]
       },
     )
 

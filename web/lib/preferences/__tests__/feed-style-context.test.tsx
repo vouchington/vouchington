@@ -66,17 +66,17 @@ describe('FeedStyleProvider', () => {
 
   it('hydrates with the default before syncing compact from localStorage', async () => {
     localStorage.setItem('feed-style', 'compact')
-    const renderValues: string[] = []
+    let renderValues: string[] = []
     const tree = (
       <FeedStyleProvider>
         <FeedStyleConsumer
           onRender={({ feedStyle }) => {
-            renderValues.push(feedStyle)
+            renderValues = [...renderValues, feedStyle]
           }}
         />
       </FeedStyleProvider>
     )
-    const consoleErrors: unknown[][] = []
+    let consoleErrors: unknown[][] = []
     const testConsole = globalThis['console']
     const originalConsoleError = testConsole.error
     const container = document.createElement('div')
@@ -85,7 +85,7 @@ describe('FeedStyleProvider', () => {
     let root: Root | null = null
 
     testConsole.error = (...args: unknown[]) => {
-      consoleErrors.push(args)
+      consoleErrors = [...consoleErrors, args]
     }
     try {
       await act(async () => {
