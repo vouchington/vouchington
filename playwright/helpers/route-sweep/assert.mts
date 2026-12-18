@@ -1,5 +1,3 @@
-// TEMPORARY for the report-only run; reverted before review.
-/* eslint-disable max-lines */
 import { navigateTo } from '../hydration.mts'
 import { test } from '../test.mts'
 import {
@@ -32,16 +30,6 @@ export function isPageSpecificTitle(title: string): boolean {
   const trimmed = title.trim()
   return trimmed.length > 0 && trimmed.toLowerCase() !== 'voucha'
 }
-
-const TEMP_REPORT_PATTERNS = new Set([
-  '/',
-  '/feed/news',
-  '/card/[id]/latest',
-  '/card/[id]/posts',
-  '/discussion/[id]',
-  '/communities/[slug]',
-  '/user/[idOrUsername]',
-])
 
 interface ResolvedSweepRoute {
   pattern: string
@@ -84,19 +72,10 @@ async function assertSingleRoute(
   }
 
   // The load ends here; the 390px resize below may remount components and refetch.
-  // TEMPORARY report-only mode; reverted before review.
-  const loadRequests = buffers.loadApiRequests.snapshot()
-  const duplicates = buffers.loadApiRequests.stop()
-  if (duplicates.length > 0) {
-    console.log(
-      `DUPLICATE_API_REQUESTS ${JSON.stringify({ persona, pattern: route.pattern, duplicates })}`,
-    )
-  }
-  if (TEMP_REPORT_PATTERNS.has(route.pattern)) {
-    console.log(
-      `LOAD_API_REQUESTS ${JSON.stringify({ persona, pattern: route.pattern, loadRequests })}`,
-    )
-  }
+  expect(
+    buffers.loadApiRequests.stop(),
+    `[${persona}] ${route.path}: the load sent the same API request more than once; fetch shared data once (server render or a shared store) or allow-list it in KNOWN_DUPLICATE_API_REQUESTS`,
+  ).toStrictEqual([])
 
   await page.setViewportSize(ROUTE_SWEEP_MOBILE_VIEWPORT)
   await expect(
