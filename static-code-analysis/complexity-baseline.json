@@ -516,10 +516,6 @@
       "max": 50
     },
     {
-      "file": "web/components/rss-feed-items/rss-feed-item-modal-shell.tsx",
-      "max": 49
-    },
-    {
       "file": "web/components/shared/infinite-scroll.tsx",
       "max": 49
     },

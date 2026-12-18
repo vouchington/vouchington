@@ -34,7 +34,7 @@ export async function getRssFeedItemEmbedsByItems(
         SELECT rf.id
         FROM rss_feed_item_sources src
         JOIN rss_feeds rf ON rf.id = src.rss_feed_id
-        JOIN topics t ON t.id = rf.topic_id
+        JOIN topics t ON t.id = rf.topic_id AND t.deleted_at IS NULL AND t.merged_into_topic_id IS NULL
         WHERE src.rss_feed_item_id = rfi.id AND rf.deleted_at IS NULL
         ORDER BY rf.is_enabled DESC, rf.is_discoverable DESC, t.votes_score_sort DESC, src.created_at
         LIMIT 1
