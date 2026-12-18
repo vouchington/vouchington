@@ -42,7 +42,7 @@ jobs:
           INSTALL_RETRY_BACKOFF_MS: '1000'
         with:
           deadline-seconds: '45'
-          install-attempt-timeout-seconds: '17'
+          install-attempt-timeout-seconds: '16'
       - name: Run ts-shared tests
         env:
           VITEST_CI_REPORTERS: run

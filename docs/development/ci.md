@@ -32,7 +32,7 @@ for the interval between SIGTERM and SIGKILL and `INSTALL_RETRY_BACKOFF_MS` for 
 before retrying a timeout or network error. The 45s and 60s setup steps set both to 1000 ms.
 Shortening the default five-second backoff gives each of two attempts two more seconds.
 
-Reserve one shutdown interval per attempt. The 45s budget fits 8s of downloads, two 17s
+Reserve one shutdown interval per attempt. The 45s budget fits 10s of downloads, two 16s
 attempts, two 1s shutdown intervals and a 1s backoff. The 60s budget fits 11s of downloads
 and two 23s attempts with the same reserves. The installer checks the remaining time again
 after backoff. Slow downloads can leave too little time to admit a retry.

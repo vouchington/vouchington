@@ -4,7 +4,7 @@ import { workflowCachePnpmViolations } from './workflow-cache-pnpm-policy.mts'
 
 describe('setup-backend deadlines', () => {
   it.each([
-    [45, 17],
+    [45, 16],
     [60, 23],
   ])('checks the default and forwarded retry budget for a %is deadline', (deadline, attempt) => {
     const sources = new Map(base)
