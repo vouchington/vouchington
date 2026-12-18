@@ -2,6 +2,7 @@
 import { useState, useTransition } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { evals, EvalValidationError } from '@/lib/api/client/evals'
+import { emptyMessage } from './empty-message'
 import type { Workspace, Suite, Example, Page, HistoryItem, Detail, Curve } from '@/types/evals'
 
 function reportEvalError(err: unknown) {
@@ -148,6 +149,7 @@ export function useEvalWorkspace({
     )
   }
   return {
+    emptyMessage: emptyMessage(workspace.enabled, !!communityId),
     addCase,
     promptId,
     platformEligible: !!platformEligible,

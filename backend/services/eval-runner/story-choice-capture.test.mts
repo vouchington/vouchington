@@ -29,7 +29,7 @@ describe('story choice eval case capture and edits (real PG)', () => {
   it('freezes candidates, defaults expected label from story membership, allows edits, and enforces validation', async () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
-        admin_enabled: true,
+        global_enabled: true,
       }),
     )
     const admin = await createTestUser({ administrator: true })
@@ -149,7 +149,7 @@ describe('story choice eval case capture and edits (real PG)', () => {
   })
 
   it('snapshots expected labels at run admission when a case is edited mid-run', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId } = await createClassifierFixture()
     const promptVersionId = await createEvalPrompt(storyClassifierId, 'openai', undefined, {
@@ -245,7 +245,7 @@ describe('story choice eval case capture and edits (real PG)', () => {
   })
 
   it('requires explicit expectedLabels when currentStoryId is absent from the captured slate', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId } = await createClassifierFixture()
     const evalSetId = await createEvalSet(admin.id, {

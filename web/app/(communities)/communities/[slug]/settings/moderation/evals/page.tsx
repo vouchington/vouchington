@@ -4,7 +4,6 @@ import { buildLoginHref } from '@/lib/auth/login-url'
 import { notFound, redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { getCommunity } from '@/lib/api/server'
-import { getCommunityClassifierSlot } from '@/lib/api/server/community-automod'
 import { getEvalWorkspace } from '@/lib/api/server/evals'
 import { EvalWorkspace } from '@/components/evals/workspace'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -21,8 +20,6 @@ async function loadAuthorizedCommunity(slug: string) {
     !['owner', 'moderator'].includes(data.membership?.role ?? '')
   )
     return { kind: 'forbidden' as const }
-  const slot = await getCommunityClassifierSlot(data.community.id)
-  if (!slot.personal_evals_enabled) return { kind: 'forbidden' as const }
   return { kind: 'authorized' as const, community: data.community }
 }
 

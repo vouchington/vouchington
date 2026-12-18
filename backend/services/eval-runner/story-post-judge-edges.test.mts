@@ -108,7 +108,7 @@ describe('story_post judge paging, edge guards, and invalid batch outputs', () =
   it('handles already-decided items and decision paging', async () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
-        admin_enabled: true,
+        global_enabled: true,
         decisions_page_size: 1,
       }),
     )
@@ -215,7 +215,7 @@ describe('story_post judge paging, edge guards, and invalid batch outputs', () =
   })
 
   it('records invalid_output when batch poll returns unparseable story post output', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const { admin, promptVersionId, evalSetId, caseId } = await createSingleCaseSuite()
     const jobId = await requestEvalRun(admin.id, {
       evalSetId,

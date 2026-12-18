@@ -245,7 +245,7 @@ describe('eval run history', () => {
       phase: 'ready',
     })
     const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
-      admin_enabled: false,
+      global_enabled: false,
     })
     try {
       expect(await claimEvalJob(pending)).toBeUndefined()

@@ -18,7 +18,7 @@ import { processEvalJob, requestEvalRun } from './index.mts'
 
 describe('choice classifier evals', () => {
   it('grades choice classifiers across OpenAI and Gemini Decisions including none', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const fixture = await createClassifierFixture()
     await fixture.activateClassifierConfigurations()

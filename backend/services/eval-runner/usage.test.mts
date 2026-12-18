@@ -46,7 +46,7 @@ describe('synchronous usage recovery', () => {
     await expect(processEvalJob(job, deps)).rejects.toThrow('unavailable')
     const expired = await ageEvalJob(job)
     const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
-      admin_enabled: false,
+      global_enabled: false,
     })
     try {
       await listDueEvalJobs(25)

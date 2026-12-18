@@ -24,13 +24,13 @@ test.use({ storageState: ADMIN_AUTH_STATE })
 
 test('calibrate an active classifier from a bound suite', async ({ page }) => {
   await evalConfig.waitForInitialization()
-  const previous = evalConfig.fields.get('admin_enabled') === true
+  const previous = evalConfig.fields.get('global_enabled') === true
   const admin = await createTestUser({ administrator: true })
   const fixture = await createClassifierFixture()
   await fixture.activateClassifierConfigurations()
   const sets: string[] = []
   try {
-    await evalConfig.setFields({ admin_enabled: true })
+    await evalConfig.setFields({ global_enabled: true })
     const id = await createEvalSet(admin.id, {
       classifierId: fixture.classifierId,
       communityId: null,
@@ -106,7 +106,7 @@ test('calibrate an active classifier from a bound suite', async ({ page }) => {
     await page.getByRole('button', { name: 'Apply suggested threshold' }).click()
     await expect(page.getByText('Threshold applied.')).toBeVisible()
   } finally {
-    await evalConfig.setFields({ admin_enabled: previous })
+    await evalConfig.setFields({ global_enabled: previous })
     await Promise.all(sets.map(removeEvalSet))
   }
 })
@@ -121,10 +121,10 @@ test('confirm a pair and apply the measured topic cutoff', async ({ page }) => {
     embeddingThresholdsConfig.waitForInitialization(),
   ])
   const previous = getEmbeddingThreshold('topic_distance')
-  const enabled = evalConfig.fields.get('admin_enabled') === true
+  const enabled = evalConfig.fields.get('global_enabled') === true
   let owned: string | null = null
   try {
-    await evalConfig.setFields({ admin_enabled: true })
+    await evalConfig.setFields({ global_enabled: true })
     await embeddingThresholdsConfig.setFields({ topic_distance: 0.75 })
     for (const i of [0, 1]) {
       const topic = await createTestTopic()
@@ -170,7 +170,7 @@ test('confirm a pair and apply the measured topic cutoff', async ({ page }) => {
     await expect.poll(() => getEmbeddingThreshold('topic_distance')).toBe(value)
   } finally {
     await embeddingThresholdsConfig.setFields({ topic_distance: previous })
-    await evalConfig.setFields({ admin_enabled: enabled })
+    await evalConfig.setFields({ global_enabled: enabled })
     await cleanup(owned)
   }
 })

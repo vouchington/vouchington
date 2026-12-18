@@ -19,7 +19,7 @@ import { recordEvalRun } from './runs.mts'
 
 describe('eval run results threshold curves', () => {
   it('uses evalStoryChoiceThresholds for story_choice sets including none and wrong winning choices', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId } = await createClassifierFixture()
     const promptVersionId = await createEvalPrompt(storyClassifierId, 'openai', undefined, {

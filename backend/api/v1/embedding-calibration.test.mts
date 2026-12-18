@@ -32,14 +32,14 @@ async function seedTopics() {
 
 describe('admin embedding calibration', () => {
   it('rejects an authenticated non-admin before sampling', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const request = createRequest()
     await request.authenticateAs(await createTestUser())
     await request.post(`${path}/samples`).send({ field }).expect(403)
   })
   it('records human decisions separately from initial hints', async () => {
     onTestFinished(
-      overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true, max_cases: 6 }),
+      overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true, max_cases: 6 }),
     )
     const request = createRequest()
     await request.authenticateAs(await createTestUser({ administrator: true }))

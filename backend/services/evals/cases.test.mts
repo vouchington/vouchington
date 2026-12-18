@@ -31,7 +31,7 @@ const grading = { expectedLabels: ['topic'], priority: 'high', required: true } 
 async function createSuite() {
   onTestFinished(
     overrideDynamicConfigFieldsForTest(evalConfig, {
-      admin_enabled: true,
+      global_enabled: true,
       max_cases: 2,
     }),
   )
@@ -249,7 +249,7 @@ describe('eval cases', () => {
     const [off, on] = gate === 'admin' ? scopes : ([scopes[1], scopes[0]] as const)
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
-        admin_enabled: gate !== 'admin',
+        global_enabled: gate !== 'admin',
       }),
     )
     await expect(getEvalCasesForRun(off.set, [off.id], 'byo')).resolves.toEqual([])

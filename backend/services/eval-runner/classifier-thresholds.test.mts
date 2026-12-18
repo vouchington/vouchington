@@ -33,7 +33,7 @@ function curvePoint(
 
 describe('classifier threshold tuning', () => {
   it('matches a hand-computed threshold curve, applies suggestions through classifier services, and records updated bounds', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const fixture = await createClassifierFixture()
     await fixture.activateClassifierConfigurations()

@@ -51,8 +51,9 @@ export const aiUsageDynamicConfigRegistryEntries = [
     config: evalConfig,
     access: { update_roles: ['developer'] },
     fields: {
-      admin_enabled: {
-        description: 'Enable global evaluations for administrators.',
+      global_enabled: {
+        description:
+          'Turn platform-wide evaluations on or off. Administrators in a session signed in with a second factor still control access.',
       },
       pilots_per_case: {
         description: 'Platform pilots per community case.',

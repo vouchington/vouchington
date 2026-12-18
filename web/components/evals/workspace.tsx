@@ -60,7 +60,7 @@ export function EvalWorkspace({ initial, communityId }: Props) {
             {row.classifier} · {row.created_at}
           </Button>
         ))}
-        {!workspace.results.length && <p>No evaluation sets yet.</p>}
+        {!workspace.results.length && <p>{model.emptyMessage}</p>}
         {cursor && (
           <Button
             type='button'

@@ -11,7 +11,7 @@ import { createEvalSet } from './sets.mts'
 
 describe('eval case expected labels', () => {
   it('updates active cases and rejects archived cases or archived sets', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId } = await createClassifierFixture()
     const evalSetId = await createEvalSet(admin.id, {
@@ -82,7 +82,7 @@ describe('eval case expected labels', () => {
   })
 
   it('rejects invalid, duplicate, or blank classifier candidate inputs in addEvalCase', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { classifierId, storyClassifierId } = await createClassifierFixture()
     const evalSetId = await createEvalSet(admin.id, {

@@ -22,7 +22,7 @@ describe('eval worker', () => {
     const job = await claimEvalJob(await requestEvalRun(id, { ...request, pilotCaseId: caseId }))
     expect(job).toBeDefined()
     await expect(loadCases(job!)).resolves.toMatchObject([{ id: caseId }])
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: false }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: false }))
     await expect(loadCases(job!)).rejects.toMatchObject({ status: 403 })
   })
 

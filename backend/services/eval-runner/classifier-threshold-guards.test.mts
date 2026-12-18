@@ -19,7 +19,7 @@ import { applyClassifierEvalThreshold, processEvalJob, requestEvalRun } from './
 
 describe('classifier threshold application guards', () => {
   it('resolves exclusive candidate keys, rejects pooled/mismatched auto-apply, and keeps explicit overrides', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const fixture = await createClassifierFixture()
     await fixture.activateClassifierConfigurations()

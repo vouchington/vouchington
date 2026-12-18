@@ -82,7 +82,7 @@ function executionHours(retentionDays: number) {
 }
 
 export async function listDueEvalJobs(pageSize: number) {
-  const { adminEnabled, moderatorEnabled, jobRetentionDays } = getEvalConfig()
+  const { globalEnabled, moderatorEnabled, jobRetentionDays } = getEvalConfig()
   // A paid receipt outlives the execution window. Recheck after any concurrent checkpoint.
   await write(
     `/* expireEvalJobs */
@@ -102,7 +102,7 @@ export async function listDueEvalJobs(pageSize: number) {
          OR (j.id < fn_min_uuidv7(now() - make_interval(hours => $4))
            AND j.has_pending_receipts))
      ORDER BY j.due_at, j.id LIMIT $3`,
-    [adminEnabled, moderatorEnabled, pageSize, executionHours(jobRetentionDays)],
+    [globalEnabled, moderatorEnabled, pageSize, executionHours(jobRetentionDays)],
   )
   return rows.map(row => row.id)
 }
@@ -110,7 +110,8 @@ export async function listDueEvalJobs(pageSize: number) {
 // Reclaiming a lost delivery fences the old worker. Only the current revision can
 // advance the state or consume the job in the publication transaction.
 export async function claimEvalJob(id: string) {
-  const { adminEnabled, moderatorEnabled, jobRetentionDays, receiptRetentionDays } = getEvalConfig()
+  const { globalEnabled, moderatorEnabled, jobRetentionDays, receiptRetentionDays } =
+    getEvalConfig()
   const { rows } = await write<
     Omit<EvalJob, 'progress'> & {
       progress: Omit<Progress, 'pilot' | 'keyId'>
@@ -127,7 +128,7 @@ export async function claimEvalJob(id: string) {
      RETURNING j.id, j.eval_set_id, j.requested_by_id, j.revision, j.is_pilot, j.byo_key_id, j.progress, s.community_id,
        j.id < fn_min_uuidv7(now() - make_interval(hours => $4)) AS timed_out,
        j.has_pending_receipts AND j.id < fn_min_uuidv7(now() - make_interval(days => $5)) AS receipts_expired`,
-    [id, adminEnabled, moderatorEnabled, executionHours(jobRetentionDays), receiptRetentionDays],
+    [id, globalEnabled, moderatorEnabled, executionHours(jobRetentionDays), receiptRetentionDays],
   )
   if (!rows[0]) return undefined
   const { is_pilot, byo_key_id, progress, ...job } = rows[0]

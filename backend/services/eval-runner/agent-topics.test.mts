@@ -26,7 +26,7 @@ describe('seeded topic agent', () => {
       evalConfig.waitForInitialization(),
       autotaggerPaidLimitsConfig.waitForInitialization(),
     ])
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     onTestFinished(
       overrideDynamicConfigFieldsForTest(autotaggerPaidLimitsConfig, { agent_max_turns: 2 }),
     )

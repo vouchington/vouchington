@@ -62,7 +62,7 @@ async function createCases(
 
 async function setupSuite() {
   await evalConfig.waitForInitialization()
-  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
   const user = await createTestUser({ administrator: true })
   const request = createRequest()
   await request.authenticateAs(user)

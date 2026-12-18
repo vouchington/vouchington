@@ -18,7 +18,7 @@ describe('story_post eval foundation', () => {
   it('validates set scope, freezes custom/post/story cases, and resolves pinned judge prompts', async () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
-        admin_enabled: true,
+        global_enabled: true,
       }),
     )
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))

@@ -7,7 +7,7 @@ import { getEvalSetThresholds, updateEvalSetPrecisionFloor } from './precision-f
 import { evalConfig } from './config.mts'
 
 async function createSuite() {
-  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
   const admin = await createTestUser({ administrator: true })
   const { classifierId } = await createClassifierFixture()
   const evalSetId = await createEvalSet(admin.id, {

@@ -25,7 +25,7 @@ import { getEvalCaseForRun, listEvalCases } from './case-reads.mts'
 import { evalConfig } from './config.mts'
 
 async function suite() {
-  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
   const admin = await createTestUser({ administrator: true })
   const { classifierId, storyId, rssFeedItemId, postId } = await createClassifierFixtureData()
   const evalSetId = await createEvalSet(admin.id, {

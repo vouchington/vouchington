@@ -7,10 +7,11 @@ export async function authorizeEvalScope(
   communityId: string | null,
   query: QueryExecutor = write,
   denial: 403 | 404 = 403,
+  { allowDisabled = false }: { allowDisabled?: boolean } = {},
 ) {
-  const { adminEnabled, moderatorEnabled } = getEvalConfig()
+  const { globalEnabled, moderatorEnabled } = getEvalConfig()
   assert(
-    communityId === null ? adminEnabled : moderatorEnabled,
+    allowDisabled || (communityId === null ? globalEnabled : moderatorEnabled),
     404,
     denial === 404 ? 'Eval set unavailable' : 'Evals disabled',
   )

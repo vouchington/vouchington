@@ -28,7 +28,7 @@ import { evalHandlers } from '../processors/evals.mts'
 import { buildHandlerMap } from '../processors/handler-map.mts'
 
 async function pendingPilot(enqueue: (id: string) => Promise<void> = async () => {}) {
-  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
   const admin = await createTestUser({ administrator: true })
   const { classifierId } = await createClassifierFixtureData()
   const promptVersionId = await createEvalPrompt(classifierId, 'openai')
@@ -130,7 +130,7 @@ describe('eval background work', () => {
       enabled: false,
     })
     const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
-      admin_enabled: false,
+      global_enabled: false,
     })
     try {
       expect(tick.opts).toMatchObject({
@@ -154,7 +154,7 @@ describe('eval background work', () => {
     const { evalJobId } = await pendingPilot()
     const expiredId = await ageEvalJob(evalJobId)
     const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
-      admin_enabled: false,
+      global_enabled: false,
     })
     try {
       await process(await readEnqueuedJob(background, await enqueueEvalReconciliation()))

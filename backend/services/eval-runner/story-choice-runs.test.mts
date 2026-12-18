@@ -20,7 +20,7 @@ import type { prepareEvalDecision, runEvalDecision } from './decisions.mts'
 import { addEvalCaseWithStoryCandidates, processEvalJob, requestEvalRun } from './index.mts'
 
 async function createRunSuite(provider: 'openai' | 'anthropic' | 'gemini') {
-  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
   const admin = await createTestUser({ administrator: true })
   const { storyClassifierId } = await createClassifierFixture()
   const promptVersionId = await createEvalPrompt(storyClassifierId, provider, undefined, {

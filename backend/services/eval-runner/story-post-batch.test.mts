@@ -41,7 +41,7 @@ function judgeResponse(overrides: Partial<Record<StoryPostRubricRuleKey, boolean
 type JudgeMock = ReturnType<typeof judgeResponse>
 
 async function createStoryPostSuite(provider: 'anthropic' | 'openai' | 'gemini' = 'anthropic') {
-  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
   const admin = await createTestUser({ administrator: true })
   const { classifierId, promptVersionId } = await createStoryPostTestClassifier(
     `story-post-batch-${randomUUID()}`,

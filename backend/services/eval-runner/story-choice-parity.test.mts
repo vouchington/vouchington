@@ -31,7 +31,7 @@ import { addEvalCaseWithStoryCandidates } from './index.mts'
 
 describe('story choice eval parity', () => {
   it('matches production Choice state and questions and decodes Choice Decisions responses', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId } = await createClassifierFixture()
     const evalSetId = await createEvalSet(admin.id, {
@@ -143,7 +143,7 @@ describe('story choice eval parity', () => {
   })
 
   it('captures and prepares content-only RSS candidates without title or description', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId } = await createClassifierFixture()
     const evalSetId = await createEvalSet(admin.id, {

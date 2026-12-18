@@ -23,7 +23,7 @@ import { processEvalJob, requestEvalRun } from './index.mts'
 
 describe('noul classifier evals', () => {
   it('grades noul classifiers against strict effective bounds and records bounds on the arm', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const fixture = await createClassifierFixture()
     await fixture.activateClassifierConfigurations()
@@ -155,7 +155,7 @@ describe('noul classifier evals', () => {
   })
 
   it('keeps distinct effective bounds across cases that reuse the same candidate key', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const fixture = await createClassifierFixture()
     await fixture.activateClassifierConfigurations()

@@ -12,7 +12,7 @@ const quote = 'Quoted source text'
 
 export async function comparison(kind: 'post' | 'rss' | 'custom' = 'custom') {
   onTestFinished(
-    overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true, runs_per_set: 2 }),
+    overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true, runs_per_set: 2 }),
   )
   const admin = await createTestUser({ administrator: true })
   const { id } = admin

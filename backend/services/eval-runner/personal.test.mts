@@ -170,15 +170,15 @@ describe('personal eval admission', () => {
       })
       await restrictEvalSource(second, postId, 'public')
       const job = await requestEvalRun(id, { ...request, attempts: 3, byoKeyId: run.byoKeyId })
-      const admin_enabled = reason !== 'disabled'
-      const restore = overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled })
+      const global_enabled = reason !== 'disabled'
+      const restore = overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled })
       onTestFinished(restore)
       if (reason !== 'disabled') await restrictEvalSource(caseId, postId, reason)
       const decisionFetch = vi.fn<StructuredDecisionFetch>()
       await processEvalJob(job, { decisionFetch })
       expect(decisionFetch).not.toHaveBeenCalled()
       restore()
-      const expected = admin_enabled ? [{ status: 'cancelled' }] : []
+      const expected = global_enabled ? [{ status: 'cancelled' }] : []
       expect((await listEvalRuns(id, evalSetId)).results).toMatchObject(expected)
     },
   )

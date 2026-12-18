@@ -233,7 +233,7 @@ describe('offline eval threshold curves', () => {
     ).toMatchObject({ suggestion: null, reason: 'insufficient_evidence' })
 
     // getEvalSetThresholds passes graderKind='story_choice' from the stored eval set.
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const { storyClassifierId } = await createClassifierFixture()
     const setId = await createEvalSet(admin.id, {

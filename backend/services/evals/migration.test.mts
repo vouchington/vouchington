@@ -19,7 +19,10 @@ import { evalConfig } from './config.mts'
 describe('eval case migration', () => {
   it('expires a case inserted after soft deletion using the original deletion time', async () => {
     onTestFinished(
-      overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true, expiry_batch_size: 1 }),
+      overrideDynamicConfigFieldsForTest(evalConfig, {
+        global_enabled: true,
+        expiry_batch_size: 1,
+      }),
     )
     const admin = await createTestUser({ administrator: true })
     const { classifierId, postId } = await createClassifierFixture()
@@ -54,7 +57,7 @@ describe('eval case migration', () => {
   })
 
   it('detaches both source foreign keys on purge without erasing the retained inputs', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const fixture = await createClassifierFixture()
     const evalSetId = await createEvalSet(admin.id, {

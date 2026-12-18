@@ -15,7 +15,7 @@ export async function setup(
   required = false,
   graderKind: 'classifier' | 'story_choice' = 'classifier',
 ) {
-  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
   const admin = await createTestUser({ administrator: true })
   const { id } = admin
   const { classifierId, postId } = await createClassifierFixture()

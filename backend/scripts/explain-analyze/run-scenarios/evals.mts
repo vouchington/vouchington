@@ -32,7 +32,7 @@ const PAGE_SIZE = 10
 
 export async function runEvalScenarios(): Promise<void> {
   const restore = overrideDynamicConfigFieldsForTest(evalConfig, {
-    admin_enabled: true,
+    global_enabled: true,
     expiry_batch_size: PAGE_SIZE,
     max_cases: ROWS_PER_SET + 1,
     runs_per_set: ROWS_PER_SET + 1,

@@ -21,7 +21,7 @@ import { scoreAgentTopics } from './agent-topics.mts'
 describe('topic publication recovery', () => {
   it('preserves the completed grade after another worker fences publication', async () => {
     await evalConfig.waitForInitialization()
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const { id } = await createTestUser({ administrator: true })
     const evalSetId = randomUUID()
     const sets = {

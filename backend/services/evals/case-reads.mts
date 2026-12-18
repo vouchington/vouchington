@@ -77,7 +77,7 @@ async function readCasePages(
   const { maxCases } = getEvalConfig()
   for (let start = 0; start < ids.length; start += maxCases) {
     const page = ids.slice(start, start + maxCases)
-    const { adminEnabled, moderatorEnabled } = getEvalConfig()
+    const { globalEnabled, moderatorEnabled } = getEvalConfig()
     // oxlint-disable-next-line no-await-in-loop -- keep one bounded page in flight
     const { rows } = await query<CaseRow>( // no-mistakes-disable-line query-reached-per-item: one query per requested key page bounded by evals.max_cases (hard max 1000)
       `/* readEvalCasePage */
@@ -100,7 +100,7 @@ async function readCasePages(
         page,
         page[0],
         keySource,
-        adminEnabled,
+        globalEnabled,
         moderatorEnabled,
         purpose === 'settlement',
         page.length,

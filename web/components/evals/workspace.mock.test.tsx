@@ -34,6 +34,7 @@ const workspace = {
   ],
   keys: [],
   administrator: true,
+  enabled: true,
   slot: true,
   can_write: true,
 }
@@ -160,6 +161,12 @@ describe('admin evaluations', () => {
     await click(/Archive set/)
     expect(remove).toHaveBeenCalledWith(`${root}/s/cases/c`)
     expect(remove).toHaveBeenCalledWith(`${root}/s`)
+  })
+  it('says global evals are off instead of listing no sets', async () => {
+    get.mockImplementation(async () => ({ ...workspace, enabled: false, results: [], slot: false }))
+    render(await AdminEvalsPage())
+    expect(await screen.findByText('Global evals are turned off.')).toBeVisible()
+    expect(screen.queryByText('No evaluation sets yet.')).toBeNull()
   })
   it('explains why a partial sample cannot be applied', () => {
     render(

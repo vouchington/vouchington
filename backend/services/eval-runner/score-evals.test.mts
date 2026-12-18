@@ -48,7 +48,7 @@ function makeScoreAnswer(threeLevel: number, defaultScale: number) {
 
 describe('score classifier evals', () => {
   it('grades score classifiers across default and custom multi-level criteria', async () => {
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const admin = await createTestUser({ administrator: true })
     const topic = await createTestTopic({ user: admin, name: `Score topic ${randomUUID()}` })
     const { classifierId, promptVersionId, batchPromptVersionId, candidateId } =

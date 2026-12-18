@@ -35,7 +35,7 @@ describe('shared global and per-community classifier evals', () => {
   it('shares one code path while isolating scope and permissions', async () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(evalConfig, {
-        admin_enabled: true,
+        global_enabled: true,
       }),
     )
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))

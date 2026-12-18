@@ -48,7 +48,7 @@ async function publishTwoRuns(actorId: string, evalSetId: string, promptVersionI
 describe('eval retention worker', () => {
   it('advances to a later idle set while the earlier set still has a pending run', async () => {
     onTestFinished(
-      overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true, runs_per_set: 1 }),
+      overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true, runs_per_set: 1 }),
     )
     const actor = await createTestUser({ administrator: true })
     const { classifierId } = await createClassifierFixtureData()

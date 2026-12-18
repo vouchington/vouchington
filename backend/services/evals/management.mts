@@ -15,7 +15,24 @@ export async function listEvalSets(
   before?: string,
   versions?: { setId?: string; before?: string; id?: string },
 ) {
-  const administrator = await authorizeEvalScope(currentUserId, community)
+  // The workspace read still checks the administrator or moderator role, then reports that the
+  // feature is off so the page can say so.
+  const administrator = await authorizeEvalScope(currentUserId, community, write, 403, {
+    allowDisabled: true,
+  })
+  const { globalEnabled, moderatorEnabled } = getEvalConfig()
+  const enabled = community === null ? globalEnabled : moderatorEnabled
+  if (!enabled) {
+    return {
+      ...evalPage([], evalPageSize()),
+      results: [],
+      administrator,
+      slot: false,
+      quota: false,
+      keys: [],
+      enabled,
+    }
+  }
   const limit = evalPageSize()
   const versionLimit = Math.min(limit, 10)
   const { rows } = await write<{
@@ -82,7 +99,7 @@ export async function listEvalSets(
       versions_next_cursor: versionsPage.next_cursor,
     }
   })
-  return { ...page, results, administrator, slot, quota, keys }
+  return { ...page, results, administrator, slot, quota, keys, enabled }
 }
 
 export async function createClassifierSet(

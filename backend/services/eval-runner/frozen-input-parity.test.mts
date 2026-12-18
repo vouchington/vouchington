@@ -29,7 +29,7 @@ import { getPostByAny } from '../posts/get.mts'
 import { prepareEvalDecision } from './decisions.mts'
 
 async function createParitySet(classifierSlug: string) {
-  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+  onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
   const admin = await createTestUser({ administrator: true })
   const evalSetId = await createEvalSet(admin.id, {
     classifierSlug,

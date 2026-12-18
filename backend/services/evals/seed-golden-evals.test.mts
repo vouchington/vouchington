@@ -14,7 +14,7 @@ import { seedGoldenEvals } from './seed-golden-evals.mts'
 describe('seedGoldenEvals', () => {
   it('seeds each suite once with graded labels and admits both classifier runs', async () => {
     await evalConfig.waitForInitialization()
-    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true }))
+    onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true }))
     const request = createRequest()
     const admin = await createTestUser({ administrator: true })
     await request.authenticateAs(admin)

@@ -36,7 +36,7 @@ describe('calibration sampling', () => {
   })
   it('uses stored topic vectors and rejects non-admin access', async () => {
     onTestFinished(
-      overrideDynamicConfigFieldsForTest(evalConfig, { admin_enabled: true, max_cases: 10 }),
+      overrideDynamicConfigFieldsForTest(evalConfig, { global_enabled: true, max_cases: 10 }),
     )
     const user = await createTestUser()
     await expect(
