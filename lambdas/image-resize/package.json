@@ -42,7 +42,7 @@
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.165",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
