@@ -1,3 +1,4 @@
+import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -18,6 +19,7 @@ import { Personal } from './personal'
 import { getFormText } from '@/lib/form-data'
 export function Sets({ model }: { model: Model }) {
   const t = useTranslations()
+  const locale = useUiLocale()
   const { workspace, communityId, write, perform, reload, cursor, open } = model
   return (
     <>
@@ -90,7 +92,12 @@ export function Sets({ model }: { model: Model }) {
                     {row.last_status ? <Status value={row.last_status} /> : '—'}
                   </TableCell>
                   <TableCell>
-                    {row.grader_kind === 'classifier' ? `${row.precision_floor * 100}%` : '—'}
+                    {row.grader_kind === 'classifier'
+                      ? row.precision_floor.toLocaleString(locale, {
+                          style: 'percent',
+                          maximumFractionDigits: 2,
+                        })
+                      : '—'}
                   </TableCell>
                 </TableRow>
               ))}

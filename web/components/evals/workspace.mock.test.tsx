@@ -29,7 +29,7 @@ const workspace = {
       versions_next_cursor: null,
       active_platform_eligible: true,
       versions: [{ id: 'draft', provider: 'openai', platform_eligible: true, created_at }],
-      precision_floor: 0.9,
+      precision_floor: 0.29,
       has_cases: true,
       grader_kind: 'classifier',
       can_calibrate: true,
@@ -119,6 +119,7 @@ async function open() {
   get.mockImplementation(async (path: string) => responses[path])
   post.mockResolvedValue({ id: 's' })
   render(await AdminEvalsPage())
+  expect(screen.getByRole('cell', { name: '29%' })).toBeVisible()
   await click(/^news/)
 }
 describe('admin evaluations', () => {
@@ -169,7 +170,7 @@ describe('admin evaluations', () => {
     await click(/Save priority/)
     tab('Settings')
     await click(/Save minimum/)
-    expect(patch).toHaveBeenCalledWith(`${root}/s`, { floor: 0.9 })
+    expect(patch).toHaveBeenCalledWith(`${root}/s`, { floor: 0.29 })
     tab('Cases')
     await action('Run pilot')
     expect(post).toHaveBeenCalledWith(

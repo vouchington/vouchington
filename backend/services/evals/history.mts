@@ -1,5 +1,5 @@
 import { scoreCase, runVerdict } from './scoring.mts'
-import { write, type QueryExecutor } from '@data-stores/psql'
+import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import { authorizeEvalSet, type EvalActor } from './authorization.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
 import type { HistoryRow } from './run-types.mts'
@@ -8,9 +8,10 @@ export async function listEvalRuns(
   evalSetId: string,
   options: { before?: string; limit?: number } = {},
 ) {
-  const page = (await readEvalHistory(actor, evalSetId, options)).page
+  await using query = await beginTransaction({ isolationLevel: 'repeatable read' })
+  const { page } = await readEvalHistory(actor, evalSetId, { ...options, query })
   // Only the first arm decides the verdict. Retained grades survive source expiry.
-  const { rows } = await write<{ id: string; case_position: number; passed: boolean | null }>(
+  const { rows } = await query<{ id: string; case_position: number; passed: boolean | null }>(
     `/* evalHistoryGrades */
      SELECT a.eval_run_id AS id, v.case_position, v.has_passed AS passed
      FROM (SELECT DISTINCT ON (eval_run_id) id,eval_run_id FROM eval_run_arms
@@ -23,6 +24,7 @@ export async function listEvalRuns(
       page.results.length,
     ],
   )
+  await query.commit()
   const grades = Map.groupBy(rows, row => row.id)
   return {
     ...page,

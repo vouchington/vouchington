@@ -85,6 +85,7 @@ describe('moderator evaluations', () => {
     const suite = {
       id: 's',
       classifier: 'news',
+      precision_floor: 0.8,
       created_at: '2026-01-01',
       grader_kind: 'classifier',
       has_cases: true,
