@@ -89,7 +89,7 @@ async function refreshStoryPostForStoryInTransaction(
     getStoryTellerUser(),
   ])
 
-  const priorTopicIds = await readPriorStoryPostCategoryTopicIds(postId, options)
+  const priorTopicIds = await readPriorStoryPostCategoryTopicIds(postId, query)
   const categoryTopicRelation = getEntityRelationMetadataOrThrow({
     subjectType: 'post',
     objectType: 'topic',
