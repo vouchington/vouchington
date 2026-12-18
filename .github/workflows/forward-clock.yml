@@ -52,6 +52,9 @@ jobs:
       - name: Resolve backend-unit shard total
         timeout-minutes: 2
         id: shard-total
+        # Forward-clock runs the full suite at each offset. Amortize service startup across more files.
+        env:
+          FILES_PER_SHARD_OVERRIDE: '600'
         run: node ci/vitest/shard-total.mts test-backend-unit
       - name: Build the forward-clock matrix
         timeout-minutes: 2
