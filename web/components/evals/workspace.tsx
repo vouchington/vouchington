@@ -20,7 +20,7 @@ export function EvalWorkspace({ initial, communityId }: Props) {
       className='space-y-4'
     >
       <output className='font-medium'>{model.pending ? 'Working…' : ''}</output>
-      {communityId && workspace.enabled && <Personal model={model} />}
+      {communityId && <Personal model={model} />}
       {write && workspace.slot ? (
         <form
           className='flex flex-wrap items-center gap-3'
