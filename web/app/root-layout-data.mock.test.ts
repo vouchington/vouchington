@@ -11,9 +11,6 @@ vi.mock(import('@sentry/nextjs'), () => ({ captureException: captureExceptionMoc
 vi.mock(import('@/lib/api/server/content-limits'), () => ({
   getContentLimits: getContentLimitsMock,
 }))
-vi.mock(import('@/lib/api/server/hacker-news-config'), () => ({
-  getHackerNewsConfig: vi.fn<VitestLooseMock>(),
-}))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: vi.fn<VitestLooseMock>() }))
 vi.mock(import('@/lib/feature-flags/server'), () => ({
   getGlobalServerFeatureFlags: vi.fn<VitestLooseMock>(),

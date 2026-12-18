@@ -6,6 +6,12 @@ import { FeedNewsListPage } from '../feed-news-list-page'
 import { feedRouteConfigData } from '@/lib/feed-route-config-data'
 import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
 
+vi.mock(import('@/lib/api/server/hacker-news-config'), () => ({
+  getHackerNewsConfig: vi
+    .fn<typeof import('@/lib/api/server/hacker-news-config').getHackerNewsConfig>()
+    .mockResolvedValue({ references_visible: true, post_time_range_cap: '1y' }),
+}))
+
 const { mockGetRssFeedItemsFeed } = vi.hoisted(() => ({
   mockGetRssFeedItemsFeed: vi.fn<VitestLooseMock>(),
 }))

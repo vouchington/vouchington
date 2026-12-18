@@ -1,4 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { render, screen } from '@testing-library/react'
+import { getHackerNewsConfig } from '@/lib/api/server/hacker-news-config'
+import { useHackerNewsConfig } from '@/components/hacker-news/hacker-news-config-context'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { PostListPage } from './post-list-page'
@@ -71,7 +74,10 @@ vi.mock(import('@/components/shared/entity-bookmark-button'), () => ({
 }))
 
 vi.mock(import('@/components/posts/post-filters'), () => ({
-  PostFilters: () => <div>filters</div>,
+  PostFilters: () => {
+    const config = useHackerNewsConfig()
+    return <output>{config.references_visible ? config.post_time_range_cap : 'disabled'}</output>
+  },
 }))
 
 vi.mock(import('@/components/posts/post-view-toggle'), () => ({
@@ -79,7 +85,7 @@ vi.mock(import('@/components/posts/post-view-toggle'), () => ({
 }))
 
 vi.mock(import('@/components/posts/post-list-top-section'), () => ({
-  PostListTopSection: () => <div>post list top section</div>,
+  PostListTopSection: ({ filters }: { filters: ReactNode }) => <div>{filters}</div>,
 }))
 
 vi.mock(
@@ -127,6 +133,29 @@ const mockConfig = {
 }
 
 describe('PostListPage', () => {
+  it('keeps the filter and query on the same server snapshot across navigation', async () => {
+    const props = { config: mockConfig, searchParams: Promise.resolve({ hacker_news: '1' }) }
+    const { getPosts } = await import('@/lib/api/server')
+    vi.mocked(getHackerNewsConfig).mockResolvedValueOnce({
+      references_visible: true,
+      post_time_range_cap: '1m',
+    })
+    const view = render(await PostListPage(props))
+    expect(screen.getByText('1m')).toBeInTheDocument()
+    expect(getPosts).toHaveBeenLastCalledWith({
+      searchParams: expect.objectContaining({ has_hacker_news_references: true, time_range: '1m' }),
+    })
+    vi.mocked(getHackerNewsConfig).mockResolvedValueOnce({
+      references_visible: false,
+      post_time_range_cap: '1m',
+    })
+    view.rerender(await PostListPage(props))
+    expect(screen.getByText('disabled')).toBeInTheDocument()
+    expect(vi.mocked(getPosts).mock.calls.at(-1)?.[0]?.searchParams).not.toHaveProperty(
+      'has_hacker_news_references',
+    )
+  })
+
   it('preserves legacy topics query params for bookmarked post list URLs', async () => {
     await PostListPage({
       config: mockConfig,

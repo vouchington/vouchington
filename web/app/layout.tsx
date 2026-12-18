@@ -64,7 +64,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const { t, user, headersList, uiLocale, globalFeatureFlags, hackerNewsConfig, contentLimits } =
+  const { t, user, headersList, uiLocale, globalFeatureFlags, contentLimits } =
     await loadRootLayoutData()
   const nonce = headersList.get('x-nonce') ?? undefined
   const runtimePublicConfig = getServerRuntimePublicConfig(process.env, {
@@ -177,7 +177,6 @@ export default async function RootLayout({
           contentLimits={contentLimits}
           currentUser={user}
           globalFeatureFlags={globalFeatureFlags}
-          hackerNewsConfig={hackerNewsConfig}
           isStandaloneLandingPage={isStandaloneLandingPage}
           initialPathname={pathname ?? '/'}
           mainContent={mainContent}
