@@ -1,7 +1,10 @@
-import { setupNodePnpm, type Step } from './workflow-cache-pnpm-parsing.mts'
+import { ACTION, setupNodePnpm, type Step } from './workflow-cache-pnpm-parsing.mts'
 
 /** Validate setup action inputs and deadlines in workflow and composite steps. */
-export function setupStepViolations(setupSteps: readonly { owner: string; step: Step }[]): {
+export function setupStepViolations(
+  setupSteps: readonly { owner: string; step: Step }[],
+  backendDefault: string | undefined,
+): {
   violations: string[]
   scriptFree: string[]
 } {
@@ -9,22 +12,20 @@ export function setupStepViolations(setupSteps: readonly { owner: string; step: 
   const scriptFree: string[] = []
   for (const { owner, step } of setupSteps) {
     for (const input of Object.keys(step.with ?? {}))
-      if (!setupNodePnpm(step) || !['deadline-seconds', 'install-scripts'].includes(input))
+      if (input !== 'deadline-seconds' && !(setupNodePnpm(step) && input === 'install-scripts'))
         violations.push(`${owner}: unexpected setup input ${input}`)
-    if (setupNodePnpm(step)) {
-      const timeout = step['timeout-minutes']
-      const cap = typeof timeout === 'number' ? timeout : undefined
-      const rawDeadline = step.with?.['deadline-seconds']
-      const deadline = rawDeadline === undefined ? undefined : Number(rawDeadline)
+    const rawDeadline = step.with?.['deadline-seconds']
+    if (owner === `${ACTION}setup-backend/action.yml` && setupNodePnpm(step)) {
+      // The caller owns the timeout. Require the composite to forward its input unchanged.
+      if (rawDeadline !== '${{ inputs.deadline-seconds }}')
+        violations.push(`${owner}: setup must forward deadline-seconds`)
+    } else {
+      const cap = step['timeout-minutes']
+      const deadline = Number(rawDeadline ?? (setupNodePnpm(step) ? undefined : backendDefault))
       if (
-        cap !== undefined && cap <= 5
-          ? !(
-              deadline !== undefined &&
-              Number.isInteger(deadline) &&
-              deadline > 0 &&
-              deadline < cap * 60
-            )
-          : deadline !== undefined
+        typeof cap === 'number' && (!setupNodePnpm(step) || cap <= 5)
+          ? !Number.isInteger(deadline) || deadline <= 0 || deadline >= cap * 60
+          : rawDeadline !== undefined
       )
         violations.push(`${owner}: deadline is not below the step cap`)
     }

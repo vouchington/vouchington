@@ -7,6 +7,6 @@ url='https://github.com/regclient/regclient/releases/download/v0.11.7/regctl-lin
 # Two attempts in total (#6992): ci_download_to retries a transport failure, a 5xx, 408, 429 and a
 # checksum mismatch (deleting the download first), fails at once on any other 4xx, and names the
 # expected checksum and each attempt's actual if the last attempt still mismatches.
-CI_DOWNLOAD_EXPECTED_SHA256="$expected" ci_download_to "$url" "$REGCTL_PATH" --max-time 90
+CI_DOWNLOAD_EXPECTED_SHA256="$expected" ci_download_to "$url" "$REGCTL_PATH" --max-time 20
 echo "${expected}  $REGCTL_PATH" | sha256sum -c -
 chmod 755 "$REGCTL_PATH"

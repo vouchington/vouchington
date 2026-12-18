@@ -31,7 +31,7 @@ jobs:
     needs: [prepare-postgres]
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 7
     services:
       valkey:
         image: ghcr.io/vouchington/dependency-valkey:9.1.0@sha256:16004aceeb7a1246e2d1bb85d353e38120eb440951cb7d0c971b6d63fda5b3d7
@@ -85,8 +85,15 @@ jobs:
           POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
         run: source "$GITHUB_WORKSPACE/.github/workflows/tests-postgres-schema-set-service-connections.sh"
       - uses: ./.github/actions/setup-backend
-        timeout-minutes: 5
+        timeout-minutes: 2
+        with:
+          deadline-seconds: '60'
       - uses: ./.github/actions/download-artifact
+        # One listing page (4 × 5s plus backoff) and two 15s archive attempts plus backoff.
+        env:
+          ARTIFACT_LIST_TIMEOUT_SECONDS: '5'
+          ARTIFACT_ARCHIVE_TIMEOUT_SECONDS: '15'
+          CI_DOWNLOAD_ATTEMPTS: '2'
         timeout-minutes: 2
         with:
           name: backend-postgres-${{ github.run_id }}
@@ -122,17 +129,14 @@ jobs:
           S3_BUCKET_CRAWLS: test-crawls
           S3_BUCKET_USER_EXPORTS: test-user-exports
           S3_BUCKET_QUARANTINE: test-quarantine
-        run: python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 120 bash "$GITHUB_WORKSPACE/.github/workflows/with-native-v8-coverage.sh" node --experimental-test-module-mocks scripts/check-materialized-view-contracts.mts
+        run: python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 45 bash "$GITHUB_WORKSPACE/.github/workflows/with-native-v8-coverage.sh" node --experimental-test-module-mocks scripts/check-materialized-view-contracts.mts
       - name: Clear stale PostgreSQL schema JUnit report
         timeout-minutes: 1
         run: rm -f postgres-schema-test-report.junit.xml
       - name: Run PostgreSQL schema tests
         if: inputs.test_selection != '[]'
-        # The command keeps the previous 180s step budget. The extra minute lets
-        # run-bounded reap the process group and flush the log. GitHub's
-        # timeout-minutes did not: merge-group job 117056768718 stayed in this
-        # step until the 20-minute job cap and the log was dropped (run 38925407300).
-        timeout-minutes: 4
+        # Leave a minute for run-bounded to reap the process group and flush diagnostics.
+        timeout-minutes: 3
         shell: bash
         env:
           CI_TEST_SELECTION: ${{ inputs.test_selection }}
@@ -141,7 +145,7 @@ jobs:
           VITEST_JUNIT_OUTPUT_FILE: postgres-schema-test-report.junit.xml
         run: |
           source ci/test-plan/vitest-args.sh
-          run_vitest_with_selection env VITEST_MAX_WORKERS=1 python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 180 pnpm exec ./ci/with-node-test-options vitest run --bail=3 --no-file-parallelism --project backend-postgres-schema
+          run_vitest_with_selection env VITEST_MAX_WORKERS=1 python3 "$GITHUB_WORKSPACE/node_modules/vouchington-tooling/scripts/run-bounded.py" 120 pnpm exec ./ci/with-node-test-options vitest run --bail=3 --no-file-parallelism --project backend-postgres-schema
       - name: Upload PostgreSQL schema JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1

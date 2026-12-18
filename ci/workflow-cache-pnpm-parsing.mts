@@ -9,6 +9,7 @@ export type Step = {
   'timeout-minutes'?: number
 }
 export type Host = {
+  inputs?: Record<string, { default?: string }>
   jobs?: Record<string, { env?: Record<string, unknown>; steps?: Step[] }>
   runs?: { using?: string; steps?: Step[] }
 }

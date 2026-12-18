@@ -16,8 +16,8 @@ poll_interval="${ARTIFACT_POLL_INTERVAL_SECONDS:-5}"
 speed_limit="${ARTIFACT_MINIMUM_SPEED_BYTES_PER_SECOND:-1048576}"
 resume="${ARTIFACT_RESUME:-false}"
 archive_attempts="${CI_DOWNLOAD_ATTEMPTS:-5}"
-archive_timeout=120
-list_request_timeout=30
+archive_timeout="${ARTIFACT_ARCHIVE_TIMEOUT_SECONDS:-120}"
+list_request_timeout="${ARTIFACT_LIST_TIMEOUT_SECONDS:-30}"
 if [[ "$resume" == 'true' ]]; then
   archive_attempts=3
   archive_timeout=150

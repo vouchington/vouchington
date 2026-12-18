@@ -66,9 +66,10 @@ const EXTERNAL_WORKFLOW_ENV_ALLOWLIST = new Set([
   'POSTGRES_USER',
   'PUSH',
   'RUN_NUMBER',
-  // Read by vouchington-tooling/storybook-browser-runner to conditionally append coverage argv;
+  // Read by vouchington-tooling/storybook-browser-runner for coverage and the session deadline;
   // the published runner implementation is outside the repository source inventory.
   'STORYBOOK_BROWSER_COVERAGE',
+  'STORYBOOK_BROWSER_SESSION_BUDGET_MS',
   // Read by vouchington-tooling/vitest-diagnostics ciReporters() and ciOutputFile(); the
   // published reporter implementations are outside the repository source inventory.
   'VITEST_FILE_PROGRESS_FILE',

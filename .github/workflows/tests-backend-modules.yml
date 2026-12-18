@@ -25,7 +25,7 @@ env:
 jobs:
   backend-modules:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 4
     permissions:
       actions: read
       contents: read
@@ -44,9 +44,11 @@ jobs:
         timeout-minutes: 1
       - uses: ./.github/actions/setup-backend
         id: setup-backend
-        timeout-minutes: 6
+        timeout-minutes: 2
+        with:
+          deadline-seconds: '60'
       - uses: ./.github/actions/cache-fake-gcs-server
-        timeout-minutes: 8
+        timeout-minutes: 4
       - name: Run backend module tests
         shell: bash
         env:
@@ -60,7 +62,7 @@ jobs:
         run: |
           source ci/test-plan/vitest-args.sh
           run_vitest_with_selection pnpm exec ./ci/with-node-test-options vitest run --bail=3 --project backend/data-stores/analytics --project backend/services/analytics --project backend-modules --project backend-no-data-mocks --project backend-test-helpers --project backend-contract-artifacts --project backend-email-templates
-        timeout-minutes: 10
+        timeout-minutes: 4
       - name: Upload backend-modules JUnit report
         if: ${{ !cancelled() }}
         timeout-minutes: 1

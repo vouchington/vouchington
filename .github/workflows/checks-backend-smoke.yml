@@ -30,7 +30,7 @@ jobs:
     if: ${{ inputs.validate_native_images || github.event_name == 'workflow_dispatch' }}
     # Docker and native ARM64 compilation require a full VM matching the shipping images.
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 25
+    timeout-minutes: 4
     permissions:
       contents: read
     steps:
@@ -55,7 +55,7 @@ jobs:
             [worker.oci]
               max-parallelism = 3
       - name: Build shipped backend images locally
-        timeout-minutes: 20
+        timeout-minutes: 3
         run: |
           docker buildx bake -f backend/docker-bake.hcl api worker-cpu worker-io \
             --set api.tags=voucha-native/api:smoke \
