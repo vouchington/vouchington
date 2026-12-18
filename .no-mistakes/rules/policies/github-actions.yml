@@ -29,10 +29,6 @@
       # Steps sum to 21m; cap 16m is below it; healthy runtime ~4m (web build cap 9m).
       - job: '.github/workflows/tests-web-integration.yml#prep'
         maxMinutes: 16
-      # Steps sum to 14m including tooling install; cap 11m is below it (and under the 15m
-      # ubuntu-slim platform cap), so a slow step cannot consume all other step allowances.
-      - job: '.github/workflows/ghcr-cleanup.yml#cleanup'
-        maxMinutes: 11
       # Backend validation and publication share one build path; the 30m cap preserves the
       # measured build/smoke/scan margin plus the 8m-capped GHCR publication step. See #31.
       - job: '.github/workflows/publish-backend-images.yml#build'

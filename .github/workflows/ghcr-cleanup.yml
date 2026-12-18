@@ -6,7 +6,7 @@ name: GHCR Cleanup
 # both deployment and rollback read from ECR, so deleting an old GHCR version cannot affect a
 # running service.
 #
-# Tooling interleaves packages and stops after 200 deletes or 450 seconds per run.
+# Tooling interleaves packages and stops after 100 deletes or 330 seconds per run.
 
 on:
   schedule:
@@ -29,10 +29,7 @@ permissions:
 jobs:
   cleanup:
     runs-on: ubuntu-slim
-    # 11, not 15: slim enforces a hard 15-minute platform cap, and a job that reaches it is
-    # killed by the platform rather than cancelled by GitHub, so nothing that runs on
-    # cancellation gets a chance to. The package install and registry reads are bounded below.
-    timeout-minutes: 11
+    timeout-minutes: 10
     permissions:
       contents: read
       # Write includes the read access required for OCI manifest inspection.
@@ -74,7 +71,7 @@ jobs:
         run: ci/install-vouchington-tooling.sh "$RUNNER_TEMP/vouchington-tooling" package.json
 
       - name: Prune published container package versions
-        timeout-minutes: 9
+        timeout-minutes: 7
         env:
           GH_TOKEN: ${{ github.token }}
           GHCR_OWNER: ${{ github.repository_owner }}
@@ -85,5 +82,5 @@ jobs:
         run: |
           mode=--plan-only
           if [ "${APPLY:-false}" = true ]; then mode=--apply; fi
-          GHCR_OWNER_TYPE=org GHCR_DELETE_LIMIT=200 GHCR_DELETE_BUDGET_SECONDS=450 \
+          GHCR_OWNER_TYPE=org GHCR_DELETE_LIMIT=100 GHCR_DELETE_BUDGET_SECONDS=330 \
             bash "$RUNNER_TEMP/vouchington-tooling/node_modules/vouchington-tooling/scripts/gha/ghcr-package-retention.sh" --main-history "$mode"

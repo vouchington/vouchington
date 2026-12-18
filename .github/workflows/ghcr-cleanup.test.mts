@@ -39,7 +39,7 @@ describe('GHCR cleanup', () => {
       { encoding: 'utf8', env: { APPLY: apply, RUNNER_TEMP: '/runner' } },
     )
     expect(output.trim()).toBe(
-      `org 200 450 /runner/vouchington-tooling/node_modules/vouchington-tooling/scripts/gha/ghcr-package-retention.sh --main-history ${mode}`,
+      `org 100 330 /runner/vouchington-tooling/node_modules/vouchington-tooling/scripts/gha/ghcr-package-retention.sh --main-history ${mode}`,
     )
   })
 })
