@@ -120,7 +120,7 @@ describe('useResolvedIntent', () => {
 
   it('matches multiple sub-paths under same canonical base path override', async () => {
     mockPathname = '/source/level1techs/about'
-    const results: (NavIntentId | null)[] = []
+    let results: (NavIntentId | null)[] = []
     render(
       <NavIntentProvider>
         <SetNavIntent
@@ -129,11 +129,15 @@ describe('useResolvedIntent', () => {
         />
         <IntentConsumer
           pathname='/source/level1techs/about'
-          onRender={v => results.push(v)}
+          onRender={v => {
+            results = [...results, v]
+          }}
         />
         <IntentConsumer
           pathname='/source/level1techs/news'
-          onRender={v => results.push(v)}
+          onRender={v => {
+            results = [...results, v]
+          }}
         />
       </NavIntentProvider>,
     )

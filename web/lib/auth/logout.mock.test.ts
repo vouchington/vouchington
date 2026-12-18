@@ -142,9 +142,9 @@ describe('logout', () => {
   })
 
   it('holds the ownership lock through server logout and physical unsubscribe', async () => {
-    const events: string[] = []
+    let events: string[] = []
     const unsubscribe = vi.fn<() => Promise<boolean>>(async () => {
-      events.push('unsubscribe')
+      events = [...events, 'unsubscribe']
       return true
     })
     const registration = {
@@ -162,7 +162,7 @@ describe('logout', () => {
         new Promise<void>(resolve => {
           logoutStarted.resolve()
           releaseLogout = () => {
-            events.push('logout')
+            events = [...events, 'logout']
             resolve()
           }
         }),
@@ -172,7 +172,7 @@ describe('logout', () => {
     await logoutStarted.promise
     expect(mockPostLogout).toHaveBeenCalledOnce()
     const concurrent = withWebPushOwnershipLock(async () => {
-      events.push('concurrent')
+      events = [...events, 'concurrent']
     })
     await Promise.resolve()
     expect(events).toEqual([])

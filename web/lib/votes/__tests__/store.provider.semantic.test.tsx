@@ -52,9 +52,13 @@ describe('semantic vote store provider', () => {
   })
 
   it('keeps provider instances isolated', () => {
-    const stores: VoteStore[] = []
-    captureStore(store => stores.push(store))
-    captureStore(store => stores.push(store))
+    let stores: VoteStore[] = []
+    captureStore(store => {
+      stores = [...stores, store]
+    })
+    captureStore(store => {
+      stores = [...stores, store]
+    })
     stores[0]!.hydrate('post', 'shared', { currentVote: 'vouch', countUp: 1, countDown: 0 })
     expect(stores[1]!.getEntry('post', 'shared')).toBeUndefined()
   })

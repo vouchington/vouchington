@@ -6,14 +6,16 @@ import type { useAvailabilityCheck } from '@/hooks/use-availability-check'
 type Availability = ReturnType<typeof useAvailabilityCheck>
 
 function stubAvailability(): Availability & { onBlurCalls: string[] } {
-  const onBlurCalls: string[] = []
+  let onBlurCalls: string[] = []
   return {
     state: { status: 'idle', conflict: null },
     onBlur: (value: string) => {
-      onBlurCalls.push(value)
+      onBlurCalls = [...onBlurCalls, value]
     },
     reset: () => {},
-    onBlurCalls,
+    get onBlurCalls() {
+      return onBlurCalls
+    },
   }
 }
 
@@ -36,14 +38,18 @@ describe('CreateTopicIdentityFields', () => {
   })
 
   it('wires onChange handlers through', () => {
-    const nameChanges: string[] = []
-    const slugChanges: string[] = []
+    let nameChanges: string[] = []
+    let slugChanges: string[] = []
     render(
       <CreateTopicIdentityFields
         name=''
         slug=''
-        onNameChange={e => nameChanges.push(e.target.value)}
-        onSlugChange={e => slugChanges.push(e.target.value)}
+        onNameChange={e => {
+          nameChanges = [...nameChanges, e.target.value]
+        }}
+        onSlugChange={e => {
+          slugChanges = [...slugChanges, e.target.value]
+        }}
         nameAvailability={stubAvailability()}
         slugAvailability={stubAvailability()}
       />,

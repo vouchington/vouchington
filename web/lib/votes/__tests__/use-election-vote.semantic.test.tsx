@@ -61,20 +61,21 @@ function secondElectionProps(onObserve: (observation: Observation) => void): Vot
 
 describe('useElectionVote identity state', () => {
   it('does not expose a prior providerless fallback entry while changing election identity', () => {
-    const observations: Observation[] = []
+    let observations: Observation[] = []
+    const onObserve = (observation: Observation) => {
+      observations = [...observations, observation]
+    }
     const rendered = render(
       <VoteProbe
         electionId='election-1'
         initialVote='like'
         initialCountUp={5}
         initialCountDown={2}
-        onObserve={observation => observations.push(observation)}
+        onObserve={onObserve}
       />,
     )
 
-    rendered.rerender(
-      <VoteProbe {...secondElectionProps(observation => observations.push(observation))} />,
-    )
+    rendered.rerender(<VoteProbe {...secondElectionProps(onObserve)} />)
 
     expect(observations.filter(({ electionId }) => electionId === 'election-2')).toEqual([
       {
@@ -87,8 +88,10 @@ describe('useElectionVote identity state', () => {
   })
 
   it('hydrates a newly mounted provider identity without exposing the prior local entry', () => {
-    const observations: Observation[] = []
-    const onObserve = (observation: Observation) => observations.push(observation)
+    let observations: Observation[] = []
+    const onObserve = (observation: Observation) => {
+      observations = [...observations, observation]
+    }
     const rendered = render(
       <VoteStoreProvider>
         <VoteProbe
@@ -121,8 +124,10 @@ describe('useElectionVote identity state', () => {
     { nextUserId: 'user-b', label: 'another account' },
     { nextUserId: null, label: 'signed out' },
   ])('shows the current viewer vote when the signed-in user becomes $label', ({ nextUserId }) => {
-    const observations: Observation[] = []
-    const onObserve = (observation: Observation) => observations.push(observation)
+    let observations: Observation[] = []
+    const onObserve = (observation: Observation) => {
+      observations = [...observations, observation]
+    }
     function viewer(
       userId: string | null,
       initialVote: 'like' | 'disavow' | null,
@@ -240,7 +245,7 @@ function pendingViewer(
 
 describe('useElectionVote in-flight requests', () => {
   it('keeps each account pending until that account request settles', async () => {
-    const calls: string[] = []
+    let calls: string[] = []
     const accountA = holdRequest()
     const accountB = holdRequest()
     const gates = new Map<string, Promise<void>>([
@@ -248,13 +253,13 @@ describe('useElectionVote in-flight requests', () => {
       ['user-b', accountB.promise],
     ])
     const submitVoteFor = (userId: string) => async (choice: 'like' | 'disavow') => {
-      calls.push(`${userId}:${choice}`)
+      calls = [...calls, `${userId}:${choice}`]
       const gate = gates.get(userId)
       if (!gate) throw new Error(`missing gate ${userId}`)
       await gate
     }
     const clearVote = async () => {
-      calls.push('clear')
+      calls = [...calls, 'clear']
     }
 
     const rendered = render(pendingViewer('user-a', submitVoteFor('user-a'), clearVote))

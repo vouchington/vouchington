@@ -55,6 +55,19 @@
   "overrides": [
     {
       "files": [
+        "components/admin/topics/create-topic-identity-fields.test.tsx",
+        "components/notifications/use-notification-push-actions.mock.test.ts",
+        "lib/auth/logout.mock.test.ts",
+        "lib/navigation/intents/__tests__/nav-intent-context.mock.test.tsx",
+        "lib/preferences/__tests__/feed-style-context.test.tsx",
+        "lib/votes/__tests__/store.provider.semantic.test.tsx",
+        "lib/votes/__tests__/use-election-vote.semantic.test.tsx",
+        "storybook/__tests__/use-directive-log.test.ts"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": [
         "components/shared/__tests__/follower-share-actions.part-*.test.tsx",
         "components/topic-recommendations/__tests__/topic-recommendations-table*.test.tsx",
         "components/users/__tests__/user-profile-header.mock.test.tsx",
