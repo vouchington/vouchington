@@ -40,9 +40,17 @@ type Result = Pick<Attempt, 'eval_case_id' | 'prompt_version_id' | 'passed' | 'a
   grader_detail?: unknown
 }
 
-function scoreCase(
+export function runVerdict(test: { verdict: string | null }[]) {
+  return test.some(row => row.verdict === 'missed')
+    ? 'missed'
+    : test.length && test.every(row => row.verdict === 'met')
+      ? 'met'
+      : 'undecided'
+}
+
+export function scoreCase(
   row: PlannedCase,
-  results: Result[],
+  results: Pick<Result, 'passed'>[],
   planned: number,
   sampling: 'fixed' | 'synchronous' | 'batch',
 ) {
@@ -149,11 +157,7 @@ export async function scoreEvalRun(
   return {
     outcomeDependentCaseCount: excluded.size,
     pilot: planned === 1,
-    verdict: test.some(row => row.verdict === 'missed')
-      ? 'missed'
-      : test.length > 0 && test.every(row => row.verdict === 'met')
-        ? 'met'
-        : 'undecided',
+    verdict: runVerdict(test),
     targets,
     arms: arms.map((arm, i) => ({ ...arm, rates: summary?.rates[i] ?? null })),
     gap: summary?.gap ?? null,

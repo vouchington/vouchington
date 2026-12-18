@@ -1,3 +1,13 @@
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui/table'
+import { useTranslations } from '@/lib/i18n/use-translations'
+import { Stamp } from './display'
 import type { Detail, HistoryItem } from '@/types/evals'
 
 function percent(n: number) {
@@ -8,21 +18,43 @@ function interval(i: { low: number; high: number }) {
 }
 
 export function Results({ detail, run }: { detail: Detail; run: HistoryItem }) {
+  const t = useTranslations()
   const { score, versions, labels } = detail
   return (
     <section className='space-y-4'>
+      {detail.failures.length > 0 && (
+        <div className='rounded-md border border-destructive p-3 text-destructive'>
+          <strong>{t('evals.attemptErrors')}</strong>
+          {detail.failures.map(reason => (
+            <p key={reason}>{reason}</p>
+          ))}
+        </div>
+      )}
       <h3 className='text-lg font-semibold'>
-        {score.pilot ? 'Pilot' : 'Full run'} · {score.verdict}
+        {score.pilot ? t('evals.pilot') : t('evals.fullRun')} · {score.verdict}
       </h3>
       <p>
         {score.targets
-          .flatMap(t => (t.total ? [`${t.priority} · ${t.met}/${t.total} met`] : []))
+          .flatMap(target =>
+            target.total
+              ? [
+                  t('evals.target', {
+                    priority: target.priority,
+                    met: target.met,
+                    total: target.total,
+                  }),
+                ]
+              : [],
+          )
           .join(' · ')}
       </p>
       {score.gap && (
         <p>
-          First arm minus second · {percent(score.gap.difference)} across {score.gap.cases} cases
-          (95% credible interval {interval(score.gap.credible95)})
+          {t('evals.difference', {
+            delta: percent(score.gap.difference),
+            count: score.gap.cases,
+            interval: interval(score.gap.credible95),
+          })}
         </p>
       )}
       {score.arms.map((arm, i) => (
@@ -31,54 +63,52 @@ export function Results({ detail, run }: { detail: Detail; run: HistoryItem }) {
           key={arm.promptVersionId}
         >
           <h4 className='font-medium'>
-            {run.arms.find(a => a.prompt_version_id === arm.promptVersionId)?.model} · Arm {i + 1} ·{' '}
-            {versions[arm.promptVersionId]}
+            {run.arms.find(a => a.prompt_version_id === arm.promptVersionId)?.model} ·{' '}
+            {t('evals.arm', { number: i + 1 })} · <Stamp value={versions[arm.promptVersionId]!} />
           </h4>
           {arm.rates &&
             Object.entries(arm.rates).map(([name, r]) => (
               <p key={name}>
-                {name} · {r.passes}/{r.attempts} · {percent(r.rate)} (95% credible interval{' '}
-                {interval(r.credible95)})
+                {name} · {r.passes}/{r.attempts} · {percent(r.rate)}{' '}
+                {t('evals.credible', { interval: interval(r.credible95) })}
               </p>
             ))}
-          <table className='w-full text-left'>
-            <caption className='text-left text-muted-foreground'>
-              Case results · 95% Wilson intervals
-            </caption>
-            <thead>
-              <tr>
-                <th>Case</th>
-                <th>Priority</th>
-                <th>Verdict</th>
-                <th>Passed</th>
-                <th>Rate and interval</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className='min-w-[36rem] text-left'>
+            <caption className='text-left text-muted-foreground'>{t('evals.intervals')}</caption>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('evals.case')}</TableHead>
+                <TableHead>{t('evals.priority')}</TableHead>
+                <TableHead>{t('evals.verdict')}</TableHead>
+                <TableHead>{t('evals.passed')}</TableHead>
+                <TableHead>{t('evals.rateAndInterval')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {arm.cases.map((c, index) => (
-                <tr
+                <TableRow
                   className='border-t'
                   key={c.id}
                 >
-                  <td>
+                  <TableCell>
                     {index + 1} · {labels[c.id]}
-                  </td>
-                  <td>{c.priority}</td>
-                  <td>{c.verdict ?? 'Comparison'}</td>
-                  <td>
+                  </TableCell>
+                  <TableCell>{c.priority}</TableCell>
+                  <TableCell>{c.verdict ?? t('evals.comparison')}</TableCell>
+                  <TableCell>
                     {c.passes}/{c.attempts}
-                  </td>
-                  <td>
+                  </TableCell>
+                  <TableCell>
                     {c.measurement
                       ? `${percent(c.measurement.rate)} (${interval(c.measurement.confidence95)})`
                       : c.outcomeDependent
-                        ? 'Verdict only · early stopping'
-                        : 'Incomplete'}
-                  </td>
-                </tr>
+                        ? t('evals.earlyStop')
+                        : t('evals.incomplete')}
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       ))}
     </section>

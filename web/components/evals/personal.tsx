@@ -1,3 +1,4 @@
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { NativeSelect } from '@/components/ui/select'
@@ -8,32 +9,26 @@ import { getFormText } from '@/lib/form-data'
 import { personalEvals } from '@/lib/api/client/personal-evals'
 
 export function Personal({ model }: { model: Model }) {
+  const t = useTranslations()
   const { workspace, communityId, change, perform, reload } = model
   if (!communityId || !workspace.can_write || !workspace.enabled) return null
   const api = personalEvals(communityId)
   return (
     <section className='space-y-3'>
-      {!workspace.slot && (
-        <p>
-          No active slot. Claim one in moderation settings or use a personal key for a custom
-          example.
-        </p>
-      )}
-      {workspace.quota && <p>Community run quota exhausted. Personal runs remain available.</p>}
-      {!workspace.keys.length && <p>No personal key saved.</p>}
+      {!workspace.slot && <p>{t('evals.noActiveSlotClaimOneInModeration')}</p>}
+      {workspace.quota && <p>{t('evals.communityRunQuotaExhaustedPersonalRunsRemain')}</p>}
+      {!model.suite && !workspace.keys.length && <p>{t('evals.noPersonalKeySaved')}</p>}
       <details className='rounded-lg border p-4'>
-        <summary>Personal provider keys</summary>
-        <p>
-          Your provider receives public or custom examples and bills your account. Saving a key
-          replaces your existing key for that provider.
-        </p>
+        <summary>{t('evals.personalProviderKeys')}</summary>
+        <p>{t('evals.yourProviderReceivesPublicOrCustomExamples')}</p>
         {workspace.keys.map(key => (
           <Button
+            variant='outline'
             key={key.id}
             type='button'
-            onClick={() => change(() => api.remove(key.id), 'Key removed.')}
+            onClick={() => change(() => api.remove(key.id), t('evals.keyRemoved'))}
           >
-            Remove {key.provider} · {key.last_four}
+            {t('evals.remove', { provider: key.provider, digits: key.last_four })}
           </Button>
         ))}
         <form
@@ -45,20 +40,20 @@ export function Personal({ model }: { model: Model }) {
                   getFormText(data, 'provider') ?? '',
                   getFormText(data, 'key')?.trim() ?? '',
                 ),
-              'Key saved.',
+              t('evals.keySaved'),
             )
           }
         >
-          <Label>
-            Provider{' '}
+          <Label className='grid gap-1.5'>
+            {t('evals.provider')}{' '}
             <NativeSelect name='provider'>
               <option value='openai'>OpenAI</option>
               <option value='openrouter'>OpenRouter</option>
               <option value='gemini'>Gemini</option>
             </NativeSelect>
           </Label>
-          <Label>
-            API key{' '}
+          <Label className='grid gap-1.5'>
+            {t('evals.apiKey')}{' '}
             <Input
               required
               name='key'
@@ -66,7 +61,12 @@ export function Personal({ model }: { model: Model }) {
               type='password'
             />
           </Label>
-          <Button type='submit'>Save key</Button>
+          <Button
+            variant='outline'
+            type='submit'
+          >
+            {t('evals.saveKey')}
+          </Button>
         </form>
       </details>
       {!workspace.slot && workspace.keys.length > 0 && (
@@ -80,33 +80,39 @@ export function Personal({ model }: { model: Model }) {
                 data.has('matches'),
               )
               await reload(id)
-            }, 'Custom example saved. Choose a personal key to start the run.')
+            }, t('evals.customExampleSavedChooseAPersonalKey'))
           }
         >
-          <Label>
-            Custom text
+          <Label className='grid gap-1.5'>
+            {t('evals.customText')}
             <Textarea
               name='text'
               required
               maxLength={10000}
             />
           </Label>
-          <Label>
-            Rule
+          <Label className='grid gap-1.5'>
+            {t('evals.rule')}
             <Input
               name='rule'
               required
               maxLength={10000}
             />
           </Label>
-          <Label>
+          <Label className='flex items-center gap-2'>
             <Input
+              className='size-4'
               type='checkbox'
               name='matches'
             />{' '}
-            Expected match
+            {t('evals.expectedMatch')}
           </Label>
-          <Button type='submit'>Create custom set</Button>
+          <Button
+            variant='outline'
+            type='submit'
+          >
+            {t('evals.createCustomSet')}
+          </Button>
         </form>
       )}
     </section>

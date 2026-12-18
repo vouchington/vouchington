@@ -13,6 +13,7 @@ const RULES: readonly [string, NavIntentId | null][] = [
   ['/admin/topic-claims', 'topics'],
   ['/topics/aliases', 'topics'],
   ['/topics/create', 'topics'],
+  ['/admin/evals', 'engineering'],
   ['/admin/queues', 'engineering'],
   ['/admin/postgresql', 'engineering'],
   ['/admin/valkey', 'engineering'],

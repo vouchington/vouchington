@@ -1,3 +1,4 @@
+import { failureReasons } from './failure-reasons.mts'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { readCaseLabels, caseDisplayLabels, restoreExpiredVerdicts } from './expired-verdicts.mts'
 import { withRunLabels } from './run-labels.mts'
@@ -7,17 +8,7 @@ import { readEvalHistory } from './history.mts'
 import { scoreEvalRun } from './scoring.mts'
 import { evalStoryChoiceThresholds } from './story-choice-thresholds.mts'
 import { evalThresholds, incompleteThresholdSample } from './thresholds.mts'
-import type { Attempt, EffectiveBounds } from './run-types.mts'
-
-type Observation = Pick<
-  Attempt,
-  'prompt_version_id' | 'eval_case_id' | 'passed' | 'attempt_number' | 'candidate_scores'
-> & {
-  is_production_equivalent: boolean
-  expected_labels: string[]
-  grader_detail: unknown
-  candidate_snapshot: { key: string; candidateId?: string }[]
-}
+import type { EvalObservation as Observation, EffectiveBounds } from './run-types.mts'
 
 async function observations(
   { query }: { query: TransactionQuery },
@@ -38,7 +29,7 @@ async function observations(
   >(
     `/* evalObservations */
  SELECT arm.prompt_version_id, arm.is_production_equivalent, a.eval_case_id,
- a.has_passed AS passed,a.attempt_number,
+ a.has_passed AS passed,a.error_kind,a.attempt_number,
  CASE WHEN $3::uuid IS NOT NULL THEN a.candidate_scores ELSE '{}'::jsonb END AS candidate_scores,
  CASE WHEN COALESCE(c.source_deleted_at, p.deleted_at, i.deleted_at) IS NULL THEN a.grader_detail ELSE NULL END AS grader_detail,
  CASE WHEN $3::uuid IS NOT NULL THEN c.candidate_snapshot ELSE '[]'::jsonb END AS candidate_snapshot,
@@ -72,6 +63,7 @@ export async function evalRunDetail(actor: EvalActor, setId: string, runId: stri
   const grades = await restoreExpiredVerdicts(query, run, labels, rows)
   await query.commit()
   return {
+    failures: failureReasons(rows),
     labels: caseDisplayLabels(run, labels),
     versions: Object.fromEntries(versions.map(v => [v.id, v.created_at])),
     status: run.status,

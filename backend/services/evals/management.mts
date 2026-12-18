@@ -50,7 +50,10 @@ export async function listEvalSets(
     active_platform_eligible: boolean
     precision_floor: number
     personal_allowed: boolean
-    has_cases: boolean
+    case_count: number
+    active_model: string | null
+    active_prompt_created_at: Date | null
+    last_status: string | null
     can_calibrate: boolean
     versions: { id: string; created_at: string; provider: string; platform_eligible: boolean }[]
   }>(
@@ -61,7 +64,9 @@ export async function listEvalSets(
  ARRAY(SELECT jsonb_build_object('id',v.id,'created_at',v.created_at,
  'provider',split_part(v.model_class::text,'/',1),'platform_eligible',s.grader_kind <> 'classifier' OR v.model_class IN ('openai/luna','gemini/flash')) FROM classifier_prompt_versions v WHERE v.classifier_id=c.id AND v.deleted_at IS NULL AND (v.activated_at IS NULL OR (s.community_id IS NOT NULL AND v.deactivated_at IS NOT NULL))
  AND (s.grader_kind <> 'classifier' OR v.model_class <> 'claude/haiku') AND v.id < $4 AND ($7::uuid IS NULL OR v.id=$7) ORDER BY v.id DESC LIMIT $5) AS versions,
- EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL) AS has_cases,
+ p.model_class::text AS active_model, p.created_at AS active_prompt_created_at,
+ (SELECT count(*)::integer FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL) AS case_count,
+ (SELECT r.status FROM eval_runs r WHERE r.eval_set_id=s.id AND r.retirement_started_at IS NULL ORDER BY r.id DESC LIMIT 1) AS last_status,
  NOT EXISTS(SELECT FROM eval_cases e WHERE e.eval_set_id=s.id AND e.archived_at IS NULL AND e.source_visibility NOT IN ('public','custom')) AS personal_allowed
  FROM eval_sets s JOIN classifiers c ON c.id=s.classifier_id
  LEFT JOIN classifier_prompt_versions p ON p.classifier_id=c.id AND p.activated_at IS NOT NULL AND p.deactivated_at IS NULL AND p.deleted_at IS NULL
@@ -100,6 +105,7 @@ export async function listEvalSets(
     const versionsPage = evalPage(row.versions, versionLimit)
     return {
       ...row,
+      has_cases: row.case_count > 0,
       versions: versionsPage.results,
       versions_next_cursor: versionsPage.next_cursor,
     }

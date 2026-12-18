@@ -1,3 +1,4 @@
+import { getTranslations } from '@/lib/i18n/get-translations'
 import { EmbeddingCalibration } from '@/components/evals/embedding-calibration'
 export const dynamic = 'force-dynamic'
 
@@ -13,22 +14,29 @@ export default async function AdminEvalsPage() {
   await requireAdmin()
   const initial = await getEvalWorkspace()
   if (!initial) notFound()
+  const t = await getTranslations()
   const path = '/admin/evals'
   return (
     <div className='space-y-5'>
       <Breadcrumbs
         items={buildBreadcrumbsForPath(path, {
           isAuthenticated: true,
+          intentCrumbOverride: { name: t('evals.admin'), path: '/admin/queues' },
           userRoles: ['administrator'],
-          tail: [{ name: 'Evaluations', path }],
+          tail: [{ name: t('evals.title'), path }],
         })}
       />
       <AdminPageHeader
-        title='Classifier evaluations'
-        description='Test a prompt against labeled examples before changing it in production.'
+        title={t('evals.heading')}
+        description={t('evals.description')}
       />
-      {initial.enabled && <EmbeddingCalibration />}
       <EvalWorkspace initial={initial} />
+      {initial.enabled && (
+        <details className='rounded-md border p-4'>
+          <summary className='cursor-pointer font-medium'>{t('evals.embedding')}</summary>
+          <EmbeddingCalibration />
+        </details>
+      )}
     </div>
   )
 }

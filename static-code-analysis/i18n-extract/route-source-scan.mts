@@ -9,6 +9,7 @@ export type ClosureScanIssue = {
 const ALIAS_NAMESPACES = [
   'common',
   'copyright',
+  'evals',
   'extracted',
   'moderation',
   'nav',

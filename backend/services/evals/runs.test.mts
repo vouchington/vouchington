@@ -173,10 +173,17 @@ describe('eval run history', () => {
         attempt_number: 2,
         passed: null,
         error_kind: 'provider',
+        grader_detail: {
+          diagnostic: {
+            errors: [{ code: 'invalid_request', status: 400, message: 'Private example' }],
+          },
+        },
         raw_output: null,
         candidate_scores: {},
       },
     ])
+    const detail = await evalRunDetail(await actorOf(id), evalSetId, second)
+    expect(detail.failures).toEqual(['provider · HTTP 400 · invalid_request'])
     const newest = await recordEvalRun(await actorOf(id), run, [attempt])
     const firstInput = { evalSetId, caseId, promptVersionId, runId: first }
     expect((await listEvalAttempts(await actorOf(id), firstInput)).results).toHaveLength(2)
@@ -206,7 +213,7 @@ describe('eval run history', () => {
       next_cursor: newest,
     })
     expect(await listEvalRuns(await actorOf(id), evalSetId, { before: newest })).toMatchObject({
-      results: [{ id: second, status: 'failed' }],
+      results: [{ id: second, status: 'failed', verdict: detail.score.verdict }],
       has_next_page: false,
       next_cursor: null,
     })

@@ -1,9 +1,22 @@
+import { useTranslations } from '@/lib/i18n/use-translations'
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui/table'
+import { TimeAgo } from '@/components/shared/time-ago'
+import { Status } from './display'
+import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { evals } from '@/lib/api/client/evals'
 import type { Model } from './use-eval-workspace'
 import { Results } from './results'
 import { Calibration } from './curve'
 export function History({ model }: { model: Model }) {
+  const t = useTranslations()
   const {
     selection,
     setSelection,
@@ -19,29 +32,67 @@ export function History({ model }: { model: Model }) {
   } = model
   if (!suite || !selection) return null
   return (
-    <>
+    <Card className='space-y-4 p-4'>
       <div className='flex items-center gap-3'>
-        <h3 className='font-semibold'>Run history</h3>
+        <h3 className='font-semibold'>{t('evals.runHistory')}</h3>
         <Button
+          variant='outline'
           type='button'
           onClick={() => perform(() => reload(suite.id, cursor))}
         >
-          Refresh results
+          {t('evals.refreshResults')}
         </Button>
       </div>
-      {selection.history.results.map(run => (
-        <Button
-          key={run.id}
-          type='button'
-          onClick={() =>
-            perform(async () => setReport({ run, detail: await evals.detail(suite.id, run.id) }))
-          }
-        >
-          {run.attempts_per_arm === 1 ? 'Pilot' : 'Full run'} · {run.status} · {run.created_at}
-        </Button>
-      ))}
+      {selection.history.results.length === 0 ? (
+        <p>{t('evals.noRunsYet')}</p>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('evals.run')}</TableHead>
+              <TableHead>{t('evals.status')}</TableHead>
+              <TableHead>{t('evals.model')}</TableHead>
+              <TableHead>{t('evals.verdict')}</TableHead>
+              <TableHead>{t('evals.started')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {selection.history.results.map(run => (
+              <TableRow
+                key={run.id}
+                className={report?.run.id === run.id ? 'bg-muted' : ''}
+              >
+                <TableCell>
+                  <Button
+                    type='button'
+                    variant='link'
+                    className='p-0 text-foreground'
+                    aria-label={`${run.attempts_per_arm === 1 ? t('evals.pilot') : t('evals.fullRun')} · ${run.status}`}
+                    onClick={() =>
+                      perform(async () =>
+                        setReport({ run, detail: await evals.detail(suite.id, run.id) }),
+                      )
+                    }
+                  >
+                    {run.attempts_per_arm === 1 ? t('evals.pilot') : t('evals.fullRun')}
+                  </Button>
+                </TableCell>
+                <TableCell>
+                  <Status value={run.status} />
+                </TableCell>
+                <TableCell>{run.arms.map(arm => arm.model).join(' / ')}</TableCell>
+                <TableCell>{run.verdict}</TableCell>
+                <TableCell>
+                  <TimeAgo date={run.created_at} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
       {selection.history.page_info.end_cursor && (
         <Button
+          variant='outline'
           type='button'
           onClick={() =>
             perform(async () =>
@@ -55,7 +106,7 @@ export function History({ model }: { model: Model }) {
             )
           }
         >
-          Older runs
+          {t('evals.olderRuns')}
         </Button>
       )}
       {report && (
@@ -68,6 +119,7 @@ export function History({ model }: { model: Model }) {
             <div key={arm.prompt_version_id}>
               {suite.grader_kind === 'classifier' && (
                 <Button
+                  variant='outline'
                   type='button'
                   onClick={() =>
                     perform(async () =>
@@ -79,7 +131,7 @@ export function History({ model }: { model: Model }) {
                     )
                   }
                 >
-                  Thresholds · {arm.model} · Arm {i + 1}
+                  {t('evals.thresholds')} · {arm.model} · {t('evals.arm', { number: i + 1 })}
                 </Button>
               )}
               {write &&
@@ -88,15 +140,16 @@ export function History({ model }: { model: Model }) {
                 report.run.status === 'completed' &&
                 suite.versions.some(v => v.id === arm.prompt_version_id) && (
                   <Button
+                    variant='outline'
                     type='button'
                     onClick={() =>
                       change(
                         () => evals.promote(suite.id, report.run.id, arm.prompt_version_id),
-                        'Prompt promoted.',
+                        t('evals.promptPromoted'),
                       )
                     }
                   >
-                    Promote prompt
+                    {t('evals.promotePrompt')}
                   </Button>
                 )}
             </div>
@@ -109,7 +162,7 @@ export function History({ model }: { model: Model }) {
                   ? candidate =>
                       change(
                         () => evals.apply(suite.id, report.run.id, report.prompt!, candidate),
-                        'Threshold applied.',
+                        t('evals.thresholdApplied'),
                       )
                   : undefined
               }
@@ -117,6 +170,6 @@ export function History({ model }: { model: Model }) {
           )}
         </>
       )}
-    </>
+    </Card>
   )
 }

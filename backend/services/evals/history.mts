@@ -1,3 +1,4 @@
+import { scoreCase, runVerdict } from './scoring.mts'
 import { write, type QueryExecutor } from '@data-stores/psql'
 import { authorizeEvalSet, type EvalActor } from './authorization.mts'
 import { evalPage, evalPageSize } from './pagination.mts'
@@ -7,7 +8,34 @@ export async function listEvalRuns(
   evalSetId: string,
   options: { before?: string; limit?: number } = {},
 ) {
-  return (await readEvalHistory(actor, evalSetId, options)).page
+  const page = (await readEvalHistory(actor, evalSetId, options)).page
+  // Only the first arm decides the verdict. Retained grades survive source expiry.
+  const { rows } = await write<{ id: string; case_position: number; passed: boolean | null }>(
+    `/* evalHistoryGrades */
+     SELECT a.eval_run_id AS id, v.case_position, v.has_passed AS passed
+     FROM unnest($1::uuid[]) AS r(id)
+     CROSS JOIN LATERAL (SELECT id,eval_run_id FROM eval_run_arms
+       WHERE eval_run_id=r.id ORDER BY id LIMIT 1) a
+     JOIN eval_run_arm_verdicts v ON v.eval_run_arm_id=a.id
+     ORDER BY a.eval_run_id,v.case_position,v.attempt_number LIMIT $2`,
+    [
+      page.results.map(run => run.id),
+      page.results.reduce((n, run) => n + run.planned_cases.length * run.attempts_per_arm, 0),
+    ],
+  )
+  const grades = Map.groupBy(rows, row => row.id)
+  return {
+    ...page,
+    results: page.results.map(run => {
+      const cases = Map.groupBy(grades.get(run.id) ?? [], row => row.case_position)
+      const verdict = runVerdict(
+        run.planned_cases.map((item, i) =>
+          scoreCase(item, cases.get(i + 1) ?? [], run.attempts_per_arm, 'fixed'),
+        ),
+      )
+      return { ...run, verdict }
+    }),
+  }
 }
 
 export async function readEvalHistory(

@@ -1,7 +1,7 @@
 // GENERATED FILE - do not edit by hand.
 // Regenerate: node static-code-analysis/i18n-extract/route-selector-map.mts
 // Verify:     node static-code-analysis/i18n-extract/route-selector-map.mts --check
-export const WEB_CHROME_SELECTOR = 'web.chrome.7f9ec34750099bd7'
+export const WEB_CHROME_SELECTOR = 'web.chrome.e648de78c9d9b216'
 // oxfmt-ignore
 export const ROUTE_SELECTORS = [
   { pattern: "/", selectorId: "web.route.af63a24c860189fe.bf86939dcab08545", hasMembership: true },
@@ -9,7 +9,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/admin/ai-costs", selectorId: "web.route.12d7c8b69ee59f83.2d4904245b471e62", hasMembership: true },
   { pattern: "/admin/dashboard", selectorId: "web.route.5be0b67514a182e6.fd15d2405c912b1a", hasMembership: true },
   { pattern: "/admin/dynamic-config", selectorId: "web.route.2c99976fbb1942a4.e1131352b75076a3", hasMembership: true },
-  { pattern: "/admin/evals", selectorId: "web.route.f97da6cd7f767931.a514a60b4b2e8632", hasMembership: true },
+  { pattern: "/admin/evals", selectorId: "web.route.f97da6cd7f767931.d261e78da03f7527", hasMembership: true },
   { pattern: "/admin/moderation-analytics", selectorId: "web.route.7bc2cc991df428b7.9104cfb643c85d02", hasMembership: true },
   { pattern: "/admin/modlog", selectorId: "web.route.5d65abfcb49b98a0.347dbc748ae277ad", hasMembership: true },
   { pattern: "/admin/oauth-clients", selectorId: "web.route.b500dae3153f6d8c.dd16820ec95cef12", hasMembership: true },
@@ -85,7 +85,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/communities/[slug]/settings/invites", selectorId: "web.route.71955e0e28ba3356.1bcdcf5a18a3bed5", hasMembership: true },
   { pattern: "/communities/[slug]/settings/moderation", selectorId: "web.route.c9ccccbb2f80f7a0.3f4af578436fca3c", hasMembership: true },
   { pattern: "/communities/[slug]/settings/moderation/analytics", selectorId: "web.route.0f270001abf34f53.425364cf7855d338", hasMembership: true },
-  { pattern: "/communities/[slug]/settings/moderation/evals", selectorId: "web.route.a83e07da5d0e08cc.f47658e57fcae649", hasMembership: true },
+  { pattern: "/communities/[slug]/settings/moderation/evals", selectorId: "web.route.a83e07da5d0e08cc.688e5434cc2f026d", hasMembership: true },
   { pattern: "/communities/[slug]/settings/moderation/modmail/[threadId]", selectorId: "web.route.a12c72704d119fae.2f0d897220fe95d2", hasMembership: true },
   { pattern: "/communities/[slug]/settings/modlog", selectorId: "web.route.e2346a5c09eae9de.5b43bb8920fd837e", hasMembership: true },
   { pattern: "/communities/[slug]/settings/pinned-posts", selectorId: "web.route.37e9377f22972f9c.44f87dfd62d2c8e9", hasMembership: true },

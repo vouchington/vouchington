@@ -102,11 +102,18 @@ describe('moderator evaluations', () => {
       can_write: true,
     }))
     render(await page())
-    fireEvent.click(screen.getByRole('button', { name: /news ·/ }))
+    fireEvent.click(screen.getByRole('button', { name: /news/ }))
+    const tab = async (name: string) =>
+      fireEvent.mouseDown(await screen.findByRole('tab', { name }), { button: 0 })
+    await tab('Runs')
     const ready = () => waitFor(() => expect(screen.getByLabelText(/^Prompt/)).toBeEnabled())
     await ready()
     expect(screen.getByText('Start full run')).toBeEnabled()
+    await tab('Cases')
+    fireEvent.click(screen.getByText('Add case'))
     fill(/Source ID or text/, 'Unsaved case')
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await tab('Runs')
     expect(screen.getByText(/Run with openai/)).toBeEnabled()
     const older = {
       results: [
@@ -132,7 +139,7 @@ describe('moderator evaluations', () => {
       ],
     })
     fireEvent.click(screen.getByText('More versions'))
-    await screen.findByText(/2026-01-05T/)
+    await waitFor(() => expect(screen.getAllByRole('option', { name: /Version/ })).toHaveLength(2))
     await ready()
     get.mockResolvedValueOnce(older)
     fireEvent.click(screen.getByText('More versions'))
@@ -143,13 +150,21 @@ describe('moderator evaluations', () => {
     })
     fill(/^Prompt/, 'jev')
     expect(screen.queryByText(/Run with openai/)).toBeNull()
-    expect(screen.getByLabelText(/Source ID or text/)).toBeDisabled()
+    await tab('Cases')
+    expect(screen.queryByRole('button', { name: 'Add case' })).toBeNull()
+    await tab('Runs')
     expect(screen.queryByText('Start full run')).toBeNull()
     expect(screen.getByText(/Platform runs and pilots/)).toBeVisible()
     expect(screen.getByText(/Run with openrouter/)).toBeEnabled()
     fill(/^Prompt/, 'active')
+    await tab('Cases')
+    fireEvent.click(screen.getByText('Add case'))
     expect(screen.getByLabelText(/Source ID or text/)).toHaveValue('Unsaved case')
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await tab('Runs')
     fill(/^Prompt/, 'older')
+    await tab('Cases')
+    fireEvent.click(screen.getByText('Add case'))
     fill(/Classifier question/, 'Dogs?')
     get
       .mockResolvedValueOnce({
@@ -163,6 +178,7 @@ describe('moderator evaluations', () => {
       .mockResolvedValueOnce(older)
     fireEvent.click(screen.getByText('Add case and run pilot'))
     await waitFor(() => expect(mockOnSuccess).toHaveBeenCalledWith('Case added and pilot queued.'))
+    await tab('Runs')
     await ready()
     expect(screen.getByLabelText(/^Prompt/)).toHaveValue('older')
     fill(/^Prompt/, 'active')
@@ -183,6 +199,7 @@ describe('moderator evaluations', () => {
         'Run queued. Refresh results to check for completion.',
       ),
     )
+    await tab('Runs')
     await ready()
     expect(screen.getByLabelText(/^Prompt/)).toHaveValue('older')
     expect(get).toHaveBeenCalledWith('/api/v1/evals', {
@@ -266,6 +283,7 @@ describe('moderator evaluations', () => {
       rule: 'Relevant?',
       matches: false,
     })
+    fireEvent.mouseDown(await screen.findByRole('tab', { name: 'Runs' }), { button: 0 })
     const run = await screen.findByRole('button', { name: 'Run with openai · 5678' })
     await waitFor(() => expect(run).toBeEnabled())
     fill(/^Prompt/, 'draft')

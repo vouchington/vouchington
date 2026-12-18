@@ -27,10 +27,11 @@ app.route('/api/v1/evals/:setId/runs').get(async (ctx: Context) => {
       has_next_page: page.has_next_page,
       end_cursor: page.next_cursor,
     },
-    results: page.results.map(({ id, created_at, status, attempts_per_arm, arms }) => ({
+    results: page.results.map(({ id, created_at, status, verdict, attempts_per_arm, arms }) => ({
       id,
       created_at,
       status,
+      verdict,
       attempts_per_arm,
       arms: arms.map(({ model, prompt_version_id, is_production_equivalent }) => ({
         model,

@@ -130,6 +130,7 @@ export const ADMIN_INTENTS: readonly NavIntent[] = [
             href: '/admin/valkey',
             dataPw: 'sidebar-link-valkey',
           },
+          { label: 'evals.title', href: '/admin/evals', dataPw: 'sidebar-link-evals' },
           {
             label: 'extracted.intents.admin.aiCosts_75cce222',
             href: '/admin/ai-costs',

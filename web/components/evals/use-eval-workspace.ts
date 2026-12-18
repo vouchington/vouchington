@@ -1,19 +1,19 @@
 'use client'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useState, useTransition } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { evals, EvalValidationError } from '@/lib/api/client/evals'
-import { emptyMessage } from './empty-message'
 import type { Workspace, Suite, Example, Page, HistoryItem, Detail, Curve } from '@/types/evals'
 
-function reportEvalError(err: unknown) {
+function reportEvalError(err: unknown, t: ReturnType<typeof useTranslations>) {
   const code = err instanceof Error && 'code' in err ? err.code : null
   if (code === 'EVAL_QUOTA_EXHAUSTED') {
-    const message = 'Quota exhausted. Use a personal key for public posts or custom text.'
+    const message = t('evals.quota')
     onError(err, { fallback: message, displayMessageByCode: { EVAL_QUOTA_EXHAUSTED: message } })
     return
   }
   if (code === 'EVAL_SLOT_REQUIRED') {
-    const message = 'An active classifier slot is required.'
+    const message = t('evals.slot')
     onError(err, { fallback: message, displayMessageByCode: { EVAL_SLOT_REQUIRED: message } })
     return
   }
@@ -21,7 +21,7 @@ function reportEvalError(err: unknown) {
     onError(err, { fallback: err.message, skipSentry: true })
     return
   }
-  onError(err, { fallback: 'Unable to complete this request. Try again.' })
+  onError(err, { fallback: t('evals.retry') })
 }
 
 type Selection = { suite: Suite; examples: Page<Example>; history: Page<HistoryItem> }
@@ -33,6 +33,7 @@ export function useEvalWorkspace({
   initial: Workspace
   communityId?: string
 }) {
+  const t = useTranslations()
   const [workspace, setWorkspace] = useState(initial)
   const [selection, setSelection] = useState<Selection>()
   const [report, setReport] = useState<Report>()
@@ -63,7 +64,7 @@ export function useEvalWorkspace({
         const outcome = await task()
         if (success && outcome !== false) onSuccess(success)
       } catch (err) {
-        reportEvalError(err)
+        reportEvalError(err, t)
       }
     })
   }
@@ -104,7 +105,7 @@ export function useEvalWorkspace({
     perform(async () => {
       const page = await evals.versions(suite.id, { versionBefore: before }, communityId)
       const next = page.results.find(row => row.id === suite.id)
-      if (!next) throw new EvalValidationError('Evaluation set unavailable.')
+      if (!next) throw new EvalValidationError(t('evals.unavailable'))
       setSelection(current =>
         current?.suite.id === suite.id && current.suite.versions_next_cursor === before
           ? {
@@ -131,25 +132,25 @@ export function useEvalWorkspace({
       try {
         await reload(suite?.id, cursor)
       } catch (err) {
-        onError(err, { fallback: `${message} Refresh to see the latest data.` })
+        onError(err, { fallback: t('evals.refreshAfterWrite', { message }) })
         return false
       }
       return true
     }, message)
   }
-  function addCase(form: HTMLFormElement) {
+  function addCase(form: HTMLFormElement, close: () => void) {
     if (!suite) return
     const data = new FormData(form)
     change(
       async () => {
         await evals.add(suite.id, data, communityId ? promptId : undefined)
         form.reset()
+        close()
       },
-      workspace.administrator ? 'Case added.' : 'Case added and pilot queued.',
+      workspace.administrator ? t('evals.caseAdded') : t('evals.casePilot'),
     )
   }
   return {
-    emptyMessage: emptyMessage(workspace.enabled, !!communityId),
     addCase,
     promptId,
     platformEligible: !!platformEligible,

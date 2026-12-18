@@ -71,17 +71,16 @@ test('a moderator runs a pilot and full suite, then switches to a personal key a
     await expect(page.getByRole('heading', { name: 'Classifier evaluations' })).toBeVisible()
     await expect(page.getByText('No evaluation sets yet.')).toBeVisible()
     await page.getByRole('button', { name: 'Create set' }).click()
-    await expect(page.getByRole('button', { name: /community-moderation ·/ })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
-    await expect(page.getByRole('heading', { name: 'New case' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'community-moderation' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Runs' }).click()
     const picker = page.getByRole('combobox', { name: 'Prompt' })
     await expect(picker).toBeEnabled()
     await picker.selectOption(version)
     await expect(picker).toHaveValue(version)
     await expect(page.getByText('Compare a draft against the active prompt')).toHaveCount(0)
 
+    await page.getByRole('tab', { name: 'Cases' }).click()
+    await page.getByRole('button', { name: 'Add case' }).click()
     await page.getByRole('combobox', { name: /^Source/ }).selectOption('custom')
     await page.getByLabel('Source ID or text').fill('A dog in the park')
     await page.getByLabel('Classifier question').fill('Does this mention a dog?')
@@ -98,7 +97,8 @@ test('a moderator runs a pilot and full suite, then switches to a personal key a
     )
     const pilot = requireTestValue(await findEvalJobIdForSet(setId), 'Missing pilot')
     await finishJob(pilot, false)
-    await expect(page.getByText('Expected labels · a')).toBeVisible()
+    await expect(page.getByRole('cell', { name: 'a', exact: true })).toBeVisible()
+    await page.getByRole('tab', { name: 'Runs' }).click()
     const refresh = page.getByRole('button', { name: 'Refresh results' })
     await refresh.click()
     await page.getByRole('button', { name: /Pilot · completed/ }).click()
@@ -121,10 +121,9 @@ test('a moderator runs a pilot and full suite, then switches to a personal key a
       const completed = page.getByRole('button', { name: /Full run · completed/ })
       await expect(completed).toHaveCount(personal ? 2 : 1)
       await page
-        .getByRole('button', {
-          name: `Full run · completed · ${published.created_at.toISOString()}`,
-          exact: true,
-        })
+        .getByRole('row')
+        .filter({ has: page.getByRole('cell', { name: personal ? 'missed' : 'met', exact: true }) })
+        .getByRole('button', { name: /Full run · completed/ })
         .click()
       await expect(
         page.getByRole('heading', {
