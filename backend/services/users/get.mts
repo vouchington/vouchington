@@ -75,18 +75,33 @@ export const getPrivateUserByAny = async (
   string: string,
   options: QueryOptions = {},
 ): Promise<PrivateUser | null> => {
+  const query = options.readOnly === false ? write : read
+  // A scalar key keeps the private view from hashing every user for an ID lookup.
+  if (isUUID(string)) {
+    const { rows } = await query<PrivateUser>(
+      sql`/* getPrivateUserByAny */
+        SELECT view_users_private.* FROM view_users_private
+        WHERE view_users_private.id = (
+          SELECT users.id FROM users WHERE users.id = ${string} AND deleted_at IS NULL
+        )
+        LIMIT 1`,
+      options,
+    )
+    return rows[0] ?? null
+  }
   const [filters, values] = getUserByAnyArguments(string, { private: true, ...options })
   if (!filters || !values) return null
-  const query = options.readOnly === false ? write : read
   const { rows } = await query<PrivateUser>(
     `/* getPrivateUserByAny */
-    SELECT view_users_private.* FROM view_users_private
-    WHERE view_users_private.id = (
-      SELECT users.id
+    WITH user_data AS (
+      SELECT *
       FROM users
       WHERE ${filters.join(' AND ')}
       LIMIT 1
     )
+
+    SELECT view_users_private.* FROM view_users_private
+    JOIN user_data ON user_data.id = view_users_private.id
     LIMIT 1
   `,
     values,

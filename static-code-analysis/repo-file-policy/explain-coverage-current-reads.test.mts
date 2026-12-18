@@ -41,6 +41,7 @@ describe('current EXPLAIN read inventory', () => {
         'getPostStoryIdsByStoryIds',
         'getPostStoryByPostId',
         'getUrlById',
+        'getPrivateUserByAny',
         'getPostCacheKeys',
         'getPostRecoverySourceUrlIds',
         'getPostRelatedUrlIds',
@@ -62,7 +63,6 @@ describe('current EXPLAIN read inventory', () => {
         'getUrlHostnamesByAnyBatch',
         'getPublicUsersByAnyBatch',
         'getPublicUserByAny',
-        'getPrivateUserByAny',
       ])
         expect(names).not.toContain(name)
       expect(report.annotatedStatements).toBeGreaterThan(report.reads)
