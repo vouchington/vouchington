@@ -1290,6 +1290,10 @@
   },
   "overrides": [
     {
+      "files": ["**/backend/services/post-publication/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["**/backend/services/review-disputes/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
