@@ -1,4 +1,4 @@
-import { isValidElement, type ReactElement, type ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTranslator } from '@ts-shared/ui-messages'
 import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
@@ -7,11 +7,28 @@ import type { User } from '@/types/user'
 import RootLayout from './layout'
 import { SpeculationRulesScript } from '@/components/seo/speculation-rules-script'
 import { RootAppShell } from './root-app-shell'
+import {
+  findDirectElementByType,
+  findScriptById,
+  getElementChildren,
+  isReactElementWithProps,
+} from '@/test-helpers/app/react-element-tree'
 
 vi.mock(import('@/lib/api/server/hacker-news-config'), () => ({
   getHackerNewsConfig: vi
     .fn<typeof import('@/lib/api/server/hacker-news-config').getHackerNewsConfig>()
     .mockResolvedValue({ references_visible: true, post_time_range_cap: '1y' }),
+}))
+const { CONTENT_LIMITS } = vi.hoisted(() => ({
+  CONTENT_LIMITS: {
+    post_images_max: 4,
+    review_experience_links_max_items: 5,
+    copyright_claimant_targets_max: 6,
+    follower_distribution_recipients_max: 7,
+  },
+}))
+vi.mock(import('@/lib/api/server/content-limits'), () => ({
+  getContentLimits: vi.fn<VitestLooseMock>().mockResolvedValue(CONTENT_LIMITS),
 }))
 vi.mock(import('@/lib/i18n/load-server-messages'), () => ({
   loadServerMessages: loadJsonMessages,
@@ -172,41 +189,13 @@ vi.mock(import('@/components/scroll-to-top'), () => ({
   ScrollToTop: () => null,
 }))
 const originalImageOrigin = process.env.IMAGE_ORIGIN
-function getElementChildren(element: ReactElement): ReactNode[] {
-  const { children } = element.props as { children?: ReactNode }
-  if (Array.isArray(children)) return children.flatMap(child => getReactChildren(child))
-  return getReactChildren(children)
-}
-function getReactChildren(children: ReactNode): ReactNode[] {
-  return children === null || children === undefined || typeof children === 'boolean'
-    ? []
-    : [children]
-}
-const isReactElementWithProps: (item: ReactNode) => item is ReactElement<Record<string, unknown>> =
-  isValidElement
-
 function isSpeculationRulesElement(item: ReactNode): item is ReactElement<{ nonce?: string }> {
   return isReactElementWithProps(item) && item.type === SpeculationRulesScript
 }
-function isRootAppShellElement(item: ReactNode): item is ReactElement<{ uiLocale: string }> {
+function isRootAppShellElement(
+  item: ReactNode,
+): item is ReactElement<{ uiLocale: string; contentLimits: unknown }> {
   return isReactElementWithProps(item) && item.type === RootAppShell
-}
-function findDirectElementByType(element: ReactElement, type: string): ReactElement {
-  const child = getElementChildren(element).find(
-    item => isReactElementWithProps(item) && item.type === type,
-  )
-
-  expect(child).toBeDefined()
-  return child as ReactElement
-}
-
-function findScriptById(element: ReactElement, id: string): ReactElement {
-  const script = getElementChildren(element).find(
-    item => isReactElementWithProps(item) && item.type === 'script' && item.props.id === id,
-  )
-
-  expect(script).toBeDefined()
-  return script as ReactElement
 }
 describe('RootLayout', () => {
   beforeEach(() => {
@@ -295,5 +284,12 @@ describe('RootLayout', () => {
     expect((layout.props as { lang: string }).lang).toBe('es')
     expect(rootAppShell?.props.uiLocale).toBe('es')
     expect(rootAppShell?.props).not.toHaveProperty('featureFlags')
+  })
+  it('hands the content limits read on the server to the app shell', async () => {
+    const layout = await RootLayout({ children: <p>child</p> })
+    const rootAppShell = getElementChildren(findDirectElementByType(layout, 'body')).find(
+      isRootAppShellElement,
+    )
+    expect(rootAppShell?.props.contentLimits).toEqual(CONTENT_LIMITS)
   })
 })

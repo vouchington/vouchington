@@ -36,6 +36,7 @@ describe('RootAppShell auth boundary', () => {
     }
 
     const tree = RootAppShell({
+      contentLimits: null,
       currentUser: privateUser,
       globalFeatureFlags: {},
       hackerNewsConfig: { references_visible: true, post_time_range_cap: '1y' },

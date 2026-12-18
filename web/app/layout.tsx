@@ -1,11 +1,9 @@
-import { getHackerNewsConfig } from '@/lib/api/server/hacker-news-config'
 export const dynamic = 'force-dynamic'
 
 import type { Metadata, Viewport } from 'next'
 import { GeistMono } from 'geist/font/mono'
 import { GeistSans } from 'geist/font/sans'
 import './globals.css'
-import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { headers } from 'next/headers'
 import { THEME_INIT_SCRIPT } from '@/lib/preferences/theme-script'
 import { GtmConsentLoader } from '@/lib/gtm/gtm-consent-loader'
@@ -24,7 +22,6 @@ import { ScrollToTop } from '@/components/scroll-to-top'
 import { serializeImageOriginBootstrapScript } from '@/lib/utils/image-origin-bootstrap'
 import { getServerImageOrigin } from '@/lib/utils/image-origin'
 import { serializeUiMessagesBootstrapScript } from '@/lib/utils/ui-messages-bootstrap'
-import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
 import { UiMessagesHydrator } from '@/lib/i18n/ui-messages-hydrator'
 import {
@@ -33,8 +30,7 @@ import {
   serializeRuntimePublicConfigBootstrapScript,
 } from '@/lib/runtime-public-config-server'
 import { RootAppShell } from './root-app-shell'
-import { getTranslations } from '@/lib/i18n/get-translations'
-import { getGlobalServerFeatureFlags } from '@/lib/feature-flags/server'
+import { loadRootLayoutData } from './root-layout-data'
 import {
   loadServerMessages,
   ssrLocalizationRevisionHtmlProps,
@@ -68,14 +64,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const [t, user, headersList, uiLocale, globalFeatureFlags, hackerNewsConfig] = await Promise.all([
-    getTranslations(),
-    getCurrentUser(),
-    headers(),
-    getResolvedUiLocale(),
-    getGlobalServerFeatureFlags(),
-    getHackerNewsConfig(),
-  ])
+  const { t, user, headersList, uiLocale, globalFeatureFlags, hackerNewsConfig, contentLimits } =
+    await loadRootLayoutData()
   const nonce = headersList.get('x-nonce') ?? undefined
   const runtimePublicConfig = getServerRuntimePublicConfig(process.env, {
     allowTurnstileTestKey: process.env.ALLOW_TURNSTILE_TEST_KEY === 'true',
@@ -184,6 +174,7 @@ export default async function RootLayout({
         <ServiceWorkerRegistrar currentUserId={user?.id} />
         <ScrollToTop />
         <RootAppShell
+          contentLimits={contentLimits}
           currentUser={user}
           globalFeatureFlags={globalFeatureFlags}
           hackerNewsConfig={hackerNewsConfig}
