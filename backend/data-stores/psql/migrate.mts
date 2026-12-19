@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { loadSqlParserModule, type Psql } from '@vouchington/postgres'
+import { loadSqlParserModule, type MigrationModules, type Psql } from '@vouchington/postgres'
 import {
   runViews as runPlatformViews,
   type RunViewsOptions as PlatformRunViewsOptions,
@@ -24,11 +24,19 @@ import { createCrawlTiersSyncTransactionRunner } from './migration-runner/sync-r
 import { psql, withTransactionOptions, write } from './setup.mts'
 import type { PoolClient } from './types.mts'
 import { buildGeneratedViewSources } from './views/generated-view-sources.mts'
+import * as finiteValuesMigration from './migrations/0000-00-00-0-finite-values.mts'
 
 export { runSplitStep, type SplitStep } from './migration-runner/first-split.mts'
 export { assertNoPendingClassifierWork } from './migration-runner/classifier-partition-pending-work.mts'
 
 const __dirname = import.meta.dirname
+
+// The fixed `.mts` migrations, imported here so they are part of the program instead of being
+// imported by path: the AOT executables only run code compiled into them. A test keeps this
+// map equal to the folder's `.mts` files.
+export const FIXED_MIGRATION_MODULES: MigrationModules = {
+  '0000-00-00-0-finite-values.mts': finiteValuesMigration,
+}
 const DEFAULT_VIEWS_FOLDER = path.resolve(__dirname, 'views')
 
 type RunViewsOptions = Partial<Omit<PlatformRunViewsOptions, 'folder' | 'generated' | 'writer'>> & {
@@ -50,7 +58,10 @@ export {
 type MigrationPlatform = Pick<Psql, 'runMigrations' | 'withMigrationSession' | 'write'>
 
 export async function runMigrations(platform: Pick<Psql, 'runMigrations'> = psql) {
-  await platform.runMigrations(path.resolve(__dirname, 'migrations'), { logger: console })
+  await platform.runMigrations(path.resolve(__dirname, 'migrations'), {
+    logger: console,
+    migrationModules: FIXED_MIGRATION_MODULES,
+  })
 }
 
 function generatedViewsForFolder(folder: string) {
@@ -133,6 +144,7 @@ async function applyMigrationsInSession(
     await platform.runMigrations(path.resolve(rootDir, 'migrations'), {
       client,
       logger,
+      ...(rootDir === __dirname && { migrationModules: FIXED_MIGRATION_MODULES }),
     })
     await runConfigDrivenFromFolder(rootDir, { logger, writer })
     return applyViewsAndSyncTiers(rootDir, forced, logger, writer, client)

@@ -14,7 +14,20 @@ import {
   SYNC_RSS_FEED_FETCH_STATE_TIERS_SQL,
 } from './migration-runner/sync-rss-feed-fetch-state-tiers.mts'
 import type { QueryExecutor, QueryInput } from './types.mts'
-import { applyAllMigrations, runAllMigrations, runViews } from './migrate.mts'
+import { getFilesFromFolder } from '@vouchington/postgres'
+import {
+  applyAllMigrations,
+  FIXED_MIGRATION_MODULES,
+  runAllMigrations,
+  runViews,
+} from './migrate.mts'
+
+describe('FIXED_MIGRATION_MODULES', () => {
+  it('holds every fixed .mts migration, so compiled executables never import one by path', () => {
+    const files = getFilesFromFolder(join(import.meta.dirname, 'migrations'), ['.mts'])
+    expect(Object.keys(FIXED_MIGRATION_MODULES).toSorted()).toEqual(files)
+  })
+})
 
 describe('applyAllMigrations', () => {
   it('passes the forced CLI flag through the all-migrations entry point', async () => {
