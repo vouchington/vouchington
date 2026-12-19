@@ -114,12 +114,8 @@ jobs:
           port: ${{ job.services.valkey.ports['6379'] }}
       - uses: ./.github/actions/setup-backend
         timeout-minutes: 2
-        env:
-          INSTALL_KILL_GRACE_MS: '1000'
-          INSTALL_RETRY_BACKOFF_MS: '1000'
         with:
           deadline-seconds: '60'
-          install-attempt-timeout-seconds: '23'
       - name: Set service ports
         timeout-minutes: 1
         run: |
@@ -242,12 +238,8 @@ jobs:
           port: ${{ job.services.valkey.ports['6379'] }}
       - uses: ./.github/actions/setup-backend
         timeout-minutes: 2
-        env:
-          INSTALL_KILL_GRACE_MS: '1000'
-          INSTALL_RETRY_BACKOFF_MS: '1000'
         with:
           deadline-seconds: '60'
-          install-attempt-timeout-seconds: '23'
       - name: Set service ports
         timeout-minutes: 1
         run: |

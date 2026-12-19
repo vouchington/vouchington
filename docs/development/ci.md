@@ -27,15 +27,14 @@ in each package.
 
 ### pnpm install retries
 
-The pinned `setup-node-pnpm` installer in vouchington-tooling reads `INSTALL_KILL_GRACE_MS`
-for the interval between SIGTERM and SIGKILL and `INSTALL_RETRY_BACKOFF_MS` for the delay
-before retrying a timeout or network error. The 45s and 60s setup steps set both to 1000 ms.
-Shortening the default five-second backoff frees four seconds for downloads or installation.
+The setup deadline covers Node.js and pnpm downloads and installation. Output, network
+bytes or disk writes reset the 15-second idle timer. A progressing install can use the
+remaining deadline, leaving too little time for a retry.
 
-Reserve one shutdown interval per attempt. The 45s budget fits 12s of downloads, two 15s
-attempts, two 1s shutdown intervals and a 1s backoff. The 60s budget fits 11s of downloads
-and two 23s attempts with the same reserves. The installer checks the remaining time again
-after backoff. Slow downloads can leave too little time to admit a retry.
+After a stall or transient network error, setup-node-pnpm v7 requires room for a typical
+20-second install. With a 45-second deadline, an initially silent install leaves room for
+a retry if downloads take at most seven seconds. That budget includes 15 seconds of silence,
+two one-second shutdown intervals and a one-second backoff.
 
 ## Principles
 
