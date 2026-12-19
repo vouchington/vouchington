@@ -14,7 +14,30 @@ import {
   SYNC_RSS_FEED_FETCH_STATE_TIERS_SQL,
 } from './migration-runner/sync-rss-feed-fetch-state-tiers.mts'
 import type { QueryExecutor, QueryInput } from './types.mts'
-import { applyAllMigrations, runAllMigrations, runViews } from './migrate.mts'
+import { getFilesFromFolder } from '@vouchington/postgres'
+import {
+  applyAllMigrations,
+  FIXED_MIGRATION_MODULES,
+  runAllMigrations,
+  runMigrations,
+  runViews,
+} from './migrate.mts'
+
+describe('FIXED_MIGRATION_MODULES', () => {
+  it('holds every fixed .mts migration, so compiled executables never import one by path', () => {
+    const files = getFilesFromFolder(join(import.meta.dirname, 'migrations'), ['.mts'])
+    expect(Object.keys(FIXED_MIGRATION_MODULES).toSorted()).toEqual(files)
+  })
+
+  it('is what runMigrations hands the fixed migration runner', async () => {
+    const run = vi.fn<(folder: string, options?: object) => Promise<void>>().mockResolvedValue()
+    await runMigrations({ runMigrations: run })
+    expect(run).toHaveBeenCalledExactlyOnceWith(join(import.meta.dirname, 'migrations'), {
+      logger: console,
+      migrationModules: FIXED_MIGRATION_MODULES,
+    })
+  })
+})
 
 describe('applyAllMigrations', () => {
   it('passes the forced CLI flag through the all-migrations entry point', async () => {
