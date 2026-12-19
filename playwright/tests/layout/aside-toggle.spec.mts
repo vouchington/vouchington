@@ -87,7 +87,8 @@ test.describe('Aside toggle button positioning', () => {
     await page.setViewportSize(LG_VIEWPORT)
     await navigateTo(page, '/discussions')
 
-    const aside = page.locator('main aside')
+    // The sticky element is the aside's inner wrapper; the outer <aside> scrolls with the row.
+    const aside = page.locator('main aside > div').first()
     const toggle = page.getByTestId('aside-toggle-button')
     const navbarBottom = await page
       .locator('nav')
