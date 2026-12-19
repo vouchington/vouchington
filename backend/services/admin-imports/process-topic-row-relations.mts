@@ -11,17 +11,12 @@ export async function processTopicExtensions(
   topic: Awaited<ReturnType<typeof getTopicBySlug>> & {},
   exts: string[],
 ): Promise<void> {
-  await Promise.all(
-    exts.map(async ext => {
-      if (ext === 'spending_category') {
-        return replaceSpendingCategoryAttributes(admin, topic, {})
-      }
-      if (ext === 'retailer') {
-        return updateRetailerAttributes(admin, topic)
-      }
-      return undefined
-    }),
-  )
+  await Promise.all([
+    exts.includes('spending_category')
+      ? replaceSpendingCategoryAttributes(admin, topic, {})
+      : undefined,
+    exts.includes('retailer') ? updateRetailerAttributes(admin, topic) : undefined,
+  ])
 }
 
 /** Resolve parent topic ids from literal slugs. Misses, deleted rows, and merges into a deleted or further-merged topic are dropped. */
