@@ -157,10 +157,11 @@
           file: backend/services/copyright-notices/territorial-redress.mts,
           callee: 'createCopyrightRestoreIntentForReversalInTransaction',
         }
-      # Capped page loop: `while (count + probes < maxRows)` (dispatch-crawl-hostnames.mts:25), one dispatch page per iteration.
+      # Each page resumes from the previous cursor and caps work by the remaining maxRows budget, including bucket probes.
       - {
           file: backend/services/crawls/dispatch-crawl-hostnames.mts,
           callee: 'dispatchHostnamePage',
+          line: 27,
         }
       # Per soft-deleted user of one LIMIT batchSize page, stopping when the remainingRows budget is spent (cleanup-batches.mts:64-80); each user commits independently so one blocked user cannot stall the page.
       - {
