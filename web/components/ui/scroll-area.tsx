@@ -35,9 +35,12 @@ function ScrollArea({
   className,
   children,
   ref,
+  viewportRef,
   ...props
 }: React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.Root> & {
   ref?: React.Ref<React.ComponentRef<typeof ScrollAreaPrimitive.Root>>
+  /** Ref to the scrolling viewport element, for programmatic scroll control. */
+  viewportRef?: React.Ref<HTMLDivElement>
 }) {
   return (
     <ScrollAreaPrimitive.Root
@@ -46,6 +49,7 @@ function ScrollArea({
       {...props}
     >
       <ScrollAreaPrimitive.Viewport
+        ref={viewportRef}
         tabIndex={0}
         className='h-full w-full rounded-[inherit] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring'
       >
