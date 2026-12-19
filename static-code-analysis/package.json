@@ -13,7 +13,7 @@
     "@vouchington/localization-compiler": "^0.3.1",
     "@vouchington/postgres": "^0.8.0",
     "ajv": "^8.20.0",
-    "no-mistakes": "^0.110.0",
+    "no-mistakes": "^0.111.2",
     "oxfmt": "^0.82.0",
     "vouchington-tooling": "^6.0.0",
     "yaml": "^2.9.1"
