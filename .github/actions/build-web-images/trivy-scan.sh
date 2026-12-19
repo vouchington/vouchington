@@ -2,7 +2,7 @@
 set -euo pipefail
 image="$IMAGE_REPOSITORY/web:$IMAGE_TAG"
 trivy_exit=0
-trivy image \
+TRIVY_TIMEOUT=20s trivy image \
   --scanners vuln \
   --quiet \
   --pkg-types os \

@@ -1,7 +1,18 @@
-import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { delimiter, join, resolve } from 'node:path'
 
 import { parse as parseYaml } from 'yaml'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 
 type Step = {
   id?: string
@@ -14,7 +25,10 @@ type Step = {
 
 type Workflow = {
   permissions?: Record<string, string>
-  jobs?: Record<string, { permissions?: Record<string, string>; steps?: Step[] }>
+  jobs?: Record<
+    string,
+    { needs?: string | string[]; if?: string; permissions?: Record<string, string>; steps?: Step[] }
+  >
 }
 
 const readWorkflow = (path: string): [string, Workflow] => {
@@ -43,12 +57,36 @@ const cases = [
 
 describe.each(cases)('$path image provenance', config => {
   const [, workflow] = readWorkflow(config.path)
-  const steps = workflow.jobs?.build?.steps ?? []
+  const steps = workflow.jobs?.publish?.steps ?? []
   const publishIndex = steps.findIndex(step => step.id === 'publish')
 
-  it('inherits the caller envelope only in the publishing build job', () => {
+  it('inherits the caller envelope only in the publish job', () => {
     expect(workflow.permissions).toBeUndefined()
-    expect(workflow.jobs?.build).not.toHaveProperty('permissions')
+    expect(workflow.jobs?.publish).not.toHaveProperty('permissions')
+  })
+
+  it('validates locally before handing the archive to merge-group publication', () => {
+    const jobs = workflow.jobs
+    const buildSteps = jobs?.build?.steps ?? []
+    expect(buildSteps.flatMap(step => step.with?.phase ?? [])).toEqual(['build', 'smoke', 'scan'])
+    const scan = buildSteps.findIndex(step => step.with?.phase === 'scan')
+    const archive = buildSteps.findIndex(step => step.id === 'archive')
+    const upload = buildSteps.findIndex(step => step.uses?.startsWith('actions/upload-artifact@'))
+    expect(archive).toBeGreaterThan(scan)
+    expect(upload).toBeGreaterThan(archive)
+    expect(buildSteps[archive]?.if).toBe("github.event_name == 'merge_group'")
+    expect(buildSteps[upload]?.if).toBe(
+      "github.event_name == 'merge_group' && steps.archive.outcome == 'success' && steps.archive.outputs.sha256 != ''",
+    )
+    expect(jobs?.publish?.needs).toBe('build')
+    expect(jobs?.publish?.if).toBe(
+      "github.event_name == 'merge_group' && needs.build.outputs.archive != ''",
+    )
+    const artifact = buildSteps[upload]?.with?.name
+    expect(artifact).toBeDefined()
+    const download = steps.find(step => step.uses === './.github/actions/download-artifact')
+    expect(download?.with?.name).toBe(artifact)
+    expect(download?.with?.['expected-names']).toBe(artifact)
   })
 
   it('keeps the merge-group caller permissioned for attestations', () => {
@@ -91,5 +129,68 @@ describe.each(cases)('$path image provenance', config => {
       expect(logoutIndex).toBeGreaterThan(steps.indexOf(attestation))
     }
     expect(steps[logoutIndex]?.if).toContain('always()')
+  })
+})
+
+describe.each([
+  { area: 'web', workers: '', images: ['web'] },
+  { area: 'backend', workers: 'worker-cpu', images: ['api', 'worker-cpu'] },
+  { area: 'backend', workers: 'worker-cpu worker-io', images: ['api', 'worker-cpu', 'worker-io'] },
+])('$area image handoff ($workers)', ({ area, workers, images }) => {
+  const [, workflow] = readWorkflow(`.github/workflows/publish-${area}-images.yml`)
+  const archive = workflow.jobs?.build?.steps?.find(step => step.id === 'archive')?.run
+  const load = workflow.jobs?.publish?.steps?.find(
+    step => step.name === 'Verify and load runtime images',
+  )?.run
+  function fixture() {
+    if (!archive || !load) throw new Error('Missing image handoff commands')
+    const root = mkdtempSync(join(tmpdir(), 'image-handoff-'))
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }))
+    const runtime = join(root, 'runtime')
+    const output = join(root, 'output')
+    const env = {
+      ...process.env,
+      PATH: [resolve('.github/workflows/fixtures/image-handoff'), process.env.PATH].join(delimiter),
+      RUNNER_TEMP: root,
+      GITHUB_OUTPUT: output,
+      IMAGE_REPOSITORY: 'fixture',
+      SHA_TAG: 'sha-test',
+      WORKERS: workers,
+      ARCHIVE_DEADLINE: String(Math.floor(Date.now() / 1000) + 330),
+    }
+    const run = (command: string, digest = '') =>
+      spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', command], {
+        encoding: 'utf8',
+        env: { ...env, ARCHIVE_SHA: digest },
+      })
+    const saved = run(archive)
+    expect(saved.status).toBe(0)
+    const digest = readFileSync(output, 'utf8')
+      .trim()
+      .replace(/^sha256=/u, '')
+    expect(digest).toMatch(/^[0-9a-f]{64}$/u)
+    mkdirSync(runtime)
+    const file = join(runtime, 'images.tar.zst')
+    renameSync(join(root, 'images.tar.zst'), file)
+    return { file, loaded: join(root, 'loaded'), verify: () => run(load, digest) }
+  }
+
+  it('loads exactly the selected tags and intact bytes', () => {
+    const handoff = fixture()
+    const result = handoff.verify()
+    expect(result.status).toBe(0)
+    const tags = images.map(name => `fixture/${name}:sha-test\n`).join('')
+    expect(readFileSync(handoff.loaded)).toEqual(
+      Buffer.concat([Buffer.from(tags), Buffer.from([0, 255])]),
+    )
+  })
+
+  it('rejects a corrupt archive before calling Docker', () => {
+    const handoff = fixture()
+    appendFileSync(handoff.file, 'corruption')
+    const result = handoff.verify()
+    expect(result.status).toBe(1)
+    expect(result.stdout).toContain('images.tar.zst: FAILED')
+    expect(existsSync(handoff.loaded)).toBe(false)
   })
 })

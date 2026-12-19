@@ -1,15 +1,9 @@
 name: Build backend images
-description: >
-  Builds the backend api/worker-cpu/worker-io Docker images locally, runs the API and worker
-  smoke tests against them, and gates on a Trivy CRITICAL/HIGH scan before generating SBOMs.
-  Produces validated local images tagged sha-<sha> under the voucha-validation namespace; does
-  not publish anywhere. The caller must run actions/checkout (a shallow checkout is enough) before
-  invoking this action, must run ./.github/actions/configure-valkey (which exports VALKEY_URL), must
-  set job env IMAGE_REPOSITORY and SHA_TAG, and must assume the AWS OIDC role (via
-  the vouchington-tooling setup-aws action) before invoking this action, so AWS_ACCESS_KEY_ID,
-  AWS_SECRET_ACCESS_KEY, AWS_SESSION_TOKEN, and AWS_REGION are already in the job environment
-  for the smoke test steps.
-
+description: Run one stage against the local ARM64 images tagged with SHA_TAG. Smoke requires the test role.
+inputs:
+  phase:
+    description: build, smoke or scan
+    required: true
 outputs:
   active_worker_images:
     description: 'Space-separated backend targets to publish alongside api (e.g. "worker-cpu worker-io")'
@@ -19,6 +13,7 @@ runs:
   using: composite
   steps:
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      if: ${{ inputs.phase != 'scan' }}
       with:
         node-version-file: '.nvmrc'
         package-manager-cache: false
@@ -28,12 +23,14 @@ runs:
       run: '"$GITHUB_ACTION_PATH/set-image-set.sh"'
 
     - name: Lint Dockerfile
+      if: ${{ inputs.phase == 'build' }}
       uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
       with:
         config: .hadolint.yaml
         dockerfile: backend/Dockerfile
 
     - name: Set up shared BuildKit daemon
+      if: ${{ inputs.phase == 'build' }}
       id: buildx
       uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       with:
@@ -47,6 +44,7 @@ runs:
             max-parallelism = 3
 
     - name: Docker metadata (api)
+      if: ${{ inputs.phase == 'build' }}
       id: meta-api
       uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
       with:
@@ -56,6 +54,7 @@ runs:
           type=sha,prefix=sha-,format=long
 
     - name: Docker metadata (worker-cpu)
+      if: ${{ inputs.phase == 'build' }}
       id: meta-worker-cpu
       uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
       with:
@@ -66,7 +65,7 @@ runs:
 
     - name: Docker metadata (worker-io)
       id: meta-worker-io
-      if: ${{ steps.images.outputs.worker_io_automation_enabled == 'true' }}
+      if: ${{ inputs.phase == 'build' && steps.images.outputs.worker_io_automation_enabled == 'true' }}
       uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
       with:
         images: ${{ env.IMAGE_REPOSITORY }}/worker-io
@@ -76,7 +75,7 @@ runs:
 
     - name: Build core backend images
       id: bake-core
-      if: ${{ steps.images.outputs.worker_io_automation_enabled != 'true' }}
+      if: ${{ inputs.phase == 'build' && steps.images.outputs.worker_io_automation_enabled != 'true' }}
       uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7
       with:
         builder: ${{ steps.buildx.outputs.name }}
@@ -93,7 +92,7 @@ runs:
 
     - name: Build all backend images
       id: bake-all
-      if: ${{ steps.images.outputs.worker_io_automation_enabled == 'true' }}
+      if: ${{ inputs.phase == 'build' && steps.images.outputs.worker_io_automation_enabled == 'true' }}
       uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7
       with:
         builder: ${{ steps.buildx.outputs.name }}
@@ -110,6 +109,7 @@ runs:
         BUILDX_METADATA_PROVENANCE: disabled
 
     - name: Report Docker image sizes
+      if: ${{ inputs.phase == 'build' }}
       shell: bash
       continue-on-error: true
       env:
@@ -117,21 +117,21 @@ runs:
         ACTIVE_WORKER_IMAGES: ${{ steps.images.outputs.active_worker_images }}
       run: '"$GITHUB_ACTION_PATH/report-image-sizes.sh"'
 
-    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-      with:
-        node-version-file: '.nvmrc'
-        package-manager-cache: false
     - name: Resolve pnpm version
+      if: ${{ inputs.phase == 'smoke' }}
       id: pnpm-version
       uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
     - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      if: ${{ inputs.phase == 'smoke' }}
       with:
         cache: false
         version: ${{ steps.pnpm-version.outputs.version }}
     - name: Install published tooling scripts
+      if: ${{ inputs.phase == 'smoke' }}
       shell: bash
-      run: ci/install-vouchington-tooling.sh "$RUNNER_TEMP/vouchington-tooling" package.json
+      run: timeout -k 5s 75s ci/install-vouchington-tooling.sh "$RUNNER_TEMP/vouchington-tooling" package.json
     - name: Run API smoke test
+      if: ${{ inputs.phase == 'smoke' }}
       id: api_smoke
       shell: bash
       env:
@@ -139,39 +139,44 @@ runs:
       run: '"$GITHUB_ACTION_PATH/api-smoke.sh"'
 
     - name: Run worker-cpu smoke test
-      if: ${{ !cancelled() && (steps.bake-core.outcome == 'success' || steps.bake-all.outcome == 'success') }}
+      if: ${{ inputs.phase == 'smoke' && !cancelled() }}
       shell: bash
       env:
         IMAGE_TAG: ${{ env.SHA_TAG }}
       run: '"$GITHUB_ACTION_PATH/worker-cpu-smoke.sh"'
 
     - name: Run worker-io smoke test
-      if: ${{ !cancelled() && steps.images.outputs.worker_io_automation_enabled == 'true' && steps.bake-all.outcome == 'success' }}
+      if: ${{ inputs.phase == 'smoke' && !cancelled() && steps.images.outputs.worker_io_automation_enabled == 'true' }}
       shell: bash
       env:
         IMAGE_TAG: ${{ env.SHA_TAG }}
         ACTIVE_WORKER_IMAGES: ${{ steps.images.outputs.active_worker_images }}
       run: '"$GITHUB_ACTION_PATH/worker-io-smoke.sh"'
 
+    # Within 240s, allow 45s for the installer, 80s for DB preparation and
+    # 6 x 15s for scans and SBOMs, leaving 25s for overhead and reporting.
     - name: Install Trivy
+      if: ${{ inputs.phase == 'scan' }}
       id: install-trivy
       shell: bash
       continue-on-error: true
       env:
         # renovate: datasource=github-releases depName=aquasecurity/trivy extractVersion=^v(?<version>.*)$
         TRIVY_VERSION: 0.71.2
-      run: '"$GITHUB_ACTION_PATH/install-trivy.sh"'
+      run: 'timeout 45s "$GITHUB_ACTION_PATH/install-trivy.sh"'
 
     - name: Trivy install guard
-      if: ${{ !cancelled() && steps.install-trivy.outcome != 'skipped' }}
+      if: ${{ inputs.phase == 'scan' && !cancelled() && steps.install-trivy.outcome != 'skipped' }}
       shell: bash
       run: '"$GITHUB_ACTION_PATH/trivy-install-guard.sh"'
 
     - name: Prepare Trivy database
+      if: ${{ inputs.phase == 'scan' }}
       shell: bash
-      run: ./ci/prepare-trivy-db.sh
+      run: timeout 80s ./ci/prepare-trivy-db.sh
 
     - name: Scan OS packages in images with Trivy
+      if: ${{ inputs.phase == 'scan' }}
       shell: bash
       env:
         IMAGE_TAG: ${{ env.SHA_TAG }}
@@ -180,6 +185,7 @@ runs:
       run: '"$GITHUB_ACTION_PATH/trivy-scan.sh"'
 
     - name: Generate Trivy SBOMs
+      if: ${{ inputs.phase == 'scan' }}
       shell: bash
       env:
         IMAGE_TAG: ${{ env.SHA_TAG }}
@@ -187,7 +193,7 @@ runs:
       run: '"$GITHUB_ACTION_PATH/trivy-sbom.sh"'
 
     - name: Upload Trivy artifacts
-      if: ${{ !cancelled() }}
+      if: ${{ inputs.phase == 'scan' && !cancelled() }}
       continue-on-error: true
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:

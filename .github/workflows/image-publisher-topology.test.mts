@@ -11,7 +11,7 @@ type Step = {
   run?: string
   uses?: string
 }
-type Job = { if?: string; steps?: Step[] }
+type Job = { 'continue-on-error'?: string; if?: string; steps?: Step[] }
 type Workflow = { jobs?: Record<string, Job> }
 
 function publisher(group: 'backend' | 'web'): Workflow {
@@ -26,7 +26,7 @@ function step(job: Job | undefined, id: string): Step {
 
 describe.each(['backend', 'web'] as const)('%s image publisher', group => {
   const workflow = publisher(group)
-  const build = workflow.jobs?.build
+  const publish = workflow.jobs?.publish
 
   it('has no main-push path: main never builds images', () => {
     expect(Object.keys(workflow.jobs ?? {})).not.toContain('resolve-main-images')
@@ -34,12 +34,15 @@ describe.each(['backend', 'web'] as const)('%s image publisher', group => {
   })
 
   it('never publishes from a pull request', () => {
-    expect(step(build, 'publish').if).toBe("${{ success() && github.event_name == 'merge_group' }}")
+    expect(publish?.['continue-on-error']).toBe("${{ github.event_name == 'merge_group' }}")
+    expect(step(publish, 'publish').if).toBe(
+      "${{ success() && github.event_name == 'merge_group' }}",
+    )
   })
 })
 
 describe.each(['backend', 'web'] as const)('%s merge-group advisory publication', group => {
-  const steps = publisher(group).jobs?.build?.steps ?? []
+  const steps = publisher(group).jobs?.publish?.steps ?? []
   const advisory = steps.filter(
     candidate => candidate.id === 'publish' || candidate.uses?.startsWith('actions/attest@'),
   )

@@ -102,10 +102,10 @@ describe('backend publish-images.sh log quality and failure diagnostics', () => 
     expect(result.stdout).toContain('a66f9bd90be7: Preparing')
     expect(result.stdout).toContain('69738765b42b: Waiting')
     expect(result.stdout).toContain(
-      '::warning::docker push attempt 1 of ghcr.io/owner/api:sha-1 timed out after 75s (exit 124); retrying.',
+      '::warning::docker push attempt 1 of ghcr.io/owner/api:sha-1 timed out after 43s (exit 124); retrying.',
     )
     expect(result.stdout).toContain(
-      '::error::docker push of ghcr.io/owner/api:sha-1 timed out after 75s (exit 124) after 3 attempts.',
+      '::error::docker push of ghcr.io/owner/api:sha-1 timed out after 43s (exit 124) after 3 attempts.',
     )
     expect(readFileSync(fixture.output, 'utf8')).toBe('')
   })

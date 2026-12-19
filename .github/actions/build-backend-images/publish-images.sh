@@ -25,7 +25,7 @@ for target in $targets; do
   # printed only when an attempt fails, times out, or omits a digest.
   for attempt in 1 2 3; do
     push_status=0
-    push_output=$(timeout 75 docker push "$remote_image") || push_status=$?
+    push_output=$(timeout 43 docker push "$remote_image") || push_status=$?
     if [ "$push_status" -eq 0 ]; then
       break
     fi
@@ -33,7 +33,7 @@ for target in $targets; do
       printf '%s\n' "$push_output"
     fi
     if [ "$push_status" -eq 124 ]; then
-      reason="timed out after 75s (exit 124)"
+      reason="timed out after 43s (exit 124)"
     else
       reason="failed (exit $push_status)"
     fi

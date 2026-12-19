@@ -23,14 +23,6 @@
     rejectStepExceedingJob: true
     rejectJobAtOrAboveStepSum: true
     allow:
-      # Backend validation and publication share one build path; the 30m cap preserves the
-      # measured build/smoke/scan margin plus the 8m-capped GHCR publication step. See #31.
-      - job: '.github/workflows/publish-backend-images.yml#build'
-        maxMinutes: 30
-      # Web validation and publication share one build path; the 25m cap preserves the
-      # measured build/smoke/scan margin plus the 8m-capped GHCR publication step.
-      - job: '.github/workflows/publish-web-images.yml#build'
-        maxMinutes: 25
       # Preparation owns SQL safety and fresh staging bootstrap; retain the 15m job cap.
       - job: '.github/workflows/prepare-postgres.yml#prepare-postgres'
         maxMinutes: 15
@@ -230,8 +222,8 @@
       .github/workflows/plan-completion.yml: [audit]
       .github/workflows/pnpm-dedupe.yml: [dedupe]
       .github/workflows/prepare-postgres.yml: [prepare-postgres]
-      .github/workflows/publish-backend-images.yml: [build]
-      .github/workflows/publish-web-images.yml: [build]
+      .github/workflows/publish-backend-images.yml: [build, publish]
+      .github/workflows/publish-web-images.yml: [build, publish]
       .github/workflows/static-code-analysis.yml: [no-mistakes, static-code-analysis, static-types]
       .github/workflows/static.yml:
         [cancel-static-code-analysis, static, static-code-analysis, stop-sibling-workflows]

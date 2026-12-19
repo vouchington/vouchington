@@ -7,7 +7,7 @@ set -euo pipefail
 # copy of the gate.
 for target in api $ACTIVE_WORKER_IMAGES; do
   image="$IMAGE_REPOSITORY/$target:$IMAGE_TAG"
-  trivy image \
+  TRIVY_TIMEOUT=15s trivy image \
     --quiet \
     --skip-db-update \
     --exit-code 0 \
