@@ -109,6 +109,6 @@
     "tailwindcss": "^4",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
-    "vouchington-tooling": "^6.0.0"
+    "vouchington-tooling": "^7.0.0"
   }
 }
