@@ -44,6 +44,7 @@
     "@vouchington/worker-runtime": "^0.3.2",
     "@workers/ai-agents": "workspace:^",
     "@workers/background-cpu": "workspace:^",
+    "@workers/content-analysis": "workspace:^",
     "@workers/crawl-browser": "workspace:^",
     "@workers/image-uploads": "workspace:^"
   },
