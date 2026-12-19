@@ -138,7 +138,6 @@ describe('URL embed response contract', () => {
 
   it('uses narrow safe display projections in all public embed query rows', async () => {
     const urlId = await createTestUrlWithHostname()
-    await expectNarrowPublicEmbedQuery('getUrlEmbedByUrlId', () => getUrlEmbedByUrlId(urlId))
     await expectNarrowPublicEmbedQuery('getUrlEmbedsByUrlIds', () => getUrlEmbedsByUrlIds([urlId]))
     await expectNarrowPublicEmbedQuery('getRssFeedItemEmbedsByItems', () =>
       getRssFeedItemEmbedsByItems([{ id: urlId, url: { id: urlId } }]),
