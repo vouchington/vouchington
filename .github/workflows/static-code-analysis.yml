@@ -74,6 +74,41 @@ jobs:
         shell: bash
         run: pnpm exec tsc --noEmit --project cloudflare-worker/tsconfig.json
         timeout-minutes: 2
+      - name: Verify no dependency changes needed
+        timeout-minutes: 1
+        run: source "$GITHUB_WORKSPACE/.github/workflows/static-code-analysis-verify-clean-worktree.sh"
+
+  static-oxlint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
+        timeout-minutes: 2
+        env:
+          INSTALL_KILL_GRACE_MS: '1000'
+          INSTALL_RETRY_BACKOFF_MS: '1000'
+        with:
+          deadline-seconds: '60'
+          install-attempt-timeout-seconds: '23'
+      - name: Build backend email templates
+        # Backend resolves the @email-templates/core package through its generated dist export.
+        working-directory: email-templates
+        run: pnpm run build
+        timeout-minutes: 1
+      - name: Generate web route types
+        working-directory: web
+        run: pnpm exec next typegen
+        timeout-minutes: 1
+        env:
+          NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA'
+          ALLOW_TURNSTILE_TEST_KEY: 'true'
       - run: pnpm exec oxlint --type-aware --deny-warnings
         timeout-minutes: 5
       - name: Verify no dependency changes needed
