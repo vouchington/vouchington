@@ -218,10 +218,11 @@
           file: backend/services/oauth-authorization-server/retention.mts,
           callee: 'deleteExpiredRows',
         }
-      # Rows are one LIMIT page of image_quarantine_batch_size (delete-flagged.mts:71,79), a DynamicConfig field with default 25 and hard max 1000 (openai-moderation/work-limits.mts:6,12). Per-image work is heterogeneous external work: S3 quarantine copy and source-object deletes, branching on the CSAM category, and a per-image audit record.
+      # Retry one pending quarantine page sequentially (default 25 images, maximum 1000). Each image needs its own S3 transfer, deletion and audit decision.
       - {
           file: backend/services/openai-moderation/delete-flagged.mts,
           callee: 'deleteFlaggedImage',
+          line: 89,
         }
       # Chunk loops over orderedCategoryChunks (categories-chunks.mts:41,115), one statement per chunk.
       - {
