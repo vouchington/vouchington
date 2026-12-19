@@ -17,7 +17,6 @@ function ItemLink({ id, children }: { id: number; children: string }) {
       rel='nofollow noopener noreferrer'
       target='_blank'
       className='text-sm font-medium hover:underline'
-      data-pw='hacker-news-item-link'
     >
       {children}
     </a>
@@ -44,10 +43,7 @@ export function HackerNewsReferencesAside({
     return null
   }
   return (
-    <Card
-      className='space-y-4 p-4'
-      data-pw='hacker-news-references-aside'
-    >
+    <Card className='space-y-4 p-4'>
       {references.stories.length > 0 && (
         <section>
           <h3 className='mb-2 text-sm font-semibold'>{t('shared.hackerNews.seenOnHeading')}</h3>
