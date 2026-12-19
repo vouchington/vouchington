@@ -33,6 +33,7 @@ export const toolingProjects = [
       include: [
         'static-code-analysis/repo-file-policy-worker-client.test.mts',
         'static-code-analysis/helper-file-names.test.mts',
+        'static-code-analysis/__tests__/dependency-cruiser-do-not-follow.test.mts',
         'static-code-analysis/__tests__/run-node-checks.test.mts',
         'static-code-analysis/__tests__/run-node-checks.mock.test.mts',
         'static-code-analysis/__tests__/run-squawk.test.mts',

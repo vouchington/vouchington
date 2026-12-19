@@ -96,8 +96,10 @@ module.exports = {
       fileName: path.join(__dirname, 'tsconfig.dependency-cruiser.json'),
     },
     tsPreCompilationDeps: true,
+    // Imports of a matched module are never read, so no rule sees them. `build/` matches that
+    // directory segment only: a substring match also skips `*-builders.ts` and `*-rebuild-*.tsx`.
     doNotFollow: {
-      path: 'node_modules|\\.next|build',
+      path: ['node_modules', String.raw`\.next`, '(?:^|/)build/'].join('|'),
     },
     enhancedResolveOptions: {
       exportsFields: ['exports'],
