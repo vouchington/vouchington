@@ -8,7 +8,7 @@ import { decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/paginat
 import { hydrateNotifications } from './hydrate-notifications.mts'
 import { mapNotificationRow } from './shared.mts'
 import type { NotificationResult } from './types.mts'
-import { getNotificationsWorkLimit } from './work-limits.mts'
+import { getNotificationsWorkLimit, UNREAD_SUMMARY_MAX_PAGE_SIZE } from './work-limits.mts'
 
 export async function listNotifications(
   userId: string,
@@ -99,7 +99,7 @@ export async function getUnreadNotificationsSummary(
   limit = 10,
   options: QueryOptions = {},
 ): Promise<NotificationsUnreadSummaryResponseBody> {
-  const safeLimit = Math.min(Math.max(limit, 1), 20)
+  const safeLimit = Math.min(Math.max(limit, 1), UNREAD_SUMMARY_MAX_PAGE_SIZE)
   const cap = getNotificationsWorkLimit('unread_count_cap')
   // The count is an uncorrelated subquery, so it runs once and shares the page's snapshot. It reads
   // at most cap + 1 unread rows: one past the cap proves the count is capped, and the read stays

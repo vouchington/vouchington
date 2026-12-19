@@ -21,6 +21,7 @@ import { rssFeedsWorkConfig, rssFeedsWorkMaxValues } from '@services/rss-feeds/w
 import {
   notificationsWorkConfig,
   notificationsWorkMaxValues,
+  notificationsWorkMinValues,
 } from '@services/notifications/work-limits'
 import { bookmarksWorkConfig, bookmarksWorkMaxValues } from '@services/bookmarks/work-limits'
 
@@ -98,6 +99,7 @@ export const backgroundWorkRegistryEntries5 = {
     config: notificationsWorkConfig,
     label: 'Notifications',
     maxValues: notificationsWorkMaxValues,
+    minValues: notificationsWorkMinValues,
     descriptions: {
       community_digest_windows_per_run:
         'Maximum weekly catch-up windows enqueued per scheduler run.',
@@ -116,7 +118,7 @@ export const backgroundWorkRegistryEntries5 = {
       mod_internal_participant_read_limit:
         'Maximum conversation participants notified for one internal moderation message.',
       unread_count_cap:
-        'Largest exact unread notification count; a larger backlog is reported as this value with unread_count_capped set.',
+        'Largest exact unread notification count; a larger backlog is reported as this value with unread_count_capped set. At least the unread summary page size, so a capped count always has rows past the page.',
     },
   }),
   'bookmarks-work-config': defineBoundedWorkNamespace({
