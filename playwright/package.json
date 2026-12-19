@@ -18,6 +18,6 @@
     "@vouchington/server-utils": "^0.2.0",
     "@vouchington/utils": "^0.16.0",
     "vitest": "^5.1.2",
-    "vouchington-tooling": "^6.0.0"
+    "vouchington-tooling": "^7.0.0"
   }
 }

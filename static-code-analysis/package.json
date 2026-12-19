@@ -13,9 +13,9 @@
     "@vouchington/localization-compiler": "^0.3.1",
     "@vouchington/postgres": "^0.8.0",
     "ajv": "^8.20.0",
-    "no-mistakes": "^0.111.2",
+    "no-mistakes": "^0.112.0",
     "oxfmt": "^0.82.0",
-    "vouchington-tooling": "^6.0.0",
+    "vouchington-tooling": "^7.0.0",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
