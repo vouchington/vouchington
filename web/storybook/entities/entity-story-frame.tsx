@@ -14,7 +14,9 @@ export function EntityStoryFrame({
   aside?: ComponentType | ReactNode
 }) {
   return (
-    <main className='min-h-screen bg-background py-6 text-foreground'>
+    // pt-16 stands in for the shell's navbar (3rem) + main padding (1rem), where the sticky aside
+    // toggle starts unstuck; without it the toggle is pushed down over the page content.
+    <main className='min-h-screen bg-background pb-6 pt-16 text-foreground'>
       <PageWithAside
         aside={aside}
         showFooter={false}
