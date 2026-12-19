@@ -53,12 +53,15 @@ export function LocalizedRouteBoundary({
 }) {
   const pathname = usePathname()
   const locale = normalizeUiLocale(useUiLocale()) ?? DEFAULT_UI_LOCALE
-  // The SSR catalog was loaded for the route that actually rendered, so it is correct for the
-  // first render's pathname whatever the request headers said. Only a later pathname needs the
-  // browser loader; the server render never reaches it.
-  // oxlint-disable-next-line react/hook-use-state -- captured once per mount; no setter needed
-  const [firstPathname] = useState(pathname)
-  const shouldLoadDestination = locale !== initialLocale || pathname !== firstPathname
+  // `initialCatalog` was loaded for the route the root layout rendered, so it is correct only for
+  // the pathname that was current when it arrived. Keep that pair together: a refresh re-renders
+  // the root layout for the current URL with a new catalog, which re-bases the pair here. Only a
+  // different pathname or locale needs the browser loader; the server render never reaches it.
+  const [base, setBase] = useState({ catalog: initialCatalog, locale: initialLocale, pathname })
+  if (base.catalog !== initialCatalog || base.locale !== initialLocale) {
+    setBase({ catalog: initialCatalog, locale: initialLocale, pathname })
+  }
+  const shouldLoadDestination = locale !== base.locale || pathname !== base.pathname
 
   return (
     <RouteMessages

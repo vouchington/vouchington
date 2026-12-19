@@ -161,4 +161,94 @@ describe('LocalizedRouteBoundary', () => {
     expect(screen.getByTestId('route-copy')).toHaveTextContent('Home')
     expect(getRouteMessagesPromise).not.toHaveBeenCalled()
   })
+
+  describe('when the root layout re-sends its catalog', () => {
+    const CATALOG_A: EnCatalog = { extracted: { a: { copy_1: 'Copy A' } } }
+    const CATALOG_B: EnCatalog = { extracted: { b: { copy_1: 'Copy B' } } }
+
+    function RefreshHarness({ refreshCatalog }: { refreshCatalog: EnCatalog }) {
+      const [id, setId] = useState('extracted.a.copy_1')
+      const [catalog, setCatalog] = useState(CATALOG_A)
+      return (
+        <>
+          <button
+            type='button'
+            onClick={() => startTransition(() => setId('extracted.b.copy_1'))}
+          >
+            to-b
+          </button>
+          <button
+            type='button'
+            onClick={() => setCatalog(refreshCatalog)}
+          >
+            refresh
+          </button>
+          <button
+            type='button'
+            onClick={() => startTransition(() => setId('extracted.a.copy_1'))}
+          >
+            to-a
+          </button>
+          <App
+            id={id}
+            initialCatalog={catalog}
+            initialLocale='fr'
+            locale='fr'
+          />
+        </>
+      )
+    }
+
+    function mockRoutes() {
+      getRouteMessagesPromise.mockImplementation((locale: string, pathname: string) => {
+        if (pathname === '/a') return Promise.resolve(CATALOG_A)
+        if (pathname === '/b') return Promise.resolve(CATALOG_B)
+        throw new Error(`unexpected route load for ${locale} ${pathname}`)
+      })
+    }
+
+    async function click(name: string, pathname?: string) {
+      if (pathname) nav.setPathname(pathname)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name }))
+        await Promise.resolve()
+      })
+    }
+
+    it('loads the first route again after a refresh re-based the catalog on another route', async () => {
+      mockRoutes()
+      nav.setPathname('/a')
+      await act(async () => {
+        render(<RefreshHarness refreshCatalog={CATALOG_B} />)
+      })
+      expect(screen.getByTestId('route-copy')).toHaveTextContent('Copy A')
+
+      await click('to-b', '/b')
+      expect(screen.getByTestId('route-copy')).toHaveTextContent('Copy B')
+      // router.refresh() at /b: the layout re-renders with the catalog for /b.
+      await click('refresh')
+      getRouteMessagesPromise.mockClear()
+
+      await click('to-a', '/a')
+      expect(getRouteMessagesPromise).toHaveBeenCalledWith('fr', '/a')
+      expect(screen.getByTestId('route-copy')).toHaveTextContent('Copy A')
+    })
+
+    it('keeps the base when the catalog identity does not change across navigations', async () => {
+      mockRoutes()
+      nav.setPathname('/a')
+      await act(async () => {
+        render(<RefreshHarness refreshCatalog={CATALOG_A} />)
+      })
+      await click('to-b', '/b')
+      expect(screen.getByTestId('route-copy')).toHaveTextContent('Copy B')
+      // Same identity: the base stays at /a, so returning to /a uses the initial catalog.
+      await click('refresh')
+      getRouteMessagesPromise.mockClear()
+      await click('to-a', '/a')
+
+      expect(getRouteMessagesPromise).not.toHaveBeenCalled()
+      expect(screen.getByTestId('route-copy')).toHaveTextContent('Copy A')
+    })
+  })
 })
