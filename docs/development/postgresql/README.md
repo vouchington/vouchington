@@ -30,7 +30,7 @@ whole gains nothing from a child table. Every write deletes and reinserts the ow
 read rebuilds the list with an aggregate, and the table adds its own indexes, retention entry and
 cleanup path. Such a list is one `jsonb` column on its owner instead. For example,
 `hostname_path_boilerplate_removals.results` holds a removal's selector and HTML lists, written
-once and read whole. An enum list may be an array column instead: the `postgres-array-columns` rule
+and read whole. An enum list may be an array column instead: the `postgres-array-columns` rule
 (`.no-mistakes/rules/policies/postgres-columns.yml`) passes enum arrays. Any other array needs a
 reviewed allow entry there, so other plain-value lists are `jsonb`. uuid arrays are never allowed:
 a list of ids of local rows is a child table with foreign keys, never an array or `jsonb`. Opaque
