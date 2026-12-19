@@ -16,18 +16,25 @@ rule:
     - has:
         kind: property_identifier
         regex: '^platform$'
-    - has:
-        kind: jsx_expression
-        has:
-          kind: binary_expression
-          stopBy: end
-          any:
-            - pattern: $A ?? ''
-            - pattern: $A ?? ""
-            - pattern: $A ?? ``
-            - pattern: $A || ''
-            - pattern: $A || ""
-            - pattern: $A || ``
+    - any:
+        - has:
+            kind: string
+            regex: '^(''''|"")$'
+        - has:
+            kind: jsx_expression
+            has:
+              stopBy: end
+              any:
+                - pattern: $A ?? ''
+                - pattern: $A ?? ""
+                - pattern: $A ?? ``
+                - pattern: $A || ''
+                - pattern: $A || ""
+                - pattern: $A || ``
+                - pattern: "$C ? $A : ''"
+                - pattern: '$C ? $A : ""'
+                - pattern: "$C ? '' : $A"
+                - pattern: '$C ? "" : $A'
 examples:
   - code: "export const a = <VideoEmbed platform={videoPlatform ?? ''} />"
     isValid: false
@@ -44,6 +51,18 @@ examples:
   - code: 'export const a = <VideoEmbed platform={(videoPlatform ?? ``)} />'
     isValid: false
     file: web/components/feed/empty-template.tsx
+  - code: "export const a = <VideoEmbed platform='' />"
+    isValid: false
+    file: web/components/feed/empty-literal.tsx
+  - code: "export const a = <VideoEmbed platform={videoPlatform ? videoPlatform : ''} />"
+    isValid: false
+    file: web/components/feed/empty-ternary.tsx
+  - code: "export const a = <VideoEmbed platform={known ? '' : videoPlatform} />"
+    isValid: false
+    file: web/components/feed/empty-ternary-consequent.tsx
+  - code: "export const a = <VideoEmbed platform={isShort ? 'youtube' : videoPlatform} />"
+    isValid: true
+    file: web/components/feed/ternary-no-empty.tsx
   - code: 'export const a = <VideoEmbed platform={videoPlatform} />'
     isValid: true
     file: web/components/feed/passes-missing.tsx
