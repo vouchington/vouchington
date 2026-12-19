@@ -178,7 +178,7 @@ export default async function RootLayout({
           currentUser={user}
           globalFeatureFlags={globalFeatureFlags}
           isStandaloneLandingPage={isStandaloneLandingPage}
-          initialPathname={pathname ?? '/'}
+          catalogPathname={safePathname}
           mainContent={mainContent}
           runtimePublicConfig={runtimePublicConfig}
           uiLocale={uiLocale}
