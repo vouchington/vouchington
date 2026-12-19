@@ -59,7 +59,7 @@ WORKDIR /app
 ARG PNPM_VERSION=12
 # The backend ships as Bun standalone executables; see compile-backend-binaries.mts.
 # renovate: datasource=npm depName=bun
-ARG BUN_VERSION=1.4.4
+ARG BUN_VERSION=1.5.0
 RUN npm install -g pnpm@${PNPM_VERSION} bun@${BUN_VERSION}
 
 # Copy the root dependency contract first. Workspace manifests follow before the one
