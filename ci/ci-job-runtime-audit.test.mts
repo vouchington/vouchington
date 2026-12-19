@@ -36,21 +36,39 @@ describe('CI job runtime audit wrapper', () => {
       result('test-tooling / tooling', 700, 'Tooling'),
       result('prepare-postgres / prepare-postgres', 650),
     ]
-    expect(applyRuntimeCaps(jobs)).toEqual({ jobs, violations: [jobs[1], jobs[2], jobs[0]] })
+    const options = {
+      allow: [
+        { job: '.github/workflows/tests-tooling.yml#tooling', maxMinutes: 26 },
+        { job: '.github/workflows/prepare-postgres.yml#prepare-postgres', maxMinutes: 15 },
+      ],
+    }
+    expect(applyRuntimeCaps(jobs, options)).toEqual({
+      jobs,
+      violations: [jobs[1], jobs[2], jobs[0]],
+    })
+  })
+
+  it('keeps the standard budget for image builds with a missing or empty allow list', () => {
+    const jobs = [result('validate-web-images / build', 600)]
+    for (const options of [{}, { allow: [] }]) {
+      expect(applyRuntimeCaps(jobs, options)).toEqual({ jobs, violations: jobs })
+    }
   })
 
   it('applies a measured cap only to the reusable image build', () => {
-    const seconds = new Map([['.github/workflows/publish-web-images.yml#build', 900]])
+    const options = {
+      allow: [{ job: '.github/workflows/publish-web-images.yml#build', maxMinutes: 15 }],
+    }
     const build = 'validate-web-images / build'
     const allowed = result(build, 700)
     const publish = result('validate-web-images / publish', 600)
-    expect(applyRuntimeCaps([allowed, publish], seconds)).toEqual({
+    expect(applyRuntimeCaps([allowed, publish], options)).toEqual({
       jobs: [{ ...allowed, hardCeilingSeconds: 900, reasons: [] }, publish],
       violations: [publish],
     })
     for (const duration of [900, 901]) {
       const over = result(`${build} (amd64)`, duration)
-      expect(applyRuntimeCaps([over], seconds).violations).toEqual([
+      expect(applyRuntimeCaps([over], options).violations).toEqual([
         { ...over, hardCeilingSeconds: 900, reasons: ['sample-at-or-above-hard-ceiling'] },
       ])
     }

@@ -32,20 +32,24 @@ function readYaml(path: string): unknown {
   return parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'))
 }
 
-function timeoutSeconds() {
+type TimeoutOptions = { allow?: { job: string; maxMinutes: number }[] }
+
+function timeoutOptions() {
   const rules = readYaml('.no-mistakes/rules/policies/github-actions.yml') as {
     rule: string
-    options: { allow: { job: string; maxMinutes: number }[] }
+    options: TimeoutOptions
   }[]
   const policy = rules.find(rule => rule.rule === 'github-actions-job-timeouts')
   if (!policy) throw new Error('Missing github-actions-job-timeouts policy')
-  return new Map(policy.options.allow.map(entry => [entry.job, entry.maxMinutes * 60]))
+  return policy.options
 }
 
 // Only the unsplittable image builds in #8772 qualify. Test and setup timeouts
 // provide execution headroom without changing their performance budgets.
-function runtimeCaps(seconds: ReadonlyMap<string, number>) {
+function runtimeCaps({ allow = [] }: TimeoutOptions) {
   const caps = new Map<string, number>()
+  if (allow.length === 0) return caps
+  const seconds = new Map(allow.map(entry => [entry.job, entry.maxMinutes * 60]))
   const workflow = readYaml('.github/workflows/backend-web.yml') as Workflow
   for (const [id, job] of Object.entries(workflow.jobs)) {
     if (
@@ -64,9 +68,9 @@ function runtimeCaps(seconds: ReadonlyMap<string, number>) {
 
 export function applyRuntimeCaps(
   results: RuntimeJobResult[],
-  seconds: ReadonlyMap<string, number> = timeoutSeconds(),
+  options: TimeoutOptions = timeoutOptions(),
 ) {
-  const caps = runtimeCaps(seconds)
+  const caps = runtimeCaps(options)
   const jobs = results.map(job => {
     const cap = caps.get(job.key.replace(/ \([^)]*\)$/u, ''))
     if (cap === undefined) return job
