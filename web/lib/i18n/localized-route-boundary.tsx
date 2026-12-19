@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, use, useSyncExternalStore, type ReactNode } from 'react'
+import { use, useState, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { DEFAULT_UI_LOCALE, normalizeUiLocale } from '@ts-shared/languages/ui-locales'
 import type { EnCatalog } from '@ts-shared/ui-messages'
@@ -28,51 +28,39 @@ function RouteMessages({
   return children
 }
 
-function subscribeAfterHydration(onStoreChange: () => void): () => void {
-  queueMicrotask(onStoreChange)
-  return () => {}
-}
-
-function isHydratedClient(): boolean {
-  return true
-}
-
-function isServerRendering(): boolean {
-  return false
-}
-
 /**
  * Holds route content until the destination's bounded backend catalog is ready. Root layouts
  * persist through client navigation, so their initial SSR catalog cannot supply destination-only
- * `extracted.*` copy. Chrome remains rendered while this boundary waits for that one request.
+ * `extracted.*` copy.
+ *
+ * There is deliberately no Suspense boundary here. Next app-router navigations (push, replace,
+ * refresh and back/forward) render inside a transition, so when `RouteMessages` suspends on the
+ * destination catalog React keeps the previous page on screen and commits the new tree once the
+ * catalog is merged: no blank column and no remount of shared layouts. The tree shape is the same
+ * on the server, during hydration and on every client navigation. The initial tree also stays
+ * outside Suspense: a server component can still throw `redirect()` or `notFound()` while React is
+ * rendering it, and a parent boundary would stream a fallback with a 200 status before Next can
+ * turn that outcome into a redirect or 404 response.
  */
 export function LocalizedRouteBoundary({
   children,
   initialCatalog,
   initialLocale,
-  initialPathname,
 }: {
   children: ReactNode
   initialCatalog: EnCatalog
   initialLocale: string
-  initialPathname: string
 }) {
   const pathname = usePathname()
   const locale = normalizeUiLocale(useUiLocale()) ?? DEFAULT_UI_LOCALE
-  const isInitialRender = !useSyncExternalStore(
-    subscribeAfterHydration,
-    isHydratedClient,
-    isServerRendering,
-  )
-  const shouldLoadDestination =
-    !isInitialRender && (locale !== initialLocale || pathname !== initialPathname)
-  // `usePathname()` is a client-navigation value. Keep the server and hydration renders on the
-  // catalog passed through the RSC boundary, then begin destination loading after hydration.
-  // The initial tree must also stay outside Suspense: a server component can still throw
-  // `redirect()` or `notFound()` while React is rendering it, and a parent Suspense boundary
-  // would stream its fallback with a 200 status before Next can turn that outcome into a redirect
-  // or 404 response.
-  const routeMessages = (
+  // The SSR catalog was loaded for the route that actually rendered, so it is correct for the
+  // first render's pathname whatever the request headers said. Only a later pathname needs the
+  // browser loader; the server render never reaches it.
+  // oxlint-disable-next-line react/hook-use-state -- captured once per mount; no setter needed
+  const [firstPathname] = useState(pathname)
+  const shouldLoadDestination = locale !== initialLocale || pathname !== firstPathname
+
+  return (
     <RouteMessages
       initialCatalog={initialCatalog}
       locale={locale}
@@ -81,16 +69,5 @@ export function LocalizedRouteBoundary({
     >
       {children}
     </RouteMessages>
-  )
-
-  if (!shouldLoadDestination) return routeMessages
-
-  return (
-    <Suspense
-      key={`${locale}\u0000${pathname}`}
-      fallback={null}
-    >
-      {routeMessages}
-    </Suspense>
   )
 }
