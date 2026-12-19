@@ -106,9 +106,12 @@
       # Process one sync_batch_size chunk (maximum 100 files) before prefetching the next
       # so its lookup includes writes from earlier chunks.
       - { file: backend/services/articles/sync.mts, callee: 'processPreparedArticles', line: 110 }
+      # Inspect at most 1,000 stale jobs serially to limit Vertex quota pressure.
+      # Only failed or cancelled jobs need processBatch to record their terminal state and release locks.
       - {
           file: backend/services/embeddings-batch/orchestrator/stale-cleanup.mts,
           callee: 'processBatch',
+          line: 44,
         }
       # Closed set: allRelations is the static user is_bookmark subset of entityRelationMetadatum (bloom-filter.mts:80); each relation has its own table, streamed in BOOKMARK_BLOOM_BATCH_SIZE batches.
       - { file: backend/services/bookmarks/bloom-filter.mts, callee: 'bookmarkBloomBatchesFromDb' }
