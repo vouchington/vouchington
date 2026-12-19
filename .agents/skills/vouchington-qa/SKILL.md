@@ -30,7 +30,7 @@ skipped cells, empty data, or 📄 unless the mismatch is itself a docs bug.
 
 ```bash
 pnpm run login-as -- <email>                     # regular user
-pnpm run login-as -- <email> --role moderator
+pnpm run login-as -- <email> --role moderator      # roles: administrator, moderator, developer, investor
 pnpm run login-as -- qa-developer@voucha.ai --role developer
 pnpm run login-as -- --all                       # all standard personas
 pnpm run db:seed                                 # sources, topics, articles from seed/*.csv
@@ -46,6 +46,34 @@ by a fixed id. Every email code (sign-in, the "Confirm it's you" step before cha
 adding an email address) is also printed to the backend tab as `[local dev] email <purpose> code: <code>`; read it with
 `herdr pane read <backend pane> --source recent-unwrapped`. Source submit plus crawl needs IO/CPU workers;
 prefer `seed-source`.
+
+Staff personas: `administrator` (not `admin`) reaches `/admin/*` only after an authenticator is enrolled. Log in
+without the role, enroll at `/my/identity` (it asks for the "Confirm it's you" email code when setup starts and
+again when it verifies), then rerun `login-as` with the role and enter the authenticator code. `moderator` needs no
+enrollment. `developer` reaches only `/admin/dynamic-config`.
+
+Automated browsers: a `HeadlessChrome` user agent logs in with a 200 and then every request is anonymous. Set a
+normal Chrome user agent on the browser context before logging in.
+
+### Volume
+
+To check performance and layout under load, seed the worktree database (never main's) with the EXPLAIN ANALYZE
+seed, in this order:
+
+```bash
+pnpm run db:seed          # first: the volume seed needs its rows
+pnpm run explain:seed     # about 100k posts, 20k users, 40k topics, 20k communities
+```
+
+Then rebuild the entity-cache Bloom filters, or entity pages such as `/community/<slug>` return 404: call
+`backfillBloomFilter(entityType)` from `@services/entity-cache/backfill-bloom-filter` for each key of
+`entityCacheBloomFilters`. Setup gaps are tracked in #8840.
+
+Measure, per page and per persona, at 390 px and 1440 px: time to first byte, HTML bytes, DOM node count, page
+height, horizontal overflow, console errors, and API time apart from page time. Local timings come from a
+development build, so report them as upper bounds; bytes and node counts do not depend on the build. Also post
+hostile content yourself: a title at and one past the limit, one unbroken long word, a long URL and a wide table.
+Seeded rows that look broken (deleted authors, missing images, empty notifications) are seed artifacts, not bugs.
 
 ## Staging
 
