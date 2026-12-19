@@ -32,6 +32,7 @@ export function setupStepViolations(
       const deadline = Number(rawDeadline ?? defaults?.['deadline-seconds']?.default ?? 270)
       const idleSeconds = positiveInteger(
         step.with?.[idleKey] ?? defaults?.[idleKey]?.default ?? 15,
+        '15',
       )
       if (!fitsRetry(step, deadline, idleSeconds))
         violations.push(`${owner}: setup deadline must fit a retry after an idle install`)
@@ -53,8 +54,8 @@ export function setupStepViolations(
 }
 
 // Match setup-node-pnpm v7's positiveInteger syntax before converting YAML inputs.
-function positiveInteger(raw: unknown): number {
-  const text = String(raw).trim()
+function positiveInteger(raw: unknown, fallback = ''): number {
+  const text = String(raw).trim() || fallback
   return /^[1-9]\d*$/u.test(text) ? Number(text) : Number.NaN
 }
 
@@ -64,7 +65,9 @@ function fitsRetry(step: Step, deadline: number, idleSeconds: number): boolean {
   const backoffMs = positiveInteger(step.env?.INSTALL_RETRY_BACKOFF_MS ?? 1000)
   // v7 resets the silence window on output or byte progress. Model a stall from
   // the start. After progress, the actual time left may no longer fit a retry.
-  const downloads = deadline === 45 ? 7 : deadline === 60 ? 11 : 15
+  // Grow the 7s download allowance by one second per four extra seconds,
+  // preserving 11s at 60s and 15s at 90s without reducing the retry budget.
+  const downloads = Math.min(15, 7 + Math.ceil(Math.max(0, deadline - 45) / 4))
   const remainingMs = (deadline - downloads - idleSeconds) * 1000 - backoffMs - 2 * graceMs
   return remainingMs >= typicalSeconds * 1000
 }

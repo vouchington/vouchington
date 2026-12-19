@@ -53,6 +53,22 @@ runs:
 })
 
 describe('pnpm install retry admission', () => {
+  it.each([45, 46, 52, 60, 61])('uses the default idle window for blank input at %is', deadline => {
+    const sources = new Map(base)
+    sources.set(
+      `${workflow}static.yml`,
+      `jobs:
+  static:
+    steps:
+      - uses: ${setup}
+        timeout-minutes: 2
+        with:
+          deadline-seconds: '${deadline}'
+          install-attempt-timeout-seconds: '  '`,
+    )
+    expect(workflowCachePnpmViolations(sources)).toEqual([])
+  })
+
   it.each([
     ['1001', '1000'],
     ['1000', '1001'],
