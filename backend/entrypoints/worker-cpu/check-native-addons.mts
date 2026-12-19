@@ -7,10 +7,10 @@ import { computeStaydownDhash } from '@workers/content-analysis/processors/stayd
 
 /* v8 ignore start -- process entrypoint exercised through the backend image smoke tests. */
 // Eight vertical stripes, so the 9x8 dHash has enough set bits to be non-null.
-const STRIPES_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">${Array.from(
-  { length: 4 },
-  (_, index) => `<rect x="${index * 16}" width="8" height="64" fill="#000"/>`,
-).join('')}</svg>`
+const STRIPES_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">
+<rect x="0" width="8" height="64"/><rect x="16" width="8" height="64"/>
+<rect x="32" width="8" height="64"/><rect x="48" width="8" height="64"/>
+</svg>`
 
 try {
   const result = await detectAiGeneratedModeration(
