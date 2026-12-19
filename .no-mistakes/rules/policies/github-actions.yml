@@ -22,22 +22,6 @@
     maxMinutes: 10
     rejectStepExceedingJob: true
     rejectJobAtOrAboveStepSum: true
-    allow:
-      # Preparation owns SQL safety and fresh staging bootstrap; retain the 15m job cap.
-      - job: '.github/workflows/prepare-postgres.yml#prepare-postgres'
-        maxMinutes: 15
-      # Scheduled forward-clock shards migrate a clock-shifted database and install libfaketime
-      # before a 20m Vitest step; there is no --bail, so a failing run lists every broken test.
-      - job: '.github/workflows/forward-clock.yml#suites'
-        maxMinutes: 25
-      # Each shard restores the prepared database and initializes backend before its Vitest watchdog.
-      # Reporting and full LCOV persistence include a bounded upload retry within the whole-job cap.
-      - job: '.github/workflows/tests-backend-unit.yml#backend-tests'
-        maxMinutes: 29
-      # Steps sum to 27m; cap 26m is below it; healthy maximum was 345 seconds across 75
-      # GitHub-hosted successes in #2260.
-      - job: '.github/workflows/tests-tooling.yml#tooling'
-        maxMinutes: 26
 
 - name: workflow tests do not restate timeout-minutes literals
   rule: github-actions-test-timeout-literals

@@ -18,7 +18,7 @@ env:
 jobs:
   prepare-postgres:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 6
     permissions:
       actions: read
       contents: read
@@ -59,8 +59,13 @@ jobs:
         timeout-minutes: 1
         run: |
           echo "DATABASE_URL=postgres://postgres@localhost:${{ job.services.postgres.ports['5432'] }}/postgres" >> "$GITHUB_ENV"
-      - uses: ./.github/actions/setup-backend
-        timeout-minutes: 6
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+        env:
+          LINGUA_RS_SKIP_DOWNLOAD: '1'
+        timeout-minutes: 2
+        with:
+          deadline-seconds: '90'
+          install-attempt-timeout-seconds: '25'
       - name: Check PostgreSQL SQL safety
         run: pnpm run squawk
         timeout-minutes: 2

@@ -8,14 +8,12 @@ import { failedTestNames, missingReports, trackingIssueBody } from './forward-cl
 import { forwardClockMatrix, projectArgsForJob } from './forward-clock.mts'
 
 describe('forwardClockMatrix', () => {
-  it('shards only backend-unit and repeats every suite for each offset', () => {
+  it('shares the unit shards with web API and keeps modules separate at each offset', () => {
     const { include } = forwardClockMatrix(2, [60, 90])
     expect(include.map(entry => `${entry.name} ${entry.shard}`)).toEqual([
-      'web-api-60d-shard-1-of-1 1/1',
       'backend-modules-60d-shard-1-of-1 1/1',
       'backend-unit-60d-shard-1-of-2 1/2',
       'backend-unit-60d-shard-2-of-2 2/2',
-      'web-api-90d-shard-1-of-1 1/1',
       'backend-modules-90d-shard-1-of-1 1/1',
       'backend-unit-90d-shard-1-of-2 1/2',
       'backend-unit-90d-shard-2-of-2 2/2',
@@ -28,8 +26,11 @@ describe('forwardClockMatrix', () => {
 })
 
 describe('projectArgsForJob', () => {
-  it('names the web-api project from the ownership registry', () => {
-    expect(projectArgsForJob('test-web-api')).toEqual(['--project', 'web-api'])
+  it('runs web API once alongside the unit projects and never with modules', () => {
+    const projects = projectArgsForJob('test-backend-unit')
+    expect(projects).toContain('backend-data-stores')
+    expect(projects.filter(project => project === 'web-api')).toHaveLength(1)
+    expect(projectArgsForJob('test-backend-modules')).not.toContain('web-api')
   })
 
   it('rejects a job that owns no project', () => {

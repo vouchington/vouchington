@@ -10,9 +10,9 @@ set -euo pipefail
 : "${VALKEY_IMAGE:?}"
 container=voucha-valkey
 
-shim_dir="$(mktemp -d)"
-gcc -shared -fPIC -O2 -Wall -Werror -o "$shim_dir/raw-waits.so" \
-  "$(dirname "${BASH_SOURCE[0]}")/forward-clock-raw-waits.c"
+# The preceding PostgreSQL step builds this runner-native shim for both containers.
+shim_dir="${RUNNER_TEMP:?}"
+test -f "$shim_dir/raw-waits.so"
 
 # The job's `services:` entry in forward-clock.yml already pulled the image, so it is local.
 docker run --pull=never -d --name "$container" -p 127.0.0.1::6379 --tmpfs /data:rw,size=64m \
@@ -31,8 +31,8 @@ docker run --pull=never -d --name "$container" -p 127.0.0.1::6379 --tmpfs /data:
 # The container installs libfaketime before the server starts, so wait for it to answer PING.
 # shellcheck disable=SC2016 # $0 is the container name handed to the inner shell.
 readiness_command='until docker exec "$0" valkey-cli ping >/dev/null 2>&1; do sleep 0.5; done'
-if ! timeout 120 sh -c "$readiness_command" "$container"; then
-  echo "::error::Clock-shifted Valkey did not answer PING within 120s"
+if ! timeout 75 sh -c "$readiness_command" "$container"; then
+  echo "::error::Clock-shifted Valkey did not answer PING within 75s"
   docker logs "$container" 2>&1 | grep -v 'info.cc:[0-9]*: Defined Info Field: ' || true
   exit 1
 fi
