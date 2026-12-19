@@ -11,14 +11,14 @@ export function checkImageRuntime(libraryDirectory = '/app/backend/lib'): void {
   // A JIT executable extracts each addon as `.bun-<uid>-<hash>.node`. An `aot` executable that
   // embeds addons with sibling libraries (worker-cpu's sharp and libvips) extracts them under a
   // `.bun-<uid>-<hash>/` directory that mirrors their embedded paths.
-  const addons = readdirSync(root, { withFileTypes: true })
-    .filter(entry => entry.name.startsWith('.bun-65532-'))
-    .flatMap(entry =>
-      entry.isDirectory()
-        ? readdirSync(join(root, entry.name), { recursive: true, encoding: 'utf8' })
-        : [entry.name],
-    )
-    .filter(name => name.endsWith('.node'))
+  const addons: string[] = []
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    if (!entry.name.startsWith('.bun-65532-')) continue
+    const names = entry.isDirectory()
+      ? readdirSync(join(root, entry.name), { recursive: true, encoding: 'utf8' })
+      : [entry.name]
+    addons.push(...names.filter(name => name.endsWith('.node')))
+  }
   if (addons.length === 0) throw new Error(`no embedded native addon extracted to ${root}`)
   if (process.argv[2] === 'io') {
     const libraries = existsSync(libraryDirectory)
