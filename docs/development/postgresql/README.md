@@ -18,14 +18,19 @@ the `vouchington-postgres` skill (queries, locks, views).
 ## Child tables and jsonb lists
 
 A child table pays for itself when its rows have their own identity: another table references
-them, or code reads, filters or changes one of them at a time. A list that code always writes and
-reads as a whole gains nothing from one. Every write deletes and reinserts the owner's rows, every
+them, or code reads, filters or changes one of them at a time. It also pays for itself when its
+elements reference other rows, even if code replaces the list whole. Only a foreign key keeps each
+id pointing at a live row and cascades the delete, and an id inside jsonb has neither. For example,
+`hostname_path_boilerplate_removal_urls` stays a child table because each `url_id` references
+`urls`. A list of plain values (strings, numbers, small objects) that code always writes and reads
+as a whole gains nothing from one. Every write deletes and reinserts the owner's rows, every
 read rebuilds the list with an aggregate, and the table adds its own indexes, retention entry and
 cleanup path. Such a list is one `jsonb` column on its owner instead. For example,
 `hostname_path_boilerplate_removals.results` holds a removal's selector and HTML lists, written
 once and read whole. An enum list may be an array column instead: the `postgres-array-columns` rule
 (`.no-mistakes/rules/policies/postgres-columns.yml`) passes enum arrays. Any other array needs a
-reviewed allow entry there, and uuid arrays are never allowed, so other lists are `jsonb`.
+reviewed allow entry there, so other plain-value lists are `jsonb`. uuid arrays are never allowed:
+a list of ids is a child table with foreign keys, never an array or `jsonb`.
 
 This does not license jsonb for structured data. A field of one value that has a type or a
 constraint stays a typed column, and so does any field that code filters, joins or sorts on. Do
