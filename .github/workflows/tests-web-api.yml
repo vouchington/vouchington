@@ -146,12 +146,8 @@ jobs:
           echo "DATABASE_URL=postgres://postgres@localhost:${{ job.services.postgres.ports['5432'] }}/postgres" >> "$GITHUB_ENV"
       - uses: ./.github/actions/setup-backend
         timeout-minutes: 2
-        env:
-          INSTALL_KILL_GRACE_MS: '1000'
-          INSTALL_RETRY_BACKOFF_MS: '1000'
         with:
           deadline-seconds: '60'
-          install-attempt-timeout-seconds: '23'
       - working-directory: backend
         run: node data-stores/psql/migrate.mts
         timeout-minutes: 3

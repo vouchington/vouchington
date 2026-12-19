@@ -3,10 +3,7 @@ import { action, base, setup, workflow } from './test-helpers/workflow-cache-pnp
 import { workflowCachePnpmViolations } from './workflow-cache-pnpm-policy.mts'
 
 describe('setup-backend deadlines', () => {
-  it.each([
-    [45, 15],
-    [60, 23],
-  ])('checks the default and forwarded retry budget for a %is deadline', (deadline, attempt) => {
+  it('checks the default and forwarded deadline', () => {
     const sources = new Map(base)
     const backend = `${action}setup-backend/action.yml`
     const caller = `${workflow}backend.yml`
@@ -16,7 +13,7 @@ describe('setup-backend deadlines', () => {
   deadline-seconds:
     default: '150'
   install-attempt-timeout-seconds:
-    default: '80'
+    default: '15'
 runs:
   using: composite
   steps:
@@ -35,31 +32,20 @@ runs:
     expect(workflowCachePnpmViolations(sources)).toContain(violation)
     sources.set(caller, `${job}\n        with:\n          deadline-seconds: 120`)
     expect(workflowCachePnpmViolations(sources)).toContain(violation)
-    sources.set(caller, `${job}\n        with:\n          deadline-seconds: ${deadline}`)
-    expect(workflowCachePnpmViolations(sources)).toContain(
-      `${caller}#test: setup deadline must fit two install attempts and backoff`,
-    )
-    sources.set(
-      caller,
-      `${job}\n        with:\n          deadline-seconds: ${deadline}\n          install-attempt-timeout-seconds: ${attempt}\n          warm-emulator: true`,
-    )
-    expect(workflowCachePnpmViolations(sources)).toContain(
-      `${caller}#test: setup deadline must fit two install attempts and backoff`,
-    )
-    sources.set(
-      caller,
-      `${sources.get(caller)}\n        env:\n          INSTALL_KILL_GRACE_MS: '1000'\n          INSTALL_RETRY_BACKOFF_MS: '1000'`,
-    )
+    sources.set(caller, `${job}\n        with:\n          deadline-seconds: 45`)
     expect(workflowCachePnpmViolations(sources)).toEqual([])
     const valid = sources.get(caller)!
-    for (const backoff of ['1001', '0', '1e3', '1.5']) {
-      sources.set(caller, valid.replace("BACKOFF_MS: '1000'", `BACKOFF_MS: '${backoff}'`))
-      expect(workflowCachePnpmViolations(sources)).toContain(
-        `${caller}#test: setup deadline must fit two install attempts and backoff`,
-      )
-    }
+    sources.set(caller, `${valid}\n          install-attempt-timeout-seconds: 16`)
+    expect(workflowCachePnpmViolations(sources)).toContain(
+      `${caller}#test: setup deadline must fit a retry after an idle install`,
+    )
     sources.set(caller, valid)
-    sources.set(backend, sources.get(backend)!.replace('${{ inputs.deadline-seconds }}', '150'))
+    const composite = sources.get(backend)!
+    sources.set(backend, composite.replace('${{ inputs.install-attempt-timeout-seconds }}', '15'))
+    expect(workflowCachePnpmViolations(sources)).toContain(
+      `${backend}: setup must forward install-attempt-timeout-seconds`,
+    )
+    sources.set(backend, composite.replace('${{ inputs.deadline-seconds }}', '150'))
     expect(workflowCachePnpmViolations(sources)).toContain(
       `${backend}: setup must forward deadline-seconds`,
     )
@@ -67,18 +53,32 @@ runs:
 })
 
 describe('pnpm install retry admission', () => {
+  it.each([45, 46, 52, 60, 61])('uses the default idle window for blank input at %is', deadline => {
+    const sources = new Map(base)
+    sources.set(
+      `${workflow}static.yml`,
+      `jobs:
+  static:
+    steps:
+      - uses: ${setup}
+        timeout-minutes: 2
+        with:
+          deadline-seconds: '${deadline}'
+          install-attempt-timeout-seconds: '  '`,
+    )
+    expect(workflowCachePnpmViolations(sources)).toEqual([])
+  })
+
   it.each([
-    ['26', '10000'],
-    ['025', '10000'],
-    ['2.5e1', '10000'],
-    ['25', '0x3e8'],
-    ['25', '1.5'],
-    ['25', '0'],
-  ])('rejects an attempt of %s seconds with %s ms grace', (attempt, grace) => {
+    ['1001', '1000'],
+    ['1000', '1001'],
+    ['0x3e8', '1000'],
+    ['1000', '1.5'],
+    ['0', '1000'],
+  ])('rejects %s ms backoff and %s ms grace at the 45s boundary', (backoff, grace) => {
     const sources = new Map(base)
     const caller = `${workflow}static.yml`
-    // 90s minus downloads and backoff leaves 70s. Two 25s attempts and
-    // both 10s cleanup periods fit exactly. Counting only one would allow 26s.
+    // 7s downloads + 15s idle + two 1s shutdowns + 1s backoff + 20s retry.
     sources.set(
       caller,
       `jobs:
@@ -87,13 +87,13 @@ describe('pnpm install retry admission', () => {
       - uses: ${setup}
         timeout-minutes: 2
         env:
+          INSTALL_RETRY_BACKOFF_MS: '${backoff}'
           INSTALL_KILL_GRACE_MS: '${grace}'
         with:
-          deadline-seconds: '90'
-          install-attempt-timeout-seconds: '${attempt}'`,
+          deadline-seconds: '45'`,
     )
     expect(workflowCachePnpmViolations(sources)).toContain(
-      `${caller}#static: setup deadline must fit two install attempts and backoff`,
+      `${caller}#static: setup deadline must fit a retry after an idle install`,
     )
   })
 })

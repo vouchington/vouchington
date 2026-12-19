@@ -10,29 +10,32 @@ export function setupStepViolations(
 } {
   const violations: string[] = []
   const scriptFree: string[] = []
+  const idleKey = 'install-attempt-timeout-seconds'
   for (const { owner, step } of setupSteps) {
     for (const input of Object.keys(step.with ?? {}))
       if (
         input !== 'deadline-seconds' &&
-        input !== 'install-attempt-timeout-seconds' &&
+        input !== idleKey &&
         input !== (setupNodePnpm(step) ? 'install-scripts' : 'warm-emulator')
       )
         violations.push(`${owner}: unexpected setup input ${input}`)
-    const attemptKey = 'install-attempt-timeout-seconds'
     const rawDeadline = step.with?.['deadline-seconds']
     if (owner === `${ACTION}setup-backend/action.yml` && setupNodePnpm(step)) {
       // The caller owns the timeout. Require the composite to forward its input unchanged.
       if (rawDeadline !== '${{ inputs.deadline-seconds }}')
         violations.push(`${owner}: setup must forward deadline-seconds`)
-      if (step.with?.[attemptKey] !== '${{ inputs.install-attempt-timeout-seconds }}')
-        violations.push(`${owner}: setup must forward ${attemptKey}`)
+      if (step.with?.[idleKey] !== '${{ inputs.install-attempt-timeout-seconds }}')
+        violations.push(`${owner}: setup must forward ${idleKey}`)
     } else {
       const cap = step['timeout-minutes']
       const defaults = setupNodePnpm(step) ? undefined : backendInputs
-      // setup-node-pnpm v6 defaults to a 270s deadline and 80s per attempt.
       const deadline = Number(rawDeadline ?? defaults?.['deadline-seconds']?.default ?? 270)
-      if (!fitsRetry(step, deadline, defaults))
-        violations.push(`${owner}: setup deadline must fit two install attempts and backoff`)
+      const idleSeconds = positiveInteger(
+        step.with?.[idleKey] ?? defaults?.[idleKey]?.default ?? 15,
+        '15',
+      )
+      if (!fitsRetry(step, deadline, idleSeconds))
+        violations.push(`${owner}: setup deadline must fit a retry after an idle install`)
       if (
         typeof cap === 'number' && (!setupNodePnpm(step) || cap <= 5)
           ? (setupNodePnpm(step) && rawDeadline === undefined) ||
@@ -50,24 +53,21 @@ export function setupStepViolations(
   return { violations, scriptFree }
 }
 
-// Match setup-node-pnpm v6's positiveInteger syntax before converting YAML inputs.
-function positiveInteger(raw: unknown): number {
-  const text = String(raw).trim()
+// Match setup-node-pnpm v7's positiveInteger syntax before converting YAML inputs.
+function positiveInteger(raw: unknown, fallback = ''): number {
+  const text = String(raw).trim() || fallback
   return /^[1-9]\d*$/u.test(text) ? Number(text) : Number.NaN
 }
 
-function fitsRetry(step: Step, deadline: number, defaults: Host['inputs']): boolean {
-  const attempt = positiveInteger(
-    step.with?.['install-attempt-timeout-seconds'] ??
-      defaults?.['install-attempt-timeout-seconds']?.default ??
-      80,
-  )
-  const graceMs = positiveInteger(step.env?.INSTALL_KILL_GRACE_MS ?? 10000)
-  const backoffMs = positiveInteger(step.env?.INSTALL_RETRY_BACKOFF_MS ?? 5000)
-  // Budget for binary downloads before install. v6 checks the actual remaining
-  // time again at runtime and skips a retry if downloads took too long.
-  const downloads = deadline === 45 ? 12 : deadline === 60 ? 11 : 15
-  const remainingMs = (deadline - downloads - attempt) * 1000 - backoffMs - graceMs
-  // attemptLimitMs reserves another shutdown window before admitting the retry.
-  return remainingMs - graceMs >= attempt * 1000
+function fitsRetry(step: Step, deadline: number, idleSeconds: number): boolean {
+  const typicalSeconds = 20
+  const graceMs = positiveInteger(step.env?.INSTALL_KILL_GRACE_MS ?? 1000)
+  const backoffMs = positiveInteger(step.env?.INSTALL_RETRY_BACKOFF_MS ?? 1000)
+  // v7 resets the silence window on output or byte progress. Model a stall from
+  // the start. After progress, the actual time left may no longer fit a retry.
+  // Grow the 7s download allowance by one second per four extra seconds,
+  // preserving 11s at 60s and 15s at 90s without reducing the retry budget.
+  const downloads = Math.min(15, 7 + Math.ceil(Math.max(0, deadline - 45) / 4))
+  const remainingMs = (deadline - downloads - idleSeconds) * 1000 - backoffMs - 2 * graceMs
+  return remainingMs >= typicalSeconds * 1000
 }

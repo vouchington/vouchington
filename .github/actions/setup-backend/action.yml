@@ -15,8 +15,10 @@ inputs:
     required: false
     default: '270'
   install-attempt-timeout-seconds:
-    description: Maximum seconds per pnpm install attempt within the setup deadline.
-    default: '80'
+    description: >
+      Seconds without output or byte progress before pnpm install stops. The setup deadline
+      caps total time and permits a retry only when enough time remains.
+    default: '15'
 
 runs:
   using: composite

@@ -37,12 +37,8 @@ jobs:
       - uses: ./.github/actions/setup-backend
         id: setup-backend
         timeout-minutes: 2
-        env:
-          INSTALL_KILL_GRACE_MS: '1000'
-          INSTALL_RETRY_BACKOFF_MS: '1000'
         with:
           deadline-seconds: '45'
-          install-attempt-timeout-seconds: '15'
       - name: Run ts-shared tests
         env:
           VITEST_CI_REPORTERS: run

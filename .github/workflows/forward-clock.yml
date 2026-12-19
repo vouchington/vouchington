@@ -106,7 +106,6 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '90'
-          install-attempt-timeout-seconds: '25'
       - uses: ./.github/actions/cache-fake-gcs-server
         timeout-minutes: 2
       # Global setup downloads the emulator binaries over HTTPS when they are not cached, and a

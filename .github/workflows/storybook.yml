@@ -133,12 +133,8 @@ jobs:
         timeout-minutes: 1
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
         timeout-minutes: 2
-        env:
-          INSTALL_KILL_GRACE_MS: '1000'
-          INSTALL_RETRY_BACKOFF_MS: '1000'
         with:
           deadline-seconds: '60'
-          install-attempt-timeout-seconds: '23'
       - name: Run Storybook snapshots
         shell: bash
         if: inputs.node_test_selection != '[]'
@@ -223,11 +219,8 @@ jobs:
         timeout-minutes: 1
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
         timeout-minutes: 2
-        env:
-          INSTALL_KILL_GRACE_MS: '1000'
         with:
           deadline-seconds: '60'
-          install-attempt-timeout-seconds: '19'
       - name: Install Playwright Chromium
         if: inputs.browser_test_selection != '[]'
         uses: ./.github/actions/setup-chromium
