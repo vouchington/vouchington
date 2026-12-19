@@ -25,7 +25,11 @@
     allow:
       # Each capped retention page locks, deletes, and checkpoints in one transaction.
       # A per-page PostgreSQL effect is required; the loop is bounded by maxBatches.
-      - { file: backend/services/data-retention/cleanup-auth-sessions.mts, callee: 'cleanupPage' }
+      - {
+          file: backend/services/data-retention/cleanup-auth-sessions.mts,
+          callee: 'cleanupPage',
+          line: 54,
+        }
       # persistFacebookFriendPage chunks one provider page (at most the asserted provider page size) by friend_mutation_batch_size, one set-based INSERT...UNNEST transaction per chunk.
       - {
           file: backend/services/oauth-facebook/friends-persistence.mts,
