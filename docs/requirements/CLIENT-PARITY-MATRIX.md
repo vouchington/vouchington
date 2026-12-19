@@ -200,6 +200,12 @@ their supported image attachment flows is tracked in
 [vouchington-clients#559](https://github.com/vouchington/vouchington-clients/issues/559); native
 handling remains partial until those flows and their behavioral evidence are complete.
 
+## Profile search indexability
+
+`GET /api/v1/users/:idOrSlug` returns `is_search_indexable`, which is `false` for a suspended
+account or one without a username. The profile stays reachable. Web marks it `noindex`. Swift and
+.NET adoption of the response model field is pending (`pending: true`).
+
 ## Profile counts
 
 `GET /api/v1/users/:idOrSlug` returns `user_metrics.count` (reviews, discussions, comments, users
