@@ -8,6 +8,7 @@ import { decodeUuidCursor, encodeCursor, isSimpleCursor } from '@modules/paginat
 import { hydrateNotifications } from './hydrate-notifications.mts'
 import { mapNotificationRow } from './shared.mts'
 import type { NotificationResult } from './types.mts'
+import { getNotificationsWorkLimit } from './work-limits.mts'
 
 export async function listNotifications(
   userId: string,
@@ -99,10 +100,24 @@ export async function getUnreadNotificationsSummary(
   options: QueryOptions = {},
 ): Promise<NotificationsUnreadSummaryResponseBody> {
   const safeLimit = Math.min(Math.max(limit, 1), 20)
+  const cap = getNotificationsWorkLimit('unread_count_cap')
+  // The count is an uncorrelated subquery, so it runs once and shares the page's snapshot. It reads
+  // at most cap + 1 unread rows: one past the cap proves the count is capped, and the read stays
+  // bounded however large the backlog grows. With no unread rows the page is empty and the count 0.
   const { rows } = await read(
     sql`/* getUnreadNotificationsSummary */
     SELECT
-      COUNT(*) OVER()::int AS unread_count,
+      (
+        SELECT COUNT(*)
+        FROM (
+          SELECT 1
+          FROM notifications
+          WHERE user_id = ${userId}
+            AND deleted_at IS NULL
+            AND read_at IS NULL
+          LIMIT ${cap + 1}
+        ) AS bounded_unread
+      )::int AS unread_count,
       id,
       user_id,
       entity_type,
@@ -148,9 +163,11 @@ export async function getUnreadNotificationsSummary(
       return [notification.id, notification]
     }),
   )
+  const rawCount = (rows[0]?.unread_count as number | undefined) ?? 0
 
   return {
-    unread_count: (rows[0]?.unread_count as number | undefined) ?? 0,
+    unread_count: Math.min(rawCount, cap),
+    unread_count_capped: rawCount > cap,
     results: rows.map(row => ({
       __entity_type: 'notification',
       id: row.id as string,

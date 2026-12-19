@@ -17,6 +17,7 @@ import { EMPTY_NOTIFICATION_HYDRATION } from './empty-notification-hydration'
 
 const EMPTY_SUMMARY: NotificationsUnreadSummaryResponseBody = {
   unread_count: 0,
+  unread_count_capped: false,
   results: [],
   notifications: {},
   ...EMPTY_NOTIFICATION_HYDRATION,
@@ -69,10 +70,7 @@ export function useInboxButton() {
       }
     }
 
-    if (readRecorded) {
-      invalidateInflightRequests()
-      setInboxSnapshot({ summary: removeNotification(snapshot.summary, notification.id) })
-    }
+    if (readRecorded) removeFromInbox(notification.id)
     const safeTarget = resolveNotificationTarget(notification, snapshot.summary.communities)
     if (!safeTarget) {
       toast.error('Invalid notification target.')
@@ -84,8 +82,7 @@ export function useInboxButton() {
   async function handleDeleteNotification(notificationId: string) {
     try {
       await deleteMyNotification(notificationId)
-      invalidateInflightRequests()
-      setInboxSnapshot({ summary: removeNotification(snapshot.summary, notificationId) })
+      removeFromInbox(notificationId)
     } catch (err) {
       onError(err, { fallback: 'Failed to delete notification.' })
     }
@@ -126,6 +123,15 @@ function setInboxSnapshot(next: Partial<InboxSnapshot>) {
 
 function invalidateInflightRequests() {
   requestId += 1
+  // The invalidated request skips its own cleanup, so clear its loading state here.
+  if (snapshot.loading) setInboxSnapshot({ loading: false })
+}
+
+// No refetch here: the unread summary reads a replica that may not have the mark-read yet, and a
+// delete is queued, so either could bring the row back. Reopening the inbox refetches the count.
+function removeFromInbox(notificationId: string) {
+  invalidateInflightRequests()
+  setInboxSnapshot({ summary: removeNotification(snapshot.summary, notificationId) })
 }
 
 async function refreshInboxStore({ showError = true }: { showError?: boolean } = {}) {
@@ -150,12 +156,26 @@ function removeNotification(
   summary: NotificationsUnreadSummaryResponseBody,
   notificationId: string,
 ): NotificationsUnreadSummaryResponseBody {
+  const results = summary.results.filter(result => result.id !== notificationId)
   return {
     ...summary,
-    unread_count: Math.max(summary.unread_count - 1, 0),
-    results: summary.results.filter(result => result.id !== notificationId),
+    ...countAfterRemoval(summary, results.length),
+    results,
     notifications: Object.fromEntries(
       Object.entries(summary.notifications).filter(([id]) => id !== notificationId),
     ),
   }
+}
+
+/**
+ * A capped count of N means more than N unread, so after one removal more than N - 1 remain. The
+ * listed page need not cover the backlog, so a capped count stays capped: it never drops below the
+ * rows still listed or to zero. Reopening the inbox refetches the server's count.
+ */
+function countAfterRemoval(
+  { unread_count: count, unread_count_capped: capped }: NotificationsUnreadSummaryResponseBody,
+  listed: number,
+): Pick<NotificationsUnreadSummaryResponseBody, 'unread_count' | 'unread_count_capped'> {
+  if (!capped) return { unread_count: Math.max(count - 1, 0), unread_count_capped: false }
+  return { unread_count: Math.max(count - 1, listed, 1), unread_count_capped: true }
 }

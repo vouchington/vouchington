@@ -115,6 +115,8 @@ export const backgroundWorkRegistryEntries5 = {
         'Maximum unread notifications marked by one request or continuation job.',
       mod_internal_participant_read_limit:
         'Maximum conversation participants notified for one internal moderation message.',
+      unread_count_cap:
+        'Largest exact unread notification count; a larger backlog is reported as this value with unread_count_capped set.',
     },
   }),
   'bookmarks-work-config': defineBoundedWorkNamespace({

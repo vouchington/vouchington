@@ -27,12 +27,14 @@ describe('Storybook inbox responses', () => {
       const after = await client.get(unread)
       expect(after).toMatchObject({
         unread_count: 0,
+        unread_count_capped: false,
         results: [],
         actors: { 'user-alex': { username: 'alex' } },
       })
       expect(after).toHaveProperty('notifications', {})
       expect(before).toMatchObject({
         unread_count: 1,
+        unread_count_capped: false,
         results: [{ id: 'notif-follow' }],
         notifications: { 'notif-follow': { id: 'notif-follow' } },
       })

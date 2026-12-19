@@ -27,6 +27,7 @@ const page: NotificationsResponseBody = {
 }
 const summary = (unread_count: number): NotificationsUnreadSummaryResponseBody => ({
   unread_count,
+  unread_count_capped: false,
   results: [],
   notifications: {},
   ...EMPTY_NOTIFICATION_HYDRATION,

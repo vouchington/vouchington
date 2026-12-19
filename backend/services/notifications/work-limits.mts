@@ -12,6 +12,7 @@ const defaultFields = {
   post_proof_expiry_page_size: 100,
   mark_all_read_page_size: 100,
   mod_internal_participant_read_limit: 50,
+  unread_count_cap: 99,
 }
 
 /** Hard ceilings for the current runtime configuration contract. */
@@ -25,6 +26,7 @@ export const notificationsWorkMaxValues = {
   post_proof_expiry_page_size: 100,
   mark_all_read_page_size: 1000,
   mod_internal_participant_read_limit: 500,
+  unread_count_cap: 1000,
 }
 
 export const notificationsWorkConfig = new DynamicConfig({
@@ -39,6 +41,7 @@ export const notificationsWorkConfig = new DynamicConfig({
     post_proof_expiry_page_size: 'number',
     mark_all_read_page_size: 'number',
     mod_internal_participant_read_limit: 'number',
+    unread_count_cap: 'number',
   },
   defaultFields,
 })
