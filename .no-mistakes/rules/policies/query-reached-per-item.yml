@@ -104,14 +104,20 @@
           callee: 'processBatch',
           line: 44,
         }
-      # Closed set: allRelations is the static user is_bookmark subset of entityRelationMetadatum (bloom-filter.mts:80); each relation has its own table, streamed in BOOKMARK_BLOOM_BATCH_SIZE batches.
-      - { file: backend/services/bookmarks/bloom-filter.mts, callee: 'bookmarkBloomBatchesFromDb' }
+      # Rebuild streams each static user bookmark table in BOOKMARK_BLOOM_BATCH_SIZE pages.
       - {
           file: backend/services/bookmarks/bloom-filter.mts,
-          callee: 'getUserBookmarkRelationCount',
+          callee: 'bookmarkBloomBatchesFromDb',
+          line: 95,
         }
-      # Closed set: one query per narrowed bookmark relation plan of the static entityRelationMetadatum list (get.mts:77); each plan reads its own table with a bounded object id list.
-      - { file: backend/services/bookmarks/get.mts, callee: 'queryBookmarksForRelation' }
+      - {
+          # One count per static user bookmark table sizes the shared filter before streaming.
+          file: backend/services/bookmarks/bloom-filter.mts,
+          callee: 'getUserBookmarkRelationCount',
+          line: 86,
+        }
+      # Each static bookmark relation has its own table and Bloom candidate IDs. Skip empty sets and query each remaining subset once.
+      - { file: backend/services/bookmarks/get.mts, callee: 'queryBookmarksForRelation', line: 81 }
       # Chunk loop: advances EMBEDDED_FIRST_COMMUNITY_POSTS_CHUNK_SIZE post ids per iteration (ban-evasion-embedding-enqueues.mts:25), one enqueue per chunk.
       - {
           file: backend/services/posts/ban-evasion-embedding-enqueues.mts,
