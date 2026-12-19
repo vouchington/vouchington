@@ -237,7 +237,6 @@ jobs:
         timeout-minutes: 3
         with:
           deadline-seconds: '150'
-          install-attempt-timeout-seconds: '55'
           warm-emulator: ${{ matrix.shard == 1 }}
       - uses: ./.github/actions/cache-fake-gcs-server
         timeout-minutes: 2

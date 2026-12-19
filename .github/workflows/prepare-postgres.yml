@@ -65,7 +65,6 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '90'
-          install-attempt-timeout-seconds: '25'
       - name: Check PostgreSQL SQL safety
         run: pnpm run squawk
         timeout-minutes: 2

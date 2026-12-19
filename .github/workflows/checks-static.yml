@@ -123,7 +123,6 @@ jobs:
         timeout-minutes: 4
         with:
           deadline-seconds: '210'
-          install-attempt-timeout-seconds: '80'
       - name: Next.js pages-router check
         if: ${{ !inputs.web_runtime_only }}
         timeout-minutes: 1
@@ -208,7 +207,6 @@ jobs:
         timeout-minutes: 3
         with:
           deadline-seconds: '150'
-          install-attempt-timeout-seconds: '55'
       - name: Check lambda dependencies
         run: pnpm exec depcruise --config lambdas/.dependency-cruiser.cjs --output-type err --cache --cache-strategy content lambdas
         timeout-minutes: 1

@@ -73,7 +73,6 @@ jobs:
         timeout-minutes: 2
         with:
           deadline-seconds: '90'
-          install-attempt-timeout-seconds: '25'
       - name: Install Gitleaks and Lychee for tooling tests
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
