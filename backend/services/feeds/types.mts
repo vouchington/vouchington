@@ -1,7 +1,6 @@
 import type { PostType } from '@services/posts/types'
 import type { RssFeedItemsResult } from '@voucha/types/entities/rss-feed-item-search'
-import type { PaginatedResult } from '@voucha/types/pagination'
-import type { PaginatedResponse } from '@voucha/api/types'
+import type { PageInfo, PaginatedResult } from '@voucha/types/pagination'
 import type { TimeRange } from '@voucha/types/feed'
 import {
   VALID_POST_FEED_TYPES,
@@ -71,5 +70,6 @@ type RssFeedItemFeedResult = RssFeedItemsResult & {
 }
 
 // Feed response types
-export type PostFeedResponse = PaginatedResponse<PostFeedResult>
-export type RssFeedItemFeedResponse = PaginatedResponse<RssFeedItemFeedResult>
+type FeedPage<TResult extends PaginatedResult> = { results: TResult[]; page_info: PageInfo }
+export type PostFeedResponse = FeedPage<PostFeedResult>
+export type RssFeedItemFeedResponse = FeedPage<RssFeedItemFeedResult>
