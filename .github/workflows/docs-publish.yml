@@ -91,9 +91,19 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
+      - name: Fetch the last deployed commit with one retry
+        id: fetch-base
+        if: needs.gate.outputs.base != ''
+        timeout-minutes: 1
+        env:
+          BASE: ${{ needs.gate.outputs.base }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          timeout 25s git -c credential.helper='!gh auth git-credential' fetch --depth=1 --no-tags origin "$BASE" ||
+            timeout 25s git -c credential.helper='!gh auth git-credential' fetch --depth=1 --no-tags origin "$BASE"
       # With no earlier deployed run, the area counts as changed.
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
-        timeout-minutes: 3
+        timeout-minutes: 1
         id: paths
         if: needs.gate.outputs.base != ''
         with:

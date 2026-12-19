@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { runtimePathFilters } from '../test-helpers/path-filter-test-fixtures.mts'
 
 type Step = {
+  'timeout-minutes'?: number
   id?: string
   if?: string
   run?: string
@@ -15,7 +16,10 @@ type Step = {
   with?: { filters?: string; 'predicate-quantifier'?: string; 'fetch-depth'?: number }
 }
 type Workflow = {
-  jobs?: Record<string, { outputs?: Record<string, string>; steps?: Step[] }>
+  jobs?: Record<
+    string,
+    { 'timeout-minutes'?: number; outputs?: Record<string, string>; steps?: Step[] }
+  >
 }
 
 function matches(filterName: 'build-backend' | 'build-web', paths: string[]): boolean {
@@ -69,6 +73,32 @@ describe('image publication intent', () => {
       if: "needs.gate.outputs.base != '' && steps.fetch-base.outcome != 'success'",
     })
     expect(steps[index - 1]?.['continue-on-error']).toBeUndefined()
+  })
+
+  it.each([
+    'main-cloudflare-worker',
+    'main-lambdas',
+    'main-storybook',
+    'docs-publish',
+    'sync-articles',
+  ])('retries the %s base fetch within the detection budget', file => {
+    const workflow = load(readFileSync(`.github/workflows/${file}.yml`, 'utf8')) as Workflow
+    const job = workflow.jobs?.['detect-changes']
+    const steps = job?.steps ?? []
+    const index = steps.findIndex(step => step.uses?.startsWith('dorny/paths-filter@'))
+    const fetch = `timeout 25s git -c credential.helper='!gh auth git-credential' fetch --depth=1 --no-tags origin "$BASE"`
+    expect(steps[index - 1]).toMatchObject({
+      id: 'fetch-base',
+      if: "needs.gate.outputs.base != ''",
+      'timeout-minutes': 1,
+      env: { BASE: '${{ needs.gate.outputs.base }}', GH_TOKEN: '${{ github.token }}' },
+      run: `${fetch} ||\n  ${fetch}\n`,
+    })
+    expect(steps[index - 1]?.['continue-on-error']).toBeUndefined()
+    expect(steps[index]).toMatchObject({ with: { base: '${{ needs.gate.outputs.base }}' } })
+    const minutes = steps.reduce((sum, step) => sum + (step['timeout-minutes'] ?? Infinity), 0)
+    expect(job?.['timeout-minutes']).toBe(4)
+    expect(minutes).toBeLessThanOrEqual(4)
   })
 
   it.each([
