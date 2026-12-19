@@ -70,6 +70,9 @@ jobs:
         shell: bash
         run: pnpm exec tsc --noEmit --project cloudflare-worker/tsconfig.json
         timeout-minutes: 2
+      - name: ast-grep
+        run: pnpm run ast-grep
+        timeout-minutes: 2
       - name: Verify no dependency changes needed
         timeout-minutes: 1
         run: source "$GITHUB_WORKSPACE/.github/workflows/static-code-analysis-verify-clean-worktree.sh"
@@ -82,7 +85,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 3
+        id: checkout-oxlint
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.checkout-oxlint.outcome != 'success'
+        timeout-minutes: 1
         with:
           persist-credentials: false
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
@@ -176,9 +186,6 @@ jobs:
           MISE_INSTALL_ATTEMPT_TIMEOUT_SECONDS: '40'
           MISE_GITHUB_TOKEN: ${{ github.token }}
         run: ci/mise-install-with-retry.sh ripgrep shellcheck aqua:Kampfkarren/selene actionlint zizmor
-        timeout-minutes: 2
-      - name: ast-grep
-        run: pnpm run ast-grep
         timeout-minutes: 2
       - name: jscpd clone-size threshold
         run: pnpm exec jscpd .
