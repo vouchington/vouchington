@@ -1295,6 +1295,10 @@
   },
   "overrides": [
     {
+      "files": ["**/backend/services/notifications-push/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": [
         "**/backend/services/moderation-ai-config/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/moderation-training/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
