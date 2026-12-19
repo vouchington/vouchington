@@ -5,13 +5,13 @@ import { shutdownDataStoresForOneOffCommand } from '@data-stores/graceful-shutdo
 import { detectAiGeneratedModeration } from '@workers/ai-agents/processors/ai-generated-content'
 import { computeStaydownDhash } from '@workers/content-analysis/processors/staydown-dhash'
 
+/* v8 ignore start -- process entrypoint exercised through the backend image smoke tests. */
 // Eight vertical stripes, so the 9x8 dHash has enough set bits to be non-null.
 const STRIPES_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">${Array.from(
   { length: 4 },
   (_, index) => `<rect x="${index * 16}" width="8" height="64" fill="#000"/>`,
 ).join('')}</svg>`
 
-/* v8 ignore start -- process entrypoint exercised through the backend image smoke tests. */
 try {
   const result = await detectAiGeneratedModeration(
     'A short paragraph about a weekend hike along the river with friends.',
