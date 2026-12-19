@@ -49,6 +49,7 @@ export const nativeUserProfileHeaderApiFixtureCases: ApiFixtureCase[] = [
         moderation_email_timezone: 'America/Los_Angeles',
         is_fediverse_federation_enabled: false,
       },
+      is_search_indexable: true,
       user_bio_html: '<p>Hello</p>',
       user_metrics: {
         __entity_type: 'user_metrics',
@@ -151,6 +152,7 @@ export const nativeUserProfileHeaderApiFixtureCases: ApiFixtureCase[] = [
         markdown: 'Private collections',
         roles: ['user'],
       },
+      is_search_indexable: true,
       user_bio_html: '<p>Private collections</p>',
       user_metrics: {
         __entity_type: 'user_metrics',

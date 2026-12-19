@@ -53,6 +53,7 @@ export const nativeUserProfilePrivateCountApiFixtureCases: ApiFixtureCase[] = [
     backendResponseContractKey: 'GET:/api/v1/users/:idOrSlug#self',
     body: {
       user: { ...ownerProfile.user, markdown: 'Owner view' },
+      is_search_indexable: true,
       user_bio_html: '<p>Owner view</p>',
       user_metrics: {
         __entity_type: 'user_metrics',

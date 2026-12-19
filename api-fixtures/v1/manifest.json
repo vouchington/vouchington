@@ -64994,7 +64994,7 @@
     },
     "GET:/api/v1/users/:idOrSlug": {
       "bodyKind": "content",
-      "hash": "508bd3bce72abb5160d9414028173d7a8325b1e9f7703ad5217450c4aa736302",
+      "hash": "4fe5baf193331d9edf2cb344eebe4cb9193bef4ea530c485b531f11708bd48cd",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -66468,6 +66468,12 @@
         "root": {
           "additionalProperties": false,
           "properties": {
+            "is_search_indexable": {
+              "required": true,
+              "schema": {
+                "type": "boolean"
+              }
+            },
             "profile_links": {
               "required": true,
               "schema": {
@@ -67035,7 +67041,7 @@
     },
     "GET:/api/v1/users/:idOrSlug#self": {
       "bodyKind": "content",
-      "hash": "ddea85c515c72a5ad63ffe3406c97ab64e6a531406497ffcc48ae363929d2976",
+      "hash": "0b0ecefade24cff92ea8dba109a00eff39c4cc852f565f86ae5b4a093a1f4e38",
       "mediaType": "application/json",
       "mediaTypeKnowledge": "known",
       "method": "GET",
@@ -68286,6 +68292,12 @@
         "root": {
           "additionalProperties": false,
           "properties": {
+            "is_search_indexable": {
+              "required": true,
+              "schema": {
+                "type": "boolean"
+              }
+            },
             "profile_links": {
               "required": true,
               "schema": {
@@ -113498,7 +113510,7 @@
         "include_bio": "1"
       },
       "responseSchema": {
-        "hash": "c00af596df97df814777c1ca83fb6a13c23971352ebff9c5c9b4b9d0312d77dc",
+        "hash": "46bdc94c6f7d042886774caa2979688bf30cec970347cbc03bccc41060fd8137",
         "key": "native.users.profile.default"
       },
       "route": {
@@ -113549,7 +113561,7 @@
         "include_bio": "1"
       },
       "responseSchema": {
-        "hash": "c59fdd7c5a75b4afebe6092d3853f4001cc37d80ea1a1011c033b7d161006197",
+        "hash": "a5587da7ff8b63ecb8a600a56a051b92dae916677f7fce10dd9e3eb813712613",
         "key": "native.users.profile.restricted"
       },
       "route": {
@@ -113576,7 +113588,7 @@
         "include_bio": "1"
       },
       "responseSchema": {
-        "hash": "e3cf53636f7e7d4b93528a8920d76f015164841fda3fa1d6e6490e5787cd90b6",
+        "hash": "b4f647c538d0f62087e52fb2ed55aa40847feaf441c47097d69f31260a41cb9f",
         "key": "native.users.profile.private-counts.owner"
       },
       "route": {

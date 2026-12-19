@@ -110,6 +110,11 @@ export interface UserResponseBody {
   user_bio_html?: string | null
 }
 
+export interface UserProfileResponseBody extends UserResponseBody {
+  /** False when the profile must be `noindex`: suspended or without a username. */
+  is_search_indexable: boolean
+}
+
 export type UsersListResponseBody = ListResponse<PublicUser> & {
   muted?: Record<string, boolean>
 }

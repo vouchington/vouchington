@@ -10,7 +10,7 @@ import type {
   RssFeedsListResponseBody,
   TopicsListResponseBody,
   UrlsListResponseBody,
-  UserResponseBody,
+  UserProfileResponseBody,
   UserVouchContextResponseBody,
   UsersListResponseBody,
   UsersSearchResponseBody,
@@ -50,11 +50,11 @@ export const getUserProfile = cache(
   async (
     idOrUsername: string,
     options?: { headers?: Record<string, string>; includeBio?: boolean },
-  ): Promise<UserResponseBody | null> => {
+  ): Promise<UserProfileResponseBody | null> => {
     const { includeBio, ...rest } = options ?? {}
     const qs = includeBio ? '?include_bio=1' : ''
     return returnNullForMissingEntity(
-      serverApi.get<UserResponseBody>(
+      serverApi.get<UserProfileResponseBody>(
         `/api/v1/users/${encodeURIComponent(idOrUsername)}${qs}`,
         Object.keys(rest).length > 0 ? rest : undefined,
       ),
