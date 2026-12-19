@@ -227,7 +227,8 @@
       .github/workflows/prepare-postgres.yml: [prepare-postgres]
       .github/workflows/publish-backend-images.yml: [build, publish]
       .github/workflows/publish-web-images.yml: [build, publish]
-      .github/workflows/static-code-analysis.yml: [no-mistakes, static-code-analysis, static-types]
+      .github/workflows/static-code-analysis.yml:
+        [no-mistakes, static-code-analysis, static-oxlint, static-types]
       .github/workflows/static.yml:
         [cancel-static-code-analysis, static, static-code-analysis, stop-sibling-workflows]
       .github/workflows/storybook.yml: [browser, plan, snapshots, storybook]
