@@ -123,8 +123,7 @@ test.describe('sideloaded images in RSS item modal', () => {
       const url = new URL(request.url())
       return url.origin === sideloadSrc.origin && url.pathname === sideloadSrc.pathname
     })
-    expect(sideloadRequest).toBeDefined()
-    expect(sideloadRequest!.headers()['accept']).toMatch(/image\/(?:avif|webp|\*)/)
+    expect(sideloadRequest?.headers()['accept']).toMatch(/image\/(?:avif|webp|\*)/)
 
     // Network gate: no image request during this test returned a non-2xx status.
     guard.assertNoImageFailures()

@@ -31,3 +31,20 @@
     rulePrefixes: [react-hooks-js/]
     # A blanket disable would also hide the React compiler and hook rules.
     banBlanketDisable: true
+
+- name: Test files keep their line limits
+  rule: forbidden-lint-suppressions
+  scope: repository
+  include:
+    # Explicit directory names include tracked tests in normally skipped folders.
+    - '**/build/**'
+    - '**/fixtures/**'
+    - '**/*.{test,spec}.{ts,mts,cts,tsx}'
+    - '**/__tests__/**/*.{ts,mts,cts,tsx}'
+  options:
+    files:
+      - '**/*.{test,spec}.{ts,mts,cts,tsx}'
+      - '**/__tests__/**/*.{ts,mts,cts,tsx}'
+    ruleIds: [max-lines, eslint/max-lines]
+    banBlanketDisable: true
+    message: Split the test or extract shared helpers instead of disabling the line limit.

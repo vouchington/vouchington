@@ -888,6 +888,11 @@
     "no-mistakes/test-no-unfailable-assertion": [
       "error",
       {
+        "expectSources": [
+          "../../helpers/test.mts",
+          "../helpers/test.mts",
+          "../../playwright/helpers/test.mts"
+        ],
         "severities": {
           "defined-by-type": "off",
           "truthy-by-type": "off",
