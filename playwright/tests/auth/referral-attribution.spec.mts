@@ -37,9 +37,7 @@ test.describe('Referral Attribution', () => {
     const dt = cookiesBeforeSignIn.find(c => c.name === 'dt')
     const st = cookiesBeforeSignIn.find(c => c.name === 'st')
 
-    expect(dt).toBeDefined()
     expect(dt?.value).toBeTruthy()
-    expect(st).toBeDefined()
     expect(st?.value).toBeTruthy()
     const dtBeforePayload = decodeJwt(
       requireTestValue(dt?.value, 'Missing dt cookie before sign-in'),
@@ -112,7 +110,6 @@ test.describe('Referral Attribution - Signed-in User', () => {
 
     const cookiesBeforeReferral = await context.cookies()
     const stBefore = cookiesBeforeReferral.find(c => c.name === 'st')
-    expect(stBefore).toBeDefined()
     expect(stBefore?.value).toBeTruthy()
 
     // ast-grep-ignore: playwright-no-query-string-navigation -- external ?referrer= query param is the referral attribution feature under test

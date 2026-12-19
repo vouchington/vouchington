@@ -259,8 +259,6 @@ test.describe('Login Page', () => {
     const cookiesBeforeLogout = await page.context().cookies()
     const dtBefore = cookiesBeforeLogout.find(c => c.name === 'dt')
     const stBefore = cookiesBeforeLogout.find(c => c.name === 'st')
-    expect(dtBefore).toBeDefined()
-    expect(stBefore).toBeDefined()
     expect(dtBefore?.value).toBeTruthy()
     expect(stBefore?.value).toBeTruthy()
 
@@ -279,7 +277,6 @@ test.describe('Login Page', () => {
     // different value (anonymous, not authenticated).
     const cookiesAfterLogout = await page.context().cookies()
     const stAfter = cookiesAfterLogout.find(c => c.name === 'st')
-    expect(stAfter).toBeDefined()
     expect(stAfter?.value).toBeTruthy()
     expect(stAfter?.value).not.toBe(stBefore?.value)
   })
