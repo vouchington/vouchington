@@ -111,6 +111,20 @@ describe('RssFeedItemModalShell focus-aware ArrowUp/Down', () => {
       expect(mockNav.push).not.toHaveBeenCalled()
     })
 
+    it('scrolls the viewport instead of navigating when focus is on a footer button', () => {
+      const viewport = renderViewport({ scrollTop: 200, clientHeight: 400, scrollHeight: 1000 })
+      const scrollBy = vi.fn<(options: ScrollToOptions) => void>()
+      viewport.scrollBy = (options?: ScrollToOptions | number) =>
+        scrollBy(options as ScrollToOptions)
+      const footerButton = document.createElement('button')
+      document.querySelector('[data-pw="rss-feed-item-modal"]')?.append(footerButton)
+
+      fireEvent.keyDown(footerButton, { key: 'ArrowDown' })
+
+      expect(scrollBy).toHaveBeenCalledWith({ top: 48 })
+      expect(mockNav.push).not.toHaveBeenCalled()
+    })
+
     it('navigates in both directions when the article is too short to scroll', () => {
       const viewport = renderViewport({ scrollTop: 0, clientHeight: 400, scrollHeight: 400 })
 

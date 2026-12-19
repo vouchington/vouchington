@@ -59,6 +59,7 @@ export function HackerNewsReferencesMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align='start'
+        className='max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto'
         data-pw='hacker-news-references-menu'
       >
         {hasStories && (
