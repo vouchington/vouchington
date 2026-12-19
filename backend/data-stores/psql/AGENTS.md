@@ -24,6 +24,10 @@
   duty. Community creator provenance survives account deletion through a retained user identity,
   separate from the active owner membership (deleting the owner transfers authority to an eligible
   moderator or archives the community).
+- Use a child table only for rows another table references, or that code reads, filters or changes
+  one at a time. A list that code always reads and replaces whole is one `jsonb` column on its
+  owner. A field of one value, or any field code queries, is a typed column, never a jsonb path
+  ([why](../../../docs/development/postgresql/README.md#child-tables-and-jsonb-lists)).
 - `__` in a table name is reserved for generated entity-relation tables. Subtype extensions
   (pk = parent id) are `<subtype>_<parent>s`; a 1:N child stays `<parent>_<thing>s`.
 - Relations and their votes have one generated table per relation; after launch a new relation adds

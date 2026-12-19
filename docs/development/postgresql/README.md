@@ -15,6 +15,22 @@ the `vouchington-postgres` skill (queries, locks, views).
 - [Migrations, Views, and Config-Driven](reference-migrations-views-and-config-driven.md)
 - [EXPLAIN ANALYZE Framework](explain-analyze/README.md)
 
+## Child tables and jsonb lists
+
+A child table pays for itself when its rows have their own identity: another table references
+them, or code reads, filters or changes one of them at a time. A list that code always writes and
+reads as a whole gains nothing from one. Every write deletes and reinserts the owner's rows, every
+read rebuilds the list with an aggregate, and the table adds its own indexes, retention entry and
+cleanup path. Such a list is one `jsonb` column on its owner instead. For example,
+`hostname_path_boilerplate_removals.results` holds a removal's selector and HTML lists, written
+once and read whole. Array columns would also fit, but each needs a reviewed allow entry in the
+`postgres-array-columns` rule (`.no-mistakes/rules/policies/postgres-columns.yml`), and uuid arrays
+are never allowed, so in practice the list is `jsonb`.
+
+This does not license jsonb for structured data. A field of one value that has a type or a
+constraint stays a typed column, and so does any field that code filters, joins or sorts on. Do
+not query a jsonb path: promote the field to a column.
+
 ## Dynamic SQL
 
 - Compose optional predicates as a parenthesized group (`sqlOrGroup()` / `sqlAndGroup()`) before
