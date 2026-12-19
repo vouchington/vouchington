@@ -44,12 +44,13 @@ test.describe('Aside toggle — desktop', () => {
   })
 })
 
-/** Seeded pages can be shorter than the viewport, so pad main to guarantee the page scrolls. */
+/** Seeded pages can be shorter than the viewport, so pad the content column to guarantee the page scrolls. */
 async function scrollPageDown(page: Page): Promise<void> {
   await page.evaluate(() => {
     const spacer = document.createElement('div')
     spacer.style.height = '3000px'
-    document.querySelector('main')?.append(spacer)
+    // Grow the content column, so the flex row (the aside's sticky range) gets taller too.
+    document.querySelector('[data-pw="page-content-wrapper"] > div')?.append(spacer)
     window.scrollTo(0, 600)
   })
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
