@@ -47,10 +47,18 @@ describe('image publication intent', () => {
     },
   )
 
-  it.each(['backend', 'web'])('retries the %s base fetch before filtering paths', group => {
-    const workflow = load(readFileSync(`.github/workflows/main-${group}.yml`, 'utf8')) as Workflow
-    const steps = workflow.jobs?.['detect-image-publication']?.steps ?? []
-    const index = steps.findIndex(step => step.id === 'image-paths')
+  it.each([
+    ['main-backend', 'detect-image-publication'],
+    ['main-web', 'detect-image-publication'],
+    ['main-cloudflare-worker', 'detect-changes'],
+    ['main-lambdas', 'detect-changes'],
+    ['main-storybook', 'detect-changes'],
+    ['docs-publish', 'detect-changes'],
+    ['sync-articles', 'detect-changes'],
+  ] as const)('retries the %s base fetch before filtering paths', (file, job) => {
+    const workflow = load(readFileSync(`.github/workflows/${file}.yml`, 'utf8')) as Workflow
+    const steps = workflow.jobs?.[job]?.steps ?? []
+    const index = steps.findIndex(step => step.uses?.startsWith('dorny/paths-filter@'))
     expect(index).toBeGreaterThanOrEqual(2)
     const fetch = {
       run: expect.stringMatching(
