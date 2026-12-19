@@ -57,7 +57,7 @@ jobs:
           persist-credentials: false
 
       # Reserve 40s for downloads, backoff and shutdown around the two 35s install attempts.
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
         timeout-minutes: 2
         with:
           deadline-seconds: '110'
@@ -75,7 +75,7 @@ jobs:
           sentry-source-map-upload: ${{ github.event_name == 'merge_group' && secrets.SENTRY_AUTH_TOKEN != '' && 'true' || 'false' }}
           sentry-release: ${{ github.event_name == 'merge_group' && github.sha || '' }}
 
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-aws@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-aws@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
         timeout-minutes: 2
         with:
           role-arn: ${{ secrets.AWS_TEST_ROLE_ARN }}

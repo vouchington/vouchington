@@ -24,4 +24,4 @@ jobs:
   cancel:
     permissions:
       actions: write
-    uses: vouchington/vouchington-tooling/.github/workflows/cancel-replaced-merge-group-runs.yml@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+    uses: vouchington/vouchington-tooling/.github/workflows/cancel-replaced-merge-group-runs.yml@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0

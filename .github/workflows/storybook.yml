@@ -131,7 +131,7 @@ jobs:
           ref: ${{ inputs.checkout_ref || github.sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
         timeout-minutes: 2
         env:
           INSTALL_KILL_GRACE_MS: '1000'
@@ -171,7 +171,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.node_test_selection != '[]' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
         with:
           suite: web-storybook
       - name: Upload full web-storybook LCOV to GitHub (attempt 2)
@@ -179,7 +179,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.node_test_selection != '[]' && steps.full-lcov-1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
         with:
           suite: web-storybook
           name-suffix: -retry
@@ -221,7 +221,7 @@ jobs:
           ref: ${{ inputs.checkout_ref || github.sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
         timeout-minutes: 2
         env:
           INSTALL_KILL_GRACE_MS: '1000'
@@ -359,7 +359,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.browser_test_selection != '[]' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
         with:
           suite: web-storybook-browser
       - name: Upload full web-storybook-browser LCOV to GitHub (attempt 2)
@@ -367,7 +367,7 @@ jobs:
         if: ${{ inputs.publish_coverage && inputs.browser_test_selection != '[]' && steps.full-lcov-2.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 1
-        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+        uses: vouchington/vouchington-tooling/.github/actions/upload-full-lcov@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
         with:
           suite: web-storybook-browser
           name-suffix: -retry
