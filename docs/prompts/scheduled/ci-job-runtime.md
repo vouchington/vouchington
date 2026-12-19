@@ -8,4 +8,9 @@ Run `node ci/ci-job-runtime-audit.mts` (wrapper over `vouchington-tooling/gha-ru
 - Otherwise take the highest-ranked violation and search all open issues, without a label filter, for the marker `<!-- ci-job-runtime-key: WORKFLOW / JOB -->`.
 - Untracked: create one issue. Tracked, with untracked lower-ranked violations: create one issue for the highest-ranked untracked one. Everything tracked: comment on the highest-ranked violation's issue with the latest evidence.
 
-Title `CI runtime: WORKFLOW / JOB exceeds the performance budget`. A new issue or comment carries the marker, sample count, every sampled duration, eligible five-sample median, maximum, violation reasons (`sample-at-or-above-hard-ceiling`, `five-sample-median-above-threshold`), and links to every sampled job and run. State that the target is about eight minutes via fewer, longer-running shards and ten minutes is a hard performance ceiling, not a timeout. Apply `github_actions` and `automation`, plus `priority: high` when any sample is at least ten minutes, otherwise `priority: medium`. Report the representative issue number.
+Title `CI runtime: WORKFLOW / JOB exceeds the performance budget`. A new issue or comment carries the marker, sample count, every sampled duration, eligible five-sample median, maximum, violation reasons (`sample-at-or-above-hard-ceiling`, `five-sample-median-above-threshold`), and links to every sampled job and run.
+
+- When the job has its own `hardCeilingSeconds`, report its measured cap and how far the maximum reached or exceeded it. Omit the eight-minute target and sharding advice. Tests cannot qualify for a new exception.
+- Otherwise, use the scope’s ten-minute hard performance ceiling and target about eight minutes via fewer, longer-running shards.
+
+Apply `github_actions` and `automation`, plus `priority: high` for `sample-at-or-above-hard-ceiling`, otherwise `priority: medium`. Report the representative issue number.
