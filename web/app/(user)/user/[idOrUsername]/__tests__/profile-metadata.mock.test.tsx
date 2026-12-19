@@ -86,6 +86,12 @@ describe('user profile metadata', () => {
     expect(metadata.title?.absolute).toContain('alice')
     expect(metadata.robots?.basic).toBe('noindex, nofollow')
     expect(metadata.alternates?.canonical ?? null).toBeNull()
+    expect(metadata.alternates?.types ?? null).toBeNull()
+    expect(metadata.openGraph?.url ?? null).toBeNull()
+    expect(metadata.openGraph?.title?.absolute).toContain('alice')
+    expect(metadata.openGraph?.description).toBe('Profile of alice')
+    expect(metadata.twitter?.title?.absolute).toContain('alice')
+    expect(metadata.twitter?.description).toBe('Profile of alice')
   })
 
   it.each([

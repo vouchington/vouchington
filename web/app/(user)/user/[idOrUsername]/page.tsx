@@ -34,18 +34,33 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const hasDistinctDisplayName =
     user.username && user.display_account?.name && user.display_account.name !== user.username
   const title = hasDistinctDisplayName ? `${displayName} (@${user.username})` : displayName
-  // An explicit null stops the root layout's canonical from being inherited.
-  if (!profileData.is_search_indexable) {
-    return { ...createNoIndexMetadata(title), alternates: { canonical: null } }
-  }
-
-  return createPageMetadata({
+  const shared = {
     title,
     description: `Profile of ${displayName}`,
     path: createUserPathname(user),
     imagePath: buildPlacementImagePath(user.profile_image_placement),
+  }
+  if (!profileData.is_search_indexable) return createUnlistedProfileMetadata(shared)
+
+  return createPageMetadata({
+    ...shared,
     ...(user.username ? { rssUrl: `/rss/posts?user=${encodeURIComponent(user.username)}` } : {}),
   })
+}
+
+/**
+ * `noindex` with no canonical, `og:url` or discovery alternates, keeping the profile's share card.
+ * Next.js inherits any of these the page omits from the root layout, which describes the homepage.
+ */
+function createUnlistedProfileMetadata(shared: Parameters<typeof createPageMetadata>[0]): Metadata {
+  const { openGraph, twitter } = createPageMetadata(shared)
+  return {
+    ...createNoIndexMetadata(shared.title),
+    description: shared.description,
+    alternates: { canonical: null },
+    openGraph: { ...openGraph, url: undefined },
+    twitter,
+  }
 }
 
 export default async function UserProfilePage({ params }: PageProps) {
