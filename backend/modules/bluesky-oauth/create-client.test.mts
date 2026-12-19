@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type {
   NodeSavedSession,
@@ -63,5 +64,35 @@ describe('createBlueskyOAuthClient', () => {
 
     expect(client.clientMetadata.token_endpoint_auth_method).toBe('private_key_jwt')
     expect(client.clientMetadata.client_id).toBe('https://example.voucha.ai/client-metadata.json')
+  })
+
+  // A rotated-out key stays configured next to its replacement so the authorization server can
+  // still verify in-flight assertions. The SDK must neither sign with nor reject the revoked key.
+  it('constructs with a revoked key configured next to its replacement and signs only with the replacement', async () => {
+    const privateJwk = (kid: string, extra: object = {}) => ({
+      ...generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ format: 'jwk' }),
+      kid,
+      alg: 'ES256',
+      ...extra,
+    })
+    vi.stubEnv('SITE_ORIGIN', 'https://example.voucha.ai')
+    vi.stubEnv(
+      'VOUCHA_BLUESKY_JWT_PRIVATE_KEYS_B64',
+      Buffer.from(
+        JSON.stringify([
+          privateJwk('old', { revoked: { revoked_at: 1_700_000_000 } }),
+          privateJwk('new'),
+        ]),
+      ).toString('base64'),
+    )
+    const { createBlueskyOAuthClient } = await import('./create-client.mts')
+
+    const client = await createBlueskyOAuthClient({
+      stateStore: inMemoryStateStore(),
+      sessionStore: inMemorySessionStore(),
+    })
+
+    expect(client.keyset?.find({ usage: 'sign' })?.kid).toBe('new')
+    expect([...(client.keyset?.list({ usage: 'sign' }) ?? [])].map(key => key.kid)).toEqual(['new'])
   })
 })
