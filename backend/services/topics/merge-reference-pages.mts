@@ -1,10 +1,11 @@
+import type { TopicMergeBookmarkTableName } from './merge-bookmark-writes.mts'
 import { assertWhitelistedSqlIdentifier, type TransactionQuery } from '@data-stores/psql'
 import { topicMergeReferencePageColumns as columns } from './merge-reference-page-inventory.mts'
 import {
   processTopicMergeBookmarkReferencePage,
   processTopicMergeClaimReferencePage,
 } from './merge-reference-conflict-pages.mts'
-import type { MergeReferenceTable, TopicMergeBookmarkTableName } from './merge-reference-sql.mts'
+import type { MergeReferenceTable } from './merge-reference-sql.mts'
 import { processTopicMergeVoteReferencePage } from './merge-topic-votes-page.mts'
 import { processTopicMergePostTopicProofPage } from './merge-post-topic-proof-page.mts'
 

@@ -1,11 +1,8 @@
+import type { TopicMergeBookmarkTableName } from './merge-bookmark-writes.mts'
 import { plainReferences, collisionReferences } from './merge-references.mts'
 import { subtypeReferences } from './merge-subtypes.mts'
 import { relationReferences, relationElectionTables } from './merge-relations.mts'
-import type {
-  MergeReferenceTable,
-  TopicMergeBookmarkTableName,
-  TopicMergeReferenceTableName,
-} from './merge-reference-sql.mts'
+import type { MergeReferenceTable, TopicMergeReferenceTableName } from './merge-reference-sql.mts'
 
 export const topicMergePlainPages: readonly MergeReferenceTable[] = plainReferences.flatMap(
   reference => reference.columns.map(column => ({ table: reference.table, columns: [column] })),
