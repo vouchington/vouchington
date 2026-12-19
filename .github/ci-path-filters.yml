@@ -306,6 +306,8 @@ tooling:
   - '.no-mistakes.yml'
   - '.no-mistakes/**'
   - '.syncpackrc.json'
+  - 'web/.dependency-cruiser.cjs'
+  - 'lambdas/.dependency-cruiser.cjs'
   - '**/package.json'
   - 'pnpm-workspace.yaml'
   - '.agents/skills/**'

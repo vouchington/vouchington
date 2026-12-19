@@ -91,6 +91,15 @@ Production imports of test infrastructure make fixture implementation part of th
 Comment-based export suppression hides whether a production caller exists. Keep runtime loading in
 the analysis entrypoint model so test-only helpers and unused exports remain visible during review.
 
+## Dependency-cruiser traversal
+
+dependency-cruiser does not read the imports of a module that `options.doNotFollow.path` matches, so
+that module's outgoing imports go unchecked. Rules on imports of that module still run. The
+`backend/`, `web/`, and `lambdas/` configs match build output as a `build/` directory segment, never
+as a substring, so source files such as `builder.mts` stay checked. All three also skip
+`node_modules`. `web/` and `backend/` skip `.next`, and `backend/` skips tests, mocks, and fixtures
+outside `api-fixtures/`.
+
 ## Runtime work tunables
 
 Numeric constants named `*BATCH_SIZE`, `*PAGE_SIZE`, `*CHUNK_SIZE`, `MAX_BATCHES`, or `*_PER_RUN` in backend runtime code must come from an owning DynamicConfig value, and direct batch or page-size `process.env` reads are rejected, so operators can tune bounded work without a deploy. External protocol ceilings need an exact allowlist entry with a reason; stale entries fail.

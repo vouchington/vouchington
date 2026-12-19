@@ -222,6 +222,13 @@ describe('detect-changes path filters', () => {
     )
   })
 
+  it.each(['web/.dependency-cruiser.cjs', 'lambdas/.dependency-cruiser.cjs'])(
+    'selects tooling, which tests its traversal exclusions, for %s',
+    path => {
+      expect(filterMatches(loadDetectChangesFilters().tooling, path)).toBe(true)
+    },
+  )
+
   it('maps the #9389 file set to tooling only', () => {
     const filters = loadDetectChangesFilters()
     for (const path of pr9389Files) {
