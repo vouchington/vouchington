@@ -32,34 +32,41 @@ function readYaml(path: string): unknown {
   return parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'))
 }
 
-function runtimeCaps() {
+function timeoutSeconds() {
   const rules = readYaml('.no-mistakes/rules/policies/github-actions.yml') as {
     rule: string
     options: { allow: { job: string; maxMinutes: number }[] }
   }[]
   const policy = rules.find(rule => rule.rule === 'github-actions-job-timeouts')
   if (!policy) throw new Error('Missing github-actions-job-timeouts policy')
-  const seconds = new Map(policy.options.allow.map(entry => [entry.job, entry.maxMinutes * 60]))
-  const caps = new Map<string, number>()
+  return new Map(policy.options.allow.map(entry => [entry.job, entry.maxMinutes * 60]))
+}
 
-  // GitHub prefixes reusable jobs with every caller's display name.
-  function visit(path: string, caller?: string) {
-    const workflow = readYaml(path) as Workflow
-    for (const [id, job] of Object.entries(workflow.jobs)) {
-      const key = [caller ?? workflow.name, job.name ?? id].join(' / ')
-      const cap = seconds.get(`${path}#${id}`)
-      if (cap !== undefined) caps.set(key, cap)
-      if (job.uses?.startsWith('./.github/workflows/')) visit(job.uses.slice(2), key)
-    }
-  }
-  for (const file of ['backend-web', 'cloudflare-worker', 'lambdas', 'tooling']) {
-    visit(`.github/workflows/${file}.yml`)
+// Only the unsplittable image builds in #8772 qualify. Test and setup timeouts
+// provide execution headroom without changing their performance budgets.
+function runtimeCaps(seconds: ReadonlyMap<string, number>) {
+  const caps = new Map<string, number>()
+  const workflow = readYaml('.github/workflows/backend-web.yml') as Workflow
+  for (const [id, job] of Object.entries(workflow.jobs)) {
+    if (
+      job.uses !== './.github/workflows/publish-backend-images.yml' &&
+      job.uses !== './.github/workflows/publish-web-images.yml'
+    )
+      continue
+    const path = job.uses.slice(2)
+    const cap = seconds.get(`${path}#build`)
+    if (cap === undefined) continue
+    const build = (readYaml(path) as Workflow).jobs['build']
+    if (build) caps.set(`${workflow.name} / ${job.name ?? id} / ${build.name ?? 'build'}`, cap)
   }
   return caps
 }
 
-export function applyRuntimeCaps(results: RuntimeJobResult[]) {
-  const caps = runtimeCaps()
+export function applyRuntimeCaps(
+  results: RuntimeJobResult[],
+  seconds: ReadonlyMap<string, number> = timeoutSeconds(),
+) {
+  const caps = runtimeCaps(seconds)
   const jobs = results.map(job => {
     const cap = caps.get(job.key.replace(/ \([^)]*\)$/u, ''))
     if (cap === undefined) return job

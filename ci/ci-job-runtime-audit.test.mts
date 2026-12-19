@@ -17,31 +17,42 @@ describe('CI job runtime audit wrapper', () => {
     })
   })
 
-  it('applies reusable job caps without changing the caller workflow’s own job', () => {
-    function result(job: string, seconds: number): RuntimeJobResult {
-      return {
-        key: `Tooling / ${job}`,
-        workflow: 'Tooling',
-        job,
-        maximumSeconds: seconds,
-        medianSeconds: seconds,
-        sampleCount: 5,
-        samples: [],
-        reasons: ['sample-at-or-above-hard-ceiling', 'five-sample-median-above-threshold'],
-      }
+  function result(job: string, seconds: number, workflow = 'Backend and Web'): RuntimeJobResult {
+    return {
+      key: `${workflow} / ${job}`,
+      workflow,
+      job,
+      maximumSeconds: seconds,
+      medianSeconds: seconds,
+      sampleCount: 5,
+      samples: [],
+      reasons: ['sample-at-or-above-hard-ceiling', 'five-sample-median-above-threshold'],
     }
-    const ordinary = result('tooling', 600)
-    const allowed = result('test-tooling / tooling', 700)
-    const { jobs, violations } = applyRuntimeCaps([ordinary, allowed])
-    expect(jobs).toEqual([ordinary, { ...allowed, hardCeilingSeconds: 1560, reasons: [] }])
-    expect(violations).toEqual([ordinary])
-    const boundary = result('test-tooling / tooling (1)', 1560)
-    expect(applyRuntimeCaps([boundary]).violations).toEqual([
-      { ...boundary, hardCeilingSeconds: 1560, reasons: ['sample-at-or-above-hard-ceiling'] },
-    ])
-    const over = result('test-tooling / tooling', 1561)
-    expect(applyRuntimeCaps([over]).violations).toEqual([
-      { ...over, hardCeilingSeconds: 1560, reasons: ['sample-at-or-above-hard-ceiling'] },
-    ])
+  }
+
+  it('keeps the standard ceiling and median for tests and setup despite their timeouts', () => {
+    const jobs = [
+      result('tooling', 600, 'Tooling'),
+      result('test-tooling / tooling', 700, 'Tooling'),
+      result('prepare-postgres / prepare-postgres', 650),
+    ]
+    expect(applyRuntimeCaps(jobs)).toEqual({ jobs, violations: [jobs[1], jobs[2], jobs[0]] })
+  })
+
+  it('applies a measured cap only to the reusable image build', () => {
+    const seconds = new Map([['.github/workflows/publish-web-images.yml#build', 900]])
+    const build = 'validate-web-images / build'
+    const allowed = result(build, 700)
+    const publish = result('validate-web-images / publish', 600)
+    expect(applyRuntimeCaps([allowed, publish], seconds)).toEqual({
+      jobs: [{ ...allowed, hardCeilingSeconds: 900, reasons: [] }, publish],
+      violations: [publish],
+    })
+    for (const duration of [900, 901]) {
+      const over = result(`${build} (amd64)`, duration)
+      expect(applyRuntimeCaps([over], seconds).violations).toEqual([
+        { ...over, hardCeilingSeconds: 900, reasons: ['sample-at-or-above-hard-ceiling'] },
+      ])
+    }
   })
 })
