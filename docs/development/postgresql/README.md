@@ -23,9 +23,9 @@ reads as a whole gains nothing from one. Every write deletes and reinserts the o
 read rebuilds the list with an aggregate, and the table adds its own indexes, retention entry and
 cleanup path. Such a list is one `jsonb` column on its owner instead. For example,
 `hostname_path_boilerplate_removals.results` holds a removal's selector and HTML lists, written
-once and read whole. Array columns would also fit, but each needs a reviewed allow entry in the
-`postgres-array-columns` rule (`.no-mistakes/rules/policies/postgres-columns.yml`), and uuid arrays
-are never allowed, so in practice the list is `jsonb`.
+once and read whole. An enum list may be an array column instead: the `postgres-array-columns` rule
+(`.no-mistakes/rules/policies/postgres-columns.yml`) passes enum arrays. Any other array needs a
+reviewed allow entry there, and uuid arrays are never allowed, so other lists are `jsonb`.
 
 This does not license jsonb for structured data. A field of one value that has a type or a
 constraint stays a typed column, and so does any field that code filters, joins or sorts on. Do
