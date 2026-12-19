@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
-import { fireEvent, render } from '@testing-library/react'
+import { act, fireEvent, render, waitFor } from '@testing-library/react'
 import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
 import { RssFeedItemModalShell } from '../../rss-feed-item-modal-shell'
 
@@ -190,5 +190,35 @@ describe('RssFeedItemModalShell focus-aware ArrowUp/Down', () => {
     expect(mockNav.push).not.toHaveBeenCalled()
 
     document.body.removeChild(secondaryDialog)
+  })
+
+  it('resets the article scroll position when the current item changes', async () => {
+    let rerender!: ReturnType<typeof render>['rerender']
+    await act(async () => {
+      ;({ rerender } = render(
+        <RssFeedItemModalShell {...DEFAULT_PROPS}>
+          <div>content</div>
+        </RssFeedItemModalShell>,
+      ))
+    })
+    const viewport = document.querySelector('[data-radix-scroll-area-viewport]') as HTMLElement
+    viewport.scrollTop = 300
+    expect(viewport.scrollTop).toBe(300)
+
+    await act(async () => {
+      rerender(
+        <RssFeedItemModalShell
+          {...DEFAULT_PROPS}
+          currentItemId='item-2'
+        >
+          <div>content</div>
+        </RssFeedItemModalShell>,
+      )
+    })
+
+    await waitFor(() => {
+      const current = document.querySelector('[data-radix-scroll-area-viewport]') as HTMLElement
+      expect(current.scrollTop).toBe(0)
+    })
   })
 })

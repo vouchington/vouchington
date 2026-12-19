@@ -14,7 +14,10 @@ import { RSS_ITEM_HIDDEN_EVENT } from '@/lib/rss-item-modal'
 import { RssFeedItemModalFooter } from './rss-feed-item-modal-footer'
 import { RssFeedItemModalHeader } from './rss-feed-item-modal-header'
 import { createScrollNavKeyHandler } from './rss-feed-item-modal-shell-keydown'
-import { useScrollCurrentRssItemIntoView } from './rss-feed-item-modal-shell-current-item-scroll'
+import {
+  useResetModalScrollOnItemChange,
+  useScrollCurrentRssItemIntoView,
+} from './rss-feed-item-modal-shell-current-item-scroll'
 
 interface RssFeedItemModalShellProps {
   actions?: ReactNode
@@ -70,6 +73,7 @@ function RssFeedItemModalShellContent({
   )
   const atEnd = navContext?.orderedItemIds.at(-1) === currentItemId
   useScrollCurrentRssItemIntoView(currentItemId)
+  useResetModalScrollOnItemChange(currentItemId)
   const navigatePrevious = useCallback(() => {
     if (!effectivePreviousUrl) return false
     pendingAdvanceRef.current = null

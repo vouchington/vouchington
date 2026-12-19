@@ -29,3 +29,13 @@ export function useScrollCurrentRssItemIntoView(currentItemId: string) {
     el.scrollIntoView({ block: 'nearest', behavior })
   }, [currentItemId])
 }
+
+const MODAL_VIEWPORT_SELECTOR = '[data-pw="rss-feed-item-modal"] [data-radix-scroll-area-viewport]'
+
+/** The modal's viewport survives item changes, so a new article would otherwise open scrolled down. */
+export function useResetModalScrollOnItemChange(currentItemId: string) {
+  useEffect(() => {
+    const viewport = document.querySelector<HTMLElement>(MODAL_VIEWPORT_SELECTOR)
+    if (viewport) viewport.scrollTop = 0
+  }, [currentItemId])
+}

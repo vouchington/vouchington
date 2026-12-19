@@ -40,10 +40,10 @@ export function HackerNewsReferencesMenu({
   const hasStories = references.stories.length > 0
   const triggerLabel = hasStories
     ? t('shared.hackerNews.seenOnCount', {
-        count: formatNumber(references.stories.length, uiLocale),
+        count: formatNumber(references.story_count, uiLocale),
       })
     : t('shared.hackerNews.mentionedOnCount', {
-        count: formatNumber(references.comments.length, uiLocale),
+        count: formatNumber(references.comment_count, uiLocale),
       })
   return (
     <DropdownMenu>

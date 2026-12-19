@@ -113,6 +113,11 @@ describe('HackerNewsReferencesMenu', () => {
     expect(screen.getByRole('button', { name: /Mentioned on Hacker News · 1/ })).toBeInTheDocument()
   })
 
+  it('labels the trigger with the full count when the listed references are capped', () => {
+    render(<HackerNewsReferencesMenu references={{ ...references, story_count: 1234 }} />)
+    expect(screen.getByRole('button', { name: /Seen on Hacker News · 1,234/ })).toBeInTheDocument()
+  })
+
   it('renders nothing when there are no references', () => {
     const { container } = render(<HackerNewsReferencesMenu references={undefined} />)
     expect(container).toBeEmptyDOMElement()
