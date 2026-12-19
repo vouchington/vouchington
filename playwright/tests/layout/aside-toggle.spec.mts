@@ -9,8 +9,8 @@
  * - Close (X) button works in the Sheet drawer
  */
 import { navigateTo } from '../../helpers/hydration.mts'
-import { expect, test } from '../../helpers/test.mts'
-import { MOBILE_VIEWPORTS } from 'vouchington-tooling/playwright'
+import { expect, test, type Locator } from '../../helpers/test.mts'
+import { MOBILE_VIEWPORTS, requireTestValue } from 'vouchington-tooling/playwright'
 
 const MOBILE = MOBILE_VIEWPORTS['iphone-se']
 const LG_VIEWPORT = { width: 1024, height: 768 }
@@ -45,23 +45,54 @@ test.describe('Aside toggle — desktop', () => {
 })
 
 test.describe('Aside toggle button positioning', () => {
-  test('toggle button sticky offset aligns with aside column top', async ({ page }) => {
+  test('toggle stays in the viewport after scrolling and still collapses the aside', async ({
+    page,
+  }) => {
     await page.setViewportSize(LG_VIEWPORT)
     await navigateTo(page, '/discussions')
 
     const aside = page.locator('main aside')
+    const toggle = page.getByTestId('aside-toggle-button')
     await expect(aside).toBeVisible()
 
-    // The toggle floats in a zero-height wrapper that is sticky at top-14 (56px), matching the
-    // aside column offset, so it takes no layout space.
-    // DOM: button → div.absolute → div.mx-auto.max-w-[1200px] → div.sticky.top-14.h-0
-    const toggleWrapper = page.getByLabel('Toggle page sidebar', { exact: true }).locator('..')
-    const wrapperClass = await toggleWrapper.evaluate(
-      el => el.parentElement?.parentElement?.className ?? '',
-    )
-    expect(wrapperClass).toContain('top-14')
-    expect(wrapperClass).toContain('h-0')
-    expect(wrapperClass).not.toContain('top-12')
+    await page.evaluate(() => window.scrollTo(0, 600))
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+
+    await expect(toggle).toBeInViewport()
+    await toggle.click()
+    await expect(aside).toBeHidden()
+
+    // Collapsed: still visible, in the viewport, and reachable by keyboard (the aside is inert).
+    await expect(toggle).toBeInViewport()
+    await toggle.focus()
+    await expect(toggle).toBeFocused()
+    await toggle.click()
+    await expect(aside).toBeVisible()
+  })
+
+  test('aside top offset from the navbar is the same before and after scrolling', async ({
+    page,
+  }) => {
+    await page.setViewportSize(LG_VIEWPORT)
+    await navigateTo(page, '/discussions')
+
+    const aside = page.locator('main aside')
+    const toggle = page.getByTestId('aside-toggle-button')
+    const navbarBottom = await page
+      .locator('nav')
+      .first()
+      .evaluate(el => el.getBoundingClientRect().bottom)
+    const topGap = async (locator: Locator) =>
+      requireTestValue(await locator.boundingBox(), 'Expected a layout box').y - navbarBottom
+
+    const asideGapBefore = await topGap(aside)
+    const toggleGapBefore = await topGap(toggle)
+
+    await page.evaluate(() => window.scrollTo(0, 600))
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+
+    expect(await topGap(aside)).toBeCloseTo(asideGapBefore, 0)
+    expect(await topGap(toggle)).toBeCloseTo(toggleGapBefore, 0)
   })
 })
 

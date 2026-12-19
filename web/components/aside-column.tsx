@@ -62,14 +62,16 @@ export function AsideColumn({
     >
       <div
         className={cn(
-          'transition-transform duration-300 ease-in-out lg:sticky lg:top-14 lg:w-[334px]',
+          'transition-transform duration-300 ease-in-out lg:sticky lg:top-16 lg:w-[334px]',
           desktopAsideOpen ? 'lg:translate-x-0' : 'lg:translate-x-full',
         )}
       >
         {/* Use h-[...] (definite height) so Radix ScrollArea Viewport's h-full resolves
             and content scrolls when it exceeds the viewport. max-h alone is not definite
             per CSS spec, which causes h-full to fall back to auto with no scroll affordance. */}
-        {/* Height = viewport minus navbar (3rem) minus main padding top+bottom (1rem+1rem at sm+) */}
+        {/* Sticky top (4rem) = navbar (3rem) + main padding-top (1rem at sm+), so the aside keeps
+            the same offset unstuck and stuck. Height = viewport minus that top minus main
+            padding-bottom (1rem). */}
         <ScrollArea className='lg:h-[calc(100dvh-5rem)]'>
           <div className='space-y-4'>
             <PageAside>{children}</PageAside>

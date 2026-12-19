@@ -19,7 +19,8 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 
 /**
  * Toggle button that opens the aside as a right-side drawer on mobile.
- * The button floats at the content column's top-right edge and takes no layout space.
+ * The button floats at the content column's top-right edge (left of the aside on desktop),
+ * stays sticky while scrolling, and takes no layout space.
  * Visible at all viewports; on desktop, Cmd/Ctrl+\ toggles the AsideColumn instead.
  */
 export function AsideDrawer({
@@ -53,13 +54,16 @@ export function AsideDrawer({
     <>
       {/* Floating toggle. The wrapper has no height, so the button takes no layout space and
           the page's first element starts at the top of the content column. The button hangs
-          from the column's top-right edge with a 44px hit target. Stays sticky on
-          mobile/tablet (<lg) for drawer access while scrolling, and static on desktop (lg+)
-          so it scrolls away with the page header instead of covering content. Page headers
-          with right-aligned actions (such as "Add News Source") reserve `pr-12` so the
-          button never covers them. When the aside column is open on desktop, offset by the
-          aside width (334px) so the button sits just left of the aside. */}
-      <div className='pointer-events-none sticky top-14 z-20 h-0 lg:static'>
+          from the column's top-right edge with a 44px hit target. The wrapper is sticky at
+          every viewport, with `top` equal to where the aside column starts when unstuck
+          (navbar 3rem + main padding: 0.5rem below sm, 1rem from sm), so users can collapse
+          the aside after scrolling and it sits at the same offset before and after sticking.
+          It lives outside the AsideColumn's `inert`/`overflow-clip` aside so it stays
+          focusable and unclipped when the aside is collapsed. Page headers with right-aligned
+          actions (such as "Add News Source") reserve `pr-12` so the button never covers them.
+          When the aside column is open on desktop, offset by the aside width (334px) so the
+          button sits just left of the aside. */}
+      <div className='pointer-events-none sticky top-14 z-20 h-0 sm:top-16'>
         <ContentContainer className='relative'>
           <div
             className={cn(

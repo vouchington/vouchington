@@ -45,9 +45,12 @@ width and is horizontally centered via `mx-auto`.
 **Floating toggle**: the toggle button takes no layout space. `AsideDrawer` renders it in a
 zero-height wrapper, absolutely positioned at the top-right edge of the content column, so a
 page's first element starts at the top of the column with no empty strip above it. The wrapper is
-sticky below 1024px so the button stays reachable while scrolling, and static at 1024px and up so
-it scrolls away with the page header. While the desktop aside is open, the button sits just left
-of the aside (offset by the 334px aside width). It keeps a 44px hit target, its tooltip, and the
+sticky at every viewport (`top-14` below `sm`, `top-16` from `sm`, matching where the aside column
+starts), so users can collapse or open the aside after scrolling. The aside column's sticky offset
+is the same `top-16`, so its gap below the navbar is identical unstuck and stuck. The button lives
+outside the `<aside>`, so it stays visible and keyboard-focusable when the collapsed aside is
+`inert` and `overflow-clip`. While the desktop aside is open, the button sits just left of the
+aside (offset by the 334px aside width). It keeps a 44px hit target, its tooltip, and the
 `Cmd/Ctrl+\` shortcut. Because it covers the top-right corner, page headers with right-aligned
 actions (such as "Add News Source", "Mark all as read" or "Create community") reserve `pr-12` so the
 button never covers them. A new page header with right-aligned actions does the same.
