@@ -8,6 +8,7 @@ import {
   updateUser,
   deleteUser,
   assertNotSuspended,
+  isUserSearchIndexable,
   type UpdateUserOptions,
 } from '@services/users'
 import {
@@ -75,16 +76,18 @@ app
     // Anonymous viewers share one cached entry and a non-admin owner has their own. Other
     // signed-in viewers and admins compute live: their counts depend on who they follow and which
     // communities they belong to (see metrics-viewer-audience.test.mts).
-    const [user_metrics, profile_links, user_bio_html, user_vouch_election] = await Promise.all([
-      !currentUser
-        ? getUserMetricsByAnyCached(resolvedUser.id)
-        : currentUser.id === resolvedUser.id && !isAdminViewer
-          ? getOwnerProfileMetricsCached(currentUser)
-          : getUserProfileMetricsByAny(resolvedUser.id, { currentUser }),
-      listProfileLinks(resolvedUser.id),
-      includeBio && resolvedUser.markdown ? renderMarkdown(resolvedUser.markdown) : null,
-      isAdminViewer ? getUserVouchElectionById(resolvedUser.id) : Promise.resolve(null),
-    ])
+    const [user_metrics, profile_links, user_bio_html, user_vouch_election, is_search_indexable] =
+      await Promise.all([
+        !currentUser
+          ? getUserMetricsByAnyCached(resolvedUser.id)
+          : currentUser.id === resolvedUser.id && !isAdminViewer
+            ? getOwnerProfileMetricsCached(currentUser)
+            : getUserProfileMetricsByAny(resolvedUser.id, { currentUser }),
+        listProfileLinks(resolvedUser.id),
+        includeBio && resolvedUser.markdown ? renderMarkdown(resolvedUser.markdown) : null,
+        isAdminViewer ? getUserVouchElectionById(resolvedUser.id) : Promise.resolve(null),
+        isUserSearchIndexable(resolvedUser.id),
+      ])
 
     setAnonymousPublicCacheHeaders(ctx, currentUser)
 
@@ -93,6 +96,7 @@ app
       user_metrics,
       profile_links,
       user_bio_html,
+      is_search_indexable,
       ...(isAdminViewer ? { user_vouch_election } : {}),
     }
     if (selfUser) {

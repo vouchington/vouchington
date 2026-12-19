@@ -10,6 +10,10 @@ Web indexability must stay aligned with sitemap eligibility. A post with a posit
 is indexable and may appear in the sitemap; otherwise it must be `noindex` and absent from the
 sitemap. Do not change one side without changing the other.
 
+A user profile follows the same rule. A suspended account, or one without a username, is absent from
+the sitemap and its profile must be `noindex`. The page stays reachable by direct link. The API
+reports this as `is_search_indexable`.
+
 ## Structured Data
 
 - Anonymous posts and comments must omit the `author` field entirely.

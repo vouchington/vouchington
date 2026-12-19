@@ -34,6 +34,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const hasDistinctDisplayName =
     user.username && user.display_account?.name && user.display_account.name !== user.username
   const title = hasDistinctDisplayName ? `${displayName} (@${user.username})` : displayName
+  if (!profileData.is_search_indexable) return createNoIndexMetadata(title)
 
   return createPageMetadata({
     title,
@@ -67,7 +68,7 @@ export default async function UserProfilePage({ params }: PageProps) {
 
   return (
     <>
-      {user.username ? (
+      {user.username && profileData.is_search_indexable ? (
         <AnonymousStructuredDataScript
           data={createProfilePageSchema({
             username: user.username,

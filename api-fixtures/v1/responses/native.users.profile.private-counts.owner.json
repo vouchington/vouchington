@@ -1,4 +1,5 @@
 {
+  "is_search_indexable": true,
   "profile_links": [],
   "user": {
     "__entity_type": "user",
