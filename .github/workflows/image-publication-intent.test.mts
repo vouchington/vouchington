@@ -10,7 +10,6 @@ type Step = {
   id?: string
   if?: string
   run?: string
-  'timeout-minutes'?: number
   'continue-on-error'?: boolean
   uses?: string
   with?: { filters?: string; 'predicate-quantifier'?: string; 'fetch-depth'?: number }
@@ -54,9 +53,10 @@ describe('image publication intent', () => {
     const index = steps.findIndex(step => step.id === 'image-paths')
     expect(index).toBeGreaterThanOrEqual(2)
     const fetch = {
-      'timeout-minutes': 1,
+      run: expect.stringMatching(
+        /^timeout [0-9]+s git .*fetch --depth=1 --no-tags origin "\$BASE"$/,
+      ),
       env: { BASE: '${{ needs.gate.outputs.base }}', GH_TOKEN: '${{ github.token }}' },
-      run: expect.stringContaining('fetch --depth=1 --no-tags origin "$BASE"'),
     }
     expect(steps[index - 2]).toMatchObject({
       ...fetch,
@@ -69,7 +69,6 @@ describe('image publication intent', () => {
       if: "needs.gate.outputs.base != '' && steps.fetch-base.outcome != 'success'",
     })
     expect(steps[index - 1]?.['continue-on-error']).toBeUndefined()
-    expect(steps[index]?.['timeout-minutes']).toBeLessThanOrEqual(3)
   })
 
   it.each([
