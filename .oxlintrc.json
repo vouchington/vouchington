@@ -1296,6 +1296,14 @@
   "overrides": [
     {
       "files": [
+        "**/backend/services/moderation-ai-config/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/moderation-training/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/openai-moderation/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": [
         "**/backend/services/official-referral-program-links/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/prioritized-referral-links/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/user-referral-program-links/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
