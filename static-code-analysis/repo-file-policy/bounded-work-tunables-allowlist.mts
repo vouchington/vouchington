@@ -50,4 +50,12 @@ export const workTunableAllowlist: readonly WorkTunableAllowEntry[] = [
     reason:
       'Provider-imposed page size: Athena GetQueryResults accepts MaxResults of at most 1000; 1000 is at that maximum and is not a work bound we tune. Rows per query are bounded by the maxRows option: https://docs.aws.amazon.com/athena/latest/APIReference/API_GetQueryResults.html',
   },
+  {
+    file: 'backend/services/notifications/work-limits.mts',
+    ruleId: 'bounded-work-literal',
+    identifier: 'UNREAD_SUMMARY_MAX_PAGE_SIZE',
+    value: '20',
+    reason:
+      'Response contract of GET /api/v1/my/notifications/unread and MCP read_my_notifications: the unread summary page lists at most 20 rows, and notifications-work-config.unread_count_cap is floored at it so a capped count always has unread rows past the page (#8768). It is a client-facing page maximum, not a work bound we tune; the count read is bounded by the unread_count_cap runtime field.',
+  },
 ]

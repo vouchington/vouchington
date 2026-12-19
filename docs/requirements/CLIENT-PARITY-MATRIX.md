@@ -321,7 +321,7 @@ resumes them. Their current clients do not automatically retry that case.
 
 `GET /api/v1/my/notifications/unread` and MCP `read_my_notifications` (option `unread`) count at
 most `notifications-work-config.unread_count_cap` unread rows (default 99, never below the summary's
-20-row page maximum) and add `unread_count_capped`. Past the cap, `unread_count` is the cap and
+page maximum) and add `unread_count_capped`. Past the cap, `unread_count` is the cap and
 `unread_count_capped` is true, so the count is a lower bound and the backlog holds unread rows past
 the page. Web shows `9+` past 9, shows `N+` for a capped count below 10, and keeps a capped count
 when it removes one row optimistically. Swift and .NET ignore the new field and show the capped
