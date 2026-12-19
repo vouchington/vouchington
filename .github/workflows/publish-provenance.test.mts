@@ -156,7 +156,6 @@ describe.each([
       IMAGE_REPOSITORY: 'fixture',
       SHA_TAG: 'sha-test',
       WORKERS: workers,
-      ARCHIVE_DEADLINE: String(Math.floor(Date.now() / 1000) + 330),
     }
     const run = (command: string, digest = '') =>
       spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', command], {

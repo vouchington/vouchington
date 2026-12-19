@@ -30,7 +30,10 @@ jobs:
         (github.event_name == 'merge_group' && startsWith(github.ref, 'refs/heads/gh-readonly-queue/main/'))
       )
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 10
+    # Docker build exception (#8772). Across 77 successful merge-group jobs Dec 12–19 UTC,
+    # the maximum was 238s. Add 60s for archive and 120s for upload, then round up.
+    # Recheck when Bun compile lands.
+    timeout-minutes: 7
     permissions:
       actions: read
       contents: read
@@ -42,13 +45,6 @@ jobs:
       IMAGE_REPOSITORY: voucha-validation
       SHA_TAG: sha-${{ github.sha }}
     steps:
-      # Reserve 1m for archiving, 2m for upload and 90s for runner setup and cleanup.
-      - name: Set latest archive start
-        id: handoff
-        if: github.event_name == 'merge_group'
-        timeout-minutes: 1
-        run: echo "deadline=$(( $(date +%s) + 330 ))" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout
         continue-on-error: true
@@ -62,8 +58,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # Keep setup and smoke within four minutes. Reserve 40s for downloads,
-      # backoff and shutdown around the two 35s install attempts.
+      # Reserve 40s for downloads, backoff and shutdown around the two 35s install attempts.
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
         timeout-minutes: 2
         with:
@@ -74,7 +69,7 @@ jobs:
 
       # Only a publishing run uploads source maps and names a Sentry release.
       - uses: ./.github/actions/build-web-images
-        timeout-minutes: 6
+        timeout-minutes: 4
         with:
           phase: build
           next-public-asset-prefix: ${{ vars.NEXT_PUBLIC_ASSET_PREFIX }}
@@ -90,12 +85,12 @@ jobs:
           action-timeout-s: 90
 
       - uses: ./.github/actions/build-web-images
-        timeout-minutes: 2
+        timeout-minutes: 1
         with:
           phase: smoke
 
       - uses: ./.github/actions/build-web-images
-        timeout-minutes: 4
+        timeout-minutes: 3
         with:
           phase: scan
 
@@ -106,8 +101,6 @@ jobs:
         id: archive
         timeout-minutes: 1
         shell: bash
-        env:
-          ARCHIVE_DEADLINE: ${{ steps.handoff.outputs.deadline }}
         run: bash .github/actions/build-web-images/archive.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         id: upload
