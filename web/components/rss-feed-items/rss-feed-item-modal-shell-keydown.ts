@@ -20,8 +20,10 @@ interface ScrollNavCallbacks {
  * Creates a `window` keydown handler for arrow-key navigation in the news feed item modal.
  *
  * ArrowLeft/Up → previous item; ArrowRight/Down → next item.
- * When focus is inside the scroll viewport (user clicked into the article),
- * ArrowUp/Down do nothing so the browser scrolls the content natively instead.
+ * When focus is inside the scroll viewport (the dialog focuses it on open), ArrowUp/Down
+ * scroll the article natively until it can scroll no further in that direction; at the top
+ * ArrowUp navigates to the previous item, at the bottom ArrowDown to the next. A short article
+ * that does not scroll navigates immediately.
  * Left/Right always navigate regardless of focus location.
  *
  * Optional chaining on `closest` is intentional: `event.target` may be the `Window`
@@ -48,11 +50,15 @@ export function createScrollNavKeyHandler({
     const nearestDialog = el?.closest?.(DIALOG_SEL)
     if (
       upDown &&
-      (el?.closest?.(SCROLL_VP_SEL) ||
-        el?.closest?.(MENU_SEL) ||
-        (nearestDialog && !nearestDialog.matches(RSS_MODAL_SEL)))
+      (el?.closest?.(MENU_SEL) || (nearestDialog && !nearestDialog.matches(RSS_MODAL_SEL)))
     )
       return
+    const viewport = upDown ? el?.closest?.(SCROLL_VP_SEL) : null
+    if (viewport) {
+      const atTop = viewport.scrollTop <= 0
+      const atBottom = viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1
+      if (event.key === 'ArrowUp' ? !atTop : !atBottom) return
+    }
     if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
       if (navigatePrevious()) event.preventDefault()
     } else if ((event.key === 'ArrowRight' || event.key === 'ArrowDown') && navigateNext())

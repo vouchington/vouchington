@@ -201,7 +201,7 @@ describe('PostCard', () => {
         election={zeroElection}
       />,
     )
-    expect(document.querySelector('[data-pw="vote-count-up"]')).toHaveTextContent('+0 −0')
+    expect(document.querySelector('[data-pw="vote-count-up"]')).not.toBeInTheDocument()
   })
   describe('hideBookmarkActions', () => {
     it('suppresses FollowerShareActions when hideBookmarkActions=true', () => {

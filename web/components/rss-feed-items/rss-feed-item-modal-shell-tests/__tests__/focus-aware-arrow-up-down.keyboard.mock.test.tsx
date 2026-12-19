@@ -59,20 +59,67 @@ describe('RssFeedItemModalShell focus-aware ArrowUp/Down', () => {
     expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next')
   })
 
-  it('does not navigate on ArrowUp or ArrowDown when focus is inside the scroll content', () => {
-    render(
-      <RssFeedItemModalShell {...DEFAULT_PROPS}>
-        <div>content</div>
-      </RssFeedItemModalShell>,
-    )
+  describe('when focus is inside the scroll viewport', () => {
+    function renderViewport(metrics: {
+      scrollTop: number
+      clientHeight: number
+      scrollHeight: number
+    }) {
+      render(
+        <RssFeedItemModalShell {...DEFAULT_PROPS}>
+          <div>content</div>
+        </RssFeedItemModalShell>,
+      )
+      const viewport = document.querySelector('[data-radix-scroll-area-viewport]') as HTMLElement
+      expect(viewport).toHaveAttribute('tabindex', '0')
+      for (const [key, value] of Object.entries(metrics)) {
+        Object.defineProperty(viewport, key, { configurable: true, value })
+      }
+      return viewport
+    }
 
-    const viewport = document.querySelector('[data-radix-scroll-area-viewport]') as HTMLElement
-    expect(viewport).toHaveAttribute('tabindex', '0')
+    it('leaves ArrowUp and ArrowDown to native scrolling in the middle of a long article', () => {
+      const viewport = renderViewport({ scrollTop: 200, clientHeight: 400, scrollHeight: 1000 })
 
-    fireEvent.keyDown(viewport, { key: 'ArrowUp' })
-    fireEvent.keyDown(viewport, { key: 'ArrowDown' })
+      fireEvent.keyDown(viewport, { key: 'ArrowUp' })
+      fireEvent.keyDown(viewport, { key: 'ArrowDown' })
 
-    expect(mockNav.push).not.toHaveBeenCalled()
+      expect(mockNav.push).not.toHaveBeenCalled()
+    })
+
+    it('navigates to the next item on ArrowDown once scrolled to the bottom', () => {
+      const viewport = renderViewport({ scrollTop: 600, clientHeight: 400, scrollHeight: 1000 })
+
+      fireEvent.keyDown(viewport, { key: 'ArrowDown' })
+
+      expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next')
+    })
+
+    it('navigates to the previous item on ArrowUp once scrolled to the top', () => {
+      const viewport = renderViewport({ scrollTop: 0, clientHeight: 400, scrollHeight: 1000 })
+
+      fireEvent.keyDown(viewport, { key: 'ArrowUp' })
+
+      expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=prev')
+    })
+
+    it('does not navigate on ArrowDown at the top of a long article', () => {
+      const viewport = renderViewport({ scrollTop: 0, clientHeight: 400, scrollHeight: 1000 })
+
+      fireEvent.keyDown(viewport, { key: 'ArrowDown' })
+
+      expect(mockNav.push).not.toHaveBeenCalled()
+    })
+
+    it('navigates in both directions when the article is too short to scroll', () => {
+      const viewport = renderViewport({ scrollTop: 0, clientHeight: 400, scrollHeight: 400 })
+
+      fireEvent.keyDown(viewport, { key: 'ArrowDown' })
+      fireEvent.keyDown(viewport, { key: 'ArrowUp' })
+
+      expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next')
+      expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=prev')
+    })
   })
 
   it('navigates on ArrowLeft even when focus is inside the scroll content', () => {

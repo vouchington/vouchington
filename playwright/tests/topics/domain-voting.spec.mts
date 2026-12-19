@@ -41,8 +41,7 @@ test.describe('Domain Voting', () => {
     const trigger = voteTrigger(page, 'hostname-vouch-disavow-vote')
     await expect(trigger).toBeVisible()
     await expect(trigger).toBeEnabled()
-    await expect(page.getByTestId('vote-count-up')).toContainText('+0')
-    await expect(page.getByTestId('vote-count-down')).toContainText('−0')
+    await expect(page.getByTestId('vote-count-up')).toHaveCount(0)
     await waitForBelowFoldHydration(page)
 
     await castDomainVote(page, 'vouch')

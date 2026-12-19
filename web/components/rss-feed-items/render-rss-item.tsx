@@ -19,7 +19,7 @@ import type { NewsCommunityDiscussionTarget } from '@/components/news/community-
 import { stripHtmlTags } from '@/lib/utils/strip-html-tags'
 import { topicHref } from '@/lib/links/entity-href'
 import { getTranslations } from '@/lib/i18n/get-translations'
-import { HackerNewsReferencesAside } from '@/components/hacker-news/hacker-news-references-aside'
+import { HackerNewsReferencesMenu } from '@/components/hacker-news/hacker-news-references-menu'
 import {
   getContentLanguageDir,
   getEffectiveContentLanguage,
@@ -91,70 +91,72 @@ export async function renderItem(
         />
       }
     >
-      <div className='grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(12rem,16rem)]'>
-        <div className='min-w-0 space-y-4'>
-          <NewsItemHeader item={item} />
-          {audio.mediaType === 'audio' && audio.enclosureUrl && (
-            <PodcastEpisodePlayer
-              episode={{
-                episodeId: item.id,
-                enclosureUrl: audio.enclosureUrl,
-                enclosureType: audio.enclosureType,
-                durationSeconds: audio.durationSeconds,
-                title: preview.title ?? '',
-                showId: item.rss_feed.id,
-                showTitle: item.rss_feed.title,
-                coverArtUrl:
-                  preview.thumbnailUrl ?? item.rss_feed.podcast_show?.cover_art_url ?? undefined,
-                showHref: topicHref(item.rss_feed.topic, 'latest'),
-              }}
+      <div className='min-w-0 space-y-4'>
+        <NewsItemHeader
+          item={item}
+          trailing={
+            <HackerNewsReferencesMenu
+              references={response.rss_feed_item_hacker_news_references?.[item.id]}
             />
-          )}
-          {audio.mediaType === 'video' && (
-            <VideoEmbed
-              platform={preview.platform ?? embed?.video_platform ?? ''}
-              playerUrl={selectAuthorizedPlayerUrl(embed, item.data.player_url)}
-              thumbnailUrl={preview.thumbnailUrl ?? undefined}
-              title={preview.title ?? undefined}
-              itemUrl={item.url.url}
-            />
-          )}
-          <Card>
-            <CardContent className='min-w-0 space-y-4 px-4 pt-6 sm:px-6'>
-              {contentHtml ? (
-                <MarkdownContent
-                  html={contentHtml}
-                  className='prose prose-sm max-w-none [overflow-wrap:anywhere] dark:prose-invert prose-img:max-w-full prose-pre:max-w-full prose-pre:overflow-x-auto'
-                  features={MARKDOWN_CONTENT_FEATURES_RICH}
-                  lang={contentLanguage}
-                />
-              ) : textFallback ? (
-                <p
-                  className='whitespace-pre-line break-words text-sm text-muted-foreground'
-                  lang={contentLanguage ?? ''}
-                  dir={getContentLanguageDir(contentLanguage)}
-                >
-                  {textFallback}
-                </p>
-              ) : (
-                <p className='text-sm text-muted-foreground'>
-                  {t('extracted.rssFeedItems.rssFeedItemModal.noArticleSummaryAvailable_b043093e')}
-                </p>
-              )}
-              <YoutubeRssMetadataRow
-                item={item}
-                uiLocale={uiLocale}
-                t={t}
-              />
-            </CardContent>
-          </Card>
-          <Suspense fallback={null}>
-            <RssFeedItemFollowContext id={item.id} />
-          </Suspense>
-        </div>
-        <HackerNewsReferencesAside
-          references={response.rss_feed_item_hacker_news_references?.[item.id]}
+          }
         />
+        {audio.mediaType === 'audio' && audio.enclosureUrl && (
+          <PodcastEpisodePlayer
+            episode={{
+              episodeId: item.id,
+              enclosureUrl: audio.enclosureUrl,
+              enclosureType: audio.enclosureType,
+              durationSeconds: audio.durationSeconds,
+              title: preview.title ?? '',
+              showId: item.rss_feed.id,
+              showTitle: item.rss_feed.title,
+              coverArtUrl:
+                preview.thumbnailUrl ?? item.rss_feed.podcast_show?.cover_art_url ?? undefined,
+              showHref: topicHref(item.rss_feed.topic, 'latest'),
+            }}
+          />
+        )}
+        {audio.mediaType === 'video' && (
+          <VideoEmbed
+            platform={preview.platform ?? embed?.video_platform ?? ''}
+            playerUrl={selectAuthorizedPlayerUrl(embed, item.data.player_url)}
+            thumbnailUrl={preview.thumbnailUrl ?? undefined}
+            title={preview.title ?? undefined}
+            itemUrl={item.url.url}
+          />
+        )}
+        <Card>
+          <CardContent className='min-w-0 space-y-4 px-4 pt-6 sm:px-6'>
+            {contentHtml ? (
+              <MarkdownContent
+                html={contentHtml}
+                className='prose prose-sm max-w-none [overflow-wrap:anywhere] dark:prose-invert prose-img:max-w-full prose-pre:max-w-full prose-pre:overflow-x-auto'
+                features={MARKDOWN_CONTENT_FEATURES_RICH}
+                lang={contentLanguage}
+              />
+            ) : textFallback ? (
+              <p
+                className='whitespace-pre-line break-words text-sm text-muted-foreground'
+                lang={contentLanguage ?? ''}
+                dir={getContentLanguageDir(contentLanguage)}
+              >
+                {textFallback}
+              </p>
+            ) : (
+              <p className='text-sm text-muted-foreground'>
+                {t('extracted.rssFeedItems.rssFeedItemModal.noArticleSummaryAvailable_b043093e')}
+              </p>
+            )}
+            <YoutubeRssMetadataRow
+              item={item}
+              uiLocale={uiLocale}
+              t={t}
+            />
+          </CardContent>
+        </Card>
+        <Suspense fallback={null}>
+          <RssFeedItemFollowContext id={item.id} />
+        </Suspense>
       </div>
       <RssFeedItemViewTracker
         key={item.id}
