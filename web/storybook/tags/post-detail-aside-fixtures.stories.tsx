@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 import PostFollowContext from '@/components/posts/post-follow-context'
 import { PostRelatedTopicsAside } from '@/components/tags/post-related-topics-aside'
 import { PostRelatedPostsAside } from '@/components/tags/post-related-posts-aside'
@@ -131,7 +131,7 @@ export const HackerNewsReferences: Story = {
     </StoryFrame>
   ),
   play: async ({ canvasElement }) => {
-    const links = canvasElement.querySelectorAll('[data-pw="hacker-news-item-link"]')
+    const links = within(canvasElement).getAllByRole('link')
     await expect(links).toHaveLength(2)
     await expect(links[0]).toHaveAttribute('href', 'https://news.ycombinator.com/item?id=424242')
     await expect(links[0]).toHaveAttribute('rel', 'nofollow noopener noreferrer')
@@ -145,6 +145,6 @@ export const HackerNewsWithoutReferences: Story = {
     </StoryFrame>
   ),
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('[data-pw="hacker-news-references-aside"]')).toBeNull()
+    await expect(within(canvasElement).queryByRole('link')).toBeNull()
   },
 }

@@ -4,6 +4,7 @@ import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-c
 import { HackerNewsFilterToggle } from '@/components/hacker-news/hacker-news-filter-toggle'
 import { HackerNewsReferenceLabel } from '@/components/hacker-news/hacker-news-reference-label'
 import { HackerNewsReferencesAside } from '@/components/hacker-news/hacker-news-references-aside'
+import { HackerNewsReferencesMenu } from '@/components/hacker-news/hacker-news-references-menu'
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
 import { StoryFrame } from '@/storybook/story-frame'
 
@@ -76,6 +77,39 @@ export const DetailAside: Story = {
       />
     </StoryFrame>
   ),
+}
+
+export const ItemMenu: Story = {
+  render: () => (
+    <StoryFrame>
+      <HackerNewsReferencesMenu
+        references={{
+          story_count: 1,
+          comment_count: 1,
+          stories: [
+            {
+              hacker_news_item_id: 4242,
+              points: 17,
+              reply_count: 5,
+              posted_at: '2026-01-16T00:00:00.000Z',
+            },
+          ],
+          comments: [
+            {
+              hacker_news_item_id: 4343,
+              parent_story_item_id: 4242,
+              posted_at: '2026-01-17T00:00:00.000Z',
+            },
+          ],
+        }}
+      />
+    </StoryFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('button', { name: /Seen on Hacker News · 1/ }),
+    ).toBeVisible()
+  },
 }
 
 export const VisibilityDisabled: Story = {

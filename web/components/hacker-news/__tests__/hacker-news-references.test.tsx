@@ -1,8 +1,9 @@
 import '@/test-helpers/i18n/mock-json-messages'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { HackerNewsReferenceLabel } from '../hacker-news-reference-label'
 import { HackerNewsReferencesAside } from '../hacker-news-references-aside'
+import { HackerNewsReferencesMenu } from '../hacker-news-references-menu'
 import { HackerNewsReferencesProvider } from '../hacker-news-references-context'
 
 describe('HackerNewsReferenceLabel', () => {
@@ -74,6 +75,51 @@ describe('HackerNewsReferencesAside', () => {
 
   it('renders nothing when there are no references', () => {
     const { container } = render(<HackerNewsReferencesAside references={undefined} />)
+    expect(container).toBeEmptyDOMElement()
+  })
+})
+
+describe('HackerNewsReferencesMenu', () => {
+  const references = {
+    story_count: 1,
+    comment_count: 1,
+    stories: [
+      {
+        hacker_news_item_id: 11,
+        points: 128,
+        reply_count: 37,
+        posted_at: '2026-01-15T12:00:00Z',
+      },
+    ],
+    comments: [
+      { hacker_news_item_id: 22, parent_story_item_id: 11, posted_at: '2026-01-16T09:30:00Z' },
+    ],
+  }
+
+  it('opens a menu linking every reference to Hacker News', async () => {
+    render(<HackerNewsReferencesMenu references={references} />)
+    fireEvent.keyDown(screen.getByRole('button', { name: /Seen on Hacker News · 1/ }), {
+      key: 'Enter',
+    })
+    const links = await screen.findAllByRole('menuitem')
+    expect(links.map(link => link.getAttribute('href'))).toEqual([
+      'https://news.ycombinator.com/item?id=11',
+      'https://news.ycombinator.com/item?id=22',
+    ])
+  })
+
+  it('labels the trigger by comment count when there are no stories', () => {
+    render(<HackerNewsReferencesMenu references={{ ...references, story_count: 0, stories: [] }} />)
+    expect(screen.getByRole('button', { name: /Mentioned on Hacker News · 1/ })).toBeInTheDocument()
+  })
+
+  it('labels the trigger with the full count when the listed references are capped', () => {
+    render(<HackerNewsReferencesMenu references={{ ...references, story_count: 1234 }} />)
+    expect(screen.getByRole('button', { name: /Seen on Hacker News · 1,234/ })).toBeInTheDocument()
+  })
+
+  it('renders nothing when there are no references', () => {
+    const { container } = render(<HackerNewsReferencesMenu references={undefined} />)
     expect(container).toBeEmptyDOMElement()
   })
 })

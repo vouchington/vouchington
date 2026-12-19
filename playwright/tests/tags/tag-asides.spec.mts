@@ -192,7 +192,7 @@ test.describe('Tag Asides', () => {
     await expect(voteBinaryChoice(page, 'tag-vote', 'dispute')).toHaveCount(0)
   })
 
-  test('renders semantic tag vote controls with raw counts', async ({ page }) => {
+  test('renders semantic tag vote controls', async ({ page }) => {
     await loginAsUser(page, contributorId)
     await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
     await page.setViewportSize({ width: 1280, height: 720 })
@@ -200,9 +200,7 @@ test.describe('Tag Asides', () => {
 
     const confirmButton = voteBinaryChoice(page, 'tag-vote', 'confirm').first()
     await expect(confirmButton).toBeVisible()
-    const tagVote = confirmButton.locator('..')
-    await expect(tagVote.getByTestId('vote-count-up')).toBeVisible()
-    await expect(tagVote.getByTestId('vote-count-down')).toBeVisible()
+    await expect(voteBinaryChoice(page, 'tag-vote', 'dispute').first()).toBeVisible()
   })
 
   test('tag links navigate to entity detail page', async ({ page }) => {

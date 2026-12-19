@@ -9,6 +9,8 @@ interface VoteCountsProps {
 
 export function VoteCounts({ hideDownCount, vote }: VoteCountsProps) {
   const uiLocale = useUiLocale()
+  // "+0 −0" reads as noise; show counts only once someone has voted.
+  if (vote.countUp === 0 && (hideDownCount || vote.countDown === 0)) return null
   return (
     <span
       className='text-xs tabular-nums'

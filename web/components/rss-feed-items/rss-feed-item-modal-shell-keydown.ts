@@ -11,6 +11,9 @@ const DIALOG_SEL = '[role="dialog"],[role="alertdialog"]'
 // from secondary portaled dialogs when checking the nearest ancestor dialog.
 const RSS_MODAL_SEL = '[data-pw="rss-feed-item-modal"]'
 
+// Pixels scrolled per ArrowUp/Down when focus is outside the viewport.
+const SCROLL_STEP = 48
+
 interface ScrollNavCallbacks {
   navigatePrevious: () => boolean
   navigateNext: () => boolean
@@ -20,8 +23,12 @@ interface ScrollNavCallbacks {
  * Creates a `window` keydown handler for arrow-key navigation in the news feed item modal.
  *
  * ArrowLeft/Up → previous item; ArrowRight/Down → next item.
- * When focus is inside the scroll viewport (user clicked into the article),
- * ArrowUp/Down do nothing so the browser scrolls the content natively instead.
+ * When focus is inside the scroll viewport (the dialog focuses it on open), ArrowUp/Down
+ * scroll the article natively until it can scroll no further in that direction; at the top
+ * ArrowUp navigates to the previous item, at the bottom ArrowDown to the next. A short article
+ * that does not scroll navigates immediately.
+ * When focus is on a footer button instead, the same edge rule applies and the handler scrolls
+ * the viewport itself.
  * Left/Right always navigate regardless of focus location.
  *
  * Optional chaining on `closest` is intentional: `event.target` may be the `Window`
@@ -48,11 +55,28 @@ export function createScrollNavKeyHandler({
     const nearestDialog = el?.closest?.(DIALOG_SEL)
     if (
       upDown &&
-      (el?.closest?.(SCROLL_VP_SEL) ||
-        el?.closest?.(MENU_SEL) ||
-        (nearestDialog && !nearestDialog.matches(RSS_MODAL_SEL)))
+      (el?.closest?.(MENU_SEL) || (nearestDialog && !nearestDialog.matches(RSS_MODAL_SEL)))
     )
       return
+    // Focus is usually in the viewport, but after navigating it returns to the footer buttons;
+    // resolve the modal's viewport from either so a long article scrolls before it navigates.
+    const focusViewport = upDown ? el?.closest?.(SCROLL_VP_SEL) : null
+    const viewport =
+      focusViewport ??
+      (upDown ? el?.closest?.(RSS_MODAL_SEL)?.querySelector<HTMLElement>(SCROLL_VP_SEL) : null)
+    if (viewport) {
+      const atTop = viewport.scrollTop <= 0
+      const atBottom = viewport.scrollTop + viewport.clientHeight >= viewport.scrollHeight - 1
+      if (event.key === 'ArrowUp' ? !atTop : !atBottom) {
+        // Native scrolling only applies when focus is inside the viewport; scroll it ourselves
+        // when focus sits on a footer button.
+        if (!focusViewport) {
+          viewport.scrollBy({ top: event.key === 'ArrowUp' ? -SCROLL_STEP : SCROLL_STEP })
+          event.preventDefault()
+        }
+        return
+      }
+    }
     if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
       if (navigatePrevious()) event.preventDefault()
     } else if ((event.key === 'ArrowRight' || event.key === 'ArrowDown') && navigateNext())

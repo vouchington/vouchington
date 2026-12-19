@@ -1,6 +1,7 @@
 'use client'
 
 import { formatUtcDate } from '@ts-shared/utils/format'
+import type { ReactNode } from 'react'
 import type { RssFeedItem } from '@/types/rss-feed-items'
 import { TopicLabel } from '@/components/topics/topic-label'
 import { CategoryChips } from '@/components/feed/category-chips'
@@ -8,9 +9,11 @@ import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 
 interface NewsItemHeaderProps {
   item: Pick<RssFeedItem, 'published_at' | 'rss_feed' | 'categories'>
+  /** Rendered right after the date, e.g. the Hacker News references menu. */
+  trailing?: ReactNode
 }
 
-export function NewsItemHeader({ item }: NewsItemHeaderProps) {
+export function NewsItemHeader({ item, trailing }: NewsItemHeaderProps) {
   const uiLocale = useUiLocale()
   const sourceName = item.rss_feed.title
   const publishedAt = formatUtcDate(item.published_at, uiLocale)
@@ -30,6 +33,7 @@ export function NewsItemHeader({ item }: NewsItemHeaderProps) {
         {sourceName}
       </TopicLabel>
       <span className='shrink-0 whitespace-nowrap'>{publishedAt}</span>
+      {trailing}
       <CategoryChips
         categories={item.categories}
         inline

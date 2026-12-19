@@ -93,11 +93,15 @@ test.describe('Hacker News references', () => {
     await card.getByRole('link', { name: 'Show more' }).click()
     await expect(page).toHaveURL(url => url.searchParams.get('rss_item') === rssItemId)
 
-    const aside = page.getByTestId('hacker-news-references-aside')
-    await expect(aside).toBeVisible()
-    await expect(aside.getByTestId('hacker-news-item-link').first()).toHaveAttribute(
+    await page.getByTestId('hacker-news-references-menu-trigger').click()
+    const menu = page.getByTestId('hacker-news-references-menu')
+    await expect(menu.getByTestId('hacker-news-story-link').first()).toHaveAttribute(
       'href',
       'https://news.ycombinator.com/item?id=4242',
+    )
+    await expect(menu.getByTestId('hacker-news-comment-link').first()).toHaveAttribute(
+      'href',
+      'https://news.ycombinator.com/item?id=4343',
     )
   })
 

@@ -29,3 +29,12 @@ export function useScrollCurrentRssItemIntoView(currentItemId: string) {
     el.scrollIntoView({ block: 'nearest', behavior })
   }, [currentItemId])
 }
+
+/** The modal's viewport survives item changes, so a new article would otherwise open scrolled down. Returns the ref to attach to the ScrollArea. */
+export function useResetModalScrollOnItemChange(currentItemId: string) {
+  const viewportRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (viewportRef.current) viewportRef.current.scrollTop = 0
+  }, [currentItemId])
+  return viewportRef
+}

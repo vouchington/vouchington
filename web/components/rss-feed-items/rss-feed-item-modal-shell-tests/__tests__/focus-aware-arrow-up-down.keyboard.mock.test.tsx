@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest'
-import { fireEvent, render } from '@testing-library/react'
+import { act, fireEvent, render, waitFor } from '@testing-library/react'
 import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
 import { RssFeedItemModalShell } from '../../rss-feed-item-modal-shell'
 
@@ -59,20 +59,81 @@ describe('RssFeedItemModalShell focus-aware ArrowUp/Down', () => {
     expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next')
   })
 
-  it('does not navigate on ArrowUp or ArrowDown when focus is inside the scroll content', () => {
-    render(
-      <RssFeedItemModalShell {...DEFAULT_PROPS}>
-        <div>content</div>
-      </RssFeedItemModalShell>,
-    )
+  describe('when focus is inside the scroll viewport', () => {
+    function renderViewport(metrics: {
+      scrollTop: number
+      clientHeight: number
+      scrollHeight: number
+    }) {
+      render(
+        <RssFeedItemModalShell {...DEFAULT_PROPS}>
+          <div>content</div>
+        </RssFeedItemModalShell>,
+      )
+      const viewport = document.querySelector('[data-radix-scroll-area-viewport]') as HTMLElement
+      expect(viewport).toHaveAttribute('tabindex', '0')
+      for (const [key, value] of Object.entries(metrics)) {
+        Object.defineProperty(viewport, key, { configurable: true, value })
+      }
+      return viewport
+    }
 
-    const viewport = document.querySelector('[data-radix-scroll-area-viewport]') as HTMLElement
-    expect(viewport).toHaveAttribute('tabindex', '0')
+    it('leaves ArrowUp and ArrowDown to native scrolling in the middle of a long article', () => {
+      const viewport = renderViewport({ scrollTop: 200, clientHeight: 400, scrollHeight: 1000 })
 
-    fireEvent.keyDown(viewport, { key: 'ArrowUp' })
-    fireEvent.keyDown(viewport, { key: 'ArrowDown' })
+      fireEvent.keyDown(viewport, { key: 'ArrowUp' })
+      fireEvent.keyDown(viewport, { key: 'ArrowDown' })
 
-    expect(mockNav.push).not.toHaveBeenCalled()
+      expect(mockNav.push).not.toHaveBeenCalled()
+    })
+
+    it('navigates to the next item on ArrowDown once scrolled to the bottom', () => {
+      const viewport = renderViewport({ scrollTop: 600, clientHeight: 400, scrollHeight: 1000 })
+
+      fireEvent.keyDown(viewport, { key: 'ArrowDown' })
+
+      expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next')
+    })
+
+    it('navigates to the previous item on ArrowUp once scrolled to the top', () => {
+      const viewport = renderViewport({ scrollTop: 0, clientHeight: 400, scrollHeight: 1000 })
+
+      fireEvent.keyDown(viewport, { key: 'ArrowUp' })
+
+      expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=prev')
+    })
+
+    it('does not navigate on ArrowDown at the top of a long article', () => {
+      const viewport = renderViewport({ scrollTop: 0, clientHeight: 400, scrollHeight: 1000 })
+
+      fireEvent.keyDown(viewport, { key: 'ArrowDown' })
+
+      expect(mockNav.push).not.toHaveBeenCalled()
+    })
+
+    it('scrolls the viewport instead of navigating when focus is on a footer button', () => {
+      const viewport = renderViewport({ scrollTop: 200, clientHeight: 400, scrollHeight: 1000 })
+      const scrollBy = vi.fn<(options: ScrollToOptions) => void>()
+      viewport.scrollBy = (options?: ScrollToOptions | number) =>
+        scrollBy(options as ScrollToOptions)
+      const footerButton = document.createElement('button')
+      document.querySelector('[data-pw="rss-feed-item-modal"]')?.append(footerButton)
+
+      fireEvent.keyDown(footerButton, { key: 'ArrowDown' })
+
+      expect(scrollBy).toHaveBeenCalledWith({ top: 48 })
+      expect(mockNav.push).not.toHaveBeenCalled()
+    })
+
+    it('navigates in both directions when the article is too short to scroll', () => {
+      const viewport = renderViewport({ scrollTop: 0, clientHeight: 400, scrollHeight: 400 })
+
+      fireEvent.keyDown(viewport, { key: 'ArrowDown' })
+      fireEvent.keyDown(viewport, { key: 'ArrowUp' })
+
+      expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=next')
+      expect(mockNav.push).toHaveBeenCalledWith('/news?rss_item=prev')
+    })
   })
 
   it('navigates on ArrowLeft even when focus is inside the scroll content', () => {
@@ -129,5 +190,35 @@ describe('RssFeedItemModalShell focus-aware ArrowUp/Down', () => {
     expect(mockNav.push).not.toHaveBeenCalled()
 
     document.body.removeChild(secondaryDialog)
+  })
+
+  it('resets the article scroll position when the current item changes', async () => {
+    let rerender!: ReturnType<typeof render>['rerender']
+    await act(async () => {
+      ;({ rerender } = render(
+        <RssFeedItemModalShell {...DEFAULT_PROPS}>
+          <div>content</div>
+        </RssFeedItemModalShell>,
+      ))
+    })
+    const viewport = document.querySelector('[data-radix-scroll-area-viewport]') as HTMLElement
+    viewport.scrollTop = 300
+    expect(viewport.scrollTop).toBe(300)
+
+    await act(async () => {
+      rerender(
+        <RssFeedItemModalShell
+          {...DEFAULT_PROPS}
+          currentItemId='item-2'
+        >
+          <div>content</div>
+        </RssFeedItemModalShell>,
+      )
+    })
+
+    await waitFor(() => {
+      const current = document.querySelector('[data-radix-scroll-area-viewport]') as HTMLElement
+      expect(current.scrollTop).toBe(0)
+    })
   })
 })

@@ -14,7 +14,10 @@ import { RSS_ITEM_HIDDEN_EVENT } from '@/lib/rss-item-modal'
 import { RssFeedItemModalFooter } from './rss-feed-item-modal-footer'
 import { RssFeedItemModalHeader } from './rss-feed-item-modal-header'
 import { createScrollNavKeyHandler } from './rss-feed-item-modal-shell-keydown'
-import { useScrollCurrentRssItemIntoView } from './rss-feed-item-modal-shell-current-item-scroll'
+import {
+  useResetModalScrollOnItemChange,
+  useScrollCurrentRssItemIntoView,
+} from './rss-feed-item-modal-shell-current-item-scroll'
 
 interface RssFeedItemModalShellProps {
   actions?: ReactNode
@@ -70,6 +73,7 @@ function RssFeedItemModalShellContent({
   )
   const atEnd = navContext?.orderedItemIds.at(-1) === currentItemId
   useScrollCurrentRssItemIntoView(currentItemId)
+  const viewportRef = useResetModalScrollOnItemChange(currentItemId)
   const navigatePrevious = useCallback(() => {
     if (!effectivePreviousUrl) return false
     pendingAdvanceRef.current = null
@@ -130,7 +134,6 @@ function RssFeedItemModalShellContent({
       } else if (wasLoading || advancedCursor) pendingAdvanceRef.current = null
     }
   }, [atEnd, currentItemId, effectiveNextUrl, navContext, navigateNext])
-  // When focus is inside the article, Up/Down scroll natively. Outside it, they navigate.
   useEffect(() => {
     const onKeyDown = createScrollNavKeyHandler({ navigatePrevious, navigateNext })
     window.addEventListener('keydown', onKeyDown)
@@ -166,7 +169,12 @@ function RssFeedItemModalShellContent({
           titleFallback={titleFallback}
           titleUrl={titleUrl}
         />
-        <ScrollArea className='min-h-0 min-w-0'>{children}</ScrollArea>
+        <ScrollArea
+          className='min-h-0 min-w-0'
+          viewportRef={viewportRef}
+        >
+          {children}
+        </ScrollArea>
         <div>
           {error && (
             <p

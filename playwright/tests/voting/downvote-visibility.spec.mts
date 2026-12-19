@@ -1,12 +1,14 @@
 import { navigateTo, waitForBelowFoldHydration, reloadPage } from '../../helpers/hydration.mts'
 import { expect, test } from '../../helpers/test.mts'
-import { requireTestValue } from 'vouchington-tooling/playwright'
+import { randomSuffix, requireTestValue } from 'vouchington-tooling/playwright'
 import { loginAsUser } from '../../helpers/auth.mts'
 import { signInOnLoginPage } from '../../helpers/sign-in-on-login-page.mts'
 import { chooseVote, voteDownCount, voteTrigger } from '../../helpers/semantic-vote.mts'
 import {
   CONTRIBUTING_USER_AGE_MS,
   createTestUserWithAge,
+  insertTestPost,
+  setPostVotesCountForTest,
 } from '../../../backend/test-helpers/index.mts'
 import { createTestMembership } from '../../../backend/test-helpers/entities/memberships.mts'
 
@@ -16,6 +18,7 @@ import { createTestMembership } from '../../../backend/test-helpers/entities/mem
 // but only paid members and admins see downvote counts in post API responses.
 // Non-UGC content (topics, hostnames, RSS feed items) shows downvote counts to all users.
 
+const TEST_USER_ID = '019f0000-0000-7000-8000-000000000000'
 const DISCUSSION_ID = '019c64e6-f720-7001-a001-000000000001'
 
 test.describe('Downvote Visibility by Membership Tier', () => {
@@ -72,9 +75,19 @@ test.describe('Downvote Visibility by Membership Tier', () => {
     page,
   }) => {
     const plusUser = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+    // Counts are hidden while zero, so seed existing votes to prove the tier contract.
+    const suffix = randomSuffix()
+    const postId = await insertTestPost({
+      title: `Downvote Visibility ${suffix}`,
+      slug: `pw-downvote-visibility-${suffix}`,
+      createdById: TEST_USER_ID,
+      markdown: 'Downvote visibility test body.',
+      postType: 'discussion',
+    })
+    await setPostVotesCountForTest({ postId, up: 2, down: 1 })
     await loginAsUser(page, plusUser.id)
 
-    await navigateTo(page, `/discussion/${DISCUSSION_ID}`)
+    await navigateTo(page, `/discussion/${postId}`)
 
     const trigger = voteTrigger(page, 'score-vote').first()
     const downCount = voteDownCount(page, 'score-vote').first()

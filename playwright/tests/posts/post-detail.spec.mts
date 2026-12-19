@@ -126,7 +126,8 @@ test.describe('Post Detail Pages', () => {
     await disavowResponse
 
     await expect(trigger).toContainText('Disavow')
-    await expect(page.getByTestId('vote-count-up').first()).toContainText('+0')
+    // A free member sees no down count and the up count is zero, so no counts render.
+    await expect(page.getByTestId('vote-count-up')).toHaveCount(0)
 
     await reloadPage(page)
     await waitForBelowFoldHydration(page)
