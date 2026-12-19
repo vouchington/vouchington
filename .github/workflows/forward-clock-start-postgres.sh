@@ -15,7 +15,7 @@ container=voucha-forward-clock-postgres
 # statement_timeout, lock_timeout and deadlock_timeout once the offset is non-zero, so a
 # waiting backend is never cancelled. This shim is preloaded first and passes those calls to the
 # kernel; it uses only raw syscalls, so a build on the runner runs against the image's glibc.
-shim_dir="$(mktemp -d)"
+shim_dir="${RUNNER_TEMP:?}"
 gcc -shared -fPIC -O2 -Wall -Werror -o "$shim_dir/raw-waits.so" \
   "$(dirname "${BASH_SOURCE[0]}")/forward-clock-raw-waits.c"
 
@@ -42,8 +42,8 @@ docker run --pull=never -d --name "$container" -p 127.0.0.1::5432 --tmpfs /var/l
 # local process to answer; the container cannot emit an event for it.
 # shellcheck disable=SC2016 # $0 is the container name handed to the inner shell.
 ready_command='until docker exec "$0" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done'
-if ! timeout 150 bash -c "$ready_command" "$container"; then
-  echo "::error::Clock-shifted PostgreSQL did not accept connections within 150s"
+if ! timeout 75 bash -c "$ready_command" "$container"; then
+  echo "::error::Clock-shifted PostgreSQL did not accept connections within 75s"
   docker logs "$container" 2>&1 || true
   exit 1
 fi

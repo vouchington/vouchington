@@ -126,7 +126,7 @@ jobs:
     needs: [prep, prepare-postgres]
     if: ${{ !cancelled() && !failure() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 29
+    timeout-minutes: 10
     permissions:
       actions: read
       contents: read
@@ -235,11 +235,13 @@ jobs:
         run: source "$GITHUB_WORKSPACE/.github/workflows/tests-backend-unit-postgres-show-settings.sh"
       - uses: ./.github/actions/setup-backend
         id: setup-backend
-        timeout-minutes: 6
+        timeout-minutes: 3
         with:
+          deadline-seconds: '150'
+          install-attempt-timeout-seconds: '55'
           warm-emulator: ${{ matrix.shard == 1 }}
       - uses: ./.github/actions/cache-fake-gcs-server
-        timeout-minutes: 8
+        timeout-minutes: 2
         with:
           warm-emulator: ${{ matrix.shard == 1 }}
       - name: Start Sentry Local
@@ -270,12 +272,9 @@ jobs:
           VITEST_JUNIT_OUTPUT_FILE: test-report.junit.xml
           VITEST_FILE_PROGRESS_FILE: ${{ github.workspace }}/backend-unit-file-progress.log
           # The step timeout minus 60 seconds; the workflow test pins the relationship.
-          DEADLINE_DUMP_AFTER_SECONDS: '540'
+          DEADLINE_DUMP_AFTER_SECONDS: '420'
         run: source "$GITHUB_WORKSPACE/.github/workflows/tests-backend-unit-run-backend-tests.sh"
-        # Fewer, longer-running shards (see ci/vitest/project-ownership.mts) push real per-shard
-        # test-execution time higher than the old <5m-per-shard target tolerated; this watchdog
-        # now matches the repo's 10-minute-hard-ceiling CI runtime target instead of the stale 5m.
-        timeout-minutes: 10
+        timeout-minutes: 8
       - name: Report Sentry errors
         if: ${{ !cancelled() && steps.sentry-local.outcome != 'skipped' }}
         timeout-minutes: 1

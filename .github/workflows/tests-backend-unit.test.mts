@@ -107,7 +107,7 @@ describe('backend uncredentialed Docker test workflow', () => {
         ...env,
         GITHUB_WORKSPACE: directory,
         VITEST_DIAGNOSTICS: '0',
-        DEADLINE_DUMP_AFTER_SECONDS: '540',
+        DEADLINE_DUMP_AFTER_SECONDS: '420',
         PATH: `${directory}:${process.env['PATH'] ?? ''}`,
       },
     })
