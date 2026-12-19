@@ -93,12 +93,15 @@
         }
       # Operator/seed script loops only: the flagged calls are the two loops in seed-csvs.mts (:79, :99) over the shipped backend/seed/*-topics.csv files (SEED_DIR, seed-csvs.mts:13), and the only non-test caller of seedTopicsFromCsvs is backend/scripts/seed/index.mts:12. Every row passes validateTopicRows first (seed-csvs.mts:68), so the 20-slug parent cap applies. This is not the production import path: the admin-imports worker calls processTopicRow once per row job with no loop (workers/admin-imports/processors.mts:61), so no row-count cap is claimed for it. Each seed row is a distinct topic upsert whose pass-2 retry clears its own pass-1 error.
       - { file: backend/services/admin-imports/seed-csvs.mts, callee: 'processTopicRow' }
-      # Ordered article writes retain their service locks, transactions, and per-file results.
-      - { file: backend/services/articles/sync-process.mts, callee: 'createPost' }
+      # Duplicate slugs and UUID aliases must see preceding writes in file order.
+      # Each create or update keeps its own transaction and per-file error result.
+      - { file: backend/services/articles/sync-process.mts, callee: 'createPost', line: 76 }
+      - { file: backend/services/articles/sync-process.mts, callee: 'updatePost', line: 65 }
+      # Created, updated and unchanged posts all reconcile topics before recording the file result.
       - { file: backend/services/articles/sync-process.mts, callee: 'tagPostWithTopics' }
-      - { file: backend/services/articles/sync-process.mts, callee: 'updatePost' }
-      # Chunk loop: advances batchSize markdown files per iteration (sync.mts:50), one prepared batch per chunk.
-      - { file: backend/services/articles/sync.mts, callee: 'processPreparedArticles' }
+      # Process one sync_batch_size chunk (maximum 100 files) before prefetching the next
+      # so its lookup includes writes from earlier chunks.
+      - { file: backend/services/articles/sync.mts, callee: 'processPreparedArticles', line: 110 }
       - {
           file: backend/services/embeddings-batch/orchestrator/stale-cleanup.mts,
           callee: 'processBatch',
