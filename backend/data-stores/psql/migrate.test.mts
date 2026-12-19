@@ -19,6 +19,7 @@ import {
   applyAllMigrations,
   FIXED_MIGRATION_MODULES,
   runAllMigrations,
+  runMigrations,
   runViews,
 } from './migrate.mts'
 
@@ -26,6 +27,15 @@ describe('FIXED_MIGRATION_MODULES', () => {
   it('holds every fixed .mts migration, so compiled executables never import one by path', () => {
     const files = getFilesFromFolder(join(import.meta.dirname, 'migrations'), ['.mts'])
     expect(Object.keys(FIXED_MIGRATION_MODULES).toSorted()).toEqual(files)
+  })
+
+  it('is what runMigrations hands the fixed migration runner', async () => {
+    const run = vi.fn<(folder: string, options?: object) => Promise<void>>().mockResolvedValue()
+    await runMigrations({ runMigrations: run })
+    expect(run).toHaveBeenCalledExactlyOnceWith(join(import.meta.dirname, 'migrations'), {
+      logger: console,
+      migrationModules: FIXED_MIGRATION_MODULES,
+    })
   })
 })
 
