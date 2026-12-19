@@ -9,7 +9,7 @@
  * - Close (X) button works in the Sheet drawer
  */
 import { navigateTo } from '../../helpers/hydration.mts'
-import { expect, test, type Locator } from '../../helpers/test.mts'
+import { expect, test, type Locator, type Page } from '../../helpers/test.mts'
 import { MOBILE_VIEWPORTS, requireTestValue } from 'vouchington-tooling/playwright'
 
 const MOBILE = MOBILE_VIEWPORTS['iphone-se']
@@ -44,6 +44,17 @@ test.describe('Aside toggle — desktop', () => {
   })
 })
 
+/** Seeded pages can be shorter than the viewport, so pad main to guarantee the page scrolls. */
+async function scrollPageDown(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const spacer = document.createElement('div')
+    spacer.style.height = '3000px'
+    document.querySelector('main')?.append(spacer)
+    window.scrollTo(0, 600)
+  })
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+}
+
 test.describe('Aside toggle button positioning', () => {
   test('toggle stays in the viewport after scrolling and still collapses the aside', async ({
     page,
@@ -55,8 +66,7 @@ test.describe('Aside toggle button positioning', () => {
     const toggle = page.getByTestId('aside-toggle-button')
     await expect(aside).toBeVisible()
 
-    await page.evaluate(() => window.scrollTo(0, 600))
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+    await scrollPageDown(page)
 
     await expect(toggle).toBeInViewport()
     await toggle.click()
@@ -88,8 +98,7 @@ test.describe('Aside toggle button positioning', () => {
     const asideGapBefore = await topGap(aside)
     const toggleGapBefore = await topGap(toggle)
 
-    await page.evaluate(() => window.scrollTo(0, 600))
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+    await scrollPageDown(page)
 
     expect(await topGap(aside)).toBeCloseTo(asideGapBefore, 0)
     expect(await topGap(toggle)).toBeCloseTo(toggleGapBefore, 0)
