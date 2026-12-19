@@ -15,6 +15,32 @@ the `vouchington-postgres` skill (queries, locks, views).
 - [Migrations, Views, and Config-Driven](reference-migrations-views-and-config-driven.md)
 - [EXPLAIN ANALYZE Framework](explain-analyze/README.md)
 
+## Child tables and jsonb lists
+
+A child table pays for itself when its rows have their own identity: another table references
+them, or code reads, filters or changes one of them at a time. It also pays for itself when its
+elements reference other rows, even if code replaces the list whole. Only a foreign key keeps each
+id pointing at a live row, and only one declared `ON DELETE CASCADE` removes the element with that
+row (without it, the delete fails). An id inside jsonb gets neither. For example,
+`hostname_path_boilerplate_removal_urls` stays a child table because each `url_id` references
+`urls` with `ON DELETE CASCADE`.
+
+A list of plain values (strings, numbers, small objects) that code always writes and reads as a
+whole gains nothing from a child table. Every write deletes and reinserts the owner's rows, every
+read rebuilds the list with an aggregate, and the table adds its own indexes, retention entry and
+cleanup path. Such a list is one `jsonb` column on its owner instead. For example,
+`hostname_path_boilerplate_removals.results` holds a removal's selector and HTML lists, written
+and read whole. An enum list may be an array column instead: the `postgres-array-columns` rule
+(`.no-mistakes/rules/policies/postgres-columns.yml`) passes enum arrays. Any other array needs a
+reviewed allow entry there, so other plain-value lists are `jsonb`. uuid arrays are never allowed:
+a list of ids of local rows is a child table with foreign keys, never an array or `jsonb`. Opaque
+external ids with no local row (provider receipts, protocol ids) are plain values; see the
+relational-storage exceptions in [AGENTS.md](../../../backend/data-stores/psql/AGENTS.md).
+
+This does not license jsonb for structured data. A field of one value that has a type or a
+constraint stays a typed column, and so does any field that code filters, joins or sorts on. Do
+not query a jsonb path: promote the field to a column.
+
 ## Dynamic SQL
 
 - Compose optional predicates as a parenthesized group (`sqlOrGroup()` / `sqlAndGroup()`) before
