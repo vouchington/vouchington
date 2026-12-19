@@ -94,10 +94,11 @@ the analysis entrypoint model so test-only helpers and unused exports remain vis
 ## Dependency-cruiser traversal
 
 dependency-cruiser does not read the imports of a module that `options.doNotFollow.path` matches, so
-every rule silently passes for that file. The `backend/`, `web/`, and `lambdas/` configs match
-build output as a `build/` directory segment, never as a substring, so source files such as
-`builder.mts` stay checked. All three also skip `node_modules`. `web/` and `backend/` skip `.next`,
-and `backend/` skips tests, mocks, and fixtures outside `api-fixtures/`.
+that module's outgoing imports go unchecked. Rules on imports of that module still run. The
+`backend/`, `web/`, and `lambdas/` configs match build output as a `build/` directory segment, never
+as a substring, so source files such as `builder.mts` stay checked. All three also skip
+`node_modules`. `web/` and `backend/` skip `.next`, and `backend/` skips tests, mocks, and fixtures
+outside `api-fixtures/`.
 
 ## Runtime work tunables
 

@@ -51,7 +51,7 @@ module.exports = {
       fileName: path.join(__dirname, 'tsconfig.json'),
     },
     tsPreCompilationDeps: true,
-    // Imports of a matched module are never read, so no rule sees them. `build/` matches that
+    // A matched module's outgoing imports are never read or checked. `build/` matches that
     // directory segment only: a substring match also skips `builder.mts`.
     doNotFollow: {
       path: 'node_modules|(?:^|/)build/',
