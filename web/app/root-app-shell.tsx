@@ -40,6 +40,7 @@ interface RootAppShellProps {
   currentUser: User | null
   globalFeatureFlags: FeatureFlags
   isStandaloneLandingPage: boolean
+  catalogPathname: string
   mainContent: ReactNode
   runtimePublicConfig: RuntimePublicConfig
   uiLocale: string
@@ -51,6 +52,7 @@ export function RootAppShell({
   currentUser,
   globalFeatureFlags,
   isStandaloneLandingPage,
+  catalogPathname,
   mainContent,
   runtimePublicConfig,
   uiLocale,
@@ -82,6 +84,7 @@ export function RootAppShell({
                                   <LocalizedRouteBoundary
                                     initialCatalog={uiMessages}
                                     initialLocale={uiLocale}
+                                    catalogPathname={catalogPathname}
                                   >
                                     {mainContent}
                                   </LocalizedRouteBoundary>
@@ -100,6 +103,7 @@ export function RootAppShell({
                                               <LocalizedRouteBoundary
                                                 initialCatalog={uiMessages}
                                                 initialLocale={uiLocale}
+                                                catalogPathname={catalogPathname}
                                               >
                                                 {mainContent}
                                               </LocalizedRouteBoundary>

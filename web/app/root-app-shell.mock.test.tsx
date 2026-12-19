@@ -39,6 +39,7 @@ describe('RootAppShell auth boundary', () => {
       currentUser: privateUser,
       globalFeatureFlags: {},
       isStandaloneLandingPage: true,
+      catalogPathname: '/',
       mainContent: <main />,
       runtimePublicConfig: {},
       uiLocale: 'en',

@@ -1,10 +1,11 @@
 'use client'
 
-import { use, useState, type ReactNode } from 'react'
+import { use, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { DEFAULT_UI_LOCALE, normalizeUiLocale } from '@ts-shared/languages/ui-locales'
 import type { EnCatalog } from '@ts-shared/ui-messages'
 import { mergeMessages } from './use-translations'
+import { routeCatalogKey } from './localization-query'
 import { getRouteMessagesPromise } from './route-messages-cache'
 import { useUiLocale } from './ui-locale-context'
 
@@ -46,22 +47,23 @@ export function LocalizedRouteBoundary({
   children,
   initialCatalog,
   initialLocale,
+  catalogPathname,
 }: {
   children: ReactNode
   initialCatalog: EnCatalog
   initialLocale: string
+  catalogPathname: string
 }) {
   const pathname = usePathname()
   const locale = normalizeUiLocale(useUiLocale()) ?? DEFAULT_UI_LOCALE
-  // `initialCatalog` was loaded for the route the root layout rendered, so it is correct only for
-  // the pathname that was current when it arrived. Keep that pair together: a refresh re-renders
-  // the root layout for the current URL with a new catalog, which re-bases the pair here. Only a
-  // different pathname or locale needs the browser loader; the server render never reaches it.
-  const [base, setBase] = useState({ catalog: initialCatalog, locale: initialLocale, pathname })
-  if (base.catalog !== initialCatalog || base.locale !== initialLocale) {
-    setBase({ catalog: initialCatalog, locale: initialLocale, pathname })
-  }
-  const shouldLoadDestination = locale !== base.locale || pathname !== base.pathname
+  // The root layout serialized `initialCatalog` for `catalogPathname` (the request path its
+  // server-side loader keyed on), so it covers exactly the routes sharing that catalog key. Any
+  // other key needs the browser loader. The decision depends only on props from the same server
+  // render, never on client navigation timing, so a refresh racing a navigation cannot mislabel
+  // the catalog. The server render never reaches the loader.
+  const shouldLoadDestination =
+    typeof window !== 'undefined' &&
+    routeCatalogKey(locale, pathname) !== routeCatalogKey(initialLocale, catalogPathname)
 
   return (
     <RouteMessages
