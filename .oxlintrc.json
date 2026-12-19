@@ -1290,6 +1290,10 @@
   },
   "overrides": [
     {
+      "files": ["**/backend/services/post-clearance/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["**/backend/services/admin-imports/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
