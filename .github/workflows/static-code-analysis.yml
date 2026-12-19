@@ -97,9 +97,6 @@ jobs:
           persist-credentials: false
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
         timeout-minutes: 2
-        env:
-          INSTALL_KILL_GRACE_MS: '1000'
-          INSTALL_RETRY_BACKOFF_MS: '1000'
         with:
           deadline-seconds: '60'
           install-attempt-timeout-seconds: '23'
