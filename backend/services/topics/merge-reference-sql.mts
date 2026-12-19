@@ -1,14 +1,4 @@
-export type TopicMergeBookmarkTableName =
-  | 'relation__community__mute__topic'
-  | 'relation__post__mentioned__topic'
-  | 'relation__topic__mentioned__post'
-  | 'relation__topic__parent__topic'
-  | 'relation__user__block__topic'
-  | 'relation__user__dismiss_recommendation__topic'
-  | 'relation__user__follow__topic'
-  | 'relation__user__mute__topic'
-  | 'relation__user__subscribe_posts__topic'
-  | 'relation__user__subscribe_rss_feed_items__topic'
+import type { TopicMergeBookmarkTableName } from './merge-bookmark-writes.mts'
 
 export type TopicMergeReferenceTableName =
   | 'card_topics'

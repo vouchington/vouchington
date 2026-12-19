@@ -1,6 +1,10 @@
 import type { TransactionQuery } from '@data-stores/psql'
-import type { MergeReferenceTable, TopicMergeBookmarkTableName } from './merge-reference-sql.mts'
-import { deleteLosingBookmark, moveBookmark } from './merge-bookmark-writes.mts'
+import type { MergeReferenceTable } from './merge-reference-sql.mts'
+import {
+  deleteLosingBookmark,
+  moveBookmark,
+  type TopicMergeBookmarkTableName,
+} from './merge-bookmark-writes.mts'
 import { evictOwnerMetricsAfterWrite } from '@services/entity-relations/owner-metrics-eviction'
 
 export async function processTopicMergeClaimReferencePage(
