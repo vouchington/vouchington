@@ -98,7 +98,6 @@ jobs:
         id: shard-total
         env:
           CI_TEST_SELECTION: ${{ inputs.test_selection }}
-          FILES_PER_SHARD_OVERRIDE: ${{ vars.TEST_BACKEND_UNIT_FILES_PER_SHARD }}
         run: node ci/vitest/shard-total.mts test-backend-unit
       # Computed once so every shard runs the same plan even if newer timings land mid-run.
       - name: Assign backend-unit files to shards by recorded time

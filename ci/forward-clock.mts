@@ -14,8 +14,8 @@ export type ForwardClockEntry = {
   shard: string
 }
 
-/** The Vitest orchestrator jobs the forward-clock run covers (see `ci/vitest/project-ownership.mts`). */
-const SUITE_JOBS = ['test-web-api', 'test-backend-modules', 'test-backend-unit'] as const
+/** Matrix jobs for forward-clock (see `ci/vitest/project-ownership.mts`). */
+const SUITE_JOBS = ['test-backend-modules', 'test-backend-unit'] as const
 
 /** One matrix entry per suite, offset and backend-unit shard. Unsharded suites run as `1/1`. */
 export function forwardClockMatrix(
@@ -46,11 +46,13 @@ export function forwardClockMatrix(
   return { include }
 }
 
-/** The `--project` flags for every Vitest project the orchestrator job owns, so no list is copied. */
+/** Share the shifted database and emulators by sharding web API and backend unit in one Vitest run. */
 export function projectArgsForJob(job: string): string[] {
   const projects: string[] = []
   for (const [project, owner] of Object.entries(projectToJob())) {
-    if (owner === job) projects.push(project)
+    if (owner === job || (job === 'test-backend-unit' && owner === 'test-web-api')) {
+      projects.push(project)
+    }
   }
   if (projects.length === 0) throw new Error(`no Vitest projects are owned by ${job}`)
   return projects.toSorted().flatMap(project => ['--project', project])
