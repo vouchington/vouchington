@@ -15,6 +15,13 @@ describe('image runtime smoke assertions', () => {
       addon: true,
       valid: true,
     },
+    {
+      scenario: 'AOT addon directory',
+      uid: 65532,
+      argument: undefined,
+      addon: true,
+      valid: true,
+    },
     { scenario: 'root user', uid: 0, argument: undefined, addon: true, valid: false },
     { scenario: 'unset TMPDIR', uid: 65532, argument: undefined, addon: true, valid: false },
     { scenario: 'missing TMPDIR', uid: 65532, argument: undefined, addon: true, valid: false },
@@ -28,7 +35,14 @@ describe('image runtime smoke assertions', () => {
     if (scenario === 'extra IO shared library') {
       writeFileSync(join(libraryDirectory, 'unexpected.so'), '')
     }
-    if (addon) writeFileSync(join(root.path, '.bun-65532-synthetic.node'), '')
+    if (addon && scenario === 'AOT addon directory') {
+      const addonDirectory = join(root.path, '.bun-65532-synthetic', '$bunfs', 'node_modules', 'a')
+      mkdirSync(addonDirectory, { recursive: true })
+      writeFileSync(join(addonDirectory, 'addon.linux-x64-gnu.node'), '')
+    } else if (addon) {
+      writeFileSync(join(root.path, '.bun-65532-synthetic.node'), '')
+    }
+    mkdirSync(join(root.path, '.bun-65532-empty-directory'))
     writeFileSync(join(root.path, '.bun-0-wrong-user.node'), '')
     writeFileSync(join(root.path, 'unrelated.node'), '')
     writeFileSync(join(root.path, '.bun-65532-not-an-addon.txt'), '')
