@@ -23,11 +23,11 @@
     rejectStepExceedingJob: true
     allow:
       # #8772 Docker build exception. Backend peaked at 394s across 83 jobs. Archive/upload
-      # took 4s/3s. Allow 19m of step caps plus 2m for runner and service overhead.
+      # took 4s/3s. Allow 20m of step caps plus 1m for runner and service overhead.
       - job: '.github/workflows/publish-backend-images.yml#build'
         maxMinutes: 21
       # #8772 Docker build exception. Web peaked at 238s across 77 jobs. Archive/upload
-      # took 2s/2s. Allow 16m of step caps plus 2m for runner overhead.
+      # took 2s/2s. Allow 17m of step caps plus 1m for runner overhead.
       - job: '.github/workflows/publish-web-images.yml#build'
         maxMinutes: 18
 
