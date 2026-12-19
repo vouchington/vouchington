@@ -2,6 +2,9 @@ import { DynamicConfig } from '@data-stores/valkey'
 import { getNotificationRecipientDispatchPageLimit } from '@queues/notifications/enqueues/page-limits'
 import { getBoundedPositiveIntegerField } from 'valkyries/dynamic-config'
 
+/** The most rows the unread summary page lists; the unread count cap never goes below it. */
+export const UNREAD_SUMMARY_MAX_PAGE_SIZE = 20
+
 const defaultFields = {
   community_digest_recipient_batch_size: 250,
   community_digest_windows_per_run: 25,
@@ -29,6 +32,14 @@ export const notificationsWorkMaxValues = {
   unread_count_cap: 1000,
 }
 
+/**
+ * A capped count must mean more unread rows than one summary page can list, so the client can trust
+ * that a capped inbox still holds rows past the page after it removes every listed one.
+ */
+export const notificationsWorkMinValues = {
+  unread_count_cap: UNREAD_SUMMARY_MAX_PAGE_SIZE,
+}
+
 export const notificationsWorkConfig = new DynamicConfig({
   key: 'notifications-work-config',
   fieldTypes: {
@@ -47,10 +58,13 @@ export const notificationsWorkConfig = new DynamicConfig({
 })
 
 export function getNotificationsWorkLimit(field: keyof typeof defaultFields): number {
-  return getBoundedPositiveIntegerField(notificationsWorkConfig, field, {
+  const value = getBoundedPositiveIntegerField(notificationsWorkConfig, field, {
     defaultValue: defaultFields[field],
     maxValue: notificationsWorkMaxValues[field],
   })
+  return field === 'unread_count_cap'
+    ? Math.max(notificationsWorkMinValues.unread_count_cap, value)
+    : value
 }
 
 /** Visibility pages honor the smaller configured recipient/dispatcher bound as settings change. */

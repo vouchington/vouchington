@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { normalizeFields } from '@vouchington/dynamic-config'
+import { DynamicConfigValidationError, validateDynamicConfigUpdate } from 'valkyries/dynamic-config'
 import { dynamicConfigRegistry } from './registry.mts'
 import * as owner0 from '@services/notifications/work-limits'
 import * as owner1 from '@services/bookmarks/work-limits'
@@ -170,15 +172,18 @@ describe('registered background work limits', () => {
       expect(Object.keys(entry.fields).toSorted()).toEqual(Object.keys(owner.maxima).toSorted())
       for (const [field, defaultValue] of Object.entries(owner.config.defaultFields)) {
         const maximum = (owner.maxima as Record<string, number>)[field]!
+        const minimum = entry.fields[field]!.minValue
+        if (minimum === undefined) throw new Error(`Missing registry minimum for ${field}`)
+        expect(minimum).toBeGreaterThanOrEqual(1)
+        expect(defaultValue).toBeGreaterThanOrEqual(minimum)
         expect(defaultValue).toBeLessThanOrEqual(maximum)
         expect(entry.fields[field]).toMatchObject({
-          minValue: 1,
           integer: true,
           maxValue: maximum,
         })
-        const restore = overrideDynamicConfigFieldsForTest(owner.config, { [field]: 1 })
+        const restore = overrideDynamicConfigFieldsForTest(owner.config, { [field]: minimum })
         try {
-          expect(owner.read(field)).toBe(1)
+          expect(owner.read(field)).toBe(minimum)
           overrideDynamicConfigFieldsForTest(owner.config, { [field]: maximum })
           expect(owner.read(field)).toBe(maximum)
           overrideDynamicConfigFieldsForTest(owner.config, { [field]: maximum + 1 })
@@ -189,6 +194,29 @@ describe('registered background work limits', () => {
           restore()
         }
       }
+    }
+  })
+
+  it('floors the unread count cap at the unread summary page size', () => {
+    const floor = owner0.UNREAD_SUMMARY_MAX_PAGE_SIZE
+    const entry = dynamicConfigRegistry.get('notifications-work-config')!
+    expect(entry.fields.unread_count_cap?.minValue).toBe(floor)
+    const current = normalizeFields(entry, entry.config.defaultFields)
+    expect(() =>
+      validateDynamicConfigUpdate(entry, current, { unread_count_cap: floor - 1 }),
+    ).toThrow(DynamicConfigValidationError)
+    expect(() =>
+      validateDynamicConfigUpdate(entry, current, { unread_count_cap: floor }),
+    ).not.toThrow()
+
+    // A value stored before the floor existed reads as the floor.
+    const restore = overrideDynamicConfigFieldsForTest(owner0.notificationsWorkConfig, {
+      unread_count_cap: 1,
+    })
+    try {
+      expect(owner0.getNotificationsWorkLimit('unread_count_cap')).toBe(floor)
+    } finally {
+      restore()
     }
   })
 })
