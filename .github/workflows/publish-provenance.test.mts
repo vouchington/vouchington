@@ -74,6 +74,7 @@ describe.each(cases)('$path image provenance', config => {
   })
 
   it('reserves the full step budget for validation and advisory transfer', () => {
+    expect(Object.keys(workflow.jobs ?? {}).toSorted()).toEqual(['build', 'publish'])
     const build = workflow.jobs?.build
     const buildSteps = build?.steps ?? []
     const total = (items: Step[]) => items.reduce((sum, step) => sum + step['timeout-minutes'], 0)
