@@ -36,15 +36,26 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
         with:
           # The policy classifies each image by whether main reaches its commit, so it needs main's
           # full history even when an operator dispatches from another branch. Its only git commands
           # are `git rev-parse --is-shallow-repository` (must be false) and `git rev-list HEAD`,
           # which read commit objects alone. A treeless clone (tree:0) fetches every commit but no
           # trees or blobs beyond the main tip this checkout materializes, so the fetch stays small
-          # and the 2-minute step cap holds. Credentials are not persisted, so nothing after this
+          # and the two-attempt budget holds. Credentials are not persisted, so nothing after this
           # step may lazily fetch a missing tree or blob; the script does not.
+          ref: main
+          fetch-depth: 0
+          filter: tree:0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-retry
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
+        with:
           ref: main
           fetch-depth: 0
           filter: tree:0

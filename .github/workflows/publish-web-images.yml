@@ -50,7 +50,15 @@ jobs:
         run: echo "deadline=$(( $(date +%s) + 330 ))" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-retry
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
         with:
           persist-credentials: false
 
@@ -130,7 +138,15 @@ jobs:
       SHA_TAG: sha-${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        timeout-minutes: 2
+        id: checkout
+        continue-on-error: true
+        timeout-minutes: 1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout-retry
+        if: steps.checkout.outcome != 'success'
+        timeout-minutes: 1
         with:
           persist-credentials: false
 

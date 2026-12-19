@@ -4,7 +4,7 @@ import { parse as load } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
 type Step = {
-  'continue-on-error'?: string
+  'continue-on-error'?: string | boolean
   id?: string
   if?: string
   name?: string
@@ -51,7 +51,18 @@ describe.each(['backend', 'web'] as const)('%s merge-group advisory publication'
     expect(advisory.length).toBeGreaterThan(1)
     for (const candidate of advisory)
       expect(candidate['continue-on-error']).toBe("${{ github.event_name == 'merge_group' }}")
-    const others = steps.filter(candidate => !advisory.includes(candidate))
+    const checkout = steps.find(candidate => candidate.id === 'checkout')
+    if (!checkout) throw new Error('missing checkout')
+    expect(checkout.uses).toMatch(/^actions\/checkout@/)
+    expect(checkout['continue-on-error']).toBe(true)
+    const first = steps.indexOf(checkout)
+    expect(steps[first + 1]).toMatchObject({
+      uses: checkout.uses,
+      if: "steps.checkout.outcome != 'success'",
+    })
+    const others = steps.filter(
+      candidate => candidate !== checkout && !advisory.includes(candidate),
+    )
     for (const candidate of others) expect(candidate['continue-on-error']).toBeUndefined()
   })
 

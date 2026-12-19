@@ -8,6 +8,9 @@ import { runtimePathFilters } from '../test-helpers/path-filter-test-fixtures.mt
 
 type Step = {
   id?: string
+  if?: string
+  run?: string
+  'continue-on-error'?: boolean
   uses?: string
   with?: { filters?: string; 'predicate-quantifier'?: string; 'fetch-depth'?: number }
 }
@@ -43,6 +46,30 @@ describe('image publication intent', () => {
       expect(checkout?.with?.['fetch-depth']).toBe(1)
     },
   )
+
+  it.each(['backend', 'web'])('retries the %s base fetch before filtering paths', group => {
+    const workflow = load(readFileSync(`.github/workflows/main-${group}.yml`, 'utf8')) as Workflow
+    const steps = workflow.jobs?.['detect-image-publication']?.steps ?? []
+    const index = steps.findIndex(step => step.id === 'image-paths')
+    expect(index).toBeGreaterThanOrEqual(2)
+    const fetch = {
+      run: expect.stringMatching(
+        /^timeout [0-9]+s git .*fetch --depth=1 --no-tags origin "\$BASE"$/,
+      ),
+      env: { BASE: '${{ needs.gate.outputs.base }}', GH_TOKEN: '${{ github.token }}' },
+    }
+    expect(steps[index - 2]).toMatchObject({
+      ...fetch,
+      id: 'fetch-base',
+      if: "needs.gate.outputs.base != ''",
+      'continue-on-error': true,
+    })
+    expect(steps[index - 1]).toMatchObject({
+      ...fetch,
+      if: "needs.gate.outputs.base != '' && steps.fetch-base.outcome != 'success'",
+    })
+    expect(steps[index - 1]?.['continue-on-error']).toBeUndefined()
+  })
 
   it.each([
     ['pnpm-lock.yaml', true, true],
