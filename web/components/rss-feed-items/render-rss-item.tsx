@@ -118,7 +118,7 @@ export async function renderItem(
         )}
         {audio.mediaType === 'video' && (
           <VideoEmbed
-            platform={preview.platform ?? embed?.video_platform ?? ''}
+            platform={preview.platform ?? embed?.video_platform}
             playerUrl={selectAuthorizedPlayerUrl(embed, item.data.player_url)}
             thumbnailUrl={preview.thumbnailUrl ?? undefined}
             title={preview.title ?? undefined}
