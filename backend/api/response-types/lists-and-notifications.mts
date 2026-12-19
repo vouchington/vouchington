@@ -7,11 +7,8 @@ type PublicUser = Deps.PublicUser
 type UserSearchResult = Deps.PublicUser | Deps.PrivateUser
 type ViewRssFeed = Deps.ViewRssFeed
 type ViewRssFeedItem = Deps.ViewRssFeedItem
-type Notification = Deps.Notification
-type NotificationResult = Deps.NotificationResult
 type WebPushSubscriptionRecord = Deps.WebPushSubscriptionRecord
 type PageInfo = Deps.PageInfo
-type NotificationHydration = Deps.NotificationHydration
 type ListResponse<T> = Deps.ListResponse<T>
 
 export type BookmarksResponseBody = {
@@ -36,19 +33,10 @@ export type RssFeedsListResponseBody = ListResponse<ViewRssFeed> & {
 
 export type RssFeedItemsListResponseBody = ListResponse<ViewRssFeedItem>
 
-export type NotificationsResponseBody = NotificationHydration & {
-  results: NotificationResult[]
-  notifications: Record<string, Notification>
-  page_info: PageInfo
-}
-
-export type NotificationsUnreadSummaryResponseBody = NotificationHydration & {
-  /** Exact up to the configured cap; capped reports a larger backlog as the cap. */
-  unread_count: number
-  unread_count_capped: boolean
-  results: NotificationResult[]
-  notifications: Record<string, Notification>
-}
+export type {
+  NotificationsResponseBody,
+  NotificationsUnreadSummaryResponseBody,
+} from '@services/notifications/types'
 
 export type NotificationRedirectTargetResponseBody = {
   target_url: string

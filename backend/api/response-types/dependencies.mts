@@ -9,12 +9,7 @@ export type {
 } from '@services/users/types'
 export type { ViewRssFeed } from '@services/rss-feeds/types'
 export type { ViewRssFeedItem } from '@services/rss-feed-items/types'
-export type {
-  Notification,
-  NotificationHydration,
-  NotificationResult,
-  WebPushSubscriptionRecord,
-} from '@services/notifications/types'
+export type { WebPushSubscriptionRecord } from '@services/notifications/types'
 export type { PageInfo, ListResponse, PaginatedResult } from '@voucha/types/pagination'
 export type {
   Community,
