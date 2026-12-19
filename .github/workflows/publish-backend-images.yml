@@ -28,7 +28,8 @@ jobs:
         (github.event_name == 'merge_group' && startsWith(github.ref, 'refs/heads/gh-readonly-queue/main/'))
       )
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 10
+    # #8772 Give every step its full budget plus one minute for setup and cleanup.
+    timeout-minutes: 21
     permissions:
       actions: read
       contents: read
@@ -56,13 +57,6 @@ jobs:
           --tmpfs /data:rw,size=64m
 
     steps:
-      # Reserve 1m for archiving, 2m for upload and 90s for runner setup and cleanup.
-      - name: Set latest archive start
-        id: handoff
-        if: github.event_name == 'merge_group'
-        timeout-minutes: 1
-        run: echo "deadline=$(( $(date +%s) + 330 ))" >> "$GITHUB_OUTPUT"
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout
         continue-on-error: true
@@ -77,7 +71,7 @@ jobs:
           persist-credentials: false
 
       - id: build
-        timeout-minutes: 6
+        timeout-minutes: 5
         uses: ./.github/actions/build-backend-images
         with:
           phase: build
@@ -95,7 +89,7 @@ jobs:
           action-timeout-s: 90
 
       - uses: ./.github/actions/build-backend-images
-        timeout-minutes: 4
+        timeout-minutes: 3
         with:
           phase: smoke
       - if: failure()
@@ -105,7 +99,7 @@ jobs:
           container: ${{ job.services.valkey.id }}
 
       - uses: ./.github/actions/build-backend-images
-        timeout-minutes: 4
+        timeout-minutes: 3
         with:
           phase: scan
 
@@ -117,14 +111,13 @@ jobs:
         timeout-minutes: 1
         shell: bash
         env:
-          ARCHIVE_DEADLINE: ${{ steps.handoff.outputs.deadline }}
           WORKERS: ${{ steps.build.outputs.active_worker_images }}
         run: bash .github/actions/build-backend-images/archive.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         id: upload
         if: github.event_name == 'merge_group' && steps.archive.outcome == 'success' && steps.archive.outputs.sha256 != ''
         continue-on-error: true
-        timeout-minutes: 2
+        timeout-minutes: 1
         with:
           name: runtime-images-backend
           path: ${{ runner.temp }}/images.tar.zst

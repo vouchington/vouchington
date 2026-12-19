@@ -15,6 +15,8 @@ import { parse as parseYaml } from 'yaml'
 import { describe, expect, it, onTestFinished } from 'vitest'
 
 type Step = {
+  'timeout-minutes': number
+  'continue-on-error'?: boolean
   id?: string
   if?: string
   name?: string
@@ -27,7 +29,13 @@ type Workflow = {
   permissions?: Record<string, string>
   jobs?: Record<
     string,
-    { needs?: string | string[]; if?: string; permissions?: Record<string, string>; steps?: Step[] }
+    {
+      'timeout-minutes': number
+      needs?: string | string[]
+      if?: string
+      permissions?: Record<string, string>
+      steps?: Step[]
+    }
   >
 }
 
@@ -65,6 +73,23 @@ describe.each(cases)('$path image provenance', config => {
     expect(workflow.jobs?.publish).not.toHaveProperty('permissions')
   })
 
+  it('reserves the full step budget for validation and advisory transfer', () => {
+    expect(Object.keys(workflow.jobs ?? {}).toSorted()).toEqual(['build', 'publish'])
+    const build = workflow.jobs?.build
+    const buildSteps = build?.steps ?? []
+    const total = (items: Step[]) => items.reduce((sum, step) => sum + step['timeout-minutes'], 0)
+    expect(build?.['timeout-minutes']).toBeGreaterThanOrEqual(total(buildSteps))
+    expect(workflow.jobs?.publish?.['timeout-minutes']).toBeLessThan(total(steps))
+    for (const id of ['archive', 'upload']) {
+      const transfer = buildSteps.find(step => step.id === id)
+      expect(transfer?.['continue-on-error']).toBe(true)
+      expect(transfer?.['timeout-minutes']).toBeGreaterThan(0)
+    }
+    for (const step of buildSteps.filter(item => item.with?.phase)) {
+      expect(step['continue-on-error']).toBeFalsy()
+    }
+  })
+
   it('validates locally before handing the archive to merge-group publication', () => {
     const jobs = workflow.jobs
     const buildSteps = jobs?.build?.steps ?? []
@@ -74,6 +99,7 @@ describe.each(cases)('$path image provenance', config => {
     const upload = buildSteps.findIndex(step => step.uses?.startsWith('actions/upload-artifact@'))
     expect(archive).toBeGreaterThan(scan)
     expect(upload).toBeGreaterThan(archive)
+    expect(buildSteps[upload]?.id).toBe('upload')
     expect(buildSteps[archive]?.if).toBe("github.event_name == 'merge_group'")
     expect(buildSteps[upload]?.if).toBe(
       "github.event_name == 'merge_group' && steps.archive.outcome == 'success' && steps.archive.outputs.sha256 != ''",
@@ -156,7 +182,6 @@ describe.each([
       IMAGE_REPOSITORY: 'fixture',
       SHA_TAG: 'sha-test',
       WORKERS: workers,
-      ARCHIVE_DEADLINE: String(Math.floor(Date.now() / 1000) + 330),
     }
     const run = (command: string, digest = '') =>
       spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', command], {
