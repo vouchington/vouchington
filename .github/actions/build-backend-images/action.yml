@@ -120,7 +120,7 @@ runs:
     - name: Resolve pnpm version
       if: ${{ inputs.phase == 'smoke' }}
       id: pnpm-version
-      uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@b5f16d7c57e4a58f25c70aec8a0a92a9046372e4 # v6.0.0
+      uses: vouchington/vouchington-tooling/.github/actions/resolve-pnpm-version@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
     - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       if: ${{ inputs.phase == 'smoke' }}
       with:
