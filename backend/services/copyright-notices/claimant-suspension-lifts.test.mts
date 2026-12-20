@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { createTestUser } from '@voucha/test-helpers'
+import { beginTransaction, createTestUser } from '@voucha/test-helpers'
 import { interceptPostgresTransactionQueriesForTest } from '@voucha/test-helpers/injected-transaction-queries'
 import {
   eraseTestSuspendingAdministrator,
   readTestClaimantMisuseSummary,
 } from '@voucha/test-helpers/services/copyright-notices/claimant-abuse-fixtures'
-import { beginTransaction } from '@data-stores/psql'
 import { waitForBlockedTestWriters } from '@voucha/test-helpers/postgres-lock-wait'
 import { lockCopyrightNoticeForLegalWrite } from './last-legal-activity.mts'
 import {
