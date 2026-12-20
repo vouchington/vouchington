@@ -7,9 +7,15 @@ describe('video playback authorization', () => {
     ['youtube', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
     ['vimeo', 'https://player.vimeo.com/video/123456789'],
   ])('allows %s in the crawl and iframe', (platform, url) => {
-    expect(crawlPlayback({ player: { url } })).toBe('direct')
+    expect(crawlPlayback({ provider: { key: platform }, player: { url } })).toBe('direct')
     expect(authorizedPlayerUrl(platform, url)).toBe(url)
     expect(authorizedPlayerUrl('peertube', url)).toBeUndefined()
+  })
+
+  it.each([undefined, 'vimeo'])('rejects a YouTube player with provider key %s', key => {
+    const url = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'
+    expect(crawlPlayback({ provider: { key }, player: { url } })).toBeNull()
+    expect(authorizedPlayerUrl(key, url)).toBeUndefined()
   })
 
   it('requires the PeerTube provider and the rebuilt URL with peers disabled', () => {

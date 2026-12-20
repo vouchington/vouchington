@@ -1,6 +1,6 @@
 import { peerTubePlayerUrl } from './peertube.mts'
 
-/** Recognize only reviewed iframe endpoints. PeerTube parameters are rebuilt from the watch URL. */
+/** Recognize only reviewed iframe endpoints. PeerTube parameters are rebuilt from the supplied embed URL's origin and ID. */
 export function videoPlayer(value: string | null | undefined) {
   if (!value) return null
   try {
@@ -26,12 +26,17 @@ export function videoPlayer(value: string | null | undefined) {
   }
 }
 
+function matchingPlayer(platform: string | null | undefined, value: string | null | undefined) {
+  const player = videoPlayer(value)
+  return player && player.platform === platform ? player : null
+}
+
 export function authorizedPlayerUrl(
   platform: string | null | undefined,
   value: string | null | undefined,
 ) {
-  const player = videoPlayer(value)
-  if (!player || player.platform !== platform) return undefined
+  const player = matchingPlayer(platform, value)
+  if (!player) return undefined
   if (platform === 'peertube' && player.url !== value) return undefined
   return player.url
 }
@@ -42,12 +47,15 @@ export function crawlPlayback(metadata: unknown) {
   const { player } = metadata
   if (!player || typeof player !== 'object' || !('url' in player) || typeof player.url !== 'string')
     return null
-  const approved = videoPlayer(player.url.trim())
-  if (!approved) return null
   const provider = 'provider' in metadata && metadata.provider
-  const peerTube = Boolean(
-    provider && typeof provider === 'object' && 'key' in provider && provider.key === 'peertube',
+  if (
+    !provider ||
+    typeof provider !== 'object' ||
+    !('key' in provider) ||
+    typeof provider.key !== 'string'
   )
-  if (peerTube !== (approved.platform === 'peertube')) return null
-  return peerTube ? 'peertube' : 'direct'
+    return null
+  const approved = matchingPlayer(provider.key.trim(), player.url.trim())
+  if (!approved) return null
+  return approved.platform === 'peertube' ? 'peertube' : 'direct'
 }
