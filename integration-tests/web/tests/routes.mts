@@ -1,3 +1,6 @@
+import { readFollowersStream } from '../helpers/follow-list-stream.mts'
+import { createTestUser } from '../../../backend/test-helpers/entities/users.mts'
+import { updateUserFields } from '../../../backend/services/users/update-fields.mts'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { WebIntegrationClient } from '../helpers/client.mts'
 import { parseHtml } from '../helpers/html-assertions.mts'
@@ -137,6 +140,32 @@ describe('web route tests', () => {
     ] as const)('%s list page loads', async (_label, path) => {
       const result = await client.loadPage(path, `route-user-list-${_label}`)
       expect(result.response.status).not.toBe(404)
+    })
+
+    it('streams the heading while the followers GET is pending', async () => {
+      await authenticateTestUserWithDirectSessionTokens(client)
+      const { status, shell, remainder } = await readFollowersStream(client)
+      expect(status).toBe(200)
+      expect(shell).toMatch(/<h1[^>]*>Followers<\/h1>/)
+      const description = 'This user does not have any followers yet.'
+      expect(shell).not.toContain(description)
+      expect(remainder).toContain(description)
+    })
+
+    it('commits a 404 before streaming a hidden following list', async () => {
+      const owner = await createTestUser()
+      await updateUserFields(owner.id, { follows_visibility: 'nobody' })
+      await authenticateTestUserWithDirectSessionTokens(client)
+      const response = await client.request(`/user/${owner.username}/users/following`, {
+        userAgent: PLAYWRIGHT_CHROME_UA,
+      })
+      expect(response.status).toBe(404)
+      expect(await response.text()).not.toMatch(/<h1[^>]*>Following<\/h1>/)
+      const trace = await client.getTraceRequests(response.headers.get('x-request-id'))
+      const path = `/api/v1/users/${owner.username}/users/following`
+      expect(trace.filter(request => request.path.split('?')[0] === path)).toEqual([
+        expect.objectContaining({ method: 'HEAD', status: 404 }),
+      ])
     })
 
     it('user list returns 404 for unknown user', async () => {

@@ -15,6 +15,7 @@ export async function serverHead(path: string) {
     method: 'HEAD',
     cache: 'no-store',
     redirect: 'error',
+    signal: AbortSignal.timeout(3000),
     headers: await resolveServerHeaders({ headers: {} }),
   })
 }

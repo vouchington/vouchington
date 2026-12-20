@@ -52,6 +52,7 @@ describe('request', () => {
         'http://localhost:2900/api/v1/users/a%2Fb/users/followers',
         expect.objectContaining({
           method: 'HEAD',
+          signal: expect.any(AbortSignal),
           cache: 'no-store',
           headers: expect.objectContaining({ Cookie: 'dt=device-token; st=session-token' }),
         }),
@@ -62,6 +63,13 @@ describe('request', () => {
       await expect(canViewUserFollowList('alice', 'following')).rejects.toThrow(
         'Unable to check user collection access (500)',
       )
+    })
+
+    it('propagates an access timeout without authorizing the list', async () => {
+      const timeout = new DOMException('Access check timed out', 'TimeoutError')
+      mockFetch.mockRejectedValueOnce(timeout)
+      await expect(canViewUserFollowList('alice', 'followers')).rejects.toBe(timeout)
+      expect(mockFetch).toHaveBeenCalledTimes(1)
     })
 
     it('forwards CF_WORKER_SECRET and auth cookies to backend-origin requests', async () => {
