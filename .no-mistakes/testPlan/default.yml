@@ -156,7 +156,7 @@ vitest:
         targets:
           - web-storybook-browser
       # Safety rules, fitted to the 2026-10 replay: every backend source change runs the contract
-      # artifact tests (write-openapi on #1143, #1359, #1475; backend-program on #1544), and a
+      # artifact tests (write-openapi on #1143, #1359, #1475), and a
       # PostgreSQL change also runs the generated-columns freshness test (#1157), which lives in the
       # static-analysis-tools project.
       - name: backend-source-contracts

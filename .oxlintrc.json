@@ -1152,34 +1152,6 @@
     "no-mistakes/vitest-mock-test-file-naming": "error",
     "no-mistakes/postgres-no-manual-transaction": "off",
     "no-mistakes/postgres-no-unbounded-query-fanout": "off",
-    "vouchington/typescript-program-location": [
-      "error",
-      {
-        "modules": ["typescript", "@typescript/typescript6"],
-        "factories": [
-          "createCompilerHost",
-          "createIncrementalCompilerHost",
-          "createSolutionBuilderHost",
-          "createSolutionBuilderWithWatchHost",
-          "createWatchCompilerHost",
-          "createAbstractBuilder",
-          "createBuilderProgram",
-          "createBuilderProgramUsingIncrementalBuildInfo",
-          "createEmitAndSemanticDiagnosticsBuilderProgram",
-          "createIncrementalProgram",
-          "createLanguageService",
-          "createProgram",
-          "createRedirectedBuilderProgram",
-          "createSemanticDiagnosticsBuilderProgram",
-          "createSolutionBuilder",
-          "createSolutionBuilderWithWatch",
-          "createWatchProgram",
-          "readBuilderProgram"
-        ],
-        "owners": ["backend/test-helpers/api-fixtures/backend-program.mts"],
-        "include": ["backend/test-helpers/api-fixtures/**/*.mts"]
-      }
-    ],
     "vouchington/serial-cursor-drains": [
       "error",
       {
@@ -1228,34 +1200,6 @@
             "prefix": "email-domain-validation"
           }
         ]
-      }
-    ],
-    "vouchington/factory-owner-location": [
-      "error",
-      {
-        "modules": ["typescript", "@typescript/typescript6"],
-        "factories": [
-          "createCompilerHost",
-          "createIncrementalCompilerHost",
-          "createSolutionBuilderHost",
-          "createSolutionBuilderWithWatchHost",
-          "createWatchCompilerHost",
-          "createAbstractBuilder",
-          "createBuilderProgram",
-          "createBuilderProgramUsingIncrementalBuildInfo",
-          "createEmitAndSemanticDiagnosticsBuilderProgram",
-          "createIncrementalProgram",
-          "createLanguageService",
-          "createProgram",
-          "createRedirectedBuilderProgram",
-          "createSemanticDiagnosticsBuilderProgram",
-          "createSolutionBuilder",
-          "createSolutionBuilderWithWatch",
-          "createWatchProgram",
-          "readBuilderProgram"
-        ],
-        "owners": ["backend/test-helpers/api-fixtures/backend-program.mts"],
-        "include": ["backend/test-helpers/api-fixtures/**/*.mts"]
       }
     ],
     "no-mistakes/postgres-cursor-call-contract": [

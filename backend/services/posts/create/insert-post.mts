@@ -4,7 +4,7 @@ import type { TransactionQuery } from '@data-stores/psql/types'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import type { PrivateUser } from '@services/users/types'
 import type { CreatePostInput } from '../types.mts'
-import type { PostsTableRow } from '../posts-table-row.mts'
+import type { InsertProjection, PostsTableRow } from '../posts-table-row.mts'
 import type { CreatePostDefaults } from './validation.mts'
 import type { PostScope } from './community-scope-types.mts'
 import { write } from '@data-stores/psql'
@@ -99,7 +99,7 @@ export async function insertPost({
     options,
   )
   const post = {
-    ...rows[0],
+    ...(rows[0] satisfies InsertProjection<(typeof rows)[number], 'post'>),
     structured_data: updates.structured_data ?? null,
     experience_template_key: updates.experience_template_key ?? null,
   }
