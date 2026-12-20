@@ -1,4 +1,5 @@
-import { createSlugFromTitle } from '@modules/utils'
+import { createHash } from 'node:crypto'
+import { normalizeSlugFromTitle } from '@modules/utils/slugs'
 import { write, type QueryExecutor } from '@data-stores/psql'
 import { getTopicByAnyCachedBatch } from '@services/entity-fetch'
 import sql from 'sql-template-strings'
@@ -7,6 +8,7 @@ export type PreparedTopicInput = {
   index: number
   rawName: string
   name: string
+  matchSlug: string
   slug: string
   error?: string
 }
@@ -21,14 +23,26 @@ export type TopicImportAudit = {
 export function prepareTopicInput(rawName: string, index: number): PreparedTopicInput {
   const name = rawName.trim()
   if (!name) {
-    return { index, rawName, name, slug: '', error: 'Topic name is empty' }
+    return { index, rawName, name, matchSlug: '', slug: '', error: 'Topic name is empty' }
   }
 
-  const slug = createSlugFromTitle(name)
+  const matchSlug = normalizeSlugFromTitle(name)
+  // The bounded recommendation slug also identifies admission retries. Never use it to follow.
+  const slug =
+    matchSlug.length <= 50
+      ? matchSlug
+      : `${matchSlug.slice(0, 33).replace(/-+$/, '')}-${createHash('sha256').update(name).digest('hex').slice(0, 16)}`
   if (!slug) {
-    return { index, rawName, name, slug, error: 'Could not derive a valid slug from name' }
+    return {
+      index,
+      rawName,
+      name,
+      matchSlug,
+      slug,
+      error: 'Could not derive a valid slug from name',
+    }
   }
-  return { index, rawName, name, slug }
+  return { index, rawName, name, matchSlug, slug }
 }
 
 /**
@@ -41,7 +55,7 @@ export async function findTopicsBySlugOrName(
   const valid = inputs.filter(input => !input.error)
   if (valid.length === 0) return new Map()
   const topics = await getTopicByAnyCachedBatch([
-    ...valid.map(input => input.slug),
+    ...valid.map(input => input.matchSlug),
     ...valid.map(input => input.name),
   ])
   return new Map(

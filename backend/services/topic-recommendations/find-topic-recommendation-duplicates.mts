@@ -1,7 +1,7 @@
 import { read, sqlOrGroup } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import onError from '@modules/on-error'
-import { createSlugFromTitle } from '@modules/utils/slugs'
+import { normalizeSlugFromTitle } from '@modules/utils/slugs'
 import { getTopicsByAnyBatch } from '@services/topics'
 import { isUUID, isSlug } from '@modules/utils'
 import { toolsSearchTopicsSemantic } from '@services/topics/tools/semantic'
@@ -45,8 +45,8 @@ export async function findTopicRecommendationDuplicates(
     ...new Set(
       [
         topic_slug.toLowerCase().trim(),
-        createSlugFromTitle(topic_title),
-        ...(topic_aliases ?? []).map(a => createSlugFromTitle(a)),
+        normalizeSlugFromTitle(topic_title),
+        ...(topic_aliases ?? []).map(a => normalizeSlugFromTitle(a)),
       ].filter(Boolean),
     ),
   ]

@@ -6,6 +6,8 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import {
   createTestTopic,
   createTestUser,
+  createTestUserWithAge,
+  CONTRIBUTING_USER_AGE_MS,
   getTopicFollowExistsForTest,
   insertTestTopic,
   WEB_PROVENANCE,
@@ -78,6 +80,58 @@ describe('topic import follow audits', () => {
 })
 
 describe('topic import name matching', () => {
+  it('follows the exact name without following the owner of its truncated slug', async () => {
+    const caller = await createTestUser()
+    const prefix = randomUUID().replaceAll('-', '').padEnd(50, 'a')
+    const name = `${prefix}b topic`
+    const other = await insertTestTopic({
+      createdById: caller.id,
+      name: `Other ${prefix}`,
+      slug: prefix,
+    })
+    const exact = await insertTestTopic({
+      createdById: caller.id,
+      name,
+      slug: `exact-${randomUUID()}`,
+    })
+
+    const results = await importTopics(caller, WEB_PROVENANCE, [name], {
+      assertCanCreateTopicRecommendations: async () => {},
+      importAttemptId: randomUUID(),
+    })
+
+    expect(results).toMatchObject([{ status: 'followed', entity_id: exact }])
+    await expect(getTopicFollowExistsForTest(caller.id, other)).resolves.toBe(false)
+  })
+
+  it('creates separate recommendations for new names sharing an occupied slug prefix', async () => {
+    const caller = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+    const prefix = randomUUID().replaceAll('-', '').padEnd(50, 'a')
+    const other = await insertTestTopic({
+      createdById: caller.id,
+      name: `Other ${prefix}`,
+      slug: prefix,
+    })
+    const names = [`${prefix}b topic`, `${prefix}c topic`]
+    const options = {
+      assertCanCreateTopicRecommendations: async () => {},
+      importAttemptId: randomUUID(),
+    }
+
+    const results = await importTopics(caller, WEB_PROVENANCE, names, options)
+
+    expect(results).toEqual(
+      names.map(input => ({
+        input,
+        status: 'recommendation_created',
+        recommendation_post_id: expect.any(String),
+      })),
+    )
+    expect(results[0].recommendation_post_id).not.toBe(results[1].recommendation_post_id)
+    await expect(getTopicFollowExistsForTest(caller.id, other)).resolves.toBe(false)
+    await expect(importTopics(caller, WEB_PROVENANCE, names, options)).resolves.toEqual(results)
+  })
+
   it('follows an existing topic whose name matches although its slug differs from the derived slug', async () => {
     const caller = await createTestUser()
     const suffix = randomUUID().slice(0, 8)
