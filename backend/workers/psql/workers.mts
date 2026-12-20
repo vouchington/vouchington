@@ -52,14 +52,9 @@ async function processPsqlJob(job: PsqlJob): Promise<unknown> {
     return processAIRetentionContinuation(job)
   }
 
+  if (admitsDailyRetentionResults(job)) await seedTerminalActivityRetention()
   // The named job union correlates these arguments; the tuple keeps that correlation at dispatch.
-  const result = await processPsql(
-    ...([job.name, job.data, undefined, job.id] as Parameters<typeof processPsql>),
-  )
-  if (admitsDailyRetentionResults(job)) {
-    await seedTerminalActivityRetention()
-  }
-  return result
+  return processPsql(...([job.name, job.data, undefined, job.id] as Parameters<typeof processPsql>))
 }
 
 export const psql = createWorker<unknown, unknown, PsqlJob>(

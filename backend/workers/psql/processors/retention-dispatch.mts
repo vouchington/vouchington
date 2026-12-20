@@ -17,7 +17,7 @@ export function admitsDailyRetentionResults(job: PsqlJob): boolean {
   )
 }
 
-/** Registers retained routing and the daily completion gate around the actual maintenance port. */
+/** Registers retained routing and the daily seed around the actual maintenance port. */
 export function createPsqlRetentionDispatcher({
   processRetained,
   processDefault,
@@ -34,8 +34,7 @@ export function createPsqlRetentionDispatcher({
       const typedJob = job as PsqlJob
       if (typedJob.name === OPERATIONAL_TOMBSTONE_RETENTION_JOB_NAME)
         return processRetained(typedJob)
-      const result = await processDefault(typedJob)
       if (admitsDailyRetentionResults(typedJob)) await admit([...OPERATIONAL_TOMBSTONE_FAMILIES])
-      return result
+      return processDefault(typedJob)
     })
 }

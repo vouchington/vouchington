@@ -35,15 +35,17 @@ describe('PostgreSQL retention dispatcher', () => {
     expect(admit).not.toHaveBeenCalled()
   })
 
-  it('seeds every operational family once', async () => {
+  it('seeds every operational family even if daily cleanup fails', async () => {
     const admit = vi.fn<() => Promise<void>>()
-    const result = { undoneActivityPubLikes: { hasMore: false } }
+    const failure = new Error('daily cleanup failed')
     const dispatch = createPsqlRetentionDispatcher({
       processRetained: vi.fn<() => Promise<unknown>>(),
-      processDefault: async () => result,
+      processDefault: async () => {
+        throw failure
+      },
       admit,
     })
-    await dispatch(job(DATA_RETENTION_JOB_NAME, {}))
+    await expect(dispatch(job(DATA_RETENTION_JOB_NAME, {}))).rejects.toBe(failure)
     expect(admit).toHaveBeenCalledWith([...OPERATIONAL_TOMBSTONE_FAMILIES])
   })
 })

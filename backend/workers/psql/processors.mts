@@ -132,6 +132,13 @@ async function processRetention(
     return processCopyrightRetentionContinuation(data.continuation!, options.copyright)
   }
   const cadence = options.retention?.cadence ?? 'daily'
+  const selected = options.retention?.families
+  if (!data.continuation) {
+    const aiFamilies = AI_RETENTION_FAMILIES.filter(
+      family => !selected || selected.includes(family),
+    )
+    if (aiFamilies.length > 0) await enqueueAIRetentionContinuations(aiFamilies)
+  }
   const result = data.continuation
     ? await runDataRetentionCleanup(getDataRetentionLimits(), {
         ...options.retention,
@@ -167,13 +174,8 @@ async function processRetention(
       )
   await admitDataRetentionContinuations(result, data.continuation, jobId)
   await startAgentModerationRetentionContinuation(result.agentModerations.continuation, jobId)
-  // Only the initial job seeds AI and vote work and runs the global series sweep.
+  // Only the initial job seeds vote work and runs the global series sweep.
   if (!data.continuation) {
-    const selected = options.retention?.families
-    const aiFamilies = AI_RETENTION_FAMILIES.filter(
-      family => !selected || selected.includes(family),
-    )
-    if (aiFamilies.length > 0) await enqueueAIRetentionContinuations(aiFamilies)
     if (selected === undefined)
       await (dependencies.cleanupExperienceSeries ?? cleanupExperienceSeries)(
         getDataRetentionLimits(),
