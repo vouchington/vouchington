@@ -67,6 +67,7 @@ export function NewsItemCardMedia({
       {audio.mediaType === 'video' && (
         <CardContent className='pb-2 pt-0'>
           <VideoEmbed
+            mp4Url={embed?.mp4_url}
             platform={videoPlatform}
             playerUrl={selectAuthorizedPlayerUrl(embed, item.data.player_url)}
             thumbnailUrl={renderedThumbnailUrl ?? undefined}

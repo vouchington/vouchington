@@ -4,6 +4,12 @@ import { peerTubeOrigins } from '@ts-shared/utils/peertube'
 import { buildCsp, parseOriginAllowlist } from '@vouchington/edge'
 import { getSentryCiDsn, getSentryDsnConfig } from '@ts-shared/utils/sentry-deployment-gate'
 
+import { nativeVideoOrigins } from '@ts-shared/utils/native-video'
+// The main document also plays arbitrary HTTPS podcast enclosures.
+export function nativeVideoCsp(): string {
+  return `default-src 'none'; frame-ancestors 'self'; style-src 'unsafe-inline'; media-src ${nativeVideoOrigins.join(' ')}`
+}
+
 const isVitest = (import.meta as ImportMeta & { env?: { MODE?: string } }).env?.MODE === 'test'
 const S3_ORIGIN_HOST = /^[a-z0-9][a-z0-9.-]*\.s3(?:\.dualstack)?\.[a-z0-9-]+\.amazonaws\.com$/u
 

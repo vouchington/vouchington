@@ -48,23 +48,24 @@ function makeEmbed(overrides: Partial<UrlEmbed> = {}): UrlEmbed {
 }
 
 describe('LinkPostMedia', () => {
-  it('renders video embed when media_type is video with a platform', () => {
-    const { container } = render(
+  it.each([
+    [
+      {
+        video_platform: 'youtube',
+        player_url: 'https://player.vimeo.com/video/987654321',
+      },
+      { platform: 'vimeo' },
+    ],
+    [{ mp4_url: 'https://cdn.twit.tv/a.mp4' }, { mp4Url: 'https://cdn.twit.tv/a.mp4' }],
+  ] as const)('renders the approved video source %o', (fields, expected) => {
+    const embed = makeEmbed({ media_type: 'video', ...fields })
+    render(
       <LinkPostMedia
-        embed={makeEmbed({
-          media_type: 'video',
-          video_platform: 'youtube',
-          video_id: 'abc123',
-          player_url: 'https://player.vimeo.com/video/987654321',
-        })}
+        embed={embed}
         view='detail'
       />,
     )
-    expect(container.querySelector('[data-pw="link-post-video-embed"]')).not.toBeNull()
-    expect(vi.mocked(VideoEmbed)).toHaveBeenLastCalledWith(
-      expect.objectContaining({ platform: 'vimeo' }),
-      undefined,
-    )
+    expect(VideoEmbed).toHaveBeenLastCalledWith(expect.objectContaining(expected), undefined)
   })
 
   it('preserves an authoritative null player URL for the video embed', () => {
@@ -81,10 +82,7 @@ describe('LinkPostMedia', () => {
       />,
     )
 
-    expect(vi.mocked(VideoEmbed)).toHaveBeenCalledWith(
-      expect.objectContaining({ playerUrl: null }),
-      undefined,
-    )
+    expect(VideoEmbed).toHaveBeenCalledWith(expect.objectContaining({ playerUrl: null }), undefined)
   })
 
   it('renders bare audio embed when media_type is audio with an enclosure_url but no show_id', () => {

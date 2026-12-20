@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { validateApiResponseContract } from '../../test-helpers/api-response-contract.mts'
+import { nativeStoryFirstPage } from '../../test-helpers/api-fixtures/native-story-page-data.mts'
 import { buildEmbed, type RawEmbedRow } from './url-embed-types.mts'
 
 function rawRow(overrides: Partial<RawEmbedRow> = {}): RawEmbedRow {
@@ -219,5 +221,26 @@ describe('PeerTube', () => {
     `${origin}/w/${id}/extra`,
   ])('rejects %s', source_url => {
     expect(buildEmbed({ ...row, source_url }).player_url).toBeNull()
+  })
+})
+
+describe('native MP4', () => {
+  it('projects only reviewed video/mp4 enclosures', () => {
+    const url = 'https://cdn.twit.tv/drops/twit/8/8.mp4'
+    const row = rawRow({ media_type: 'video', enclosure_url: url, enclosure_type: 'video/mp4' })
+    const [itemId] = nativeStoryFirstPage.item_ids
+    const embed = buildEmbed({ ...row, rss_feed_item_id: itemId })
+    expect(embed.mp4_url).toBe(url)
+    expect(
+      validateApiResponseContract('GET:/api/v1/stories/:id', {
+        ...nativeStoryFirstPage,
+        rss_feed_item_hacker_news_references: {},
+        rss_feed_item_embeds: { [itemId]: embed },
+      }),
+    ).toBeNull()
+    expect(buildEmbed({ ...row, enclosure_type: 'audio/mp4' }).mp4_url).toBeUndefined()
+    expect(
+      buildEmbed({ ...row, enclosure_url: 'https://cdn.twit.tv.example/a.mp4' }).mp4_url,
+    ).toBeUndefined()
   })
 })

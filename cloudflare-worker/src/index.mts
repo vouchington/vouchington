@@ -3,7 +3,8 @@ import { withSentry } from '@sentry/cloudflare'
 import { getBotTier } from './bot-tier.mts'
 import { logCacheDiagnostic } from './cache-diagnostics.mts'
 import { isAuthCallbackRoute } from './cache-route-policy.mts'
-import { buildDashboardCsp, buildWebCsp } from './csp.mts'
+import { nativeVideoPath } from '@ts-shared/utils/native-video'
+import { nativeVideoCsp, buildDashboardCsp, buildWebCsp } from './csp.mts'
 import { addDiscoveryHeaders } from './discovery.mts'
 import { serveDocs, type ServeDocs } from './docs.mts'
 import {
@@ -97,7 +98,12 @@ export function createWorker(
                 sentryWebDsn: env.SENTRY_WEB_DSN,
               })
             : ''
-        const responseCsp = isAdminBackendRoute(url.pathname) ? buildDashboardCsp() : webCsp
+        const responseCsp =
+          url.pathname === nativeVideoPath
+            ? nativeVideoCsp()
+            : isAdminBackendRoute(url.pathname)
+              ? buildDashboardCsp()
+              : webCsp
         const response = await fetchInner(
           request,
           env,

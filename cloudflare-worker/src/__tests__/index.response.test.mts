@@ -22,6 +22,23 @@ describe('worker fetch handler — response headers and edge behaviors', () => {
     vi.restoreAllMocks()
   })
 
+  it('serves a source-free native player under the reviewed media policy', async () => {
+    const env: Env = {
+      BACKEND_ORIGIN: 'https://backend.example.com',
+      WEB_ORIGIN: 'https://web.example.com',
+    }
+    const response = await worker.fetch(
+      new Request('https://voucha.ai/native-video.html'),
+      env,
+      createContext(env),
+    )
+    expect(response.headers.get('content-security-policy')).toContain(
+      'media-src https://cdn.twit.tv https://twit.cachefly.net',
+    )
+    const body = await response.text()
+    expect(body).toContain('<video controls playsinline preload="none"')
+    expect(body).not.toContain('src=')
+  })
   it('strips session cookies for bot traffic', async () => {
     const fetchSpy = vi.fn<VitestLooseMock>((request: Request): Promise<Response> => {
       return Promise.resolve(new Response(request.headers.get('cookie') || ''))

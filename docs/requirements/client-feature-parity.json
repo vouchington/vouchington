@@ -2621,11 +2621,17 @@
       "clients": {
         "web": {
           "status": "full",
-          "uiEvidence": ["web/components/feed/podcast-episode-player.tsx"],
-          "behaviorTests": ["web/components/feed/__tests__/podcast-episode-player.mock.test.tsx"]
+          "uiEvidence": [
+            "web/components/feed/podcast-episode-player.tsx",
+            "web/components/feed/video-embed.tsx"
+          ],
+          "behaviorTests": [
+            "web/components/feed/__tests__/podcast-episode-player.mock.test.tsx",
+            "web/components/feed/__tests__/video-embed.mock.test.tsx"
+          ]
         },
         "swift": {
-          "status": "full",
+          "status": "partial",
           "uiEvidence": [
             "swift-clients/ui/Sources/VouchaFeatures/PodcastPlayback/PodcastMiniPlayerView.swift"
           ],
@@ -2634,13 +2640,17 @@
           ]
         },
         "dotnet": {
-          "status": "full",
+          "status": "partial",
           "uiEvidence": ["dotnet-clients/src/Voucha.Client.App/Pages/MediaPlaybackPage.xaml"],
           "behaviorTests": [],
           "sourceAuditTests": [
             "dotnet-clients/tests/Voucha.Client.Core.Tests/NewsFeeds/MediaPlaybackPageSourceTests.cs"
           ]
         }
+      },
+      "gap": {
+        "summary": "Swift and .NET adoption of mp4_url for approved MP4 playback is pending.",
+        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/928"
       }
     },
     {

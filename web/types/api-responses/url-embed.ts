@@ -28,6 +28,7 @@ export type UrlEmbed = {
   media_type: 'article' | 'audio' | 'video'
   video_id: string | null
   video_platform: string | null
+  mp4_url?: string
   player_url: string | null
   player_width: number | null
   player_height: number | null

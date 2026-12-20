@@ -53,6 +53,20 @@ function peerItem(id: string) {
   }
 }
 
+const mp4Url = 'https://cdn.twit.tv/drops/twit/8/8.mp4'
+const mp4Embed = {
+  ...publicNativeUrlEmbed,
+  video_id: null,
+  video_platform: null,
+  player_url: null,
+  player_width: null,
+  player_height: null,
+  provider_name: 'TWiT',
+  enclosure_url: mp4Url,
+  enclosure_type: 'video/mp4',
+  mp4_url: mp4Url,
+}
+
 function storyPage(id: string, hasNextPage: boolean) {
   const item = peerItem(id)
   const cursor = encodeScopedUuidCursor(
@@ -76,7 +90,9 @@ function storyPage(id: string, hasNextPage: boolean) {
     },
     rss_feed_items: { [id]: item },
     rss_feed_item_elections: { [id]: { ...rssFeedItemElection, id } },
-    rss_feed_item_embeds: { [id]: { ...publicNativeUrlEmbed, rss_feed_item_id: id } },
+    rss_feed_item_embeds: {
+      [id]: { ...(id === finalPeerId ? mp4Embed : publicNativeUrlEmbed), rss_feed_item_id: id },
+    },
     rss_feed_item_thumbnail_url: {},
     rss_feed_item_content_html: {},
     related_posts_by_url_id: {},

@@ -7,7 +7,7 @@ import {
 } from '@vouchington/embeds/providers'
 import type { ResolvedEmbed } from '@vouchington/embeds'
 import type { CrawlerHtmlStructuredObject } from '@voucha/types/entities/crawl'
-import { normalizeCrawlAudioUrl, resolveMediaState } from './url-embed-media.mts'
+import { nativeVideoFields, normalizeCrawlAudioUrl, resolveMediaState } from './url-embed-media.mts'
 import { buildThumbnailUrl } from './url-embed-thumbnail.mts'
 import type { RawEmbedRow } from './raw-embed-row.mts'
 export type { RawEmbedRow } from './raw-embed-row.mts'
@@ -21,6 +21,7 @@ export type UrlEmbed = {
   media_type: 'article' | 'audio' | 'video'
   video_id: string | null
   video_platform: string | null
+  mp4_url?: string
   player_url: string | null
   player_width: number | null
   player_height: number | null
@@ -81,6 +82,7 @@ export function buildEmbed(row: RawEmbedRow, access: UrlEmbedAccess = 'public'):
     media_type: mediaType ?? 'article',
     video_id: isPeerTube ? peerTube.id : videoId,
     video_platform: isPeerTube ? 'peertube' : videoPlatform,
+    ...nativeVideoFields(row, mediaType),
     player_url: player?.url ?? null,
     player_width: player?.width ?? null,
     player_height: player?.height ?? null,

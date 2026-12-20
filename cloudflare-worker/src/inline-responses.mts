@@ -1,3 +1,4 @@
+import { nativeVideoPath } from '@ts-shared/utils/native-video'
 import { buildApiCatalogLinkset } from './api-catalog.mts'
 import { edgeErrorResponse, isGeoBlocked, parseBlockedCountries } from '@vouchington/edge'
 import { edgeNotFoundResponse } from './edge-not-found.mts'
@@ -77,6 +78,16 @@ export function getStaticInlineResponse(request: Request, url: URL, env: Env): R
   const runtimeSentryConfigResponse = getRuntimeSentryConfigResponse(request, env)
   if (runtimeSentryConfigResponse) return runtimeSentryConfigResponse
   if (request.method === 'GET' || request.method === 'HEAD') {
+    if (url.pathname === nativeVideoPath) {
+      return new Response(
+        request.method === 'HEAD'
+          ? null
+          : '<!doctype html><meta name="referrer" content="no-referrer"><body style="margin:0;background:black"><video controls playsinline preload="none" style="width:100%;height:100vh;display:block"></video>',
+        {
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+        },
+      )
+    }
     const articleRedirect = getArticleRedirect(url)
     if (articleRedirect) return articleRedirect
   }

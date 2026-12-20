@@ -38361,6 +38361,9 @@
             }
           ]
         },
+        "mp4_url": {
+          "type": "string"
+        },
         "player_height": {
           "anyOf": [
             {
