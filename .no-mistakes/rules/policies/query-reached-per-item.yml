@@ -123,10 +123,12 @@
           file: backend/services/posts/ban-evasion-embedding-enqueues.mts,
           callee: 'enqueueBanEvasionDetectionForEmbeddedFirstCommunityPostChunk',
         }
-      # Closed surface-kind set: at most the two references built in prepublishChangedCommunitySurfaces (community-profile-image, community-banner-image) in communities/update-transaction.mts.
+      # changedCommunitySurfaces returns at most the profile and banner images.
+      # Each changed surface needs its own admission check and placement write.
       - {
           file: backend/services/communities/update-transaction.mts,
           callee: 'syncImageSurfacePlacement',
+          line: 27,
         }
       # Promise.all over 1 to 20 hosted-image targets. Both callers parse with parseCopyrightNoticeForm, whose parseCopyrightTargets enforces 1..20 (copyright-notices/http-input.mts:57): REST api/v1/copyright-notices/moderator-routes.mts:353 and MCP mcp/admin/copyright-decisions-approval.mts:146. Each target resolves a different placement.
       - {
