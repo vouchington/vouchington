@@ -2,7 +2,7 @@ import { workerQueuePrefix } from '@data-stores/valkey-core/glide-mq-client'
 import { describe, expect, it, vi } from 'vitest'
 import { createTestUserDirect } from '@voucha/test-helpers'
 import { readStaffActionHistory } from '@voucha/test-helpers/staff-action-history'
-import { getQueueDomainControl, resumeQueueDomain } from '@services/queue-domain-controls'
+import { getQueueDomainControl } from '@services/queue-domain-controls'
 import {
   getDynamicConfigNamespace,
   listDynamicConfigNamespaceHistory,
@@ -53,38 +53,32 @@ describe('registered operational writes on disposable CI boundaries', () => {
   it('controls one domain of the shared background queue through the same tools', async () => {
     expect(workerQueuePrefix).toBe(prefix)
     const admin = await createTestUserDirect({ administrator: true })
-    // Only enqueued here; the domain's provider worker is not running in the data-store project.
+    // The tools accept only a registered domain, and other tests run workers for every registered
+    // one. A pause is one row in a table all test processes share, and a worker that reads it
+    // defers that domain's jobs past the test limit, so this test never pauses. `resume_queue` is
+    // the same tool with the flag reversed; pausing and its history are tested on a made-up
+    // domain in `queue-monitoring/domain-pause.test.mts`.
     const domain = 'article-sync'
-    try {
-      // `list_queues` is the `queues` option of the merged `read_queue_catalog` tool.
-      const listed = await invoke(admin, 'read_queue_catalog', {
-        option: 'queues',
-        arguments: { domains_of: 'background' },
-      })
-      expect(listed.isError).not.toBe(true)
-      expect(listed.structuredContent).toMatchObject({
-        domains: expect.arrayContaining([expect.objectContaining({ domain, paused: false })]),
-      })
+    // `list_queues` is the `queues` option of the merged `read_queue_catalog` tool.
+    const listed = await invoke(admin, 'read_queue_catalog', {
+      option: 'queues',
+      arguments: { domains_of: 'background' },
+    })
+    expect(listed.isError).not.toBe(true)
+    expect(listed.structuredContent).toMatchObject({
+      domains: expect.arrayContaining([expect.objectContaining({ domain, paused: false })]),
+    })
 
-      const args = { name: 'background', domain, reason: 'upstream outage' }
-      expect((await invoke(admin, 'pause_queue', args)).isError).not.toBe(true)
-      expect((await invoke(admin, 'pause_queue', args)).isError).not.toBe(true)
-      await expect(getQueueDomainControl(domain)).resolves.toMatchObject({
-        paused: true,
-        pausedBy: admin.id,
-        reason: 'upstream outage',
-      })
-      await expectOperation(admin.id, 'queue_pause')
-      expect(
-        (await invoke(admin, 'resume_queue', { name: 'background', domain })).isError,
-      ).not.toBe(true)
-      await expect(getQueueDomainControl(domain)).resolves.toMatchObject({ paused: false })
-      expect(
-        (await invoke(admin, 'retry_failed_queue_jobs', { name: 'background', domain })).isError,
-      ).not.toBe(true)
-    } finally {
-      await resumeQueueDomain(domain)
-    }
+    expect((await invoke(admin, 'resume_queue', { name: 'background', domain })).isError).not.toBe(
+      true,
+    )
+    await expect(getQueueDomainControl(domain)).resolves.toMatchObject({ paused: false })
+    // Resuming a running domain changes nothing, so it records nothing.
+    expect(await readStaffActionHistory(admin.id)).toEqual([])
+    expect(
+      (await invoke(admin, 'retry_failed_queue_jobs', { name: 'background', domain })).isError,
+    ).not.toBe(true)
+    await expectOperation(admin.id, 'queue_retry_failed')
   })
   it('rejects a reason without a domain and a whole-queue pause of the background queue', async () => {
     expect(workerQueuePrefix).toBe(prefix)
