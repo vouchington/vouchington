@@ -691,7 +691,9 @@ BEGIN
   -- Serialize each parent and apply only this statement's transition rows. Re-reading every
   -- destination alias after each bounded merge page would make the merge quadratic.
   FOR affected_topic_id IN
-    -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending replacement in #8889.
+    -- lock-reason: prevents: deadlocks between opposite alias moves updating topic search caches in different orders.
+    -- Writers: concurrent fn_project_topic_aliases invocations update topics in ID order.
+    -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Lock topics in ID order so concurrent alias moves between the same topics cannot deadlock updating their search caches.
     SELECT id FROM topics WHERE id = ANY(affected_topic_ids) ORDER BY id FOR NO KEY UPDATE
   LOOP
     removed_aliases := '{}'::TEXT[];
