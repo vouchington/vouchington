@@ -16,13 +16,17 @@ import {
 import { requestPaths } from '@voucha/test-helpers/api/statement-requests'
 import { memberPaths } from '@voucha/test-helpers/api/statement-member'
 import { casePaths, staffReportPage } from '@voucha/test-helpers/api/statement-cases'
-import { queuePaths, registerEmailQueueBudget } from '@voucha/test-helpers/api/statement-queues'
+import {
+  penaltyReviewPath,
+  queuePaths,
+  registerEmailQueueBudget,
+} from '@voucha/test-helpers/api/statement-queues'
 import { staffPaths, aiCostsPath } from '@voucha/test-helpers/api/statement-staff'
 import { listRegisteredRoutes } from '@voucha/test-helpers/api/registered-routes'
 import staff from './statement-staff.json' with { type: 'json' }
 import administrator from './statement-administrator.json' with { type: 'json' }
 
-function expectReportPage(body: unknown, id: string) {
+function expectSingleResult(body: unknown, id: string) {
   expect(body).toMatchObject({ results: [{ id }] })
 }
 
@@ -52,6 +56,7 @@ describe.each([
 ])('$persona GET statement budgets', ({ admin, inventory }) => {
   const report = staffReportPage()
   const agent = createRequest()
+  let penaltyId: string
   let matchingImageId: string
   let actorId: string
   let user: Awaited<ReturnType<typeof createTestUser>>
@@ -73,6 +78,7 @@ describe.each([
       casePaths(user, report.id),
     ])
     paths = { ...paths, ...personal, ...moderation.paths }
+    penaltyId = moderation.penaltyId
     matchingImageId = moderation.matchingImageId
   })
   beforeAll(async () => {
@@ -82,8 +88,10 @@ describe.each([
       ...(admin ? await staffPaths(user) : {}),
       '/api/v1/reports': report.url,
     }
-    if (admin) await agent.authenticateAsMfa(user)
-    else await agent.authenticateAs(user)
+    if (admin) {
+      paths['/api/v1/report-integrity/penalties/review-due'] = await penaltyReviewPath(penaltyId)
+      await agent.authenticateAsMfa(user)
+    } else await agent.authenticateAs(user)
   })
   it('accounts for every registered GET', () => {
     expect(Object.keys(inventory).toSorted()).toEqual(
@@ -128,7 +136,9 @@ describe.each([
         if (id) request.set('x-test-profile', id)
         const response = await request.expect(200)
         if (id && template === '/api/v1/reports') {
-          expectReportPage(response.body, report.id)
+          expectSingleResult(response.body, report.id)
+        } else if (id && template === '/api/v1/report-integrity/penalties/review-due') {
+          expectSingleResult(response.body, penaltyId)
         }
         if (id && modlog) expectModlog(response.body, modlog)
         if (id) expectSeededPage(template, response.body, { categoryRelationId, matchingImageId })

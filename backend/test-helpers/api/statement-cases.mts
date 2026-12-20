@@ -1,7 +1,6 @@
 import { v7 as uuidv7 } from 'uuid'
 import { buildReportPageInfo } from '../../services/moderation-reports/pagination.mts'
 import { reportCursorScope } from '../../services/moderation-reports/cursor.mts'
-import { penaltyReviewPath } from './statement-queues.mts'
 import { copyrightPaths } from './statement-copyright.mts'
 import type { PrivateUser } from '../../services/users/types.mts'
 import {
@@ -80,6 +79,7 @@ export async function casePaths(user: PrivateUser, reportId?: string) {
   })
   const copyright = await copyrightPaths(user, staff, reviewer.id)
   return {
+    penaltyId: penalty,
     matchingImageId: copyright.matchingImageId,
     paths: {
       ...copyright.paths,
@@ -90,7 +90,6 @@ export async function casePaths(user: PrivateUser, reportId?: string) {
       '/api/v1/reports/:id': `/api/v1/reports/${report}`,
       '/api/v1/reports/:id/judgements/:runId': `/api/v1/reports/${report}/judgements/${reportRun}`,
       '/api/v1/report-integrity/flags/:id': `/api/v1/report-integrity/flags/${flag}`,
-      '/api/v1/report-integrity/penalties/review-due': await penaltyReviewPath(penalty),
       '/api/v1/report-integrity/penalties/:id': `/api/v1/report-integrity/penalties/${penalty}`,
     },
   }
