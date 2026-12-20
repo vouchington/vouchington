@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  commitDisputeNoteDuringDraftEditForTest,
   createStaffResolutionFixture,
   readStaffResolutionState,
   readStaffDraftHistory,
@@ -61,16 +62,18 @@ describe('review-disputes staff history', () => {
     },
   )
 
-  it('draft history retains replaced text', async () => {
+  it('draft history records the note committed during an overlapping response edit', async () => {
     const { actorId, id } = await createStaffResolutionFixture('dispute', false)
     await updateDraft(actorId, id, {
       publicResponse: 'Original response',
       internalNotes: 'Original note',
     })
-    await updateDraft(actorId, id, { publicResponse: 'Revised response' })
+    await commitDisputeNoteDuringDraftEditForTest(id, 'Concurrent note', () =>
+      updateDraft(actorId, id, { publicResponse: 'Revised response' }),
+    )
     expect(await readStaffDraftHistory('dispute', id)).toEqual({
-      before: { public_response: 'Original response', internal_notes: 'Original note' },
-      after: { public_response: 'Revised response', internal_notes: 'Original note' },
+      before: { public_response: 'Original response', internal_notes: 'Concurrent note' },
+      after: { public_response: 'Revised response', internal_notes: 'Concurrent note' },
     })
   })
 })

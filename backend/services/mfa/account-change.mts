@@ -89,6 +89,7 @@ async function lockSessionsAccountChangeWillWrite(
   currentUserId: string,
   actorSessionId: string,
 ): Promise<boolean> {
+  // lock-reason: prevents: a revoked session authorizing another account change; writer: withReauthenticatedAccountChange vs revokeOtherAuthenticatedSessions
   const { rows } = await query<{ id: string }>(
     `/* lockSessionsAccountChangeWillWrite */
      SELECT id

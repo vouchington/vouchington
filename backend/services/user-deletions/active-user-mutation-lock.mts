@@ -19,7 +19,6 @@ export async function lockActiveUserSubjectsForMutation(
 }
 
 /**
- * lock-reason: prevents: advancing retention or owned-data work across concurrent deletion; writer: account deletion.
  * Takes `FOR SHARE` on the users rows in one id-ordered statement and returns the ones still
  * active. Deletion locks the same row `FOR NO KEY UPDATE`, so it waits for this transaction and a
  * waiter that resumes after deletion sees the committed `deleted_at`. Unlike
@@ -32,6 +31,7 @@ export async function lockUsersForShare(
   const distinctUserIds = [...new Set(userIds)].toSorted((left, right) => left.localeCompare(right))
   if (distinctUserIds.length === 0) return new Set()
 
+  // lock-reason: prevents: export, retention or owned-data work crossing account deletion or a preservation hold; writer: lockUsersForShare callers vs account deletion and hold placement
   const { rows } = await query<{ id: string; active: boolean }>(sql`/* lockUsersForShare */
     SELECT id, deleted_at IS NULL AS active
     FROM users

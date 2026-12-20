@@ -62,10 +62,10 @@ async function finalizeUserDeletionAttempt(
 }
 
 /**
- * lock-reason: prevents: finalizing erasure before in-flight user-owned data has been drained; writer: active-user mutation callers.
  * Fenced writers take `FOR SHARE` on this row. Finalization also removes late ballots.
  */
 async function lockUserRow(userId: string, query: TransactionQuery) {
+  // lock-reason: prevents: finalizing deletion while user-owned writes are still committing; writer: finalizeUserDeletionAttempt vs active-user mutations
   await query(sql`/* advanceUserDeletionAttempt:lockUser */
     SELECT id FROM users WHERE id = ${userId} FOR NO KEY UPDATE
   `)

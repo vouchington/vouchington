@@ -5,11 +5,7 @@ import onError from '@modules/on-error'
 import { createPasskey } from './create.mts'
 import { getAndDeleteChallenge, storeChallenge } from './challenges.mts'
 import { getRpId, RP_NAME } from './config.mts'
-import {
-  getPasskeyByCredentialId,
-  getPasskeyByCredentialIdForUpdate,
-  getPasskeyCredentialIdsByUserId,
-} from './get.mts'
+import { getPasskeyByCredentialId, getPasskeyCredentialIdsByUserId } from './get.mts'
 import type { PublicPasskey } from './types.mts'
 import { updatePasskeyCounter } from './update.mts'
 
@@ -46,12 +42,10 @@ export function createPasskeyProtocol(options: {
           ...(scope && { passkeyId: scope.passkeyId }),
         }),
       findByCredentialId: credentialId =>
-        scope
-          ? getPasskeyByCredentialIdForUpdate(options.query!, credentialId, {
-              currentUserId: scope.currentUserId,
-              passkeyId: scope.passkeyId,
-            })
-          : getPasskeyByCredentialId(credentialId, { query: options.query }),
+        getPasskeyByCredentialId(credentialId, {
+          query: options.query,
+          owner: scope && { currentUserId: scope.currentUserId, passkeyId: scope.passkeyId },
+        }),
       /* v8 ignore next -- successful registration requires a real authenticator ceremony */
       create: ({ userId, registration, context }) =>
         createPasskey(userId, registration, context, { query: options.query }),

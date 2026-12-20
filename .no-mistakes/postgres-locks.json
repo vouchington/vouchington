@@ -558,7 +558,6 @@
 {"key":"843078d9da65a8b08fac5ccc121c8201#1","file":"backend/services/copyright-notices/last-legal-activity.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/eu-reporting-counts.mts","key":"8438aa4b20f53ae0c7478a849c43bf13#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"84eb48291bb1117669687f03a31b7edf#1","file":"backend/services/copyright-notices/storage-objects.mts","category":"for-update"}
-{"key":"854fb077637e9d7613a513bf85f37774#1","file":"backend/services/passkeys/get.mts","category":"for-update"}
 {"key":"855897fc110119d7ddad2ac70c2f40e4#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"skip-locked"}
 {"file":"backend/services/stories/story-expansions.mts","key":"85ba83f1a9a1ef8190fba903100bdf81#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/user-deletions/create.mts","key":"85c44a15563014e47c7b1e708f43a2d1#1","reason":"executor SQL could not be resolved","count":1}
@@ -731,7 +730,6 @@
 {"file":"backend/services/copyright-notices/operational-retention-email-intake-page.mts","key":"a619d3bfe8a4afdcf4eb52f531030381#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/users/follow-context-queries.mts","key":"a69c3a32af15350bacfe9ae6054edc18#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/follower-distributions/process.mts","key":"a6abb87dc83b716cf58054fe98bde156#1","reason":"executor SQL could not be resolved","count":1}
-{"key":"a6ccb95f2d872c26c560448d25dd49cb#1","file":"backend/services/passkeys/get.mts","category":"for-update"}
 {"file":"backend/services/classifiers/change-classifier-candidate-threshold.mts","key":"a6d51a704968c620de4ab4c47624d3d0#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"a73a891f825e2dae700e303e786016ec#1","file":"backend/services/oauth-authorization-server/retention-tokens.mts","category":"skip-locked"}
 {"file":"backend/services/oauth/authorization-exchange-recovery.mts","key":"a766679aa11b36bb7024e6d24e2095f1#1","reason":"executor SQL could not be resolved","count":1}

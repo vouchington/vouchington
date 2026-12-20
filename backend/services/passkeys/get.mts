@@ -57,18 +57,6 @@ export async function getPasskeyByCredentialId(
   return passkeyCredentialFromRow(rows[0] as PasskeyCredentialRow | undefined)
 }
 
-/** Keep owner-scoped credential verification on the caller's actor transaction. */
-export async function getPasskeyByCredentialIdForUpdate(
-  query: TransactionQuery,
-  credentialId: string,
-  owner: PasskeyOwner,
-): Promise<PasskeyCredential | null> {
-  const statement = passkeyCredentialStatement(credentialId, owner)
-  statement.append(sql` FOR UPDATE`)
-  const { rows } = await query(statement)
-  return passkeyCredentialFromRow(rows[0] as PasskeyCredentialRow | undefined)
-}
-
 function passkeyCredentialStatement(credentialId: string, owner?: PasskeyOwner) {
   const statement = sql`/* getPasskeyByCredentialId */ SELECT id,
           user_id AS "userId",

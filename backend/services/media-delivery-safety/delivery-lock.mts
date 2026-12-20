@@ -35,7 +35,6 @@ export async function lockImageDeliveryMutation(
     return
   }
   // Constrain the parent PK explicitly: a bare join still scanned every parent in measured plans.
-  // lock-reason: prevents: publishing a placement while its delivery authority is changing; writer: placement mutation and registry publication.
   const lockPlacements = sql`/* lockImageDeliveryMutation:lockPlacements */
     WITH bindings AS MATERIALIZED (`
   lockPlacements.append(bindingProbes(requestedPostIds, requestedImageIds, requestedPlacementIds))
@@ -49,6 +48,7 @@ export async function lockImageDeliveryMutation(
     ORDER BY placement.id
     FOR UPDATE OF placement
   `)
+  // lock-reason: prevents: publishing stale image access after a denial; writer: publishCommittedDeliveryRecord vs prepublishImagePlacementDenials
   // no-mistakes-disable-next-line postgres-bounded-statements -- Indexed post, image and placement probes expand only the requested identities and row locks follow placement ID order. A cap could leave a delivery-authority row unlocked during publication.
   const { rows } = await query<{ id: string }>(lockPlacements)
   if (rows.length === 0) await markImageDeliveryAuthorityStarted(query)
