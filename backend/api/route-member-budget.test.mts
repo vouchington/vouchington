@@ -18,17 +18,18 @@ describe('member GET statement budgets', () => {
   const agent = createRequest()
   // Signed-in routes submit only business statements against the inventory.
   // The request profiler reports the observed authentication prefix separately.
+  let user: Awaited<ReturnType<typeof createTestUser>>
   let categoryRelationId: string
   let paths: Record<string, string>
   beforeAll(async () => {
-    const user = await createTestUser()
+    user = await createTestUser()
     const fixtures = await requestPaths(user)
     categoryRelationId = fixtures.categoryRelationId
-    paths = {
-      ...fixtures.paths,
-      ...(await memberPaths(user)),
-      ...(await casePaths(user)).paths,
-    }
+    paths = fixtures.paths
+  })
+  beforeAll(async () => {
+    const [personal, moderation] = await Promise.all([memberPaths(user), casePaths(user)])
+    paths = { ...paths, ...personal, ...moderation.paths }
     await agent.authenticateAs(user)
   })
   it('accounts for every registered GET', () => {

@@ -34,22 +34,30 @@ describe.each([
   const agent = createRequest()
   let matchingImageId: string
   let actorId: string
+  let user: Awaited<ReturnType<typeof createTestUser>>
   let categoryRelationId: string
   let paths: Record<string, string>
   beforeAll(async () => {
-    const user = await createTestUser({
+    user = await createTestUser({
       administrator: admin,
       extraRoles: ['moderator', 'developer', 'investor'],
     })
     actorId = user.id
     const fixtures = await requestPaths(user)
     categoryRelationId = fixtures.categoryRelationId
-    const cases = await casePaths(user, report.id)
-    matchingImageId = cases.matchingImageId
+    paths = fixtures.paths
+  })
+  beforeAll(async () => {
+    const [personal, moderation] = await Promise.all([
+      memberPaths(user),
+      casePaths(user, report.id),
+    ])
+    paths = { ...paths, ...personal, ...moderation.paths }
+    matchingImageId = moderation.matchingImageId
+  })
+  beforeAll(async () => {
     paths = {
-      ...fixtures.paths,
-      ...(await memberPaths(user)),
-      ...cases.paths,
+      ...paths,
       ...(await queuePaths(user)),
       ...(admin ? await staffPaths(user) : {}),
       '/api/v1/reports': report.url,
@@ -80,6 +88,15 @@ describe.each([
       template === '/api/v1/admin/moderation-analytics'
         ? ['moderator_workload', 'moderators', '0', 'actor_user_id']
         : undefined
+    if (template === '/api/v1/admin/modlog') {
+      const moderator = await createTestUser()
+      const action = await insertTestModeratorAction({
+        actorId: moderator.id,
+        actionType: 'approve',
+      })
+      onTestFinished(() => deleteTestModeratorActions([action.id]))
+      url = `${template}?actor_user_id=${moderator.id}`
+    }
     if (workload) {
       // Any ranked actor triggers the profile lookup, even if other tests fill the top ten.
       const action = await insertTestModeratorAction({ actorId, actionType: 'approve' })

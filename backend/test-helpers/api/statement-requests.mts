@@ -3,12 +3,16 @@ import { topicPaths } from './statement-topics.mts'
 import { contentPaths } from './statement-content.mts'
 import { userPaths } from './statement-users.mts'
 export async function requestPaths(user?: PrivateUser) {
-  const topics = await topicPaths(user?.id)
+  const [topics, users, content] = await Promise.all([
+    topicPaths(user?.id),
+    userPaths(user),
+    contentPaths(),
+  ])
   return {
     categoryRelationId: topics.categoryRelationId,
     paths: {
-      ...(await userPaths(user)),
-      ...(await contentPaths()),
+      ...users,
+      ...content,
       ...topics.paths,
       '/api/v1/embedding-calibration': '/api/v1/embedding-calibration?field=topic_distance',
       '/api/v1/mq/queues/:name/domains': '/api/v1/mq/queues/background/domains',
