@@ -1,6 +1,6 @@
 # Financial (Stripe) variant
 
-Extends the transition matrix in the `glide-mq` skill (references/transition-matrix.md).
+Extends the transition matrix in the `job-queues` skill (references/transition-matrix.md).
 
 For Stripe (and any other financial/payment-provider) operation, also fill in:
 
