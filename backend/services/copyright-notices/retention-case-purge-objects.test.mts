@@ -68,7 +68,7 @@ describe('copyright purge object ownership', () => {
     const barrier = await overlapClaimBatches(left, right)
     await Promise.all([
       finish(barrier.left, a.noticeId, first.detached),
-      barrier.startRight().then(query => finish(query, b.noticeId, second.detached)),
+      barrier.right.then(query => finish(query, b.noticeId, second.detached)),
     ])
     expect(await readEvidenceClaims([x, y])).toEqual([claimed(b.noticeId), claimed(b.noticeId)])
   })

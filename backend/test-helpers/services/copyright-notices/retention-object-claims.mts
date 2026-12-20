@@ -1,5 +1,4 @@
 import { write, type TransactionQuery } from '@data-stores/psql'
-import { vi } from 'vitest'
 import { getTestPostgresBackendProcessId } from '../../postgres-lock-wait.mts'
 import sql from 'sql-template-strings'
 
@@ -41,43 +40,48 @@ export async function readEvidenceClaims(keys: string[]) {
  * batch on a different object or queues behind the same first UUID. */
 export async function overlapClaimBatches<T extends TransactionQuery>(left: T, right: T) {
   const rightPid = await getTestPostgresBackendProcessId(right)
-  const wait = { timeout: 2500, interval: 10 }
-  let leftReady = false
+  const startRight = Promise.withResolvers<T>()
+  const deadline = AbortSignal.timeout(2500)
+  deadline.addEventListener(
+    'abort',
+    () => {
+      startRight.reject(new Error('Left purge did not finish its first batch'))
+    },
+    { once: true },
+  )
   let rightReady = false
 
-  function observe(query: T) {
-    let first = true
-    return new Proxy(query, {
-      async apply(target, receiver, args: Parameters<TransactionQuery>) {
-        const [input] = args
-        const text = typeof input === 'string' ? input : input.text
-        if (!first || !text.includes('/* claimCopyrightCaseObjects */'))
-          return Reflect.apply(target, receiver, args)
-        first = false
-        const result = await Reflect.apply(target, receiver, args)
-        if (query === right) {
-          rightReady = true
-        } else {
-          leftReady = true
-          await vi.waitFor(async () => {
-            if (rightReady) return
-            const { rows } = await left<{ blocked: boolean }>(sql`/* observeClaimBatchWait */
-              SELECT pg_backend_pid() = ANY(pg_blocking_pids(${rightPid})) AS blocked`)
-            if (!rows[0]?.blocked) throw new Error('Right purge did not reach its first batch')
-          }, wait)
-        }
-        return result
-      },
-    })
-  }
+  const firstRight = afterFirstClaim(right, () => {
+    rightReady = true
+  })
+  const firstLeft = afterFirstClaim(left, async () => {
+    startRight.resolve(firstRight)
+    while (!deadline.aborted) {
+      if (rightReady) return
+      const { rows } = await left<{ blocked: boolean }>(sql`/* observeClaimBatchWait */
+        SELECT pg_backend_pid() = ANY(pg_blocking_pids(${rightPid})) AS blocked`)
+      if (rows[0]?.blocked) return
+    }
+    throw new Error('Right purge did not reach its first batch')
+  })
+  return { left: firstLeft, right: startRight.promise }
+}
 
-  return {
-    left: observe(left),
-    async startRight() {
-      await vi.waitFor(() => {
-        if (!leftReady) throw new Error('Left purge did not finish its first batch')
-      }, wait)
-      return observe(right)
+function afterFirstClaim<T extends TransactionQuery>(
+  query: T,
+  pause: () => void | Promise<void>,
+): T {
+  let first = true
+  return new Proxy(query, {
+    async apply(target, receiver, args: Parameters<TransactionQuery>) {
+      const [input] = args
+      const text = typeof input === 'string' ? input : input.text
+      const result = await Reflect.apply(target, receiver, args)
+      if (first && text.includes('/* claimCopyrightCaseObjects */')) {
+        first = false
+        await pause()
+      }
+      return result
     },
-  }
+  })
 }
