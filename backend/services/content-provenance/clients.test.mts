@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { caches } from '@services/entity-cache/caches'
 import {
   createOwnedOAuthApp,
@@ -22,6 +22,21 @@ async function primeClient(id: string) {
 }
 
 describe('OAuth provenance client cache', () => {
+  it('keeps the committed rename and repairs a failed eviction', async () => {
+    const owner = await createTestUserDirect()
+    const { oauth_app: app } = await createOwnedOAuthApp(owner.id, {
+      client_name: 'Reader',
+      redirect_uris: [randomTestOAuthRedirectUri()],
+      scopes: ['mcp.user:read'],
+    })
+    expect((await primeClient(app.id)).client_name).toBe('Reader')
+    using eviction = vi.spyOn(caches.provenance_clients, 'delete')
+    eviction.mockRejectedValueOnce(new Error('Transient eviction failure'))
+    await updateOwnedOAuthApp(owner.id, app.id, { client_name: 'Renamed' })
+    expect(eviction).toHaveBeenCalledTimes(2)
+    expect((await getProvenanceClients([app.id])).get(app.id)?.client_name).toBe('Renamed')
+  })
+
   it('shows staff verification, withdrawal and owner changes on the next provenance read', async () => {
     const owner = await createTestUserDirect()
     const admin = await createTestUserDirect()

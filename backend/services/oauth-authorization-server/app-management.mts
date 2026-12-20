@@ -1,4 +1,4 @@
-import { caches } from '@services/entity-cache/caches'
+import { evictProvenanceClient } from './evict-provenance-client.mts'
 import { beginTransaction, read, type QueryOptions, type TransactionQuery } from '@data-stores/psql'
 import { isApiScope } from '@modules/scopes'
 import { hashToken } from '@modules/token-secrets'
@@ -128,7 +128,7 @@ export async function updateOwnedOAuthApp(
       [appId, currentUserId, clientName, redirectUris],
     ),
   )
-  if (rows[0]) await caches.provenance_clients.delete(appId)
+  if (rows[0]) await evictProvenanceClient(appId)
   return rows[0] ?? null
 }
 

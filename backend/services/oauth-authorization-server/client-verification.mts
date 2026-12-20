@@ -1,4 +1,4 @@
-import { caches } from '@services/entity-cache/caches'
+import { evictProvenanceClient } from './evict-provenance-client.mts'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { read, runWithTransaction, type TransactionQuery } from '@data-stores/psql'
 import type {
@@ -163,7 +163,7 @@ export async function verifyOAuthClient(
       return existing.rowCount === 0 ? { outcome: 'not_found' } : { outcome: 'conflict' }
     },
   )
-  if (result.outcome === 'verified') await caches.provenance_clients.delete(id)
+  if (result.outcome === 'verified') await evictProvenanceClient(id)
   return result
 }
 
@@ -189,6 +189,6 @@ export async function unverifyOAuthClient(currentUserId: string, id: string): Pr
     )
     return true
   })
-  if (updated) await caches.provenance_clients.delete(id)
+  if (updated) await evictProvenanceClient(id)
   return updated
 }
