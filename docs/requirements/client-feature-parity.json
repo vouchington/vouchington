@@ -2650,7 +2650,7 @@
       },
       "gap": {
         "summary": "Swift and .NET adoption of mp4_url for approved MP4 playback is pending.",
-        "trackingIssue": "https://github.com/vouchington/vouchington/issues/8936"
+        "trackingIssue": "https://github.com/vouchington/vouchington-clients/issues/928"
       }
     },
     {

@@ -30,6 +30,8 @@ The API includes `mp4_url` only for `video/mp4` enclosures from approved hosts.
 Web prefers an authorized embed, then offers click-to-play MP4 video. If playback fails,
 the card falls back to the outbound link. Swift and .NET adoption of `mp4_url` and
 direct video playback is pending (`pending: true`).
+[vouchington-clients#928](https://github.com/vouchington/vouchington-clients/issues/928) tracks native playback.
+[vouchington#8960](https://github.com/vouchington/vouchington/issues/8960) tracks the parity gap.
 
 ## Automod and RSS filters
 
