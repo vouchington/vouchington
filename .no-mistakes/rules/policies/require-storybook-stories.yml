@@ -42,6 +42,9 @@
         client-side; it has no UI of its own.
       'components/service-worker-registrar.tsx#ServiceWorkerRegistrar': >-
         Renders null; it only registers the service worker and push binding in an effect.
+      'components/shared/entity-view-tracker.tsx#EntityViewTracker': >-
+        Always renders null. The colocated test covers its page_view effect and absence of markup.
+        See jongleberry/no-mistakes#8241.
       'components/sources/browse-feed-page.tsx#BrowseFeedPage': >-
         Async server component that fetches feeds and the current user; its rendered body is
         covered by the BrowseFeedResults, BrowsePageHeader, and PageWithAside stories.
