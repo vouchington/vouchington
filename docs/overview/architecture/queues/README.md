@@ -6,20 +6,6 @@ worker policy in `backend/modules/worker-queue-inventory/`. This page records ho
 and why they are shaped this way. Authoring rules live in the
 [queue authoring skill](../../../../.agents/skills/voucha-queue-authoring/SKILL.md).
 
-Two independent background jobs use separate ordering keys. Each handles at most
-`evals.expiry_batch_size` cases per delivery (default 100, maximum 1000).
-
-- Hourly, `evals-repair-sources` checks one descending page of unmarked source references.
-  It copies deletion times from posts and RSS items. The same SQL statement
-  saves the last scanned ID in `eval_case_repair_cursors`. A short or empty page clears the
-  boundary so the next run starts at the newest case.
-- Daily, `evals-expire-cases` removes the oldest cases whose sources were deleted at least
-  90 days ago. It runs even when a repair pass is incomplete. Neither job enqueues another page.
-
-The PostgreSQL queue serializes [first splits](../partitioning-strategy.md) with explicit
-operator ranges. A timer only enqueues the due stage, so a future deadline never occupies
-the operator lane. Daily partition cleanup also checks each family for expired checks.
-
 ## Topology
 
 ```mermaid
@@ -53,30 +39,6 @@ flowchart LR
 Every queue needs a backfill, a self-healing reconciler, or a documented accepted loss; see
 [job replayability](../../../requirements/platform/JOB-REPLAYABILITY.md). Worker sizing is covered
 in [worker performance](../../../development/worker-performance.md).
-
-### Experiences rename cutover
-
-Drain moderation-summary jobs with the old release and schema before applying the rename.
-
-1. Disable the `email-digests-moderation-summary` scheduler and its manual trigger. Use an
-   old-release build that removes that manifest entry from every schedule-owning process and
-   from the scheduled-job operator registry. Verify the scheduler is gone from `background`
-   and prevent old schedule owners from re-registering it.
-2. Leave old workers consuming `email-digests`. Let admitted dispatchers enqueue their remaining
-   pages and let collection stages finish and send. Check the shared `background` queue for
-   `email-digests.dispatchCommunityModerationSummaryEmails`, every
-   `email-digests.collectModerationSummary*` job, and
-   `email-digests.processSendCommunityModerationSummaryEmail`. Scan all pages of waiting,
-   active, and delayed jobs, including retry backoff. Proceed only when every matching count is
-   zero and operators have fenced manual retries of terminal old jobs.
-3. While the old release is still running, open the admin Dynamic Config UI
-   (`/admin/dynamic-config`) and record any `row_cap` and `window_years` overrides under
-   `topic-data-point-insights-config`. The new release no longer registers this namespace.
-4. Stop the old database consumers, apply the schema migration, then start the matching new
-   consumers. Restore the scheduler and manual trigger with the new release. Keep old terminal
-   payloads out of replay after the cutover.
-5. After deployment, reapply the recorded overrides under `topic-experience-insights-config`
-   in the admin Dynamic Config UI.
 
 ### Accepted losses
 

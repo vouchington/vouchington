@@ -12,19 +12,29 @@ backfills, transition matrix). This skill holds Voucha's package, registry, and 
 ## Placement
 
 - Update the domain queue/worker README, the
-  [queue inventory](../../../docs/overview/architecture/queues/README.md), and, when applicable,
-  the replayability matrix, scheduled/backfill registries, and placement policy.
+  [queue architecture notes](../../../docs/overview/architecture/queues/README.md), and, when
+  applicable, the replayability matrix, scheduled/backfill registries, and placement policy.
+- A queue of its own is listed in the
+  [placement policy](../../../backend/modules/worker-queue-inventory/worker-queue-policy.json) and
+  states why it exists in
+  [`worker-queue-reasons.json`](../../../backend/modules/worker-queue-inventory/worker-queue-reasons.json);
+  a test fails without the reason. A queue whose reason is "Not recorded" is a candidate to merge
+  into `background`, not a precedent.
 
 ## Priorities, lanes, and the shared queue
 
 - Task jobs use the queue's default priority; dispatchers, cleanup, recovery, and backfills use
   the dispatcher tier so they run behind the tasks they create.
-- Register a domain in the [background queue](../../../docs/overview/architecture/queues/README.md)
-  registry rather than adding a queue. Pause, retry, and stats are per domain, and pausing is a
+- Register a domain in the [background queue registry](../../../backend/queues/background/config.mts)
+  rather than adding a queue. Pause, retry, and stats are per domain, and pausing is a
   domain-control database field, not `Queue.pause()`.
 - Classify external 429 and `Retry-After` through `@modules/queue-errors`.
 - Ordering-key caps are read from DynamicConfig.
 - Latency-critical person-watched work (login emails, upload finalization) gets its own queue.
+- Work that a dispatcher recovers from PostgreSQL rows takes a task lane and a dispatcher lane on
+  `background` (OAuth exchange and topic merge do). This overrides `glide-mq`'s
+  rule that transaction-triggered work gets its own queue; drop this line when
+  jongleberry/ratchet-stack#347 settles that rule.
 
 ## Fan-out and schedules
 
