@@ -87,6 +87,9 @@ jobs:
       - uses: ./.github/actions/setup-backend
         timeout-minutes: 2
         with:
+          install-filters: |-
+            {./backend/**}...
+            @voucha/ci...
           deadline-seconds: '60'
       - uses: ./.github/actions/download-artifact
         # One listing page (4 × 5s plus backoff) and two 15s archive attempts plus backoff.

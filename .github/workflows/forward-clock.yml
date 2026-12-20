@@ -106,6 +106,10 @@ jobs:
       - uses: ./.github/actions/setup-backend
         timeout-minutes: 2
         with:
+          install-filters: |-
+            {./backend/**}...
+            web...
+            @voucha/ci...
           deadline-seconds: '90'
       - uses: ./.github/actions/cache-fake-gcs-server
         timeout-minutes: 2

@@ -1,0 +1,49 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
+import type { WorkflowJob } from '../test-helpers/workflow-fixtures.mts'
+
+function installFilters(workflow: string, job: string): string[] {
+  const source = readFileSync(`.github/workflows/${workflow}.yml`, 'utf8')
+  const { jobs } = parse(source) as { jobs: Record<string, WorkflowJob> }
+  const setup = jobs[job]?.steps?.find(
+    step =>
+      step.uses === './.github/actions/setup-backend' ||
+      step.uses?.startsWith('vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@'),
+  )
+  const filters = setup?.with?.['install-filters']
+  if (typeof filters !== 'string' || !filters.trim())
+    throw new Error(`Missing install filters for ${workflow}#${job}`)
+  return filters
+    .trim()
+    .split('\n')
+    .map(filter => filter.trim())
+}
+
+describe('CI workspace installs', () => {
+  it('installs every regular suite dependency under the forward clock', () => {
+    const suites = installFilters('forward-clock', 'suites')
+    for (const filters of [
+      installFilters('tests-backend-modules', 'backend-modules'),
+      installFilters('tests-backend-unit', 'backend-tests'),
+      installFilters('tests-web-api', 'web-api-tests'),
+    ]) {
+      expect(suites).toEqual(expect.arrayContaining(filters))
+    }
+  })
+
+  it('installs the Storybook build and its Cloudflare auth worker together', () => {
+    expect(installFilters('main-storybook', 'publish-storybook')).toEqual(
+      expect.arrayContaining(['web...', '@voucha/cloudflare-worker...']),
+    )
+  })
+
+  it('installs the workspaces that own route bounds and native coverage', () => {
+    expect(installFilters('tests-tooling', 'i18n-route-bounds')).toContain(
+      '@voucha/static-code-analysis...',
+    )
+    expect(installFilters('tests-postgres-schema', 'postgres-schema-tests')).toContain(
+      '@voucha/ci...',
+    )
+  })
+})

@@ -178,7 +178,11 @@ jobs:
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 3
         with:
-          install-filters: 'web...'
+          # ci/storybook-pages.mts bundles the auth worker after building the stories.
+          install-filters: |-
+            web...
+            @voucha/ci...
+            @voucha/cloudflare-worker...
           deadline-seconds: '150'
       - name: Build and protect Storybook artifact
         timeout-minutes: 5
