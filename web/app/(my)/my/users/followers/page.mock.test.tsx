@@ -16,11 +16,11 @@ vi.mock(import('@/components/my/bookmark-page-header'), () => ({
   ),
 }))
 vi.mock(
-  import('@/components/users/user-relation-route-pages'),
+  import('@/components/users/user-user-relation-route'),
   () =>
     ({
       UserUserRelationRoute: () => use(pendingList),
-    }) as unknown as typeof import('@/components/users/user-relation-route-pages'),
+    }) as unknown as typeof import('@/components/users/user-user-relation-route'),
 )
 
 import MyUsersFollowersPage from './page'
