@@ -13,6 +13,16 @@ import {
 } from '@voucha/test-helpers/apple-recovery-fixtures'
 import { recoverAppleNotifications } from './apple-notification-recovery.mts'
 
+// The harness isolates the worker, but capacity is measured on the memberships queue.
+// Give that queue a private prefix so another file cannot refill the released slot.
+vi.hoisted(() => {
+  const url = new URL(
+    process.env.VALKEY_WORKER_QUEUE_URL || process.env.VALKEY_URL || 'redis://localhost:6379',
+  )
+  url.pathname = `/${BigInt(`0x${crypto.randomUUID().replaceAll('-', '')}`)}`
+  vi.stubEnv('VALKEY_WORKER_QUEUE_URL', url.toString())
+})
+
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
 
 describe('Apple notification recovery with real GlideMQ', () => {
@@ -20,11 +30,9 @@ describe('Apple notification recovery with real GlideMQ', () => {
     const owned = await createTestAppleRecoveryNotification()
     const heldFirst = await createTestAppleRecoveryJob()
     await createTestAppleRecoveryJob()
-    const counts = await memberships.getJobCounts()
-    const depth = (counts.waiting ?? 0) + (counts.active ?? 0) + (counts.delayed ?? 0)
     onTestFinished(
       overrideDynamicConfigFieldsForTest(pagedDispatchConfig, {
-        memberships_max_depth: depth,
+        memberships_max_depth: 2,
       }),
     )
     const page = await findRecoverableAppleNotificationJobs({
