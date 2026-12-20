@@ -87,11 +87,6 @@
       "max": 34
     },
     {
-      "file": "backend/services/jwt-session/device-authority-mint.mts",
-      "symbol": "mintAuthenticatedDeviceAuthority::arrow#1",
-      "max": 33
-    },
-    {
       "file": "backend/services/mcp-tools/call-tool.mts",
       "symbol": "callMcpTool",
       "max": 35
