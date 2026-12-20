@@ -1,8 +1,10 @@
+import { use } from 'react'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockRequireCurrentUser } = vi.hoisted(() => ({
+const { mockRequireCurrentUser, pendingPosts } = vi.hoisted(() => ({
   mockRequireCurrentUser: vi.fn<VitestLooseMock>(),
+  pendingPosts: new Promise<never>(() => {}),
 }))
 
 vi.mock(import('@/lib/auth/require-current-user'), () => ({
@@ -19,9 +21,7 @@ vi.mock(
   import('@/components/users/user-relation-route-pages'),
   () =>
     ({
-      UserPostRelationRoute: () => {
-        throw new Promise<never>(() => {})
-      },
+      UserPostRelationRoute: () => use(pendingPosts),
     }) as unknown as typeof import('@/components/users/user-relation-route-pages'),
 )
 
