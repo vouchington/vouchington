@@ -120,7 +120,7 @@
     "prepare": "node backend/scripts/prepare-husky.mts"
   },
   "devDependencies": {
-    "@ast-grep/cli": "^0.51.3",
+    "@ast-grep/cli": "^0.51.4",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@jongleberry/vurst-runtime": "^0.5.1",
