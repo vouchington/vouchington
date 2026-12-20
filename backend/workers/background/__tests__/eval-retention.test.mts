@@ -1,18 +1,21 @@
 import { loadEvalJobActor } from '@services/evals/authorization'
 import { getMinUuidv7ForDate } from '@modules/utils'
-import { RETIRE_EVAL_RUNS_JOB, type EvalRetentionData } from '@queues/eval-retention/config'
+import type { EvalRetentionData } from '@queues/background/enqueues/evals-jobs'
 import { addEvalCase, listEvalRuns, recordEvalRun } from '@services/evals'
 import { evalConfig } from '@services/evals/config'
 import { startEvalRunRetirement } from '@services/evals/retention'
 import { DelayedError } from 'glide-mq'
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { createClassifierFixtureData } from '../../test-helpers/data-stores/psql/classifier-fixture-data.mts'
-import { createEvalPrompt } from '../../test-helpers/data-stores/psql/eval-runner.mts'
-import { insertEvalSetAtId, removeEvalSet } from '../../test-helpers/data-stores/psql/eval-runs.mts'
-import { overrideDynamicConfigFieldsForTest } from '../../test-helpers/dynamic-config.mts'
-import { createTestUser } from '../../test-helpers/entities/users.mts'
-import { createExactRetentionWindow } from '../../test-helpers/retention-window.mts'
-import { processEvalRetentionSweep } from './workers.mts'
+import { createClassifierFixtureData } from '../../../test-helpers/data-stores/psql/classifier-fixture-data.mts'
+import { createEvalPrompt } from '../../../test-helpers/data-stores/psql/eval-runner.mts'
+import {
+  insertEvalSetAtId,
+  removeEvalSet,
+} from '../../../test-helpers/data-stores/psql/eval-runs.mts'
+import { overrideDynamicConfigFieldsForTest } from '../../../test-helpers/dynamic-config.mts'
+import { createTestUser } from '../../../test-helpers/entities/users.mts'
+import { createExactRetentionWindow } from '../../../test-helpers/retention-window.mts'
+import { processEvalRetentionSweep } from '../processors/eval-retention.mts'
 
 async function publishTwoRuns(actorId: string, evalSetId: string, promptVersionId: string) {
   const caseId = await addEvalCase(await loadEvalJobActor(actorId), {
@@ -68,32 +71,33 @@ describe('eval retention worker', () => {
     ])
     const first = await publishTwoRuns(actor.id, firstId, promptVersionId)
     const second = await publishTwoRuns(actor.id, secondId, promptVersionId)
-    const job = {
-      name: RETIRE_EVAL_RUNS_JOB,
-      data: { after, before } as EvalRetentionData,
-      async updateData(data: EvalRetentionData) {
-        job.data = data
-      },
-      async moveToDelayed(at: number): Promise<never> {
-        throw new DelayedError(at)
-      },
-    }
+    let checkpoint: EvalRetentionData = { after, before }
+    const deliver = () =>
+      processEvalRetentionSweep({
+        data: checkpoint,
+        async updateData(data: EvalRetentionData) {
+          checkpoint = data
+        },
+        async moveToDelayed(at: number): Promise<never> {
+          throw new DelayedError(at)
+        },
+      })
 
-    await expect(processEvalRetentionSweep(job)).rejects.toBeInstanceOf(DelayedError)
-    expect(job.data).toEqual({ after: first.id, before, madeProgress: true })
+    await expect(deliver()).rejects.toBeInstanceOf(DelayedError)
+    expect(checkpoint).toEqual({ after: first.id, before, madeProgress: true })
     expect((await listEvalRuns(actor, first.id)).results.map(result => result.id)).toEqual([
       first.newest,
     ])
     expect((await listEvalRuns(actor, second.id)).results).toHaveLength(2)
 
-    await expect(processEvalRetentionSweep(job)).rejects.toBeInstanceOf(DelayedError)
-    expect(job.data).toEqual({ after: second.id, before, madeProgress: true })
+    await expect(deliver()).rejects.toBeInstanceOf(DelayedError)
+    expect(checkpoint).toEqual({ after: second.id, before, madeProgress: true })
     expect(await startEvalRunRetirement(first.id)).toBe(first.older)
     expect((await listEvalRuns(actor, second.id)).results.map(result => result.id)).toEqual([
       second.newest,
     ])
 
-    await expect(processEvalRetentionSweep(job)).rejects.toBeInstanceOf(DelayedError)
-    expect(job.data).toEqual({})
+    await expect(deliver()).rejects.toBeInstanceOf(DelayedError)
+    expect(checkpoint).toEqual({})
   })
 })

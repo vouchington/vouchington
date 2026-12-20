@@ -1,6 +1,7 @@
 import { createBackgroundBulkEnqueue, createBackgroundEnqueue } from '../enqueues.mts'
 import {
   EVAL_REPAIR_JOB,
+  EVAL_RETENTION_JOB,
   EVAL_EXPIRY_JOB,
   EVAL_RECONCILE_JOB,
   EVAL_RUN_JOB,
@@ -39,4 +40,10 @@ const enqueueRepair = createBackgroundEnqueue(EVAL_REPAIR_JOB)
 
 export function enqueueEvalRepair() {
   return enqueueRepair({})
+}
+
+const enqueueRetention = createBackgroundEnqueue(EVAL_RETENTION_JOB)
+
+export function enqueueEvalRetention() {
+  return enqueueRetention({})
 }

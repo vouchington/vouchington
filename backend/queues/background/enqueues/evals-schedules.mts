@@ -1,9 +1,21 @@
 import { defineScheduledJobManifest } from '@modules/scheduled-job-manifest'
 import { toSchedulerTemplateOptions } from '@vouchington/worker-runtime/schedule-manifest'
 import { BACKGROUND_QUEUE_NAME } from '../config.mts'
-import { EVAL_REPAIR_JOB, EVAL_EXPIRY_JOB, EVAL_RECONCILE_JOB } from './evals-jobs.mts'
-import { enqueueEvalRepair, enqueueEvalExpiry, enqueueEvalReconciliation } from './evals.mts'
+import {
+  EVAL_RETENTION_JOB,
+  EVAL_REPAIR_JOB,
+  EVAL_EXPIRY_JOB,
+  EVAL_RECONCILE_JOB,
+} from './evals-jobs.mts'
+import {
+  enqueueEvalRetention,
+  enqueueEvalRepair,
+  enqueueEvalExpiry,
+  enqueueEvalReconciliation,
+} from './evals.mts'
 
+const retentionSchedule = '*/15 * * * *'
+const retentionId = 'evals-retire-runs'
 const repairSchedule = '11 * * * *'
 const repairId = 'evals-repair-sources'
 const expirySchedule = '17 3 * * *'
@@ -63,6 +75,24 @@ export const scheduledJobManifest = defineScheduledJobManifest(BACKGROUND_QUEUE_
         schedule: repairSchedule,
         description: 'Repair missed eval source deletions one page at a time',
         trigger: enqueueEvalRepair,
+      },
+    ],
+  },
+  {
+    schedulerId: retentionId,
+    repeat: { pattern: retentionSchedule },
+    template: {
+      name: EVAL_RETENTION_JOB.name,
+      data: {},
+      opts: toSchedulerTemplateOptions(EVAL_RETENTION_JOB.options),
+    },
+    operatorSurfaces: [
+      {
+        kind: 'scheduled-jobs',
+        id: retentionId,
+        schedule: retentionSchedule,
+        description: 'Retire excess eval history and resume incomplete deletions',
+        trigger: enqueueEvalRetention,
       },
     ],
   },

@@ -69,7 +69,7 @@ CREATE TRIGGER trigger_eval_runs_immutable BEFORE UPDATE ON eval_runs
   FOR EACH ROW EXECUTE FUNCTION fn_reject_eval_run_mutation();
 
 COMMENT ON TABLE eval_runs IS 'Terminal eval history for the comparison screen. Eval service retains the newest configured N per set.';
-COMMENT ON COLUMN eval_runs.retirement_started_at IS 'First hidden from history, then drained in pages by eval-retention.';
+COMMENT ON COLUMN eval_runs.retirement_started_at IS 'First hidden from history, then drained in pages by evals.retireEvalRuns.';
 COMMENT ON COLUMN eval_runs.eval_set_id IS 'Set evaluated, also the history and retention scope.';
 COMMENT ON COLUMN eval_runs.classifier_id IS 'Binds every arm to the classifier targeted by this set.';
 COMMENT ON COLUMN eval_runs.community_id IS 'Owning community copied from the set, null for global history.';
@@ -210,7 +210,7 @@ CREATE TRIGGER trigger_eval_attempts_immutable BEFORE UPDATE ON eval_attempts
 
 COMMENT ON TABLE eval_attempts IS 'Observations for verdicts and threshold charts.
 Retention window: Newest runs_per_set runs per set (default 100, minimum 1, maximum 1000). Attempts cascade on case expiry or are removed in bounded pages after the run leaves history.
-Retention owner: eval-retention';
+Retention owner: evals.retireEvalRuns';
 COMMENT ON COLUMN eval_attempts.eval_run_arm_id IS 'Run and prompt that produced the observation.';
 COMMENT ON COLUMN eval_attempts.eval_set_id IS 'Common set of the case and arm.';
 COMMENT ON COLUMN eval_attempts.eval_case_id IS 'Input snapshot graded.';

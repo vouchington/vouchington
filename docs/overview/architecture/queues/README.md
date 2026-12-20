@@ -84,7 +84,7 @@ in [worker performance](../../../development/worker-performance.md).
   on the same task lane as soon as their checkpoint commits.
   The [eval worker](../../../../backend/workers/background/README.md) recovers outstanding
   requests from PostgreSQL and polls provider batches without occupying a slot between polls. The
-  [eval retention queue](../../../../backend/workers/eval-retention/README.md) runs one scheduled
+  [`evals:retention` lane on `background`](../../../../backend/workers/background/README.md#eval-run-retention) runs one scheduled
   sweep at a time and converges even on idle sets.
 
 - **Topic-alias unlink is durable PostgreSQL state.** The alias is already detached, and the queue

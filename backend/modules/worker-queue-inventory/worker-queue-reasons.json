@@ -5,7 +5,6 @@
   "image-uploads": "A person waits on upload finalization, and image processing runs only on worker-cpu.",
   "ai_agents": "Worker limiter at the model provider's request rate, which pauses the whole worker.",
   "emails": "A person waits on transactional mail such as a login code.",
-  "eval-retention": "One retention sweep at a time across worker replicas, kept apart from interactive eval jobs.",
   "hacker-news": "Worker limiter of one request per two seconds for the Hacker News API, which pauses the whole worker.",
   "hacker-news-flags": "Not recorded. Its three lanes have no worker limiter; review for a move to background.",
   "find-your-friends": "Not recorded. Per-provider lanes carry its caps and rate limits; review for a move to background.",

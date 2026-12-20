@@ -2184,6 +2184,38 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
+        "description": "Retire excess eval history and resume incomplete deletions",
+        "id": "evals-retire-runs",
+        "kind": "scheduled-jobs",
+        "schedule": "*/15 * * * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "background",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "*/15 * * * *",
+    },
+    "schedulerId": "evals-retire-runs",
+    "template": {
+      "data": {},
+      "name": "evals.retireEvalRuns",
+      "opts": {
+        "attempts": 1,
+        "ordering": {
+          "concurrency": 1,
+          "key": "evals:retention",
+        },
+        "priority": 100,
+        "removeOnComplete": true,
+        "removeOnFail": true,
+      },
+    },
+  },
+  {
+    "environment": "all",
+    "operatorSurfaces": [
+      {
         "description": "Dispatch due hostname crawl jobs (hourly)",
         "id": "crawl:crawl_hostnames_dispatcher",
         "kind": "scheduled-jobs",
@@ -2841,34 +2873,6 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
         "priority": 100,
         "removeOnComplete": 100,
         "removeOnFail": 100,
-      },
-    },
-  },
-  {
-    "environment": "all",
-    "operatorSurfaces": [
-      {
-        "description": "Retire excess eval history and resume incomplete deletions",
-        "id": "evals-retire-runs",
-        "kind": "scheduled-jobs",
-        "schedule": "*/15 * * * *",
-        "trigger": "[function]",
-      },
-    ],
-    "queueName": "eval-retention",
-    "registration": "parallel",
-    "repeat": {
-      "pattern": "*/15 * * * *",
-    },
-    "schedulerId": "evals-retire-runs",
-    "template": {
-      "data": {},
-      "name": "retireEvalRuns",
-      "opts": {
-        "attempts": 1,
-        "priority": 0,
-        "removeOnComplete": true,
-        "removeOnFail": true,
       },
     },
   },
@@ -5224,10 +5228,10 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
   {
     "description": "Retire excess eval history and resume incomplete deletions",
     "id": "evals-retire-runs",
-    "job_name": "retireEvalRuns",
-    "queue_name": "eval-retention",
+    "job_name": "evals.retireEvalRuns",
+    "queue_name": "background",
     "schedule": "*/15 * * * *",
-    "triggerName": "trigger",
+    "triggerName": "enqueueEvalRetention",
   },
   {
     "description": "Poll Gemini batch embeddings status",

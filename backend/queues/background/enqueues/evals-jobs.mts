@@ -4,7 +4,8 @@ import { defineBackgroundDomain, defineBackgroundJob } from './define-job.mts'
 
 export const EVALS_DOMAIN = defineBackgroundDomain({
   domain: 'evals',
-  workerConcurrency: 'shared',
+  // Retention contributes its former worker slot. Interactive evals still share the pool.
+  workerConcurrency: 1,
   deferral: 'job',
 })
 
@@ -44,9 +45,25 @@ export const EVAL_REPAIR_JOB = defineBackgroundJob(EVALS_DOMAIN, {
   removeOnFail: true,
 })
 
+export interface EvalRetentionData {
+  after?: string
+  before?: string
+  madeProgress?: true
+}
+
+export const EVAL_RETENTION_JOB = defineBackgroundJob<EvalRetentionData>(EVALS_DOMAIN, {
+  name: 'retireEvalRuns',
+  priority: PRIORITY_DISPATCH,
+  ordering: { key: 'evals:retention' },
+  attempts: 1,
+  removeOnComplete: true,
+  removeOnFail: true,
+})
+
 export const EVALS_JOBS = [
   EVAL_RUN_JOB,
   EVAL_RECONCILE_JOB,
   EVAL_EXPIRY_JOB,
   EVAL_REPAIR_JOB,
+  EVAL_RETENTION_JOB,
 ] as const

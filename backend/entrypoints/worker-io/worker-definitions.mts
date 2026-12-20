@@ -12,11 +12,6 @@ export const WORKER_DEFINITIONS: WorkerDefinition[] = [
     },
   },
   {
-    queueName: 'eval-retention',
-    load: () =>
-      import('@workers/eval-retention/workers').then(module => module.createEvalRetentionWorker()),
-  },
-  {
     queueName: 'hacker-news',
     load: () => import('@workers/hacker-news/workers').then(module => module.hackerNews),
   },

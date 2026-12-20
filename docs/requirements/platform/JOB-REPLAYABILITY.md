@@ -40,7 +40,7 @@ an outstanding request from PostgreSQL. Synchronous pages enqueue their next del
 checkpointing. The claim revision distinguishes it from the active delivery, and a new claim
 is still required before any provider call.
 
-Eval history retention uses the [periodic sweep](../../../backend/workers/eval-retention/README.md) as its backfill. Each sweep finds both
+The `evals:retention` lane on `background` uses the [periodic sweep](../../../backend/workers/background/README.md#eval-run-retention) as its backfill. Each sweep finds both
 sets over the current cap and runs whose cleanup was interrupted. PostgreSQL keeps the retirement
 marker until the run has no children and can be deleted. Queue loss delays cleanup until the next sweep.
 
