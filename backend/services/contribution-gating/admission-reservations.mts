@@ -38,6 +38,7 @@ export async function claimContributionAdmission(
       INSERT INTO post_admission_reservations (actor_user_id, idempotency_key, intent_sha256, route, scope, source, post_type, policy_revision)
       VALUES (${actorId}, ${idempotencyKey}, ${intentSha256}, ${audit.route}, ${contributionAdmissionScopeCategory(audit.scope)}, ${audit.source}, ${audit.postType}, ${audit.policyRevision})
       ON CONFLICT (actor_user_id, idempotency_key) DO NOTHING`)
+  // lock-reason: prevents: taking over an expired lease as its owner commits a post; writer: runContributionAdmission vs claimContributionAdmission.
   const reservation = await query<{
     id: string
     intent_sha256: string

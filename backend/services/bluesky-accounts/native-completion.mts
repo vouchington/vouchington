@@ -1,5 +1,5 @@
 import { lockCurrentBlueskyInitiatingSession } from './initiating-session.mts'
-import { read, beginTransaction, write } from '@data-stores/psql'
+import { read, beginTransaction } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { enqueueOnUserUpdatedBestEffort } from '@queues/entity-listeners/enqueues'
 import type { AccountChangeSession } from '@services/mfa/active-account-session'
@@ -58,12 +58,6 @@ export async function finalizeNativeBlueskyAccountLink(
     query,
     actorSessionId,
   )
-  await write(
-    sql`/* finalizeNativeBlueskyAccountLink:consume */
-        DELETE FROM bluesky_link_completions WHERE account_link_authorization_id = ${flowId}`,
-    { query },
-  )
-
   await query.commit()
   await enqueueOnUserUpdatedBestEffort(currentUserId)
 }
@@ -81,23 +75,8 @@ async function lockNativeBlueskyCompletionAdmission(
     flowId,
     query,
   )
-  const completion = await lockBlueskyCompletionOwnerAndRead(
-    currentUserId,
-    flowId,
-    query,
-    completionNow,
-  )
+  const completion = await consumeCompletion(currentUserId, flowId, query, completionNow)
   return { actorSessionId, completion }
-}
-
-async function lockBlueskyCompletionOwnerAndRead(
-  currentUserId: string,
-  flowId: string,
-  query: TransactionQuery,
-  completionNow: () => Date,
-): Promise<CompletionRow> {
-  await lockAuthorization(flowId, currentUserId, query)
-  return getLockedCompletion(flowId, query, completionNow)
 }
 
 async function findCompletion(flowId: string): Promise<{ bluesky_did: string } | undefined> {
@@ -109,19 +88,21 @@ async function findCompletion(flowId: string): Promise<{ bluesky_did: string } |
   return rows[0]
 }
 
-async function getLockedCompletion(
+async function consumeCompletion(
+  currentUserId: string,
   flowId: string,
   query: TransactionQuery,
   completionNow: () => Date,
 ): Promise<CompletionRow> {
+  await lockAuthorization(flowId, currentUserId, query)
   const { rows } = await query<CompletionRow>(
-    sql`/* getLockedNativeBlueskyLinkCompletion */
-      SELECT completion.account_link_authorization_id, completion.user_id, account.bluesky_did,
-             completion.handle, completion.token_hash, completion.expires_at
-      FROM bluesky_link_completions completion
-      JOIN bluesky_linked_accounts account ON account.link_authorization_id = completion.account_link_authorization_id
+    sql`/* finalizeNativeBlueskyAccountLink:consume */
+      DELETE FROM bluesky_link_completions completion
+      USING bluesky_linked_accounts account
       WHERE completion.account_link_authorization_id = ${flowId}
-      FOR UPDATE OF completion`,
+        AND account.link_authorization_id = completion.account_link_authorization_id
+      RETURNING completion.account_link_authorization_id, completion.user_id, account.bluesky_did,
+                completion.handle, completion.token_hash, completion.expires_at`,
   )
   const completion = rows[0]
   if (!completion || completion.expires_at <= completionNow()) {

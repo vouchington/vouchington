@@ -101,6 +101,7 @@ export async function setPinnedPosts(
   await using query = await beginTransaction()
 
   // Wait for overlapping replacements before the DELETE takes its statement snapshot.
+  // lock-reason: prevents: a position conflict when DELETE misses newly replaced pins; writer: concurrent setPinnedPosts.
   await query(sql`/* setPinnedPosts:lockOldPins */
       SELECT post_id FROM community_pinned_posts
       WHERE community_id = ${communityId}

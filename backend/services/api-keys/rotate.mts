@@ -42,6 +42,7 @@ async function rotateApiKeyInTransaction(
   id: string,
 ): Promise<RotatedApiKey> {
   const isAdministrator = await getActiveApiKeyOwnerRole(query, userId)
+  // lock-reason: prevents: issuing two live successors or replacing a revoked key; writer: rotateApiKey vs another rotation or revocation.
   const { rows } = await query(sql`/* rotateApiKey */
     SELECT id, type, revoked_at, replaced_by_api_key_id, expires_at <= NOW() AS is_expired
     FROM api_keys WHERE id = ${id}::uuid AND user_id = ${userId}::uuid FOR UPDATE

@@ -95,6 +95,7 @@ async function persistAuthorizedSession(
   if (authorization.owner.kind !== 'linking') {
     throw createBlueskySessionLifecycleConflict(did)
   }
+  // lock-reason: prevents: saving a credential for a rejected authorization; writer: resolveNativeBlueskyCallbackFailure vs the OAuth callback.
   const { rows: authorizationRows } = await query<{
     status: FiniteValue<'bluesky_link_authorization_statuses'>
     callback_mode: FiniteValue<'oauth_callback_modes'>

@@ -60,6 +60,7 @@ async function lockHostnameForUnblock(
 ): Promise<boolean> {
   // Writes must follow admission's hostname-before-block order because lifting a staff
   // block can update the hostname's projected state.
+  // lock-reason: prevents: lifting a block admitted after the pending cleanup check; writer: blockHostname updates the hostname before creating its block.
   const { rows } = await query(sql`/* unblockHostname:lockHostname */
     SELECT hostname.id FROM url_hostnames hostname
     WHERE hostname.id = ${hostnameId}

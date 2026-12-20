@@ -39,6 +39,7 @@ export async function lockHostnameBlockSubdomainCandidatePage(
   if (!ids.length) return { ...page, candidates: [] }
 
   const { rows: candidates } =
+    // lock-reason: prevents: deadlock if projection takes the cleanup root before a child hostname; writer: blockHostname takes the child before attaching to the ancestor.
     await query<HostnameCandidate>(sql`/* lockHostnameBlockSubdomainCandidatePage */
     SELECT child.id, child.reversed_hostname FROM url_hostnames child
     WHERE child.id = ANY(${ids}::uuid[])
