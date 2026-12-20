@@ -89,13 +89,3 @@ the sweep use conditional writes at READ COMMITTED without explicit row or advis
 | A delete commits before the cursor is saved | The deleted rows are absent                                        | Read the next page or empty parent          | Parent deletes still require zero children |
 | The set is deleted concurrently             | Its history is gone                                                | Advance the cursor past that set            | A replay cannot recreate history           |
 | Queue data is lost                          | Excess or partially drained runs remain in PostgreSQL              | The next schedule starts a fresh traversal  | Previously completed pages stay deleted    |
-
-## Hacker News flags
-
-The `background` worker runs three retained sweeps. URL changes enqueue a fresh task per URL
-and event. Repair and readmission run at dispatch priority on separate lanes. Each lane defaults
-to one active job globally and allows up to eight via the background ordering settings.
-
-The flags config sets page size and schedule intervals. Each sweep saves its cursor after
-committing a page. Readmission also saves its time window before the first page so retries use
-the same cutoff. Only the dedicated `hacker-news` worker makes API calls.

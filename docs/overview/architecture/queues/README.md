@@ -55,7 +55,7 @@ in [worker performance](../../../development/worker-performance.md).
 - **Mark-all-read continuation.** If its retries exhaust or Valkey loses the job, remaining unread
   PostgreSQL rows persist; another mark-all request resumes bounded work from those rows. There is
   no durable request intent or automatic recovery for this user mutation.
-- **Hacker News lookups.** The `hacker-news-flags` domain on `background` separates URL refresh,
+- **Hacker News lookups.** The [`hacker-news-flags` domain](../../../../backend/queues/hacker-news-flags/README.md) on `background` separates URL refresh,
   repair and readmission. Only the rate-limited `hacker-news` worker calls the API.
   The refresh readmission lane does not backfill URLs whose initial lookup
   was missed; those may remain without references until normal admission.
