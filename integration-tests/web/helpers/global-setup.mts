@@ -1,3 +1,4 @@
+import { createGatedTraceProxy } from './follow-list-stream.mts'
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -17,7 +18,6 @@ import {
 import {
   allocateReservedPorts,
   cleanupManagedServices,
-  createTraceProxy,
   ensureRequiredPathsExist,
   startReservedProcess,
   waitForService,
@@ -84,7 +84,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     const webOrigin = `http://127.0.0.1:${nextReservation.port}`
     const workerOrigin = `http://127.0.0.1:${workerReservation.port}`
 
-    traceProxy = await createTraceProxy(0, backendOrigin)
+    traceProxy = await createGatedTraceProxy(backendOrigin)
     const traceOrigin = traceProxy.origin
 
     process.env.WEB_INTEGRATION_BACKEND_ORIGIN = backendOrigin

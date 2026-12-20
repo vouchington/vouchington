@@ -89,6 +89,12 @@ app.route('/api/v1/users/:idOrSlug/users/:listType').get(async (ctx: Context) =>
     usersPaginationParser,
     { path: true, extraQueryContracts: [usersSearchRouteQueryContract.queryContract] },
   )
+  // A profile page must settle the HTTP status before it streams the first page.
+  if (ctx.req.method === 'HEAD') {
+    applyCacheHeaders(ctx, !resolved.privateCollection, resolved.currentUser)
+    ctx.response.empty()
+    return
+  }
   const query = typeof ctx.query.q === 'string' ? ctx.query.q.trim() || undefined : undefined
   const collection = await getUserUsersCollection(
     resolved.target.id,

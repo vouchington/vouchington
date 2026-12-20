@@ -1,3 +1,4 @@
+import { UserUserRelationRoute } from '@/components/users/user-user-relation-route'
 import { Suspense } from 'react'
 import '@/test-helpers/i18n/mock-json-messages'
 import { describe, expect, it, vi } from 'vitest'
@@ -16,7 +17,10 @@ vi.mock(
   import('next/navigation'),
   () => ({ notFound: vi.fn<VitestLooseMock>() }) as unknown as typeof import('next/navigation'),
 )
-vi.mock(import('@/lib/api/server'), () => ({ getUserUsersCollection: mockGetUserUsersCollection }))
+vi.mock(import('@/lib/api/server'), () => ({
+  canViewUserFollowList: async () => true,
+  getUserUsersCollection: mockGetUserUsersCollection,
+}))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockGetCurrentUser }))
 vi.mock(import('@/lib/seo/metadata'), () => ({
   createNoIndexMetadata: vi.fn<VitestLooseMock>(() => ({ robots: { index: false } })),
@@ -41,9 +45,15 @@ describe('UserFollowingUsersRoute', () => {
       params: Promise.resolve({ idOrUsername: 'alice' }),
     })
 
-    expect(mockGetUserUsersCollection).toHaveBeenCalledWith('alice', 'following', { limit: 25 })
-    render(result)
+    const [heading, boundary] = result.props.children
+    render(heading)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Following Users')
+    expect(boundary.type).toBe(Suspense)
+    expect(mockGetUserUsersCollection).not.toHaveBeenCalled()
+    const rows = boundary.props.children
+    expect(rows.type).toBe(UserUserRelationRoute)
+    render(await UserUserRelationRoute(rows.props))
+    expect(mockGetUserUsersCollection).toHaveBeenCalledWith('alice', 'following', { limit: 25 })
     expect(screen.getByTestId('user-list')).toHaveTextContent('current-user-1')
   })
 

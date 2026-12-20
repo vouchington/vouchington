@@ -52,6 +52,24 @@ describe('GET /api/v1/users/:idOrSlug collections', () => {
     expect(feedsResponse.headers['cache-control'] || '').not.toContain('public')
   })
 
+  it.each([
+    ['followers', 'followers_visibility'],
+    ['following', 'follows_visibility'],
+  ] as const)('checks %s visibility for HEAD and GET', async (listType, field) => {
+    const { owner, follower } = await createUserProfileFixture()
+    const request = createRequest()
+    await request.authenticateAs(follower)
+    const path = `/api/v1/users/${owner.username}/users/${listType}`
+    await updateUserFields(owner.id, { [field]: 'followers' })
+    const allowed = await request.head(path).expect(200)
+    expect(allowed.headers['cache-control']).toContain('private')
+    await request.get(path).expect(200)
+
+    await updateUserFields(owner.id, { [field]: 'nobody' })
+    await request.head(path).expect(404)
+    await request.get(path).expect(404)
+  })
+
   it('returns 404 when follows_visibility restricts access to users/following', async () => {
     const fixture = await createUserProfileFixture()
     await updateUserFields(fixture.owner.id, { follows_visibility: 'nobody' })

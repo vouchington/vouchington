@@ -12,7 +12,7 @@ type HeaderRecord = Record<string, string>
  */
 export async function resolveServerHeaders({
   headers,
-}: ServerHeaderContext): Promise<HeaderRecord> {
+}: Pick<ServerHeaderContext, 'headers'>): Promise<HeaderRecord> {
   const [cookieHeader, requestIdHeader, forwardedIpHeaders] = await Promise.all([
     hasHeader(headers, 'cookie') ? {} : buildCookieHeader(),
     hasHeader(headers, 'x-request-id') ? {} : buildRequestIdHeader(),

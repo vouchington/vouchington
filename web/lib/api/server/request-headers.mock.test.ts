@@ -1,6 +1,7 @@
 // @vitest-environment node
 
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { canViewUserFollowList } from './follow-list-access'
 import { serverApi } from './instance'
 
 const { mockCookies, mockHeaders, mockFetch } = vi.hoisted(() => ({
@@ -42,6 +43,33 @@ describe('request', () => {
 
     afterEach(() => {
       vi.unstubAllEnvs()
+    })
+
+    it('checks the requested follow list with the viewer cookies and no cache', async () => {
+      mockFetch.mockResolvedValueOnce(new Response(null, { status: 200 }))
+      await expect(canViewUserFollowList('a/b', 'followers')).resolves.toBe(true)
+      expect(mockFetch).toHaveBeenCalledWith(
+        'http://localhost:2900/api/v1/users/a%2Fb/users/followers',
+        expect.objectContaining({
+          method: 'HEAD',
+          signal: expect.any(AbortSignal),
+          cache: 'no-store',
+          headers: expect.objectContaining({ Cookie: 'dt=device-token; st=session-token' }),
+        }),
+      )
+      mockFetch.mockResolvedValueOnce(new Response(null, { status: 404 }))
+      await expect(canViewUserFollowList('alice', 'following')).resolves.toBe(false)
+      mockFetch.mockResolvedValueOnce(new Response(null, { status: 500 }))
+      await expect(canViewUserFollowList('alice', 'following')).rejects.toThrow(
+        'Unable to check user collection access (500)',
+      )
+    })
+
+    it('propagates an access timeout without authorizing the list', async () => {
+      const timeout = new DOMException('Access check timed out', 'TimeoutError')
+      mockFetch.mockRejectedValueOnce(timeout)
+      await expect(canViewUserFollowList('alice', 'followers')).rejects.toBe(timeout)
+      expect(mockFetch).toHaveBeenCalledTimes(1)
     })
 
     it('forwards CF_WORKER_SECRET and auth cookies to backend-origin requests', async () => {
