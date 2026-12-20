@@ -70,6 +70,12 @@ export function MarkdownContentEnhancer({
       imageCleanupRef.current = null
       if (!container) return
       if (container.childNodes.length === 0 && html.length > 0) return
+      // Let keyboard users scroll wide post tables and fenced code.
+      if (container.classList.contains('post-body')) {
+        for (const region of container.querySelectorAll<HTMLElement>('table, pre')) {
+          region.tabIndex = 0
+        }
+      }
       const portals: ImagePortal[] = []
       const shouldEnhanceImages = features.images || features.eagerFirstImage
 
