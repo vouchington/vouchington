@@ -21,5 +21,7 @@ COMMENT ON VIEW view_users_private IS 'Private account projection for the authen
 
 CREATE OR REPLACE VIEW view_users_private_cache AS
 `)
-    .append(privateUserProjection(true))
+    .append(privateUserProjection(true)).append(sql`
+COMMENT ON VIEW view_users_private_cache IS 'Private user cache fill with an entitlement deadline for authorization. Exclude cache metadata from API responses.';
+`)
 }
