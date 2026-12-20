@@ -1,35 +1,27 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 
 /** A first/next seek keeps each raw index read bounded even when a topic has many matches. */
-export function buildTopicViewerDiscussionInputs(
-  topicId: string | SQLStatement,
-  inputCap: number,
-): SQLStatement {
-  const id = typeof topicId === 'string' ? sql`${topicId}::uuid` : topicId
+export function buildTopicViewerDiscussionInputs(topicId: string, inputCap: number): SQLStatement {
   return sql`viewer_alias_inputs AS MATERIALIZED (
     WITH RECURSIVE viewer_alias_key_walk AS (
       (SELECT alias.id, alias.alias, 1 AS inspected FROM topic_aliases alias
-       WHERE alias.topic_id IS NOT NULL AND alias.topic_id = `
-    .append(id)
-    .append(sql`
+       WHERE alias.topic_id IS NOT NULL AND alias.topic_id = ${topicId}
        ORDER BY alias.topic_id, alias.alias LIMIT 1)
       UNION ALL
       SELECT next_alias.id, next_alias.alias, walk.inspected + 1
       FROM viewer_alias_key_walk walk CROSS JOIN LATERAL (
         SELECT alias.id, alias.alias FROM topic_aliases alias
-        WHERE alias.topic_id IS NOT NULL AND alias.topic_id = `)
-    .append(id)
-    .append(sql`
+        WHERE alias.topic_id IS NOT NULL AND alias.topic_id = ${topicId}
           AND alias.alias > walk.alias
         ORDER BY alias.topic_id, alias.alias LIMIT 1
       ) next_alias WHERE walk.inspected < ${inputCap}
     )
     SELECT id FROM viewer_alias_key_walk LIMIT ${inputCap}
-  ), viewer_direct_inputs AS MATERIALIZED (`)
+  ), viewer_direct_inputs AS MATERIALIZED (`
     .append(
       boundedMembershipWalk(
         'relation__post__category__topic',
-        id,
+        sql`${topicId}::uuid`,
         inputCap,
         'viewer_direct_key_walk',
       ),

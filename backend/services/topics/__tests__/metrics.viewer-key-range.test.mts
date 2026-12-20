@@ -7,7 +7,7 @@ import {
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { topicsWorkConfig } from '../work-limits.mts'
-import { getTopicListViewerCounts, getTopicViewerCounts } from '../metrics.mts'
+import { getTopicViewerCounts } from '../metrics.mts'
 
 describe('topic viewer attachment key intervals', () => {
   it.each(['reviews', 'experiences'] as const)(
@@ -47,11 +47,6 @@ describe('topic viewer attachment key intervals', () => {
           [kind]: 2,
           count_capped: { [kind]: false },
         })
-        const page = await getTopicListViewerCounts(
-          viewer,
-          topics.map(topic => topic.id),
-        )
-        expect(topics.map(topic => page.get(topic.id)?.[kind])).toEqual([1, 2, 1])
       } finally {
         restore()
       }
