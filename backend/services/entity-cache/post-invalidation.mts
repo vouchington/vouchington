@@ -16,6 +16,9 @@ export function createPostCacheInvalidator(deleteCacheGroups: DeleteCacheGroups)
   }
 
   async function deleteKeys(postKeys: Awaited<ReturnType<typeof getPostCacheKeys>>): Promise<void> {
-    await deleteCacheGroups([{ cache: caches.posts, keys: postKeys }])
+    await deleteCacheGroups([
+      { cache: caches.posts, keys: postKeys },
+      { cache: caches.experience_series_membership, keys: postKeys },
+    ])
   }
 }

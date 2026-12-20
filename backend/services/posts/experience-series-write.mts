@@ -1,4 +1,5 @@
-import { write, type QueryOptions } from '@data-stores/psql'
+import { registerPostCommitAction, write, type TransactionQuery } from '@data-stores/psql'
+import { caches } from '@services/entity-cache/caches'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
 
@@ -7,7 +8,7 @@ export async function resolveExperienceSeries(
   anchorId: string,
   subjectIndividualId: string | null,
   isAnonymous: boolean,
-  options: QueryOptions,
+  options: { query: TransactionQuery },
 ): Promise<string> {
   const {
     rows: [anchor],
@@ -69,6 +70,9 @@ export async function resolveExperienceSeries(
     RETURNING posts.experience_series_id
   `,
     options,
+  )
+  registerPostCommitAction(options.query, () =>
+    caches.experience_series_membership.delete(anchorId),
   )
   return membership.experience_series_id
 }

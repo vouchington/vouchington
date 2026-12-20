@@ -1,3 +1,4 @@
+import { getExperienceSeriesMembership } from './experience-series-membership.mts'
 import { read } from '@data-stores/psql'
 import { buildDirectPostEligibilityFilter } from '@modules/feed-query-builders'
 import { isModerationStaff } from '@services/users'
@@ -38,7 +39,11 @@ export async function attachExperienceSeriesPreviews<T extends Post | null | und
   posts: T[],
 ): Promise<T[]> {
   const ids = posts.flatMap(post => (post?.post_type === 'experience' ? [post.id] : []))
-  const previews = await getExperienceSeriesPreviews(currentUser, ids)
+  if (!ids.length) return posts
+  const membership = await getExperienceSeriesMembership(ids)
+  const anchors = ids.filter((_, index) => membership[index]?.inSeries)
+  if (!anchors.length) return posts
+  const previews = await getExperienceSeriesPreviews(currentUser, anchors)
   return posts.map(post => {
     const preview = post && previews.get(post.id)
     return preview ? { ...post, experience_series_preview: preview } : post
