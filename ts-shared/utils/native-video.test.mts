@@ -12,7 +12,7 @@ describe('approvedMp4', () => {
     null,
     'invalid',
     'https://cdn.twit.tv/a.webm',
-    'https://cdn.twit.tv@example.com/a.mp4',
+    'https://viewer:pass@cdn.twit.tv/a.mp4',
     'https://cdn.twit.tv/../a.mp4',
   ])('rejects %s', url => {
     expect(approvedMp4(url)).toBeUndefined()
