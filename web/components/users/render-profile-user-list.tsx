@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { canViewUserFollowList } from '@/lib/api/server'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { streamRelationList } from './relation-first-page'
 import { UserUserRelationRoute } from './user-user-relation-route'
@@ -12,8 +13,10 @@ export async function renderProfileUserList(props: {
   emptyDescription: string
 }) {
   const viewer = await getCurrentUser()
-  const target = props.idOrUsername.toLowerCase()
-  if (viewer && (target === viewer.id.toLowerCase() || target === viewer.username?.toLowerCase())) {
+  if (viewer) {
+    const target = props.idOrUsername.toLowerCase()
+    const isOwner = target === viewer.id.toLowerCase() || target === viewer.username?.toLowerCase()
+    if (!isOwner && !(await canViewUserFollowList(props.idOrUsername, props.listType))) notFound()
     return streamRelationList(<UserUserRelationRoute {...props} />)
   }
   const list = await renderUserList(props)

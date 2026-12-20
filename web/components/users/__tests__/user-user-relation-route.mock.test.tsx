@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { renderProfileUserList } from '../render-profile-user-list'
 import { describe, expect, it, vi } from 'vitest'
 import { render } from '@testing-library/react'
@@ -5,12 +6,14 @@ import type { RelationManagementActionConfig } from '../relation-management-acti
 import { UserUserRelationRoute } from '../user-user-relation-route'
 
 const {
+  mockCanView,
   mockGetCurrentUser,
   mockGetUserUsersCollection,
   mockGetOwnerRelationAction,
   mockNotFound,
   mockUserList,
 } = vi.hoisted(() => ({
+  mockCanView: vi.fn<VitestLooseMock>(),
   mockGetCurrentUser: vi.fn<VitestLooseMock>(),
   mockGetUserUsersCollection: vi.fn<VitestLooseMock>(),
   mockGetOwnerRelationAction: vi.fn<VitestLooseMock>(),
@@ -24,7 +27,10 @@ vi.mock(
   import('next/navigation'),
   () => ({ notFound: mockNotFound }) as unknown as typeof import('next/navigation'),
 )
-vi.mock(import('@/lib/api/server'), () => ({ getUserUsersCollection: mockGetUserUsersCollection }))
+vi.mock(import('@/lib/api/server'), () => ({
+  canViewUserFollowList: mockCanView,
+  getUserUsersCollection: mockGetUserUsersCollection,
+}))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockGetCurrentUser }))
 vi.mock(import('../user-relation-owner-action'), () => ({
   getOwnerRelationAction: mockGetOwnerRelationAction,
@@ -94,20 +100,50 @@ describe('UserUserRelationRoute', () => {
     )
   })
 
-  it.each(['followers', 'following'] as const)(
-    'returns a 404 before streaming hidden %s',
-    async listType => {
+  describe.each(['followers', 'following'] as const)('profile %s', listType => {
+    const props = {
+      idOrUsername: 'alice',
+      listType,
+      emptyTitle: 'No users',
+      emptyDescription: 'No users yet.',
+    }
+
+    it('defers rows until after the signed-in viewer passes the access check', async () => {
       mockGetCurrentUser.mockResolvedValue({ id: 'viewer' })
-      mockGetUserUsersCollection.mockResolvedValue(null)
-      await expect(
-        renderProfileUserList({
-          idOrUsername: 'alice',
-          listType,
-          emptyTitle: 'No users',
-          emptyDescription: 'No users yet.',
-        }),
-      ).rejects.toThrow('notFound')
-      expect(mockNotFound).toHaveBeenCalled()
-    },
-  )
+      mockCanView.mockReset().mockResolvedValue(true)
+      mockGetUserUsersCollection.mockClear()
+
+      const list = await renderProfileUserList(props)
+
+      expect(mockCanView).toHaveBeenCalledExactlyOnceWith('alice', listType)
+      expect(mockGetUserUsersCollection).not.toHaveBeenCalled()
+      expect(list.type).toBe(Suspense)
+      expect(list.props.children.type).toBe(UserUserRelationRoute)
+      expect(list.props.children.props).toMatchObject(props)
+    })
+
+    it('returns a 404 before loading hidden rows', async () => {
+      mockGetCurrentUser.mockResolvedValue({ id: 'viewer' })
+      mockCanView.mockReset().mockResolvedValue(false)
+      mockGetUserUsersCollection.mockClear()
+
+      await expect(renderProfileUserList(props)).rejects.toThrow('notFound')
+      expect(mockCanView).toHaveBeenCalledExactlyOnceWith('alice', listType)
+      expect(mockGetUserUsersCollection).not.toHaveBeenCalled()
+    })
+
+    it('awaits the complete anonymous list without a separate access check', async () => {
+      mockGetCurrentUser.mockResolvedValue(null)
+      mockCanView.mockClear()
+      mockGetUserUsersCollection.mockReset().mockResolvedValue({ results: [] })
+
+      const list = await renderProfileUserList(props)
+
+      expect(mockCanView).not.toHaveBeenCalled()
+      expect(mockGetUserUsersCollection).toHaveBeenCalledExactlyOnceWith('alice', listType, {
+        limit: 25,
+      })
+      expect(list.type).toBe(mockUserList)
+    })
+  })
 })
