@@ -175,9 +175,10 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 3
         with:
+          install-filters: '@voucha/cloudflare-worker...'
           deadline-seconds: '150'
       - name: Build and validate the Cloudflare Worker bundle
         timeout-minutes: 5

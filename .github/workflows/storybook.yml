@@ -131,9 +131,10 @@ jobs:
           ref: ${{ inputs.checkout_ref || github.sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 2
         with:
+          install-filters: 'web...'
           deadline-seconds: '60'
       - name: Run Storybook snapshots
         shell: bash
@@ -217,9 +218,10 @@ jobs:
           ref: ${{ inputs.checkout_ref || github.sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 2
         with:
+          install-filters: 'web...'
           deadline-seconds: '60'
       - name: Install Playwright Chromium
         if: inputs.browser_test_selection != '[]'

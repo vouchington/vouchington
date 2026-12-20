@@ -12,20 +12,16 @@ export function setupStepViolations(
   const scriptFree: string[] = []
   const idleKey = 'install-attempt-timeout-seconds'
   for (const { owner, step } of setupSteps) {
+    const forwarded = ['deadline-seconds', idleKey, 'install-filters']
+    const allowed = [...forwarded, setupNodePnpm(step) ? 'install-scripts' : 'warm-emulator']
     for (const input of Object.keys(step.with ?? {}))
-      if (
-        input !== 'deadline-seconds' &&
-        input !== idleKey &&
-        input !== (setupNodePnpm(step) ? 'install-scripts' : 'warm-emulator')
-      )
-        violations.push(`${owner}: unexpected setup input ${input}`)
+      if (!allowed.includes(input)) violations.push(`${owner}: unexpected setup input ${input}`)
     const rawDeadline = step.with?.['deadline-seconds']
     if (owner === `${ACTION}setup-backend/action.yml` && setupNodePnpm(step)) {
-      // The caller owns the timeout. Require the composite to forward its input unchanged.
-      if (rawDeadline !== '${{ inputs.deadline-seconds }}')
-        violations.push(`${owner}: setup must forward deadline-seconds`)
-      if (step.with?.[idleKey] !== '${{ inputs.install-attempt-timeout-seconds }}')
-        violations.push(`${owner}: setup must forward ${idleKey}`)
+      // The caller owns both the install scope and its budget.
+      for (const input of forwarded)
+        if (step.with?.[input] !== `\${{ inputs.${input} }}`)
+          violations.push(`${owner}: setup must forward ${input}`)
     } else {
       const cap = step['timeout-minutes']
       const defaults = setupNodePnpm(step) ? undefined : backendInputs

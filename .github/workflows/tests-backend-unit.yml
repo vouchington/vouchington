@@ -67,9 +67,10 @@ jobs:
           fetch-depth: 1
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 5
         with:
+          install-filters: '@voucha/ci...'
           deadline-seconds: '270'
       # Timings live in the `backend-unit-timings` artifact of the newest Main tests run on main
       # that saved one: an artifact is not evicted when the repository's Actions cache fills up
@@ -236,6 +237,9 @@ jobs:
         id: setup-backend
         timeout-minutes: 3
         with:
+          install-filters: |-
+            {./backend/**}...
+            @voucha/ci...
           deadline-seconds: '150'
           warm-emulator: ${{ matrix.shard == 1 }}
       - uses: ./.github/actions/cache-fake-gcs-server
@@ -455,9 +459,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout-4.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 5
         with:
+          install-filters: '@voucha/ci...'
           deadline-seconds: '270'
       - uses: ./.github/actions/download-artifact
         timeout-minutes: 2
