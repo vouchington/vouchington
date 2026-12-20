@@ -16,7 +16,7 @@ import {
   type LoopbackHost,
 } from 'vouchington-tooling/runner-port-policy'
 import { recordServerErrorResponse } from './server-error-responses.mts'
-import { profileRequestQueries } from './request-query-profile.mts'
+import { profileApiTestRequest } from './request-query-profile.mts'
 import { API_TEST_SERVER_STATE_KEY } from './server-global.mts'
 
 type ApiTestListener = ReturnType<typeof createApiRequestGuardedListener>
@@ -140,7 +140,7 @@ function sharedApiTestServerAddress(): Promise<ApiTestServerAddress> {
   // use the current test file's module graph.
   const listener = createApiRequestGuardedListener(fn.callback())
   state[API_TEST_SERVER_LISTENER_KEY] = (req, res) =>
-    profileRequestQueries(req, res, () => listener(req, res), fn)
+    profileApiTestRequest(req, res, () => listener(req, res), fn)
   state[API_TEST_SERVER_STATE_KEY] ??= createSharedApiTestServer(state)
   // A rejected addressPromise (e.g. transient bind failure) would otherwise stay cached forever,
   // permanently failing every subsequent test in this fork. Clear the cached state on rejection
