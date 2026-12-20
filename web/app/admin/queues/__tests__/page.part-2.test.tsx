@@ -47,8 +47,10 @@ describe('QueuesPage', () => {
     const sources: Source[] = []
     class Source extends EventTarget {
       close = vi.fn<() => void>()
-      constructor(readonly url: string) {
+      readonly url: string
+      constructor(url: string) {
         super()
+        this.url = url
         sources.push(this)
       }
     }
