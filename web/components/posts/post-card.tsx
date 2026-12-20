@@ -98,7 +98,7 @@ export function PostCard({
   const isLinkArticle = showLinkMedia && linkEmbed.media_type === 'article'
   return (
     <HoverableCard
-      className='relative overflow-hidden p-0'
+      className='relative overflow-hidden p-0 [contain-intrinsic-size:auto_480px] [content-visibility:auto]'
       data-pw='post-card-root'
       data-post-slug={post.slug ?? undefined}
     >
