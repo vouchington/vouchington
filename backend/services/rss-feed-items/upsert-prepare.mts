@@ -1,4 +1,4 @@
-import { rssPlayback } from './url-embed-types.mts'
+import { rssPlayback } from './rss-playback.mts'
 import { getRssFeedItemsWorkLimit } from './work-limits.mts'
 import { createRssFeedItemEmbeddingContent } from './content.mts'
 import { sanitizeRssFeedItemDates } from './dates.mts'
@@ -60,9 +60,8 @@ export const prepareRssFeedItemsForUpsert = async (feedItems: RssFeedItemToUpser
     const id = urlMap.get(normalizedLinks[index] ?? '')
     if (id && !sources.has(id)) missing.add(id)
   }
-  for (const ids of chunkArray([...missing], RSS_FEED_ITEM_SQL_BATCH_SIZE)) {
-    // eslint-disable-next-line no-await-in-loop -- Bound canonical URL reads to one batch at a time.
-    const canonical = await getUrlsByIdBatch(ids, { readOnly: false })
+  if (missing.size) {
+    const canonical = await getUrlsByIdBatch([...missing], { readOnly: false })
     for (const url of canonical) if (url) sources.set(url.id, url.url)
   }
 

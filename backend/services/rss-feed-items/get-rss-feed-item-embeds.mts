@@ -1,7 +1,6 @@
 import { displayCrawlSql } from './display-crawl-sql.mts'
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
-import sql from 'sql-template-strings'
 import {
   buildEmbed,
   type RawEmbedRow,
@@ -18,7 +17,7 @@ export async function getRssFeedItemEmbedsByItems(
   const itemIds = items.flatMap(item => (item.url ? [item.id] : []))
   if (itemIds.length === 0) return {}
   const { rows } = await read(
-    sql`/* getRssFeedItemEmbedsByItems */
+    `/* getRssFeedItemEmbedsByItems */
     WITH item AS (
       SELECT
         rfi.id AS rss_feed_item_id, rfi.url_id,
@@ -41,7 +40,7 @@ export async function getRssFeedItemEmbedsByItems(
         LIMIT 1
       ) best ON TRUE
       JOIN view_rss_feeds feed ON feed.id = best.id
-      WHERE rfi.id = ANY(${itemIds}) AND rfi.deleted_at IS NULL
+      WHERE rfi.id = ANY($1::uuid[]) AND rfi.deleted_at IS NULL
     ),
     canonical_urls AS (
       SELECT
@@ -63,11 +62,11 @@ export async function getRssFeedItemEmbedsByItems(
           FROM jsonb_each(COALESCE(c.meta_tags, '{}'::jsonb)) AS tag(key, value)
           WHERE LOWER(tag.key) = 'og:audio' AND jsonb_typeof(tag.value) = 'string'
           LIMIT 1) AS og_audio,
-        CASE WHEN ${access === 'administrator'} THEN NULLIF(c.markdown, '') ELSE NULL END AS markdown,
-        CASE WHEN ${access === 'administrator'} THEN c.embed_metadata ELSE NULL END AS embed_metadata,
-        CASE WHEN ${access === 'administrator'} THEN c.meta_tags ELSE NULL END AS meta_tags,
-        CASE WHEN ${access === 'administrator'} THEN c.embed_oembed_url ELSE NULL END AS embed_oembed_url,
-        CASE WHEN ${access === 'administrator'} THEN c.embed_oembed_resolved_at ELSE NULL END AS embed_oembed_resolved_at
+        CASE WHEN $2::boolean THEN NULLIF(c.markdown, '') ELSE NULL END AS markdown,
+        CASE WHEN $2::boolean THEN c.embed_metadata ELSE NULL END AS embed_metadata,
+        CASE WHEN $2::boolean THEN c.meta_tags ELSE NULL END AS meta_tags,
+        CASE WHEN $2::boolean THEN c.embed_oembed_url ELSE NULL END AS embed_oembed_url,
+        CASE WHEN $2::boolean THEN c.embed_oembed_resolved_at ELSE NULL END AS embed_oembed_resolved_at
       FROM targets cu
       JOIN LATERAL (
         SELECT c.title, c.meta_tags, c.markdown, c.embed_metadata,
@@ -79,7 +78,7 @@ export async function getRssFeedItemEmbedsByItems(
           AND c.response_status_code BETWEEN 200 AND 299
         ORDER BY c.id DESC LIMIT 1
       ) c ON TRUE
-      LIMIT ${itemIds.length}
+      LIMIT $3
     ),
     embed_crawl AS (
       SELECT
@@ -117,7 +116,7 @@ export async function getRssFeedItemEmbedsByItems(
       FROM targets cu
       JOIN LATERAL (
         SELECT c.embed_metadata, c.meta_tags, c.embed_oembed_resolved_at
-`.append(displayCrawlSql).append(sql`
+        ${displayCrawlSql}
       ) c ON TRUE
       CROSS JOIN LATERAL (
         SELECT jsonb_object_agg(key, value) AS values_by_key
@@ -131,7 +130,7 @@ export async function getRssFeedItemEmbedsByItems(
           ORDER BY LOWER(tag.key), tag.position
         ) normalized
       ) tags
-      LIMIT ${itemIds.length}
+      LIMIT $3
     )
     SELECT
       i.rss_feed_item_id, cu.source_url, i.media_type,
@@ -169,8 +168,9 @@ export async function getRssFeedItemEmbedsByItems(
     JOIN canonical_urls cu ON cu.rss_feed_item_id = i.rss_feed_item_id
     LEFT JOIN crawl c ON c.canonical_id = cu.canonical_id
     LEFT JOIN embed_crawl ec ON ec.canonical_id = cu.canonical_id
-    LIMIT ${itemIds.length}
-  `),
+    LIMIT $3
+  `,
+    [itemIds, access === 'administrator', itemIds.length],
     options,
   )
   const result: Record<string, UrlEmbed> = {}

@@ -1,7 +1,5 @@
-import sql from 'sql-template-strings'
-
 /** Both projection and eligibility select the latest successful crawl with display metadata. */
-export const displayCrawlSql = sql`
+export const displayCrawlSql = `
         FROM crawls c
         WHERE c.url_id = cu.canonical_id
           AND c.id >= fn_min_child_uuidv7(cu.canonical_id)
