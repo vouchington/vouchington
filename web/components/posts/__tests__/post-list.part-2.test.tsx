@@ -102,13 +102,16 @@ describe('PostList', () => {
       await loadMore()
     })
     const link = screen.getByRole('link', { name: 'Second Post' })
+    vi.spyOn(link.parentElement!, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 120, 300, 200),
+    )
     link.addEventListener('click', event => event.preventDefault())
     fireEvent.click(link)
     view.unmount()
     mount(retained ? first : { ...first })
     expect(await screen.findByText('Second Post')).toBeInTheDocument()
     expect(getPaginatedPage).toHaveBeenCalledTimes(retained ? 1 : 2)
-    expect(scroll).toHaveBeenCalled()
+    expect(scroll).toHaveBeenCalledWith({ top: -120, behavior: 'instant' })
     scroll.mockRestore()
   })
 })

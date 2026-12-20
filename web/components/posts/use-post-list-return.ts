@@ -93,7 +93,19 @@ export function usePostListReturn(
     }
     const card = list.current?.children[target.index]
     pending.current = null
-    if (card) window.scrollBy(0, card.getBoundingClientRect().top - target.top)
+    if (!card) return
+    // The first jump brings skipped cards into the rendering range. Their
+    // measured heights replace intrinsic placeholders during subsequent layouts.
+    const align = () => {
+      if (!card.isConnected) return
+      const delta = card.getBoundingClientRect().top - target.top
+      if (Math.abs(delta) >= 1) window.scrollBy({ top: delta, behavior: 'instant' })
+    }
+    align()
+    requestAnimationFrame(() => {
+      align()
+      requestAnimationFrame(align)
+    })
   })
 
   return { pagination, list, remember }
