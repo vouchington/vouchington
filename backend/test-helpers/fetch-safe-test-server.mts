@@ -1,12 +1,7 @@
 import http, { type RequestListener } from 'node:http'
-import {
-  EphemeralListenerAttemptsExhaustedError,
-  listenOnRunnerUnreservedEphemeralPort,
-} from 'vouchington-tooling/runner-port-policy'
-import {
-  isFetchForbiddenPort as isFetchForbiddenTestPort,
-  isFetchSafePort,
-} from '@ts-shared/utils/fetch-ports'
+import { FetchSafePortExhaustedError } from '@vouchington/utils/fetch-ports'
+import { listenOnHost } from './ephemeral-listener.mts'
+import { isFetchForbiddenPort as isFetchForbiddenTestPort } from '@ts-shared/utils/fetch-ports'
 
 const DEFAULT_HOST = '127.0.0.1'
 
@@ -37,12 +32,9 @@ export async function createFetchSafeTestServer(
   const server = http.createServer(listener)
   let port: number
   try {
-    port = await listenOnRunnerUnreservedEphemeralPort(server, host, {
-      isAllowedPort: isFetchSafePort,
-      maxBindAttempts,
-    })
+    port = await listenOnHost(server, host, maxBindAttempts)
   } catch (err) {
-    if (err instanceof EphemeralListenerAttemptsExhaustedError) {
+    if (err instanceof FetchSafePortExhaustedError) {
       throw new Error(
         `failed to bind a fetch-safe test server after ${err.maxBindAttempts} attempts`,
         { cause: err },

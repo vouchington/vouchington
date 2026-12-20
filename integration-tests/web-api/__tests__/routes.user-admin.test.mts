@@ -28,7 +28,7 @@ import {
 import { createHousehold } from '../../../backend/services/individuals-households/index.mts'
 
 import { createWebApiTestServer, createWebApiTestCookieHeader } from '../routes.mts'
-import { listenOnTestLoopback } from '../../test-helpers/loopback.mts'
+import { listenOnFetchSafeLoopback } from '@vouchington/utils/fetch-ports'
 
 describe('routes — user and admin', () => {
   let backendServer: http.Server
@@ -62,7 +62,7 @@ describe('routes — user and admin', () => {
     previousPublicApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
 
     backendServer = createWebApiTestServer(serverApp.callback())
-    backendBaseUrl = await listenOnTestLoopback(backendServer)
+    backendBaseUrl = await listenOnFetchSafeLoopback(backendServer)
     process.env.API_BASE_URL = backendBaseUrl
     process.env.NEXT_PUBLIC_API_BASE_URL = backendBaseUrl
 

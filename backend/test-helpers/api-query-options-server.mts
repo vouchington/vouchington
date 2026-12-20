@@ -1,8 +1,5 @@
 import http from 'node:http'
-import {
-  listenOnLoopbackEphemeralPort,
-  type LoopbackHost,
-} from 'vouchington-tooling/runner-port-policy'
+import { listenOnLoopbackEphemeralPort, type LoopbackHost } from './ephemeral-listener.mts'
 import { profileRequestQueries } from './api/request-query-profile.mts'
 import type { RouteMatcher } from './request-query-profile-route.mts'
 

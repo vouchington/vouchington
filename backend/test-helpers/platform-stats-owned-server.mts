@@ -1,6 +1,6 @@
 import { onTestFinished } from 'vitest'
 import http from 'node:http'
-import { listenOnLoopbackEphemeralPort } from 'vouchington-tooling/runner-port-policy'
+import { listenOnLoopbackEphemeralPort } from './ephemeral-listener.mts'
 import app, { createApiRequestGuardedListener } from '../api/app.mts'
 import '../api/index.mts'
 import { profileRequestQueries } from './api/request-query-profile.mts'

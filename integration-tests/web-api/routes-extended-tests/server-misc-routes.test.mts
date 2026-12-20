@@ -15,7 +15,7 @@ import {
   createWebApiTestCookieHeader,
   createWebApiMfaTestCookieHeader,
 } from '../routes.mts'
-import { listenOnTestLoopback } from '../../test-helpers/loopback.mts'
+import { listenOnFetchSafeLoopback } from '@vouchington/utils/fetch-ports'
 import type { CookieHeader } from '../routes-extended.mts'
 
 describe('server-misc-routes', () => {
@@ -38,7 +38,7 @@ describe('server-misc-routes', () => {
     previousPublicApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
 
     backendServer = createWebApiTestServer(serverApp.callback())
-    backendBaseUrl = await listenOnTestLoopback(backendServer)
+    backendBaseUrl = await listenOnFetchSafeLoopback(backendServer)
     process.env.API_BASE_URL = backendBaseUrl
     process.env.NEXT_PUBLIC_API_BASE_URL = backendBaseUrl
 

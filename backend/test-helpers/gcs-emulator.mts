@@ -2,7 +2,7 @@ import { Agent, fetch as undiciFetch } from 'undici'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import net from 'node:net'
-import { listenOnRunnerUnreservedEphemeralPort } from 'vouchington-tooling/runner-port-policy'
+import { listenOnFetchSafeEphemeralPort } from '@vouchington/utils/fetch-ports'
 import { ensureFakeGcsServerBinary } from './gcs-emulator-package.mts'
 
 const READY_DEADLINE_MS = 30_000
@@ -13,7 +13,7 @@ export type RunningGcsEmulator = {
   stop: () => Promise<void>
 }
 
-/** Starts a private in-memory fake-gcs-server on an unreserved runner port. */
+/** Starts a private in-memory fake-gcs-server on a fetch-safe ephemeral port. */
 export async function startGcsEmulator(): Promise<RunningGcsEmulator> {
   const port = await choosePort()
   const binary = await ensureFakeGcsServerBinary()
@@ -37,7 +37,7 @@ export async function startGcsEmulator(): Promise<RunningGcsEmulator> {
 
 async function choosePort(): Promise<number> {
   const probe = net.createServer()
-  const port = await listenOnRunnerUnreservedEphemeralPort(probe, '127.0.0.1')
+  const port = await listenOnFetchSafeEphemeralPort(probe)
   await new Promise<void>((resolve, reject) => {
     probe.close(error => (error ? reject(error) : resolve()))
   })

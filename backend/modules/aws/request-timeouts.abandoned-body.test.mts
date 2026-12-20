@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http'
 import { Readable } from 'node:stream'
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { afterEach, describe, expect, it } from 'vitest'
-import { listenOnRunnerUnreservedEphemeralPort } from 'vouchington-tooling/runner-port-policy'
+import { listenOnFetchSafeEphemeralPort } from '@vouchington/utils/fetch-ports'
 import { createResponseBodyBoundAwsRequestHandler, discardAwsResponseBody } from './config.mts'
 
 const TEST_TIMEOUT_MS = 200
@@ -43,7 +43,7 @@ describe('abandoned AWS response bodies', () => {
       response.writeHead(200, { 'content-length': '10', 'content-type': 'text/plain' })
       response.write('x')
     })
-    const port = await listenOnRunnerUnreservedEphemeralPort(server, '127.0.0.1')
+    const port = await listenOnFetchSafeEphemeralPort(server)
     const client = new S3Client({
       credentials: { accessKeyId: 'test-access-key-id', secretAccessKey: 'test-secret' },
       endpoint: `http://127.0.0.1:${port}`,

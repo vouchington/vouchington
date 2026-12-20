@@ -1,5 +1,5 @@
 import { createServer, request as sendHttpRequest } from 'node:http'
-import { listenOnRunnerUnreservedEphemeralPort } from 'vouchington-tooling/runner-port-policy'
+import { listenOnFetchSafeEphemeralPort } from '@vouchington/utils/fetch-ports'
 import type { DeviceTokenPayload } from '../../ts-shared/session-jwt/types.mts'
 import { v7 as mintUUIDv7 } from 'uuid'
 import { getOptionalRequestClientInfo } from '../modules/request-client-info/index.mts'
@@ -36,7 +36,7 @@ export async function sendRequestClientInfo(
           },
     ),
   )
-  const port = await listenOnRunnerUnreservedEphemeralPort(server, '127.0.0.1')
+  const port = await listenOnFetchSafeEphemeralPort(server)
   try {
     return await new Promise<Response>((resolve, reject) => {
       const request = sendHttpRequest({
