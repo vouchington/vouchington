@@ -26,7 +26,7 @@ interface TopicRouteLayoutProps {
   topicType: TopicTypes
   children: React.ReactNode
 }
-export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLayoutProps) {
+async function loadTopicRoute(id: string, topicType: TopicTypes) {
   const [topicData, currentUser, t] = await Promise.all([
     getTopic(id),
     getCurrentUser(),
@@ -52,23 +52,43 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
   if (topic.topic_type !== topicType) {
     notFound()
   }
-  const isAdmin = currentUser?.roles.includes('administrator') ?? false
-  // Topic detail omits the entire map when the viewer has no bookmarks.
-  const isFollowing = currentUser ? topicData.bookmarks?.[topic.id]?.follow === true : undefined
+  return { topicData, currentUser, t }
+}
+
+async function loadTopicResources(
+  topicId: string,
+  topicType: TopicTypes,
+  needsMembership: boolean,
+) {
   const [rssFeeds, ownRssFeedResult, membershipResult, fediverseInstanceData] = await Promise.all([
     getRssFeeds({
-      searchParams: { topic: topic.id, include_descendants: true, enabled: true, limit: 1 },
+      searchParams: { topic: topicId, include_descendants: true, enabled: true, limit: 1 },
     }),
     topicType === 'rss_feed'
-      ? getRssFeeds({ searchParams: { topic: topic.id, limit: 1 } })
+      ? getRssFeeds({ searchParams: { topic: topicId, limit: 1 } })
       : Promise.resolve(null),
-    topicType === 'rss_feed' && currentUser && !isAdmin ? getMembership() : Promise.resolve(null),
-    topicType === 'fediverse_instance' ? getFediverseInstance(topic.id) : Promise.resolve(null),
+    needsMembership ? getMembership() : Promise.resolve(null),
+    topicType === 'fediverse_instance' ? getFediverseInstance(topicId) : Promise.resolve(null),
   ])
   if (topicType === 'fediverse_instance' && !fediverseInstanceData) {
     notFound()
   }
   const membership = membershipResult?.membership ?? null
+  return { rssFeeds, ownRssFeedResult, membership, fediverseInstanceData }
+}
+
+export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLayoutProps) {
+  const { topicData, currentUser, t } = await loadTopicRoute(id, topicType)
+  const { topic } = topicData
+  const isAdmin = currentUser?.roles.includes('administrator') ?? false
+  // Topic detail omits the entire map when the viewer has no bookmarks.
+  const isFollowing = currentUser ? topicData.bookmarks?.[topic.id]?.follow === true : undefined
+  const { rssFeeds, ownRssFeedResult, membership, fediverseInstanceData } =
+    await loadTopicResources(
+      topic.id,
+      topicType,
+      topicType === 'rss_feed' && !!currentUser && !isAdmin,
+    )
   const firstRssFeed = rssFeeds.results[0] ?? null
   const ownRssFeed = ownRssFeedResult?.results[0] ?? firstRssFeed
   const topicDisplayName = getTopicDisplayName(topic, {

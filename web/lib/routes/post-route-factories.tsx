@@ -58,20 +58,10 @@ export function createPostDetailPage(postType: PostType, slug: string) {
       : null
     const [descendants, pinState, t] = await Promise.all([
       getPostDescendants(id),
-      loadPostCommunityPinState(postCommunity ?? null),
+      loadPostCommunityPinState(postCommunity ?? null, post.id),
       getTranslations(),
     ])
-    const { currentUser, communityData, pinnedPostsData } = pinState
-    const communityViewerRole =
-      communityData?.membership?.removed_at == null ? communityData?.membership?.role : null
-    const isCommunityMod =
-      (communityViewerRole === 'owner' ||
-        communityViewerRole === 'moderator' ||
-        (currentUser?.roles.includes('administrator') ?? false)) &&
-      communityData != null &&
-      communityData.community.archived_at == null
-    const pinnedPostIds = pinnedPostsData?.pinned_posts.map(p => p.post_id) ?? []
-    const isPostPinned = postCommunity != null && pinnedPostIds.includes(post.id)
+    const { currentUser, isCommunityMod, isPostPinned } = pinState
     const metrics = postResponse.post_metrics
     const election = postResponse.post_election
     const authorAside = postResponse.author_aside ?? null
