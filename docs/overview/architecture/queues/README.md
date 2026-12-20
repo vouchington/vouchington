@@ -23,7 +23,7 @@ flowchart LR
 - The shared `background` queue serves many small domains. A job is `<domain>.<name>`, a registry
   maps each to a handler, and ordering keys and concurrency are per domain or per job-family lane;
   pause remains per domain.
-- The [find-your-friends domain](../../../../backend/workers/background/README.md#find-your-friends)
+- The [find-your-friends domain](../../../../backend/workers/find-your-friends/README.md)
   shares `background`. Its dispatchers share a single lane. Each provider has its own sync lane
   so one provider's rate window cannot stall another provider or the account sweeps.
 - When a permanent RSS redirect hides a source topic, the entity listener evicts its cache keys
