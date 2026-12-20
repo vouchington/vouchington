@@ -305,13 +305,13 @@
     sqlInclude:
       - backend/data-stores/psql/migrations/**/*.sql
     checks:
-      # Established checks stay advisory by default; share-lock-then-write fails CI directly.
+      # Established checks stay advisory by default; share-lock-then-write and row-lock-in-trigger-function fail CI directly.
       share-lock-then-write: fail
       redundant-prelock: advise
       redundant-subquery-lock: advise
       prelock-to-read-prior-value: advise
       guard-exists-lock: advise
-      row-lock-in-trigger-function: advise
+      row-lock-in-trigger-function: fail
 
 - name: reject unsafe PostgreSQL query shapes
   rule: postgres-sql-shape-policy

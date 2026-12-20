@@ -223,6 +223,7 @@ DECLARE
 BEGIN
   -- lock-reason: prevents: projecting an older change when the newest value appears unchanged before a concurrent append commits.
   -- Writers: insertRssFeedStateChanges and fediverse integration insertChange append to their change tables.
+  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending replacement in #8889.
   EXECUTE format('SELECT %I FROM %I.%I WHERE %I = $1 FOR UPDATE',
     TG_ARGV[1], TG_TABLE_SCHEMA, TG_ARGV[0], TG_ARGV[1]) USING target_id;
   EXECUTE format(

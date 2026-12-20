@@ -205,6 +205,7 @@ BEGIN
   LOOP
     -- This lock is compatible with the FK's KEY SHARE lock. A separate
     -- statement after acquiring it sees feed changes committed while waiting.
+    -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending replacement in #8889.
     PERFORM 1 FROM urls WHERE id = affected_url_id FOR NO KEY UPDATE;
     IF NOT FOUND THEN CONTINUE; END IF; -- URL deletion cascade.
 
@@ -234,6 +235,7 @@ DECLARE
   target_id UUID := (to_jsonb(NEW) ->> TG_ARGV[0])::uuid;
 BEGIN
   IF target_id IS NULL THEN RETURN NEW; END IF;
+  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending a decision in #8889.
   PERFORM 1 FROM rss_feeds
   WHERE id = target_id AND hard_delete_requested_at IS NULL
   FOR SHARE;
@@ -723,6 +725,7 @@ DECLARE
   is_rejected BOOLEAN;
 BEGIN
   IF TG_OP != 'INSERT' AND OLD.topic_id IS NULL THEN
+    -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending replacement in #8889.
     SELECT item_count, rejected_at IS NOT NULL INTO current_item_count, is_rejected
     FROM rss_feed_item_unmapped_category_counts
     WHERE category_identity_id = OLD.category_identity_id

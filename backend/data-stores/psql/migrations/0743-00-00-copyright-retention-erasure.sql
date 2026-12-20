@@ -61,6 +61,7 @@ BEGIN
     ORDER BY notice.id
   LOOP
     -- lock-reason: prevents: accepting new rationale ciphertext after case purge; writer: purgeCopyrightCase deletes copyright_notices.
+    -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Prevent inserting a rationale for a deleted case while case purge deletes the notice.
     PERFORM 1 FROM copyright_notices WHERE id = case_id FOR KEY SHARE;
   END LOOP;
   IF NEW.copyright_notice_id IS NOT NULL THEN
@@ -70,6 +71,7 @@ BEGIN
   IF NEW.copyright_notice_email_intake_id IS NOT NULL THEN
     -- lock-reason: prevents recording intake rationale after private erasure; writer:
     -- markUnlinkedCopyrightEmailIntakeErased takes the same intake row first.
+    -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Prevent storing rationale ciphertext while private erasure clears the intake’s raw evidence.
     PERFORM 1 FROM copyright_notice_email_intakes
     WHERE id = NEW.copyright_notice_email_intake_id
       AND erased_at IS NULL AND raw_storage_object_id IS NOT NULL FOR UPDATE;

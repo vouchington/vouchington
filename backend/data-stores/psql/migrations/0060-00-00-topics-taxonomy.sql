@@ -691,6 +691,7 @@ BEGIN
   -- Serialize each parent and apply only this statement's transition rows. Re-reading every
   -- destination alias after each bounded merge page would make the merge quadratic.
   FOR affected_topic_id IN
+    -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending replacement in #8889.
     SELECT id FROM topics WHERE id = ANY(affected_topic_ids) ORDER BY id FOR NO KEY UPDATE
   LOOP
     removed_aliases := '{}'::TEXT[];
