@@ -3,6 +3,11 @@ import { expect } from 'vitest'
 // Check the primary collection on the profiled response. Sidecars can be populated
 // even when the handler skipped hydration for an empty page.
 const collections: Record<string, string> = {
+  '/api/v1/admin/classifiers': 'results',
+  '/api/v1/admin/classifiers/:classifierId/candidates': 'results',
+  '/api/v1/admin/classifiers/:classifierId/candidates/:candidateId/thresholds': 'results',
+  '/api/v1/admin/modlog': 'results',
+  '/api/v1/admin/users/:userId/landing-pages': 'results',
   '/api/v1/appeals': 'appeals',
   '/api/v1/auth/sessions': 'results',
   '/api/v1/communities': 'results',
@@ -29,12 +34,19 @@ const collections: Record<string, string> = {
   '/api/v1/communities/:idOrSlug/pinned-posts': 'pinned_posts',
   '/api/v1/communities/:idOrSlug/posts': 'results',
   '/api/v1/communities/:idOrSlug/posts/pending': 'results',
+  '/api/v1/copyright-email-intakes/review-queue': 'copyright_email_intakes',
   '/api/v1/copyright-notices': 'copyright_notices',
+  '/api/v1/copyright-notices/:id/territorial-claimants': 'copyright_territorial_claimants',
+  '/api/v1/copyright-notices/review-queue': 'copyright_notices',
+  '/api/v1/copyright-trusted-flaggers': 'copyright_trusted_flaggers',
   '/api/v1/countries': 'results',
   '/api/v1/curated-aside-items': 'curated_aside_items',
   '/api/v1/currencies': 'results',
   '/api/v1/disputes': 'disputes',
   '/api/v1/entity-relations/:entityType/:entityId/:predicate/:objectType': 'results',
+  '/api/v1/evals': 'results',
+  '/api/v1/evals/:setId/cases': 'results',
+  '/api/v1/evals/:setId/runs': 'results',
   '/api/v1/fediverse/instances': 'results',
   '/api/v1/feeds/posts/:feed_type': 'results',
   '/api/v1/feeds/referral_links/:feed_type': 'results',
@@ -44,6 +56,7 @@ const collections: Record<string, string> = {
   '/api/v1/lists': 'results',
   '/api/v1/lists/:id/items': 'results',
   '/api/v1/lists/contains': 'list_ids',
+  '/api/v1/memberships/history/:userId': 'results',
   '/api/v1/memberships/plans': 'products',
   '/api/v1/my/communities': 'results',
   '/api/v1/my/conversations': 'results',
@@ -60,9 +73,13 @@ const collections: Record<string, string> = {
   '/api/v1/posts/:idOrSlug/ancestors': 'results',
   '/api/v1/posts/:idOrSlug/descendants': 'results',
   '/api/v1/posts/:idOrSlug/images': 'images',
+  '/api/v1/posts/:postId/disputes': 'disputes',
   '/api/v1/referral-link-validations': 'results',
   '/api/v1/referral-link-validations/:validationId/rules': 'results',
   '/api/v1/referral-links': 'results',
+  '/api/v1/referral-programs/:id/official-referral-links': 'official_referral_links',
+  '/api/v1/report-integrity/flags': 'results',
+  '/api/v1/report-integrity/penalties': 'results',
   '/api/v1/reports': 'results',
   '/api/v1/rss-feed-items': 'results',
   '/api/v1/rss-feeds': 'results',
@@ -73,6 +90,7 @@ const collections: Record<string, string> = {
   '/api/v1/topics': 'results',
   '/api/v1/topics/:id/prioritized-referral-links': 'links',
   '/api/v1/topics/:idOrSlug/retailer/countries': 'results',
+  '/api/v1/topics/:referralProgramId/referral-program/validations': 'results',
   '/api/v1/topics/publisher-types': 'publisher_types',
   '/api/v1/trending-topics': 'results',
   '/api/v1/url-summaries': 'results',
@@ -89,7 +107,8 @@ const collections: Record<string, string> = {
   '/api/v1/web-search': 'results',
 }
 
-export function expectSeededPage(template: string, body: unknown) {
+export function expectSeededPage(template: string, body: unknown, keyedPath?: string[]) {
   const field = collections[template]
-  if (field) expect(body).toHaveProperty([field, '0'])
+  const path = keyedPath ?? (field ? [field, '0'] : undefined)
+  if (path) expect(body).toHaveProperty(path)
 }
