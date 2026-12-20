@@ -253,6 +253,31 @@ existing_main_valkey_container_port() {
     fi
 }
 
+# Keep running servers in this checkout, including package subdirectories.
+worktree_owns_listener() {
+    local root pids pid cwd
+    root=$(pwd -P) || return 1
+    if command -v lsof >/dev/null 2>&1; then
+        pids=$(lsof -nP -t -iTCP:"$1" -sTCP:LISTEN 2>/dev/null) || return 1
+    else
+        pids=$(ss -tlnp "sport = :$1" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2) || return 1
+    fi
+    [ -n "$pids" ] || return 1
+    while read -r pid; do
+        if [ -e "/proc/$pid/cwd" ]; then
+            cwd=$(readlink "/proc/$pid/cwd") || return 1
+        else
+            cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p') || return 1
+        fi
+        [[ "$cwd" == "$root" || "$cwd" == "$root/"* ]] || return 1
+        # A nested worktree has its own .git file.
+        while [[ "$cwd" != "$root" ]]; do
+            [ ! -e "$cwd/.git" ] || return 1
+            cwd=${cwd%/*}
+        done
+    done <<< "$pids"
+}
+
 # Probe all saved TCP ports in one Node process. A wildcard bind also catches
 # listeners restricted to loopback. Unexpected errors must fail initialization.
 replace_busy_ports() {
@@ -281,6 +306,14 @@ NODE
         # Only a live mapping counts. A stopped container may have lost its port.
         if [[ "$name" == VALKEY_PORT && -n "${VALKEY_CONTAINER:-}" ]] &&
             [[ "$(docker inspect -f '{{if .State.Running}}{{with (index .NetworkSettings.Ports "6379/tcp")}}{{(index . 0).HostPort}}{{end}}{{end}}' "$VALKEY_CONTAINER" 2>/dev/null)" == "$port" ]]; then
+            continue
+        fi
+        if [[ "$name" == VALKEY_PORT ]]; then
+            if [[ "${IS_MAIN:-false}" == true ]]; then
+                echo "Error: Main Valkey port $port is in use by another listener. Stop the conflicting process or container and rerun ./dev/initialize." >&2
+                return 1
+            fi
+        elif worktree_owns_listener "$port"; then
             continue
         fi
         while :; do
@@ -332,9 +365,12 @@ assign_worktree_ports() {
         existing_storybook_port=""
     fi
 
-    local container_valkey_port=""
+    local saved_ports=() adopted_valkey=false
     if $IS_MAIN && ! is_valid_port "$existing_valkey_port"; then
-        container_valkey_port=$(existing_main_valkey_container_port)
+        existing_valkey_port=$(existing_main_valkey_container_port)
+        if is_allocatable_worktree_port "$existing_valkey_port"; then
+            adopted_valkey=true
+        fi
     fi
 
     reused_ports=false
@@ -356,15 +392,16 @@ assign_worktree_ports() {
                 if is_allocatable_worktree_port "$BACKEND_PORT" \
                     && is_allocatable_worktree_port "$NEXT_PORT" \
                     && is_allocatable_worktree_port "$VALKEY_PORT" \
-                    && is_allocatable_worktree_port "$IMAGE_LAMBDA_PORT"; then
+                    && is_allocatable_worktree_port "$IMAGE_LAMBDA_PORT" \
+                    && [[ "$existing_valkey_port" != "$BACKEND_PORT" && "$existing_valkey_port" != "$NEXT_PORT" && "$existing_valkey_port" != "$IMAGE_LAMBDA_PORT" ]]; then
                     break
                 fi
             done
         fi
 
-        if ! $reused_ports && is_allocatable_worktree_port "$container_valkey_port"; then
-            VALKEY_PORT=$container_valkey_port
-            echo -e "${GREEN}Adopted Valkey port $VALKEY_PORT from container $VALKEY_CONTAINER${NC}"
+        if ! $reused_ports && is_allocatable_worktree_port "$existing_valkey_port"; then
+            VALKEY_PORT=$existing_valkey_port
+            saved_ports+=(VALKEY_PORT)
         fi
 
         if [ -z "${BACKEND_PORT:-}" ] || [ -z "${NEXT_PORT:-}" ] || [ -z "${VALKEY_PORT:-}" ] || [ -z "${IMAGE_LAMBDA_PORT:-}" ]; then
@@ -411,7 +448,6 @@ assign_worktree_ports() {
         fi
     fi
 
-    local saved_ports=()
     if $reused_ports; then
         saved_ports=(BACKEND_PORT NEXT_PORT VALKEY_PORT IMAGE_LAMBDA_PORT)
         if ! $IS_MAIN; then
@@ -453,7 +489,10 @@ assign_worktree_ports() {
             fi
         done
     fi
-    replace_busy_ports "${saved_ports[@]}"
+    replace_busy_ports "${saved_ports[@]+"${saved_ports[@]}"}" || return 1
+    if $adopted_valkey; then
+        echo -e "${GREEN}Adopted Valkey port $VALKEY_PORT from container $VALKEY_CONTAINER${NC}"
+    fi
 }
 
 ensure_valkey_container() {

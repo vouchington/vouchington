@@ -23,6 +23,52 @@ async function listen() {
 }
 
 describe('initialize busy ports', () => {
+  it('passes no saved ports on fresh initialization under nounset', async () => {
+    const cwd = await makeWorktreeDir('fresh')
+    const script = `
+      set -u
+      IS_MAIN=false
+      WORKTREE_DIR=fresh
+      replace_busy_ports() { echo "saved=$#"; }
+      assign_worktree_ports
+    `
+    const { stdout } = await execFileAsync('bash', initializeBashArgs(script), { cwd })
+    expect(stdout).toContain('saved=0')
+  })
+
+  it.each(['saved', 'partial', 'adopted'])('rejects a busy %s main Valkey port', async source => {
+    const cwd = await makeWorktreeDir('main-valkey')
+    const port = await listen()
+    if (source !== 'adopted') {
+      const core = source === 'saved' ? 'PORT=3900\nNEXT_PORT=3901\nIMAGE_LAMBDA_PORT=3903\n' : ''
+      await writeFile(join(cwd, '.env'), `${core}VALKEY_URL=redis://localhost:${port}\n`)
+    }
+    const script = `
+      IS_MAIN=true
+      WORKTREE_DIR=main
+      VALKEY_CONTAINER=voucha-valkey
+      docker() { case "$*" in *HostConfig*) echo ${port} ;; esac; }
+      assign_worktree_ports
+    `
+    await expect(execFileAsync('bash', initializeBashArgs(script), { cwd })).rejects.toMatchObject({
+      code: 1,
+      stderr: `Error: Main Valkey port ${port} is in use by another listener. Stop the conflicting process or container and rerun ./dev/initialize.\n`,
+    })
+  })
+
+  it('keeps a dev server listening in this checkout', async () => {
+    const port = await listen()
+    const script = `
+      BACKEND_PORT=${port}
+      INSPECTOR_PORT=3904
+      STORYBOOK_PORT=6006
+      replace_busy_ports BACKEND_PORT
+      echo "$BACKEND_PORT"
+    `
+    const { stdout } = await execFileAsync('bash', initializeBashArgs(script))
+    expect(stdout.trim()).toBe(String(port))
+  })
+
   it('replaces a busy Worker port in generated origins and keeps the owned Valkey mapping', async () => {
     const cwd = await makeWorktreeDir('busy-worker')
     const worker = await listen()
