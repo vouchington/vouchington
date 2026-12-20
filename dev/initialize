@@ -253,6 +253,49 @@ existing_main_valkey_container_port() {
     fi
 }
 
+# Probe all saved TCP ports in one Node process. A wildcard bind also catches
+# listeners restricted to loopback. Unexpected errors must fail initialization.
+replace_busy_ports() {
+    (( $# )) || return 0
+    local name busy port replacement
+    local ports=()
+    for name in "$@"; do
+        ports+=("${!name}")
+    done
+    busy=$(node - "${ports[@]}" <<'NODE'
+const net = require('node:net')
+for (const value of process.argv.slice(2)) {
+  const server = net.createServer()
+  server.on('error', error => {
+    if (error.code !== 'EADDRINUSE' && error.code !== 'EACCES') throw error
+    console.log(value)
+  })
+  server.listen(Number(value), () => server.close())
+}
+NODE
+    ) || return 1
+
+    for name in "$@"; do
+        port=${!name}
+        grep -qx "$port" <<< "$busy" || continue
+        # Only a live mapping counts. A stopped container may have lost its port.
+        if [[ "$name" == VALKEY_PORT && -n "${VALKEY_CONTAINER:-}" ]] &&
+            [[ "$(docker inspect -f '{{if .State.Running}}{{with (index .NetworkSettings.Ports "6379/tcp")}}{{(index . 0).HostPort}}{{end}}{{end}}' "$VALKEY_CONTAINER" 2>/dev/null)" == "$port" ]]; then
+            continue
+        fi
+        while :; do
+            replacement=$(allocate_random_ports 1) || return 1
+            if is_allocatable_worktree_port "$replacement" &&
+                is_distinct_from_assigned_core_ports "$replacement" &&
+                [[ "$replacement" != "$INSPECTOR_PORT" && "$replacement" != "$STORYBOOK_PORT" ]]; then
+                break
+            fi
+        done
+        printf -v "$name" '%s' "$replacement"
+        echo "$name $port is in use, changed to $replacement"
+    done
+}
+
 assign_worktree_ports() {
     local existing_backend_port existing_next_port existing_valkey_port existing_worker_port
     local existing_image_lambda_port existing_valkey_url existing_inspector_port existing_storybook_port reused_ports allocated_ports
@@ -368,11 +411,20 @@ assign_worktree_ports() {
         fi
     fi
 
+    local saved_ports=()
+    if $reused_ports; then
+        saved_ports=(BACKEND_PORT NEXT_PORT VALKEY_PORT IMAGE_LAMBDA_PORT)
+        if ! $IS_MAIN; then
+            saved_ports+=(WORKER_PORT)
+        fi
+    fi
+
     # INSPECTOR_PORT is allocated independently so pre-existing worktrees
     # without it keep their other ports intact on re-initialize.
     if is_allocatable_worktree_port "$existing_inspector_port" \
         && is_distinct_from_assigned_core_ports "$existing_inspector_port"; then
         INSPECTOR_PORT=$existing_inspector_port
+        saved_ports+=(INSPECTOR_PORT)
     else
         # Loop until we get a valid port that doesn't conflict with already-assigned ports.
         while :; do
@@ -390,6 +442,7 @@ assign_worktree_ports() {
         && is_distinct_from_assigned_core_ports "$existing_storybook_port" \
         && ((10#$existing_storybook_port != 10#${INSPECTOR_PORT:-0})); then
         STORYBOOK_PORT=$existing_storybook_port
+        saved_ports+=(STORYBOOK_PORT)
     else
         while :; do
             STORYBOOK_PORT=$(allocate_random_ports 1)
@@ -400,6 +453,7 @@ assign_worktree_ports() {
             fi
         done
     fi
+    replace_busy_ports "${saved_ports[@]}"
 }
 
 ensure_valkey_container() {
@@ -1477,6 +1531,10 @@ print_mode_summary() {
 # Keep shared settings out of dependency installation. Phase B loads them
 # into the main shell after resolving the worktree's database and container.
 validate_web_bucket_names() (
+    # Generated .env sources this file afresh, without the caller's shell.
+    local buckets=(S3_BUCKET_IMAGES S3_BUCKET_IMAGE_UPLOADS S3_BUCKET_SITEMAPS S3_BUCKET_RENDERS \
+        S3_BUCKET_ASSETS S3_BUCKET_CRAWLS S3_BUCKET_USER_EXPORTS S3_BUCKET_QUARANTINE)
+    unset "${buckets[@]}"
     if [ -f "$HOME/voucha.env" ]; then
         # shellcheck source=/dev/null
         source "$HOME/voucha.env"
@@ -1484,15 +1542,14 @@ validate_web_bucket_names() (
 
     local name
     local missing=()
-    for name in S3_BUCKET_IMAGES S3_BUCKET_IMAGE_UPLOADS S3_BUCKET_SITEMAPS S3_BUCKET_RENDERS \
-        S3_BUCKET_ASSETS S3_BUCKET_CRAWLS S3_BUCKET_USER_EXPORTS S3_BUCKET_QUARANTINE; do
+    for name in "${buckets[@]}"; do
         if [[ -z "${!name:-}" ]]; then
             missing+=("$name")
         fi
     done
     if (( ${#missing[@]} )); then
         echo "Error: Set missing bucket names in ~/voucha.env before running ./dev/initialize web: ${missing[*]}" >&2
-        echo "Bucket names are required even without S3 credentials. See docs/development/local-env-vars.md." >&2
+        echo "Shell-only values do not persist. Bucket names are required even without S3 credentials. See docs/development/local-env-vars.md." >&2
         return 1
     fi
 )
