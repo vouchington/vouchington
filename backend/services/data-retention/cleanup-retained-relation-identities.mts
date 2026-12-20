@@ -101,8 +101,8 @@ async function cleanupRelationFamily(
     metadata.subject_type === 'topic' || metadata.object_type === 'topic'
       ? `AND NOT EXISTS (
           SELECT 1 FROM ${topicMergeRelationScratchNames(metadata).mappings} merge_work
-          WHERE merge_work.old_subject_id = target.subject_id
-            AND merge_work.old_relation_id = target.id
+          WHERE merge_work.old_subject_id = locked.subject_id
+            AND merge_work.old_relation_id = locked.id
         )`
       : ''
   if (options.query) return withTransactionOptions(options, cleanup)
@@ -153,11 +153,18 @@ async function cleanupRelationFamily(
     const page = candidates.slice(0, pageSize)
     const { rowCount } = await query(
       `/* deleteUnreferencedRetainedRelationPage */
-     DELETE FROM ${owner} target USING UNNEST($1::uuid[], $2::uuid[]) candidate(subject_id, id)
-     WHERE target.subject_id = candidate.subject_id AND target.id = candidate.id
+     WITH locked AS MATERIALIZED (
+       -- lock-reason: prevents: page rollback when DELETE waits for an uncommitted FK reference and then fails ON DELETE RESTRICT; writer: recordDeletedRelationImpacts or a topic-merge mapping insert.
+       SELECT owner.subject_id, owner.id FROM ${owner} owner
+       JOIN UNNEST($1::uuid[], $2::uuid[]) candidate(subject_id, relation_id)
+         ON candidate.subject_id = owner.subject_id AND candidate.relation_id = owner.id
+       ORDER BY owner.subject_id, owner.id FOR UPDATE OF owner SKIP LOCKED
+     )
+     DELETE FROM ${owner} target USING locked
+     WHERE target.subject_id = locked.subject_id AND target.id = locked.id
        AND NOT EXISTS (
          SELECT 1 FROM user_deletion_relation_impacts impact
-         WHERE impact.subject_id = target.subject_id AND impact.${targetColumn} = target.id
+         WHERE impact.subject_id = locked.subject_id AND impact.${targetColumn} = locked.id
        )
        ${topicMergeReferenceSql}`,
       [page.map(item => item.subject_id), page.map(item => item.id)],
