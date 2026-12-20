@@ -43,7 +43,7 @@ describe('Hacker News lookup state', () => {
     })
 
     using enqueue = vi.spyOn(admission, 'enqueueMissingHackerNewsLookups')
-    async function checkDetail() {
+    const checkDetail = async () => {
       enqueue.mockClear()
       await getRssFeedItemHackerNewsDetails(items)
       // Admission runs outside the detail response. Join it before inspecting the queue.
