@@ -5447,6 +5447,9 @@ importers:
       '@data-stores/psql':
         specifier: workspace:^
         version: link:../../data-stores/psql
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../entity-cache
       '@services/oauth-authorization-server':
         specifier: workspace:^
         version: link:../oauth-authorization-server
@@ -9538,6 +9541,9 @@ importers:
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../entity-cache
       '@services/jwt-session':
         specifier: workspace:^
         version: link:../jwt-session

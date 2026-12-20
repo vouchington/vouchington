@@ -49,17 +49,26 @@ export const invalidate = {
   // Pass every identity the write touched (id, previous slug, new slug) after the commit; no read.
   communities: wrap(async (...keys: unknown[]): Promise<void> => {
     const { ids, slugs } = getCacheKeys(keys)
-    await deleteFromCachesInChunks([{ cache: caches.communities, keys: [...ids, ...slugs] }])
+    await deleteFromCachesInChunks([
+      { cache: caches.communities, keys: [...ids, ...slugs] },
+      { cache: caches.community_provenance, keys: [...ids, ...slugs] },
+    ])
   }),
   // For writers that know only the id: resolves the current slug on the primary first.
   communitiesById: wrap(async (...keys: unknown[]): Promise<void> => {
     const communityKeys = await getCommunityCacheKeys(...keys)
-    await deleteFromCachesInChunks([{ cache: caches.communities, keys: communityKeys }])
+    await deleteFromCachesInChunks([
+      { cache: caches.communities, keys: communityKeys },
+      { cache: caches.community_provenance, keys: communityKeys },
+    ])
   }),
   // A cached community embeds its owner's username; evict them after the owner is renamed.
   communitiesOwnedBy: wrap(async (ownerId: string): Promise<void> => {
     const communityKeys = await getOwnedCommunityCacheKeys(ownerId)
-    await deleteFromCachesInChunks([{ cache: caches.communities, keys: communityKeys }])
+    await deleteFromCachesInChunks([
+      { cache: caches.communities, keys: communityKeys },
+      { cache: caches.community_provenance, keys: communityKeys },
+    ])
   }),
   posts: async (...keys: unknown[]): Promise<void> => {
     try {
@@ -101,8 +110,10 @@ export const invalidate = {
   }),
   rss_feeds: wrap(async (...keys: unknown[]): Promise<void> => {
     const rssFeedKeys = await getRssFeedCacheKeys(...keys)
-    const invalidation = caches.rss_feeds.invalidateCacheGetByAny(...rssFeedKeys)
-    await invalidation
+    await deleteFromCachesInChunks([
+      { cache: caches.rss_feeds, keys: rssFeedKeys },
+      { cache: caches.rss_feed_provenance, keys: rssFeedKeys },
+    ])
   }),
   urls: wrap(async (...keys: unknown[]): Promise<void> => {
     const urlKeys = await getUrlCacheKeys(...keys)
@@ -140,6 +151,7 @@ async function invalidateTopicCaches(keys: unknown[], includeMetrics: boolean): 
   const topicKeys = await getTopicCacheKeys(...keys)
   const invalidation = deleteFromCachesInChunks([
     { cache: caches.topics, keys: topicKeys },
+    { cache: caches.topic_provenance, keys: topicKeys },
     { cache: caches.topics_with_redirect, keys: topicKeys },
     ...(includeMetrics
       ? [

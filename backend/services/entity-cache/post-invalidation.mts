@@ -19,6 +19,7 @@ export function createPostCacheInvalidator(deleteCacheGroups: DeleteCacheGroups)
     await deleteCacheGroups([
       { cache: caches.posts, keys: postKeys },
       { cache: caches.experience_series_membership, keys: postKeys },
+      { cache: caches.post_provenance, keys: postKeys },
     ])
   }
 }

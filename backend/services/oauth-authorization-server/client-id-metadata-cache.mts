@@ -1,3 +1,4 @@
+import { caches } from '@services/entity-cache/caches'
 import { OAUTH_CLIENT_COLUMNS } from './client-columns.mts'
 import type { QueryExecutor } from '@data-stores/psql'
 import { OAuthProtocolError } from '@vouchington/oauth-server'
@@ -117,5 +118,7 @@ export async function upsertClientIdMetadataClient(
       metadata.scopes,
     ],
   )
-  return result.rows[0] ?? null
+  const client = result.rows[0]
+  if (client) await caches.provenance_clients.delete(client.id)
+  return client ?? null
 }

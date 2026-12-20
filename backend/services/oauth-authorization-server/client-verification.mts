@@ -1,3 +1,4 @@
+import { caches } from '@services/entity-cache/caches'
 import { recordModeratorAction } from '@services/moderator-actions'
 import { read, runWithTransaction, type TransactionQuery } from '@data-stores/psql'
 import type {
@@ -118,9 +119,11 @@ export async function verifyOAuthClient(
   id: string,
   reviewed: OAuthClientVerificationReview,
 ): Promise<OAuthClientVerificationResult> {
-  return runWithTransaction(undefined, async (query: TransactionQuery) => {
-    const { rows } = await query<AdminOAuthClientView & { previous_verified_at: Date | null }>(
-      `/* verifyOAuthClient */ UPDATE oauth_clients
+  const result = await runWithTransaction<OAuthClientVerificationResult>(
+    undefined,
+    async (query: TransactionQuery) => {
+      const { rows } = await query<AdminOAuthClientView & { previous_verified_at: Date | null }>(
+        `/* verifyOAuthClient */ UPDATE oauth_clients
      SET verified_at = CURRENT_TIMESTAMP,
          verified_by_id = $2
      WHERE id = $1
@@ -130,40 +133,43 @@ export async function verifyOAuthClient(
        AND revoked_at IS NULL
      RETURNING id, client_identifier AS client_id, client_name, client_type, redirect_uris, scopes::text[] AS scopes, owner_user_id,
        verified_at, verified_by_id, created_at, OLD.verified_at AS previous_verified_at`,
-      [id, currentUserId, reviewed.client_name, reviewed.redirect_uris],
-    )
-    const updated = rows[0]
-    if (updated) {
-      const { previous_verified_at, ...client } = updated
-      await recordModeratorAction(
-        currentUserId,
-        {
-          actionType: 'oauth_client_verify',
-          oauthClientId: id,
-          metadata: {
-            before: { verified_at: previous_verified_at },
-            after: {
-              verified_at: client.verified_at,
-              client_name: client.client_name,
-              redirect_uris: client.redirect_uris,
+        [id, currentUserId, reviewed.client_name, reviewed.redirect_uris],
+      )
+      const updated = rows[0]
+      if (updated) {
+        const { previous_verified_at, ...client } = updated
+        await recordModeratorAction(
+          currentUserId,
+          {
+            actionType: 'oauth_client_verify',
+            oauthClientId: id,
+            metadata: {
+              before: { verified_at: previous_verified_at },
+              after: {
+                verified_at: client.verified_at,
+                client_name: client.client_name,
+                redirect_uris: client.redirect_uris,
+              },
             },
           },
-        },
-        { query },
+          { query },
+        )
+        return { outcome: 'verified', client }
+      }
+      const existing = await query(
+        `/* verifyOAuthClient exists */ SELECT 1 FROM oauth_clients WHERE id = $1`,
+        [id],
       )
-      return { outcome: 'verified', client }
-    }
-    const existing = await query(
-      `/* verifyOAuthClient exists */ SELECT 1 FROM oauth_clients WHERE id = $1`,
-      [id],
-    )
-    return existing.rowCount === 0 ? { outcome: 'not_found' } : { outcome: 'conflict' }
-  })
+      return existing.rowCount === 0 ? { outcome: 'not_found' } : { outcome: 'conflict' }
+    },
+  )
+  if (result.outcome === 'verified') await caches.provenance_clients.delete(id)
+  return result
 }
 
 /** Clears verification. Returns false when no such client exists. */
 export async function unverifyOAuthClient(currentUserId: string, id: string): Promise<boolean> {
-  return runWithTransaction(undefined, async (query: TransactionQuery) => {
+  const updated = await runWithTransaction(undefined, async (query: TransactionQuery) => {
     const { rows } = await query<OAuthClientVerificationReview & { verified_at: Date | null }>(
       `/* unverifyOAuthClient */ UPDATE oauth_clients
     SET verified_at = NULL, verified_by_id = NULL WHERE id = $1
@@ -183,4 +189,6 @@ export async function unverifyOAuthClient(currentUserId: string, id: string): Pr
     )
     return true
   })
+  if (updated) await caches.provenance_clients.delete(id)
+  return updated
 }

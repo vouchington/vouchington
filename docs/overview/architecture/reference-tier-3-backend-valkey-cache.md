@@ -12,6 +12,14 @@ Markdown renderers share `markdown_admin` by author UUID across viewers. A batch
 PostgreSQL primary fills both positive and negative results. Role grants and account deletion evict
 the author's entry after commit. This flag controls author markup and never authorizes a viewer.
 
+Content provenance uses two batches. `post_provenance`, `topic_provenance`, `community_provenance`
+and `rss_feed_provenance` hold the creation channel and internal OAuth client ID by entity UUID.
+Entity invalidation evicts these entries alongside the corresponding entity. `provenance_clients`
+holds the public identifier, name, metadata URL and verification timestamp by internal client ID.
+Renames, verification changes and metadata refreshes evict the client independently of its content.
+Both batches fill from the primary. Transaction and explicit primary reads bypass both caches.
+Responses apply staff and anonymous-author visibility after lookup, so viewers share only raw facts.
+
 Election summaries use the same cached batch contract. Client-facing API responses return election
 data as sidecars (`post_elections`, `topic_elections`, `hostname_elections`,
 `rss_feed_item_elections`, or singular detail sidecars) fetched through `get*ElectionByIdCachedBatch`.
