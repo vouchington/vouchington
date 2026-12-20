@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import type { QueryOptions } from '@data-stores/psql/types'
 import {
   read,
@@ -129,6 +130,7 @@ export async function removeEmailAddress(
 
 function registerEmailAddressPostCommitEffects(userId: string, query: TransactionQuery): void {
   registerPostCommitAction(query, async () => {
+    await invalidate.users(userId)
     await invalidateVerifiedEmailCache(userId).catch(onError)
     void enqueueOnUserUpdated(userId)
   })

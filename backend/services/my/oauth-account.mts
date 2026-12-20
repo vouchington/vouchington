@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import {
   runWithTransaction,
   registerPostCommitAction,
@@ -24,6 +25,7 @@ export async function disconnectOAuthAccount(
 
     await detachProviderAccount(userId, provider, query)
     registerPostCommitAction(query, async () => {
+      await invalidate.users(userId)
       void enqueueOnUserUpdated(userId)
       try {
         await invalidateVerifiedEmailCache(userId)

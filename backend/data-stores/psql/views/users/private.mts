@@ -160,7 +160,9 @@ CREATE OR REPLACE VIEW view_users_private AS
       )
       FROM bluesky_linked_accounts bla
       WHERE bla.user_id = users.id AND bla.disconnect_requested_at IS NULL
-    ) AS bluesky_account
+    ) AS bluesky_account,
+    FLOOR(EXTRACT(EPOCH FROM paid_membership.entitlement_ends_at) * 1000)::double precision
+      AS entitlement_ends_at_ms
   FROM users
   LEFT JOIN user_email_addresses
     ON user_email_addresses.user_id = users.id

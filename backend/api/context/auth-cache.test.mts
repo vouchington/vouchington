@@ -1,7 +1,15 @@
+import { invalidate } from '@services/entity-cache/invalidate'
+import { createTestFamilyMembership } from '@voucha/test-helpers/entities/memberships/family'
+import { rejectTestMembershipProviderEvidence } from '@voucha/test-helpers/entities/memberships/updates'
+import { randomUUID } from 'node:crypto'
+import {
+  connectOAuthAccountToUser,
+  runOAuthAccountConnectionPostCommitEffects,
+} from '@services/oauth-accounts/connect'
 import { createMembership } from '@services/memberships/create'
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestSku, createTestUser } from '@voucha/test-helpers'
+import { createTestSku, createTestUser, insertTestOAuthAccount } from '@voucha/test-helpers'
 import { runAfterPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
 import { revokeAuthenticatedSession, revokeAllAuthenticatedSessions } from '@services/jwt-session'
 import { addUserRole } from '@services/users/roles-permissions'
@@ -46,6 +54,16 @@ describe('signed-in request cache', () => {
     await request.get(path).expect(401)
   })
 
+  it('returns a newly connected GitHub account on the next request', async () => {
+    const { request, user } = await warmIdentity()
+    const providerId = randomUUID()
+    await insertTestOAuthAccount('github', providerId)
+    await connectOAuthAccountToUser('github', user.id, providerId)
+    await runOAuthAccountConnectionPostCommitEffects(user.id)
+    const response = await request.get(path).expect(200)
+    expect(response.body.identity.github_account?.id).toBe(providerId)
+  })
+
   it('returns newly granted roles on the next request', async () => {
     const { request, user } = await warmIdentity()
     await addUserRole(user.id, 'moderator')
@@ -62,6 +80,19 @@ describe('signed-in request cache', () => {
     await request.patch(path).send({ use_display_name_from: 'username' }).expect(200)
   })
 
+  it('stops trusting a missed suspension eviction after 30 seconds', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const { user } = await warmIdentity()
+    const stale = await getUserPrivateByAnyCached(user.id)
+    expect(stale?.suspended_at).toBeNull()
+    using eviction = vi.spyOn(invalidate, 'users').mockResolvedValueOnce(undefined)
+    await suspendUser(admin, user.id, 'refuse')
+    expect(eviction).toHaveBeenCalledWith(user.id)
+    expect((await getUserPrivateByAnyCached(user.id))?.suspended_at).toBeNull()
+    using now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 30_000)
+    expect((await getUserPrivateByAnyCached(user.id))?.suspended_at).toBeTruthy()
+  })
+
   it('refreshes the acting user after a membership grant', async () => {
     const { request, user } = await warmIdentity()
     const sku = await createTestSku()
@@ -69,6 +100,30 @@ describe('signed-in request cache', () => {
     const response = await request.get(path).expect(200)
     expect(response.body.identity.membership_plan).toBe('plus')
   })
+
+  it.each(['source', 'membership'])(
+    'rechecks family authority at the %s deadline',
+    async boundary => {
+      const user = await createTestUser()
+      const sku = await createTestSku({ plan: 'plus', provider_application_id: randomUUID() })
+      const early = new Date(Date.now() + 10_000)
+      const late = new Date(early.getTime() + 10_000)
+      const family = await createTestFamilyMembership({
+        userId: user.id,
+        applicationId: sku.provider_application_id,
+        membershipProductId: sku.id,
+        membershipProviderProductId: sku.membership_provider_product_id,
+        expiresAt: boundary === 'membership' ? early : late,
+        sourceExpiresAt: boundary === 'source' ? early : late,
+      })
+      expect((await getUserPrivateByAnyCached(user.id))?.membership_plan).toBe('plus')
+      // Change the primary without invalidation so a fresh lookup is observable.
+      await rejectTestMembershipProviderEvidence(family.id)
+      expect((await getUserPrivateByAnyCached(user.id))?.membership_plan).toBe('plus')
+      using now = vi.spyOn(Date, 'now').mockReturnValue(early.getTime())
+      expect((await getUserPrivateByAnyCached(user.id))?.membership_plan).toBeNull()
+    },
+  )
 
   it('evicts both sessions and the user on account deletion', async () => {
     const { request, user } = await warmIdentity()

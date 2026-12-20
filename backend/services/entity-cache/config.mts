@@ -12,7 +12,7 @@ export const CACHE_TTLS_SECONDS = {
   hacker_news_roots: FIVE_MINUTES_IN_SECONDS,
   hacker_news_state: FIVE_MINUTES_IN_SECONDS,
   hacker_news_items: FIVE_MINUTES_IN_SECONDS,
-  users_private: ONE_HOUR_IN_SECONDS,
+  users_private: 30,
   users_public: FIVE_MINUTES_IN_SECONDS,
   user_metrics: ONE_HOUR_IN_SECONDS,
   // Third-party root changes reach the owner's comment count only through this TTL.

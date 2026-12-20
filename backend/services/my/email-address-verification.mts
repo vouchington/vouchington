@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import { getUserEmailAddressesMax, USER_EMAIL_ADDRESSES_MAX } from '@services/user-product-limits'
 import {
   runWithTransaction,
@@ -87,6 +88,7 @@ export async function verifyEmailVerificationToken(
       async query => {
         await verifyTokenAndAddEmailAddress(userId, normalized, tokenHash, query)
         registerPostCommitAction(query, async () => {
+          await invalidate.users(userId)
           await invalidateVerifiedEmailCache(userId).catch(onError)
           await primeVerifiedEmailCache(userId).catch(onError)
           void enqueueOnUserUpdated(userId)

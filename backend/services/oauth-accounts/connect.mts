@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import {
   read,
   withTransactionOptions,
@@ -137,6 +138,7 @@ export async function assertLockedOAuthAccountConnectionUserActive(
 }
 
 export async function runOAuthAccountConnectionPostCommitEffects(userId: string): Promise<void> {
+  await invalidate.users(userId)
   try {
     await enqueueRecalculateUserVoteWeight(userId)
   } catch (err) {
