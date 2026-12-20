@@ -136,7 +136,6 @@
 {"file":"backend/services/copyright-notices/case-collection-recipient-pages.mts","key":"20d40623155914ccdad004051c6bd10c#2","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/ap-inbox-activities/follow-cycles.mts","key":"20f362d5e2fdfb2b341f7c6f4c5682ba#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/ap-inbox-activities/follow-cycles.mts","key":"2154692d5666c8294a9ce9ea737f4209#1","reason":"executor SQL could not be resolved","count":1}
-{"key":"218c0a9811e76539937a964bcdc1adc8#1","file":"backend/services/moderation-appeals/create-appeal-draft.mts","category":"for-update"}
 {"file":"backend/services/data-retention/cleanup-classifier-pages.mts","key":"220e948a29dfeb077fa59b96e284afa1#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/email-correspondence-rejection.mts","key":"225e4e6f6345b93bb0ce4fff555a38e7#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topic-claims/require-on-topic.mts","key":"2278c973171bbdbcc671c043da4c5bf3#1","reason":"executor SQL could not be resolved","count":1}
@@ -178,7 +177,6 @@
 {"key":"2bfc953906bd0207639fa1578ff0a795#1","file":"backend/services/data-retention/cleanup-moderation-candidates.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/repeat-infringer-incidents.mts","key":"2c5475155d4bfacbfdd4e28846aa0b69#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"2c82e84a9db621552f0ae53b9de3f716#1","file":"backend/services/copyright-notices/retention-caseless-history.mts","category":"for-share"}
-{"key":"2c98456295d88ea59bb2cb47585e23cb#1","file":"backend/services/review-disputes/update-dispute-draft.mts","category":"for-update"}
 {"file":"backend/services/copyright-notices/action-delivery-compensation.mts","key":"2cc2f0204fdf2f9376c0bd51a479b40f#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topic-claims/get.mts","key":"2cfb94a851e77be6c8f0af84c2b78bfe#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/reporting-daily-rollups/read-growth.mts","key":"2d043bf144ccf41072619340e8cb148e#1","reason":"executor SQL could not be resolved","count":1}
@@ -365,7 +363,6 @@
 {"file":"backend/services/copyright-notices/form-reviews-reversal.mts","key":"5674864244741de6fb285b9db2ec5bdf#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/posts/search/get-posts-by-url-ids.mts","key":"56e85073193da377acbbe722b5708183#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"570d9ce8c3f29207db15601f86d4ab5a#1","file":"backend/services/data-retention/cleanup-unlinked-friend-edges.mts","category":"skip-locked"}
-{"key":"576d0425dc94e6bafddd4551b5ae8281#1","file":"backend/services/identity-verification/start.mts","category":"for-update"}
 {"file":"backend/services/users/profile-collection-relation-rows.mts","key":"57a2950d43fd2e7380735f9b23cce208#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-reports/detail.mts","key":"57d205d17b2f77c5dfc88b67051557fb#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"580b16d5b256ffb44b86da70f9e19b35#1","file":"backend/services/review-disputes/create-dispute-draft.mts","category":"for-update"}
@@ -828,7 +825,6 @@
 {"file":"backend/services/posts/search/get-facets.mts","key":"b7c59de07c11121d6061235c918140a7#2","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/posts/search/get-facets.mts","key":"b7c59de07c11121d6061235c918140a7#3","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/apple/process-verification.mts","key":"b7f54ed8f18611f2943d320f15eba7a4#1","reason":"executor SQL could not be resolved","count":1}
-{"key":"b87d2acc1f9277f3a34141bff98d9074#1","file":"backend/services/identity-verification/event-session-terminal.mts","category":"for-update"}
 {"file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","key":"b88d5b8622a28a13511b06f2d0d8f10f#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/elections-votes/entity-relation/resolve-election-target.mts","key":"b89f046d71b5232cd2f351828a54ecff#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"b90adbd9e207e4141c4825187056b1ea#1","file":"backend/services/bluesky-accounts/session-store.mts","category":"for-update"}

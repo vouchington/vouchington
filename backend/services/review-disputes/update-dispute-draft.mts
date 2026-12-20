@@ -21,12 +21,7 @@ export async function updateReviewDisputeDraft(
   )
   const now = new Date()
   const { rows } = await write(sql`/* updateReviewDisputeDraft */
-    WITH previous AS MATERIALIZED (
-      SELECT id, public_response, internal_notes FROM review_disputes
-      WHERE id = ${disputeId} AND sent_at IS NULL AND resolved_at IS NULL
-      FOR UPDATE
-    ),
-    updated AS (
+    WITH updated AS (
       UPDATE review_disputes
       SET public_response = COALESCE(${input.publicResponse ?? null}, public_response),
           internal_notes = COALESCE(${input.internalNotes ?? null}, internal_notes),
@@ -34,10 +29,11 @@ export async function updateReviewDisputeDraft(
           edited_by_id = ${staffUserId},
           approved_at = NULL,
           approved_by_id = NULL
-      WHERE id = (SELECT id FROM previous)
+      WHERE id = ${disputeId}
         AND sent_at IS NULL
         AND resolved_at IS NULL
-      RETURNING id
+      RETURNING id, old.public_response AS previous_response, old.internal_notes AS previous_notes,
+        new.public_response, new.internal_notes
     ),
     inserted_change AS (
       INSERT INTO review_dispute_lifecycle_changes (
@@ -51,11 +47,10 @@ export async function updateReviewDisputeDraft(
         'edit',
         ${staffUserId},
         jsonb_build_object(
-          'before', jsonb_build_object('public_response', previous.public_response, 'internal_notes', previous.internal_notes),
-          'after', jsonb_build_object('public_response', COALESCE(${input.publicResponse ?? null}, previous.public_response), 'internal_notes', COALESCE(${input.internalNotes ?? null}, previous.internal_notes))
+          'before', jsonb_build_object('public_response', updated.previous_response, 'internal_notes', updated.previous_notes),
+          'after', jsonb_build_object('public_response', updated.public_response, 'internal_notes', updated.internal_notes)
         )
       FROM updated
-      JOIN previous ON previous.id = updated.id
     )
     SELECT id FROM updated
   `)

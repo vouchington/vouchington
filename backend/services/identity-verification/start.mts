@@ -81,24 +81,7 @@ export async function startIdentityVerification(
     await using transaction = await beginTransaction()
     const { rows } = await transaction(
       sql`/* startIdentityVerification:claim-and-persist */
-      WITH eligible_user AS (
-        SELECT id FROM users
-        WHERE id = ${currentUser.id}
-          AND deleted_at IS NULL
-          AND verification_status IN ('unverified', 'failed')
-        ORDER BY id
-        FOR UPDATE
-      ), claimed_attempt AS (
-        UPDATE identity_verification_attempts
-        SET checkout_claimed_at = CURRENT_TIMESTAMP
-        WHERE id = ${attempt.id}
-          AND checkout_session_id = ${session.id}
-          AND checkout_claimed_at IS NULL
-          AND released_at IS NULL
-          AND consumed_at IS NULL
-          AND EXISTS (SELECT 1 FROM eligible_user)
-        RETURNING id
-      ), claimed_user AS (
+      WITH claimed_user AS (
         UPDATE users
         SET verification_status = 'payment_pending',
             verification_provider = 'stripe_identity',
@@ -106,17 +89,24 @@ export async function startIdentityVerification(
             pending_verification_session_id = ${session.id},
             pending_checkout_session_id = NULL
         WHERE id = ${currentUser.id}
-          AND EXISTS (SELECT 1 FROM eligible_user)
-          AND EXISTS (SELECT 1 FROM claimed_attempt)
+          AND deleted_at IS NULL
+          AND verification_status IN ('unverified', 'failed')
         RETURNING id
       )
-      SELECT EXISTS (SELECT 1 FROM claimed_attempt)
-        AND EXISTS (SELECT 1 FROM claimed_user) AS claim_committed
+      UPDATE identity_verification_attempts
+      SET checkout_claimed_at = CURRENT_TIMESTAMP
+      WHERE id = ${attempt.id}
+        AND checkout_session_id = ${session.id}
+        AND checkout_claimed_at IS NULL
+        AND released_at IS NULL
+        AND consumed_at IS NULL
+        AND user_id IN (SELECT id FROM claimed_user)
+      RETURNING id
       `,
     )
-    await transaction.commit()
-    claimCommitted =
-      (rows[0] as { claim_committed?: boolean } | undefined)?.claim_committed === true
+    // Disposal rolls back the user transition if the attempt was already released or consumed.
+    claimCommitted = rows.length === 1
+    if (claimCommitted) await transaction.commit()
   } catch (err) {
     await using transaction = await beginTransaction()
     const { rows } = await transaction(sql`/* startIdentityVerification:recover-ambiguous-claim */

@@ -17,9 +17,9 @@ export interface AiDraftInput {
 }
 
 /**
- * Saves the draft and completes the run in one statement. Only the run row is locked, because it
- * is written; a delayed failure marker either lands first or finds the run complete. Returns null
- * when the run no longer applies, and 404s when the appeal is gone.
+ * The composite foreign key ties the requested run to this appeal. The conditional update
+ * admits only that run, and its completed_at takes precedence over failure or expiry.
+ * Returns null when the run no longer applies, and 404s when the appeal is gone.
  */
 export async function createModerationAppealDraft(
   input: AiDraftInput,
@@ -49,12 +49,6 @@ export async function createModerationAppealDraft(
         AND approved_at IS NULL
         AND sent_at IS NULL
         AND resolved_at IS NULL
-        AND EXISTS (
-          SELECT 1 FROM moderation_appeal_resolution_runs run
-          WHERE run.id = ${input.runId}::uuid AND run.moderation_appeal_id = moderation_appeals.id
-          -- lock-reason: prevents: a failure or expiry marker landing between run admission and draft completion; writer: markAppealResolutionRunsFailed and markAppealResolutionRunsExpired
-          FOR UPDATE
-        )
       RETURNING
         id, appellant_user_id, user_warning_id, community_ban_id, post_id, community_id, post_removal_kind,
         appeal_reason,

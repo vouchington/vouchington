@@ -116,6 +116,7 @@ export async function markNotificationPushIntentDelivered(
         AND push_intent.notification_id = ${intent.notification_id}
         AND push_intent.lease_token = ${intent.lease_token}
         AND push_intent.lease_expires_at > CURRENT_TIMESTAMP
+      -- lock-reason: prevents: delivery locking the intent before the notification and deadlocking with a reclaim; writer: claimNotificationPushIntent
       FOR UPDATE OF notification
     ), completed AS (
       UPDATE notification_push_intents
