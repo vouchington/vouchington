@@ -18,18 +18,15 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/valkey-glide-mq": "workspace:^",
+    "@queues/background": "workspace:^",
     "@queues/find-your-friends": "workspace:^",
     "@services/friend-recommendations": "workspace:^",
     "@services/oauth-facebook": "workspace:^",
     "@services/oauth-github": "workspace:^",
     "@services/oauth-x": "workspace:^",
-    "@vouchington/utils": "^0.16.0",
     "glide-mq": "^0.20.0"
   },
   "devDependencies": {
-    "@services/oauth": "workspace:^",
-    "@services/oauth-accounts": "workspace:^",
-    "@voucha/test-helpers": "workspace:^",
-    "undici": "^8.14.1"
+    "@voucha/test-helpers": "workspace:^"
   }
 }

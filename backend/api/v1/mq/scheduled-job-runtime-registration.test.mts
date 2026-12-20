@@ -9,11 +9,7 @@ import {
   upsertSchedules as registerBloom,
 } from '@queues/bloom-filters/enqueues/schedules'
 import { bloomFilters } from '@queues/bloom-filters/queues'
-import {
-  scheduledJobManifest as findYourFriendsManifest,
-  upsertSchedules as registerFindYourFriends,
-} from '@queues/find-your-friends/enqueues/schedules'
-import { findYourFriendsQueue } from '@queues/find-your-friends/queues'
+import { scheduledJobManifest as findYourFriendsManifest } from '@queues/find-your-friends/enqueues/schedules'
 import {
   combineBackgroundManifests,
   upsertBackgroundSchedules,
@@ -29,6 +25,7 @@ import { scheduledJobManifest as voteWeightManifest } from '@queues/vote-aggrega
 
 const BACKGROUND_MANIFESTS = [
   sesInboundManifest,
+  findYourFriendsManifest,
   openAiModerationManifest,
   storyProjectionManifest,
   voteWeightManifest,
@@ -40,7 +37,6 @@ const registerBackground = () => upsertBackgroundSchedules(BACKGROUND_MANIFESTS)
 const REGISTRATIONS = [
   [registerAiAgents, ai_agents, aiAgentsManifest],
   [registerBloom, bloomFilters, bloomManifest],
-  [registerFindYourFriends, findYourFriendsQueue, findYourFriendsManifest],
   [registerBackground, background, combineBackgroundManifests(BACKGROUND_MANIFESTS)],
 ] as const
 

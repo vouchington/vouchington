@@ -1,12 +1,12 @@
 import { vi } from 'vitest'
 import { emails } from '../queues/emails/queues.mts'
-import { findYourFriendsQueue } from '../queues/find-your-friends/queues.mts'
+import { background } from '../queues/background/queues.mts'
 import { readAllQueueJobs } from './queue-jobs.mts'
 
 /** Payloads of the GitHub friend sync jobs queued for one owned account. */
 export async function readGithubFriendSyncJobs(accountId: string | undefined) {
-  return (await readAllQueueJobs(findYourFriendsQueue)).flatMap(job =>
-    job.name === 'syncGithubFriends' &&
+  return (await readAllQueueJobs(background)).flatMap(job =>
+    job.name === 'find-your-friends.syncGithubFriends' &&
     (job.data as { githubAccountId?: string }).githubAccountId === accountId
       ? [job.data]
       : [],
@@ -35,10 +35,10 @@ export function failOwnedAccountSecurityEmailEnqueue(emailAddress: string, error
 
 /** Rejects the GitHub friend sync enqueue for one owned account; other adds reach the real queue. */
 export function failOwnedGithubFriendSyncEnqueue(accountId: string | undefined, error: Error) {
-  const realAdd = findYourFriendsQueue.add
-  return vi.spyOn(findYourFriendsQueue, 'add').mockImplementation((name, data, opts) => {
+  const realAdd = background.add
+  return vi.spyOn(background, 'add').mockImplementation((name, data, opts) => {
     if ((data as { githubAccountId?: string }).githubAccountId === accountId)
       return Promise.reject(error)
-    return realAdd.call(findYourFriendsQueue, name, data, opts)
+    return realAdd.call(background, name, data, opts)
   })
 }

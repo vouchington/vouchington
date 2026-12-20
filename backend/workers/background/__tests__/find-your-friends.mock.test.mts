@@ -16,10 +16,16 @@ import {
   enqueueSyncGithubFriends,
   enqueueSyncXFriends,
 } from '@queues/find-your-friends/enqueues'
-import { findYourFriendsQueue } from '@queues/find-your-friends/queues'
+import { background } from '@queues/background/queues'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { oauthGithubWorkConfig } from '@services/oauth-github/work-limits'
-import { findYourFriends } from './workers.mts'
+import { findYourFriendsHandlers } from '@workers/find-your-friends/workers'
+import { createBackgroundWorker } from '../workers/create-worker.mts'
+
+const worker = createBackgroundWorker({
+  handlers: findYourFriendsHandlers,
+  domains: ['find-your-friends'],
+})
 
 const fetchSpy = vi.hoisted(() => vi.fn<VitestLooseMock>())
 vi.mock<typeof import('undici')>(import('undici'), async importOriginal => ({
@@ -30,27 +36,27 @@ vi.mock<typeof import('undici')>(import('undici'), async importOriginal => ({
 const providers = [
   {
     provider: 'facebook',
-    jobName: 'syncFacebookFriends',
+    jobName: 'find-your-friends.syncFacebookFriends',
     accountIdKey: 'facebookAccountId',
-    orderingKey: 'sync_facebook',
+    orderingKey: 'find-your-friends:sync_facebook',
     enqueue: enqueueSyncFacebookFriends,
     response: { data: [] },
     endpoint: 'https://graph.facebook.com/',
   },
   {
     provider: 'x',
-    jobName: 'syncXFriends',
+    jobName: 'find-your-friends.syncXFriends',
     accountIdKey: 'xAccountId',
-    orderingKey: 'sync_x',
+    orderingKey: 'find-your-friends:sync_x',
     enqueue: enqueueSyncXFriends,
     response: { data: [] },
     endpoint: 'https://api.x.com/2/users/',
   },
   {
     provider: 'github',
-    jobName: 'syncGithubFriends',
+    jobName: 'find-your-friends.syncGithubFriends',
     accountIdKey: 'githubAccountId',
-    orderingKey: 'sync_github',
+    orderingKey: 'find-your-friends:sync_github',
     enqueue: enqueueSyncGithubFriends,
     response: [],
     endpoint: 'https://api.github.com/user/following',
@@ -62,14 +68,14 @@ describe('friend sync worker account identities', () => {
     fetchSpy.mockReset()
     vi.restoreAllMocks()
   })
-  afterAll(() => closeAndUnregisterGlideMQInstance(findYourFriends))
+  afterAll(() => closeAndUnregisterGlideMQInstance(worker))
 
   it('enqueues an internal X account UUID when an external X identity connects', async () => {
     const owner = await createTestUser()
     const providerUserId = String(randomInt(1_000_000_000, 2_000_000_000))
     const account = await insertTestOAuthAccount('x', providerUserId)
     if (!account.account_id) throw new Error('Expected an X account UUID')
-    const add = vi.spyOn(findYourFriendsQueue, 'add')
+    const add = vi.spyOn(background, 'add')
 
     await connectOAuthAccountFlow({
       provider: 'x',
@@ -82,13 +88,15 @@ describe('friend sync worker account identities', () => {
       user_id: owner.id,
     })
     expect(add).toHaveBeenCalledWith(
-      'syncXFriends',
+      'find-your-friends.syncXFriends',
       { xAccountId: account.account_id },
-      expect.objectContaining({ ordering: expect.objectContaining({ key: 'sync_x' }) }),
+      expect.objectContaining({
+        ordering: expect.objectContaining({ key: 'find-your-friends:sync_x' }),
+      }),
     )
   })
 
-  for (const [index, config] of providers.entries()) {
+  for (const config of providers) {
     it(`resolves a ${config.provider} UUID to its external identity before syncing`, async () => {
       const owner = await createTestUser()
       const providerUserId =
@@ -103,7 +111,26 @@ describe('friend sync worker account identities', () => {
       })
       fetchSpy.mockResolvedValueOnce(new Response(JSON.stringify(config.response)))
 
+      const add = vi.spyOn(background, 'add')
       await config.enqueue(account.account_id)
+      const isX = config.provider === 'x'
+      expect(add).toHaveBeenCalledWith(
+        config.jobName,
+        { [config.accountIdKey]: account.account_id },
+        expect.objectContaining({
+          priority: 10,
+          ordering: {
+            key: config.orderingKey,
+            concurrency: isX ? 2 : 5,
+            rateLimit: isX ? { max: 1, duration: 2000 } : { max: 5, duration: 1000 },
+          },
+          deduplication: {
+            id: `sync_${config.provider}__${account.account_id}`,
+            mode: 'throttle',
+            ttl: 300000,
+          },
+        }),
+      )
 
       expect(fetchSpy).toHaveBeenCalledTimes(1)
       const expectedUrl =
@@ -114,40 +141,16 @@ describe('friend sync worker account identities', () => {
 
     it(`rejects a ${config.provider} sync job without an account UUID`, async () => {
       await expect(
-        findYourFriendsQueue.add(config.jobName, {} as never, {
+        background.add(config.jobName, {} as never, {
           attempts: 1,
           removeOnComplete: true,
           removeOnFail: true,
           ordering: { key: config.orderingKey },
         }),
-      ).rejects.toThrow(`${config.jobName}: ${config.accountIdKey} is required`)
-      expect(fetchSpy).not.toHaveBeenCalled()
-    })
-
-    it(`rejects a mismatched ${config.provider} ordering key and job name`, async () => {
-      const otherJobName = providers[(index + 1) % providers.length]!.jobName
-      await expect(
-        findYourFriendsQueue.add(otherJobName, {} as never, {
-          attempts: 1,
-          removeOnComplete: true,
-          removeOnFail: true,
-          ordering: { key: config.orderingKey },
-        }),
-      ).rejects.toThrow(`find-your-friends ${config.orderingKey} job ${otherJobName} not found`)
+      ).rejects.toThrow(`${config.jobName.split('.')[1]}: ${config.accountIdKey} is required`)
       expect(fetchSpy).not.toHaveBeenCalled()
     })
   }
-
-  it('rejects a sync job without an ordering key', async () => {
-    await expect(
-      findYourFriendsQueue.add('syncXFriends', {} as never, {
-        attempts: 1,
-        removeOnComplete: true,
-        removeOnFail: true,
-      }),
-    ).rejects.toThrow('Unknown ordering key: undefined')
-    expect(fetchSpy).not.toHaveBeenCalled()
-  })
 
   it('ignores a deleted account generation instead of calling the provider', async () => {
     const owner = await createTestUser()
@@ -176,14 +179,14 @@ describe('friend sync worker account identities', () => {
     const restore = overrideDynamicConfigFieldsForTest(oauthGithubWorkConfig, {
       max_provider_pages_per_run: 1,
     })
-    const originalAdd = findYourFriendsQueue.add
+    const originalAdd = background.add
     // Capture the continuation instead of running it in the background.
     const add = vi
-      .spyOn(findYourFriendsQueue, 'add')
+      .spyOn(background, 'add')
       .mockImplementation((name, data, opts) =>
         'resume' in (data as object)
           ? Promise.resolve(null)
-          : Reflect.apply(originalAdd, findYourFriendsQueue, [name, data, opts]),
+          : Reflect.apply(originalAdd, background, [name, data, opts]),
       )
     fetchSpy.mockResolvedValueOnce(
       new Response(JSON.stringify([]), {
@@ -199,30 +202,32 @@ describe('friend sync worker account identities', () => {
     }
 
     expect(add).toHaveBeenCalledWith(
-      'syncGithubFriends',
+      'find-your-friends.syncGithubFriends',
       expect.objectContaining({
         githubAccountId: account.account_id,
         resume: expect.objectContaining({ phase: 'pages', cursor: '2' }),
       }),
-      expect.objectContaining({ ordering: expect.objectContaining({ key: 'sync_github' }) }),
+      expect.objectContaining({
+        ordering: expect.objectContaining({ key: 'find-your-friends:sync_github' }),
+      }),
     )
     expect(fetchSpy).toHaveBeenCalledTimes(1)
     expect(await getTestOAuthAccountFriendsSyncedAt('github', providerUserId)).toBeNull()
   })
 
   for (const name of [
-    'dispatchFacebookFriends',
-    'dispatchXFriends',
-    'dispatchGithubFriends',
+    'find-your-friends.dispatchFacebookFriends',
+    'find-your-friends.dispatchXFriends',
+    'find-your-friends.dispatchGithubFriends',
   ] as const) {
     it(`saves dispatcher progress on the ${name} job`, async () => {
-      const job = await findYourFriendsQueue.add(
+      const job = await background.add(
         name,
         { sweepStartedAt: new Date().toISOString(), upperId: null } as never,
-        { attempts: 1 },
+        { attempts: 1, ordering: { key: 'find-your-friends:dispatch_friends' } },
       )
 
-      expect((await findYourFriendsQueue.getJob(job!.id))?.data).toMatchObject({ upperId: null })
+      expect((await background.getJob(job!.id))?.data).toMatchObject({ upperId: null })
       expect(fetchSpy).not.toHaveBeenCalled()
     })
   }

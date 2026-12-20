@@ -16,10 +16,6 @@ export const WORKER_DEFINITIONS: WorkerDefinition[] = [
     load: () => import('@workers/hacker-news/workers').then(module => module.hackerNews),
   },
   {
-    queueName: 'find-your-friends',
-    load: () => import('@workers/find-your-friends/workers').then(module => module.findYourFriends),
-  },
-  {
     queueName: 'rss-feed-maintenance',
     load: () =>
       import('@workers/rss-feed-maintenance/workers').then(module => module.rssFeedMaintenance),

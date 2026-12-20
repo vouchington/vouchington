@@ -37,6 +37,11 @@ and remote senders are not expected to retry after `202`.
 
 See also the [backend queue reference](../../overview/architecture/queues/README.md).
 
+The `find-your-friends` domain on `background` recovers lost syncs from eligible OAuth account
+rows. The next daily dispatch or the provider's `find-your-friends-dispatch-<provider>` backfill
+starts a fresh scan. An unfinished sync leaves the account eligible even if its continuation
+was lost. Each page resolves the account again and skips an account that has been deleted.
+
 Eval jobs use the [eval reconciliation sweep](../../../backend/workers/background/README.md)
 instead of a historical backfill. It admits only due, unfinished requests. Replaying terminal
 history would buy new provider calls and change the sample. A lost queue delivery cannot remove

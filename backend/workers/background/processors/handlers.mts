@@ -22,6 +22,7 @@ import { evalHandlers } from './evals.mts'
 import { notificationsHandlers } from '@workers/notifications/workers'
 import { communityBanHandlers } from '@workers/community-ban-reconciliation/workers'
 import { hackerNewsFlagsHandlers } from '@workers/hacker-news-flags/workers'
+import { findYourFriendsHandlers } from '@workers/find-your-friends/workers'
 import { oauthAuthorizationExchangeHandlers } from '@workers/oauth-authorization-exchange/workers'
 import { openAiModerationHandlers } from '@workers/openai-moderation/workers'
 import { postMentionsHandlers } from '@workers/post-mentions/workers'
@@ -55,6 +56,7 @@ export const BACKGROUND_HANDLERS: readonly BackgroundHandler[] = [
   ...articleSyncHandlers,
   ...communityBanHandlers,
   ...hackerNewsFlagsHandlers,
+  ...findYourFriendsHandlers,
   ...oauthAuthorizationExchangeHandlers,
   ...notificationsHandlers,
   ...activitypubHandlers,

@@ -1889,9 +1889,6 @@ importers:
       '@workers/emails':
         specifier: workspace:^
         version: link:../../workers/emails
-      '@workers/find-your-friends':
-        specifier: workspace:^
-        version: link:../../workers/find-your-friends
       '@workers/hacker-news':
         specifier: workspace:^
         version: link:../../workers/hacker-news
@@ -3149,18 +3146,18 @@ importers:
       '@data-stores/valkey':
         specifier: workspace:^
         version: link:../../data-stores/valkey
-      '@data-stores/valkey-glide-mq':
-        specifier: workspace:^
-        version: link:../../data-stores/valkey-glide-mq
       '@modules/scheduled-job-manifest':
         specifier: workspace:^
         version: link:../../modules/scheduled-job-manifest
+      '@queues/background':
+        specifier: workspace:^
+        version: link:../background
       '@voucha/types':
         specifier: workspace:^
         version: link:../../types
-      glide-mq:
-        specifier: ^0.20.0
-        version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
+      '@vouchington/worker-runtime':
+        specifier: ^0.3.2
+        version: 0.3.2(@aws-sdk/client-sqs@3.1189.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       valkyries:
         specifier: ^0.16.0
         version: 0.16.0
@@ -9416,6 +9413,9 @@ importers:
         specifier: ^0.16.0
         version: 0.16.0
     devDependencies:
+      '@queues/background':
+        specifier: workspace:^
+        version: link:../../queues/background
       '@types/http-errors':
         specifier: ^2.0.5
         version: 2.0.5
@@ -13938,6 +13938,9 @@ importers:
       '@workers/entity-listeners':
         specifier: workspace:^
         version: link:../entity-listeners
+      '@workers/find-your-friends':
+        specifier: workspace:^
+        version: link:../find-your-friends
       '@workers/follower-distributions':
         specifier: workspace:^
         version: link:../follower-distributions
@@ -14002,6 +14005,9 @@ importers:
       '@queues/admin-imports':
         specifier: workspace:^
         version: link:../../queues/admin-imports
+      '@queues/find-your-friends':
+        specifier: workspace:^
+        version: link:../../queues/find-your-friends
       '@queues/notifications':
         specifier: workspace:^
         version: link:../../queues/notifications
@@ -14041,6 +14047,15 @@ importers:
       '@services/notifications':
         specifier: workspace:^
         version: link:../../services/notifications
+      '@services/oauth':
+        specifier: workspace:^
+        version: link:../../services/oauth
+      '@services/oauth-accounts':
+        specifier: workspace:^
+        version: link:../../services/oauth-accounts
+      '@services/oauth-github':
+        specifier: workspace:^
+        version: link:../../services/oauth-github
       '@services/remote-actors':
         specifier: workspace:^
         version: link:../../services/remote-actors
@@ -14371,6 +14386,9 @@ importers:
       '@modules/utils':
         specifier: workspace:^
         version: link:../../modules/utils
+      '@queues/background':
+        specifier: workspace:^
+        version: link:../../queues/background
       '@queues/crawl-referral-links':
         specifier: workspace:^
         version: link:../../queues/crawl-referral-links
@@ -14710,6 +14728,9 @@ importers:
       '@data-stores/valkey-glide-mq':
         specifier: workspace:^
         version: link:../../data-stores/valkey-glide-mq
+      '@queues/background':
+        specifier: workspace:^
+        version: link:../../queues/background
       '@queues/find-your-friends':
         specifier: workspace:^
         version: link:../../queues/find-your-friends
@@ -14725,25 +14746,13 @@ importers:
       '@services/oauth-x':
         specifier: workspace:^
         version: link:../../services/oauth-x
-      '@vouchington/utils':
-        specifier: ^0.16.0
-        version: 0.16.0
       glide-mq:
         specifier: ^0.20.0
         version: 0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2))
     devDependencies:
-      '@services/oauth':
-        specifier: workspace:^
-        version: link:../../services/oauth
-      '@services/oauth-accounts':
-        specifier: workspace:^
-        version: link:../../services/oauth-accounts
       '@voucha/test-helpers':
         specifier: workspace:^
         version: link:../../test-helpers
-      undici:
-        specifier: ^8.14.1
-        version: 8.14.1
 
   backend/workers/follower-distributions:
     dependencies:
@@ -25048,7 +25057,6 @@ packages:
       next: '>=15'
       no-mistakes: '*'
       react: '>=18'
-      typescript: '>=5'
       vitest: '>=5'
     peerDependenciesMeta:
       '@playwright/test':
@@ -25062,8 +25070,6 @@ packages:
       no-mistakes:
         optional: true
       react:
-        optional: true
-      typescript:
         optional: true
       vitest:
         optional: true

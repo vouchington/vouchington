@@ -2,8 +2,9 @@ import { navigateTo } from '../helpers/hydration.mts'
 import { test, expect, type Page } from '../helpers/test.mts'
 import { ADMIN_AUTH_STATE } from '../helpers/auth-state.mts'
 
-const TARGET_QUEUE_NAME = 'find-your-friends'
-const TARGET_JOB_NAME = 'dispatchGithubFriends'
+const TARGET_QUEUE_NAME = 'background'
+const TARGET_SCHEDULE_ID = 'dispatchGithubFriends'
+const TARGET_JOB_NAME = `find-your-friends.${TARGET_SCHEDULE_ID}`
 
 async function listTargetJobIds(page: Page): Promise<string[]> {
   return page.evaluate(
@@ -78,7 +79,7 @@ test.describe('Queue Dashboard', () => {
     try {
       const triggerResponse = page.waitForResponse(
         res =>
-          res.url().endsWith(`/api/v1/mq/scheduled-jobs/${TARGET_JOB_NAME}/runs`) &&
+          res.url().endsWith(`/api/v1/mq/scheduled-jobs/${TARGET_SCHEDULE_ID}/runs`) &&
           res.request().method() === 'POST',
       )
       await page.getByTestId('scheduled-job-trigger-dialog-trigger').click()

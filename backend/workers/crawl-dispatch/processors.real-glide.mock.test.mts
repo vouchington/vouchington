@@ -15,7 +15,7 @@ import { enqueueBulkCrawlHostname } from '@queues/crawl-dispatch/enqueues/hostna
 import { scheduledJobManifest as crawlManifest } from '@queues/crawl-dispatch/enqueues/schedules'
 import { scheduledJobManifest as referralManifest } from '@queues/crawl-referral-links/enqueues/schedules'
 import { scheduledJobManifest as unfurlManifest } from '@queues/unfurl-referral-links/enqueues/schedules'
-import { findYourFriendsQueue } from '@queues/find-your-friends/queues'
+import { background } from '@queues/background/queues'
 import { scheduledJobManifest as friendsManifest } from '@queues/find-your-friends/enqueues/schedules'
 
 vi.hoisted(() => {
@@ -65,10 +65,10 @@ const fixtures = [
   },
   {
     label: 'friends',
-    queue: findYourFriendsQueue,
+    queue: background,
     manifest: friendsManifest,
     schedulerId: 'dispatchFacebookFriends',
-    work: 'dispatchFacebookFriends',
+    work: 'find-your-friends.dispatchFacebookFriends',
   },
 ] as const
 
@@ -165,7 +165,7 @@ describe('periodic sweep coalescing', () => {
       release.resolve()
       await worker.close(true)
       await queue.obliterate({ force: true })
-      await Promise.all([queue.close(), findYourFriendsQueue.close()])
+      await Promise.all([queue.close(), background.close()])
     }
   })
 })

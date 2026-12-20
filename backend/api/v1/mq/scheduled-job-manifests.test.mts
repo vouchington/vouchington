@@ -71,9 +71,9 @@ const EXPECTED_SCHEDULED_JOBS = [
   'background/evals-retire-runs',
   'background/community-ban-reconciliation',
   'background/hostnameBlockingRecovery',
-  'find-your-friends/dispatchFacebookFriends',
-  'find-your-friends/dispatchXFriends',
-  'find-your-friends/dispatchGithubFriends',
+  'background/dispatchFacebookFriends',
+  'background/dispatchXFriends',
+  'background/dispatchGithubFriends',
   'heartbeat/publish-glidemq-stats',
   'background/imports-recover-stalled',
   'memberships/dispatchMembershipPauseCollection',
@@ -155,7 +155,7 @@ describe('scheduled job manifest catalog', () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('imports the registered manifests and exact scheduled jobs', () => {
-    expect(SCHEDULED_JOB_MANIFESTS).toHaveLength(14)
+    expect(SCHEDULED_JOB_MANIFESTS).toHaveLength(13)
     expect(
       SCHEDULED_JOB_MANIFESTS.flatMap(manifest =>
         manifest.jobs.map(job => `${manifest.queueName}/${job.schedulerId}`),
