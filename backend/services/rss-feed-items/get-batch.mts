@@ -68,5 +68,5 @@ export const getRssFeedItemsByIdBatch = async (
   }
 
   // Return results in input order with nulls for missing entries
-  return ids.map(id => rowMap.get(id) ?? null)
+  return ids.map(id => rowMap.get(id.toLowerCase()) ?? null)
 }
