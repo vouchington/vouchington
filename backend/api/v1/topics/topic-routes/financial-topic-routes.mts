@@ -1,4 +1,3 @@
-import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import type { Context } from '@jongleberry/api-server'
 import './financial-topic-routes-programs.mts'
 import { getTopicByAnyCached } from '@services/entity-fetch'
