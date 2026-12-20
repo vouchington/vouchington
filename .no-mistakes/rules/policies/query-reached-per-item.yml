@@ -314,10 +314,11 @@
           file: backend/workers/memberships/processors/renewal-notification-check.mts,
           callee: 'prepareRenewalPriceIncreaseNotification',
         }
-      # Exhausted posts of one reconcile page, capped by reconciliation_batch_size (post-clearance/moderation-ledger-reconciliation.mts:35); each post needs its own clearance recomputation.
+      # Recompute clearance once per distinct exhausted post on one page capped by reconciliation_batch_size. Each decision reads and updates that post independently.
       - {
           file: backend/workers/openai-moderation/processors/openai-moderation-omni-single.mts,
           callee: 'checkPostClearance',
+          line: 81,
         }
       # Chunk loop: Promise.all over chunkArray chunks of sql_batch_size (getRssFeedItemsWorkLimit) guids, one SELECT per chunk.
       - { file: backend/services/rss-feed-items/upsert-existing.mts, callee: 'read', line: 16 }
