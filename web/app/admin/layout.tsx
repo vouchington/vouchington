@@ -10,8 +10,8 @@ export const metadata: Metadata = createNoIndexMetadata('Admin')
 
 /**
  * Top-level admin gate. Allows administrators and dynamic-config viewer roles through.
- * Every subroute that is NOT dynamic-config must call requireAdmin() in its own
- * layout or page to re-establish the administrator-only gate.
+ * The topic claims queue requires moderation staff. All other routes outside dynamic-config
+ * must call requireAdmin() in their own layout or page.
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const currentUser = await getCurrentUser()

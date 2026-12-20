@@ -1,13 +1,18 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { mockGetPendingTopicClaims } = vi.hoisted(() => ({
   mockGetPendingTopicClaims: vi.fn<VitestLooseMock>(),
 }))
 
-vi.mock(import('@/lib/auth/require-admin'), () => ({
-  requireAdmin: vi.fn<VitestLooseMock>(),
+const mockUser = vi.hoisted(() => vi.fn<VitestLooseMock>())
+vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockUser }))
+vi.mock(import('next/navigation'), async importOriginal => ({
+  ...(await importOriginal()),
+  redirect: (path: string) => {
+    throw new Error(`redirect to ${path}`)
+  },
 }))
 
 vi.mock(import('@/lib/api/server/topic-claims'), () => ({
@@ -24,7 +29,7 @@ vi.mock(import('@/components/admin/topic-claim-review'), () => ({
   ),
 }))
 
-import AdminTopicClaimsPage from './page'
+import AdminTopicClaimsPage, { generateMetadata } from './page'
 
 function makeClaim(id: string) {
   return {
@@ -52,11 +57,29 @@ function makeClaim(id: string) {
 }
 
 describe('AdminTopicClaimsPage', () => {
-  it('renders the page heading', async () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockGetPendingTopicClaims.mockReset()
+    mockUser.mockResolvedValue({ roles: ['administrator'] })
+  })
+
+  it.each([null, { roles: ['developer'] }, { roles: ['user'] }])(
+    'redirects %j before loading claims or returning a title',
+    async user => {
+      mockUser.mockResolvedValue(user)
+      await expect(AdminTopicClaimsPage()).rejects.toThrow('redirect to /')
+      expect(mockGetPendingTopicClaims).not.toHaveBeenCalled()
+      await expect(generateMetadata()).rejects.toThrow('redirect to /')
+    },
+  )
+
+  it.each(['administrator', 'moderator'])('renders the heading and title for a %s', async role => {
+    mockUser.mockResolvedValue({ roles: [role] })
     mockGetPendingTopicClaims.mockResolvedValueOnce({ claims: [] })
 
     render(await AdminTopicClaimsPage())
 
+    expect((await generateMetadata()).title).toContain('Topic Claims')
     expect(screen.getByText('Topic Claims')).toBeVisible()
   })
 
