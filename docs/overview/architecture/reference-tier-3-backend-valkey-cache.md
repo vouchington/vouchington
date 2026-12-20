@@ -8,6 +8,10 @@ Single-entity lookups cached in Valkey with stale-while-revalidate. Config: `bac
 
 Entity cache uses batch fetching (`get*CachedBatch`) and asynchronous re-fetching when TTLs are about to expire.
 
+Markdown renderers share `markdown_admin` by author UUID across viewers. A batch read from the
+PostgreSQL primary fills both positive and negative results. Role grants and account deletion evict
+the author's entry after commit. This flag controls author markup and never authorizes a viewer.
+
 Election summaries use the same cached batch contract. Client-facing API responses return election
 data as sidecars (`post_elections`, `topic_elections`, `hostname_elections`,
 `rss_feed_item_elections`, or singular detail sidecars) fetched through `get*ElectionByIdCachedBatch`.

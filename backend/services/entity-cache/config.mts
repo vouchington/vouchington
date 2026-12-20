@@ -3,6 +3,7 @@ const ONE_HOUR_IN_SECONDS = 60 * 60
 const ONE_DAY_IN_SECONDS = 24 * 60 * 60
 
 export const CACHE_TTLS_SECONDS = {
+  markdown_admin: FIVE_MINUTES_IN_SECONDS,
   users_private: ONE_HOUR_IN_SECONDS,
   users_public: FIVE_MINUTES_IN_SECONDS,
   user_metrics: ONE_HOUR_IN_SECONDS,

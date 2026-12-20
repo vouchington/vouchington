@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { getAdminUserIdsFromEntities, getAdminUserIdsFromPosts } from '../admin-users.mts'
-import { createTestUser, softDeleteUser } from '@voucha/test-helpers'
+import { createTestUser, insertTestTotpAuthenticator } from '@voucha/test-helpers'
+import { addUserRole } from '../../users/roles-permissions.mts'
+import { deleteUser } from '../../users/delete.mts'
+import { caches } from '@services/entity-cache/caches'
 
 describe('markdown admin user lookup', () => {
   it('ignores fixture-style user ids before querying admin roles', async () => {
@@ -12,6 +15,21 @@ describe('markdown admin user lookup', () => {
     )
   })
 
+  it('evicts a cached non-admin when the author becomes an administrator', async () => {
+    const author = await createTestUser()
+    await insertTestTotpAuthenticator(author.id, 'markdown-grant')
+    await expect(getAdminUserIdsFromPosts([{ created_by_id: author.id }])).resolves.toEqual(
+      new Set(),
+    )
+    expect(await caches.markdown_admin.get(author.id)).toBe(false)
+
+    await addUserRole(author.id, 'administrator')
+
+    await expect(getAdminUserIdsFromEntities([{ created_by: author }])).resolves.toEqual(
+      new Set([author.id]),
+    )
+  })
+
   it('does not trust soft-deleted admin authors', async () => {
     const admin = await createTestUser({ administrator: true })
     if (!admin) throw new Error('Failed to create admin user')
@@ -20,7 +38,8 @@ describe('markdown admin user lookup', () => {
       new Set([admin.id]),
     )
 
-    await softDeleteUser(admin.id)
+    expect(await caches.markdown_admin.get(admin.id)).toBe(true)
+    await deleteUser(admin, admin)
 
     await expect(getAdminUserIdsFromEntities([{ created_by: { id: admin.id } }])).resolves.toEqual(
       new Set(),
