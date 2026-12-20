@@ -4,9 +4,9 @@ import { currentUserCanAccessValkeyAdmin } from '@services/valkey-admin/authoriz
 import {
   enqueueRebuildBloomFilter,
   enqueueRebuildEmbeddingBloomFilter,
-  enqueueBackfillBloomFilter,
+  enqueueBulkBackfillBloomFilters,
 } from '@queues/bloom-filters/enqueues'
-import type { BloomFilterRebuildInput } from '@queues/bloom-filters/types'
+import { BLOOM_FILTER_BACKFILLS, type BloomFilterRebuildInput } from '@queues/bloom-filters/types'
 import { getCacheGroups, clearCacheGroup, clearAllCaches } from '@services/valkey-admin/clear-cache'
 import { flushConcern, type FlushConcern } from '@services/valkey-admin/flush'
 import {
@@ -41,12 +41,9 @@ app.route('/api/v1/valkey/bloom-filters/rebuild').post(async (ctx: Context) => {
       await enqueueRebuildEmbeddingBloomFilter()
       break
     case 'entity-cache':
-      await Promise.all([
-        enqueueBackfillBloomFilter({ entityType: 'posts' }),
-        enqueueBackfillBloomFilter({ entityType: 'topics' }),
-        enqueueBackfillBloomFilter({ entityType: 'users' }),
-        enqueueBackfillBloomFilter({ entityType: 'rss_feed_items' }),
-      ])
+      await enqueueBulkBackfillBloomFilters(
+        BLOOM_FILTER_BACKFILLS.map(({ entityType }) => ({ entityType })),
+      )
       break
     case 'api-keys':
       await enqueueRebuildBloomFilter({ filter: 'api-keys' })

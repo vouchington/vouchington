@@ -1,3 +1,4 @@
+import type { BloomFilterEntityType } from '@queues/bloom-filters/types'
 import { enqueueBulkBackfillBloomFilters } from '@queues/bloom-filters/enqueues'
 import { entityBloomReadyKey } from './bloom-filter-repair.mts'
 import onError from '@modules/on-error'
@@ -46,9 +47,7 @@ export async function warmUpEntityCacheBloomFilters(): Promise<void> {
   }
 }
 
-export async function backfillBloomFilter(
-  entityType: 'posts' | 'topics' | 'users' | 'communities' | 'rss_feed_items',
-): Promise<void> {
+export async function backfillBloomFilter(entityType: BloomFilterEntityType): Promise<void> {
   switch (entityType) {
     case 'posts':
       await backfillPostsBloomFilter()
