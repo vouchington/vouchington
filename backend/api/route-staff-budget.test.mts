@@ -40,9 +40,7 @@ function expectResultIds(body: unknown, ids: readonly string[]) {
 
 function expectModeratorWorkload({ moderators, users }: ModeratorWorkloadMetrics) {
   expect(moderators.length).toBeGreaterThan(0)
-  for (const { actor_user_id } of moderators) {
-    expect(users[actor_user_id]).toMatchObject({ id: actor_user_id })
-  }
+  for (const [id, user] of Object.entries(users)) expect(user).toMatchObject({ id })
   return moderators.map(moderator => moderator.actor_user_id)
 }
 
