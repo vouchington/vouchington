@@ -97,10 +97,19 @@ vi.mock(import('@/components/sources/rss-feed-list-item'), () => ({
   ),
 }))
 
+const technologyCategories = [
+  { category_text: 'technology', topic_slug: 'technology', topic_id: 'topic' },
+]
+
 describe('PodcastCategoryPage', () => {
   beforeEach(() => {
     mockGetRssFeeds.mockReset()
-    mockGetRssFeeds.mockResolvedValue(makeEmptyResponse())
+    mockGetRssFeeds.mockImplementation(
+      async ({ searchParams: { category } }: { searchParams: { category: string } }) =>
+        makeFeedResponse([
+          { categories: [{ category_text: category, topic_slug: category, topic_id: 'topic' }] },
+        ]),
+    )
     mockHeaders.mockResolvedValue({ get: () => null })
   })
 
@@ -124,7 +133,9 @@ describe('PodcastCategoryPage', () => {
   })
 
   it('renders podcast show cards for each result', async () => {
-    mockGetRssFeeds.mockResolvedValue(makeFeedResponse([{ title: 'Tech Podcast' }]))
+    mockGetRssFeeds.mockResolvedValue(
+      makeFeedResponse([{ title: 'Tech Podcast', categories: technologyCategories }]),
+    )
     const ui = await PodcastCategoryPage({
       params: Promise.resolve({ category: 'technology' }),
       searchParams: Promise.resolve({}),
@@ -133,10 +144,32 @@ describe('PodcastCategoryPage', () => {
     expect(screen.getByText('Tech Podcast')).toBeInTheDocument()
   })
 
-  it('shows an empty state when no podcasts found in category', async () => {
+  it.each(['019c64e6-f8e0-7000-8000-000000000003', 'tech-alias'])(
+    'renders shows when the backend resolves %s to a different slug',
+    async category => {
+      mockGetRssFeeds.mockResolvedValue(
+        makeFeedResponse([{ title: 'Tech Podcast', categories: technologyCategories }]),
+      )
+      render(
+        await PodcastCategoryPage({
+          params: Promise.resolve({ category }),
+          searchParams: Promise.resolve({}),
+        }),
+      )
+      expect(screen.getByText('Tech Podcast')).toBeInTheDocument()
+      expect(mockGetRssFeeds).toHaveBeenCalledWith({
+        searchParams: expect.objectContaining({ category }),
+      })
+    },
+  )
+
+  it('shows an empty state for a search within a known category', async () => {
+    mockGetRssFeeds
+      .mockResolvedValueOnce(makeFeedResponse([{ categories: technologyCategories }]))
+      .mockResolvedValueOnce(makeEmptyResponse())
     const ui = await PodcastCategoryPage({
       params: Promise.resolve({ category: 'technology' }),
-      searchParams: Promise.resolve({}),
+      searchParams: Promise.resolve({ q: 'missing' }),
     })
     render(ui)
     expect(screen.getByText('No Technology podcasts found')).toBeInTheDocument()
@@ -162,11 +195,13 @@ describe('PodcastCategoryPage', () => {
   })
 
   it('shows a search error when getRssFeeds rejects with a recognisable error', async () => {
-    mockGetRssFeeds.mockRejectedValue(new Error('bad request'))
+    mockGetRssFeeds
+      .mockResolvedValueOnce(makeFeedResponse([{ categories: technologyCategories }]))
+      .mockRejectedValueOnce(new Error('bad request'))
     mockGetListSearchErrorMessage.mockReturnValue('Invalid search parameters')
     const ui = await PodcastCategoryPage({
       params: Promise.resolve({ category: 'technology' }),
-      searchParams: Promise.resolve({}),
+      searchParams: Promise.resolve({ q: 'missing' }),
     })
     render(ui)
     expect(screen.getByText('Invalid search parameters')).toBeInTheDocument()
@@ -174,7 +209,10 @@ describe('PodcastCategoryPage', () => {
 
   it('renders RssFeedListItem for each result when results are non-empty', async () => {
     mockGetRssFeeds.mockResolvedValue(
-      makeFeedResponse([{ title: 'Tech Cast' }, { title: 'Dev Talk' }]),
+      makeFeedResponse([
+        { title: 'Tech Cast', categories: technologyCategories },
+        { title: 'Dev Talk' },
+      ]),
     )
     const ui = await PodcastCategoryPage({
       params: Promise.resolve({ category: 'technology' }),
@@ -184,22 +222,32 @@ describe('PodcastCategoryPage', () => {
     const items = screen.getAllByTestId('rss-feed-list-item')
     expect(items).toHaveLength(2)
   })
-})
 
-describe('generateMetadata', () => {
-  it('builds a title from the category slug', async () => {
-    const meta = await generateMetadata({
-      params: Promise.resolve({ category: 'technology' }),
-      searchParams: Promise.resolve({}),
+  describe('generateMetadata', () => {
+    it('rejects a category with no discoverable shows', async () => {
+      mockGetRssFeeds.mockResolvedValue(makeEmptyResponse())
+      await expect(
+        generateMetadata({
+          params: Promise.resolve({ category: 'other' }),
+          searchParams: Promise.resolve({}),
+        }),
+      ).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404')
     })
-    expect(meta).toMatchObject({ title: expect.stringContaining('Technology') })
-  })
 
-  it('capitalises hyphenated category slugs in the metadata title', async () => {
-    const meta = await generateMetadata({
-      params: Promise.resolve({ category: 'true-crime' }),
-      searchParams: Promise.resolve({}),
+    it('builds a title from the category slug', async () => {
+      const meta = await generateMetadata({
+        params: Promise.resolve({ category: 'technology' }),
+        searchParams: Promise.resolve({}),
+      })
+      expect(meta).toMatchObject({ title: expect.stringContaining('Technology') })
     })
-    expect(meta).toMatchObject({ title: expect.stringContaining('True Crime') })
+
+    it('capitalises hyphenated category slugs in the metadata title', async () => {
+      const meta = await generateMetadata({
+        params: Promise.resolve({ category: 'true-crime' }),
+        searchParams: Promise.resolve({}),
+      })
+      expect(meta).toMatchObject({ title: expect.stringContaining('True Crime') })
+    })
   })
 })

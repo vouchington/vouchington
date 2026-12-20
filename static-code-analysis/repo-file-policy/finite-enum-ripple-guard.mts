@@ -69,7 +69,8 @@ function collectionSlug(
   const prefix = `web/app/(${group})/`
   if (!file.startsWith(prefix) || !/\/page\.tsx?$/.test(file)) return undefined
   const rest = file.slice(prefix.length)
-  const parts = rest.split('/')
+  // Next.js route groups scope layouts and loading screens without adding URL segments.
+  const parts = rest.split('/').filter(segment => !/^\(.+\)$/.test(segment))
   if (parts.length < 2 || parts[1] === '[id]') return undefined
   return { isTopLevel: parts.length === 2, slug: parts[0] }
 }

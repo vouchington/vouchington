@@ -53,14 +53,6 @@ test.describe('Podcast Hub', () => {
     await expect(page.getByTestId('podcast-show-card').first()).toBeVisible()
   })
 
-  test('/podcasts/[nonexistent-category] renders empty state', async ({ page }) => {
-    await navigateTo(page, '/podcasts/zzz-nonexistent-category-for-testing')
-
-    // Page should load without error and the category list container is always rendered
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    await expect(page.getByTestId('podcasts-category-list')).toBeVisible()
-  })
-
   test('/source/[slug] podcast show page shows metadata aside and episode player', async ({
     page,
   }) => {
@@ -122,3 +114,21 @@ test.describe('Podcast Hub', () => {
     await expect(titleLink).toHaveAttribute('href', /\/source\/[^/]+\/latest$/)
   })
 })
+
+test.describe('Podcast category status for anonymous visitors', () => {
+  categoryStatusTests()
+})
+
+test.describe('Podcast category status for signed-in viewers', () => {
+  test.use({ storageState: AUTH_STATE })
+  categoryStatusTests()
+})
+
+function categoryStatusTests() {
+  test('only known categories return 200', async ({ request }) => {
+    const missing = await request.get('/podcasts/zz-missing', { maxRedirects: 0 })
+    expect(missing.status()).toBe(404)
+    const known = await request.get(`/podcasts/${categorySlug}`, { maxRedirects: 0 })
+    expect(known.status()).toBe(200)
+  })
+}

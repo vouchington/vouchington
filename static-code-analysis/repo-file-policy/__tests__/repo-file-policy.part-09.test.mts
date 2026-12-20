@@ -158,6 +158,18 @@ describe('repo-file-policy', () => {
     })
   })
 
+  it('counts a collection index inside a route group as top-level', async () => {
+    const dir = await makeRepo()
+    await trackPostEnumSurfaces(dir, {
+      postTypes: ['discussion', 'review', 'comment', 'topic_recommendation'],
+      collectionRoutes: ['discussions', 'reviews'],
+    })
+    await rm(join(dir, 'web/app/(posts)/reviews/page.tsx'))
+    await track(dir, 'web/app/(posts)/reviews/(list)/page.tsx', 'export default {}\n')
+
+    await expect(run(dir)).resolves.toMatchObject({ stdout: expect.stringContaining('pass') })
+  })
+
   it('rejects missing top-level public post collection pages', async () => {
     const dir = await makeRepo()
     await trackPostEnumSurfaces(dir, {
