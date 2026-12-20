@@ -1,4 +1,4 @@
-import { checkSavePrecondition, reserveConfigSave } from './save-precondition.mts'
+import { reserveConfigSave } from './save-precondition.mts'
 import { read } from '@data-stores/psql'
 import {
   normalizeFields,
@@ -78,9 +78,9 @@ export async function updateDynamicConfigNamespace(
     )
   }
   // Serialize the read through setFields across API instances. Pub/sub can lag the primary.
-  await using guard = await reserveConfigSave(entry.config.key)
+  await using guard = await reserveConfigSave(entry)
   const previous = normalizeFields(entry, entry.config.getFields())
-  if (ifMatch !== undefined) await checkSavePrecondition(entry, previous, changes, ifMatch)
+  if (ifMatch !== undefined) await guard.checkPrecondition(previous, changes, ifMatch)
   const validated = validateDynamicConfigUpdate(entry, previous, changes)
   if (validated.changed) {
     const switchOnSince =

@@ -6,7 +6,7 @@ import type { DynamicConfigRegistryEntry, DynamicConfigFields } from '@vouchingt
 
 export class ConfigConflictError extends Error {}
 
-export async function checkSavePrecondition(
+async function checkSavePrecondition(
   entry: DynamicConfigRegistryEntry,
   previous: DynamicConfigFields,
   changes: Record<string, unknown>,
@@ -31,12 +31,19 @@ export async function checkSavePrecondition(
 // Cover the bounded audit write and Valkey update, expiring if the process crashes.
 const SAVE_LEASE_SECONDS = 90
 
-export async function reserveConfigSave(configKey: string) {
-  const key = `admin-save:${configKey}`
+export async function reserveConfigSave(entry: DynamicConfigRegistryEntry) {
+  const key = `admin-save:${entry.config.key}`
   const options = { client: dynamicConfigPrimaryValkeyClient }
   const reservation = await reserveIdempotencyKey(key, SAVE_LEASE_SECONDS, options)
   if (reservation.state !== 'reserved') throw new ConfigConflictError()
   return {
+    checkPrecondition(
+      previous: DynamicConfigFields,
+      changes: Record<string, unknown>,
+      ifMatch: string,
+    ) {
+      return checkSavePrecondition(entry, previous, changes, ifMatch)
+    },
     async [Symbol.asyncDispose]() {
       await releaseIdempotencyKey(key, reservation.token, options)
     },
