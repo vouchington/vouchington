@@ -232,10 +232,12 @@
           file: backend/services/memberships/stripe-catalog.mts,
           callee: 'publishStripeCatalogMapping',
         }
-      # Closed set: one DELETE per retention table inside a loop capped by `remaining > 0 && deleted < budget` (retention.mts:60).
+      # Each delete spends the remaining batch budget on one table. An empty result advances
+      # the phase. Each batch visits at most four tables when redistributing unused shares.
       - {
           file: backend/services/oauth-authorization-server/retention.mts,
           callee: 'deleteExpiredRows',
+          line: 60,
         }
       # Retry one pending quarantine page sequentially (default 25 images, maximum 1000). Each image needs its own S3 transfer, deletion and audit decision.
       - {
