@@ -1,4 +1,4 @@
-import { caches } from '@services/entity-cache/caches'
+import { caches } from '../../services/entity-cache/caches.mts'
 import { expect } from 'vitest'
 
 const cache = caches.users_private
