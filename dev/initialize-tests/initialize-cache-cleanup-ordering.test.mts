@@ -51,7 +51,7 @@ async function makePathBin(commands: string[]) {
 async function writeCacheSentinels(root: string) {
   const wranglerState = join(root, 'cloudflare-worker', '.wrangler', 'state')
   const wranglerRuntime = join(root, 'cloudflare-worker', '.wrangler', 'runtime')
-  const nextCache = join(root, 'web', '.next')
+  const nextCache = join(root, 'web', '.next', 'dev')
 
   await mkdir(wranglerState, { recursive: true })
   await writeFile(join(wranglerState, 'sentinel'), '1')
@@ -93,6 +93,7 @@ printf 'ran\\n' > "$PWD/pnpm-ran"
       ...Object.fromEntries(
         Object.entries(process.env).filter(([key]) => !key.startsWith('S3_BUCKET_')),
       ),
+      S3_BUCKET_CRAWLS: 'shell-only',
       HOME: root,
       PATH: path,
       SKIP_NVM_INSTALL: '1',
@@ -134,6 +135,7 @@ describe('initialize main web cache cleanup ordering', () => {
 
     expect(result.code).toBe(1)
     expect(result.stderr).toContain('~/voucha.env')
+    expect(result.stderr).toContain('Shell-only values do not persist')
     expect(result.stderr).not.toContain('S3_BUCKET_IMAGES')
     for (const suffix of [
       'IMAGE_UPLOADS',

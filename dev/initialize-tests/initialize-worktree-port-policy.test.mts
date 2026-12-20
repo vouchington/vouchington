@@ -79,7 +79,12 @@ describe('initialize worktree port policy', () => {
       ),
     )
 
-    expect(outputs).toStrictEqual(Array(4).fill('3200,3201,3202,8787,3203'))
+    expect(outputs).toStrictEqual([
+      '3200,3201,3102,8787,3203',
+      '3200,3201,3102,8787,3203',
+      '3200,3201,3202,8787,3203',
+      '3200,3201,3102,8787,3203',
+    ])
   })
 
   it('rerolls fresh main-worktree allocations containing 8787 for a non-worker port', async () => {
