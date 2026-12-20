@@ -1,8 +1,5 @@
 import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
-import {
-  isSerializationFailure,
-  retrySerializableTransaction,
-} from '@modules/utils/serialization-conflict'
+import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import sql from 'sql-template-strings'
 import { readSlotInventory, readSlotTarget } from '@services/evals/community-slot-inventory'
 import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
@@ -37,14 +34,10 @@ export async function claimCommunityClassifierSlot(
   fromCommunitySlug?: string,
 ) {
   if (!moderatorEvalsEnabled()) return 'disabled'
-  try {
-    return await retrySerializableTransaction(() =>
-      claimSlot(userId, communityId, fromCommunitySlug),
-    )
-  } catch (err) {
-    if (isSerializationFailure(err)) return 'occupied'
-    throw err
-  }
+  return conflictOnSerializationFailure(
+    () => claimSlot(userId, communityId, fromCommunitySlug),
+    'Conflicting classifier slot change. Please try again.',
+  )
 }
 
 async function claimSlot(userId: string, communityId: string, fromCommunitySlug?: string) {

@@ -1,3 +1,4 @@
+import { isSerializationFailure } from '@modules/utils/serialization-conflict'
 import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
 import { insertTestCommunityMember } from '../../entities/community-members.mts'
 import { runBeforePostgresStatementForTest } from '../../injected-failures.mts'
@@ -53,4 +54,15 @@ export function overlapClassifierClaimWithUnrelatedMemberInsert(
     await insertTestCommunityMember({ communityId, userId, query: writer })
     await writer.commit()
   })
+}
+
+export function classifierClaimConflict(error: unknown) {
+  if (
+    error instanceof Error &&
+    'status' in error &&
+    error.status === 409 &&
+    isSerializationFailure(error.cause)
+  )
+    return 'conflict' as const
+  throw error
 }

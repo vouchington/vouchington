@@ -1,4 +1,7 @@
-import { overlapClassifierClaimWithUnrelatedMemberInsert } from '@voucha/test-helpers/data-stores/psql/classifier-slot-race'
+import {
+  classifierClaimConflict,
+  overlapClassifierClaimWithUnrelatedMemberInsert,
+} from '@voucha/test-helpers/data-stores/psql/classifier-slot-race'
 import { describe, expect, it } from 'vitest'
 import { interceptPostgresTransactionQueriesForTest } from '@voucha/test-helpers/injected-transaction-queries'
 import {
@@ -18,7 +21,9 @@ async function moderatedCommunity(userId: string) {
 }
 
 describe('community classifier slot races', () => {
-  it('claims a free slot despite an unrelated member insert', async ({ onTestFinished }) => {
+  it('reports a conflict when an unrelated member insert forces a serialization failure', async ({
+    onTestFinished,
+  }) => {
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
     const moderator = await createTestUser()
     await createTestMembership({ user_id: moderator.id })
@@ -27,10 +32,13 @@ describe('community classifier slot races', () => {
     const member = await createTestUser()
 
     onTestFinished(overlapClassifierClaimWithUnrelatedMemberInsert(unrelated.id, member.id))
-    expect(await claimCommunityClassifierSlot(moderator.id, target.id)).toBe('ok')
+    await expect(claimCommunityClassifierSlot(moderator.id, target.id)).rejects.toMatchObject({
+      status: 409,
+      cause: { code: '40001' },
+    })
   })
 
-  it('returns occupied after three serialization failures', async ({ onTestFinished }) => {
+  it('returns 409 on the first serialization failure', async ({ onTestFinished }) => {
     onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
     const moderator = await createTestUser()
     await createTestMembership({ user_id: moderator.id })
@@ -47,8 +55,10 @@ describe('community classifier slot races', () => {
       ),
     )
 
-    expect(await claimCommunityClassifierSlot(moderator.id, target.id)).toBe('occupied')
-    expect(attempts).toBe(3)
+    await expect(claimCommunityClassifierSlot(moderator.id, target.id)).rejects.toMatchObject({
+      status: 409,
+    })
+    expect(attempts).toBe(1)
   })
 
   it('gives one moderator the free slot when two moderators claim it', async ({
@@ -67,9 +77,10 @@ describe('community classifier slot races', () => {
     })
 
     const outcomes = await Promise.all([
-      claimCommunityClassifierSlot(first.id, target.id),
-      claimCommunityClassifierSlot(second.id, target.id),
+      claimCommunityClassifierSlot(first.id, target.id).catch(classifierClaimConflict),
+      claimCommunityClassifierSlot(second.id, target.id).catch(classifierClaimConflict),
     ])
-    expect(outcomes.toSorted()).toEqual(['occupied', 'ok'])
+    expect(outcomes.filter(result => result === 'ok')).toHaveLength(1)
+    expect(['occupied', 'conflict']).toContain(outcomes.find(result => result !== 'ok'))
   })
 })

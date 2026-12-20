@@ -1,3 +1,4 @@
+import { classifierClaimConflict } from '@voucha/test-helpers/data-stores/psql/classifier-slot-race'
 import { readFile } from 'node:fs/promises'
 import {
   archiveTestCommunity,
@@ -149,7 +150,9 @@ describe('community classifier slots', () => {
     await createTestMembership({ user_id: user.id })
     const communities = [await moderatedCommunity(user.id), await moderatedCommunity(user.id)]
     const outcomes = await Promise.all(
-      communities.map(c => claimCommunityClassifierSlot(user.id, c.id)),
+      communities.map(c =>
+        claimCommunityClassifierSlot(user.id, c.id).catch(classifierClaimConflict),
+      ),
     )
     expect(outcomes.filter(outcome => outcome === 'ok')).toHaveLength(1)
     expect(await Promise.all(communities.map(c => isCommunityClassifierEnabled(c.id)))).toEqual(
