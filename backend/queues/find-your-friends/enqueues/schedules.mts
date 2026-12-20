@@ -1,40 +1,26 @@
-import type { JobOptions } from 'glide-mq'
+import { defineScheduledJobManifest } from '@modules/scheduled-job-manifest'
+import { toSchedulerTemplateOptions } from '@vouchington/worker-runtime/schedule-manifest'
+import { BACKGROUND_QUEUE_NAME } from '@queues/background/config'
 import {
-  defineScheduledJobManifest,
-  upsertScheduledJobManifest,
-} from '@modules/scheduled-job-manifest'
-import { findYourFriendsQueue } from '../queues.mts'
-import {
-  FIND_YOUR_FRIENDS_DEFAULTS,
-  FIND_YOUR_FRIENDS_ORDERING,
   FRIEND_DISPATCH_JOBS,
   FRIEND_DISPATCH_PROVIDERS,
-  PRIORITY_DISPATCHER,
-  QUEUE_NAME,
-} from '../config.mts'
+} from '@queues/background/enqueues/find-your-friends-jobs'
 import { enqueueDispatchFriendsProvider } from '../enqueues.mts'
 
 export const scheduledJobManifest = defineScheduledJobManifest(
-  QUEUE_NAME,
+  BACKGROUND_QUEUE_NAME,
   FRIEND_DISPATCH_PROVIDERS.map(provider => ({
-    schedulerId: FRIEND_DISPATCH_JOBS[provider],
+    schedulerId: FRIEND_DISPATCH_JOBS[provider].schedulerId,
     repeat: { pattern: '0 3 * * *' },
     template: {
-      name: FRIEND_DISPATCH_JOBS[provider],
+      name: FRIEND_DISPATCH_JOBS[provider].name,
       data: {},
-      opts: {
-        attempts: FIND_YOUR_FRIENDS_DEFAULTS.attempts,
-        backoff: FIND_YOUR_FRIENDS_DEFAULTS.backoff,
-        removeOnComplete: FIND_YOUR_FRIENDS_DEFAULTS.removeOnComplete,
-        removeOnFail: FIND_YOUR_FRIENDS_DEFAULTS.removeOnFail,
-        priority: PRIORITY_DISPATCHER,
-        ordering: FIND_YOUR_FRIENDS_ORDERING.dispatch_friends,
-      } satisfies JobOptions,
+      opts: toSchedulerTemplateOptions(FRIEND_DISPATCH_JOBS[provider].options),
     },
     operatorSurfaces: [
       {
         kind: 'scheduled-jobs',
-        id: FRIEND_DISPATCH_JOBS[provider],
+        id: FRIEND_DISPATCH_JOBS[provider].schedulerId,
         schedule: '0 3 * * *',
         description: `Dispatch "find your friends" ${provider} account syncs`,
         trigger: () => enqueueDispatchFriendsProvider(provider),
@@ -43,7 +29,3 @@ export const scheduledJobManifest = defineScheduledJobManifest(
     ] as const,
   })),
 )
-
-export async function upsertSchedules(): Promise<void> {
-  await upsertScheduledJobManifest(findYourFriendsQueue, scheduledJobManifest)
-}

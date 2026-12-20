@@ -31,6 +31,7 @@ export const BACKGROUND_DOMAINS = [
   'article-sync',
   'community-ban-reconciliation',
   'hacker-news-flags',
+  'find-your-friends',
   'oauth-authorization-exchange',
   'notifications',
   'activitypub',

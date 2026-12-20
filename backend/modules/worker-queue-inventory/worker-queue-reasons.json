@@ -6,7 +6,6 @@
   "ai_agents": "Worker limiter at the model provider's request rate, which pauses the whole worker.",
   "emails": "A person waits on transactional mail such as a login code.",
   "hacker-news": "Worker limiter of one request per two seconds for the Hacker News API, which pauses the whole worker.",
-  "find-your-friends": "Not recorded. Per-provider lanes carry its caps and rate limits; review for a move to background.",
   "rss-feed-maintenance": "Per-row ordering keys (one per feed being hard-deleted, one per topic alias being unlinked) under a worker-wide cap; background accepts only registered lane keys.",
   "crawl_embeds": "Embed lookups are rate limited per destination host.",
   "psql": "PostgreSQL maintenance (partitions, retention, view refreshes) runs one job at a time per worker process.",

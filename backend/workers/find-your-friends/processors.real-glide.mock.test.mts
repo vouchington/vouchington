@@ -10,7 +10,7 @@ import {
 } from '@voucha/test-helpers'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { friendsDispatchConfig } from '@services/friend-recommendations/work-limits'
-import { findYourFriendsQueue } from '@queues/find-your-friends/queues'
+import { background } from '@queues/background/queues'
 import type { FriendsDispatchData } from '@queues/find-your-friends/types'
 import { processFriendsProviderDispatch } from './processors.mts'
 
@@ -24,7 +24,7 @@ describe('friend provider dispatch continuations', () => {
     ),
   )
   afterAll(() => vi.unstubAllEnvs())
-  afterAll(() => findYourFriendsQueue.close())
+  afterAll(() => background.close())
 
   it('continues after a raw account page with no eligible credentials', async () => {
     const prefix = `raw-page-${randomUUID()}`
@@ -118,20 +118,25 @@ describe('friend provider dispatch continuations', () => {
         hasMore: true,
       })
       const syncName = {
-        facebook: 'syncFacebookFriends',
-        x: 'syncXFriends',
-        github: 'syncGithubFriends',
+        facebook: 'find-your-friends.syncFacebookFriends',
+        x: 'find-your-friends.syncXFriends',
+        github: 'find-your-friends.syncGithubFriends',
       }[provider]
       const key = { facebook: 'facebookAccountId', x: 'xAccountId', github: 'githubAccountId' }[
         provider
       ]
       for (const accountId of accountIds) {
-        expect(
-          await findYourFriendsQueue.searchJobs({ name: syncName, data: { [key]: accountId } }),
-        ).not.toEqual([])
+        const jobs = await background.searchJobs({ name: syncName, data: { [key]: accountId } })
+        expect(jobs.map(job => job.opts.ordering)).toEqual([
+          {
+            key: `find-your-friends:sync_${provider}`,
+            concurrency: provider === 'x' ? 2 : 5,
+            rateLimit: provider === 'x' ? { max: 1, duration: 2000 } : { max: 5, duration: 1000 },
+          },
+        ])
       }
       expect(
-        await findYourFriendsQueue.searchJobs({ name: syncName, data: { [key]: laterAccountId } }),
+        await background.searchJobs({ name: syncName, data: { [key]: laterAccountId } }),
       ).toEqual([])
     })
   }

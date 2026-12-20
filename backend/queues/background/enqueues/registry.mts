@@ -6,6 +6,7 @@ import type { BackgroundDomainDefinition, BackgroundJobDefinition } from '../typ
 import { ACCOUNT_LIFECYCLE_DOMAIN, ACCOUNT_LIFECYCLE_JOBS } from './account-lifecycle-jobs.mts'
 import { ACTIVITYPUB_DOMAIN } from './activitypub-domain.mts'
 import { ACTIVITYPUB_JOBS } from './activitypub-jobs.mts'
+import { FIND_YOUR_FRIENDS_DOMAIN, FIND_YOUR_FRIENDS_JOBS } from './find-your-friends-jobs.mts'
 import { ARTICLE_SYNC_DOMAIN, ARTICLE_SYNC_JOBS } from './article-sync-jobs.mts'
 import {
   BLUESKY_FOLLOW_PROPAGATION_DOMAIN,
@@ -73,6 +74,7 @@ const BACKGROUND_DOMAIN_DEFINITIONS: readonly BackgroundDomainDefinition[] = [
   ARTICLE_SYNC_DOMAIN,
   COMMUNITY_BAN_DOMAIN,
   HACKER_NEWS_FLAGS_DOMAIN,
+  FIND_YOUR_FRIENDS_DOMAIN,
   OAUTH_AUTHORIZATION_EXCHANGE_DOMAIN,
   NOTIFICATIONS_DOMAIN,
   ACTIVITYPUB_DOMAIN,
@@ -106,6 +108,7 @@ export const BACKGROUND_JOBS: readonly BackgroundJobDefinition[] = [
   RECONCILE_COMMUNITY_BAN_JOB,
   COMMUNITY_BAN_SWEEP_JOB,
   ...HACKER_NEWS_FLAGS_JOBS,
+  ...FIND_YOUR_FRIENDS_JOBS,
   ...OAUTH_AUTHORIZATION_EXCHANGE_JOBS,
   ...NOTIFICATIONS_JOBS,
   ...ACTIVITYPUB_JOBS,

@@ -18,7 +18,6 @@ describe('worker-io WORKER_DEFINITIONS load functions', () => {
     const expectedDefinitions = [
       ['background', 'background', 'createBackgroundWorker'],
       ['hacker-news', 'hacker-news', 'hackerNews'],
-      ['find-your-friends', 'find-your-friends', 'findYourFriends'],
       ['rss-feed-maintenance', 'rss-feed-maintenance', 'rssFeedMaintenance'],
       ['crawl_embeds', 'crawl-embeds', 'crawlEmbeds'],
       ['emails', 'emails', 'emails'],
@@ -61,6 +60,7 @@ describe('worker-io WORKER_DEFINITIONS load functions', () => {
     for (const moved of [
       'hacker-news-flags',
       'post-publication',
+      'find-your-friends',
       'story-post-related-url-projections',
       'rss-feeds',
       'urls-domains-blacklist',

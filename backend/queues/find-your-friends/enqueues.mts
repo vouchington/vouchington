@@ -1,176 +1,89 @@
-import { createBulkEnqueueFunction, createEnqueueFunction } from '@data-stores/valkey-glide-mq'
-import type { EnqueueReturnType } from '@voucha/types'
-import type { JobOptions } from 'glide-mq'
-import {
-  getFindYourFriendsWorkLimit,
-  FIND_YOUR_FRIENDS_DEFAULTS,
-  FIND_YOUR_FRIENDS_ORDERING,
-  FIND_YOUR_FRIENDS_RATE_LIMITS,
-  FRIEND_DISPATCH_JOBS,
-  PRIORITY_DEFAULT,
-  PRIORITY_DISPATCHER,
-  QUEUE_NAME,
-} from './config.mts'
-import { findYourFriendsQueue } from './queues.mts'
 import { createHash } from 'node:crypto'
-import type {
-  FriendDispatchProvider,
-  FriendSyncResume,
-  FindYourFriendsJobPayloads,
-  FindYourFriendsSyncJobs,
-} from './types.mts'
+import { createBackgroundBulkEnqueue, createBackgroundEnqueue } from '@queues/background/enqueues'
+import {
+  FRIEND_DISPATCH_JOBS,
+  FRIEND_SYNC_JOBS,
+  type FriendDispatchProvider,
+  type FriendSyncResume,
+} from '@queues/background/enqueues/find-your-friends-jobs'
+import type { EnqueueReturnType } from '@voucha/types'
+import { getFindYourFriendsWorkLimit } from './config.mts'
 
-const { attempts, backoff, removeOnComplete, removeOnFail, deduplicationTtlMs } =
-  FIND_YOUR_FRIENDS_DEFAULTS
-
-const defaults = { attempts, backoff, removeOnComplete, removeOnFail } satisfies Partial<JobOptions>
-const facebookOrdering = {
-  ...FIND_YOUR_FRIENDS_ORDERING.sync_facebook,
-  rateLimit: FIND_YOUR_FRIENDS_RATE_LIMITS.sync_facebook,
-}
-const xOrdering = {
-  ...FIND_YOUR_FRIENDS_ORDERING.sync_x,
-  rateLimit: FIND_YOUR_FRIENDS_RATE_LIMITS.sync_x,
-}
-const githubOrdering = {
-  ...FIND_YOUR_FRIENDS_ORDERING.sync_github,
-  rateLimit: FIND_YOUR_FRIENDS_RATE_LIMITS.sync_github,
+function syncOptions(id: string) {
+  return { deduplication: { id, mode: 'throttle' as const, ttl: 5 * 60_000 } }
 }
 
-type SyncConfig<TJobName extends FindYourFriendsSyncJobs> = {
-  jobName: TJobName
-  buildData: (id: string) => FindYourFriendsJobPayloads[TJobName]
-  enqueueOne: (data: FindYourFriendsJobPayloads[TJobName], options: Partial<JobOptions>) => unknown
-  enqueueBulk: (ids: string[], options: Partial<JobOptions>) => unknown
-  deduplicationPrefix: string
-  ordering: JobOptions['ordering']
-}
-
-function buildJobOptions(
-  deduplicationId: string,
-  ordering: JobOptions['ordering'],
-  priority: number,
-): Partial<JobOptions> {
-  return {
-    priority,
-    deduplication: {
-      id: deduplicationId,
-      mode: 'throttle' as const,
-      ttl: deduplicationTtlMs,
-    },
-    ordering,
-  }
-}
-
-function createFriendsEnqueueFunction<TName extends keyof FindYourFriendsJobPayloads>(
-  jobName: TName,
-) {
-  return createEnqueueFunction<FindYourFriendsJobPayloads[TName], TName>({
-    queue: findYourFriendsQueue,
-    queueName: QUEUE_NAME,
-    jobName,
-    defaults,
-  })
-}
-
-function createSyncEnqueues<TJobName extends FindYourFriendsSyncJobs>(
-  config: SyncConfig<TJobName>,
+function syncEnqueues(
+  enqueue: (id: string, resume?: FriendSyncResume) => Promise<unknown>,
+  enqueueBulk: (ids: string[]) => Promise<unknown>,
 ) {
   return {
-    one: async (id: string, priority = PRIORITY_DEFAULT): Promise<void> => {
-      await config.enqueueOne(
-        config.buildData(id),
-        buildJobOptions(`${config.deduplicationPrefix}__${id}`, config.ordering, priority),
-      )
+    one: async (id: string): Promise<void> => {
+      await enqueue(id)
     },
-    // A continuation is a distinct job per position, so it must not share the throttled fresh-sync id.
     resume: async (id: string, resume: FriendSyncResume): Promise<void> => {
-      const position = createHash('sha256').update(JSON.stringify(resume)).digest('hex')
-      await config.enqueueOne(
-        { ...config.buildData(id), resume },
-        buildJobOptions(
-          `${config.deduplicationPrefix}__${id}__resume__${position}`,
-          config.ordering,
-          PRIORITY_DEFAULT,
-        ),
-      )
+      await enqueue(id, resume)
     },
-    bulk: async (ids: string[], priority = PRIORITY_DEFAULT): Promise<void> => {
+    bulk: async (ids: string[]): Promise<void> => {
       const ENQUEUE_BATCH_SIZE = getFindYourFriendsWorkLimit('enqueue_batch_size')
       if (ids.length === 0) return
       for (let i = 0; i < ids.length; i += ENQUEUE_BATCH_SIZE) {
         const batch = ids.slice(i, i + ENQUEUE_BATCH_SIZE)
         // oxlint-disable-next-line no-await-in-loop -- one batch must settle before the next to bound queue enqueue backpressure
-        await config.enqueueBulk(batch, { priority })
+        await enqueueBulk(batch)
       }
     },
   }
 }
 
-const FACEBOOK_JOB_NAME = 'syncFacebookFriends' satisfies FindYourFriendsSyncJobs
-const X_JOB_NAME = 'syncXFriends' satisfies FindYourFriendsSyncJobs
-const GITHUB_JOB_NAME = 'syncGithubFriends' satisfies FindYourFriendsSyncJobs
+function accountOptions(provider: FriendDispatchProvider, id: string, resume?: FriendSyncResume) {
+  const key = `sync_${provider}__${id}`
+  if (!resume) return syncOptions(key)
+  // A continuation must not collide with the active sync or a different page.
+  const position = createHash('sha256').update(JSON.stringify(resume)).digest('hex')
+  return syncOptions(`${key}__resume__${position}`)
+}
 
-const facebookSync = createSyncEnqueues<typeof FACEBOOK_JOB_NAME>({
-  jobName: FACEBOOK_JOB_NAME,
-  buildData: facebookAccountId => ({ facebookAccountId }),
-  enqueueOne: createFriendsEnqueueFunction(FACEBOOK_JOB_NAME),
-  enqueueBulk: createBulkEnqueueFunction({
-    queue: findYourFriendsQueue,
-    queueName: QUEUE_NAME,
-    jobName: FACEBOOK_JOB_NAME,
-    defaults,
-    buildJob: (id: string) => ({
-      data: {
-        facebookAccountId: id,
-      } satisfies FindYourFriendsJobPayloads[typeof FACEBOOK_JOB_NAME],
-      opts: buildJobOptions(`sync_facebook__${id}`, facebookOrdering, PRIORITY_DEFAULT),
-    }),
-  }),
-  deduplicationPrefix: 'sync_facebook',
-  ordering: facebookOrdering,
-})
+const enqueueFacebook = createBackgroundEnqueue(FRIEND_SYNC_JOBS.facebook)
+const facebookSync = syncEnqueues(
+  (id, resume) =>
+    enqueueFacebook(
+      { facebookAccountId: id, ...(resume ? { resume } : {}) },
+      accountOptions('facebook', id, resume),
+    ),
+  createBackgroundBulkEnqueue(FRIEND_SYNC_JOBS.facebook, (id: string) => ({
+    data: { facebookAccountId: id },
+    opts: accountOptions('facebook', id),
+  })),
+)
 
-const xSync = createSyncEnqueues<typeof X_JOB_NAME>({
-  jobName: X_JOB_NAME,
-  buildData: xAccountId => ({ xAccountId }),
-  enqueueOne: createFriendsEnqueueFunction(X_JOB_NAME),
-  enqueueBulk: createBulkEnqueueFunction({
-    queue: findYourFriendsQueue,
-    queueName: QUEUE_NAME,
-    jobName: X_JOB_NAME,
-    defaults,
-    buildJob: (id: string) => ({
-      data: { xAccountId: id } satisfies FindYourFriendsJobPayloads[typeof X_JOB_NAME],
-      opts: buildJobOptions(`sync_x__${id}`, xOrdering, PRIORITY_DEFAULT),
-    }),
-  }),
-  deduplicationPrefix: 'sync_x',
-  ordering: xOrdering,
-})
+const enqueueX = createBackgroundEnqueue(FRIEND_SYNC_JOBS.x)
+const xSync = syncEnqueues(
+  (id, resume) =>
+    enqueueX({ xAccountId: id, ...(resume ? { resume } : {}) }, accountOptions('x', id, resume)),
+  createBackgroundBulkEnqueue(FRIEND_SYNC_JOBS.x, (id: string) => ({
+    data: { xAccountId: id },
+    opts: accountOptions('x', id),
+  })),
+)
 
-const githubSync = createSyncEnqueues<typeof GITHUB_JOB_NAME>({
-  jobName: GITHUB_JOB_NAME,
-  buildData: githubAccountId => ({ githubAccountId }),
-  enqueueOne: createFriendsEnqueueFunction(GITHUB_JOB_NAME),
-  enqueueBulk: createBulkEnqueueFunction({
-    queue: findYourFriendsQueue,
-    queueName: QUEUE_NAME,
-    jobName: GITHUB_JOB_NAME,
-    defaults,
-    buildJob: (id: string) => ({
-      data: { githubAccountId: id } satisfies FindYourFriendsJobPayloads[typeof GITHUB_JOB_NAME],
-      opts: buildJobOptions(`sync_github__${id}`, githubOrdering, PRIORITY_DEFAULT),
-    }),
-  }),
-  deduplicationPrefix: 'sync_github',
-  ordering: githubOrdering,
-})
+const enqueueGithub = createBackgroundEnqueue(FRIEND_SYNC_JOBS.github)
+const githubSync = syncEnqueues(
+  (id, resume) =>
+    enqueueGithub(
+      { githubAccountId: id, ...(resume ? { resume } : {}) },
+      accountOptions('github', id, resume),
+    ),
+  createBackgroundBulkEnqueue(FRIEND_SYNC_JOBS.github, (id: string) => ({
+    data: { githubAccountId: id },
+    opts: accountOptions('github', id),
+  })),
+)
 
 const enqueueDispatchJobs = {
-  facebook: createFriendsEnqueueFunction(FRIEND_DISPATCH_JOBS.facebook),
-  x: createFriendsEnqueueFunction(FRIEND_DISPATCH_JOBS.x),
-  github: createFriendsEnqueueFunction(FRIEND_DISPATCH_JOBS.github),
+  facebook: createBackgroundEnqueue(FRIEND_DISPATCH_JOBS.facebook),
+  x: createBackgroundEnqueue(FRIEND_DISPATCH_JOBS.x),
+  github: createBackgroundEnqueue(FRIEND_DISPATCH_JOBS.github),
 } as const satisfies Record<FriendDispatchProvider, unknown>
 
 export const enqueueSyncFacebookFriends = facebookSync.one
@@ -190,9 +103,7 @@ export function enqueueDispatchFriendsProvider(
   return enqueueDispatchJobs[provider](
     {},
     {
-      priority: PRIORITY_DISPATCHER,
       deduplication: { id: `friends-dispatcher:${provider}`, mode: 'simple' },
-      ordering: FIND_YOUR_FRIENDS_ORDERING.dispatch_friends,
     },
   )
 }

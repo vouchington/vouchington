@@ -3,7 +3,10 @@ import {
   createBackfillDispatcherTrigger,
   createPriorityBackfillTrigger,
 } from './backfills-trigger-helpers.mts'
-import { FRIEND_DISPATCH_JOBS, FRIEND_DISPATCH_PROVIDERS } from '@queues/find-your-friends/config'
+import {
+  FRIEND_DISPATCH_JOBS,
+  FRIEND_DISPATCH_PROVIDERS,
+} from '@queues/background/enqueues/find-your-friends-jobs'
 import { enqueueDispatchFriendsProvider } from '@queues/find-your-friends/enqueues'
 import { enqueueBackfillBloomFilter } from '@queues/bloom-filters/enqueues'
 import { BACKGROUND_QUEUE_NAME } from '@queues/background/config'
@@ -155,8 +158,8 @@ export const EXISTING_RECURRING_DISPATCHER_BACKFILLS: BackfillEntry[] = [
   },
   ...FRIEND_DISPATCH_PROVIDERS.map(provider => ({
     id: `find-your-friends-dispatch-${provider}`,
-    queue_name: 'find-your-friends',
-    job_name: FRIEND_DISPATCH_JOBS[provider],
+    queue_name: BACKGROUND_QUEUE_NAME,
+    job_name: FRIEND_DISPATCH_JOBS[provider].name,
     description: `Dispatch find-your-friends ${provider} account sync jobs`,
     source_table: `${provider}_accounts`,
     trigger: createBackfillDispatcherTrigger(`find-your-friends-dispatch-${provider}`, async () => {

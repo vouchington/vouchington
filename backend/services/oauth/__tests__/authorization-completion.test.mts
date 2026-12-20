@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createTestAccountChangeActor } from '@voucha/test-helpers/account-change'
 import { completeOAuthAuthorization } from '../authorization-completion.mts'
 import { completeOAuthAuthorizationTransaction } from '../authorization-completion-transaction.mts'
-import { findYourFriendsQueue } from '@queues/find-your-friends/queues'
+import { background } from '@queues/background/queues'
 import {
   createTestUser,
   createTestUserDirect,
@@ -227,9 +227,9 @@ describe('OAuth authorization completion', () => {
       }),
     ).resolves.toMatchObject({ status: 'connected' })
 
-    const jobs = (await readAllQueueJobs(findYourFriendsQueue)).filter(
+    const jobs = (await readAllQueueJobs(background)).filter(
       job =>
-        job.name === 'syncFacebookFriends' &&
+        job.name === 'find-your-friends.syncFacebookFriends' &&
         (job.data as { facebookAccountId?: string }).facebookAccountId === account.account_id,
     )
     expect(jobs).toHaveLength(1)

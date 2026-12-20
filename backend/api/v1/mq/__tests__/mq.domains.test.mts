@@ -73,6 +73,7 @@ describe('background queue domain routes', () => {
         'entity-listeners',
         'evals',
         'fediverse-instances',
+        'find-your-friends',
         'follower-distributions',
         'hacker-news-flags',
         'hostname-blocking',

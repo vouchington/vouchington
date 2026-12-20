@@ -10,14 +10,18 @@ import {
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
 import { createTestOAuthAccountSweepWindow } from '@voucha/test-helpers/oauth-account-sweep-window'
 import { friendsDispatchConfig } from '@services/friend-recommendations/work-limits'
-import { findYourFriendsQueue } from '@queues/find-your-friends/queues'
+import { background } from '@queues/background/queues'
 import type { FriendsDispatchData } from '@queues/find-your-friends/types'
 import { processFriendsProviderDispatch } from './processors.mts'
 
 const providers = [
-  { provider: 'facebook', syncName: 'syncFacebookFriends', key: 'facebookAccountId' },
-  { provider: 'x', syncName: 'syncXFriends', key: 'xAccountId' },
-  { provider: 'github', syncName: 'syncGithubFriends', key: 'githubAccountId' },
+  {
+    provider: 'facebook',
+    syncName: 'find-your-friends.syncFacebookFriends',
+    key: 'facebookAccountId',
+  },
+  { provider: 'x', syncName: 'find-your-friends.syncXFriends', key: 'xAccountId' },
+  { provider: 'github', syncName: 'find-your-friends.syncGithubFriends', key: 'githubAccountId' },
 ] as const
 
 async function insertEligibleAccount(
@@ -75,8 +79,8 @@ describe('processFriendsProviderDispatch', () => {
     ])
     for (const accountId of accountIds) {
       expect(
-        await findYourFriendsQueue.searchJobs({
-          name: 'syncFacebookFriends',
+        await background.searchJobs({
+          name: 'find-your-friends.syncFacebookFriends',
           data: { facebookAccountId: accountId },
         }),
       ).not.toEqual([])
@@ -102,14 +106,14 @@ describe('processFriendsProviderDispatch', () => {
 
       expect(result).toEqual({ count: 1, hasMore: false })
       expect(
-        await findYourFriendsQueue.searchJobs({
+        await background.searchJobs({
           name: syncName,
           data: { [key]: window.upperId },
         }),
       ).not.toEqual([])
       for (const other of providers.filter(candidate => candidate.provider !== provider)) {
         expect(
-          await findYourFriendsQueue.searchJobs({
+          await background.searchJobs({
             name: other.syncName,
             data: { [other.key]: window.upperId },
           }),
