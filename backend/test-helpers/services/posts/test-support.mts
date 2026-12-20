@@ -1,3 +1,4 @@
+import { approvePublication } from '../../../services/communities/publications/moderate.mts'
 import type { PrivateUser } from '@voucha/types/entities/user'
 import type { PostBroadcast, PostPrivacy, PostType } from '@voucha/types/entities/post'
 import { createPost } from '../../../services/posts/create.mts'
@@ -5,6 +6,8 @@ import type { Post, CreatePostInput } from '../../../services/posts/types.mts'
 import {
   WEB_PROVENANCE,
   createRandomString,
+  insertTestCommunity,
+  insertTestCommunityMember,
   createTestUser,
   approveTestPost,
   setTestPostClearanceStatus,
@@ -95,4 +98,30 @@ export async function createCommunityPostFixture(
   // matching the behaviour of insertTestPost (which defaults clearanceStatus to 'approved').
   await setTestPostClearanceStatus(post.id, 'approved', currentUser.id)
   return post
+}
+
+export async function createCommunityWithApprovedPosts(owner: PrivateUser, count = 2) {
+  const random = createRandomString(8)
+  const community = await insertTestCommunity({
+    createdById: owner.id,
+    slug: `pinned-api-${random}`,
+    post_approval_required_at: new Date(),
+  })
+  await insertTestCommunityMember({
+    communityId: community.id,
+    userId: owner.id,
+    role: 'owner',
+  })
+
+  const postIds: string[] = []
+  for (let i = 0; i < count; i++) {
+    const post = await createCommunityPostFixture(owner, community.id, {
+      title: `Pinned API Post ${i} ${random}`,
+      markdown: 'content',
+    })
+    await approvePublication(owner, community.id, post.id)
+    postIds.push(post.id)
+  }
+
+  return { community, postIds }
 }

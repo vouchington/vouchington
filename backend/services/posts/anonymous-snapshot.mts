@@ -28,25 +28,22 @@ const loadDirectSnapshot = caches.anonymous_post_snapshots.cacheGetByAny<Anonymo
   },
 )
 
-const loadDiscoveryRows = caches.anonymous_post_snapshots.cacheGetByAnyBatch<AnonymousPostRows>(
-  async keys => {
-    const identifiers = keys.map(key =>
-      key.slice(key.indexOf(':discovery:') + ':discovery:'.length),
-    )
-    const rows = await getAnonymousPostRowsByAnyBatch(identifiers, 'discovery')
-    return identifiers.map(identifier => rows.get(identifier) ?? { post: null, root: null })
-  },
-)
+type BatchMode = 'discovery' | 'community' | 'direct-body'
 
-const loadDirectBodyRows = caches.anonymous_post_snapshots.cacheGetByAnyBatch<AnonymousPostRows>(
-  async keys => {
-    const identifiers = keys.map(key =>
-      key.slice(key.indexOf(':direct-body:') + ':direct-body:'.length),
-    )
-    const rows = await getAnonymousPostRowsByAnyBatch(identifiers, 'direct-body')
+function createRowLoader(mode: BatchMode) {
+  const marker = `:${mode}:`
+  return caches.anonymous_post_snapshots.cacheGetByAnyBatch<AnonymousPostRows>(async keys => {
+    const identifiers = keys.map(key => key.slice(key.indexOf(marker) + marker.length))
+    const rows = await getAnonymousPostRowsByAnyBatch(identifiers, mode)
     return identifiers.map(identifier => rows.get(identifier) ?? { post: null, root: null })
-  },
-)
+  })
+}
+
+const rowLoaders = {
+  discovery: createRowLoader('discovery'),
+  community: createRowLoader('community'),
+  'direct-body': createRowLoader('direct-body'),
+}
 
 /** The direct route's content and read decision are one cached value. */
 export async function getAnonymousPostSnapshotByAnyCached(
@@ -64,7 +61,7 @@ export async function getAnonymousPostSnapshotByAnyCached(
       }
     )
   }
-  const [row] = await loadDiscoveryRows([`${generation}:discovery:${normalized}`])
+  const [row] = await rowLoaders.discovery([`${generation}:discovery:${normalized}`])
   return {
     post: row?.post ?? null,
     root: row?.root ?? null,
@@ -75,12 +72,12 @@ export async function getAnonymousPostSnapshotByAnyCached(
 /** A bounded page of coherent anonymous bodies; only page-owned IDs may use direct-body. */
 export async function getAnonymousPostRowsByIdsCached(
   ids: string[],
-  mode: 'discovery' | 'direct-body',
+  mode: BatchMode,
 ): Promise<AnonymousPostRows[]> {
   if (ids.length === 0) return []
   const generation = await getAnonymousCacheGeneration()
   const normalized = ids.map(normalizeIdentifier)
-  const loader = mode === 'discovery' ? loadDiscoveryRows : loadDirectBodyRows
+  const loader = rowLoaders[mode]
   const rows: AnonymousPostRows[] = []
   for (let start = 0; start < normalized.length; start += 200) {
     const keys = normalized.slice(start, start + 200).map(id => `${generation}:${mode}:${id}`)
@@ -96,4 +93,10 @@ function normalizeIdentifier(identifier: string): string {
   if (!isUUID(normalized) && !isSlug(normalized))
     throw createError(422, `Invalid post identifier: ${identifier}`)
   return normalized
+}
+
+/** Community lists include archived communities but must still match the requested community. */
+export async function getAnonymousCommunityPostsCached(ids: string[], communityId: string) {
+  const rows = await getAnonymousPostRowsByIdsCached(ids, 'community')
+  return rows.flatMap(({ post }) => (post?.community_id === communityId ? [post] : []))
 }

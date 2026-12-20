@@ -9,7 +9,7 @@ import sql from 'sql-template-strings'
 import type { Post } from './types.mts'
 import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 
-export type AnonymousSnapshotQueryMode = 'direct' | 'direct-body' | 'discovery'
+export type AnonymousSnapshotQueryMode = 'direct' | 'direct-body' | 'discovery' | 'community'
 export type AnonymousPostRows = { post: Post | null; root: Post | null }
 
 /** One bounded, canonical SQL read for all cache misses of one anonymous mode. */
@@ -43,8 +43,12 @@ export async function getAnonymousPostRowsByAnyBatch(
       JOIN posts candidate_post ON candidate_post.id = requested.id
       JOIN posts access_post ON access_post.id = COALESCE(candidate_post.root_post_id, candidate_post.id)
       WHERE `)
-  if (mode === 'discovery') {
-    statement.append(buildPublicPostEligibilityFilter('candidate_post', 'access_post'))
+  if (mode === 'discovery' || mode === 'community') {
+    statement.append(
+      buildPublicPostEligibilityFilter('candidate_post', 'access_post', {
+        includeArchivedCommunities: mode === 'community',
+      }),
+    )
   } else {
     statement.append(sql`(
       (candidate_post.post_type = 'comment' AND `)

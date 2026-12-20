@@ -1,3 +1,5 @@
+import { getRssFeedItemByIdCachedBatch } from '@services/entity-fetch'
+import { insertTestCrawl } from '@voucha/test-helpers/entities/crawls'
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -5,6 +7,7 @@ import {
   createTestRssFeedWithTiming,
   createTestTopic,
   createTestUser,
+  insertHackerNewsReferencesForTest,
   insertTestCommunity,
   insertTestCommunityListItem,
   insertTestPost,
@@ -25,6 +28,19 @@ describe('anonymous story post mapping routes', () => {
     const item = await createTestRssFeedItemWithUrl(feedId)
     const story = await insertTestStory({ title: 'Cached story mapping' })
     await setTestItemStoryId(item.id, story.id)
+    const peer = await createTestRssFeedItemWithUrl(
+      await createTestRssFeedWithTiming((await createTestTopic()).id),
+    )
+    await setTestItemStoryId(peer.id, story.id)
+    const [feedItem] = await getRssFeedItemByIdCachedBatch([item.id])
+    const urlId = feedItem!.url!.id
+    await insertTestCrawl({
+      urlId,
+      statusCode: 200,
+      markdown: 'Cached preview',
+      metaTags: { 'og:title': 'Cached embed' },
+    })
+    await insertHackerNewsReferencesForTest({ url_id: urlId, story_count: 2, comment_count: 3 })
     const postId = await insertTestPost({
       title: 'Cached story post',
       slug: `cached-story-post-${crypto.randomUUID()}`,
@@ -55,12 +71,22 @@ describe('anonymous story post mapping routes', () => {
     expect(countCapturedQueriesByAnnotation(newsQueries, 'getRssFeedItemFeedIds')).toBeGreaterThan(
       0,
     )
-    expect(firstFeed.body.story_post_ids[story.id]).toBe(postId)
-    expect(firstNews.body.story_post_ids[story.id]).toBe(postId)
+    for (const response of [firstFeed, feed.response, firstNews, news.response]) {
+      expect(response.body.stories[story.id]).toMatchObject({
+        id: story.id,
+        title: 'Cached story mapping',
+      })
+      expect(response.body.story_member_pages[story.id].item_ids).toEqual([peer.id])
+      expect(response.body.rss_feed_item_embeds[item.id].title).toBe('Cached embed')
+      expect(response.body.rss_feed_item_hacker_news_references[item.id]).toEqual({
+        story_count: 2,
+        comment_count: 3,
+      })
+      expect(response.body.story_post_ids[story.id]).toBe(postId)
+    }
     expect(firstNews.body.posts[postId]?.privacy).toBe('public')
 
-    expect(feed.response.body.story_post_ids[story.id]).toBe(postId)
-    expect(news.response.body.story_post_ids[story.id]).toBe(postId)
+    const coldQueries = [...feedQueries, ...newsQueries]
     const queries = [...feed.queries, ...news.queries]
     for (const annotation of [
       'searchRssFeedItems',
@@ -72,6 +98,7 @@ describe('anonymous story post mapping routes', () => {
       'getHackerNewsTotalsByUrlIds',
       'getPostIdsByUrlIds',
     ]) {
+      expect(countCapturedQueriesByAnnotation(coldQueries, annotation)).toBeGreaterThan(0)
       expect(countCapturedQueriesByAnnotation(queries, annotation)).toBe(0)
     }
 

@@ -1,3 +1,4 @@
+import { getAnonymousCommunityPostsCached } from '@services/posts/anonymous-snapshot'
 import { getPostIdsCached } from '@services/entity-fetch/search-caches'
 import { clampAnonLimit } from '@services/pagination'
 import { experienceFeedWire } from '../../native-experience-response.mts'
@@ -101,12 +102,16 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
     ? excludedPins
     : []
 
-  const resultPostIds = result.results.map(p => p.id)
-  const allPostIds = [...new Set([...pinnedPostIds, ...resultPostIds])]
+  const candidates = [...new Set([...pinnedPostIds, ...result.results.map(post => post.id)])]
+  const anonymousPosts = anonymousPublic
+    ? await getAnonymousCommunityPostsCached(candidates, community.id)
+    : null
+  const allPostIds = anonymousPosts?.map(post => post.id) ?? candidates
+  const visibleIds = new Set(allPostIds)
 
-  const rawPostsPromise = getPostByAnyCachedBatch(allPostIds).then(posts =>
-    attachPostProvenance(posts, currentUser),
-  )
+  const rawPostsPromise = anonymousPosts
+    ? attachPostProvenance(anonymousPosts, currentUser)
+    : getPostByAnyCachedBatch(allPostIds).then(posts => attachPostProvenance(posts, currentUser))
   const { posts: postsWithPreviews } = await postListWithExperienceSeries(
     ctx,
     currentUser,
@@ -116,8 +121,10 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
   const embedAccess = isAdminUser(currentUser) ? 'administrator' : 'public'
 
   const output: Record<string, unknown> = {
-    pinned_post_ids: pinnedPostIds,
-    results: resultPostIds.map(id => ({ __entity_type: 'post' as const, id })),
+    pinned_post_ids: pinnedPostIds.filter(id => visibleIds.has(id)),
+    results: result.results.flatMap(({ id }) =>
+      visibleIds.has(id) ? [{ __entity_type: 'post' as const, id }] : [],
+    ),
     page_info: result.page_info,
     posts: postsWithPreviews.then(indexById),
     posts_metrics: getPostMetricsByAnyCachedBatch(allPostIds).then(indexById),

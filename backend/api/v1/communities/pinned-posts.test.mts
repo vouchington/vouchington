@@ -1,19 +1,25 @@
+import { makeTestPostPrivate, setTestPostMarkdown } from '@voucha/test-helpers/post-write-context'
+import { caches } from '@services/entity-cache/caches'
+import { getAnonymousCacheGeneration } from '@services/entity-cache/anonymous-cache-generation'
 import { countCapturedQueriesByAnnotation } from '@voucha/test-helpers/query-capture'
 import { captureAnonymousRoutePair } from '@voucha/test-helpers/api/capture-route-queries'
 import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { callRejectedMcpTool, optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
 import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
-import { getPinnedPostIds } from '@services/communities/publications/pinned'
+import { getPinnedPostIds, setPinnedPosts } from '@services/communities/publications/pinned'
 import { describe, it, expect, beforeAll } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
+  archiveTestCommunity,
   createTestUser,
-  insertTestCommunity,
   insertTestCommunityMember,
   createRandomString,
   setPostVotesScoreUp,
 } from '@voucha/test-helpers'
-import { createCommunityPostFixture } from '@voucha/test-helpers/services/posts/test-support'
+import {
+  createCommunityPostFixture,
+  createCommunityWithApprovedPosts,
+} from '@voucha/test-helpers/services/posts/test-support'
 import { approvePublication } from '@services/communities/publications/moderate'
 import type { PrivateUser } from '@services/users/types'
 
@@ -31,35 +37,9 @@ describe('Community Pinned Posts Routes', () => {
     regularUser = r!
   })
 
-  async function setupCommunityWithPosts(count = 2) {
-    const random = createRandomString(8)
-    const community = await insertTestCommunity({
-      createdById: owner!.id,
-      slug: `pinned-api-${random}`,
-      post_approval_required_at: new Date(),
-    })
-    await insertTestCommunityMember({
-      communityId: community.id,
-      userId: owner!.id,
-      role: 'owner',
-    })
-
-    const postIds: string[] = []
-    for (let i = 0; i < count; i++) {
-      const post = await createCommunityPostFixture(owner!, community.id, {
-        title: `Pinned API Post ${i} ${random}`,
-        markdown: 'content',
-      })
-      await approvePublication(owner!, community.id, post.id)
-      postIds.push(post.id)
-    }
-
-    return { community, postIds }
-  }
-
   describe('GET /api/v1/communities/:slug/pinned-posts', () => {
     it('returns empty pinned_posts for community with no pins', async () => {
-      const { community } = await setupCommunityWithPosts(0)
+      const { community } = await createCommunityWithApprovedPosts(owner, 0)
       const request = createRequest()
       const response = await request
         .get(`/api/v1/communities/${community.slug}/pinned-posts`)
@@ -68,7 +48,7 @@ describe('Community Pinned Posts Routes', () => {
     })
 
     it('returns pins in order after PUT', async () => {
-      const { community, postIds } = await setupCommunityWithPosts(2)
+      const { community, postIds } = await createCommunityWithApprovedPosts(owner, 2)
       const request = createRequest()
       await request.authenticateAs(owner!)
       await request
@@ -91,7 +71,7 @@ describe('Community Pinned Posts Routes', () => {
     it.each(['REST', 'MCP'])(
       'reports a conflict to the losing %s replacement from empty',
       async surface => {
-        const { community, postIds } = await setupCommunityWithPosts(3)
+        const { community, postIds } = await createCommunityWithApprovedPosts(owner, 3)
         const request = createRequest()
         await request.authenticateAs(owner)
         const winner = createRequest()
@@ -137,7 +117,7 @@ describe('Community Pinned Posts Routes', () => {
     )
 
     it('returns 403 for regular member', async () => {
-      const { community } = await setupCommunityWithPosts(0)
+      const { community } = await createCommunityWithApprovedPosts(owner, 0)
       await insertTestCommunityMember({
         communityId: community.id,
         userId: regularUser!.id,
@@ -153,7 +133,7 @@ describe('Community Pinned Posts Routes', () => {
     })
 
     it('returns 200 and sets pins as moderator', async () => {
-      const { community, postIds } = await setupCommunityWithPosts(2)
+      const { community, postIds } = await createCommunityWithApprovedPosts(owner, 2)
       const request = createRequest()
       await request.authenticateAs(owner!)
       const response = await request
@@ -166,7 +146,7 @@ describe('Community Pinned Posts Routes', () => {
     })
 
     it('returns 422 for more than 3 posts', async () => {
-      const { community, postIds } = await setupCommunityWithPosts(3)
+      const { community, postIds } = await createCommunityWithApprovedPosts(owner, 3)
       const random = createRandomString(8)
       const extraPostObj = await createCommunityPostFixture(owner!, community.id, {
         title: `Extra Post ${random}`,
@@ -187,7 +167,7 @@ describe('Community Pinned Posts Routes', () => {
 
   describe('GET /api/v1/communities/:slug/posts (feed with pins)', () => {
     it('reuses public pins and post IDs only for anonymous readers', async () => {
-      const { community, postIds } = await setupCommunityWithPosts(2)
+      const { community, postIds } = await createCommunityWithApprovedPosts(owner, 2)
       const setRequest = createRequest()
       await setRequest.authenticateAs(owner!)
       await setRequest
@@ -215,8 +195,48 @@ describe('Community Pinned Posts Routes', () => {
       expect(signedIn.body.results).toEqual([{ __entity_type: 'post', id: postIds[0] }])
     })
 
+    it('keeps approved posts visible in an archived public community', async () => {
+      const { community, postIds } = await createCommunityWithApprovedPosts(owner, 1)
+      await archiveTestCommunity({ communityId: community.id, archivedById: owner.id })
+      const response = await createRequest()
+        .get(`/api/v1/communities/${community.slug}/posts`)
+        .expect(200)
+      expect(response.body.results).toEqual([{ __entity_type: 'post', id: postIds[0] }])
+      expect(response.body.posts[postIds[0]!].id).toBe(postIds[0])
+    })
+
+    it('drops stale pins and results when refreshed posts are private', async () => {
+      const { community, postIds } = await createCommunityWithApprovedPosts(owner, 2)
+      await setPinnedPosts(owner, community.id, [postIds[0]!])
+      const path = `/api/v1/communities/${community.slug}/posts`
+      const request = createRequest()
+      const first = await request.get(path).expect(200)
+      expect(first.body.pinned_post_ids).toEqual([postIds[0]])
+      expect(first.body.results).toEqual([{ __entity_type: 'post', id: postIds[1] }])
+      await Promise.all(
+        postIds.map(async id => {
+          await makeTestPostPrivate(id)
+          await setTestPostMarkdown(id, 'New private body')
+        }),
+      )
+      await caches.posts.invalidateCacheGetByAny(...postIds)
+      const warm = await request.get(path).expect(200)
+      expect(warm.text).not.toContain('New private body')
+
+      // Expire only the body snapshots, leaving both cached ID lists in place.
+      const generation = await getAnonymousCacheGeneration()
+      await caches.anonymous_post_snapshots.invalidateCacheGetByAny(
+        ...postIds.map(id => `${generation}:community:${id}`),
+      )
+      const after = await request.get(path).expect(200)
+      expect(after.body.pinned_post_ids).toEqual([])
+      expect(after.body.results).toEqual([])
+      expect(after.body.posts).toEqual({})
+      expect(after.body.posts_metrics).toEqual({})
+    })
+
     it('accepts sort=hot for community posts', async () => {
-      const { community, postIds } = await setupCommunityWithPosts(2)
+      const { community, postIds } = await createCommunityWithApprovedPosts(owner, 2)
       await setPostVotesScoreUp(postIds[0]!, 1)
       await setPostVotesScoreUp(postIds[1]!, 100)
 
@@ -230,7 +250,7 @@ describe('Community Pinned Posts Routes', () => {
     })
 
     it('excludes pinned posts from paginated results', async () => {
-      const { community, postIds } = await setupCommunityWithPosts(2)
+      const { community, postIds } = await createCommunityWithApprovedPosts(owner, 2)
       const setRequest = createRequest()
       await setRequest.authenticateAs(owner!)
       await setRequest
@@ -246,7 +266,7 @@ describe('Community Pinned Posts Routes', () => {
     })
 
     it('returns empty pinned_post_ids on subsequent pages', async () => {
-      const { community, postIds } = await setupCommunityWithPosts(3)
+      const { community, postIds } = await createCommunityWithApprovedPosts(owner, 3)
       // Pin one post
       const setRequest = createRequest()
       await setRequest.authenticateAs(owner!)
