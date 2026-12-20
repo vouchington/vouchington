@@ -93,6 +93,21 @@ describe('analytics batches', () => {
     expect(send.mock.calls[2]?.[1]?.body).toContain('third')
   })
 
+  it('discards waiting batches if Global Privacy Control turns on before dispatch', async () => {
+    const first = Promise.withResolvers<Response>()
+    send.mockReturnValueOnce(first.promise)
+    trackRssFeedView('first')
+    document.dispatchEvent(new KeyboardEvent('keydown'))
+    trackRssFeedView('waiting')
+    document.dispatchEvent(new KeyboardEvent('keydown'))
+    vi.stubGlobal('navigator', { globalPrivacyControl: true })
+    first.resolve(new Response())
+    await first.promise
+    vi.stubGlobal('navigator', { globalPrivacyControl: false })
+    document.dispatchEvent(new KeyboardEvent('keydown'))
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
   it('respects Global Privacy Control', () => {
     vi.stubGlobal('navigator', { globalPrivacyControl: true })
     trackLandingPageVisit('page', {})
