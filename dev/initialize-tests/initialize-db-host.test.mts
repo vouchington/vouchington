@@ -35,6 +35,40 @@ async function runWithDbStubs(
 }
 
 describe('initialize database host handling', () => {
+  it('requests only SET on track_functions for the local Linux login when missing', async () => {
+    const output = await runWithDbStubs(
+      'feature-explain',
+      `
+    unset PGPORT PGUSER
+    DATABASE_URL=postgres://localhost/voucha-feature-explain
+    uname() { echo Linux; }
+    id() { echo developer; }
+    sudo() { echo "$*" >> "$record"; cat >> "$record"; }
+    ensure_explain_privilege voucha-feature-explain
+    `,
+      stubPsql(answerPsql([['has_parameter_privilege', 't']])),
+    )
+
+    expect(output).toContain('-u postgres /usr/bin/psql')
+    expect(output).toContain('login=developer')
+    expect(output.split('\n').slice(1)).toEqual([
+      'GRANT SET ON PARAMETER track_functions TO :"login";',
+    ])
+  })
+
+  it('leaves custom database targets alone even when local', async () => {
+    const output = await runWithDbStubs(
+      'feature-explain-custom',
+      `
+    unset PGPORT PGUSER
+    DATABASE_URL=postgres://localhost/voucha-other
+    ensure_explain_privilege voucha-feature-explain
+    `,
+    )
+
+    expect(output).toBe('')
+  })
+
   it('uses the DATABASE_URL host and port when creating a missing database', async () => {
     const output = await runWithDbStubs(
       'feature-db-create-host-port',
