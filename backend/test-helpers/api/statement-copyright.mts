@@ -1,10 +1,12 @@
 import { randomBytes } from 'node:crypto'
 import { write } from '@data-stores/psql'
+import { encryptSecret } from '@modules/token-secrets'
 import { encodeDescendingCursorBefore } from '../modules/pagination/uuid-cursors.mts'
 import sql from 'sql-template-strings'
 import pgvector from 'pgvector/pg'
 import { createTestExpiredTerritorialDecisionHistory } from '@voucha/test-helpers/copyright-expired-territorial-history'
 import { recordEuDisputeSettlementReferral } from '../../services/copyright-notices/index.mts'
+import { territorialLabels } from '../../services/copyright-notices/territorial-labels.mts'
 import { seedUnusedCopyrightGuestCapability } from '@voucha/test-helpers/copyright-operational-guest-capabilities'
 import { confirmTestRepeatInfringerNotice } from '@voucha/test-helpers/services/copyright-notices/repeat-infringer'
 import { insertTestHistoricalTerritorialComplaint } from '@voucha/test-helpers/copyright-territorial-historical-complaint'
@@ -65,7 +67,11 @@ export async function copyrightPaths(user: PrivateUser, staff: PrivateUser, revi
   await seedUnusedCopyrightGuestCapability(notice.id)
   const confirmed = await confirmTestRepeatInfringerNotice(reviewerId, staff)
   // Only a restrictive decision exposes poster targets. The notifier case is no-action.
-  const restricted = await createTestExpiredTerritorialDecisionHistory('restrict')
+  // The receipt below makes this case readable in the staff queue, whose page decrypts every
+  // queued case, so everything that read decrypts is real ciphertext under the receipt's key.
+  const receiptKey = crypto.randomUUID()
+  const receiptPurpose = `${territorialLabels('eu_dsa').noticePurpose}:${receiptKey}`
+  const restricted = await createTestExpiredTerritorialDecisionHistory('restrict', { receiptKey })
   await write(sql`/* seedBudgetRestrictedReceipt */
     INSERT INTO copyright_territorial_notice_receipts (
       copyright_notice_id, jurisdiction, copyright_jurisdiction_policy_approval_id,
@@ -73,8 +79,9 @@ export async function copyrightPaths(user: PrivateUser, staff: PrivateUser, revi
       hosted_use_url, grounds_ciphertext, notifier_email_ciphertext, has_good_faith_statement
     )
     SELECT ${restricted.noticeId}, jurisdiction, copyright_jurisdiction_policy_approval_id,
-      ${user.id}, ${randomBytes(32)}, ${crypto.randomUUID()}, ${randomBytes(32)},
-      'https://example.test/use', 'grounds', 'notifier@example.test', TRUE
+      ${user.id}, ${randomBytes(32)}, ${receiptKey}, ${randomBytes(32)},
+      'https://example.test/use', ${encryptSecret('grounds', `${receiptPurpose}:grounds`)},
+      ${encryptSecret('notifier@example.test', `${receiptPurpose}:notifier_email`)}, TRUE
     FROM copyright_territorial_notice_receipts WHERE copyright_notice_id = ${eu.noticeId}
   `)
   await insertTestTerritorialDecisionIntent({

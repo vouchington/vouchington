@@ -1,22 +1,33 @@
 import { beginTransaction } from '@data-stores/psql'
+import { encryptSecret } from '@modules/token-secrets'
 import sql from 'sql-template-strings'
 import { v7 as uuidv7 } from 'uuid'
+import { territorialLabels } from '../services/copyright-notices/territorial-labels.mts'
 
-/** Reproduces the retained owner state after monthly decision and assessment history expires. */
+/**
+ * Reproduces the retained owner state after monthly decision and assessment history expires.
+ * Pass `receiptKey` when the caller adds a receipt under that idempotency key: the staff queue
+ * then reads the case, so its contact and decision text are stored as ciphertext it can decrypt.
+ */
 export async function createTestExpiredTerritorialDecisionHistory(
   outcome: 'no_action' | 'restrict',
+  options: { receiptKey?: string } = {},
 ): Promise<{ noticeId: string; assessmentId: string | null; requestId: string; receivedAt: Date }> {
   await using transaction = await beginTransaction()
   const { rows: actors } = await transaction<{ id: string }>(sql`
     /* expiredTerritorialHistoryActor */ INSERT INTO users DEFAULT VALUES RETURNING id`)
   const actorId = actors[0]!.id
   const receivedAt = new Date()
+  const labels = territorialLabels('eu_dsa')
+  const contact = options.receiptKey
+    ? encryptSecret('contact', `${labels.noticePurpose}:${options.receiptKey}:contact`)
+    : 'contact'
   const { rows: notices } = await transaction<{ id: string }>(sql`
     /* expiredTerritorialHistoryNotice */
     INSERT INTO copyright_notices
       (jurisdiction, legal_basis, received_at, claimant_user_id,
        claimant_contact_ciphertext, work_description, policy_version)
-    VALUES ('eu_dsa', 'copyright', ${receivedAt}, ${actorId}, 'contact', 'work', 'test')
+    VALUES ('eu_dsa', 'copyright', ${receivedAt}, ${actorId}, ${contact}, 'work', 'test')
     RETURNING id`)
   const noticeId = notices[0]!.id
   let assessmentId: string | null = null
@@ -41,20 +52,26 @@ export async function createTestExpiredTerritorialDecisionHistory(
       WHERE id = ${submissionId}`)
   }
   const decisionId = uuidv7()
+  const rationale = options.receiptKey
+    ? encryptSecret('rationale', `${labels.decisionPurpose}:${noticeId}`)
+    : 'rationale'
+  const explanation = options.receiptKey
+    ? encryptSecret('explanation', `${labels.publicExplanationPurpose}:${noticeId}`)
+    : 'explanation'
   await transaction(sql`/* expiredTerritorialHistoryDecisionIdentity */
     INSERT INTO copyright_territorial_decisions
       (id, copyright_notice_id, jurisdiction, decided_at, decided_by_id, outcome,
         copyright_notice_submission_assessment_id, automation_disclosure,
         rationale_ciphertext, public_explanation_ciphertext)
     VALUES (${decisionId}, ${noticeId}, 'eu_dsa', ${receivedAt}, ${actorId}, ${outcome},
-      ${assessmentId}, 'human', 'rationale', 'explanation')`)
+      ${assessmentId}, 'human', ${rationale}, ${explanation})`)
   await transaction(sql`/* expiredTerritorialHistoryDecisionOwner */
     UPDATE copyright_notices SET
       current_territorial_decision_identity_id = ${decisionId},
       territorial_authorizing_assessment_identity_id = ${assessmentId},
       territorial_decision_outcome = ${outcome}, territorial_decided_at = ${receivedAt},
-      territorial_decided_by_id = ${actorId}, territorial_rationale_ciphertext = 'rationale',
-      territorial_public_explanation_ciphertext = 'explanation'
+      territorial_decided_by_id = ${actorId}, territorial_rationale_ciphertext = ${rationale},
+      territorial_public_explanation_ciphertext = ${explanation}
     WHERE id = ${noticeId}`)
   const { rows: requests } = await transaction<{ id: string }>(sql`
     /* expiredTerritorialHistoryRedressRequest */
