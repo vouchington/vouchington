@@ -208,10 +208,12 @@
           file: backend/services/elections-votes/entity-relation/vote-stats-batch.mts,
           callee: 'refreshChunkAndCapture',
         }
-      # Marker page of one repair call, capped by recovery_page_size (hard max 1000, media-delivery-safety/work-limits.mts:10); each record needs its own lease claim, edge publication and failure bookkeeping, and runs outside any shared lock-holding transaction.
+      # After rollback, repairFailedImageDeliveryMutation reconciles one recovery_page_size page (max 1000).
+      # Each registry record needs its own lease, edge publication and failure tracking after repair commits.
       - {
           file: backend/services/media-delivery-safety/delivery-registry-recovery.mts,
           callee: 'processMediaDeliveryRegistryRecord',
+          line: 20,
         }
       # Dependent chain: each token alias is ensured after its linked predecessor in order (lineage.mts:150), and the root lookup depth is capped by MAX_LINKED_TOKEN_DEPTH (lineage.mts:38).
       - {
