@@ -165,3 +165,29 @@ describe('PeerTube', () => {
     expect(getByRole('link')).toHaveAttribute('href', 'https://example.com/')
   })
 })
+
+describe('native MP4', () => {
+  it('loads the isolated native player only on click and falls back if unavailable', () => {
+    const { container, getByRole, getByTitle } = render(
+      <VideoEmbed
+        title='Clip'
+        mp4Url='https://cdn.twit.tv/a.mp4'
+        itemUrl='https://twit.tv/'
+      />,
+    )
+    expect(container.querySelector('iframe')).toBeNull()
+    fireEvent.click(getByRole('button'))
+    const frame = getByTitle('Clip')
+    fireEvent.load(frame)
+    expect(getByRole('link')).toHaveAttribute('href', 'https://twit.tv/')
+  })
+  it('rejects unreviewed media before offering play', () => {
+    const { queryByRole } = render(
+      <VideoEmbed
+        mp4Url='https://cdn.twit.tv@other.example/a.mp4'
+        itemUrl='https://twit.tv/'
+      />,
+    )
+    expect(queryByRole('button')).toBeNull()
+  })
+})

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildWebCsp } from './csp.mts'
+import { buildWebCsp, nativeVideoCsp } from './csp.mts'
 
 const BROWSER_UPLOAD_ORIGINS = JSON.stringify([
   'https://test-images.s3.us-west-2.amazonaws.com',
@@ -237,5 +237,13 @@ describe('buildWebCsp', () => {
   it("does NOT include 'unsafe-eval' when production is omitted (production-safe default)", () => {
     const csp = buildTestWebCsp()
     expect(csp).not.toContain("'unsafe-eval'")
+  })
+})
+
+describe('native MP4', () => {
+  it('pins the native video document to both reviewed delivery origins', () => {
+    expect(nativeVideoCsp().split('; ')).toContain(
+      'media-src https://cdn.twit.tv https://twit.cachefly.net',
+    )
   })
 })

@@ -1,6 +1,7 @@
 'use client'
 
 import { peerTubePlayerUrl } from '@ts-shared/utils/peertube'
+import { approvedMp4, nativeVideoPath } from '@ts-shared/utils/native-video'
 import { useState } from 'react'
 import { ProxiedImage as Image } from '@/components/shared/proxied-image'
 import { Play } from 'lucide-react'
@@ -12,6 +13,7 @@ import { ExternalLink } from '@/components/ui/external-link'
 interface VideoEmbedProps {
   /** Normalized platform slug; absent when the crawler could not identify one. */
   platform?: string | null
+  mp4Url?: string
   playerUrl?: string | null
   thumbnailUrl?: string
   title?: string
@@ -69,9 +71,17 @@ function authorizedPlayerUrl(
   return undefined
 }
 
-export function VideoEmbed({ platform, playerUrl, thumbnailUrl, title, itemUrl }: VideoEmbedProps) {
+export function VideoEmbed({
+  mp4Url,
+  platform,
+  playerUrl,
+  thumbnailUrl,
+  title,
+  itemUrl,
+}: VideoEmbedProps) {
   const t = useTranslations()
-  const [expanded, setExpanded] = useState(false)
+  const [selected, setSelected] = useState<string>()
+  const [failed, setFailed] = useState<string>()
   const isHydrated = useDidHydrate()
   // The API authorizes player URLs; this allowlist is a final defense at the iframe boundary.
   const embedUrl = authorizedPlayerUrl(platform, playerUrl)
@@ -81,7 +91,9 @@ export function VideoEmbed({ platform, playerUrl, thumbnailUrl, title, itemUrl }
     ? platform.charAt(0).toUpperCase() + platform.slice(1)
     : externalHostLabel(safeItemUrl)
 
-  if (!embedUrl) {
+  const media = approvedMp4(mp4Url)
+  const source = embedUrl ?? media
+  if (!source || source === failed) {
     return (
       <div className='rounded-md border bg-muted/30 p-4'>
         {thumbnailUrl && (
@@ -109,7 +121,32 @@ export function VideoEmbed({ platform, playerUrl, thumbnailUrl, title, itemUrl }
 
   const videoTitle = title || t('extracted.feed.videoEmbed.video_d534be82')
 
-  if (expanded) {
+  if (selected === source && !embedUrl) {
+    return (
+      <iframe
+        className='aspect-video w-full rounded-md border'
+        title={videoTitle}
+        sandbox='allow-same-origin'
+        allow='autoplay; fullscreen'
+        src={nativeVideoPath}
+        onLoad={event => {
+          const video = event.currentTarget.contentDocument?.querySelector('video')
+          if (!video) {
+            setFailed(source)
+            return
+          }
+          video.onerror = () => setFailed(source)
+          video.src = source
+          void video.play().catch(() => {
+            // Autoplay restrictions leave the controls available for manual play.
+            if (video.error) setFailed(source)
+          })
+        }}
+      />
+    )
+  }
+
+  if (selected === source) {
     return (
       <div className='aspect-video overflow-hidden rounded-md border'>
         {/* oxlint-disable react/iframe-missing-sandbox -- allow-same-origin is safe here: src is always an API-authorized cross-origin URL rechecked against approved providers, and CSP frame-src pins their origins */}
@@ -146,7 +183,7 @@ export function VideoEmbed({ platform, playerUrl, thumbnailUrl, title, itemUrl }
         variant='secondary'
         size='icon'
         className='absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-14 w-14 rounded-full opacity-90 hover:opacity-100'
-        onClick={() => setExpanded(true)}
+        onClick={() => setSelected(source)}
         aria-label={t('extracted.feed.videoEmbed.playTitle_64010fec', { title: videoTitle })}
         disabled={!isHydrated}
         data-pw='video-embed-play-button'

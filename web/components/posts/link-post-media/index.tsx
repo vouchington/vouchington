@@ -35,10 +35,11 @@ export function LinkPostMedia({ embed, view }: LinkPostMediaProps) {
     ),
   )
 
-  if (media_type === 'video' && (video_platform || preview.platform)) {
+  if (media_type === 'video' && (video_platform || preview.platform || embed.mp4_url)) {
     return (
       <div data-pw='link-post-video-embed'>
         <VideoEmbed
+          mp4Url={embed?.mp4_url}
           platform={preview.platform ?? video_platform}
           playerUrl={preview.playerUrl}
           thumbnailUrl={preview.thumbnailUrl ?? undefined}

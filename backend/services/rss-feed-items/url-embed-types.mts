@@ -1,4 +1,5 @@
 import { approvedPeerTubeSource, displayPlayer, type Player } from './url-embed-player.mts'
+import { approvedMp4 } from '@ts-shared/utils/native-video'
 import {
   matchEmbedProvider,
   peerTubeProvider,
@@ -21,6 +22,7 @@ export type UrlEmbed = {
   media_type: 'article' | 'audio' | 'video'
   video_id: string | null
   video_platform: string | null
+  mp4_url?: string
   player_url: string | null
   player_width: number | null
   player_height: number | null
@@ -74,6 +76,10 @@ export function buildEmbed(row: RawEmbedRow, access: UrlEmbedAccess = 'public'):
         (row.display_embed_metadata_resolved ? null : trustedPresetPlayer(providerMatch)))
       : null
   const isPeerTube = peerTube && player?.url === peerTube.url
+  const mp4 =
+    mediaType === 'video' && row.enclosure_type?.toLowerCase() === 'video/mp4'
+      ? approvedMp4(row.enclosure_url)
+      : undefined
   const thumbnail_url = buildThumbnailUrl(row.thumbnail_urls)
   return {
     rss_feed_item_id: row.rss_feed_item_id,
@@ -81,6 +87,7 @@ export function buildEmbed(row: RawEmbedRow, access: UrlEmbedAccess = 'public'):
     media_type: mediaType ?? 'article',
     video_id: isPeerTube ? peerTube.id : videoId,
     video_platform: isPeerTube ? 'peertube' : videoPlatform,
+    ...(mp4 && { mp4_url: mp4 }),
     player_url: player?.url ?? null,
     player_width: player?.width ?? null,
     player_height: player?.height ?? null,

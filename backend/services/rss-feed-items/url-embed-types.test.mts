@@ -221,3 +221,15 @@ describe('PeerTube', () => {
     expect(buildEmbed({ ...row, source_url }).player_url).toBeNull()
   })
 })
+
+describe('native MP4', () => {
+  it('projects only reviewed video/mp4 enclosures', () => {
+    const url = 'https://cdn.twit.tv/drops/twit/8/8.mp4'
+    const row = rawRow({ media_type: 'video', enclosure_url: url, enclosure_type: 'video/mp4' })
+    expect(buildEmbed(row).mp4_url).toBe(url)
+    expect(buildEmbed({ ...row, enclosure_type: 'audio/mp4' }).mp4_url).toBeUndefined()
+    expect(
+      buildEmbed({ ...row, enclosure_url: 'https://cdn.twit.tv.example/a.mp4' }).mp4_url,
+    ).toBeUndefined()
+  })
+})
