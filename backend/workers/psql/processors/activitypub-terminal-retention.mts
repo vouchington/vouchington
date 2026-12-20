@@ -1,3 +1,4 @@
+import { enqueueTerminalActivityRetention } from '@queues/psql/enqueues/activitypub-terminal-retention'
 import { cleanupFollowerDistributionPage } from '@services/data-retention/cleanup-federation'
 import { processRetainedSweep } from '@data-stores/valkey-glide-mq'
 import { dataRetentionConfig, getDataRetentionLimits } from '@services/data-retention/config'
@@ -20,4 +21,8 @@ export function createTerminalActivityRetentionProcessor(
       family === 'followerDistributions' ? cleanupFollowers(limits) : cleanupFamily(family, limits),
     )
   }
+}
+
+export function seedTerminalActivityRetention() {
+  return enqueueTerminalActivityRetention(['follow', 'like', 'followerDistributions'])
 }

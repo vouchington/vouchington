@@ -1,5 +1,14 @@
 import { createHash } from 'node:crypto'
-import { cleanupPartitions } from '@data-stores/psql/migrate'
+import { processFirstSplit, sweepFirstSplits } from './first-split.mts'
+import { dataRetentionConfig, getClassifierRetentionDays } from '@services/data-retention/config'
+import {
+  createMonthlyPartitions,
+  createClassifierResultRange,
+  retireClassifierResultRange,
+  createUserDataRequestRange,
+  retireUserDataRequestRange,
+  cleanupPartitions,
+} from '@data-stores/psql/migrate'
 import { enqueueCleanupPartitionsContinuation } from '@queues/psql/enqueues'
 import {
   getPartitionCleanupLimit,
@@ -9,15 +18,32 @@ import {
 import type { PsqlPartitionJobData } from '@queues/psql/types'
 
 export type PartitionCleanupDependencies = {
+  createPartitions: typeof createMonthlyPartitions
   cleanupPartitions: typeof cleanupPartitions
 }
 
-export async function processMonthlyPartitionCleanup(
+export async function processPartitionCreation(
+  data: PsqlPartitionJobData = {},
+  dependencies: Partial<PartitionCleanupDependencies> = {},
+) {
+  if (data.firstSplit) return processFirstSplit(data.firstSplit, data.firstSplitWake)
+  if (data.classifierRange) return createClassifierResultRange(data.classifierRange)
+  if (data.requestRange) return createUserDataRequestRange(data.requestRange)
+  return (dependencies.createPartitions ?? createMonthlyPartitions)()
+}
+
+export async function processPartitionCleanup(
   data: PsqlPartitionJobData | undefined,
   dependencies?: Partial<PartitionCleanupDependencies>,
   jobId?: string,
 ) {
+  if (data?.classifierRange) {
+    await dataRetentionConfig.waitForInitialization()
+    return retireClassifierResultRange(data.classifierRange, getClassifierRetentionDays())
+  }
+  if (data?.requestRange) return retireUserDataRequestRange(data.requestRange)
   const continuation = data?.partitionContinuation
+  if (!continuation) await sweepFirstSplits()
   await partitionCleanupConfig.waitForInitialization()
   const partitionReferenceDate = continuation ? new Date(continuation.referenceDate) : new Date()
   if (!Number.isFinite(partitionReferenceDate.getTime()))

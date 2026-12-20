@@ -8,7 +8,7 @@ import {
 import { voteTables } from './vote-ballot-tables.mts'
 import {
   checkpointVoteBallotCleanupCursor,
-  readVoteBallotCleanupCursor,
+  lockVoteBallotCleanupCursor,
 } from './cleanup-vote-ballot-cursor.mts'
 import { cleanupDeferredPostVoteBallots } from './cleanup-deferred-post-votes.mts'
 const BALLOT_RETENTION_DAYS = 90
@@ -86,7 +86,7 @@ async function cleanupOrdinarySupersededVoteBallotTable(
   const replayCutoffId = getMinUuidv7ForDate(new Date(now.getTime() - REPLAY_RETENTION_MS))
   await using ownedQuery = borrowedQuery ? undefined : await beginTransaction()
   const query = borrowedQuery ?? ownedQuery!
-  const cursor = voteIds ? null : await readVoteBallotCleanupCursor(query, table, cutoffId)
+  const cursor = voteIds ? null : await lockVoteBallotCleanupCursor(query, table, cutoffId)
   const sweepCutoffId = cursor?.sweep_cutoff_id ?? cutoffId
   const candidateLimit = voteIds ? batchSize : Math.max(1, Math.floor(batchSize / 2))
   const olderLimit = voteIds ? batchSize : Math.max(1, batchSize - candidateLimit)
@@ -104,15 +104,10 @@ async function cleanupOrdinarySupersededVoteBallotTable(
   const superseder = candidatePage[supersederIndex]
   if (!superseder) {
     const hasMore = candidates.length > candidateLimit
-    if (cursor)
-      await checkpointVoteBallotCleanupCursor(
-        query,
-        table,
-        cursor,
-        sweepCutoffId,
-        candidatePage.at(-1)?.id ?? cursor.cursor_vote_id,
-        hasMore,
-      )
+    if (!voteIds && candidatePage.length > 0)
+      await checkpointVoteBallotCleanupCursor(query, table, candidatePage.at(-1)!.id, hasMore)
+    else if (!voteIds && !hasMore)
+      await checkpointVoteBallotCleanupCursor(query, table, cursor?.cursor_vote_id ?? null, false)
     if (ownedQuery) await ownedQuery.commit()
     return { voteTable, scanned: candidatePage.length, deleted: 0, hasMore }
   }
@@ -173,12 +168,10 @@ async function cleanupOrdinarySupersededVoteBallotTable(
   )
   const olderHasMore = olderCandidates.length > olderLimit
   const hasMore = olderHasMore || candidates.length > supersederIndex + 1
-  if (cursor)
+  if (!voteIds)
     await checkpointVoteBallotCleanupCursor(
       query,
       table,
-      cursor,
-      sweepCutoffId,
       olderHasMore
         ? (candidatePage[supersederIndex - 1]?.id ?? cursor?.cursor_vote_id ?? null)
         : superseder.id,
