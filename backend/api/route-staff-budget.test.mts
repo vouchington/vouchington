@@ -34,6 +34,16 @@ function expectModeratorWorkload(body: unknown, actorId: string) {
   })
 }
 
+type ModlogFixture = { id: string; actorId: string }
+
+function expectModlog(body: unknown, { id, actorId }: ModlogFixture) {
+  expect(body).toMatchObject({
+    results: [{ id }],
+    moderator_actions: { [id]: { actor_user_id: actorId } },
+    users: { [actorId]: { id: actorId } },
+  })
+}
+
 vi.hoisted(() => vi.resetModules())
 
 describe.each([
@@ -97,8 +107,9 @@ describe.each([
       await createTestPreservationHold(account.id, actorId, 'Budget fixture')
       url = `/api/v1/users/${account.id}/preservation-hold`
     }
-    const workload = template === "/api/v1/admin/moderation-analytics"
+    const workload = template === '/api/v1/admin/moderation-analytics'
     const client = workload ? createRequest() : agent
+    let modlog: ModlogFixture | undefined
     if (template === '/api/v1/admin/modlog') {
       const moderator = await createTestUser()
       const action = await insertTestModeratorAction({
@@ -106,6 +117,7 @@ describe.each([
         actionType: 'approve',
       })
       onTestFinished(() => deleteTestModeratorActions([action.id]))
+      modlog = { id: action.id, actorId: moderator.id }
       url = `${template}?actor_user_id=${moderator.id}`
     }
     if (workload) {
@@ -128,13 +140,9 @@ describe.each([
         if (id && template === '/api/v1/reports') {
           expectReportPage(response.body, report.id)
         }
+        if (id && modlog) expectModlog(response.body, modlog)
         if (id && workload) expectModeratorWorkload(response.body, actorId)
-        if (id)
-          expectSeededPage(
-            template,
-            response.body,
-            { categoryRelationId, matchingImageId },
-          )
+        if (id) expectSeededPage(template, response.body, { categoryRelationId, matchingImageId })
       } finally {
         close?.()
       }
@@ -143,6 +151,7 @@ describe.each([
     await get()
     // Measure the profile query even if a warm-up cached this actor.
     if (workload) await caches.users_public.delete(actorId)
+    if (modlog) await caches.users_public.delete(modlog.actorId)
     const result = await measureRequest(get)
     expect(result.route).toBe(route)
     assertStatementBudget(result, budget)
