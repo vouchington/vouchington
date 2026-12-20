@@ -74,6 +74,12 @@ describe('createCrawlerPathname', () => {
 })
 
 describe('topicHref', () => {
+  it('uses the list destination unless an explicit tab is requested', () => {
+    const topic = { topic_type: 'topic', slug: 'foo', default_subpage: 'experiences' } as const
+    expect(topicHref(topic)).toBe('/topic/foo/experiences')
+    expect(topicHref(topic, 'news')).toBe('/topic/foo/news')
+  })
+
   it('returns base path when no tab', () => {
     expect(topicHref({ topic_type: 'topic', slug: 'foo' })).toBe('/topic/foo')
   })

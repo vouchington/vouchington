@@ -1,7 +1,7 @@
+import { topicListData } from '../topic-list-data.mts'
 import { getCachedElectionGroups } from '@services/elections-votes/shared/cached-groups'
 import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
 import app from '../../app.mts'
-import { attachTopicProvenance } from '@services/content-provenance'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import {
   getOptionalAuthAndRateLimit,
@@ -13,7 +13,7 @@ import {
 import { assertNotSuspended } from '@services/users'
 import { getTopicIds } from '@services/topics'
 import { getTopicIdsCached } from '@services/entity-fetch/search-caches'
-import { getTopicByAnyCachedBatch, getTopicMetricsByAnyCachedBatch } from '@services/entity-fetch'
+import { getTopicByAnyCachedBatch } from '@services/entity-fetch'
 import {
   createInstanceFromHostname,
   getFediverseInstanceAttributesByIdBatch,
@@ -119,8 +119,8 @@ app
 
     setAnonymousPublicCacheHeaders(ctx, currentUser)
     const topicsPromise = getTopicByAnyCachedBatch(topicIds)
-    const labeledTopics = topicsPromise.then(topics => attachTopicProvenance(topics, currentUser))
-    const topicsIndexedPromise = labeledTopics.then(indexById)
+    const list = topicListData(currentUser, topicIds, topicsPromise)
+    const topicsIndexedPromise = list.topics.then(indexById)
     const hostnameIdsPromise = topicsPromise.then(topics =>
       topics.flatMap(topic => (topic?.hostname?.id ? [topic.hostname.id] : [])),
     )
@@ -142,7 +142,7 @@ app
       ),
       page_info: result.page_info,
       topics: topicsIndexedPromise,
-      topics_metrics: getTopicMetricsByAnyCachedBatch(topicIds).then(indexById),
+      topics_metrics: list.metrics.then(indexById),
       fediverse_instances: fediverseInstancesPromise,
       topic_elections: electionsPromise.then(groups => indexById(groups.topic)),
       hostname_elections: electionsPromise.then(groups => indexById(groups.hostname)),

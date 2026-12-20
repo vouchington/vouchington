@@ -1,13 +1,9 @@
+import { topicListData } from '../topic-list-data.mts'
 import { experienceTopicWire } from '../../native-experience-response.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import app from '../../app.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
-import {
-  getTopicByAnyCachedBatch,
-  getTopicMetricsByAnyCachedBatch,
-  getTopicElectionByIdCachedBatch,
-} from '@services/entity-fetch'
-import { attachTopicProvenance } from '@services/content-provenance'
+import { getTopicByAnyCachedBatch, getTopicElectionByIdCachedBatch } from '@services/entity-fetch'
 import {
   getEntityRelationsBatch,
   type EntityRelationResult,
@@ -54,9 +50,10 @@ app.route('/api/v1/topics/compare').get(async (ctx: Context) => {
   const viewer = entityRelationViewerFor(currentUser)
   const topicIds = [topicA!.id, topicB!.id]
 
+  const list = topicListData(currentUser, topicIds, Promise.resolve(topics))
   const [labeledTopics, topic_metrics, topic_elections, insights, relations] = await Promise.all([
-    attachTopicProvenance(topics, currentUser),
-    getTopicMetricsByAnyCachedBatch(topicIds).then(indexById),
+    list.topics,
+    list.metrics.then(indexById),
     getTopicElectionByIdCachedBatch(topicIds).then(indexById),
     getTopicExperienceInsightsBatch(topicIds),
     getEntityRelationsBatch('topic', topicIds, 'category', 'topic', {

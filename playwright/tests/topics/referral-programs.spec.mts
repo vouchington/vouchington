@@ -36,12 +36,16 @@ test.describe('Referral Programs Page', () => {
     await page.getByTestId('list-filters-search-submit').click()
     await expect(page).toHaveURL(url => url.searchParams.get('q') === 'Chase Sapphire Referral')
 
-    await page
+    const cardLink = page
       .getByTestId('topic-card')
       .filter({ hasText: 'Chase Sapphire Referral' })
       .first()
       .getByRole('link', { name: 'Chase Sapphire Referral', exact: true })
-      .click()
+    const href = await cardLink.getAttribute('href')
+    expect(href).toMatch(/^\/referral-program\/[^/]+\/referral-links$/)
+    const response = await page.request.get(href!, { maxRedirects: 0 })
+    expect(response.status()).toBe(200)
+    await cardLink.click()
 
     await expect(page).toHaveURL(/\/referral-program\/.+\/referral-links$/)
     await expect(page.getByTestId('topic-detail-header')).toBeVisible()

@@ -1,3 +1,4 @@
+import { topicListData } from '../topic-list-data.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import app from '../../app.mts'
 import { apiQuery } from '../../api-query-contract.mts'
@@ -19,8 +20,7 @@ import {
   removeCommunityListItem,
   searchCommunityListItems,
 } from '@services/communities'
-import { attachTopicProvenance } from '@services/content-provenance'
-import { getTopicByAnyCachedBatch, getTopicMetricsByAnyCachedBatch } from '@services/entity-fetch'
+import { getTopicByAnyCachedBatch } from '@services/entity-fetch'
 
 app
   .route('/api/v1/communities/:idOrSlug/list-items/topics')
@@ -47,11 +47,12 @@ app
 
     setAnonymousPublicCacheHeaders(ctx, currentUser)
 
+    const ids = result.results.map(item => item.entity_id)
+    const list = topicListData(currentUser, ids, getTopicByAnyCachedBatch(ids))
     const output = buildCommunityListItemsOutput(result, {
       name: 'topics',
-      getEntities: ids =>
-        getTopicByAnyCachedBatch(ids).then(topics => attachTopicProvenance(topics, currentUser)),
-      getMetrics: getTopicMetricsByAnyCachedBatch,
+      getEntities: () => list.topics,
+      getMetrics: () => list.metrics,
     })
 
     ctx.setType('json')

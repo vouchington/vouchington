@@ -1,4 +1,8 @@
-import type { TopicTypes, TopicMetrics } from '@/types/topics'
+type PostCounts = { discussions: number; reviews: number; experiences: number }
+type TopicMetrics = {
+  count?: PostCounts & { latest: number; news: number }
+  viewer_count?: PostCounts
+}
 
 /**
  * Returns the first non-empty topic subpage path to use as the default redirect
@@ -8,10 +12,10 @@ import type { TopicTypes, TopicMetrics } from '@/types/topics'
  * when all counts are zero.
  */
 export function getDefaultTopicSubpage(
-  metrics: Partial<TopicMetrics> | undefined,
-  topic: { topic_type: TopicTypes; referral_program_id: string | null },
+  metrics: TopicMetrics | undefined,
+  topic: { topic_type: string; referral_program_id: string | null },
   hasVisibleExperiences?: boolean,
-): string {
+) {
   const counts = metrics?.count
   const hasExperienceCount =
     (counts?.experiences ?? 0) > 0 || (metrics?.viewer_count?.experiences ?? 0) > 0

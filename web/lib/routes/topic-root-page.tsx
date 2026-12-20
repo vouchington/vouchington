@@ -4,7 +4,7 @@ import { toTopicExperiencePage } from '@/components/topics/topic-experience-rows
 import { getListSearchErrorMessage } from '@/lib/api/list-search-error'
 import { getPosts, getTopic } from '@/lib/api/server'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
-import { getDefaultTopicSubpage } from '@/lib/topic-default-subpage'
+import { getDefaultTopicSubpage } from '@ts-shared/utils/topic-default-subpage'
 
 export function createTopicRootPage(slug: string) {
   async function TopicRootPage({ params }: { params: Promise<{ id: string }> }) {

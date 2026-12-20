@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { postRouteConfigs, topicRouteConfigs, getPostTypeFromSlug } from '../route-configs'
-import { getDefaultTopicSubpage } from '../topic-default-subpage'
+import { getDefaultTopicSubpage } from '@ts-shared/utils/topic-default-subpage'
 import type { TopicMetrics, TopicTypes } from '@/types/topics'
 
 describe.each([

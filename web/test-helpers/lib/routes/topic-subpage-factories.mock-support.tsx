@@ -35,7 +35,7 @@ vi.mock(import('@/lib/api/server'), () => ({
   ),
 }))
 
-vi.mock(import('@/lib/topic-default-subpage'), () => ({
+vi.mock(import('@ts-shared/utils/topic-default-subpage'), () => ({
   getDefaultTopicSubpage: mockGetDefaultTopicSubpage,
 }))
 
