@@ -1,6 +1,6 @@
 import http from 'node:http'
 import { vi } from 'vitest'
-import { listenOnRunnerUnreservedEphemeralPort } from 'vouchington-tooling/runner-port-policy'
+import { listenOnFetchSafeEphemeralPort } from '@vouchington/utils/fetch-ports'
 
 type StartedLambdaDevServer = { server: http.Server; origin: string }
 
@@ -37,6 +37,6 @@ async function startOwnedLambdaDevServer(): Promise<StartedLambdaDevServer> {
     listenSpy.mockRestore()
   }
   if (!server) throw new Error('Lambda dev server did not start a listener')
-  const port = await listenOnRunnerUnreservedEphemeralPort(server, '127.0.0.1')
+  const port = await listenOnFetchSafeEphemeralPort(server)
   return { server, origin: `http://127.0.0.1:${port}` }
 }

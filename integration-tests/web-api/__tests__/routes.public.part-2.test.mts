@@ -17,7 +17,7 @@ import {
   createLoopbackClientFetch,
   withWebApiClientRuntime,
 } from 'vouchington-tooling/integration-test-helpers'
-import { listenOnTestLoopback } from '../../test-helpers/loopback.mts'
+import { listenOnFetchSafeLoopback } from '@vouchington/utils/fetch-ports'
 
 describe('routes — public and direct', () => {
   let backendServer: http.Server
@@ -33,7 +33,7 @@ describe('routes — public and direct', () => {
 
   beforeAll(async () => {
     backendServer = createWebApiTestServer(serverApp.callback())
-    backendBaseUrl = await listenOnTestLoopback(backendServer)
+    backendBaseUrl = await listenOnFetchSafeLoopback(backendServer)
     vi.stubEnv('API_BASE_URL', backendBaseUrl)
     vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', backendBaseUrl)
 

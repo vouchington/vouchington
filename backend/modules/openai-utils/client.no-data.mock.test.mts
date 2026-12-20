@@ -1,8 +1,7 @@
 import { createServer, type Server } from 'node:http'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getLongRunningExternalFetch } from '@modules/utils'
-import { listenOnRunnerUnreservedEphemeralPort } from 'vouchington-tooling/runner-port-policy'
-import { isFetchSafePort } from '@ts-shared/utils/fetch-ports'
+import { listenOnFetchSafeEphemeralPort } from '@vouchington/utils/fetch-ports'
 import { MissingModelClientCredentialError } from './missing-client-credential.mts'
 
 // The default export is a Proxy that lazily constructs the real OpenAI client on first property
@@ -52,9 +51,9 @@ describe('openai client', () => {
       const server = createServer((_request, response) => {
         response.end('ok')
       })
-      const address = await listen(server, '127.0.0.1')
+      const port = await listenOnFetchSafeEphemeralPort(server)
       try {
-        const response = await options.fetch(`http://127.0.0.1:${address.port}/`)
+        const response = await options.fetch(`http://127.0.0.1:${port}/`)
         expect(await response.text()).toBe('ok')
       } finally {
         await closeServer(server)
@@ -82,13 +81,6 @@ describe('openai client', () => {
     vi.unstubAllEnvs()
   })
 })
-
-async function listen(server: Server, host: string): Promise<{ port: number }> {
-  const port = await listenOnRunnerUnreservedEphemeralPort(server, host, {
-    isAllowedPort: isFetchSafePort,
-  })
-  return { port }
-}
 
 function closeServer(server: Server): Promise<void> {
   if (!server.listening) return Promise.resolve()

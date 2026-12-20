@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { copyFile, cp, mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
@@ -22,26 +22,6 @@ async function run(script: string, env = '') {
   return result.stdout.trim()
 }
 
-async function copyInitializeToMetacharacterPath(): Promise<string> {
-  const root = await makeInitializeTempDir("voucha-worktree-port-policy-#-'-")
-  await mkdir(join(root, 'dev'), { recursive: true })
-  await copyFile(initializePath, join(root, 'dev', 'initialize'))
-  await cp(fileURLToPath(new URL('../lib', import.meta.url)), join(root, 'dev', 'lib'), {
-    recursive: true,
-  })
-  await mkdir(join(root, 'node_modules/vouchington-tooling/scripts'), { recursive: true })
-  await copyFile(
-    fileURLToPath(
-      new URL(
-        '../../node_modules/vouchington-tooling/scripts/runner-port-policy.json',
-        import.meta.url,
-      ),
-    ),
-    join(root, 'node_modules/vouchington-tooling/scripts/runner-port-policy.json'),
-  )
-  return join(root, 'dev', 'initialize')
-}
-
 const setup = `
 WORKTREE_DIR=$(worktree_dir_from_path "$PWD")
 SANITIZED_DIR=$(sanitize_worktree_dir "$WORKTREE_DIR")
@@ -51,23 +31,7 @@ docker() { return 1; }
 `
 
 describe('initialize worktree port policy', () => {
-  it('loads the policy when the worktree path contains URL metacharacters', async () => {
-    const copiedInitialize = await copyInitializeToMetacharacterPath()
-    const result = await execFileAsync(
-      'bash',
-      [
-        '-lc',
-        'source "$1"; load_worktree_port_policy; printf \'%s,%s\' "$WORKTREE_RESERVED_PORT_START" "$WORKTREE_RESERVED_PORT_END"',
-        'initialize-test',
-        copiedInitialize,
-      ],
-      { env: { ...process.env, HOME: dirname(dirname(copiedInitialize)) } },
-    )
-
-    expect(result.stdout).toBe('2200,2999')
-  })
-
-  it('rejects saved reserved and non-worker-8787 ports in main and non-main worktrees', async () => {
+  it('rejects saved non-worker-8787 ports in main and non-main worktrees', async () => {
     const portGroups = await Promise.all(
       ['true', 'false'].map(async isMain => {
         const output = await run(
@@ -81,14 +45,12 @@ describe('initialize worktree port policy', () => {
     const nonEntrypointPorts = portGroups.flatMap((ports, groupIndex) =>
       ports.filter((_, portIndex) => groupIndex !== 0 || portIndex !== 3),
     )
-    expect(nonEntrypointPorts.every(port => port !== 8787 && (port < 2200 || port > 2999))).toBe(
-      true,
-    )
+    expect(nonEntrypointPorts.every(port => port !== 8787)).toBe(true)
   })
 
-  it('rerolls reserved fresh allocations for the main worktree', async () => {
+  it('rerolls the worker port in fresh allocations for the main worktree', async () => {
     const output = await run(
-      `${setup} allocate_random_ports() { if [ ! -f .called ]; then : > .called; printf '2200 2201 2202 2203'; else printf '3200 3201 3202 3203'; fi; }; IS_MAIN=true; assign_worktree_ports >/dev/null; printf '%s' "$BACKEND_PORT,$NEXT_PORT,$VALKEY_PORT,$WORKER_PORT,$IMAGE_LAMBDA_PORT"`,
+      `${setup} allocate_random_ports() { if [ ! -f .called ]; then : > .called; printf '8787 2201 2202 2203'; else printf '3200 3201 3202 3203'; fi; }; IS_MAIN=true; assign_worktree_ports >/dev/null; printf '%s' "$BACKEND_PORT,$NEXT_PORT,$VALKEY_PORT,$WORKER_PORT,$IMAGE_LAMBDA_PORT"`,
       'export INSPECTOR_PORT=3300\nexport STORYBOOK_PORT=3400\n',
     )
     expect(output).toBe('3200,3201,3202,8787,3203')
@@ -96,7 +58,7 @@ describe('initialize worktree port policy', () => {
 
   it('treats leading-zero decimal port strings according to the port policy', async () => {
     const output = await run(
-      `WORKTREE_RESERVED_PORT_START=2200; WORKTREE_RESERVED_PORT_END=2999; if is_valid_port 0080 && is_allocatable_worktree_port 0080; then printf '80=true'; else printf '80=false'; fi; if is_valid_port 002200 && ! is_allocatable_worktree_port 002200; then printf ',2200=true'; else printf ',2200=false'; fi; if is_valid_port 008787 && ! is_allocatable_worktree_port 008787; then printf ',8787=true'; else printf ',8787=false'; fi`,
+      `if is_valid_port 0080 && is_allocatable_worktree_port 0080; then printf '80=true'; else printf '80=false'; fi; if is_valid_port 002200 && is_allocatable_worktree_port 002200; then printf ',2200=true'; else printf ',2200=false'; fi; if is_valid_port 008787 && ! is_allocatable_worktree_port 008787; then printf ',8787=true'; else printf ',8787=false'; fi`,
     )
 
     expect(output).toBe('80=true,2200=true,8787=true')

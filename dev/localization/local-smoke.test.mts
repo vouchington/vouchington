@@ -1,7 +1,7 @@
 import { createServer, type RequestListener } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { onTestFinished, describe, expect, it } from 'vitest'
-import { listenOnRunnerUnreservedEphemeralPort } from 'vouchington-tooling/runner-port-policy'
+import { listenOnFetchSafeEphemeralPort } from '@vouchington/utils/fetch-ports'
 import {
   assertBackendLocalizationReady,
   backendLocalizationUrl,
@@ -20,7 +20,7 @@ async function listen(handler: RequestListener): Promise<string> {
   onTestFinished(async () => {
     await server[Symbol.asyncDispose]()
   })
-  await listenOnRunnerUnreservedEphemeralPort(server, '127.0.0.1')
+  await listenOnFetchSafeEphemeralPort(server)
   return backendLocalizationUrl((server.address() as AddressInfo).port.toString())
 }
 
@@ -29,7 +29,7 @@ async function listenOrigin(handler: RequestListener): Promise<string> {
   onTestFinished(async () => {
     await server[Symbol.asyncDispose]()
   })
-  await listenOnRunnerUnreservedEphemeralPort(server, '127.0.0.1')
+  await listenOnFetchSafeEphemeralPort(server)
   const { port } = server.address() as AddressInfo
   return `http://127.0.0.1:${port}`
 }

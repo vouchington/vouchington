@@ -1,7 +1,7 @@
 import http from 'node:http'
 import { describe, expect, it } from 'vitest'
 import { WebIntegrationClient } from '../../helpers/client.mts'
-import { listenOnTestLoopback } from '../../../test-helpers/loopback.mts'
+import { listenOnFetchSafeLoopback } from '@vouchington/utils/fetch-ports'
 
 describe('WebIntegrationClient response retry', () => {
   it('retries a missing request-id response and returns the accepted response unchanged', async () => {
@@ -15,7 +15,7 @@ describe('WebIntegrationClient response retry', () => {
       response.writeHead(200, { 'x-request-id': 'request-123' })
       response.end('final response')
     })
-    const origin = await listenOnTestLoopback(server)
+    const origin = await listenOnFetchSafeLoopback(server)
 
     try {
       const client = new WebIntegrationClient(origin, 'https://trace.example', '')

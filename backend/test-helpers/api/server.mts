@@ -11,10 +11,7 @@ import {
   hasCurrentAdministratorRole,
 } from '../authenticated-session.mts'
 import type { FeatureFlags } from '../../services/feature-flags/index.mts'
-import {
-  listenOnLoopbackEphemeralPort,
-  type LoopbackHost,
-} from 'vouchington-tooling/runner-port-policy'
+import { listenOnLoopbackEphemeralPort, type LoopbackHost } from '../ephemeral-listener.mts'
 import { recordServerErrorResponse } from './server-error-responses.mts'
 import { profileApiTestRequest } from './request-query-profile.mts'
 import { API_TEST_SERVER_STATE_KEY } from './server-global.mts'

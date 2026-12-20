@@ -8,7 +8,7 @@ import {
   type Server,
 } from 'node:http'
 import { createConnection, type AddressInfo, type Socket } from 'node:net'
-import { listenOnRunnerUnreservedEphemeralPort } from 'vouchington-tooling/runner-port-policy'
+import { listenOnFetchSafeEphemeralPort } from '@vouchington/utils/fetch-ports'
 
 const NETWORK_TIMEOUT_MS = 5000
 
@@ -27,7 +27,7 @@ export async function listen(listener: RequestListener): Promise<Server> {
 
 export async function startListening(server: Server): Promise<void> {
   try {
-    await listenOnRunnerUnreservedEphemeralPort(server, '127.0.0.1')
+    await listenOnFetchSafeEphemeralPort(server)
   } catch (err) {
     server.closeAllConnections()
     if (server.listening) server.close()

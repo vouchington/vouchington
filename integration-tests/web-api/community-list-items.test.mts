@@ -8,7 +8,7 @@ import {
   createWebApiMfaTestCookieHeader,
 } from './routes.mts'
 import { createLoopbackClientFetch } from 'vouchington-tooling/integration-test-helpers'
-import { listenOnTestLoopback } from '../test-helpers/loopback.mts'
+import { listenOnFetchSafeLoopback } from '@vouchington/utils/fetch-ports'
 import * as clientRoutes from '@/lib/api/client'
 import * as serverRoutes from '@/lib/api/server'
 import {
@@ -53,7 +53,7 @@ describe('community-list-items', () => {
     previousPublicApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
 
     backendServer = createWebApiTestServer(serverApp.callback())
-    backendBaseUrl = await listenOnTestLoopback(backendServer)
+    backendBaseUrl = await listenOnFetchSafeLoopback(backendServer)
     process.env.API_BASE_URL = backendBaseUrl
     process.env.NEXT_PUBLIC_API_BASE_URL = backendBaseUrl
 

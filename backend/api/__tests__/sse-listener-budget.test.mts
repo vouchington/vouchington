@@ -1,7 +1,7 @@
 import { createServer, request as httpRequest } from 'node:http'
 import { describe, expect, it, vi } from 'vitest'
 import type { Context } from '@jongleberry/api-server'
-import { listenOnRunnerUnreservedEphemeralPort } from 'vouchington-tooling/runner-port-policy'
+import { listenOnFetchSafeEphemeralPort } from '@vouchington/utils/fetch-ports'
 import { createVouchaApiApp } from '../create-voucha-api-app.mts'
 import { startSSE } from '../sse-helpers.mts'
 
@@ -32,7 +32,7 @@ describe('SSE response listener budget', () => {
       res.once('close', closeObserver)
       handlerCompletion = Promise.resolve(callback(req, res))
     })
-    const port = await listenOnRunnerUnreservedEphemeralPort(server, '127.0.0.1')
+    const port = await listenOnFetchSafeEphemeralPort(server)
 
     try {
       await new Promise<void>((resolve, reject) => {

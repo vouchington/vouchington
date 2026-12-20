@@ -4,7 +4,7 @@ import http from 'node:http'
 import serverApp from '../../backend/entrypoints/api/index.mts'
 import { createWebApiTestServer, buildWebApiTestProxyHeaders } from './routes.mts'
 import { createLoopbackClientFetch } from 'vouchington-tooling/integration-test-helpers'
-import { listenOnTestLoopback } from '../test-helpers/loopback.mts'
+import { listenOnFetchSafeLoopback } from '@vouchington/utils/fetch-ports'
 import { ApiError } from '@vouchington/api-client'
 import { getRateLimitMessage } from '@/lib/api/rate-limit-error'
 import { buildWorkerSecretHeader } from '@/lib/api/worker-secret'
@@ -28,7 +28,7 @@ describe('web/lib/api utility helpers — integration', () => {
     previousPublicApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL
 
     backendServer = createWebApiTestServer(serverApp.callback())
-    backendBaseUrl = await listenOnTestLoopback(backendServer)
+    backendBaseUrl = await listenOnFetchSafeLoopback(backendServer)
     process.env.API_BASE_URL = backendBaseUrl
     process.env.NEXT_PUBLIC_API_BASE_URL = backendBaseUrl
 
