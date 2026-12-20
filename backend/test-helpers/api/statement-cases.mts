@@ -22,17 +22,43 @@ import {
   insertTestReportIntegrityFlag,
 } from '@voucha/test-helpers/entities/report-integrity'
 
-// The shared staff queue can include system user reports that trigger ban-evasion queries.
-// Start immediately before our post report in UUID order so only it is enriched.
+// Each distinct post has one pending report and no judgement. At that severity
+// and count, consecutive UUIDs leave no room for unrelated system user reports.
 export function staffReportPage() {
   const prefix = uuidv7().slice(0, -1)
-  const sort = 'created_at_asc'
-  const { end_cursor } = buildReportPageInfo([{ id: `${prefix}0` }], true, false, {
-    sort,
+  const ids = [1, 2, 3].map(n => `${prefix}${n}`)
+  const anchor = `${prefix}0`
+  const scope = reportCursorScope('staff', null)
+  const ascending = buildReportPageInfo([{ id: anchor }], true, false, {
+    sort: 'created_at_asc',
     status: 'pending',
-    scope: reportCursorScope('staff', null),
+    scope,
   })
-  return { id: `${prefix}1`, url: `/api/v1/reports?sort=${sort}&limit=1&after=${end_cursor}` }
+  const severity = buildReportPageInfo(
+    [{ id: anchor, cursor_severity_rank: 0, cursor_report_count: 1 }],
+    true,
+    false,
+    { sort: 'severity', status: 'pending', scope },
+  )
+  return {
+    anchor,
+    ids,
+    url: `/api/v1/reports?sort=created_at_asc&limit=${ids.length}&after=${ascending.end_cursor}`,
+    defaultUrl: `/api/v1/reports?limit=${ids.length}&after=${severity.end_cursor}`,
+  }
+}
+
+export async function seedStaffReports(reporterUserId: string, ids: readonly string[]) {
+  const author = await createTestUser()
+  for (const id of ids) {
+    const entityId = await insertTestPost({
+      title: 'Reported post',
+      slug: `reported-${id}`,
+      createdById: author.id,
+      markdown: 'Reported content.',
+    })
+    await insertTestModerationReport({ id, reporterUserId, entityType: 'post', entityId })
+  }
 }
 
 export async function casePaths(user: PrivateUser, reportId?: string) {
