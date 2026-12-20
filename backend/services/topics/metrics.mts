@@ -34,27 +34,14 @@ export async function getTopicViewerCounts(
     count_capped: NonNullable<TopicMetrics['viewer_count_capped']>
   }
 > {
-  const query = sql`/* getTopicViewerCounts */ `.append(
-    viewerCountsQuery(currentUser, sql`${topicId}::uuid`),
-  )
-  const { rows } = await read(query, options)
-  return viewerCounts(rows[0] ?? {})
+  const counts = await getTopicListViewerCounts(currentUser, [topicId], options)
+  return counts.get(topicId) ?? viewerCounts({})
 }
 
-export async function getTopicListViewerCounts(currentUser: PrivateUser, topicIds: string[]) {
-  const query = sql`/* getTopicListViewerCounts */
-    SELECT page.topic_id, counts.*
-    FROM unnest(${topicIds}::uuid[]) AS page(topic_id)
-    CROSS JOIN LATERAL (`
-    .append(viewerCountsQuery(currentUser, sql`page.topic_id`))
-    .append(sql`) counts`)
-  const { rows } = await read(query)
-  return new Map(rows.map(row => [String(row.topic_id), viewerCounts(row)]))
-}
-
-function viewerCountsQuery(
+export async function getTopicListViewerCounts(
   currentUser: PrivateUser,
-  topicId: import('sql-template-strings').SQLStatement,
+  topicIds: string[],
+  options: QueryOptions = {},
 ) {
   const cap = getProfileCountCap()
   const probeLimit = profileCountProbeLimit(cap)
@@ -63,24 +50,20 @@ function viewerCountsQuery(
     currentUserId: currentUser.id,
     isAdministrator: currentUser.roles.includes('administrator'),
   })
-  const query = sql`WITH `
-    .append(buildTopicViewerDiscussionInputs(topicId, inputCap))
+  const query = sql`/* getTopicViewerCounts */
+    SELECT page.topic_id, counts.*
+    FROM unnest(${topicIds}::uuid[]) AS page(topic_id)
+    CROSS JOIN LATERAL (
+    WITH `.append(buildTopicViewerDiscussionInputs(sql`page.topic_id`, inputCap))
     .append(sql`, viewer_review_inputs AS MATERIALIZED (
       SELECT post_id FROM post_review_topic_ratings
-      WHERE (topic_id, post_id) >= (`)
-    .append(topicId)
-    .append(sql`, ${NIL}::uuid)
-        AND (topic_id, post_id) <= (`)
-    .append(topicId)
-    .append(sql`, ${MAX}::uuid)
+      WHERE (topic_id, post_id) >= (page.topic_id, ${NIL}::uuid)
+        AND (topic_id, post_id) <= (page.topic_id, ${MAX}::uuid)
       ORDER BY topic_id, post_id LIMIT ${inputCap}
     ), viewer_experience_inputs AS MATERIALIZED (
       SELECT post_id FROM post_experience_topics
-      WHERE (topic_id, post_id) >= (`)
-    .append(topicId)
-    .append(sql`, ${NIL}::uuid)
-        AND (topic_id, post_id) <= (`)
-    .append(topicId).append(sql`, ${MAX}::uuid)
+      WHERE (topic_id, post_id) >= (page.topic_id, ${NIL}::uuid)
+        AND (topic_id, post_id) <= (page.topic_id, ${MAX}::uuid)
       ORDER BY topic_id, post_id LIMIT ${inputCap}
     )
       SELECT
@@ -121,8 +104,9 @@ function viewerCountsQuery(
           LIMIT ${probeLimit}
           ) counted_posts
         ) AS count__experiences
-    `)
-  return query
+    ) counts`)
+  const { rows } = await read(query, options)
+  return new Map(rows.map(row => [String(row.topic_id), viewerCounts(row)]))
 }
 
 function viewerCounts(row: Record<string, unknown>) {
