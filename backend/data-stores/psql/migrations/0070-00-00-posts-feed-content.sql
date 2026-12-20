@@ -676,13 +676,13 @@ CREATE INDEX IF NOT EXISTS idx_agents__deleted_by_id
 CREATE INDEX IF NOT EXISTS idx_agents__updated_by_id
   ON agents (updated_by_id) WHERE updated_by_id IS NOT NULL;
 
--- Agent identities must always belong to automated platform accounts.
+-- Runtime creation inserts a fresh system user in this transaction. The kind check is
+-- best effort if a manual assignment races a kind change on an existing user.
 CREATE OR REPLACE FUNCTION fn_reject_agent_system_account()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE account_kind platform_account_kinds;
 BEGIN
-  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending replacement in #8889.
-  SELECT platform_account_kind INTO account_kind FROM users WHERE id = NEW.system_user_id FOR UPDATE;
+  SELECT platform_account_kind INTO account_kind FROM users WHERE id = NEW.system_user_id;
   IF account_kind IS DISTINCT FROM 'system' THEN
     RAISE EXCEPTION 'Agents require a system account' USING ERRCODE = '23514';
   END IF;

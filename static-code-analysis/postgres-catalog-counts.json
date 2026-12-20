@@ -143,7 +143,6 @@
     "fn_project_refresh_rss_feed_item_unmapped_category_count()",
     "fn_register_released_user_agent_string_cleanup_candidate()",
     "fn_reject_admin_import_deleted_rss_feed()",
-    "fn_reject_agent_system_account()",
     "fn_reject_copyright_claimed_storage_reference_delete()",
     "fn_reject_copyright_missing_storage_object()",
     "fn_reject_erased_copyright_decision_rationale()",
