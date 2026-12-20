@@ -21,12 +21,16 @@ export async function getHackerNewsLookupTargets(
     // no-mistakes-disable-next-line query-reached-per-item: one bounded lookup batch per slice.
     const rows = await lookupBatch(ids.slice(start, start + batchSize), options) // oxlint-disable-line no-await-in-loop -- serialize bounded reads
     for (const row of rows) {
-      const canonical = canonicalizeUrl(row.url)
-      if (!canonical || isBareDomainUrl(canonical.url)) continue
+      if (!isHackerNewsLookupTarget(row)) continue
       targets.set(row.id, row)
     }
   }
   return [...targets.values()]
+}
+
+export function isHackerNewsLookupTarget(row: HackerNewsLookupTarget): boolean {
+  const canonical = canonicalizeUrl(row.url)
+  return !!canonical && !isBareDomainUrl(canonical.url)
 }
 
 async function lookupBatch(

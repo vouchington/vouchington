@@ -7,6 +7,7 @@ import {
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import type {
+  HackerNewsLookupTarget,
   HackerNewsCommentReference,
   HackerNewsReferenceCounts,
   HackerNewsStoryReference,
@@ -38,23 +39,22 @@ async function readInChunks(
 /** Totals of a URL's canonical row, plus that row's id so callers can dedupe and read items. */
 export type HackerNewsCanonicalTotals = HackerNewsReferenceCounts & { canonical_url_id: string }
 
-/**
- * Totals for URLs whose canonical row Hacker News links at least once, keyed by the caller's
- * url id. References are stored on the canonical row, which `urls.canonical_url_id` reaches
- * after the fact, so each id resolves through `urls` first. Cache misses resolve roots before loading their totals.
- */
+/** Resolve aliases before counting. Admission also needs targets with zero references. */
 export async function getHackerNewsTotalsByUrlIds(
   urlIds: readonly string[],
   options: QueryOptions = {},
+  onTargets?: (targets: HackerNewsLookupTarget[]) => void,
 ): Promise<Map<string, HackerNewsCanonicalTotals>> {
   if (!options.query && !options.client && options.readOnly !== false) {
     const ids = [...new Set(urlIds)]
     const size = getHackerNewsReferenceLimit('url_batch_size')
+    const targets = new Map<string, HackerNewsLookupTarget>()
     const totals = new Map<string, HackerNewsCanonicalTotals>()
     for (let offset = 0; offset < ids.length; offset += size) {
       // no-mistakes-disable-next-line query-reached-per-item: each fallback loads roots and states for a full url_batch_size slice (at most 1000 IDs).
       const states = await getHackerNewsState(ids.slice(offset, offset + size)) // oxlint-disable-line no-await-in-loop -- bound primary cache fills
       for (const [id, state] of states) {
+        if (onTargets) targets.set(state.id, state)
         if (state.story_count || state.comment_count)
           totals.set(id, {
             canonical_url_id: state.id,
@@ -63,6 +63,7 @@ export async function getHackerNewsTotalsByUrlIds(
           })
       }
     }
+    onTargets?.([...targets.values()])
     return totals
   }
   const rows = await readInChunks(urlIds, 'totals', options)
