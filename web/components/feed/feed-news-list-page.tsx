@@ -32,25 +32,34 @@ const mediaTypeByCategory: Record<MediaFeedRouteConfig['category'], string> = {
 }
 
 export async function FeedNewsListPage({ config, searchParams, action }: FeedNewsListPageProps) {
-  const [t, hnConfig] = await Promise.all([getTranslations(), getHackerNewsConfig()])
   const endpoint = `/api/v1/feeds/rss_feed_items/${config.feedType}`
   const query = typeof searchParams.q === 'string' ? searchParams.q : undefined
   const mediaType = mediaTypeByCategory[config.category]
-  const queryParams = {
-    limit: FEED_PAGE_LIMIT,
-    ...(query ? { q: query } : {}),
-    ...(mediaType ? { media_type: mediaType } : {}),
-    ...(hnConfig.references_visible && searchParams[HACKER_NEWS_FILTER_PARAM] === '1'
-      ? { has_hacker_news_references: true }
-      : {}),
+  const configPromise = getHackerNewsConfig()
+  async function loadItems() {
+    const filter = searchParams[HACKER_NEWS_FILTER_PARAM] === '1' ? await configPromise : undefined
+    const queryParams = {
+      limit: FEED_PAGE_LIMIT,
+      ...(query ? { q: query } : {}),
+      ...(mediaType ? { media_type: mediaType } : {}),
+      ...(filter?.references_visible ? { has_hacker_news_references: true } : {}),
+    }
+    const dataResult = await getRssFeedItemsFeed(config.feedType, {
+      searchParams: queryParams,
+    }).catch((err: unknown) => {
+      const message = getListSearchErrorMessage(err)
+      if (!message) throw err
+      return { error: message }
+    })
+
+    return { queryParams, dataResult }
   }
-  const dataResult = await getRssFeedItemsFeed(config.feedType, {
-    searchParams: queryParams,
-  }).catch((err: unknown) => {
-    const message = getListSearchErrorMessage(err)
-    if (!message) throw err
-    return { error: message }
-  })
+
+  const [t, hnConfig, { queryParams, dataResult }] = await Promise.all([
+    getTranslations(),
+    configPromise,
+    loadItems(),
+  ])
   const hasSearchError = isListSearchErrorResult(dataResult)
   const searchError = hasSearchError ? dataResult.error : null
   const data = hasSearchError ? null : dataResult

@@ -12,8 +12,8 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = createNoIndexMetadata('My Disputes')
 
 export default async function MyDisputesPage() {
-  const t = await getTranslations()
-  const [data, currentUser] = await Promise.all([
+  const [t, data, currentUser] = await Promise.all([
+    getTranslations(),
     getReviewDisputes({ searchParams: { limit: 50, mine: true } }),
     getCurrentUser(),
   ])

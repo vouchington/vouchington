@@ -36,7 +36,6 @@ export async function generateMetadata({ params }: PageProps) {
 }
 
 export default async function PodcastCategoryPage({ params, searchParams }: PageProps) {
-  const t = await getTranslations()
   const [{ category }, queryParams] = await Promise.all([params, searchParams])
   const q = typeof queryParams.q === 'string' ? queryParams.q : undefined
   const displayName = category
@@ -44,7 +43,8 @@ export default async function PodcastCategoryPage({ params, searchParams }: Page
     .map(w => w.charAt(0).toUpperCase() + w.slice(1))
     .join(' ')
 
-  const [currentUser, feedsResult] = await Promise.all([
+  const [t, currentUser, feedsResult] = await Promise.all([
+    getTranslations(),
     getCurrentUser(),
     getRssFeeds({
       searchParams: {

@@ -7,6 +7,10 @@ import { TopicSourcesAside } from '../topic-sources-aside'
 import type { RssFeedsListResponseBody } from '@/types/api-responses'
 import type { HostnameListResponse } from '@/types/hostnames'
 
+import { TopicRouteSources } from '../topic-route-sources'
+import { getHostnames } from '@/lib/api/server/hostnames'
+
+vi.mock(import('@/lib/api/server/hostnames'), () => ({ getHostnames: vi.fn<VitestLooseMock>() }))
 vi.mock(
   import('next/link'),
   () =>
@@ -108,6 +112,17 @@ describe('TopicSourcesAside', () => {
 
   beforeAll(() => {
     t = createTranslator('en', enMessages)
+  })
+
+  it('loads descendant hostnames for the sources aside', async () => {
+    vi.mocked(getHostnames).mockResolvedValue(makeEmptyHostnames())
+    render(
+      await TopicRouteSources({ topicId: 'topic-1', t, rssFeeds: makeRssFeedsWithoutHostname() }),
+    )
+    expect(getHostnames).toHaveBeenCalledExactlyOnceWith({
+      searchParams: { topic: 'topic-1', include_descendants: true, limit: 6 },
+    })
+    expect(screen.getByText('Example Feed')).toBeInTheDocument()
   })
 
   it('renders an in-app link to /domain/<hostname> when hostname is present', () => {

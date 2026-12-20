@@ -8,7 +8,6 @@ import { getCurrentUser } from '@/lib/auth/get-current-user'
 import { headers } from 'next/headers'
 import { notFound, permanentRedirect } from 'next/navigation'
 import {
-  emptyHostnames,
   emptyRssFeeds,
   makeRssFeed,
   makeTopicData,
@@ -74,8 +73,8 @@ vi.mock(
     }) as unknown as typeof import('@/components/referral-cta-aside'),
 )
 vi.mock(
-  import('../topic-sources-aside'),
-  () => ({ TopicSourcesAside: () => null }) as unknown as typeof import('../topic-sources-aside'),
+  import('../topic-route-sources'),
+  () => ({ TopicRouteSources: () => null }) as unknown as typeof import('../topic-route-sources'),
 )
 vi.mock(import('../topic-description-aside'), () => ({
   TopicDescriptionAside: ({ contentLanguage }: { contentLanguage?: string | null }) => (
@@ -161,7 +160,6 @@ describe('TopicRouteLayout', () => {
     vi.clearAllMocks()
     mockHeaders.mockResolvedValue(new Headers({ 'x-pathname': '/topic/source-topic/posts' }))
     mockGetCurrentUser.mockResolvedValue(null)
-    mockGetHostnames.mockResolvedValue(emptyHostnames as Awaited<ReturnType<typeof getHostnames>>)
   })
   it('redirects merged source routes before topic-type checks and preserves nested suffixes', async () => {
     mockGetTopic.mockResolvedValue({
@@ -205,7 +203,6 @@ describe('TopicRouteLayout breadcrumbs and SetNavIntent', () => {
     vi.clearAllMocks()
     mockHeaders.mockResolvedValue(new Headers({ 'x-pathname': '/source/level1techs/latest' }))
     mockGetCurrentUser.mockResolvedValue(null)
-    mockGetHostnames.mockResolvedValue(emptyHostnames as Awaited<ReturnType<typeof getHostnames>>)
     mockGetTopic.mockResolvedValue(
       makeTopicData('rss_feed') as unknown as Awaited<ReturnType<typeof getTopic>>,
     )
@@ -243,9 +240,7 @@ describe('TopicRouteLayout breadcrumbs and SetNavIntent', () => {
       [{ searchParams: { topic: 'topic-1', include_descendants: true, enabled: true, limit: 1 } }],
       [{ searchParams: { topic: 'topic-1', limit: 1 } }],
     ])
-    expect(mockGetHostnames).toHaveBeenCalledExactlyOnceWith({
-      searchParams: { topic: 'topic-1', include_descendants: true, limit: 6 },
-    })
+    expect(mockGetHostnames).not.toHaveBeenCalled()
     expect(screen.getByText('News Sources')).toBeInTheDocument()
     expect(screen.getByTestId('set-nav-intent').getAttribute('data-intent')).toBe('news')
   })

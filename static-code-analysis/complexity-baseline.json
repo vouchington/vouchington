@@ -232,16 +232,6 @@
       "max": 39
     },
     {
-      "file": "web/components/topics/topic-route-layout.tsx",
-      "symbol": "TopicRouteLayout",
-      "max": 38
-    },
-    {
-      "file": "web/lib/routes/post-route-factories.tsx",
-      "symbol": "createPostDetailPage::PostDetailRoutePage",
-      "max": 39
-    },
-    {
       "file": "web/proxy.ts",
       "symbol": "proxy",
       "max": 48

@@ -57,8 +57,10 @@ export default async function CommunityModerationPage({ params, searchParams }: 
   const isStaff = isModerationStaff(currentUser)
   const reportSort =
     !isStaff && requestedReportSort === 'severity' ? 'created_at_desc' : requestedReportSort
-  const panels = await loadCommunityModerationPanels(slug, reportSort)
-  const t = await getTranslations()
+  const [panels, t] = await Promise.all([
+    loadCommunityModerationPanels(slug, reportSort),
+    getTranslations(),
+  ])
 
   return (
     <CommunityModerationPanels

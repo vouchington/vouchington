@@ -15,8 +15,7 @@ interface TopicPostsPageProps {
 }
 
 export async function TopicPostsPage({ id, searchParams }: TopicPostsPageProps) {
-  const t = await getTranslations()
-  const currentUser = await getCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   const sort = getTopicPostSort(searchParams?.sort, currentUser)
   const q = typeof searchParams?.q === 'string' ? searchParams.q : undefined
   const hideDownCount = !canCurrentUserSeeDownvotes(currentUser)

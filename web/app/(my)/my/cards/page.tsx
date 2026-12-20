@@ -10,8 +10,7 @@ import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export default async function CardsPage() {
-  const t = await getTranslations()
-  const data = await getMyCards({ limit: 25 })
+  const [t, data] = await Promise.all([getTranslations(), getMyCards({ limit: 25 })])
 
   return (
     <div className='space-y-6'>

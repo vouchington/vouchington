@@ -9,8 +9,7 @@ import { createNoIndexMetadata } from '@/lib/seo/metadata'
 export const metadata = createNoIndexMetadata('Connected Apps')
 
 export default async function ConnectedAppsPage() {
-  const t = await getTranslations()
-  const initialData = await getMyOAuthGrants()
+  const [t, initialData] = await Promise.all([getTranslations(), getMyOAuthGrants()])
   return (
     <div className='space-y-6'>
       <SettingsPageHeader

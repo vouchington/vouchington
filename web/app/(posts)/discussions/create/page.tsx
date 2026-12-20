@@ -20,8 +20,7 @@ interface CreateDiscussionPageProps {
 }
 
 export default async function CreateDiscussionPage({ searchParams }: CreateDiscussionPageProps) {
-  const t = await getTranslations()
-  const user = await getCurrentUser()
+  const [t, user] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!user) redirect('/login')
 
   const params = await searchParams

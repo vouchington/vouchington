@@ -8,6 +8,7 @@ export async function PostDetail({
   existingVoteChoice,
   html,
   hideDownCount = true,
+  initialSubscribed,
   initialSaved = false,
   initialHidden = false,
   community,
@@ -24,6 +25,7 @@ export async function PostDetail({
       existingVoteChoice={existingVoteChoice}
       html={html}
       hideDownCount={hideDownCount}
+      initialSubscribed={initialSubscribed}
       initialSaved={initialSaved}
       initialHidden={initialHidden}
       community={community}

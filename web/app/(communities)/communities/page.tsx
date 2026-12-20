@@ -58,8 +58,11 @@ function buildNormalizedSortRedirectPath(
 }
 
 export default async function CommunitiesPage({ searchParams }: PageProps) {
-  const t = await getTranslations()
-  const [params, currentUser] = await Promise.all([searchParams, getCurrentUser()])
+  const [t, params, currentUser] = await Promise.all([
+    getTranslations(),
+    searchParams,
+    getCurrentUser(),
+  ])
   const q = typeof params.q === 'string' ? params.q : undefined
   const sortParam = typeof params.sort === 'string' ? params.sort : undefined
   const after = typeof params.after === 'string' ? params.after : undefined

@@ -15,8 +15,10 @@ export async function UserViewedRssFeedRoute({
   emptyTitle?: string
   emptyDescription?: string
 }) {
-  const t = await getTranslations()
-  const feedsData = await getUserRssFeedsCollection(idOrUsername, 'viewed', { feedType })
+  const [t, feedsData] = await Promise.all([
+    getTranslations(),
+    getUserRssFeedsCollection(idOrUsername, 'viewed', { feedType }),
+  ])
   if (!feedsData) notFound()
 
   if (feedsData.results.length === 0) {

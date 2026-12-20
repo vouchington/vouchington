@@ -38,8 +38,7 @@ function getIntentMessage(intent: string): string {
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const t = await getTranslations()
-  const user = await getCurrentUser()
+  const [t, user] = await Promise.all([getTranslations(), getCurrentUser()])
   const params = await searchParams
 
   // Redirect if already logged in

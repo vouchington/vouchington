@@ -133,6 +133,25 @@ const mockConfig = {
 }
 
 describe('PostListPage', () => {
+  it('starts an unfiltered list before the Hacker News config resolves', async () => {
+    const { getPosts } = await import('@/lib/api/server')
+    const config = Promise.withResolvers<Awaited<ReturnType<typeof getHackerNewsConfig>>>()
+    const started = Promise.withResolvers<void>()
+    vi.mocked(getHackerNewsConfig).mockImplementationOnce(() => {
+      started.resolve()
+      return config.promise
+    })
+    vi.mocked(getPosts).mockClear()
+    const page = PostListPage({ config: mockConfig, searchParams: Promise.resolve({}) })
+    try {
+      await started.promise
+      expect(getPosts).toHaveBeenCalledOnce()
+    } finally {
+      config.resolve({ references_visible: true, post_time_range_cap: '1m' })
+      await page
+    }
+  })
+
   it('keeps the filter and query on the same server snapshot across navigation', async () => {
     const props = { config: mockConfig, searchParams: Promise.resolve({ hacker_news: '1' }) }
     const { getPosts } = await import('@/lib/api/server')

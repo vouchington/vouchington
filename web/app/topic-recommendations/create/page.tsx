@@ -18,8 +18,7 @@ export default async function CreateTopicRecommendationPage({
 }: {
   searchParams: Promise<{ type?: string }>
 }) {
-  const t = await getTranslations()
-  const currentUser = await getCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!currentUser) redirect('/login')
 
   const [{ type }, contributionData] = await Promise.all([

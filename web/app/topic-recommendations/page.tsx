@@ -40,8 +40,7 @@ interface TopicRecommendationsPageProps {
 export default async function TopicRecommendationsPage({
   searchParams,
 }: TopicRecommendationsPageProps) {
-  const t = await getTranslations()
-  const currentUser = await getCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!currentUser || !Array.isArray(currentUser.roles)) redirect('/login')
   const params = await searchParams
   const q = typeof params.q === 'string' ? params.q : undefined

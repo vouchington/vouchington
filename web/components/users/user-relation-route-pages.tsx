@@ -25,6 +25,10 @@ export {
 } from './user-rss-feed-item-routes'
 export { UserViewedRssFeedRoute } from './user-rss-feed-route'
 
+function withTranslations<T>(data: Promise<T>) {
+  return Promise.all([getTranslations(), data])
+}
+
 export async function UserPostRelationRoute({
   idOrUsername,
   listType,
@@ -32,8 +36,7 @@ export async function UserPostRelationRoute({
   idOrUsername: string
   listType: keyof typeof USER_RELATION_ACTIONS.post
 }) {
-  const t = await getTranslations()
-  const postsData = await getUserPostsCollection(idOrUsername, listType)
+  const [t, postsData] = await withTranslations(getUserPostsCollection(idOrUsername, listType))
   if (!postsData) notFound()
 
   return (
@@ -99,19 +102,15 @@ export async function UserRssFeedRelationRoute({
   emptyTitle?: string
   emptyDescription?: string
 }) {
-  const t = await getTranslations()
-  const feedsData = await getUserRssFeedsCollection(idOrUsername, listType, { feedType })
+  const [t, feedsData] = await withTranslations(
+    getUserRssFeedsCollection(idOrUsername, listType, { feedType }),
+  )
   if (!feedsData) notFound()
 
   const ownerAction = await getOwnerRelationAction(
     idOrUsername,
     USER_RELATION_ACTIONS.rssFeed[listType],
   )
-
-  const bookmarks = feedsData.bookmarks ?? {}
-  const topicElections = feedsData.topic_elections ?? {}
-  const hostnameElections = feedsData.hostname_elections ?? {}
-  const electionVotes = feedsData.election_votes ?? {}
 
   if (feedsData.results.length === 0) {
     return (
@@ -137,13 +136,15 @@ export async function UserRssFeedRelationRoute({
           key={feed.id}
           feed={feed}
           action={ownerAction ? { kind: 'relation', config: ownerAction } : { kind: 'follow' }}
-          isFollowing={bookmarks[feed.id]?.follow === true}
-          isFollowingTopic={bookmarks[feed.topic.id]?.follow === true}
-          hostnameElection={feed.hostname?.id ? hostnameElections[feed.hostname.id] : undefined}
-          topicElection={feed.topic ? topicElections[feed.topic.id] : undefined}
+          isFollowing={feedsData.bookmarks?.[feed.id]?.follow === true}
+          isFollowingTopic={feedsData.bookmarks?.[feed.topic.id]?.follow === true}
+          hostnameElection={
+            feed.hostname?.id ? feedsData.hostname_elections?.[feed.hostname.id] : undefined
+          }
+          topicElection={feed.topic ? feedsData.topic_elections?.[feed.topic.id] : undefined}
           electionVoteChoice={
             feed.topic
-              ? (electionVotes[feed.topic.id]?.choice as
+              ? (feedsData.election_votes?.[feed.topic.id]?.choice as
                   | import('@/lib/api/client/elections').SentimentChoice
                   | undefined)
               : undefined
@@ -155,8 +156,7 @@ export async function UserRssFeedRelationRoute({
 }
 
 export async function UserUrlRelationRoute({ idOrUsername }: { idOrUsername: string }) {
-  const t = await getTranslations()
-  const urlsData = await getUserUrlsCollection(idOrUsername, 'saved')
+  const [t, urlsData] = await withTranslations(getUserUrlsCollection(idOrUsername, 'saved'))
   if (!urlsData) notFound()
 
   return (
@@ -176,8 +176,9 @@ export async function UserHostnameRelationRoute({
   idOrUsername: string
   listType: 'blocked' | 'muted'
 }) {
-  const t = await getTranslations()
-  const hostnamesData = await getUserHostnamesCollection(idOrUsername, listType)
+  const [t, hostnamesData] = await withTranslations(
+    getUserHostnamesCollection(idOrUsername, listType),
+  )
   if (!hostnamesData) notFound()
 
   return (

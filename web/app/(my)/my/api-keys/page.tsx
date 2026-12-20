@@ -10,8 +10,8 @@ import { getMyApiKeys, getMyOAuthApps, getScopeCatalog } from '@/lib/api/server'
 export const metadata = createNoIndexMetadata('API Keys')
 
 export default async function ApiKeysPage() {
-  const t = await getTranslations()
-  const [apiKeys, scopeCatalog, oauthApps] = await Promise.all([
+  const [t, apiKeys, scopeCatalog, oauthApps] = await Promise.all([
+    getTranslations(),
     getMyApiKeys(),
     getScopeCatalog(),
     getMyOAuthApps(),

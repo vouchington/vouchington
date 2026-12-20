@@ -23,8 +23,10 @@ export async function TopicUrlTagAside({
   segment,
   title,
 }: TopicUrlTagAsideProps) {
-  const t = await getTranslations()
-  const response = await getTopicRelationPreview(topic.id, predicate)
+  const [t, response] = await Promise.all([
+    getTranslations(),
+    getTopicRelationPreview(topic.id, predicate),
+  ])
   const { relations, electionVotes, continuingPage } = projectTopicTagPreview(response)
   if (!continuingPage && relations.length === 0 && !isAuthenticated) return null
 

@@ -22,8 +22,10 @@ export async function UserHiddenRssFeedItemsRoute({
   showHeading?: boolean
   modalPathname?: string
 }) {
-  const t = await getTranslations()
-  const itemsData = await getUserRssFeedItemsCollection(idOrUsername, 'hidden', { mediaType })
+  const [t, itemsData] = await Promise.all([
+    getTranslations(),
+    getUserRssFeedItemsCollection(idOrUsername, 'hidden', { mediaType }),
+  ])
   if (!itemsData) notFound()
 
   return (

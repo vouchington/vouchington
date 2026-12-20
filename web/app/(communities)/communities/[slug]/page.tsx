@@ -51,14 +51,16 @@ const PENDING_APPLICATION_MESSAGE = (
 )
 
 export default async function CommunityPage({ params, searchParams }: PageProps) {
-  const t = await getTranslations()
-  const { slug } = await params
-  const resolvedSearchParams = searchParams ? await searchParams : {}
+  const [{ slug }, resolvedSearchParams = {}] = await Promise.all([params, searchParams])
   const q = typeof resolvedSearchParams.q === 'string' ? resolvedSearchParams.q : undefined
   const requestedSort =
     typeof resolvedSearchParams.sort === 'string' ? resolvedSearchParams.sort : undefined
   const sort = requestedSort && VALID_SORTS.has(requestedSort) ? requestedSort : 'new'
-  const [communityData, currentUser] = await Promise.all([getCommunity(slug), getCurrentUser()])
+  const [communityData, currentUser, t] = await Promise.all([
+    getCommunity(slug),
+    getCurrentUser(),
+    getTranslations(),
+  ])
 
   if (!communityData) {
     notFound()

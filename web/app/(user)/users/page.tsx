@@ -19,8 +19,7 @@ interface PageProps {
 }
 
 export default async function UsersPage({ searchParams }: PageProps) {
-  const t = await getTranslations()
-  const currentUser = await getCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!currentUser) redirect('/login')
 
   const params = await searchParams

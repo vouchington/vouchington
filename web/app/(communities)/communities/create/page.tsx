@@ -12,8 +12,7 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 export const metadata = createNoIndexMetadata('Create Community')
 
 export default async function CreateCommunityPage() {
-  const t = await getTranslations()
-  const currentUser = await getCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!currentUser) {
     redirect('/login')
   }

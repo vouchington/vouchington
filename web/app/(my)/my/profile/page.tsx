@@ -12,8 +12,11 @@ import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export default async function ProfilePage() {
-  const t = await getTranslations()
-  const [profileData, linksData] = await Promise.all([getMyProfile(), getMyProfileLinks()])
+  const [t, profileData, linksData] = await Promise.all([
+    getTranslations(),
+    getMyProfile(),
+    getMyProfileLinks(),
+  ])
   const { profile } = profileData
 
   return (

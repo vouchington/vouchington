@@ -2,7 +2,6 @@ import { headers } from 'next/headers'
 import { notFound, permanentRedirect } from 'next/navigation'
 import type { MessageKey } from '@ts-shared/ui-messages'
 import { getMembership, getTopic } from '@/lib/api/server'
-import { getHostnames } from '@/lib/api/server/hostnames'
 import { getRssFeeds } from '@/lib/api/server/rss-feeds'
 import { createTopicPathname, topicHref } from '@/lib/links/entity-href'
 import { getTopicTypeSlug, topicTypes, type TopicTypes } from '@/types/topics'
@@ -27,9 +26,12 @@ interface TopicRouteLayoutProps {
   topicType: TopicTypes
   children: React.ReactNode
 }
-export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLayoutProps) {
-  const t = await getTranslations()
-  const topicData = await getTopic(id)
+async function loadTopicRoute(id: string, topicType: TopicTypes) {
+  const [topicData, currentUser, t] = await Promise.all([
+    getTopic(id),
+    getCurrentUser(),
+    getTranslations(),
+  ])
   if (!topicData) {
     notFound()
   }
@@ -50,29 +52,43 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
   if (topic.topic_type !== topicType) {
     notFound()
   }
-  const [fediverseInstanceData, currentUser] = await Promise.all([
-    topicType === 'fediverse_instance' ? getFediverseInstance(topic.id) : Promise.resolve(null),
-    getCurrentUser(),
+  return { topicData, currentUser, t }
+}
+
+async function loadTopicResources(
+  topicId: string,
+  topicType: TopicTypes,
+  needsMembership: boolean,
+) {
+  const [rssFeeds, ownRssFeedResult, membershipResult, fediverseInstanceData] = await Promise.all([
+    getRssFeeds({
+      searchParams: { topic: topicId, include_descendants: true, enabled: true, limit: 1 },
+    }),
+    topicType === 'rss_feed'
+      ? getRssFeeds({ searchParams: { topic: topicId, limit: 1 } })
+      : Promise.resolve(null),
+    needsMembership ? getMembership() : Promise.resolve(null),
+    topicType === 'fediverse_instance' ? getFediverseInstance(topicId) : Promise.resolve(null),
   ])
   if (topicType === 'fediverse_instance' && !fediverseInstanceData) {
     notFound()
   }
+  const membership = membershipResult?.membership ?? null
+  return { rssFeeds, ownRssFeedResult, membership, fediverseInstanceData }
+}
+
+export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLayoutProps) {
+  const { topicData, currentUser, t } = await loadTopicRoute(id, topicType)
+  const { topic } = topicData
   const isAdmin = currentUser?.roles.includes('administrator') ?? false
   // Topic detail omits the entire map when the viewer has no bookmarks.
   const isFollowing = currentUser ? topicData.bookmarks?.[topic.id]?.follow === true : undefined
-  const [rssFeeds, hostnames, ownRssFeedResult, membershipResult] = await Promise.all([
-    getRssFeeds({
-      searchParams: { topic: topic.id, include_descendants: true, enabled: true, limit: 1 },
-    }),
-    getHostnames({
-      searchParams: { topic: topic.id, include_descendants: true, limit: 6 },
-    }),
-    topicType === 'rss_feed'
-      ? getRssFeeds({ searchParams: { topic: topic.id, limit: 1 } })
-      : Promise.resolve(null),
-    topicType === 'rss_feed' && currentUser && !isAdmin ? getMembership() : Promise.resolve(null),
-  ])
-  const membership = membershipResult?.membership ?? null
+  const { rssFeeds, ownRssFeedResult, membership, fediverseInstanceData } =
+    await loadTopicResources(
+      topic.id,
+      topicType,
+      topicType === 'rss_feed' && !!currentUser && !isAdmin,
+    )
   const firstRssFeed = rssFeeds.results[0] ?? null
   const ownRssFeed = ownRssFeedResult?.results[0] ?? firstRssFeed
   const topicDisplayName = getTopicDisplayName(topic, {
@@ -120,7 +136,6 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
           isMuted={isMuted}
           firstRssFeed={firstRssFeed}
           rssFeeds={rssFeeds}
-          hostnames={hostnames}
         />
       }
     >

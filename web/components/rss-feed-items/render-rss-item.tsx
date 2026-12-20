@@ -37,8 +37,7 @@ export async function renderItem(
 ) {
   const parsedItem = parseRssItemId(id)
   if (!parsedItem) return null
-  const t = await getTranslations()
-  const response = await getRssFeedItem(parsedItem.id)
+  const [t, response] = await Promise.all([getTranslations(), getRssFeedItem(parsedItem.id)])
   if (!response) return null
   const uiLocale = await getResolvedUiLocale()
   const item = response.rss_feed_item

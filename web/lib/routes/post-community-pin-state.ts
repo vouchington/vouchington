@@ -4,10 +4,13 @@ import { getCommunity, getCommunityPinnedPosts } from '@/lib/api/server'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 import { getCurrentUser } from '@/lib/auth/get-current-user'
 
-export async function loadPostCommunityPinState(postCommunity: { slug: string } | null) {
+export async function loadPostCommunityPinState(
+  postCommunity: { slug: string } | null,
+  postId: string,
+) {
   const currentUser = await getCurrentUser()
   if (!postCommunity || !currentUser) {
-    return { currentUser, communityData: null, pinnedPostsData: null }
+    return { currentUser, isCommunityMod: false, isPostPinned: false }
   }
   const [communityData, pinnedPostsData] = await Promise.all([
     returnNullForMissingEntity(getCommunity(postCommunity.slug), {
@@ -25,5 +28,14 @@ export async function loadPostCommunityPinState(postCommunity: { slug: string } 
       return null
     }),
   ])
-  return { currentUser, communityData, pinnedPostsData }
+  const communityViewerRole =
+    communityData?.membership?.removed_at == null ? communityData?.membership?.role : null
+  const isCommunityMod =
+    (communityViewerRole === 'owner' ||
+      communityViewerRole === 'moderator' ||
+      currentUser.roles.includes('administrator')) &&
+    communityData != null &&
+    communityData.community.archived_at == null
+  const isPostPinned = pinnedPostsData?.pinned_posts.some(p => p.post_id === postId) ?? false
+  return { currentUser, isCommunityMod, isPostPinned }
 }

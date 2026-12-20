@@ -27,9 +27,9 @@ import { hasOAuthAccount, oauthAccountsOf } from '@/lib/identity/oauth-accounts'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export default async function IdentityPage() {
-  const t = await getTranslations()
-  const [identityData, emailsData, passkeysData, totpData, mfaStatusData, sessionsData] =
+  const [t, identityData, emailsData, passkeysData, totpData, mfaStatusData, sessionsData] =
     await Promise.all([
+      getTranslations(),
       getMyIdentity(),
       getMyEmailAddresses(),
       getPasskeys(),

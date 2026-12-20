@@ -15,8 +15,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = createNoIndexMetadata('Messages')
 
 export default async function MessagesPage() {
-  const t = await getTranslations()
-  const currentUser = await getCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   let initialConversations: Awaited<ReturnType<typeof getMyMessages>>['results'] = []
   let initialHasMore = false
   let initialEndCursor: string | null = null

@@ -13,8 +13,7 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 export const metadata = createNoIndexMetadata('Privacy Settings')
 
 export default async function PrivacyPage() {
-  const t = await getTranslations()
-  const currentUser = await getCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!currentUser) redirect('/login')
   const keys = getMyEvalKeys()
     .then(response => response.results)

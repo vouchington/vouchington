@@ -5,8 +5,7 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 import { TopicFollowerSection } from './topic-follower-section'
 
 export default async function TopicFollowContext({ id }: { id: string }) {
-  const t = await getTranslations()
-  const currentUser = await getCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!currentUser) return null
 
   const context = await getTopicFollowContext(id)

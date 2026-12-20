@@ -15,8 +15,7 @@ interface Props {
 }
 
 export async function EditPostPage({ id, postType, title }: Props) {
-  const t = await getTranslations()
-  const user = await getCurrentUser()
+  const [t, user] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!user) redirect('/login')
 
   const postData = await getPost(id)
@@ -70,15 +69,10 @@ export async function EditPostPage({ id, postType, title }: Props) {
   const officialGateMessage = isOfficialConsumerTrustPost
     ? t('extracted.posts.editPostPage.officialAccountsCannotEditCommunityReviews_1a312816')
     : null
-  const linkedExperiences = postData.review_editable_linked_experiences ?? []
-  const otherAnonymityExperiences = postData.review_other_anonymity_experiences ?? []
-  const initialReviewExperiences =
-    postType === 'review' && user.id === post.created_by_id
-      ? {
-          anonymous: post.is_anonymous ? linkedExperiences : otherAnonymityExperiences,
-          named: post.is_anonymous ? otherAnonymityExperiences : linkedExperiences,
-        }
-      : undefined
+  const { initialReviewExperiences, initialReviewExperienceCount } = reviewExperienceState(
+    postData,
+    user.id === post.created_by_id,
+  )
 
   return (
     <EditPostPageBody
@@ -99,13 +93,33 @@ export async function EditPostPage({ id, postType, title }: Props) {
           communityVisibility={communityData?.community.visibility}
           initialExperienceTopic={initialExperienceTopic}
           initialReviewExperiences={initialReviewExperiences}
-          initialReviewExperienceCount={
-            postData.review_saved_experience_link_count ??
-            linkedExperiences.length + otherAnonymityExperiences.length
-          }
+          initialReviewExperienceCount={initialReviewExperienceCount}
           initialDiscussionCategories={initialDiscussionCategories}
         />
       ) : null}
     </EditPostPageBody>
   )
+}
+
+function reviewExperienceState(
+  postData: NonNullable<Awaited<ReturnType<typeof getPost>>>,
+  isAuthor: boolean,
+) {
+  const { post } = postData
+  const linkedExperiences = postData.review_editable_linked_experiences ?? []
+  const otherAnonymityExperiences = postData.review_other_anonymity_experiences ?? []
+  const initialReviewExperiences =
+    isAuthor && post.post_type === 'review'
+      ? {
+          anonymous: post.is_anonymous ? linkedExperiences : otherAnonymityExperiences,
+          named: post.is_anonymous ? otherAnonymityExperiences : linkedExperiences,
+        }
+      : undefined
+
+  return {
+    initialReviewExperiences,
+    initialReviewExperienceCount:
+      postData.review_saved_experience_link_count ??
+      linkedExperiences.length + otherAnonymityExperiences.length,
+  }
 }

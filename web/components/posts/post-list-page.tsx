@@ -35,7 +35,6 @@ interface PostListPageProps {
 }
 
 export async function PostListPage({ config, searchParams, beforePosts }: PostListPageProps) {
-  const t = await getTranslations()
   const params = await searchParams
 
   // Extract search params
@@ -43,27 +42,33 @@ export async function PostListPage({ config, searchParams, beforePosts }: PostLi
   const topics = joinSearchParamValues(params.topics)
   const sort = typeof params.sort === 'string' ? params.sort : 'hot'
   const postTypes = config.postTypes?.join(',')
-  const hnConfig = await getHackerNewsConfig()
-  const hackerNews = hnConfig.references_visible && params[HACKER_NEWS_FILTER_PARAM] === '1'
-  const queryParams = {
-    ...(q ? { q } : {}),
-    ...(topics ? { topics } : {}),
-    ...(postTypes ? { post_types: postTypes } : {}),
-    ...(hackerNews
-      ? { time_range: hackerNewsPostTimeRange(params.time_range, hnConfig.post_time_range_cap) }
-      : postTimeRangeParams(params.time_range)),
-    ...(hackerNews ? { has_hacker_news_references: true } : {}),
-    sort,
-    limit: 25,
-  }
+  const configPromise = getHackerNewsConfig()
+  async function loadPosts() {
+    const filter = params[HACKER_NEWS_FILTER_PARAM] === '1' ? await configPromise : undefined
+    const queryParams = {
+      ...(q ? { q } : {}),
+      ...(topics ? { topics } : {}),
+      ...(postTypes ? { post_types: postTypes } : {}),
+      ...(filter?.references_visible
+        ? { time_range: hackerNewsPostTimeRange(params.time_range, filter.post_time_range_cap) }
+        : postTimeRangeParams(params.time_range)),
+      ...(filter?.references_visible ? { has_hacker_news_references: true } : {}),
+      sort,
+      limit: 25,
+    }
 
-  // Fetch page 1 server-side; subsequent pages are fetched client-side by PostList
-  const [dataResult, currentUser] = await Promise.all([
-    getPosts({ searchParams: queryParams }).catch((err: unknown) => {
+    const dataResult = await getPosts({ searchParams: queryParams }).catch((err: unknown) => {
       const message = getListSearchErrorMessage(err)
       if (!message) throw err
       return { error: message }
-    }),
+    })
+    return { queryParams, dataResult }
+  }
+
+  const [t, hnConfig, { queryParams, dataResult }, currentUser] = await Promise.all([
+    getTranslations(),
+    configPromise,
+    loadPosts(),
     getCurrentUser(),
   ])
   const hasSearchError = isListSearchErrorResult(dataResult)
