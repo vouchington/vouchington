@@ -1,3 +1,7 @@
+import {
+  seedGlobalTransparency,
+  seedConfigHistory,
+} from '@voucha/test-helpers/api/statement-global'
 import type { ModeratorWorkloadMetrics } from '@services/moderation-analytics/types'
 import { createTestPreservationHold } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { caches } from '@services/entity-cache/caches'
@@ -126,7 +130,13 @@ describe.each([
   })
   it.each(cases)('$name', async ({ route, budget, url: override }) => {
     const template = route.slice(4)
-    let url = override ?? paths[template] ?? template
+    const checkBucket =
+      template === '/api/v1/moderation-transparency' ? await seedGlobalTransparency() : undefined
+    const history =
+      template === '/api/v1/dynamic-config/namespaces/:namespace/history'
+        ? await seedConfigHistory()
+        : undefined
+    let url = history?.url ?? override ?? paths[template] ?? template
     if (template === '/api/v1/admin/ai-costs') url = await aiCostsPath(actorId)
     if (template === '/api/v1/users/:userId/preservation-hold') {
       const account = await createTestUser()
@@ -160,6 +170,10 @@ describe.each([
           expectResultIds(response.body, report.ids)
         } else if (id && template === '/api/v1/report-integrity/penalties/review-due') {
           expectResultIds(response.body, [penaltyId])
+        }
+        if (id) {
+          checkBucket?.(response.body)
+          history?.check(response.body)
         }
         if (id && modlog) expectModlog(response.body, modlog)
         if (id) expectSeededPage(template, response.body, { categoryRelationId, matchingImageId })
