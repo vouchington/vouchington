@@ -128,15 +128,10 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
     loadNewsRelatedPosts(currentUser, items, storyPostIds),
   )
 
-  const stories: Record<string, unknown> = {}
-  for (const story of storiesArr) {
-    if (story) stories[story.id] = story
-  }
-
   const output: Record<string, unknown> = {
     results: result.results,
     page_info: result.page_info,
-    stories,
+    stories: indexById(storiesArr),
     story_member_pages: storyMemberPages,
     story_post_ids: relatedPostsPromise.then(r => r.story_post_ids),
     rss_feed_items: itemsPromise.then(items =>

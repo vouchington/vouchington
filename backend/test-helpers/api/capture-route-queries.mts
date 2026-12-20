@@ -1,3 +1,4 @@
+import type supertest from 'supertest'
 import { getAnonymousCacheGeneration } from '../../services/entity-cache/anonymous-cache-generation.mts'
 import { createServer } from 'node:http'
 import { listenOnLoopbackEphemeralPort } from 'vouchington-tooling/runner-port-policy'
@@ -5,6 +6,8 @@ import app, { createApiRequestGuardedListener } from '../../api/app.mts'
 import { captureScopedTestQueries, type CapturedTestQuery } from '../query-capture.mts'
 import { createRequest } from './server.mts'
 import { profileRequestQueries } from './request-query-profile.mts'
+
+type CapturedRoute = { response: supertest.Response; queries: CapturedTestQuery[] }
 
 // The shared HTTP listener runs outside the supertest caller's async context.
 // Start capture at ingress so the scope includes only this request.
@@ -28,7 +31,9 @@ async function captureRouteQueries(path: string) {
 
 // Other tests may advance the shared generation between requests. Replay only
 // after a generation change so an actual cache miss always fails the assertion.
-export async function captureAnonymousRoutePair(path: string) {
+export async function captureAnonymousRoutePair(
+  path: string,
+): Promise<{ cold: CapturedRoute; warm: CapturedRoute }> {
   let generation = await getAnonymousCacheGeneration()
   const cold = await captureRouteQueries(path)
   for (let attempt = 0; attempt < 3; attempt++) {
