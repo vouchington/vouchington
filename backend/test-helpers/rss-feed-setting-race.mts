@@ -12,12 +12,20 @@ export async function raceFeedSettingAppends(
   await holder('/* holdFeedForSettings */ SELECT id FROM rss_feeds WHERE id = $1 FOR SHARE', [
     feedId,
   ])
-  const a = first()
-  await waitForBlockedTestWriters(holder, 'insertRssFeedSettingChange', 1)
-  const both = Promise.allSettled([a, second()])
-  await waitForBlockedTestWriters(holder, 'insertRssFeedSettingChange', 2)
-  await holder.commit()
-  for (const result of await both) if (result.status === 'rejected') throw result.reason
+  // Stop polling on the first writer error, before a blocked peer times out.
+  const failure = new AbortController()
+  const observe = (append: () => Promise<void>) =>
+    append().catch((err: unknown) => failure.abort(err))
+  const writers = [observe(first)]
+  try {
+    await waitForBlockedTestWriters(holder, 'insertRssFeedSettingChange', 1, failure.signal)
+    writers.push(observe(second))
+    await waitForBlockedTestWriters(holder, 'insertRssFeedSettingChange', 2, failure.signal)
+  } finally {
+    await holder.commit()
+    await Promise.all(writers)
+  }
+  failure.signal.throwIfAborted()
 
   const { rows } = await write(
     `/* projectedFeedSettings */
