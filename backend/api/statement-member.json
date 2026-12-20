@@ -190,7 +190,7 @@
   "GET /api/v1/my/financial-profile": 1,
   "GET /api/v1/my/friend-recommendations": 1,
   "GET /api/v1/my/household-invitations": 1,
-  "GET /api/v1/my/identity": 1,
+  "GET /api/v1/my/identity": 0,
   "GET /api/v1/my/identity-verification": "Repeated private user read tracked in #8946",
   "GET /api/v1/my/identity-verification/session-url": "Requires a live verification session",
   "GET /api/v1/my/import/rss-feeds/:importId": 1,

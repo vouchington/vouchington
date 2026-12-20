@@ -1,3 +1,7 @@
+import {
+  allowStatementActorCacheFill,
+  expectWarmStatementActor,
+} from '@voucha/test-helpers/api/statement-actor'
 import { expectSeededPage } from '@voucha/test-helpers/api/statement-pages'
 import { beforeAll, describe, it, expect, vi } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
@@ -31,6 +35,8 @@ describe('member GET statement budgets', () => {
     const [personal, moderation] = await Promise.all([memberPaths(user), casePaths(user)])
     paths = { ...paths, ...personal, ...moderation.paths }
     await agent.authenticateAs(user)
+    await allowStatementActorCacheFill(user.id)
+    await agent.get('/api/v1/auth/me').expect(200)
   })
   it('accounts for every registered GET', () => {
     expect(Object.keys(member).toSorted()).toEqual(
@@ -47,6 +53,7 @@ describe('member GET statement budgets', () => {
     const url = paths[template] ?? template
     await agent.get(url).expect(200)
     await agent.get(url).expect(200)
+    await expectWarmStatementActor(user.id)
     const result = await measureRequest(async id =>
       agent
         .get(url)
