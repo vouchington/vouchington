@@ -11,6 +11,7 @@ import {
   toPublicViewHostname,
   upsertUrlHostnames,
 } from '@services/urls-hostnames'
+import { getTopUrlsByHostnameIdsCached } from '@services/entity-fetch/hostname-search-caches'
 import { searchUrlHostnamesCached } from '@services/entity-fetch/search-caches'
 import { parseHostnamesSearchParams, prepareHostnamesSearchParams } from '@services/search-params'
 import {
@@ -132,7 +133,9 @@ app.route('/api/v1/hostnames').get(async ctx => {
       .then(topics => attachTopicProvenance(topics, currentUser))
       .then(indexById),
     hostname_elections: electionsPromise,
-    top_urls_by_hostname_id: getTopUrlsByHostnameIds(hostnameIds),
+    top_urls_by_hostname_id: currentUser
+      ? getTopUrlsByHostnameIds(hostnameIds)
+      : getTopUrlsByHostnameIdsCached({ hostnameIds }),
     ...(electionVotes ? { election_votes: electionVotes } : {}),
   }
 

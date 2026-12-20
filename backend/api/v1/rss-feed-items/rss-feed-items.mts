@@ -1,14 +1,15 @@
+import {
+  getStoriesCached,
+  getStoryPreviewsCached,
+  getNewsMedia,
+} from '@services/stories/news-caches'
 import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
 import { isAdminUser } from '@services/users'
 import app from '../../app.mts'
 import { setPublicCacheHeaders } from '../../cache-headers.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../response-helpers.mts'
-import {
-  searchRssFeedItems,
-  proxyThumbnailUrls,
-  getRssFeedItemEmbedsByItems,
-} from '@services/rss-feed-items'
+import { searchRssFeedItems, proxyThumbnailUrls } from '@services/rss-feed-items'
 import { proxyRssFeedItemCoverArt } from '@services/rss-feed-items/proxy-cover-art'
 import { sanitizeRssFeedItemContentHtmlBatch } from '@services/rss-feed-items/sanitize-content-html'
 import { searchRssFeedItemsCached } from '@services/entity-fetch/search-caches'
@@ -28,7 +29,6 @@ import {
   prepareRssFeedItemsSearchParams,
   resolveRssFeedItemsSearchParams,
 } from '@services/search-params'
-import { getRssFeedItemHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
 import { getPostIdsByUrlIds } from '@services/posts/search/get-posts-by-url-ids'
 
 import {
@@ -89,7 +89,9 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
   const [storyMemberPagesMap, storyPostIdsMap] =
     storyIds.length > 0
       ? await Promise.all([
-          getStoryPreviews(currentUser, searchResult.results),
+          !currentUser
+            ? getStoryPreviewsCached(searchResult.results)
+            : getStoryPreviews(currentUser, searchResult.results),
           getVisiblePostStoryIdsByStoryIds(currentUser, storyIds),
         ])
       : [{}, {}]
@@ -115,17 +117,13 @@ app.route('/api/v1/rss-feed-items').get(async (ctx: Context) => {
     rss_feed_item_thumbnail_url: itemsPromise.then(items =>
       proxyThumbnailUrls(items.filter((item): item is NonNullable<typeof item> => item != null)),
     ),
-    rss_feed_item_embeds: itemsPromise.then(items =>
-      getRssFeedItemEmbedsByItems(
-        items.filter((item): item is NonNullable<typeof item> => item != null),
-        {},
-        isAdminUser(currentUser) ? 'administrator' : 'public',
-      ),
-    ),
-    rss_feed_item_hacker_news_references: itemsPromise.then(items =>
-      getRssFeedItemHackerNewsSummaries(items),
-    ),
-    stories: storyIds.length > 0 ? getStoriesByIdBatch(storyIds).then(indexById) : {},
+    ...getNewsMedia(currentUser, itemsPromise, !currentUser),
+    stories:
+      storyIds.length > 0
+        ? (!currentUser ? getStoriesCached({ storyIds }) : getStoriesByIdBatch(storyIds)).then(
+            indexById,
+          )
+        : {},
     story_member_pages: storyMemberPagesMap,
     story_post_ids: storyPostIdsMap,
   }

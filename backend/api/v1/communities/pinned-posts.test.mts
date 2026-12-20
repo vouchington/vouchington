@@ -1,3 +1,5 @@
+import { countCapturedQueriesByAnnotation } from '@voucha/test-helpers/query-capture'
+import { captureAnonymousRoutePair } from '@voucha/test-helpers/api/capture-route-queries'
 import { afterPostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { callRejectedMcpTool, optionArgs } from '@voucha/test-helpers/mcp-tool-contract'
 import { createTestPlusMcpCaller } from '@voucha/test-helpers/mcp-plus-caller'
@@ -184,7 +186,7 @@ describe('Community Pinned Posts Routes', () => {
   })
 
   describe('GET /api/v1/communities/:slug/posts (feed with pins)', () => {
-    it('includes pinned_post_ids on first page', async () => {
+    it('reuses public pins and post IDs only for anonymous readers', async () => {
       const { community, postIds } = await setupCommunityWithPosts(2)
       const setRequest = createRequest()
       await setRequest.authenticateAs(owner!)
@@ -194,10 +196,23 @@ describe('Community Pinned Posts Routes', () => {
         .send({ post_ids: [postIds[0]!] })
         .expect(200)
 
-      const request = createRequest()
-      const response = await request.get(`/api/v1/communities/${community.slug}/posts`).expect(200)
-      expect(Array.isArray(response.body.pinned_post_ids)).toBe(true)
-      expect(response.body.pinned_post_ids).toContain(postIds[0])
+      const path = `/api/v1/communities/${community.slug}/posts`
+      const { cold, warm } = await captureAnonymousRoutePair(path)
+      expect(cold.response.body.pinned_post_ids).toEqual([postIds[0]])
+      expect(warm.response.body.pinned_post_ids).toEqual([postIds[0]])
+      expect(warm.response.body.results).toEqual([{ __entity_type: 'post', id: postIds[1] }])
+      for (const annotation of ['getPinnedPosts', 'buildPostSearchQuery']) {
+        expect(countCapturedQueriesByAnnotation(cold.queries, annotation)).toBe(1)
+        expect(countCapturedQueriesByAnnotation(warm.queries, annotation)).toBe(0)
+      }
+
+      await setRequest
+        .put(`/api/v1/communities/${community.slug}/pinned-posts`)
+        .send({ post_ids: [postIds[1]!] })
+        .expect(200)
+      const signedIn = await setRequest.get(path).expect(200)
+      expect(signedIn.body.pinned_post_ids).toEqual([postIds[1]])
+      expect(signedIn.body.results).toEqual([{ __entity_type: 'post', id: postIds[0] }])
     })
 
     it('accepts sort=hot for community posts', async () => {

@@ -1,7 +1,13 @@
+import { createSearchCache } from '@services/entity-cache/search-cache'
 import type { PrivateUser } from '@services/users/types'
 import { getRssFeedItemByIdCachedBatch } from '@services/entity-fetch'
 import { getPostIdsByUrlIds } from '@services/posts/search/get-posts-by-url-ids'
 import { getAnonymousPostRowsByIdsCached } from '@services/posts/anonymous-snapshot'
+
+const getRelatedIdsCached = createSearchCache(
+  'news_related_posts_anon',
+  ({ urlIds }: { urlIds: string[] }) => getPostIdsByUrlIds(null, urlIds),
+)
 
 export async function loadNewsRelatedPosts(
   currentUser: PrivateUser | null,
@@ -17,7 +23,9 @@ export async function loadNewsRelatedPosts(
       postIds: storyPostIdValues,
       anonymousPosts: null,
     }
-  const related_posts_by_url_id = await getPostIdsByUrlIds(currentUser, urlIds)
+  const related_posts_by_url_id = currentUser
+    ? await getPostIdsByUrlIds(currentUser, urlIds)
+    : await getRelatedIdsCached({ urlIds })
   const postIds = [
     ...new Set([...Object.values(related_posts_by_url_id).flat(), ...storyPostIdValues]),
   ]

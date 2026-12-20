@@ -1,3 +1,5 @@
+import { getPostIdsCached } from '@services/entity-fetch/search-caches'
+import { clampAnonLimit } from '@services/pagination'
 import { experienceFeedWire } from '../../native-experience-response.mts'
 import app from '../../app.mts'
 import { getPostHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
@@ -13,7 +15,7 @@ import {
   loadCommunityForPublicationModerator,
   searchPendingPosts,
 } from '@services/communities'
-import { getPinnedPostIds } from '@services/communities/publications/pinned'
+import { getPinnedPostIds, getPinnedPostIdsCached } from '@services/communities/publications/pinned'
 import {
   shouldExcludeCommunityPinnedPosts,
   shouldIncludeCommunityPinnedPosts,
@@ -67,8 +69,11 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
     textSearchQuery: hashtags.textSearchQuery,
     topicIds: hashtags.topicIds,
   }
+  const anonymousPublic = !currentUser && community.visibility === 'public'
   const excludedPins = shouldExcludeCommunityPinnedPosts(pinFilter)
-    ? await getPinnedPostIds(community.id, currentUser ?? null)
+    ? anonymousPublic
+      ? await getPinnedPostIdsCached({ communityId: community.id })
+      : await getPinnedPostIds(community.id, currentUser)
     : []
   const prepared = preparePostsSearchParams({
     q: ctx.query.q,
@@ -78,16 +83,20 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
     after,
   })
   const { shouldReturnEmpty, searchOptions } = await resolvePostsSearchParams(prepared)
+  const options = {
+    ...searchOptions,
+    limit: anonymousPublic ? clampAnonLimit(searchOptions.limit) : searchOptions.limit,
+    community_id: community.id,
+    include_archived_communities: true,
+    post_types: [...VALID_FILTERABLE_POST_TYPES],
+    exclude_post_ids: excludedPins,
+    time_range: searchOptions.time_range ?? ('1m' as const),
+  }
   const result = shouldReturnEmpty
     ? { results: [], page_info: { has_next_page: false, start_cursor: null, end_cursor: null } }
-    : await getPostIds(currentUser ?? undefined, {
-        ...searchOptions,
-        community_id: community.id,
-        include_archived_communities: true,
-        post_types: [...VALID_FILTERABLE_POST_TYPES],
-        exclude_post_ids: excludedPins,
-        time_range: searchOptions.time_range ?? '1m',
-      })
+    : anonymousPublic
+      ? await getPostIdsCached(options)
+      : await getPostIds(currentUser ?? undefined, options)
   const pinnedPostIds = shouldIncludeCommunityPinnedPosts({ after, ...pinFilter })
     ? excludedPins
     : []

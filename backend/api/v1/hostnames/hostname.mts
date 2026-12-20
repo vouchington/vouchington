@@ -21,8 +21,10 @@ import {
   getHostnameElectionVotesByElectionId,
   getHostnameElectionVotesByUserForEntity,
 } from '@services/elections-votes/hostname'
-import { searchUrls } from '@services/urls/search'
-import { searchRssFeeds } from '@services/rss-feeds'
+import {
+  searchHostnameUrls,
+  searchHostnameRssFeeds,
+} from '@services/entity-fetch/hostname-search-caches'
 import { proxyRssFeedCoverArt } from '@services/rss-feeds/proxy-cover-art'
 import { isUUID } from '@modules/utils'
 import { defineQueryContract, queryInteger, queryString } from '@vouchington/pagination'
@@ -91,12 +93,10 @@ app.route('/api/v1/hostnames/:id').get(async ctx => {
       cachedTopicPromise.then(cachedTopic => attachTopicProvenance([cachedTopic], currentUser)),
       getHostnameElectionByIdCachedBatch([hostname.id]).then(elections => elections[0] ?? null),
       currentUser ? getHostnameElectionVote(currentUser.id, hostname.id) : Promise.resolve(null),
-      searchUrls({ hostnameId: hostname.id, limit: 25, excludeBlockedHostnames: true }).then(
-        result => result.results,
-      ),
+      searchHostnameUrls(currentUser, hostname.id),
       cachedTopicPromise.then(cachedTopic =>
         cachedTopic
-          ? searchRssFeeds({ topic_id: cachedTopic.id, is_enabled: null, limit: 25 }).then(feeds =>
+          ? searchHostnameRssFeeds(currentUser, cachedTopic.id).then(feeds =>
               attachRssFeedProvenance(feeds.map(proxyRssFeedCoverArt), currentUser),
             )
           : [],

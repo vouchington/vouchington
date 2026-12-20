@@ -12,14 +12,10 @@ import {
   setTestItemStoryId,
 } from '@voucha/test-helpers'
 import { createPostStory } from '@services/stories/update'
-import { getAnonymousCacheGeneration } from '@services/entity-cache/anonymous-cache-generation'
 import { makeTestPostPrivate } from '@voucha/test-helpers/post-write-context'
 import { caches } from '@services/entity-cache/caches'
-import {
-  countCapturedQueriesByAnnotation,
-  enableQueryCapture,
-  stopTestQueryCapture,
-} from '@voucha/test-helpers/query-capture'
+import { captureAnonymousRoutePair } from '@voucha/test-helpers/api/capture-route-queries'
+import { countCapturedQueriesByAnnotation } from '@voucha/test-helpers/query-capture'
 
 describe('anonymous story post mapping routes', () => {
   it('serves warm RSS items and community news from cached story visibility and coherent bodies', async () => {
@@ -45,31 +41,39 @@ describe('anonymous story post mapping routes', () => {
       addedById: author.id,
     })
     const request = createRequest()
-    // Parallel files advance the shared anonymous cache generation, which abandons every warm
-    // entry. Read it before warming so a bump anywhere in warmup or replay is observed.
-    const generation = await getAnonymousCacheGeneration()
     const feedPath = `/api/v1/rss-feed-items?rss_feeds=${feedId}`
     const newsPath = `/api/v1/communities/${community.slug}/news`
-    const firstFeed = await request.get(feedPath).expect(200)
-    const firstNews = await request.get(newsPath).expect(200)
+    const {
+      cold: { response: firstFeed, queries: feedQueries },
+      warm: feed,
+    } = await captureAnonymousRoutePair(feedPath)
+    const {
+      cold: { response: firstNews, queries: newsQueries },
+      warm: news,
+    } = await captureAnonymousRoutePair(newsPath)
+    expect(countCapturedQueriesByAnnotation(feedQueries, 'searchRssFeedItems')).toBeGreaterThan(0)
+    expect(countCapturedQueriesByAnnotation(newsQueries, 'getRssFeedItemFeedIds')).toBeGreaterThan(
+      0,
+    )
     expect(firstFeed.body.story_post_ids[story.id]).toBe(postId)
     expect(firstNews.body.story_post_ids[story.id]).toBe(postId)
     expect(firstNews.body.posts[postId]?.privacy).toBe('public')
 
-    enableQueryCapture()
-    let queries: ReturnType<typeof stopTestQueryCapture>
-    try {
-      expect((await request.get(feedPath).expect(200)).body.story_post_ids[story.id]).toBe(postId)
-      expect((await request.get(newsPath).expect(200)).body.story_post_ids[story.id]).toBe(postId)
-    } finally {
-      queries = stopTestQueryCapture()
-    }
-    const stableGeneration = generation === (await getAnonymousCacheGeneration())
-    const mappingQueries = countCapturedQueriesByAnnotation(
-      queries,
+    expect(feed.response.body.story_post_ids[story.id]).toBe(postId)
+    expect(news.response.body.story_post_ids[story.id]).toBe(postId)
+    const queries = [...feed.queries, ...news.queries]
+    for (const annotation of [
+      'searchRssFeedItems',
+      'getRssFeedItemFeedIds',
       'getVisiblePostStoryIdsByStoryIds',
-    )
-    expect(stableGeneration ? mappingQueries : 0).toBe(0)
+      'getStoryMemberPagesBatch',
+      'getStoriesByIdBatch',
+      'getRssFeedItemEmbedsByItems',
+      'getHackerNewsTotalsByUrlIds',
+      'getPostIdsByUrlIds',
+    ]) {
+      expect(countCapturedQueriesByAnnotation(queries, annotation)).toBe(0)
+    }
 
     await makeTestPostPrivate(postId)
     await caches.posts.invalidateCacheGetByAny(postId)
