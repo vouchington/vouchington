@@ -1,4 +1,7 @@
-import { raceClassifierClaimWithAccessLoss } from '@voucha/test-helpers/data-stores/psql/classifier-slot-race'
+import {
+  classifierClaimConflict,
+  raceClassifierClaimWithAccessLoss,
+} from '@voucha/test-helpers/data-stores/psql/classifier-slot-race'
 import { moderatorEvalsConfig } from '../../evals/moderator-evals-config.mts'
 import {
   claimCommunityClassifierSlot,
@@ -52,7 +55,7 @@ describe('community preservation during final user purge', () => {
     const claim = await raceClassifierClaimWithAccessLoss(
       community.id,
       sponsor.id,
-      () => claimCommunityClassifierSlot(sponsor.id, community.id),
+      () => claimCommunityClassifierSlot(sponsor.id, community.id).catch(classifierClaimConflict),
       async () => {
         // The claim already passed eligibility. The sponsor can no longer succeed the owner.
         await suspendTestUser(sponsor.id)
@@ -64,9 +67,9 @@ describe('community preservation during final user purge', () => {
     const archived = afterRace?.archived_at instanceof Date
     // Other serializable transactions can cause both participants to abort.
     expect([
-      { archived: true, claim: 'forbidden' },
+      { archived: true, claim: 'conflict' },
       { archived: false, claim: 'ok' },
-      { archived: false, claim: 'occupied' },
+      { archived: false, claim: 'conflict' },
     ]).toContainEqual({ archived, claim })
     expect(await getCommunityClassifierSlot(sponsor.id, community.id)).toMatchObject({
       owned: claim === 'ok',

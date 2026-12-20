@@ -1,7 +1,7 @@
 /* oxlint-disable vitest/no-import-node-test -- The native MV preflight uses Node's public module mock API, outside Vitest. */
 import { mock } from 'node:test'
 import * as actual from '@vouchington/postgres/query-telemetry'
-import { observeQueryProfile, profileSerializableRetries } from './query-profiles.mts'
+import { observeQueryProfile } from './query-profiles.mts'
 
 if (typeof mock.module !== 'function') {
   throw new Error(
@@ -20,14 +20,4 @@ const createQueryTimingRecorder: typeof actual.createQueryTimingRecorder = optio
 
 mock.module('@vouchington/postgres/query-telemetry', {
   exports: { ...actual, createQueryTimingRecorder },
-})
-
-const conflicts = await import('../modules/utils/serialization-conflict.mts')
-mock.module('../modules/utils/serialization-conflict.mts', {
-  exports: {
-    ...conflicts,
-    retrySerializableTransaction: profileSerializableRetries(
-      conflicts.retrySerializableTransaction,
-    ),
-  },
 })
