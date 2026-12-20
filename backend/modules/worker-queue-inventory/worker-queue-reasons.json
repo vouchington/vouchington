@@ -8,7 +8,7 @@
   "hacker-news": "Worker limiter of one request per two seconds for the Hacker News API, which pauses the whole worker.",
   "rss-feed-maintenance": "Per-row ordering keys (one per feed being hard-deleted, one per topic alias being unlinked) under a worker-wide cap; background accepts only registered lane keys.",
   "crawl_embeds": "Embed lookups are rate limited per destination host.",
-  "psql": "PostgreSQL maintenance (partitions, retention, view refreshes) runs one job at a time per worker process.",
+  "psql": "PostgreSQL maintenance (partitions, retention, view refreshes) runs one job at a time per worker process; each retention sweep also serializes on its own per-family ordering key.",
   "bloom-filters": "Rebuilds hold a ten-minute lock and use the dedicated Bloom Valkey client.",
   "memberships": "Payment and entitlement work with per-row ordering keys (per user, purchase token and provider lineage) under a worker-wide cap.",
   "ses-bounce-sqs": "SQS consumer, not a GlideMQ queue.",

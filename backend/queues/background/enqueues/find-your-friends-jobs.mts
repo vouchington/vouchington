@@ -32,9 +32,9 @@ export const FRIEND_DISPATCH_PROVIDERS = [
 ] as const satisfies readonly FriendDispatchProvider[]
 
 export const FIND_YOUR_FRIENDS_RATE_LIMITS = {
-  sync_facebook: { max: 5, duration: 1_000 }, // 5 req/s
-  sync_x: { max: 1, duration: 2_000 }, // 1 req/2s (tight limits)
-  sync_github: { max: 5, duration: 1_000 }, // 5 req/s
+  sync_facebook: { max: 5, duration: 1_000 }, // 5 job starts per second
+  sync_x: { max: 1, duration: 2_000 }, // 1 job start per 2 seconds (tight provider limits)
+  sync_github: { max: 5, duration: 1_000 }, // 5 job starts per second
 } as const
 
 const defaults = {

@@ -209,6 +209,13 @@ describe('friend sync worker account identities', () => {
       }),
       expect.objectContaining({
         ordering: expect.objectContaining({ key: 'find-your-friends:sync_github' }),
+        // The suffix keeps the queue from dropping the continuation as a duplicate of the
+        // active sync, whose ID is the same string without it.
+        deduplication: expect.objectContaining({
+          id: expect.stringMatching(
+            new RegExp(`^sync_github__${account.account_id}__resume__[0-9a-f]{64}$`),
+          ),
+        }),
       }),
     )
     expect(fetchSpy).toHaveBeenCalledTimes(1)
