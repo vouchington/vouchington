@@ -66,7 +66,7 @@ function authorizedPlayerUrl(
       return parsed.toString()
     }
   } catch {
-    // Fall through to the external-link presentation.
+    // The caller tries an approved MP4 before falling back to the external link.
   }
   return undefined
 }

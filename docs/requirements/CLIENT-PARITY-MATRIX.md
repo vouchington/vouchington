@@ -24,6 +24,13 @@ See also: [Native Client Strategy](../overview/architecture/native-clients.md),
 [Client Intent Parity](./navigation/CLIENT-INTENT-PARITY.md), and
 [Native Parity Interactions](../checklists/native-parity-interactions.md).
 
+## Direct MP4 playback
+
+The API includes `mp4_url` only for `video/mp4` enclosures from approved hosts.
+Web prefers an authorized embed, then offers click-to-play MP4 video. If playback fails,
+the card falls back to the outbound link. Swift and .NET adoption of `mp4_url` and
+direct video playback is pending (`pending: true`).
+
 ## Automod and RSS filters
 
 Automod recent actions use `post_type` (including `comment`) on REST and MCP
