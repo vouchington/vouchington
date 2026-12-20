@@ -21,6 +21,28 @@ async function moderatedCommunity(userId: string) {
 }
 
 describe('community classifier slot races', () => {
+  it('lets unrelated moderators claim different communities concurrently', async ({
+    onTestFinished,
+  }) => {
+    onTestFinished(overrideDynamicConfigFieldsForTest(moderatorEvalsConfig, { enabled: true }))
+    const first = await createTestUser()
+    const second = await createTestUser()
+    await createTestMembership({ user_id: first.id })
+    await createTestMembership({ user_id: second.id })
+    const target = await moderatedCommunity(first.id)
+    const other = await moderatedCommunity(second.id)
+    onTestFinished(
+      interceptPostgresTransactionQueriesForTest(
+        (statement, values) =>
+          statement.includes('/* claimCommunityClassifierSlot */') && values[0] === target.id,
+        async () => {
+          expect(await claimCommunityClassifierSlot(second.id, other.id)).toBe('ok')
+        },
+      ),
+    )
+    expect(await claimCommunityClassifierSlot(first.id, target.id)).toBe('ok')
+  })
+
   it('reports a conflict when an unrelated member insert forces a serialization failure', async ({
     onTestFinished,
   }) => {

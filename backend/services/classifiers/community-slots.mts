@@ -1,8 +1,12 @@
 import { beginTransaction, write, type QueryExecutor } from '@data-stores/psql'
 import { conflictOnSerializationFailure } from '@modules/utils/serialization-conflict'
 import sql from 'sql-template-strings'
-import { readSlotInventory, readSlotTarget } from '@services/evals/community-slot-inventory'
-import { moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
+import {
+  readSlotInventory,
+  readSlotLimit,
+  readSlotTarget,
+} from '@services/evals/community-slot-inventory'
+import { MAX_CLASSIFIER_SLOTS, moderatorEvalsEnabled } from '@services/evals/moderator-evals-config'
 
 export async function isCommunityClassifierEnabled(
   communityId: string,
@@ -40,7 +44,26 @@ export async function claimCommunityClassifierSlot(
   )
 }
 
+// Choose a candidate on the primary before SERIALIZABLE. Even indexed misses inside
+// it predicate-lock shared leaves in both unique indexes. The insert arbitrates both
+// keys. Moves and takeovers must still validate the rows they delete in the transaction.
+async function freeTargetPositions(userId: string, communityId: string) {
+  const { rows } = await write<{ positions: number[] }>(sql`
+    /* freeTargetPositions */
+    SELECT ARRAY(
+      SELECT slot_number FROM community_classifier_slots
+      WHERE user_id = ${userId} ORDER BY slot_number LIMIT ${MAX_CLASSIFIER_SLOTS}
+    ) AS positions
+    WHERE NOT EXISTS (
+      SELECT 1 FROM community_classifier_slots WHERE community_id = ${communityId}
+    )
+  `)
+  return rows[0]?.positions
+}
+
 async function claimSlot(userId: string, communityId: string, fromCommunitySlug?: string) {
+  const positions =
+    fromCommunitySlug === undefined ? await freeTargetPositions(userId, communityId) : undefined
   await using query = await beginTransaction({ serializable: true })
   const eligibleModerator = sql`
     FROM community_members cm JOIN communities c ON c.id = cm.community_id
@@ -53,6 +76,43 @@ async function claimSlot(userId: string, communityId: string, fromCommunitySlug?
     sql`/* claimCommunityClassifierSlot: moderator */ SELECT 1 `.append(eligibleModerator),
   )
   if (!rowCount) return 'forbidden'
+  const position = await prepareSlot(query, userId, communityId, positions, fromCommunitySlug)
+  if (typeof position !== 'number') return position
+
+  const inserted = await query(
+    sql`
+    /* claimCommunityClassifierSlot */
+    INSERT INTO community_classifier_slots (community_id, user_id, slot_number)
+    SELECT ${communityId}, ${userId}, ${position}
+  `
+      .append(eligibleModerator)
+      .append(sql` ON CONFLICT DO NOTHING`),
+  )
+  // Disposal rolls back both deletes when either unique key lost a race.
+  if (!inserted.rowCount) return 'occupied'
+  await query.commit()
+  return 'ok'
+}
+
+function firstFreePosition(positions: number[]) {
+  let position = 1
+  while (positions.includes(position)) position++
+  return position
+}
+
+async function prepareSlot(
+  query: QueryExecutor,
+  userId: string,
+  communityId: string,
+  positions: number[] | undefined,
+  fromCommunitySlug?: string,
+) {
+  if (positions) {
+    const limit = await readSlotLimit(query, userId)
+    if (!limit) return 'forbidden'
+    return positions.length >= limit ? 'limit' : firstFreePosition(positions)
+  }
+
   const { limit, active, rows } = await readSlotInventory({ query, userId })
   if (!limit) return 'forbidden'
   const target = await readSlotTarget({ query, communityId })
@@ -66,10 +126,7 @@ async function claimSlot(userId: string, communityId: string, fromCommunitySlug?
   // Paused allocations still belong to the moderator until explicitly released.
   if (!source && rows.length >= limit) return target.owner?.user_id === userId ? 'paused' : 'limit'
 
-  // Each purchased position is unique per user. Concurrent claims that choose the
-  // same free position cannot both commit, even across two different communities.
-  let position = source?.slot_number ?? 1
-  if (!source) while (rows.some(slot => slot.slot_number === position)) position++
+  const position = source?.slot_number ?? firstFreePosition(rows.map(slot => slot.slot_number))
   if (source) {
     const deleted = await query(sql`
       /* claimCommunityClassifierSlot: move */
@@ -87,19 +144,7 @@ async function claimSlot(userId: string, communityId: string, fromCommunitySlug?
         AND slot_number = ${target.owner.slot_number}
     `)
   }
-  const inserted = await query(
-    sql`
-    /* claimCommunityClassifierSlot */
-    INSERT INTO community_classifier_slots (community_id, user_id, slot_number)
-    SELECT ${communityId}, ${userId}, ${position}
-  `
-      .append(eligibleModerator)
-      .append(sql` ON CONFLICT DO NOTHING`),
-  )
-  // Disposal rolls back both deletes when either unique key lost a race.
-  if (!inserted.rowCount) return 'occupied'
-  await query.commit()
-  return 'ok'
+  return position
 }
 
 export async function releaseCommunityClassifierSlot(userId: string, communityId: string) {

@@ -10,13 +10,7 @@ type Allocation = {
   eligible: boolean
 }
 
-export async function readSlotInventory({
-  query,
-  userId,
-}: {
-  query: QueryExecutor
-  userId: string
-}) {
+export async function readSlotLimit(query: QueryExecutor, userId: string) {
   // Use the same effective projection, including family expiry and past-due grace,
   // as getUserActiveMembership. A replacement source keeps the moderator’s allocations.
   const { rows: memberships } = await query<{ plan: string }>(sql`
@@ -29,7 +23,17 @@ export async function readSlotInventory({
       AND entitlement.status IN ('active', 'past_due')
     LIMIT 1
   `)
-  const limit = classifierSlotLimit(memberships[0]?.plan)
+  return classifierSlotLimit(memberships[0]?.plan)
+}
+
+export async function readSlotInventory({
+  query,
+  userId,
+}: {
+  query: QueryExecutor
+  userId: string
+}) {
+  const limit = await readSlotLimit(query, userId)
   const { rows } = await query<Allocation>(sql`
     /* readSlotInventory: assignments */
     SELECT s.community_id, s.slot_number, c.slug, c.name,
