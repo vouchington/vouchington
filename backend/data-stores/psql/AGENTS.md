@@ -30,7 +30,6 @@
   its enum value in its own migration first. Vote sorting uses `votes_score_sort`, vote filters use
   `votes_score_net`; the one formula-input exception is
   [crawl priority](views/2026-05-07-rss-feed-crawl-inputs.sql).
-- Large tally recomputes follow the [elections queue timing](../../../docs/overview/architecture/queues/README.md).
 - Materialized views require a unique key index, a ranking index matching the read order, and an
   [explain-analyze scenario](../../../docs/development/postgresql/explain-analyze/README.md)
   from `pg_get_viewdef`. Bound windowed views by an indexed ID range or time window. A ranking

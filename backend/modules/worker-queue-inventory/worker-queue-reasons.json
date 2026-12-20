@@ -1,0 +1,21 @@
+{
+  "background": "The shared queue. A new domain registers here unless one of the reasons below applies.",
+  "background-cpu": "Worker class: the shared queue for domains that only worker-cpu may run.",
+  "crawl_browser": "Worker class: headless-browser crawling runs only on worker-cpu.",
+  "image-uploads": "A person waits on upload finalization, and image processing runs only on worker-cpu.",
+  "ai_agents": "Worker limiter at the model provider's request rate, which pauses the whole worker.",
+  "community-ban-reconciliation": "Outbox relay: bans and admissions write its events in their own transaction, and it consumes one event per delivery.",
+  "emails": "A person waits on transactional mail such as a login code.",
+  "eval-retention": "One retention sweep at a time across worker replicas, kept apart from interactive eval jobs.",
+  "hacker-news": "Worker limiter of one request per two seconds for the Hacker News API, which pauses the whole worker.",
+  "hacker-news-flags": "Not recorded. Its three lanes have no worker limiter; review for a move to background.",
+  "find-your-friends": "Not recorded. Per-provider lanes carry its caps and rate limits; review for a move to background.",
+  "rss-feed-maintenance": "Not recorded. Review for a move to background.",
+  "crawl_embeds": "Embed lookups are rate limited per destination host.",
+  "psql": "PostgreSQL maintenance (partitions, retention, view refreshes) runs one job at a time.",
+  "bloom-filters": "Rebuilds hold a ten-minute lock and use the dedicated Bloom Valkey client.",
+  "memberships": "Payment and entitlement work with its own concurrency and retry configuration.",
+  "ses-bounce-sqs": "SQS consumer, not a GlideMQ queue.",
+  "ses-inbound-sqs": "SQS consumer, not a GlideMQ queue.",
+  "stripe-events-sqs": "SQS consumer, not a GlideMQ queue."
+}
