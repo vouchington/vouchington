@@ -262,15 +262,19 @@
           file: backend/services/stripe/event-charge-handlers.mts,
           callee: 'recordMembershipRefundEvent',
         }
-      # Each pending request is a different follower user with their own relation limits and authorization, so it cannot share one batch; requests are one LIMIT batchSize page (auto-follow-on-approval.mts:38) followed with chunked concurrency.
+      # Each follower needs separate authorization and relation limits. Process one
+      # import_status_page_size page in chunks of at most 10 concurrent upserts.
       - {
           file: backend/services/user-import-export/auto-follow-on-approval.mts,
           callee: 'followRequest',
+          line: 104,
         }
-      # Items are bounded by MAX_IMPORT_ITEMS = 500, asserted before any work (import-topics.mts:21,34). Each topic runs its own idempotent contribution admission (per-actor daily limit, stable per-slug idempotency key) and can stop the loop with in_progress or fail alone, so results attribute per input and cannot share one statement.
+      # claimTopicImportAttempt caps the import at 500 names. Admit each new slug
+      # in order with its own idempotency key and stop on in_progress.
       - {
           file: backend/services/user-import-export/import-topics.mts,
           callee: 'admitImportedTopicRecommendation',
+          line: 66,
         }
       # Closed set: one call per relation table with changes, sorted (delete-entity-relation-votes.mts:160).
       - {
