@@ -167,6 +167,29 @@ describe('PeerTube', () => {
 })
 
 describe('native MP4', () => {
+  it('starts playback on document load and restores the link on media error', () => {
+    const mp4Url = 'https://cdn.twit.tv/a.mp4'
+    const { getByRole, getByTitle } = render(
+      <VideoEmbed
+        title='Clip'
+        mp4Url={mp4Url}
+        itemUrl='https://twit.tv/'
+      />,
+    )
+    fireEvent.click(getByRole('button'))
+    const frame = getByTitle('Clip') as HTMLIFrameElement
+    const player = document.implementation.createHTMLDocument()
+    const video = player.createElement('video')
+    player.body.append(video)
+    const play = vi.spyOn(video, 'play').mockResolvedValue(undefined)
+    vi.spyOn(frame, 'contentDocument', 'get').mockReturnValue(player)
+    fireEvent.load(frame)
+    expect(video.src).toBe(mp4Url)
+    expect(play).toHaveBeenCalledOnce()
+    fireEvent(video, new Event('error'))
+    expect(getByRole('link')).toHaveAttribute('href', 'https://twit.tv/')
+  })
+
   it('loads the isolated native player only on click and falls back if unavailable', () => {
     const { container, getByRole, getByTitle } = render(
       <VideoEmbed

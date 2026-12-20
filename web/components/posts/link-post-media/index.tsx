@@ -21,7 +21,7 @@ function isHttpsUrl(url: string | null): url is string {
 
 export function LinkPostMedia({ embed, view }: LinkPostMediaProps) {
   const t = useTranslations()
-  const { media_type, video_platform, enclosure_url, show_id, source_url } = embed
+  const { media_type, enclosure_url, show_id, source_url } = embed
   const preview = selectEmbedPreview(embed)
   const hasRichPreview = Boolean(
     preview.thumbnailUrl ||
@@ -35,12 +35,12 @@ export function LinkPostMedia({ embed, view }: LinkPostMediaProps) {
     ),
   )
 
-  if (media_type === 'video' && (video_platform || preview.platform || embed.mp4_url)) {
+  if (media_type === 'video' && (preview.platform || embed.mp4_url)) {
     return (
       <div data-pw='link-post-video-embed'>
         <VideoEmbed
-          mp4Url={embed?.mp4_url}
-          platform={preview.platform ?? video_platform}
+          mp4Url={embed.mp4_url}
+          platform={preview.platform}
           playerUrl={preview.playerUrl}
           thumbnailUrl={preview.thumbnailUrl ?? undefined}
           title={preview.title ?? undefined}
