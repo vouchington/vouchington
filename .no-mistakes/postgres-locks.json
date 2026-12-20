@@ -311,6 +311,7 @@
 {"file":"backend/services/urls-hostnames/social.mts","key":"4abd527581d4227eb008f5c1eabad0d6#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-post-moderation-ledger-page.mts","key":"4ac193a460cb1a3a8d59607ec0662020#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-reports/judgements.mts","key":"4b04c6b0994a3441ce67ea1d14285e3a#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/jwt-session/device-authority-rotation.mts","key":"4b305cc2ab7e2ac1d6b1a249f6b3c132#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topics/upsert-attributes.mts","key":"4ba111191c26a5930e0f9c5bf9d24b1c#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"4bf672019fad62bbb3e9da201341ac41#1","file":"backend/services/copyright-notices/retention-receipt-preservation.mts","category":"for-update"}
 {"file":"backend/services/individuals-households/individuals/rewards-program-point-valuations.mts","key":"4c7112f4ae4124ab0ac1cc6cc02bd7f3#1","reason":"executor SQL could not be resolved","count":1}
