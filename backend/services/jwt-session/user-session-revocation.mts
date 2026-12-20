@@ -1,4 +1,4 @@
-import { beginTransaction } from '@data-stores/psql'
+import { beginTransaction, registerPostCommitAction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { QueryExecutor, TransactionQuery } from '@data-stores/psql/types'
 import {
@@ -105,7 +105,7 @@ export async function revokeOtherAuthenticatedSessions(
   actorSessionId: string,
   { query }: { query: TransactionQuery },
 ): Promise<void> {
-  await query(
+  const { rows } = await query<{ id: string }>(
     `/* revokeOtherAuthenticatedSessions */
      WITH active AS MATERIALIZED (
        SELECT id
@@ -118,7 +118,8 @@ export async function revokeOtherAuthenticatedSessions(
          account_change_proof_expires_at = NULL
      WHERE id = ANY(ARRAY(SELECT id FROM active))
        AND user_id = $1 AND id <> $2 AND revoked_at IS NULL
-       AND expires_at > CURRENT_TIMESTAMP`,
+       AND expires_at > CURRENT_TIMESTAMP RETURNING id`,
     [currentUserId, actorSessionId, sessionLimitsMaxValues.active_sessions_per_user],
   )
+  registerPostCommitAction(query, () => revokeSessionKeys(rows.map(row => row.id)))
 }

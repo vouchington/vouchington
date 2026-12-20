@@ -1,4 +1,5 @@
-import { beginTransaction, type QueryExecutor } from '@data-stores/psql'
+import { invalidate } from '@services/entity-cache/invalidate'
+import { beginTransaction, registerPostCommitAction, type QueryExecutor } from '@data-stores/psql'
 import { recordMembershipEntitlementEffects } from './entitlement-effects.mts'
 import sql from 'sql-template-strings'
 import {
@@ -56,6 +57,7 @@ export async function recordMembershipChanges(
     run,
   )
 
+  registerPostCommitAction(run, () => invalidate.users(...rows.map(row => row.user_id)))
   const insertedPositions = new Set(rows.map(row => row.position))
   return changes.map((_, index) => insertedPositions.has(index + 1))
 }

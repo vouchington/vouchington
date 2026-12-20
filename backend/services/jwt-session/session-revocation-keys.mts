@@ -1,3 +1,4 @@
+import { getValidSessionKey } from '@data-stores/valkey/session-validity'
 import { Batch, TimeUnit } from '@valkey/valkey-glide'
 import { sessionValkeyClient } from '@data-stores/valkey/clients'
 import {
@@ -18,20 +19,17 @@ const REVOCATION_EXPIRY = {
 }
 
 export async function revokeSessionKey(sessionId: string): Promise<void> {
-  await sessionValkeyClient.set(getJwtRevokedKey(sessionId), '1', REVOCATION_EXPIRY)
+  await revokeSessionKeys([sessionId])
 }
 
 export async function revokeSessionKeys(sessionIds: readonly string[]): Promise<void> {
   if (sessionIds.length === 0) return
-  if (sessionIds.length === 1) {
-    await revokeSessionKey(sessionIds[0]!)
-    return
-  }
 
   const batch = new Batch(false)
   for (const sessionId of sessionIds) {
     batch.set(getJwtRevokedKey(sessionId), '1', REVOCATION_EXPIRY)
   }
+  batch.unlink(sessionIds.map(getValidSessionKey))
   await sessionValkeyClient.exec(batch, true)
 }
 

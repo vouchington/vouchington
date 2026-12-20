@@ -8516,6 +8516,9 @@ importers:
       '@queues/vote-aggregation':
         specifier: workspace:^
         version: link:../../queues/vote-aggregation
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../entity-cache
       '@services/moderator-actions':
         specifier: workspace:^
         version: link:../moderator-actions

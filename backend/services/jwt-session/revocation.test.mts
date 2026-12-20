@@ -1,6 +1,13 @@
+import { getValidSessionKey, invalidateSessionValidity } from '@data-stores/valkey/session-validity'
+import {
+  withRejectedPostgresQueryForTest,
+  runAfterPostgresWriteForTest,
+  rejectPostgresWriteForTest,
+} from '@voucha/test-helpers/injected-failures'
 import { it, expect, describe, vi } from 'vitest'
 import { sessionValkeyClient } from '@data-stores/valkey/clients'
 import {
+  DEVICE_EXPIRATION_SECONDS,
   ATTESTED_SESSION_EXPIRATION_SECONDS,
   SESSION_EXPIRATION_SECONDS,
 } from '@ts-shared/session-jwt'
@@ -8,7 +15,6 @@ import { getJwtRevokedKey } from './constants.mts'
 import { revokeSession, isSessionRevoked } from './revocation.mts'
 import { revokeSessionKeys, revokeUserSessionsBefore } from './session-revocation-keys.mts'
 import { withAbortedPostgresTransactionForTest } from '@voucha/test-helpers/postgres-aborted-transaction'
-import { withRejectedPostgresQueryForTest } from '@voucha/test-helpers/injected-failures'
 import { v7 } from 'uuid'
 import { createTestUserDirect } from '@voucha/test-helpers/entities/users'
 import { createDeviceAndSessionTokens } from './create.mts'
@@ -92,7 +98,7 @@ describe('revocation', () => {
     expect(await isSessionRevoked(sid2)).toBe(false)
   })
 
-  it('uses the single-key path when revoking one session key', async () => {
+  it('publishes revocation for a one-session batch', async () => {
     const sid = v7()
 
     await revokeSessionKeys([sid])
@@ -152,5 +158,89 @@ describe('revocation', () => {
     expect(ttlSeconds).toBeGreaterThan(SESSION_EXPIRATION_SECONDS)
     expect(ttlSeconds).toBeLessThanOrEqual(expectedTtlSeconds)
     expect(ttlSeconds).toBeGreaterThan(expectedTtlSeconds - 60)
+  })
+})
+
+async function pairedSession() {
+  const { id: userId } = await createTestUserDirect()
+  const deviceId = v7()
+  const tokens = await createDeviceAndSessionTokens({ uid: userId, did: deviceId })
+  const { sid } = tokens.sessionToken.payload
+  return {
+    sid,
+    options: { userId, deviceId, issuedAt: Math.floor(Date.now() / 1000), mfaVerifiedAt: null },
+  }
+}
+
+describe('session validity', () => {
+  it('binds the short-lived result to the user, device and exact MFA proof', async () => {
+    const { sid, options } = await pairedSession()
+    expect(await isSessionRevoked(sid, options)).toBe(false)
+    const ttl = await sessionValkeyClient.pttl(getValidSessionKey(sid))
+    expect(ttl).toBeGreaterThan(0)
+    expect(ttl).toBeLessThanOrEqual(30_000)
+    expect(await isSessionRevoked(sid, { ...options, userId: v7() })).toBe(true)
+    expect(await isSessionRevoked(sid, { ...options, deviceId: v7() })).toBe(true)
+    expect(await isSessionRevoked(sid, { ...options, mfaVerifiedAt: options.issuedAt })).toBe(true)
+  })
+
+  it('caps the positive TTL at the durable device expiry', async () => {
+    const { id: userId } = await createTestUserDirect()
+    const deviceId = v7()
+    const issuedAt = Math.floor(Date.now() / 1000) - DEVICE_EXPIRATION_SECONDS + 15
+    const tokens = await createDeviceAndSessionTokens({
+      uid: userId,
+      did: deviceId,
+      clock: () => issuedAt * 1000,
+    })
+    const { sid } = tokens.sessionToken.payload
+    expect(await isSessionRevoked(sid, { userId, deviceId, issuedAt, mfaVerifiedAt: null })).toBe(
+      false,
+    )
+    const ttl = await sessionValkeyClient.pttl(getValidSessionKey(sid))
+    expect(ttl).toBeGreaterThan(0)
+    expect(ttl).toBeLessThanOrEqual(15_000)
+  })
+
+  it('honors a new user cutoff even on a validity hit', async () => {
+    const { sid, options } = await pairedSession()
+    expect(await isSessionRevoked(sid, options)).toBe(false)
+    await revokeUserSessionsBefore(options.userId, options.issuedAt)
+    expect(await isSessionRevoked(sid, options)).toBe(true)
+  })
+
+  it('does not repopulate validity when a device change races a primary read', async () => {
+    const { sid, options } = await pairedSession()
+    const restore = runAfterPostgresWriteForTest(async statement => {
+      if (statement.includes('isDurablyRevoked')) await invalidateSessionValidity([sid])
+    })
+    try {
+      await isSessionRevoked(sid, options)
+      expect(await sessionValkeyClient.get(getValidSessionKey(sid))).toBeNull()
+    } finally {
+      restore()
+    }
+  })
+
+  it('falls back to the registry on Valkey failure and propagates a failed primary check', async () => {
+    const { sid, options } = await pairedSession()
+    await revokeSession(sid)
+    const exec = vi
+      .spyOn(sessionValkeyClient, 'exec')
+      .mockRejectedValue(new Error('session store unavailable'))
+    try {
+      expect(await isSessionRevoked(sid, options)).toBe(true)
+      const restore = rejectPostgresWriteForTest(
+        'isDurablyRevoked',
+        new Error('primary unavailable'),
+      )
+      try {
+        await expect(isSessionRevoked(sid, options)).rejects.toThrow('primary unavailable')
+      } finally {
+        restore()
+      }
+    } finally {
+      exec.mockRestore()
+    }
   })
 })

@@ -211,7 +211,7 @@ describe('logout cleanup lease', () => {
         ? Promise.reject(error)
         : invoke.call(sessionValkeyClient, ...args),
     )
-    vi.spyOn(sessionValkeyClient, 'set').mockRejectedValueOnce(
+    vi.spyOn(sessionValkeyClient, 'exec').mockRejectedValueOnce(
       new Error('revocation marker unavailable'),
     )
     const onFallbackRevoked = vi.fn<() => void>()

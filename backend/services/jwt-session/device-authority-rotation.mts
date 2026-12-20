@@ -1,3 +1,4 @@
+import { invalidateSessionValidity } from '@data-stores/valkey/session-validity'
 import { assertDeviceBoundRefreshAllowed } from './dbsc-proof.mts'
 import type { DbscAuthorization, DeviceTokenPayload } from './types.mts'
 import type { DeviceBoundSessionBinding as RegistrationBinding } from './dbsc-state-schema.mts'
@@ -102,6 +103,7 @@ async function rotateVerifiedDeviceCredential(
       AND device_bound_session_binding IS NOT DISTINCT FROM ${serializeBinding(authority)}::jsonb`),
   )
   if (rotatedRows !== 1) return await resolveRotationRace(authority, registrationBinding)
+  registerPostCommitAction(query, () => invalidateSessionValidity([options.sid]))
   await query.commit()
   return rotated
 

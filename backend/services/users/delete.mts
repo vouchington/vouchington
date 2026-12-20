@@ -1,3 +1,8 @@
+import { revokeAllAuthenticatedSessionsInTransaction } from '@services/jwt-session/user-session-revocation'
+import {
+  revokeSessionKeys,
+  revokeUserSessionsBefore,
+} from '@services/jwt-session/session-revocation-keys'
 import { anonymizeEvalActor } from '@services/evals/deletion'
 import { settleUserDeletionOperations } from './settle-deletion-operations.mts'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
@@ -126,10 +131,13 @@ export async function deleteUser(
   const deletion = await establishUserDeletionRequest(query, user, requestedById)
   await assertCopyrightEvidenceAllowsDeletion(query, user.id)
   await applyUserDeletionPrivacyFence(query, deletion.request.id, deletion.target, requestedById)
+  const sessions = await revokeAllAuthenticatedSessionsInTransaction(user.id, query)
   await query.commit()
 
   await settleUserDeletionOperations(
     [
+      revokeSessionKeys(sessions),
+      revokeUserSessionsBefore(user.id),
       invalidate.usersWithMetrics(deletion.target.id, deletion.target.username),
       // The fence nulled the username that cached communities embed as their owner.
       invalidate.communitiesOwnedBy(deletion.target.id),

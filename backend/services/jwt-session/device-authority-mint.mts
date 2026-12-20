@@ -1,6 +1,11 @@
+import { invalidateSessionValidity } from '@data-stores/valkey/session-validity'
 import { assertOriginalMfaVerifiedAt } from './assurance.mts'
 import { randomUUID } from 'node:crypto'
-import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
+import {
+  registerPostCommitAction,
+  runWithTransaction,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import {
@@ -125,6 +130,7 @@ export async function mintAuthenticatedDeviceAuthority(options: {
       mfa_verified_at = ${originalMfaAt === undefined ? null : new Date(originalMfaAt * 1000)},
       expires_at = ${expiresAt}
     WHERE id = ${options.sid} AND user_id = ${options.uid} AND revoked_at IS NULL`)
+    registerPostCommitAction(query, () => invalidateSessionValidity([options.sid]))
     return {
       token,
       payload: { ...payload, iat: options.issuedAt, exp: Math.floor(expiresAt.getTime() / 1000) },

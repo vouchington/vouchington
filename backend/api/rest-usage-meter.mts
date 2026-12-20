@@ -9,7 +9,7 @@ import {
   selectUsageQuota,
   type UsagePlan,
 } from '@services/route-rate-limits'
-import { getPrivateUserByAny } from '@services/users/get'
+import { getUserPrivateByAnyCached } from '@services/entity-fetch'
 import { settleUsageOnClose } from './usage-meter-helpers.mts'
 
 // A route may settle its route rate limit more than once; the request is metered and checked once.
@@ -75,7 +75,7 @@ async function resolveSessionPlan(
   loaded: (PlanOwner & { id: string }) | null | undefined,
 ): Promise<UsagePlan> {
   try {
-    const owner = loaded?.id === userId ? loaded : await getPrivateUserByAny(userId)
+    const owner = loaded?.id === userId ? loaded : await getUserPrivateByAnyCached(userId)
     return resolveUsagePlan(owner ?? {})
   } catch (err) {
     onError(err instanceof Error ? err : new Error(String(err)))

@@ -1,11 +1,11 @@
 import type { Context } from '@jongleberry/api-server'
 import { setAuthenticationCookies } from '@modules/api-utils'
-import { getPrivateUserByAny } from '@services/users/get'
+import { getUserPrivateByAnyCached } from '@services/entity-fetch'
 import type { PrivateUser } from '@services/users/types'
 import { createDeviceAndSessionTokens, getSessionAuthorizedUser } from '@services/jwt-session'
 import { setRequestCurrentUser } from './request-context.mts'
 
-/** Memoized primary read of the acting user. Fills the request store and does not authenticate. */
+/** Memoized cached read of the acting user. Fills the request store and does not authenticate. */
 export async function loadCurrentUser(context: Context): Promise<PrivateUser | null> {
   if (context.currentUser !== undefined) {
     setRequestCurrentUser(context.currentUser)
@@ -33,7 +33,7 @@ async function readCurrentUser(context: Context): Promise<PrivateUser | null> {
     context.currentUser = null
     return null
   }
-  const user = await getPrivateUserByAny(sessionData.uid, { readOnly: false })
+  const user = await getUserPrivateByAnyCached(sessionData.uid)
   if (!user) {
     await resetDeletedUserSession(context, sessionData.did)
     context.currentUser = null

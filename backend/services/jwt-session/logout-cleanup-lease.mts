@@ -1,3 +1,4 @@
+import { getValidSessionKey } from '@data-stores/valkey/session-validity'
 import { createHash } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 import { beginTransaction } from '@data-stores/psql'
@@ -157,6 +158,7 @@ async function commitLogoutRevocation(
       getJwtLogoutCleanupAdmissionKey(sessionId),
       getJwtLogoutCleanupFenceKey(sessionId),
       getJwtRevokedKey(sessionId),
+      getValidSessionKey(sessionId),
     ],
     args: [String(REVOCATION_EXPIRATION_SECONDS)],
   })
