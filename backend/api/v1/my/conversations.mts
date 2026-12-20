@@ -15,7 +15,12 @@ import {
   currentUserCanDeleteConversation,
 } from '@services/conversations-messages'
 import { getConversationMessagesByConversationId } from '@services/conversations-messages/messages'
-import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
+import {
+  parseJsonBody,
+  requireAuth,
+  validateRequestContract,
+  validateUUIDParam,
+} from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { assertNotSuspended } from '@services/users'
@@ -66,12 +71,12 @@ app.route('/api/v1/my/conversations').get(async (ctx: Context) => {
 
 // GET /api/v1/my/conversations/:conversationId/messages
 app.route('/api/v1/my/conversations/:conversationId/messages').get(async (ctx: Context) => {
+  const conversationId = validateUUIDParam(ctx, 'conversationId')
   const currentUser = await requireAuth(
     ctx,
     'GET:/api/v1/my/conversations/:conversationId/messages',
   )
 
-  const conversationId = ctx.params.conversationId!
   const conversation = await getConversationById(conversationId)
 
   if (!conversation) ctx.throw(404, 'Conversation not found')
