@@ -18,13 +18,16 @@ describe('member GET statement budgets', () => {
   const agent = createRequest()
   // Signed-in routes submit only business statements against the inventory.
   // The request profiler reports the observed authentication prefix separately.
+  let categoryRelationId: string
   let paths: Record<string, string>
   beforeAll(async () => {
     const user = await createTestUser()
+    const fixtures = await requestPaths(user)
+    categoryRelationId = fixtures.categoryRelationId
     paths = {
-      ...(await requestPaths(user)),
+      ...fixtures.paths,
       ...(await memberPaths(user)),
-      ...(await casePaths(user)),
+      ...(await casePaths(user)).paths,
     }
     await agent.authenticateAs(user)
   })
@@ -48,7 +51,7 @@ describe('member GET statement budgets', () => {
         .get(url)
         .set('x-test-profile', id)
         .expect(200)
-        .expect(response => expectSeededPage(template, response.body)),
+        .expect(response => expectSeededPage(template, response.body, { categoryRelationId })),
     )
     expect(result.route).toBe(route)
     assertStatementBudget(result, budget)

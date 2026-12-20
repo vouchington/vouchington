@@ -1,7 +1,21 @@
 import { v7 as uuidv7 } from 'uuid'
 import { buildReportPageInfo } from '../../services/moderation-reports/pagination.mts'
 import { reportCursorScope } from '../../services/moderation-reports/cursor.mts'
-import { createTestHistoricalEuDecisionWindow } from '@voucha/test-helpers/copyright-territorial-historical-window'
+import { penaltyReviewPath } from './statement-queues.mts'
+import { randomBytes } from 'node:crypto'
+import { write } from '@data-stores/psql'
+import { encodeDescendingCursorBefore } from '../modules/pagination/uuid-cursors.mts'
+import sql from 'sql-template-strings'
+import pgvector from 'pgvector/pg'
+import { createTestExpiredTerritorialDecisionHistory } from '@voucha/test-helpers/copyright-expired-territorial-history'
+import { recordEuDisputeSettlementReferral } from '../../services/copyright-notices/index.mts'
+import { seedUnusedCopyrightGuestCapability } from '@voucha/test-helpers/copyright-operational-guest-capabilities'
+import { confirmTestRepeatInfringerNotice } from '@voucha/test-helpers/services/copyright-notices/repeat-infringer'
+import { insertTestHistoricalTerritorialComplaint } from '@voucha/test-helpers/copyright-territorial-historical-complaint'
+import {
+  createTestHistoricalEuDecisionWindow,
+  insertTestTerritorialDecisionIntent,
+} from '@voucha/test-helpers/copyright-territorial-historical-window'
 import type { PrivateUser } from '../../services/users/types.mts'
 import {
   createTestUser,
@@ -12,6 +26,7 @@ import {
   insertTestReviewDispute,
   insertTestTopic,
   insertTestUserWarning,
+  makeRandomEmbedding,
 } from '@voucha/test-helpers'
 import {
   insertTestAppealResolutionRunForRetention,
@@ -41,10 +56,7 @@ export function staffReportPage() {
   return { id: `${prefix}1`, url: `/api/v1/reports?sort=${sort}&limit=1&after=${end_cursor}` }
 }
 
-export async function casePaths(
-  user: PrivateUser,
-  reportId?: string,
-): Promise<Record<string, string>> {
+export async function casePaths(user: PrivateUser, reportId?: string) {
   const staff = await createTestUser({ administrator: true })
   const reviewer = await createTestUser()
   const warning = await insertTestUserWarning({
@@ -95,7 +107,7 @@ export async function casePaths(
     claimantUserId: user.id,
     claimantDisplayName: 'Test claimant',
     claimantContactCiphertext: `ciphertext-${suffix}`,
-    workDescription: 'Original photograph',
+    workDescription: `Original photograph ${suffix}`,
     policyVersion: 'test-v1',
     initialSubmission: {
       kind: 'notice',
@@ -112,34 +124,81 @@ export async function casePaths(
       },
     ],
   })
+  // An exact embedding match and limit=1 keep the global nearest-neighbor page local.
+  const matching = await createHostedImagePost('public')
+  await write(sql`/* seedBudgetSimilarityPair */
+    UPDATE images SET gemini_embedding_2_embedding = ${pgvector.toSql(makeRandomEmbedding())},
+      gemini_embedding_2_embedding_created_at = CURRENT_TIMESTAMP
+    WHERE id = ANY(${[imageId, matching.imageId]}::uuid[])
+  `)
+  // Association search caps candidates before filtering on work_description.
+  const after = encodeDescendingCursorBefore(notice.id, `copyright-notice-association:${suffix}`)
   const target = await readCopyrightNoticeTargetId(notice.id)
   const intake = await createParsedCopyrightEmailIntake()
   const flagger = await createTestCopyrightTrustedFlagger(staff, reviewer.id)
   const eu = await createTestHistoricalEuDecisionWindow({ requesterUserId: user.id })
+  await seedUnusedCopyrightGuestCapability(notice.id)
+  const confirmed = await confirmTestRepeatInfringerNotice(reviewer.id, staff)
+  // Only a restrictive decision exposes poster targets. The notifier case is no-action.
+  const restricted = await createTestExpiredTerritorialDecisionHistory('restrict')
+  await write(sql`/* seedBudgetRestrictedReceipt */
+    INSERT INTO copyright_territorial_notice_receipts (
+      copyright_notice_id, jurisdiction, copyright_jurisdiction_policy_approval_id,
+      requester_user_id, requester_identity_sha256, idempotency_key, request_sha256,
+      hosted_use_url, grounds_ciphertext, notifier_email_ciphertext, has_good_faith_statement
+    )
+    SELECT ${restricted.noticeId}, jurisdiction, copyright_jurisdiction_policy_approval_id,
+      ${user.id}, ${randomBytes(32)}, ${crypto.randomUUID()}, ${randomBytes(32)},
+      'https://example.test/use', 'grounds', 'notifier@example.test', TRUE
+    FROM copyright_territorial_notice_receipts WHERE copyright_notice_id = ${eu.noticeId}
+  `)
+  await insertTestTerritorialDecisionIntent({
+    noticeId: restricted.noticeId,
+    role: 'poster',
+    userId: reviewer.id,
+    state: 'sent',
+    at: new Date(restricted.receivedAt.getTime() + 1_000),
+  })
+  await insertTestHistoricalTerritorialComplaint({
+    noticeId: eu.noticeId,
+    requesterUserId: user.id,
+    idempotencyKey: suffix,
+    receivedAt: new Date(eu.windowEndsAt.getTime() - 86_400_000),
+  })
+  await recordEuDisputeSettlementReferral(staff, eu.noticeId, {
+    bodyName: 'Independent body',
+    referredAt: new Date(),
+    referredByParty: 'notifier',
+    referredByUserId: user.id,
+  })
   const euPath = `/api/v1/copyright-notices/${eu.noticeId}`
   const path = `/api/v1/copyright-notices/${notice.id}`
   return {
-    '/api/v1/appeals/:id': `/api/v1/appeals/${appeal.id}`,
-    '/api/v1/appeals/:id/resolution-drafts/:runId': `/api/v1/appeals/${appeal.id}/resolution-drafts/${appealRun}`,
-    '/api/v1/disputes/:id': `/api/v1/disputes/${dispute}`,
-    '/api/v1/posts/:postId/disputes': `/api/v1/posts/${postId}/disputes`,
-    '/api/v1/reports/:id': `/api/v1/reports/${report}`,
-    '/api/v1/reports/:id/judgements/:runId': `/api/v1/reports/${report}/judgements/${reportRun}`,
-    '/api/v1/report-integrity/flags/:id': `/api/v1/report-integrity/flags/${flag}`,
-    '/api/v1/report-integrity/penalties/:id': `/api/v1/report-integrity/penalties/${penalty}`,
-    '/api/v1/copyright-email-intakes/:id': `/api/v1/copyright-email-intakes/${intake.id}`,
-    '/api/v1/copyright-notices/:id': path,
-    '/api/v1/copyright-notices/:id/participant': `${euPath}/participant`,
-    '/api/v1/copyright-notices/:id/guest-capabilities': `${path}/guest-capabilities`,
-    '/api/v1/copyright-notices/:id/repeat-infringer-accounts': `${path}/repeat-infringer-accounts`,
-    '/api/v1/copyright-notices/:id/targets/:targetId/image-similarity-candidates': `${path}/targets/${target}/image-similarity-candidates`,
-    '/api/v1/copyright-notices/:id/territorial-claimants': `${euPath}/territorial-claimants`,
-    '/api/v1/copyright-notices/:id/territorial-posters': `${euPath}/territorial-posters`,
-    '/api/v1/copyright-notices/:id/territorial-complaints': `${euPath}/territorial-complaints`,
-    '/api/v1/copyright-notices/:id/eu-dispute-settlements': `${euPath}/eu-dispute-settlements`,
-    '/api/v1/copyright-notices/:id/eu-dispute-settlements/staff': `${euPath}/eu-dispute-settlements/staff`,
-    '/api/v1/copyright-notices/association-targets': `/api/v1/copyright-notices/association-targets?q=${notice.id}`,
-    '/api/v1/copyright-notices/claimants/:claimantUserId/misuse-summary': `/api/v1/copyright-notices/claimants/${user.id}/misuse-summary`,
-    '/api/v1/copyright-trusted-flaggers/:id': `/api/v1/copyright-trusted-flaggers/${flagger.id}`,
+    matchingImageId: matching.imageId,
+    paths: {
+      '/api/v1/appeals/:id': `/api/v1/appeals/${appeal.id}`,
+      '/api/v1/appeals/:id/resolution-drafts/:runId': `/api/v1/appeals/${appeal.id}/resolution-drafts/${appealRun}`,
+      '/api/v1/disputes/:id': `/api/v1/disputes/${dispute}`,
+      '/api/v1/posts/:postId/disputes': `/api/v1/posts/${postId}/disputes`,
+      '/api/v1/reports/:id': `/api/v1/reports/${report}`,
+      '/api/v1/reports/:id/judgements/:runId': `/api/v1/reports/${report}/judgements/${reportRun}`,
+      '/api/v1/report-integrity/flags/:id': `/api/v1/report-integrity/flags/${flag}`,
+      '/api/v1/report-integrity/penalties/review-due': await penaltyReviewPath(penalty),
+      '/api/v1/report-integrity/penalties/:id': `/api/v1/report-integrity/penalties/${penalty}`,
+      '/api/v1/copyright-email-intakes/:id': `/api/v1/copyright-email-intakes/${intake.id}`,
+      '/api/v1/copyright-notices/:id': path,
+      '/api/v1/copyright-notices/:id/participant': `${euPath}/participant`,
+      '/api/v1/copyright-notices/:id/guest-capabilities': `${path}/guest-capabilities`,
+      '/api/v1/copyright-notices/:id/repeat-infringer-accounts': `/api/v1/copyright-notices/${confirmed}/repeat-infringer-accounts`,
+      '/api/v1/copyright-notices/:id/targets/:targetId/image-similarity-candidates': `${path}/targets/${target}/image-similarity-candidates?limit=1`,
+      '/api/v1/copyright-notices/:id/territorial-claimants': `${euPath}/territorial-claimants`,
+      '/api/v1/copyright-notices/:id/territorial-posters': `/api/v1/copyright-notices/${restricted.noticeId}/territorial-posters`,
+      '/api/v1/copyright-notices/:id/territorial-complaints': `${euPath}/territorial-complaints`,
+      '/api/v1/copyright-notices/:id/eu-dispute-settlements': `${euPath}/eu-dispute-settlements`,
+      '/api/v1/copyright-notices/:id/eu-dispute-settlements/staff': `${euPath}/eu-dispute-settlements/staff`,
+      '/api/v1/copyright-notices/association-targets': `/api/v1/copyright-notices/association-targets?q=${suffix}&after=${encodeURIComponent(after)}`,
+      '/api/v1/copyright-notices/claimants/:claimantUserId/misuse-summary': `/api/v1/copyright-notices/claimants/${user.id}/misuse-summary`,
+      '/api/v1/copyright-trusted-flaggers/:id': `/api/v1/copyright-trusted-flaggers/${flagger.id}`,
+    },
   }
 }

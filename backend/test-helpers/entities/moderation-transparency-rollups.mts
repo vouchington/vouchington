@@ -3,6 +3,7 @@ import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export async function insertTestReleasedModerationTransparencyRollupRow(options: {
+  communityId?: string
   occurredAt: Date
   metric: FiniteValue<'moderation_transparency_metrics'>
   category: FiniteValue<'moderation_transparency_categories'>
@@ -12,7 +13,7 @@ export async function insertTestReleasedModerationTransparencyRollupRow(options:
   await write(sql`/* insertTestReleasedModerationTransparencyRollupRow */
     INSERT INTO moderation_transparency_released_daily_rollups(
       day, community_id, metric, category, count, latest_occurred_at
-    ) VALUES (${day}::date, NULL, ${options.metric}, ${options.category}, ${options.count}, ${options.occurredAt})
+    ) VALUES (${day}::date, ${options.communityId ?? null}, ${options.metric}, ${options.category}, ${options.count}, ${options.occurredAt})
   `)
 }
 

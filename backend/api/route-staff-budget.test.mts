@@ -1,3 +1,4 @@
+import { createTestPreservationHold } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import {
   insertTestModeratorAction,
   deleteTestModeratorActions,
@@ -14,7 +15,7 @@ import { requestPaths } from '@voucha/test-helpers/api/statement-requests'
 import { memberPaths } from '@voucha/test-helpers/api/statement-member'
 import { casePaths, staffReportPage } from '@voucha/test-helpers/api/statement-cases'
 import { queuePaths, registerEmailQueueBudget } from '@voucha/test-helpers/api/statement-queues'
-import { staffPaths } from '@voucha/test-helpers/api/statement-staff'
+import { staffPaths, aiCostsPath } from '@voucha/test-helpers/api/statement-staff'
 import { listRegisteredRoutes } from '@voucha/test-helpers/api/registered-routes'
 import staff from './statement-staff.json' with { type: 'json' }
 import administrator from './statement-administrator.json' with { type: 'json' }
@@ -31,7 +32,9 @@ describe.each([
 ])('$persona GET statement budgets', ({ admin, inventory }) => {
   const report = staffReportPage()
   const agent = createRequest()
+  let matchingImageId: string
   let actorId: string
+  let categoryRelationId: string
   let paths: Record<string, string>
   beforeAll(async () => {
     const user = await createTestUser({
@@ -39,14 +42,17 @@ describe.each([
       extraRoles: ['moderator', 'developer', 'investor'],
     })
     actorId = user.id
+    const fixtures = await requestPaths(user)
+    categoryRelationId = fixtures.categoryRelationId
+    const cases = await casePaths(user, report.id)
+    matchingImageId = cases.matchingImageId
     paths = {
-      ...(await requestPaths(user)),
+      ...fixtures.paths,
       ...(await memberPaths(user)),
-      ...(await casePaths(user, report.id)),
+      ...cases.paths,
       ...(await queuePaths(user)),
       ...(admin ? await staffPaths(user) : {}),
       '/api/v1/reports': report.url,
-      '/api/v1/topics/aliases': '/api/v1/topics/aliases?q=budget',
     }
     if (admin) await agent.authenticateAsMfa(user)
     else await agent.authenticateAs(user)
@@ -63,7 +69,13 @@ describe.each([
   })
   it.each(cases)('$route', async ({ route, budget }) => {
     const template = route.slice(4)
-    const url = paths[template] ?? template
+    let url = paths[template] ?? template
+    if (template === '/api/v1/admin/ai-costs') url = await aiCostsPath(actorId)
+    if (template === '/api/v1/users/:userId/preservation-hold') {
+      const account = await createTestUser()
+      await createTestPreservationHold(account.id, actorId, 'Budget fixture')
+      url = `/api/v1/users/${account.id}/preservation-hold`
+    }
     const workload =
       template === '/api/v1/admin/moderation-analytics'
         ? ['moderator_workload', 'moderators', '0', 'actor_user_id']
@@ -82,7 +94,13 @@ describe.each([
         if (id && template === '/api/v1/reports') {
           expectReportPage(response.body, report.id)
         }
-        if (id) expectSeededPage(template, response.body, workload)
+        if (id)
+          expectSeededPage(
+            template,
+            response.body,
+            { categoryRelationId, matchingImageId },
+            workload,
+          )
       } finally {
         close?.()
       }

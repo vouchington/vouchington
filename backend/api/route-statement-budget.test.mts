@@ -11,10 +11,13 @@ import { PUBLIC_ROUTES, listRegisteredRoutes } from '@voucha/test-helpers/api/re
 
 vi.hoisted(() => vi.resetModules())
 
+let categoryRelationId: string
 let paths: Record<string, string>
 describe('anonymous GET statement budgets', () => {
   beforeAll(async () => {
-    paths = await requestPaths()
+    const fixtures = await requestPaths()
+    paths = fixtures.paths
+    categoryRelationId = fixtures.categoryRelationId
   })
   const routes = listRegisteredRoutes().filter(route => route.startsWith('GET '))
   const known = new Set(Object.values(PUBLIC_ROUTES).flat())
@@ -44,7 +47,7 @@ describe('anonymous GET statement budgets', () => {
         .get(url)
         .set('x-test-profile', id)
         .expect(200)
-        .expect(response => expectSeededPage(template, response.body)),
+        .expect(response => expectSeededPage(template, response.body, { categoryRelationId })),
     )
     expect(result.authentication).toBe(0)
     expect(result.route).toBe(route)

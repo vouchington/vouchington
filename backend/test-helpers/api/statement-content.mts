@@ -10,6 +10,8 @@ import {
   insertTestUrl,
   insertTestUrlHostname,
   insertEntityRelation,
+  insertTestCommunity,
+  createRandomString,
   insertTestPost,
   insertTestRssFeed,
   insertTestStory,
@@ -20,8 +22,11 @@ import { insertTestList, insertTestListRssFeedItem } from '@voucha/test-helpers/
 
 export async function contentPaths(): Promise<Record<string, string>> {
   const author = await createTestUser()
+  const term = `budget${createRandomString(12)}`
+  await insertTestCommunity({ name: term, createdById: author.id })
+  await insertTestUrlHostname({ hostname: `${term}.example.com`, is_crawlable: true })
   const postId = await insertTestPost({
-    title: 'Podcast discussion',
+    title: `Podcast discussion ${term}`,
     slug: `discussion-${author.id}`,
     createdById: author.id,
     markdown: 'Discuss the episode.',
@@ -35,7 +40,7 @@ export async function contentPaths(): Promise<Record<string, string>> {
     parentId: postId,
     rootId: postId,
   })
-  const topic = await createTestTopic({ user: author })
+  const topic = await createTestTopic({ user: author, name: term })
   await insertTestPostImage({ postId, imageId: await insertTestImage(author.id) })
   await insertEntityRelation('relation__post__category__topic', postId, topic.id)
   const feedId = await insertTestRssFeed({
@@ -43,7 +48,7 @@ export async function contentPaths(): Promise<Record<string, string>> {
     title: `Podcast ${author.id}`,
     feedType: 'podcast',
   })
-  const item = await createTestRssFeedItemWithUrl(feedId)
+  const item = await createTestRssFeedItemWithUrl(feedId, { title: term })
   const story = await insertTestStory({ title: 'Episode coverage' })
   await setTestItemStoryId(item.id, story.id)
   const list = await insertTestList({
@@ -61,6 +66,7 @@ export async function contentPaths(): Promise<Record<string, string>> {
   await insertTestFediverseInstanceExtension({ topicId: instance.id })
 
   return {
+    '/api/v1/search': `/api/v1/search?q=${term}`,
     '/api/v1/web-search': await webSearchPath(author.id.replaceAll('-', '')),
     '/api/v1/posts': `/api/v1/posts?creator=${author.id}`,
     '/api/v1/posts/:idOrSlug': `/api/v1/posts/${postId}`,
@@ -69,6 +75,7 @@ export async function contentPaths(): Promise<Record<string, string>> {
     '/api/v1/posts/:idOrSlug/images': `/api/v1/posts/${postId}/images`,
     '/api/v1/posts/:postId/dispute-annotation': `/api/v1/posts/${postId}/dispute-annotation`,
     '/api/v1/entity-relations/:entityType/:entityId/:predicate/:objectType': `/api/v1/entity-relations/post/${postId}/category/topic`,
+    // Leave the chapters URL unset so profiling never fetches a publisher’s chapter file.
     '/api/v1/podcast-episodes/:id/chapters': `/api/v1/podcast-episodes/${item.id}/chapters`,
     '/api/v1/stories/:id': `/api/v1/stories/${story.id}`,
     '/api/v1/rss-feeds': `/api/v1/rss-feeds?topic=${topic.id}`,
