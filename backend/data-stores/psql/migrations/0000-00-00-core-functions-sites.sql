@@ -221,10 +221,11 @@ DECLARE
   target_id UUID := (to_jsonb(NEW) ->> TG_ARGV[2])::uuid;
   change_filter TEXT := CASE WHEN TG_NARGS = 7 THEN format(' AND %I = %L', TG_ARGV[5], TG_ARGV[6]) ELSE '' END;
 BEGIN
-  -- lock-reason: prevents: projecting an older change when the newest value appears unchanged before a concurrent append commits.
-  -- Writers: insertRssFeedStateChanges and fediverse integration insertChange append to their change tables.
-  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Concurrent same-kind feed or integration appends can leave an older decision live when the newest value matches current state.
-  EXECUTE format('SELECT %I FROM %I.%I WHERE %I = $1 FOR UPDATE',
+  -- lock-reason: prevents: concurrent feed setting or fediverse integration appends leaving an older value live when the newest decision looks unchanged.
+  -- Writers: projections on the same target must serialize before reading history, even for a no-op.
+  -- Only non-key columns change, so the feed FK's KEY SHARE can coexist with the projection.
+  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: The conditional UPDATE below writes this dynamic target only when the latest value differs.
+  EXECUTE format('SELECT %I FROM %I.%I WHERE %I = $1 FOR NO KEY UPDATE',
     TG_ARGV[1], TG_TABLE_SCHEMA, TG_ARGV[0], TG_ARGV[1]) USING target_id;
   EXECUTE format(
     'UPDATE %I.%I target SET %I = latest.value FROM
