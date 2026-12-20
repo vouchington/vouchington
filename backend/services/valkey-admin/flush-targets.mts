@@ -3,7 +3,13 @@ import type { FlushTargetPrefixRegistry, ServiceFlushConcern } from './concerns.
 export const CACHE_GROUPS = [
   {
     name: 'users',
-    prefixes: ['users_private', 'users_public', 'user_metrics', 'user_metrics_owner'],
+    prefixes: [
+      'users_private',
+      'users_public',
+      'user_metrics',
+      'user_metrics_owner',
+      'markdown_admin',
+    ],
   },
   {
     name: 'topics',
