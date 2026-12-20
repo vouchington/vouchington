@@ -26,15 +26,18 @@ export async function invalidateExactPublicationCacheKeys(
   await deleteFromCachesInChunks([
     { cache: caches.posts, keys: postKeys },
     { cache: caches.experience_series_membership, keys: postKeys },
+    { cache: caches.post_provenance, keys: postKeys },
     { cache: caches.post_metrics, keys: postKeys },
     { cache: caches.users_private, keys: userKeys },
     { cache: caches.users_public, keys: userKeys },
     { cache: caches.user_metrics, keys: userKeys },
     { cache: caches.user_metrics_owner, keys: userKeys },
     { cache: caches.topics, keys: topicKeys },
+    { cache: caches.topic_provenance, keys: topicKeys },
     { cache: caches.topics_with_redirect, keys: topicKeys },
     { cache: caches.topic_metrics, keys: topicKeys },
     { cache: caches.rss_feeds, keys: feedKeys },
+    { cache: caches.rss_feed_provenance, keys: feedKeys },
     { cache: caches.rss_feed_items, keys: itemKeys },
   ])
 }

@@ -21,6 +21,31 @@ export const caches = {
     prefix: 'markdown_admin',
     ttlSeconds: CACHE_TTLS_SECONDS.markdown_admin,
   }),
+  provenance_clients: new ValkeyCache({
+    prefix: 'provenance_clients',
+    ttlSeconds: CACHE_TTLS_SECONDS.provenance_clients,
+    staleRefresh: false,
+  }),
+  post_provenance: new ValkeyCache({
+    prefix: 'post_provenance',
+    ttlSeconds: CACHE_TTLS_SECONDS.post_provenance,
+    staleRefresh: false,
+  }),
+  topic_provenance: new ValkeyCache({
+    prefix: 'topic_provenance',
+    ttlSeconds: CACHE_TTLS_SECONDS.topic_provenance,
+    staleRefresh: false,
+  }),
+  community_provenance: new ValkeyCache({
+    prefix: 'community_provenance',
+    ttlSeconds: CACHE_TTLS_SECONDS.community_provenance,
+    staleRefresh: false,
+  }),
+  rss_feed_provenance: new ValkeyCache({
+    prefix: 'rss_feed_provenance',
+    ttlSeconds: CACHE_TTLS_SECONDS.rss_feed_provenance,
+    staleRefresh: false,
+  }),
   users_private: new EntityBloomCache('users', {
     prefix: 'users_private',
     ttlSeconds: CACHE_TTLS_SECONDS.users_private,

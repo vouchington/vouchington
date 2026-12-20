@@ -1,3 +1,4 @@
+import { evictProvenanceClient } from './evict-provenance-client.mts'
 import { beginTransaction, read, type QueryOptions, type TransactionQuery } from '@data-stores/psql'
 import { isApiScope } from '@modules/scopes'
 import { hashToken } from '@modules/token-secrets'
@@ -91,10 +92,7 @@ export async function createOwnedOAuthApp(
   }
 }
 
-/**
- * Renames an owned app or replaces its redirect URIs. A change to either value clears staff
- * verification in the same statement, because staff verified the old name and destinations.
- */
+/** Owner changes to the reviewed name or destinations clear verification atomically. */
 export async function updateOwnedOAuthApp(
   currentUserId: string,
   appId: string,
@@ -130,6 +128,7 @@ export async function updateOwnedOAuthApp(
       [appId, currentUserId, clientName, redirectUris],
     ),
   )
+  if (rows[0]) await evictProvenanceClient(appId)
   return rows[0] ?? null
 }
 

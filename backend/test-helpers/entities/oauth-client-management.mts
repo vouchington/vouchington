@@ -1,3 +1,4 @@
+import { caches } from '../../services/entity-cache/caches.mts'
 import { beginTransaction, read, write, type TransactionQuery } from '@data-stores/psql'
 import { getTestPostgresBackendProcessId } from '../postgres-lock-wait.mts'
 import {
@@ -40,6 +41,7 @@ export async function setTestOAuthClientVerified(
      WHERE id = $1`,
     [id, verifiedById, options.verifiedAt ?? null],
   )
+  if (!options.query) await caches.provenance_clients.delete(id)
 }
 
 /** Withdraws staff verification directly, as a staff action would. */
@@ -50,6 +52,7 @@ export async function clearTestOAuthClientVerified(id: string): Promise<void> {
      WHERE id = $1`,
     [id],
   )
+  await caches.provenance_clients.delete(id)
 }
 
 /** Renames a client directly, as a registration update would. */
@@ -58,6 +61,7 @@ export async function renameTestOAuthClient(id: string, clientName: string): Pro
     `/* renameTestOAuthClient */ UPDATE oauth_clients SET client_name = $2 WHERE id = $1`,
     [id, clientName],
   )
+  await caches.provenance_clients.delete(id)
 }
 
 /**
@@ -187,4 +191,5 @@ export async function setTestOAuthClientMetadataUrl(
      WHERE id = $1`,
     [id, metadataUrl],
   )
+  await caches.provenance_clients.delete(id)
 }

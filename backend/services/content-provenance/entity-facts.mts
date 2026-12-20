@@ -1,4 +1,6 @@
 import { read } from '@data-stores/psql'
+import { caches } from '@services/entity-cache/caches'
+import { createFactsReader, type SourceRow } from './cached-facts.mts'
 import type { QueryOptions } from '@data-stores/psql/types'
 import {
   mapProvenanceFacts,
@@ -8,50 +10,44 @@ import {
 
 type FactsByEntityId = Map<string, ProvenanceFacts>
 
-// One statement per table, each a literal so the SQL tooling can read it. The columns stay out of
-// the cached entities and every view, so a verification change or a rename shows on the next
-// response instead of waiting for a cache refresh.
-
-/** The creation channel and OAuth client of already-visible communities, in one query. */
-export async function getCommunityProvenanceFacts(
-  communityIds: string[],
-  options: QueryOptions = {},
-): Promise<FactsByEntityId> {
-  if (communityIds.length === 0) return new Map()
-  const { rows } = await read<ProvenanceFactsRow>(
-    `/* getCommunityProvenanceFacts */
-    SELECT e.id, e.created_via, c.client_identifier AS client_id, c.client_name, c.metadata_url, c.verified_at
+/** The creation channel and OAuth client of already-visible communities. */
+export const getCommunityProvenanceFacts = createFactsReader(
+  caches.community_provenance,
+  async (ids, joinClient, options) => {
+    const { rows } = await read<SourceRow>(
+      `/* getCommunityProvenanceFacts */
+    SELECT e.id, e.created_via, e.created_via_oauth_client_id, c.client_identifier AS client_id, c.client_name, c.metadata_url, c.verified_at
     FROM communities e
-    LEFT JOIN oauth_clients c ON c.id = e.created_via_oauth_client_id
+    LEFT JOIN oauth_clients c ON $2::boolean AND c.id = e.created_via_oauth_client_id
     WHERE e.id = ANY($1::uuid[])`,
-    [communityIds],
-    options,
-  )
-  return mapProvenanceFacts(rows)
-}
+      [ids, joinClient],
+      options,
+    )
+    return rows
+  },
+)
 
 /**
- * The creation channel and OAuth client of already-visible topics, in one query. The cached
+ * The creation channel and OAuth client of already-visible topics. The cached
  * topic read only returns live canonical topics, so a deleted or merged row is never labeled.
  */
-export async function getTopicProvenanceFacts(
-  topicIds: string[],
-  options: QueryOptions = {},
-): Promise<FactsByEntityId> {
-  if (topicIds.length === 0) return new Map()
-  const { rows } = await read<ProvenanceFactsRow>(
-    `/* getTopicProvenanceFacts */
-    SELECT e.id, e.created_via, c.client_identifier AS client_id, c.client_name, c.metadata_url, c.verified_at
+export const getTopicProvenanceFacts = createFactsReader(
+  caches.topic_provenance,
+  async (ids, joinClient, options) => {
+    const { rows } = await read<SourceRow>(
+      `/* getTopicProvenanceFacts */
+    SELECT e.id, e.created_via, e.created_via_oauth_client_id, c.client_identifier AS client_id, c.client_name, c.metadata_url, c.verified_at
     FROM topics e
-    LEFT JOIN oauth_clients c ON c.id = e.created_via_oauth_client_id
+    LEFT JOIN oauth_clients c ON $2::boolean AND c.id = e.created_via_oauth_client_id
     WHERE e.id = ANY($1::uuid[])
       AND e.deleted_at IS NULL
       AND e.merged_into_topic_id IS NULL`,
-    [topicIds],
-    options,
-  )
-  return mapProvenanceFacts(rows)
-}
+      [ids, joinClient],
+      options,
+    )
+    return rows
+  },
+)
 
 /** The creation channel and OAuth client of already-visible lists, in one query. */
 export async function getListProvenanceFacts(
@@ -71,20 +67,19 @@ export async function getListProvenanceFacts(
   return mapProvenanceFacts(rows)
 }
 
-/** The creation channel and OAuth client of already-visible RSS feeds, in one query. */
-export async function getRssFeedProvenanceFacts(
-  rssFeedIds: string[],
-  options: QueryOptions = {},
-): Promise<FactsByEntityId> {
-  if (rssFeedIds.length === 0) return new Map()
-  const { rows } = await read<ProvenanceFactsRow>(
-    `/* getRssFeedProvenanceFacts */
-    SELECT e.id, e.created_via, c.client_identifier AS client_id, c.client_name, c.metadata_url, c.verified_at
+/** The creation channel and OAuth client of already-visible RSS feeds. */
+export const getRssFeedProvenanceFacts = createFactsReader(
+  caches.rss_feed_provenance,
+  async (ids, joinClient, options) => {
+    const { rows } = await read<SourceRow>(
+      `/* getRssFeedProvenanceFacts */
+    SELECT e.id, e.created_via, e.created_via_oauth_client_id, c.client_identifier AS client_id, c.client_name, c.metadata_url, c.verified_at
     FROM rss_feeds e
-    LEFT JOIN oauth_clients c ON c.id = e.created_via_oauth_client_id
+    LEFT JOIN oauth_clients c ON $2::boolean AND c.id = e.created_via_oauth_client_id
     WHERE e.id = ANY($1::uuid[])`,
-    [rssFeedIds],
-    options,
-  )
-  return mapProvenanceFacts(rows)
-}
+      [ids, joinClient],
+      options,
+    )
+    return rows
+  },
+)

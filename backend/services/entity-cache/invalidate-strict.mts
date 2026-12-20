@@ -19,6 +19,7 @@ export async function invalidateResolvedPostKeysStrict(postKeys: string[]): Prom
   await deleteFromCachesInChunks([
     { cache: caches.posts, keys: postKeys },
     { cache: caches.experience_series_membership, keys: postKeys },
+    { cache: caches.post_provenance, keys: postKeys },
     { cache: caches.post_metrics, keys: postKeys },
   ])
 }
@@ -35,13 +36,17 @@ export async function invalidateUserStrict(...keys: unknown[]): Promise<void> {
 
 export async function invalidateCommunityStrict(...keys: unknown[]): Promise<void> {
   const communityKeys = await getCommunityCacheKeys(...keys)
-  await deleteFromCachesInChunks([{ cache: caches.communities, keys: communityKeys }])
+  await deleteFromCachesInChunks([
+    { cache: caches.communities, keys: communityKeys },
+    { cache: caches.community_provenance, keys: communityKeys },
+  ])
 }
 
 export async function invalidateTopicStrict(...keys: unknown[]): Promise<void> {
   const topicKeys = await getTopicCacheKeys(...keys)
   await deleteFromCachesInChunks([
     { cache: caches.topics, keys: topicKeys },
+    { cache: caches.topic_provenance, keys: topicKeys },
     { cache: caches.topics_with_redirect, keys: topicKeys },
   ])
 }
@@ -50,6 +55,7 @@ export async function invalidateTopicStrict(...keys: unknown[]): Promise<void> {
 export async function invalidateResolvedTopicKeysStrict(topicKeys: string[]): Promise<void> {
   await deleteFromCachesInChunks([
     { cache: caches.topics, keys: topicKeys },
+    { cache: caches.topic_provenance, keys: topicKeys },
     { cache: caches.topics_with_redirect, keys: topicKeys },
     { cache: caches.topic_metrics, keys: topicKeys },
     { cache: caches.topic_elections, keys: topicKeys },

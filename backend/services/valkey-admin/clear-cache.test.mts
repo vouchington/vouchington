@@ -18,7 +18,8 @@ describe('getCacheGroups', () => {
     expect(names).toContain('rss')
     expect(names).toContain('urls')
     expect(names).toContain('elections')
-    expect(groups).toHaveLength(7)
+    expect(names).toContain('provenance')
+    expect(groups).toHaveLength(8)
   })
 
   it('returns correct prefixes for users group', () => {
