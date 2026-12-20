@@ -39,13 +39,7 @@ export const updateCrawler = async (
   }
 
   return runWithTransaction(undefined, async (transaction: TransactionQuery) => {
-    const {
-      rows: [prior],
-    } = await transaction<{ referral_program_topic_id: string | null }>(
-      sql`/* updateCrawler:priorReferralProgram */
-        SELECT referral_program_topic_id FROM hostname_crawler_configurations
-        WHERE id = ${crawlerId} AND deleted_at IS NULL`,
-    )
+    const prior = await getCrawlerById(crawlerId, { query: transaction })
     if (!prior) throw createError(404, `Crawler not found: ${crawlerId}`)
     await validateCrawlerUpdates(updates, transaction)
     const query = sql`/* updateCrawler */ UPDATE hostname_crawler_configurations SET updated_by_id = ${updater.id}`
@@ -92,7 +86,7 @@ export const updateCrawler = async (
     const previous = toCrawler(updated.previous as Record<string, unknown>)
     if (
       updates.referral_program_id !== undefined &&
-      previous.referral_program_id !== prior.referral_program_topic_id &&
+      previous.referral_program_id !== prior.referral_program_id &&
       previous.referral_program_id !== updates.referral_program_id &&
       previous.referral_program_id !== null
     )
