@@ -27,7 +27,6 @@ export const PARTITION_ACTION_TOOLTIPS: Record<PartitionAction, string> = {
   createPartitions: 'Creates future monthly crawl and RSS history partitions',
   cleanupPartitions: 'Drops expired partitions that are past their retention period',
 }
-const STREAM_FALLBACK_INTERVAL_MS = 30_000
 export function usePostgreSQLAdminState() {
   const [partitions, setPartitions] = useState<PartitionStatusResponseBody | null>(null)
   const [status, setStatus] = useState<MigrationStatusResponse | null>(null)
@@ -38,7 +37,8 @@ export function usePostgreSQLAdminState() {
   const [pendingClassifierRange, setPendingClassifierRange] =
     useState<ClassifierPartitionRange | null>(null)
   const [pendingRequestRange, setPendingRequestRange] = useState<RequestPartitionRange | null>(null)
-  const streamSnapshotAppliedRef = useRef(false)
+  const [loadedAt, setLoadedAt] = useState<string | null>(null)
+  const revision = useRef(0)
   const loadDataPendingRef = useRef(false)
 
   const partitionRequest = useRef(0)
@@ -56,34 +56,39 @@ export function usePostgreSQLAdminState() {
       })
   }
 
-  async function loadData(silent = false, shouldApply: () => boolean = () => true) {
+  async function loadData(silent = false) {
     if (loadDataPendingRef.current) return
-    loadDataPendingRef.current = true
     if (!silent) {
       setLoading(true)
       void loadPartitions()
     }
+    await refresh()
+  }
+
+  async function refresh() {
+    if (loadDataPendingRef.current) return
+    loadDataPendingRef.current = true
+    const requestRevision = revision.current
     try {
       const nextStatus = await fetchMigrations()
-      if (shouldApply()) {
+      if (requestRevision === revision.current) {
+        setLoadedAt(new Date().toISOString())
         setError(null)
         setStatus(nextStatus)
       }
     } catch (err) {
-      if (shouldApply()) {
+      if (requestRevision === revision.current) {
         setError(err instanceof Error ? err.message : 'Failed to load PostgreSQL status')
       }
     } finally {
       loadDataPendingRef.current = false
-      if (shouldApply()) setLoading(false)
+      if (requestRevision === revision.current) setLoading(false)
     }
   }
 
-  useSnapshotStream({
+  const disconnected = useSnapshotStream({
     url: '/api/v1/admin/postgresql/stream',
-    fallbackIntervalMs: STREAM_FALLBACK_INTERVAL_MS,
-    loadFallback: shouldApply => loadData(true, shouldApply),
-    onSnapshot(event, stopFallback) {
+    onSnapshot(event) {
       let parsed: unknown
       const raw: unknown = event.data
       if (typeof raw !== 'string') return
@@ -99,23 +104,17 @@ export function usePostgreSQLAdminState() {
         return
       }
       setStatus(parsed)
-      stopFallback()
+      revision.current++
+      setLoadedAt(new Date().toISOString())
       setError(null)
       setLoading(false)
-      streamSnapshotAppliedRef.current = true
     },
   })
 
+  // Load once even when the stream is slow or unavailable.
   useEffect(() => {
     void loadPartitions()
-    // Initial REST load so the page is never blank if SSE fails or is slow.
-    fetchMigrations()
-      .then(data => setStatus(prev => prev ?? data))
-      .catch((err: unknown) => {
-        if (streamSnapshotAppliedRef.current) return
-        setError(err instanceof Error ? err.message : 'Failed to load PostgreSQL status')
-      })
-      .finally(() => setLoading(false))
+    void refresh()
   }, [])
 
   async function handleAction(
@@ -185,6 +184,8 @@ export function usePostgreSQLAdminState() {
     confirmPartitionAction,
     error,
     handleAction,
+    disconnected,
+    loadedAt,
     loadData,
     loading,
     pendingAction,

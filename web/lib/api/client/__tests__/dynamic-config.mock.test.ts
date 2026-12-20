@@ -48,11 +48,16 @@ describe('dynamic config client helpers', () => {
   it('updates one namespace', async () => {
     mockedClientApi.patch.mockResolvedValueOnce({ changed: true, namespace: {} })
 
-    await updateDynamicConfigNamespace('feature-flags', { memberships: true })
+    await updateDynamicConfigNamespace('feature-flags', { memberships: true }, false)
 
     expect(mockedClientApi.patch).toHaveBeenCalledWith(
       '/api/v1/dynamic-config/namespaces/feature-flags',
       { config: { memberships: true } },
+      {
+        headers: {
+          'If-Match': '"fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"',
+        },
+      },
     )
   })
 

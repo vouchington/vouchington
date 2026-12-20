@@ -38,36 +38,56 @@ describe('QueuesPage', () => {
   })
 
   afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
     vi.useRealTimers()
   })
 
-  it('auto-refreshes scheduled jobs and backfills every 30 seconds', async () => {
+  it('keeps the initial snapshot idle and streams only while enabled and visible', async () => {
+    const sources: Source[] = []
+    class Source extends EventTarget {
+      close = vi.fn<() => void>()
+      constructor(readonly url: string) {
+        super()
+        sources.push(this)
+      }
+    }
+    vi.stubGlobal('EventSource', Source)
     vi.useFakeTimers()
-    mockFetchScheduledJobs
-      .mockResolvedValueOnce({ jobs: [createScheduledJob()] })
-      .mockResolvedValueOnce({ jobs: [{ ...createScheduledJob(), description: 'Refreshed job' }] })
-    mockFetchBackfills.mockResolvedValue({ backfills: [] })
-
-    render(<QueuesPage />)
-
-    await act(async () => {
-      await Promise.resolve()
-    })
-
-    expect(screen.getByText('Scheduled Jobs')).toBeInTheDocument()
+    const { unmount } = render(await QueuesPage())
+    await act(() => vi.advanceTimersByTimeAsync(95_000))
     expect(mockFetchScheduledJobs).toHaveBeenCalledTimes(1)
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(30_000)
+    expect(mockFetchBackfills).toHaveBeenCalledTimes(1)
+    expect(sources).toHaveLength(0)
+    const toggle = screen.getByRole('checkbox', { name: 'Live updates' })
+    fireEvent.click(toggle)
+    expect(sources[0]?.url).toBe('/api/v1/mq/stream')
+    act(() => {
+      sources[0]!.dispatchEvent(
+        new MessageEvent('stats', {
+          data: JSON.stringify({
+            queues: [{ waiting: 7, active: 1, failed: 0, delayed: 0 }],
+          }),
+        }),
+      )
     })
-
-    expect(mockFetchScheduledJobs).toHaveBeenCalledTimes(2)
-    expect(screen.getByText('Refreshed job')).toBeInTheDocument()
+    expect(screen.getByText('7 waiting')).toBeInTheDocument()
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    fireEvent(document, new Event('visibilitychange'))
+    expect(sources[0]?.close).toHaveBeenCalledOnce()
+    hidden.mockReturnValue(false)
+    fireEvent(document, new Event('visibilitychange'))
+    expect(sources).toHaveLength(2)
+    fireEvent.click(toggle)
+    expect(sources[1]?.close).toHaveBeenCalledOnce()
+    fireEvent.click(toggle)
+    unmount()
+    expect(sources[2]?.close).toHaveBeenCalledOnce()
   })
 
   it('serializes overlapping scheduled job refreshes', async () => {
     vi.useFakeTimers()
-    render(<QueuesPage />)
+    render(await QueuesPage())
 
     await act(async () => {
       await Promise.resolve()
@@ -99,7 +119,7 @@ describe('QueuesPage', () => {
   it('shows success toast when triggering a backfill succeeds', async () => {
     mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
 
-    render(<QueuesPage />)
+    render(await QueuesPage())
 
     expect(await screen.findByText('Backfills')).toBeInTheDocument()
 
@@ -121,7 +141,7 @@ describe('QueuesPage', () => {
     mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
     mockTriggerBackfill.mockRejectedValueOnce(new Error('Trigger failed'))
 
-    render(<QueuesPage />)
+    render(await QueuesPage())
 
     expect(await screen.findByText('Backfills')).toBeInTheDocument()
 

@@ -55,42 +55,46 @@ export const FLUSH_CONCERN_METADATA: Record<
   },
 }
 
-const STREAM_FALLBACK_INTERVAL_MS = 10_000
-
 function useValkeyData() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [cacheGroups, setCacheGroups] = useState<CacheGroup[]>([])
-  const streamGroupsAppliedRef = useRef(false)
+  const [loadedAt, setLoadedAt] = useState<string | null>(null)
+  const revision = useRef(0)
   const loadDataPendingRef = useRef(false)
 
-  async function loadData(silent = false, shouldApply: () => boolean = () => true) {
+  async function loadData(silent = false) {
     if (loadDataPendingRef.current) return
-    loadDataPendingRef.current = true
     // oxlint-disable-next-line typescript/no-unnecessary-boolean-literal-compare -- intentional: guards against non-boolean truthy values bypassing TypeScript types at runtime
     const silentLoad = silent === true
     if (!silentLoad) setLoading(true)
+    await refresh()
+  }
+
+  async function refresh() {
+    if (loadDataPendingRef.current) return
+    loadDataPendingRef.current = true
+    const requestRevision = revision.current
     try {
       const cacheGroupsResult = await fetchCacheGroups()
-      if (shouldApply()) {
+      if (requestRevision === revision.current) {
+        setLoadedAt(new Date().toISOString())
         setError(null)
         setCacheGroups(cacheGroupsResult.groups)
       }
     } catch (err) {
-      if (shouldApply()) {
+      if (requestRevision === revision.current) {
         setError(err instanceof Error ? err.message : 'Failed to load cache groups')
       }
     } finally {
       loadDataPendingRef.current = false
-      if (shouldApply()) setLoading(false)
+      if (requestRevision === revision.current) setLoading(false)
     }
   }
 
-  useSnapshotStream({
+  const disconnected = useSnapshotStream({
     url: '/api/v1/admin/valkey/stream',
-    fallbackIntervalMs: STREAM_FALLBACK_INTERVAL_MS,
-    loadFallback: shouldApply => loadData(true, shouldApply),
-    onSnapshot(event, stopFallback) {
+    onSnapshot(event) {
       let parsed: unknown
       const raw: unknown = event.data
       if (typeof raw !== 'string') return
@@ -102,10 +106,9 @@ function useValkeyData() {
       if (!isValkeySnapshot(parsed)) return
       const data: ValkeySnapshot = parsed
       if (data.groups !== null) {
-        streamGroupsAppliedRef.current = true
         setCacheGroups(data.groups ?? [])
-        // Partial group errors keep REST polling active so it can fill the missing data.
-        if (!data.errors?.groups) stopFallback()
+        revision.current++
+        setLoadedAt(new Date().toISOString())
       }
       if (data.errors?.groups) {
         setError(data.errors.groups)
@@ -117,26 +120,17 @@ function useValkeyData() {
     },
   })
 
+  // Load once even when the stream is slow or unavailable.
   useEffect(() => {
-    // Initial REST load so the page is never blank if SSE fails or is slow.
-    fetchCacheGroups()
-      .then(data => {
-        if (!streamGroupsAppliedRef.current) setCacheGroups(data.groups)
-      })
-      .catch((err: unknown) => {
-        if (!streamGroupsAppliedRef.current) {
-          setError(err instanceof Error ? err.message : 'Failed to load cache groups')
-        }
-      })
-      .finally(() => setLoading(false))
+    void refresh()
   }, [])
 
-  return { loading, error, cacheGroups, loadData }
+  return { loading, error, cacheGroups, loadData, loadedAt, disconnected }
 }
 
 export function useValkeyAdminState() {
   const [pendingAction, setPendingAction] = useState<PendingValkeyAction | null>(null)
-  const { loading, error, cacheGroups, loadData } = useValkeyData()
+  const { loading, error, cacheGroups, loadData, loadedAt, disconnected } = useValkeyData()
   const { rebuildLoading, handleRebuild } = useBloomFilterActions()
   const { clearLoading, handleClearGroup, handleClearAll } = useCacheActions()
   const { flushLoading, handleFlush } = useFlushActions()
@@ -161,6 +155,8 @@ export function useValkeyAdminState() {
     confirmAction,
     error,
     flushLoading,
+    disconnected,
+    loadedAt,
     loadData,
     loading,
     pendingAction,

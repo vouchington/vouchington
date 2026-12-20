@@ -1,5 +1,7 @@
 'use client'
 
+import { SnapshotStatus } from '../snapshot-status'
+
 import { PartitionConfirmDialog } from './partition-confirm-dialog'
 import { PostgreSQLActionsCard } from './postgresql-actions-card'
 import { PostgreSQLHeader } from './postgresql-header'
@@ -23,6 +25,10 @@ export default function PostgreSQLPage() {
       <PostgreSQLHeader
         loadData={state.loadData}
         loading={state.loading}
+      />
+      <SnapshotStatus
+        loadedAt={state.loadedAt}
+        disconnected={state.disconnected}
       />
       {state.error && <PostgreSQLInlineError error={state.error} />}
       <PostgreSQLStatusCards status={state.status} />

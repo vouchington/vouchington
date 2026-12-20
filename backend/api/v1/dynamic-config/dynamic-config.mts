@@ -1,6 +1,7 @@
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
+  ConfigConflictError,
   currentUserCanAccessDynamicConfigNamespace,
   dynamicConfigRegistry,
   getDynamicConfigNamespace,
@@ -74,9 +75,18 @@ app.route('/api/v1/dynamic-config/namespaces/:namespace').patch(async (ctx: Cont
     path: ctx.params,
   })
   try {
-    const result = await updateDynamicConfigNamespace(currentUser, namespace, body.config)
+    const result = await updateDynamicConfigNamespace(
+      currentUser,
+      namespace,
+      body.config,
+      undefined,
+      ctx.req.headers['if-match'],
+    )
     ctx.json({ namespace: result!.namespace, changed: result!.changed })
   } catch (err) {
+    if (err instanceof ConfigConflictError) {
+      ctx.throw(412, 'Configuration changed. Refresh before saving again.')
+    }
     if (err instanceof DynamicConfigValidationError) {
       ctx.throw(400, err.message)
     }

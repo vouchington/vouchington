@@ -1,23 +1,18 @@
-import type { Backfill, ScheduledJob } from '@/lib/api/client/mq'
+import type { Backfill, QueueStats, ScheduledJob } from '@/lib/api/client/mq'
 
-export interface QueuesPageState {
+export interface QueueSnapshot {
+  queues: QueueStats[]
+  loadedAt: string
   jobs: ScheduledJob[]
   backfills: Backfill[]
+}
+
+export interface QueuesPageState extends QueueSnapshot {
   loading: boolean
   error: string | null
   actionLoading: Record<string, boolean>
   pendingJob: ScheduledJob | null
   pendingBackfill: Backfill | null
-}
-
-export const queuesPageInitialState: QueuesPageState = {
-  jobs: [],
-  backfills: [],
-  loading: true,
-  error: null,
-  actionLoading: {},
-  pendingJob: null,
-  pendingBackfill: null,
 }
 
 export type QueuesPageAction =

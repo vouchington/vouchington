@@ -89,11 +89,19 @@ describe('dynamic-config', () => {
 
         const patchResponse = await request
           .patch(`/api/v1/dynamic-config/namespaces/${namespace}`)
+          .set('If-Match', '"fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"')
           .send({ config: { memberships: true } })
           .expect(200)
 
         expect(patchResponse.body.changed).toBe(true)
         expect(patchResponse.body.namespace.config.memberships).toBe(true)
+
+        await request
+          .patch(`/api/v1/dynamic-config/namespaces/${namespace}`)
+          .set('If-Match', '"fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"')
+          .send({ config: { memberships: false } })
+          .expect(412)
+        expect(config.getFields().memberships).toBe(true)
 
         const historyResponse = await request
           .get(`/api/v1/dynamic-config/namespaces/${namespace}/history`)

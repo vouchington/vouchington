@@ -21,6 +21,21 @@ const { toastMock } = vi.hoisted(() => {
   return { toastMock: mock }
 })
 
+vi.mock(
+  import('@/lib/api/server'),
+  () =>
+    ({
+      serverApi: {
+        get: (path: string) => {
+          if (path === '/api/v1/mq/scheduled-jobs') return fetchScheduledJobs()
+          if (path === '/api/v1/mq/backfills') return fetchBackfills()
+          if (path === '/api/v1/mq/queues') return fetchQueues()
+          throw new Error(path)
+        },
+      },
+    }) as unknown as typeof import('@/lib/api/server'),
+)
+
 vi.mock(import('next/link'), () => createNextLinkMock())
 
 vi.mock(

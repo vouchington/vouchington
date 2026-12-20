@@ -198,7 +198,7 @@ describe('DynamicConfigNamespacePanel', () => {
       />,
     )
 
-    await waitFor(() => expect(input).toHaveValue('24'))
+    expect(screen.getByRole('textbox', { name: 'rollout_percent' })).toHaveValue('24')
   })
 
   it('updates string field', async () => {

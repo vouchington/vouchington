@@ -126,58 +126,38 @@ describe('useValkeyAdminState', () => {
     expect(result.current.cacheGroups).toEqual([{ name: 'posts', prefixes: ['post:'] }])
   })
 
-  it('falls back to periodic REST refreshes when the stream cannot open', async () => {
-    mockedFetchCacheGroups
-      .mockResolvedValueOnce({ groups: [{ name: 'posts', prefixes: ['post:'] }] })
-      .mockResolvedValueOnce({ groups: [{ name: 'users', prefixes: ['user:'] }] })
-
+  it('keeps the last snapshot without REST polling during disconnects', async () => {
     const { result } = renderHook(() => useValkeyAdminState())
-    const es = MockEventSource.instances[0]!
+    const es = await emitDefaultSnapshot()
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    const loadedAt = result.current.loadedAt
+    expect(loadedAt).toBeTruthy()
     vi.useFakeTimers()
-
-    await act(async () => {
-      es.simulateError()
-      await Promise.resolve()
-    })
-
-    expect(es.closed).toBe(false)
-    expect(result.current.cacheGroups).toEqual([{ name: 'users', prefixes: ['user:'] }])
-
-    mockedFetchCacheGroups.mockResolvedValueOnce({
-      groups: [{ name: 'comments', prefixes: ['comment:'] }],
-    })
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(10_000)
-    })
-
-    expect(result.current.cacheGroups).toEqual([{ name: 'comments', prefixes: ['comment:'] }])
-
-    await act(async () => {
-      es.emit('snapshot', { groups: [{ name: 'stream', prefixes: ['stream:'] }] })
-    })
     mockedFetchCacheGroups.mockClear()
+    act(() => es.simulateError())
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(10_000)
+      await vi.advanceTimersByTimeAsync(95_000)
     })
+    expect(result.current.disconnected).toBe(true)
+    expect(result.current.loadedAt).toBe(loadedAt)
     expect(mockedFetchCacheGroups).not.toHaveBeenCalled()
   })
 
-  it('ignores a stale REST fallback completion after SSE recovers', async () => {
+  it('ignores a stale manual refresh after a new snapshot', async () => {
     const { result } = renderHook(() => useValkeyAdminState())
     const es = await emitDefaultSnapshot()
     await waitFor(() => expect(result.current.loading).toBe(false))
 
-    const staleFallback = defer<{ groups: { name: string; prefixes: string[] }[] }>()
-    mockedFetchCacheGroups.mockReturnValueOnce(staleFallback.promise)
+    const staleRefresh = defer<{ groups: { name: string; prefixes: string[] }[] }>()
+    mockedFetchCacheGroups.mockReturnValueOnce(staleRefresh.promise)
 
-    act(() => es.simulateError())
+    void result.current.loadData(true)
     await waitFor(() => expect(mockedFetchCacheGroups).toHaveBeenCalledTimes(2))
 
     await act(async () => {
       es.emit('snapshot', { groups: [{ name: 'stream', prefixes: ['stream:'] }] })
-      staleFallback.resolve({ groups: [{ name: 'stale-rest', prefixes: ['stale:'] }] })
-      await staleFallback.promise
+      staleRefresh.resolve({ groups: [{ name: 'stale-rest', prefixes: ['stale:'] }] })
+      await staleRefresh.promise
     })
 
     expect(result.current.cacheGroups).toEqual([{ name: 'stream', prefixes: ['stream:'] }])

@@ -9,7 +9,14 @@ import { requireAuthAndRateLimit } from '../../../response-helpers.mts'
 import { startSSE } from '../../../sse-helpers.mts'
 import '../scheduled-jobs.mts'
 
+import { createQueueStatsTicker } from '../queue-stats-ticker.mts'
 import { QUEUE_NAMES } from './shared.mts'
+
+const subscribe = createQueueStatsTicker(async () => {
+  const queues = await getAllQueueStats(QUEUE_NAMES)
+  const stats = aggregateQueueStats(queues)
+  return apiSseFrame('GET:/api/v1/mq/stream', { event: 'stats', data: { stats, queues } })
+}, onError)
 
 app.route('/api/v1/mq/stream').get(async (ctx: Context) => {
   await requireAuthAndRateLimit(ctx, currentUserCanAccessQueueStats, 'GET:/api/v1/mq/stream')
@@ -17,36 +24,18 @@ app.route('/api/v1/mq/stream').get(async (ctx: Context) => {
   const { stream, pipelinePromise, lifecycleSignal } = startSSE(ctx)
   stream.on('error', onError)
 
-  let inFlight = false
-  const interval = setInterval(async () => {
-    if (inFlight) return
-    inFlight = true
-    try {
-      const queues = await getAllQueueStats(QUEUE_NAMES)
-      const stats = aggregateQueueStats(queues)
-      if (!lifecycleSignal.aborted && !stream.destroyed) {
-        stream.write(
-          apiSseFrame('GET:/api/v1/mq/stream', { event: 'stats', data: { stats, queues } }),
-        )
-      }
-    } catch (err) {
-      onError(err as Error)
-    } finally {
-      inFlight = false
-    }
-  }, 2000)
-
+  const unsubscribe = subscribe(stream)
   const stopStream = () => {
-    clearInterval(interval)
+    unsubscribe()
     if (!stream.destroyed && !stream.writableEnded) stream.end()
   }
-  lifecycleSignal.addEventListener('abort', stopStream, { once: true })
+  if (lifecycleSignal.aborted) stopStream()
+  else lifecycleSignal.addEventListener('abort', stopStream, { once: true })
 
   try {
     await pipelinePromise
   } finally {
     lifecycleSignal.removeEventListener('abort', stopStream)
-    clearInterval(interval)
-    if (!stream.destroyed) stream.end()
+    stopStream()
   }
 })

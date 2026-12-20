@@ -1,4 +1,5 @@
-import { read } from '@data-stores/psql'
+import { checkSavePrecondition, ConfigConflictError } from './save-precondition.mts'
+import { beginTransaction, read } from '@data-stores/psql'
 import {
   normalizeFields,
   toAdminNamespaceSummary,
@@ -63,6 +64,7 @@ export async function updateDynamicConfigNamespace(
     precision: number
     recall: number
   },
+  ifMatch?: string,
 ): Promise<DynamicConfigUpdateResult | null> {
   const entry = dynamicConfigRegistry.get(namespace)
   if (!entry || !currentUserCanAccessDynamicConfigNamespace(currentUser, entry, 'update')) {
@@ -75,7 +77,16 @@ export async function updateDynamicConfigNamespace(
       'automaticProvisionalWithholdingSince is managed by the switch',
     )
   }
+  // Serialize the read through setFields across API instances. Pub/sub can lag the primary.
+  await using guard = await beginTransaction()
+  const { rows } = await guard<{ acquired: boolean }>(
+    `/* updateDynamicConfigNamespace */
+     SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS acquired`,
+    [entry.config.key],
+  )
+  if (!rows[0]?.acquired) throw new ConfigConflictError()
   const previous = normalizeFields(entry, entry.config.getFields())
+  if (ifMatch !== undefined) await checkSavePrecondition(entry, previous, changes, ifMatch)
   const validated = validateDynamicConfigUpdate(entry, previous, changes)
   if (validated.changed) {
     const switchOnSince =
@@ -113,6 +124,7 @@ export async function updateDynamicConfigNamespace(
     )
   }
 
+  await guard.commit()
   return {
     changed: validated.changed,
     namespace: toAdminNamespaceView(entry, {

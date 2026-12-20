@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 
 /** First wait before replacing a stream the browser has permanently closed. */
 export const SNAPSHOT_STREAM_REATTACH_BASE_MS = 5_000
@@ -8,49 +8,23 @@ export const SNAPSHOT_STREAM_REATTACH_MAX_MS = 60_000
 
 type SnapshotStreamOptions = {
   url: string
-  /** REST poll cadence while the snapshot stream is not delivering. */
-  fallbackIntervalMs: number
-  /** Handles one `snapshot` event; call `stopFallback` once it supersedes REST polling. */
-  onSnapshot: (event: MessageEvent, stopFallback: () => void) => void
-  /** One REST refresh; `shouldApply` turns false once a stream snapshot supersedes it. */
-  loadFallback: (shouldApply: () => boolean) => unknown
+  onSnapshot: (event: MessageEvent) => void
 }
 
-/**
- * Keeps an admin `snapshot` EventSource attached with REST polling as the stopgap. Routine server
- * cycles are native reconnects. When the browser permanently closes the stream (a non-200 during
- * a Spot reclaim or deploy), it is replaced with capped backoff until a snapshot arrives.
- */
-export function useSnapshotStream(options: SnapshotStreamOptions): void {
-  const handleSnapshot = useEffectEvent(options.onSnapshot)
-  const loadFallback = useEffectEvent(options.loadFallback)
-  const { url, fallbackIntervalMs } = options
+/** Native reconnects handle routine cycles. Replace permanently closed sources with backoff. */
+export function useSnapshotStream({ url, onSnapshot }: SnapshotStreamOptions) {
+  const [disconnected, setDisconnected] = useState(false)
+
+  const handleSnapshot = useEffectEvent((event: MessageEvent) => {
+    setDisconnected(false)
+    onSnapshot(event)
+  })
+  const handleDisconnect = useEffectEvent(() => setDisconnected(true))
 
   useEffect(() => {
-    const fallback = { interval: null as ReturnType<typeof setInterval> | null, generation: 0 }
     let reattachTimer: ReturnType<typeof setTimeout> | undefined
     let reattachFailures = 0
     let current: EventSource
-
-    function runRestFallback() {
-      const generation = fallback.generation
-      loadFallback(() => generation === fallback.generation)
-    }
-
-    function startRestFallback() {
-      if (fallback.interval !== null) return
-      runRestFallback()
-      // timer-allow: Keep admin snapshots current during stream outages.
-      fallback.interval = setInterval(runRestFallback, fallbackIntervalMs)
-    }
-
-    function stopRestFallback() {
-      fallback.generation += 1
-      if (fallback.interval !== null) {
-        clearInterval(fallback.interval)
-        fallback.interval = null
-      }
-    }
 
     function scheduleReattach(closed: EventSource) {
       if (reattachTimer !== undefined || current !== closed) return
@@ -71,10 +45,10 @@ export function useSnapshotStream(options: SnapshotStreamOptions): void {
       const source = new EventSource(url)
       source.addEventListener('snapshot', event => {
         reattachFailures = 0
-        handleSnapshot(event as MessageEvent, stopRestFallback)
+        handleSnapshot(event as MessageEvent)
       })
       source.onerror = () => {
-        startRestFallback()
+        handleDisconnect()
         if (source.readyState === EventSource.CLOSED) scheduleReattach(source)
       }
       return source
@@ -85,7 +59,8 @@ export function useSnapshotStream(options: SnapshotStreamOptions): void {
     return () => {
       if (reattachTimer !== undefined) clearTimeout(reattachTimer)
       current.close()
-      stopRestFallback()
     }
-  }, [url, fallbackIntervalMs])
+  }, [url])
+
+  return disconnected
 }
