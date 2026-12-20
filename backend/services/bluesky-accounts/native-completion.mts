@@ -75,8 +75,7 @@ async function lockNativeBlueskyCompletionAdmission(
     flowId,
     query,
   )
-  await lockAuthorization(flowId, currentUserId, query)
-  const completion = await consumeCompletion(flowId, query, completionNow)
+  const completion = await consumeCompletion(currentUserId, flowId, query, completionNow)
   return { actorSessionId, completion }
 }
 
@@ -90,10 +89,12 @@ async function findCompletion(flowId: string): Promise<{ bluesky_did: string } |
 }
 
 async function consumeCompletion(
+  currentUserId: string,
   flowId: string,
   query: TransactionQuery,
   completionNow: () => Date,
 ): Promise<CompletionRow> {
+  await lockAuthorization(flowId, currentUserId, query)
   const { rows } = await query<CompletionRow>(
     sql`/* finalizeNativeBlueskyAccountLink:consume */
       DELETE FROM bluesky_link_completions completion
