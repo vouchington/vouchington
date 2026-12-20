@@ -21,6 +21,7 @@ export const BACKGROUND_ORDERING_CAPS = {
   'entity-listeners:reporting': 1,
   'account-lifecycle': 2,
   'article-sync': 1,
+  'community-ban-reconciliation': 1,
   'oauth-authorization-exchange': 4,
   'oauth-authorization-exchange:dispatcher': 1,
   notifications: 5,

@@ -44,7 +44,7 @@ Eval history retention uses the [periodic sweep](../../../backend/workers/eval-r
 sets over the current cap and runs whose cleanup was interrupted. PostgreSQL keeps the retirement
 marker until the run has no children and can be deleted. Queue loss delays cleanup until the next sweep.
 
-Community ban reconciliation uses its [dedicated queue](../../../backend/workers/community-ban-reconciliation/README.md).
+Community ban reconciliation uses a [singleton lane on `background`](../../../backend/workers/community-ban-reconciliation/README.md).
 The PostgreSQL outbox survives a missed delivery and the scheduled sweep drains it. The worker
 acknowledges each event in the same statement as its conditional membership removal.
 

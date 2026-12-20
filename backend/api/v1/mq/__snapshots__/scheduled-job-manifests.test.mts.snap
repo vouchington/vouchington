@@ -945,6 +945,42 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
+        "description": "Reconcile memberships from committed community ban and admission events",
+        "id": "community-ban-reconciliation",
+        "kind": "scheduled-jobs",
+        "schedule": "* * * * *",
+        "trigger": "[function]",
+      },
+    ],
+    "queueName": "background",
+    "registration": "parallel",
+    "repeat": {
+      "pattern": "* * * * *",
+    },
+    "schedulerId": "community-ban-reconciliation",
+    "template": {
+      "data": {},
+      "name": "community-ban-reconciliation.sweepCommunityBans",
+      "opts": {
+        "attempts": 3,
+        "backoff": {
+          "delay": 1000,
+          "type": "exponential",
+        },
+        "ordering": {
+          "concurrency": 1,
+          "key": "community-ban-reconciliation",
+        },
+        "priority": 100,
+        "removeOnComplete": true,
+        "removeOnFail": true,
+      },
+    },
+  },
+  {
+    "environment": "all",
+    "operatorSurfaces": [
+      {
         "backfillId": "oauth-authorization-exchange-dispatch",
         "kind": "backfill",
       },
@@ -2812,38 +2848,6 @@ exports[`scheduled job manifest catalog > pins every runtime scheduler contract 
     "environment": "all",
     "operatorSurfaces": [
       {
-        "description": "Reconcile memberships from committed community ban and admission events",
-        "id": "community-ban-reconciliation",
-        "kind": "scheduled-jobs",
-        "schedule": "* * * * *",
-        "trigger": "[function]",
-      },
-    ],
-    "queueName": "community-ban-reconciliation",
-    "registration": "parallel",
-    "repeat": {
-      "pattern": "* * * * *",
-    },
-    "schedulerId": "community-ban-reconciliation",
-    "template": {
-      "data": {},
-      "name": "reconcileCommunityBan",
-      "opts": {
-        "attempts": 3,
-        "backoff": {
-          "delay": 1000,
-          "type": "exponential",
-        },
-        "priority": 0,
-        "removeOnComplete": true,
-        "removeOnFail": true,
-      },
-    },
-  },
-  {
-    "environment": "all",
-    "operatorSurfaces": [
-      {
         "description": "Retire excess eval history and resume incomplete deletions",
         "id": "evals-retire-runs",
         "kind": "scheduled-jobs",
@@ -4516,8 +4520,8 @@ exports[`scheduled job manifest catalog > projects every scheduled API surface 1
   {
     "description": "Reconcile memberships from committed community ban and admission events",
     "id": "community-ban-reconciliation",
-    "job_name": "reconcileCommunityBan",
-    "queue_name": "community-ban-reconciliation",
+    "job_name": "community-ban-reconciliation.sweepCommunityBans",
+    "queue_name": "background",
     "schedule": "* * * * *",
     "triggerName": "trigger",
   },

@@ -20,6 +20,7 @@ import { moderationSignalsHandlers } from '@workers/moderation-signals/workers'
 import { hostnameBlockingHandlers } from './hostname-blocking.mts'
 import { evalHandlers } from './evals.mts'
 import { notificationsHandlers } from '@workers/notifications/workers'
+import { communityBanHandlers } from '@workers/community-ban-reconciliation/workers'
 import { oauthAuthorizationExchangeHandlers } from '@workers/oauth-authorization-exchange/workers'
 import { openAiModerationHandlers } from '@workers/openai-moderation/workers'
 import { postMentionsHandlers } from '@workers/post-mentions/workers'
@@ -51,6 +52,7 @@ export const BACKGROUND_HANDLERS: readonly BackgroundHandler[] = [
   ...entityListenersHandlers,
   ...accountLifecycleHandlers,
   ...articleSyncHandlers,
+  ...communityBanHandlers,
   ...oauthAuthorizationExchangeHandlers,
   ...notificationsHandlers,
   ...activitypubHandlers,

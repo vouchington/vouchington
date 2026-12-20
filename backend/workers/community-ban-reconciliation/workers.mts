@@ -1,24 +1,18 @@
-import { createWorker, processRetainedSweep } from '@data-stores/valkey-glide-mq'
+import { processRetainedSweep } from '@data-stores/valkey-glide-mq'
+import { backgroundHandler } from '@queues/background/enqueues/define-handler'
 import {
-  QUEUE_NAME,
+  COMMUNITY_BAN_SWEEP_JOB,
   RECONCILE_COMMUNITY_BAN_JOB,
-  type CommunityBanReconciliationData,
-} from '@queues/community-ban-reconciliation/config'
-import { communityBanReconciliationQueue } from '@queues/community-ban-reconciliation/queues'
+} from '@queues/background/enqueues/community-ban-reconciliation-jobs'
 import { processCommunityBanReconciliation } from '@services/communities/bans/reconcile-membership'
 
-export async function createCommunityBanReconciliationWorker() {
-  await communityBanReconciliationQueue.setGlobalConcurrency(1)
-  return createWorker<CommunityBanReconciliationData>(
-    QUEUE_NAME,
-    async job => {
-      if (job.name !== RECONCILE_COMMUNITY_BAN_JOB) throw new Error('Unknown community ban job')
-      if (job.data.id) return processCommunityBanReconciliation(job.data.id)
-
-      return processRetainedSweep(job, async () => ({
-        hasMore: await processCommunityBanReconciliation(),
-      }))
-    },
-    { dedicatedCommandClient: true, concurrency: 1 },
-  )
-}
+export const communityBanHandlers = [
+  backgroundHandler(RECONCILE_COMMUNITY_BAN_JOB, job =>
+    processCommunityBanReconciliation(job.data.id),
+  ),
+  backgroundHandler(COMMUNITY_BAN_SWEEP_JOB, job =>
+    processRetainedSweep(job, async () => ({
+      hasMore: await processCommunityBanReconciliation(),
+    })),
+  ),
+]
