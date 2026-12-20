@@ -57,6 +57,7 @@ export async function lockSourceForDiff(
   sourceType: 'url' | 'email',
 ): Promise<string> {
   // A source reclassified during download must not publicly introduce its email-only domains.
+  // lock-reason: prevents: publishing email-only domains from a stale URL diff; writer: syncDomainsWithDatabase vs blocklist source seed reclassification
   const { rows } = await query<{ type: 'url' | 'email'; version: string }>(
     `/* syncDomainsWithDatabase:sourceType */ SELECT type, xmin::text AS version FROM domain_blocklist_sources WHERE id = $1 FOR UPDATE`,
     [sourceId],

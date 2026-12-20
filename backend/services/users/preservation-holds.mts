@@ -59,13 +59,13 @@ function assertAdmin(currentUser: PrivateUser | null): asserts currentUser is Pr
 }
 
 /**
- * lock-reason: prevents: final purge overtaking hold admission; writer: final account purge.
  * Final purge takes the same account lock before its DELETE. If it wins, hold admission reports 404.
  */
 async function readPreservationHoldUser(
   query: QueryExecutor,
   userId: string,
 ): Promise<{ deleted_at: Date | null } | undefined> {
+  // lock-reason: prevents: purging an account while its legal hold is being admitted; writer: placeUserPreservationHold vs final account purge
   const { rows } = await query<{
     deleted_at: Date | null
   }>(sql`/* lockPreservationHoldUser:userExists */

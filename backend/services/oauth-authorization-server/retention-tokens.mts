@@ -91,7 +91,6 @@ async function deleteRefreshTokenPage(
   limit: number,
 ): Promise<number> {
   const fromFamily = source.kind === 'family'
-  // lock-reason: prevents: deleting a replacement while its predecessor still refers to it; writer: refresh token rotation and token retention.
   // A replacement UUID can sort before its predecessor on another API replica.
   // Page by the stored generation, then lock at most the page's rows in that order.
   const pageSql = fromFamily
@@ -123,6 +122,7 @@ async function deleteRefreshTokenPage(
     source.kind === 'family'
       ? [source.ids, limit]
       : [source.window.now, source.window.lowerBoundDate ?? null, limit]
+  // lock-reason: prevents: deleting a refresh successor while rotation or another retention page still holds its predecessor; writer: family and expiry drains vs refresh rotation
   const page = await query<{ id: string }>(pageSql, params)
   if (page.rows.length === 0) return 0
   const ids = page.rows.map(row => row.id)

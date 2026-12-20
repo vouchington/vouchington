@@ -82,3 +82,18 @@ export function commitAppealNoteDuringDraftEditForTest<Result>(
     edit,
   )
 }
+
+export function commitDisputeNoteDuringDraftEditForTest<Result>(
+  disputeId: string,
+  internalNotes: string,
+  edit: () => Promise<Result>,
+): Promise<Result> {
+  return commitRelationWriteDuringCompetingMutationForTest(
+    query =>
+      query(sql`/* commitDisputeNoteDuringDraftEditForTest */
+      UPDATE review_disputes SET internal_notes = ${internalNotes}
+      WHERE id = ${disputeId}`),
+    'updateReviewDisputeDraft',
+    edit,
+  )
+}

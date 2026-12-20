@@ -31,6 +31,7 @@ export async function getAuthorizationForCompletion(
   query: TransactionQuery,
   readyAt?: Date,
 ): Promise<CompletionRow | null> {
+  // lock-reason: prevents: two completions attaching an account or issuing sessions from one ready flow; writer: competing completeOAuthAuthorizationTransaction calls
   const { rows } = await query<CompletionRow>(
     `/* getAuthorizationForCompletion */ SELECT *
      FROM view_oauth_authorization_current_records

@@ -17,7 +17,6 @@ export async function dispatchDueRefundReconciliations(
 ): Promise<DispatchRow> {
   const batchSize = Math.min(limit, getMembershipWorkLimit('refund_reconciliation_batch_size'))
   const inspectedRows = getMembershipWorkLimit('refund_reconciliation_inspected_rows')
-  // lock-reason: prevents: dispatch and direct execution competing for the same due refund operation; writer: leaseDueRefundReconciliation
   const statement = sql`/* dispatchDueRefundReconciliations */
     -- no-mistakes-bound postgres-bounded-statements rows<=5000: LEAST caps the due index walk and both updates follow primary keys from the limited claim batch.
     WITH bounds AS (
@@ -76,6 +75,7 @@ export async function dispatchDueRefundReconciliations(
     FROM page
   `
   return runWithTransaction(query, async (transaction: TransactionQuery) => {
+    // lock-reason: prevents: dispatching work during refund completion or taking the work row before its operation; writer: dispatchDueRefundReconciliations vs completeRefundReconciliation
     const { rows } = await transaction<DispatchRow>(statement)
     return rows[0]!
   })
