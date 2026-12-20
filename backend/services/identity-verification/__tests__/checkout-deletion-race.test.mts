@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { v7 } from 'uuid'
-import { beginTransaction } from '@data-stores/psql'
 import { lockUserDeletionRows } from '@services/users/delete-row-locks'
 import { softDeleteAndScrubUserProfile } from '@services/users/delete-profile-pii'
 import {
+  beginTransaction,
   createTestUser,
   getIdentityVerificationAttemptStates,
   getTestUserRaw,
