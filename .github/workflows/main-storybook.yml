@@ -1,4 +1,5 @@
 name: Main CI (storybook)
+run-name: Main CI (storybook) deploy ${{ github.event.workflow_run.head_sha }}
 
 # Deploys only after the area passed in Main tests, built at the tested commit, and only when the
 # tested commit strictly descends from the last deployed one (deploy-gate/decide.sh).
