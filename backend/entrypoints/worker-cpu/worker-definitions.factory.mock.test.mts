@@ -11,7 +11,6 @@ const workerMock = vi.hoisted(() => {
 })
 
 // Mock the native Worker so definitions cannot consume jobs left by another test.
-// The real eval-retention test verifies the queue metadata write against Valkey.
 const setGlobalConcurrency = vi.hoisted(() =>
   vi.fn<(limit: number) => Promise<void>>().mockResolvedValue(undefined),
 )
@@ -48,7 +47,7 @@ describe('worker definitions build every worker through the factory', () => {
         await definition.load()
       }
 
-      expect(setGlobalConcurrency.mock.calls).toEqual(queueName === 'eval-retention' ? [[1]] : [])
+      expect(setGlobalConcurrency).not.toHaveBeenCalled()
       const call = workerMock.mock.calls.find(([name]) => name === queueName)
       expect(call).toBeDefined()
       expect(call?.[2]).toMatchObject({

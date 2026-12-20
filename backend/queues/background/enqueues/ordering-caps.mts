@@ -61,6 +61,7 @@ export const BACKGROUND_ORDERING_CAPS = {
   'evals:dispatcher': 1,
   'evals:expiry': 1,
   'evals:repair': 1,
+  'evals:retention': 1,
 } as const
 
 export function getBackgroundOrderingLimits(key: string): {

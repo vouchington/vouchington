@@ -1,41 +1,28 @@
 import { Worker, type Job } from 'glide-mq'
-import { realGlideConnection } from '../../test-helpers/real-glide-connection.mts'
+import { realGlideConnection } from '../../../test-helpers/real-glide-connection.mts'
 import { randomUUID } from 'node:crypto'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { evalConfig } from '@services/evals/config'
-import { createClassifierFixtureData } from '../../test-helpers/data-stores/psql/classifier-fixture-data.mts'
-import { insertEvalSetAtId, removeEvalSet } from '../../test-helpers/data-stores/psql/eval-runs.mts'
-import { overrideDynamicConfigFieldsForTest } from '../../test-helpers/dynamic-config.mts'
-import { createTestUser } from '../../test-helpers/entities/users.mts'
-import { createExactRetentionWindow } from '../../test-helpers/retention-window.mts'
+import { createClassifierFixtureData } from '../../../test-helpers/data-stores/psql/classifier-fixture-data.mts'
 import {
-  closeAndUnregisterGlideMQInstance,
-  createQueue,
-  workerQueueCommandClient,
-  workerQueuePrefix,
-} from '@data-stores/valkey-glide-mq'
+  insertEvalSetAtId,
+  removeEvalSet,
+} from '../../../test-helpers/data-stores/psql/eval-runs.mts'
+import { overrideDynamicConfigFieldsForTest } from '../../../test-helpers/dynamic-config.mts'
+import { createTestUser } from '../../../test-helpers/entities/users.mts'
+import { createExactRetentionWindow } from '../../../test-helpers/retention-window.mts'
+import { closeAndUnregisterGlideMQInstance, createQueue } from '@data-stores/valkey-glide-mq'
+import { getBackgroundOrderingConcurrency } from '@queues/background/config'
 import {
-  QUEUE_NAME,
-  RETIRE_EVAL_RUNS_JOB,
+  EVAL_EXPIRY_JOB,
+  EVAL_RETENTION_JOB,
   type EvalRetentionData,
-} from '@queues/eval-retention/config'
+} from '@queues/background/enqueues/evals-jobs'
 import { describe, expect, it, onTestFinished } from 'vitest'
-import { waitForRealGlideEvent } from '../../test-helpers/real-glide-terminal-deadline.mts'
-import { createEvalRetentionWorker, processEvalRetentionSweep } from './workers.mts'
+import { waitForRealGlideEvent } from '../../../test-helpers/real-glide-terminal-deadline.mts'
+import { processEvalRetentionSweep } from '../processors/eval-retention.mts'
 
-describe('eval retention queue', () => {
-  it('sets the shared queue limit before activating a worker', async () => {
-    const worker = await createEvalRetentionWorker()
-    onTestFinished(async () => {
-      // Interrupt the blocking read. The registry helper's second close is a no-op.
-      await worker.close(true)
-      await closeAndUnregisterGlideMQInstance(worker)
-    })
-    await waitForRealGlideEvent(worker.waitUntilReady(), 'eval retention worker startup')
-    const key = `${workerQueuePrefix ?? 'glide'}:{${QUEUE_NAME}}:meta`
-    expect(await workerQueueCommandClient.hget(key, 'globalConcurrency')).toBe('1')
-  })
-
+describe('eval retention lane', () => {
   it('serializes competing sweeps and resumes the yielded job on another worker', async () => {
     onTestFinished(overrideDynamicConfigFieldsForTest(evalConfig, { retirement_set_page_size: 1 }))
     const actor = await createTestUser()
@@ -49,8 +36,11 @@ describe('eval retention queue', () => {
       await removeEvalSet(setId)
     })
 
-    const name = `${QUEUE_NAME}-${randomUUID()}`
-    const queue = createQueue<EvalRetentionData>(name, { priorityKind: 'none' })
+    const name = `retention-${randomUUID()}`
+    const queue = createQueue<EvalRetentionData>(name, {
+      priorityKind: 'ranked',
+      orderingConcurrency: getBackgroundOrderingConcurrency,
+    })
     onTestFinished(async () => {
       try {
         await queue.obliterate({ force: true })
@@ -58,28 +48,21 @@ describe('eval retention queue', () => {
         await closeAndUnregisterGlideMQInstance(queue)
       }
     })
-    await queue.setGlobalConcurrency(1)
     const started = Promise.withResolvers<void>()
     const release = Promise.withResolvers<void>()
     const finished = Promise.withResolvers<void>()
-    const deliveries: { worker: number; id: string; data: EvalRetentionData }[] = []
+    let deliveries: { worker: number; id: string; data: EvalRetentionData }[] = []
     const completed = new Set<string>()
     let active = 0
     let peak = 0
-    class ObservedWorker extends Worker<EvalRetentionData> {
-      readonly firstPoll = Promise.withResolvers<void>()
-
-      protected override async pollOnce() {
-        await super.pollOnce()
-        this.firstPoll.resolve()
-      }
-    }
+    const expiry = Promise.withResolvers<void>()
     function start(worker: number) {
-      const instance = new ObservedWorker(
+      const instance = new Worker<EvalRetentionData>(
         name,
         async (job: Job<EvalRetentionData>) => {
+          if (job.name === EVAL_EXPIRY_JOB.name) return
           peak = Math.max(peak, ++active)
-          deliveries.push({ worker, id: job.id, data: { ...job.data } })
+          deliveries = [...deliveries, { worker, id: job.id, data: { ...job.data } }]
           try {
             if (worker === 1) {
               started.resolve()
@@ -97,24 +80,34 @@ describe('eval retention queue', () => {
         await instance.close(true)
       })
       instance.on('completed', job => {
+        if (job.name === EVAL_EXPIRY_JOB.name) return expiry.resolve()
         completed.add(job.id)
         if (completed.size === 2) finished.resolve()
       })
       return instance
     }
     const first = start(1)
-    const sweep = await queue.add(RETIRE_EVAL_RUNS_JOB, { after, before })
+    const sweep = await queue.add(
+      EVAL_RETENTION_JOB.name,
+      { after, before },
+      EVAL_RETENTION_JOB.options,
+    )
     try {
       await waitForRealGlideEvent(started.promise, 'first sweep activation')
       await first.pause(true)
       // The competing job has an empty range. Only the initial sweep needs to yield.
-      const other = await queue.add(RETIRE_EVAL_RUNS_JOB, { after: setId, before })
+      const other = await queue.add(
+        EVAL_RETENTION_JOB.name,
+        { after: setId, before },
+        EVAL_RETENTION_JOB.options,
+      )
       const second = start(2)
       await waitForRealGlideEvent(second.waitUntilReady(), 'second worker startup')
-      // Startup alone does not guarantee the second worker has checked the global limit.
-      await waitForRealGlideEvent(second.firstPoll.promise, 'competing retirement poll')
+      // A different lane must finish while the second sweep is still blocked.
+      await queue.add(EVAL_EXPIRY_JOB.name, {}, EVAL_EXPIRY_JOB.options)
+      await waitForRealGlideEvent(expiry.promise, 'independent eval expiry delivery')
       expect(peak).toBe(1)
-      expect(await other!.getState()).toBe('waiting')
+      expect(deliveries.some(entry => entry.id === other!.id)).toBe(false)
     } finally {
       release.resolve()
     }

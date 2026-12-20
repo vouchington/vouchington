@@ -7,8 +7,7 @@ import { upsertSchedules as upsertPsqlSchedules } from '@queues/psql/enqueues/sc
 import { upsertSchedules as upsertEmailSchedules } from '@queues/emails/enqueues/schedules'
 import { upsertSchedules as upsertCrawlEmbedsSchedules } from '@queues/crawl-embeds/enqueues/schedules'
 import { upsertSchedules as upsertHackerNewsFlagSchedules } from '@queues/hacker-news-flags/enqueues/schedules'
-import { scheduledJobManifest as evalRetentionManifest } from '@queues/eval-retention/enqueues/schedules'
-import { evalRetentionQueue } from '@queues/eval-retention/queues'
+import { scheduledJobManifest as evalRetentionManifest } from '@queues/background/enqueues/evals-schedules'
 import { scheduledJobManifest as banReconciliationManifest } from '@queues/community-ban-reconciliation/enqueues/schedules'
 import { readEnqueuedJob } from '@voucha/test-helpers'
 import { SCHEDULE_DEFINITIONS } from './definitions.mts'
@@ -40,18 +39,26 @@ describe('worker-io SCHEDULE_DEFINITIONS load functions', () => {
     expect(membershipsUpsert.mock.calls.map(([id]) => id)).toContain('stripeEventRecovery')
   })
   it('registers eval retirement and exposes the operator trigger', async () => {
-    const upsert = await SCHEDULE_DEFINITIONS.find(d => d.queueName === 'eval-retention')!.load()
-    const schedule = evalRetentionManifest.jobs[0]!
-    onTestFinished(() => evalRetentionQueue.removeJobScheduler(schedule.schedulerId))
-    await upsert()
-    expect(await evalRetentionQueue.getJobScheduler(schedule.schedulerId)).toMatchObject({
-      template: { name: 'retireEvalRuns' },
-    })
+    using upsert = vi.spyOn(background, 'upsertJobScheduler').mockResolvedValue(undefined)
+    await (
+      await SCHEDULE_DEFINITIONS.find(d => d.queueName === 'background')!.load()
+    )()
+    const schedule = evalRetentionManifest.jobs.find(
+      job => job.schedulerId === 'evals-retire-runs',
+    )!
+    const expected = {
+      name: 'evals.retireEvalRuns',
+      data: {},
+      opts: { priority: 100, attempts: 1, ordering: { key: 'evals:retention', concurrency: 1 } },
+    }
+    expect(upsert.mock.calls.find(([id]) => id === schedule.schedulerId)?.[2]).toMatchObject(
+      expected,
+    )
     const surface = schedule.operatorSurfaces[0]!
     if (surface.kind !== 'scheduled-jobs') throw new Error('Missing eval retirement trigger')
-    const triggered = (await surface.trigger()) as { id: string; name: string }
-    expect(triggered.name).toBe('retireEvalRuns')
-    await (await evalRetentionQueue.getJob(triggered.id))!.remove()
+    const job = await readEnqueuedJob(background, await surface.trigger())
+    onTestFinished(() => job.remove())
+    expect(job).toMatchObject(expected)
   })
 
   it('registers community ban recovery and enqueues an operator sweep', async () => {

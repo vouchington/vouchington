@@ -10,7 +10,6 @@ import { scheduledJobManifest as crawlDispatch } from '@queues/crawl-dispatch/en
 import { scheduledJobManifest as crawlReferralLinks } from '@queues/crawl-referral-links/enqueues/schedules'
 import { scheduledJobManifest as emailDigests } from '@queues/email-digests/enqueues/schedules'
 import { scheduledJobManifest as entityListeners } from '@queues/entity-listeners/enqueues/schedules'
-import { scheduledJobManifest as evalRetention } from '@queues/eval-retention/enqueues/schedules'
 import { scheduledJobManifest as communityBanReconciliation } from '@queues/community-ban-reconciliation/enqueues/schedules'
 import { scheduledJobManifest as findYourFriends } from '@queues/find-your-friends/enqueues/schedules'
 import { scheduledJobManifest as hackerNewsFlags } from '@queues/hacker-news-flags/enqueues/schedules'
@@ -77,7 +76,6 @@ export const SCHEDULED_JOB_MANIFESTS = [
   crawlBrowser,
   crawlEmbeds,
   emails,
-  evalRetention,
   findYourFriends,
   hackerNews,
   hackerNewsFlags,
