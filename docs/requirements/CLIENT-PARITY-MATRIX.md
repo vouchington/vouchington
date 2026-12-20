@@ -31,6 +31,13 @@ Web sends RSS feed, RSS item and landing page views and landing page clicks to
 `page_view` and `click` variants and the `accepted` and `rejected` counts is
 pending (`pending: true` for both). The four individual beacon routes are removed.
 
+## Topic list destinations
+
+Topic entries in topic search, trending, recommendations, comparison, community lists and
+fediverse instance lists include `default_subpage`. Web links directly to that tab unless a
+caller requests a specific tab. Swift (`pending: true`) and .NET (`pending: true`) still need
+to consume the field for list navigation.
+
 ## Playable Videos lists
 
 For `GET /api/v1/rss-feed-items` and `GET /api/v1/feeds/rss_feed_items/:feed_type`,

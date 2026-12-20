@@ -14,9 +14,10 @@ export type TopicSettingsSubPage =
   | 'validations'
 export type TopicManagementTab = 'settings' | `settings/${TopicSettingsSubPage}`
 
-export type TopicHrefInput =
+export type TopicHrefInput = { default_subpage?: TopicTab } & (
   | { topic_type: string; slug: string; id?: string }
   | { topic_type: string; id: string; slug?: string | null }
+)
 
 export function createTopicPathname(topic: TopicHrefInput, suffix = ''): string {
   const idOrSlug = topic.slug || topic.id
@@ -27,7 +28,10 @@ export function createTopicCollectionPathname(suffix = ''): string {
   return `/topics${suffix}`
 }
 
-export function topicHref(topic: TopicHrefInput, tab?: TopicTab): string {
+export function topicHref(
+  topic: TopicHrefInput,
+  tab: TopicTab | undefined = topic.default_subpage,
+): string {
   return createTopicPathname(topic, tab ? `/${tab}` : '')
 }
 

@@ -1,3 +1,4 @@
+import { topicListData } from '../../topic-list-response.mts'
 import { experienceTopicWire } from '../../native-experience-response.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
@@ -9,14 +10,10 @@ import {
   requireAuth,
   validateRequestContract,
 } from '../../response-helpers.mts'
-import { attachTopicProvenance, attachWrittenTopicProvenance } from '@services/content-provenance'
+import { attachWrittenTopicProvenance } from '@services/content-provenance'
 import { getTopicIds, createTopic, type CreateTopicUpdates } from '@services/topics'
 import { getTopicIdsCached } from '@services/entity-fetch/search-caches'
-import {
-  getTopicByAnyCachedBatch,
-  getTopicMetricsByAnyCachedBatch,
-  getTopicElectionByIdCachedBatch,
-} from '@services/entity-fetch'
+import { getTopicByAnyCachedBatch, getTopicElectionByIdCachedBatch } from '@services/entity-fetch'
 import { getBookmarksForEntities } from '@services/bookmarks/get'
 import { indexById, isUUID } from '@modules/utils'
 import { renderMarkdownBatch } from '@services/markdown/batch-render'
@@ -94,15 +91,11 @@ app
 
     // Use streaming pattern: pass promises directly to allow independent streaming
     const topicsPromise = getTopicByAnyCachedBatch(topicIds)
-    const topicsIndexedPromise = topicsPromise
-      .then(topics => attachTopicProvenance(topics, currentUser))
-      .then(topics =>
-        topics
-          .filter((topic): topic is Topic => topic !== null && topic !== undefined)
-          .map(requireTopicListImagePlacements),
-      )
+    const list = topicListData(currentUser, topicIds, topicsPromise)
+    const topicsIndexedPromise = list.topics
+      .then(topics => topics.filter(topic => topic !== null).map(requireTopicListImagePlacements))
       .then(indexById)
-    const topicMetricsIndexedPromise = getTopicMetricsByAnyCachedBatch(topicIds).then(indexById)
+    const topicMetricsIndexedPromise = list.metrics.then(indexById)
     const visibleResultsPromise = Promise.all([
       topicsIndexedPromise,
       topicMetricsIndexedPromise,

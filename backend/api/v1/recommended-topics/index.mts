@@ -1,6 +1,6 @@
+import { topicListData } from '../../topic-list-response.mts'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import app from '../../app.mts'
-import { attachTopicProvenance } from '@services/content-provenance'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import { requireAuth, validateRequestContract } from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
@@ -8,7 +8,7 @@ import { defineQueryContract, queryBoolean } from '@vouchington/pagination'
 import { createPaginationParser } from '@modules/pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { getRecommendedTopics } from '@services/recommended-topics'
-import { getTopicByAnyCachedBatch, getTopicMetricsByAnyCachedBatch } from '@services/entity-fetch'
+import { getTopicByAnyCachedBatch } from '@services/entity-fetch'
 import { getBookmarksForEntities } from '@services/bookmarks/get'
 import { indexById } from '@modules/utils'
 import { parseBooleanish } from '@ts-shared/utils/query'
@@ -54,14 +54,13 @@ app.route('/api/v1/recommended-topics').get(async (ctx: Context) => {
   const result = await getRecommendedTopics(currentUser, searchOptions)
   const topicIds = result.results.map(r => r.id)
 
+  const list = topicListData(currentUser, topicIds, getTopicByAnyCachedBatch(topicIds))
   // Use streaming pattern: pass promises directly to allow independent streaming
   const output: Record<string, unknown> = {
     results: result.results,
     page_info: result.page_info,
-    topics: getTopicByAnyCachedBatch(topicIds)
-      .then(topics => attachTopicProvenance(topics, currentUser))
-      .then(indexById),
-    topics_metrics: getTopicMetricsByAnyCachedBatch(topicIds).then(indexById),
+    topics: list.topics.then(indexById),
+    topics_metrics: list.metrics.then(indexById),
   }
 
   output.bookmarks = getBookmarksForEntities(currentUser, 'topic', topicIds).then(bookmarks =>

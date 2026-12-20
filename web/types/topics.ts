@@ -1,3 +1,4 @@
+import type { getDefaultTopicSubpage } from '@ts-shared/utils/topic-default-subpage'
 import type { AccountType } from '@ts-shared/utils/account-type'
 /**
  * Topic types for frontend rendering.
@@ -149,6 +150,7 @@ interface TopicHostname {
 }
 
 interface TopicBasic {
+  default_subpage?: ReturnType<typeof getDefaultTopicSubpage>
   __entity_type: 'topic'
   id: string
   name: string

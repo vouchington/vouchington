@@ -1,15 +1,15 @@
+import { topicListData } from '../../topic-list-response.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import { clampAnonLimit } from '@services/pagination'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import { streamJsonObject } from '@jongleberry/api-server'
 import app from '../../app.mts'
-import { attachTopicProvenance } from '@services/content-provenance'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
 import { defineQueryContract, queryEnum, queryNumber } from '@vouchington/pagination'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { getTrendingTopics, trendingTopicsPaginationParser } from '@services/trending-topics'
-import { getTopicByAnyCachedBatch, getTopicMetricsByAnyCachedBatch } from '@services/entity-fetch'
+import { getTopicByAnyCachedBatch } from '@services/entity-fetch'
 import { getTrendingTopicsCached } from '@services/entity-fetch/search-caches'
 import { getBookmarksForEntities } from '@services/bookmarks/get'
 import { indexById } from '@modules/utils'
@@ -69,14 +69,13 @@ app.route('/api/v1/trending-topics').get(async ctx => {
   // Only cache for logged-out users
   setAnonymousPublicCacheHeaders(ctx, currentUser)
 
+  const list = topicListData(currentUser, topicIds, getTopicByAnyCachedBatch(topicIds))
   // Use streaming pattern: pass promises directly to allow independent streaming
   const output: Record<string, unknown> = {
     results: result.results,
     page_info: result.page_info,
-    topics: getTopicByAnyCachedBatch(topicIds)
-      .then(topics => attachTopicProvenance(topics, currentUser))
-      .then(indexById),
-    topics_metrics: getTopicMetricsByAnyCachedBatch(topicIds).then(indexById),
+    topics: list.topics.then(indexById),
+    topics_metrics: list.metrics.then(indexById),
   }
 
   if (currentUser) {
