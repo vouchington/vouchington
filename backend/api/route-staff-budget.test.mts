@@ -6,7 +6,10 @@ import { expectSeededPage } from '@voucha/test-helpers/api/statement-pages'
 import { beforeAll, onTestFinished, describe, it, expect, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
-import { measureRequest } from '@voucha/test-helpers/api/request-query-profile'
+import {
+  assertStatementBudget,
+  measureRequest,
+} from '@voucha/test-helpers/api/request-query-profile'
 import { requestPaths } from '@voucha/test-helpers/api/statement-requests'
 import { memberPaths } from '@voucha/test-helpers/api/statement-member'
 import { casePaths } from '@voucha/test-helpers/api/statement-cases'
@@ -79,10 +82,6 @@ describe.each([
     await get()
     const result = await measureRequest(get)
     expect(result.route).toBe(route)
-    if (result.statements < budget)
-      throw new Error(
-        `Regenerate ${route} at ${result.statements} statements plus ${result.authentication} authentication statements`,
-      )
-    expect(result.statements).toBe(budget)
+    assertStatementBudget(result, budget)
   })
 })
