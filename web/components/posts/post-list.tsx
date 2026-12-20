@@ -13,6 +13,7 @@ import { usePostListReturn } from './use-post-list-return'
 import type { PaginatedListParams } from '@/hooks/use-paginated-list'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import { useState } from 'react'
+// ast-grep-ignore: web-no-raw-api-response-client-boundary -- PostList owns browser pagination and merges every response sidecar across server and client-fetched pages.
 import type { PostsResponseBody } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
