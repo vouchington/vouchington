@@ -8,9 +8,34 @@ describe('withEdgeSessionCookies', () => {
     expect(withEdgeSessionCookies(response, { kind: 'anon-passthrough' }, false)).toBe(response)
   })
 
+  it.each(['dt=origin; Path=/', 'st=; Max-Age=0; Path=/'])(
+    'suppresses both anonymous cookies when the origin sets %s',
+    cookie => {
+      const original = new Response('ok')
+      original.headers.append('set-cookie', 'theme=light; Path=/')
+      original.headers.append('set-cookie', cookie)
+      const response = withEdgeSessionCookies(
+        original,
+        {
+          kind: 'anon-minted',
+          dt: 'device-token',
+          st: 'session-token',
+          mintedDt: true,
+          mintedSt: true,
+        },
+        true,
+      )
+
+      expect(response.headers.getSetCookie()).toEqual(['theme=light; Path=/', cookie])
+      expect(response.headers.get('cache-control')).toBe('no-store, max-age=0, must-revalidate')
+    },
+  )
+
   it('sets only a device cookie when only dt was minted', () => {
     const response = withEdgeSessionCookies(
-      new Response('ok', { headers: { 'cache-control': 'public, max-age=30' } }),
+      new Response('ok', {
+        headers: { 'cache-control': 'public, max-age=30', 'set-cookie': 'last=dt=value; Path=/' },
+      }),
       {
         kind: 'anon-minted',
         dt: 'device-token',
@@ -23,6 +48,7 @@ describe('withEdgeSessionCookies', () => {
 
     const setCookie = response.headers.get('set-cookie')
     expect(response.headers.get('cache-control')).toBe('no-store, max-age=0, must-revalidate')
+    expect(response.headers.getSetCookie()[0]).toBe('last=dt=value; Path=/')
     expect(setCookie).toContain('dt=device-token')
     expect(setCookie).not.toContain('st=session-token')
   })
