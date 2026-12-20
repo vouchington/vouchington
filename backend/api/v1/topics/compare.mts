@@ -1,4 +1,4 @@
-import { topicListData } from '../topic-list-data.mts'
+import { topicListData } from '../../topic-list-response.mts'
 import { experienceTopicWire } from '../../native-experience-response.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import app from '../../app.mts'

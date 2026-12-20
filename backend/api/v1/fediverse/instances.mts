@@ -1,4 +1,4 @@
-import { topicListData } from '../topic-list-data.mts'
+import { topicListData } from '../../topic-list-response.mts'
 import { getCachedElectionGroups } from '@services/elections-votes/shared/cached-groups'
 import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
 import app from '../../app.mts'

@@ -1,4 +1,4 @@
-import { topicListData } from '../topic-list-data.mts'
+import { topicListData } from '../../topic-list-response.mts'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import app from '../../app.mts'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'

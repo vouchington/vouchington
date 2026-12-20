@@ -1,4 +1,4 @@
-import { topicListData } from '../topic-list-data.mts'
+import { topicListData } from '../../topic-list-response.mts'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import app from '../../app.mts'
 import { apiQuery } from '../../api-query-contract.mts'
