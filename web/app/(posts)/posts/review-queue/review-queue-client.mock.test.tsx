@@ -95,8 +95,8 @@ describe('AdminReviewQueueClient', () => {
     await expect(ReviewQueueLayout({ children: 'queue' })).rejects.toThrow('NEXT_REDIRECT')
   })
 
-  it('admits a moderator to the review queue', async () => {
-    mockUser.mockResolvedValue({ roles: ['moderator'] })
+  it.each(['administrator', 'moderator'])('admits %s to the review queue', async role => {
+    mockUser.mockResolvedValue({ roles: [role] })
     await expect(ReviewQueueLayout({ children: 'queue' })).resolves.toBe('queue')
   })
 
