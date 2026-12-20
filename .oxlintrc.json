@@ -1240,6 +1240,13 @@
   "overrides": [
     {
       "files": [
+        "**/backend/services/mfa/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/passkeys/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": [
         "**/backend/services/analytics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/landing-page-analytics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
       ],
