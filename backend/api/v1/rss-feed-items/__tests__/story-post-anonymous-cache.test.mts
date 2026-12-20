@@ -95,7 +95,8 @@ describe('anonymous story post mapping routes', () => {
       'getStoryMemberPagesBatch',
       'getStoriesByIdBatch',
       'getRssFeedItemEmbedsByItems',
-      'getHackerNewsTotalsByUrlIds',
+      'getHackerNewsRoots',
+      'getHackerNewsState',
       'getPostIdsByUrlIds',
     ]) {
       expect(countCapturedQueriesByAnnotation(coldQueries, annotation)).toBeGreaterThan(0)

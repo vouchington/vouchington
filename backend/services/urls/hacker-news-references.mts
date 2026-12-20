@@ -7,6 +7,7 @@ import {
   type HackerNewsUrlItems,
 } from './hacker-news-references-read.mts'
 import type {
+  HackerNewsLookupTarget,
   HackerNewsCommentReference,
   HackerNewsReferenceCounts,
   HackerNewsReferenceDetail,
@@ -67,10 +68,11 @@ async function loadEntityReferences(
   urlIdsByEntityId: UrlIdsByEntityId,
   includeItems: boolean,
   options: QueryOptions,
+  onTargets?: (targets: HackerNewsLookupTarget[]) => void,
 ): Promise<Record<string, EntityReferences>> {
   if (!areHackerNewsReferencesVisible()) return {}
   const allUrlIds = [...new Set(Object.values(urlIdsByEntityId).flat())]
-  const resolved = await getHackerNewsTotalsByUrlIds(allUrlIds, options)
+  const resolved = await getHackerNewsTotalsByUrlIds(allUrlIds, options, onTargets)
   if (resolved.size === 0) return {}
 
   // Two of an entity's URLs can share one canonical row; count that row once.
@@ -123,8 +125,9 @@ export async function getHackerNewsSummariesByEntity(
 export async function getHackerNewsDetailsByEntity(
   urlIdsByEntityId: UrlIdsByEntityId,
   options: QueryOptions = {},
+  onTargets?: (targets: HackerNewsLookupTarget[]) => void,
 ): Promise<Record<string, HackerNewsReferenceDetail>> {
-  return (await loadEntityReferences(urlIdsByEntityId, true, options)) as Record<
+  return (await loadEntityReferences(urlIdsByEntityId, true, options, onTargets)) as Record<
     string,
     HackerNewsReferenceDetail
   >

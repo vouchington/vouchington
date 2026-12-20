@@ -74,7 +74,7 @@ export async function runHackerNewsCardSidecarScenarios(): Promise<void> {
           postScenario,
           async () => {
             assert.deepEqual(
-              await getPostHackerNewsSummaries(fixture.postIds),
+              await getPostHackerNewsSummaries(fixture.postIds, { query }),
               fixture.expectedPostSummaries,
             )
             assertCapturedBatchSizes([PAGE_SIZE, ...totalsSizes, ...itemSizes])
@@ -92,7 +92,7 @@ export async function runHackerNewsCardSidecarScenarios(): Promise<void> {
           rssScenario,
           async () => {
             assert.deepEqual(
-              await getRssFeedItemHackerNewsSummaries(fixture.rssItems),
+              await getRssFeedItemHackerNewsSummaries(fixture.rssItems, { query }),
               fixture.expectedRssSummaries,
             )
             assertCapturedBatchSizes([PAGE_SIZE])

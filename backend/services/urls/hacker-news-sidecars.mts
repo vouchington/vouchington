@@ -1,3 +1,4 @@
+import { areHackerNewsReferencesVisible } from './hacker-news-visibility-config.mts'
 import { enqueueMissingHackerNewsLookups } from './hacker-news-lookup-enqueue.mts'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { getHackerNewsUrlIdsByPostIds } from './hacker-news-post-urls.mts'
@@ -20,9 +21,27 @@ function urlIdsByItemId(items: readonly ItemWithUrl[]): Record<string, string[]>
   return urlIds
 }
 
+// Cold detail reads already resolve every URL, including zero-hit targets. Reuse those
+// rows for admission so the two consumers cannot race to fill the same cache entries.
+function loadDetails(urlIds: Record<string, string[]>, options: QueryOptions) {
+  const ids = Object.values(urlIds).flat()
+  if (
+    options.query ||
+    options.client ||
+    options.readOnly === false ||
+    !areHackerNewsReferencesVisible()
+  ) {
+    void enqueueMissingHackerNewsLookups(ids)
+    return getHackerNewsDetailsByEntity(urlIds, options)
+  }
+  return getHackerNewsDetailsByEntity(urlIds, options, targets => {
+    void enqueueMissingHackerNewsLookups(ids, {}, targets)
+  })
+}
+
 /**
  * Hacker News counts for list cards of RSS feed items and podcast episodes (one item row each,
- * so one URL each). Items with no references are omitted. One batch read for the page.
+ * so one URL each). Items with no references are omitted. Reads are batched for the page.
  */
 export function getRssFeedItemHackerNewsSummaries(
   items: readonly ItemWithUrl[],
@@ -37,8 +56,7 @@ export function getRssFeedItemHackerNewsDetails(
   options: QueryOptions = {},
 ): Promise<Record<string, HackerNewsReferenceDetail>> {
   const urlIds = urlIdsByItemId(items)
-  void enqueueMissingHackerNewsLookups(Object.values(urlIds).flat())
-  return getHackerNewsDetailsByEntity(urlIds, options)
+  return loadDetails(urlIds, options)
 }
 
 /** Hacker News counts for post cards. A post's URLs are its link URL and live related URLs. */
@@ -56,6 +74,5 @@ export async function getPostHackerNewsDetails(
   options: QueryOptions = {},
 ): Promise<Record<string, HackerNewsReferenceDetail>> {
   const urlIds = await getHackerNewsUrlIdsByPostIds(postIds, options)
-  void enqueueMissingHackerNewsLookups(Object.values(urlIds).flat())
-  return getHackerNewsDetailsByEntity(urlIds, options)
+  return loadDetails(urlIds, options)
 }

@@ -46,6 +46,22 @@ export const caches = {
     ttlSeconds: CACHE_TTLS_SECONDS.rss_feed_provenance,
     staleRefresh: false,
   }),
+  hacker_news_roots: new ValkeyCache<{ id: string; generation: string }>({
+    prefix: 'hacker_news_roots',
+    ttlSeconds: CACHE_TTLS_SECONDS.hacker_news_roots,
+    staleRefresh: false,
+    keySerializer: key => `${key.generation}:${key.id}`,
+  }),
+  hacker_news_state: new ValkeyCache({
+    prefix: 'hacker_news_state',
+    ttlSeconds: CACHE_TTLS_SECONDS.hacker_news_state,
+    staleRefresh: false,
+  }),
+  hacker_news_items: new ValkeyCache({
+    prefix: 'hacker_news_items',
+    ttlSeconds: CACHE_TTLS_SECONDS.hacker_news_items,
+    staleRefresh: false,
+  }),
   users_private: new EntityBloomCache('users', {
     prefix: 'users_private',
     ttlSeconds: CACHE_TTLS_SECONDS.users_private,

@@ -20,6 +20,14 @@ Renames, verification changes and metadata refreshes evict the client independen
 Both batches fill from the primary. Transaction and explicit primary reads bypass both caches.
 Responses apply staff and anonymous-author visibility after lookup, so viewers share only raw facts.
 
+Hacker News cards resolve source URL IDs through `hacker_news_roots` and share counts and
+lookup timestamps in `hacker_news_state` by canonical URL ID. Details and multi-URL cards
+also read `hacker_news_items`. Each item entry holds the bounded stored rows. Readers apply
+current display limits. Refresh, alias cleanup and retention evict state and items after commit,
+including zero-hit lookups. Canonical rewrites evict changed pointers. When a rewrite flattens
+incoming aliases, a new root generation makes old pointers unreachable without enumerating them.
+Transaction and explicit primary reads bypass these caches.
+
 Election summaries use the same cached batch contract. Client-facing API responses return election
 data as sidecars (`post_elections`, `topic_elections`, `hostname_elections`,
 `rss_feed_item_elections`, or singular detail sidecars) fetched through `get*ElectionByIdCachedBatch`.

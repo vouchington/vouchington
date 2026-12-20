@@ -1,3 +1,10 @@
+import { createTestUrlWithHostname, insertHackerNewsReferencesForTest } from '@voucha/test-helpers'
+import {
+  getHackerNewsItemsByUrlIds,
+  getHackerNewsTotalsByUrlIds,
+} from '@services/urls/hacker-news-references-read'
+import { getHackerNewsLookupTargets } from '@services/urls/hacker-news-lookup-state'
+import { cleanupHackerNewsReferences } from './cleanup-hacker-news.mts'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { overrideDynamicConfigFieldsForTest } from '../../test-helpers/dynamic-config.mts'
 import { createHackerNewsRetentionFixtureForTest } from '../../test-helpers/hacker-news-retention.mts'
@@ -7,6 +14,29 @@ import { runDataRetentionCleanup } from './cleanup.mts'
 import { hackerNewsWorkConfig } from '../urls/hacker-news-work-limits.mts'
 
 describe('Hacker News reference retention', () => {
+  it('evicts cached counts, lookup time and stories after a committed retention pass', async () => {
+    const id = await createTestUrlWithHostname()
+    await insertHackerNewsReferencesForTest({
+      url_id: id,
+      story_count: 1,
+      comment_count: 0,
+      stories: [
+        {
+          hacker_news_item_id: 1,
+          points: 10,
+          reply_count: 0,
+          posted_at: '2026-01-02T03:04:05.000Z',
+        },
+      ],
+      comments: [],
+    })
+    expect((await getHackerNewsTotalsByUrlIds([id])).has(id)).toBe(true)
+    expect((await getHackerNewsItemsByUrlIds([id])).has(id)).toBe(true)
+    await cleanupHackerNewsReferences({ urlIds: [id], now: new Date('2100-01-01') })
+    expect((await getHackerNewsTotalsByUrlIds([id])).has(id)).toBe(false)
+    expect((await getHackerNewsItemsByUrlIds([id])).has(id)).toBe(false)
+    expect((await getHackerNewsLookupTargets([id]))[0]?.looked_up_at).toBeNull()
+  })
   it('caps each run, resumes expired rows, and retains zero-hit lookups at the cutoff', async () => {
     await Promise.all([
       hackerNewsWorkConfig.waitForInitialization(),

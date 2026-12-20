@@ -35,6 +35,9 @@ export const CACHE_GROUPS = [
     prefixes: [
       'urls',
       'canonical_urls',
+      'hacker_news_roots',
+      'hacker_news_state',
+      'hacker_news_items',
       'url_hostnames',
       'hostname_elections',
       'email-domain-validation',

@@ -1,4 +1,5 @@
-import { beginTransaction } from '@data-stores/psql'
+import { invalidateHackerNewsState } from './hacker-news-cache.mts'
+import { beginTransaction, registerPostCommitAction } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
 import { hackerNewsReferenceMaxValues } from './hacker-news-reference-limits.mts'
 
@@ -20,6 +21,8 @@ export async function reconcileAliasedHackerNewsTotals(urlIds: string[]): Promis
     [urlIds],
   )
   const removedIds = rows.map(row => row.url_id)
+  if (removedIds.length)
+    registerPostCommitAction(query, () => invalidateHackerNewsState(removedIds))
   if (removedIds.length > 0) await removeSourceItems(removedIds, { query })
   await query.commit()
 }
@@ -34,6 +37,7 @@ export async function removeSourceHackerNewsReferences(
     DELETE FROM url_hacker_news_totals WHERE url_id = ANY($1::uuid[])`,
     [sourceIds],
   )
+  registerPostCommitAction(query, () => invalidateHackerNewsState(sourceIds))
   await removeSourceItems(sourceIds, { query })
 }
 

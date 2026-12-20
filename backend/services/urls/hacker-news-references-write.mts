@@ -1,3 +1,4 @@
+import { invalidateHackerNewsState } from './hacker-news-cache.mts'
 import { reconcileAliasedHackerNewsTotals } from './hacker-news-alias-cleanup.mts'
 import {
   getHackerNewsReferenceLimit,
@@ -71,6 +72,7 @@ async function replaceHackerNewsReferenceChunk(
   )
   if (rows.length === 0) return
   const acceptedIds = new Set(rows.map(row => row.url_id))
+  registerPostCommitAction(query, () => invalidateHackerNewsState([...acceptedIds]))
   const accepted = sorted.filter(item => acceptedIds.has(item.urlId))
   const changedIds = rows.flatMap(row => (row.presence_changed ? [row.url_id] : []))
   if (changedIds.length)

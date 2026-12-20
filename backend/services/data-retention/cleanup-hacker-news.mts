@@ -1,3 +1,4 @@
+import { invalidateHackerNewsState } from '@services/urls/hacker-news-cache'
 import sql from 'sql-template-strings'
 import { enqueueHackerNewsFlagsBestEffort } from '@queues/hacker-news-flags/enqueues'
 import {
@@ -84,6 +85,7 @@ async function cleanupHackerNewsReferenceBatch(
       WHERE url_id = ANY(ARRAY(SELECT unnest($1::uuid[]) LIMIT $2))`,
     [ids, batchSize],
   )
+  registerPostCommitAction(query, () => invalidateHackerNewsState(ids))
   const changedIds = page.rows.flatMap(row => (row.present ? [row.url_id] : []))
   if (changedIds.length)
     registerPostCommitAction(query, async () => {
