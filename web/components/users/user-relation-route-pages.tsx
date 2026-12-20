@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import {
   getUserHostnamesCollection,
   getUserPostsCollection,
+  getUserRssFeedsCollection,
   getUserTopicsCollection,
   getUserUrlsCollection,
 } from '@/lib/api/server'
@@ -12,6 +13,8 @@ import { UserUrlRelationList } from './user-url-relation-list'
 import { USER_RELATION_ACTIONS } from './user-relation-actions'
 import { getOwnerRelationAction } from './user-relation-owner-action'
 import type { RelationManagementActionConfig } from './relation-management-action'
+import { EmptyState } from '@/components/shared/empty-state'
+import { RssFeedListItem } from '@/components/sources/rss-feed-list-item'
 import { getTranslations } from '@/lib/i18n/get-translations'
 export { UserCommunityRelationRoute } from './user-community-relation-route'
 export { UserUserRelationRoute } from './user-user-relation-route'
@@ -20,7 +23,11 @@ export {
   UserSavedRssFeedItemsRoute,
   UserViewedRssFeedItemsRoute,
 } from './user-rss-feed-item-routes'
-export { UserRssFeedRelationRoute, UserViewedRssFeedRoute } from './user-rss-feed-route'
+export { UserViewedRssFeedRoute } from './user-rss-feed-route'
+
+function withTranslations<T>(data: Promise<T>) {
+  return Promise.all([getTranslations(), data])
+}
 
 export async function UserPostRelationRoute({
   idOrUsername,
@@ -29,10 +36,7 @@ export async function UserPostRelationRoute({
   idOrUsername: string
   listType: keyof typeof USER_RELATION_ACTIONS.post
 }) {
-  const [t, postsData] = await Promise.all([
-    getTranslations(),
-    getUserPostsCollection(idOrUsername, listType),
-  ])
+  const [t, postsData] = await withTranslations(getUserPostsCollection(idOrUsername, listType))
   if (!postsData) notFound()
 
   return (
@@ -85,11 +89,74 @@ export async function UserTopicRelationRoute({
   )
 }
 
+export async function UserRssFeedRelationRoute({
+  idOrUsername,
+  listType,
+  feedType,
+  emptyTitle,
+  emptyDescription,
+}: {
+  idOrUsername: string
+  listType: 'subscribed' | 'muted'
+  feedType?: 'article' | 'podcast' | 'video' | 'mixed'
+  emptyTitle?: string
+  emptyDescription?: string
+}) {
+  const [t, feedsData] = await withTranslations(
+    getUserRssFeedsCollection(idOrUsername, listType, { feedType }),
+  )
+  if (!feedsData) notFound()
+
+  const ownerAction = await getOwnerRelationAction(
+    idOrUsername,
+    USER_RELATION_ACTIONS.rssFeed[listType],
+  )
+
+  if (feedsData.results.length === 0) {
+    return (
+      <EmptyState
+        title={
+          emptyTitle ??
+          t('extracted.users.userRelationRoutePages.noListtypeRssFeeds_de5d4445', { listType })
+        }
+        description={
+          emptyDescription ??
+          t('extracted.users.userRelationRoutePages.thereAreNoListtypeRssFeeds_60c7a203', {
+            listType,
+          })
+        }
+      />
+    )
+  }
+
+  return (
+    <div className='space-y-4'>
+      {feedsData.results.map(feed => (
+        <RssFeedListItem
+          key={feed.id}
+          feed={feed}
+          action={ownerAction ? { kind: 'relation', config: ownerAction } : { kind: 'follow' }}
+          isFollowing={feedsData.bookmarks?.[feed.id]?.follow === true}
+          isFollowingTopic={feedsData.bookmarks?.[feed.topic.id]?.follow === true}
+          hostnameElection={
+            feed.hostname?.id ? feedsData.hostname_elections?.[feed.hostname.id] : undefined
+          }
+          topicElection={feed.topic ? feedsData.topic_elections?.[feed.topic.id] : undefined}
+          electionVoteChoice={
+            feed.topic
+              ? (feedsData.election_votes?.[feed.topic.id]?.choice as
+                  | import('@/lib/api/client/elections').SentimentChoice
+                  | undefined)
+              : undefined
+          }
+        />
+      ))}
+    </div>
+  )
+}
+
 export async function UserUrlRelationRoute({ idOrUsername }: { idOrUsername: string }) {
-  const [t, urlsData] = await Promise.all([
-    getTranslations(),
-    getUserUrlsCollection(idOrUsername, 'saved'),
-  ])
+  const [t, urlsData] = await withTranslations(getUserUrlsCollection(idOrUsername, 'saved'))
   if (!urlsData) notFound()
 
   return (
@@ -109,10 +176,9 @@ export async function UserHostnameRelationRoute({
   idOrUsername: string
   listType: 'blocked' | 'muted'
 }) {
-  const [t, hostnamesData] = await Promise.all([
-    getTranslations(),
+  const [t, hostnamesData] = await withTranslations(
     getUserHostnamesCollection(idOrUsername, listType),
-  ])
+  )
   if (!hostnamesData) notFound()
 
   return (

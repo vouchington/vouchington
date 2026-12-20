@@ -49,6 +49,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
     if (!postResponse) notFound()
     const post = postResponse.post
     if (post.post_type !== postType) notFound()
+    const bookmark = postResponse.bookmarks?.[post.id]
     const schemaKind = getPostSchemaKind(slug)
     const isDiscussionPost = schemaKind === 'discussion' || schemaKind === 'experience'
     const firstRating = post.review_topic_ratings?.[0]
@@ -73,7 +74,6 @@ export function createPostDetailPage(postType: PostType, slug: string) {
     const isPostPinned = postCommunity != null && pinnedPostIds.includes(post.id)
     const metrics = postResponse.post_metrics
     const election = postResponse.post_election
-    const electionVote = postResponse.election_vote
     const authorAside = postResponse.author_aside ?? null
     const reviewedTopics =
       postType === 'review'
@@ -145,12 +145,12 @@ export function createPostDetailPage(postType: PostType, slug: string) {
           <PostDetail
             post={post}
             election={election}
-            existingVoteChoice={electionVote?.choice}
+            existingVoteChoice={postResponse.election_vote?.choice}
             html={postResponse.html}
             hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
-            initialSubscribed={postResponse.bookmarks?.[post.id]?.subscribe ?? false}
-            initialSaved={postResponse.bookmarks?.[post.id]?.save ?? false}
-            initialHidden={postResponse.bookmarks?.[post.id]?.hide ?? false}
+            initialSubscribed={bookmark?.subscribe === true}
+            initialSaved={bookmark?.save === true}
+            initialHidden={bookmark?.hide === true}
             community={postCommunity}
             isCommunityMod={isCommunityMod}
             isPostPinned={isPostPinned}
