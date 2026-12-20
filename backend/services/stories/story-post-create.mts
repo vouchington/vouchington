@@ -1,3 +1,4 @@
+import { assertPostTitleLength } from '@services/posts/title-limit'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
@@ -96,6 +97,7 @@ export async function createStoryPostInTransaction(
   )
   const topicIds = sourceSnapshot.topic_ids ?? []
   const title = sourceSnapshot.story_title ?? sourceSnapshot.single_item_title ?? 'Story'
+  assertPostTitleLength(title)
   const post = await insertStoryPostRecord(
     {
       title,

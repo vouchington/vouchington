@@ -1,3 +1,4 @@
+import { assertPostTitleLength } from '@services/posts/title-limit'
 import assert from 'http-assert'
 import { isUUID } from '@modules/utils'
 import type { PrivateUser } from '@services/users/types'
@@ -26,6 +27,7 @@ export async function validatePostWriteInput(
   body: CreatePostInput,
   membershipPlan: ContributionLimitMembershipPlan,
 ) {
+  assertPostTitleLength(body.title)
   const postType = body.post_type ?? 'discussion'
   assert(
     body.story_id === undefined || postType === 'story',
@@ -111,6 +113,7 @@ export async function validatePostWriteInput(
     assert(isUUID(body.rss_feed_item_id), 422, 'rss_feed_item_id must be a valid UUID')
     const item = await getRssFeedItemById(body.rss_feed_item_id, { readOnly: false })
     assert(item, 404, 'RSS feed item not found')
+    assertPostTitleLength(item.data.title)
     return item
   }
   await validateCreatePostInput(currentUser, body, membershipPlan)

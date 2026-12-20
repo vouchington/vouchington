@@ -148,6 +148,7 @@ export function usePostFormProtectedSubmit({
     }
     setExperienceFieldErrors({})
     const valid = validatePostForm({
+      title: contentLocked ? '' : title,
       isSubmitting: submit.isSubmitting,
       isUploading: imageState.isUploading,
       markdown,

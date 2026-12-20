@@ -1,3 +1,9 @@
+export const POST_TITLE_MAX_LENGTH = 255
+export const POST_TITLE_LIMIT_MESSAGE = `Title must be ${POST_TITLE_MAX_LENGTH} characters or fewer`
+
+// PostgreSQL char_length counts Unicode code points.
+export const postTitleLength = (title: string) => Array.from(title).length
+
 export const USERNAME_MIN_LENGTH = 3
 export const USERNAME_MAX_LENGTH = 50
 
