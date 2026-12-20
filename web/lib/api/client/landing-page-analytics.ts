@@ -1,4 +1,4 @@
-import { hasNavigatorGlobalPrivacyControl } from '@/lib/privacy/global-privacy-control'
+import { queueEvent } from './events'
 
 export function trackLandingPageVisit(
   landingPageId: string,
@@ -10,11 +10,7 @@ export function trackLandingPageVisit(
     utm_content?: string
   },
 ): void {
-  if (hasNavigatorGlobalPrivacyControl()) return
-  navigator.sendBeacon(
-    `/api/v1/landing-pages/${landingPageId}/visits`,
-    new Blob([JSON.stringify(data)], { type: 'application/json' }),
-  )
+  queueEvent({ type: 'page_view', page_kind: 'landing_page', page_id: landingPageId, ...data })
 }
 
 export function trackLandingPageClick(
@@ -24,9 +20,12 @@ export function trackLandingPageClick(
     group_member_id?: string
   },
 ): void {
-  if (hasNavigatorGlobalPrivacyControl()) return
-  navigator.sendBeacon(
-    `/api/v1/landing-pages/${landingPageId}/clicks`,
-    new Blob([JSON.stringify(data)], { type: 'application/json' }),
-  )
+  queueEvent({
+    type: 'click',
+    page_kind: 'landing_page',
+    page_id: landingPageId,
+    target_kind: 'item',
+    target_id: data.landing_page_item_id,
+    group_member_id: data.group_member_id,
+  })
 }

@@ -1,0 +1,108 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { flushTestAnalytics } from '@voucha/test-helpers/data-stores/analytics/flush'
+import {
+  queryTestAnalyticsWebClicks,
+  queryTestAnalyticsWebPageViewsByKindAndPage,
+} from '@voucha/test-helpers/data-stores/analytics/queries'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { v7 } from 'uuid'
+import { createRequest } from '@voucha/test-helpers/api/server'
+import { createTestUserDirect, overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers'
+import { createDeviceAndSessionTokens } from '@services/jwt-session'
+import { searchRecentlyViewed } from '@services/recently-viewed'
+import { routeRateLimitConfig } from '@services/route-rate-limits/config'
+
+async function sessionRequest(sid: string, uid?: string) {
+  const { deviceToken, sessionToken } = await createDeviceAndSessionTokens({ did: v7(), sid, uid })
+  const request = createRequest()
+  request.set('Cookie', `dt=${deviceToken.token}; st=${sessionToken.token}`)
+  request.set('Sec-Fetch-Site', 'same-origin')
+  return request
+}
+
+describe('POST /api/v1/events', () => {
+  beforeAll(async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'events-api-'))
+    vi.stubEnv('ANALYTICS_LOCAL_DIR', directory)
+    vi.stubEnv('ANALYTICS_BACKEND', 'local')
+    return async () => {
+      vi.unstubAllEnvs()
+      await rm(directory, { recursive: true })
+    }
+  })
+
+  it('records every valid view past six and rejects only malformed siblings', async () => {
+    const sid = v7()
+    const user = await createTestUserDirect()
+    const request = await sessionRequest(sid, user!.id)
+    const views = Array.from({ length: 7 }, () => ({
+      type: 'page_view',
+      page_kind: 'rss_feed_item',
+      page_id: v7(),
+    }))
+    const landing = { type: 'page_view', page_kind: 'landing_page', page_id: v7() }
+    const click = { ...landing, type: 'click', target_kind: 'item', target_id: v7() }
+    const events = [
+      null,
+      ...views,
+      { ...landing, page_id: 'invalid' },
+      { ...landing, unexpected: true },
+      { ...landing, utm_source: 'x'.repeat(256) },
+      { ...click, target_kind: 'unknown' },
+      landing,
+      click,
+    ]
+    await request.post('/api/v1/events').send({ events }).expect(200, { accepted: 9, rejected: 5 })
+    await flushTestAnalytics()
+    const identity = { session_id: sid, user_id: user!.id }
+    expect(
+      await queryTestAnalyticsWebPageViewsByKindAndPage('landing_page', landing.page_id),
+    ).toMatchObject([identity])
+    expect(await queryTestAnalyticsWebClicks('landing_page', click.target_id)).toMatchObject([
+      { ...identity, page_id: landing.page_id, target_kind: 'item' },
+    ])
+    expect(await searchRecentlyViewed('rss_feed_item', null, user!.id)).toEqual(
+      expect.arrayContaining(views.map(view => view.page_id)),
+    )
+    expect(await searchRecentlyViewed('landing_page', sid, null)).toContain(landing.page_id)
+  })
+
+  it('honors GPC for the whole batch', async () => {
+    const sid = v7()
+    const request = await sessionRequest(sid)
+    const events = [{ type: 'page_view', page_kind: 'rss_feed', page_id: v7() }]
+    await request
+      .post('/api/v1/events')
+      .set('Sec-GPC', '1')
+      .send({ events })
+      .expect(200, { accepted: 0, rejected: 1 })
+    await flushTestAnalytics()
+    expect(
+      await queryTestAnalyticsWebPageViewsByKindAndPage('rss_feed', events[0]!.page_id),
+    ).toEqual([])
+    expect(await searchRecentlyViewed('rss_feed', sid, null)).toEqual([])
+  })
+
+  it('charges by event and acknowledges an over-budget batch without writing history', async () => {
+    const sid = v7()
+    const request = await sessionRequest(sid)
+    const original = routeRateLimitConfig.getFields()
+    overrideDynamicConfigFieldsForTest(routeRateLimitConfig, { enabled: true, anon_beacon: 1 })
+    try {
+      const events = Array.from({ length: 2 }, () => ({
+        type: 'page_view',
+        page_kind: 'rss_feed',
+        page_id: v7(),
+      }))
+      await request
+        .post('/api/v1/events')
+        .send({ events })
+        .expect(200, { accepted: 0, rejected: 2 })
+      expect(await searchRecentlyViewed('rss_feed', sid, null)).toEqual([])
+    } finally {
+      overrideDynamicConfigFieldsForTest(routeRateLimitConfig, original)
+    }
+  })
+})

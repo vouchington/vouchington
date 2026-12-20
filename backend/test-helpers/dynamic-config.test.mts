@@ -67,6 +67,7 @@ describe('DynamicConfig test isolation helpers', () => {
       anon_read: 180,
       anon_write: 15,
       anon_sensitive: 5,
+      anon_beacon: 600,
       anon_oauth_callback: 300,
       anon_read_ttl: 60,
     })
@@ -76,6 +77,7 @@ describe('DynamicConfig test isolation helpers', () => {
       anon_read: 99_999,
       anon_write: 99_999,
       anon_sensitive: 99_999,
+      anon_beacon: 99_999,
       anon_oauth_callback: 99_999,
       anon_read_ttl: 60,
     })

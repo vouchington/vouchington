@@ -9,11 +9,16 @@ import {
   getAnonThreshold,
   getAnonTtl,
   getAttestedMultiplier,
+  getRouteConfig,
   isRouteRateLimitEnabled,
   routeRateLimitConfig,
 } from './config.mts'
 
 describe('route rate-limit config values', () => {
+  it('keeps event batches out of the default POST write quota', () => {
+    expect(getRouteConfig('POST:/api/v1/events')).toEqual({ category: 'beacon' })
+  })
+
   it('ignores the Playwright bypass in deployed environments', () => {
     onTestFinished(() => {
       vi.unstubAllEnvs()

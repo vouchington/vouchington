@@ -8168,9 +8168,6 @@ importers:
       '@queues/background':
         specifier: workspace:^
         version: link:../../queues/background
-      '@services/analytics':
-        specifier: workspace:^
-        version: link:../analytics
       '@services/my':
         specifier: workspace:^
         version: link:../my
@@ -10786,6 +10783,9 @@ importers:
       '@ts-shared/utils':
         specifier: workspace:^
         version: link:../../../ts-shared/utils
+      '@ts-shared/utm':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utm
       http-assert:
         specifier: ^1.5.0
         version: 1.5.0

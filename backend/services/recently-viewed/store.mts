@@ -29,7 +29,7 @@ function getUserKey(entityType: RecentlyViewedEntityType, userId: string): strin
  */
 export async function upsertRecentlyViewed(
   entityType: RecentlyViewedEntityType,
-  entityId: string,
+  entityId: string | readonly string[],
   sessionId: string | null,
   userId: string | null,
 ): Promise<void> {
@@ -45,9 +45,11 @@ export async function upsertRecentlyViewed(
 
   if (keys.length === 0) return
 
+  const ids = typeof entityId === 'string' ? [entityId] : entityId
+  if (!ids.length) return
   await cacheValkeyClient.invokeScript(upsertRecentlyViewedScript, {
     keys,
-    args: [String(TTL_SECONDS), String(RECENTLY_VIEWED_ZSET_LIMIT), entityId],
+    args: [String(TTL_SECONDS), String(RECENTLY_VIEWED_ZSET_LIMIT), ...ids],
   })
 }
 

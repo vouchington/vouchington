@@ -21,14 +21,17 @@ import type {
   LandingPageItemClickStats,
 } from './types.mts'
 
-async function readItemTypes(rawItemIds: string[]): Promise<Map<string, string>> {
+async function readItemTypes(
+  landingPageId: string,
+  rawItemIds: string[],
+): Promise<Map<string, string>> {
   // A click's target id is client-supplied text; only UUIDs can name a stored item.
   const itemIds = rawItemIds.filter(isUUID)
   if (itemIds.length === 0) return new Map()
   const { rows } = await read(sql`/* computeLandingPageAnalytics:itemTypes */
     SELECT id, item_type
     FROM user_landing_page_items
-    WHERE id = ANY(${itemIds}::uuid[])
+    WHERE landing_page_id = ${landingPageId} AND id = ANY(${itemIds}::uuid[])
   `)
   return new Map((rows as Array<{ id: string; item_type: string }>).map(r => [r.id, r.item_type]))
 }
@@ -50,7 +53,10 @@ export async function computeLandingPageAnalytics(
   if (outcome.status === 'not_configured') return null
 
   const shaped = shapeLandingPageAnalyticsRows(outcome.rows)
-  const itemTypes = await readItemTypes(shaped.itemClicks.map(r => r.item_id))
+  const itemTypes = await readItemTypes(
+    landingPageId,
+    shaped.itemClicks.map(r => r.item_id),
+  )
   const itemClicks: LandingPageItemClickStats[] = shaped.itemClicks.map(r => ({
     item_id: r.item_id,
     item_type: itemTypes.get(r.item_id) ?? 'unknown',

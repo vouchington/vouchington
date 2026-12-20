@@ -10,10 +10,12 @@ export function routeRateLimitFields() {
     anon_read: rateLimitThresholdField('Anonymous read'),
     anon_write: rateLimitThresholdField('Anonymous write'),
     anon_sensitive: rateLimitThresholdField('Anonymous sensitive action'),
+    anon_beacon: rateLimitThresholdField('Analytics batch'),
     anon_oauth_callback: rateLimitThresholdField('OAuth provider callback'),
     anon_read_ttl: rateLimitTtlField('Anonymous read'),
     anon_write_ttl: rateLimitTtlField('Anonymous write'),
     anon_sensitive_ttl: rateLimitTtlField('Anonymous sensitive action'),
+    anon_beacon_ttl: rateLimitTtlField('Analytics batch'),
     anon_oauth_callback_ttl: rateLimitTtlField('OAuth provider callback'),
     attested_multiplier: {
       description:

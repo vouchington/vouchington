@@ -26,6 +26,7 @@ const CATEGORY_SCOPE_CLASSES: Record<RouteRateLimitCategory, UsageScopeClass> = 
   read: 'read',
   write: 'write',
   sensitive: 'write',
+  beacon: 'write',
   oauth_callback: 'write',
 }
 

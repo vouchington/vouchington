@@ -24,6 +24,13 @@ See also: [Native Client Strategy](../overview/architecture/native-clients.md),
 [Client Intent Parity](./navigation/CLIENT-INTENT-PARITY.md), and
 [Native Parity Interactions](../checklists/native-parity-interactions.md).
 
+## Batched analytics events
+
+Web sends RSS feed, RSS item and landing page views and landing page clicks to
+`POST /api/v1/events`. Swift and .NET adoption of the `events` batch, the
+`page_view` and `click` variants and the `accepted` and `rejected` counts is
+pending (`pending: true` for both). The four individual beacon routes are removed.
+
 ## Playable Videos lists
 
 For `GET /api/v1/rss-feed-items` and `GET /api/v1/feeds/rss_feed_items/:feed_type`,

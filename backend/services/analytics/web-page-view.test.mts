@@ -4,12 +4,7 @@ import os from 'node:os'
 import fs from 'node:fs'
 import { flush } from '@data-stores/analytics/backend-local'
 import { queryTestAnalyticsWebPageViewsByKindAndPage } from '@voucha/test-helpers/data-stores/analytics/queries'
-import {
-  recordLandingPageVisit,
-  recordRecentlyViewedRssFeed,
-  recordRecentlyViewedTopic,
-  recordRecentlyViewedPost,
-} from './web-page-view.mts'
+import { recordPageView } from './web-page-view.mts'
 
 describe('web-page-view', () => {
   let testDir: string
@@ -24,55 +19,17 @@ describe('web-page-view', () => {
     await fs.promises.rm(testDir, { recursive: true })
   })
 
-  describe('recordLandingPageVisit', () => {
-    it('records a landing page visit', async () => {
+  it.each(['landing_page', 'topic', 'post', 'rss_feed', 'rss_feed_item', 'user'] as const)(
+    'records a %s view with the viewer identity',
+    async pageKind => {
       const pageId = crypto.randomUUID()
       const sessionId = crypto.randomUUID()
-      recordLandingPageVisit({ pageId, sessionId })
+      const userId = crypto.randomUUID()
+      recordPageView(pageKind, { pageId, sessionId, userId })
       await flush()
 
-      const rows = await queryTestAnalyticsWebPageViewsByKindAndPage('landing_page', pageId)
-      expect(rows.length).toBeGreaterThanOrEqual(1)
-      expect(rows[0]!.page_kind).toBe('landing_page')
-    })
-  })
-
-  describe('recordRecentlyViewedTopic', () => {
-    it('records a topic page view', async () => {
-      const pageId = crypto.randomUUID()
-      const sessionId = crypto.randomUUID()
-      recordRecentlyViewedTopic({ pageId, sessionId })
-      await flush()
-
-      const rows = await queryTestAnalyticsWebPageViewsByKindAndPage('topic', pageId)
-      expect(rows.length).toBeGreaterThanOrEqual(1)
-      expect(rows[0]!.page_kind).toBe('topic')
-    })
-  })
-
-  describe('recordRecentlyViewedPost', () => {
-    it('records a post page view', async () => {
-      const pageId = crypto.randomUUID()
-      const sessionId = crypto.randomUUID()
-      recordRecentlyViewedPost({ pageId, sessionId })
-      await flush()
-
-      const rows = await queryTestAnalyticsWebPageViewsByKindAndPage('post', pageId)
-      expect(rows.length).toBeGreaterThanOrEqual(1)
-      expect(rows[0]!.page_kind).toBe('post')
-    })
-  })
-
-  describe('recordRecentlyViewedRssFeed', () => {
-    it('records an rss feed page view', async () => {
-      const pageId = crypto.randomUUID()
-      const sessionId = crypto.randomUUID()
-      recordRecentlyViewedRssFeed({ pageId, sessionId })
-      await flush()
-
-      const rows = await queryTestAnalyticsWebPageViewsByKindAndPage('rss_feed', pageId)
-      expect(rows.length).toBeGreaterThanOrEqual(1)
-      expect(rows[0]!.page_kind).toBe('rss_feed')
-    })
-  })
+      const rows = await queryTestAnalyticsWebPageViewsByKindAndPage(pageKind, pageId)
+      expect(rows).toMatchObject([{ page_kind: pageKind, session_id: sessionId, user_id: userId }])
+    },
+  )
 })

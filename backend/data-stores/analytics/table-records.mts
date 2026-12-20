@@ -120,10 +120,10 @@ export interface WebPageViewRecord extends AnalyticsBaseRecord {
 // ---------------------------------------------------------------------------
 
 export interface WebClickRecord extends AnalyticsBaseRecord {
-  page_kind: string
-  page_id?: string
-  target_kind: string
-  target_id?: string
+  page_kind: 'landing_page'
+  page_id: string
+  target_kind: 'item'
+  target_id: string
   group_member_id?: string
   session_id?: string
   user_id?: string

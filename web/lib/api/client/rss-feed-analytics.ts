@@ -1,13 +1,9 @@
-import { hasNavigatorGlobalPrivacyControl } from '@/lib/privacy/global-privacy-control'
+import { queueEvent } from './events'
 
 export function trackRssFeedView(rssFeedId: string): void {
-  if (hasNavigatorGlobalPrivacyControl()) return
-  if (typeof navigator.sendBeacon !== 'function') return
-  navigator.sendBeacon(`/api/v1/rss-feeds/${rssFeedId}/views`)
+  queueEvent({ type: 'page_view', page_kind: 'rss_feed', page_id: rssFeedId })
 }
 
 export function trackRssFeedItemView(rssFeedItemId: string): void {
-  if (hasNavigatorGlobalPrivacyControl()) return
-  if (typeof navigator.sendBeacon !== 'function') return
-  navigator.sendBeacon(`/api/v1/rss-feed-items/${rssFeedItemId}/views`)
+  queueEvent({ type: 'page_view', page_kind: 'rss_feed_item', page_id: rssFeedItemId })
 }

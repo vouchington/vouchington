@@ -137,6 +137,12 @@ describe('computeLandingPageAnalytics', () => {
     expect(result?.item_clicks[1]?.item_type).toBe('unknown')
   })
 
+  it('does not enrich a client-supplied item id from another page', async () => {
+    configureAthena([['item', itemId, undefined, '0', '1', '0']])
+    const result = await computeLandingPageAnalytics(v7())
+    expect(result?.item_clicks).toEqual([{ item_id: itemId, item_type: 'unknown', click_count: 1 }])
+  })
+
   it('caches the computed result with its computation time', async () => {
     configureAthena([['totals', undefined, undefined, '2', '1', '2']])
 
