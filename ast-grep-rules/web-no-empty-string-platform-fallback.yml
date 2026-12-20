@@ -1,0 +1,80 @@
+id: web-no-empty-string-platform-fallback
+language: Tsx
+severity: error
+message: >-
+  Do not default a `platform` prop to an empty string; the label built from it renders as
+  "Watch on " with nothing after it. Pass the missing value through and let the component
+  choose a fallback.
+files:
+  - web/**/*.tsx
+ignores:
+  - web/**/*.test.tsx
+  - web/**/*.stories.tsx
+rule:
+  kind: jsx_attribute
+  all:
+    - has:
+        kind: property_identifier
+        regex: '^platform$'
+    - any:
+        - has:
+            kind: string
+            regex: '^(''''|"")$'
+        - has:
+            kind: jsx_expression
+            has:
+              stopBy: end
+              any:
+                - pattern: $A ?? ''
+                - pattern: $A ?? ""
+                - pattern: $A ?? ``
+                - pattern: $A || ''
+                - pattern: $A || ""
+                - pattern: $A || ``
+                - pattern: "$C ? $A : ''"
+                - pattern: '$C ? $A : ""'
+                - pattern: "$C ? '' : $A"
+                - pattern: '$C ? "" : $A'
+examples:
+  - code: "export const a = <VideoEmbed platform={videoPlatform ?? ''} />"
+    isValid: false
+    file: web/components/feed/empty-nullish.tsx
+  - code: "export const a = <VideoEmbed platform={preview.platform ?? embed?.video_platform ?? ''} />"
+    isValid: false
+    file: web/components/feed/empty-chained.tsx
+  - code: "export const a = <VideoEmbed platform={videoPlatform || ''}></VideoEmbed>"
+    isValid: false
+    file: web/components/feed/empty-or.tsx
+  - code: 'export const a = <VideoEmbed platform={videoPlatform ?? ""} />'
+    isValid: false
+    file: web/components/feed/empty-double-quote.tsx
+  - code: 'export const a = <VideoEmbed platform={(videoPlatform ?? ``)} />'
+    isValid: false
+    file: web/components/feed/empty-template.tsx
+  - code: "export const a = <VideoEmbed platform='' />"
+    isValid: false
+    file: web/components/feed/empty-literal.tsx
+  - code: "export const a = <VideoEmbed platform={videoPlatform ? videoPlatform : ''} />"
+    isValid: false
+    file: web/components/feed/empty-ternary.tsx
+  - code: "export const a = <VideoEmbed platform={known ? '' : videoPlatform} />"
+    isValid: false
+    file: web/components/feed/empty-ternary-consequent.tsx
+  - code: "export const a = <VideoEmbed platform={isShort ? 'youtube' : videoPlatform} />"
+    isValid: true
+    file: web/components/feed/ternary-no-empty.tsx
+  - code: 'export const a = <VideoEmbed platform={videoPlatform} />'
+    isValid: true
+    file: web/components/feed/passes-missing.tsx
+  - code: 'export const a = <VideoEmbed platform={preview.platform ?? embed?.video_platform} />'
+    isValid: true
+    file: web/components/feed/chained-no-empty.tsx
+  - code: "export const a = <VideoEmbed platform='youtube' />"
+    isValid: true
+    file: web/components/feed/literal.tsx
+  - code: "export const a = <Input value={value ?? ''} />"
+    isValid: true
+    file: web/components/feed/form-value.tsx
+  - code: "export const a = <VideoEmbed platform={videoPlatform ?? ''} />"
+    isValid: true
+    file: web/components/feed/__tests__/video-embed.mock.test.tsx

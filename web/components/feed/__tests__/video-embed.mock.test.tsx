@@ -68,6 +68,16 @@ describe('VideoEmbed', () => {
     expect(getByRole('link', { name: /watch on dailymotion/i })).toBeInTheDocument()
   })
 
+  it('names the external link by its host when the platform is unknown', () => {
+    const { getByRole } = render(
+      <VideoEmbed
+        title='Test Video'
+        itemUrl='https://www.example.com/watch/abc123'
+      />,
+    )
+    expect(getByRole('link', { name: 'Watch on example.com' })).toBeInTheDocument()
+  })
+
   it('renders external link fallback for peertube (trusted but no embed URL)', () => {
     const { queryByRole, getByRole } = render(
       <VideoEmbed

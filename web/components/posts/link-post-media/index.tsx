@@ -39,7 +39,7 @@ export function LinkPostMedia({ embed, view }: LinkPostMediaProps) {
     return (
       <div data-pw='link-post-video-embed'>
         <VideoEmbed
-          platform={preview.platform ?? video_platform ?? ''}
+          platform={preview.platform ?? video_platform}
           playerUrl={preview.playerUrl}
           thumbnailUrl={preview.thumbnailUrl ?? undefined}
           title={preview.title ?? undefined}

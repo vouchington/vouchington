@@ -9,7 +9,8 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 import { ExternalLink } from '@/components/ui/external-link'
 
 interface VideoEmbedProps {
-  platform: string
+  /** Normalized platform slug; absent when the crawler could not identify one. */
+  platform?: string | null
   playerUrl?: string | null
   thumbnailUrl?: string
   title?: string
@@ -21,7 +22,19 @@ function isSafeExternalUrl(url: string | undefined): url is string {
   return url.startsWith('https://') || url.startsWith('http://')
 }
 
-function authorizedPlayerUrl(platform: string, url: string | null | undefined): string | undefined {
+function externalHostLabel(url: string | undefined): string | undefined {
+  if (!url) return undefined
+  try {
+    return new URL(url).hostname.replace(/^www\./, '') || undefined
+  } catch {
+    return undefined
+  }
+}
+
+function authorizedPlayerUrl(
+  platform: string | null | undefined,
+  url: string | null | undefined,
+): string | undefined {
   if (!url) return undefined
   try {
     const parsed = new URL(url)
@@ -57,8 +70,11 @@ export function VideoEmbed({ platform, playerUrl, thumbnailUrl, title, itemUrl }
   const isHydrated = useDidHydrate()
   // The API authorizes player URLs; this allowlist is a final defense at the iframe boundary.
   const embedUrl = authorizedPlayerUrl(platform, playerUrl)
-  const platformLabel = platform.charAt(0).toUpperCase() + platform.slice(1)
   const safeItemUrl = isSafeExternalUrl(itemUrl) ? itemUrl : undefined
+  // An unknown platform names the link by its host, so the label never ends in a blank.
+  const platformLabel = platform
+    ? platform.charAt(0).toUpperCase() + platform.slice(1)
+    : externalHostLabel(safeItemUrl)
 
   if (!embedUrl) {
     return (
@@ -73,7 +89,7 @@ export function VideoEmbed({ platform, playerUrl, thumbnailUrl, title, itemUrl }
             className='mb-2 w-full rounded object-cover'
           />
         )}
-        {safeItemUrl && (
+        {safeItemUrl && platformLabel && (
           <ExternalLink
             data-pw='video-embed-watch-on-platform'
             href={safeItemUrl}
