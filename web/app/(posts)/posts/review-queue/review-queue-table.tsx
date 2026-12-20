@@ -21,6 +21,7 @@ import { PostContentText } from '@/components/posts/post-content-text'
 
 interface Props {
   posts: AdminReviewQueuePost[]
+  pageOnly: boolean
   actionPostId: string | null
   onUpdate: (post: AdminReviewQueuePost, status: 'approved' | 'rejected' | 'in_review') => void
   onReveal: (postId: string) => void
@@ -54,6 +55,7 @@ function ReviewQueuePostTitle({
 
 export function ReviewQueueTable({
   posts,
+  pageOnly,
   actionPostId,
   onUpdate,
   onReveal,
@@ -80,7 +82,9 @@ export function ReviewQueueTable({
                 colSpan={4}
                 className='py-10 text-center text-muted-foreground'
               >
-                {t('extracted.reviewQueue.reviewQueueTable.noPostsNeedReview_201c754b')}
+                {pageOnly
+                  ? t('extracted.reviewQueue.reviewQueueTable.pageCleared')
+                  : t('extracted.reviewQueue.reviewQueueTable.noPostsNeedReview_201c754b')}
               </TableCell>
             </TableRow>
           ) : (

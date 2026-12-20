@@ -30,7 +30,7 @@ export function AdminReviewQueueClient({
   }
 
   const { has_next_page, end_cursor } = initialData.page_info
-  const reviewCount = isContinuation || has_next_page ? null : posts.length
+  const reviewCount = isContinuation || (has_next_page && posts.length === 0) ? null : posts.length
   const flaggedCount = posts.filter(
     post =>
       post.moderation_summary.evidence_summary.flagged_category_count > 0 ||
@@ -78,6 +78,7 @@ export function AdminReviewQueueClient({
       <div>
         <ReviewQueueHeader
           reviewCount={reviewCount}
+          hasNextPage={has_next_page}
           flaggedCount={flaggedCount}
           isPending={isPending}
           onRefresh={() => {
@@ -89,6 +90,7 @@ export function AdminReviewQueueClient({
         />
         <ReviewQueueTable
           posts={posts}
+          pageOnly={isContinuation || has_next_page}
           actionPostId={actionPostId}
           onUpdate={updatePost}
           onReveal={postId => cooldown.recordReveal({ postId, surface: 'review_queue' })}

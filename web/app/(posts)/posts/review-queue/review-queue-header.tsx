@@ -8,12 +8,19 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
   reviewCount: number | null
+  hasNextPage: boolean
   flaggedCount: number
   isPending: boolean
   onRefresh: () => void
 }
 
-export function ReviewQueueHeader({ reviewCount, flaggedCount, isPending, onRefresh }: Props) {
+export function ReviewQueueHeader({
+  reviewCount,
+  hasNextPage,
+  flaggedCount,
+  isPending,
+  onRefresh,
+}: Props) {
   const t = useTranslations()
   const uiLocale = useUiLocale()
   return (
@@ -27,13 +34,17 @@ export function ReviewQueueHeader({ reviewCount, flaggedCount, isPending, onRefr
         </h1>
         {reviewCount !== null && (
           <p className='mt-2 text-muted-foreground'>
-            {t(
-              'extracted.reviewQueue.reviewQueueHeader.reviewcountQueuedPostsFlaggedcountFlaggedBy_3e9f4758',
-              {
-                reviewCount: formatNumber(reviewCount, uiLocale),
-                flaggedCount: formatNumber(flaggedCount, uiLocale),
-              },
-            )}
+            {hasNextPage
+              ? t('extracted.reviewQueue.reviewQueueHeader.queuedLowerBound', {
+                  reviewCount: formatNumber(reviewCount, uiLocale),
+                })
+              : t(
+                  'extracted.reviewQueue.reviewQueueHeader.reviewcountQueuedPostsFlaggedcountFlaggedBy_3e9f4758',
+                  {
+                    reviewCount: formatNumber(reviewCount, uiLocale),
+                    flaggedCount: formatNumber(flaggedCount, uiLocale),
+                  },
+                )}
           </p>
         )}
       </div>

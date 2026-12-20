@@ -108,7 +108,7 @@ describe('AdminReviewQueueClient', () => {
     mockQueue.mockResolvedValueOnce(data).mockResolvedValueOnce(last)
     const view = render(await ReviewQueuePage({ searchParams: Promise.resolve({}) }))
     expect(screen.queryByText('Flagged topic')).toBeNull()
-    expect(screen.queryByText(/queued posts/)).toBeNull()
+    expect(screen.getByText('2+ queued posts')).toBeInTheDocument()
     const next = screen.getByRole<HTMLAnchorElement>('link', { name: 'Next' })
     const after = new URL(next.href).searchParams.get('after')!
     view.rerender(await ReviewQueuePage({ searchParams: Promise.resolve({ after }) }))
@@ -188,6 +188,26 @@ describe('AdminReviewQueueClient', () => {
     expect(rejectedCommentRow).not.toBeNull()
     expect(within(rejectedCommentRow!).getByText('Rejected')).toBeInTheDocument()
     expect(mockToastSuccess).toHaveBeenCalledWith('Post rejected')
+  })
+
+  it.each([true, false])('scopes a cleared page to the page (has next %s)', async hasNext => {
+    const data = makeResponse()
+    data.results = data.results.slice(0, 1)
+    data.page_info = { ...data.page_info, has_next_page: hasNext, end_cursor: 'cursor' }
+    mockUpdateAdminReviewQueuePost.mockResolvedValue({
+      post: { id: 'post-1', clearance_status: 'approved', clearance_updated_at: null },
+    })
+    render(
+      <AdminReviewQueueClient
+        initialData={data}
+        isContinuation={!hasNext}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Approve Flagged post/i }))
+    await waitFor(() => expect(screen.queryByText('Flagged post')).toBeNull())
+    expect(screen.queryByText('No posts need review.')).toBeNull()
+    expect(screen.getByText('No posts left on this page.')).toBeInTheDocument()
+    expect(Boolean(screen.queryByRole('link', { name: 'Next' }))).toBe(hasNext)
   })
 
   it('renders empty state', () => {

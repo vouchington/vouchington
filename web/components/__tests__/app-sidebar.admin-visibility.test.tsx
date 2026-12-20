@@ -53,7 +53,11 @@ describe('AppSidebar Admin section visibility', () => {
     renderSidebar({ id: 'u1', roles: ['moderator'] } as User)
 
     expect(screen.getByRole('link', { name: /^Email Intake$/i })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /^Review Queue$/i })).toBeNull()
+    expect(screen.getByRole('link', { name: /^Review Queue$/i })).toHaveAttribute(
+      'href',
+      '/posts/review-queue',
+    )
+    expect(screen.queryByRole('link', { name: /^Mod Log$/i })).toBeNull()
     expect(screen.queryByRole('link', { name: /^Reports$/i })).toBeNull()
   })
 
