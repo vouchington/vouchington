@@ -4,6 +4,7 @@ import { validatePostForm } from './review-validation'
 describe('post title limit', () => {
   it('allows 255 Unicode code points and blocks a longer title before submission', () => {
     const input = {
+      titleLimitMessage: 'Title limit',
       isSubmitting: false,
       isUploading: false,
       markdown: 'Body',

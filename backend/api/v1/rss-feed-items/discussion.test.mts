@@ -50,6 +50,18 @@ describe('discussion', () => {
   }
 
   describe('POST /api/v1/posts RSS item discussion', () => {
+    it('shortens an RSS source title to 255 code points', async () => {
+      const prefix = `${'a'.repeat(254)}😀`
+      const { itemId } = await makeItem(`${prefix}extra`)
+      const request = createRequest()
+      await request.authenticateAs(user)
+      const response = await request
+        .post('/api/v1/posts')
+        .send({ post_type: 'link', rss_feed_item_id: itemId })
+        .expect(201)
+      expect(response.body.post.title).toBe(prefix)
+    })
+
     it('creates an RSS discussion without a token while CAPTCHA verification is enabled', async () => {
       vi.stubEnv('SKIP_CAPTCHA_VERIFICATION', 'false')
       const actor = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)

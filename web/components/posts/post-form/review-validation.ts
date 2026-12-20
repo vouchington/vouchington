@@ -3,7 +3,6 @@ import type { PostType } from '@/types/posts'
 import type { ReviewTopicEntry } from '../post-form-sections'
 import {
   POST_TITLE_MAX_LENGTH,
-  POST_TITLE_LIMIT_MESSAGE,
   postTitleLength,
   REVIEW_MIN_CHARACTERS,
   REVIEW_MIN_SENTENCES,
@@ -14,6 +13,7 @@ export function validatePostForm({
   isSubmitting,
   isUploading,
   title,
+  titleLimitMessage,
   markdown,
   postType,
   reviewContentValid,
@@ -22,6 +22,7 @@ export function validatePostForm({
   isSubmitting: boolean
   isUploading: boolean
   title: string
+  titleLimitMessage: string
   markdown: string
   postType: PostType
   reviewContentValid: boolean
@@ -29,7 +30,7 @@ export function validatePostForm({
 }): boolean {
   if (isSubmitting || isUploading) return false
   if (postTitleLength(title) > POST_TITLE_MAX_LENGTH) {
-    toast.error(POST_TITLE_LIMIT_MESSAGE)
+    toast.error(titleLimitMessage)
     return false
   }
   if (!reviewContentValid) {

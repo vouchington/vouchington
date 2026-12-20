@@ -1,6 +1,7 @@
 import { useRef, type Dispatch, type RefObject, type SetStateAction, type SubmitEvent } from 'react'
 import type { ExperienceTemplateKey, StructuredDataState } from '../experience-fields-state'
 import type { ExperienceFieldErrors } from '../experience-validation'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { useTurnstileToken } from '@/hooks/use-turnstile-token'
 import { useRecaptchaToken } from '@/hooks/use-recaptcha-token'
 import { getReviewMetrics } from './review-metrics'
@@ -85,6 +86,7 @@ export function usePostFormProtectedSubmit({
   subjectIndividualId?: string
   profileBlocksSubmit: boolean
 }) {
+  const t = useTranslations()
   const turnstile = useTurnstileToken(
     effectiveCommunitySlug ? 'communities.create-post' : 'posts.create',
   )
@@ -148,6 +150,7 @@ export function usePostFormProtectedSubmit({
     }
     setExperienceFieldErrors({})
     const valid = validatePostForm({
+      titleLimitMessage: t('shared.postTitleLimit'),
       title: contentLocked ? '' : title,
       isSubmitting: submit.isSubmitting,
       isUploading: imageState.isUploading,

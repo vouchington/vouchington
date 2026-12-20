@@ -113,7 +113,6 @@ export async function validatePostWriteInput(
     assert(isUUID(body.rss_feed_item_id), 422, 'rss_feed_item_id must be a valid UUID')
     const item = await getRssFeedItemById(body.rss_feed_item_id, { readOnly: false })
     assert(item, 404, 'RSS feed item not found')
-    assertPostTitleLength(item.data.title)
     return item
   }
   await validateCreatePostInput(currentUser, body, membershipPlan)

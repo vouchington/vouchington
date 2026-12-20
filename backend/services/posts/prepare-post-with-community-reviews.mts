@@ -1,3 +1,4 @@
+import { POST_TITLE_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 import { recomputePostHackerNewsFlag } from './hacker-news-flags.mts'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import type { PrivateUser } from '@services/users/types'
@@ -117,8 +118,15 @@ export const preparePostWithCommunityReviews = async (
         updates = { ...updates, title: resolvedTitle.slice(0, 255).trim() }
       }
     }
-    if (defaults.postType === 'link' && updates.title && updates.title.length > 255) {
-      updates = { ...updates, title: updates.title.slice(0, 255).trim() }
+    if (
+      defaults.postType === 'link' &&
+      updates.title &&
+      updates.title.length > POST_TITLE_MAX_LENGTH
+    ) {
+      updates = {
+        ...updates,
+        title: Array.from(updates.title).slice(0, POST_TITLE_MAX_LENGTH).join('').trim(),
+      }
     }
     if (shouldValidateResolvedLinkCategories) {
       await validatePostCategories(creator, membershipPlan, updates, { queryOptions })

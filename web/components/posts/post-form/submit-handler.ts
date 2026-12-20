@@ -1,4 +1,3 @@
-import { POST_TITLE_LIMIT_MESSAGE } from '@ts-shared/utils/validation-core'
 import { uploadPostProof } from '@/lib/api/client/post-proof'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
@@ -130,7 +129,7 @@ export function usePostFormSubmit({
     onError(err, {
       fallback: 'An unexpected error occurred.',
       displayMessageByCode: {
-        POST_TITLE_TOO_LONG: POST_TITLE_LIMIT_MESSAGE,
+        POST_TITLE_TOO_LONG: t('shared.postTitleLimit'),
         STRUCTURED_DATA_FIELD_REQUIRED: t('shared.experienceForm.submitInvalid'),
         STRUCTURED_DATA_INVALID: t('shared.experienceForm.submitInvalid'),
         [IMAGE_PLACEMENT_LIMIT_REACHED]: IMAGE_PLACEMENT_LIMIT_MESSAGE,
