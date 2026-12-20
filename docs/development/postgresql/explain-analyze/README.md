@@ -1,5 +1,10 @@
 # EXPLAIN ANALYZE Framework
 
+Before seeding, initialize a disposable worktree and run `pnpm run db:seed` for the development copyright
+notice. `pnpm run explain:seed` loads the worktree `.env`, refuses the shared `voucha` database and skips
+intermediate checkpoints when the role lacks `pg_checkpoint`. For browser QA, follow the
+[volume setup](../../../../.agents/skills/vouchington-qa/SKILL.md#volume) to rebuild the entity cache.
+
 On Linux, run `pnpm run explain:seed` and `pnpm run explain:run` directly. They share the
 exclusive `/run/user/$UID/voucha-explain.lock` across worktrees and print a message when queued.
 Drop any manual `flock` wrapper on that path. The outer wrapper would hold the file lock while the

@@ -108,7 +108,7 @@
     "dev:cloudflare-worker": "pnpm --dir cloudflare-worker run dev",
     "cloc": "vouchington cloc --config dev/cloc.config.json",
     "verify:workflow-secrets": "vouchington verify-workflow-secrets",
-    "explain:seed": "node backend/scripts/explain-analyze/seed.mts",
+    "explain:seed": "bash -c 'source .env && node backend/scripts/explain-analyze/seed.mts'",
     "explain:run": "node backend/scripts/explain-analyze/run.mts",
     "explain:analyze": "node backend/scripts/explain-analyze/analyze.mts",
     "explain:coverage": "node static-code-analysis/explain-coverage.mts",
