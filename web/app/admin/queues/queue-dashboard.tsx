@@ -20,14 +20,13 @@ import { ScheduledJobsHeader } from './scheduled-jobs-header'
 import { ScheduledJobsTable } from './scheduled-jobs-table'
 import { ScheduledJobsErrorAlert } from './scheduled-jobs-load-state'
 import { useTranslations } from '@/lib/i18n/use-translations'
-import { type QueueSnapshot, queuesPageReducer } from './queues-model'
+import { type QueueSnapshot, queuesPageReducer, loadQueueSnapshot } from './queues-model'
 
 import { QueueActivity } from './queue-activity'
 
 export function QueueDashboard({ initial }: { initial: QueueSnapshot }) {
   const t = useTranslations()
   const [state, dispatch] = useReducer(queuesPageReducer, {
-    error: null,
     actionLoading: {},
     pendingJob: null,
     pendingBackfill: null,
@@ -41,25 +40,14 @@ export function QueueDashboard({ initial }: { initial: QueueSnapshot }) {
     loadDataPendingRef.current = true
     dispatch({ loading: true })
     try {
-      dispatch({ error: null })
-      const [jobsResult, queueResult, backfillsResult] = await Promise.all([
-        fetchScheduledJobs(),
-        fetchQueues().catch(() => null),
-        fetchBackfills().catch(() => ({ backfills: [] as Backfill[] })),
-      ])
-      dispatch({
-        jobs: jobsResult.jobs,
-        queues: queueResult?.queues ?? null,
-        loadedAt: new Date().toISOString(),
-        backfills: backfillsResult.backfills,
-      })
-    } catch (err) {
-      dispatch({
-        error:
-          err instanceof Error
-            ? err.message
-            : t('extracted.queues.page.failedToLoadScheduledJobs_196d47c6'),
-      })
+      dispatch(
+        await loadQueueSnapshot(
+          fetchScheduledJobs(),
+          fetchBackfills(),
+          fetchQueues(),
+          t('extracted.queues.page.failedToLoadScheduledJobs_196d47c6'),
+        ),
+      )
     } finally {
       loadDataPendingRef.current = false
       dispatch({ loading: false })
@@ -133,9 +121,12 @@ export function QueueDashboard({ initial }: { initial: QueueSnapshot }) {
         queues={state.queues}
         loadedAt={state.loadedAt}
       />
-      {state.error && (
+      {state.jobsError && (
         <div className='mb-6'>
-          <ScheduledJobsErrorAlert error={state.error} />
+          <ScheduledJobsErrorAlert
+            error={state.jobsError}
+            title={t('extracted.queues.scheduledJobsLoadState.errorLoadingScheduledJobs_4c9bba2c')}
+          />
         </div>
       )}
 
@@ -150,19 +141,28 @@ export function QueueDashboard({ initial }: { initial: QueueSnapshot }) {
         pendingJob={state.pendingJob}
       />
 
-      {state.backfills.length > 0 && (
+      {state.backfills === null ? (
         <div className='mt-8'>
-          <BackfillsTable
-            actionLoading={state.actionLoading}
-            backfills={state.backfills}
-            onPendingBackfillChange={b => dispatch({ pendingBackfill: b })}
-          />
-          <BackfillTriggerDialog
-            onConfirm={confirmTriggerBackfill}
-            onPendingBackfillChange={b => dispatch({ pendingBackfill: b })}
-            pendingBackfill={state.pendingBackfill}
+          <ScheduledJobsErrorAlert
+            title={t('extracted.queues.backfillsTable.backfills_a48b0e52')}
+            error={state.backfillsError ?? 'Failed to load backfills'}
           />
         </div>
+      ) : (
+        state.backfills.length > 0 && (
+          <div className='mt-8'>
+            <BackfillsTable
+              actionLoading={state.actionLoading}
+              backfills={state.backfills}
+              onPendingBackfillChange={b => dispatch({ pendingBackfill: b })}
+            />
+            <BackfillTriggerDialog
+              onConfirm={confirmTriggerBackfill}
+              onPendingBackfillChange={b => dispatch({ pendingBackfill: b })}
+              pendingBackfill={state.pendingBackfill}
+            />
+          </div>
+        )
       )}
 
       <AiAgentsSection />

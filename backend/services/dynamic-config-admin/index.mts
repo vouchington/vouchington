@@ -1,4 +1,3 @@
-export { ConfigConflictError } from './save-precondition.mts'
 export { currentUserCanAccessDynamicConfigNamespace } from './authorization.mts'
 export {
   getDynamicConfigNamespace,

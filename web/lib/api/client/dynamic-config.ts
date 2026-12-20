@@ -56,28 +56,13 @@ export function fetchDynamicConfigNamespace(
   return clientApi.get(`/api/v1/dynamic-config/namespaces/${encodeURIComponent(namespace)}`)
 }
 
-export async function updateDynamicConfigNamespace(
+export function updateDynamicConfigNamespace(
   namespace: string,
   config: Record<string, DynamicConfigFieldValue>,
-  previous?: DynamicConfigFieldValue,
 ): Promise<{ namespace: DynamicConfigNamespace; changed: boolean }> {
-  const digest =
-    previous === undefined
-      ? undefined
-      : await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(previous)))
-  return clientApi.patch(
-    `/api/v1/dynamic-config/namespaces/${encodeURIComponent(namespace)}`,
-    {
-      config,
-    },
-    digest === undefined
-      ? undefined
-      : {
-          headers: {
-            'If-Match': `"${Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')}"`,
-          },
-        },
-  )
+  return clientApi.patch(`/api/v1/dynamic-config/namespaces/${encodeURIComponent(namespace)}`, {
+    config,
+  })
 }
 
 export function fetchDynamicConfigNamespaceHistory(

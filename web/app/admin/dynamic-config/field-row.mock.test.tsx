@@ -50,13 +50,9 @@ describe('versioned model routing', () => {
       fireEvent.change(input, { target: { value } })
       fireEvent.click(within(input.closest('tr')!).getByRole('button', { name: 'Save' }))
       await waitFor(() =>
-        expect(updateDynamicConfigNamespace).toHaveBeenCalledWith(
-          'ai-model-routing',
-          {
-            story_post_model_override: value,
-          },
-          'openai/luna:6',
-        ),
+        expect(updateDynamicConfigNamespace).toHaveBeenCalledWith('ai-model-routing', {
+          story_post_model_override: value,
+        }),
       )
     },
   )

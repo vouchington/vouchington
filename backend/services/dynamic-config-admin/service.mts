@@ -1,5 +1,4 @@
-import { conditionalConfigSave } from './save-precondition.mts'
-import { beginTransaction, read } from '@data-stores/psql'
+import { read } from '@data-stores/psql'
 import {
   normalizeFields,
   toAdminNamespaceSummary,
@@ -64,7 +63,6 @@ export async function updateDynamicConfigNamespace(
     precision: number
     recall: number
   },
-  ifMatch?: string,
 ): Promise<DynamicConfigUpdateResult | null> {
   const entry = dynamicConfigRegistry.get(namespace)
   if (!entry || !currentUserCanAccessDynamicConfigNamespace(currentUser, entry, 'update')) {
@@ -78,8 +76,6 @@ export async function updateDynamicConfigNamespace(
     )
   }
   const previous = normalizeFields(entry, entry.config.getFields())
-  const saveIfCurrent =
-    ifMatch === undefined ? undefined : conditionalConfigSave(entry, previous, changes, ifMatch)
   const validated = validateDynamicConfigUpdate(entry, previous, changes)
   if (validated.changed) {
     const switchOnSince =
@@ -94,8 +90,6 @@ export async function updateDynamicConfigNamespace(
     const next = switchChanged
       ? { ...validated.next, automaticProvisionalWithholdingSince: switchOnSince }
       : validated.next
-    // A failed Valkey comparison rolls back the pending revision.
-    await using audit = saveIfCurrent ? await beginTransaction() : undefined
     await recordDynamicConfigChange(
       currentUser.id,
       entry.namespace,
@@ -111,16 +105,12 @@ export async function updateDynamicConfigNamespace(
             calibrationRecall: calibration.recall,
           }
         : next,
-      audit,
     )
-    const updates = switchChanged
-      ? { ...validated.changes, automaticProvisionalWithholdingSince: switchOnSince }
-      : validated.changes
-    if (saveIfCurrent) await saveIfCurrent(updates)
-    else await entry.config.setFields(updates)
-    await audit?.commit()
-  } else {
-    await saveIfCurrent?.({})
+    await entry.config.setFields(
+      switchChanged
+        ? { ...validated.changes, automaticProvisionalWithholdingSince: switchOnSince }
+        : validated.changes,
+    )
   }
 
   return {

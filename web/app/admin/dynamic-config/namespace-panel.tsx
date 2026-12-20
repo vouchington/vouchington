@@ -106,7 +106,7 @@ export function DynamicConfigNamespacePanel({
               <tbody className='divide-y'>
                 {details.fields.map(field => (
                   <DynamicConfigFieldRow
-                    key={JSON.stringify([details.namespace, field.name, field.value])}
+                    key={field.name}
                     field={field}
                     allowEmptyString={
                       details.namespace === 'ai-model-routing' && field.default_value === ''

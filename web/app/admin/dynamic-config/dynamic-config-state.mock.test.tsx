@@ -201,11 +201,7 @@ describe('useDynamicConfigState', () => {
       await result.current.updateField('memberships', true)
     })
 
-    expect(mockedUpdateNamespace).toHaveBeenCalledWith(
-      'feature-flags',
-      { memberships: true },
-      false,
-    )
+    expect(mockedUpdateNamespace).toHaveBeenCalledWith('feature-flags', { memberships: true })
     expect(mockedToast.success).toHaveBeenCalledWith('Dynamic config updated')
     expect(result.current.details?.config.memberships).toBe(true)
   })

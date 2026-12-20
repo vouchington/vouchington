@@ -1,4 +1,4 @@
-import { write, type QueryExecutor } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 export async function recordDynamicConfigChange(
@@ -6,9 +6,8 @@ export async function recordDynamicConfigChange(
   configKey: string,
   previousFields: Record<string, unknown>,
   nextFields: Record<string, unknown>,
-  query: QueryExecutor = write,
 ): Promise<void> {
-  await query(sql`/* recordDynamicConfigChange */
+  await write(sql`/* recordDynamicConfigChange */
     INSERT INTO dynamic_configuration_revisions
       (configuration_key, revised_by_id, revision_type, changes)
     VALUES

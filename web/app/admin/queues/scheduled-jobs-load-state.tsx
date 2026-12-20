@@ -37,18 +37,3 @@ export function ScheduledJobsErrorAlert({ error, title }: { error: string; title
     </div>
   )
 }
-
-export function ScheduledJobsErrorState({ error }: { error: string }) {
-  const t = useTranslations()
-  return (
-    <div className='flex min-h-screen items-center justify-center'>
-      <h1 className='sr-only'>{t('extracted.queues.scheduledJobsLoadState.queues_be77db11')}</h1>
-      <div className='w-full max-w-4xl'>
-        <ScheduledJobsErrorAlert
-          error={error}
-          title={t('extracted.queues.scheduledJobsLoadState.errorLoadingScheduledJobs_4c9bba2c')}
-        />
-      </div>
-    </div>
-  )
-}

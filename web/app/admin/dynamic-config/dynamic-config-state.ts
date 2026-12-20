@@ -89,14 +89,12 @@ export function useDynamicConfigState() {
 
   const updateField = async (field: string, value: DynamicConfigFieldValue) => {
     const namespace = activeNamespaceRef.current
-    if (!namespace || details?.namespace !== namespace) return
-    const previous = details.config[field]
-    if (previous === undefined) return
+    if (!namespace) return
     savingRef.current = true
     namespaceRequestIdRef.current++
     setSavingFields(prev => ({ ...prev, [field]: true }))
     try {
-      const data = await updateDynamicConfigNamespace(namespace, { [field]: value }, previous)
+      const data = await updateDynamicConfigNamespace(namespace, { [field]: value })
       const historyData = await fetchDynamicConfigNamespaceHistory(namespace)
       if (activeNamespaceRef.current === namespace) {
         setDetails(data.namespace)
