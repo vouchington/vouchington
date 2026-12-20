@@ -27,6 +27,7 @@
 {"file":"backend/services/copyright-notices/trusted-flaggers.mts","key":"056d67a99955d7e726d922507c0a1f01#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/eu-report-coverage.mts","key":"0619038e9d08afc5bf0880f9b08a8625#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/hostname-blocking/upsert-and-block-hostname.mts","key":"062392f6450a1bc744813bdf093dcc7f#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/urls/hacker-news-alias-cleanup.mts","key":"065856a8ad191339f7caf8f1c0bb1107#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"0667047388372889c3d80b94a87606ef#1","file":"backend/services/data-retention/cleanup-deleted-conversations.mts","category":"for-update"}
 {"file":"backend/services/moderation-reports/clustered-query.mts","key":"06a083cebcf2bad815523eebd59cc38b#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/urls/get.mts","key":"0719b242f91fb51e5abc39605bcfc4da#1","reason":"executor SQL could not be resolved","count":1}
@@ -222,7 +223,6 @@
 {"file":"backend/services/oauth/authorization-completion-transaction.mts","key":"35ebc617a9cfba2c077b32751c938db7#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-cache/keys.mts","key":"36025043e699938f0a05116f841202f3#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/operational-retention.mts","key":"366f6088a77b1636e33e2209178ee568#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/urls/hacker-news-references-write.mts","key":"3673a85c80a8af1f37d91fc6c3790c5f#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"36846295a70e6dc7277ec5df90d990fb#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"for-update"}
 {"file":"backend/services/topics/upsert-attributes.mts","key":"36df89362d0109d1fff8fddf2bee91c8#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"36e3074b6794ec8413d488c15aae2b59#1","file":"backend/services/contribution-gating/admission.mts","category":"for-update"}
@@ -524,6 +524,7 @@
 {"file":"backend/services/copyright-notices/human-review.mts","key":"7b0f4c59c0d33fc76b46969fff7dd511#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-reports/post-moderation-context.mts","key":"7b1caaee969f96b5f396cdd8556f8fe4#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-classifier-pages.mts","key":"7b71307d29ff0ae972f7bdecf30e0d9b#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/urls/hacker-news-references-write.mts","key":"7b8a32682593a18ceca71a53cd508992#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/dsa-statement-submission-ledger.mts","key":"7c19fcf7b834ff3435bc2ca1c7b04380#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/territorial-redress-submission.mts","key":"7c5eb4da727784c1bfebfc2183cd14f7#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/users/get-private-batch.mts","key":"7c5edb1e66f9f0a411ade8009e36a671#1","reason":"executor SQL could not be resolved","count":1}
