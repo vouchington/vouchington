@@ -80,6 +80,7 @@ BEGIN
   -- lock-reason: prevents: a concurrent lift or delete clearing the hostname block flag despite a new active block.
   -- Writers: fn_update_url_hostname_blocked_after_update and fn_update_url_hostname_blocked_after_delete update url_hostnames.
   -- Lock even when the flag is already true so removal re-reads committed active blocks.
+  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending replacement in #8889.
   PERFORM host.id FROM url_hostnames host
   JOIN (
     SELECT DISTINCT url_hostname_id AS id FROM inserted_blocks
@@ -107,6 +108,7 @@ RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
   -- lock-reason: prevents: publishing a block flag computed before a concurrent active-block change commits.
   -- Writers: the other url_hostname_blocks projection triggers update url_hostnames.
+  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending replacement in #8889.
   PERFORM host.id FROM url_hostnames host
   JOIN (WITH prior_active AS (
     SELECT DISTINCT url_hostname_id AS id FROM prior_blocks
@@ -154,6 +156,7 @@ RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
   -- lock-reason: prevents: clearing the hostname block flag while another transaction adds or retains an active block.
   -- Writers: fn_update_url_hostname_blocked_after_insert and fn_update_url_hostname_blocked_after_update update url_hostnames.
+  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending replacement in #8889.
   PERFORM host.id FROM url_hostnames host
   JOIN (
     SELECT DISTINCT url_hostname_id AS id FROM deleted_blocks

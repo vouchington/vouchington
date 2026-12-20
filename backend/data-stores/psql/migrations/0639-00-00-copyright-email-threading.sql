@@ -30,6 +30,7 @@ BEGIN
   IF NEW.copyright_notice_id IS NULL THEN RETURN NEW; END IF;
 
   -- lock-reason: prevents: linking an intake whose raw storage object is being claimed for deletion; writer: unlinked intake erasure and case purge claim copyright_notice_storage_objects FOR UPDATE.
+  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Prevent linking an intake to a case while intake erasure or case purge claims its raw evidence object.
   PERFORM 1 FROM copyright_notice_storage_objects
   WHERE id = NEW.raw_storage_object_id AND NOT is_deletion_claimed FOR UPDATE;
   IF NOT FOUND THEN

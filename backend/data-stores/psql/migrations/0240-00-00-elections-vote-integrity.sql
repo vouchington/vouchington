@@ -52,6 +52,7 @@ BEGIN
   END IF;
   -- lock-reason: prevents: cleanup consuming the only orphan candidate while a session or ballot release is uncommitted.
   -- Writer: cleanupOrphanedUserAgentStrings processes user_agent_string_cleanup_candidates.
+  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending replacement in #8889.
   PERFORM 1 FROM user_agent_strings
   WHERE id = OLD.user_agent_string_id FOR KEY SHARE;
   INSERT INTO user_agent_string_cleanup_candidates (user_agent_string_id)

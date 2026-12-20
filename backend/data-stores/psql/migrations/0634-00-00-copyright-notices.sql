@@ -728,6 +728,7 @@ BEGIN
     old_object_id := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;
     IF old_object_id IS NOT NULL AND object_id IS DISTINCT FROM old_object_id THEN
       -- lock-reason: prevents: losing an evidence reference during physical deletion; writer: the last reference unlink claims copyright_notice_storage_objects.
+      -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Prevent detaching claimed evidence while the last unlink claims the old object for deletion.
       SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects
       WHERE id = old_object_id FOR UPDATE;
       IF claimed AND NOT fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN
@@ -739,6 +740,7 @@ BEGIN
   IF object_id IS NOT NULL THEN
     IF TG_OP = 'INSERT' OR object_id IS DISTINCT FROM old_object_id THEN
       -- lock-reason: prevents: attaching evidence already claimed for physical deletion; writer: the last reference unlink claims copyright_notice_storage_objects.
+      -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Prevent attaching evidence while the last unlink claims the new object for deletion.
       SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects
       WHERE id = object_id FOR UPDATE;
       IF claimed THEN
@@ -765,6 +767,7 @@ DECLARE
 BEGIN
   IF object_id IS NULL THEN RETURN OLD; END IF;
   -- lock-reason: prevents: a reference deletion crossing the physical deletion claim; writer: the last reference unlink claims copyright_notice_storage_objects.
+  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Prevent deleting a claimed evidence reference outside purge while the last unlink claims the object.
   SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects
     WHERE id = object_id FOR UPDATE;
   IF claimed AND NOT fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN
@@ -791,6 +794,7 @@ BEGIN
     AND fn_copyright_case_purge_permitted(TG_TABLE_NAME)
   THEN
     -- lock-reason: prevents: claiming a storage object while another transaction attaches a reference; writer: fn_reject_copyright_missing_storage_object locks copyright_notice_storage_objects FOR UPDATE before inserting a reference.
+    -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending a decision in #8889.
     PERFORM 1 FROM copyright_notice_storage_objects
     WHERE id = old_object_id FOR UPDATE;
     IF NOT EXISTS (

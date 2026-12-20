@@ -681,6 +681,7 @@ CREATE OR REPLACE FUNCTION fn_reject_agent_system_account()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE account_kind platform_account_kinds;
 BEGIN
+  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending replacement in #8889.
   SELECT platform_account_kind INTO account_kind FROM users WHERE id = NEW.system_user_id FOR UPDATE;
   IF account_kind IS DISTINCT FROM 'system' THEN
     RAISE EXCEPTION 'Agents require a system account' USING ERRCODE = '23514';
