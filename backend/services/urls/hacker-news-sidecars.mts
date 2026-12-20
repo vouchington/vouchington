@@ -41,7 +41,7 @@ function loadDetails(urlIds: Record<string, string[]>, options: QueryOptions) {
 
 /**
  * Hacker News counts for list cards of RSS feed items and podcast episodes (one item row each,
- * so one URL each). Items with no references are omitted. One batch read for the page.
+ * so one URL each). Items with no references are omitted. Reads are batched for the page.
  */
 export function getRssFeedItemHackerNewsSummaries(
   items: readonly ItemWithUrl[],
