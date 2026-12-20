@@ -62,6 +62,38 @@ describe('crawlers staff history', () => {
     })
   })
 
+  it('records the competing description as before when a referral update validates', async () => {
+    const actor = await createTestUser({ administrator: true })
+    const hostnameId = await insertTestUrlHostname({
+      hostname: `${crypto.randomUUID()}.example.com`,
+    })
+    const crawler = await createCrawler(actor, {
+      hostname_id: hostnameId,
+      crawler_type: 'fetch',
+      description: 'Original',
+    })
+    const referralProgramId = await insertTestReferralProgram({ createdById: actor.id })
+    const restore = runBeforePostgresStatementForTest(
+      '/* validateCrawlerUpdateTopicReference */',
+      async () => {
+        await updateCrawler(actor, crawler.id, { description: 'Competing' })
+      },
+    )
+    try {
+      await updateCrawler(actor, crawler.id, {
+        referral_program_id: referralProgramId,
+        description: 'Final',
+      })
+    } finally {
+      restore()
+    }
+    const rows = await readStaffActionHistory(actor.id)
+    expect(rows[2]!.metadata).toMatchObject({
+      before: { description: 'Competing' },
+      after: { description: 'Final', referral_program_id: referralProgramId },
+    })
+  })
+
   it('records crawler creation and changed fields', async () => {
     const actor = await createTestUser({ administrator: true })
     const hostnameId = await insertTestUrlHostname({
