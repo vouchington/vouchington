@@ -14,6 +14,7 @@ import {
   IDENTITY_VERIFICATION_FEE_MINOR_UNITS,
 } from '@voucha/config'
 import { v7 } from 'uuid'
+import { releaseAttachedIdentityVerificationAttempt } from '../attempts.mts'
 import { startIdentityVerification } from '../start.mts'
 
 type CreateIdentityCheckoutSession = Parameters<
@@ -162,6 +163,29 @@ describe('startIdentityVerification', () => {
     ])
     expect((await getUserVerificationState(user.id))?.verification_status).toBe('identity_pending')
     expect(invalidations.forUser(user.id)).toEqual([])
+  })
+
+  it('rolls back payment_pending when the attached attempt is released before the claim', async () => {
+    const user = await createTestUser()
+    const { checkoutId, createIdentityCheckoutSession } = makeCheckout()
+    onTestFinished(
+      runBeforePostgresStatementForTest('startIdentityVerification:claim-and-persist', async () => {
+        const [attempt] = await getIdentityVerificationAttemptStates(user.id)
+        await releaseAttachedIdentityVerificationAttempt(attempt!.id, checkoutId)
+      }),
+    )
+
+    await expect(
+      startIdentityVerification(user, opts, { createIdentityCheckoutSession }),
+    ).rejects.toMatchObject({
+      status: 409,
+      message: 'A verification request is already in progress for this account.',
+    })
+
+    expect((await getUserVerificationState(user.id))?.verification_status).toBe('unverified')
+    expect(await getIdentityVerificationAttemptStates(user.id)).toMatchObject([
+      { checkout_session_id: checkoutId, checkout_claimed_at: null, released_at: expect.any(Date) },
+    ])
   })
 
   it('returns the just-created Checkout URL when an ambiguous claim failure had committed', async () => {
