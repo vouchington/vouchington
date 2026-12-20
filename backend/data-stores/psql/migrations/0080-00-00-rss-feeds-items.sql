@@ -229,18 +229,16 @@ AFTER INSERT OR UPDATE OF rss_feed_url_id, is_enabled, deleted_at OR DELETE ON r
 FOR EACH ROW EXECUTE FUNCTION fn_update_url_feed_rank();
 
 CREATE TYPE rss_feed_setting_change_types AS ENUM ('enablement', 'discoverability');
--- A hard-delete marker fences new references while bounded child pages drain. The row
--- lock serializes with the transaction setting hard_delete_requested_at.
+-- Reject visible deletion markers. The finalizer locks the feed and checks again
+-- for children that passed this check while deletion was uncommitted.
 CREATE OR REPLACE FUNCTION fn_reject_rss_feed_child_reference()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE
   target_id UUID := (to_jsonb(NEW) ->> TG_ARGV[0])::uuid;
 BEGIN
   IF target_id IS NULL THEN RETURN NEW; END IF;
-  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending a decision in #8889.
   PERFORM 1 FROM rss_feeds
-  WHERE id = target_id AND hard_delete_requested_at IS NULL
-  FOR SHARE;
+  WHERE id = target_id AND hard_delete_requested_at IS NULL;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'RSS feed is pending hard deletion'
       USING ERRCODE = 'check_violation';
