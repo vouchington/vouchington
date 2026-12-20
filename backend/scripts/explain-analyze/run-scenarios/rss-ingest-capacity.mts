@@ -103,6 +103,7 @@ async function seedRssIngestCapacity(capacity: number, existingCount: number) {
       feedItem: { guid: pathname, link: url, title },
       content_sha256: contentHash(title),
       url_id: id,
+      playback: null,
     }
   })
   const existing = items.slice(0, existingCount).map(item => {

@@ -1,3 +1,4 @@
+import { displayCrawlSql } from './display-crawl-sql.mts'
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import sql from 'sql-template-strings'
@@ -116,26 +117,7 @@ export async function getRssFeedItemEmbedsByItems(
       FROM targets cu
       JOIN LATERAL (
         SELECT c.embed_metadata, c.meta_tags, c.embed_oembed_resolved_at
-        FROM crawls c
-        WHERE c.url_id = cu.canonical_id
-          AND c.id >= fn_min_child_uuidv7(cu.canonical_id)
-          AND c.completed_at IS NOT NULL AND c.network_error IS NULL
-          AND c.response_status_code BETWEEN 200 AND 299
-          AND (
-            c.embed_metadata IS NOT NULL
-            OR EXISTS (
-              SELECT 1
-              FROM jsonb_each(COALESCE(c.meta_tags, '{}'::jsonb)) AS tag(key, value)
-              WHERE LOWER(tag.key) IN (
-                'og:image', 'twitter:image', 'og:audio', 'og:title', 'twitter:title',
-                'og:description', 'twitter:description', 'og:site_name'
-              )
-                AND jsonb_typeof(tag.value) = 'string'
-                AND NULLIF(TRIM(tag.value #>> '{}'), '') IS NOT NULL
-            )
-            OR c.embed_oembed_resolved_at IS NOT NULL
-          )
-        ORDER BY c.id DESC LIMIT 1
+`.append(displayCrawlSql).append(sql`
       ) c ON TRUE
       CROSS JOIN LATERAL (
         SELECT jsonb_object_agg(key, value) AS values_by_key
@@ -188,7 +170,7 @@ export async function getRssFeedItemEmbedsByItems(
     LEFT JOIN crawl c ON c.canonical_id = cu.canonical_id
     LEFT JOIN embed_crawl ec ON ec.canonical_id = cu.canonical_id
     LIMIT ${itemIds.length}
-  `,
+  `),
     options,
   )
   const result: Record<string, UrlEmbed> = {}

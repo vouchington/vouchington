@@ -1,3 +1,5 @@
+import { insertTestCrawl } from '@voucha/test-helpers/entities/crawls'
+import { getRssFeedItemEmbedsByItems } from '@services/rss-feed-items/get-rss-feed-item-embeds'
 import { it, expect, describe } from 'vitest'
 import { createHash } from 'node:crypto'
 import { getRssFeedItemFeedIds } from '../get-ids.mts'
@@ -19,6 +21,40 @@ import {
 } from '@services/follower-distributions'
 
 describe('getRssFeedItemFeedIds filter branches', () => {
+  it('follows the latest display crawl when paging videos from followed sources', async () => {
+    const user = await createTestUser()
+    const topic = await createTestTopic()
+    const feedId = await createTestRssFeedWithTiming(topic.id)
+    await followRssFeed(user, feedId)
+    const url = await addUrl(null, `https://example.com/video-${feedId}`)
+    const id = await insertTestRssFeedItem({
+      rssFeedId: feedId,
+      urlId: url!.id,
+      guid: feedId,
+      itemData: { title: 'Crawled video' },
+      contentSha256: createHash('sha256').update(feedId).digest(),
+    })
+    await setRssFeedItemMediaType(id, 'video')
+    const videos = () =>
+      getRssFeedItemFeedIds(user, {
+        feed_type: 'follow_rss_feeds',
+        limit: 1,
+        media_types: ['video'],
+      })
+    expect((await videos()).results).toEqual([])
+    const crawl = { urlId: url!.id, statusCode: 200, markdown: '' }
+    const player = { url: 'https://player.vimeo.com/video/123456789' }
+    await insertTestCrawl({
+      ...crawl,
+      embedMetadata: { kind: 'player', provider: { key: 'vimeo' }, player },
+    })
+    expect((await videos()).results.map(row => row.entity_id)).toEqual([id])
+    const embeds = await getRssFeedItemEmbedsByItems([{ id, url: url! }])
+    expect(embeds[id].player_url).toBe(player.url)
+    await insertTestCrawl({ ...crawl, embedMetadata: { kind: 'article' } })
+    expect((await videos()).results).toEqual([])
+  })
+
   it('media_types filter includes only items matching the requested media type', async () => {
     const user = await createTestUser()
     const topic = await createTestTopic()

@@ -1,3 +1,5 @@
+import { authorizedPlayerUrl } from '@ts-shared/utils/video-player'
+import type { RssFeedItemToUpsert } from './types.mts'
 import { approvedPeerTubeSource, displayPlayer, type Player } from './url-embed-player.mts'
 import {
   matchEmbedProvider,
@@ -129,5 +131,30 @@ function trustedPresetPlayer(providerMatch: ReturnType<typeof matchEmbedProvider
   if (!providerMatch?.match.playerUrl) return null
   if (providerMatch.provider.key !== 'youtube' && providerMatch.provider.key !== 'vimeo')
     return null
-  return { url: providerMatch.match.playerUrl.toString(), width: null, height: null }
+  const url = authorizedPlayerUrl(
+    providerMatch.provider.key,
+    providerMatch.match.playerUrl.toString(),
+  )
+  return url ? { url, width: null, height: null } : null
+}
+
+/** A resolved oEmbed can withdraw a URL preset, but never an approved enclosure or RSS player. */
+export function rssPlayback(item: RssFeedItemToUpsert, source: string | undefined) {
+  if (item.media_type !== 'video') return null
+  const native = nativeVideoFields(
+    {
+      enclosure_type: item.enclosure_type?.trim() ?? null,
+      enclosure_url: item.enclosure_url ?? null,
+    },
+    'video',
+  )
+  const rss = trustedRssPlayer(
+    item.player_url?.trim() || null,
+    item.video_platform ?? null,
+    item.video_id ?? null,
+  )
+  if (native.mp4_url || rss) return 'direct'
+  if (!source) return null
+  if (approvedPeerTubeSource(source)) return 'peertube'
+  return trustedPresetPlayer(matchEmbedProvider(source, VIDEO_PROVIDERS)) ? 'preset' : null
 }

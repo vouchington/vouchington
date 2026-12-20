@@ -6,6 +6,7 @@ function item(guid: string, categories?: string[]): RssFeedItemWithHash {
   return {
     content_sha256: Buffer.alloc(0),
     url_id: 'url-id',
+    playback: null,
     feedItem: {
       guid,
       link: `https://example.com/${guid}`,

@@ -565,6 +565,11 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
+DO $$ BEGIN
+  CREATE TYPE crawl_playback_types AS ENUM ('direct', 'peertube');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
 CREATE TABLE IF NOT EXISTS crawls (
   id UUID NOT NULL DEFAULT uuidv7(),
   url_id UUID NOT NULL REFERENCES urls ON DELETE CASCADE,
@@ -609,6 +614,7 @@ CREATE TABLE IF NOT EXISTS crawls (
   meta_tags JSONB DEFAULT '{}'::JSONB,
   -- normalized unfurl/oEmbed metadata; raw provider HTML is never stored
   embed_metadata JSONB,
+  playback crawl_playback_types,
   -- oEmbed endpoint discovered from this crawl's URL or HTML
   embed_oembed_url TEXT,
   -- when the optional remote oEmbed enrichment completed for this crawl
@@ -700,6 +706,7 @@ COMMENT ON COLUMN crawls.markdown IS 'Extracted main content of the page in mark
 COMMENT ON COLUMN crawls.title IS 'Page title (from <title> tag, not meta tags).';
 COMMENT ON COLUMN crawls.links IS 'JSONB array of links extracted from the page content.';
 COMMENT ON COLUMN crawls.meta_tags IS 'JSONB object of all meta tags from the page.';
+COMMENT ON COLUMN crawls.playback IS 'Authorized player in embed metadata. PeerTube additionally requires the item watch origin.';
 COMMENT ON COLUMN crawls.embed_metadata IS 'Normalized unfurl/oEmbed metadata without raw provider HTML.';
 COMMENT ON COLUMN crawls.embed_oembed_url IS 'oEmbed endpoint discovered from this crawl''s URL or HTML.';
 COMMENT ON COLUMN crawls.embed_oembed_resolved_at IS 'When optional remote oEmbed enrichment completed for this crawl.';

@@ -58,10 +58,13 @@ export async function seedRssFeeds(feedCount = 500, itemCount = 5000): Promise<v
       identityValues.push(hostnameId, guid)
       const identityBase = identityValues.length - 1
       identityRows.push(`($${identityBase}, $${identityBase + 1})`)
-      itemValues.push(hostnameId, guid, urlId, data, hash)
-      const itemBase = itemValues.length - 4
+      // Alternate direct and crawl-dependent videos in the published index walk.
+      const mediaType = idx % 10 === 0 ? 'video' : 'article'
+      const videoId = idx % 20 === 0 ? 'dQw4w9WgXcQ' : null
+      itemValues.push(hostnameId, guid, urlId, data, hash, mediaType, videoId)
+      const itemBase = itemValues.length - 6
       itemRows.push(
-        `($${itemBase}::uuid, $${itemBase + 1}::text, $${itemBase + 2}::uuid, $${itemBase + 3}::jsonb, $${itemBase + 4}::bytea)`,
+        `($${itemBase}::uuid, $${itemBase + 1}::text, $${itemBase + 2}::uuid, $${itemBase + 3}::jsonb, $${itemBase + 4}::bytea, $${itemBase + 5}::rss_feed_item_media_types, $${itemBase + 6}::text)`,
       )
     }
     await itemsTransaction(
@@ -71,10 +74,13 @@ export async function seedRssFeeds(feedCount = 500, itemCount = 5000): Promise<v
     )
     await itemsTransaction(
       `/* seedExplainData */ INSERT INTO rss_feed_items
-           (id, url_id, data, gemini_embedding_2_content_sha256)
-         SELECT ids.id, seeded.url_id, seeded.data, seeded.content_sha256
+           (id, url_id, data, gemini_embedding_2_content_sha256, media_type, video_id, video_platform, playback)
+         SELECT ids.id, seeded.url_id, seeded.data, seeded.content_sha256,
+           seeded.media_type, seeded.video_id,
+           CASE WHEN seeded.video_id IS NOT NULL THEN 'youtube' END,
+           CASE WHEN seeded.video_id IS NOT NULL THEN 'direct'::rss_playback_types END
          FROM (VALUES ${itemRows.join(', ')})
-           AS seeded(url_hostname_id, guid, url_id, data, content_sha256)
+           AS seeded(url_hostname_id, guid, url_id, data, content_sha256, media_type, video_id)
          JOIN rss_feed_item_guids ids
            ON ids.url_hostname_id = seeded.url_hostname_id AND ids.guid = seeded.guid
          ON CONFLICT (id) DO NOTHING`,

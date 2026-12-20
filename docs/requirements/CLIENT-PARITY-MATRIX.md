@@ -24,6 +24,15 @@ See also: [Native Client Strategy](../overview/architecture/native-clients.md),
 [Client Intent Parity](./navigation/CLIENT-INTENT-PARITY.md), and
 [Native Parity Interactions](../checklists/native-parity-interactions.md).
 
+## Playable Videos lists
+
+For `GET /api/v1/rss-feed-items` and `GET /api/v1/feeds/rss_feed_items/:feed_type`,
+`media_type=video` alone requires an authorized YouTube, Vimeo or PeerTube player or
+an approved `mp4_url`. The server applies this before pagination. Mixed lists keep
+outbound cards. Web uses the returned cursor. Swift and .NET verification is pending
+(`pending: true`) in [vouchington-clients#930](https://github.com/vouchington/vouchington-clients/issues/930)
+and [vouchington#8979](https://github.com/vouchington/vouchington/issues/8979).
+
 ## Direct MP4 playback
 
 The API includes `mp4_url` only for `video/mp4` enclosures from approved hosts.

@@ -60,7 +60,10 @@ export function resolveMediaState(
   return { mediaType, videoId, videoPlatform }
 }
 
-export function nativeVideoFields(row: RawEmbedRow, mediaType: ResolvedMediaType) {
+export function nativeVideoFields(
+  row: Pick<RawEmbedRow, 'enclosure_type' | 'enclosure_url'>,
+  mediaType: ResolvedMediaType,
+) {
   const mp4 =
     mediaType === 'video' && row.enclosure_type?.toLowerCase() === 'video/mp4'
       ? approvedMp4(row.enclosure_url)

@@ -1,3 +1,4 @@
+import { rssMediaFilter } from '@services/rss-feed-items/media-filter'
 import { areHackerNewsReferencesVisible } from '@services/urls/hacker-news-visibility-config'
 import sql, { type SQLStatement } from 'sql-template-strings'
 import type { RssFeedItemFeedOptions } from '../../types.mts'
@@ -102,10 +103,7 @@ export function appendRssFeedItemLocalFilters(
     query.append(item).append(sql`.has_hacker_news_references`)
   }
   if (media_types?.length) {
-    query
-      .append(sql` AND `)
-      .append(item)
-      .append(sql`.media_type = ANY(${media_types}::rss_feed_item_media_types[])`)
+    query.append(sql` AND `).append(rssMediaFilter(item, media_types))
   }
   if (text_search_query?.trim()) {
     query

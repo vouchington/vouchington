@@ -67,7 +67,7 @@ export async function createTestRssFeedItemWithUrl(
     contentSha256,
     createdAt: options?.createdAt,
   })
-  return { id: itemId, guid, title }
+  return { id: itemId, guid, title, urlId: urlObj!.id }
 }
 
 /**
