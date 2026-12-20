@@ -18,6 +18,7 @@ export async function invalidatePostStrict(...keys: unknown[]): Promise<void> {
 export async function invalidateResolvedPostKeysStrict(postKeys: string[]): Promise<void> {
   await deleteFromCachesInChunks([
     { cache: caches.posts, keys: postKeys },
+    { cache: caches.experience_series_membership, keys: postKeys },
     { cache: caches.post_metrics, keys: postKeys },
   ])
 }

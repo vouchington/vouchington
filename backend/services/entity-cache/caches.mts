@@ -76,6 +76,10 @@ export const caches = {
     prefix: 'communities:v1',
     ttlSeconds: CACHE_TTLS_SECONDS.communities,
   }),
+  experience_series_membership: new ValkeyCache({
+    prefix: 'experience_series_membership',
+    ttlSeconds: CACHE_TTLS_SECONDS.experience_series_membership,
+  }),
   post_metrics: new ValkeyCache({
     prefix: 'post_metrics',
     ttlSeconds: CACHE_TTLS_SECONDS.post_metrics,

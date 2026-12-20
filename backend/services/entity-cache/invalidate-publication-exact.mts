@@ -25,6 +25,7 @@ export async function invalidateExactPublicationCacheKeys(
   const itemKeys = [...new Set(keys.rssFeedItemIds)]
   await deleteFromCachesInChunks([
     { cache: caches.posts, keys: postKeys },
+    { cache: caches.experience_series_membership, keys: postKeys },
     { cache: caches.post_metrics, keys: postKeys },
     { cache: caches.users_private, keys: userKeys },
     { cache: caches.users_public, keys: userKeys },

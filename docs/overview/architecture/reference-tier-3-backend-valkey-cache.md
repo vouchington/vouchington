@@ -17,6 +17,12 @@ data as sidecars (`post_elections`, `topic_elections`, `hostname_elections`,
 `rss_feed_item_elections`, or singular detail sidecars) fetched through `get*ElectionByIdCachedBatch`.
 The entity VIEW payload itself must not include nested `election` objects or raw vote aggregates.
 
+Post lists share `experience_series_membership` by experience post id. One primary query fills
+all misses with whether the post belongs to a series. A first follow-up evicts its anchor after
+commit. Deletion evicts the deleted post, and post publication evicts the captured keys. Series
+members still need the live viewer-specific visibility filter before the five-row preview limit.
+The shared entry contains no titles, slugs or viewer permissions.
+
 Topic metrics cache only stores public-safe values. For topics this includes public tab counts
 (`discussions`, `reviews`, `experiences`, `news`, `latest`) plus ratings/bookmark aggregates. Each
 tab count is exact up to the profile count cap and `count_capped` records when the number stopped

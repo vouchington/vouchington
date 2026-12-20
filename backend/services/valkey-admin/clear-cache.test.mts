@@ -41,6 +41,7 @@ describe('getCacheGroups', () => {
       'anonymous_post_snapshots',
       'post_metrics',
       'post_elections',
+      'experience_series_membership',
     ])
   })
 
@@ -77,7 +78,13 @@ describe('cache clearing', () => {
     await clearCacheGroup('posts')
 
     expect(invalidateManyMock).toHaveBeenCalledExactlyOnceWith(
-      ['posts', 'anonymous_post_snapshots', 'post_metrics', 'post_elections'],
+      [
+        'posts',
+        'anonymous_post_snapshots',
+        'post_metrics',
+        'post_elections',
+        'experience_series_membership',
+      ],
       cacheValkeyClient,
     )
   })

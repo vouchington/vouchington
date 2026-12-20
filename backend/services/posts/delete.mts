@@ -1,7 +1,8 @@
 import type { PrivateUser } from '@services/users/types'
 import type { Post } from './types.mts'
 import type { CommunityMemberRole } from '@services/communities/types'
-import { beginTransaction } from '@data-stores/psql'
+import { caches } from '@services/entity-cache/caches'
+import { beginTransaction, registerPostCommitAction } from '@data-stores/psql'
 import { enqueueOnPostDeleted } from '@queues/entity-listeners/enqueues'
 import { awaitReportedEnqueueAdmission } from '@queues/background/enqueues'
 import {
@@ -71,6 +72,11 @@ export const deletePost = async (
       },
     ])
     if ((rowCount ?? 0) > 0) {
+      if (post.post_type === 'experience') {
+        registerPostCommitAction(query, async () => {
+          await caches.experience_series_membership.delete(post.id)
+        })
+      }
       await runSequentially([
         () => rearmNextPostBanEvasionEmbedding(query, post.id),
         () => retirePostImagePlacements(post.id, query),
