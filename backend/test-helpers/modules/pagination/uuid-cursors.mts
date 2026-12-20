@@ -1,4 +1,4 @@
-import { encodeCursor } from '@modules/pagination'
+import { encodeCursor, encodeScopedUuidCursor } from '@modules/pagination'
 
 /**
  * `after` cursor for a UUID-keyset list whose first page starts at `id`. The test database is shared
@@ -19,4 +19,13 @@ export function encodeUuidCursorBefore(id: string): string {
       hex.slice(20),
     ].join('-'),
   })
+}
+
+// Descending UUID pages need the successor of the owned row as their exclusive cursor.
+export function encodeDescendingCursorBefore(id: string, scope?: string) {
+  const nextId = (BigInt(`0x${id.replaceAll('-', '')}`) + 1n)
+    .toString(16)
+    .padStart(32, '0')
+    .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
+  return scope === undefined ? encodeCursor({ id: nextId }) : encodeScopedUuidCursor(nextId, scope)
 }

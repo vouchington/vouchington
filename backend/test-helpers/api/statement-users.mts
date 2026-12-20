@@ -1,6 +1,8 @@
+import { seedProfileLists } from './statement-account.mts'
+import { seedCommunityModeration } from './statement-community.mts'
+import { insertTestUserModNote } from '@voucha/test-helpers/entities/user-mod-notes'
 import { seedLists } from './statement-lists.mts'
 import { getWebfingerAcct } from '../../modules/activitypub-uris/index.mts'
-import { createCommunityAgentPrompt } from '../../services/community-agent-prompts/index.mts'
 import { createMyLandingPage } from '../../services/my/index.mts'
 import { updateUserFields } from '../../services/users/index.mts'
 import {
@@ -77,9 +79,16 @@ export async function userPaths(
   if (!owner) return paths
 
   const peer = await createTestUser()
+  await seedProfileLists(user.id, peer)
   const direct = await createTestDirectConversation({ user1Id: user.id, user2Id: peer.id })
   const chat = await createTestConversation({ createdById: user.id })
   const communityId = community.id
+  await insertTestUserModNote({
+    communityId,
+    targetUserId: peer.id,
+    authorUserId: user.id,
+    body: 'Reviewed',
+  })
   const modmail = await createTestModmailThread({
     communityId,
     subjectUserId: peer.id,
@@ -108,9 +117,7 @@ export async function userPaths(
     markdown: 'A community post',
   })
   await insertTestPendingCommunityPostReview({ communityId, postId, submittedById: user.id })
-  const prompt = await createCommunityAgentPrompt(user.id, communityId, {
-    prompt: 'Summarize this discussion.',
-  })
+  const promptId = await seedCommunityModeration(user, peer, communityId)
   for (const suffix of [
     '/agent-prompts',
     '/agent-prompts/history',
@@ -138,13 +145,13 @@ export async function userPaths(
   }
   const base = `/api/v1/communities/${community.slug}`
   return {
-    '/api/v1/admin/warnings': `/api/v1/admin/warnings?userId=${peer.id}`,
+    '/api/v1/admin/warnings': `/api/v1/admin/warnings?userId=${user.id}`,
+    // A peer without a subscription avoids a live Stripe invoice lookup.
     '/api/v1/memberships/refundable-charges': `/api/v1/memberships/refundable-charges?user_id=${peer.id}`,
     '/api/v1/users/:userId/mod-notes': `/api/v1/users/${peer.id}/mod-notes`,
     '/api/v1/users/:userId/moderation-context': `/api/v1/users/${peer.id}/moderation-context`,
-    '/api/v1/users/:userId/preservation-hold': `/api/v1/users/${peer.id}/preservation-hold`,
     ...paths,
-    '/api/v1/communities/:idOrSlug/agent-prompts/:promptId': `${base}/agent-prompts/${prompt.id}`,
+    '/api/v1/communities/:idOrSlug/agent-prompts/:promptId': `${base}/agent-prompts/${promptId}`,
     '/api/v1/communities/:idOrSlug/applications/:id': `${base}/applications/${application.id}`,
     '/api/v1/communities/:idOrSlug/bans/:banId': `${base}/bans/${ban.id}`,
     '/api/v1/communities/:idOrSlug/bans/users/:userId': `${base}/bans/users/${banned.id}`,

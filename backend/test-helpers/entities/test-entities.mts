@@ -49,11 +49,11 @@ export async function createTestRssFeedWithTiming(topicId: string) {
  */
 export async function createTestRssFeedItemWithUrl(
   rssFeedId: string,
-  options?: { createdAt?: Date; id?: string },
+  options?: { createdAt?: Date; id?: string; title?: string },
 ) {
   const random = Math.random().toString(36).slice(2, 15)
   const guid = `guid-${random}`
-  const title = `Test Item ${random}`
+  const title = options?.title ?? `Test Item ${random}`
   const urlObj = await insertTestUrlDirect(null, `https://example.com/${random}`, {
     content_type: 'text/html',
   })

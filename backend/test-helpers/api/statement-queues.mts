@@ -1,3 +1,6 @@
+import { setTestReportAbusePenaltyReviewDueAt } from '../entities/report-integrity.mts'
+import { insertTestPost } from '@voucha/test-helpers'
+import { setTestPostClearanceStatus } from '../entities/post-clearance.mts'
 import type { PrivateUser } from '../../services/users/types.mts'
 import { createParsedCopyrightEmailIntake } from '@voucha/test-helpers/copyright-email-intake-fixtures'
 import { readCopyrightStaffQueueCursorBefore } from '@voucha/test-helpers/data-stores/psql/copyright-notice-reads'
@@ -10,7 +13,10 @@ import {
   encodeScopedPreciseTimestampCursor,
   isSimpleCursor,
 } from '@modules/pagination'
-import { encodeUuidCursorBefore } from '@voucha/test-helpers/modules/pagination/uuid-cursors'
+import {
+  encodeUuidCursorBefore,
+  encodeDescendingCursorBefore,
+} from '@voucha/test-helpers/modules/pagination/uuid-cursors'
 import {
   ownedEmailQueueKeysetPolicy,
   sharedDbScopeGuard,
@@ -29,6 +35,14 @@ export function registerEmailQueueBudget(path: string, actorId: string) {
 }
 
 export async function queuePaths(user: PrivateUser): Promise<Record<string, string>> {
+  const postId = await insertTestPost({
+    title: 'Review requested',
+    slug: `review-queue-${user.id}`,
+    createdById: user.id,
+    markdown: 'Awaiting review.',
+  })
+  await setTestPostClearanceStatus(postId, 'in_review')
+  const postsAfter = encodeDescendingCursorBefore(postId)
   const pending = await createSignedInCopyrightForm(1, { claimant: user })
   const noticeId = pending.intake.copyright_notice_id
   const cursor = await readCopyrightStaffQueueCursorBefore([noticeId])
@@ -49,8 +63,26 @@ export async function queuePaths(user: PrivateUser): Promise<Record<string, stri
   const emailPath = `/api/v1/copyright-email-intakes/review-queue?limit=1&after=${encodeURIComponent(after)}`
   emailFixtures.set(emailPath, { id: intake.id, timestamp, afterId })
   return {
+    '/api/v1/posts/review-queue': `/api/v1/posts/review-queue?limit=1&after=${encodeURIComponent(postsAfter)}`,
     '/api/v1/copyright-email-intakes/review-queue': emailPath,
     '/api/v1/copyright-notices/review-queue': `/api/v1/copyright-notices/review-queue?limit=1&after=${encodeURIComponent(cursor)}`,
     '/api/v1/copyright-notices/:id': `/api/v1/copyright-notices/${acceptedId}`,
   }
+}
+
+export async function penaltyReviewPath(penalty: string) {
+  const dueAt = new Date(Date.now() - 60000)
+  await setTestReportAbusePenaltyReviewDueAt(penalty, dueAt)
+  const before = decodeUuidCursor(
+    encodeUuidCursorBefore(penalty),
+    isSimpleCursor,
+    'Invalid penalty predecessor',
+  )
+  const penaltyAfter = encodeScopedPreciseTimestampCursor(
+    dueAt.toISOString().replace(/Z$/, '000Z'),
+    before.id,
+    'report-integrity:penalty-reviews:due:asc',
+  )
+
+  return `/api/v1/report-integrity/penalties/review-due?limit=1&after=${encodeURIComponent(penaltyAfter)}`
 }

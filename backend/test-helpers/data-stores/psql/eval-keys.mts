@@ -8,3 +8,13 @@ export async function storedEvalKey(id: string) {
     )
   ).rows[0]!
 }
+
+// The list returns metadata only. No provider credential is needed for this row.
+export async function insertTestEvalKeyMetadata(userId: string) {
+  await write(
+    `/* insertTestEvalKeyMetadata */
+ INSERT INTO eval_provider_keys(user_id,provider,ciphertext,kek_id,last_four)
+ VALUES ($1,'openai',$2,'fixture','test')`,
+    [userId, Buffer.alloc(48)],
+  )
+}
