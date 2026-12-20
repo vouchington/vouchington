@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { markPostForReview, updateAdminReviewQueuePost } from '@/lib/api/client'
 import ReviewQueueLayout from './layout'
 import { AdminReviewQueueClient } from './review-queue-client'
-import { makeResponse } from './review-queue.fixture'
+import { makeResponse } from '@/test-helpers/admin/review-queue'
 import ReviewQueuePage from './page'
 
 const mockQueue = vi.hoisted(() => vi.fn<VitestLooseMock>())
