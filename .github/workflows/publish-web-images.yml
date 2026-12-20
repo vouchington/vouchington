@@ -76,7 +76,7 @@ jobs:
           sentry-source-map-upload: ${{ github.event_name == 'merge_group' && secrets.SENTRY_AUTH_TOKEN != '' && 'true' || 'false' }}
           sentry-release: ${{ github.event_name == 'merge_group' && github.sha || '' }}
 
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-aws@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-aws@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 2
         with:
           role-arn: ${{ secrets.AWS_TEST_ROLE_ARN }}
