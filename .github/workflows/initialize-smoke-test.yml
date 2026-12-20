@@ -68,7 +68,9 @@ jobs:
           SKIP_NVM_INSTALL: '1'
           S3_AWS_ACCESS_KEY_ID: initialize-smoke-access-key
           S3_AWS_SECRET_ACCESS_KEY: initialize-smoke-secret-key
-          S3_BUCKET_IMAGES: initialize-smoke-images
-          S3_BUCKET_IMAGE_UPLOADS: initialize-smoke-image-uploads
         timeout-minutes: 2
-        run: cd "$SMOKE_WORKTREE" && ./dev/initialize web
+        run: |
+          set -a
+          source .github/actions/build-backend-images/s3-test-buckets.env
+          set +a
+          cd "$SMOKE_WORKTREE" && ./dev/initialize web
