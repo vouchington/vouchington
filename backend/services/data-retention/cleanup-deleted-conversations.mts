@@ -27,29 +27,29 @@ export async function cleanupDeletedConversationPage(
   )
   const cursor = (
     await query<Cursor>(
-      `/* lockDeletedConversationRetentionCursor */
-       -- lock-reason: prevents: overwriting a newer checkpoint; writer: concurrent conversation drain.
+      `/* readDeletedConversationRetentionCursor */
        SELECT cursor_at::text AS cursor_at, cursor_record_id, sweep_cutoff_at
        FROM operational_tombstone_retention_cursors
-       WHERE cleanup_name = 'deleted_conversations' FOR UPDATE`,
+       WHERE cleanup_name = 'deleted_conversations'`,
     )
   ).rows[0]
   const cutoff = cursor.sweep_cutoff_at ?? getRetentionCutoffDate(30, options.now)
   const candidate = await listCandidate(query, cutoff, cursor)
   if (!candidate) {
-    await checkpoint(query, null, null)
+    await checkpoint(query, cursor, null, null)
     return { deleted: 0, hasMore: false, continuation: null, stalled: false }
   }
 
-  if (await hasPendingPushIntent(query, candidate.id)) {
-    await checkpoint(query, candidate, cutoff)
+  const advance = async (deleted: number): Promise<OperationalTombstonePageResult> => {
+    await checkpoint(query, cursor, candidate, cutoff)
     return {
-      deleted: 0,
+      deleted,
       hasMore: true,
       continuation: { at: candidate.position_at, id: candidate.id },
       stalled: false,
     }
   }
+  if (await hasPendingPushIntent(query, candidate.id)) return advance(0)
 
   // lock-reason: prevents: cascading newly admitted push work during the bounded drain; writer: notification intent capture.
   const notification = await query<{ user_id: string; id: string }>(
@@ -79,19 +79,11 @@ export async function cleanupDeletedConversationPage(
         [firstNotification.user_id, firstNotification.id],
       )
       if (lockedIntent.rows[0]?.remaining) {
-        await checkpoint(query, cursor, cutoff)
+        await checkpoint(query, cursor, cursor, cutoff)
         return { deleted: 0, hasMore: true, continuation: null, stalled: true }
       }
     }
-    if (intent.rows[0]?.status === 'pending') {
-      await checkpoint(query, candidate, cutoff)
-      return {
-        deleted: 0,
-        hasMore: true,
-        continuation: { at: candidate.position_at, id: candidate.id },
-        stalled: false,
-      }
-    }
+    if (intent.rows[0]?.status === 'pending') return advance(0)
     const receiptPage = await query<{ subscription_id: string }>(
       `/* listDeletedConversationNotificationReceiptPage */
        -- lock-reason: prevents: waiting on a receipt while holding its intent; writer: push outcome persistence.
@@ -119,7 +111,7 @@ export async function cleanupDeletedConversationPage(
           receiptPage.rows.map(receipt => receipt.subscription_id),
         ],
       )
-      await checkpoint(query, cursor, cutoff)
+      await checkpoint(query, cursor, cursor, cutoff)
       return { deleted: 0, hasMore: true, continuation: null, stalled: false }
     }
     const remainingReceipts = await query<{ remaining: boolean }>(
@@ -131,15 +123,15 @@ export async function cleanupDeletedConversationPage(
       [firstNotification.user_id, firstNotification.id],
     )
     if (remainingReceipts.rows[0]?.remaining) {
-      await checkpoint(query, cursor, cutoff)
+      await checkpoint(query, cursor, cursor, cutoff)
       return { deleted: 0, hasMore: true, continuation: null, stalled: true }
     }
     await deleteRetainedConversationNotification(query, firstNotification, candidate.id)
-    await checkpoint(query, cursor, cutoff)
+    await checkpoint(query, cursor, cursor, cutoff)
     return { deleted: 0, hasMore: true, continuation: null, stalled: false }
   }
   if (await hasNotifications(query, candidate.id)) {
-    await checkpoint(query, cursor, cutoff)
+    await checkpoint(query, cursor, cursor, cutoff)
     return { deleted: 0, hasMore: true, continuation: null, stalled: true }
   }
 
@@ -158,7 +150,7 @@ export async function cleanupDeletedConversationPage(
     }
   }
   if (childPageStalled !== undefined) {
-    await checkpoint(query, cursor, cutoff)
+    await checkpoint(query, cursor, cursor, cutoff)
     return { deleted: 0, hasMore: true, continuation: null, stalled: childPageStalled }
   }
   const { rowCount } = await query(
@@ -168,13 +160,7 @@ export async function cleanupDeletedConversationPage(
        AND channel_type IN ('chat', 'direct_message')`,
     [candidate.id, cutoff],
   )
-  await checkpoint(query, candidate, cutoff)
-  return {
-    deleted: rowCount ?? 0,
-    hasMore: true,
-    continuation: { at: candidate.position_at, id: candidate.id },
-    stalled: false,
-  }
+  return advance(rowCount ?? 0)
 }
 
 /** Remove the terminal push intent before its notification, preserving their FK order. */
