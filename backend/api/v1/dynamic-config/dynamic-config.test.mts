@@ -87,6 +87,13 @@ describe('dynamic-config', () => {
         const request = createRequest()
         await request.authenticateAs(admin)
 
+        // A precondition for one field cannot authorize a second edit.
+        await request
+          .patch(`/api/v1/dynamic-config/namespaces/${namespace}`)
+          .set('If-Match', '"fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"')
+          .send({ config: { memberships: true, fediverse: true } })
+          .expect(412)
+
         const patchResponse = await request
           .patch(`/api/v1/dynamic-config/namespaces/${namespace}`)
           .set('If-Match', '"fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"')

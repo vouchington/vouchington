@@ -30,6 +30,24 @@ describe('queue stats ticker', () => {
     expect(load).toHaveBeenCalledTimes(2)
   })
 
+  it('reports a failed read and delivers the next snapshot to the same subscriber', async () => {
+    vi.useFakeTimers()
+    const error = new Error('Queue unavailable')
+    const load = vi
+      .fn<() => Promise<string>>()
+      .mockRejectedValueOnce(error)
+      .mockResolvedValue('recovered')
+    const report = vi.fn<(err: Error) => void>()
+    const stream = new PassThrough()
+    const unsubscribe = createQueueStatsTicker(load, report)(stream)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(report).toHaveBeenCalledWith(error)
+    expect(stream.read()).toBeNull()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(stream.read().toString()).toBe('recovered')
+    unsubscribe()
+  })
+
   it('skips overlapping reads and drops a pending result for a disconnected stream', async () => {
     vi.useFakeTimers()
     const pending = Promise.withResolvers<string>()
