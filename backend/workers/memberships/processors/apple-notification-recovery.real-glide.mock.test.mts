@@ -16,7 +16,9 @@ import { recoverAppleNotifications } from './apple-notification-recovery.mts'
 // The harness isolates the worker, but capacity is measured on the memberships queue.
 // Give that queue a private prefix so another file cannot refill the released slot.
 vi.hoisted(() => {
-  const url = new URL(process.env.VALKEY_WORKER_QUEUE_URL ?? process.env.VALKEY_URL!)
+  const url = new URL(
+    process.env.VALKEY_WORKER_QUEUE_URL || process.env.VALKEY_URL || 'redis://localhost:6379',
+  )
   url.pathname = `/${BigInt(`0x${crypto.randomUUID().replaceAll('-', '')}`)}`
   vi.stubEnv('VALKEY_WORKER_QUEUE_URL', url.toString())
 })
