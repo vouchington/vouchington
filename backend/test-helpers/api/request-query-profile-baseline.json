@@ -293,8 +293,6 @@
       "DELETE /api/v1/users/:idOrSlug",
       "DELETE /api/v1/users/:userId/suspension",
       "GET /api/v1/admin/users/:userId/landing-pages",
-      "GET /api/v1/my/identity",
-      "GET /api/v1/my/identity-verification/session-url",
       "GET /api/v1/users/:idOrSlug",
       "GET /api/v1/users/:idOrSlug/data-request",
       "GET /api/v1/users/:idOrSlug/data-request/stream",
@@ -318,7 +316,6 @@
       "POST /api/v1/mcp tools/call create_content_report",
       "POST /api/v1/referral-programs/:id/official-referral-links",
       "POST /api/v1/reports",
-      "POST /api/v1/rss-feed-categories/assignments",
       "POST /api/v1/users/:idOrSlug/data-request",
       "PUT /api/v1/entity-relations/:id/vote",
       "PUT /api/v1/users/:userId/suspension"
