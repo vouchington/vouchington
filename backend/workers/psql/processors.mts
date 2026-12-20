@@ -143,19 +143,16 @@ export default async function processPsql(
             getDataRetentionLimits(),
             { ...options?.retention, cadence },
           )
-      const aiFamilies = data?.continuation
-        ? []
-        : AI_RETENTION_FAMILIES.filter(
-            family => !options?.retention?.families || options.retention.families.includes(family),
-          )
-      if (aiFamilies.length > 0) {
-        await enqueueAIRetentionContinuations(aiFamilies)
-      }
       await admitDataRetentionContinuations(result, data?.continuation, jobId)
       await startAgentModerationRetentionContinuation(result.agentModerations.continuation, jobId)
-      // Only initial runs chain vote pages. The global series sweep also requires an unscoped run.
+      // Only the initial job seeds AI and vote work and runs the global series sweep.
       if (!data?.continuation) {
-        if (options?.retention?.families === undefined)
+        const selected = options?.retention?.families
+        const aiFamilies = AI_RETENTION_FAMILIES.filter(
+          family => !selected || selected.includes(family),
+        )
+        if (aiFamilies.length > 0) await enqueueAIRetentionContinuations(aiFamilies)
+        if (selected === undefined)
           await (dependencies?.cleanupExperienceSeries ?? cleanupExperienceSeries)(
             getDataRetentionLimits(),
           )
