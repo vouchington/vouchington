@@ -31,7 +31,7 @@ import { hackerNewsQueueConfig } from '@queues/hacker-news/config'
 import { hackerNewsVisibilityConfig } from '@services/urls/hacker-news-visibility-config'
 import { replaceHackerNewsReferences } from '@services/urls/hacker-news-references-write'
 import { setCanonicalUrl } from '@services/urls/set-canonical'
-import { startFlagsWorker } from './__tests__/worker.mts'
+import { startFlagsWorker } from './test-support.mts'
 let hackerNewsFlags: Worker
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async original => original())

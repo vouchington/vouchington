@@ -12,9 +12,9 @@ import {
   type LookupReadmissionCursor,
 } from '@queues/background/enqueues/hacker-news-flags-jobs'
 import { hackerNewsFlagsConfig, getHackerNewsFlagsLimit } from '@queues/hacker-news-flags/config'
-import { refreshUrlHackerNewsFlags } from './workers/url-page.mts'
-import { repairHackerNewsFlags } from './workers/repair-page.mts'
-import { recomputeHackerNewsFlags } from './workers/recompute.mts'
+import { refreshUrlHackerNewsFlags } from './processors/url-page.mts'
+import { repairHackerNewsFlags } from './processors/repair-page.mts'
+import { recomputeHackerNewsFlags } from './processors/recompute.mts'
 import type { Job } from 'glide-mq'
 
 export const hackerNewsFlagsHandlers = [

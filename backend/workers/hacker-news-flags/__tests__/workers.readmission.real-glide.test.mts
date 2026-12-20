@@ -14,7 +14,7 @@ import {
   type HackerNewsFlagData,
 } from '@queues/background/enqueues/hacker-news-flags-jobs'
 import { hackerNewsWorkConfig } from '@services/urls/hacker-news-work-limits'
-import { startFlagsWorker } from './worker.mts'
+import { startFlagsWorker } from '../test-support.mts'
 import type { Job } from 'glide-mq'
 
 vi.hoisted(() => {
