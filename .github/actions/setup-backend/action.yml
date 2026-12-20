@@ -1,12 +1,15 @@
 name: Setup Backend
 description: >
-  Sets up Node.js and pnpm, installs the full workspace, and builds email
+  Sets up Node.js and pnpm, installs workspace dependencies, and builds email
   templates. The caller must run actions/checkout before invoking this action.
   The lingua-rs native binary is restored from, and saved to, a cache keyed on
   the locked lingua-rs version unless the job sets LINGUA_RS_SKIP_DOWNLOAD. The
   AWS Emulator binary is cached the same way, keyed on its pinned version.
 
 inputs:
+  install-filters:
+    description: One pnpm selector per line. Include email templates for the build below.
+    default: '{./backend/**}...'
   warm-emulator:
     description: Populate this architecture's emulator cache on a main miss from one shard.
     default: 'false'
@@ -66,8 +69,9 @@ runs:
       if: ${{ steps.aws.outputs.cache-matched-key == '' }}
       shell: bash
       run: rm -rf -- .cache/aws-emulator
-    - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
+    - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
       with:
+        install-filters: ${{ inputs.install-filters }}
         deadline-seconds: ${{ inputs.deadline-seconds }}
         install-attempt-timeout-seconds: ${{ inputs.install-attempt-timeout-seconds }}
     - name: Build email-templates

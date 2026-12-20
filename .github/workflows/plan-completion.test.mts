@@ -72,6 +72,7 @@ describe('plan completion advisory workflow', () => {
     expect(setupNodeIndex).toBeGreaterThan(checkoutIndex)
     expect(auditScriptIndex).toBeGreaterThan(setupNodeIndex)
     expect(steps[setupNodeIndex]?.with).toEqual({
+      'install-filters': '@voucha/ci...',
       'install-scripts': 'false',
       'deadline-seconds': '270',
     })

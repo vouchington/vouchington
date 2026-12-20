@@ -82,6 +82,10 @@ jobs:
       - uses: ./.github/actions/setup-backend
         id: setup-backend
         timeout-minutes: 5
+        with:
+          install-filters: |-
+            {./backend/**}...
+            @voucha/ci...
       - name: Check backend dependencies
         run: pnpm exec depcruise --config backend/.dependency-cruiser.cjs --output-type err --cache --cache-strategy content backend ts-shared
         timeout-minutes: 2
@@ -119,9 +123,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout-2.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 4
         with:
+          install-filters: |-
+            web...
+            @voucha/ci...
           deadline-seconds: '210'
       - name: Next.js pages-router check
         if: ${{ !inputs.web_runtime_only }}
@@ -203,9 +210,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout-3.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 3
         with:
+          install-filters: '@lambdas/*...'
           deadline-seconds: '150'
       - name: Check lambda dependencies
         run: pnpm exec depcruise --config lambdas/.dependency-cruiser.cjs --output-type err --cache --cache-strategy content lambdas
@@ -235,9 +243,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.checkout-4.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 5
         with:
+          install-filters: '@voucha/cloudflare-worker...'
           deadline-seconds: '270'
       - name: Smoke test Cloudflare Worker runtime
         working-directory: cloudflare-worker

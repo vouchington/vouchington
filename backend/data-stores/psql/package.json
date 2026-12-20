@@ -40,6 +40,6 @@
   "devDependencies": {
     "no-mistakes": "^0.112.0",
     "oxfmt": "^0.82.0",
-    "vouchington-tooling": "^7.0.0"
+    "vouchington-tooling": "^7.1.0"
   }
 }

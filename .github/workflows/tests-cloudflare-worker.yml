@@ -34,9 +34,10 @@ jobs:
           fetch-depth: 1
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 3
         with:
+          install-filters: '@voucha/cloudflare-worker...'
           deadline-seconds: '150'
       - name: Clear stale Cloudflare Worker JUnit report
         timeout-minutes: 1

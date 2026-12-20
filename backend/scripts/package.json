@@ -162,6 +162,6 @@
     "@services/tag-limits": "workspace:^",
     "@vouchington/explain-plan": "^0.2.0",
     "husky": "^9.1.7",
-    "vouchington-tooling": "^7.0.0"
+    "vouchington-tooling": "^7.1.0"
   }
 }

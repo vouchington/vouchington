@@ -175,6 +175,10 @@ jobs:
       - uses: ./.github/actions/setup-backend
         id: setup-backend
         timeout-minutes: 5
+        with:
+          install-filters: |-
+            {./backend/**}...
+            @voucha/ci...
       - name: Hash the seed import graph and fixture files
         id: seed-inputs
         timeout-minutes: 1
@@ -377,6 +381,10 @@ jobs:
       - uses: ./.github/actions/setup-backend
         id: setup-backend
         timeout-minutes: 5
+        with:
+          install-filters: |-
+            {./backend/**}...
+            @voucha/ci...
       - name: Wait for PostgreSQL on the seeded data directory
         timeout-minutes: 4
         run: |
@@ -484,6 +492,10 @@ jobs:
       - uses: ./.github/actions/setup-backend
         if: ${{ needs.seed-explain.result == 'success' }}
         timeout-minutes: 5
+        with:
+          install-filters: |-
+            {./backend/**}...
+            @voucha/ci...
       # no-mistakes-disable-next-line github-actions-local-action-checkout: Shard downloads require the same seed success as root checkout and stop if its retry fails. Skipped seeds produce no shards.
       - uses: ./.github/actions/download-artifact
         if: ${{ needs.seed-explain.result == 'success' }}

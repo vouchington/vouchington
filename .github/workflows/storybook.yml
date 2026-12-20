@@ -131,10 +131,18 @@ jobs:
           ref: ${{ inputs.checkout_ref || github.sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
+      - name: Record runner received bytes
+        timeout-minutes: 1
+        run: awk '{ total += $1 } END { printf "rx_bytes=%.0f\n", total }' /sys/class/net/e*/statistics/rx_bytes
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 2
         with:
+          install-filters: 'web...'
+          install-scripts: 'false'
           deadline-seconds: '60'
+      - name: Record runner received bytes
+        timeout-minutes: 1
+        run: awk '{ total += $1 } END { printf "rx_bytes=%.0f\n", total }' /sys/class/net/e*/statistics/rx_bytes
       - name: Run Storybook snapshots
         shell: bash
         if: inputs.node_test_selection != '[]'
@@ -217,10 +225,18 @@ jobs:
           ref: ${{ inputs.checkout_ref || github.sha }}
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
-      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@ce97ee0762112e9e81eb93119f01ce1c8179046b # v7.0.0
+      - name: Record runner received bytes
+        timeout-minutes: 1
+        run: awk '{ total += $1 } END { printf "rx_bytes=%.0f\n", total }' /sys/class/net/e*/statistics/rx_bytes
+      - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 2
         with:
+          install-filters: 'web...'
+          install-scripts: 'false'
           deadline-seconds: '60'
+      - name: Record runner received bytes
+        timeout-minutes: 1
+        run: awk '{ total += $1 } END { printf "rx_bytes=%.0f\n", total }' /sys/class/net/e*/statistics/rx_bytes
       - name: Install Playwright Chromium
         if: inputs.browser_test_selection != '[]'
         uses: ./.github/actions/setup-chromium

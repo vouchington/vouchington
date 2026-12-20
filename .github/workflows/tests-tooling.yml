@@ -72,6 +72,7 @@ jobs:
         id: setup-backend
         timeout-minutes: 2
         with:
+          install-filters: ''
           deadline-seconds: '90'
       - name: Install Gitleaks and Lychee for tooling tests
         uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
@@ -170,6 +171,11 @@ jobs:
         timeout-minutes: 1
       - uses: ./.github/actions/setup-backend
         timeout-minutes: 10
+        with:
+          install-filters: |-
+            {./backend/**}...
+            web...
+            @voucha/ci...
       - name: Run i18n route bounds
         env:
           VITEST_CI_REPORTERS: run
