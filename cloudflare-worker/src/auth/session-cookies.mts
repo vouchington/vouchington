@@ -26,6 +26,10 @@ export function withEdgeSessionCookies(
     ])
   }
   if (setCookies.length === 0) return response
+  // Even a single origin update or deletion takes precedence over the entire anonymous pair.
+  if (response.headers.getSetCookie().some(cookie => /^(?:dt|st)[ \t]*=/.test(cookie))) {
+    return withHeaders(response, NO_STORE_HEADERS)
+  }
   // The shared cache entry stays public; only this visitor's cookie-bearing response is no-store.
   return withHeaders(appendHeaders(response, setCookies), NO_STORE_HEADERS)
 }
