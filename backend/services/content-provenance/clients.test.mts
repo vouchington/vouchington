@@ -31,10 +31,14 @@ describe('OAuth provenance client cache', () => {
     })
     expect((await primeClient(app.id)).client_name).toBe('Reader')
     using eviction = vi.spyOn(caches.provenance_clients, 'delete')
-    eviction.mockRejectedValueOnce(new Error('Transient eviction failure'))
+    eviction
+      .mockRejectedValueOnce(new Error('Transient eviction failure'))
+      .mockRejectedValueOnce(new Error('Still unavailable'))
     await updateOwnedOAuthApp(owner.id, app.id, { client_name: 'Renamed' })
-    expect(eviction).toHaveBeenCalledTimes(2)
-    expect((await getProvenanceClients([app.id])).get(app.id)?.client_name).toBe('Renamed')
+    await expect
+      .poll(async () => (await getProvenanceClients([app.id])).get(app.id)?.client_name)
+      .toBe('Renamed')
+    expect(eviction).toHaveBeenCalledTimes(3)
   })
 
   it('shows staff verification, withdrawal and owner changes on the next provenance read', async () => {
