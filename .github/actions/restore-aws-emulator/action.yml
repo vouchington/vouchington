@@ -1,0 +1,25 @@
+name: Restore AWS Emulator
+description: Restore the pinned emulator binary and discard incomplete restores.
+outputs:
+  cache-matched-key:
+    description: Matched cache key, empty on a miss or failed restore.
+    value: ${{ steps.aws.outputs.cache-matched-key }}
+runs:
+  using: composite
+  steps:
+    # The test harness downloads this verified, extracted binary once per version and arch, and
+    # skips the download when it already sits in this directory. The key hashes the file holding
+    # the pinned version, so a version bump misses and downloads once.
+    - name: Restore AWS Emulator binary
+      id: aws
+      continue-on-error: true
+      env:
+        SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .cache/aws-emulator
+        key: aws-emulator-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('backend/test-helpers/aws-emulator-pin.mts') }}
+    - name: Discard incomplete aws restore
+      if: ${{ steps.aws.outputs.cache-matched-key == '' }}
+      shell: bash
+      run: rm -rf -- .cache/aws-emulator

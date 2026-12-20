@@ -76,12 +76,15 @@ describe('workflow cache and pnpm policies', () => {
     expect(cachePathsAreAllowed(path, `${action}other/action.yml`)).toBe(false)
   })
 
-  it('allows only the AWS Emulator binary directory beside the lingua-rs path in setup-backend', () => {
-    const setupBackend = `${action}setup-backend/action.yml`
-    expect(cachePathsAreAllowed('.cache/aws-emulator', setupBackend)).toBe(true)
-    expect(cachePathsAreAllowed(['.cache/aws-emulator', 'node_modules'], setupBackend)).toBe(false)
-    expect(cachePathsAreAllowed('.cache/aws-emulator', `${action}other/action.yml`)).toBe(false)
-  })
+  it.each(['setup-backend', 'restore-aws-emulator'])(
+    'allows the AWS Emulator directory in %s',
+    name => {
+      const source = `${action}${name}/action.yml`
+      expect(cachePathsAreAllowed('.cache/aws-emulator', source)).toBe(true)
+      expect(cachePathsAreAllowed(['.cache/aws-emulator', 'node_modules'], source)).toBe(false)
+      expect(cachePathsAreAllowed('.cache/aws-emulator', `${action}other/action.yml`)).toBe(false)
+    },
+  )
 
   it('limits the fake-gcs-server cache to its versioned directory and action', () => {
     const source = `${action}cache-fake-gcs-server/action.yml`
