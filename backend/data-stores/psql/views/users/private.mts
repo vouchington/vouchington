@@ -1,9 +1,12 @@
 import sql from 'sql-template-strings'
 import { verifiedDisplayNameSql } from '../../verified-display-name-sql.mts'
 
-export function buildPrivateUsersViewSql() {
+// Keep cache metadata out of SELECT * consumers without joining paid memberships twice.
+export function privateUserProjection(includeDeadline: boolean) {
+  const deadline = includeDeadline
+    ? sql`, FLOOR(EXTRACT(EPOCH FROM paid_membership.entitlement_ends_at) * 1000)::double precision AS entitlement_ends_at_ms`
+    : sql``
   return sql`
-CREATE OR REPLACE VIEW view_users_private AS
   SELECT
     'user' AS __entity_type,
     users.id,
@@ -135,7 +138,9 @@ CREATE OR REPLACE VIEW view_users_private AS
     users.verified_full_name,
     users.pending_verification_session_id,
 
-    `.append(verifiedDisplayNameSql('users')).append(sql` AS verified_display_name,
+    `
+    .append(verifiedDisplayNameSql('users'))
+    .append(sql` AS verified_display_name,
     users.country,
     users.ui_locale,
     users.lingua_rs_detected_language,
@@ -160,9 +165,8 @@ CREATE OR REPLACE VIEW view_users_private AS
       )
       FROM bluesky_linked_accounts bla
       WHERE bla.user_id = users.id AND bla.disconnect_requested_at IS NULL
-    ) AS bluesky_account,
-    FLOOR(EXTRACT(EPOCH FROM paid_membership.entitlement_ends_at) * 1000)::double precision
-      AS entitlement_ends_at_ms
+    ) AS bluesky_account`)
+    .append(deadline).append(sql`
   FROM users
   LEFT JOIN user_email_addresses
     ON user_email_addresses.user_id = users.id
@@ -183,9 +187,6 @@ CREATE OR REPLACE VIEW view_users_private AS
     ORDER BY id DESC
     LIMIT 1
   ) susp ON true
-  WHERE users.deleted_at IS NULL
-;
-
-COMMENT ON VIEW view_users_private IS 'Private account projection for the authenticated owner or explicitly authorized staff; never a public user response.';
+  WHERE users.deleted_at IS NULL;
 `)
 }

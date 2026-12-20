@@ -82,8 +82,8 @@ export const getPrivateUserRowByAny = async (
   if (isUUID(string)) {
     const { rows } = await query<PrivateUserRow>(
       sql`/* getPrivateUserByAny */
-        SELECT view_users_private.* FROM view_users_private
-        WHERE view_users_private.id = (
+        SELECT view_users_private_cache.* FROM view_users_private_cache
+        WHERE view_users_private_cache.id = (
           SELECT users.id FROM users WHERE users.id = ${string} AND deleted_at IS NULL
         )
         LIMIT 1`,
@@ -102,8 +102,8 @@ export const getPrivateUserRowByAny = async (
       LIMIT 1
     )
 
-    SELECT view_users_private.* FROM view_users_private
-    JOIN user_data ON user_data.id = view_users_private.id
+    SELECT view_users_private_cache.* FROM view_users_private_cache
+    JOIN user_data ON user_data.id = view_users_private_cache.id
     LIMIT 1
   `,
     values,

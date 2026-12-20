@@ -62,6 +62,7 @@
 {"file":"backend/services/entity-fetch/metrics-private-counts.mts","key":"0faa413060b142d507e8c88d8942b591#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/rss-feed-items/category-projection-result.mts","key":"0fd992acae82cda3a36420f1237a24e6#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/ineligible-stripe-purchase-reversal/claim-ledger.mts","key":"1042d60c2624f39ee5129df7f1a2f2c9#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/users/get.mts","key":"10733905346dbb15d79325daceeb6139#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/images/placements.mts","key":"10a066d4ae73854e0bc8886ad12d23e9#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/users/record-deleted-relation-impacts.mts","key":"10b5fdea0f19dbc9e2972230f1cfe31c#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/refund-reconciliation/administrator-policy.mts","key":"10c5b40da1b65ad91b86ebcf3ae2a161#1","reason":"executor SQL could not be resolved","count":1}
@@ -851,7 +852,6 @@
 {"file":"backend/services/oauth/provider-reauth-broker.mts","key":"be5009312d6dafd72e3060cb9bb5c33d#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/contribution-gating/admission.mts","key":"be63a2d18dfbf28966a31e947f3ef243#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topics/get-topic-aliases.mts","key":"be6e2b66695c1bdc62e3f4ef11ed73e3#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/users/get.mts","key":"be80bf87ebbd1bc4802d976de33c2e5e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/oauth-authorization-server/authorization.mts","key":"bec5a31c5520c1e1128947efbba72c46#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/email-intake-parses.mts","key":"bf072198a878f909b7c403383549aa8c#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"bf4ce4df5d4e91948b7892be8d729eab#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"skip-locked"}
