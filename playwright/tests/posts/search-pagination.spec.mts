@@ -60,7 +60,9 @@ test.describe('Post search and pagination', () => {
       expect(box!.height).toBeGreaterThanOrEqual(44)
     })
 
-    test('does not crash on scroll and loads next page when available', async ({ page }) => {
+    test('Back, Forward, Back restores the loaded posts and the opened card’s position', async ({
+      page,
+    }) => {
       // Force the page taller than the viewport before hydration so InfiniteScroll's
       // short-page escape hatch cannot auto-load the next page on its own — this test
       // must exercise the scroll-gated path, not the escape hatch.
@@ -86,7 +88,33 @@ test.describe('Post search and pagination', () => {
       await cards.nth(Math.max(0, initialCards - 4)).scrollIntoViewIfNeeded()
       await scrollToLoadMore(page)
       await nextPageResponse
-      await expect(cards.nth(initialCards)).toBeVisible()
+      const card = cards.nth(initialCards)
+      await expect(card).toBeVisible()
+      const title = card.getByTestId('post-card-title-link')
+      await title.scrollIntoViewIfNeeded()
+      const href = await title.getAttribute('href')
+      const listUrl = page.url()
+      const top = await card.evaluate(element => element.getBoundingClientRect().top)
+      const count = await cards.count()
+      await title.click()
+      await expect(page).toHaveURL(new URL(href!, listUrl).href)
+      const goBackAndExpectRestoredList = async () => {
+        await page.goBack()
+        await expect(page).toHaveURL(listUrl)
+        await expect(cards).toHaveCount(count)
+        await expect(title).toHaveAttribute('href', href!)
+        await expect(title).toBeInViewport()
+        await expect
+          .poll(async () =>
+            Math.abs((await card.evaluate(element => element.getBoundingClientRect().top)) - top),
+          )
+          .toBeLessThan(10)
+      }
+      await goBackAndExpectRestoredList()
+      await page.goForward()
+      await expect(page).toHaveURL(new URL(href!, listUrl).href)
+      await expect(card).toBeHidden()
+      await goBackAndExpectRestoredList()
     })
   })
 

@@ -36,7 +36,7 @@ vi.mock(import('@/components/posts/post-card'), () => ({
       data-pw='post-card'
       data-priority={String(priority ?? false)}
     >
-      {post.title}
+      <a href={`/posts/${post.id}`}>{post.title}</a>
       <Button
         type='button'
         onClick={() => onHide?.(post.id)}

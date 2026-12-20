@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 
 import {
   makePage,
@@ -82,5 +82,41 @@ describe('PostList', () => {
 
     expect(screen.getByText('First Post')).toBeInTheDocument()
     expect(screen.getByText('Second Post')).toBeInTheDocument()
+  })
+
+  it.each([true, false])('restores page two with router data retained=%s', async retained => {
+    const first = makePage('post-1', 'First Post', true, 'cursor1')
+    const second = makePage('post-2', 'Second Post', false, null)
+    vi.mocked(getPaginatedPage).mockResolvedValue(second)
+    const scroll = vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
+    const mount = (data: PostsResponseBody) =>
+      renderWithListStyle(
+        <PostList
+          data={data}
+          nextPageEndpoint='/api/v1/posts'
+        />,
+      )
+    const view = mount(first)
+    const loadMore = mockReceiveLoadMore.mock.calls.at(-1)![0] as () => Promise<void>
+    await act(async () => {
+      await loadMore()
+    })
+    const link = screen.getByRole('link', { name: 'Second Post' })
+    vi.spyOn(link.parentElement!, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 120, 300, 200),
+    )
+    link.addEventListener('click', event => event.preventDefault())
+    fireEvent.click(link)
+    view.unmount()
+    const restored = mount(retained ? first : { ...first })
+    expect(await screen.findByText('Second Post')).toBeInTheDocument()
+    restored.unmount()
+    scroll.mockClear()
+    mount(retained ? first : { ...first })
+    expect(await screen.findByText('Second Post')).toBeInTheDocument()
+    expect(getPaginatedPage).toHaveBeenCalledTimes(retained ? 1 : 3)
+    expect(scroll).toHaveBeenCalledWith({ top: -120, behavior: 'instant' })
+    scroll.mockRestore()
+    history.replaceState(null, '')
   })
 })
