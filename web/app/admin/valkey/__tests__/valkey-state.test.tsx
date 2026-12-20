@@ -8,10 +8,11 @@ import {
   mockedToast,
 } from '@/test-helpers/app/admin/valkey/valkey-state.mock-support'
 
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import ValkeyPage from '../page'
 import { useValkeyAdminState } from '../valkey-state'
 
 describe('useValkeyAdminState', () => {
@@ -124,6 +125,19 @@ describe('useValkeyAdminState', () => {
 
     expect(result.current.error).toBe('Cache groups unavailable')
     expect(result.current.cacheGroups).toEqual([{ name: 'posts', prefixes: ['post:'] }])
+  })
+
+  it('shows the last load time through a disconnect and clears the warning on recovery', async () => {
+    render(<ValkeyPage />)
+    const es = await emitDefaultSnapshot()
+    const time = await screen.findByRole('time')
+    const loadedAt = time.getAttribute('datetime')
+    expect(loadedAt).toBeTruthy()
+    act(() => es.simulateError())
+    expect(screen.getByText('Disconnected. Reload to reconnect.')).toBeVisible()
+    expect(screen.getByRole('time')).toHaveAttribute('datetime', loadedAt)
+    await emitDefaultSnapshot()
+    expect(screen.queryByText('Disconnected. Reload to reconnect.')).not.toBeInTheDocument()
   })
 
   it('keeps the last snapshot without REST polling during disconnects', async () => {
