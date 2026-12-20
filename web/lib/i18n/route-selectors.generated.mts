@@ -270,7 +270,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/podcasts", selectorId: "web.route.d76516177f100743.7276dc7fcf8d80de", hasMembership: true },
   { pattern: "/podcasts/[category]", selectorId: "web.route.dcb32293ddad366c.9af9b633a3aa8812", hasMembership: true },
   { pattern: "/posts", selectorId: "web.route.2e4305cece29ceb9.ba30552055700d9a", hasMembership: true },
-  { pattern: "/posts/review-queue", selectorId: "web.route.270d995ec754fd08.9f4330211fc3e9bd", hasMembership: true },
+  { pattern: "/posts/review-queue", selectorId: "web.route.270d995ec754fd08.d61f572d34dc15a3", hasMembership: true },
   { pattern: "/referral-program/[id]", selectorId: "web.route.a58764dc15992d00.b2697af4025c4e24", hasMembership: true },
   { pattern: "/referral-program/[id]/discussions", selectorId: "web.route.a928ca7cf559740e.cea399434bfbaff1", hasMembership: true },
   { pattern: "/referral-program/[id]/experiences", selectorId: "web.route.6c3b0f52ccbfa386.b2697af4025c4e24", hasMembership: true },
