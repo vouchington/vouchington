@@ -69,8 +69,4 @@ jobs:
           S3_AWS_ACCESS_KEY_ID: initialize-smoke-access-key
           S3_AWS_SECRET_ACCESS_KEY: initialize-smoke-secret-key
         timeout-minutes: 2
-        run: |
-          set -a
-          source .github/actions/build-backend-images/s3-test-buckets.env
-          set +a
-          cd "$SMOKE_WORKTREE" && ./dev/initialize web
+        run: bash .github/workflows/initialize-smoke-test/initialize-web.sh
