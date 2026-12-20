@@ -67,9 +67,23 @@ export const ExperienceSeries: Story = {
           can_add_experience_follow_up: true,
           experience_series_neighbors: {
             previous: [
-              { id: 'application', slug: 'my-card-application', title: 'My card application' },
+              {
+                id: 'application',
+                slug: 'my-card-application',
+                title: 'My card application',
+                declared_language: 'en',
+                lingua_rs_detected_language: null,
+              },
             ],
-            next: [{ id: 'decision', slug: 'my-card-decision', title: 'I received a decision' }],
+            next: [
+              {
+                id: 'decision',
+                slug: 'my-card-decision',
+                title: 'تلقيت قرارا',
+                declared_language: null,
+                lingua_rs_detected_language: 'ar',
+              },
+            ],
           },
         }}
       />
@@ -85,7 +99,15 @@ export const LinkedExperiences: Story = {
           {
             id: post.id,
             title: 'My application arrived by mail',
-            series_preview: [{ id: posts[1]!.id, title: 'I received a decision', slug: null }],
+            series_preview: [
+              {
+                id: posts[1]!.id,
+                title: 'I received a decision',
+                slug: null,
+                declared_language: null,
+                lingua_rs_detected_language: null,
+              },
+            ],
           },
         ]}
         t={defaultTranslator}

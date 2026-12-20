@@ -115,6 +115,11 @@ Web lists series follows and subscriptions on My Followed Posts through
 `DELETE /api/v1/my/experience-series/:id/:predicate`. Swift and .NET adoption of both
 routes and the management controls is pending. Existing bookmark requests stay unchanged.
 
+Series member projections (`experience_series_preview`, `experience_series_neighbors`, and
+`series_preview`) and the management list carry `declared_language` and
+`lingua_rs_detected_language` beside each member title. Web marks the title with that language;
+Swift and .NET adoption is pending.
+
 ## Review experience links
 
 The post create and edit contracts accept optional `review_experience_ids` for reviews. Omitting

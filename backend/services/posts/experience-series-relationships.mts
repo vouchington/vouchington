@@ -19,6 +19,8 @@ interface SeriesRelationship {
   id: string
   cursor_date: string
   title: string | null
+  declared_language: string | null
+  lingua_rs_detected_language: string | null
   followed_at: Date | null
   subscribed_at: Date | null
 }
@@ -59,9 +61,11 @@ export async function listSeriesRelationships(
       ORDER BY sort_date DESC, id DESC LIMIT ${options.limit + 1}
     )
     SELECT page.id, page.followed_at, page.subscribed_at, visible.title,
+      visible.declared_language, visible.lingua_rs_detected_language,
       to_char(page.sort_date AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_date
     FROM page LEFT JOIN LATERAL (
-      SELECT member.title FROM posts member
+      SELECT member.title, member.declared_language, member.lingua_rs_detected_language
+      FROM posts member
       WHERE member.experience_series_id = page.object_id AND member.id >= page.object_id AND `)
     .append(
       buildDirectPostEligibilityFilter('member', 'member', {

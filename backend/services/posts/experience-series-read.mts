@@ -14,6 +14,8 @@ type SeriesRow = {
   id: string | null
   title: string | null
   slug: string | null
+  declared_language: string | null
+  lingua_rs_detected_language: string | null
 }
 
 export async function getExperienceSeriesForMember(currentUser: PrivateUser, postId: string) {
@@ -56,10 +58,10 @@ export async function getExperienceSeriesPreviews(
 ): Promise<Map<string, ExperienceSeriesMember[]>> {
   const members = await readExperienceSeries(currentUser, visibleAnchorIds, 'preview')
   const previews = new Map<string, ExperienceSeriesMember[]>()
-  for (const { anchor_id, id, title, slug } of members) {
+  for (const { anchor_id, direction: _, id, title, ...projection } of members) {
     if (id === null || title === null) continue
     const preview = previews.get(anchor_id)
-    const member = { id, title, slug }
+    const member = { id, title, ...projection }
     if (preview) preview.push(member)
     else previews.set(anchor_id, [member])
   }
@@ -78,7 +80,8 @@ export async function readExperienceSeries(
     SELECT id, experience_series_id FROM posts
     WHERE id = ANY(${visibleAnchorIds}::uuid[]) AND experience_series_id IS NOT NULL
       AND deleted_at IS NULL
-  ) SELECT anchor_id, direction, id, title, slug FROM (`
+  ) SELECT anchor_id, direction, id, title, slug, declared_language, lingua_rs_detected_language
+    FROM (`
   for (const [index, direction] of directions.entries()) {
     if (index > 0) statement.append(' UNION ALL ')
     statement.append(buildSeriesWindow(currentUser, direction))
@@ -110,10 +113,12 @@ function buildSeriesWindow(
   return sql`
     SELECT anchors.id AS anchor_id, ${direction}::text AS direction, members.id, members.title,
       (SELECT slug FROM post_slugs WHERE post_id = members.id
-        ORDER BY id DESC NULLS FIRST LIMIT 1) AS slug
+        ORDER BY id DESC NULLS FIRST LIMIT 1) AS slug,
+      members.declared_language, members.lingua_rs_detected_language
     FROM anchors
     LEFT JOIN LATERAL (
-      SELECT member.id, member.title
+      SELECT member.id, member.title, member.declared_language,
+        member.lingua_rs_detected_language
       FROM posts member
       WHERE member.experience_series_id = anchors.experience_series_id
         AND member.id >= anchors.experience_series_id

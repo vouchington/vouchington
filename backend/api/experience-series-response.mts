@@ -56,10 +56,10 @@ async function postDetailWithExperienceSeries(
   const rows = await readExperienceSeries(currentUser, [post.id], 'detail')
   const previous: ExperienceSeriesMember[] = []
   const next: ExperienceSeriesMember[] = []
-  for (const { direction, id, title, slug } of rows) {
+  for (const { anchor_id: _, direction, id, title, ...projection } of rows) {
     if (id === null || title === null || direction === 'latest') continue
     const members = direction === 'previous' ? previous : next
-    members.push({ id, title, slug })
+    members.push({ id, title, ...projection })
   }
   return {
     ...response,

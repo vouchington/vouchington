@@ -9,6 +9,7 @@ import { PaginatedListFooter } from '@/components/shared/paginated-list-footer'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import onError, { onSuccess } from '@/lib/on-error'
 import { Button } from '@/components/ui/button'
+import { PostContentText } from '@/components/posts/post-content-text'
 import { formatAbsolute } from '@/components/shared/time-ago-format'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import type { ListResponse } from '@/types/api-responses'
@@ -65,7 +66,16 @@ export function SeriesRelationships({
             id={`series-heading-${index}`}
             className='wrap-anywhere font-medium'
           >
-            {index + 1}. {row.title || t('shared.experienceSeries.unavailable')}
+            {index + 1}.{' '}
+            <PostContentText
+              as='span'
+              content={{
+                text: row.title,
+                declared_language: row.declared_language,
+                lingua_rs_detected_language: row.lingua_rs_detected_language,
+              }}
+              fallback={t('shared.experienceSeries.unavailable')}
+            />
           </h3>
           {(['follow', 'subscribe'] as const).map(predicate => {
             const date = predicate === 'follow' ? row.followed_at : row.subscribed_at
