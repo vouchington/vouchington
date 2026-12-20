@@ -1,3 +1,4 @@
+import { getHackerNewsState } from './hacker-news-cache.mts'
 import { read, write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { canonicalizeUrl, isBareDomainUrl } from '@vouchington/utils/urls'
@@ -11,7 +12,7 @@ export type HackerNewsLookupTarget = {
 }
 
 /**
- * Resolve terminal canonical roots from the replica by default.
+ * Resolve terminal roots in batches, keeping transaction and worker reads live.
  */
 export async function getHackerNewsLookupTargets(
   urlIds: readonly string[],
@@ -23,9 +24,32 @@ export async function getHackerNewsLookupTargets(
   await hackerNewsWorkConfig.waitForInitialization()
   const batchSize = getHackerNewsWorkLimit('lookup_batch_size')
   for (let start = 0; start < ids.length; start += batchSize) {
-    // no-mistakes-disable-next-line query-reached-per-item: each slice bounds canonical-root and refresh-state probes, with a shared map deduplicating roots across batches.
-    const { rows } = await read<HackerNewsLookupTarget>( // oxlint-disable-line no-await-in-loop -- serialize bounded reads
-      `/* getHackerNewsLookupTargets */
+    // no-mistakes-disable-next-line query-reached-per-item: one bounded lookup batch per slice.
+    const rows = await lookupBatch(ids.slice(start, start + batchSize), options) // oxlint-disable-line no-await-in-loop -- serialize bounded reads
+    for (const row of rows) {
+      const canonical = canonicalizeUrl(row.url)
+      if (!canonical || isBareDomainUrl(canonical.url)) continue
+      targets.set(row.id, row)
+    }
+  }
+  return [...targets.values()]
+}
+
+async function lookupBatch(
+  ids: string[],
+  options: QueryOptions,
+): Promise<HackerNewsLookupTarget[]> {
+  if (!options.client && !options.query && options.readOnly !== false) {
+    const states = await getHackerNewsState(ids)
+    return [...states.values()].map(({ id, url, created_at, looked_up_at }) => ({
+      id,
+      url,
+      created_at: new Date(created_at),
+      looked_up_at: looked_up_at ? new Date(looked_up_at) : null,
+    }))
+  }
+  const { rows } = await read<HackerNewsLookupTarget>(
+    `/* getHackerNewsLookupTargets */
       SELECT target.id, target.url, target.created_at, totals.looked_up_at
       FROM urls source
       JOIN urls target ON target.id = COALESCE(source.canonical_url_id, source.id)
@@ -34,16 +58,10 @@ export async function getHackerNewsLookupTargets(
         WHERE url_id = target.id LIMIT 1
       ) totals ON TRUE
       WHERE source.id = ANY($1::uuid[])`,
-      [ids.slice(start, start + batchSize)],
-      options,
-    )
-    for (const row of rows) {
-      const canonical = canonicalizeUrl(row.url)
-      if (!canonical || isBareDomainUrl(canonical.url)) continue
-      targets.set(row.id, row)
-    }
-  }
-  return [...targets.values()]
+    [ids],
+    options,
+  )
+  return rows
 }
 
 /** Canonical ownership and post-write state must be checked against the writer. */

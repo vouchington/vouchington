@@ -1,3 +1,4 @@
+import { invalidateHackerNewsRoots } from './hacker-news-cache.mts'
 import { removeSourceHackerNewsReferences } from './hacker-news-alias-cleanup.mts'
 import { enqueueHackerNewsFlagsBestEffort } from '@queues/hacker-news-flags/enqueues'
 import { registerPostCommitAction } from '@data-stores/psql'
@@ -60,10 +61,11 @@ export async function writeCanonicalUrl(
   const finalIds = results.map(result => result.finalCanonicalId)
 
   // ast-grep-ignore: no-three-sequential-awaits -- the root FK requires incoming aliases to move before the root key changes; Hacker News cleanup follows that mutation on the same transaction.
-  await flattenCanonicalBackReferences(urlIds, finalIds, query)
+  const flattened = await flattenCanonicalBackReferences(urlIds, finalIds, query)
   await rewriteCanonicalPointers(urlIds, finalIds, query)
   await removeSourceHackerNewsReferences(urlIds, query)
   registerPostCommitAction(query, async () => {
+    await invalidateHackerNewsRoots([...urlIds, ...canonicalIds], flattened)
     await enqueueHackerNewsFlagsBestEffort([...new Set([...urlIds, ...canonicalIds, ...finalIds])])
   })
   return results[0]!
@@ -88,8 +90,8 @@ async function flattenCanonicalBackReferences(
   urlIds: string[],
   finalIds: string[],
   query: TransactionQuery,
-): Promise<void> {
-  await query(
+): Promise<boolean> {
+  const result = await query(
     `/* flattenCanonicalChain */
     -- no-mistakes-disable-next-line postgres-bounded-statements: every direct back-reference must be repointed in this transaction to preserve the canonical-root FK at commit; the number of referencing URLs is uncapped.
     UPDATE urls SET canonical_url_id = input.final_id
@@ -99,6 +101,7 @@ async function flattenCanonicalBackReferences(
       AND urls.id <> input.final_id`,
     [urlIds, finalIds],
   )
+  return Boolean(result.rowCount)
 }
 
 /** Points each source at its final terminal target. */

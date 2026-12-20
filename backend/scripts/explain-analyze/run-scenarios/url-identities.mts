@@ -80,7 +80,7 @@ export async function runUrlIdentityScenarios(): Promise<void> {
   })
   await runAndCapture(
     'url-hacker-news-root-lookup',
-    () => getHackerNewsLookupTargets(variantIds),
+    () => getHackerNewsLookupTargets(variantIds, { readOnly: false }),
     undefined,
     'getHackerNewsLookupTargets',
   )

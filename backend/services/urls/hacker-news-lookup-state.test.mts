@@ -14,7 +14,7 @@ import { getRssFeedItemHackerNewsSummaries } from './hacker-news-sidecars.mts'
 
 // Exercise canonical-root admission through the real URL store and queue boundary.
 describe('Hacker News lookup state', () => {
-  it('keeps ordinary missing-detail admission on the replica', async () => {
+  it('fills missing detail state from the primary', async () => {
     const row = await insertTestUrlDirect(
       null,
       `https://detail-${randomUUID()}.example.com/article`,
@@ -25,12 +25,11 @@ describe('Hacker News lookup state', () => {
       await (await hackerNewsQueue.getJob(jobId))?.remove()
     })
 
-    const observation = await observeTestPostgresQueryPools(
-      '/* getHackerNewsLookupTargets */',
-      () => enqueueMissingHackerNewsLookups([row.id]),
+    const observation = await observeTestPostgresQueryPools('/* getHackerNewsState */', () =>
+      enqueueMissingHackerNewsLookups([row.id]),
     )
 
-    expect(observation.pools).toEqual(['read'])
+    expect(observation.pools).toEqual(['write'])
     expect((await hackerNewsQueue.getJob(jobId))?.data).toEqual({ urlId: row.id })
   })
 
