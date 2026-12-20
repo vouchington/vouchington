@@ -13,6 +13,8 @@ describe('experience guide Markdown', () => {
     expect(response.headers['content-type']).toContain('text/markdown')
     expect(response.headers['content-language']).toBe('fr')
     expect(response.headers.vary).toContain('Accept-Language')
+    expect(response.headers.vary).toContain('Cookie')
+    expect(response.headers.vary).toContain('Authorization')
     expect(response.text).toContain('# Expériences avec les cartes de crédit')
     expect(response.text).toContain('https://voucha.ai/explore/credit-cards')
     expect(response.text).toContain(

@@ -1,3 +1,4 @@
+import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
 import type { Context } from '@jongleberry/api-server'
 import { isUUID } from '@modules/utils'

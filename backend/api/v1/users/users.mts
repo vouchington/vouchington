@@ -1,13 +1,8 @@
+import { getUserPublicByAnyCached } from '@services/entity-fetch'
 import { setAnonymousPublicCacheHeaders } from '../../cache-headers.mts'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
-import {
-  getPublicUserByAny,
-  isAdminUser,
-  searchAdminUsers,
-  searchUsers,
-  usersSearchCursorScope,
-} from '@services/users'
+import { isAdminUser, searchAdminUsers, searchUsers, usersSearchCursorScope } from '@services/users'
 import { getBookmarksForEntityGroups } from '@services/bookmarks/get'
 import { validateUsername } from '@modules/utils'
 import { getOptionalAuthAndRateLimit, validateRequestContract } from '../../response-helpers.mts'
@@ -70,7 +65,7 @@ app.route('/api/v1/users').get(async (ctx: Context) => {
 
   // Check if searching for self to return private view
   const isSelf = currentUser?.username?.toLowerCase() === validatedUsername.toLowerCase()
-  const user = isSelf ? currentUser : await getPublicUserByAny(validatedUsername)
+  const user = isSelf ? currentUser : await getUserPublicByAnyCached(validatedUsername)
 
   ctx.assert(user, 404, 'User not found')
 

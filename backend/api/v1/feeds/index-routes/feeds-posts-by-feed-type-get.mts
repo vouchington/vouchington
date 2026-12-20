@@ -9,6 +9,7 @@ import { getPostElectionVotesByUser } from '@services/elections-votes/post'
 import { maybeSanitizeElections } from '@services/elections-votes/shared/sanitize-election'
 import {
   getPostByAnyCachedBatch,
+  getUserPublicByAnyCachedBatch,
   getPostElectionByIdCachedBatch,
   getPostMetricsByAnyCachedBatch,
 } from '@services/entity-fetch'
@@ -19,7 +20,6 @@ import { attachExperienceSeriesPreviews } from '@services/posts/experience-serie
 import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import { getPostCommunitiesRecord } from '@services/communities/post-communities-record'
 import { getUrlEmbedsByUrlIds } from '@services/rss-feed-items/get-url-embed'
-import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
 import { isAdminUser } from '@services/users'
 import { parseNumberParams } from '@ts-shared/utils/query'
 import app from '../../../app.mts'
@@ -79,8 +79,7 @@ app.route('/api/v1/feeds/posts/:feed_type').get(async (ctx: Context) => {
   const postsWithPreviews = isNativeClientTransportRequest(ctx.req)
     ? postsPromise
     : postsPromise.then(posts => attachExperienceSeriesPreviews(currentUser, posts))
-  const usersPromise =
-    sharedByUserIds.length > 0 ? getPublicUsersByAnyBatch(sharedByUserIds) : Promise.resolve([])
+  const usersPromise = getUserPublicByAnyCachedBatch(sharedByUserIds)
   const electionsPromise = getPostElectionByIdCachedBatch(postIds).then(indexById)
 
   const output: Record<string, unknown> = {

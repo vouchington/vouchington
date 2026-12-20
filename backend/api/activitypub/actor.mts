@@ -1,11 +1,8 @@
+import { getUserPublicByAnyCached } from '@services/entity-fetch'
 import app from '../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { setAnonymousPublicCacheHeaders, validateUUIDParam } from '../response-helpers.mts'
-import {
-  getPublicUserByIdOrSlug,
-  getUserDisplayName,
-  isFederationEnabledForUser,
-} from '@services/users'
+import { getUserDisplayName, isFederationEnabledForUser } from '@services/users'
 import { getOrCreateActorKeyPair } from '@services/ap-actor-keys'
 import {
   AP_CONTEXT,
@@ -24,7 +21,7 @@ import {
 app.route('/ap/users/:userId').get(async (ctx: Context) => {
   const userId = validateUUIDParam(ctx, 'userId')
 
-  const user = await getPublicUserByIdOrSlug(userId)
+  const user = await getUserPublicByAnyCached(userId)
   ctx.assert(user, 404, 'Not Found')
   ctx.assert(await isFederationEnabledForUser(userId), 404, 'Not Found')
 

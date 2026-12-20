@@ -10,6 +10,7 @@ import { getRssFeedItemFeedIds } from '@services/feeds'
 import createHttpError from 'http-errors'
 import {
   getPostByAnyCachedBatch,
+  getUserPublicByAnyCachedBatch,
   getPostMetricsByAnyCachedBatch,
   getRssFeedItemByIdCachedBatch,
   getRssFeedItemElectionByIdCachedBatch,
@@ -18,7 +19,6 @@ import { loadNewsRelatedPosts } from '@services/stories/news-related-posts'
 import { labelAndMaskPosts } from '@services/content-provenance'
 import { getBookmarksForEntityGroups } from '@services/bookmarks/get'
 import { getRssFeedItemElectionVotesByUser } from '@services/elections-votes/rss-feed-item'
-import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
 import { electionVotesMapToRecord } from '@modules/utils/collections'
 import {
   getStoriesByIdBatch,
@@ -109,8 +109,7 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
   const memberItemIds = [...memberItemIdsSet]
   const allItemIds = [...rssFeedItemIds, ...memberItemIds]
   const itemsPromise = getRssFeedItemByIdCachedBatch(allItemIds)
-  const usersPromise =
-    sharedByUserIds.length > 0 ? getPublicUsersByAnyBatch(sharedByUserIds) : Promise.resolve([])
+  const usersPromise = getUserPublicByAnyCachedBatch(sharedByUserIds)
 
   const relatedPostsPromise = itemsPromise.then(items =>
     loadNewsRelatedPosts(currentUser, items, storyPostIds),

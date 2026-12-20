@@ -1,3 +1,4 @@
+import { setPublicCacheHeaders } from '@voucha/api/cache-headers'
 import app from '@voucha/api/app'
 import type { Context } from '@jongleberry/api-server'
 import { validateApiKey } from '@services/api-keys/validate'
@@ -43,7 +44,7 @@ app.route('/rss/news').get(async (ctx: Context) => {
     ctx.set('Cache-Control', 'private, no-store')
     ctx.set('Referrer-Policy', 'no-referrer')
   } else {
-    ctx.set('Cache-Control', 'public')
+    setPublicCacheHeaders(ctx)
   }
   ctx.response.buffer(Buffer.from(xml, 'utf8'), 'application/rss+xml; charset=utf-8')
 })

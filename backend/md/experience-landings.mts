@@ -1,3 +1,4 @@
+import { setPublicCacheHeaders } from '@voucha/api/cache-headers'
 import type { Context } from '@jongleberry/api-server'
 import { toFrontmatter } from '@modules/utils'
 import { headerValue } from '@services/localization'
@@ -64,8 +65,8 @@ ${copy.example}
 ${actions}
 `
 
-  ctx.set('Cache-Control', 'public')
   ctx.set('Content-Language', locale)
   ctx.set('Vary', 'Accept-Language')
+  setPublicCacheHeaders(ctx)
   ctx.response.buffer(Buffer.from(markdown, 'utf8'), 'text/markdown; charset=utf-8')
 })

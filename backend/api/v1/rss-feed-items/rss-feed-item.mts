@@ -8,8 +8,10 @@ import {
   getRssFeedItemElectionVotesByElectionId,
   getRssFeedItemElectionVotesByUserForEntity,
 } from '@services/elections-votes/rss-feed-item'
-import { getRssFeedItemElectionByIdCachedBatch } from '@services/entity-fetch'
-import { getRssFeedItemById } from '@services/rss-feed-items/get'
+import {
+  getRssFeedItemByIdCachedBatch,
+  getRssFeedItemElectionByIdCachedBatch,
+} from '@services/entity-fetch'
 import { getRssFeedItemEmbedsByItems } from '@services/rss-feed-items/get-rss-feed-item-embeds'
 import { proxyRssFeedItemCoverArt } from '@services/rss-feed-items/proxy-cover-art'
 import { proxyThumbnailUrls } from '@services/rss-feed-items'
@@ -39,7 +41,7 @@ app.route('/api/v1/rss-feed-items/:id').get(async (ctx: Context) => {
   const currentUser = await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/rss-feed-items/:id')
   validateRequestContract(ctx, 'GET:/api/v1/rss-feed-items/:id', { path: ctx.params })
   ctx.assert(isUUID(ctx.params.id!), 422, 'Invalid RSS feed item ID')
-  const item = await getRssFeedItemById(ctx.params.id!)
+  const [item] = await getRssFeedItemByIdCachedBatch([ctx.params.id!])
   ctx.assert(item, 404, 'RSS feed item not found')
 
   ctx.set('Cache-Control', 'private, no-store')
@@ -80,7 +82,7 @@ app.route('/api/v1/rss-feed-items/:id/follow-context').get(async (ctx: Context) 
   })
   ctx.assert(isUUID(ctx.params.id!), 422, 'Invalid RSS feed item ID')
 
-  const item = await getRssFeedItemById(ctx.params.id!)
+  const [item] = await getRssFeedItemByIdCachedBatch([ctx.params.id!])
   ctx.assert(item, 404, 'RSS feed item not found')
 
   const followContext = await getVoteFollowContextBatch(currentUser, item.id, 'rss_feed_item_votes')
@@ -125,7 +127,7 @@ app.route('/api/v1/rss-feed-items/:id/votes').get(async (ctx: Context) => {
   validateRequestContract(ctx, 'GET:/api/v1/rss-feed-items/:id/votes', { path: ctx.params })
   ctx.assert(isUUID(ctx.params.id!), 422, 'Invalid ID')
 
-  const item = await getRssFeedItemById(ctx.params.id!)
+  const [item] = await getRssFeedItemByIdCachedBatch([ctx.params.id!])
   ctx.assert(item, 404, 'RSS feed item not found')
 
   const { limit, after } = parseRuntimePagination(rssFeedItemVotesParser, ctx.query)

@@ -1,3 +1,4 @@
+import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import type { Context } from '@jongleberry/api-server'
 import { getTopicByAnyCached } from '@services/entity-fetch'
 import { getValidationInfoForReferralProgram } from '@services/referral-program-link-validations'

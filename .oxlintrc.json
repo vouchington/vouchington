@@ -1303,6 +1303,42 @@
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
+      "files": ["**/backend/api/**/*.{mts,ts}"],
+      "rules": {
+        // Route reads use @services/entity-fetch/get. Overrides replace the entire
+        // options object, so keep the backend Valkey restrictions here too.
+        "no-mistakes/no-banned-import-outside-allowed-paths": [
+          "error",
+          {
+            "checkedPathPatterns": ["backend/api/**"],
+            "allowedPathPatterns": [],
+            "bannedImports": [
+              { "module": "@data-stores/valkey", "names": ["rateLimiterValkeyClient"] },
+              { "module": "@data-stores/valkey/clients", "names": ["rateLimiterValkeyClient"] },
+              {
+                "module": "@services/users",
+                "names": [
+                  "getPublicUserByIdOrSlug",
+                  "getPublicUserByAny",
+                  "getPublicUsersByAnyBatch"
+                ]
+              },
+              {
+                "module": "@services/users/get",
+                "names": ["getPublicUserByIdOrSlug", "getPublicUserByAny"]
+              },
+              {
+                "module": "@services/users/get-public-batch",
+                "names": ["getPublicUsersByAnyBatch"]
+              },
+              { "module": "@services/rss-feed-items", "names": ["getRssFeedItemById"] },
+              { "module": "@services/rss-feed-items/get", "names": ["getRssFeedItemById"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["**/backend/services/notifications-push/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
