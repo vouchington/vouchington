@@ -1,4 +1,4 @@
-import { invalidate } from '@services/entity-cache/invalidate'
+import { invalidate } from '../../services/entity-cache/invalidate.mts'
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { randomUUID } from 'node:crypto'

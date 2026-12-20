@@ -1,4 +1,4 @@
-import { invalidate } from '@services/entity-cache/invalidate'
+import { invalidate } from '../../services/entity-cache/invalidate.mts'
 import { read, type TransactionQuery, beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
