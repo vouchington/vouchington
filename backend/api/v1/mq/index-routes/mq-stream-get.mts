@@ -9,7 +9,7 @@ import { requireAuthAndRateLimit } from '../../../response-helpers.mts'
 import { startSSE } from '../../../sse-helpers.mts'
 import '../scheduled-jobs.mts'
 
-import { createQueueStatsTicker } from '../queue-stats-ticker.mts'
+import { createQueueStatsTicker } from '../queue-stats-ticker-helpers.mts'
 import { QUEUE_NAMES } from './shared.mts'
 
 const subscribe = createQueueStatsTicker(async () => {

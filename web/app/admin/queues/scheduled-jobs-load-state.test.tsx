@@ -1,10 +1,7 @@
+import ScheduledJobsLoadingState from './loading'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import {
-  ScheduledJobsErrorAlert,
-  ScheduledJobsErrorState,
-  ScheduledJobsLoadingState,
-} from './scheduled-jobs-load-state'
+import { ScheduledJobsErrorAlert, ScheduledJobsErrorState } from './scheduled-jobs-load-state'
 
 describe('scheduled jobs load states', () => {
   it('renders the full-page loading state', () => {

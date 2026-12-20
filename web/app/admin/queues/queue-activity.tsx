@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
 import type { QueueStats } from '@/lib/api/client/mq'
 
 type Counts = Pick<QueueStats, 'waiting' | 'active' | 'failed' | 'delayed'>
@@ -59,14 +61,14 @@ export function QueueActivity({ queues, loadedAt }: QueueSnapshot) {
   const snapshot = update?.base === loadedAt ? update : { queues, loadedAt }
   return (
     <section className='mb-6 space-y-2'>
-      <label className='flex items-center gap-2'>
-        <input
-          type='checkbox'
+      <div className='flex items-center gap-2'>
+        <Checkbox
+          id='queue-live'
           checked={live}
-          onChange={event => setLive(event.target.checked)}
+          onCheckedChange={checked => setLive(checked === true)}
         />
-        Live updates
-      </label>
+        <Label htmlFor='queue-live'>Live updates</Label>
+      </div>
       <p className='flex flex-wrap gap-4'>
         {(['waiting', 'active', 'delayed', 'failed'] as const).map(field => (
           <span key={field}>

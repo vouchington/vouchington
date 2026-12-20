@@ -1,6 +1,6 @@
 import { PassThrough } from 'node:stream'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createQueueStatsTicker } from './queue-stats-ticker.mts'
+import { createQueueStatsTicker } from './queue-stats-ticker-helpers.mts'
 
 describe('queue stats ticker', () => {
   afterEach(() => {

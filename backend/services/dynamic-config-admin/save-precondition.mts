@@ -1,3 +1,4 @@
+import { reserveIdempotencyKey, releaseIdempotencyKey } from '@data-stores/valkey/idempotency-key'
 import { dynamicConfigPrimaryValkeyClient } from '@data-stores/valkey/clients'
 import { DynamicConfig } from '@data-stores/valkey'
 import { createHash } from 'node:crypto'
@@ -24,5 +25,20 @@ export async function checkSavePrecondition(
     stored?.toString() !== entry.config.stringifyField(entry.config.fieldTypes[field]!, value)
   ) {
     throw new ConfigConflictError()
+  }
+}
+
+// Cover the bounded audit write and Valkey update, expiring if the process crashes.
+const SAVE_LEASE_SECONDS = 90
+
+export async function reserveConfigSave(configKey: string) {
+  const key = `admin-save:${configKey}`
+  const options = { client: dynamicConfigPrimaryValkeyClient }
+  const reservation = await reserveIdempotencyKey(key, SAVE_LEASE_SECONDS, options)
+  if (reservation.state !== 'reserved') throw new ConfigConflictError()
+  return {
+    async [Symbol.asyncDispose]() {
+      await releaseIdempotencyKey(key, reservation.token, options)
+    },
   }
 }
