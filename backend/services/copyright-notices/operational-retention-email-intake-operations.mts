@@ -64,6 +64,7 @@ export async function eraseStorage(
   workLimit: number,
 ): Promise<{ complete: boolean; scanned: number }> {
   if (!storageObjectId) return { complete: true, scanned: 0 }
+  // lock-reason: prevents: deleting evidence versions while another intake attaches the object; writer: createCopyrightEmailIntake.
   const { rows } = await transaction<{
     storage_key: string
   }>(sql`/* lockUnlinkedCopyrightEmailStorageObject */

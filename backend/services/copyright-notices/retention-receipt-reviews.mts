@@ -51,6 +51,7 @@ export async function retireCopyrightReceiptReviewPage(
   candidateBefore: Date,
 ): Promise<{ scanned: number; retired: number }> {
   validateReceiptReviewPageSize(batchSize)
+  // lock-reason: prevents: clearing review facts under a new hold; writer: placeCopyrightEmailReceiptPreservationHold.
   const { rows: candidates } = await transaction<{
     id: string
   }>(

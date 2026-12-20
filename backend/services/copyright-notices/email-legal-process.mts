@@ -36,6 +36,7 @@ export async function recordCopyrightEmailIntakeLegalProcess(input: {
     'Legal process reason is too long',
   )
   await using transaction = await beginTransaction()
+  // lock-reason: prevents: closing a rejected intake as legal process; writer: rejectCopyrightEmailIntake.
   const { rows } = await transaction<{ amazon_ses_message_id: string }>(
     sql`/* recordCopyrightEmailIntakeLegalProcess:lock */
       SELECT amazon_ses_message_id FROM copyright_notice_email_intakes

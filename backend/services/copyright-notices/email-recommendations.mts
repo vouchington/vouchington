@@ -40,8 +40,10 @@ async function appendWithCurrentLink(
       WHERE id = ${input.intakeId}`)
   const noticeId = links[0]?.copyright_notice_id ?? null
   if (noticeId)
+    // lock-reason: prevents: taking the intake before its case and deadlocking with erasure; writer: case purge.
     await transaction(sql`/* appendCopyrightEmailIntakeRecommendation:lockNotice */
       SELECT id FROM copyright_notices WHERE id = ${noticeId} FOR UPDATE`)
+  // lock-reason: prevents: publishing a recommendation after a staff decision; writer: rejectCopyrightEmailIntake.
   const { rows } = await transaction<{
     amazon_ses_message_id: string
     is_eligible: boolean
