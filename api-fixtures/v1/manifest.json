@@ -45851,6 +45851,12 @@
                   ]
                 }
               },
+              "mp4_url": {
+                "required": false,
+                "schema": {
+                  "type": "string"
+                }
+              },
               "player_height": {
                 "required": true,
                 "schema": {
@@ -57553,6 +57559,12 @@
                       "type": "null"
                     }
                   ]
+                }
+              },
+              "mp4_url": {
+                "required": false,
+                "schema": {
+                  "type": "string"
                 }
               },
               "player_height": {
@@ -73125,6 +73137,12 @@
                       "type": "null"
                     }
                   ]
+                }
+              },
+              "mp4_url": {
+                "required": false,
+                "schema": {
+                  "type": "string"
                 }
               },
               "player_height": {
@@ -108378,7 +108396,7 @@
         "limit": "25"
       },
       "responseSchema": {
-        "hash": "5280131ef6ab334da15f49f0e05c9c6f7d7915860447e8960063662297e23d6f",
+        "hash": "02e31f9b92e00e711cfe35e4152c88bb555300c1ddcfc4a488c86adf9f96855a",
         "key": "native.stories.get.after"
       },
       "route": {

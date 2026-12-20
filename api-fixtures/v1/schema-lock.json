@@ -3192,7 +3192,7 @@
     },
     "native.stories.get.after": {
       "fixtureIds": ["native.stories.get.after"],
-      "hash": "5280131ef6ab334da15f49f0e05c9c6f7d7915860447e8960063662297e23d6f"
+      "hash": "02e31f9b92e00e711cfe35e4152c88bb555300c1ddcfc4a488c86adf9f96855a"
     },
     "native.stories.get.default": {
       "fixtureIds": ["native.stories.get.default"],
