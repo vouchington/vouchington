@@ -16,6 +16,7 @@ export async function waitForBlockedTestWriters(
   holder: QueryExecutor,
   marker: string,
   count: number,
+  signal?: AbortSignal,
 ) {
   const blockers = [await getTestPostgresBackendProcessId(holder)]
   const deadline = performance.now() + 2500
@@ -27,6 +28,7 @@ export async function waitForBlockedTestWriters(
        LIMIT $2`,
       [blockers, count, marker],
     )
+    signal?.throwIfAborted()
     if (waiting.rows.length === count) return
     blockers.splice(1, count, ...waiting.rows.map(row => row.pid))
   }
