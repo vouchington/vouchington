@@ -39,6 +39,13 @@ export { resolveAdmissionIdentity } from './admission-intent.mts'
 export { pruneExpiredContributionAdmissions } from './admission-reservations.mts'
 export type { ContributionAdmissionInput, ContributionAdmissionResult } from './admission-types.mts'
 
+function requiresCapacityCheck<T>(
+  input: ContributionAdmissionInput<T>,
+): input is ContributionAdmissionInput<T> &
+  Required<Pick<ContributionAdmissionInput<T>, 'policy' | 'source'>> {
+  return Boolean(input.policy && input.source && !input.capacityExempt)
+}
+
 /** Claims before mutation; the mutation, quota, and replay response commit atomically. */
 export async function runContributionAdmission<T>(
   input: ContributionAdmissionInput<T>,
@@ -71,7 +78,7 @@ export async function runContributionAdmission<T>(
       !(await renewContributionAdmissionLeaseFromWritePool(claim.reservationId, claim.leaseToken))
     )
       return { kind: 'in_progress', retryAfterSeconds: 1 }
-    if (input.policy && input.source && !input.capacityExempt) {
+    if (requiresCapacityCheck(input)) {
       const { policy, source } = input
       await using query = await beginTransaction()
       await assertContributionAdmissionCapacityOrReject(query, input.actorId, source, policy)
@@ -92,7 +99,7 @@ export async function runContributionAdmission<T>(
       SELECT id FROM post_admission_reservations
       WHERE id = ${claim.reservationId} FOR UPDATE`)
     if (reservation.rowCount !== 1) throw new LostContributionAdmissionLeaseError()
-    if (input.policy && input.source && !input.capacityExempt)
+    if (requiresCapacityCheck(input))
       await assertContributionAdmissionCapacityOrReject(
         query,
         input.actorId,
@@ -107,7 +114,7 @@ export async function runContributionAdmission<T>(
       claim.leaseToken,
     )
     if (!committedAt) throw new LostContributionAdmissionLeaseError()
-    if (input.policy && input.source && !input.capacityExempt)
+    if (requiresCapacityCheck(input))
       await recordContributionAdmissionConsumption(
         query,
         claim.reservationId,

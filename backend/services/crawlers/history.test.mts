@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { createTestUser, insertTestUrlHostname } from '@voucha/test-helpers'
 import { insertTestReferralProgram } from '@voucha/test-helpers/entities/cards'
 import { readStaffActionHistory } from '@voucha/test-helpers/staff-action-history'
-import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
+import {
+  rejectPostgresWriteForTest,
+  runBeforePostgresStatementForTest,
+} from '@voucha/test-helpers/injected-failures'
 import { readStaffEditorialRows } from '@voucha/test-helpers/staff-editorial-history'
 import { createCrawler } from './create-crawler.mts'
 import { updateCrawler } from './update-crawler.mts'
@@ -28,6 +31,37 @@ describe('crawlers staff history', () => {
       after: { referral_program_id: referralProgramId },
     })
   })
+  it('rolls back a stale edit when another referral program wins during validation', async () => {
+    const actor = await createTestUser({ administrator: true })
+    const hostnameId = await insertTestUrlHostname({
+      hostname: `${crypto.randomUUID()}.example.com`,
+    })
+    const crawler = await createCrawler(actor, {
+      hostname_id: hostnameId,
+      crawler_type: 'fetch',
+      description: 'Original',
+    })
+    const winner = await insertTestReferralProgram({ createdById: actor.id })
+    const requested = await insertTestReferralProgram({ createdById: actor.id })
+    const restore = runBeforePostgresStatementForTest(
+      '/* validateCrawlerUpdateTopicReference */',
+      async () => {
+        await updateCrawler(actor, crawler.id, { referral_program_id: winner })
+      },
+    )
+    try {
+      await expect(
+        updateCrawler(actor, crawler.id, { referral_program_id: requested, description: 'Stale' }),
+      ).rejects.toMatchObject({ status: 409 })
+    } finally {
+      restore()
+    }
+    expect(await getCrawlerById(crawler.id)).toMatchObject({
+      referral_program_id: winner,
+      description: 'Original',
+    })
+  })
+
   it('records crawler creation and changed fields', async () => {
     const actor = await createTestUser({ administrator: true })
     const hostnameId = await insertTestUrlHostname({
