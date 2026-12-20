@@ -76,7 +76,7 @@ async function claimSlot(userId: string, communityId: string, fromCommunitySlug?
     sql`/* claimCommunityClassifierSlot: moderator */ SELECT 1 `.append(eligibleModerator),
   )
   if (!rowCount) return 'forbidden'
-  const position = await prepareSlot(query, userId, communityId, positions, fromCommunitySlug)
+  const position = await prepareSlot({ query, userId, communityId, positions, fromCommunitySlug })
   if (typeof position !== 'number') return position
 
   const inserted = await query(
@@ -100,13 +100,19 @@ function firstFreePosition(positions: number[]) {
   return position
 }
 
-async function prepareSlot(
-  query: QueryExecutor,
-  userId: string,
-  communityId: string,
-  positions: number[] | undefined,
-  fromCommunitySlug?: string,
-) {
+async function prepareSlot({
+  query,
+  userId,
+  communityId,
+  positions,
+  fromCommunitySlug,
+}: {
+  query: QueryExecutor
+  userId: string
+  communityId: string
+  positions: number[] | undefined
+  fromCommunitySlug: string | undefined
+}) {
   if (positions) {
     const limit = await readSlotLimit(query, userId)
     if (!limit) return 'forbidden'
