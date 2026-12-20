@@ -10,11 +10,13 @@ import { JURISDICTION_ROUTE_REGISTRY } from './registry-jurisdiction.mts'
  * Categories:
  * - read: GET/HEAD endpoints (default for GET/HEAD)
  * - write: POST/PUT/PATCH/DELETE (default for mutating methods)
+ * - beacon: session and IP abuse ceiling, acknowledged even when exceeded
  * - sensitive: billing, auth, account operations (explicit only)
  *
  * multiplier: scales the category threshold up/down (e.g. 0.5 = half rate)
  */
 export const ROUTE_REGISTRY: Record<string, RouteRateLimitEntry> = {
+  'POST:/api/v1/events': { category: 'beacon' },
   'POST:/api/v1/auth/re-auth/providers/:provider/authorizations': { category: 'sensitive' },
   'POST:/api/v1/auth/re-auth/providers/:provider/proofs': { category: 'sensitive' },
   'GET:/api/v1/auth/re-auth/methods': { category: 'read' },

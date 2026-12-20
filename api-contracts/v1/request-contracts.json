@@ -23219,21 +23219,6 @@
       "required": ["can_create_landing_pages", "profile_links", "referral_links", "reviews"],
       "type": "object"
     },
-    "LandingPageClickBody": {
-      "additionalProperties": false,
-      "properties": {
-        "group_member_id": {
-          "format": "uuid",
-          "type": "string"
-        },
-        "landing_page_item_id": {
-          "format": "uuid",
-          "type": "string"
-        }
-      },
-      "required": ["landing_page_item_id"],
-      "type": "object"
-    },
     "LandingPageItem": {
       "anyOf": [
         {
@@ -23511,27 +23496,6 @@
           "type": "object"
         }
       ]
-    },
-    "LandingPageVisitBody": {
-      "additionalProperties": false,
-      "properties": {
-        "referrer": {
-          "type": "string"
-        },
-        "utm_campaign": {
-          "type": "string"
-        },
-        "utm_content": {
-          "type": "string"
-        },
-        "utm_medium": {
-          "type": "string"
-        },
-        "utm_source": {
-          "type": "string"
-        }
-      },
-      "type": "object"
     },
     "LandingPagesPage": {
       "additionalProperties": false,
@@ -51874,6 +51838,106 @@
         "type": "object"
       }
     },
+    "POST:/api/v1/events": {
+      "body": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "page_id": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "page_kind": {
+                      "enum": ["rss_feed", "rss_feed_item"],
+                      "type": "string"
+                    },
+                    "type": {
+                      "const": "page_view"
+                    }
+                  },
+                  "required": ["page_id", "page_kind", "type"],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "page_id": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "page_kind": {
+                      "const": "landing_page"
+                    },
+                    "type": {
+                      "const": "page_view"
+                    },
+                    "referrer": {
+                      "maxLength": 2048,
+                      "type": "string"
+                    },
+                    "utm_source": {
+                      "maxLength": 255,
+                      "type": "string"
+                    },
+                    "utm_medium": {
+                      "maxLength": 255,
+                      "type": "string"
+                    },
+                    "utm_campaign": {
+                      "maxLength": 255,
+                      "type": "string"
+                    },
+                    "utm_content": {
+                      "maxLength": 255,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["page_id", "page_kind", "type"],
+                  "type": "object"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "page_id": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "page_kind": {
+                      "const": "landing_page"
+                    },
+                    "type": {
+                      "const": "click"
+                    },
+                    "target_id": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "target_kind": {
+                      "const": "item"
+                    },
+                    "group_member_id": {
+                      "format": "uuid",
+                      "type": "string"
+                    }
+                  },
+                  "required": ["page_id", "page_kind", "type", "target_id", "target_kind"],
+                  "type": "object"
+                }
+              ]
+            },
+            "maxItems": 100,
+            "type": "array"
+          }
+        },
+        "required": ["events"],
+        "type": "object"
+      }
+    },
     "POST:/api/v1/fediverse/instances": {
       "body": {
         "$ref": "#/components/schemas/CreateFediverseInstanceRequest"
@@ -51956,34 +52020,6 @@
           }
         },
         "required": ["csv"],
-        "type": "object"
-      }
-    },
-    "POST:/api/v1/landing-pages/:landingPageId/clicks": {
-      "body": {
-        "$ref": "#/components/schemas/LandingPageClickBody"
-      },
-      "path": {
-        "properties": {
-          "landingPageId": {
-            "type": "string"
-          }
-        },
-        "required": ["landingPageId"],
-        "type": "object"
-      }
-    },
-    "POST:/api/v1/landing-pages/:landingPageId/visits": {
-      "body": {
-        "$ref": "#/components/schemas/LandingPageVisitBody"
-      },
-      "path": {
-        "properties": {
-          "landingPageId": {
-            "type": "string"
-          }
-        },
-        "required": ["landingPageId"],
         "type": "object"
       }
     },
@@ -52840,17 +52876,6 @@
         "$ref": "#/components/schemas/RejectionBody"
       }
     },
-    "POST:/api/v1/rss-feed-items/:id/views": {
-      "path": {
-        "properties": {
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": ["id"],
-        "type": "object"
-      }
-    },
     "POST:/api/v1/rss-feed-items/:rssFeedItemId/sends": {
       "body": {
         "$ref": "#/components/schemas/SendFollowersRequestContract"
@@ -52906,17 +52931,6 @@
             "type": "boolean"
           }
         },
-        "type": "object"
-      }
-    },
-    "POST:/api/v1/rss-feeds/:rssFeedId/views": {
-      "path": {
-        "properties": {
-          "rssFeedId": {
-            "type": "string"
-          }
-        },
-        "required": ["rssFeedId"],
         "type": "object"
       }
     },
@@ -54586,6 +54600,19 @@
         }
       },
       "required": ["community_invite"],
+      "type": "object"
+    },
+    "POST:/api/v1/events": {
+      "additionalProperties": false,
+      "properties": {
+        "accepted": {
+          "type": "integer"
+        },
+        "rejected": {
+          "type": "integer"
+        }
+      },
+      "required": ["accepted", "rejected"],
       "type": "object"
     },
     "POST:/api/v1/fediverse/instances": {

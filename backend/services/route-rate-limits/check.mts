@@ -22,6 +22,7 @@ const routeRateLimiters: Record<RouteRateLimitCategory, RateLimiter> = {
   read: new RateLimiter({ prefix: 'route-rl-read', ttlSeconds: 60 }),
   write: new RateLimiter({ prefix: 'route-rl-write', ttlSeconds: 60 }),
   sensitive: new RateLimiter({ prefix: 'route-rl-sensitive', ttlSeconds: 60 }),
+  beacon: new RateLimiter({ prefix: 'route-rl-beacon', ttlSeconds: 60 }),
   oauth_callback: new RateLimiter({ prefix: 'route-rl-oauth-callback', ttlSeconds: 60 }),
 }
 
@@ -52,7 +53,7 @@ const checkPublishedRouteLimit = createRouteRateLimiter<{
     let threshold: number
     let ttlSeconds: number
 
-    if (category === 'oauth_callback') {
+    if (category === 'oauth_callback' || category === 'beacon') {
       threshold = getAnonThreshold(category)
       ttlSeconds = routeEntry.ttlSeconds ?? getAnonTtl(category)
     } else if (typeof identities.userTrustTier === 'number') {
@@ -68,7 +69,11 @@ const checkPublishedRouteLimit = createRouteRateLimiter<{
       ttlSeconds = routeEntry.ttlSeconds ?? getAnonTtl(category)
     }
 
-    if (category !== 'oauth_callback' && identities.deviceClass === 'attested') {
+    if (
+      category !== 'oauth_callback' &&
+      category !== 'beacon' &&
+      identities.deviceClass === 'attested'
+    ) {
       threshold = Math.ceil(threshold * getAttestedMultiplier())
     }
     return { threshold, ttlSeconds, failClosed: routeEntry.failClosed }

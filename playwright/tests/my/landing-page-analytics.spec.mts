@@ -45,28 +45,25 @@ test.describe('Landing Page Analytics', () => {
       }),
     )
 
-    const visitResponse = page.waitForResponse(
-      r =>
-        r.request().method() === 'POST' &&
-        r.url().includes(`/api/v1/landing-pages/${landingPageId}/visits`) &&
-        r.status() === 200,
-    )
     await navigateTo(page, `/@tests/${slug}`)
-    await visitResponse
-
     const link = page.getByTestId('landing-page-link').filter({ hasText: linkLabel })
     await expect(link).toBeVisible()
     await expect(link).toBeEnabled()
 
-    const clickResponse = page.waitForResponse(
+    const batchResponse = page.waitForResponse(
       r =>
-        r.request().method() === 'POST' &&
-        r.url().includes(`/api/v1/landing-pages/${landingPageId}/clicks`) &&
-        r.status() === 200,
+        r.request().method() === 'POST' && r.url().endsWith('/api/v1/events') && r.status() === 200,
     )
     const popupPromise = page.waitForEvent('popup')
     await link.click()
-    await clickResponse
+    const response = await batchResponse
+    expect(response.request().postDataJSON()).toMatchObject({
+      events: [
+        { type: 'page_view', page_id: landingPageId },
+        { type: 'click', page_id: landingPageId },
+      ],
+    })
+    expect(await response.json()).toStrictEqual({ accepted: 2, rejected: 0 })
     const popup = await popupPromise
     await popup.close()
 

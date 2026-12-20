@@ -1,0 +1,94 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { trackLandingPageClick, trackLandingPageVisit } from './landing-page-analytics'
+import { trackRssFeedItemView, trackRssFeedView } from './rss-feed-analytics'
+
+describe('analytics batches', () => {
+  const send = vi.fn<typeof fetch>()
+
+  beforeEach(() => {
+    send.mockReset().mockResolvedValue(new Response())
+    vi.stubGlobal('fetch', send)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('includes the click that flushed the batch and does not resend it', () => {
+    trackRssFeedView('feed')
+    trackRssFeedItemView('article')
+    trackLandingPageVisit('page', { utm_source: 'social' })
+    expect(send).not.toHaveBeenCalled()
+    const button = document.createElement('button')
+    document.body.append(button)
+    button.onclick = () =>
+      trackLandingPageClick('page', { landing_page_item_id: 'link', group_member_id: 'member' })
+    button.click()
+    button.remove()
+    document.dispatchEvent(new KeyboardEvent('keydown'))
+    expect(send).toHaveBeenCalledExactlyOnceWith('/api/v1/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        events: [
+          { type: 'page_view', page_kind: 'rss_feed', page_id: 'feed' },
+          { type: 'page_view', page_kind: 'rss_feed_item', page_id: 'article' },
+          { type: 'page_view', page_kind: 'landing_page', page_id: 'page', utm_source: 'social' },
+          {
+            type: 'click',
+            page_kind: 'landing_page',
+            page_id: 'page',
+            target_kind: 'item',
+            target_id: 'link',
+            group_member_id: 'member',
+          },
+        ],
+      }),
+    })
+  })
+
+  it('keeps the next batch independent after an offline send', async () => {
+    send.mockRejectedValueOnce(new TypeError('Offline'))
+    trackRssFeedView('offline')
+    document.dispatchEvent(new KeyboardEvent('keydown'))
+    await expect(send.mock.results[0]?.value).rejects.toThrow('Offline')
+    trackRssFeedView('online')
+    document.dispatchEvent(new KeyboardEvent('keydown'))
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(send.mock.calls[1]?.[1]?.body).toBe(
+      JSON.stringify({ events: [{ type: 'page_view', page_kind: 'rss_feed', page_id: 'online' }] }),
+    )
+  })
+
+  it('flushes when hidden and ignores visible transitions', () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    trackRssFeedItemView('article')
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(send).not.toHaveBeenCalled()
+    visibility.mockReturnValue('hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  it('respects Global Privacy Control', () => {
+    vi.stubGlobal('navigator', { globalPrivacyControl: true })
+    trackLandingPageVisit('page', {})
+    trackRssFeedView('feed')
+    vi.unstubAllGlobals()
+    document.dispatchEvent(new KeyboardEvent('keydown'))
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('splits by encoded bytes and flushes the remainder on keydown', () => {
+    for (let i = 0; i < 50; i++) trackLandingPageVisit('page', { referrer: '🌍'.repeat(200) })
+    expect(send).toHaveBeenCalledTimes(1)
+    document.dispatchEvent(new KeyboardEvent('keydown'))
+    expect(send).toHaveBeenCalledTimes(2)
+    for (const [, options] of send.mock.calls) {
+      if (typeof options?.body !== 'string') throw new Error('Expected a JSON batch')
+      expect(new TextEncoder().encode(options.body).byteLength).toBeLessThanOrEqual(32 * 1024)
+    }
+  })
+})

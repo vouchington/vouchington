@@ -42,6 +42,7 @@ export function createDynamicConfigTestBaseline(
       anon_read: TEST_RATE_LIMIT_THRESHOLD,
       anon_write: TEST_RATE_LIMIT_THRESHOLD,
       anon_sensitive: TEST_RATE_LIMIT_THRESHOLD,
+      anon_beacon: TEST_RATE_LIMIT_THRESHOLD,
       anon_oauth_callback: TEST_RATE_LIMIT_THRESHOLD,
     }
   }

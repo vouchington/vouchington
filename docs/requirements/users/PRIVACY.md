@@ -2,6 +2,12 @@
 
 Users can control who sees their activity and profile data through granular audience-based privacy settings.
 
+## Analytics
+
+Global Privacy Control disables first-party analytics events and their recently viewed
+updates. These events otherwise run independently of cookie consent. Google Tag Manager
+waits for cookie consent.
+
 ## Always-Public Data
 
 The following profile data is always public and cannot be restricted:

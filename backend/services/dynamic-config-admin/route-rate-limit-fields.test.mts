@@ -6,19 +6,23 @@ describe('route rate-limit dynamic config fields', () => {
     expect(routeRateLimitFields().enabled.description).toBe('Enable route rate limiting.')
   })
 
-  it.each(['anon_read', 'anon_write', 'anon_sensitive', 'anon_oauth_callback'] as const)(
-    'requires positive integer thresholds for %s',
-    field => {
-      expect(routeRateLimitFields()[field]).toMatchObject({
-        minValue: 1,
-        integer: true,
-      })
-    },
-  )
+  it.each([
+    'anon_read',
+    'anon_write',
+    'anon_beacon',
+    'anon_sensitive',
+    'anon_oauth_callback',
+  ] as const)('requires positive integer thresholds for %s', field => {
+    expect(routeRateLimitFields()[field]).toMatchObject({
+      minValue: 1,
+      integer: true,
+    })
+  })
 
   it.each([
     'anon_read_ttl',
     'anon_write_ttl',
+    'anon_beacon_ttl',
     'anon_sensitive_ttl',
     'anon_oauth_callback_ttl',
   ] as const)('requires positive integer TTLs for %s', field => {

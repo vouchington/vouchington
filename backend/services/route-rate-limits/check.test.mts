@@ -74,6 +74,19 @@ describe('check', () => {
   // Cleanup owns only this case’s fresh identity keys; never invalidate a shared prefix.
 
   describe('checkRouteRateLimit', () => {
+    it('charges a batch against both the session and IP beacon ceilings', async () => {
+      const route = 'POST:/api/v1/events'
+      const first = { ip: freshIp(), sessionId: randomUUID() }
+      const sameIp = { ...first, sessionId: randomUUID() }
+      const sameSession = { ...first, ip: freshIp() }
+      overrideDynamicConfigFieldsForTest(routeRateLimitConfig, { enabled: true, anon_beacon: 4 })
+      await rateLimitKeyCleanup.resetAndOwn(route, sameIp)
+      await rateLimitKeyCleanup.resetAndOwn(route, sameSession)
+      expect((await checkRouteRateLimit(route, first, null, { cost: 3 })).limited).toBe(false)
+      expect((await checkRouteRateLimit(route, sameIp, null)).limited).toBe(true)
+      expect((await checkRouteRateLimit(route, sameSession, null)).limited).toBe(true)
+    })
+
     it('allows one-second OAuth completion polling for a full minute', async () => {
       const routeKey = 'POST:/api/v1/auth/oauth/authorizations/:flowId/complete'
       const identities: RateLimitIdentities = { ip: freshIp() }

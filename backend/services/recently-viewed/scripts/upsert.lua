@@ -2,15 +2,14 @@
 -- KEYS[1..n] = sorted set keys
 -- ARGV[1] = ttl seconds
 -- ARGV[2] = max retained entries
--- ARGV[3] = entity id
+-- ARGV[3..n] = entity ids in observation order
 if #KEYS == 0 then
   return 0
 end
 
 local ttl = tonumber(ARGV[1])
 local maxLimit = tonumber(ARGV[2])
-local entityId = ARGV[3]
-if ttl == nil or maxLimit == nil or entityId == nil then
+if ttl == nil or maxLimit == nil or ARGV[3] == nil then
   error('recently-viewed-upsert: ttl, max limit, and entity id are required')
 end
 
@@ -30,7 +29,9 @@ for _, key in ipairs(KEYS) do
 end
 
 for _, key in ipairs(KEYS) do
-  redis.call('ZADD', key, score, entityId)
+  for i = 3, #ARGV do
+    redis.call('ZADD', key, score + (i - 3) * 0.001, ARGV[i])
+  end
   redis.call('ZREMRANGEBYRANK', key, 0, -(maxLimit + 1))
   redis.call('EXPIRE', key, ttl)
 end

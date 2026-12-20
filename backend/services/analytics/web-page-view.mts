@@ -1,8 +1,8 @@
 import { emit, type WebPageViewRecord } from '@data-stores/analytics'
 
 interface PageViewOptions {
-  pageId?: string
-  sessionId?: string
+  pageId: string
+  sessionId: string
   userId?: string
   referrer?: string
   utmSource?: string
@@ -11,12 +11,12 @@ interface PageViewOptions {
   utmContent?: string
 }
 
-function makeBase(
+export function recordPageView(
   pageKind: WebPageViewRecord['page_kind'],
   opts: PageViewOptions,
-): WebPageViewRecord {
+): void {
   const now = new Date()
-  return {
+  emit('web_page_view', {
     event_id: crypto.randomUUID(),
     event_time: now,
     event_date: now.toISOString().slice(0, 10),
@@ -30,29 +30,5 @@ function makeBase(
     utm_medium: opts.utmMedium,
     utm_campaign: opts.utmCampaign,
     utm_content: opts.utmContent,
-  }
-}
-
-export function recordLandingPageVisit(opts: PageViewOptions): void {
-  emit('web_page_view', makeBase('landing_page', opts))
-}
-
-export function recordRecentlyViewedTopic(opts: PageViewOptions): void {
-  emit('web_page_view', makeBase('topic', opts))
-}
-
-export function recordRecentlyViewedPost(opts: PageViewOptions): void {
-  emit('web_page_view', makeBase('post', opts))
-}
-
-export function recordRecentlyViewedRssFeedItem(opts: PageViewOptions): void {
-  emit('web_page_view', makeBase('rss_feed_item', opts))
-}
-
-export function recordRecentlyViewedRssFeed(opts: PageViewOptions): void {
-  emit('web_page_view', makeBase('rss_feed', opts))
-}
-
-export function recordRecentlyViewedUser(opts: PageViewOptions): void {
-  emit('web_page_view', makeBase('user', opts))
+  })
 }

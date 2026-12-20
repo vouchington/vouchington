@@ -1,28 +1,19 @@
 import { render } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
+import * as analytics from '@/lib/api/client/rss-feed-analytics'
 import { RssFeedViewTracker } from '../rss-feed-view-tracker'
 
-const sendBeacon = vi.fn<(url: string, data?: BodyInit | null) => boolean>(() => true)
-
 describe('RssFeedViewTracker', () => {
-  beforeEach(() => {
-    sendBeacon.mockClear()
-    vi.stubGlobal('navigator', { sendBeacon, globalPrivacyControl: false })
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
-  it('renders no markup and sends one view beacon per mount', () => {
+  it('renders no markup and queues one view per mount', () => {
+    using trackRssFeedView = vi.spyOn(analytics, 'trackRssFeedView').mockReturnValue(undefined)
     const { container, rerender } = render(<RssFeedViewTracker rssFeedId='feed-123' />)
     expect(container.firstChild).toBeNull()
-    expect(sendBeacon).toHaveBeenCalledExactlyOnceWith('/api/v1/rss-feeds/feed-123/views')
+    expect(trackRssFeedView).toHaveBeenCalledExactlyOnceWith('feed-123')
 
     rerender(<RssFeedViewTracker rssFeedId='feed-123' />)
     rerender(<RssFeedViewTracker rssFeedId='feed-456' />)
     expect(container.firstChild).toBeNull()
-    expect(sendBeacon).toHaveBeenCalledExactlyOnceWith('/api/v1/rss-feeds/feed-123/views')
+    expect(trackRssFeedView).toHaveBeenCalledExactlyOnceWith('feed-123')
   })
 })

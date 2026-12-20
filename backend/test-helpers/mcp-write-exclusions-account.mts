@@ -152,19 +152,13 @@ export const accountExclusions = [
       'POST /markdown/preview',
       'POST /posts/batch-dispute-annotations',
       'POST /attribution/referrer',
-      'POST /landing-pages/:landingPageId/clicks',
-      'POST /landing-pages/:landingPageId/visits',
+      'POST /events',
     ],
   ),
   ...exclusions(
     'stateless-or-telemetry',
     'Client playback telemetry for native and web players; MCP telemetry lives on the MCP requests (#3344)',
     ['PUT /podcast-episodes/:id/playback-position'],
-  ),
-  ...exclusions(
-    'stateless-or-telemetry',
-    'Client view telemetry tied to the browser session; MCP telemetry lives on the MCP requests (#3344)',
-    ['POST /rss-feeds/:rssFeedId/views', 'POST /rss-feed-items/:id/views'],
   ),
   ...exclusions(
     'recorded-no-tool',

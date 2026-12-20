@@ -1,12 +1,12 @@
-import { emit } from '@data-stores/analytics'
+import { emit, type WebClickRecord } from '@data-stores/analytics'
 
 interface LandingPageItemClickOptions {
-  pageKind: string
-  pageId?: string
-  targetKind: string
-  targetId?: string
+  pageKind: WebClickRecord['page_kind']
+  pageId: string
+  targetKind: WebClickRecord['target_kind']
+  targetId: string
   groupMemberId?: string
-  sessionId?: string
+  sessionId: string
   userId?: string
 }
 

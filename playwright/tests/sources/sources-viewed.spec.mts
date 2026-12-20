@@ -13,19 +13,21 @@ test.describe('Recently Viewed Sources', () => {
     const suffix = randomSuffix()
     const slug = `viewed-source-${suffix}`
     const { id: topicId } = await insertTestTopic(`Viewed Test Feed ${suffix}`, slug, 'rss_feed')
-    await insertTestRssFeed(topicId, suffix)
+    const feed = await insertTestRssFeed(topicId, suffix)
 
-    const viewsResponse = page.waitForResponse(
-      r =>
-        r.url().includes('/api/v1/rss-feeds/') &&
-        r.url().endsWith('/views') &&
-        r.request().method() === 'POST',
-    )
     await navigateTo(page, `/source/${slug}`)
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
       `Viewed Test Feed ${suffix}`,
     )
-    expect((await viewsResponse).ok()).toBe(true)
+    const viewsResponse = page.waitForResponse(
+      r => r.url().endsWith('/api/v1/events') && r.request().method() === 'POST',
+    )
+    await page.keyboard.press('Tab')
+    const response = await viewsResponse
+    expect(response.request().postDataJSON()).toMatchObject({
+      events: [{ type: 'page_view', page_kind: 'rss_feed', page_id: feed.id }],
+    })
+    expect(await response.json()).toStrictEqual({ accepted: 1, rejected: 0 })
 
     await page.getByRole('link', { name: 'Recently Viewed News Sources', exact: true }).click()
     await expect(page).toHaveURL('/my/news-sources/viewed')

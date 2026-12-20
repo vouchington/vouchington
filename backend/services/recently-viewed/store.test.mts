@@ -12,6 +12,19 @@ import {
 type RecentlyViewedPageRow = Awaited<ReturnType<typeof searchRecentlyViewedPage>>[number]
 
 describe('searchRecentlyViewed — session-only', () => {
+  it('orders a batch by last observation for both session and user', async () => {
+    const sessionId = crypto.randomUUID()
+    const userId = crypto.randomUUID()
+    const first = crypto.randomUUID()
+    const second = crypto.randomUUID()
+    await upsertRecentlyViewed('rss_feed', [first, second, first], sessionId, userId)
+    await expect(searchRecentlyViewed('rss_feed', sessionId, null)).resolves.toEqual([
+      first,
+      second,
+    ])
+    await expect(searchRecentlyViewed('rss_feed', null, userId)).resolves.toEqual([first, second])
+  })
+
   it('returns ids in most-recent-first order for session-only queries', async () => {
     const entityType = 'topic'
     const sessionId = crypto.randomUUID()

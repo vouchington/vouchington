@@ -1,6 +1,6 @@
 import type { DeviceClass } from '@ts-shared/session-jwt'
 
-export type RouteRateLimitCategory = 'read' | 'write' | 'sensitive' | 'oauth_callback'
+export type RouteRateLimitCategory = 'read' | 'write' | 'sensitive' | 'oauth_callback' | 'beacon'
 
 export type RouteRateLimitEntry = {
   category: RouteRateLimitCategory

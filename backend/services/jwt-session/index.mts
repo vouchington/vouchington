@@ -12,6 +12,7 @@ export * from './constants.mts'
 // Export functions
 export * from './create.mts'
 export * from './verify.mts'
+export * from './event-session.mts'
 export * from './flows.mts'
 export * from './reset-session.mts'
 export * from './invalidation.mts'
