@@ -122,6 +122,7 @@ export const invalidate = {
 async function invalidateUserCaches(keys: unknown[], includeMetrics: boolean): Promise<void> {
   const userKeys = await getUserCacheKeys(...keys)
   const invalidation = deleteFromCachesInChunks([
+    { cache: caches.markdown_admin, keys: userKeys },
     { cache: caches.users_private, keys: userKeys },
     { cache: caches.users_public, keys: userKeys },
     ...(includeMetrics

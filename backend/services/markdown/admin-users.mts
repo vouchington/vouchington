@@ -1,4 +1,5 @@
-import { read } from '@data-stores/psql'
+import { caches } from '@services/entity-cache/caches'
+import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
 type EntityWithCreatorId = { created_by_id?: string | null } | null | undefined
@@ -12,7 +13,7 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
 /**
  * Extracts the set of admin user IDs from entities that have a `created_by_id`.
- * Uses the cached user lookup — no additional DB queries when users are already cached.
+ * Shares the author role cache with embedded creators.
  */
 export async function getAdminUserIdsFromPosts(posts: EntityWithCreatorId[]): Promise<Set<string>> {
   const creatorIds = [
@@ -32,7 +33,7 @@ export async function getAdminUserIdsFromPosts(posts: EntityWithCreatorId[]): Pr
 
 /**
  * Extracts the set of admin user IDs from entities that have an embedded `created_by` user.
- * Uses direct role lookup so public embedded user payloads do not need to expose roles.
+ * Caches roles separately so public embedded user payloads do not need to expose roles.
  */
 export async function getAdminUserIdsFromEntities(
   entities: EntityWithCreator[],
@@ -47,10 +48,9 @@ export async function getAdminUserIdsFromEntities(
   return getAdminUserIdsByIds(creatorIds)
 }
 
-async function getAdminUserIdsByIds(userIds: string[]): Promise<Set<string>> {
-  const validUserIds = userIds.filter(id => uuidPattern.test(id))
-  if (validUserIds.length === 0) return new Set()
-  const { rows } = await read<{ user_id: string }>(sql`/* getAdminUserIdsByIds */
+// Fill from the primary so a replica cannot repopulate an evicted role after a grant or deletion.
+const getAdminFlags = caches.markdown_admin.cacheGetByAnyBatch(async (validUserIds: string[]) => {
+  const { rows } = await write<{ user_id: string }>(sql`/* getAdminUserIdsByIds */
     SELECT user_roles.user_id
     FROM user_roles
     JOIN users ON users.id = user_roles.user_id
@@ -59,5 +59,13 @@ async function getAdminUserIdsByIds(userIds: string[]): Promise<Set<string>> {
       AND users.deleted_at IS NULL
       AND user_role_types.slug = 'administrator'
   `)
-  return new Set(rows.map(row => row.user_id))
+  const admins = new Set(rows.map(row => row.user_id))
+  return validUserIds.map(id => admins.has(id))
+})
+
+async function getAdminUserIdsByIds(userIds: string[]): Promise<Set<string>> {
+  const validUserIds = userIds.flatMap(id => (uuidPattern.test(id) ? [id.toLowerCase()] : []))
+  if (validUserIds.length === 0) return new Set()
+  const flags = await getAdminFlags(validUserIds)
+  return new Set(validUserIds.filter((_, index) => flags[index]))
 }

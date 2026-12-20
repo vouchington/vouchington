@@ -1,3 +1,4 @@
+import { caches } from '@services/entity-cache/caches'
 import assert from 'http-assert'
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -11,6 +12,7 @@ export const addUserRole = async (userId: string, role: string) => {
   await conflictOnSerializationFailure(() => grantUserRole(userId, role))
   await Promise.all([
     enqueueRecalculateUserVoteWeightBestEffort(userId),
+    caches.markdown_admin.invalidateCacheGetByAny(userId).catch(onError),
     markJwtStale(userId).catch(onError),
   ])
 }

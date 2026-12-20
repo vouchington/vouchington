@@ -17,6 +17,10 @@ const TOPIC_PLACEMENT_SHAPE_CACHE_VERSION = 'v3'
 const POST_SHAPE_CACHE_VERSION = 'v3'
 
 export const caches = {
+  markdown_admin: new ValkeyCache({
+    prefix: 'markdown_admin',
+    ttlSeconds: CACHE_TTLS_SECONDS.markdown_admin,
+  }),
   users_private: new EntityBloomCache('users', {
     prefix: 'users_private',
     ttlSeconds: CACHE_TTLS_SECONDS.users_private,
