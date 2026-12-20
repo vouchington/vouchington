@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
+import { useSnapshotStream } from '../use-snapshot-stream'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import type { QueueStats } from '@/lib/api/client/mq'
 
 type Counts = Pick<QueueStats, 'waiting' | 'active' | 'failed' | 'delayed'>
-type QueueSnapshot = { queues: Counts[]; loadedAt: string }
+type QueueSnapshot = { queues: Counts[] | null; loadedAt: string }
 
 function parseCounts(data: string): Counts[] | null {
   try {
@@ -44,21 +45,20 @@ export function QueueActivity({ queues, loadedAt }: QueueSnapshot) {
     () => !document.hidden,
     () => false,
   )
-  useEffect(() => {
-    if (!live || !visible) return
-    const stream = new EventSource('/api/v1/mq/stream')
-    function onStats(event: Event) {
-      const next = parseCounts((event as MessageEvent<string>).data)
+  const disconnected = useSnapshotStream({
+    url: '/api/v1/mq/stream',
+    enabled: live && visible,
+    eventName: 'stats',
+    maxReattachments: 5,
+    onSnapshot(event) {
+      if (typeof event.data !== 'string') return
+      const next = parseCounts(event.data)
       if (next) setUpdate({ queues: next, loadedAt: new Date().toISOString(), base: loadedAt })
-    }
-    stream.addEventListener('stats', onStats)
-    return () => {
-      stream.removeEventListener('stats', onStats)
-      stream.close()
-    }
-  }, [live, visible, loadedAt])
+    },
+  })
 
   const snapshot = update?.base === loadedAt ? update : { queues, loadedAt }
+  const counts = snapshot.queues
   return (
     <section className='mb-6 space-y-2'>
       <div className='flex items-center gap-2'>
@@ -69,17 +69,26 @@ export function QueueActivity({ queues, loadedAt }: QueueSnapshot) {
         />
         <Label htmlFor='queue-live'>Live updates</Label>
       </div>
-      <p className='flex flex-wrap gap-4'>
-        {(['waiting', 'active', 'delayed', 'failed'] as const).map(field => (
-          <span key={field}>
-            {snapshot.queues.reduce((sum, queue) => sum + queue[field], 0)} {field}
-          </span>
-        ))}
-      </p>
-      <p className='text-sm text-muted-foreground'>
-        Queue counts loaded{' '}
-        <time dateTime={snapshot.loadedAt}>{new Date(snapshot.loadedAt).toUTCString()}</time>
-      </p>
+      {live && visible && disconnected && (
+        <output>Disconnected. Toggle live updates to reconnect.</output>
+      )}
+      {counts ? (
+        <>
+          <p className='flex flex-wrap gap-4'>
+            {(['waiting', 'active', 'delayed', 'failed'] as const).map(field => (
+              <span key={field}>
+                {counts.reduce((sum, queue) => sum + queue[field], 0)} {field}
+              </span>
+            ))}
+          </p>
+          <p className='text-sm text-muted-foreground'>
+            Queue counts loaded{' '}
+            <time dateTime={snapshot.loadedAt}>{new Date(snapshot.loadedAt).toUTCString()}</time>
+          </p>
+        </>
+      ) : (
+        <p>Queue counts unavailable</p>
+      )}
     </section>
   )
 }

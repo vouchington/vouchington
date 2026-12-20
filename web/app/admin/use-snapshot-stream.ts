@@ -8,11 +8,20 @@ export const SNAPSHOT_STREAM_REATTACH_MAX_MS = 60_000
 
 type SnapshotStreamOptions = {
   url: string
+  enabled?: boolean
+  eventName?: 'snapshot' | 'stats'
+  maxReattachments?: number
   onSnapshot: (event: MessageEvent) => void
 }
 
 /** Native reconnects handle routine cycles. Replace permanently closed sources with backoff. */
-export function useSnapshotStream({ url, onSnapshot }: SnapshotStreamOptions) {
+export function useSnapshotStream({
+  url,
+  onSnapshot,
+  enabled = true,
+  eventName = 'snapshot',
+  maxReattachments = Infinity,
+}: SnapshotStreamOptions) {
   const [disconnected, setDisconnected] = useState(false)
 
   const handleSnapshot = useEffectEvent((event: MessageEvent) => {
@@ -22,12 +31,15 @@ export function useSnapshotStream({ url, onSnapshot }: SnapshotStreamOptions) {
   const handleDisconnect = useEffectEvent(() => setDisconnected(true))
 
   useEffect(() => {
+    if (!enabled) return
+    let disposed = false
     let reattachTimer: ReturnType<typeof setTimeout> | undefined
     let reattachFailures = 0
     let current: EventSource
 
     function scheduleReattach(closed: EventSource) {
-      if (reattachTimer !== undefined || current !== closed) return
+      if (reattachTimer !== undefined || current !== closed || reattachFailures >= maxReattachments)
+        return
       const delay = Math.min(
         SNAPSHOT_STREAM_REATTACH_BASE_MS * 2 ** reattachFailures,
         SNAPSHOT_STREAM_REATTACH_MAX_MS,
@@ -43,11 +55,13 @@ export function useSnapshotStream({ url, onSnapshot }: SnapshotStreamOptions) {
 
     function open(): EventSource {
       const source = new EventSource(url)
-      source.addEventListener('snapshot', event => {
+      source.addEventListener(eventName, event => {
+        if (disposed || source !== current) return
         reattachFailures = 0
         handleSnapshot(event as MessageEvent)
       })
       source.onerror = () => {
+        if (disposed || source !== current) return
         handleDisconnect()
         if (source.readyState === EventSource.CLOSED) scheduleReattach(source)
       }
@@ -57,10 +71,11 @@ export function useSnapshotStream({ url, onSnapshot }: SnapshotStreamOptions) {
     current = open()
 
     return () => {
+      disposed = true
       if (reattachTimer !== undefined) clearTimeout(reattachTimer)
       current.close()
     }
-  }, [url])
+  }, [url, enabled, eventName, maxReattachments])
 
   return disconnected
 }

@@ -1,7 +1,7 @@
 import type { Backfill, QueueStats, ScheduledJob } from '@/lib/api/client/mq'
 
 export interface QueueSnapshot {
-  queues: QueueStats[]
+  queues: QueueStats[] | null
   loadedAt: string
   jobs: ScheduledJob[]
   backfills: Backfill[]

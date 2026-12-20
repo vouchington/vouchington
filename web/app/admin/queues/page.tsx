@@ -7,11 +7,13 @@ export const dynamic = 'force-dynamic'
 
 export default async function QueuesPage() {
   const [jobsResult, backfillsResult, queueResult] = await Promise.all([
-    serverApi.get<{ jobs: ScheduledJob[] }>('/api/v1/mq/scheduled-jobs').catch(() => null),
+    serverApi.get<{ jobs: ScheduledJob[] }>('/api/v1/mq/scheduled-jobs').catch((err: unknown) => ({
+      error: err instanceof Error ? err.message : 'Failed to load scheduled jobs',
+    })),
     serverApi.get<{ backfills: Backfill[] }>('/api/v1/mq/backfills').catch(() => null),
-    serverApi.get<{ queues: QueueStats[] }>('/api/v1/mq/queues'),
+    serverApi.get<{ queues: QueueStats[] }>('/api/v1/mq/queues').catch(() => null),
   ])
-  if (!jobsResult) return <ScheduledJobsErrorState error='Failed to load scheduled jobs' />
+  if ('error' in jobsResult) return <ScheduledJobsErrorState error={jobsResult.error} />
   const loadedAt = new Date().toISOString()
   return (
     <QueueDashboard
@@ -19,7 +21,7 @@ export default async function QueuesPage() {
       initial={{
         jobs: jobsResult.jobs,
         backfills: backfillsResult?.backfills ?? [],
-        queues: queueResult.queues,
+        queues: queueResult?.queues ?? null,
         loadedAt,
       }}
     />

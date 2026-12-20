@@ -1,3 +1,8 @@
+import { createHash } from 'node:crypto'
+import { dynamicConfigPrimaryValkeyClient } from '@data-stores/valkey/clients'
+import { withIsolatedDynamicConfigForTest } from '@voucha/test-helpers/isolated-dynamic-config'
+import { dynamicConfigRegistry } from './registry.mts'
+import { ConfigConflictError } from './save-precondition.mts'
 import { describe, expect, it } from 'vitest'
 import { createTestUser, softDeleteUser } from '@voucha/test-helpers'
 import {
@@ -115,5 +120,59 @@ describe('dynamic-config-admin service authorization guards', () => {
     const history = await listDynamicConfigNamespaceHistory(admin, 'feature-flags')
 
     expect(history?.find(row => row.id === auditId)?.changed_by).toBeNull()
+  })
+})
+
+describe('dynamic config conditional saves', () => {
+  const namespace = 'feature-flags'
+  const ifFalse = `"${createHash('sha256').update('false').digest('hex')}"`
+
+  it('accepts simultaneous unconditional updates to different fields', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const entry = dynamicConfigRegistry.get(namespace)!
+    await withIsolatedDynamicConfigForTest(entry, async config => {
+      const { memberships, fediverse } = config.getFields()
+      await Promise.all([
+        updateDynamicConfigNamespace(admin, namespace, { memberships: !memberships }),
+        updateDynamicConfigNamespace(admin, namespace, { fediverse: !fediverse }),
+      ])
+      expect(config.getFields()).toMatchObject({ memberships: !memberships, fediverse: !fediverse })
+      expect(await countDynamicConfigAuditRows(namespace, admin.id)).toBe(2)
+    })
+  })
+
+  it('rejects a stale primary value even for a local no-op and rolls back the audit', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const entry = dynamicConfigRegistry.get(namespace)!
+    await withIsolatedDynamicConfigForTest(entry, async config => {
+      // Model a write whose pub/sub notification has not reached this process.
+      await dynamicConfigPrimaryValkeyClient.hset(config.key, { memberships: '1' })
+      for (const memberships of [true, false]) {
+        await expect(
+          updateDynamicConfigNamespace(admin, namespace, { memberships }, undefined, ifFalse),
+        ).rejects.toBeInstanceOf(ConfigConflictError)
+      }
+      expect(config.getFields().memberships).toBe(false)
+      expect(await dynamicConfigPrimaryValkeyClient.hget(config.key, 'memberships')).toBe('1')
+      expect(await countDynamicConfigAuditRows(namespace, admin.id)).toBe(0)
+    })
+  })
+
+  it('applies exactly one of two saves based on the same value', async () => {
+    const admin = await createTestUser({ administrator: true })
+    const entry = dynamicConfigRegistry.get(namespace)!
+    await withIsolatedDynamicConfigForTest(entry, async config => {
+      const save = () =>
+        updateDynamicConfigNamespace(admin, namespace, { memberships: true }, undefined, ifFalse)
+      const results = await Promise.allSettled([save(), save()])
+      expect(results).toEqual(
+        expect.arrayContaining([
+          { status: 'fulfilled', value: expect.objectContaining({ changed: true }) },
+          { status: 'rejected', reason: expect.any(ConfigConflictError) },
+        ]),
+      )
+      expect(config.getFields().memberships).toBe(true)
+      expect(await countDynamicConfigAuditRows(namespace, admin.id)).toBe(1)
+    })
   })
 })

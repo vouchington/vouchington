@@ -1,5 +1,5 @@
-import { reserveConfigSave } from './save-precondition.mts'
-import { read } from '@data-stores/psql'
+import { conditionalConfigSave } from './save-precondition.mts'
+import { beginTransaction, read } from '@data-stores/psql'
 import {
   normalizeFields,
   toAdminNamespaceSummary,
@@ -77,10 +77,9 @@ export async function updateDynamicConfigNamespace(
       'automaticProvisionalWithholdingSince is managed by the switch',
     )
   }
-  // Serialize the read through setFields across API instances. Pub/sub can lag the primary.
-  await using guard = await reserveConfigSave(entry)
   const previous = normalizeFields(entry, entry.config.getFields())
-  if (ifMatch !== undefined) await guard.checkPrecondition(previous, changes, ifMatch)
+  const saveIfCurrent =
+    ifMatch === undefined ? undefined : conditionalConfigSave(entry, previous, changes, ifMatch)
   const validated = validateDynamicConfigUpdate(entry, previous, changes)
   if (validated.changed) {
     const switchOnSince =
@@ -95,6 +94,8 @@ export async function updateDynamicConfigNamespace(
     const next = switchChanged
       ? { ...validated.next, automaticProvisionalWithholdingSince: switchOnSince }
       : validated.next
+    // A failed Valkey comparison rolls back the pending revision.
+    await using audit = saveIfCurrent ? await beginTransaction() : undefined
     await recordDynamicConfigChange(
       currentUser.id,
       entry.namespace,
@@ -110,12 +111,16 @@ export async function updateDynamicConfigNamespace(
             calibrationRecall: calibration.recall,
           }
         : next,
+      audit,
     )
-    await entry.config.setFields(
-      switchChanged
-        ? { ...validated.changes, automaticProvisionalWithholdingSince: switchOnSince }
-        : validated.changes,
-    )
+    const updates = switchChanged
+      ? { ...validated.changes, automaticProvisionalWithholdingSince: switchOnSince }
+      : validated.changes
+    if (saveIfCurrent) await saveIfCurrent(updates)
+    else await entry.config.setFields(updates)
+    await audit?.commit()
+  } else {
+    await saveIfCurrent?.({})
   }
 
   return {

@@ -36,11 +36,24 @@ describe('QueuesPage', () => {
 
     render(await QueuesPage())
 
-    expect(await screen.findByText('Failed to load scheduled jobs')).toBeInTheDocument()
+    expect(await screen.findByText('Queue API unavailable')).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { name: 'Error Loading Scheduled Jobs' }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Scheduled Jobs' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the controls available when the initial counts fail and recovers on refresh', async () => {
+    mockFetchQueues.mockRejectedValueOnce(new Error('Stats unavailable'))
+    mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
+    render(await QueuesPage())
+    expect(await screen.findByText('Queue counts unavailable')).toBeVisible()
+    expect(screen.getAllByRole('button', { name: 'Trigger' })[0]).toBeEnabled()
+    expect(screen.getAllByRole('button', { name: 'Run Backfill' })[0]).toBeEnabled()
+    expect(screen.getByRole('heading', { name: 'AI Agents' })).toBeVisible()
+    expect(await screen.findByText('Background domains')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(await screen.findByText('0 waiting')).toBeVisible()
   })
 
   it('renders the shared inline error alert when refresh fails after jobs loaded', async () => {

@@ -1,13 +1,15 @@
-import { reserveIdempotencyKey, releaseIdempotencyKey } from '@data-stores/valkey/idempotency-key'
-import { dynamicConfigPrimaryValkeyClient } from '@data-stores/valkey/clients'
-import { DynamicConfig } from '@data-stores/valkey'
 import { createHash } from 'node:crypto'
+import { DynamicConfig } from '@data-stores/valkey'
+import { dynamicConfigPrimaryValkeyClient } from '@data-stores/valkey/clients'
+import { loadScript, registerScript } from '@data-stores/valkey/scripts'
 import type { DynamicConfigRegistryEntry, DynamicConfigFields } from '@vouchington/dynamic-config'
+
+const saveIfCurrent = registerScript(loadScript('save-config-if-current.lua', import.meta.url))
 
 export class ConfigConflictError extends Error {}
 
-async function checkSavePrecondition(
-  entry: DynamicConfigRegistryEntry,
+export function conditionalConfigSave(
+  { config }: DynamicConfigRegistryEntry,
   previous: DynamicConfigFields,
   changes: Record<string, unknown>,
   ifMatch: string,
@@ -19,33 +21,20 @@ async function checkSavePrecondition(
   const value = previous[field]!
   if (ifMatch !== `"${createHash('sha256').update(JSON.stringify(value)).digest('hex')}"`)
     throw new ConfigConflictError()
-  const stored = await dynamicConfigPrimaryValkeyClient.hget(entry.config.key, field)
-  if (
-    !(entry.config instanceof DynamicConfig) ||
-    stored?.toString() !== entry.config.stringifyField(entry.config.fieldTypes[field]!, value)
-  ) {
-    throw new ConfigConflictError()
-  }
-}
-
-// Cover the bounded audit write and Valkey update, expiring if the process crashes.
-const SAVE_LEASE_SECONDS = 90
-
-export async function reserveConfigSave(entry: DynamicConfigRegistryEntry) {
-  const key = `admin-save:${entry.config.key}`
-  const options = { client: dynamicConfigPrimaryValkeyClient }
-  const reservation = await reserveIdempotencyKey(key, SAVE_LEASE_SECONDS, options)
-  if (reservation.state !== 'reserved') throw new ConfigConflictError()
-  return {
-    checkPrecondition(
-      previous: DynamicConfigFields,
-      changes: Record<string, unknown>,
-      ifMatch: string,
-    ) {
-      return checkSavePrecondition(entry, previous, changes, ifMatch)
-    },
-    async [Symbol.asyncDispose]() {
-      await releaseIdempotencyKey(key, reservation.token, options)
-    },
+  if (!(config instanceof DynamicConfig)) throw new Error('Expected a registered dynamic config')
+  const expected = config.stringifyField(config.fieldTypes[field]!, value)
+  return async (updates: DynamicConfigFields) => {
+    const args = [field, expected]
+    const pairs = Object.entries(updates)
+    for (const [name, next] of pairs) {
+      args.push(name, config.stringifyField(config.fieldTypes[name]!, next))
+    }
+    const saved = await dynamicConfigPrimaryValkeyClient.invokeScript(saveIfCurrent, {
+      keys: [config.key],
+      args,
+    })
+    if (saved !== 1) throw new ConfigConflictError()
+    // Match DynamicConfig.setFields' read-after-write behavior without a second write.
+    for (const [name, next] of pairs) config.fields.set(name, next)
   }
 }

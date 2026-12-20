@@ -44,12 +44,12 @@ export function QueueDashboard({ initial }: { initial: QueueSnapshot }) {
       dispatch({ error: null })
       const [jobsResult, queueResult, backfillsResult] = await Promise.all([
         fetchScheduledJobs(),
-        fetchQueues(),
+        fetchQueues().catch(() => null),
         fetchBackfills().catch(() => ({ backfills: [] as Backfill[] })),
       ])
       dispatch({
         jobs: jobsResult.jobs,
-        queues: queueResult.queues,
+        queues: queueResult?.queues ?? null,
         loadedAt: new Date().toISOString(),
         backfills: backfillsResult.backfills,
       })

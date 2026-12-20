@@ -87,6 +87,49 @@ describe('QueuesPage', () => {
     expect(sources[2]?.close).toHaveBeenCalledOnce()
   })
 
+  it('limits closed-stream retries and cancels pending retries on hide or disable', async () => {
+    vi.useFakeTimers()
+    const sources: Source[] = []
+    class Source extends EventTarget {
+      static CLOSED = 2
+      readyState = Source.CLOSED
+      onerror: (() => void) | null = null
+      close = vi.fn<() => void>()
+      constructor() {
+        super()
+        sources.push(this)
+      }
+    }
+    vi.stubGlobal('EventSource', Source)
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    render(await QueuesPage())
+    const toggle = screen.getByRole('checkbox', { name: 'Live updates' })
+    fireEvent.click(toggle)
+    for (const [i, delay] of [5000, 10000, 20000, 40000, 60000].entries()) {
+      act(() => sources.at(-1)!.onerror?.())
+      vi.advanceTimersByTime(delay - 1)
+      expect(sources).toHaveLength(i + 1)
+      vi.advanceTimersByTime(1)
+      expect(sources).toHaveLength(i + 2)
+    }
+    act(() => sources.at(-1)!.onerror?.())
+    vi.advanceTimersByTime(120000)
+    expect(sources).toHaveLength(6)
+    fireEvent.click(toggle)
+    fireEvent.click(toggle)
+    act(() => sources.at(-1)!.onerror?.())
+    hidden.mockReturnValue(true)
+    fireEvent(document, new Event('visibilitychange'))
+    vi.advanceTimersByTime(60000)
+    expect(sources).toHaveLength(7)
+    hidden.mockReturnValue(false)
+    fireEvent(document, new Event('visibilitychange'))
+    act(() => sources.at(-1)!.onerror?.())
+    fireEvent.click(toggle)
+    vi.advanceTimersByTime(60000)
+    expect(sources).toHaveLength(8)
+  })
+
   it('serializes overlapping scheduled job refreshes', async () => {
     vi.useFakeTimers()
     render(await QueuesPage())
