@@ -149,10 +149,11 @@ describe('buildEmbed', () => {
   })
 
   it.each([
+    'invalid',
     'https://user@www.youtube-nocookie.com/embed/crawl-video-id',
     'https://www.youtube-nocookie.com:443/embed/crawl-video-id',
     'https://player.vimeo.com:8443/video/123456789',
-  ])('does not publish player URLs with decorated authorities: %s', playerUrl => {
+  ])('does not publish player URLs with invalid or decorated authorities: %s', playerUrl => {
     const embed = buildEmbed(
       rawRow({
         display_embed_kind: 'player',
@@ -179,5 +180,44 @@ describe('buildEmbed', () => {
     )
 
     expect(embed.player_url).toBe(playerUrl)
+  })
+})
+
+describe('PeerTube', () => {
+  const id = 'wrEpKc4wSktR52Sa58tjw9'
+  const origin = 'https://video.blender.org'
+  const row = rawRow({ media_type: 'video', source_url: `${origin}/w/${id}` })
+  const expected = {
+    video_platform: 'peertube',
+    video_id: id,
+    player_url: `${origin}/videos/embed/${id}?p2p=0`,
+  }
+  it('builds a preset from the approved watch link', () => {
+    expect(buildEmbed(row)).toMatchObject(expected)
+  })
+  it('discards crawl parameters and uses the source identity', () => {
+    const crawl = {
+      ...row,
+      display_embed_metadata_resolved: true,
+      display_provider_key: 'peertube',
+      display_embed_kind: 'player' as const,
+      display_player_url: `${origin}/videos/embed/69b8b47f-645a-4440-ba91-ca0fffa663a2?p2p=1&autoplay=1`,
+    }
+    expect(buildEmbed(crawl)).toMatchObject(expected)
+    expect(
+      buildEmbed({ ...crawl, source_url: `https://other.example/w/${id}` }).player_url,
+    ).toBeNull()
+    expect(
+      buildEmbed({ ...crawl, display_player_url: `https://other.example/videos/embed/${id}` })
+        .player_url,
+    ).toBeNull()
+  })
+  it.each([
+    `https://other.example/w/${id}`,
+    `http://video.blender.org/w/${id}`,
+    `${origin}/w/invalid`,
+    `${origin}/w/${id}/extra`,
+  ])('rejects %s', source_url => {
+    expect(buildEmbed({ ...row, source_url }).player_url).toBeNull()
   })
 })

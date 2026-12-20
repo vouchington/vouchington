@@ -1,5 +1,6 @@
 // Voucha owns the web route's allowed origins and upload-host policy. The published edge
 // builder owns CSP serialization and safe default directives.
+import { peerTubeOrigins } from '@ts-shared/utils/peertube'
 import { buildCsp, parseOriginAllowlist } from '@vouchington/edge'
 import { getSentryCiDsn, getSentryDsnConfig } from '@ts-shared/utils/sentry-deployment-gate'
 
@@ -47,6 +48,7 @@ const REGISTERED_WEB_CSP_ORIGINS: readonly RegisteredWebCspOrigin[] = [
   { origin: 'https://www.gstatic.com', directives: ['script-src'] },
   { origin: 'https://www.youtube-nocookie.com', directives: ['frame-src'] },
   { origin: 'https://player.vimeo.com', directives: ['frame-src'] },
+  ...peerTubeOrigins.map(origin => ({ origin, directives: ['frame-src'] as const })),
   { origin: 'https://graph.facebook.com', directives: ['connect-src'] },
   { origin: 'https://www.facebook.com', directives: ['connect-src'] },
   { origin: 'https://images-staging.voucha.ai', directives: ['img-src'] },

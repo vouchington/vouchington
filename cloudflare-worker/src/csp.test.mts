@@ -18,6 +18,7 @@ const REGISTERED_WEB_CSP_ORIGINS = [
   { origin: 'https://www.gstatic.com', directives: ['script-src'] },
   { origin: 'https://www.youtube-nocookie.com', directives: ['frame-src'] },
   { origin: 'https://player.vimeo.com', directives: ['frame-src'] },
+  { origin: 'https://video.blender.org', directives: ['frame-src'] },
   { origin: 'https://graph.facebook.com', directives: ['connect-src'] },
   { origin: 'https://www.facebook.com', directives: ['connect-src'] },
   { origin: 'https://images-staging.voucha.ai', directives: ['img-src'] },

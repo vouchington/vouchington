@@ -1,3 +1,4 @@
+import { approvedPeerTubeSource, displayPlayer, type Player } from './url-embed-player.mts'
 import {
   matchEmbedProvider,
   peerTubeProvider,
@@ -12,7 +13,6 @@ import type { RawEmbedRow } from './raw-embed-row.mts'
 export type { RawEmbedRow } from './raw-embed-row.mts'
 
 const VIDEO_PROVIDERS = [youtubeProvider, vimeoProvider, peerTubeProvider] as const
-type Player = { url: string; width: number | null; height: number | null }
 export type UrlEmbed = {
   /** RSS item identity and outbound source URL. */
   rss_feed_item_id: string | null
@@ -59,7 +59,8 @@ export function buildEmbed(row: RawEmbedRow, access: UrlEmbedAccess = 'public'):
     !row.display_embed_metadata_resolved && row.source_url
       ? matchEmbedProvider(row.source_url, VIDEO_PROVIDERS)
       : null
-  const crawlPlayer = displayPlayer(row)
+  const peerTube = approvedPeerTubeSource(row.source_url)
+  const crawlPlayer = displayPlayer(row, peerTube)
   const { mediaType, videoId, videoPlatform } = resolveMediaState(
     mediaRow,
     providerMatch,
@@ -68,16 +69,18 @@ export function buildEmbed(row: RawEmbedRow, access: UrlEmbedAccess = 'public'):
   const player =
     mediaType === 'video'
       ? (crawlPlayer ??
+        (peerTube && !row.display_embed_metadata_resolved ? peerTube : null) ??
         trustedRssPlayer(row.rss_player_url, videoPlatform, videoId) ??
         (row.display_embed_metadata_resolved ? null : trustedPresetPlayer(providerMatch)))
       : null
+  const isPeerTube = peerTube && player?.url === peerTube.url
   const thumbnail_url = buildThumbnailUrl(row.thumbnail_urls)
   return {
     rss_feed_item_id: row.rss_feed_item_id,
     source_url: row.source_url,
     media_type: mediaType ?? 'article',
-    video_id: videoId,
-    video_platform: videoPlatform,
+    video_id: isPeerTube ? peerTube.id : videoId,
+    video_platform: isPeerTube ? 'peertube' : videoPlatform,
     player_url: player?.url ?? null,
     player_width: player?.width ?? null,
     player_height: player?.height ?? null,
@@ -101,42 +104,6 @@ export function buildEmbed(row: RawEmbedRow, access: UrlEmbedAccess = 'public'):
   }
 }
 
-function displayPlayer(
-  row: Pick<RawEmbedRow, 'display_player_url' | 'display_player_width' | 'display_player_height'>,
-): Player | null {
-  const url = authorizedCrawlPlayerUrl(row.display_player_url)
-  if (!url) return null
-  return {
-    url,
-    width: row.display_player_width,
-    height: row.display_player_height,
-  }
-}
-function authorizedCrawlPlayerUrl(playerUrl: string | null): string | null {
-  if (!playerUrl) return null
-  try {
-    const url = new URL(playerUrl)
-    const authority = /^https:\/\/([^/?#]+)/.exec(playerUrl)?.[1]
-    if (
-      url.protocol !== 'https:' ||
-      url.username ||
-      url.password ||
-      url.port ||
-      authority !== url.hostname
-    ) {
-      return null
-    }
-    if (
-      (url.hostname === 'www.youtube-nocookie.com' && url.pathname.startsWith('/embed/')) ||
-      (url.hostname === 'player.vimeo.com' && url.pathname.startsWith('/video/'))
-    ) {
-      return url.toString()
-    }
-  } catch {
-    return null
-  }
-  return null
-}
 function trustedRssPlayer(
   playerUrl: string | null,
   videoPlatform: string | null,
