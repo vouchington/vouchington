@@ -6951,6 +6951,7 @@
 {"id":"copy.shared.oauth.consent.sensitivePermissionsHeading","value":"Sensitive permissions: explicit access"},
 {"id":"copy.shared.postCategoryLimit","value":"This post has too many categories. Remove some categories or hashtags and try again."},
 {"id":"copy.shared.postImageUpdateLimit","value":"Your post was saved, but its images could not be updated. This post has reached its image limit. Remove an image and try again."},
+{"id":"copy.shared.postTitleLimit","value":"Title must be 255 characters or fewer"},
 {"id":"copy.shared.provenance.channel","value":"Channel: {channel}"},
 {"id":"copy.shared.provenance.client","value":"Client: {name} ({clientId})"},
 {"id":"copy.shared.provenance.unverified","value":"Unverified"},

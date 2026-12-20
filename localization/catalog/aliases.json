@@ -10267,6 +10267,7 @@
 {"alias":"shared.postCategoryLimit","consumer":"web","copyId":"copy.shared.postCategoryLimit"},
 {"alias":"shared.postImageLimit","consumer":"web","copyId":"copy.posts.imageLimit"},
 {"alias":"shared.postImageUpdateLimit","consumer":"web","copyId":"copy.shared.postImageUpdateLimit"},
+{"alias":"shared.postTitleLimit","consumer":"web","copyId":"copy.shared.postTitleLimit"},
 {"alias":"shared.proof.attached","consumer":"web","copyId":"copy.proof.attached"},
 {"alias":"shared.proof.deadline","consumer":"web","copyId":"copy.proof.deadline"},
 {"alias":"shared.proof.download","consumer":"web","copyId":"copy.proof.download"},

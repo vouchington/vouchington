@@ -19,9 +19,9 @@ export const createSlugFromTitle = (title: string, maxLength = 50) => {
     trim: true,
   })
 
-  if (slug.length > maxLength && slug.includes('-')) {
+  if (slug.length > maxLength) {
     const lastIndex = slug.slice(0, maxLength).lastIndexOf('-')
-    slug = slug.slice(0, lastIndex)
+    slug = slug.slice(0, lastIndex > 0 ? lastIndex : maxLength)
   }
 
   return slug

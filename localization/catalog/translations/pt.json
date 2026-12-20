@@ -6945,6 +6945,7 @@
 {"id":"copy.shared.oauth.consent.sensitivePermissionsHeading","value":"Permissões sensíveis: acesso explícito"},
 {"id":"copy.shared.postCategoryLimit","value":"Esta publicação tem categorias demais. Remova algumas categorias ou hashtags e tente novamente."},
 {"id":"copy.shared.postImageUpdateLimit","value":"Sua publicação foi salva, mas as imagens não puderam ser atualizadas. Esta publicação atingiu o limite de imagens. Remova uma e tente novamente."},
+{"id":"copy.shared.postTitleLimit","value":"O título deve ter no máximo 255 caracteres"},
 {"id":"copy.shared.provenance.channel","value":"Canal: {channel}"},
 {"id":"copy.shared.provenance.client","value":"Cliente: {name} ({clientId})"},
 {"id":"copy.shared.provenance.unverified","value":"Não verificado"},

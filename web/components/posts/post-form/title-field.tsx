@@ -1,5 +1,6 @@
 'use client'
 
+import { postTitleLength, POST_TITLE_MAX_LENGTH } from '@ts-shared/utils/validation-core'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -28,12 +29,19 @@ export function TitleField({
         <Label htmlFor='title'>{t('extracted.postForm.titleField.titleOptional_8280fbd6')}</Label>
         <Input
           id='title'
+          aria-describedby='post-title-count'
           value={title}
           onChange={e => setTitle(e.target.value)}
           placeholder={t('extracted.postForm.titleField.giveYourPostATitle_52eb1ab8')}
           disabled={contentLocked}
           data-pw='post-form-title-input'
         />
+        <span
+          id='post-title-count'
+          className='text-xs text-muted-foreground'
+        >
+          {postTitleLength(title)} / {POST_TITLE_MAX_LENGTH}
+        </span>
       </div>
     </>
   )

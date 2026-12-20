@@ -1,3 +1,4 @@
+import { assertPostTitleLength } from '@services/posts/title-limit'
 import assert from 'http-assert'
 import type { TransactionQuery } from '@data-stores/psql'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
@@ -83,6 +84,7 @@ export function assertPostWriteUpdatePreflight(
   post: Post,
   changes: UpdatePostChanges,
 ) {
+  assertPostTitleLength(changes.title)
   if (post.post_type !== 'topic_recommendation')
     assertPostUpdatePreflight(currentUser, post, changes)
 }

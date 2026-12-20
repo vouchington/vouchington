@@ -32,6 +32,12 @@ MCP `read_rss_feed_item(list)` accepts a single feed reference as `rss_feed_id` 
 references as `rss_feeds`. Swift and .NET consume the tool results without constructing these
 arguments. Neither client needs a change for the removed aliases.
 
+## Post title length
+
+Creating or editing a post with a title over 255 Unicode code points returns HTTP 422
+with `POST_TITLE_TOO_LONG`. Web shows the localized title limit before submission and on
+this response. Swift and .NET handling of the code and copy is pending (`pending: true`).
+
 ## Community classifier slots
 
 Moderators can GET, PUT and DELETE `/api/v1/communities/:idOrSlug/classifier-slot`. PUT spends a

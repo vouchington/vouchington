@@ -29,6 +29,10 @@ describe('createSlugFromTitle', () => {
     expect(createSlugFromTitle(title, 20)).toBe('hello-world-hello')
   })
 
+  it.each(['', ' second word'])('cuts a long first word with suffix "%s"', suffix => {
+    expect(createSlugFromTitle('a'.repeat(60) + suffix)).toBe('a'.repeat(50))
+  })
+
   it('should use default max length of 50', () => {
     const longTitle =
       'a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z-a-b-c-d-e-f-g-h-i-j-k-l-m-n-o-p-q-r-s-t-u-v-w-x-y-z'

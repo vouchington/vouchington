@@ -1,3 +1,4 @@
+import { assertPostTitleLength } from '@services/posts/title-limit'
 import assert from 'http-assert'
 import { isUUID } from '@modules/utils'
 import type { PrivateUser } from '@services/users/types'
@@ -26,6 +27,7 @@ export async function validatePostWriteInput(
   body: CreatePostInput,
   membershipPlan: ContributionLimitMembershipPlan,
 ) {
+  assertPostTitleLength(body.title)
   const postType = body.post_type ?? 'discussion'
   assert(
     body.story_id === undefined || postType === 'story',

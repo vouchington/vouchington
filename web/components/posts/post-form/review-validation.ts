@@ -2,6 +2,8 @@ import { toast } from 'sonner'
 import type { PostType } from '@/types/posts'
 import type { ReviewTopicEntry } from '../post-form-sections'
 import {
+  POST_TITLE_MAX_LENGTH,
+  postTitleLength,
   REVIEW_MIN_CHARACTERS,
   REVIEW_MIN_SENTENCES,
   REVIEW_MIN_WORDS,
@@ -10,6 +12,8 @@ import {
 export function validatePostForm({
   isSubmitting,
   isUploading,
+  title,
+  titleLimitMessage,
   markdown,
   postType,
   reviewContentValid,
@@ -17,12 +21,18 @@ export function validatePostForm({
 }: {
   isSubmitting: boolean
   isUploading: boolean
+  title: string
+  titleLimitMessage: string
   markdown: string
   postType: PostType
   reviewContentValid: boolean
   reviewTopics: ReviewTopicEntry[]
 }): boolean {
   if (isSubmitting || isUploading) return false
+  if (postTitleLength(title) > POST_TITLE_MAX_LENGTH) {
+    toast.error(titleLimitMessage)
+    return false
+  }
   if (!reviewContentValid) {
     toast.error(
       `Review must be at least ${REVIEW_MIN_CHARACTERS} characters, ${REVIEW_MIN_WORDS} words, and ${REVIEW_MIN_SENTENCES} sentences.`,
