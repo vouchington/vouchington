@@ -19,6 +19,7 @@ export async function claimCopyrightCaseObjects(
   // lock-reason: prevents: deleting newly attached evidence or losing the last unlink; writer: fn_reject_copyright_missing_storage_object and competing case purges.
   await query(sql`/* lockCopyrightCaseObjects */
     SELECT count(*) FROM (
+      -- no-mistakes-disable-next-line postgres-bounded-statements: One primary-key match per distinct detached ID in this case. All pages must lock together in UUID order (jongleberry/no-mistakes#8190).
       SELECT object.id FROM copyright_notice_storage_objects object
       JOIN pg_temp.copyright_purge_objects candidate ON candidate.id = object.id
       ORDER BY object.id FOR NO KEY UPDATE OF object
@@ -27,6 +28,7 @@ export async function claimCopyrightCaseObjects(
   // A waiting statement cannot see an attach that only locked the registry row.
   // READ COMMITTED gives this second statement a fresh view of both reference tables.
   await query(sql`/* claimCopyrightCaseObjects */
+    -- no-mistakes-disable-next-line postgres-bounded-statements: Only the staged IDs locked above can match. A cap would strand orphaned evidence after case deletion (jongleberry/no-mistakes#8190).
     UPDATE copyright_notice_storage_objects object
     SET is_deletion_claimed = true, case_purge_key = ${noticeId}
     FROM pg_temp.copyright_purge_objects candidate

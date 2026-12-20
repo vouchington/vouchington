@@ -36,6 +36,7 @@ async function unlinkCopyrightCaseEmailObject(
     SELECT set_config('app.copyright_case_purge_notice_id', ${noticeId}, true),
       set_config('app.copyright_case_purge_table', 'copyright_notice_email_intakes', true),
       set_config('app.copyright_retention_erasure', 'on', true)`)
+  // no-mistakes-disable-next-line postgres-conflict-ordering: Only this session writes the temporary UUID primary key, one intake at a time (jongleberry/no-mistakes#8190).
   await query(sql`/* clearCopyrightCaseEmailIntakeObject */
     WITH detached AS (
       UPDATE copyright_notice_email_intakes SET raw_storage_object_id = NULL

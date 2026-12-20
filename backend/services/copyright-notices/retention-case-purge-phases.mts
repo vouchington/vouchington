@@ -135,6 +135,7 @@ export async function runCopyrightCasePurge(
   if (!(await verifyAllChildPages(query, notice.id, pageSize))) return false
   if (!(await verifyAllReportCoveragePages(query, notice.id, notice.jurisdiction, pageSize)))
     return false
+  // ast-grep-ignore: no-three-sequential-awaits -- Create the staging table before any detach and claim only after the initial intake in the tail contributes its old pointer.
   await stageCopyrightCaseObjects(query)
   await clearAndDeleteCaseChildren(query, notice.id, pageSize)
   await deleteCopyrightCaseFinalTail(query, notice.id)
