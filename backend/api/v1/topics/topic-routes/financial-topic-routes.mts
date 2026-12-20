@@ -11,6 +11,7 @@ import {
 } from '@services/topics'
 import { currentUserCanUpdateTopic } from '@services/topics/authorization'
 import { assertNotSuspended } from '@services/users'
+import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import app from '../../../app.mts'
 import {
   parseJsonBody,
@@ -28,7 +29,7 @@ app
 
     const cardAttributes = await getCardAttributes(topic)
     if (!cardAttributes) ctx.throw(404, 'Card attributes not found')
-    ctx.set('Cache-Control', 'public')
+    setPublicCacheHeaders(ctx)
     ctx.json({ card_attributes: cardAttributes })
   })
   .patch(async (ctx: Context) => {
@@ -63,7 +64,7 @@ app
 
     const attributes = await getSpendingCategoryAttributes(topic)
     if (!attributes) ctx.throw(404, 'Spending category attributes not found')
-    ctx.set('Cache-Control', 'public')
+    setPublicCacheHeaders(ctx)
     ctx.json({ spending_category_attributes: attributes })
   })
   .patch(async (ctx: Context) => {

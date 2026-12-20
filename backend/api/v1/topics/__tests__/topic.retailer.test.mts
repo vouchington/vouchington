@@ -21,6 +21,8 @@ describe('Topic Retailer Routes', () => {
 
       expect(response.body.retailer_attributes).toBeDefined()
       expect(response.headers['cache-control']).toBe('public')
+      expect(response.headers.vary).toContain('Cookie')
+      expect(response.headers.vary).toContain('Authorization')
     })
 
     it('should return 404 for a topic without retailer attributes', async () => {
@@ -99,6 +101,8 @@ describe('Topic Retailer Routes', () => {
 
       expect(Array.isArray(response.body.results)).toBe(true)
       expect(response.headers['cache-control']).toBe('public')
+      expect(response.headers.vary).toContain('Cookie')
+      expect(response.headers.vary).toContain('Authorization')
     })
 
     it('should return 404 for a topic without retailer attributes', async () => {

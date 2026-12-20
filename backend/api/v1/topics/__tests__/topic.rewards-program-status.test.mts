@@ -47,6 +47,8 @@ describe('topic.rewards-program-status', () => {
 
         expect(response.body.rewards_program_status_attributes.order_index).toBe(3)
         expect(response.headers['cache-control']).toBe('public')
+        expect(response.headers.vary).toContain('Cookie')
+        expect(response.headers.vary).toContain('Authorization')
 
         // rewards_program_id is now on the topic, not the status attributes
         const topicResponse = await request.get(`/api/v1/topics/${topicId}`).expect(200)

@@ -41,6 +41,8 @@ describe('topic.card', () => {
           currency: 'usd',
         })
         expect(response.headers['cache-control']).toBe('public')
+        expect(response.headers.vary).toContain('Cookie')
+        expect(response.headers.vary).toContain('Authorization')
       })
 
       it('should return 400 for non-card topic', async () => {

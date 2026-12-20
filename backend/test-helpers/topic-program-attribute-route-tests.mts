@@ -107,6 +107,8 @@ function registerGetTests(spec: TopicProgramSpec, longPublicCacheControl: string
       const response = await request.get(programRoute(spec, topicId)).expect(200)
       expect(attributesFromBody(response.body, spec).company_topic_id).toBe(companyId)
       expect(response.headers['cache-control']).toBe(longPublicCacheControl)
+      expect(response.headers.vary).toContain('Cookie')
+      expect(response.headers.vary).toContain('Authorization')
     })
 
     it(`should return 400 for non-${spec.kind}-program topic`, async () => {

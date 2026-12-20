@@ -85,6 +85,8 @@ describe('topic.referral-program', () => {
           `https://bank-${random}.com/ref/you`,
         )
         expect(res.headers['cache-control']).toBe(longPublicCacheControl)
+        expect(res.headers.vary).toContain('Cookie')
+        expect(res.headers.vary).toContain('Authorization')
       })
     })
 
