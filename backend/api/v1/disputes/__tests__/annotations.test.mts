@@ -74,6 +74,9 @@ describe('GET /api/v1/posts/:postId/dispute-annotation', () => {
       .get(`/api/v1/posts/${postIdNoAnnotation}/dispute-annotation`)
       .expect(200)
     expect(response.body.annotation).toBeNull()
+    expect(response.headers['cache-control']).toBe('public')
+    expect(response.headers.vary).toContain('Cookie')
+    expect(response.headers.vary).toContain('Authorization')
   })
 
   it('returns 422 for non-UUID postId', async () => {

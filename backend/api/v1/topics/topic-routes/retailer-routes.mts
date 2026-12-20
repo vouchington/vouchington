@@ -16,6 +16,7 @@ import {
 } from '@services/topics'
 import { assertNotSuspended, isAdminUser } from '@services/users'
 import { currentUserCanUpdateTopic } from '@services/topics/authorization'
+import { setPublicCacheHeaders } from '../../../cache-headers.mts'
 import app from '../../../app.mts'
 import { apiQuery } from '../../../api-query-contract.mts'
 import {
@@ -36,7 +37,7 @@ app
 
     const attributes = await getRetailerAttributes(topic)
     if (!attributes) ctx.throw(404, 'Retailer attributes not found')
-    ctx.set('Cache-Control', 'public')
+    setPublicCacheHeaders(ctx)
     ctx.json({ retailer_attributes: attributes })
   })
   .patch(async (ctx: Context) => {
@@ -69,7 +70,7 @@ app
     if (!attributes) ctx.throw(404, 'Retailer attributes not found')
 
     const countries = await getRetailerCountries(topic)
-    ctx.set('Cache-Control', 'public')
+    setPublicCacheHeaders(ctx)
     ctx.json({ results: countries })
   })
   .put(async (ctx: Context) => {

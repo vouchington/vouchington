@@ -53,6 +53,8 @@ describe('topic.spending-category', () => {
           'annually',
         )
         expect(response.headers['cache-control']).toBe('public')
+        expect(response.headers.vary).toContain('Cookie')
+        expect(response.headers.vary).toContain('Authorization')
       })
 
       it('should return 404 when spending category attributes are missing', async () => {

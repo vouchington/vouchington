@@ -2,6 +2,7 @@ import {
   disputeAnnotationsMaxValues,
   getDisputeAnnotationPostLimit,
 } from '@services/review-disputes/annotation-limits'
+import { setPublicCacheHeaders } from '../../cache-headers.mts'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
@@ -39,6 +40,7 @@ app.route('/api/v1/posts/:postId/dispute-annotation').get(async (ctx: Context) =
     path: ctx.params,
   })
   const annotation = await getActiveAnnotationForPost(postId)
+  setPublicCacheHeaders(ctx)
   ctx.json({ annotation: annotation ?? null })
 })
 
