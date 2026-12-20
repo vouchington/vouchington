@@ -88,8 +88,10 @@ export async function verifyEmailVerificationToken(
       async query => {
         await verifyTokenAndAddEmailAddress(userId, normalized, tokenHash, query)
         registerPostCommitAction(query, async () => {
-          await invalidate.users(userId)
-          await invalidateVerifiedEmailCache(userId).catch(onError)
+          await Promise.all([
+            invalidate.users(userId),
+            invalidateVerifiedEmailCache(userId).catch(onError),
+          ])
           await primeVerifiedEmailCache(userId).catch(onError)
           void enqueueOnUserUpdated(userId)
         })
