@@ -88,6 +88,15 @@ export async function topicPaths(): Promise<Record<string, string>> {
     .expect(200)
 
   return {
+    '/api/v1/hostnames/:id/votes': `/api/v1/hostnames/${hostname}/votes`,
+    '/api/v1/topics/:id/votes': `${topics}/${retailer}/votes`,
+    '/api/v1/topics/:idOrSlug/additional-hostnames': `${topics}/${retailer}/additional-hostnames`,
+    '/api/v1/topics/:idOrSlug/aliases': `${topics}/${retailer}/aliases`,
+    '/api/v1/topics/:idOrSlug/claims': `${topics}/${retailer}/claims`,
+    '/api/v1/topics/:idOrSlug/follow-context': `${topics}/${retailer}/follow-context`,
+    '/api/v1/topics/:referralProgramId/referral-program/validations': `${topics}/${referralProgramId}/referral-program/validations`,
+    '/api/v1/topics/:referralProgramId/referral-program/validations/:validationIdOrSlug': `${topics}/${referralProgramId}/referral-program/validations/${validationId}`,
+    '/api/v1/referral-programs/:id/official-referral-links': `/api/v1/referral-programs/${referralProgramId}/official-referral-links`,
     '/api/v1/trending-topics': `/api/v1/trending-topics?limit=1&min_score=6&after=${after}`,
     '/api/v1/hostnames': `/api/v1/hostnames?hostname=budget-${suffix}.example.com`,
     '/api/v1/hostnames/:id': `/api/v1/hostnames/${hostname}`,

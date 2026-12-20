@@ -1,0 +1,56 @@
+import { expectSeededPage } from '@voucha/test-helpers/api/statement-pages'
+import { beforeAll, describe, it, expect, vi } from 'vitest'
+import { createTestUser } from '@voucha/test-helpers'
+import { createRequest } from '@voucha/test-helpers/api/server'
+import {
+  assertStatementBudget,
+  measureRequest,
+} from '@voucha/test-helpers/api/request-query-profile'
+import { casePaths } from '@voucha/test-helpers/api/statement-cases'
+import { memberPaths } from '@voucha/test-helpers/api/statement-member'
+import { requestPaths } from '@voucha/test-helpers/api/statement-requests'
+import { listRegisteredRoutes } from '@voucha/test-helpers/api/registered-routes'
+import member from './statement-member.json' with { type: 'json' }
+
+vi.hoisted(() => vi.resetModules())
+
+describe('member GET statement budgets', () => {
+  const agent = createRequest()
+  // Signed-in routes submit only business statements against the inventory.
+  // The request profiler reports the observed authentication prefix separately.
+  let paths: Record<string, string>
+  beforeAll(async () => {
+    const user = await createTestUser()
+    paths = {
+      ...(await requestPaths(user)),
+      ...(await memberPaths(user)),
+      ...(await casePaths(user)),
+    }
+    await agent.authenticateAs(user)
+  })
+  it('accounts for every registered GET', () => {
+    expect(Object.keys(member).toSorted()).toEqual(
+      listRegisteredRoutes().filter(route => route.startsWith('GET ')),
+    )
+  })
+  const cases = Object.entries(member).flatMap(([route, budget]) => {
+    if (typeof budget === 'number') return [{ route, budget }]
+    if (!budget.trim()) throw new Error(`Missing exemption for ${route}`)
+    return []
+  })
+  it.each(cases)('$route', async ({ route, budget }) => {
+    const template = route.slice(4)
+    const url = paths[template] ?? template
+    await agent.get(url).expect(200)
+    await agent.get(url).expect(200)
+    const result = await measureRequest(async id =>
+      agent
+        .get(url)
+        .set('x-test-profile', id)
+        .expect(200)
+        .expect(response => expectSeededPage(template, response.body)),
+    )
+    expect(result.route).toBe(route)
+    assertStatementBudget(result, budget)
+  })
+})

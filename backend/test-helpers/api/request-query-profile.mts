@@ -1,3 +1,4 @@
+import { captureScopedTestQueries } from '../query-capture.mts'
 import { readFileSync } from 'node:fs'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { validate as isUuid } from 'uuid'
@@ -27,7 +28,11 @@ const requestScopes = scopesGlobal[SCOPES_KEY]
 
 // HTTP crosses async contexts. Correlate the client with the server's finish snapshot.
 type Measurement = { route: string; statements: number; annotations: string[] }
-const observers = new Map<string, (result: Measurement) => void>()
+type Observer = {
+  result?: Measurement
+  authentication?: Promise<number>
+}
+const observers = new Map<string, Observer>()
 
 const BASELINE = parseRepeatBaseline(
   JSON.parse(
@@ -63,11 +68,12 @@ export function profileRequestQueries<Result>(
   const finalize = () => {
     if (finalized) return
     finalized = true
-    observer?.({
-      route,
-      statements: profile.summarize().totalQueries,
-      annotations: [...annotations],
-    })
+    if (observer)
+      observer.result = {
+        route,
+        statements: profile.summarize().totalQueries,
+        annotations: [...annotations],
+      }
     reportRequestQueryProfile(route, profile)
   }
   res.once('finish', finalize)
@@ -130,16 +136,48 @@ export async function profileMcpToolCall<Result>(
   }
 }
 
+// Only the test server can capture the SQL for a client-side Supertest call.
+// Keep the request profile as the source of the total, including repeat checks.
+export async function profileApiTestRequest(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  handle: () => Promise<void>,
+  matcher: RouteMatcher,
+) {
+  const id = req.headers['x-test-profile']
+  const observer = typeof id === 'string' ? observers.get(id) : undefined
+  if (!observer) return profileRequestQueries(req, res, handle, matcher)
+  observer.authentication = captureScopedTestQueries(async () => {
+    const finished = Promise.withResolvers<void>()
+    res.once('finish', finished.resolve)
+    res.once('close', finished.resolve)
+    await profileRequestQueries(req, res, handle, matcher)
+    await finished.promise
+  }).then(queries => {
+    // Only the leading session checks belong to authentication. A second
+    // user read by the handler still consumes its route budget.
+    const [session, actor] = queries
+    if (!session?.text.includes('/* isDurablyRevoked */')) return 0
+    return actor?.text.includes('/* getPrivateUserByAny */') ? 2 : 1
+  })
+  await observer.authentication
+}
+
 export async function measureRequest(send: (id: string) => Promise<unknown>) {
   const id = crypto.randomUUID()
-  let result: Measurement | undefined
-  observers.set(id, measurement => {
-    result = measurement
-  })
+  const observer: Observer = {}
+  observers.set(id, observer)
   try {
     await send(id)
-    if (!result) throw new Error('Missing request query profile')
-    return result
+    if (!observer.result || !observer.authentication)
+      throw new Error('Missing request query profile')
+    const authentication = await observer.authentication
+    return {
+      ...observer.result,
+      authentication,
+      statements: observer.result.statements - authentication,
+      annotations: observer.result.annotations.slice(authentication),
+    }
   } finally {
     observers.delete(id)
   }

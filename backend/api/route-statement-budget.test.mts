@@ -1,8 +1,6 @@
 import { expectSeededPage } from '@voucha/test-helpers/api/statement-pages'
+import { requestPaths } from '@voucha/test-helpers/api/statement-requests'
 import anonymous from './statement-anonymous.json' with { type: 'json' }
-import { topicPaths } from '@voucha/test-helpers/api/statement-topics'
-import { contentPaths } from '@voucha/test-helpers/api/statement-content'
-import { userPaths } from '@voucha/test-helpers/api/statement-users'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -13,16 +11,10 @@ import { PUBLIC_ROUTES, listRegisteredRoutes } from '@voucha/test-helpers/api/re
 
 vi.hoisted(() => vi.resetModules())
 
-const paths: Record<string, string> = {
-  '/api/v1/curated-aside-items': '/api/v1/curated-aside-items?type=topic',
-  '/api/v1/localization': '/api/v1/localization?consumer=web&locales=en&selectors=nav.*',
-  '/api/v1/search': '/api/v1/search?q=budget',
-  '/api/v1/oauth/native-clients/:app': '/api/v1/oauth/native-clients/windows',
-}
-
+let paths: Record<string, string>
 describe('anonymous GET statement budgets', () => {
   beforeAll(async () => {
-    Object.assign(paths, await userPaths(), await contentPaths(), await topicPaths())
+    paths = await requestPaths()
   })
   const routes = listRegisteredRoutes().filter(route => route.startsWith('GET '))
   const known = new Set(Object.values(PUBLIC_ROUTES).flat())
@@ -54,6 +46,7 @@ describe('anonymous GET statement budgets', () => {
         .expect(200)
         .expect(response => expectSeededPage(template, response.body)),
     )
+    expect(result.authentication).toBe(0)
     expect(result.route).toBe(route)
 
     assertStatementBudget(result, statements)
