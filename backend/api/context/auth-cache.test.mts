@@ -89,7 +89,8 @@ describe('signed-in request cache', () => {
     await suspendUser(admin, user.id, 'refuse')
     expect(eviction).toHaveBeenCalledWith(user.id)
     expect((await getUserPrivateByAnyCached(user.id))?.suspended_at).toBeNull()
-    using now = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 30_000)
+    using now = vi.spyOn(Date, 'now')
+    now.mockReturnValue(Date.now() + 30_000)
     expect((await getUserPrivateByAnyCached(user.id))?.suspended_at).toBeTruthy()
   })
 
@@ -120,7 +121,8 @@ describe('signed-in request cache', () => {
       // Change the primary without invalidation so a fresh lookup is observable.
       await rejectTestMembershipProviderEvidence(family.id)
       expect((await getUserPrivateByAnyCached(user.id))?.membership_plan).toBe('plus')
-      using now = vi.spyOn(Date, 'now').mockReturnValue(early.getTime())
+      using now = vi.spyOn(Date, 'now')
+      now.mockReturnValue(early.getTime())
       expect((await getUserPrivateByAnyCached(user.id))?.membership_plan).toBeNull()
     },
   )
