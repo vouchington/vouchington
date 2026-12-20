@@ -1,11 +1,9 @@
-import { notFound } from 'next/navigation'
+import { relationFirstPage } from './relation-first-page'
 import { getUserPostsCollection } from '@/lib/api/server'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { PaginatedUserPostRelationList } from './paginated-user-post-relation-list'
 import { USER_RELATION_ACTIONS } from './user-relation-actions'
 import { getOwnerRelationAction } from './user-relation-owner-action'
-
-const savedPostsFirstPage = { limit: 25 }
 
 export async function UserPostRelationRoute({
   idOrUsername,
@@ -14,13 +12,12 @@ export async function UserPostRelationRoute({
   idOrUsername: string
   listType: keyof typeof USER_RELATION_ACTIONS.post
 }) {
-  const [t, postsData] = await Promise.all([
+  const [t, postsData, relationAction] = await Promise.all([
     getTranslations(),
-    listType === 'saved'
-      ? getUserPostsCollection(idOrUsername, listType, savedPostsFirstPage)
-      : getUserPostsCollection(idOrUsername, listType),
+    getUserPostsCollection(idOrUsername, listType, relationFirstPage),
+    getOwnerRelationAction(idOrUsername, USER_RELATION_ACTIONS.post[listType]),
   ])
-  if (!postsData) notFound()
+  if (!postsData) throw new Error('Unable to load post collection')
 
   return (
     <PaginatedUserPostRelationList
@@ -33,10 +30,7 @@ export async function UserPostRelationRoute({
         'extracted.users.userRelationRoutePages.thereAreNoListtypePostsTo_418299bb',
         { listType },
       )}
-      relationAction={await getOwnerRelationAction(
-        idOrUsername,
-        USER_RELATION_ACTIONS.post[listType],
-      )}
+      relationAction={relationAction}
     />
   )
 }

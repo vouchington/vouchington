@@ -1,3 +1,4 @@
+import { renderProfileUserList } from '../render-profile-user-list'
 import { describe, expect, it, vi } from 'vitest'
 import { render } from '@testing-library/react'
 import type { RelationManagementActionConfig } from '../relation-management-action'
@@ -29,11 +30,11 @@ vi.mock(import('../user-relation-owner-action'), () => ({
   getOwnerRelationAction: mockGetOwnerRelationAction,
 }))
 vi.mock(
-  import('../user-list'),
+  import('../paginated-user-list'),
   () =>
     ({
-      UserList: mockUserList,
-    }) as unknown as typeof import('../user-list'),
+      PaginatedUserList: mockUserList,
+    }) as unknown as typeof import('../paginated-user-list'),
 )
 
 const relationAction: RelationManagementActionConfig = {
@@ -45,17 +46,27 @@ const relationAction: RelationManagementActionConfig = {
 }
 
 describe('UserUserRelationRoute', () => {
-  it('passes resolved data from all three parallel fetches to UserList', async () => {
+  it.each([
+    'following',
+    'followers',
+    'blocked',
+    'muted',
+    'subscribed-posts',
+    'dismissed-recommendations',
+  ] as const)('limits %s and forwards the cursor, viewer and actions', async listType => {
+    mockGetUserUsersCollection.mockClear()
+    mockUserList.mockClear()
     mockGetUserUsersCollection.mockResolvedValue({
       results: [{ id: 'user-1' }],
+      page_info: { end_cursor: 'next', has_next_page: true },
       muted: { 'user-1': true },
     })
     mockGetOwnerRelationAction.mockResolvedValue({ predicate: 'mute' })
     mockGetCurrentUser.mockResolvedValue({ id: 'current-user-1' })
 
     const result = await UserUserRelationRoute({
-      idOrUsername: 'alice',
-      listType: 'muted',
+      idOrUsername: 'user/name',
+      listType,
       emptyTitle: 'No muted users',
       emptyDescription: 'You have not muted anyone.',
       relationAction,
@@ -63,34 +74,40 @@ describe('UserUserRelationRoute', () => {
 
     render(result)
 
+    expect(mockGetUserUsersCollection).toHaveBeenCalledExactlyOnceWith('user/name', listType, {
+      limit: 25,
+    })
     expect(mockUserList).toHaveBeenCalledWith(
       expect.objectContaining({
-        users: [{ id: 'user-1' }],
+        endpoint: `/api/v1/users/user%2Fname/users/${listType}`,
+        initialData: {
+          results: [{ id: 'user-1' }],
+          muted: { 'user-1': true },
+          page_info: { end_cursor: 'next', has_next_page: true },
+        },
         emptyTitle: 'No muted users',
         emptyDescription: 'You have not muted anyone.',
         relationAction: { predicate: 'mute' },
         currentUserId: 'current-user-1',
-        muted: { 'user-1': true },
       }),
       undefined,
     )
   })
 
-  it('calls notFound when usersData is null', async () => {
-    mockGetUserUsersCollection.mockResolvedValue(null)
-    mockGetOwnerRelationAction.mockResolvedValue(null)
-    mockGetCurrentUser.mockResolvedValue(null)
-
-    await expect(
-      UserUserRelationRoute({
-        idOrUsername: 'nonexistent',
-        listType: 'muted',
-        emptyTitle: 'No muted users',
-        emptyDescription: 'You have not muted anyone.',
-        relationAction,
-      }),
-    ).rejects.toThrow('notFound')
-
-    expect(mockNotFound).toHaveBeenCalled()
-  })
+  it.each(['followers', 'following'] as const)(
+    'returns a 404 before streaming hidden %s',
+    async listType => {
+      mockGetCurrentUser.mockResolvedValue({ id: 'viewer' })
+      mockGetUserUsersCollection.mockResolvedValue(null)
+      await expect(
+        renderProfileUserList({
+          idOrUsername: 'alice',
+          listType,
+          emptyTitle: 'No users',
+          emptyDescription: 'No users yet.',
+        }),
+      ).rejects.toThrow('notFound')
+      expect(mockNotFound).toHaveBeenCalled()
+    },
+  )
 })

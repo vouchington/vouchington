@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import '@/test-helpers/i18n/mock-json-messages'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -29,7 +30,7 @@ vi.mock(
 )
 
 describe('UserFollowersRoute', () => {
-  it('renders the followers page, threading the current viewer from the parallel fetch', async () => {
+  it('renders the followers page, passing the viewer to the list', async () => {
     mockGetUserUsersCollection.mockResolvedValue({
       results: [],
       page_info: { end_cursor: null, has_next_page: false },
@@ -40,8 +41,17 @@ describe('UserFollowersRoute', () => {
       params: Promise.resolve({ idOrUsername: 'alice' }),
     })
 
+    expect(mockGetUserUsersCollection).toHaveBeenCalledWith('alice', 'followers', { limit: 25 })
     render(result)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Followers')
     expect(screen.getByTestId('user-list')).toHaveTextContent('current-user-1')
+  })
+
+  it('streams the list for its owner', async () => {
+    mockGetCurrentUser.mockResolvedValue({ id: 'user-1', username: 'Alice' })
+    mockGetUserUsersCollection.mockClear()
+    const result = await UserFollowersRoute({ params: Promise.resolve({ idOrUsername: 'alice' }) })
+    expect(mockGetUserUsersCollection).not.toHaveBeenCalled()
+    expect(result.props.children[1].type).toBe(Suspense)
   })
 })

@@ -1,3 +1,4 @@
+import { streamRelationList } from '@/components/users/relation-first-page'
 import type { Metadata } from 'next'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
@@ -16,13 +17,15 @@ export default async function MyUsersBlockedPage() {
       data-pw='my-users-blocked-page'
     >
       <BookmarkPageHeader routeKey='users/blocked' />
-      <UserUserRelationRoute
-        idOrUsername={currentUser.id}
-        listType='blocked'
-        emptyTitle='No blocked users'
-        emptyDescription='You have not blocked any users yet.'
-        relationAction={USER_RELATION_ACTIONS.user.blocked}
-      />
+      {streamRelationList(
+        <UserUserRelationRoute
+          idOrUsername={currentUser.id}
+          listType='blocked'
+          emptyTitle='No blocked users'
+          emptyDescription='You have not blocked any users yet.'
+          relationAction={USER_RELATION_ACTIONS.user.blocked}
+        />,
+      )}
     </div>
   )
 }

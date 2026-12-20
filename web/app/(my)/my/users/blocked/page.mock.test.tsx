@@ -1,7 +1,9 @@
+import { use } from 'react'
 import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockRequireCurrentUser } = vi.hoisted(() => ({
+const { mockRequireCurrentUser, pendingList } = vi.hoisted(() => ({
+  pendingList: new Promise<never>(() => {}),
   mockRequireCurrentUser: vi.fn<VitestLooseMock>(),
 }))
 
@@ -17,7 +19,7 @@ vi.mock(
   import('@/components/users/user-relation-route-pages'),
   () =>
     ({
-      UserUserRelationRoute: () => <div />,
+      UserUserRelationRoute: () => use(pendingList),
     }) as unknown as typeof import('@/components/users/user-relation-route-pages'),
 )
 
@@ -36,9 +38,11 @@ describe('MyUsersBlockedPage', () => {
     expect(mockRequireCurrentUser).toHaveBeenCalled()
   })
 
-  it('renders data-pw wrapper when authenticated', async () => {
+  it('shows the heading while the list is pending', async () => {
     mockRequireCurrentUser.mockResolvedValue(baseUser)
     const { container } = render(await MyUsersBlockedPage())
+    expect(container.querySelector('h1')).toHaveTextContent('users/blocked')
+    expect(container.querySelector('[data-pw="skeleton"]')).toBeInTheDocument()
     expect(container.querySelector('[data-pw="my-users-blocked-page"]')).toBeTruthy()
   })
 })

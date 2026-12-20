@@ -127,31 +127,35 @@ describe('UserRssFeedRelationRoute', () => {
 })
 
 describe('UserPostRelationRoute', () => {
-  it('hands the complete SSR first page and encoded continuation endpoint to the client list', async () => {
-    mockGetUserPostsCollection.mockResolvedValue({
-      results: [{ id: 'post-1' }, { id: 'post-2' }],
-      page_info: {
-        end_cursor: 'cursor-1',
-        has_next_page: true,
-        start_cursor: 'start-1',
-      },
-    })
-    mockGetOwnerRelationAction.mockResolvedValue({ predicate: 'save' })
+  it.each(['saved', 'following', 'hidden', 'subscribed'] as const)(
+    'limits %s and passes the cursor and encoded endpoint to the client',
+    async listType => {
+      mockGetUserPostsCollection.mockClear()
+      mockGetUserPostsCollection.mockResolvedValue({
+        results: [{ id: 'post-1' }, { id: 'post-2' }],
+        page_info: {
+          end_cursor: 'cursor-1',
+          has_next_page: true,
+          start_cursor: 'start-1',
+        },
+      })
+      mockGetOwnerRelationAction.mockResolvedValue({ predicate: 'save' })
 
-    render(
-      await UserPostRelationRoute({
-        idOrUsername: 'user/name',
-        listType: 'saved',
-      }),
-    )
+      render(
+        await UserPostRelationRoute({
+          idOrUsername: 'user/name',
+          listType,
+        }),
+      )
 
-    expect(mockGetUserPostsCollection).toHaveBeenCalledExactlyOnceWith('user/name', 'saved', {
-      limit: 25,
-    })
-    const list = screen.getByTestId('paginated-posts')
-    expect(list.getAttribute('data-endpoint')).toBe('/api/v1/users/user%2Fname/posts/saved')
-    expect(list.getAttribute('data-end-cursor')).toBe('cursor-1')
-    expect(list.getAttribute('data-post-ids')).toBe('post-1,post-2')
-    expect(list.getAttribute('data-has-relation-action')).toBe('true')
-  })
+      expect(mockGetUserPostsCollection).toHaveBeenCalledExactlyOnceWith('user/name', listType, {
+        limit: 25,
+      })
+      const list = screen.getByTestId('paginated-posts')
+      expect(list.getAttribute('data-endpoint')).toBe(`/api/v1/users/user%2Fname/posts/${listType}`)
+      expect(list.getAttribute('data-end-cursor')).toBe('cursor-1')
+      expect(list.getAttribute('data-post-ids')).toBe('post-1,post-2')
+      expect(list.getAttribute('data-has-relation-action')).toBe('true')
+    },
+  )
 })

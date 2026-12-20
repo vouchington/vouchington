@@ -1,5 +1,6 @@
 'use client'
 
+import type { RelationManagementActionConfig } from './relation-management-action'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
@@ -11,12 +12,14 @@ export function PaginatedUserList({
   endpoint,
   emptyTitle,
   emptyDescription,
+  relationAction,
   currentUserId,
 }: {
   initialData: UsersListResponseBody
   endpoint: string
   emptyTitle: string
   emptyDescription: string
+  relationAction?: RelationManagementActionConfig
   currentUserId?: string
 }) {
   const state = usePaginatedList(initialData, endpoint, {})
@@ -27,6 +30,7 @@ export function PaginatedUserList({
   const list = (
     <UserList
       users={users}
+      relationAction={relationAction}
       emptyTitle={emptyTitle}
       emptyDescription={emptyDescription}
       currentUserId={currentUserId}

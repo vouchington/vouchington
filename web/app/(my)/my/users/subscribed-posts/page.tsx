@@ -1,3 +1,4 @@
+import { streamRelationList } from '@/components/users/relation-first-page'
 import type { Metadata } from 'next'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
@@ -16,13 +17,15 @@ export default async function MyUsersSubscribedPostsPage() {
       data-pw='my-users-subscribed-posts-page'
     >
       <BookmarkPageHeader routeKey='users/subscribed-posts' />
-      <UserUserRelationRoute
-        idOrUsername={currentUser.id}
-        listType='subscribed-posts'
-        emptyTitle='No user post subscriptions'
-        emptyDescription='You are not subscribed to any users for new posts yet.'
-        relationAction={USER_RELATION_ACTIONS.user.subscribedPosts}
-      />
+      {streamRelationList(
+        <UserUserRelationRoute
+          idOrUsername={currentUser.id}
+          listType='subscribed-posts'
+          emptyTitle='No user post subscriptions'
+          emptyDescription='You are not subscribed to any users for new posts yet.'
+          relationAction={USER_RELATION_ACTIONS.user.subscribedPosts}
+        />,
+      )}
     </div>
   )
 }
