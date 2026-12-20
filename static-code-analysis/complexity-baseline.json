@@ -47,11 +47,6 @@
       "max": 33
     },
     {
-      "file": "backend/services/contribution-gating/admission.mts",
-      "symbol": "runContributionAdmission",
-      "max": 33
-    },
-    {
       "file": "backend/services/data-retention/cleanup-post-moderation-ledger-page.mts",
       "symbol": "runPostModerationDuePage",
       "max": 32
