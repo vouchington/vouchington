@@ -8,8 +8,13 @@ import { AdminReviewQueueClient } from './review-queue-client'
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = createNoIndexMetadata('Review Queue | Staff')
 
-export default async function AdminReviewQueuePage() {
-  const initialData = await getAdminReviewQueue({ limit: 30 })
+export default async function AdminReviewQueuePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ after?: string }>
+}) {
+  const { after } = await searchParams
+  const initialData = await getAdminReviewQueue({ limit: 30, after })
 
   const breadcrumbItems = buildBreadcrumbsForPath('/posts/review-queue', {
     isAuthenticated: true,
@@ -20,7 +25,10 @@ export default async function AdminReviewQueuePage() {
   return (
     <>
       <Breadcrumbs items={breadcrumbItems} />
-      <AdminReviewQueueClient initialData={initialData} />
+      <AdminReviewQueueClient
+        initialData={initialData}
+        isContinuation={Boolean(after)}
+      />
     </>
   )
 }

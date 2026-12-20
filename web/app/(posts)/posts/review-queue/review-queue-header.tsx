@@ -7,7 +7,7 @@ import { formatNumber } from '@ts-shared/utils/format'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 interface Props {
-  reviewCount: number
+  reviewCount: number | null
   flaggedCount: number
   isPending: boolean
   onRefresh: () => void
@@ -25,15 +25,17 @@ export function ReviewQueueHeader({ reviewCount, flaggedCount, isPending, onRefr
         >
           {t('extracted.reviewQueue.reviewQueueHeader.reviewQueue_83c3c922')}
         </h1>
-        <p className='mt-2 text-muted-foreground'>
-          {t(
-            'extracted.reviewQueue.reviewQueueHeader.reviewcountQueuedPostsFlaggedcountFlaggedBy_3e9f4758',
-            {
-              reviewCount: formatNumber(reviewCount, uiLocale),
-              flaggedCount: formatNumber(flaggedCount, uiLocale),
-            },
-          )}
-        </p>
+        {reviewCount !== null && (
+          <p className='mt-2 text-muted-foreground'>
+            {t(
+              'extracted.reviewQueue.reviewQueueHeader.reviewcountQueuedPostsFlaggedcountFlaggedBy_3e9f4758',
+              {
+                reviewCount: formatNumber(reviewCount, uiLocale),
+                flaggedCount: formatNumber(flaggedCount, uiLocale),
+              },
+            )}
+          </p>
+        )}
       </div>
       <Button
         data-pw='review-queue-header-refresh-review-queue'

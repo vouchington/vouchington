@@ -105,17 +105,13 @@ test.describe('Site Moderator Post Boundaries', () => {
     },
   )
 
-  test(
-    'site moderator is redirected away from admin review queue UI',
-    { tag: '@smoke' },
-    async ({ page }) => {
-      await loginAsUser(page, moderatorId)
-      await navigateTo(page, '/posts/review-queue')
+  test('site moderator can open the site review queue', { tag: '@smoke' }, async ({ page }) => {
+    await loginAsUser(page, moderatorId)
+    await navigateTo(page, '/posts/review-queue')
 
-      await expect(page).not.toHaveURL(/\/posts\/review-queue/)
-      await expect(page.getByTestId('review-queue-heading')).toHaveCount(0)
-    },
-  )
+    await expect(page).toHaveURL(/\/posts\/review-queue/)
+    await expect(page.getByTestId('review-queue-heading')).toBeVisible()
+  })
 
   test('site moderator is bound by the 24-hour content edit window on own posts', async ({
     page,
