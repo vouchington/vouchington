@@ -124,7 +124,7 @@ describe('copyright case purge shared evidence ownership', () => {
           holderProcessId,
           pool: 'write',
           lock: { kind: 'transaction' },
-          queryMarker: '/* clearCopyrightCaseEmailIntakeObject */',
+          queryMarker: '/* lockCopyrightCaseObjects */',
           releaseHolder: async () => commit.resolve(),
         },
         async waitForLock => {

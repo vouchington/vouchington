@@ -12,6 +12,11 @@ For copyright legal races, the `copyright_notices` row is the lockable root for 
 belonging to one case. The `copyright_notice_email_intakes` row is the lockable root for an
 email that has yet to be linked to a case.
 
+Evidence can span cases. A purge stages detached object IDs across all child pages and the
+initial intake, then locks the registry rows in UUID order before commit. A separate statement
+checks both reference tables so it sees attachments committed during the wait. Taking old
+object locks during a page would let two cases acquire the same rows in opposite orders.
+
 The PostgreSQL lock check records reviewed sites in
 [`.no-mistakes/postgres-locks.json`](../../../.no-mistakes/postgres-locks.json).
 The `lock-reason:` annotation beside a lock identifies the conflicting writers and what the lock

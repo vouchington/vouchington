@@ -727,12 +727,15 @@ DECLARE
 BEGIN
   IF TG_OP = 'UPDATE' THEN
     old_object_id := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;
-    IF old_object_id IS NOT NULL AND object_id IS DISTINCT FROM old_object_id THEN
-      -- lock-reason: prevents: losing an evidence reference during physical deletion; writer: the last reference unlink claims copyright_notice_storage_objects.
+    IF old_object_id IS NOT NULL AND object_id IS DISTINCT FROM old_object_id
+      -- Purge takes old objects together after the last page, never in pointer order.
+      AND (object_id IS NOT NULL OR fn_copyright_case_purge_permitted(TG_TABLE_NAME) IS NOT TRUE)
+    THEN
+      -- lock-reason: prevents: losing an evidence reference during physical deletion; writer: claimCopyrightCaseObjects.
       -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Prevent detaching claimed evidence while the last unlink claims the old object for deletion.
       SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects
       WHERE id = old_object_id FOR UPDATE;
-      IF claimed AND NOT fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN
+      IF claimed THEN
         RAISE EXCEPTION 'claimed copyright evidence cannot lose its reference'
           USING ERRCODE = 'check_violation';
       END IF;
@@ -740,7 +743,7 @@ BEGIN
   END IF;
   IF object_id IS NOT NULL THEN
     IF TG_OP = 'INSERT' OR object_id IS DISTINCT FROM old_object_id THEN
-      -- lock-reason: prevents: attaching evidence already claimed for physical deletion; writer: the last reference unlink claims copyright_notice_storage_objects.
+      -- lock-reason: prevents: attaching evidence already claimed for physical deletion; writer: claimCopyrightCaseObjects.
       -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Prevent attaching evidence while the last unlink claims the new object for deletion.
       SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects
       WHERE id = object_id FOR UPDATE;
@@ -762,60 +765,12 @@ COMMENT ON FUNCTION fn_reject_copyright_missing_storage_object() IS 'Reject miss
 
 CREATE FUNCTION fn_reject_copyright_claimed_storage_reference_delete()
 RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE
-  object_id uuid := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;
-  claimed boolean;
 BEGIN
-  IF object_id IS NULL THEN RETURN OLD; END IF;
-  -- lock-reason: prevents: a reference deletion crossing the physical deletion claim; writer: the last reference unlink claims copyright_notice_storage_objects.
-  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Prevent deleting a claimed evidence reference outside purge while the last unlink claims the object.
-  SELECT is_deletion_claimed INTO claimed FROM copyright_notice_storage_objects
-    WHERE id = object_id FOR UPDATE;
-  IF claimed AND NOT fn_copyright_case_purge_permitted(TG_TABLE_NAME) THEN
-    RAISE EXCEPTION 'claimed copyright evidence cannot lose its reference'
+  IF fn_copyright_case_purge_permitted(TG_TABLE_NAME) IS NOT TRUE THEN
+    RAISE EXCEPTION 'copyright evidence deletion requires case purge'
       USING ERRCODE = 'check_violation';
   END IF;
   RETURN OLD;
-END;
-$$;
-
-CREATE FUNCTION fn_update_copyright_orphaned_storage_object()
-RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE
-  old_object_id uuid;
-  new_object_id uuid;
-BEGIN
-  old_object_id := NULLIF(to_jsonb(OLD) ->> TG_ARGV[0], '')::uuid;
-  IF TG_OP <> 'DELETE' THEN
-    new_object_id := NULLIF(to_jsonb(NEW) ->> TG_ARGV[0], '')::uuid;
-  END IF;
-  IF old_object_id IS NOT NULL
-    AND old_object_id IS DISTINCT FROM new_object_id
-    AND current_setting('app.copyright_case_purge_claim_objects', true) = 'on'
-    AND fn_copyright_case_purge_permitted(TG_TABLE_NAME)
-  THEN
-    -- lock-reason: prevents: claiming a storage object while another transaction attaches a reference; writer: fn_reject_copyright_missing_storage_object locks copyright_notice_storage_objects FOR UPDATE before inserting a reference.
-    -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending a decision in #8889.
-    PERFORM 1 FROM copyright_notice_storage_objects
-    WHERE id = old_object_id FOR UPDATE;
-    IF NOT EXISTS (
-        SELECT 1 FROM copyright_notice_evidence_artifacts artifact
-        WHERE artifact.storage_object_id = old_object_id
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM copyright_notice_email_intakes intake
-        WHERE intake.raw_storage_object_id = old_object_id
-      )
-    THEN
-      UPDATE copyright_notice_storage_objects
-      SET is_deletion_claimed = true,
-        case_purge_key = current_setting('app.copyright_case_purge_notice_id')::uuid
-      WHERE id = old_object_id
-        AND NOT is_deletion_claimed;
-    END IF;
-  END IF;
-  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
-  RETURN NEW;
 END;
 $$;
 
@@ -951,10 +906,7 @@ CREATE TRIGGER trigger_copyright_notice_evidence_immutable BEFORE UPDATE OR DELE
 CREATE TRIGGER trigger_copyright_notice_evidence_requires_storage_object BEFORE INSERT OR UPDATE ON copyright_notice_evidence_artifacts FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_missing_storage_object('storage_object_id');
 CREATE TRIGGER trigger_copyright_evidence_claimed_object_delete
   BEFORE DELETE ON copyright_notice_evidence_artifacts FOR EACH ROW
-  EXECUTE FUNCTION fn_reject_copyright_claimed_storage_reference_delete('storage_object_id');
-CREATE TRIGGER trigger_copyright_evidence_claim_orphaned_object
-  AFTER UPDATE OF storage_object_id OR DELETE ON copyright_notice_evidence_artifacts
-  FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_orphaned_storage_object('storage_object_id');
+  EXECUTE FUNCTION fn_reject_copyright_claimed_storage_reference_delete();
 CREATE TRIGGER trigger_copyright_notice_assessments_immutable BEFORE UPDATE OR DELETE ON copyright_notice_submission_assessments FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_immutable_with_actor_erasure('assessed_by_id');
 
 CREATE TRIGGER trigger_copyright_notice_assessments_source BEFORE INSERT ON copyright_notice_submission_assessments FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_assessment_source();

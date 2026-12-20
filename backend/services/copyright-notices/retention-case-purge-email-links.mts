@@ -37,9 +37,15 @@ async function unlinkCopyrightCaseEmailObject(
       set_config('app.copyright_case_purge_table', 'copyright_notice_email_intakes', true),
       set_config('app.copyright_retention_erasure', 'on', true)`)
   await query(sql`/* clearCopyrightCaseEmailIntakeObject */
-    UPDATE copyright_notice_email_intakes SET raw_storage_object_id = NULL
-    WHERE id = ${intakeId} AND copyright_notice_id = ${noticeId}
-      AND raw_storage_object_id IS NOT NULL`)
+    WITH detached AS (
+      UPDATE copyright_notice_email_intakes SET raw_storage_object_id = NULL
+      WHERE id = ${intakeId} AND copyright_notice_id = ${noticeId}
+        AND raw_storage_object_id IS NOT NULL
+      RETURNING OLD.raw_storage_object_id
+    )
+    INSERT INTO pg_temp.copyright_purge_objects (id)
+    SELECT raw_storage_object_id FROM detached
+    ON CONFLICT (id) DO NOTHING`)
 }
 
 export async function deleteCopyrightCaseEmailThreadLinkPage(

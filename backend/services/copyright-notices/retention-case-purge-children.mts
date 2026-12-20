@@ -90,6 +90,14 @@ async function runCopyrightCaseChildPage(
   const order = cursorColumns.join(', ')
   const reverseOrder = cursorColumns.map(column => `${column} DESC`).join(', ')
   const blocker = COPYRIGHT_CASE_CHILD_BLOCKERS[phase[0]] ?? 'false'
+  const artifact = phase[0] === 'copyright_notice_evidence_artifacts'
+  const stageObjects = artifact
+    ? `, staged AS (
+      INSERT INTO pg_temp.copyright_purge_objects (id)
+      SELECT storage_object_id FROM deleted WHERE storage_object_id IS NOT NULL
+      ON CONFLICT (id) DO NOTHING
+    )`
+    : ''
   // The inner LIMIT bounds the child rows before evaluating any blocker.
   const statement = verifyOnly
     ? `/* verifyCopyrightCaseChildPage */
@@ -112,8 +120,8 @@ async function runCopyrightCaseChildPage(
       ORDER BY ${order} LIMIT $${values.length + after.values.length + 1}
     ), deleted AS (
       DELETE FROM ${identifier(edge[0])} child USING candidates page
-      WHERE ${join} RETURNING 1
-    ) SELECT (SELECT count(*)::integer FROM deleted) AS processed,
+      WHERE ${join} RETURNING ${artifact ? 'child.storage_object_id' : '1'}
+    )${stageObjects} SELECT (SELECT count(*)::integer FROM deleted) AS processed,
       false AS blocked,
       (SELECT row_to_json(last_row) FROM (
         SELECT ${cursorColumns.join(', ')} FROM candidates ORDER BY ${reverseOrder} LIMIT 1

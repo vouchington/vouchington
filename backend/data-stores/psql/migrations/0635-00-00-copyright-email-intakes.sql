@@ -351,9 +351,6 @@ CREATE INDEX idx_copyright_notice_email_intake_reviews__reviewer ON copyright_no
 CREATE INDEX idx_copyright_notice_email_intake_reviews__recommendation ON copyright_notice_email_intake_reviews(copyright_notice_email_intake_recommendation_id) WHERE copyright_notice_email_intake_recommendation_id IS NOT NULL;
 
 CREATE TRIGGER trigger_copyright_email_intakes_require_storage_object BEFORE INSERT OR UPDATE OF raw_storage_object_id ON copyright_notice_email_intakes FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_missing_storage_object('raw_storage_object_id');
-CREATE TRIGGER trigger_copyright_email_intake_claim_orphaned_object
-  AFTER UPDATE OF raw_storage_object_id OR DELETE ON copyright_notice_email_intakes
-  FOR EACH ROW EXECUTE FUNCTION fn_update_copyright_orphaned_storage_object('raw_storage_object_id');
 CREATE TRIGGER trigger_copyright_email_reviews_immutable BEFORE UPDATE OR DELETE ON copyright_notice_email_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_immutable_with_actor_erasure('reviewed_by_id');
 CREATE TRIGGER trigger_copyright_email_reviews_require_actor BEFORE INSERT ON copyright_notice_email_intake_reviews FOR EACH ROW EXECUTE FUNCTION fn_reject_copyright_human_actor('reviewed_by_id');
 

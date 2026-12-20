@@ -16,6 +16,10 @@ import {
 import { deleteCopyrightCaseFinalTail } from './retention-case-purge-final.mts'
 import { deleteCopyrightCaseEmailThreadLinkPage } from './retention-case-purge-email-links.mts'
 import { COPYRIGHT_CASE_EMAIL_LINK_PHASE_INDEX } from './retention-case-purge-order.mts'
+import {
+  stageCopyrightCaseObjects,
+  claimCopyrightCaseObjects,
+} from './retention-case-purge-objects.mts'
 
 type EligibleNotice = { id: string; jurisdiction: string; last_legal_activity_at: Date }
 
@@ -131,7 +135,9 @@ export async function runCopyrightCasePurge(
   if (!(await verifyAllChildPages(query, notice.id, pageSize))) return false
   if (!(await verifyAllReportCoveragePages(query, notice.id, notice.jurisdiction, pageSize)))
     return false
+  await stageCopyrightCaseObjects(query)
   await clearAndDeleteCaseChildren(query, notice.id, pageSize)
   await deleteCopyrightCaseFinalTail(query, notice.id)
+  await claimCopyrightCaseObjects(query, notice.id)
   return true
 }
