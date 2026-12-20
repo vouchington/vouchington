@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { scheduledJobManifest as flagsManifest } from '@queues/hacker-news-flags/enqueues/schedules'
 import { background } from '@queues/background/queues'
 import { upsertSchedules as upsertBloomFilterSchedules } from '@queues/bloom-filters/enqueues/schedules'
 import { upsertSchedules as upsertMembershipSchedules } from '@queues/memberships/enqueues/schedules'
@@ -63,6 +64,21 @@ describe('worker-io SCHEDULE_DEFINITIONS load functions', () => {
     const job = await readEnqueuedJob(background, await surface.trigger())
     onTestFinished(() => job.remove())
     expect(job).toMatchObject(expected)
+  })
+
+  it.each([
+    ['repairHackerNewsFlags', 'repair'],
+    ['readmitHackerNewsLookups', 'readmission'],
+  ])('routes manual %s through its background recovery lane', async (id, kind) => {
+    const surface = flagsManifest.jobs.find(job => job.schedulerId === id)?.operatorSurfaces[0]
+    if (surface?.kind !== 'scheduled-jobs') throw new Error(`Missing operator trigger for ${id}`)
+    const job = await readEnqueuedJob(background, await surface.trigger())
+    onTestFinished(() => job.remove())
+    expect(job).toMatchObject({
+      name: `hacker-news-flags.${id}`,
+      data: { kind },
+      opts: { priority: 100, ordering: { key: `hacker-news-flags:${kind}`, concurrency: 1 } },
+    })
   })
 
   it('registers community ban recovery and enqueues an operator sweep', async () => {

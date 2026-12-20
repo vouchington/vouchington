@@ -32,14 +32,14 @@ import { hackerNewsVisibilityConfig } from '@services/urls/hacker-news-visibilit
 import { replaceHackerNewsReferences } from '@services/urls/hacker-news-references-write'
 import { setCanonicalUrl } from '@services/urls/set-canonical'
 import { startBackgroundSweepWorker } from '@voucha/test-helpers/real-glide-background-sweep'
-import { processFlags } from './workers.mts'
+import { hackerNewsFlagsHandlers } from './workers.mts'
 let hackerNewsFlags: Worker
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async original => original())
 
 describe('Hacker News flag queue', () => {
   beforeAll(async () => {
-    hackerNewsFlags = startBackgroundSweepWorker(processFlags)
+    hackerNewsFlags = startBackgroundSweepWorker(hackerNewsFlagsHandlers)
   })
 
   afterAll(async () => {

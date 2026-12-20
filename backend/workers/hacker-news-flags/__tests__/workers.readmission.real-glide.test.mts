@@ -15,7 +15,8 @@ import {
 } from '@queues/background/enqueues/hacker-news-flags-jobs'
 import { hackerNewsWorkConfig } from '@services/urls/hacker-news-work-limits'
 import { startBackgroundSweepWorker } from '@voucha/test-helpers/real-glide-background-sweep'
-import { processFlags } from '../workers.mts'
+import { backgroundHandler } from '@queues/background/enqueues/define-handler'
+import { hackerNewsFlagsHandlers, processFlags } from '../workers.mts'
 import type { Job } from 'glide-mq'
 
 vi.hoisted(() => {
@@ -39,7 +40,7 @@ describe('Hacker News refresh readmission worker', () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(hackerNewsWorkConfig, { lookup_batch_size: 1 }),
     )
-    const worker = startBackgroundSweepWorker(processFlags)
+    const worker = startBackgroundSweepWorker(hackerNewsFlagsHandlers)
     onTestFinished(async () => {
       await worker.close(true)
     })
@@ -132,9 +133,9 @@ describe('Hacker News refresh readmission worker', () => {
       expect(persisted.data.window).toEqual(snapshot)
       expect(cutoff).toBe(snapshot?.cutoff)
     })
-    const worker = startBackgroundSweepWorker<HackerNewsFlagData>(job =>
-      processFlags(job, { query: fault.query }),
-    )
+    const worker = startBackgroundSweepWorker([
+      backgroundHandler(READMISSION_JOB, job => processFlags(job, { query: fault.query })),
+    ])
     onTestFinished(async () => {
       await worker.close(true)
       await (await hackerNewsQueue.getJob(`hacker-news__${urlId}`))?.remove()
