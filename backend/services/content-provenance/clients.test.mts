@@ -30,14 +30,20 @@ describe('OAuth provenance client cache', () => {
       scopes: ['mcp.user:read'],
     })
     expect((await primeClient(app.id)).client_name).toBe('Reader')
+    const repaired = Promise.withResolvers<void>()
+    const remove = caches.provenance_clients.delete
     using eviction = vi.spyOn(caches.provenance_clients, 'delete')
     eviction
       .mockRejectedValueOnce(new Error('Transient eviction failure'))
       .mockRejectedValueOnce(new Error('Still unavailable'))
+      .mockImplementationOnce(async (...args) => {
+        const result = await remove.call(caches.provenance_clients, ...args)
+        repaired.resolve()
+        return result
+      })
     await updateOwnedOAuthApp(owner.id, app.id, { client_name: 'Renamed' })
-    await expect
-      .poll(async () => (await getProvenanceClients([app.id])).get(app.id)?.client_name)
-      .toBe('Renamed')
+    await repaired.promise
+    expect((await getProvenanceClients([app.id])).get(app.id)?.client_name).toBe('Renamed')
     expect(eviction).toHaveBeenCalledTimes(3)
   })
 
