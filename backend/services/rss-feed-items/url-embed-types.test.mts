@@ -149,10 +149,11 @@ describe('buildEmbed', () => {
   })
 
   it.each([
+    'invalid',
     'https://user@www.youtube-nocookie.com/embed/crawl-video-id',
     'https://www.youtube-nocookie.com:443/embed/crawl-video-id',
     'https://player.vimeo.com:8443/video/123456789',
-  ])('does not publish player URLs with decorated authorities: %s', playerUrl => {
+  ])('does not publish player URLs with invalid or decorated authorities: %s', playerUrl => {
     const embed = buildEmbed(
       rawRow({
         display_embed_kind: 'player',
@@ -203,6 +204,9 @@ describe('PeerTube', () => {
       display_player_url: `${origin}/videos/embed/69b8b47f-645a-4440-ba91-ca0fffa663a2?p2p=1&autoplay=1`,
     }
     expect(buildEmbed(crawl)).toMatchObject(expected)
+    expect(
+      buildEmbed({ ...crawl, source_url: `https://other.example/w/${id}` }).player_url,
+    ).toBeNull()
     expect(
       buildEmbed({ ...crawl, display_player_url: `https://other.example/videos/embed/${id}` })
         .player_url,
