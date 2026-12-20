@@ -2,6 +2,7 @@ import {
   allowStatementActorCacheFill,
   expectWarmStatementActor,
 } from '@voucha/test-helpers/api/statement-actor'
+import { seedGlobalTransparency } from '@voucha/test-helpers/api/statement-global'
 import { expectSeededPage } from '@voucha/test-helpers/api/statement-pages'
 import { beforeAll, describe, it, expect, vi } from 'vitest'
 import { createTestUser } from '@voucha/test-helpers'
@@ -50,6 +51,8 @@ describe('member GET statement budgets', () => {
   })
   it.each(cases)('$route', async ({ route, budget }) => {
     const template = route.slice(4)
+    const checkBucket =
+      template === '/api/v1/moderation-transparency' ? await seedGlobalTransparency() : undefined
     const url = paths[template] ?? template
     await agent.get(url).expect(200)
     await agent.get(url).expect(200)
@@ -59,6 +62,9 @@ describe('member GET statement budgets', () => {
         .get(url)
         .set('x-test-profile', id)
         .expect(200)
+        .expect(response => {
+          checkBucket?.(response.body)
+        })
         .expect(response => expectSeededPage(template, response.body, { categoryRelationId })),
     )
     expect(result.route).toBe(route)
