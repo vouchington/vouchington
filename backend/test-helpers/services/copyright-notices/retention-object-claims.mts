@@ -1,4 +1,6 @@
 import { write, type TransactionQuery } from '@data-stores/psql'
+import { vi } from 'vitest'
+import { getTestPostgresBackendProcessId } from '../../postgres-lock-wait.mts'
 import sql from 'sql-template-strings'
 
 export async function boundClaimRace(query: TransactionQuery) {
@@ -33,4 +35,49 @@ export async function readEvidenceClaims(keys: string[]) {
     FROM copyright_notice_storage_objects o WHERE o.storage_key = ANY(${keys})
     ORDER BY o.id`)
   return rows
+}
+
+/** Hold the first batch open until the other purge either finishes its first
+ * batch on a different object or queues behind the same first UUID. */
+export async function overlapClaimBatches<T extends TransactionQuery>(left: T, right: T) {
+  const rightPid = await getTestPostgresBackendProcessId(right)
+  const wait = { timeout: 2500, interval: 10 }
+  let leftReady = false
+  let rightReady = false
+
+  function observe(query: T) {
+    let first = true
+    return new Proxy(query, {
+      async apply(target, receiver, args: Parameters<TransactionQuery>) {
+        const [input] = args
+        const text = typeof input === 'string' ? input : input.text
+        if (!first || !text.includes('/* claimCopyrightCaseObjects */'))
+          return Reflect.apply(target, receiver, args)
+        first = false
+        const result = await Reflect.apply(target, receiver, args)
+        if (query === right) {
+          rightReady = true
+        } else {
+          leftReady = true
+          await vi.waitFor(async () => {
+            if (rightReady) return
+            const { rows } = await left<{ blocked: boolean }>(sql`/* observeClaimBatchWait */
+              SELECT pg_backend_pid() = ANY(pg_blocking_pids(${rightPid})) AS blocked`)
+            if (!rows[0]?.blocked) throw new Error('Right purge did not reach its first batch')
+          }, wait)
+        }
+        return result
+      },
+    })
+  }
+
+  return {
+    left: observe(left),
+    async startRight() {
+      await vi.waitFor(() => {
+        if (!leftReady) throw new Error('Left purge did not finish its first batch')
+      }, wait)
+      return observe(right)
+    },
+  }
 }

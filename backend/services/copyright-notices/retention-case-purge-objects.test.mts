@@ -11,6 +11,7 @@ import {
 import {
   attachExistingEvidence,
   boundClaimRace,
+  overlapClaimBatches,
   readEvidenceClaims,
 } from '@voucha/test-helpers/services/copyright-notices/retention-object-claims'
 import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/copyright-notices/intake-environment'
@@ -64,11 +65,11 @@ describe('copyright purge object ownership', () => {
         second.detached,
       ),
     ])
-    await claimCopyrightCaseObjects(left, a.noticeId, first.detached, 1)
-    const last = finish(right, b.noticeId, second.detached)
-    await waitForBlockedTestWriters(left, 'lockCopyrightCaseObjects', 1)
-    await left.commit()
-    await last
+    const barrier = await overlapClaimBatches(left, right)
+    await Promise.all([
+      finish(barrier.left, a.noticeId, first.detached),
+      barrier.startRight().then(query => finish(query, b.noticeId, second.detached)),
+    ])
     expect(await readEvidenceClaims([x, y])).toEqual([claimed(b.noticeId), claimed(b.noticeId)])
   })
 
