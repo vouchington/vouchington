@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto'
+import { testTerritorialReceiptFields } from '../../copyright-territorial-receipt-fields.mts'
 import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
@@ -40,6 +41,7 @@ export async function rejectEuReceiptForUsNotice(): Promise<void> {
   const fixture = rows[0]
   if (!fixture) throw new Error('missing US notice fixture')
   await transaction.commit()
+  const fields = testTerritorialReceiptFields('eu_dsa')
   await write(sql`/* rejectEuReceiptForUsNotice */
     INSERT INTO copyright_territorial_notice_receipts (
       copyright_notice_id, jurisdiction, copyright_jurisdiction_policy_approval_id,
@@ -47,8 +49,8 @@ export async function rejectEuReceiptForUsNotice(): Promise<void> {
       hosted_use_url, grounds_ciphertext, notifier_email_ciphertext, has_good_faith_statement
     ) VALUES (
       ${fixture.notice_id}, 'eu_dsa', ${fixture.approval_id}, ${fixture.user_id}, ${randomBytes(32)},
-      ${randomUUID()}, ${randomBytes(32)}, 'https://example.test/us', 'grounds',
-      'notifier@example.test', TRUE
+      ${fields.key}, ${randomBytes(32)}, 'https://example.test/us', ${fields.grounds},
+      ${fields.email}, TRUE
     )
   `)
 }
