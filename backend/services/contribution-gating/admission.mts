@@ -87,6 +87,7 @@ export async function runContributionAdmission<T>(
     const response = await withAdmissionPostTypeCooldown(cooldownEnabled, () =>
       input.execute(query),
     )
+    // lock-reason: prevents: committing a post after takeover between lease renewal and commit; writer: claimContributionAdmission replaces the lease.
     const reservation = await query(sql`/* runContributionAdmission.lockReservation */
       SELECT id FROM post_admission_reservations
       WHERE id = ${claim.reservationId} FOR UPDATE`)

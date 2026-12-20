@@ -50,6 +50,7 @@ export async function lockAuthorization(
   userId: string,
   query: TransactionQuery,
 ): Promise<void> {
+  // lock-reason: prevents: attaching a credential during retirement; writer: finalizeNativeBlueskyAccountLink vs revokeExactBlueskySession.
   await query(sql`/* lockBlueskyLinkAuthorization */
     SELECT id
     FROM bluesky_link_authorizations

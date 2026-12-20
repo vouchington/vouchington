@@ -39,31 +39,15 @@ export const updateCrawler = async (
   }
 
   return runWithTransaction(undefined, async (transaction: TransactionQuery) => {
-    let priorReferralProgramId: string | null = null
-    if (updates.referral_program_id !== undefined) {
-      const prior = await transaction<{ referral_program_topic_id: string | null }>(
-        sql`/* updateCrawler:priorReferralProgram */
-          SELECT referral_program_topic_id FROM hostname_crawler_configurations
-          WHERE id = ${crawlerId} AND deleted_at IS NULL`,
-      )
-      if (prior.rows.length === 0) throw createError(404, `Crawler not found: ${crawlerId}`)
-      await validateCrawlerUpdates(updates, transaction)
-      priorReferralProgramId = prior.rows[0]?.referral_program_topic_id ?? null
-    }
-    await transaction(
-      sql`/* updateCrawler:lock */ SELECT id FROM hostname_crawler_configurations WHERE id = ${crawlerId} AND deleted_at IS NULL FOR UPDATE`,
+    const {
+      rows: [prior],
+    } = await transaction<{ referral_program_topic_id: string | null }>(
+      sql`/* updateCrawler:priorReferralProgram */
+        SELECT referral_program_topic_id FROM hostname_crawler_configurations
+        WHERE id = ${crawlerId} AND deleted_at IS NULL`,
     )
-    const previous = await getCrawlerById(crawlerId, { query: transaction })
-    if (!previous) throw createError(404, `Crawler not found: ${crawlerId}`)
-    if (updates.referral_program_id === undefined)
-      await validateCrawlerUpdates(updates, transaction)
-    if (
-      updates.referral_program_id !== undefined &&
-      previous.referral_program_id !== priorReferralProgramId &&
-      previous.referral_program_id !== updates.referral_program_id &&
-      previous.referral_program_id !== null
-    )
-      throw createError(409, 'Crawler referral program changed while acquiring attachment fences')
+    if (!prior) throw createError(404, `Crawler not found: ${crawlerId}`)
+    await validateCrawlerUpdates(updates, transaction)
     const query = sql`/* updateCrawler */ UPDATE hostname_crawler_configurations SET updated_by_id = ${updater.id}`
     if (hostnameId !== undefined) query.append(sql`, hostname_id = ${hostnameId}`)
     if (updates.description !== undefined) query.append(sql`, description = ${updates.description}`)
@@ -90,12 +74,30 @@ export const updateCrawler = async (
     RETURNING id, hostname_id, description, crawler_type, priority,
       css_selectors_to_remove, link_text_content_to_remove, link_hrefs_to_remove,
       content_selectors, referral_program_topic_id AS referral_program_id,
-      created_at, updated_at, deleted_at
+      created_at, updated_at, deleted_at,
+      json_build_object(
+        'hostname_id', old.hostname_id, 'description', old.description,
+        'crawler_type', old.crawler_type, 'priority', old.priority,
+        'css_selectors_to_remove', old.css_selectors_to_remove,
+        'link_text_content_to_remove', old.link_text_content_to_remove,
+        'link_hrefs_to_remove', old.link_hrefs_to_remove,
+        'content_selectors', old.content_selectors,
+        'referral_program_id', old.referral_program_topic_id, 'deleted_at', old.deleted_at
+      ) AS previous
   `)
 
     const { rows } = await write(query, { query: transaction })
-    if (rows.length === 0) throw createError(404, `Crawler not found: ${crawlerId}`)
-    const crawler = toCrawler(rows[0])
+    const updated = rows[0]
+    if (!updated) throw createError(404, `Crawler not found: ${crawlerId}`)
+    const previous = toCrawler(updated.previous as Record<string, unknown>)
+    if (
+      updates.referral_program_id !== undefined &&
+      previous.referral_program_id !== prior.referral_program_topic_id &&
+      previous.referral_program_id !== updates.referral_program_id &&
+      previous.referral_program_id !== null
+    )
+      throw createError(409, 'Crawler referral program changed during update')
+    const crawler = toCrawler(updated)
     await recordModeratorAction(
       updater.id,
       {

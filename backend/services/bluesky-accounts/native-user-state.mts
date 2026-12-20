@@ -10,6 +10,7 @@ export async function getActiveNativeLinkUserState(
   userId: string,
   query: TransactionQuery,
 ): Promise<NativeLinkUserState> {
+  // lock-reason: prevents: publishing a handoff after erasure starts; writer: account deletion vs native callback recovery.
   const { rows } = await query<{ suspended: boolean }>(sql`/* getActiveNativeLinkUser */
     SELECT EXISTS (
       SELECT 1 FROM user_suspensions

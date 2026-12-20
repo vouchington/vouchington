@@ -18,7 +18,6 @@
 {"file":"backend/services/memberships/microsoft/process-verification.mts","key":"03029cd46c14fbcfb1922f8e11a076cd#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/entitlement-effects.mts","key":"031be920e11f9eb35d3096f68fe74f74#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/email-promotion-admission.mts","key":"0344ff222e64e3c4ae9fe6b3929bab23#1","reason":"executor SQL could not be resolved","count":1}
-{"key":"039e03232b3b080aebae6fb758b6c408#1","file":"backend/services/crawlers/update-crawler.mts","category":"for-update"}
 {"file":"backend/services/moderation-reports/resolution-context.mts","key":"03b9c5343de2b94597b90c5e0643d6fa#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/users/get-public-batch.mts","key":"0458b7d8eda2e1fee606bc5347c926b7#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"0472fdbd7d0878ccd1be391b25ff3a09#1","file":"backend/services/data-retention/cleanup-monthly-audit-history.mts","category":"for-share"}
@@ -479,7 +478,6 @@
 {"key":"6f581cf3f99da5c048d48f1262b015ff#1","file":"backend/services/data-retention/cleanup-auth-session-candidates.mts","category":"skip-locked"}
 {"key":"6fc5499b0c17744f475e5f4187b40bda#1","file":"backend/services/data-retention/cleanup-retained-media-bindings.mts","category":"skip-locked"}
 {"key":"6fce88e611ca9231b4e73c8c6f5d4380#1","file":"backend/services/memberships/operation-execution-work.mts","category":"for-update"}
-{"key":"700d61556afb0d0d37befc6ab4b033ba#1","file":"backend/services/bluesky-accounts/native-completion.mts","category":"for-update"}
 {"key":"7037e26e0db075efd0cf1fef82e81833#1","file":"backend/services/media-delivery-safety/delivery-registry-process.mts","category":"skip-locked"}
 {"file":"backend/services/memberships/microsoft/process-verification.mts","key":"7063a884930d8b997c0255f61aac9ac4#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/autotagger/agent/candidates.mts","key":"7063b62d60e3ef723ac66f3bdf141a36#1","reason":"executor SQL could not be resolved","count":1}
