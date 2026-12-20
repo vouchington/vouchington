@@ -44,6 +44,7 @@ export async function createReviewDisputeDraft(
           SELECT 1 FROM review_dispute_resolution_runs run
           WHERE run.id = ${input.runId}::uuid AND run.review_dispute_id = review_disputes.id
             AND run.completed_at IS NULL AND run.failed_at IS NULL AND run.expired_at IS NULL
+          -- lock-reason: prevents: saving a draft for a run that failed or expired during admission; writer: markReviewDisputeResolutionRunsFailed and markReviewDisputeResolutionRunsExpired
           FOR UPDATE
         )
       RETURNING id

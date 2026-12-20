@@ -15,36 +15,30 @@ export async function onCheckoutAbortedForIdentity(
 
   await using transaction = await beginTransaction()
   const { rows } = await transaction(sql`/* onCheckoutAbortedForIdentity */
-      WITH pending_user AS (
-        SELECT id
-        FROM users
+      WITH reset_user AS (
+        UPDATE users
+        SET verification_status = 'unverified',
+            verification_provider = NULL,
+            pending_verification_session_id = NULL,
+            pending_checkout_session_id = NULL
         WHERE id = ${userId}
           AND deleted_at IS NULL
           AND verification_status = 'payment_pending'
           AND pending_verification_session_id = ${checkoutSessionId}
-        FOR UPDATE
-      ), released_attempt AS (
-        UPDATE identity_verification_attempts
-        SET released_at = CURRENT_TIMESTAMP
-        WHERE checkout_session_id = ${checkoutSessionId}
-          AND consumed_at IS NULL
-          AND released_at IS NULL
-          AND provider_creation_started_at IS NULL
-          AND EXISTS (SELECT 1 FROM pending_user)
         RETURNING id
       )
-      UPDATE users
-      SET verification_status = 'unverified',
-          verification_provider = NULL,
-          pending_verification_session_id = NULL,
-          pending_checkout_session_id = NULL
-      WHERE id = ${userId}
-        AND EXISTS (SELECT 1 FROM pending_user)
-        AND EXISTS (SELECT 1 FROM released_attempt)
+      UPDATE identity_verification_attempts
+      SET released_at = CURRENT_TIMESTAMP
+      WHERE checkout_session_id = ${checkoutSessionId}
+        AND consumed_at IS NULL
+        AND released_at IS NULL
+        AND provider_creation_started_at IS NULL
+        AND user_id IN (SELECT id FROM reset_user)
       RETURNING id
     `)
-  await transaction.commit()
+  // Leave the user pending if provider creation won the race.
   if (!rows.length) return
+  await transaction.commit()
   await invalidate.users(userId)
 }
 
