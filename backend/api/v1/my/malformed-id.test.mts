@@ -3,6 +3,13 @@ import { createTestUser } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { enableQueryCapture, stopTestQueryCapture } from '@voucha/test-helpers/query-capture'
 
+const requestAnnotations = [
+  'isDurablyRevoked',
+  'getPrivateUserByAny',
+  'fetchConversationById',
+  'getNotificationRedirectTarget',
+]
+
 describe('Malformed IDs on member routes', () => {
   it.each(['/api/v1/my/conversations/x/messages', '/api/v1/my/notifications/x/redirect-target'])(
     'GET %s rejects a malformed ID before querying PostgreSQL',
@@ -16,7 +23,11 @@ describe('Malformed IDs on member routes', () => {
       } finally {
         queries = stopTestQueryCapture()
       }
-      expect(queries).toEqual([])
+      // The shared server also captures jobs from unrelated in-process workers.
+      const requestQueries = queries.filter(({ text }) =>
+        requestAnnotations.some(annotation => text.includes(`/* ${annotation} */`)),
+      )
+      expect(requestQueries).toEqual([])
     },
   )
 })
