@@ -5688,6 +5688,9 @@ importers:
       '@queues/crawl-embeds':
         specifier: workspace:^
         version: link:../../queues/crawl-embeds
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
       '@voucha/config':
         specifier: workspace:^
         version: link:../../config
@@ -6005,6 +6008,9 @@ importers:
       '@services/web-risk':
         specifier: workspace:^
         version: link:../web-risk
+      '@ts-shared/utils':
+        specifier: workspace:^
+        version: link:../../../ts-shared/utils
       '@voucha/config':
         specifier: workspace:^
         version: link:../../config

@@ -1,3 +1,4 @@
+import { crawlPlayback } from '@ts-shared/utils/video-player'
 import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { CrawlerHtmlStructuredObject } from '@voucha/types/entities/crawl'
@@ -123,14 +124,14 @@ export async function insertTestCrawl(data: {
   const query = sql`/* insertTestCrawl */ INSERT INTO crawls (
     id, url_id, response_status_code, markdown, completed_at, embeddings_generated_at,
     network_error, title, meta_tags, links, html_sha256, html_snapshot_uploaded_at,
-    embed_metadata, embed_oembed_url, embed_oembed_resolved_at
+    embed_metadata, embed_oembed_url, embed_oembed_resolved_at, playback
   ) VALUES (
     COALESCE(${data.id ?? null}::uuid, uuidv7()), ${data.urlId}, ${data.statusCode},
     ${data.markdown}, ${data.completedAt ?? new Date()}, NOW(), NULL, ${data.title ?? null},
     ${JSON.stringify(data.metaTags ?? {})}, ${JSON.stringify(data.links ?? [])},
     ${data.htmlSha256 ?? null}, ${data.htmlSnapshotUploadedAt ?? null},
     ${data.embedMetadata === undefined ? null : JSON.stringify(data.embedMetadata)},
-    ${data.embedOEmbedUrl === undefined ? null : data.embedOEmbedUrl}, ${resolvedAt}
+    ${data.embedOEmbedUrl === undefined ? null : data.embedOEmbedUrl}, ${resolvedAt}, ${crawlPlayback(data.embedMetadata)}
   ) RETURNING id`
   const result = await write<{ id: string }>(query)
   return { id: result.rows[0].id }

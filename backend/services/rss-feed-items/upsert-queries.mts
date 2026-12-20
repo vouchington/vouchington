@@ -17,6 +17,9 @@ export type ExistingRssFeedItemRow = {
   pub_date: string | null
   player_url: string | null
   media_type: string | null
+  playback: RssFeedItemWithHash['playback']
+  enclosure_url: string | null
+  enclosure_type: string | null
   video_id: string | null
   video_platform: string | null
   has_embedding: boolean
@@ -38,48 +41,9 @@ export type UpsertedRssFeedItemRow = {
 type UpsertedRssFeedItemContentRow = Omit<UpsertedRssFeedItemRow, 'guid'> & {
   previous_url_id: string | null
 }
-type ExistingRssFeedItemMapValue = {
-  id: string
-  guid: string
-  url_id: string
-  content_sha256: Buffer | null
-  media_star_rating: unknown
-  media_statistics: unknown
-  chapters_url: string | null
-  chapters_type: string | null
-  iso_date: string | null
-  pub_date: string | null
-  player_url: string | null
-  media_type: string | null
-  video_id: string | null
-  video_platform: string | null
-  has_embedding: boolean
-}
 
-export function buildExistingRssFeedItemsMap(
-  rows: ExistingRssFeedItemRow[],
-): Map<string, ExistingRssFeedItemMapValue> {
-  const existing = new Map<string, ExistingRssFeedItemMapValue>()
-  for (const row of rows) {
-    existing.set(row.guid, {
-      id: row.id,
-      guid: row.guid,
-      url_id: row.url_id,
-      content_sha256: row.gemini_embedding_2_content_sha256,
-      media_star_rating: row.media_star_rating,
-      media_statistics: row.media_statistics,
-      chapters_url: row.chapters_url,
-      chapters_type: row.chapters_type,
-      iso_date: row.iso_date,
-      pub_date: row.pub_date,
-      player_url: row.player_url,
-      media_type: row.media_type,
-      video_id: row.video_id,
-      video_platform: row.video_platform,
-      has_embedding: row.has_embedding,
-    })
-  }
-  return existing
+export function buildExistingRssFeedItemsMap(rows: ExistingRssFeedItemRow[]) {
+  return new Map(rows.map(row => [row.guid, row]))
 }
 
 export function getRssFeedItemsToUpsert(
@@ -101,7 +65,7 @@ function rssFeedItemNeedsUpsert(
 ): boolean {
   const existing = existingMap.get(item.feedItem.guid)
   if (!existing) return true
-  if (!existing.content_sha256) return true
+  if (!existing.gemini_embedding_2_content_sha256) return true
   if (existing.url_id !== item.url_id) return true
   if (jsonValueChanged(existing.media_star_rating, item.feedItem['media:starRating'])) return true
   if (jsonValueChanged(existing.media_statistics, item.feedItem['media:statistics'])) return true
@@ -111,9 +75,12 @@ function rssFeedItemNeedsUpsert(
   if (nullableStringChanged(existing.pub_date, item.feedItem.pubDate)) return true
   if (nullableStringChanged(existing.player_url, item.feedItem.player_url)) return true
   if (existing.media_type !== (item.feedItem.media_type ?? 'article')) return true
+  if (existing.playback !== item.playback) return true
+  if (nullableStringChanged(existing.enclosure_url, item.feedItem.enclosure_url)) return true
+  if (nullableStringChanged(existing.enclosure_type, item.feedItem.enclosure_type)) return true
   if (nullableStringChanged(existing.video_id, item.feedItem.video_id)) return true
   if (nullableStringChanged(existing.video_platform, item.feedItem.video_platform)) return true
-  return Buffer.compare(existing.content_sha256, item.content_sha256) !== 0
+  return Buffer.compare(existing.gemini_embedding_2_content_sha256, item.content_sha256) !== 0
 }
 
 function nullableStringChanged(previous: string | null, next: string | undefined) {

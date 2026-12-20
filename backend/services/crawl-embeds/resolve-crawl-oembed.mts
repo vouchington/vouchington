@@ -1,3 +1,4 @@
+import { crawlPlayback } from '@ts-shared/utils/video-player'
 import { write } from '@data-stores/psql'
 import { EmbedPolicyError, OEmbedHttpError, type EmbedResolutionPlan } from '@vouchington/embeds'
 import { resolveCrawlerOEmbed } from './embed-resolver.mts'
@@ -37,13 +38,19 @@ export async function resolveCrawlOEmbed(
   const { rowCount } = await write(
     `/* resolveCrawlOEmbed */
     UPDATE crawls
-    SET embed_metadata = $1,
+    SET embed_metadata = $1, playback = $5,
         embed_oembed_resolved_at = NOW()
     WHERE id = $2
       AND url_id = $3
       AND embed_oembed_url = $4
       AND embed_oembed_resolved_at IS NULL`,
-    [JSON.stringify(metadata), pending.crawlId, pending.urlId, pending.oEmbedUrl],
+    [
+      JSON.stringify(metadata),
+      pending.crawlId,
+      pending.urlId,
+      pending.oEmbedUrl,
+      crawlPlayback(metadata),
+    ],
   )
   return rowCount === 0 ? 'skipped' : 'resolved'
 }

@@ -309,6 +309,11 @@ CREATE TABLE IF NOT EXISTS rss_feed_item_guids (
   UNIQUE (url_hostname_id, guid) INCLUDE (id)
 );
 
+DO $$ BEGIN
+  CREATE TYPE rss_playback_types AS ENUM ('direct', 'preset', 'peertube');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
 CREATE TABLE IF NOT EXISTS rss_feed_items (
   -- Shared with rss_feed_item_guids; the identity row is inserted first.
   id UUID PRIMARY KEY REFERENCES rss_feed_item_guids (id) ON DELETE CASCADE,
@@ -357,6 +362,7 @@ CREATE TABLE IF NOT EXISTS rss_feed_items (
   video_id TEXT,
   CHECK (video_id IS NULL OR char_length(video_id) <= 255),
   video_platform TEXT,
+  playback rss_playback_types,
   CHECK (video_platform IS NULL OR char_length(video_platform) <= 64),
 
   -- language detection
@@ -615,6 +621,7 @@ COMMENT ON COLUMN rss_feed_items.enclosure_length IS 'File size of the enclosure
 COMMENT ON COLUMN rss_feed_items.duration_seconds IS 'Duration of audio/video content in seconds.';
 COMMENT ON COLUMN rss_feed_items.thumbnail_url IS 'URL of a thumbnail image for the item.';
 COMMENT ON COLUMN rss_feed_items.video_id IS 'Platform-specific video identifier (e.g. YouTube video ID).';
+COMMENT ON COLUMN rss_feed_items.playback IS 'Approved RSS player or MP4 (direct), or a URL preset pending crawl resolution.';
 COMMENT ON COLUMN rss_feed_items.video_platform IS 'Video hosting platform name (e.g. youtube).';
 COMMENT ON COLUMN rss_feed_items.has_hacker_news_references IS 'Whether the item has a qualifying Hacker News reference, maintained asynchronously.';
 COMMENT ON COLUMN rss_feed_items.published_at IS 'Computed publication timestamp: earliest of feed dates and fetch time.';

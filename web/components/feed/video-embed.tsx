@@ -1,6 +1,6 @@
 'use client'
 
-import { peerTubePlayerUrl } from '@ts-shared/utils/peertube'
+import { authorizedPlayerUrl } from '@ts-shared/utils/video-player'
 import { approvedMp4, nativeVideoPath } from '@ts-shared/utils/native-video'
 import { useState } from 'react'
 import { ProxiedImage as Image } from '@/components/shared/proxied-image'
@@ -32,43 +32,6 @@ function externalHostLabel(url: string | undefined): string | undefined {
   } catch {
     return undefined
   }
-}
-
-function authorizedPlayerUrl(
-  platform: string | null | undefined,
-  url: string | null | undefined,
-): string | undefined {
-  if (!url) return undefined
-  try {
-    const parsed = new URL(url)
-    const authority = /^https:\/\/([^/?#]+)/.exec(url)?.[1]
-    if (
-      parsed.protocol !== 'https:' ||
-      parsed.username ||
-      parsed.password ||
-      parsed.port ||
-      authority !== parsed.hostname
-    ) {
-      return undefined
-    }
-    if (platform === 'peertube') {
-      const id = parsed.pathname.split('/').at(-1)
-      return id && peerTubePlayerUrl(parsed.origin, id) === url ? url : undefined
-    }
-    if (
-      (platform === 'youtube' &&
-        parsed.origin === 'https://www.youtube-nocookie.com' &&
-        parsed.pathname.startsWith('/embed/')) ||
-      (platform === 'vimeo' &&
-        parsed.origin === 'https://player.vimeo.com' &&
-        parsed.pathname.startsWith('/video/'))
-    ) {
-      return parsed.toString()
-    }
-  } catch {
-    // The caller tries an approved MP4 before falling back to the external link.
-  }
-  return undefined
 }
 
 export function VideoEmbed({

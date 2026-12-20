@@ -1,3 +1,4 @@
+import { insertTestCrawl } from '@voucha/test-helpers/entities/crawls'
 import { describe, it, expect } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
@@ -248,7 +249,21 @@ describe('GET /api/v1/feeds/rss_feed_items/:feed_type', () => {
     expect(audioIds).not.toContain(videoItem.id)
     expect(audioIds).not.toContain(articleItem.id)
 
-    // video filter returns only video items
+    // Classification alone cannot supply an inline player.
+    const outbound = await request
+      .get('/api/v1/feeds/rss_feed_items/follow_rss_feeds?media_type=video')
+      .expect(200)
+    expect(outbound.body.results).toEqual([])
+    await insertTestCrawl({
+      urlId: videoItem.urlId,
+      statusCode: 200,
+      markdown: '',
+      embedMetadata: {
+        kind: 'player',
+        provider: { key: 'vimeo' },
+        player: { url: 'https://player.vimeo.com/video/123456789' },
+      },
+    })
     const videoResponse = await request
       .get('/api/v1/feeds/rss_feed_items/follow_rss_feeds?media_type=video')
       .expect(200)

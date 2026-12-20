@@ -1,10 +1,6 @@
-import { approvedPeerTubeSource, displayPlayer, type Player } from './url-embed-player.mts'
-import {
-  matchEmbedProvider,
-  peerTubeProvider,
-  vimeoProvider,
-  youtubeProvider,
-} from '@vouchington/embeds/providers'
+import { approvedPeerTubeSource, displayPlayer } from './url-embed-player.mts'
+import { matchEmbedProvider } from '@vouchington/embeds/providers'
+import { trustedRssPlayer, trustedPresetPlayer, VIDEO_PROVIDERS } from './rss-playback.mts'
 import type { ResolvedEmbed } from '@vouchington/embeds'
 import type { CrawlerHtmlStructuredObject } from '@voucha/types/entities/crawl'
 import { nativeVideoFields, normalizeCrawlAudioUrl, resolveMediaState } from './url-embed-media.mts'
@@ -12,7 +8,6 @@ import { buildThumbnailUrl } from './url-embed-thumbnail.mts'
 import type { RawEmbedRow } from './raw-embed-row.mts'
 export type { RawEmbedRow } from './raw-embed-row.mts'
 
-const VIDEO_PROVIDERS = [youtubeProvider, vimeoProvider, peerTubeProvider] as const
 export type UrlEmbed = {
   /** RSS item identity and outbound source URL. */
   rss_feed_item_id: string | null
@@ -104,30 +99,4 @@ export function buildEmbed(row: RawEmbedRow, access: UrlEmbedAccess = 'public'):
     embed_oembed_resolved_at:
       access === 'administrator' ? (row.embed_oembed_resolved_at?.toISOString() ?? null) : null,
   }
-}
-
-function trustedRssPlayer(
-  playerUrl: string | null,
-  videoPlatform: string | null,
-  videoId: string | null,
-): Player | null {
-  if (!videoId) return null
-  const providerUrl =
-    videoPlatform === 'youtube'
-      ? `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`
-      : videoPlatform === 'vimeo'
-        ? `https://vimeo.com/${encodeURIComponent(videoId)}`
-        : null
-  const expectedPlayer = providerUrl
-    ? trustedPresetPlayer(matchEmbedProvider(providerUrl, VIDEO_PROVIDERS))
-    : null
-  if (!playerUrl) return expectedPlayer
-  return expectedPlayer?.url === playerUrl ? expectedPlayer : null
-}
-
-function trustedPresetPlayer(providerMatch: ReturnType<typeof matchEmbedProvider>): Player | null {
-  if (!providerMatch?.match.playerUrl) return null
-  if (providerMatch.provider.key !== 'youtube' && providerMatch.provider.key !== 'vimeo')
-    return null
-  return { url: providerMatch.match.playerUrl.toString(), width: null, height: null }
 }

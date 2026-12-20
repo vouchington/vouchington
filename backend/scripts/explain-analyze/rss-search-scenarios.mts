@@ -7,6 +7,7 @@ export const RSS_SEARCH_SCENARIOS = [
   'rss-feed-items-search-story-representative',
   'rss-feed-items-search-semantic-cursor',
   'rss-feed-items-search-media',
+  'rss-feed-items-search-playable-video',
   'rss-feed-items-search-text',
   'rss-feed-search-by-publisher-type',
   'rss-feed-search-by-topic',

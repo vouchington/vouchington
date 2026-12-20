@@ -53,6 +53,24 @@ export async function runRssItemSearchScenarios(): Promise<void> {
   )
 
   // RSS feed items search — media and cursor variants
+  registerScenarioContract('rss-feed-items-search-playable-video', {
+    expectations: [
+      {
+        kind: 'usesIndexes',
+        indexes: await partitionIndexLeaves('idx_crawls__url_id__id_desc'),
+        anyOf: true,
+      },
+    ],
+    crossPartition: {
+      rss_feed_items: 'Videos page across publication dates.',
+      crawls: 'Display crawls start at the canonical URL creation time.',
+    },
+  })
+  await runAndCapture(
+    'rss-feed-items-search-playable-video',
+    () => searchRssFeedItems({ media_types: ['video'], limit: 25 }),
+    'playable-video',
+  )
   registerScenarioContract('rss-feed-items-search-media', {
     expectations: [],
     crossPartition: { rss_feed_items: 'RSS search ranks matching items across id ranges.' },
