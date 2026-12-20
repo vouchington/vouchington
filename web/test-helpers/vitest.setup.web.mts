@@ -51,7 +51,7 @@ beforeEach(stubDefaultImageOrigin)
 vi.mock(import('input-otp'), async () => {
   const React = await import('react')
   const { inputOtpMockFactory } = await import('./input-otp-mock')
-  const mock = (await inputOtpMockFactory()) as unknown as typeof import('input-otp')
+  const mock = inputOtpMockFactory() as unknown as typeof import('input-otp')
   const SharedOtpInput = mock.OTPInput
   const OTPInput = React.forwardRef<
     React.ComponentRef<typeof SharedOtpInput>,

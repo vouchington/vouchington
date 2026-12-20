@@ -1,4 +1,11 @@
-import type { ComponentType, InputHTMLAttributes, ReactNode } from 'react'
+import {
+  createContext,
+  createElement,
+  forwardRef,
+  type ComponentType,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from 'react'
 
 type InputOtpProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'pattern'> & {
   children?: ReactNode
@@ -14,24 +21,23 @@ const SLOT_COUNT = 8
  * password-manager timeout that can fire after jsdom teardown ("window is not defined"); this
  * renders a plain text input that forwards `onChange(value)` instead.
  */
-export async function inputOtpMockFactory() {
-  const React = await import('react')
-  const OTPInputContext = React.createContext({
+export function inputOtpMockFactory() {
+  const OTPInputContext = createContext({
     slots: Array.from({ length: SLOT_COUNT }, () => ({
       char: '',
       hasFakeCaret: false,
       isActive: false,
     })),
   })
-  const OTPInput = React.forwardRef<HTMLInputElement, InputOtpProps>(function OTPInputMock(
+  const OTPInput = forwardRef<HTMLInputElement, InputOtpProps>(function OTPInputMock(
     { children, maxLength, onChange, containerClassName, pattern, ...rest },
     ref,
   ) {
     const source = pattern instanceof RegExp ? pattern.source : pattern
-    return React.createElement(
+    return createElement(
       'div',
       { 'data-input-otp': true, maxLength, className: containerClassName },
-      React.createElement('input', {
+      createElement('input', {
         type: 'text',
         maxLength,
         ref,

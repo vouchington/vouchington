@@ -5,16 +5,16 @@ import { describe, expect, it } from 'vitest'
 import { inputOtpMockFactory } from './input-otp-mock'
 
 describe('inputOtpMockFactory', () => {
-  it('exports the pattern constants', async () => {
-    const mock = await inputOtpMockFactory()
+  it('exports the pattern constants', () => {
+    const mock = inputOtpMockFactory()
     expect(mock.REGEXP_ONLY_DIGITS.test('123')).toBe(true)
     expect(mock.REGEXP_ONLY_DIGITS.test('a')).toBe(false)
     expect(mock.REGEXP_ONLY_DIGITS_AND_CHARS.test('aB1')).toBe(true)
     expect(mock.OTPInput.displayName).toBe('OTPInput')
   })
 
-  it('renders a text input with a string pattern', async () => {
-    const { OTPInput } = await inputOtpMockFactory()
+  it('renders a text input with a string pattern', () => {
+    const { OTPInput } = inputOtpMockFactory()
     const html = renderToStaticMarkup(
       createElement(OTPInput, { maxLength: 6, pattern: '[0-9]*', containerClassName: 'wrap' }),
     )
@@ -24,8 +24,8 @@ describe('inputOtpMockFactory', () => {
     expect(html).toContain('pattern="[0-9]*"')
   })
 
-  it('converts RegExp patterns, forwards props, renders children and calls onChange(value)', async () => {
-    const { OTPInput } = await inputOtpMockFactory()
+  it('converts RegExp patterns, forwards props, renders children and calls onChange(value)', () => {
+    const { OTPInput } = inputOtpMockFactory()
     const seen: string[] = []
     const render = (OTPInput as unknown as { render: (props: object, ref: null) => ReactElement })
       .render
@@ -53,8 +53,8 @@ describe('inputOtpMockFactory', () => {
     expect(seen).toEqual(['42'])
   })
 
-  it('provides eight empty slots through the context', async () => {
-    const { OTPInputContext } = await inputOtpMockFactory()
+  it('provides eight empty slots through the context', () => {
+    const { OTPInputContext } = inputOtpMockFactory()
     let slots = 0
     renderToStaticMarkup(
       createElement(() => {
