@@ -15,8 +15,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = createNoIndexMetadata('Submit a Link')
 
 export default async function CreateLinkPage() {
-  const t = await getTranslations()
-  const user = await getCurrentUser()
+  const [t, user] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!user) redirect('/login')
 
   const contributionData = await getMyContributionStatus({}).catch(() => null)

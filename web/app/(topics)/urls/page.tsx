@@ -19,8 +19,7 @@ export default async function UrlsPage({
 }: {
   searchParams: Promise<{ query?: string; hostnameId?: string }>
 }) {
-  const t = await getTranslations()
-  const currentUser = await getCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!currentUser) redirect('/login')
 
   const params = await searchParams

@@ -148,6 +148,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
             existingVoteChoice={electionVote?.choice}
             html={postResponse.html}
             hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
+            initialSubscribed={postResponse.bookmarks?.[post.id]?.subscribe ?? false}
             initialSaved={postResponse.bookmarks?.[post.id]?.save ?? false}
             initialHidden={postResponse.bookmarks?.[post.id]?.hide ?? false}
             community={postCommunity}

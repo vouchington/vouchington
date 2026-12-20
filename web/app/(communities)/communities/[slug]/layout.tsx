@@ -2,11 +2,11 @@ export const dynamic = 'force-dynamic'
 
 import { notFound } from 'next/navigation'
 import { getCommunity, getCommunityListItemCounts } from '@/lib/api/server'
-import { loadCommunityRoleMembers } from './load-community-role-members'
+import { CommunityRoster } from './community-roster'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
 import { CommunityAboutCopy } from '@/components/communities/community-about-copy'
 import { CommunityHeader } from '@/components/communities/community-header'
-import { CommunityModeratorsAside } from '@/components/communities/community-moderators-aside'
+import { SequentialAsideSuspense } from '@/components/asides/sequential-aside-suspense'
 import { CommunityNav } from '@/components/communities/community-nav'
 import { PageWithAside } from '@/components/page-with-aside'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -30,18 +30,11 @@ interface AsideProps {
     lingua_rs_detected_language?: string | null
   }
   community_metrics?: { member_count: number; post_count: number } | null
-  owners: Awaited<ReturnType<typeof loadCommunityRoleMembers>>
-  moderators: Awaited<ReturnType<typeof loadCommunityRoleMembers>>
+  slug: string
   uiLocale: NumberFormatLocale
 }
 
-async function CommunityAside({
-  community,
-  community_metrics,
-  owners,
-  moderators,
-  uiLocale,
-}: AsideProps) {
+async function CommunityAside({ community, community_metrics, slug, uiLocale }: AsideProps) {
   const t = await getTranslations()
   return (
     <div className='space-y-4'>
@@ -81,10 +74,9 @@ async function CommunityAside({
           </div>
         )}
       </div>
-      <CommunityModeratorsAside
-        owners={owners}
-        moderators={moderators}
-      />
+      <SequentialAsideSuspense>
+        <CommunityRoster slug={slug} />
+      </SequentialAsideSuspense>
     </div>
   )
 }
@@ -105,11 +97,9 @@ export default async function CommunityLayout({ params, children }: LayoutProps)
     notFound()
   }
 
-  const [listCounts, owners, moderators] = await Promise.all([
-    returnNullForMissingEntity(getCommunityListItemCounts(slug), { nullStatusCodes: [403, 404] }),
-    loadCommunityRoleMembers(slug, 'owner'),
-    loadCommunityRoleMembers(slug, 'moderator'),
-  ])
+  const listCounts = await returnNullForMissingEntity(getCommunityListItemCounts(slug), {
+    nullStatusCodes: [403, 404],
+  })
 
   const { community, community_metrics, membership } = communityData
   const hasPendingApplication = communityData.has_pending_application ?? false
@@ -128,8 +118,7 @@ export default async function CommunityLayout({ params, children }: LayoutProps)
     <CommunityAside
       community={community}
       community_metrics={community_metrics}
-      owners={owners}
-      moderators={moderators}
+      slug={slug}
       uiLocale={uiLocale}
     />
   )

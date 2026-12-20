@@ -42,7 +42,6 @@ export function createTopicSourceCrawlDetailPage() {
   }
 
   async function TopicSourceCrawlDetailRoutePage({ params }: CrawlDetailSubPageProps) {
-    const [t, uiLocale] = await Promise.all([getTranslations(), getResolvedUiLocale()])
     const currentUser = await requireCurrentUser()
     const membership = currentUser.roles.includes('administrator')
       ? null
@@ -50,7 +49,9 @@ export function createTopicSourceCrawlDetailPage() {
     if (!canCurrentUserViewCrawlHistory(currentUser, membership)) notFound()
 
     const { id, crawlId } = await params
-    const [topicData, feedData] = await Promise.all([
+    const [t, uiLocale, topicData, feedData] = await Promise.all([
+      getTranslations(),
+      getResolvedUiLocale(),
       getTopic(id),
       getTopicRssFeeds<ManageSourceRssFeed>(id, {
         enabled: null,

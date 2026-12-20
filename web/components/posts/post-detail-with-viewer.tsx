@@ -10,6 +10,7 @@ export interface PostDetailProps {
   existingVoteChoice?: import('@/lib/api/client/elections').ElectionVoteChoice
   html: string
   hideDownCount?: boolean
+  initialSubscribed?: boolean
   initialSaved?: boolean
   initialHidden?: boolean
   community?: PostCommunity | null
@@ -38,6 +39,7 @@ export function PostDetailWithViewer({
   existingVoteChoice,
   html,
   hideDownCount,
+  initialSubscribed,
   initialSaved,
   initialHidden,
   community,
@@ -55,6 +57,7 @@ export function PostDetailWithViewer({
       existingVoteChoice={existingVoteChoice}
       html={html}
       hideDownCount={hideDownCount}
+      initialSubscribed={initialSubscribed}
       initialSaved={initialSaved}
       initialHidden={initialHidden}
       isOwner={currentUser?.id != null && currentUser.id === post.created_by_id}

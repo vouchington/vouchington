@@ -57,30 +57,36 @@ function mediaItemListEntries(data: RssFeedItemsFeedResponseBody | null): ItemLi
 }
 
 export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
-  const [t, hnConfig] = await Promise.all([getTranslations(), getHackerNewsConfig()])
   const params = await config.searchParams
   const q = typeof params.q === 'string' ? params.q : undefined
   const topics = config.includeTopics ? joinSearchParamValues(params.topics) : undefined
-  const queryParams = {
-    ...(q ? { q } : {}),
-    ...(topics ? { topics } : {}),
-    ...(hnConfig.references_visible && params[HACKER_NEWS_FILTER_PARAM] === '1'
-      ? { has_hacker_news_references: true }
-      : {}),
-    media_type: config.mediaType,
-    limit: MEDIA_ITEM_LISTING_LIMIT,
-  }
-  const [currentUser, dataResult] = await Promise.all([
-    getCurrentUser(),
-    getRssFeedItems({
+  const configPromise = getHackerNewsConfig()
+  async function loadItems() {
+    const filter = params[HACKER_NEWS_FILTER_PARAM] === '1' ? await configPromise : undefined
+    const queryParams = {
+      ...(q ? { q } : {}),
+      ...(topics ? { topics } : {}),
+      ...(filter?.references_visible ? { has_hacker_news_references: true } : {}),
+      media_type: config.mediaType,
+      limit: MEDIA_ITEM_LISTING_LIMIT,
+    }
+    const dataResult = await getRssFeedItems({
       searchParams: queryParams,
     }).catch((err: unknown) => {
       const message = getListSearchErrorMessage(err)
       if (!message) throw err
       return { error: message }
-    }),
+    })
+    return { queryParams, dataResult }
+  }
+
+  const [t, hnConfig, { queryParams, dataResult }, currentUser, headerActions] = await Promise.all([
+    getTranslations(),
+    configPromise,
+    loadItems(),
+    getCurrentUser(),
+    config.headerActions(),
   ])
-  const headerActions = await config.headerActions()
   const hasSearchError = isListSearchErrorResult(dataResult)
   const searchError = hasSearchError ? dataResult.error : null
   const data = hasSearchError ? null : dataResult

@@ -11,8 +11,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = createNoIndexMetadata('New Article')
 
 export default async function CreateArticlePage() {
-  const t = await getTranslations()
-  const currentUser = await getCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!currentUser) redirect('/login')
   if (!currentUser.roles.includes('administrator')) redirect('/')
 

@@ -2,6 +2,7 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { notFound } from 'next/navigation'
 import { ApiError } from '@vouchington/api-client'
+import { CommunityRoster } from './community-roster'
 import CommunityLayout from './layout'
 
 const {
@@ -98,11 +99,12 @@ describe('CommunityLayout', () => {
     })
 
     expect(result).toBeDefined()
+    expect(mockGetCommunityMembers).not.toHaveBeenCalled()
+    await CommunityRoster({ slug: 'rewards' })
     expect(mockGetCommunityMembers).toHaveBeenCalledTimes(2)
   })
 
   it('follows an empty moderator page when later live moderators exist', async () => {
-    mockGetCommunityListItemCounts.mockResolvedValue({ topic: 0, rss_feed: 0 })
     mockGetCommunityMembers.mockImplementation(
       (_slug: string, options?: { searchParams?: { role?: string; after?: string } }) => {
         if (options?.searchParams?.role === 'moderator' && !options.searchParams.after) {
@@ -122,12 +124,7 @@ describe('CommunityLayout', () => {
       },
     )
 
-    const result = await CommunityLayout({
-      params: Promise.resolve({ slug: 'rewards' }),
-      children: <div>child</div>,
-    })
-
-    expect(result).toBeDefined()
+    await CommunityRoster({ slug: 'rewards' })
     expect(mockGetCommunityMembers).toHaveBeenCalledWith('rewards', {
       searchParams: { role: 'moderator', limit: 20, after: 'cursor-1' },
     })

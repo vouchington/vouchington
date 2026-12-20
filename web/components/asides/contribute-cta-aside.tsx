@@ -19,8 +19,7 @@ import type { ContributionLimitAction } from '@/types/api-responses/urls-onboard
  * makes no status calls.
  */
 export async function ContributeCtaAside({ showWaits = false }: { showWaits?: boolean }) {
-  const t = await getTranslations()
-  const user = await getCurrentUser()
+  const [t, user] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!user) return null
   /* c8 ignore next -- icon aliases are covered by Vitest; selected browser coverage does not visit this aside */
   const contributionLinks: Array<{

@@ -10,8 +10,10 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 export const metadata: Metadata = createNoIndexMetadata('Rewards Program Statuses')
 
 export default async function RewardsProgramStatusesPage() {
-  const t = await getTranslations()
-  const data = await getMyRewardsProgramStatuses({ limit: 25 })
+  const [t, data] = await Promise.all([
+    getTranslations(),
+    getMyRewardsProgramStatuses({ limit: 25 }),
+  ])
 
   return (
     <div className='space-y-6'>

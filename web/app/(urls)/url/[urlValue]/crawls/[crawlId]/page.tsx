@@ -22,8 +22,11 @@ export default async function CrawlDetailPage({
 }: {
   params: Promise<{ urlValue: string; crawlId: string }>
 }) {
-  const [t, uiLocale] = await Promise.all([getTranslations(), getResolvedUiLocale()])
-  const currentUser = await getCurrentUser()
+  const [t, uiLocale, currentUser] = await Promise.all([
+    getTranslations(),
+    getResolvedUiLocale(),
+    getCurrentUser(),
+  ])
   if (!currentUser) redirect('/login')
 
   const { urlValue, crawlId } = await params

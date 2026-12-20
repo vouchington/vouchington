@@ -16,8 +16,7 @@ export const metadata: Metadata = createNoIndexMetadata('Markdown HTML Rendering
 
 export default async function TestMarkdownHtmlPage() {
   // Fetch posts from paginated endpoint (includes markdown_to_html)
-  const t = await getTranslations()
-  const data = await getPosts({ limit: 5 })
+  const [t, data] = await Promise.all([getTranslations(), getPosts({ limit: 5 })])
 
   return (
     <PageWithAside showFooter={false}>

@@ -11,8 +11,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = createNoIndexMetadata('My Bans')
 
 export default async function MyBansPage() {
-  const t = await getTranslations()
-  const currentUser = await getCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!currentUser) redirect('/login')
 
   const data = await getMyBans()

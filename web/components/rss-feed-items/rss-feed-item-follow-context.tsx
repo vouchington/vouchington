@@ -8,8 +8,7 @@ function hasFollowContext(totalValues: number[]): boolean {
 }
 
 export default async function RssFeedItemFollowContext({ id }: { id: string }) {
-  const t = await getTranslations()
-  const currentUser = await getCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!currentUser) return null
 
   const context = await getRssFeedItemFollowContext(id)

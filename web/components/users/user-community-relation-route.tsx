@@ -18,8 +18,10 @@ export async function UserCommunityRelationRoute({
   listType: 'saved' | 'proxy-following' | 'proxy-muted'
   relationAction: RelationManagementActionConfig
 }) {
-  const t = await getTranslations()
-  const communitiesData = await getUserCommunitiesCollection(idOrUsername, listType)
+  const [t, communitiesData] = await Promise.all([
+    getTranslations(),
+    getUserCommunitiesCollection(idOrUsername, listType),
+  ])
   if (!communitiesData) notFound()
 
   const ownerRelationAction = await getOwnerRelationAction(idOrUsername, relationAction)

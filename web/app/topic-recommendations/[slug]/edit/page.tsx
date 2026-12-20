@@ -17,8 +17,7 @@ export default async function EditTopicRecommendationPage({
 }: {
   params: Promise<{ slug: string }>
 }) {
-  const t = await getTranslations()
-  const currentUser = await getCurrentUser()
+  const [t, currentUser] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!currentUser) redirect('/login')
 
   const { slug } = await params

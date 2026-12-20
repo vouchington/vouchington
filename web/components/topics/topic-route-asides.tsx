@@ -8,13 +8,12 @@ import { TopicUrlTagAside } from '@/components/tags/topic-url-tag-aside'
 import { ReferralLinksAside } from '@/components/referral-links/referral-links-aside'
 import { ReferralLinksAsideWrapper } from '@/components/referral-links/referral-links-aside-wrapper'
 import { ReferralCtaAside } from '@/components/referral-cta-aside'
-import { TopicSourcesAside } from './topic-sources-aside'
+import { TopicRouteSources } from './topic-route-sources'
 import { TopicDescriptionAside } from './topic-description-aside'
 import { SequentialAsideSuspense } from '@/components/asides/sequential-aside-suspense'
 import { PodcastShowMetadataAside } from '@/components/podcasts/podcast-show-metadata-aside'
 import type { getTranslations } from '@/lib/i18n/get-translations'
 import type { RssFeedsListResponseBody, TopicResponseBody } from '@/types/api-responses'
-import type { HostnameListResponse } from '@/types/hostnames'
 import type { TopicActionsAside as TopicActionsAsideComponent } from './topic-actions-aside'
 const TopicActionsAside = dynamic<Parameters<typeof TopicActionsAsideComponent>[0]>(() =>
   import('./topic-actions-aside').then(mod => mod.TopicActionsAside),
@@ -28,13 +27,8 @@ interface TopicRouteAsidesProps {
   isMuted: boolean | undefined
   firstRssFeed: RssFeedsListResponseBody['results'][number] | null
   rssFeeds: RssFeedsListResponseBody
-  hostnames: HostnameListResponse
 }
 
-// Kept as a plain (non-async) component: `TopicRouteLayout` resolves it as a JSX element rather
-// than awaiting it directly, and only the outermost Server Component in that chain is awaited
-// (by Next.js in production, and explicitly by tests) — a nested async component here would
-// render as an unresolved promise instead of markup.
 export function TopicRouteAsides({
   t,
   topicData,
@@ -43,7 +37,6 @@ export function TopicRouteAsides({
   isMuted,
   firstRssFeed,
   rssFeeds,
-  hostnames,
 }: TopicRouteAsidesProps) {
   const topic = topicData.topic
 
@@ -63,19 +56,19 @@ export function TopicRouteAsides({
         />
       )}
       <ReferralCtaAside />
-      <TopicSourcesAside
-        t={t}
-        rssFeeds={rssFeeds}
-        hostnames={hostnames}
-      />
-      <TopicActionsAside
-        topicId={topic.id}
-        topicType={topic.topic_type}
-        topicSlug={topic.slug}
-        allowReviews={topic.should_allow_reviews}
-        isMuted={isMuted}
-      />
       <SequentialAsideSuspense>
+        <TopicRouteSources
+          t={t}
+          rssFeeds={rssFeeds}
+          topicId={topic.id}
+        />
+        <TopicActionsAside
+          topicId={topic.id}
+          topicType={topic.topic_type}
+          topicSlug={topic.slug}
+          allowReviews={topic.should_allow_reviews}
+          isMuted={isMuted}
+        />
         {topic.topic_type === 'rss_feed' && (
           <TopicPublisherTypesAside
             topic={topic}

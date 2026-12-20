@@ -32,8 +32,7 @@ export default async function OAuthConsentPage({
   const response = await getOAuthAuthorizationRequest(requestId)
   if (!response) notFound()
   const request = response.authorization_request
-  const catalog = await getScopeCatalog()
-  const t = await getTranslations()
+  const [catalog, t] = await Promise.all([getScopeCatalog(), getTranslations()])
 
   return (
     <PageWithAside showFooter={false}>

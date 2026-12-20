@@ -15,8 +15,7 @@ interface Props {
 }
 
 export async function EditPostPage({ id, postType, title }: Props) {
-  const t = await getTranslations()
-  const user = await getCurrentUser()
+  const [t, user] = await Promise.all([getTranslations(), getCurrentUser()])
   if (!user) redirect('/login')
 
   const postData = await getPost(id)

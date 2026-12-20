@@ -43,11 +43,11 @@ export async function BrowseFeedPage({
   listTestId = 'channels-list',
   ...config
 }: BrowseFeedPageConfig) {
-  const t = await getTranslations()
   const params = await config.searchParams
   const q = typeof params.q === 'string' ? params.q : undefined
 
-  const [currentUser, feedsResult] = await Promise.all([
+  const [t, currentUser, feedsResult] = await Promise.all([
+    getTranslations(),
     getCurrentUser(),
     getRssFeeds({
       searchParams: {

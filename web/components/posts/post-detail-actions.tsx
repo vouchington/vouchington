@@ -29,6 +29,7 @@ interface PostDetailActionsProps {
     canDiscussInCommunity: boolean
     discussionSource?: { title?: string | null; canonicalPath: string }
   }
+  initialSubscribed?: boolean
   initialSaved?: boolean
   initialHidden?: boolean
   onDiscussionCreated?: (href: string) => void
@@ -82,6 +83,7 @@ export function PostDetailActions(props: PostDetailActionsProps) {
           entityType='post'
           entityId={props.post.id}
           preset='subscribe'
+          initialActive={props.initialSubscribed}
           inactiveLabel={
             props.post.postType === 'comment'
               ? t('extracted.posts.postDetailActions.subscribeToReplies_85cbc50a')

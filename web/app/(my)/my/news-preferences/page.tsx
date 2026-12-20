@@ -11,13 +11,15 @@ import { PUBLISHER_TYPE_SLUGS } from '@/lib/publisher-types'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export default async function NewsPreferencesPage() {
-  const t = await getTranslations()
-  const publisherTypesResponse = await getTopics({
-    searchParams: {
-      slugs: PUBLISHER_TYPE_SLUGS.join(','),
-      limit: PUBLISHER_TYPE_SLUGS.length,
-    },
-  })
+  const [t, publisherTypesResponse] = await Promise.all([
+    getTranslations(),
+    getTopics({
+      searchParams: {
+        slugs: PUBLISHER_TYPE_SLUGS.join(','),
+        limit: PUBLISHER_TYPE_SLUGS.length,
+      },
+    }),
+  ])
   const publisherTypesBySlug = new Map(
     Object.values(publisherTypesResponse?.topics ?? {}).map(topic => [topic.slug, topic]),
   )

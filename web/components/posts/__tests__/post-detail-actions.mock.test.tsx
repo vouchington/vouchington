@@ -69,7 +69,14 @@ vi.mock(import('@/components/shared/save-button'), () => ({
 }))
 
 vi.mock(import('@/components/shared/entity-bookmark-button'), () => ({
-  EntityBookmarkButton: () => <span hidden />,
+  EntityBookmarkButton: ({ initialActive }: { initialActive?: boolean }) => (
+    <button
+      type='button'
+      aria-pressed={initialActive}
+    >
+      Subscribe
+    </button>
+  ),
 }))
 
 const basePost = {
@@ -88,6 +95,18 @@ const defaultProps = {
 describe('PostDetailActions', () => {
   beforeEach(() => {
     mockCurrentUser = { id: 'user-1' } as User
+  })
+
+  it.each([true, false])('seeds the subscribe action with %s', async initialSubscribed => {
+    render(
+      <PostDetailActions
+        {...defaultProps}
+        initialSubscribed={initialSubscribed}
+      />,
+    )
+    expect(
+      await screen.findByRole('button', { name: 'Subscribe', pressed: initialSubscribed }),
+    ).toBeInTheDocument()
   })
 
   it('signed-out: no Save or Hide buttons', () => {

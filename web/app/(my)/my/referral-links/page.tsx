@@ -11,8 +11,11 @@ import { getTranslations } from '@/lib/i18n/get-translations'
 export const metadata: Metadata = createNoIndexMetadata('Referral Links')
 
 export default async function MyReferralLinksPage() {
-  const t = await getTranslations()
-  const [data, membershipData] = await Promise.all([getAllMyReferralLinks(), getMembership()])
+  const [t, data, membershipData] = await Promise.all([
+    getTranslations(),
+    getAllMyReferralLinks(),
+    getMembership(),
+  ])
 
   return (
     <div className='space-y-4'>

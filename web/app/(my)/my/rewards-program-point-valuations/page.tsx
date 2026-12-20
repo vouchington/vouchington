@@ -10,8 +10,10 @@ import { createNoIndexMetadata } from '@/lib/seo/metadata'
 export const metadata: Metadata = createNoIndexMetadata('Point Valuations')
 
 export default async function PointValuationsPage() {
-  const t = await getTranslations()
-  const data = await getMyRewardsProgramPointValuations({ limit: 25 })
+  const [t, data] = await Promise.all([
+    getTranslations(),
+    getMyRewardsProgramPointValuations({ limit: 25 }),
+  ])
 
   return (
     <div className='space-y-6'>
