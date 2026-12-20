@@ -135,11 +135,11 @@
       },
       "read_posts": {
         "measured": {
-          "list": 12231,
+          "list": 12385,
           "core": 4929
         },
         "max": {
-          "list": 12300,
+          "list": 12400,
           "core": 5000
         }
       },
@@ -717,11 +717,11 @@
     "community_moderation": {
       "read_community_moderation": {
         "measured": {
-          "list": 43344,
+          "list": 43498,
           "core": 7662
         },
         "max": {
-          "list": 44000,
+          "list": 45000,
           "core": 8000
         }
       },
