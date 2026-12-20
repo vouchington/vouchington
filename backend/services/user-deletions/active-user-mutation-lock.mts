@@ -31,7 +31,7 @@ export async function lockUsersForShare(
   const distinctUserIds = [...new Set(userIds)].toSorted((left, right) => left.localeCompare(right))
   if (distinctUserIds.length === 0) return new Set()
 
-  // lock-reason: prevents: recovering an account export after deletion starts; writer: account data request recovery vs account deletion
+  // lock-reason: prevents: export, retention or owned-data work crossing account deletion or a preservation hold; writer: lockUsersForShare callers vs account deletion and hold placement
   const { rows } = await query<{ id: string; active: boolean }>(sql`/* lockUsersForShare */
     SELECT id, deleted_at IS NULL AS active
     FROM users
