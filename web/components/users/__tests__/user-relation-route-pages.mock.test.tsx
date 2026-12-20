@@ -145,6 +145,9 @@ describe('UserPostRelationRoute', () => {
       }),
     )
 
+    expect(mockGetUserPostsCollection).toHaveBeenCalledExactlyOnceWith('user/name', 'saved', {
+      limit: 25,
+    })
     const list = screen.getByTestId('paginated-posts')
     expect(list.getAttribute('data-endpoint')).toBe('/api/v1/users/user%2Fname/posts/saved')
     expect(list.getAttribute('data-end-cursor')).toBe('cursor-1')

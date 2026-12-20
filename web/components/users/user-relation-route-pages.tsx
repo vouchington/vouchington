@@ -1,13 +1,11 @@
 import { notFound } from 'next/navigation'
 import {
   getUserHostnamesCollection,
-  getUserPostsCollection,
   getUserRssFeedsCollection,
   getUserTopicsCollection,
   getUserUrlsCollection,
 } from '@/lib/api/server'
 import { UserHostnameRelationList } from './user-hostname-relation-list'
-import { PaginatedUserPostRelationList } from './paginated-user-post-relation-list'
 import { UserTopicList } from './user-topic-list'
 import { UserUrlRelationList } from './user-url-relation-list'
 import { USER_RELATION_ACTIONS } from './user-relation-actions'
@@ -17,6 +15,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { RssFeedListItem } from '@/components/sources/rss-feed-list-item'
 import { getTranslations } from '@/lib/i18n/get-translations'
 export { UserCommunityRelationRoute } from './user-community-relation-route'
+export { UserPostRelationRoute } from './user-post-relation-route'
 export { UserUserRelationRoute } from './user-user-relation-route'
 export {
   UserHiddenRssFeedItemsRoute,
@@ -27,35 +26,6 @@ export { UserViewedRssFeedRoute } from './user-rss-feed-route'
 
 function withTranslations<T>(data: Promise<T>) {
   return Promise.all([getTranslations(), data])
-}
-
-export async function UserPostRelationRoute({
-  idOrUsername,
-  listType,
-}: {
-  idOrUsername: string
-  listType: keyof typeof USER_RELATION_ACTIONS.post
-}) {
-  const [t, postsData] = await withTranslations(getUserPostsCollection(idOrUsername, listType))
-  if (!postsData) notFound()
-
-  return (
-    <PaginatedUserPostRelationList
-      data={postsData}
-      endpoint={`/api/v1/users/${encodeURIComponent(idOrUsername)}/posts/${encodeURIComponent(listType)}`}
-      emptyTitle={t('extracted.users.userRelationRoutePages.noListtypePosts_995c9d7c', {
-        listType,
-      })}
-      emptyDescription={t(
-        'extracted.users.userRelationRoutePages.thereAreNoListtypePostsTo_418299bb',
-        { listType },
-      )}
-      relationAction={await getOwnerRelationAction(
-        idOrUsername,
-        USER_RELATION_ACTIONS.post[listType],
-      )}
-    />
-  )
 }
 
 export async function UserTopicRelationRoute({

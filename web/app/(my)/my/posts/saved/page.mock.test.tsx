@@ -19,7 +19,9 @@ vi.mock(
   import('@/components/users/user-relation-route-pages'),
   () =>
     ({
-      UserPostRelationRoute: () => <div data-pw='user-post-relation-route' />,
+      UserPostRelationRoute: () => {
+        throw new Promise<never>(() => {})
+      },
     }) as unknown as typeof import('@/components/users/user-relation-route-pages'),
 )
 
@@ -38,10 +40,11 @@ describe('MyPostsSavedPage', () => {
     expect(mockRequireCurrentUser).toHaveBeenCalled()
   })
 
-  it('renders the page heading when authenticated', async () => {
+  it('shows the heading while saved posts are pending', async () => {
     mockRequireCurrentUser.mockResolvedValue(baseUser)
-    render(await MyPostsSavedPage())
+    const { container } = render(await MyPostsSavedPage())
     expect(screen.getByTestId('bookmark-page-header')).toBeInTheDocument()
+    expect(container.querySelector('[data-pw="skeleton"]')).toBeInTheDocument()
   })
 
   it('renders the data-pw wrapper when authenticated', async () => {
