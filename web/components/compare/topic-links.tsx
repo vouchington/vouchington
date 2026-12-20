@@ -1,29 +1,29 @@
 import Link from 'next/link'
+import { topicHref } from '@/lib/links/entity-href'
 import type { Topic, TopicMetrics } from '@/types/topics'
 import type { Translator } from '@ts-shared/ui-messages'
 
 interface TopicLinksProps {
   topic: Topic
-  path: string
   metrics?: TopicMetrics
   t: Translator
 }
 
-export function TopicLinks({ topic, path, metrics, t }: TopicLinksProps) {
+export function TopicLinks({ topic, metrics, t }: TopicLinksProps) {
   const links = [
     {
       label: t('extracted.compare.topicLinks.reviews_84cb7871'),
-      subpath: 'reviews',
+      href: topicHref(topic, 'reviews'),
       count: metrics?.count?.reviews ?? 0,
     },
     {
       label: t('extracted.compare.topicLinks.discussions_60157cfc'),
-      subpath: 'discussions',
+      href: topicHref(topic, 'posts'),
       count: metrics?.count?.discussions ?? 0,
     },
     {
       label: t('extracted.compare.topicLinks.experiences_1da65e3a'),
-      subpath: 'experiences',
+      href: topicHref(topic, 'experiences'),
       count: metrics?.count?.['experiences'] ?? 0,
     },
   ].filter(l => l.count > 0)
@@ -34,9 +34,9 @@ export function TopicLinks({ topic, path, metrics, t }: TopicLinksProps) {
       {links.length > 0 ? (
         <ul className='mt-2 space-y-1'>
           {links.map(link => (
-            <li key={link.subpath}>
+            <li key={link.href}>
               <Link
-                href={`${path}/${link.subpath}`}
+                href={link.href}
                 prefetch={false}
                 className='text-sm text-primary hover:underline'
               >

@@ -160,13 +160,11 @@ export function ComparePage({
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
           <TopicLinks
             topic={topicA}
-            path={topicAPath}
             metrics={metricsA}
             t={t}
           />
           <TopicLinks
             topic={topicB}
-            path={topicBPath}
             metrics={metricsB}
             t={t}
           />
