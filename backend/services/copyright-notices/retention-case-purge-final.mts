@@ -20,13 +20,15 @@ export const COPYRIGHT_CASE_FINAL_TAIL_DELETE_ORDER = [
 export async function deleteCopyrightCaseFinalTail(
   query: TransactionQuery,
   noticeId: string,
+  detached: Set<string>,
 ): Promise<void> {
   const { rows: initialIntakes } = await query<{
     id: string
   }>(sql`/* readCopyrightCaseFinalEmailIntake */
     SELECT id FROM copyright_notice_email_intakes
     WHERE copyright_notice_id = ${noticeId} AND link_kind = 'initial'`)
-  if (initialIntakes[0]) await clearCopyrightCaseEmailIntake(query, initialIntakes[0].id, noticeId)
+  if (initialIntakes[0])
+    await clearCopyrightCaseEmailIntake(query, initialIntakes[0].id, noticeId, detached)
 
   // ast-grep-ignore: no-three-sequential-awaits -- set each replay-anchor table permit before its guarded DELETE; finish each FK-ordered deletion before authorizing the next table
   await query(sql`/* scopeCopyrightCaseFinalFormIntake */

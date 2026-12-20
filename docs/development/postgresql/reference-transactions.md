@@ -12,8 +12,9 @@ For copyright legal races, the `copyright_notices` row is the lockable root for 
 belonging to one case. The `copyright_notice_email_intakes` row is the lockable root for an
 email that has yet to be linked to a case.
 
-Evidence can span cases. A purge stages detached object IDs across all child pages and the
-initial intake, then locks the registry rows in UUID order before commit. A separate statement
+Evidence can span cases. A purge collects detached object IDs in a Node Set across all child pages
+and the initial intake. It sorts the whole set by UUID before splitting it into batches. Each
+batch locks the registry rows in ascending order, then a separate statement
 checks both reference tables so it sees attachments committed during the wait. Taking old
 object locks during a page would let two cases acquire the same rows in opposite orders.
 

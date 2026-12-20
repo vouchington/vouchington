@@ -6,8 +6,9 @@ export async function clearCopyrightCaseEmailIntake(
   query: TransactionQuery,
   intakeId: string,
   noticeId: string,
+  detached: Set<string>,
 ): Promise<void> {
-  await unlinkCopyrightCaseEmailObject(query, intakeId, noticeId)
+  await unlinkCopyrightCaseEmailObject(query, intakeId, noticeId, detached)
   await query(sql`/* clearCopyrightCaseEmailIntake */
     UPDATE copyright_notice_email_intakes SET
       copyright_notice_id = NULL, link_kind = NULL,
@@ -31,27 +32,26 @@ async function unlinkCopyrightCaseEmailObject(
   query: TransactionQuery,
   intakeId: string,
   noticeId: string,
+  detached: Set<string>,
 ): Promise<void> {
   await query(sql`/* scopeCopyrightCaseEmailIntakeErasure */
     SELECT set_config('app.copyright_case_purge_notice_id', ${noticeId}, true),
       set_config('app.copyright_case_purge_table', 'copyright_notice_email_intakes', true),
       set_config('app.copyright_retention_erasure', 'on', true)`)
-  // no-mistakes-disable-next-line postgres-conflict-ordering: Only this session writes the temporary UUID primary key, one intake at a time (jongleberry/no-mistakes#8190).
-  await query(sql`/* clearCopyrightCaseEmailIntakeObject */
-    WITH detached AS (
-      UPDATE copyright_notice_email_intakes SET raw_storage_object_id = NULL
-      WHERE id = ${intakeId} AND copyright_notice_id = ${noticeId}
-        AND raw_storage_object_id IS NOT NULL
-      RETURNING OLD.raw_storage_object_id
-    )
-    INSERT INTO pg_temp.copyright_purge_objects (id)
-    SELECT raw_storage_object_id FROM detached
-    ON CONFLICT (id) DO NOTHING`)
+  const { rows } = await query<{
+    raw_storage_object_id: string
+  }>(sql`/* clearCopyrightCaseEmailIntakeObject */
+    UPDATE copyright_notice_email_intakes SET raw_storage_object_id = NULL
+    WHERE id = ${intakeId} AND copyright_notice_id = ${noticeId}
+      AND raw_storage_object_id IS NOT NULL
+    RETURNING OLD.raw_storage_object_id`)
+  if (rows[0]) detached.add(rows[0].raw_storage_object_id)
 }
 
 export async function deleteCopyrightCaseEmailThreadLinkPage(
   query: TransactionQuery,
   noticeId: string,
+  detached: Set<string>,
 ): Promise<boolean> {
   const { rows } = await query<{ id: string }>(sql`
     /* readCopyrightCaseEmailThreadLinkPage */
@@ -59,6 +59,6 @@ export async function deleteCopyrightCaseEmailThreadLinkPage(
     WHERE copyright_notice_id = ${noticeId} AND link_kind = 'thread'
     ORDER BY id LIMIT 1`)
   if (!rows[0]) return false
-  await clearCopyrightCaseEmailIntake(query, rows[0].id, noticeId)
+  await clearCopyrightCaseEmailIntake(query, rows[0].id, noticeId, detached)
   return true
 }

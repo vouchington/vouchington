@@ -23,7 +23,6 @@ import {
 } from './eu-report-coverage.mts'
 import { recordEuCopyrightSupervisedComplaint } from './eu-supervised-complaint.mts'
 import { readCopyrightCaseGlobalReportCoveragePage } from './retention-case-purge-report-coverage.mts'
-import { stageCopyrightCaseObjects } from './retention-case-purge-objects.mts'
 import { deleteCopyrightCaseEmailThreadLinkPage } from './retention-case-purge-email-links.mts'
 import {
   type CopyrightCaseCoverageCursor,
@@ -160,9 +159,10 @@ describe('copyright case report coverage', () => {
       ).toBe(true)
     }
     await using query = await beginTransaction()
-    await stageCopyrightCaseObjects(query)
-    expect(await deleteCopyrightCaseEmailThreadLinkPage(query, randomUUID())).toBe(false)
-    expect(await deleteCopyrightCaseEmailThreadLinkPage(query, scene.noticeId)).toBe(true)
+    expect(await deleteCopyrightCaseEmailThreadLinkPage(query, randomUUID(), new Set())).toBe(false)
+    expect(await deleteCopyrightCaseEmailThreadLinkPage(query, scene.noticeId, new Set())).toBe(
+      true,
+    )
     await query.commit()
     expect(await readCopyrightCaseThreadPurgeState(first.id)).toEqual({
       intake: false,
@@ -175,9 +175,10 @@ describe('copyright case report coverage', () => {
       replayKey: true,
     })
     await using next = await beginTransaction()
-    await stageCopyrightCaseObjects(next)
-    expect(await deleteCopyrightCaseEmailThreadLinkPage(next, scene.noticeId)).toBe(true)
-    expect(await deleteCopyrightCaseEmailThreadLinkPage(next, scene.noticeId)).toBe(false)
+    expect(await deleteCopyrightCaseEmailThreadLinkPage(next, scene.noticeId, new Set())).toBe(true)
+    expect(await deleteCopyrightCaseEmailThreadLinkPage(next, scene.noticeId, new Set())).toBe(
+      false,
+    )
     await next.commit()
     expect(await readCopyrightCaseThreadPurgeState(second.id)).toEqual({
       intake: false,
@@ -198,7 +199,6 @@ describe('copyright case report coverage', () => {
     ).toBe(true)
     const failure = new Error('injected final intake clear failure')
     await using query = await beginTransaction()
-    await stageCopyrightCaseObjects(query)
     await expect(
       deleteCopyrightCaseEmailThreadLinkPage(
         rejectQuery(
@@ -207,6 +207,7 @@ describe('copyright case report coverage', () => {
           failure,
         ),
         scene.noticeId,
+        new Set(),
       ),
     ).rejects.toBe(failure)
     await query.rollback()

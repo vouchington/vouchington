@@ -17,10 +17,7 @@ import { useCopyrightIntakeEnvironment } from '@voucha/test-helpers/services/cop
 import { lockCopyrightNoticeForLegalWrite } from './last-legal-activity.mts'
 import { deleteCopyrightCaseChildPage } from './retention-case-purge-children.mts'
 import { COPYRIGHT_CASE_PURGE_PHASES } from './retention-case-purge-order.mts'
-import {
-  claimCopyrightCaseObjects,
-  stageCopyrightCaseObjects,
-} from './retention-case-purge-objects.mts'
+import { claimCopyrightCaseObjects } from './retention-case-purge-objects.mts'
 
 const phase = COPYRIGHT_CASE_PURGE_PHASES.findIndex(
   ([name]) => name === 'copyright_notice_evidence_artifacts',
@@ -30,12 +27,13 @@ type Session = Awaited<ReturnType<typeof beginTransaction>>
 async function firstPage(query: Session, noticeId: string) {
   await boundClaimRace(query)
   await lockCopyrightNoticeForLegalWrite(query, noticeId)
-  await stageCopyrightCaseObjects(query)
-  return deleteCopyrightCaseChildPage(query, noticeId, phase, undefined, 1)
+  const detached = new Set<string>()
+  const page = await deleteCopyrightCaseChildPage(query, noticeId, phase, undefined, 1, detached)
+  return { ...page, detached }
 }
 
-async function finish(query: Session, noticeId: string) {
-  await claimCopyrightCaseObjects(query, noticeId)
+async function finish(query: Session, noticeId: string, detached: Set<string>) {
+  await claimCopyrightCaseObjects(query, noticeId, detached, 1)
   await query.commit()
 }
 
@@ -56,11 +54,18 @@ describe('copyright purge object ownership', () => {
     const first = await firstPage(left, a.noticeId)
     const second = await firstPage(right, b.noticeId)
     await Promise.all([
-      deleteCopyrightCaseChildPage(left, a.noticeId, phase, first.childFrames, 1),
-      deleteCopyrightCaseChildPage(right, b.noticeId, phase, second.childFrames, 1),
+      deleteCopyrightCaseChildPage(left, a.noticeId, phase, first.childFrames, 1, first.detached),
+      deleteCopyrightCaseChildPage(
+        right,
+        b.noticeId,
+        phase,
+        second.childFrames,
+        1,
+        second.detached,
+      ),
     ])
-    await claimCopyrightCaseObjects(left, a.noticeId)
-    const last = finish(right, b.noticeId)
+    await claimCopyrightCaseObjects(left, a.noticeId, first.detached, 1)
+    const last = finish(right, b.noticeId, second.detached)
     await waitForBlockedTestWriters(left, 'lockCopyrightCaseObjects', 1)
     await left.commit()
     await last
@@ -83,13 +88,18 @@ describe('copyright purge object ownership', () => {
       await using artifact = await beginTransaction()
       await boundClaimRace(email)
       await lockCopyrightNoticeForLegalWrite(email, a.noticeId)
-      await stageCopyrightCaseObjects(email)
-      await deleteCopyrightCaseEmailThreadLinkPage(email, a.noticeId)
-      await firstPage(artifact, b.noticeId)
+      const emailIds = new Set<string>()
+      await deleteCopyrightCaseEmailThreadLinkPage(email, a.noticeId, emailIds)
+      const { detached: artifactIds } = await firstPage(artifact, b.noticeId)
       const [first, last] = intakeFirst ? [email, artifact] : [artifact, email]
       const owner = intakeFirst ? b.noticeId : a.noticeId
-      await claimCopyrightCaseObjects(first, intakeFirst ? a.noticeId : b.noticeId)
-      const pending = finish(last, owner)
+      await claimCopyrightCaseObjects(
+        first,
+        intakeFirst ? a.noticeId : b.noticeId,
+        intakeFirst ? emailIds : artifactIds,
+        1,
+      )
+      const pending = finish(last, owner, intakeFirst ? artifactIds : emailIds)
       await waitForBlockedTestWriters(first, 'lockCopyrightCaseObjects', 1)
       await first.commit()
       await pending
@@ -103,10 +113,10 @@ describe('copyright purge object ownership', () => {
     const key = await addRetentionArtifact(a.submissionId)
     await using purge = await beginTransaction()
     await using attach = await beginTransaction()
-    await firstPage(purge, a.noticeId)
+    const { detached } = await firstPage(purge, a.noticeId)
     await boundClaimRace(attach)
     await attachExistingEvidence(attach, b.submissionId, key)
-    const pending = finish(purge, a.noticeId)
+    const pending = finish(purge, a.noticeId, detached)
     await waitForBlockedTestWriters(attach, 'lockCopyrightCaseObjects', 1)
     await attach.commit()
     await pending
@@ -132,8 +142,8 @@ async function attachBehindClaim(commit: boolean) {
   const key = await addRetentionArtifact(a.submissionId)
   await using purge = await beginTransaction()
   await using attach = await beginTransaction()
-  await firstPage(purge, a.noticeId)
-  await claimCopyrightCaseObjects(purge, a.noticeId)
+  const { detached } = await firstPage(purge, a.noticeId)
+  await claimCopyrightCaseObjects(purge, a.noticeId, detached, 1)
   await boundClaimRace(attach)
   const pending = Promise.allSettled([attachExistingEvidence(attach, b.submissionId, key)])
   await waitForBlockedTestWriters(purge, 'attachExistingEvidence', 1)
