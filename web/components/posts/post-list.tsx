@@ -9,7 +9,8 @@ import { PostCard } from './post-card'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { EmptyState } from '@/components/shared/empty-state'
 import { useListStyle } from '@/lib/preferences/use-list-style'
-import { usePaginatedList, type PaginatedListParams } from '@/hooks/use-paginated-list'
+import { usePostListReturn } from './use-post-list-return'
+import type { PaginatedListParams } from '@/hooks/use-paginated-list'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import { useState } from 'react'
 // ast-grep-ignore: web-no-raw-api-response-client-boundary -- PostList owns browser pagination and merges every response sidecar across server and client-fetched pages.
@@ -50,7 +51,7 @@ export function PostList({
   }
   // nextPageEndpoint defaults to '' when absent; the !!nextPageEndpoint guard below and
   // the hook's own !endpoint guard together ensure pagination is a no-op in that case.
-  const pagination = usePaginatedList(data, nextPageEndpoint, nextPageParams)
+  const { pagination, list, remember } = usePostListReturn(data, nextPageEndpoint, nextPageParams)
   const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
     pagination
 
@@ -101,7 +102,11 @@ export function PostList({
       }
     >
       <HackerNewsReferencesProvider references={allHackerNewsReferences}>
-        <div className='space-y-4'>
+        <div
+          ref={list}
+          onClickCapture={remember}
+          className='space-y-4'
+        >
           {visibleRows.map(({ result, post, priority }) => {
             const postModerations = AGENT_EXCLUDED_POST_TYPES.has(post.post_type)
               ? undefined
