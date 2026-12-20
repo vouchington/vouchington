@@ -33,8 +33,15 @@ export async function isSessionRevoked(
         : null
     const batch = new Batch(false).get(sessionRevokedKey).get(getJwtUserRevokedBeforeKey(userId))
     if (binding) batch.get(key)
-    const result = await sessionValkeyClient.exec(batch, true).catch(onError)
-    if (result === undefined) return isDurablyRevoked(sid, userId, deviceId, mfaVerifiedAt)
+    let result
+    try {
+      result = await sessionValkeyClient.exec(batch, true)
+    } catch (err) {
+      // A failed registry write can leave logout recorded only in Valkey.
+      // PostgreSQL can still prove revocation, but cannot clear an unread marker.
+      if (await isDurablyRevoked(sid, userId, deviceId, mfaVerifiedAt)) return true
+      throw err
+    }
     if (!result || result.length !== (binding ? 3 : 2))
       throw new Error('isSessionRevoked: valkey batch exec returned no result')
     const [revoked, cutoff, cached] = result
@@ -62,8 +69,7 @@ export async function isSessionRevoked(
 
   // Without a user there is no durable predicate to fall back to.
   if (!options?.userId) return (await sessionValkeyClient.get(sessionRevokedKey)) !== null
-  const result = await sessionValkeyClient.get(sessionRevokedKey).catch(onError)
-  if (result != null) return true
+  if ((await sessionValkeyClient.get(sessionRevokedKey)) !== null) return true
   return isDurablyRevoked(sid, options.userId, options.deviceId, options.mfaVerifiedAt)
 }
 

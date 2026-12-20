@@ -1,3 +1,4 @@
+import { caches } from '@services/entity-cache/caches'
 import { invalidate } from '@services/entity-cache/invalidate'
 import { createTestFamilyMembership } from '@voucha/test-helpers/entities/memberships/family'
 import { rejectTestMembershipProviderEvidence } from '@voucha/test-helpers/entities/memberships/updates'
@@ -52,6 +53,14 @@ describe('signed-in request cache', () => {
     else await revokeAllAuthenticatedSessions(user.id)
     expect(await sessionValkeyClient.get(getValidSessionKey(request.sid))).toBeNull()
     await request.get(path).expect(401)
+  })
+
+  it('confirms a negative private cache result before clearing a signed-in user', async () => {
+    const { request, user } = await warmIdentity()
+    await caches.users_private.set(user.id, null)
+    const response = await request.get(path).expect(200)
+    expect(response.body.identity.id).toBe(user.id)
+    await request.get(path).expect(200)
   })
 
   it('returns a newly connected GitHub account on the next request', async () => {

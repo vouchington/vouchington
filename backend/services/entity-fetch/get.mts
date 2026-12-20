@@ -46,7 +46,9 @@ const getCachedPrivateRow = caches.users_private.cacheGetByAny(async identifier 
 
 export async function getUserPrivateByAnyCached(identifier: string) {
   const row = await getCachedPrivateRow(identifier)
-  if (!row) return null
+  // A ready Bloom filter can omit a newly committed account. Only the primary
+  // can confirm deletion before a request discards its authentication cookies.
+  if (!row) return getPrivateUserByAny(identifier, { readOnly: false })
   const { trustUntil, ...user } = row
   // A family entitlement can lapse without a provider write. Recheck on the primary
   // even if Valkey cannot remove the expired projection.

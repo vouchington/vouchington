@@ -222,6 +222,21 @@ describe('session validity', () => {
     }
   })
 
+  it('does not authorize a registry-active session when its logout marker is unreadable', async () => {
+    const { sid, options } = await pairedSession()
+    await expect(
+      withRejectedPostgresQueryForTest(
+        statement => statement.includes('/* updateSessionRevocationRegistry */'),
+        'database unavailable',
+        query => revokeSession(sid, { query }),
+      ),
+    ).rejects.toThrow('database unavailable')
+    expect(await isSessionRevoked(sid, options)).toBe(true)
+    using exec = vi.spyOn(sessionValkeyClient, 'exec')
+    exec.mockRejectedValueOnce(new Error('unreadable logout marker'))
+    await expect(isSessionRevoked(sid, options)).rejects.toThrow('unreadable logout marker')
+  })
+
   it('falls back to the registry on Valkey failure and propagates a failed primary check', async () => {
     const { sid, options } = await pairedSession()
     await revokeSession(sid)
