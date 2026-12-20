@@ -93,12 +93,12 @@ export function PostCard({
     declaredLanguage: post.declared_language,
     detectedLanguage: post.lingua_rs_detected_language,
   })
-  const isRejected = post.clearance_status === 'rejected'
-  const showLinkMedia = post.post_type === 'link' && linkEmbed && (!isRejected || isStaff)
+  const canShowContent = post.clearance_status !== 'rejected' || isStaff
+  const showLinkMedia = post.post_type === 'link' && linkEmbed && canShowContent
   const isLinkArticle = showLinkMedia && linkEmbed.media_type === 'article'
   return (
     <HoverableCard
-      className='relative overflow-hidden p-0'
+      className='relative overflow-hidden p-0 [contain-intrinsic-size:auto_480px] [content-visibility:auto]'
       data-pw='post-card-root'
       data-post-slug={post.slug ?? undefined}
     >
@@ -134,13 +134,13 @@ export function PostCard({
             currentUserId={currentUserId}
             isStaff={isStaff}
           />
-          {post.post_type === 'experience' && (!isRejected || isStaff) && (
+          {post.post_type === 'experience' && canShowContent && (
             <PostCardExperience
               post={post}
               t={t}
             />
           )}
-          {view === 'card' && (!isRejected || isStaff) ? (
+          {view === 'card' && canShowContent ? (
             <PostCardImages
               post={post}
               routePath={routePath}
@@ -171,7 +171,7 @@ export function PostCard({
             hideBookmarkActions={hideBookmarkActions}
           />
         </div>
-        {view === 'compact' && (!isRejected || isStaff) ? (
+        {view === 'compact' && canShowContent ? (
           <PostCardImages
             post={post}
             routePath={routePath}

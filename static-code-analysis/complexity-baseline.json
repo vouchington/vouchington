@@ -227,11 +227,6 @@
       "max": 37
     },
     {
-      "file": "web/components/posts/post-card.tsx",
-      "symbol": "PostCard",
-      "max": 32
-    },
-    {
       "file": "web/components/posts/post-detail-overflow-menu.tsx",
       "symbol": "PostDetailOverflowMenu",
       "max": 33
