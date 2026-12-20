@@ -4,6 +4,7 @@ import { getAnonymousCacheGeneration } from '@services/entity-cache/anonymous-ca
 import createError from 'http-errors'
 import { getCommentReadStateUnderReadableRoot } from './comment-read-state.mts'
 import {
+  getAnonymousCommunityPostsByIds,
   getAnonymousPostRowsByAnyBatch,
   type AnonymousPostRows,
 } from './anonymous-snapshot-query.mts'
@@ -28,22 +29,25 @@ const loadDirectSnapshot = caches.anonymous_post_snapshots.cacheGetByAny<Anonymo
   },
 )
 
-type BatchMode = 'discovery' | 'community' | 'direct-body'
-
-function createRowLoader(mode: BatchMode) {
-  const marker = `:${mode}:`
-  return caches.anonymous_post_snapshots.cacheGetByAnyBatch<AnonymousPostRows>(async keys => {
-    const identifiers = keys.map(key => key.slice(key.indexOf(marker) + marker.length))
-    const rows = await getAnonymousPostRowsByAnyBatch(identifiers, mode)
+const loadDiscoveryRows = caches.anonymous_post_snapshots.cacheGetByAnyBatch<AnonymousPostRows>(
+  async keys => {
+    const identifiers = keys.map(key =>
+      key.slice(key.indexOf(':discovery:') + ':discovery:'.length),
+    )
+    const rows = await getAnonymousPostRowsByAnyBatch(identifiers, 'discovery')
     return identifiers.map(identifier => rows.get(identifier) ?? { post: null, root: null })
-  })
-}
+  },
+)
 
-const rowLoaders = {
-  discovery: createRowLoader('discovery'),
-  community: createRowLoader('community'),
-  'direct-body': createRowLoader('direct-body'),
-}
+const loadDirectBodyRows = caches.anonymous_post_snapshots.cacheGetByAnyBatch<AnonymousPostRows>(
+  async keys => {
+    const identifiers = keys.map(key =>
+      key.slice(key.indexOf(':direct-body:') + ':direct-body:'.length),
+    )
+    const rows = await getAnonymousPostRowsByAnyBatch(identifiers, 'direct-body')
+    return identifiers.map(identifier => rows.get(identifier) ?? { post: null, root: null })
+  },
+)
 
 /** The direct route's content and read decision are one cached value. */
 export async function getAnonymousPostSnapshotByAnyCached(
@@ -61,7 +65,7 @@ export async function getAnonymousPostSnapshotByAnyCached(
       }
     )
   }
-  const [row] = await rowLoaders.discovery([`${generation}:discovery:${normalized}`])
+  const [row] = await loadDiscoveryRows([`${generation}:discovery:${normalized}`])
   return {
     post: row?.post ?? null,
     root: row?.root ?? null,
@@ -72,12 +76,12 @@ export async function getAnonymousPostSnapshotByAnyCached(
 /** A bounded page of coherent anonymous bodies; only page-owned IDs may use direct-body. */
 export async function getAnonymousPostRowsByIdsCached(
   ids: string[],
-  mode: BatchMode,
+  mode: 'discovery' | 'direct-body',
 ): Promise<AnonymousPostRows[]> {
   if (ids.length === 0) return []
   const generation = await getAnonymousCacheGeneration()
   const normalized = ids.map(normalizeIdentifier)
-  const loader = rowLoaders[mode]
+  const loader = mode === 'discovery' ? loadDiscoveryRows : loadDirectBodyRows
   const rows: AnonymousPostRows[] = []
   for (let start = 0; start < normalized.length; start += 200) {
     const keys = normalized.slice(start, start + 200).map(id => `${generation}:${mode}:${id}`)
@@ -95,8 +99,14 @@ function normalizeIdentifier(identifier: string): string {
   return normalized
 }
 
-/** Community lists include archived communities but must still match the requested community. */
+const loadCommunityPosts = caches.anonymous_post_snapshots.cacheGetByAnyBatch(async keys =>
+  getAnonymousCommunityPostsByIds(keys.map(key => key.slice(key.lastIndexOf(':') + 1))),
+)
+
+/** The route bounds this batch to one anonymous page and at most three pins. */
 export async function getAnonymousCommunityPostsCached(ids: string[], communityId: string) {
-  const rows = await getAnonymousPostRowsByIdsCached(ids, 'community')
-  return rows.flatMap(({ post }) => (post?.community_id === communityId ? [post] : []))
+  if (!ids.length) return []
+  const generation = await getAnonymousCacheGeneration()
+  const posts = await loadCommunityPosts(ids.map(id => `${generation}:community:${id}`))
+  return posts.flatMap(post => (post?.community_id === communityId ? [post] : []))
 }

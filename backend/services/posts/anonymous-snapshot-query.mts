@@ -9,7 +9,7 @@ import sql from 'sql-template-strings'
 import type { Post } from './types.mts'
 import { postFromView, type PostViewRow } from '@data-stores/psql/post-view-row'
 
-export type AnonymousSnapshotQueryMode = 'direct' | 'direct-body' | 'discovery' | 'community'
+export type AnonymousSnapshotQueryMode = 'direct' | 'direct-body' | 'discovery'
 export type AnonymousPostRows = { post: Post | null; root: Post | null }
 
 /** One bounded, canonical SQL read for all cache misses of one anonymous mode. */
@@ -43,12 +43,8 @@ export async function getAnonymousPostRowsByAnyBatch(
       JOIN posts candidate_post ON candidate_post.id = requested.id
       JOIN posts access_post ON access_post.id = COALESCE(candidate_post.root_post_id, candidate_post.id)
       WHERE `)
-  if (mode === 'discovery' || mode === 'community') {
-    statement.append(
-      buildPublicPostEligibilityFilter('candidate_post', 'access_post', {
-        includeArchivedCommunities: mode === 'community',
-      }),
-    )
+  if (mode === 'discovery') {
+    statement.append(buildPublicPostEligibilityFilter('candidate_post', 'access_post'))
   } else {
     statement.append(sql`(
       (candidate_post.post_type = 'comment' AND `)
@@ -166,4 +162,27 @@ function makeCommentStub(row: SnapshotRow): Post {
     clearance_reason: null,
     clearance_updated_at: null,
   } as Post
+}
+
+/** Community lists need the candidate's own approval as well as root eligibility. */
+export async function getAnonymousCommunityPostsByIds(ids: string[]): Promise<Array<Post | null>> {
+  const statement = sql`/* getAnonymousCommunityPostsByIds */
+    SELECT vp.*
+    FROM view_posts vp
+    JOIN community_post_reviews review
+      ON review.post_id = vp.id AND review.community_id = vp.community_id
+    JOIN posts root_post ON root_post.id = COALESCE(vp.root_post_id, vp.id)
+    WHERE vp.id = ANY(${ids}::uuid[])
+      AND review.approved_at IS NOT NULL
+      AND review.rejected_at IS NULL
+      AND review.unpublished_at IS NULL
+      AND `
+  statement.append(
+    buildPublicPostEligibilityFilter('vp', 'root_post', {
+      includeArchivedCommunities: true,
+    }),
+  )
+  const { rows } = await write<PostViewRow>(statement)
+  const posts = new Map(rows.map(row => [row.id, postFromView(row)]))
+  return ids.map(id => posts.get(id) ?? null)
 }
