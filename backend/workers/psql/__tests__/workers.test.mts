@@ -1,11 +1,10 @@
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DelayedError } from 'glide-mq'
 import { psql as psqlQueue } from '@queues/psql/queues'
 import type { MembershipProviderEvidenceRetentionData } from '@queues/psql/types'
 import { rejectQuery } from '@voucha/test-helpers/injected-failures'
 import { interceptPostgresTransactionsForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { processMembershipProviderEvidenceRetention } from '../processors/membership-provider-evidence-retention.mts'
-import { psql as psqlWorker } from '../workers.mts'
 
 const now = '2000-01-01T00:00:00.000Z'
 // The cursor is past either cutoff, so these worker checks never sweep shared fixture rows.
@@ -15,12 +14,16 @@ const evidencePage = {
 }
 
 describe('psql worker', () => {
-  beforeEach(async () => {
+  beforeAll(async () => {
+    // Importing the worker immediately consumes jobs left by API tests in this fork.
+    // Clear them first so a queued runConfigDriven cannot reinstall shared triggers.
     await psqlQueue.obliterate({ force: true })
+    const { psql } = await import('../workers.mts')
+    return () => psql.close()
   })
 
-  afterAll(async () => {
-    await psqlWorker.close()
+  beforeEach(async () => {
+    await psqlQueue.obliterate({ force: true })
   })
 
   it('rejects refreshMaterializedView jobs missing viewName', async () => {
