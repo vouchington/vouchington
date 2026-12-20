@@ -1,6 +1,6 @@
-import { getWebfingerAcct } from '@modules/activitypub-uris'
-import { createMyLandingPage } from '@services/my'
-import { updateUserFields } from '@services/users'
+import { getWebfingerAcct } from '../../modules/activitypub-uris/index.mts'
+import { createMyLandingPage } from '../../services/my/index.mts'
+import { updateUserFields } from '../../services/users/index.mts'
 import {
   createTestUser,
   insertTestCommunity,
