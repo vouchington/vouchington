@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import * as signatures from '@modules/http-signatures'
+import { enableQueryCapture, stopTestQueryCapture } from '@voucha/test-helpers/query-capture'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUserDirect } from '@voucha/test-helpers'
 import { updateUserFields, getUserDisplayName } from '@services/users'
@@ -61,9 +63,25 @@ describe('GET /ap/users/:userId', () => {
   it('reuses the same keypair across repeated fetches', async () => {
     const user = await createFederatedUser()
     const request = createRequest()
+    using generate = vi.spyOn(signatures, 'generateRsaSha256KeyPair')
     const first = await request.get(`/ap/users/${user.id}`).expect(200)
-    const second = await request.get(`/ap/users/${user.id}`).expect(200)
+    expect(generate).toHaveBeenCalledTimes(1)
+    generate.mockClear()
 
+    enableQueryCapture()
+    let second
+    let queries
+    try {
+      second = await request.get(`/ap/users/${user.id}`).expect(200)
+    } finally {
+      queries = stopTestQueryCapture()
+    }
+
+    expect(generate).not.toHaveBeenCalled()
+    expect(queries.some(query => query.text.includes('/* getActorKeyPairRow */'))).toBe(true)
+    for (const query of queries) {
+      expect(query.text).not.toMatch(/\b(?:INSERT|UPDATE|DELETE|MERGE)\b/i)
+    }
     expect(second.body.publicKey.publicKeyPem).toBe(first.body.publicKey.publicKeyPem)
   })
 })
