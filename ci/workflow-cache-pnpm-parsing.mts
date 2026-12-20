@@ -22,6 +22,7 @@ const LINGUA_RS_PATH =
 // Each entry is the exact path list one cache step may use.
 const ACTION_CACHE_PATHS: Readonly<Record<string, readonly (readonly string[])[]>> = {
   // The AWS Emulator binary cache holds one verified, extracted file per pinned version.
+  [`${ACTION}restore-aws-emulator/action.yml`]: [['.cache/aws-emulator']],
   [`${ACTION}setup-backend/action.yml`]: [[LINGUA_RS_PATH], ['.cache/aws-emulator']],
   [`${ACTION}cache-fake-gcs-server/action.yml`]: [
     ['.cache/fake-gcs-server/${{ steps.fake-gcs-server.outputs.version }}'],

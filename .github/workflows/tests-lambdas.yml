@@ -34,6 +34,15 @@ jobs:
           fetch-depth: 1
         if: steps.checkout.outcome != 'success'
         timeout-minutes: 1
+      - uses: ./.github/actions/restore-aws-emulator
+        id: emulator
+        continue-on-error: true
+        timeout-minutes: 1
+      # A caller timeout can interrupt the composite before its cleanup runs.
+      - name: Discard interrupted AWS Emulator restore
+        if: steps.emulator.outcome != 'success'
+        run: rm -rf -- .cache/aws-emulator
+        timeout-minutes: 1
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 2
         with:

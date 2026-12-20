@@ -349,6 +349,7 @@ cloudflare-worker:
   - 'pnpm-lock.yaml'
   - 'pnpm-workspace.yaml'
 lambdas:
+  - 'backend/test-helpers/aws-emulator-pin.mts'
   - '.github/ci-path-filters.yml'
   - 'vitest.config.mts'
   - 'test-helpers/vitest-config/**'
@@ -370,7 +371,7 @@ explain-analyze:
   - '.github/workflows/with-native-v8-coverage.sh'
   - 'ci/native-coverage.mts'
   - '.github/workflows/prepare-postgres.yml'
-  - '.github/actions/{configure-valkey,download-artifact,setup-backend,valkey-info,valkey-logs}/**'
+  - '.github/actions/{configure-valkey,download-artifact,restore-aws-emulator,setup-backend,valkey-info,valkey-logs}/**'
   - 'ci/artifact-upload-outcome.mts'
   - '.nvmrc'
   - '.npmrc'

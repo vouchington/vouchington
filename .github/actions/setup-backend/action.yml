@@ -53,22 +53,8 @@ runs:
       env:
         VERSION: ${{ steps.lingua-rs.outputs.version }}
       run: rm -f -- node_modules/.pnpm/lingua-rs@"${VERSION:?}"/node_modules/lingua-rs/lingua_rs.*.node
-    # The test harness downloads this verified, extracted binary once per version and arch, and
-    # skips the download when it already sits in this directory. The key hashes the file holding
-    # the pinned version, so a version bump misses and downloads once.
-    - name: Restore AWS Emulator binary
+    - uses: ./.github/actions/restore-aws-emulator
       id: aws
-      continue-on-error: true
-      env:
-        SEGMENT_DOWNLOAD_TIMEOUT_MINS: '1'
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: .cache/aws-emulator
-        key: aws-emulator-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('backend/test-helpers/aws-emulator-pin.mts') }}
-    - name: Discard incomplete aws restore
-      if: ${{ steps.aws.outputs.cache-matched-key == '' }}
-      shell: bash
-      run: rm -rf -- .cache/aws-emulator
     - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
       with:
         install-filters: ${{ inputs.install-filters }}
