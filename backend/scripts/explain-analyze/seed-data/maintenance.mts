@@ -135,6 +135,13 @@ export function buildSeededRowCountQuery({ table, column, prefix, pattern }: Tab
 }
 
 export async function checkpointSeed(label: string): Promise<void> {
+  const { rows } = await write<{ allowed: boolean }>(
+    `/* seedExplainData */ SELECT pg_has_role(current_user, 'pg_checkpoint', 'USAGE') AS allowed`,
+  )
+  if (!rows[0]?.allowed) {
+    console.warn('Skipping seed CHECKPOINT because the database role lacks pg_checkpoint.')
+    return
+  }
   console.log(`Checkpointing seed data after ${label}...`)
   await write('/* seedExplainData */ CHECKPOINT')
 }

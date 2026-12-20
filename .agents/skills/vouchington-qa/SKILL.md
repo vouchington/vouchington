@@ -53,26 +53,37 @@ again when it verifies), then rerun `login-as` with the role and enter the authe
 enrollment. `developer` reaches only `/admin/dynamic-config`.
 
 Automated browsers: a `HeadlessChrome` user agent logs in with a 200 and then every request is anonymous. Set a
-normal Chrome user agent on the browser context before logging in.
+normal Chrome user agent on the browser context before logging in. In Playwright, use the browser's own
+version and remove the headless marker:
+
+```js
+const userAgent = await page.evaluate(() => navigator.userAgent.replace('HeadlessChrome', 'Chrome'))
+await page.context().setExtraHTTPHeaders({ 'User-Agent': userAgent })
+```
 
 ### Volume
 
-To check performance and layout under load, seed the worktree database (never main's) with the EXPLAIN ANALYZE
-seed, in this order:
+Before `./dev/initialize web`, check the [required bucket names](../../../docs/development/local-env-vars.md)
+in `~/voucha.env`. If all eight are absent and you have no S3 credentials, use the test names for local QA.
+For a partial configuration, add only missing names to `~/voucha.env`. Use real bucket names with real credentials.
 
 ```bash
-source .env               # required: explain:seed does not load it and would target main's database
-pnpm run db:seed          # first: the volume seed needs its rows
-pnpm run explain:seed     # about 100k posts, 20k users, 40k topics, 20k communities
+{ printf '\n'; cat .github/actions/build-backend-images/s3-test-buckets.env; } >> ~/voucha.env
+./dev/initialize web
 ```
 
-Two steps follow the seed:
+From the initialized worktree root, seed a disposable database. Both commands load the worktree environment.
+The volume seed refuses the shared `voucha` database and skips intermediate checkpoints without `pg_checkpoint`.
 
-- `explain:seed` runs `CHECKPOINT` between stages, which fails for a local role without `pg_checkpoint` and
-  stops the seed (#8840). Grant the role, or catch that error locally and do not commit the change.
-- Entity pages such as `/community/<slug>` return 404 until the entity-cache Bloom filters are rebuilt. As an
-  enrolled `administrator`, with the workers running, open `/admin/queues` and trigger the five `bloom-filters-*`
-  backfills (posts, topics, users, communities, RSS feed items).
+```bash
+pnpm run db:seed && pnpm run explain:seed
+```
+
+The dev seed creates the copyright notice the volume seed needs. Expect about 100k posts, 20k users,
+40k topics and 20k communities. Start `./dev/servers` if needed. With workers running, sign in as an enrolled
+`administrator`, open `/admin/queues` and trigger all five `bloom-filters-*` backfills (posts, topics, users,
+communities, RSS feed items). Wait for completion, then check that `/communities/seed-community-0` returns 200.
+Raw SQL bypasses the entity cache, so new pages can return 404 until the filters are rebuilt.
 
 Measure, per page and per persona, at 390 px and 1440 px: time to first byte, HTML bytes, DOM node count, page
 height, horizontal overflow, console errors, and API time apart from page time. Local timings come from a
