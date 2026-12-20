@@ -15,6 +15,7 @@ export async function lockCopyrightCaseForWrite(
   noticeId: string,
   query: TransactionQuery,
 ): Promise<LockedCopyrightCase> {
+  // lock-reason: prevents: associating email as its case is purged; writer: manual email association vs purgeCopyrightCase.
   await query(sql`/* lockCopyrightCaseForWrite */
     SELECT id FROM copyright_notices
     WHERE id = ${noticeId} FOR UPDATE
@@ -27,6 +28,7 @@ export async function lockCopyrightCasesForWrite(
   noticeIds: readonly string[],
   query: TransactionQuery,
 ): Promise<void> {
+  // lock-reason: prevents: purging a case while correspondence links several cases; writer: correspondence admission vs purgeCopyrightCase.
   await query(sql`/* lockCopyrightCasesForWrite */
     SELECT id FROM copyright_notices
     WHERE id = ANY(${noticeIds}::uuid[])

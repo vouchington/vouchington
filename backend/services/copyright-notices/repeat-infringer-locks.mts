@@ -53,9 +53,9 @@ async function readCopyrightRepeatInfringerAccountPage(
   lock: boolean,
 ): Promise<string[]> {
   const page = copyrightRepeatInfringerReviewAccountsSql(noticeId, afterId)
-  // lock-reason: pairs with case purge's user SHARE lock; writer: account preservation and deletion.
   const { rows } = lock
     ? await query<{ account_user_id: string }>(
+        // lock-reason: prevents: purging incident evidence during repeat infringer review; writer: case purge takes a share lock on party accounts.
         sql`/* lockCopyrightRepeatInfringerReviewAccounts */`
           .append(page)
           .append(sql` FOR NO KEY UPDATE OF account`),

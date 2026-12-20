@@ -18,7 +18,7 @@ export async function upsertCopyrightStorageObjectId(
   if (inserted[0]) return inserted[0].id
 
   // A separate statement sees a concurrent winner after its uniqueness conflict commits.
-  // The row lock serializes the orphan claim with an issued copy.
+  // lock-reason: prevents: a purge claim flipping the deletion flag between the intake’s 409 check and storage reference insert; writer: fn_update_copyright_orphaned_storage_object.
   const { rows } = await transaction<{
     id: string
     is_deletion_claimed: boolean

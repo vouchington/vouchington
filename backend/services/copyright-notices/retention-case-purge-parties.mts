@@ -48,6 +48,7 @@ async function readCopyrightCaseParties(query: TransactionQuery, noticeId: strin
 export async function lockCopyrightCasePurgeParties(query: TransactionQuery, noticeId: string) {
   const parties = await readCopyrightCaseParties(query, noticeId)
   // Account deletion and account hold placement own the users row before touching case evidence.
+  // lock-reason: prevents: purging evidence while a party receives a preservation hold; writer: account hold placement.
   await query(sql`/* lockCopyrightCasePurgeParties */
     SELECT id FROM users WHERE id = ANY(${parties.map(party => party.user_id)}::uuid[])
     ORDER BY id FOR SHARE`)

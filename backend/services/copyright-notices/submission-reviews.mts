@@ -124,7 +124,6 @@ export async function reviewCopyrightAppeal(
       AND target.id = ANY(${targetIds})
       AND restriction.lifted_at IS NULL
     ORDER BY restriction.id
-    FOR UPDATE OF restriction
   `)
   assert(
     restrictionRows.length === input.decisions.length &&

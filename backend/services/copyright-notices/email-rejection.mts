@@ -68,6 +68,7 @@ export async function rejectCopyrightEmailIntake(input: {
       'Invalid manual fallback reason',
     )
   await using transaction = await beginTransaction()
+  // lock-reason: prevents: sending a rejection for an intake closed without a reply; writer: recordCopyrightEmailIntakeLegalProcess.
   const { rows } = await transaction<{
     amazon_ses_message_id: string
     parsed_sender_ciphertext: string | null
