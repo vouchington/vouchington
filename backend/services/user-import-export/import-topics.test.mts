@@ -80,6 +80,21 @@ describe('topic import follow audits', () => {
 })
 
 describe('topic import name matching', () => {
+  it('rejects a second pending recommendation for a case variant of a long name', async () => {
+    const caller = await createTestUserWithAge(CONTRIBUTING_USER_AGE_MS)
+    const name = `${randomUUID()} long imported topic`
+    const importName = (input: string) =>
+      importTopics(caller, WEB_PROVENANCE, [input], {
+        assertCanCreateTopicRecommendations: async () => {},
+        importAttemptId: randomUUID(),
+      })
+
+    await expect(importName(name)).resolves.toMatchObject([{ status: 'recommendation_created' }])
+    await expect(importName(name.toUpperCase())).resolves.toMatchObject([
+      { status: 'error', error: 'A pending recommendation already exists for this topic' },
+    ])
+  })
+
   it('follows the exact name without following the owner of its truncated slug', async () => {
     const caller = await createTestUser()
     const prefix = randomUUID().replaceAll('-', '').padEnd(50, 'a')
