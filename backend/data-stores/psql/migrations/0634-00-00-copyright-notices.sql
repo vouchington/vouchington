@@ -767,7 +767,7 @@ CREATE FUNCTION fn_reject_copyright_claimed_storage_reference_delete()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF fn_copyright_case_purge_permitted(TG_TABLE_NAME) IS NOT TRUE THEN
-    RAISE EXCEPTION 'copyright evidence deletion requires case purge'
+    RAISE EXCEPTION 'copyright legal receipt and evidence records are immutable'
       USING ERRCODE = 'check_violation';
   END IF;
   RETURN OLD;
