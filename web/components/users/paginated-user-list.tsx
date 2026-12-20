@@ -1,5 +1,7 @@
 'use client'
 
+import { getPaginatedQueryKey } from '@vouchington/api-client'
+import { useQueryScopedRemovals } from '@vouchington/api-client/paginated-list'
 import type { RelationManagementActionConfig } from './relation-management-action'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { usePaginatedList } from '@/hooks/use-paginated-list'
@@ -23,7 +25,10 @@ export function PaginatedUserList({
   currentUserId?: string
 }) {
   const state = usePaginatedList(initialData, endpoint, {})
-  const users = mergePageResultsById(state.pages)
+  const { remove: removeUser, removedIds } = useQueryScopedRemovals(
+    getPaginatedQueryKey(endpoint, {}),
+  )
+  const users = mergePageResultsById(state.pages).filter(user => !removedIds.has(user.id))
   const muted = mergeRecords(state.pages, page => page.muted ?? {})
   const handleLoadMore = state.loadMore
 
@@ -31,6 +36,7 @@ export function PaginatedUserList({
     <UserList
       users={users}
       relationAction={relationAction}
+      onRemoved={removeUser}
       emptyTitle={emptyTitle}
       emptyDescription={emptyDescription}
       currentUserId={currentUserId}
