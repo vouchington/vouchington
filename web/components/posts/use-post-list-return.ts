@@ -30,6 +30,7 @@ export function usePostListReturn(
   const list = useRef<HTMLDivElement>(null)
   const viewer = useOptionalAuth()?.currentUser?.id ?? null
   const query = getPaginatedQueryKey(endpoint, params)
+  const restoreStarted = useRef(false)
   const pending = useRef<(Position & { key: symbol }) | null>(null)
   const pagination = usePaginatedList(data, endpoint, params, {
     async fetchPage(path, request) {
@@ -72,10 +73,10 @@ export function usePostListReturn(
   }
 
   useLayoutEffect(() => {
-    if (!endpoint) return
+    if (!endpoint || restoreStarted.current) return
     const position: Position | undefined = history.state?.postListPosition
     if (position) {
-      history.replaceState({ ...history.state, postListPosition: null }, '')
+      restoreStarted.current = true
       pending.current = { ...position, key: resetKey }
     }
   }, [endpoint, resetKey])
