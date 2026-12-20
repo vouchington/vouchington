@@ -1,16 +1,14 @@
+import { use } from 'react'
 import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockRequireCurrentUser, mockGetUserUsersCollection } = vi.hoisted(() => ({
+const { mockRequireCurrentUser, pendingList } = vi.hoisted(() => ({
+  pendingList: new Promise<never>(() => {}),
   mockRequireCurrentUser: vi.fn<VitestLooseMock>(),
-  mockGetUserUsersCollection: vi.fn<VitestLooseMock>(),
 }))
 
 vi.mock(import('@/lib/auth/require-current-user'), () => ({
   requireCurrentUser: mockRequireCurrentUser,
-}))
-vi.mock(import('@/lib/api/server'), () => ({
-  getUserUsersCollection: mockGetUserUsersCollection,
 }))
 vi.mock(import('@/components/my/bookmark-page-header'), () => ({
   BookmarkPageHeader: ({ routeKey }: { routeKey: string }) => (
@@ -18,11 +16,11 @@ vi.mock(import('@/components/my/bookmark-page-header'), () => ({
   ),
 }))
 vi.mock(
-  import('@/components/users/user-list'),
+  import('@/components/users/user-user-relation-route'),
   () =>
     ({
-      UserList: () => <div />,
-    }) as unknown as typeof import('@/components/users/user-list'),
+      UserUserRelationRoute: () => use(pendingList),
+    }) as unknown as typeof import('@/components/users/user-user-relation-route'),
 )
 
 import MyUsersFollowersPage from './page'
@@ -32,12 +30,6 @@ const baseUser = { id: 'user-1', username: 'alice' }
 describe('MyUsersFollowersPage', () => {
   beforeEach(() => {
     mockRequireCurrentUser.mockReset()
-    mockGetUserUsersCollection.mockReset()
-    mockGetUserUsersCollection.mockResolvedValue({
-      results: [],
-      muted: {},
-      page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
-    })
   })
 
   it('redirects to /login when not authenticated', async () => {
@@ -46,9 +38,11 @@ describe('MyUsersFollowersPage', () => {
     expect(mockRequireCurrentUser).toHaveBeenCalled()
   })
 
-  it('renders data-pw wrapper when authenticated', async () => {
+  it('shows the heading while the list is pending', async () => {
     mockRequireCurrentUser.mockResolvedValue(baseUser)
     const { container } = render(await MyUsersFollowersPage())
+    expect(container.querySelector('h1')).toHaveTextContent('users/followers')
+    expect(container.querySelector('[data-pw="skeleton"]')).toBeInTheDocument()
     expect(container.querySelector('[data-pw="my-users-followers-page"]')).toBeTruthy()
   })
 })

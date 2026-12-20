@@ -1,3 +1,4 @@
+import { streamRelationList } from '@/components/users/relation-first-page'
 import type { Metadata } from 'next'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
@@ -16,13 +17,15 @@ export default async function MyUsersMutedPage() {
       data-pw='my-users-muted-page'
     >
       <BookmarkPageHeader routeKey='users/muted' />
-      <UserUserRelationRoute
-        idOrUsername={currentUser.id}
-        listType='muted'
-        emptyTitle='No muted users'
-        emptyDescription='You have not muted any users yet.'
-        relationAction={USER_RELATION_ACTIONS.user.muted}
-      />
+      {streamRelationList(
+        <UserUserRelationRoute
+          idOrUsername={currentUser.id}
+          listType='muted'
+          emptyTitle='No muted users'
+          emptyDescription='You have not muted any users yet.'
+          relationAction={USER_RELATION_ACTIONS.user.muted}
+        />,
+      )}
     </div>
   )
 }

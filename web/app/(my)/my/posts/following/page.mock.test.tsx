@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { use } from 'react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { SeriesRelationships } from './series-relationships'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -23,7 +24,8 @@ vi.mock(import('@/lib/api/client/experience-series'), () => ({
   removeSeriesRelationship: remove,
   loadSeriesRelationships: loadPage,
 }))
-const { mockRequireCurrentUser } = vi.hoisted(() => ({
+const { mockRequireCurrentUser, pendingList } = vi.hoisted(() => ({
+  pendingList: new Promise<never>(() => {}),
   mockRequireCurrentUser: vi.fn<VitestLooseMock>(),
 }))
 
@@ -39,7 +41,7 @@ vi.mock(
   import('@/components/users/user-relation-route-pages'),
   () =>
     ({
-      UserPostRelationRoute: () => <div />,
+      UserPostRelationRoute: () => use(pendingList),
     }) as unknown as typeof import('@/components/users/user-relation-route-pages'),
 )
 
@@ -61,8 +63,12 @@ describe('MyPostsFollowingPage', () => {
   it('keeps the other control until both relationships have been removed', async () => {
     mockRequireCurrentUser.mockResolvedValue(baseUser)
     remove.mockResolvedValue(undefined)
-    render(await MyPostsFollowingPage())
-    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('No readable experiences')
+    await act(async () => {
+      render(await MyPostsFollowingPage())
+    })
+    expect(await screen.findByRole('heading', { level: 3 })).toHaveTextContent(
+      'No readable experiences',
+    )
     expect(screen.queryByText(/a1234567/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Unsubscribe' }))
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Unsubscribe' })).toBeNull())
@@ -115,9 +121,11 @@ describe('MyPostsFollowingPage', () => {
     expect(screen.getByRole('article')).toHaveTextContent('01:02:03 UTC')
   })
 
-  it('renders data-pw wrapper when authenticated', async () => {
+  it('shows the heading while the list is pending', async () => {
     mockRequireCurrentUser.mockResolvedValue(baseUser)
-    const { container } = render(await MyPostsFollowingPage())
+    const { container } = await act(async () => render(await MyPostsFollowingPage()))
+    expect(container.querySelector('h1')).toHaveTextContent('posts/following')
+    expect(container.querySelector('[data-pw="skeleton"]')).toBeInTheDocument()
     expect(container.querySelector('[data-pw="my-posts-following-page"]')).toBeTruthy()
   })
 })

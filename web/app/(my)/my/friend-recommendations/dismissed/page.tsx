@@ -1,3 +1,4 @@
+import { streamRelationList } from '@/components/users/relation-first-page'
 export const dynamic = 'force-dynamic'
 
 import type { Metadata } from 'next'
@@ -15,13 +16,15 @@ export default async function FindFriendsDismissedPage() {
       className='space-y-6'
       data-pw='find-friends-dismissed-page'
     >
-      <UserUserRelationRoute
-        idOrUsername={currentUser.id}
-        listType='dismissed-recommendations'
-        emptyTitle='No dismissed user recommendations'
-        emptyDescription='You have not dismissed any user recommendations yet.'
-        relationAction={USER_RELATION_ACTIONS.user.dismissed}
-      />
+      {streamRelationList(
+        <UserUserRelationRoute
+          idOrUsername={currentUser.id}
+          listType='dismissed-recommendations'
+          emptyTitle='No dismissed user recommendations'
+          emptyDescription='You have not dismissed any user recommendations yet.'
+          relationAction={USER_RELATION_ACTIONS.user.dismissed}
+        />,
+      )}
     </div>
   )
 }

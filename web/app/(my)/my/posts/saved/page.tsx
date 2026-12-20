@@ -1,3 +1,4 @@
+import { streamRelationList } from '@/components/users/relation-first-page'
 import type { Metadata } from 'next'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
@@ -15,10 +16,12 @@ export default async function MyPostsSavedPage() {
       data-pw='my-posts-saved-page'
     >
       <BookmarkPageHeader routeKey='posts/saved' />
-      <UserPostRelationRoute
-        idOrUsername={currentUser.id}
-        listType='saved'
-      />
+      {streamRelationList(
+        <UserPostRelationRoute
+          idOrUsername={currentUser.id}
+          listType='saved'
+        />,
+      )}
     </div>
   )
 }

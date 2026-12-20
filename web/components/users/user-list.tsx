@@ -55,6 +55,7 @@ export function UserList({
   emptyTitle,
   emptyDescription,
   relationAction,
+  onRemoved,
   currentUserId,
   muted,
   searchMode,
@@ -64,6 +65,7 @@ export function UserList({
   emptyTitle: string
   emptyDescription: string
   relationAction?: RelationManagementActionConfig
+  onRemoved?: (entityId: string) => void
   currentUserId?: string
   muted?: Record<string, boolean>
   searchMode?: boolean
@@ -131,6 +133,7 @@ export function UserList({
                 <RelationManagementAction
                   entityId={user.id}
                   config={relationAction}
+                  onRemoved={onRemoved}
                 />
               </div>
             ) : null}

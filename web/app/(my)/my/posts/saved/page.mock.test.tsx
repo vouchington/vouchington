@@ -1,8 +1,10 @@
+import { use } from 'react'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { mockRequireCurrentUser } = vi.hoisted(() => ({
+const { mockRequireCurrentUser, pendingPosts } = vi.hoisted(() => ({
   mockRequireCurrentUser: vi.fn<VitestLooseMock>(),
+  pendingPosts: new Promise<never>(() => {}),
 }))
 
 vi.mock(import('@/lib/auth/require-current-user'), () => ({
@@ -19,7 +21,7 @@ vi.mock(
   import('@/components/users/user-relation-route-pages'),
   () =>
     ({
-      UserPostRelationRoute: () => <div data-pw='user-post-relation-route' />,
+      UserPostRelationRoute: () => use(pendingPosts),
     }) as unknown as typeof import('@/components/users/user-relation-route-pages'),
 )
 
@@ -38,10 +40,11 @@ describe('MyPostsSavedPage', () => {
     expect(mockRequireCurrentUser).toHaveBeenCalled()
   })
 
-  it('renders the page heading when authenticated', async () => {
+  it('shows the heading while saved posts are pending', async () => {
     mockRequireCurrentUser.mockResolvedValue(baseUser)
-    render(await MyPostsSavedPage())
+    const { container } = render(await MyPostsSavedPage())
     expect(screen.getByTestId('bookmark-page-header')).toBeInTheDocument()
+    expect(container.querySelector('[data-pw="skeleton"]')).toBeInTheDocument()
   })
 
   it('renders the data-pw wrapper when authenticated', async () => {

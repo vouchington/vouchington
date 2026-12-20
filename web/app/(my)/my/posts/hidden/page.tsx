@@ -1,3 +1,4 @@
+import { streamRelationList } from '@/components/users/relation-first-page'
 import type { Metadata } from 'next'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
@@ -15,10 +16,12 @@ export default async function MyPostsHiddenPage() {
       data-pw='my-posts-hidden-page'
     >
       <BookmarkPageHeader routeKey='posts/hidden' />
-      <UserPostRelationRoute
-        idOrUsername={currentUser.id}
-        listType='hidden'
-      />
+      {streamRelationList(
+        <UserPostRelationRoute
+          idOrUsername={currentUser.id}
+          listType='hidden'
+        />,
+      )}
     </div>
   )
 }
