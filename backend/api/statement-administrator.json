@@ -18,7 +18,7 @@
   "GET /api/v1/admin/mcp": "MCP rejects GET with 405",
   "GET /api/v1/admin/membership-stripe-purchase-collision-reviews": 1,
   "GET /api/v1/admin/membership-stripe-purchase-collision-reviews/:id": "Requires a Stripe purchase collision",
-  "GET /api/v1/admin/moderation-analytics": 6,
+  "GET /api/v1/admin/moderation-analytics": 7,
   "GET /api/v1/admin/modlog": 2,
   "GET /api/v1/admin/oauth-clients": 1,
   "GET /api/v1/admin/postgresql/stream": "Long-lived SSE subscription",

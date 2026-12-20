@@ -1,5 +1,9 @@
+import {
+  insertTestModeratorActions,
+  deleteTestModeratorActions,
+} from '@voucha/test-helpers/entities/moderator-actions'
 import { expectSeededPage } from '@voucha/test-helpers/api/statement-pages'
-import { beforeAll, describe, it, expect, vi } from 'vitest'
+import { beforeAll, onTestFinished, describe, it, expect, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
 import { measureRequest } from '@voucha/test-helpers/api/request-query-profile'
@@ -51,13 +55,27 @@ describe.each([
   it.each(cases)('$route', async ({ route, budget }) => {
     const template = route.slice(4)
     const url = paths[template] ?? template
+    const workload =
+      template === '/api/v1/admin/moderation-analytics'
+        ? ['moderator_workload', 'users', actorId]
+        : undefined
+    if (workload) {
+      // A single pin ties with earlier fixtures and can drop off the global leaderboard.
+      const actions = await insertTestModeratorActions({
+        actorId,
+        actionTypes: ['approve', 'reject', 'remove', 'ban', 'warn', 'lock'],
+        occurredAt: new Date(),
+        occurredAtSequenceStart: 0,
+      })
+      onTestFinished(() => deleteTestModeratorActions(actions.map(action => action.id)))
+    }
     async function get(id?: string) {
       const close = registerEmailQueueBudget(url, actorId)
       try {
         const request = agent.get(url)
         if (id) request.set('x-test-profile', id)
         const response = await request.expect(200)
-        if (id) expectSeededPage(template, response.body)
+        if (id) expectSeededPage(template, response.body, workload)
       } finally {
         close?.()
       }

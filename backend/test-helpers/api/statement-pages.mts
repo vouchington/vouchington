@@ -107,7 +107,8 @@ const collections: Record<string, string> = {
   '/api/v1/web-search': 'results',
 }
 
-export function expectSeededPage(template: string, body: unknown) {
+export function expectSeededPage(template: string, body: unknown, keyedPath?: string[]) {
   const field = collections[template]
-  if (field) expect(body).toHaveProperty([field, '0'])
+  const path = keyedPath ?? (field ? [field, '0'] : undefined)
+  if (path) expect(body).toHaveProperty(path)
 }
