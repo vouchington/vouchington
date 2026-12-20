@@ -6,8 +6,12 @@ import {
   insertTestCommunityBan,
   insertTestCommunityMember,
   listTestCommunityBanReconciliationIds,
+  removeTestCommunityMember,
 } from '@voucha/test-helpers'
-import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
+import {
+  rejectPostgresWriteForTest,
+  runBeforePostgresStatementForTest,
+} from '@voucha/test-helpers/injected-failures'
 import { findOpenCaseForEntity } from '@services/moderation-cases'
 import type { PrivateUser } from '@services/users/types'
 import type { Community } from '../../types.mts'
@@ -27,6 +31,37 @@ describe('banUserFromCommunity transaction atomicity', () => {
     owner = await createTestUser()
     community = await insertTestCommunity({ createdById: owner.id, visibility: 'public' })
     await insertTestCommunityMember({ communityId: community.id, userId: owner.id, role: 'owner' })
+  })
+
+  it('denies a moderator removed after the replica membership lookup', async () => {
+    const [moderator, target] = await Promise.all([createTestUser(), createTestUser()])
+    await insertTestCommunityMember({
+      communityId: community.id,
+      userId: moderator.id,
+      role: 'moderator',
+    })
+    const membership = await insertTestCommunityMember({
+      communityId: community.id,
+      userId: target.id,
+    })
+
+    // Commit the removal on another connection before the first SELECT takes the ban snapshot.
+    const restore = runBeforePostgresStatementForTest(
+      '/* preferTupleSerializableLocks */',
+      async () => {
+        await removeTestCommunityMember(community.id, moderator.id)
+      },
+    )
+    await expect(
+      banUserFromCommunity(moderator, community.id, target.id).finally(restore),
+    ).rejects.toMatchObject({ status: 403, message: 'Forbidden' })
+
+    expect(await getCommunityMember(community.id, moderator.id)).toBeNull()
+    expect(await getActiveCommunityBan(community.id, target.id)).toBeNull()
+    expect(await getCommunityMember(community.id, target.id)).toMatchObject({
+      id: membership.id,
+      role: 'member',
+    })
   })
 
   it('blocks admission when the ban commits first', async () => {
