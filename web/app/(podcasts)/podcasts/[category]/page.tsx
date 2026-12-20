@@ -37,13 +37,10 @@ function getCategoryFeeds(category: string, q?: string) {
   })
 }
 
-// The index links to category topic slugs on discoverable shows. A text search
-// can hide every matching show, so validate against the unfiltered category.
+// Let the backend resolve aliases and UUIDs before applying the optional text search.
 const getPodcastCategory = cache(async (category: string) => {
   const feeds = await getCategoryFeeds(category)
-  if (!feeds.results.some(feed => feed.categories?.some(item => item.topic_slug === category))) {
-    notFound()
-  }
+  if (feeds.results.length === 0) notFound()
   const displayName = category
     .split('-')
     .map(w => w.charAt(0).toUpperCase() + w.slice(1))

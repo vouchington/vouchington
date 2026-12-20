@@ -169,6 +169,21 @@ describe('PodcastShowMetadataAside', () => {
     expect(link?.getAttribute('href')).toBe('/podcasts/technology')
   })
 
+  it('renders unlinked category chips on a non-discoverable show', () => {
+    const feed = makeFeed({
+      is_discoverable: false,
+      categories: [{ category_text: 'news', topic_id: 'topic-2', topic_slug: 'show-category' }],
+    })
+    render(
+      <PodcastShowMetadataAside
+        t={t}
+        feed={feed}
+      />,
+    )
+    expect(screen.getByText('news')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'news' })).toBeNull()
+  })
+
   it('renders unlinked category chips when topic_slug is null', async () => {
     const feed = makeFeed({
       categories: [{ category_text: 'news', topic_id: null, topic_slug: null }],

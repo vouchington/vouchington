@@ -144,6 +144,25 @@ describe('PodcastCategoryPage', () => {
     expect(screen.getByText('Tech Podcast')).toBeInTheDocument()
   })
 
+  it.each(['019c64e6-f8e0-7000-8000-000000000003', 'tech-alias'])(
+    'renders shows when the backend resolves %s to a different slug',
+    async category => {
+      mockGetRssFeeds.mockResolvedValue(
+        makeFeedResponse([{ title: 'Tech Podcast', categories: technologyCategories }]),
+      )
+      render(
+        await PodcastCategoryPage({
+          params: Promise.resolve({ category }),
+          searchParams: Promise.resolve({}),
+        }),
+      )
+      expect(screen.getByText('Tech Podcast')).toBeInTheDocument()
+      expect(mockGetRssFeeds).toHaveBeenCalledWith({
+        searchParams: expect.objectContaining({ category }),
+      })
+    },
+  )
+
   it('shows an empty state for a search within a known category', async () => {
     mockGetRssFeeds
       .mockResolvedValueOnce(makeFeedResponse([{ categories: technologyCategories }]))
@@ -205,8 +224,8 @@ describe('PodcastCategoryPage', () => {
   })
 
   describe('generateMetadata', () => {
-    it('rejects a slug that is not linked by a podcast category', async () => {
-      mockGetRssFeeds.mockResolvedValue(makeFeedResponse([{ categories: technologyCategories }]))
+    it('rejects a category with no discoverable shows', async () => {
+      mockGetRssFeeds.mockResolvedValue(makeEmptyResponse())
       await expect(
         generateMetadata({
           params: Promise.resolve({ category: 'other' }),

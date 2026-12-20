@@ -88,19 +88,20 @@ export function PodcastShowMetadataAside({ t, feed }: PodcastShowMetadataAsidePr
                 </Badge>
               )}
               {categories.slice(0, 3).map(cat => {
+                const categorySlug = feed.is_enabled && feed.is_discoverable ? cat.topic_slug : null
                 const chip = (
                   <Badge
                     variant='outline'
-                    className={`text-xs capitalize${cat.topic_slug ? ' hover:bg-accent' : ''}`}
+                    className={`text-xs capitalize${categorySlug ? ' hover:bg-accent' : ''}`}
                     data-pw='podcast-source-category-chip'
                   >
                     {cat.category_text}
                   </Badge>
                 )
-                return cat.topic_slug ? (
+                return categorySlug ? (
                   <Link
                     key={cat.category_text}
-                    href={podcastCategoryHref(cat.topic_slug)}
+                    href={podcastCategoryHref(categorySlug)}
                     prefetch={false}
                   >
                     {chip}
