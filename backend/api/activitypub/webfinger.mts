@@ -1,7 +1,8 @@
+import { getUserPublicByIdOrSlugCached } from '@services/entity-fetch'
 import app from '../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { setAnonymousPublicCacheHeaders } from '../response-helpers.mts'
-import { getPublicUserByIdOrSlug, isFederationEnabledForUser } from '@services/users'
+import { isFederationEnabledForUser } from '@services/users'
 import { getActorUri, getWebfingerAcct, parseWebfingerAcct } from '@modules/activitypub-uris'
 import { getSiteOrigin } from '@modules/utils'
 
@@ -18,7 +19,7 @@ app.route('/.well-known/webfinger').get(async (ctx: Context) => {
   const ourHostname = new URL(getSiteOrigin()).hostname
   ctx.assert(parsed.hostname === ourHostname, 404, 'Not Found')
 
-  const user = await getPublicUserByIdOrSlug(parsed.username)
+  const user = await getUserPublicByIdOrSlugCached(parsed.username)
   ctx.assert(user, 404, 'Not Found')
   ctx.assert(await isFederationEnabledForUser(user.id), 404, 'Not Found')
 

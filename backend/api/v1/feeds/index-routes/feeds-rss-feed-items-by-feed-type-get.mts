@@ -9,6 +9,7 @@ import { getBookmarkMapsForEntityGroups } from '@services/bookmarks/get'
 import { getRssFeedItemElectionVotesByUser } from '@services/elections-votes/rss-feed-item'
 import {
   getPostByAnyCachedBatch,
+  getUserPublicByAnyCachedBatch,
   getPostMetricsByAnyCachedBatch,
   getRssFeedItemByIdCachedBatch,
   getRssFeedItemElectionByIdCachedBatch,
@@ -23,7 +24,6 @@ import {
   getVisiblePostStoryIdsByStoryIds,
   getStoriesByIdBatch,
 } from '@services/stories'
-import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
 import { isAdminUser } from '@services/users'
 import { parseBooleanish, parseNumberParams } from '@ts-shared/utils/query'
 import app from '../../../app.mts'
@@ -105,8 +105,7 @@ app.route('/api/v1/feeds/rss_feed_items/:feed_type').get(async (ctx: Context) =>
 
   // Use streaming pattern: pass promises directly to allow independent streaming
   const itemsPromise = getRssFeedItemByIdCachedBatch(allItemIds)
-  const usersPromise =
-    sharedByUserIds.length > 0 ? getPublicUsersByAnyBatch(sharedByUserIds) : Promise.resolve([])
+  const usersPromise = getUserPublicByAnyCachedBatch(sharedByUserIds)
 
   // Look up related discussion posts by URL IDs from RSS feed items
   const relatedPostsPromise = itemsPromise.then(async items => {

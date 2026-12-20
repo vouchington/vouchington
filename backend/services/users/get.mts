@@ -116,7 +116,7 @@ export const getPrivateUserByAny = async (
 // Authentication and contact-info services continue to call the underlying
 // functions directly with pre-verified identifiers.
 
-const assertIdOrSlug = (idOrSlug: string): void => {
+export const assertUserIdOrSlug = (idOrSlug: string): void => {
   if (isUUID(idOrSlug) || isUsername(idOrSlug)) return
   assert(!isEmailAddress(idOrSlug) && !isPhoneNumber(idOrSlug), 422, 'Invalid user identifier')
 }
@@ -125,7 +125,7 @@ export const getPrivateUserByIdOrSlug = (
   idOrSlug: string,
   options: QueryOptions = {},
 ): Promise<PrivateUser | null> => {
-  assertIdOrSlug(idOrSlug)
+  assertUserIdOrSlug(idOrSlug)
   return getPrivateUserByAny(idOrSlug, options)
 }
 
@@ -133,7 +133,7 @@ export const getPublicUserByIdOrSlug = (
   idOrSlug: string,
   options: QueryOptions = {},
 ): Promise<PublicUser | null> => {
-  assertIdOrSlug(idOrSlug)
+  assertUserIdOrSlug(idOrSlug)
   return getPublicUserByAny(idOrSlug, options)
 }
 

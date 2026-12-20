@@ -8,6 +8,7 @@ import { createSampleLocalizationContext } from '@voucha/test-helpers/localizati
 function createContext(query: Record<string, unknown>, ifNoneMatch?: string) {
   const ctx = {
     query,
+    res: { getHeader: () => undefined },
     req: { headers: { 'if-none-match': ifNoneMatch } },
     set: vi.fn<(name: string, value: string) => void>(),
     setStatus: vi.fn<(status: number) => void>(),
@@ -61,6 +62,7 @@ describe('localization route handler', () => {
     const etag = ok.set.mock.calls.find(call => call[0] === 'ETag')?.[1]
     const cached = createContext({ consumer: 'web', locales: 'en', selectors: 'nav.*' }, etag)
     localizationRoute(cached as never)
+    expect(cached.set).toHaveBeenCalledWith('Vary', 'Cookie, Authorization')
     expect(cached.setStatus).toHaveBeenCalledWith(304)
     const missing = createContext({})
     expect(() => localizationRoute(missing as never)).toThrow(/consumer is required/)

@@ -1,8 +1,6 @@
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
-  getPublicUserByAny,
-  getPublicUserByIdOrSlug,
   getPrivateUserByIdOrSlug,
   isAdminUser,
   updateUser,
@@ -12,6 +10,8 @@ import {
   type UpdateUserOptions,
 } from '@services/users'
 import {
+  getUserPublicByAnyCached,
+  getUserPublicByIdOrSlugCached,
   getOwnerProfileMetricsCached,
   getUserMetricsByAnyCached,
   getUserProfileMetricsByAny,
@@ -67,7 +67,7 @@ app
       resolvedUser = await getPrivateUserByIdOrSlug(idOrSlug)
       ctx.assert(resolvedUser, 404, 'User not found')
     } else {
-      const publicUser = await getPublicUserByIdOrSlug(idOrSlug)
+      const publicUser = await getUserPublicByIdOrSlugCached(idOrSlug)
       resolvedUser = publicUser && currentUser?.id === publicUser.id ? currentUser : publicUser
       ctx.assert(resolvedUser, 404, 'User not found')
     }
@@ -161,7 +161,7 @@ app.route('/api/v1/users/:id/vouch-vote').delete(async ctx => {
 app.route('/api/v1/users/:id/vouch-context').get(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'GET:/api/v1/users/:id/vouch-context')
   validateRequestContract(ctx, 'GET:/api/v1/users/:id/vouch-context', { path: ctx.params })
-  const target = await getPublicUserByAny(ctx.params.id!)
+  const target = await getUserPublicByAnyCached(ctx.params.id!)
   ctx.assert(target, 404, 'User not found')
   const response: Awaited<ReturnType<typeof getUserVouchContextResponse>> =
     target.id === currentUser.id

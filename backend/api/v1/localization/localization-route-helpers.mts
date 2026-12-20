@@ -1,3 +1,4 @@
+import { setPublicCacheHeaders } from '../../cache-headers.mts'
 import type { Context } from '@jongleberry/api-server'
 import {
   defineQueryContract,
@@ -39,7 +40,7 @@ export function localizationRoute(ctx: Context): void {
       headerValue(ctx.req.headers['if-none-match']),
     )
     ctx.set('ETag', result.etag)
-    ctx.set('Cache-Control', 'public')
+    setPublicCacheHeaders(ctx)
     if (result.status === 304 || result.body === undefined) {
       ctx.setStatus(304)
       return

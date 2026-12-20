@@ -1,3 +1,4 @@
+import { setPublicCacheHeaders } from '@voucha/api/cache-headers'
 import { clampAnonLimit, getPaginationLimits } from '@services/pagination'
 import app from '@voucha/api/app'
 import type { Context } from '@jongleberry/api-server'
@@ -65,7 +66,7 @@ app.route('/md/posts').get(async (ctx: Context) => {
   searchOptions.limit = clampAnonLimit(searchOptions.limit)
   searchOptions.omitLimit = false
 
-  ctx.set('Cache-Control', 'public')
+  setPublicCacheHeaders(ctx)
 
   if (shouldReturnEmpty) {
     const frontmatter = toFrontmatter({
@@ -130,7 +131,7 @@ app.route('/md/posts/:idOrSlug').get(async (ctx: Context) => {
   const election = await getPostElectionByIdCached(post.id)
   ctx.assert(canIndexMarkdownPost(post, election), 404, 'Post not found')
 
-  ctx.set('Cache-Control', 'public')
+  setPublicCacheHeaders(ctx)
 
   const url = getPostUrl(post)
   const frontmatter = toFrontmatter({

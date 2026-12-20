@@ -1,0 +1,38 @@
+id: backend-no-raw-public-cache-control
+language: Tsx
+severity: error
+message: Use setPublicCacheHeaders or setAnonymousPublicCacheHeaders to preserve auth-sensitive Vary headers.
+files:
+  - 'backend/**/*.mts'
+  - 'backend/**/*.ts'
+  - 'backend/**/*.cts'
+ignores:
+  - 'backend/api/cache-headers.mts'
+rule:
+  pattern: $CTX.set($HEADER, $VALUE)
+constraints:
+  HEADER:
+    regex: '(?i)^["''`]cache-control["''`]$'
+  VALUE:
+    regex: '(?i)^["''`]\s*public\b'
+examples:
+  - code: |
+      ctx.set('Cache-Control', 'public')
+    isValid: false
+    file: backend/api/v1/topics/publisher-types.mts
+  - code: |
+      context.set("cache-control", "public, max-age=60")
+    isValid: false
+    file: backend/md/topics.mts
+  - code: |
+      ctx.set('Cache-Control', `public, max-age=${ttl}`)
+    isValid: false
+    file: backend/rss/news.mts
+  - code: |
+      ctx.set('Cache-Control', 'private, no-store')
+    isValid: true
+    file: backend/rss/posts.mts
+  - code: |
+      ctx.set('Cache-Control', 'public')
+    isValid: true
+    file: backend/api/cache-headers.mts

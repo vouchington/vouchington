@@ -1,3 +1,4 @@
+import { getUserPublicByIdOrSlugCached } from '@services/entity-fetch'
 import type { Context } from '@jongleberry/api-server'
 import {
   setAnonymousPublicCacheHeaders,
@@ -8,7 +9,6 @@ import {
   currentUserCanAccessUser,
   currentUserCanViewUserContent,
   getPrivateUserByIdOrSlug,
-  getPublicUserByIdOrSlug,
   getUserPrivacySettings,
 } from '@services/users'
 
@@ -32,7 +32,7 @@ export async function resolveTargetUser(
 ): Promise<{
   currentUser: Awaited<ReturnType<Context['getCurrentUser']>>
   target: NonNullable<
-    | Awaited<ReturnType<typeof getPublicUserByIdOrSlug>>
+    | Awaited<ReturnType<typeof getUserPublicByIdOrSlugCached>>
     | Awaited<ReturnType<typeof getPrivateUserByIdOrSlug>>
   >
   privateCollection: boolean
@@ -52,7 +52,7 @@ export async function resolveTargetUser(
       ? currentUser
       : options.privateCollection
         ? await getPrivateUserByIdOrSlug(idOrSlug)
-        : await getPublicUserByIdOrSlug(idOrSlug)
+        : await getUserPublicByIdOrSlugCached(idOrSlug)
 
   ctx.assert(target, 404, 'User not found')
 

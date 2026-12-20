@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import {
+  createTestRssFeedItemWithUrl,
   followUser,
   insertTestRssFeedItem,
   createTestUser,
@@ -14,6 +15,17 @@ import { insertTestCrawl } from '@voucha/test-helpers/entities/crawls'
 import { createHash } from 'node:crypto'
 describe('RSS Feed Items Routes', () => {
   describe('GET /api/v1/rss-feed-items/:id', () => {
+    it('loads a cold item by uppercase UUID and preserves the lowercase lookup', async () => {
+      const topic = await createTestTopic({ user: await createTestUser() })
+      const feedId = await createTestRssFeedWithTiming(topic.id)
+      const { id } = await createTestRssFeedItemWithUrl(feedId)
+      const request = createRequest()
+      for (const key of [id.toUpperCase(), id]) {
+        const response = await request.get(`/api/v1/rss-feed-items/${key}`).expect(200)
+        expect(response.body.rss_feed_item.id).toBe(id)
+      }
+    })
+
     it('returns raw crawl fields only to administrators', async () => {
       const viewer = await createTestUser()
       const administrator = await createTestUser({ administrator: true })

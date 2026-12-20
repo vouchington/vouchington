@@ -1,3 +1,4 @@
+import { setPublicCacheHeaders } from '@voucha/api/cache-headers'
 import app from '@voucha/api/app'
 import type { Context } from '@jongleberry/api-server'
 import { getUserPublicByAnyCached } from '@services/entity-fetch'
@@ -10,7 +11,7 @@ app.route('/md/users/:idOrUsername').get(async (ctx: Context) => {
   const user = await getUserPublicByAnyCached(ctx.params.idOrUsername!)
   ctx.assert(user, 404, 'User not found')
 
-  ctx.set('Cache-Control', 'public')
+  setPublicCacheHeaders(ctx)
 
   const username = user.username ?? user.id
   const url = `${siteOrigin}/user/${username}`

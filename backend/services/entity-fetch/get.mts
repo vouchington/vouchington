@@ -2,7 +2,7 @@
 // This module is re-exported from @services/entity-fetch, which many service
 // modules import from. Using barrel imports here creates circular dependencies
 // (e.g. elections-votes/post/index.mts → vote-stats.mts → @services/entity-fetch → this file).
-import { getPrivateUserByAny, getPublicUserByAny } from '@services/users/get'
+import { assertUserIdOrSlug, getPrivateUserByAny, getPublicUserByAny } from '@services/users/get'
 import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
 import { getTopicByAnyWithRedirect } from '@services/topics/get'
 import { getTopicMetricsByAny } from '@services/topics/metrics'
@@ -36,6 +36,10 @@ export const getUserPrivateByAnyCached = caches.users_private.cacheGetByAny(iden
 export const getUserPublicByAnyCached = caches.users_public.cacheGetByAny(identifier =>
   getPublicUserByAny(identifier, { readOnly: false }),
 )
+export function getUserPublicByIdOrSlugCached(idOrSlug: string) {
+  assertUserIdOrSlug(idOrSlug)
+  return getUserPublicByAnyCached(idOrSlug)
+}
 export const getUserPublicByAnyCachedBatch = caches.users_public.cacheGetByAnyBatch(identifiers =>
   getPublicUsersByAnyBatch(identifiers, { readOnly: false }),
 )
