@@ -6,7 +6,10 @@ import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import { isAdminUser } from '@services/users/authorization'
 import { getPublicUserByAny } from '@services/users/get'
-import { getActiveCommunityMembersForUsers } from '../members/batch.mts'
+import {
+  getActiveCommunityMembersForUsers,
+  getActiveCommunityMembersById,
+} from '../members/batch.mts'
 import { enqueueOnCommunityAgentPromptsDeactivated } from '@queues/entity-listeners/enqueues'
 import onError from '@modules/on-error'
 import type { PrivateUser } from '@services/users/types'
@@ -24,19 +27,32 @@ export async function banUserFromCommunity(
   opts?: { reason?: string; expiresAt?: Date; bypassCommunityMemberCheck?: boolean },
 ): Promise<CommunityBan> {
   assert(currentUser.id !== targetUserId, 422, 'You cannot ban yourself')
-  assert(await getPublicUserByAny(targetUserId), 404, 'User not found')
+  const isAdmin = isAdminUser(currentUser) || (opts?.bypassCommunityMemberCheck ?? false)
+  const userIds = isAdmin ? [targetUserId] : [currentUser.id, targetUserId]
+  // Only use the replica to locate candidate keys. Authorization always uses the transaction.
+  const [target, candidates] = await Promise.all([
+    getPublicUserByAny(targetUserId),
+    getActiveCommunityMembersForUsers(communityId, userIds),
+  ])
+  assert(target, 404, 'User not found')
 
   const result = await conflictOnSerializationFailure(async () => {
     await using query = await beginTransaction({ serializable: true })
     const options = { query }
     const caseId = await openOrGetOpenCase({ entityType: 'user', entityId: targetUserId }, options)
 
-    const isAdmin = isAdminUser(currentUser) || (opts?.bypassCommunityMemberCheck ?? false)
-    const members = await getActiveCommunityMembersForUsers(
-      communityId,
-      [currentUser.id, targetUserId],
-      options,
-    )
+    // A community range scan can predicate-lock unrelated memberships. Recheck by primary
+    // key, falling back to the active pair lookup for missing, removed or replaced rows.
+    let members =
+      candidates.size === userIds.length
+        ? await getActiveCommunityMembersById(
+            [...candidates.values()].map(member => member.id),
+            options,
+          )
+        : null
+    if (!members || !userIds.every(id => members?.get(id)?.community_id === communityId)) {
+      members = await getActiveCommunityMembersForUsers(communityId, userIds, options)
+    }
     const targetMembership = members.get(targetUserId) ?? null
     const targetRoleBeforeBan = targetMembership?.role ?? null
 
@@ -85,31 +101,32 @@ export async function banUserFromCommunity(
       options,
     )
 
-    // Kick active membership in the same transaction. Owners can never be kicked here (a racing
-    // ownership transfer must not leave the community ownerless); a moderator caller is further
-    // scoped to role = 'member' so a target promoted to moderator mid-race is not kicked either.
-    const kickRolePredicate = callerIsModeratorOnly
-      ? sql`AND role = 'member'`
-      : sql`AND role <> 'owner'`
-    // The kick WHERE is the promotion guard: RETURNING the role of the row this statement removed,
-    // with no follow-up membership read.
-    const kick = await writeCommunityMembershipMutation<{ role: CommunityMemberRole }>(
-      sql`/* banUserFromCommunity:kick */
+    if (targetMembership) {
+      // Kick active membership in the same transaction. Owners can never be kicked here (a racing
+      // ownership transfer must not leave the community ownerless); a moderator caller is further
+      // scoped to role = 'member' so a target promoted to moderator mid-race is not kicked either.
+      const kickRolePredicate = callerIsModeratorOnly
+        ? sql`AND role = 'member'`
+        : sql`AND role <> 'owner'`
+      // The kick WHERE is the promotion guard: RETURNING the role of the row this statement removed,
+      // with no follow-up membership read.
+      const kick = await writeCommunityMembershipMutation<{ role: CommunityMemberRole }>(
+        sql`/* banUserFromCommunity:kick */
     UPDATE community_members
     SET removed_at = CURRENT_TIMESTAMP, removed_by_id = ${currentUser.id}
-    WHERE community_id = ${communityId}
-      AND user_id = ${targetUserId}
+    WHERE id = ${targetMembership.id}
       AND removed_at IS NULL
     `
-        .append(' ')
-        .append(kickRolePredicate)
-        .append(sql` RETURNING role`),
-      { userIds: [targetUserId], communityIds: [communityId] },
-      options,
-    )
+          .append(' ')
+          .append(kickRolePredicate)
+          .append(sql` RETURNING role`),
+        { userIds: [targetUserId], communityIds: [communityId] },
+        options,
+      )
 
-    if (kick.rows[0]?.role === 'moderator')
-      await deleteCommunitySlot(communityId, targetUserId, options)
+      if (kick.rows[0]?.role === 'moderator')
+        await deleteCommunitySlot(communityId, targetUserId, options)
+    }
     await recordModeratorAction(
       currentUser.id,
       {
