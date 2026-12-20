@@ -1,0 +1,287 @@
+{
+  "GET /.well-known/nodeinfo": { "statements": 0 },
+  "GET /.well-known/oauth-authorization-server": { "statements": 0 },
+  "GET /.well-known/oauth-protected-resource/api/v1/admin/mcp": { "statements": 0 },
+  "GET /.well-known/oauth-protected-resource/api/v1/brand/mcp": { "statements": 0 },
+  "GET /.well-known/oauth-protected-resource/api/v1/community-moderation/mcp": { "statements": 0 },
+  "GET /.well-known/oauth-protected-resource/api/v1/legal/mcp": { "statements": 0 },
+  "GET /.well-known/oauth-protected-resource/api/v1/mcp": { "statements": 0 },
+  "GET /.well-known/webfinger": {
+    "statements": 2,
+    "reason": "Uncached reads via getPublicUserByAny, isFederationEnabledForUser"
+  },
+  "GET /ap/users/:userId": {
+    "statements": 3,
+    "reason": "Uncached reads via getPublicUserByAny, isFederationEnabledForUser, getActorKeyPairRow"
+  },
+  "GET /api/v1/admin/mcp": {
+    "exempt": "GET returns 405 for MCP"
+  },
+  "GET /api/v1/auth/bluesky/callback": {
+    "exempt": "OAuth flow requires a live authorization request or callback state"
+  },
+  "GET /api/v1/auth/oauth/:provider/broker-callback": {
+    "exempt": "OAuth flow requires a live authorization request or callback state"
+  },
+  "GET /api/v1/auth/oauth/providers": { "statements": 0 },
+  "GET /api/v1/brand/mcp": {
+    "exempt": "GET returns 405 for MCP"
+  },
+  "GET /api/v1/captcha-config": { "statements": 0 },
+  "GET /api/v1/communities": { "statements": 0 },
+  "GET /api/v1/communities/:idOrSlug": {
+    "statements": 1,
+    "reason": "Uncached reads via getCommunityMetrics"
+  },
+  "GET /api/v1/communities/:idOrSlug/application-questions": {
+    "statements": 1,
+    "reason": "Uncached reads via getApplicationQuestions"
+  },
+  "GET /api/v1/communities/:idOrSlug/list-items/counts": {
+    "statements": 1,
+    "reason": "Uncached reads via getCommunityListItemCounts"
+  },
+  "GET /api/v1/communities/:idOrSlug/list-items/domains": {
+    "statements": 2,
+    "reason": "Uncached reads via searchCommunityListItems, getUrlHostnamesByAnyBatch"
+  },
+  "GET /api/v1/communities/:idOrSlug/list-items/posts": {
+    "statements": 1,
+    "reason": "Uncached reads via searchCommunityListItems"
+  },
+  "GET /api/v1/communities/:idOrSlug/list-items/rss-feeds": {
+    "statements": 1,
+    "reason": "Uncached reads via searchCommunityListItems"
+  },
+  "GET /api/v1/communities/:idOrSlug/list-items/topics": {
+    "statements": 1,
+    "reason": "Uncached reads via searchCommunityListItems"
+  },
+  "GET /api/v1/communities/:idOrSlug/list-items/urls": {
+    "statements": 2,
+    "reason": "Uncached reads via searchCommunityListItems, getUrlsByIdBatch"
+  },
+  "GET /api/v1/communities/:idOrSlug/members": {
+    "statements": 2,
+    "reason": "Uncached reads via searchCommunityMembers, getPublicUsersByAnyBatch"
+  },
+  "GET /api/v1/communities/:idOrSlug/news": { "statements": 0 },
+  "GET /api/v1/communities/:idOrSlug/pinned-posts": {
+    "statements": 1,
+    "reason": "Uncached reads via getPinnedPosts"
+  },
+  "GET /api/v1/communities/:idOrSlug/posts": {
+    "statements": 1,
+    "reason": "Uncached reads via getHackerNewsUrlIdsByPostIds"
+  },
+  "GET /api/v1/community-moderation/mcp": {
+    "exempt": "GET returns 405 for MCP"
+  },
+  "GET /api/v1/content-limits": { "statements": 0 },
+  "GET /api/v1/copyright-jurisdiction-availability": {
+    "statements": 1,
+    "reason": "Uncached reads via getCopyrightJurisdictionAvailability"
+  },
+  "GET /api/v1/countries": {
+    "statements": 1,
+    "reason": "Uncached reads via getCountries"
+  },
+  "GET /api/v1/curated-aside-items": {
+    "statements": 1,
+    "reason": "Uncached reads via listCuratedItems"
+  },
+  "GET /api/v1/currencies": {
+    "statements": 1,
+    "reason": "Uncached reads via listCurrencies"
+  },
+  "GET /api/v1/entity-relations/:entityType/:entityId/:predicate/:objectType": {
+    "statements": 1,
+    "reason": "Uncached reads via buildEntityRelationSelectQuery"
+  },
+  "GET /api/v1/feature-flags": { "statements": 0 },
+  "GET /api/v1/fediverse/instances": {
+    "statements": 1,
+    "reason": "Uncached reads via getFediverseInstanceAttributesByIdBatch"
+  },
+  "GET /api/v1/fediverse/instances/:id": {
+    "statements": 1,
+    "reason": "Uncached reads via getFediverseInstanceAttributes"
+  },
+  "GET /api/v1/fediverse/search": { "statements": 0 },
+  "GET /api/v1/hacker-news-config": { "statements": 0 },
+  "GET /api/v1/hostnames": { "statements": 0 },
+  "GET /api/v1/hostnames/:id": { "statements": 0 },
+  "GET /api/v1/hostnames/compare": { "statements": 0 },
+  "GET /api/v1/legal/mcp": {
+    "exempt": "GET returns 405 for MCP"
+  },
+  "GET /api/v1/lists/:id": {
+    "statements": 2,
+    "reason": "Uncached reads via fetchListById, getListProvenanceFacts"
+  },
+  "GET /api/v1/lists/:id/items": {
+    "statements": 2,
+    "reason": "Uncached reads via fetchListById, searchListItems"
+  },
+  "GET /api/v1/localization": { "statements": 0 },
+  "GET /api/v1/mcp": {
+    "exempt": "GET returns 405 for MCP"
+  },
+  "GET /api/v1/memberships/plans": {
+    "statements": 1,
+    "reason": "Uncached reads via getActiveMembershipCatalogFromPrimary"
+  },
+  "GET /api/v1/oauth/native-clients/:app": { "statements": 0 },
+  "GET /api/v1/platform-stats": { "statements": 0 },
+  "GET /api/v1/podcast-episodes/:id/chapters": {
+    "statements": 1,
+    "reason": "Uncached reads via getRssFeedItemById"
+  },
+  "GET /api/v1/posts": {
+    "statements": 1,
+    "reason": "Uncached reads via getHackerNewsUrlIdsByPostIds"
+  },
+  "GET /api/v1/posts/:idOrSlug": {
+    "statements": 3,
+    "reason": "Uncached reads via getUserMarkdown, listProfileLinks, getHackerNewsUrlIdsByPostIds"
+  },
+  "GET /api/v1/posts/:idOrSlug/ancestors": {
+    "statements": 2,
+    "reason": "Uncached reads via getCommentAncestorTargetByAny, buildCommentAncestorPageQuery"
+  },
+  "GET /api/v1/posts/:idOrSlug/descendants": { "statements": 0 },
+  "GET /api/v1/posts/:idOrSlug/images": {
+    "statements": 2,
+    "reason": "Uncached reads via canViewPostsBatch, getPostImages"
+  },
+  "GET /api/v1/posts/:postId/dispute-annotation": {
+    "statements": 1,
+    "reason": "Uncached reads via getActiveAnnotationForPost"
+  },
+  "GET /api/v1/referral-link-validations": {
+    "statements": 1,
+    "reason": "Uncached reads via listReferralLinkValidations"
+  },
+  "GET /api/v1/referral-link-validations/:idOrSlug": {
+    "statements": 1,
+    "reason": "Uncached reads via getReferralLinkValidationById"
+  },
+  "GET /api/v1/referral-link-validations/:validationId/rules": {
+    "statements": 1,
+    "reason": "Uncached reads via getReferralLinkValidationRules"
+  },
+  "GET /api/v1/rss-feed-items": { "statements": 0 },
+  "GET /api/v1/rss-feed-items/:id": {
+    "statements": 1,
+    "reason": "Uncached reads via getRssFeedItemEmbedsByItems"
+  },
+  "GET /api/v1/rss-feeds": { "statements": 0 },
+  "GET /api/v1/rss-feeds/:id": { "statements": 0 },
+  "GET /api/v1/scopes": { "statements": 0 },
+  "GET /api/v1/search": { "statements": 0 },
+  "GET /api/v1/stories/:id": {
+    "statements": 4,
+    "reason": "Uncached reads via getStoryById, getStoryMemberPagesBatch, getRssFeedItemEmbedsByItems, getPostIdsByUrlIds"
+  },
+  "GET /api/v1/topics": { "statements": 0 },
+  "GET /api/v1/topics/:id/prioritized-referral-links": {
+    "statements": 1,
+    "reason": "Uncached reads via getOutOfNetworkReferralLinks"
+  },
+  "GET /api/v1/topics/:idOrSlug": {
+    "statements": 7,
+    "reason": "Uncached reads via getTopicParentIdPage, countTopicParents, getTopicChildIdPage, countTopicChildren, buildEntityRelationSelectQuery, getLatestTopicContentUpdate, isTopicExperiencesIndexable"
+  },
+  "GET /api/v1/topics/:idOrSlug/card": {
+    "statements": 1,
+    "reason": "Uncached reads via getCardAttributes"
+  },
+  "GET /api/v1/topics/:idOrSlug/experience-summary": {
+    "statements": 1,
+    "reason": "Uncached reads via getTopicExperienceInsights"
+  },
+  "GET /api/v1/topics/:idOrSlug/referral-program/validation-info": {
+    "statements": 1,
+    "reason": "Uncached reads via getValidationInfoForReferralProgram"
+  },
+  "GET /api/v1/topics/:idOrSlug/relation-previews": { "statements": 0 },
+  "GET /api/v1/topics/:idOrSlug/retailer": {
+    "statements": 1,
+    "reason": "Uncached reads via getRetailerAttributes"
+  },
+  "GET /api/v1/topics/:idOrSlug/retailer/countries": {
+    "statements": 2,
+    "reason": "Uncached reads via getRetailerAttributes, getRetailerCountries"
+  },
+  "GET /api/v1/topics/:idOrSlug/rewards-program": {
+    "statements": 1,
+    "reason": "Uncached reads via getRewardsProgramAttributes"
+  },
+  "GET /api/v1/topics/:idOrSlug/rewards-program-status": {
+    "statements": 2,
+    "reason": "Uncached reads via getTopicByAny, getRewardsProgramStatusAttributes"
+  },
+  "GET /api/v1/topics/:idOrSlug/spending-category": {
+    "statements": 1,
+    "reason": "Uncached reads via getSpendingCategoryAttributes"
+  },
+  "GET /api/v1/topics/compare": {
+    "statements": 2,
+    "reason": "Uncached reads via getEntityRelationsBatch, getTopicExperienceInsights"
+  },
+  "GET /api/v1/topics/publisher-types": { "statements": 0 },
+  "GET /api/v1/trending-topics": { "statements": 0 },
+  "GET /api/v1/users": {
+    "statements": 1,
+    "reason": "Uncached reads via getPublicUserByAny"
+  },
+  "GET /api/v1/users/:idOrSlug": {
+    "statements": 10,
+    "reason": "Uncached reads via getPublicUserByAny, listProfileLinks, isUserSearchIndexable, getUserMetricsRowByAny, getUserBookmarkCounts, getUserPostTypeFacetsReview, getUserPostTypeFacetsDiscussion, getUserPostTypeFacetsComment, countUserMemberCommunities, getUserPrivacySettings"
+  },
+  "GET /api/v1/users/:idOrSlug/communities/:listType": {
+    "statements": 3,
+    "reason": "Uncached reads via getPublicUserByAny, getUserPrivacySettings, listUserMemberCommunities"
+  },
+  "GET /api/v1/users/:idOrSlug/domains/:listType": {
+    "exempt": "Private collection requires the owner"
+  },
+  "GET /api/v1/users/:idOrSlug/posts/:listType": {
+    "exempt": "Private collection requires the owner"
+  },
+  "GET /api/v1/users/:idOrSlug/rss-feed-items/:listType": {
+    "exempt": "Private collection requires the owner"
+  },
+  "GET /api/v1/users/:idOrSlug/rss-feeds/:listType": {
+    "statements": 4,
+    "reason": "Uncached reads via getPublicUserByAny, getUserPrivacySettings, getRssFeedRelationRows, getRssFeedsByIdBatch"
+  },
+  "GET /api/v1/users/:idOrSlug/topics/:listType": {
+    "statements": 4,
+    "reason": "Uncached reads via getPublicUserByAny, getUserPrivacySettings, getRelationObjectRows, getTopicsByAnyBatch"
+  },
+  "GET /api/v1/users/:idOrSlug/urls/:listType": {
+    "exempt": "Private collection requires the owner"
+  },
+  "GET /api/v1/users/:idOrSlug/users/:listType": {
+    "statements": 4,
+    "reason": "Uncached reads via getPublicUserByAny, getUserPrivacySettings, getRelationObjectRows, getPublicUsersByAnyBatch"
+  },
+  "GET /api/v1/users/:username/landing-page": {
+    "statements": 4,
+    "reason": "Uncached reads via getPublicUserByAny, getUserMarkdown, getPublicLandingPage, getLandingPageItemRows"
+  },
+  "GET /api/v1/users/:username/landing-pages/:slug": {
+    "statements": 4,
+    "reason": "Uncached reads via getPublicUserByAny, getUserMarkdown, getPublicLandingPage, getLandingPageItemRows"
+  },
+  "GET /api/v1/web-search": { "statements": 0 },
+  "GET /authorize": {
+    "exempt": "OAuth flow requires a live authorization request or callback state"
+  },
+  "GET /client-metadata.json": { "statements": 0 },
+  "GET /nodeinfo/2.0": {
+    "statements": 1,
+    "reason": "Uncached reads via getTotalUserCount"
+  }
+}

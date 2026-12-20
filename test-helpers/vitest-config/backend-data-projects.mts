@@ -41,6 +41,13 @@ const backendSentrySetupTestFiles = [
   'backend/services/recaptcha/assess.test.mts',
 ]
 
+// A parallel legal removal or user deletion rotates the shared anonymous cache
+// generation even for unrelated story IDs. Each file needs its own warm cache.
+const privateCacheTests = [
+  'backend/api/v1/platform-stats/platform-stats.test.mts',
+  'backend/api/route-*-budget.test.mts',
+]
+
 const backendMocksProject = {
   extends: true,
   test: {
@@ -121,7 +128,7 @@ export const backendDataProjects: TestProjectConfiguration[] = [
         'backend/services/jwt-session/{create,flows}.test.mts',
         'backend/data-stores/psql/__tests__/schema-*.test.mts',
         'backend/data-stores/psql/__tests__/lifecycle-integrity.test.mts',
-        'backend/api/v1/platform-stats/platform-stats.test.mts',
+        ...privateCacheTests,
       ],
     },
   },
@@ -133,7 +140,7 @@ export const backendDataProjects: TestProjectConfiguration[] = [
       env: { ...backendDataStoreTestDefaults.env, PG_TEST_STATEMENT_TIMEOUT_MS: '2000' },
       isolate: true,
       runner: './test-helpers/vitest.runner.platform-stats-cache.mts',
-      include: ['backend/api/v1/platform-stats/platform-stats.test.mts'],
+      include: privateCacheTests,
       exclude: ['**/node_modules/**', '**/.git/**'],
       globalSetup: backendDataStoreTestDefaults.globalSetup,
       setupFiles: backendDataStoreTestDefaults.setupFiles,
