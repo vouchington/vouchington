@@ -1,5 +1,5 @@
 import {
-  insertTestModeratorActions,
+  insertTestModeratorAction,
   deleteTestModeratorActions,
 } from '@voucha/test-helpers/entities/moderator-actions'
 import { expectSeededPage } from '@voucha/test-helpers/api/statement-pages'
@@ -57,17 +57,12 @@ describe.each([
     const url = paths[template] ?? template
     const workload =
       template === '/api/v1/admin/moderation-analytics'
-        ? ['moderator_workload', 'users', actorId]
+        ? ['moderator_workload', 'moderators', '0', 'actor_user_id']
         : undefined
     if (workload) {
-      // A single pin ties with earlier fixtures and can drop off the global leaderboard.
-      const actions = await insertTestModeratorActions({
-        actorId,
-        actionTypes: ['approve', 'reject', 'remove', 'ban', 'warn', 'lock'],
-        occurredAt: new Date(),
-        occurredAtSequenceStart: 0,
-      })
-      onTestFinished(() => deleteTestModeratorActions(actions.map(action => action.id)))
+      // Any ranked actor triggers the profile lookup, even if other tests fill the top ten.
+      const action = await insertTestModeratorAction({ actorId, actionType: 'approve' })
+      onTestFinished(() => deleteTestModeratorActions([action.id]))
     }
     async function get(id?: string) {
       const close = registerEmailQueueBudget(url, actorId)
