@@ -10,6 +10,7 @@ describe('approvedMp4', () => {
   )
   it.each([
     null,
+    'invalid',
     'https://cdn.twit.tv/a.webm',
     'https://cdn.twit.tv@example.com/a.mp4',
     'https://cdn.twit.tv/../a.mp4',

@@ -3,8 +3,14 @@ export const nativeVideoOrigins = ['https://cdn.twit.tv', 'https://twit.cachefly
 export const nativeVideoPath = '/native-video.html'
 
 export function approvedMp4(url: string | null | undefined): string | undefined {
-  if (!url || !nativeVideoOrigins.some(origin => url.startsWith(`${origin}/`))) return undefined
-  const parsed = URL.parse(url)
-  if (!parsed || parsed.href !== url || !parsed.pathname.endsWith('.mp4')) return undefined
+  if (!url) return undefined
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return undefined
+  }
+  if (!nativeVideoOrigins.some(origin => url.startsWith(`${origin}/`))) return undefined
+  if (parsed.href !== url || !parsed.pathname.endsWith('.mp4')) return undefined
   return url
 }
