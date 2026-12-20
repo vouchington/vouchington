@@ -41,12 +41,3 @@ for (const weight of FONT_WEIGHTS) {
 process.stdout.write(
   `Copied ${FONT_WEIGHTS.length} @fontsource/inter font files into ${destRoot}\n`,
 )
-
-// satori shapes text with harfbuzzjs, whose emscripten loader reads hb.wasm from the bundle's own
-// directory (`__dirname`, which the esbuild.config.mts banner points at dist/) as soon as satori
-// is imported. Copy the file that ships with the harfbuzzjs satori resolves, so it matches the
-// bundled loader exactly.
-const harfbuzzWasmPath = createRequire(nodeRequire.resolve('satori')).resolve('harfbuzzjs/hb.wasm')
-copyFileSync(harfbuzzWasmPath, 'dist/hb.wasm')
-
-process.stdout.write('Copied harfbuzzjs hb.wasm into dist\n')
