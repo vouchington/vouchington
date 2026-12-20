@@ -1,3 +1,4 @@
+import { seedLists } from './statement-lists.mts'
 import { getWebfingerAcct } from '../../modules/activitypub-uris/index.mts'
 import { createMyLandingPage } from '../../services/my/index.mts'
 import { updateUserFields } from '../../services/users/index.mts'
@@ -19,6 +20,7 @@ export async function userPaths(): Promise<Record<string, string>> {
   const page = await createMyLandingPage(user.id, { title: 'Public links', slug: 'public-links' })
   const community = await insertTestCommunity({ createdById: user.id, visibility: 'public' })
   await insertTestCommunityMember({ communityId: community.id, userId: user.id, role: 'owner' })
+  await seedLists(user, community.id)
 
   const profile = `/api/v1/users/${user.username}`
   const paths: Record<string, string> = {

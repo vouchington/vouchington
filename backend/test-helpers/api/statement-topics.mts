@@ -1,3 +1,4 @@
+import { createCuratedItem } from '../../services/curated-aside-items/index.mts'
 import {
   createTrendingTopicData,
   createTrendingTopicCursorBefore,
@@ -12,7 +13,7 @@ import {
 } from '@voucha/test-helpers'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { insertTestCard } from '@voucha/test-helpers/entities/cards'
-import { insertTestRetailer } from '@voucha/test-helpers/entities/retailers'
+import { insertTestRetailer, getTestCountryId } from '@voucha/test-helpers/entities/retailers'
 import { insertTestSpendingCategory } from '@voucha/test-helpers/entities/spending-categories'
 
 export async function topicPaths(): Promise<Record<string, string>> {
@@ -55,6 +56,11 @@ export async function topicPaths(): Promise<Record<string, string>> {
   })
   const setup = createRequest()
   await setup.authenticateAs(admin)
+  await createCuratedItem(admin, 'topic', retailer)
+  await setup
+    .put(`/api/v1/topics/${retailer}/retailer/countries`)
+    .send({ country_ids: [await getTestCountryId('US')] })
+    .expect(200)
   await setup
     .post(`/api/v1/referral-link-validations/${validationId}/rules`)
     .send({

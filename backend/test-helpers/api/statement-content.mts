@@ -1,7 +1,10 @@
+import { insertTestPostImage } from '@voucha/test-helpers/entities/images-post-placements'
 import {
   createTestRssFeedItemWithUrl,
   createTestTopic,
   createTestUser,
+  insertTestImage,
+  insertEntityRelation,
   insertTestPost,
   insertTestRssFeed,
   insertTestStory,
@@ -28,6 +31,8 @@ export async function contentPaths(): Promise<Record<string, string>> {
     rootId: postId,
   })
   const topic = await createTestTopic({ user: author })
+  await insertTestPostImage({ postId, imageId: await insertTestImage(author.id) })
+  await insertEntityRelation('relation__post__category__topic', postId, topic.id)
   const feedId = await insertTestRssFeed({
     topicId: topic.id,
     title: `Podcast ${author.id}`,
@@ -45,6 +50,7 @@ export async function contentPaths(): Promise<Record<string, string>> {
   const instance = await createTestTopic({
     user: await createTestUser({ administrator: true }),
     topic_type: 'fediverse_instance',
+    name: `Instance ${author.id.replaceAll('-', '')}`,
     hostname: `social-${author.id}.example.com`,
   })
   await insertTestFediverseInstanceExtension({ topicId: instance.id })
@@ -65,7 +71,7 @@ export async function contentPaths(): Promise<Record<string, string>> {
     '/api/v1/rss-feed-items/:id': `/api/v1/rss-feed-items/${item.id}`,
     '/api/v1/lists/:id': `/api/v1/lists/${list.id}`,
     '/api/v1/lists/:id/items': `/api/v1/lists/${list.id}/items`,
-    '/api/v1/fediverse/instances': `/api/v1/fediverse/instances?q=${author.id}`,
+    '/api/v1/fediverse/instances': `/api/v1/fediverse/instances?q=${author.id.replaceAll('-', '')}`,
     '/api/v1/fediverse/instances/:id': `/api/v1/fediverse/instances/${instance.id}`,
     // A single character stays below the external providers' search threshold.
     '/api/v1/fediverse/search': '/api/v1/fediverse/search?q=a',

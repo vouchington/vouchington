@@ -12,9 +12,11 @@
   },
   "GET /ap/users/:userId": {
     "statements": 3,
-    "reason": "Uncached reads via getPublicUserByAny, isFederationEnabledForUser, getOrCreateActorKeyPair"
+    "reason": "Uncached reads via getPublicUserByAny, isFederationEnabledForUser, getActorKeyPairRow"
   },
-  "GET /api/v1/admin/mcp": { "exempt": "GET returns 405 for MCP" },
+  "GET /api/v1/admin/mcp": {
+    "exempt": "GET returns 405 for MCP"
+  },
   "GET /api/v1/auth/bluesky/callback": {
     "exempt": "OAuth flow requires a live authorization request or callback state"
   },
@@ -22,7 +24,9 @@
     "exempt": "OAuth flow requires a live authorization request or callback state"
   },
   "GET /api/v1/auth/oauth/providers": { "statements": 0 },
-  "GET /api/v1/brand/mcp": { "exempt": "GET returns 405 for MCP" },
+  "GET /api/v1/brand/mcp": {
+    "exempt": "GET returns 405 for MCP"
+  },
   "GET /api/v1/captcha-config": { "statements": 0 },
   "GET /api/v1/communities": {
     "statements": 1,
@@ -41,59 +45,70 @@
     "reason": "Uncached reads via getCommunityListItemCounts"
   },
   "GET /api/v1/communities/:idOrSlug/list-items/domains": {
-    "statements": 1,
-    "reason": "Uncached reads via searchCommunityListItems"
+    "statements": 2,
+    "reason": "Uncached reads via searchCommunityListItems, getUrlHostnamesByAnyBatch"
   },
   "GET /api/v1/communities/:idOrSlug/list-items/posts": {
-    "statements": 1,
-    "reason": "Uncached reads via searchCommunityListItems"
+    "statements": 2,
+    "reason": "Uncached reads via searchCommunityListItems, getPostProvenanceFacts"
   },
   "GET /api/v1/communities/:idOrSlug/list-items/rss-feeds": {
-    "statements": 1,
-    "reason": "Uncached reads via searchCommunityListItems"
+    "statements": 2,
+    "reason": "Uncached reads via searchCommunityListItems, getRssFeedProvenanceFacts"
   },
   "GET /api/v1/communities/:idOrSlug/list-items/topics": {
-    "statements": 1,
-    "reason": "Uncached reads via searchCommunityListItems"
+    "statements": 2,
+    "reason": "Uncached reads via searchCommunityListItems, getTopicProvenanceFacts"
   },
   "GET /api/v1/communities/:idOrSlug/list-items/urls": {
-    "statements": 1,
-    "reason": "Uncached reads via searchCommunityListItems"
+    "statements": 2,
+    "reason": "Uncached reads via searchCommunityListItems, getUrlsByIdBatch"
   },
   "GET /api/v1/communities/:idOrSlug/members": {
     "statements": 2,
     "reason": "Uncached reads via searchCommunityMembers, getPublicUsersByAnyBatch"
   },
   "GET /api/v1/communities/:idOrSlug/news": {
-    "statements": 1,
-    "reason": "Uncached reads via getRssFeedItemFeedIds"
+    "statements": 4,
+    "reason": "Uncached reads via getRssFeedItemFeedIds, getPostIdsByUrlIds, getRssFeedItemEmbedsByItems, getHackerNewsTotalsByUrlIds"
   },
   "GET /api/v1/communities/:idOrSlug/pinned-posts": {
     "statements": 1,
     "reason": "Uncached reads via getPinnedPosts"
   },
   "GET /api/v1/communities/:idOrSlug/posts": {
-    "statements": 2,
-    "reason": "Uncached reads via getPinnedPosts, buildPostSearchQuery"
+    "statements": 4,
+    "reason": "Uncached reads via getPinnedPosts, buildPostSearchQuery, getPostProvenanceFacts, getHackerNewsUrlIdsByPostIds"
   },
-  "GET /api/v1/community-moderation/mcp": { "exempt": "GET returns 405 for MCP" },
+  "GET /api/v1/community-moderation/mcp": {
+    "exempt": "GET returns 405 for MCP"
+  },
   "GET /api/v1/content-limits": { "statements": 0 },
   "GET /api/v1/copyright-jurisdiction-availability": {
     "statements": 1,
     "reason": "Uncached reads via getCopyrightJurisdictionAvailability"
   },
-  "GET /api/v1/countries": { "statements": 1, "reason": "Uncached reads via getCountries" },
+  "GET /api/v1/countries": {
+    "statements": 1,
+    "reason": "Uncached reads via getCountries"
+  },
   "GET /api/v1/curated-aside-items": {
     "statements": 1,
     "reason": "Uncached reads via listCuratedItems"
   },
-  "GET /api/v1/currencies": { "statements": 1, "reason": "Uncached reads via listCurrencies" },
+  "GET /api/v1/currencies": {
+    "statements": 1,
+    "reason": "Uncached reads via listCurrencies"
+  },
   "GET /api/v1/entity-relations/:entityType/:entityId/:predicate/:objectType": {
     "statements": 1,
     "reason": "Uncached reads via buildEntityRelationSelectQuery"
   },
   "GET /api/v1/feature-flags": { "statements": 0 },
-  "GET /api/v1/fediverse/instances": { "statements": 0 },
+  "GET /api/v1/fediverse/instances": {
+    "statements": 2,
+    "reason": "Uncached reads via getFediverseInstanceAttributesByIdBatch, getTopicProvenanceFacts"
+  },
   "GET /api/v1/fediverse/instances/:id": {
     "statements": 2,
     "reason": "Uncached reads via getTopicProvenanceFacts, getFediverseInstanceAttributes"
@@ -104,9 +119,14 @@
     "statements": 1,
     "reason": "Uncached reads via getTopUrlsByHostnameIds"
   },
-  "GET /api/v1/hostnames/:id": { "statements": 1, "reason": "Uncached reads via searchUrls" },
+  "GET /api/v1/hostnames/:id": {
+    "statements": 1,
+    "reason": "Uncached reads via searchUrls"
+  },
   "GET /api/v1/hostnames/compare": { "statements": 0 },
-  "GET /api/v1/legal/mcp": { "exempt": "GET returns 405 for MCP" },
+  "GET /api/v1/legal/mcp": {
+    "exempt": "GET returns 405 for MCP"
+  },
   "GET /api/v1/lists/:id": {
     "statements": 2,
     "reason": "Uncached reads via fetchListById, getListProvenanceFacts"
@@ -116,7 +136,9 @@
     "reason": "Uncached reads via fetchListById, searchListItems"
   },
   "GET /api/v1/localization": { "statements": 0 },
-  "GET /api/v1/mcp": { "exempt": "GET returns 405 for MCP" },
+  "GET /api/v1/mcp": {
+    "exempt": "GET returns 405 for MCP"
+  },
   "GET /api/v1/memberships/plans": {
     "statements": 1,
     "reason": "Uncached reads via getActiveMembershipCatalogFromPrimary"
@@ -128,20 +150,20 @@
     "reason": "Uncached reads via getRssFeedItemById"
   },
   "GET /api/v1/posts": {
-    "statements": 3,
-    "reason": "Uncached reads via getPostProvenanceFacts, getHackerNewsUrlIdsByPostIds, getAdminUserIdsByIds"
+    "statements": 2,
+    "reason": "Uncached reads via getPostProvenanceFacts, getHackerNewsUrlIdsByPostIds"
   },
   "GET /api/v1/posts/:idOrSlug": {
-    "statements": 5,
-    "reason": "Uncached reads via getAdminUserIdsByIds, getUserMarkdown, listProfileLinks, getPostProvenanceFacts, getHackerNewsUrlIdsByPostIds"
+    "statements": 4,
+    "reason": "Uncached reads via getUserMarkdown, listProfileLinks, getPostProvenanceFacts, getHackerNewsUrlIdsByPostIds"
   },
   "GET /api/v1/posts/:idOrSlug/ancestors": {
-    "statements": 4,
-    "reason": "Uncached reads via getCommentAncestorTargetByAny, buildCommentAncestorPageQuery, getPostProvenanceFacts, getAdminUserIdsByIds"
+    "statements": 3,
+    "reason": "Uncached reads via getCommentAncestorTargetByAny, buildCommentAncestorPageQuery, getPostProvenanceFacts"
   },
   "GET /api/v1/posts/:idOrSlug/descendants": {
-    "statements": 2,
-    "reason": "Uncached reads via getPostProvenanceFacts, getAdminUserIdsByIds"
+    "statements": 1,
+    "reason": "Uncached reads via getPostProvenanceFacts"
   },
   "GET /api/v1/posts/:idOrSlug/images": {
     "statements": 2,
@@ -168,8 +190,8 @@
     "reason": "Uncached reads via getStoryMemberPagesBatch, getStoriesByIdBatch, getRssFeedItemEmbedsByItems, getHackerNewsTotalsByUrlIds"
   },
   "GET /api/v1/rss-feed-items/:id": {
-    "statements": 4,
-    "reason": "Uncached reads via getRssFeedItemById, getRssFeedItemEmbedsByItems, getHackerNewsTotalsByUrlIds, getHackerNewsLookupTargets"
+    "statements": 3,
+    "reason": "Uncached reads via getRssFeedItemEmbedsByItems, getHackerNewsTotalsByUrlIds, getHackerNewsLookupTargets"
   },
   "GET /api/v1/rss-feeds": {
     "statements": 1,
@@ -186,8 +208,8 @@
     "reason": "Uncached reads via getStoryById, getStoryMemberPagesBatch, getRssFeedItemEmbedsByItems, getPostIdsByUrlIds, getHackerNewsTotalsByUrlIds"
   },
   "GET /api/v1/topics": {
-    "statements": 2,
-    "reason": "Uncached reads via getTopicProvenanceFacts, getAdminUserIdsByIds"
+    "statements": 1,
+    "reason": "Uncached reads via getTopicProvenanceFacts"
   },
   "GET /api/v1/topics/:id/prioritized-referral-links": { "statements": 0 },
   "GET /api/v1/topics/:idOrSlug": {
@@ -236,7 +258,10 @@
     "statements": 1,
     "reason": "Uncached reads via getTopicProvenanceFacts"
   },
-  "GET /api/v1/users": { "statements": 1, "reason": "Uncached reads via getPublicUserByAny" },
+  "GET /api/v1/users": {
+    "statements": 1,
+    "reason": "Uncached reads via getPublicUserByAny"
+  },
   "GET /api/v1/users/:idOrSlug": {
     "statements": 10,
     "reason": "Uncached reads via getPublicUserByAny, listProfileLinks, isUserSearchIndexable, getUserMetricsRowByAny, getUserBookmarkCounts, getUserPostTypeFacetsReview, getUserPostTypeFacetsDiscussion, getUserPostTypeFacetsComment, countUserMemberCommunities, getUserPrivacySettings"
@@ -255,19 +280,19 @@
     "exempt": "Private collection requires the owner"
   },
   "GET /api/v1/users/:idOrSlug/rss-feeds/:listType": {
-    "statements": 3,
-    "reason": "Uncached reads via getPublicUserByAny, getUserPrivacySettings, getRssFeedRelationRows"
+    "statements": 5,
+    "reason": "Uncached reads via getPublicUserByAny, getUserPrivacySettings, getRssFeedRelationRows, getRssFeedsByIdBatch, getRssFeedProvenanceFacts"
   },
   "GET /api/v1/users/:idOrSlug/topics/:listType": {
-    "statements": 3,
-    "reason": "Uncached reads via getPublicUserByAny, getUserPrivacySettings, getRelationObjectRows"
+    "statements": 5,
+    "reason": "Uncached reads via getPublicUserByAny, getUserPrivacySettings, getRelationObjectRows, getTopicsByAnyBatch, getTopicProvenanceFacts"
   },
   "GET /api/v1/users/:idOrSlug/urls/:listType": {
     "exempt": "Private collection requires the owner"
   },
   "GET /api/v1/users/:idOrSlug/users/:listType": {
-    "statements": 3,
-    "reason": "Uncached reads via getPublicUserByAny, getUserPrivacySettings, getRelationObjectRows"
+    "statements": 4,
+    "reason": "Uncached reads via getPublicUserByAny, getUserPrivacySettings, getRelationObjectRows, getPublicUsersByAnyBatch"
   },
   "GET /api/v1/users/:username/landing-page": {
     "statements": 4,
@@ -282,5 +307,8 @@
     "exempt": "OAuth flow requires a live authorization request or callback state"
   },
   "GET /client-metadata.json": { "statements": 0 },
-  "GET /nodeinfo/2.0": { "statements": 1, "reason": "Uncached reads via getTotalUserCount" }
+  "GET /nodeinfo/2.0": {
+    "statements": 1,
+    "reason": "Uncached reads via getTotalUserCount"
+  }
 }

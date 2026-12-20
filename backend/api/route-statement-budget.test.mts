@@ -1,3 +1,4 @@
+import { expectSeededPage } from '@voucha/test-helpers/api/statement-pages'
 import anonymous from './statement-anonymous.json' with { type: 'json' }
 import { topicPaths } from '@voucha/test-helpers/api/statement-topics'
 import { contentPaths } from '@voucha/test-helpers/api/statement-content'
@@ -28,7 +29,7 @@ describe('anonymous GET statement budgets', () => {
   it('covers every registered public GET exactly once', () => {
     expect(Object.keys(anonymous).toSorted()).toEqual(publicGets)
   })
-  // Zero is public and cached. Identify the direct reads for every other budget.
+  // Zero means no PostgreSQL statements. Identify the direct reads for every other budget.
   const cases = Object.entries(anonymous).flatMap(([route, budget]) => {
     if ('exempt' in budget) {
       if (!budget.exempt.trim()) throw new Error(`Missing exemption for ${route}`)
@@ -45,7 +46,11 @@ describe('anonymous GET statement budgets', () => {
     await agent.get(url).expect(200)
     await agent.get(url).expect(200)
     const result = await measureRequest(async id =>
-      agent.get(url).set('x-test-profile', id).expect(200),
+      agent
+        .get(url)
+        .set('x-test-profile', id)
+        .expect(200)
+        .expect(response => expectSeededPage(template, response.body)),
     )
     expect(result.route).toBe(route)
 
