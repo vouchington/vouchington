@@ -851,6 +851,7 @@
 {"file":"backend/services/oauth/provider-reauth-broker.mts","key":"be5009312d6dafd72e3060cb9bb5c33d#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/contribution-gating/admission.mts","key":"be63a2d18dfbf28966a31e947f3ef243#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topics/get-topic-aliases.mts","key":"be6e2b66695c1bdc62e3f4ef11ed73e3#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/users/get.mts","key":"be80bf87ebbd1bc4802d976de33c2e5e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/oauth-authorization-server/authorization.mts","key":"bec5a31c5520c1e1128947efbba72c46#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/email-intake-parses.mts","key":"bf072198a878f909b7c403383549aa8c#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"bf4ce4df5d4e91948b7892be8d729eab#1","file":"backend/services/data-retention/cleanup-oauth-friend-edges.mts","category":"skip-locked"}
@@ -971,7 +972,6 @@
 {"file":"backend/services/memberships/apple/process-verification.mts","key":"d854f61981dda47a574fbdf4f11754c2#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/holds.mts","key":"d8765fbadc4f655384a3cbafd2d88ed2#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/email-correspondence-admission.mts","key":"d8c6b5e25f01fda3190cdd92dbdf89d4#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/users/get.mts","key":"d8edfc4f1848766dc06262fa8e67714f#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/restriction-lifts.mts","key":"d904cba06521fe1d72bd8a56053c94d0#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topics/get-batch.mts","key":"d90dc3970a3823a649939e8194608f78#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"d9ee1a927d824d4413a219ce06e7b093#1","file":"backend/services/topics/unlink-topic-alias-category-phase.mts","category":"for-update"}
