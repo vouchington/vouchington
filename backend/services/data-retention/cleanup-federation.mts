@@ -20,6 +20,7 @@ export type FederationRetentionResult = {
 export async function cleanupFederationRetention(options: {
   batchSize: number
   maxBatches: number
+  replayOnly?: boolean
   now?: Date
 }): Promise<FederationRetentionResult> {
   assertPositiveInteger(options.batchSize, 'batchSize')
@@ -30,10 +31,16 @@ export async function cleanupFederationRetention(options: {
     ...(options.now ? { now: options.now } : {}),
   }
   const [page, inboxReplay, terminalFollowIdentities, terminalLikeIdentities] = await Promise.all([
-    cleanupFollowerDistributionPage(options),
+    options.replayOnly
+      ? { deleted: 0, hasMore: false, continuationPosition: null }
+      : cleanupFollowerDistributionPage(options),
     cleanupActivityPubReplayLedger(replayOptions),
-    cleanupActivityPubTerminalIdentities('follow', replayOptions),
-    cleanupActivityPubTerminalIdentities('like', replayOptions),
+    options.replayOnly
+      ? { deleted: 0, hasMore: false }
+      : cleanupActivityPubTerminalIdentities('follow', replayOptions),
+    options.replayOnly
+      ? { deleted: 0, hasMore: false }
+      : cleanupActivityPubTerminalIdentities('like', replayOptions),
   ])
   return {
     followerDistributions: page,

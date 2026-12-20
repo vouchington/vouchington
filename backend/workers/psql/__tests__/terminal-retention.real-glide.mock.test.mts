@@ -6,10 +6,7 @@ import { dataRetentionConfig } from '@services/data-retention/config'
 import { enqueueTerminalActivityRetention } from '@queues/psql/enqueues/activitypub-terminal-retention'
 import { psql } from '@queues/psql/queues'
 import type { TerminalActivityRetentionData } from '@queues/psql/types'
-import {
-  admitPendingTerminalActivityRetention,
-  createTerminalActivityRetentionProcessor,
-} from '../processors/activitypub-terminal-retention.mts'
+import { createTerminalActivityRetentionProcessor } from '../processors/activitypub-terminal-retention.mts'
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async importOriginal => importOriginal())
 
@@ -105,13 +102,8 @@ describe('terminal identity family native admission', () => {
     const family = 'followerDistributions'
     removeTerminalJobOnFinish(family)
     await (await psql.getJob(terminalJobId(family)))?.remove()
-    const done = { deleted: 0, hasMore: false }
     const partial = { deleted: 0, hasMore: true, continuationPosition: { id: 'remaining' } }
-    await admitPendingTerminalActivityRetention({
-      terminalFollowIdentities: done,
-      terminalLikeIdentities: done,
-      followerDistributions: partial,
-    })
+    await enqueueTerminalActivityRetention([family])
     const process = createTerminalActivityRetentionProcessor(
       () => {
         throw new Error('unexpected identity cleanup')

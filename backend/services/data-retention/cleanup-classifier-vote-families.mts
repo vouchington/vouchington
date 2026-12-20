@@ -49,7 +49,7 @@ export async function cleanupClassifierVoteFamilies(
     active('expiredUserDataRequestAttempts')
       ? cleanupExpiredUserDataRequestAttempts(withLimits(options.expiredUserDataRequestAttempts))
       : { deleted: 0, hasMore: false, continuation: null },
-    active('oldMediaDeliveryChanges')
+    options.cadence !== 'daily' && active('oldMediaDeliveryChanges')
       ? cleanupOldMediaDeliveryChanges(withLimits(options.oldMediaDeliveryChanges))
       : { deleted: 0, hasMore: false, continuation: null },
     active('classifierRecords')
@@ -95,6 +95,7 @@ export async function cleanupClassifierVoteFamilies(
     ? await cleanupFederationRetention({
         ...limits,
         ...options.federationRetention,
+        replayOnly: options.cadence === 'daily',
       })
     : {
         followerDistributions: { deleted: 0, hasMore: false, continuationPosition: null },

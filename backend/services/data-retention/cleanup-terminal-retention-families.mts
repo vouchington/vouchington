@@ -36,6 +36,9 @@ export async function cleanupTerminalRetentionFamilies(
 > {
   const active = (family: DataRetentionCleanupFamily) =>
     options.families === undefined || options.families.includes(family)
+  // The daily seed delegates even the first page to each family lane.
+  const inline = (family: DataRetentionCleanupFamily) =>
+    options.cadence !== 'daily' && active(family)
   const withLimits = (overrides: { batchSize?: number; maxBatches?: number } | undefined) =>
     applyRetentionLimits(limits, overrides)
 
@@ -50,34 +53,34 @@ export async function cleanupTerminalRetentionFamilies(
         family.startsWith('copyright'),
       ),
   })
-  const undoneActivityPubLikes = active('undoneActivityPubLikes')
+  const undoneActivityPubLikes = inline('undoneActivityPubLikes')
     ? await cleanupOperationalTombstones(
         'activitypub_post_likes',
         withLimits(options.undoneActivityPubLikes),
       )
     : { deleted: 0, hasMore: false, continuation: null }
-  const staleRemoteActors = active('staleRemoteActors')
+  const staleRemoteActors = inline('staleRemoteActors')
     ? await cleanupOperationalTombstones('remote_actors', withLimits(options.staleRemoteActors))
     : { deleted: 0, hasMore: false, continuation: null }
-  const feedHostnameBlocks = active('feedHostnameBlocks')
+  const feedHostnameBlocks = inline('feedHostnameBlocks')
     ? await cleanupOperationalTombstones(
         'feed_hostname_blocks',
         withLimits(options.feedHostnameBlocks),
       )
     : { deleted: 0, hasMore: false, continuation: null }
-  const otherHostnameBlocks = active('otherHostnameBlocks')
+  const otherHostnameBlocks = inline('otherHostnameBlocks')
     ? await cleanupOperationalTombstones(
         'other_hostname_blocks',
         withLimits(options.otherHostnameBlocks),
       )
     : { deleted: 0, hasMore: false, continuation: null }
-  const deletedConversations = active('deletedConversations')
+  const deletedConversations = inline('deletedConversations')
     ? await cleanupOperationalTombstones(
         'deleted_conversations',
         withLimits(options.deletedConversations),
       )
     : { deleted: 0, hasMore: false, continuation: null }
-  const appAttestationKeys = active('appAttestationKeys')
+  const appAttestationKeys = inline('appAttestationKeys')
     ? await cleanupOperationalTombstones(
         'app_attestation_keys',
         withLimits(options.appAttestationKeys),

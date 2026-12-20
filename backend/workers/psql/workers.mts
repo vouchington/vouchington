@@ -6,11 +6,8 @@ import {
   admitsDailyRetentionResults,
   createPsqlRetentionDispatcher,
 } from './processors/retention-dispatch.mts'
-import type { runDataRetentionCleanup } from '@services/data-retention'
-import {
-  admitPendingTerminalActivityRetention,
-  createTerminalActivityRetentionProcessor,
-} from './processors/activitypub-terminal-retention.mts'
+import { enqueueTerminalActivityRetention } from '@queues/psql/enqueues/activitypub-terminal-retention'
+import { createTerminalActivityRetentionProcessor } from './processors/activitypub-terminal-retention.mts'
 import {
   COPYRIGHT_CASE_PURGE_JOB_NAME,
   TERMINAL_ACTIVITY_RETENTION_JOB_NAME,
@@ -58,9 +55,7 @@ async function processPsqlJob(job: PsqlJob): Promise<unknown> {
     ...([job.name, job.data, undefined, job.id] as Parameters<typeof processPsql>),
   )
   if (admitsDailyRetentionResults(job)) {
-    await admitPendingTerminalActivityRetention(
-      (result as Awaited<ReturnType<typeof runDataRetentionCleanup>>).federationRetention,
-    )
+    await enqueueTerminalActivityRetention(['follow', 'like', 'followerDistributions'])
   }
   return result
 }
@@ -69,7 +64,7 @@ export const psql = createWorker<unknown, unknown, PsqlJob>(
   QUEUE_NAME,
   createPsqlRetentionDispatcher({
     processRetained: operationalTombstoneRetention.processRetained,
-    admitPending: operationalTombstoneRetention.admitPending,
+    admit: operationalTombstoneRetention.admit,
     processDefault: processPsqlJob,
   }),
   {

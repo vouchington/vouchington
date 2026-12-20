@@ -123,7 +123,7 @@ describe('AI retention continuation delivery', () => {
     },
   )
 
-  it('the daily seed admits actual backlogged families and skips the family already drained', async () => {
+  it('the daily seed admits all families without running the first page', async () => {
     const reservation = await reserveAIRetentionContinuationJobs()
     onTestFinished(() => reservation.release())
     for (const family of AI_RETENTION_FAMILIES) removeContinuationOnFinish(family)
@@ -160,16 +160,16 @@ describe('AI retention continuation delivery', () => {
       },
     })
     expect(result).toMatchObject({ textEmbeddingCache: { deleted: 0, hasMore: false } })
-    expect(await psql.getJob(continuationJobId('textEmbeddingCache'))).toBeNull()
+    await requireContinuationJob('textEmbeddingCache')
     expect(await drained.excludedState()).toBe(true)
     expect(result).toMatchObject({
-      terminalEmbeddingBatches: { deleted: 1, hasMore: true },
+      terminalEmbeddingBatches: { deleted: 0, hasMore: false },
     })
     const terminalJob = await requireContinuationJob('terminalEmbeddingBatches')
     expect(terminalJob.id).toBe('ai_retention_continuation__terminalEmbeddingBatches')
     expect(await terminalBatches.excludedState()).toBe(true)
 
-    expect(result).toMatchObject({ oldMediaDeliveryChanges: { deleted: 1, hasMore: true } })
+    expect(result).toMatchObject({ oldMediaDeliveryChanges: { deleted: 0, hasMore: false } })
     const mediaJob = await requireContinuationJob('oldMediaDeliveryChanges')
     expect(mediaJob.id).toBe('ai_retention_continuation__oldMediaDeliveryChanges')
     expect(await mediaChanges.excludedState()).toEqual([true, true, true, true])

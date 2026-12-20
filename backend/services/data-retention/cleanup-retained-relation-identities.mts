@@ -101,8 +101,8 @@ async function cleanupRelationFamily(
     metadata.subject_type === 'topic' || metadata.object_type === 'topic'
       ? `AND NOT EXISTS (
           SELECT 1 FROM ${topicMergeRelationScratchNames(metadata).mappings} merge_work
-          WHERE merge_work.old_subject_id = locked.subject_id
-            AND merge_work.old_relation_id = locked.id
+          WHERE merge_work.old_subject_id = target.subject_id
+            AND merge_work.old_relation_id = target.id
         )`
       : ''
   if (options.query) return withTransactionOptions(options, cleanup)
@@ -153,18 +153,11 @@ async function cleanupRelationFamily(
     const page = candidates.slice(0, pageSize)
     const { rowCount } = await query(
       `/* deleteUnreferencedRetainedRelationPage */
-     WITH locked AS MATERIALIZED (
-       -- lock-reason: prevents: waiting on a claimed relation identity; writer: overlapping relation cleanup.
-       SELECT owner.subject_id, owner.id FROM ${owner} owner
-       JOIN UNNEST($1::uuid[], $2::uuid[]) candidate(subject_id, relation_id)
-         ON candidate.subject_id = owner.subject_id AND candidate.relation_id = owner.id
-       ORDER BY owner.subject_id, owner.id FOR UPDATE OF owner SKIP LOCKED
-     )
-     DELETE FROM ${owner} target USING locked
-     WHERE target.subject_id = locked.subject_id AND target.id = locked.id
+     DELETE FROM ${owner} target USING UNNEST($1::uuid[], $2::uuid[]) candidate(subject_id, id)
+     WHERE target.subject_id = candidate.subject_id AND target.id = candidate.id
        AND NOT EXISTS (
          SELECT 1 FROM user_deletion_relation_impacts impact
-         WHERE impact.subject_id = locked.subject_id AND impact.${targetColumn} = locked.id
+         WHERE impact.subject_id = target.subject_id AND impact.${targetColumn} = target.id
        )
        ${topicMergeReferenceSql}`,
       [page.map(item => item.subject_id), page.map(item => item.id)],
@@ -176,8 +169,16 @@ async function cleanupRelationFamily(
         `/* checkpointRetainedRelationCleanup */
        UPDATE retained_relation_identity_cleanup_cursors
        SET cursor_subject_id = $2, cursor_relation_id = $3
-       WHERE entity_relation = $1`,
-        [relationTable, last?.subject_id ?? null, last?.id ?? null],
+       WHERE entity_relation = $1
+         AND cursor_subject_id IS NOT DISTINCT FROM $4::uuid
+         AND cursor_relation_id IS NOT DISTINCT FROM $5::uuid`,
+        [
+          relationTable,
+          last?.subject_id ?? null,
+          last?.id ?? null,
+          cursor?.cursor_subject_id,
+          cursor?.cursor_relation_id,
+        ],
       )
     return { relationTable, scanned: page.length, deleted: rowCount ?? 0, hasMore }
   }

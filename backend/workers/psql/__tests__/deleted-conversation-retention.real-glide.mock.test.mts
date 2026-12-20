@@ -15,7 +15,7 @@ import { createScopedDeletedConversationRetentionForTest } from '@voucha/test-he
 import { openDeletedConversationRetentionQueueForTest } from '@voucha/test-helpers/deleted-conversation-retention-queue'
 import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import { dataRetentionConfig, getDataRetentionLimits } from '@services/data-retention/config'
+import { dataRetentionConfig } from '@services/data-retention/config'
 import type { cleanupOperationalTombstones } from '@services/data-retention/cleanup-operational-tombstones'
 import { operationalTombstoneRetentionJobId } from '@queues/psql/config'
 
@@ -61,19 +61,19 @@ describe('deleted conversation native continuation', () => {
       pages.push(result)
       return result
     }
-    const harness = await openDeletedConversationRetentionQueueForTest(cleanupFamily, async () => ({
-      deletedConversations: await cleanupOwned(getDataRetentionLimits()),
-    }))
+    const harness = await openDeletedConversationRetentionQueueForTest(cleanupFamily)
     try {
       const first = harness.nextTerminal()
       await harness.admit()
       await expect(first).resolves.toBe('completed')
       expect(pages).toEqual([{ deleted: 0, hasMore: true, continuation: null, stalled: true }])
       expect(runs).toBe(1)
+      const seeded = harness.nextTerminal()
       await expect(harness.runDaily()).resolves.toBe('completed')
+      await expect(seeded).resolves.toBe('completed')
       const retainedAfterStall = await harness.queue.getJob(deletedConversationRetentionJobId)
       expect(await retainedAfterStall?.getState()).toBe('completed')
-      expect(runs).toBe(1)
+      expect(runs).toBe(2)
       expect(await operationalRowExistsForTest(blocker, 'conversations', conversation.id)).toBe(
         true,
       )
@@ -135,9 +135,7 @@ describe('deleted conversation native continuation', () => {
       pages.push(result)
       return result
     }
-    const harness = await openDeletedConversationRetentionQueueForTest(cleanupFamily, async () => ({
-      deletedConversations: await cleanupOwned(getDataRetentionLimits()),
-    }))
+    const harness = await openDeletedConversationRetentionQueueForTest(cleanupFamily)
     try {
       const completed = harness.nextTerminal()
       await expect(harness.runDaily()).resolves.toBe('completed')
@@ -164,10 +162,12 @@ describe('deleted conversation native continuation', () => {
         (await getDeletedConversationDescendantCountsForTest(assertion, conversation.id)).messages,
       ).toBe(0)
       const completedRuns = runs
+      const reseeded = harness.nextTerminal()
       await expect(harness.runDaily()).resolves.toBe('completed')
+      await expect(reseeded).resolves.toBe('completed')
       const retainedAfterDrain = await harness.queue.getJob(deletedConversationRetentionJobId)
       expect(await retainedAfterDrain?.getState()).toBe('completed')
-      expect(runs).toBe(completedRuns)
+      expect(runs).toBe(completedRuns + 1)
       const next = harness.nextTerminal()
       expect(await harness.admit()).toHaveLength(1)
       await expect(next).resolves.toBe('completed')
@@ -178,18 +178,16 @@ describe('deleted conversation native continuation', () => {
     }
   })
 
-  it('admits each productive operational family and leaves stalled families for the next daily pass', async () => {
+  it('seeds operational families on their own lanes', async () => {
     const processed: string[] = []
     const cleanupFamily: typeof cleanupOperationalTombstones = async family => {
       processed.push(family)
       return { deleted: 0, hasMore: false, continuation: null, stalled: false }
     }
-    const pending = { deleted: 0, hasMore: true, continuation: null, stalled: false }
-    const harness = await openDeletedConversationRetentionQueueForTest(cleanupFamily, async () => ({
-      staleRemoteActors: pending,
-      appAttestationKeys: pending,
-      feedHostnameBlocks: { ...pending, stalled: true },
-    }))
+    const harness = await openDeletedConversationRetentionQueueForTest(cleanupFamily, [
+      'remote_actors',
+      'app_attestation_keys',
+    ])
     try {
       const actorDone = harness.nextTerminal('remote_actors')
       const attestationDone = harness.nextTerminal('app_attestation_keys')

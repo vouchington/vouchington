@@ -40,7 +40,8 @@ flowchart LR
 - When a permanent RSS redirect hides a source topic, the entity listener evicts its cache keys
   after commit. Feed publication looks up live slugs, so it can miss the deleted topic’s slug
   and name. Both paths request the same debounced top-hashtag refresh.
-- Daily retention admits a separate retained job for unfinished follower distributions. Each
+- Daily retention seeds operational tombstones, AI retention and terminal ActivityPub families.
+  Each family lane owns its first page and every continuation. Each follower distribution
   invocation shares one child page across deliveries and selected recipients, then revisits the
   oldest remaining terminal distributions without rerunning unrelated daily work.
 - GlideMQ retains each scheduler's template options. After changing a lane cap, let DynamicConfig

@@ -20,7 +20,7 @@ import {
 import { cleanupSupersededVoteBallots } from '../cleanup-vote-ballots.mts'
 
 describe('vote ballot cursor retention', () => {
-  it('resumes after a concurrent sweep checkpoint and advances the next ballot history', async () => {
+  it('preserves a newer checkpoint when a stale ballot page finishes', async () => {
     const reservation = await reserveTestVoteRetention()
     onTestFinished(() => reservation.release())
     const table = 'post_votes'
@@ -71,15 +71,11 @@ describe('vote ballot cursor retention', () => {
             }
           })()
           await waitForCheckpoint(secondPage)
-          const [firstPage] = await cleanupSupersededVoteBallots(4, now, undefined, [table], {
-            query: sweeper,
-            voteIds: [],
-          })
-          expect(firstPage).toMatchObject({ scanned: 3, deleted: 1, hasMore: true })
+          await resetTestVoteBallotCleanupCursor(sweeper, table, nextLatest)
           await sweeper.commit()
           expect(await secondPage).toEqual({
-            page: { voteTable: table, scanned: 3, deleted: 1, hasMore: false },
-            ballots: [nextLatest],
+            page: { voteTable: table, scanned: 3, deleted: 1, hasMore: true },
+            ballots: [nextOlder, nextLatest],
             progress: { cursor_vote_id: nextLatest, sweep_cutoff_id: null },
           })
         },

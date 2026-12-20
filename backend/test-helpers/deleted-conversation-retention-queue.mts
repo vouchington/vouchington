@@ -16,16 +16,12 @@ import { waitForRealGlideEvent } from './real-glide-terminal-deadline.mts'
 /** The production admission options and processor run in a private native queue namespace. */
 export async function openDeletedConversationRetentionQueueForTest(
   cleanupFamily: typeof cleanupOperationalTombstones,
-  runDailyCleanup: () => Promise<
-    Partial<
-      Parameters<ReturnType<typeof createOperationalTombstoneRetentionHandlers>['admitPending']>[0]
-    >
-  >,
+  seedFamilies: OperationalTombstoneFamily[] = ['deleted_conversations'],
 ) {
   const name = `deleted_conversation_retention_${randomUUID()}`
   const connection = { connection: workerQueueConnection, prefix: workerQueuePrefix }
   const queue = createQueue(name, { priorityKind: 'ranked' })
-  const { admit, admitPending, processRetained } = createOperationalTombstoneRetentionHandlers(
+  const { admit, processRetained } = createOperationalTombstoneRetentionHandlers(
     queue,
     cleanupFamily,
   )
@@ -34,19 +30,8 @@ export async function openDeletedConversationRetentionQueueForTest(
     processDefault: async job => {
       if (job.name !== DATA_RETENTION_JOB_NAME)
         throw new Error('Unexpected fixture maintenance job')
-      const result = await runDailyCleanup()
-      const idle = { deleted: 0, hasMore: false, continuation: null }
-      return {
-        undoneActivityPubLikes: idle,
-        staleRemoteActors: idle,
-        feedHostnameBlocks: idle,
-        otherHostnameBlocks: idle,
-        deletedConversations: idle,
-        appAttestationKeys: idle,
-        ...result,
-      }
     },
-    admitPending,
+    admit: seeds => admit(seeds.filter(family => seedFamilies.includes(family))),
   })
   const worker = new Worker(name, dispatch, {
     ...connection,

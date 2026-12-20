@@ -109,8 +109,7 @@ export default async function processPsql(
       if (copyrightFamilies) {
         return processCopyrightRetentionContinuation(data!.continuation!, options?.copyright)
       }
-      const cadence =
-        options?.retention?.cadence ?? (options?.retention?.families ? undefined : 'daily')
+      const cadence = options?.retention?.cadence ?? 'daily'
       const result = data?.continuation
         ? await runDataRetentionCleanup(getDataRetentionLimits(), {
             ...options?.retention,
@@ -144,7 +143,11 @@ export default async function processPsql(
             getDataRetentionLimits(),
             { ...options?.retention, cadence },
           )
-      const aiFamilies = AI_RETENTION_FAMILIES.filter(family => result[family].hasMore)
+      const aiFamilies = data?.continuation
+        ? []
+        : AI_RETENTION_FAMILIES.filter(
+            family => !options?.retention?.families || options.retention.families.includes(family),
+          )
       if (aiFamilies.length > 0) {
         await enqueueAIRetentionContinuations(aiFamilies)
       }
