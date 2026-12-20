@@ -1,3 +1,4 @@
+import { EntityViewTracker } from '@/components/shared/entity-view-tracker'
 import { headers } from 'next/headers'
 import { notFound, permanentRedirect } from 'next/navigation'
 import type { MessageKey } from '@ts-shared/ui-messages'
@@ -146,6 +147,10 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
           pathname={intentOverridePath}
         />
       )}
+      <EntityViewTracker
+        kind='topic'
+        id={topic.id}
+      />
       {sourceRssFeedId && <RssFeedViewTracker rssFeedId={sourceRssFeedId} />}
       <TopicDetailLayout
         topic={topic}

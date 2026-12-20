@@ -1,3 +1,4 @@
+import { EntityViewTracker } from '@/components/shared/entity-view-tracker'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import type { Metadata } from 'next'
@@ -86,6 +87,10 @@ export default async function UserProfilePage({ params }: PageProps) {
 
   return (
     <>
+      <EntityViewTracker
+        kind='user'
+        id={user.id}
+      />
       {user.username && profileData.is_search_indexable ? (
         <AnonymousStructuredDataScript
           data={createProfilePageSchema({

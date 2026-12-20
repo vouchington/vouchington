@@ -5,22 +5,44 @@ import { hasNavigatorGlobalPrivacyControl } from '@/lib/privacy/global-privacy-c
 const MAX_BODY_BYTES = 32 * 1024
 const EMPTY_BODY_BYTES = '{"events":[]}'.length
 const encoder = new TextEncoder()
+let ready: readonly { body: string; bytes: number }[] = []
+let inFlightBytes = 0
 let pending = ''
 let count = 0
 let bodyBytes = EMPTY_BODY_BYTES
 
-function flush(): void {
+function finishBatch(): void {
   if (!count) return
   const body = `{"events":[${pending}]}`
+  ready = [...ready, { body, bytes: bodyBytes }]
   pending = ''
   count = 0
   bodyBytes = EMPTY_BODY_BYTES
-  if (hasNavigatorGlobalPrivacyControl()) return
-
-  void sendBatch(body)
 }
 
-async function sendBatch(body: string): Promise<void> {
+function flush(): void {
+  finishBatch()
+  drain(false)
+}
+
+// Only a page going into the background can bypass the ordering guarantee.
+function drain(hidden: boolean): void {
+  if (hasNavigatorGlobalPrivacyControl()) {
+    ready = []
+    return
+  }
+  if (!hidden && inFlightBytes) return
+  while (ready.length) {
+    const batch = ready[0]!
+    if (inFlightBytes + batch.bytes > 64 * 1024) return
+    ready = ready.slice(1)
+    inFlightBytes += batch.bytes
+    void sendBatch(batch.body, batch.bytes)
+    if (!hidden) return
+  }
+}
+
+async function sendBatch(body: string, bytes: number): Promise<void> {
   try {
     await fetch('/api/v1/events', {
       method: 'POST',
@@ -30,11 +52,16 @@ async function sendBatch(body: string): Promise<void> {
     })
   } catch {
     // Delivery is best effort. Retrying could duplicate a batch during navigation.
+  } finally {
+    inFlightBytes -= bytes
+    drain(false)
   }
 }
 
 function onVisibilityChange(): void {
-  if (document.visibilityState === 'hidden') flush()
+  if (document.visibilityState !== 'hidden') return
+  finishBatch()
+  drain(true)
 }
 
 export function queueEvent(event: AnalyticsEvent): void {

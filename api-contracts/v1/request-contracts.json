@@ -51853,7 +51853,7 @@
                       "type": "string"
                     },
                     "page_kind": {
-                      "enum": ["rss_feed", "rss_feed_item"],
+                      "enum": ["rss_feed", "rss_feed_item", "topic", "post", "user"],
                       "type": "string"
                     },
                     "type": {

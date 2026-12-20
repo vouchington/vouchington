@@ -9,7 +9,12 @@ import {
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { v7 } from 'uuid'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { createTestUserDirect, overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers'
+import {
+  createTestTopic,
+  createTestUserDirect,
+  overrideDynamicConfigFieldsForTest,
+} from '@voucha/test-helpers'
+import { getUserTopicsCollectionPage } from '@services/entity-fetch'
 import { createDeviceAndSessionTokens } from '@services/jwt-session'
 import { searchRecentlyViewed } from '@services/recently-viewed'
 import { routeRateLimitConfig } from '@services/route-rate-limits/config'
@@ -67,6 +72,29 @@ describe('POST /api/v1/events', () => {
       expect.arrayContaining(views.map(view => view.page_id)),
     )
     expect(await searchRecentlyViewed('landing_page', sid, null)).toContain(landing.page_id)
+  })
+
+  it('feeds viewed topics and the viewed-post input to topic recommendations', async () => {
+    const sid = v7()
+    const user = await createTestUserDirect()
+    const request = await sessionRequest(sid, user!.id)
+    const topic = await createTestTopic()
+    const events = [
+      { type: 'page_view', page_kind: 'topic', page_id: topic.id },
+      { type: 'page_view', page_kind: 'post', page_id: v7() },
+      { type: 'page_view', page_kind: 'user', page_id: v7() },
+    ] as const
+    await request.post('/api/v1/events').send({ events }).expect(200, { accepted: 3, rejected: 0 })
+    const viewed = await getUserTopicsCollectionPage(user!.id, 'viewed')
+    expect(viewed.results.map(row => row.id)).toEqual([topic.id])
+    await flushTestAnalytics()
+    for (const { page_kind, page_id } of events) {
+      expect(await searchRecentlyViewed(page_kind, null, user!.id)).toEqual([page_id])
+      expect(await searchRecentlyViewed(page_kind, sid, null)).toEqual([page_id])
+      expect(await queryTestAnalyticsWebPageViewsByKindAndPage(page_kind, page_id)).toMatchObject([
+        { session_id: sid, user_id: user!.id },
+      ])
+    }
   })
 
   it('honors GPC for the whole batch', async () => {

@@ -72,6 +72,27 @@ describe('analytics batches', () => {
     expect(send).toHaveBeenCalledTimes(1)
   })
 
+  it('sends only what fits when hidden and drains the rest after outstanding sends settle', async () => {
+    const first = Promise.withResolvers<Response>()
+    const second = Promise.withResolvers<Response>()
+    send.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    for (const id of ['first', 'second', 'third']) {
+      trackLandingPageVisit(id, { referrer: '🌍'.repeat(8000) })
+      document.dispatchEvent(new KeyboardEvent('keydown'))
+    }
+    expect(send).toHaveBeenCalledTimes(1)
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(send.mock.calls[1]?.[1]?.body).toContain('second')
+    second.resolve(new Response())
+    await second.promise
+    expect(send).toHaveBeenCalledTimes(2)
+    first.resolve(new Response())
+    await first.promise
+    expect(send.mock.calls[2]?.[1]?.body).toContain('third')
+  })
+
   it('respects Global Privacy Control', () => {
     vi.stubGlobal('navigator', { globalPrivacyControl: true })
     trackLandingPageVisit('page', {})
@@ -81,10 +102,12 @@ describe('analytics batches', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
-  it('splits by encoded bytes and flushes the remainder on keydown', () => {
+  it('splits by encoded bytes and flushes the remainder on keydown', async () => {
     for (let i = 0; i < 50; i++) trackLandingPageVisit('page', { referrer: '🌍'.repeat(200) })
     expect(send).toHaveBeenCalledTimes(1)
     document.dispatchEvent(new KeyboardEvent('keydown'))
+    expect(send).toHaveBeenCalledTimes(1)
+    await send.mock.results[0]?.value
     expect(send).toHaveBeenCalledTimes(2)
     for (const [, options] of send.mock.calls) {
       if (typeof options?.body !== 'string') throw new Error('Expected a JSON batch')
