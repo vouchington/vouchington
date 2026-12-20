@@ -5,7 +5,12 @@ import app from '../../app.mts'
 import { enqueueDeleteNotification } from '@queues/notifications/enqueues'
 import type { Context } from '@jongleberry/api-server'
 import { createPaginationParser } from '@modules/pagination'
-import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
+import {
+  parseJsonBody,
+  requireAuth,
+  validateRequestContract,
+  validateUUIDParam,
+} from '../../response-helpers.mts'
 import { apiQuery } from '../../api-query-contract.mts'
 import { prepareQueryForValidation } from '@modules/pagination/prepare-query'
 import { assertNotSuspended } from '@services/users/suspension'
@@ -77,13 +82,14 @@ app.route('/api/v1/my/notifications/unread').get(async (ctx: Context) => {
 })
 
 app.route('/api/v1/my/notifications/:id/redirect-target').get(async (ctx: Context) => {
+  const notificationId = validateUUIDParam(ctx, 'id')
   const currentUser = await requireAuth(ctx, 'GET:/api/v1/my/notifications/:id/redirect-target')
   validateRequestContract(ctx, 'GET:/api/v1/my/notifications/:id/redirect-target', {
     path: ctx.params,
   })
 
   // A suspended account still resolves the target, but its read state is not recorded.
-  const target_url = await getNotificationRedirectTarget(currentUser.id, ctx.params.id!, {
+  const target_url = await getNotificationRedirectTarget(currentUser.id, notificationId, {
     markRead: !currentUser.suspended_at,
   })
   ctx.assert(target_url, 404, 'Notification not found')
