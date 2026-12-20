@@ -21,6 +21,7 @@ import { PostCardFooter } from './post-card/post-card-footer'
 import { HackerNewsReferenceLabel } from '@/components/hacker-news/hacker-news-reference-label'
 import { PostCardTitle } from './post-card/post-card-title'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { cn } from '@/lib/utils'
 
 // ast-grep-ignore: no-dynamic-server-components -- target component has 'use client'
 const FollowerShareActions = dynamic(() =>
@@ -98,7 +99,13 @@ export function PostCard({
   const isLinkArticle = showLinkMedia && linkEmbed.media_type === 'article'
   return (
     <HoverableCard
-      className='relative overflow-hidden p-0 [contain-intrinsic-size:auto_480px] [content-visibility:auto]'
+      className={cn(
+        'relative overflow-hidden p-0 [content-visibility:auto]',
+        // Mean content heights for mixed text and image posts at 390px. Auto remembers each measured card.
+        view === 'compact'
+          ? '[contain-intrinsic-size:auto_299px]'
+          : '[contain-intrinsic-size:auto_386px]',
+      )}
       data-pw='post-card-root'
       data-post-slug={post.slug ?? undefined}
     >
