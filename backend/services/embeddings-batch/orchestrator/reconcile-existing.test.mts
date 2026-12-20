@@ -1,3 +1,6 @@
+import { EMBEDDING_TABLES } from '@services/embeddings/config'
+import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
+import { updateReconciliationRows } from './reconcile-existing-writes.mts'
 import { waitForBlockedTestWriters } from '@voucha/test-helpers/postgres-lock-wait'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
@@ -24,6 +27,25 @@ import { encodeUuidCursorBefore } from '@voucha/test-helpers/modules/pagination/
 import { copyExistingEmbeddings } from './reconcile-existing.mts'
 
 describe('copyExistingEmbeddings', () => {
+  it('copies candidates using each batch entity’s table, foreign key and eligibility', async () => {
+    const keys = { posts: 'post_id', topics: 'topic_id', rss_feed_items: 'rss_feed_item_id' }
+    await using query = await beginTransaction()
+    for (const table of EMBEDDING_TABLES) {
+      if (table === 'crawl_chunks') continue
+      const ids = [randomUUID(), randomUUID()]
+      const writes = await captureScopedTestQueries(() =>
+        updateReconciliationRows(table, ids, { query }),
+      )
+      expect(writes).toHaveLength(1)
+      const { text, values } = writes[0]!
+      expect(text).toContain(`UPDATE ${table} AS entity`)
+      expect(text).toContain(`e.${keys[table]} = entity.id`)
+      expect(text).toContain('entity.deleted_at IS NULL')
+      expect(text.includes('entity.merged_into_topic_id IS NULL')).toBe(table === 'topics')
+      expect(values).toEqual([ids])
+    }
+  })
+
   it('rejects unsupported entities and unsafe page sizes before scanning', async () => {
     await expect(copyExistingEmbeddings('images' as 'topics')).rejects.toThrow(
       'Invalid table name: images',
