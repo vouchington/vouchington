@@ -1,5 +1,7 @@
 export const dynamic = 'force-dynamic'
 
+import { notFound } from 'next/navigation'
+import { cache } from 'react'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
 import { EmptyState } from '@/components/shared/empty-state'
 import { ListSearchError } from '@/components/shared/list-search-error'
@@ -22,12 +24,36 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
-export async function generateMetadata({ params }: PageProps) {
-  const { category } = await params
+function getCategoryFeeds(category: string, q?: string) {
+  return getRssFeeds({
+    searchParams: {
+      feed_type: 'podcast',
+      discoverable: true,
+      category,
+      q,
+      enabled: true,
+      limit: 50,
+    },
+  })
+}
+
+// The index links to category topic slugs on discoverable shows. A text search
+// can hide every matching show, so validate against the unfiltered category.
+const getPodcastCategory = cache(async (category: string) => {
+  const feeds = await getCategoryFeeds(category)
+  if (!feeds.results.some(feed => feed.categories?.some(item => item.topic_slug === category))) {
+    notFound()
+  }
   const displayName = category
     .split('-')
     .map(w => w.charAt(0).toUpperCase() + w.slice(1))
     .join(' ')
+  return { displayName, feeds }
+})
+
+export async function generateMetadata({ params }: PageProps) {
+  const { category } = await params
+  const { displayName } = await getPodcastCategory(category)
   return createPageMetadata({
     title: `${displayName} Podcasts`,
     description: `Browse ${displayName} podcast shows on Voucha.`,
@@ -38,29 +64,17 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function PodcastCategoryPage({ params, searchParams }: PageProps) {
   const [{ category }, queryParams] = await Promise.all([params, searchParams])
   const q = typeof queryParams.q === 'string' ? queryParams.q : undefined
-  const displayName = category
-    .split('-')
-    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(' ')
-
+  const { displayName, feeds: categoryFeeds } = await getPodcastCategory(category)
   const [t, currentUser, feedsResult] = await Promise.all([
     getTranslations(),
     getCurrentUser(),
-    getRssFeeds({
-      searchParams: {
-        feed_type: 'podcast',
-        discoverable: true,
-        // The category slug is resolved to a topic_id by the backend search-params parser.
-        category,
-        q,
-        enabled: true,
-        limit: 50,
-      },
-    }).catch((err: unknown) => {
-      const message = getListSearchErrorMessage(err)
-      if (!message) throw err
-      return { error: message }
-    }),
+    q
+      ? getCategoryFeeds(category, q).catch((err: unknown) => {
+          const message = getListSearchErrorMessage(err)
+          if (!message) throw err
+          return { error: message }
+        })
+      : categoryFeeds,
   ])
 
   const hasSearchError = isListSearchErrorResult(feedsResult)
