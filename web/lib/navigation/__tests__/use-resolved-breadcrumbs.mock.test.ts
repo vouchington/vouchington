@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createNavMock, navMockModule } from 'vouchington-tooling/next-navigation-mock'
+import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import type { NavIntentId } from '@/lib/navigation/intents/types'
 
 const mockUseResolvedIntent = vi.hoisted(() => vi.fn<(pathname: string) => NavIntentId | null>())

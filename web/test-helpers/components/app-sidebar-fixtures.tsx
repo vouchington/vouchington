@@ -1,4 +1,4 @@
-import { createNavMock, navMockModule } from 'vouchington-tooling/next-navigation-mock'
+import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { configure, render } from '@testing-library/react'
 import Link from 'next/link'

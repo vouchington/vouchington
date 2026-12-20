@@ -3,7 +3,7 @@ import {
   turnstileCallbacks,
 } from '@/test-helpers/components/auth/login-form.email.mock-support'
 import { ApiError } from '@vouchington/api-client'
-import { createNavMock } from 'vouchington-tooling/next-navigation-mock'
+import { createNavMock } from '@/test-helpers/next-navigation-mock'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { LoginForm } from '../login-form'

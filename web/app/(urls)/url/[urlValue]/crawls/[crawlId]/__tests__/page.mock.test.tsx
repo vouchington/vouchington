@@ -1,7 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { createNavMock, navMockModule } from 'vouchington-tooling/next-navigation-mock'
+import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import CrawlDetailPage from '../page'
 
 const { mockGetUrl, mockGetUrlCrawl, mockNotFound, mockPermanentRedirect } = vi.hoisted(() => ({

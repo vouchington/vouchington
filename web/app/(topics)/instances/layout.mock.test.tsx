@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { navMockModule } from 'vouchington-tooling/next-navigation-mock'
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
 
 const { notFound, mockGetFlag } = vi.hoisted(() => ({
   notFound: vi.fn<() => never>(),

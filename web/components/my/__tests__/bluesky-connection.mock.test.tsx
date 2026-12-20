@@ -1,7 +1,7 @@
 import { useFreshAuthenticationMock } from '@/test-helpers/components/my/mfa-reauth-dialog.mock-support'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
+import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
 import { BlueskyConnection } from '../bluesky-connection'
 
 const mocks = vi.hoisted(() => ({

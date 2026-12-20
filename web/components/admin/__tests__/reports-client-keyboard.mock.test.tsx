@@ -1,7 +1,7 @@
 import { makeReport } from '@/test-helpers/admin-reports'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createNavMock, navMockModule } from 'vouchington-tooling/next-navigation-mock'
+import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import type { StaffFlatModerationReportsResponse } from '@/lib/api/client/reports'
 
 const mockNav = createNavMock()

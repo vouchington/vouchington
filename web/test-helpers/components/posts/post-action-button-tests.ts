@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, type Mock } from 'vitest'
-import { createNavMock } from 'vouchington-tooling/next-navigation-mock'
+import { createNavMock } from '@/test-helpers/next-navigation-mock'
 
 const mockNav = createNavMock()
 

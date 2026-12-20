@@ -1,7 +1,7 @@
 import { createNextLinkMock } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 import { configure } from '@testing-library/react'
 import { vi } from 'vitest'
-import { navMockModule } from 'vouchington-tooling/next-navigation-mock'
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import type { ViewRssFeed } from '@/types/rss-feeds'
 import type { User } from '@/types/user'
 

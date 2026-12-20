@@ -3,7 +3,7 @@ import type { PostsResponseBody } from '@/types/api-responses'
 import type { Post } from '@/types/posts'
 import type { User } from '@/types/user'
 import { vi } from 'vitest'
-import { createNavMock, navMockModule } from 'vouchington-tooling/next-navigation-mock'
+import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 
 let currentUser: User | null = null
 

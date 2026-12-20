@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
-import { installJsdomStubs, installMemoryLocalStorage } from 'vouchington-tooling/jsdom-stubs'
+import { installJsdomStubs, installMemoryLocalStorage } from './jsdom-stubs'
 import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
 import { flushPendingDynamicImports } from '@/test-helpers/components/topics/next-link-dynamic-mocks'
 
@@ -50,7 +50,7 @@ beforeEach(stubDefaultImageOrigin)
 // window. Mock its browser boundary globally; derive slots from each input’s actual length.
 vi.mock(import('input-otp'), async () => {
   const React = await import('react')
-  const { inputOtpMockFactory } = await import('vouchington-tooling/input-otp-mock')
+  const { inputOtpMockFactory } = await import('./input-otp-mock')
   const mock = (await inputOtpMockFactory()) as unknown as typeof import('input-otp')
   const SharedOtpInput = mock.OTPInput
   const OTPInput = React.forwardRef<

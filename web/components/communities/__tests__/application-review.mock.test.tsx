@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { createNavMock, navMockModule } from 'vouchington-tooling/next-navigation-mock'
+import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import { ApplicationReview } from '../application-review'
 import { getCommunityApplication } from '@/lib/api/client'
 import type { CommunityApplicationSummary } from '@/types/api-responses'
