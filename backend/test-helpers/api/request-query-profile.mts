@@ -138,23 +138,20 @@ export async function profileMcpToolCall<Result>(
 
 // Only the test server can capture the SQL for a client-side Supertest call.
 // Keep the request profile as the source of the total, including repeat checks.
-export function profileApiTestRequest(
+export async function profileApiTestRequest(
   req: http.IncomingMessage,
   res: http.ServerResponse,
-  handle: () => void,
+  handle: () => Promise<void>,
   matcher: RouteMatcher,
 ) {
   const id = req.headers['x-test-profile']
   const observer = typeof id === 'string' ? observers.get(id) : undefined
-  if (!observer) {
-    profileRequestQueries(req, res, handle, matcher)
-    return
-  }
+  if (!observer) return profileRequestQueries(req, res, handle, matcher)
   observer.authentication = captureScopedTestQueries(async () => {
     const finished = Promise.withResolvers<void>()
     res.once('finish', finished.resolve)
     res.once('close', finished.resolve)
-    profileRequestQueries(req, res, handle, matcher)
+    await profileRequestQueries(req, res, handle, matcher)
     await finished.promise
   }).then(queries => {
     // Only the leading session checks belong to authentication. A second
@@ -163,6 +160,7 @@ export function profileApiTestRequest(
     if (!session?.text.includes('/* isDurablyRevoked */')) return 0
     return actor?.text.includes('/* getPrivateUserByAny */') ? 2 : 1
   })
+  await observer.authentication
 }
 
 export async function measureRequest(send: (id: string) => Promise<unknown>) {
