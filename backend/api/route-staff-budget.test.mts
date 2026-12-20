@@ -15,7 +15,11 @@ import {
 } from '@voucha/test-helpers/api/request-query-profile'
 import { requestPaths } from '@voucha/test-helpers/api/statement-requests'
 import { memberPaths } from '@voucha/test-helpers/api/statement-member'
-import { casePaths, staffReportPage } from '@voucha/test-helpers/api/statement-cases'
+import {
+  casePaths,
+  seedStaffReports,
+  staffReportPage,
+} from '@voucha/test-helpers/api/statement-cases'
 import {
   penaltyReviewPath,
   queuePaths,
@@ -26,8 +30,8 @@ import { listRegisteredRoutes } from '@voucha/test-helpers/api/registered-routes
 import staff from './statement-staff.json' with { type: 'json' }
 import administrator from './statement-administrator.json' with { type: 'json' }
 
-function expectSingleResult(body: unknown, id: string) {
-  expect(body).toMatchObject({ results: [{ id }] })
+function expectResultIds(body: unknown, ids: readonly string[]) {
+  expect(body).toMatchObject({ results: ids.map(id => ({ id })) })
 }
 
 function expectModeratorWorkload({ moderators, users }: ModeratorWorkloadMetrics) {
@@ -75,7 +79,7 @@ describe.each([
   beforeAll(async () => {
     const [personal, moderation] = await Promise.all([
       memberPaths(user),
-      casePaths(user, report.id),
+      casePaths(user, report.anchor),
     ])
     paths = { ...paths, ...personal, ...moderation.paths }
     penaltyId = moderation.penaltyId
@@ -93,19 +97,30 @@ describe.each([
       await agent.authenticateAsMfa(user)
     } else await agent.authenticateAs(user)
   })
+  beforeAll(async () => {
+    await seedStaffReports(actorId, report.ids)
+  })
   it('accounts for every registered GET', () => {
     expect(Object.keys(inventory).toSorted()).toEqual(
       listRegisteredRoutes().filter(route => route.startsWith('GET ')),
     )
   })
   const cases = Object.entries(inventory).flatMap(([route, budget]) => {
-    if (typeof budget === 'number') return [{ route, budget }]
-    if (!budget.trim()) throw new Error(`Missing exemption for ${route}`)
-    return []
+    if (typeof budget !== 'number') {
+      if (!budget.trim()) throw new Error(`Missing exemption for ${route}`)
+      return []
+    }
+    const primary = { route, budget, name: route, url: undefined }
+    if (route !== 'GET /api/v1/reports') return [primary]
+    // Severity pagination also checks the anchor's current sort keys.
+    return [
+      primary,
+      { route, budget: 7, name: `${route} with default severity sort`, url: report.defaultUrl },
+    ]
   })
-  it.each(cases)('$route', async ({ route, budget }) => {
+  it.each(cases)('$name', async ({ route, budget, url: override }) => {
     const template = route.slice(4)
-    let url = paths[template] ?? template
+    let url = override ?? paths[template] ?? template
     if (template === '/api/v1/admin/ai-costs') url = await aiCostsPath(actorId)
     if (template === '/api/v1/users/:userId/preservation-hold') {
       const account = await createTestUser()
@@ -136,9 +151,9 @@ describe.each([
         if (id) request.set('x-test-profile', id)
         const response = await request.expect(200)
         if (id && template === '/api/v1/reports') {
-          expectSingleResult(response.body, report.id)
+          expectResultIds(response.body, report.ids)
         } else if (id && template === '/api/v1/report-integrity/penalties/review-due') {
-          expectSingleResult(response.body, penaltyId)
+          expectResultIds(response.body, [penaltyId])
         }
         if (id && modlog) expectModlog(response.body, modlog)
         if (id) expectSeededPage(template, response.body, { categoryRelationId, matchingImageId })
