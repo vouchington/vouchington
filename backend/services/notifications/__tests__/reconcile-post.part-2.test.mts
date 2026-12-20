@@ -23,7 +23,17 @@ import {
   setEntityRelationCreatedAt,
   setEntityRelationDeletedAt,
   softDeleteTopic,
+  updateTestEntityRelationCreatedAt,
 } from '@voucha/test-helpers'
+
+function backdateTopicSubscription(subscriberId: string, topicId: string) {
+  return updateTestEntityRelationCreatedAt(
+    'relation__user__subscribe_posts__topic',
+    subscriberId,
+    topicId,
+    new Date(Date.now() - 1_000),
+  )
+}
 
 describe('reconcile-post', () => {
   it('does not notify user subscribers for posts created after unsubscribing', async () => {
@@ -91,6 +101,12 @@ describe('reconcile-post', () => {
     // for the worker to process this post — this fixture's raw `createTestPost` never enqueues
     // `onPostCreated`, so the worker would never run and the wait would hang.
     await bookmarkEntity(author, 'post', { id: root.id }, 'subscribe')
+    await updateTestEntityRelationCreatedAt(
+      'relation__user__subscribe__post',
+      author.id,
+      root.id,
+      new Date(Date.now() - 1_000),
+    )
     const reply = await createTestPost({
       user: replier,
       post_type: 'comment',
@@ -122,6 +138,12 @@ describe('reconcile-post', () => {
     // for the worker to process this post — this fixture's raw `createTestPost` never enqueues
     // `onPostCreated`, so the worker would never run and the wait would hang.
     await bookmarkEntity(author, 'post', { id: root.id }, 'subscribe')
+    await updateTestEntityRelationCreatedAt(
+      'relation__user__subscribe__post',
+      author.id,
+      root.id,
+      new Date(Date.now() - 1_000),
+    )
     const reply = await createTestPost({
       user: replier,
       post_type: 'comment',
@@ -149,6 +171,7 @@ describe('reconcile-post', () => {
     const topic = await createTestTopic({ user: author })
 
     await bookmarkEntity(subscriber, 'topic', topic, 'subscribe_posts')
+    await backdateTopicSubscription(subscriber.id, topic.id)
     const post = await createTestPost({ user: author, title: 'Scored direct topic post' })
     await insertScoredPostTopicCategoryRelation(post.id, topic.id, author.id)
 
@@ -173,6 +196,7 @@ describe('reconcile-post', () => {
     const topic = await createTestTopic({ user: author })
     const slug = `experience-${crypto.randomUUID()}`
     await bookmarkEntity(subscriber, 'topic', topic, 'subscribe_posts')
+    await backdateTopicSubscription(subscriber.id, topic.id)
     const postId = await insertTestExperience({
       createdById: author.id,
       title: 'Tagged experience',
@@ -195,6 +219,7 @@ describe('reconcile-post', () => {
     const hashtag = `subscribed-${createRandomString(8).toLowerCase()}`
     const aliasId = await createTopHashtagAliasForTest(topic.id, hashtag)
     await bookmarkEntity(subscriber, 'topic', topic, 'subscribe_posts')
+    await backdateTopicSubscription(subscriber.id, topic.id)
     const post = await createTestPost({ user: author, title: `Linked #${hashtag}` })
     await createTopHashtagPostSourceForTest({
       postId: post.id,
@@ -225,6 +250,7 @@ describe('reconcile-post', () => {
     const hashtag = `pending-${createRandomString(8).toLowerCase()}`
     const aliasId = await createTopHashtagAliasForTest(topic.id, hashtag)
     await bookmarkEntity(subscriber, 'topic', topic, 'subscribe_posts')
+    await backdateTopicSubscription(subscriber.id, topic.id)
     const postId = await insertTestPost({
       createdById: author.id,
       title: `Pending #${hashtag}`,
@@ -250,6 +276,7 @@ describe('reconcile-post', () => {
     const hashtag = `followers-${createRandomString(8).toLowerCase()}`
     const aliasId = await createTopHashtagAliasForTest(topic.id, hashtag)
     await bookmarkEntity(subscriber, 'topic', topic, 'subscribe_posts')
+    await backdateTopicSubscription(subscriber.id, topic.id)
     const postId = await insertTestPost({
       broadcast: 'followers',
       createdById: author.id,

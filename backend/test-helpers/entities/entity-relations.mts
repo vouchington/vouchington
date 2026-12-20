@@ -31,7 +31,7 @@ export async function updateTestEntityRelationCreatedAt(
   tableName: string,
   subjectId: string,
   objectId: string,
-  createdAt: Date,
+  createdAt: Date | string,
 ): Promise<void> {
   const relationTable = getTestEntityRelationTable(tableName)
   const whereClause = buildWhereClause(subjectId, objectId)

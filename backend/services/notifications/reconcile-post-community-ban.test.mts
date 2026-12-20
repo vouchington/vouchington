@@ -7,6 +7,7 @@ import {
   insertTestCommunityMember,
   insertTestCommunityPostReview,
   insertTestPost,
+  updateTestEntityRelationCreatedAt,
 } from '@voucha/test-helpers'
 import { reconcileNotificationsForPost } from './reconcile-post.mts'
 
@@ -16,6 +17,12 @@ describe('private community subscription notifications', () => {
     const community = await insertTestCommunity({ createdById: author.id, visibility: 'private' })
     await insertTestCommunityMember({ communityId: community.id, userId: subscriber.id })
     await insertEntityRelation('relation__user__subscribe__user', subscriber.id, author.id)
+    await updateTestEntityRelationCreatedAt(
+      'relation__user__subscribe__user',
+      subscriber.id,
+      author.id,
+      new Date(Date.now() - 1_000),
+    )
     const publish = async (title: string) => {
       const postId = await insertTestPost({
         createdById: author.id,
