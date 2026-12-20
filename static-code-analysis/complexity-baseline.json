@@ -177,11 +177,6 @@
       "max": 37
     },
     {
-      "file": "backend/workers/psql/processors.mts",
-      "symbol": "processPsql",
-      "max": 49
-    },
-    {
       "file": "ci/test-plan/report.mts",
       "symbol": "describePlan",
       "max": 35
@@ -418,10 +413,6 @@
     {
       "file": "backend/services/urls/hacker-news-algolia.mts",
       "max": 50
-    },
-    {
-      "file": "backend/workers/psql/processors.mts",
-      "max": 51
     },
     {
       "file": "backend/workers/ses-inbound/processors/streamed-mail-parts.mts",

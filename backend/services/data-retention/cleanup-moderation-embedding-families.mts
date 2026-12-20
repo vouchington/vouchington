@@ -105,10 +105,10 @@ export async function cleanupModerationEmbeddingFamilies(
     completedAdminImportBatches,
     completedRssImportBatches,
   ] = await Promise.all([
-    active('textEmbeddingCache')
+    options.cadence !== 'daily' && active('textEmbeddingCache')
       ? cleanupTextEmbeddingCache(withLimits(options.textEmbeddingCache))
       : { deleted: 0, hasMore: false, continuation: null },
-    active('terminalEmbeddingBatches')
+    options.cadence !== 'daily' && active('terminalEmbeddingBatches')
       ? cleanupTerminalEmbeddingBatches(withLimits(options.terminalEmbeddingBatches))
       : { deleted: 0, hasMore: false, continuation: null },
     active('completedAdminImportBatches')

@@ -6,10 +6,9 @@ import {
   admitsDailyRetentionResults,
   createPsqlRetentionDispatcher,
 } from './processors/retention-dispatch.mts'
-import type { runDataRetentionCleanup } from '@services/data-retention'
 import {
-  admitPendingTerminalActivityRetention,
   createTerminalActivityRetentionProcessor,
+  seedTerminalActivityRetention,
 } from './processors/activitypub-terminal-retention.mts'
 import {
   COPYRIGHT_CASE_PURGE_JOB_NAME,
@@ -53,23 +52,16 @@ async function processPsqlJob(job: PsqlJob): Promise<unknown> {
     return processAIRetentionContinuation(job)
   }
 
+  if (admitsDailyRetentionResults(job)) await seedTerminalActivityRetention()
   // The named job union correlates these arguments; the tuple keeps that correlation at dispatch.
-  const result = await processPsql(
-    ...([job.name, job.data, undefined, job.id] as Parameters<typeof processPsql>),
-  )
-  if (admitsDailyRetentionResults(job)) {
-    await admitPendingTerminalActivityRetention(
-      (result as Awaited<ReturnType<typeof runDataRetentionCleanup>>).federationRetention,
-    )
-  }
-  return result
+  return processPsql(...([job.name, job.data, undefined, job.id] as Parameters<typeof processPsql>))
 }
 
 export const psql = createWorker<unknown, unknown, PsqlJob>(
   QUEUE_NAME,
   createPsqlRetentionDispatcher({
     processRetained: operationalTombstoneRetention.processRetained,
-    admitPending: operationalTombstoneRetention.admitPending,
+    admit: operationalTombstoneRetention.admit,
     processDefault: processPsqlJob,
   }),
   {

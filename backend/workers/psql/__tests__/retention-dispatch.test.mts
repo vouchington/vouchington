@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { OPERATIONAL_TOMBSTONE_FAMILIES } from '@queues/psql/types'
 import type { Job } from 'glide-mq'
 import { COPYRIGHT_HISTORY_RETENTION_JOB_NAME, DATA_RETENTION_JOB_NAME } from '@queues/psql/config'
 import { createPsqlRetentionDispatcher } from '../processors/retention-dispatch.mts'
@@ -13,6 +14,7 @@ describe('PostgreSQL retention dispatcher', () => {
       DATA_RETENTION_JOB_NAME,
       { continuation: { copyrightFamilies: ['copyrightGuestCapabilities'] } },
     ],
+    [DATA_RETENTION_JOB_NAME, { continuation: { step: 1 } }],
     [COPYRIGHT_HISTORY_RETENTION_JOB_NAME, { family: 'deliveryReplay' }],
     [
       COPYRIGHT_HISTORY_RETENTION_JOB_NAME,
@@ -23,25 +25,27 @@ describe('PostgreSQL retention dispatcher', () => {
       },
     ],
   ])('skips daily admission for isolated copyright retention jobs (%s %j)', async (name, data) => {
-    const admitPending = vi.fn<() => Promise<void>>()
+    const admit = vi.fn<() => Promise<void>>()
     const dispatch = createPsqlRetentionDispatcher({
       processRetained: vi.fn<() => Promise<unknown>>(),
       processDefault: async () => ({ copyrightGuestCapabilities: { hasMore: false } }),
-      admitPending,
+      admit,
     })
     await dispatch(job(name, data))
-    expect(admitPending).not.toHaveBeenCalled()
+    expect(admit).not.toHaveBeenCalled()
   })
 
-  it('admits pending work from the daily result', async () => {
-    const admitPending = vi.fn<() => Promise<void>>()
-    const result = { undoneActivityPubLikes: { hasMore: false } }
+  it('seeds every operational family even if daily cleanup fails', async () => {
+    const admit = vi.fn<() => Promise<void>>()
+    const failure = new Error('daily cleanup failed')
     const dispatch = createPsqlRetentionDispatcher({
       processRetained: vi.fn<() => Promise<unknown>>(),
-      processDefault: async () => result,
-      admitPending,
+      processDefault: async () => {
+        throw failure
+      },
+      admit,
     })
-    await dispatch(job(DATA_RETENTION_JOB_NAME, {}))
-    expect(admitPending).toHaveBeenCalledWith(result)
+    await expect(dispatch(job(DATA_RETENTION_JOB_NAME, {}))).rejects.toBe(failure)
+    expect(admit).toHaveBeenCalledWith([...OPERATIONAL_TOMBSTONE_FAMILIES])
   })
 })
