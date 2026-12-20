@@ -203,10 +203,12 @@
           file: backend/services/data-retention/cleanup-soft-deleted-users.mts,
           callee: 'cleanupSoftDeletedUserBatch',
         }
-      # Chunk loop over the id chunks of one vote-stats refresh (vote-stats-batch.mts:41), one refresh statement per chunk.
+      # Each call refreshes up to primary_refresh_batch_size distinct IDs for one relation table.
+      # Process chunks serially to bound writer pool usage and record publication changes in the same transaction.
       - {
           file: backend/services/elections-votes/entity-relation/vote-stats-batch.mts,
           callee: 'refreshChunkAndCapture',
+          line: 38,
         }
       # After rollback, repairFailedImageDeliveryMutation reconciles one recovery_page_size page (max 1000).
       # Each registry record needs its own lease, edge publication and failure tracking after repair commits.
