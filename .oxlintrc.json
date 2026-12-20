@@ -1332,9 +1332,17 @@
     },
     {
       "files": [
+        "**/backend/services/moderation/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/moderation-ai-config/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/moderation-cases/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/moderation-claims/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/moderation-exposure/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/moderation-threads/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/moderation-training/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/openai-moderation/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+        "**/backend/services/moderator-actions/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/openai-moderation/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/user-mod-notes/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/user-warnings/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
       ],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
