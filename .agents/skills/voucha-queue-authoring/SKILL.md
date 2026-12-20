@@ -5,7 +5,7 @@ description: Voucha GlideMQ queue conventions - packages, payloads, enqueues, wo
 
 # Voucha Queue Authoring
 
-Load `glide-mq` and `queue-rules` first; they own the generic rules (priority kinds, shared
+Load `job-queues` and `queue-rules` first; they own the generic rules (priority kinds, shared
 queues, ordering lanes, payload safety, replay, job IDs, backlog guards, schedulers, flows,
 backfills, transition matrix). This skill holds Voucha's package, registry, and policy facts.
 
@@ -32,9 +32,7 @@ backfills, transition matrix). This skill holds Voucha's package, registry, and 
 - Ordering-key caps are read from DynamicConfig.
 - Latency-critical person-watched work (login emails, upload finalization) gets its own queue.
 - Work that a dispatcher recovers from PostgreSQL rows takes a task lane and a dispatcher lane on
-  `background` (OAuth exchange and topic merge do). This overrides `glide-mq`'s
-  rule that transaction-triggered work gets its own queue; drop this line when
-  jongleberry/ratchet-stack#347 settles that rule.
+  `background` (OAuth exchange and topic merge do).
 
 ## Fan-out and schedules
 
@@ -72,5 +70,5 @@ backfills, transition matrix). This skill holds Voucha's package, registry, and 
 ## Transition matrices
 
 - Effectful worker/RPC operations ship a filled-in transition matrix in their owning README
-  (`glide-mq` skill, references/transition-matrix.md). Financial (Stripe) operations also fill
+  (`job-queues` skill, references/transition-matrix.md). Financial (Stripe) operations also fill
   in the [financial variant](../../../docs/checklists/reference-financial-stripe-variant.md).

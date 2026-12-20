@@ -2,7 +2,7 @@ Review backend queues and workers. Pick at most one concrete, bounded improvemen
 
 Unit: one queue and its worker.
 
-Load `voucha-queue-authoring`, `glide-mq`, and `queue-rules`.
+Load `voucha-queue-authoring`, `job-queues`, and `queue-rules`.
 
 - Trace queue and worker sources to runtime registration: named-export consumers, operator catalog parity, and membership in the applicable worker policy, not matching names alone.
 - Delayed jobs revalidate the recipient at processing time, bound the claimed-time window, and exclude soft-deleted, restricted, and suspended recipients.

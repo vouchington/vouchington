@@ -26,7 +26,7 @@ lookup rows and enqueues refreshes on `hacker-news`. It skips URLs without a pri
 - A backfill only counts if its re-enqueue really succeeds. A stable custom `jobId` on a queue with
   numeric retention silently no-ops the re-enqueue once the prior job finished, because the id's
   uniqueness claim outlives the job. Let deduplication collapse in-flight duplicates instead. See
-  the `glide-mq` skill (references/job-design.md).
+  the `job-queues` skill (references/job-design.md).
 - The registry test validates structure, not completeness against the queue list; keeping the
   registry complete is a review responsibility.
 
