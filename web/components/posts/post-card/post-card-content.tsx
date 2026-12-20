@@ -30,7 +30,7 @@ export function PostCardContent({
   const renderPlainTextExcerpt = () => (
     <PostContentText
       as='p'
-      className='text-sm text-muted-foreground'
+      className='wrap-anywhere text-sm text-muted-foreground'
       content={{ text: generateExcerpt(post.markdown, 200), declared_language: contentLanguage }}
     />
   )
@@ -42,7 +42,7 @@ export function PostCardContent({
     const content = html ? (
       <MarkdownContent
         html={html}
-        className='line-clamp-3 text-sm text-muted-foreground'
+        className='post-body line-clamp-3 text-sm text-muted-foreground'
         features={MARKDOWN_CONTENT_FEATURES_UTM}
         lang={contentLanguage}
         preview
@@ -78,7 +78,7 @@ export function PostCardContent({
         {html ? (
           <MarkdownContent
             html={html}
-            className='line-clamp-3 text-sm text-muted-foreground'
+            className='post-body line-clamp-3 text-sm text-muted-foreground'
             features={MARKDOWN_CONTENT_FEATURES_UTM}
             lang={contentLanguage}
             preview

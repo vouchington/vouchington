@@ -1,3 +1,4 @@
+import { expect } from 'storybook/test'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { PostDetailBody } from '@/components/posts/post-detail-body'
 import { PostDetailHeading } from '@/components/posts/post-detail-heading'
@@ -91,4 +92,30 @@ export const LinkedExperiences: Story = {
       />
     </StoryFrame>
   ),
+}
+
+export const WideDiscussion: Story = {
+  render: () => {
+    const token = 'x'.repeat(400)
+    const url = `https://example.org/?q=${token}`
+    const cells = '<td>TransactionNumber</td>'.repeat(8)
+    return (
+      <StoryFrame width='max-w-[328px]'>
+        <PostDetailBody
+          post={post}
+          html={`<p>${token}</p><p><a href="${url}">${url}</a></p><table><tbody><tr>${cells}</tr></tbody></table><pre><code>${token}</code></pre>`}
+          labels={labels}
+          isOwner={false}
+          isAdmin={false}
+        />
+      </StoryFrame>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const body = canvasElement.querySelector('[data-pw="post-detail-content"]')!
+    await expect(body.scrollWidth).toBe(body.clientWidth)
+    const table = body.querySelector('table')!
+    await expect(table.scrollWidth).toBeGreaterThan(table.clientWidth)
+    await expect(getComputedStyle(table).overflowX).toBe('auto')
+  },
 }

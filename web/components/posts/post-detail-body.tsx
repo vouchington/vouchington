@@ -106,7 +106,7 @@ export function PostDetailBody({
               </Badge>
               <MarkdownContent
                 html={html}
-                className='prose prose-sm max-w-none dark:prose-invert'
+                className='post-body prose prose-sm max-w-none dark:prose-invert'
                 features={MARKDOWN_CONTENT_FEATURES_RICH_EAGER}
                 lang={contentLanguage}
               />
@@ -117,7 +117,7 @@ export function PostDetailBody({
         ) : (
           <MarkdownContent
             html={html}
-            className='prose prose-sm max-w-none dark:prose-invert'
+            className='post-body prose prose-sm max-w-none dark:prose-invert'
             features={MARKDOWN_CONTENT_FEATURES_RICH_EAGER}
             lang={contentLanguage}
           />

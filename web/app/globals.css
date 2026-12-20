@@ -197,3 +197,16 @@
   --sidebar-border: hsl(230 10% 13%);
   --sidebar-ring: hsl(43 90% 55%);
 }
+
+@layer components {
+  .post-body {
+    overflow-wrap: anywhere;
+  }
+
+  .post-body table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-wrap: normal;
+  }
+}
