@@ -5,7 +5,10 @@ import { contentPaths } from '@voucha/test-helpers/api/statement-content'
 import { userPaths } from '@voucha/test-helpers/api/statement-users'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { measureRequest } from '@voucha/test-helpers/api/request-query-profile'
+import {
+  assertStatementBudget,
+  measureRequest,
+} from '@voucha/test-helpers/api/request-query-profile'
 import { PUBLIC_ROUTES, listRegisteredRoutes } from '@voucha/test-helpers/api/registered-routes'
 
 vi.hoisted(() => vi.resetModules())
@@ -53,8 +56,6 @@ describe('anonymous GET statement budgets', () => {
     )
     expect(result.route).toBe(route)
 
-    if (result.statements < statements)
-      throw new Error(`Regenerate ${route} budget at ${result.statements} statements`)
-    expect(result.statements).toBe(statements)
+    assertStatementBudget(result, statements)
   })
 })

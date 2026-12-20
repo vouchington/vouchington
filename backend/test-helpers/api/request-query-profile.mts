@@ -8,7 +8,11 @@ import {
   formatRequestProfileLine,
   parseRepeatBaseline,
 } from 'vouchington-tooling/request-query-profile'
-import { createRequestQueryProfile, type RequestQueryProfile } from '../query-profiles.mts'
+import {
+  budgetAnnotations,
+  createRequestQueryProfile,
+  type RequestQueryProfile,
+} from '../query-profiles.mts'
 import { resolveRequestProfileRoute, type RouteMatcher } from '../request-query-profile-route.mts'
 import { recordRequestQueryProfileViolation } from './request-query-profile-violations.mts'
 
@@ -22,7 +26,8 @@ scopesGlobal[SCOPES_KEY] ??= new AsyncLocalStorage<RequestScope>()
 const requestScopes = scopesGlobal[SCOPES_KEY]
 
 // HTTP crosses async contexts. Correlate the client with the server's finish snapshot.
-const observers = new Map<string, (route: string, statements: number) => void>()
+type Measurement = { route: string; statements: number; annotations: string[] }
+const observers = new Map<string, (result: Measurement) => void>()
 
 const BASELINE = parseRepeatBaseline(
   JSON.parse(
@@ -51,12 +56,18 @@ export function profileRequestQueries<Result>(
 ): Result {
   const profile = createRequestQueryProfile()
   const route = requestProfileRoute(req, matcher)
+  const id = req.headers['x-test-profile']
+  const observer = typeof id === 'string' ? observers.get(id) : undefined
+  const annotations: string[] = []
   let finalized = false
   const finalize = () => {
     if (finalized) return
     finalized = true
-    const id = req.headers['x-test-profile']
-    if (typeof id === 'string') observers.get(id)?.(route, profile.summarize().totalQueries)
+    observer?.({
+      route,
+      statements: profile.summarize().totalQueries,
+      annotations: [...annotations],
+    })
     reportRequestQueryProfile(route, profile)
   }
   res.once('finish', finalize)
@@ -66,7 +77,9 @@ export function profileRequestQueries<Result>(
     route === 'POST /ap/inbox' && typeof requestId === 'string' && isUuid(requestId)
       ? requestId
       : undefined
-  return requestScopes.run({ route, inboxRequestId }, () => profile.run(handle))
+  return requestScopes.run({ route, inboxRequestId }, () =>
+    observer ? budgetAnnotations.run(annotations, () => profile.run(handle)) : profile.run(handle),
+  )
 }
 
 /** Actual test-server ingress identity for the exempt federation route, never client-side ALS. */
@@ -111,7 +124,7 @@ export async function profileMcpToolCall<Result>(
   if (!scope) return run()
   const profile = createRequestQueryProfile()
   try {
-    return await profile.run(run)
+    return await budgetAnnotations.exit(() => profile.run(run))
   } finally {
     reportRequestQueryProfile(`${scope.route} tools/call ${toolName}`, profile)
   }
@@ -119,9 +132,9 @@ export async function profileMcpToolCall<Result>(
 
 export async function measureRequest(send: (id: string) => Promise<unknown>) {
   const id = crypto.randomUUID()
-  let result: { route: string; statements: number } | undefined
-  observers.set(id, (route, statements) => {
-    result = { route, statements }
+  let result: Measurement | undefined
+  observers.set(id, measurement => {
+    result = measurement
   })
   try {
     await send(id)
@@ -130,4 +143,13 @@ export async function measureRequest(send: (id: string) => Promise<unknown>) {
   } finally {
     observers.delete(id)
   }
+}
+
+export function assertStatementBudget(result: Measurement, budget: number) {
+  const { route, statements, annotations } = result
+  if (statements === budget && annotations.length === statements) return
+  const action = statements < budget ? 'Regenerate the budget. ' : ''
+  throw new Error(
+    `${route} expected ${budget} statements, counted ${statements}. ${action}Annotations (${annotations.length}): ${annotations.join(', ') || '(none)'}`,
+  )
 }
