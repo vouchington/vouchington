@@ -13,7 +13,6 @@ import { usePostListReturn } from './use-post-list-return'
 import type { PaginatedListParams } from '@/hooks/use-paginated-list'
 import { mergePageResultsById, mergeRecords } from '@ts-shared/utils/collections'
 import { useState } from 'react'
-// ast-grep-ignore: web-no-raw-api-response-client-boundary -- PostList owns browser pagination and merges every response sidecar across server and client-fetched pages.
 import type { PostsResponseBody } from '@/types/api-responses'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { HackerNewsReferencesProvider } from '@/components/hacker-news/hacker-news-references-context'
@@ -102,49 +101,52 @@ export function PostList({
       }
     >
       <HackerNewsReferencesProvider references={allHackerNewsReferences}>
-        <div
-          ref={list}
-          onClickCapture={remember}
-          className='space-y-4'
-        >
-          {visibleRows.map(({ result, post, priority }) => {
-            const postModerations = AGENT_EXCLUDED_POST_TYPES.has(post.post_type)
-              ? undefined
-              : allModerations?.[post.id]
-            const moderationElectionVotes = postModerations
-              ? Object.fromEntries(
-                  postModerations.flatMap(m =>
-                    allElectionVotes[m.id] ? [[m.id, allElectionVotes[m.id]!]] : [],
-                  ),
-                )
-              : undefined
+        {
+          /* ast-grep-ignore: web-clickable-needs-pointer -- Only descendant links act on clicks (vouchington-tooling#1085). */
+          <div
+            ref={list}
+            onClickCapture={remember}
+            className='space-y-4'
+          >
+            {visibleRows.map(({ result, post, priority }) => {
+              const postModerations = AGENT_EXCLUDED_POST_TYPES.has(post.post_type)
+                ? undefined
+                : allModerations?.[post.id]
+              const moderationElectionVotes = postModerations
+                ? Object.fromEntries(
+                    postModerations.flatMap(m =>
+                      allElectionVotes[m.id] ? [[m.id, allElectionVotes[m.id]!]] : [],
+                    ),
+                  )
+                : undefined
 
-            return (
-              <PostCard
-                key={result.id}
-                post={post}
-                priority={priority}
-                metrics={allMetrics[post.id]}
-                election={allElections?.[post.id]}
-                html={allHtml?.[post.id]}
-                moderations={postModerations}
-                moderationElections={allModerationElections}
-                moderationElectionVotes={moderationElectionVotes}
-                electionVote={allElectionVotes[post.id]}
-                view={listStyle}
-                filterReviewTopicIds={filterReviewTopicIds}
-                sharedByUser={result.shared_by_id ? allUsers[result.shared_by_id] : undefined}
-                community={post.community_id ? allCommunities[post.community_id] : undefined}
-                sharedAt={result.shared_at}
-                linkEmbed={allLinkEmbeds[post.id]}
-                hideDownCount={hideDownCount}
-                initialSaved={allBookmarks[post.id]?.save ?? false}
-                initialHidden={allBookmarks[post.id]?.hide ?? false}
-                onHide={handlePostHidden}
-              />
-            )
-          })}
-        </div>
+              return (
+                <PostCard
+                  key={result.id}
+                  post={post}
+                  priority={priority}
+                  metrics={allMetrics[post.id]}
+                  election={allElections?.[post.id]}
+                  html={allHtml?.[post.id]}
+                  moderations={postModerations}
+                  moderationElections={allModerationElections}
+                  moderationElectionVotes={moderationElectionVotes}
+                  electionVote={allElectionVotes[post.id]}
+                  view={listStyle}
+                  filterReviewTopicIds={filterReviewTopicIds}
+                  sharedByUser={result.shared_by_id ? allUsers[result.shared_by_id] : undefined}
+                  community={post.community_id ? allCommunities[post.community_id] : undefined}
+                  sharedAt={result.shared_at}
+                  linkEmbed={allLinkEmbeds[post.id]}
+                  hideDownCount={hideDownCount}
+                  initialSaved={allBookmarks[post.id]?.save ?? false}
+                  initialHidden={allBookmarks[post.id]?.hide ?? false}
+                  onHide={handlePostHidden}
+                />
+              )
+            })}
+          </div>
+        }
       </HackerNewsReferencesProvider>
     </InfiniteScroll>
   )
