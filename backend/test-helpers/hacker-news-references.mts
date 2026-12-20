@@ -106,3 +106,12 @@ export async function ageHackerNewsLookupsForTest(
     [urlIds, lookedUpAt],
   )
 }
+
+/** Remove zero-hit lookup fixtures from the shared readmission queue. */
+export async function deleteHackerNewsTotalsForTest(urlIds: readonly string[]): Promise<void> {
+  await write(
+    `/* deleteHackerNewsTotalsForTest */ DELETE FROM url_hacker_news_totals
+     WHERE url_id = ANY($1::uuid[])`,
+    [urlIds],
+  )
+}

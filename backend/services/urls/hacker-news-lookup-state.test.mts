@@ -4,8 +4,10 @@ import { insertTestUrl, insertTestUrlDirect } from '@voucha/test-helpers/entitie
 import { hackerNewsQueue } from '@queues/hacker-news/queues'
 import {
   ageHackerNewsLookupsForTest,
+  deleteHackerNewsTotalsForTest,
   insertHackerNewsReferencesForTest,
 } from '@voucha/test-helpers/hacker-news-references'
+import { getHackerNewsWorkLimit } from './hacker-news-work-limits.mts'
 import * as admission from './hacker-news-lookup-enqueue.mts'
 import { observeTestPostgresQueryPools } from '@voucha/test-helpers'
 import {
@@ -26,6 +28,7 @@ describe('Hacker News lookup state', () => {
     const recent = await insertTestUrlDirect(null, `https://example.com/${randomUUID()}`)
     if (!due || !recent) throw new Error('Expected URL fixtures')
     const items = [due, recent].map(({ id }) => ({ id: randomUUID(), url: { id } }))
+    onTestFinished(() => deleteHackerNewsTotalsForTest([due.id, recent.id]))
     await Promise.all(
       [due, recent].map(({ id }) =>
         insertHackerNewsReferencesForTest({
@@ -35,7 +38,8 @@ describe('Hacker News lookup state', () => {
         }),
       ),
     )
-    await ageHackerNewsLookupsForTest([due.id], new Date(0))
+    const refreshMs = getHackerNewsWorkLimit('recent_refresh_hours') * 3_600_000
+    await ageHackerNewsLookupsForTest([due.id], new Date(Date.now() - refreshMs - 60_000))
     const getJob = (id: string) => hackerNewsQueue.getJob(`hacker-news__${id}`)
     onTestFinished(async () => {
       await (await getJob(due.id))?.remove()
