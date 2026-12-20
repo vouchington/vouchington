@@ -1,3 +1,4 @@
+import { lockCopyrightCaseForWrite } from './case-write-lock.mts'
 import { beginTransaction, type TransactionQuery } from '@data-stores/psql'
 import { enqueueBulkApplyCopyrightActions } from '@queues/notifications/enqueues'
 import sql from 'sql-template-strings'
@@ -40,6 +41,8 @@ export async function reverseAutomatedCopyrightRestrictionsInTransaction(
   },
 ): Promise<{ restrictionIds: string[]; intentIds: string[] }> {
   const { noticeId, submissionId, moderatorId, reviewedAt, claimantSuspensionId } = input
+  // lock-reason: prevents: deadlock on the same restriction; writer: form and suspension reversals vs reviewCopyrightAppeal.
+  await lockCopyrightCaseForWrite(noticeId, transaction)
   const reversedRestrictionIds: string[] = []
   // no-mistakes-disable-next-line query-reached-per-item: each capped update removes the reviewed restrictions from the eligible set before the next batch selects.
   await drainBatchedWrite(getCopyrightSweepLimits().batchSize, async limit => {

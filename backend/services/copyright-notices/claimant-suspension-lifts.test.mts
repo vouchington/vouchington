@@ -5,6 +5,9 @@ import {
   eraseTestSuspendingAdministrator,
   readTestClaimantMisuseSummary,
 } from '@voucha/test-helpers/services/copyright-notices/claimant-abuse-fixtures'
+import { waitForBlockedTestWriters } from '@voucha/test-helpers/postgres-lock-wait'
+import { runBeforePostgresStatementForTest } from '@voucha/test-helpers/injected-failures'
+import { createCopyrightAppeal, reviewCopyrightAppeal } from './index.mts'
 import { readTestClaimantSuspensionReversal } from '@voucha/test-helpers/services/copyright-notices/automatic-withholding-reads'
 import { enableAutomaticProvisionalWithholdingForTest } from '@voucha/test-helpers/services/copyright-notices/automatic-withholding'
 import { createTestCopyrightStaff } from '@voucha/test-helpers/services/copyright-notices/guest-capability'
@@ -24,9 +27,9 @@ import { completeCopyrightMandatoryHumanReview } from './human-review.mts'
  * back off by the time this returns, because lifting a suspended claimant's restrictions must not
  * depend on it.
  */
-async function automaticallyRestrictedNotice() {
+async function automaticallyRestrictedNotice(poster?: { id: string }) {
   const claimant = await createTestUser()
-  const { notice } = await createClearScreenedForm(1, { claimant })
+  const { notice } = await createClearScreenedForm(1, { claimant, poster })
   const restoreSwitch = await enableAutomaticProvisionalWithholdingForTest()
   try {
     await applyNonSpamSignedInCopyrightFormScreening(notice.intake.copyright_notice_submission_id)
@@ -58,6 +61,46 @@ async function suspendClaimant(claimantId: string) {
 }
 
 describe('lifting a suspended claimant automatic restrictions', () => {
+  it('completes an appeal and a concurrent suspension reversal without deadlocking', async () => {
+    const poster = await createTestUser()
+    const moderator = await createTestCopyrightStaff()
+    const { claimant, noticeId, restriction } = await automaticallyRestrictedNotice(poster)
+    const appeal = await createCopyrightAppeal(poster, noticeId, crypto.randomUUID(), {
+      reason: 'I created this image.',
+      targetIds: [restriction.copyright_notice_target_id],
+    })
+    await suspendClaimant(claimant.id)
+
+    let reversal: Promise<void> | undefined
+    const restore = runBeforePostgresStatementForTest(
+      'UPDATE copyright_restrictions',
+      async holder => {
+        reversal = liftSuspendedClaimantAutomaticRestrictions(noticeId)
+        // Resume the appeal as soon as the competing writer either finishes or needs it to proceed.
+        await Promise.race([reversal, waitForBlockedTestWriters(holder, '', 1)])
+      },
+    )
+    try {
+      const review = await reviewCopyrightAppeal({
+        submissionId: appeal.submission.id,
+        currentUser: moderator,
+        recommendationId: null,
+        manualFallbackReason: 'The evidence is sufficient for manual review.',
+        rationale: 'The notice is well founded.',
+        decisions: [{ restrictionId: restriction.id, action: 'confirm' }],
+      })
+      expect(review.reviewIds).toHaveLength(1)
+    } finally {
+      restore()
+      await reversal
+    }
+    expect(reversal).toBeDefined()
+    await expect(readRestriction(noticeId)).resolves.toMatchObject({
+      human_review_action: 'confirm',
+      human_reviewed_by_id: moderator.id,
+    })
+  })
+
   it('reverses a pending automatic restriction through the reversal path and records why', async () => {
     const { claimant, noticeId, restriction } = await automaticallyRestrictedNotice()
     const admin = await suspendClaimant(claimant.id)
