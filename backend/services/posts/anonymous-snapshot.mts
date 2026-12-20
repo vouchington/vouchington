@@ -4,6 +4,7 @@ import { getAnonymousCacheGeneration } from '@services/entity-cache/anonymous-ca
 import createError from 'http-errors'
 import { getCommentReadStateUnderReadableRoot } from './comment-read-state.mts'
 import {
+  getAnonymousCommunityPostsByIds,
   getAnonymousPostRowsByAnyBatch,
   type AnonymousPostRows,
 } from './anonymous-snapshot-query.mts'
@@ -96,4 +97,16 @@ function normalizeIdentifier(identifier: string): string {
   if (!isUUID(normalized) && !isSlug(normalized))
     throw createError(422, `Invalid post identifier: ${identifier}`)
   return normalized
+}
+
+const loadCommunityPosts = caches.anonymous_post_snapshots.cacheGetByAnyBatch(async keys =>
+  getAnonymousCommunityPostsByIds(keys.map(key => key.slice(key.lastIndexOf(':') + 1))),
+)
+
+/** The route bounds this batch to one anonymous page and at most three pins. */
+export async function getAnonymousCommunityPostsCached(ids: string[], communityId: string) {
+  if (!ids.length) return []
+  const generation = await getAnonymousCacheGeneration()
+  const posts = await loadCommunityPosts(ids.map(id => `${generation}:community:${id}`))
+  return posts.flatMap(post => (post?.community_id === communityId ? [post] : []))
 }

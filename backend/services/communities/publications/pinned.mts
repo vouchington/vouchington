@@ -1,3 +1,4 @@
+import { createSearchCache } from '@services/entity-cache/search-cache'
 import createHttpError from 'http-errors'
 import { read, beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -56,6 +57,11 @@ export async function getPinnedPostIds(
   const pins = await getPinnedPosts(communityId, currentUser)
   return pins.map(p => p.post_id)
 }
+
+export const getPinnedPostIdsCached = createSearchCache(
+  'community_pinned_post_ids_anon',
+  ({ communityId }: { communityId: string }) => getPinnedPostIds(communityId),
+)
 
 export async function setPinnedPosts(
   currentUser: PrivateUser,

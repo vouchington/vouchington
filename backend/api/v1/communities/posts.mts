@@ -1,3 +1,6 @@
+import { getAnonymousCommunityPostsCached } from '@services/posts/anonymous-snapshot'
+import { getPostIdsCached } from '@services/entity-fetch/search-caches'
+import { clampAnonLimit } from '@services/pagination'
 import { experienceFeedWire } from '../../native-experience-response.mts'
 import app from '../../app.mts'
 import { getPostHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
@@ -13,7 +16,7 @@ import {
   loadCommunityForPublicationModerator,
   searchPendingPosts,
 } from '@services/communities'
-import { getPinnedPostIds } from '@services/communities/publications/pinned'
+import { getPinnedPostIds, getPinnedPostIdsCached } from '@services/communities/publications/pinned'
 import {
   shouldExcludeCommunityPinnedPosts,
   shouldIncludeCommunityPinnedPosts,
@@ -67,8 +70,11 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
     textSearchQuery: hashtags.textSearchQuery,
     topicIds: hashtags.topicIds,
   }
+  const anonymousPublic = !currentUser && community.visibility === 'public'
   const excludedPins = shouldExcludeCommunityPinnedPosts(pinFilter)
-    ? await getPinnedPostIds(community.id, currentUser ?? null)
+    ? anonymousPublic
+      ? await getPinnedPostIdsCached({ communityId: community.id })
+      : await getPinnedPostIds(community.id, currentUser)
     : []
   const prepared = preparePostsSearchParams({
     q: ctx.query.q,
@@ -78,26 +84,34 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
     after,
   })
   const { shouldReturnEmpty, searchOptions } = await resolvePostsSearchParams(prepared)
+  const options = {
+    ...searchOptions,
+    limit: anonymousPublic ? clampAnonLimit(searchOptions.limit) : searchOptions.limit,
+    community_id: community.id,
+    include_archived_communities: true,
+    post_types: [...VALID_FILTERABLE_POST_TYPES],
+    exclude_post_ids: excludedPins,
+    time_range: searchOptions.time_range ?? ('1m' as const),
+  }
   const result = shouldReturnEmpty
     ? { results: [], page_info: { has_next_page: false, start_cursor: null, end_cursor: null } }
-    : await getPostIds(currentUser ?? undefined, {
-        ...searchOptions,
-        community_id: community.id,
-        include_archived_communities: true,
-        post_types: [...VALID_FILTERABLE_POST_TYPES],
-        exclude_post_ids: excludedPins,
-        time_range: searchOptions.time_range ?? '1m',
-      })
+    : anonymousPublic
+      ? await getPostIdsCached(options)
+      : await getPostIds(currentUser ?? undefined, options)
   const pinnedPostIds = shouldIncludeCommunityPinnedPosts({ after, ...pinFilter })
     ? excludedPins
     : []
 
-  const resultPostIds = result.results.map(p => p.id)
-  const allPostIds = [...new Set([...pinnedPostIds, ...resultPostIds])]
+  const candidates = [...new Set([...pinnedPostIds, ...result.results.map(post => post.id)])]
+  const anonymousPosts = anonymousPublic
+    ? await getAnonymousCommunityPostsCached(candidates, community.id)
+    : null
+  const allPostIds = anonymousPosts?.map(post => post.id) ?? candidates
+  const visibleIds = new Set(allPostIds)
 
-  const rawPostsPromise = getPostByAnyCachedBatch(allPostIds).then(posts =>
-    attachPostProvenance(posts, currentUser),
-  )
+  const rawPostsPromise = anonymousPosts
+    ? attachPostProvenance(anonymousPosts, currentUser)
+    : getPostByAnyCachedBatch(allPostIds).then(posts => attachPostProvenance(posts, currentUser))
   const { posts: postsWithPreviews } = await postListWithExperienceSeries(
     ctx,
     currentUser,
@@ -107,8 +121,10 @@ app.route('/api/v1/communities/:idOrSlug/posts').get(async (ctx: Context) => {
   const embedAccess = isAdminUser(currentUser) ? 'administrator' : 'public'
 
   const output: Record<string, unknown> = {
-    pinned_post_ids: pinnedPostIds,
-    results: resultPostIds.map(id => ({ __entity_type: 'post' as const, id })),
+    pinned_post_ids: pinnedPostIds.filter(id => visibleIds.has(id)),
+    results: result.results.flatMap(({ id }) =>
+      visibleIds.has(id) ? [{ __entity_type: 'post' as const, id }] : [],
+    ),
     page_info: result.page_info,
     posts: postsWithPreviews.then(indexById),
     posts_metrics: getPostMetricsByAnyCachedBatch(allPostIds).then(indexById),

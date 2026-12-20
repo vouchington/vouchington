@@ -121,6 +121,7 @@
     "backend/services/post-publication/live-publication-posts.mts:30#1",
     "backend/services/post-publication/live-rss-feed-pages.mts:9#1",
     "backend/services/post-publication/publisher-type-feeds.mts:41#1",
+    "backend/services/posts/anonymous-snapshot-query.mts:170#2",
     "backend/services/posts/anonymous-snapshot-query.mts:34#1",
     "backend/services/posts/ban-evasion-embeddings.mts:59#2",
     "backend/services/posts/create/posting-cooldown-topics.mts:138#3",

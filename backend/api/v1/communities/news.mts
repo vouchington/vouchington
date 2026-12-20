@@ -1,5 +1,11 @@
+import { clampAnonLimit } from '@services/pagination'
+import {
+  getCommunityNewsIdsCached,
+  getStoriesCached,
+  getStoryPreviewsCached,
+  getNewsMedia,
+} from '@services/stories/news-caches'
 import { parseRuntimePagination } from '@voucha/api/runtime-pagination'
-import { getRssFeedItemHackerNewsSummaries } from '@services/urls/hacker-news-sidecars'
 import { streamJsonObject, type Context } from '@jongleberry/api-server'
 import app from '../../app.mts'
 import { setPublicCacheHeaders } from '../../cache-headers.mts'
@@ -27,8 +33,7 @@ import {
 } from '@services/stories'
 import { indexById } from '@modules/utils'
 import { proxyRssFeedItemCoverArt } from '@services/rss-feed-items/proxy-cover-art'
-import { getRssFeedItemEmbedsByItems, proxyThumbnailUrls } from '@services/rss-feed-items'
-import { isAdminUser } from '@services/users'
+import { proxyThumbnailUrls } from '@services/rss-feed-items'
 import { resolveHashtagTopicSearch } from '@services/search-params'
 import {
   VALID_COMMUNITY_NEWS_FEED_TYPES,
@@ -50,7 +55,8 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
   )
   const { idOrSlug } = ctx.params as { idOrSlug: string }
   const { community } = await loadCommunityForViewer(currentUser, idOrSlug)
-  if (!currentUser && community.visibility === 'public') setPublicCacheHeaders(ctx)
+  const cachePublicNews = !currentUser && community.visibility === 'public'
+  if (cachePublicNews) setPublicCacheHeaders(ctx)
   validateRequestContract(ctx, 'GET:/api/v1/communities/:idOrSlug/news', {
     path: ctx.params,
   })
@@ -74,8 +80,9 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
   })
   const hashtagSearchOptions = await resolveHashtagTopicSearch(ctx.query.q)
 
-  const result = await getRssFeedItemFeedIds(currentUser, {
+  const options = {
     ...paginationOptions,
+    limit: cachePublicNews ? clampAnonLimit(paginationOptions.limit) : paginationOptions.limit,
     feed_type: feedType,
     community_id: community.id,
     text_search_query: hashtagSearchOptions.textSearchQuery,
@@ -85,7 +92,10 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
     ),
     has_unknown_hashtag: hashtagSearchOptions.hasUnknown,
     ...(has_related_posts !== undefined && { has_related_posts }),
-  })
+  }
+  const result = cachePublicNews
+    ? await getCommunityNewsIdsCached(options)
+    : await getRssFeedItemFeedIds(currentUser, options)
   const rssFeedItemIds = result.results.map(r => r.entity_id)
   const sharedByUserIds = [
     ...new Set(result.results.flatMap(r => (r.shared_by_id ? [r.shared_by_id] : []))),
@@ -94,8 +104,10 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
     ...new Set(result.results.flatMap(r => (r.story_id !== null ? [r.story_id] : []))),
   ]
   const [storiesArr, storyMemberPages, storyPostIds] = await Promise.all([
-    getStoriesByIdBatch(storyIds),
-    getStoryPreviews(currentUser, result.results),
+    cachePublicNews ? getStoriesCached({ storyIds }) : getStoriesByIdBatch(storyIds),
+    cachePublicNews
+      ? getStoryPreviewsCached(result.results)
+      : getStoryPreviews(currentUser, result.results),
     getVisiblePostStoryIdsByStoryIds(currentUser, storyIds),
   ])
 
@@ -115,15 +127,10 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
     loadNewsRelatedPosts(currentUser, items, storyPostIds),
   )
 
-  const stories: Record<string, unknown> = {}
-  for (const story of storiesArr) {
-    if (story) stories[story.id] = story
-  }
-
   const output: Record<string, unknown> = {
     results: result.results,
     page_info: result.page_info,
-    stories,
+    stories: indexById(storiesArr),
     story_member_pages: storyMemberPages,
     story_post_ids: relatedPostsPromise.then(r => r.story_post_ids),
     rss_feed_items: itemsPromise.then(items =>
@@ -132,15 +139,8 @@ app.route('/api/v1/communities/:idOrSlug/news').get(async (ctx: Context) => {
     rss_feed_item_thumbnail_url: itemsPromise.then(items =>
       proxyThumbnailUrls(items.filter((item): item is NonNullable<typeof item> => item != null)),
     ),
-    rss_feed_item_embeds: itemsPromise.then(items =>
-      getRssFeedItemEmbedsByItems(
-        items.filter((item): item is NonNullable<typeof item> => item != null),
-        {},
-        isAdminUser(currentUser) ? 'administrator' : 'public',
-      ),
-    ),
+    ...getNewsMedia(currentUser, itemsPromise, cachePublicNews),
     users: usersPromise.then(users => indexById(users.filter(Boolean))),
-    rss_feed_item_hacker_news_references: itemsPromise.then(getRssFeedItemHackerNewsSummaries),
     rss_feed_item_elections: getRssFeedItemElectionByIdCachedBatch(allItemIds).then(indexById),
     related_posts_by_url_id: relatedPostsPromise.then(r => r.related_posts_by_url_id),
     posts: relatedPostsPromise.then(r =>

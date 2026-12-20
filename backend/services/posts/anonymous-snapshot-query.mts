@@ -163,3 +163,27 @@ function makeCommentStub(row: SnapshotRow): Post {
     clearance_updated_at: null,
   } as Post
 }
+
+/** Community lists need the candidate's own approval as well as root eligibility. */
+export async function getAnonymousCommunityPostsByIds(ids: string[]): Promise<Array<Post | null>> {
+  const statement = sql`/* getAnonymousCommunityPostsByIds */
+    SELECT vp.*
+    FROM view_posts vp
+    JOIN community_post_reviews review
+      ON review.post_id = vp.id AND review.community_id = vp.community_id
+    -- no-mistakes-disable-next-line postgres-bounded-statements: one anonymous page plus three pins, each matching at most one root by primary key (jongleberry/no-mistakes#8040).
+    JOIN posts root_post ON root_post.id = COALESCE(vp.root_post_id, vp.id)
+    WHERE vp.id = ANY(${ids}::uuid[])
+      AND review.approved_at IS NOT NULL
+      AND review.rejected_at IS NULL
+      AND review.unpublished_at IS NULL
+      AND `
+  statement.append(
+    buildPublicPostEligibilityFilter('vp', 'root_post', {
+      includeArchivedCommunities: true,
+    }),
+  )
+  const { rows } = await write<PostViewRow>(statement)
+  const posts = new Map(rows.map(row => [row.id, postFromView(row)]))
+  return ids.map(id => posts.get(id) ?? null)
+}
