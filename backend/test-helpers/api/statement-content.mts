@@ -1,9 +1,14 @@
+import { createHash } from 'node:crypto'
 import { insertTestPostImage } from '@voucha/test-helpers/entities/images-post-placements'
 import {
   createTestRssFeedItemWithUrl,
   createTestTopic,
   createTestUser,
   insertTestImage,
+  insertTestCrawl,
+  insertTestCrawlChunksBulk,
+  insertTestUrl,
+  insertTestUrlHostname,
   insertEntityRelation,
   insertTestPost,
   insertTestRssFeed,
@@ -56,6 +61,7 @@ export async function contentPaths(): Promise<Record<string, string>> {
   await insertTestFediverseInstanceExtension({ topicId: instance.id })
 
   return {
+    '/api/v1/web-search': await webSearchPath(author.id.replaceAll('-', '')),
     '/api/v1/posts': `/api/v1/posts?creator=${author.id}`,
     '/api/v1/posts/:idOrSlug': `/api/v1/posts/${postId}`,
     '/api/v1/posts/:idOrSlug/ancestors': `/api/v1/posts/${commentId}/ancestors`,
@@ -76,4 +82,22 @@ export async function contentPaths(): Promise<Record<string, string>> {
     // A single character stays below the external providers' search threshold.
     '/api/v1/fediverse/search': '/api/v1/fediverse/search?q=a',
   }
+}
+
+async function webSearchPath(token: string) {
+  const hostname = `search-${token}.example.com`
+  const hostnameId = await insertTestUrlHostname({ hostname, is_crawlable: true })
+  const urlId = await insertTestUrl({ hostnameId, url: `https://${hostname}/article` })
+  const markdown = `Discussion of ${token}`
+  const { id: crawlId } = await insertTestCrawl({ urlId, statusCode: 200, markdown })
+  await insertTestCrawlChunksBulk([
+    {
+      urlId,
+      crawlId,
+      orderIndex: 0,
+      markdown,
+      contentSha256: createHash('sha256').update(markdown).digest('hex'),
+    },
+  ])
+  return `/api/v1/web-search?query=${token}`
 }

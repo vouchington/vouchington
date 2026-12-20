@@ -14,7 +14,6 @@ const paths: Record<string, string> = {
   '/api/v1/curated-aside-items': '/api/v1/curated-aside-items?type=topic',
   '/api/v1/localization': '/api/v1/localization?consumer=web&locales=en&selectors=nav.*',
   '/api/v1/search': '/api/v1/search?q=budget',
-  '/api/v1/web-search': '/api/v1/web-search?query=budget',
   '/api/v1/oauth/native-clients/:app': '/api/v1/oauth/native-clients/windows',
 }
 

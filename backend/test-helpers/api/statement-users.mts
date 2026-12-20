@@ -24,6 +24,7 @@ export async function userPaths(): Promise<Record<string, string>> {
 
   const profile = `/api/v1/users/${user.username}`
   const paths: Record<string, string> = {
+    '/api/v1/communities': `/api/v1/communities?q=${encodeURIComponent(community.name)}`,
     '/api/v1/users': `/api/v1/users?username=${user.username}`,
     '/.well-known/webfinger': `/.well-known/webfinger?resource=${encodeURIComponent(getWebfingerAcct(user.username!))}`,
     '/ap/users/:userId': `/ap/users/${user.id}`,

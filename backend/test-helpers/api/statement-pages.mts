@@ -31,8 +31,10 @@ const collections: Record<string, string> = {
   '/api/v1/rss-feed-items': 'results',
   '/api/v1/rss-feeds': 'results',
   '/api/v1/scopes': 'scopes',
+  '/api/v1/search': 'domains',
   '/api/v1/stories/:id': 'item_ids',
   '/api/v1/topics': 'results',
+  '/api/v1/topics/:id/prioritized-referral-links': 'links',
   '/api/v1/topics/:idOrSlug/retailer/countries': 'results',
   '/api/v1/topics/publisher-types': 'publisher_types',
   '/api/v1/trending-topics': 'results',
@@ -40,6 +42,7 @@ const collections: Record<string, string> = {
   '/api/v1/users/:idOrSlug/rss-feeds/:listType': 'results',
   '/api/v1/users/:idOrSlug/topics/:listType': 'results',
   '/api/v1/users/:idOrSlug/users/:listType': 'results',
+  '/api/v1/web-search': 'results',
 }
 
 export function expectSeededPage(template: string, body: unknown) {

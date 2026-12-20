@@ -1,3 +1,4 @@
+import { createOfficialReferralLink } from '../../services/official-referral-program-links/index.mts'
 import { createCuratedItem } from '../../services/curated-aside-items/index.mts'
 import {
   createTrendingTopicData,
@@ -6,6 +7,7 @@ import {
 import { refreshMaterializedViewForTest } from '../refresh-materialized-view-for-test.mts'
 import {
   createRandomString,
+  WEB_PROVENANCE,
   createReferralProgramFixture,
   createTestUser,
   insertTestTopic,
@@ -56,7 +58,7 @@ export async function topicPaths(): Promise<Record<string, string>> {
   })
   const setup = createRequest()
   await setup.authenticateAs(admin)
-  await createCuratedItem(admin, 'topic', retailer)
+  await createCuratedItem(admin, 'topic', retailer, 0)
   await setup
     .put(`/api/v1/topics/${retailer}/retailer/countries`)
     .send({ country_ids: [await getTestCountryId('US')] })
@@ -70,6 +72,10 @@ export async function topicPaths(): Promise<Record<string, string>> {
       example_urls: [`https://bank-${suffix}.com/ref/you`],
     })
     .expect(201)
+  await createOfficialReferralLink(admin, WEB_PROVENANCE, {
+    referral_program_id: referralProgramId,
+    url: `https://bank-${suffix}.com/ref/official`,
+  })
   const topics = '/api/v1/topics'
   await setup
     .patch(`${topics}/${rewards}/rewards-program`)
