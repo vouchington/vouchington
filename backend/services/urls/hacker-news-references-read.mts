@@ -52,7 +52,6 @@ export async function getHackerNewsTotalsByUrlIds(
     const size = getHackerNewsReferenceLimit('url_batch_size')
     const totals = new Map<string, HackerNewsCanonicalTotals>()
     for (let offset = 0; offset < ids.length; offset += size) {
-      // no-mistakes-disable-next-line query-reached-per-item: one bounded URL page per cache batch.
       const states = await getHackerNewsState(ids.slice(offset, offset + size)) // oxlint-disable-line no-await-in-loop -- bound primary cache fills
       for (const [id, state] of states) {
         if (state.story_count || state.comment_count)

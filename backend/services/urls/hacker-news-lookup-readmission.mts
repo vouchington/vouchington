@@ -6,7 +6,7 @@ import { enqueueHackerNewsLookups } from '@queues/hacker-news/enqueues'
 import type { LookupReadmissionKey, LookupReadmissionWindow } from '@queues/hacker-news-flags/types'
 import { getHackerNewsWorkLimit, hackerNewsWorkConfig } from './hacker-news-work-limits.mts'
 import {
-  getHackerNewsLookupTargets,
+  getPrimaryHackerNewsLookupTargets,
   getHackerNewsRefreshDelay,
   isHackerNewsLookupDue,
 } from './hacker-news-lookup-state.mts'
@@ -43,7 +43,7 @@ export async function readmitHackerNewsLookupPage(
     undefined,
     options,
   )
-  const targets = await getHackerNewsLookupTargets(
+  const targets = await getPrimaryHackerNewsLookupTargets(
     rows.map(row => row.url_id),
     options,
   )

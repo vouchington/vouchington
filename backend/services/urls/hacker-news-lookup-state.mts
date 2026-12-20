@@ -1,15 +1,9 @@
+import type { HackerNewsLookupTarget } from './hacker-news-references-types.mts'
 import { getHackerNewsState } from './hacker-news-cache.mts'
 import { read, write } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { canonicalizeUrl, isBareDomainUrl } from '@vouchington/utils/urls'
 import { getHackerNewsWorkLimit, hackerNewsWorkConfig } from './hacker-news-work-limits.mts'
-
-export type HackerNewsLookupTarget = {
-  id: string
-  url: string
-  created_at: Date
-  looked_up_at: Date | null
-}
 
 /**
  * Resolve terminal roots in batches, keeping transaction and worker reads live.

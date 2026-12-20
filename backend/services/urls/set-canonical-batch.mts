@@ -64,8 +64,10 @@ export async function writeCanonicalUrl(
   const flattened = await flattenCanonicalBackReferences(urlIds, finalIds, query)
   await rewriteCanonicalPointers(urlIds, finalIds, query)
   await removeSourceHackerNewsReferences(urlIds, query)
+  registerPostCommitAction(query, () =>
+    invalidateHackerNewsRoots([...urlIds, ...canonicalIds], flattened),
+  )
   registerPostCommitAction(query, async () => {
-    await invalidateHackerNewsRoots([...urlIds, ...canonicalIds], flattened)
     await enqueueHackerNewsFlagsBestEffort([...new Set([...urlIds, ...canonicalIds, ...finalIds])])
   })
   return results[0]!

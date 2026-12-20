@@ -1,3 +1,4 @@
+import type { HackerNewsLookupTarget } from './hacker-news-references-types.mts'
 import { areHackerNewsLookupsEnabled, hackerNewsQueueConfig } from '@queues/hacker-news/config'
 import { write } from '@data-stores/psql'
 import { fetchHackerNewsReferences } from './hacker-news-algolia.mts'
@@ -8,7 +9,6 @@ import {
   getPrimaryHackerNewsLookupTargets,
   getHackerNewsRefreshDelay,
   isHackerNewsLookupDue,
-  type HackerNewsLookupTarget,
 } from './hacker-news-lookup-state.mts'
 
 /** One batch implementation; the queue supplies one canonical URL per job. */

@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto'
-import { write, registerPostCommitAction, type TransactionQuery } from '@data-stores/psql'
+import { write } from '@data-stores/psql'
 import { primaryCacheValkeyClient } from '@data-stores/valkey/clients'
 import { caches } from '@services/entity-cache/caches'
 import { deleteFromCachesInChunks } from '@services/entity-cache/invalidate'
-import type { HackerNewsLookupTarget } from './hacker-news-lookup-state.mts'
-import type { HackerNewsReferenceCounts } from './hacker-news-references-types.mts'
+import onError from '@modules/on-error'
+import type {
+  HackerNewsLookupTarget,
+  HackerNewsReferenceCounts,
+} from './hacker-news-references-types.mts'
 
 type State = HackerNewsLookupTarget & HackerNewsReferenceCounts
 const generationKey = 'hacker_news_roots:generation'
@@ -35,27 +38,24 @@ export async function invalidateHackerNewsRoots(ids: string[], flattened: boolea
   await caches.hacker_news_roots.delete(...ids.map(id => ({ id, generation })))
 }
 
-export function invalidateHackerNewsAfterCommit(query: TransactionQuery, ids: string[]) {
-  if (!ids.length) return
-  registerPostCommitAction(query, () =>
-    deleteFromCachesInChunks([
-      { cache: caches.hacker_news_state, keys: ids },
-      { cache: caches.hacker_news_items, keys: ids },
-    ]),
-  )
+export function invalidateHackerNewsState(ids: string[]) {
+  return deleteFromCachesInChunks([
+    { cache: caches.hacker_news_state, keys: ids },
+    { cache: caches.hacker_news_items, keys: ids },
+  ])
 }
 
-const getRoots = caches.hacker_news_roots.cacheGetByAnyBatch<string>(async keys => {
+async function loadRoots(ids: readonly string[]) {
   const { rows } = await write<{ id: string; root: string }>(
     `/* getHackerNewsRoots */
     SELECT id, COALESCE(canonical_url_id,id) AS root FROM urls WHERE id = ANY($1::uuid[])`,
-    [keys.map(key => key.id)],
+    [ids],
   )
   const byId = new Map(rows.map(row => [row.id, row.root]))
-  return keys.map(key => byId.get(key.id) ?? null)
-})
+  return ids.map(id => byId.get(id) ?? null)
+}
 
-const getStates = caches.hacker_news_state.cacheGetByAnyBatch<State>(async ids => {
+async function loadStates(ids: readonly string[]) {
   const { rows } = await write<State>(
     `/* getHackerNewsState */
      SELECT u.id, u.url, u.created_at, t.looked_up_at,
@@ -66,13 +66,24 @@ const getStates = caches.hacker_news_state.cacheGetByAnyBatch<State>(async ids =
   )
   const byId = new Map(rows.map(row => [row.id, row]))
   return ids.map(id => byId.get(id) ?? null)
-})
+}
+
+const getRoots = caches.hacker_news_roots.cacheGetByAnyBatch<string>(keys =>
+  loadRoots(keys.map(key => key.id)),
+)
+const getStates = caches.hacker_news_state.cacheGetByAnyBatch<State>(loadStates)
 
 /** One bounded slice, keyed by requested URL even when several share a terminal root. */
 export async function getHackerNewsState(ids: string[]) {
-  const generation = await rootGeneration()
-  const roots = await getRoots(ids.map(id => ({ id, generation })))
-  const states = await getStates(roots.filter((id): id is string => !!id))
+  const generation = await rootGeneration().catch((err: unknown) => {
+    onError(err instanceof Error ? err : new Error(String(err)))
+    return null
+  })
+  const roots = generation
+    ? await getRoots(ids.map(id => ({ id, generation })))
+    : await loadRoots(ids)
+  const rootIds = roots.filter((id): id is string => !!id)
+  const states = generation ? await getStates(rootIds) : await loadStates(rootIds)
   const result = new Map<string, State>()
   let index = 0
   roots.forEach((root, i) => {

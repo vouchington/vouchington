@@ -1,3 +1,4 @@
+import { getHackerNewsLookupTargets } from './hacker-news-lookup-state.mts'
 import { beforePostgresTransactionQueryForTest } from '@voucha/test-helpers/injected-postgres-transactions'
 import { setCanonicalUrl } from './set-canonical.mts'
 import { randomUUID } from 'node:crypto'
@@ -150,6 +151,8 @@ describe('Hacker News refresh readmission', () => {
         insertHackerNewsReferencesForTest({ url_id, story_count: 0, comment_count: 0 }),
       ),
     )
+    // A warm request still sees a fresh lookup when the sweep selects the aged row.
+    await getHackerNewsLookupTargets([older.id])
     await ageHackerNewsLookupsForTest([expired.id, recent], new Date(now - 2 * 3_600_000))
     await ageHackerNewsLookupsForTest([older.id], new Date(now - 3_600_000))
     await ageHackerNewsLookupsForTest([fresh], new Date(now - 30 * 60_000))

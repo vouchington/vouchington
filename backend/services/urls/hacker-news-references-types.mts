@@ -23,3 +23,10 @@ export type HackerNewsReferenceDetail = HackerNewsReferenceCounts & {
   stories: HackerNewsStoryReference[]
   comments: HackerNewsCommentReference[]
 }
+
+export type HackerNewsLookupTarget = {
+  id: string
+  url: string
+  created_at: Date
+  looked_up_at: Date | null
+}

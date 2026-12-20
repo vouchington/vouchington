@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { primaryCacheValkeyClient } from '@data-stores/valkey/clients'
+import { describe, expect, it, vi } from 'vitest'
 import { createTestUrlWithHostname, insertHackerNewsReferencesForTest } from '@voucha/test-helpers'
 import { withCapturedTestQueries } from '@voucha/test-helpers/query-capture'
 import { getHackerNewsLookupTargets } from './hacker-news-lookup-state.mts'
@@ -8,6 +9,20 @@ import { replaceHackerNewsReferences } from './hacker-news-references-write.mts'
 import { setCanonicalUrl } from './set-canonical.mts'
 
 describe('cached Hacker News references', () => {
+  it('bypasses warm roots and state when the generation read fails', async () => {
+    const id = await createTestUrlWithHostname()
+    await getHackerNewsLookupTargets([id])
+    using get = vi
+      .spyOn(primaryCacheValkeyClient, 'get')
+      .mockRejectedValueOnce(new Error('generation unavailable'))
+    const { result, queries } = await withCapturedTestQueries(() =>
+      getHackerNewsLookupTargets([id]),
+    )
+    expect(get).toHaveBeenCalledWith('hacker_news_roots:generation')
+    expect(result[0]?.id).toBe(id)
+    expect(queries).toHaveLength(2)
+  })
+
   it('shares a warm lookup with details and sees a refresh without a presence change', async () => {
     const id = await createTestUrlWithHostname()
     const story = {
