@@ -17,6 +17,21 @@ Use `readPlanCaptureFile` from `@vouchington/explain-plan` to validate and read 
 Plan-only probes store planner settings, total cost and scan facts without the alternative plan.
 Only executed captures need permission to set `track_functions`.
 
+For a non-main worktree using the default local login, `./dev/initialize backend` checks
+this permission and requests it if missing. On Linux the default cluster uses `sudo`
+to connect as `postgres` over the local socket. If that fails, run this once on the
+development host as the developer who runs the tests.
+
+```bash
+sudo -u postgres psql -X -d postgres -v login="$(id -un)" <<'SQL'
+GRANT SET ON PARAMETER track_functions TO :"login";
+SQL
+```
+
+The grant applies across the local cluster. Capture sets `track_functions` to `all`
+only within its transaction. For a custom database URL, ask the administrator of the
+development cluster to grant the same permission to the capture login.
+
 Full runs and replays of any shard or domain below need a local PostgreSQL role that owns
 the seed database, has `CREATEDB`, and can connect to `template1`. Close all connections to
 the seed before starting the replay. A full local run makes one disposable copy of the seed.

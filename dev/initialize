@@ -1214,6 +1214,29 @@ ensure_database_exists() {
     echo ""
 }
 
+ensure_explain_privilege() {
+    # Parameter ACLs are cluster-wide. Only provision the OS login on the
+    # local development cluster, never a role supplied in a connection URL.
+    local owned_db_name=$1 login needs_grant
+    [ "$owned_db_name" != voucha ] || return 0
+    [ "$DATABASE_URL" = "postgres://localhost${PGPORT:+:$PGPORT}/$owned_db_name" ] || return 0
+    login=$(id -un)
+    [ "${PGUSER:-$login}" = "$login" ] || return 0
+    needs_grant=$(psql -X -w -d postgres -Atqc \
+        "SELECT NOT has_parameter_privilege('track_functions', 'SET')") || return 1
+    [ "$needs_grant" = t ] || return 0
+
+    local grant='GRANT SET ON PARAMETER track_functions TO :"login";'
+    local admin=(psql -U postgres)
+    # The Linux machine setup uses peer authentication on the default socket.
+    if [ "$(uname -s)" = Linux ] && [ -z "${PGPORT:-}" ]; then
+        admin=(sudo -u postgres /usr/bin/psql -h /var/run/postgresql -p 5432)
+    fi
+    if ! "${admin[@]}" -X -w -d postgres -v ON_ERROR_STOP=1 -v login="$login" <<< "$grant"; then
+        echo "EXPLAIN capture requires an administrator to grant SET on track_functions. See docs/development/postgresql/explain-analyze/README.md." >&2
+    fi
+}
+
 print_usage() {
     echo "Usage: ./dev/initialize [monorepo|backend|web]"
     echo ""
@@ -1734,6 +1757,7 @@ main() {
             DB_NAME="$url_db_name"
         fi
         ensure_database_exists "$MODE"
+        ensure_explain_privilege "$owned_db_name"
 
         echo -e "${BLUE}Running database migrations...${NC}"
         reset_database_if_schema_mismatch
