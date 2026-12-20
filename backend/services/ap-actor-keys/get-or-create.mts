@@ -38,14 +38,12 @@ async function getActorKeyPairRow(userId: string): Promise<ActorKeyPairRow | nul
   return rows[0] ?? null
 }
 
-// Idempotently returns the ActivityPub actor keypair for a local user, generating and persisting
-// one on first call. A fresh RSA-2048 keypair is generated unconditionally before the write — the
-// unique `user_id` primary key resolves a concurrent-first-call race for that constraint at the DB
-// layer, and the loser's freshly-generated (unused) keypair is simply discarded. `key_id` is a pure
-// function of `userId` (see @modules/activitypub-uris), so it also collides on its own separate
-// unique index under a true concurrent race — a constraint `ON CONFLICT (user_id)` does not cover,
-// since Postgres only resolves the named arbiter and still raises on any other unique violation.
 export async function getOrCreateActorKeyPair(userId: string): Promise<ActorKeyPairRow> {
+  const stored = await getActorKeyPairRow(userId)
+  if (stored) return stored
+
+  // Concurrent misses can collide on the separate key_id index, which the
+  // user_id conflict handler does not cover.
   const { publicKeyPem, privateKeyPem } = generateRsaSha256KeyPair()
   const keyId = getActorKeyId(userId)
   const privateKeyCiphertext = encryptSecret(privateKeyPem, actorKeySecretPurpose(userId))
