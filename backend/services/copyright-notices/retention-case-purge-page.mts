@@ -48,8 +48,6 @@ async function commitCopyrightCasePurge(noticeId: string, now: Date): Promise<bo
     return false
   }
 
-  await query(sql`/* enableCopyrightCaseObjectClaims */
-    SET LOCAL app.copyright_case_purge_claim_objects = 'on'`)
   const pageSize = getCopyrightCasePurgePageSize()
   if (!(await runCopyrightCasePurge(query, notice, pageSize))) return false
   if (!(await isCopyrightEvidenceRetentionDeletionEnabled())) return false

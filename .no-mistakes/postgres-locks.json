@@ -415,6 +415,7 @@
 {"file":"backend/services/reporting-daily-rollups/read-growth.mts","key":"64728dcd1c5403f775e3fe67e519059a#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/jurisdiction-policy.mts","key":"648fed2be4b124c06bf6f3f97b1ef0d7#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/eu-reporting-complaints.mts","key":"649623d6507348399547c79a2b086503#1","reason":"executor SQL could not be resolved","count":1}
+{"key":"653ecb8600ff72f4923e879eba376f11#1","file":"backend/services/copyright-notices/retention-case-purge-objects.mts","category":"for-no-key-update"}
 {"file":"backend/services/copyright-notices/retention-case-purge-children.mts","key":"65635605f81c387a52d255e1562ad4a9#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topics/delete-topic-aliases.mts","key":"656d780d8dba6abc08485cc55ec61a76#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"659028c02c9c369804884fec698fcdc5#1","file":"backend/services/memberships/pause-collection/dispatch.mts","category":"for-update"}

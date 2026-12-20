@@ -16,6 +16,7 @@ import {
 import { deleteCopyrightCaseFinalTail } from './retention-case-purge-final.mts'
 import { deleteCopyrightCaseEmailThreadLinkPage } from './retention-case-purge-email-links.mts'
 import { COPYRIGHT_CASE_EMAIL_LINK_PHASE_INDEX } from './retention-case-purge-order.mts'
+import { claimCopyrightCaseObjects } from './retention-case-purge-objects.mts'
 
 type EligibleNotice = { id: string; jurisdiction: string; last_legal_activity_at: Date }
 
@@ -87,13 +88,14 @@ async function deleteAllChildPages(
   query: TransactionQuery,
   noticeId: string,
   pageSize: number,
+  detached: Set<string>,
 ): Promise<void> {
   let phaseIndex = 0
   let childFrames: Frame[] | undefined
   while (phaseIndex < COPYRIGHT_CASE_CHILD_PHASE_COUNT) {
     if (phaseIndex === COPYRIGHT_CASE_EMAIL_LINK_PHASE_INDEX) {
       // no-mistakes-disable-next-line query-reached-per-item: Each step clears one bounded thread-link batch inside the locked purge transaction.
-      const deleted = await deleteCopyrightCaseEmailThreadLinkPage(query, noticeId) // oxlint-disable-line no-await-in-loop -- Thread-link cleanup drains before subsequent child batches.
+      const deleted = await deleteCopyrightCaseEmailThreadLinkPage(query, noticeId, detached) // oxlint-disable-line no-await-in-loop -- Thread-link cleanup drains before subsequent child batches.
       if (!deleted) phaseIndex += 1
       childFrames = undefined
       continue
@@ -106,6 +108,7 @@ async function deleteAllChildPages(
       phaseIndex,
       childFrames,
       pageSize,
+      detached,
     )
     // oxlint-enable no-await-in-loop
     phaseIndex = page.nextPhaseIndex
@@ -117,9 +120,10 @@ async function clearAndDeleteCaseChildren(
   query: TransactionQuery,
   noticeId: string,
   pageSize: number,
+  detached: Set<string>,
 ): Promise<void> {
   await cutAllPointerPages(query, noticeId, pageSize)
-  await deleteAllChildPages(query, noticeId, pageSize)
+  await deleteAllChildPages(query, noticeId, pageSize, detached)
 }
 
 /** Verify blockers and coverage, cut FK cycles, delete children, and delete the notice root in one transaction. */
@@ -131,7 +135,10 @@ export async function runCopyrightCasePurge(
   if (!(await verifyAllChildPages(query, notice.id, pageSize))) return false
   if (!(await verifyAllReportCoveragePages(query, notice.id, notice.jurisdiction, pageSize)))
     return false
-  await clearAndDeleteCaseChildren(query, notice.id, pageSize)
-  await deleteCopyrightCaseFinalTail(query, notice.id)
+  const detached = new Set<string>()
+  // ast-grep-ignore: no-three-sequential-awaits -- Finish child pages before the tail and include its initial intake before taking any object lock.
+  await clearAndDeleteCaseChildren(query, notice.id, pageSize, detached)
+  await deleteCopyrightCaseFinalTail(query, notice.id, detached)
+  await claimCopyrightCaseObjects(query, notice.id, detached, pageSize)
   return true
 }
