@@ -16,12 +16,33 @@ import {
   createTestPost,
   createTestUser,
   followUser,
+  insertEntityRelation,
   insertTestPost,
   setEntityRelationCreatedAt,
   setEntityRelationDeletedAt,
+  updateTestEntityRelationCreatedAt,
 } from '@voucha/test-helpers'
 
 describe('reconcile-post', () => {
+  it('excludes a subscription 500 microseconds after the post but includes one at the post timestamp', async () => {
+    const [author, subscriber] = await Promise.all([createTestUser(), createTestUser()])
+    const postTime = new Date()
+    const postId = await insertNotificationTestPost(author.id, 'Subscription boundary', postTime)
+    const relation = ['relation__user__subscribe__user', subscriber.id, author.id] as const
+    await insertEntityRelation(...relation)
+
+    // PostgreSQL preserves the extra fractional digits that a JavaScript Date would discard.
+    const laterInSameMillisecond = postTime.toISOString().replace('Z', '500Z')
+    await updateTestEntityRelationCreatedAt(...relation, laterInSameMillisecond)
+    await expect(reconcileNotificationsForPost(postId)).resolves.toMatchObject({
+      created: 0,
+      pruned: 0,
+    })
+
+    await updateTestEntityRelationCreatedAt(...relation, postTime)
+    await expect(reconcileNotificationsForPost(postId)).resolves.toMatchObject({ created: 1 })
+  })
+
   it('creates a notification for the auto-subscribed author when a direct reply is created', async () => {
     const author = await createTestUser()
     const replier = await createTestUser()
@@ -33,6 +54,12 @@ describe('reconcile-post', () => {
     // for the worker to process this post — this fixture's raw `createTestPost` never enqueues
     // `onPostCreated`, so the worker would never run and the wait would hang.
     await bookmarkEntity(author, 'post', { id: root.id }, 'subscribe')
+    await updateTestEntityRelationCreatedAt(
+      'relation__user__subscribe__post',
+      author.id,
+      root.id,
+      new Date(Date.now() - 1_000),
+    )
     const reply = await createTestPost({
       user: replier,
       post_type: 'comment',
