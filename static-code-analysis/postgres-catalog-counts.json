@@ -147,7 +147,6 @@
     "fn_reject_copyright_missing_storage_object()",
     "fn_reject_erased_copyright_decision_rationale()",
     "fn_reject_native_session_mint_mutation()",
-    "fn_reject_rss_feed_child_reference()",
     "fn_update_copyright_email_intake_case_link()",
     "fn_update_copyright_orphaned_storage_object()",
     "fn_update_media_delivery_change_authority()",

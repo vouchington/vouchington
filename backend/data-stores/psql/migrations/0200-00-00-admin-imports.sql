@@ -156,9 +156,8 @@ AS $$
 DECLARE
   requested_at TIMESTAMPTZ;
 BEGIN
-  -- lock-reason: prevents: adding an admin_import_rows reference after hard deletion accepts the feed.
-  -- Writer: hardDeleteRssFeedById writes rss_feeds.hard_delete_requested_at.
-  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending a decision in #8889.
+  -- lock-reason: Prevent updateRowCompleted from adding a retained RESTRICT link after hardDeleteRssFeedById accepts deletion and leaving the feed hidden but undeletable.
+  -- no-mistakes-disable-next-line postgres-lock-written-rows-only: The FK alone admits a late admin link that blocks physical deletion.
   SELECT hard_delete_requested_at INTO requested_at
   FROM rss_feeds WHERE id = NEW.rss_feed_id FOR SHARE;
   IF requested_at IS NOT NULL THEN
