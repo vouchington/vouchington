@@ -538,12 +538,12 @@
       "family": "private-post-collection-browser",
       "requiredConsumers": ["web"],
       "input": {
-        "preconditions": { "visibleCount": 101, "newerFilteredCount": 1, "pageSize": 100 },
+        "preconditions": { "visibleCount": 27, "newerFilteredCount": 1, "pageSize": 25 },
         "action": { "type": "load-more" },
-        "serverOutcome": { "loadedVisibleCount": 101 }
+        "serverOutcome": { "loadedVisibleCount": 27 }
       },
       "expected": {
-        "visibleState": { "loadedVisibleCount": 101, "duplicates": 0 },
+        "visibleState": { "loadedVisibleCount": 27, "duplicates": 0 },
         "availableActions": [],
         "reconciliation": { "strategy": "browser-continuation" },
         "cancellation": { "behavior": "not-applicable" }
