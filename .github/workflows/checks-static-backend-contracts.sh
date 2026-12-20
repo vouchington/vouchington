@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 
-pnpm run backend-row-contracts:check
 pnpm run api-fixtures:check
 export NODE_ENV=test
 export S3_BUCKET_IMAGES=test-images

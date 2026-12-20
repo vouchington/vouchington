@@ -26,7 +26,7 @@ commands:
   # Generated-artifact freshness (#4024): each entry runs the check CI runs for that artifact so a
   # stale one shows up before pushing. Inputs are the sources that regenerate it.
   - name: api-fixtures
-    command: [bash, -c, 'pnpm run backend-row-contracts:check && pnpm run api-fixtures:check']
+    command: [pnpm, run, api-fixtures:check]
     fileArgs: none
     include:
       - 'api-contracts/**'

@@ -66,3 +66,32 @@ export type PostsTableRow = {
   llm_moderation_content_sha256: Buffer
   search_vector: string | null
 }
+
+type InsertedPost = {
+  id: string
+  title: string
+  markdown: string
+  ai_summary_markdown: string
+  broadcast: PostBroadcast
+  privacy: PostPrivacy
+  is_anonymous: boolean
+  declared_language: string | null
+  deleted_at: Date | null
+  archived_at: Date | null
+}
+
+// Check the inferred write result before enriching it into a Post.
+export type InsertProjection<Row, Kind extends 'post' | 'story'> = ExactRow<
+  Row,
+  InsertedPost &
+    (Kind extends 'post'
+      ? { community_id: string | null; root_post_id: string | null }
+      : { structured_data: unknown; experience_template_key: string | null })
+>
+
+type ExactRow<Row, Expected> =
+  (<T>(value: T) => T extends Row ? 1 : 2) extends <T>(
+    value: T,
+  ) => T extends { [K in keyof Expected]: Expected[K] } ? 1 : 2
+    ? Row
+    : never

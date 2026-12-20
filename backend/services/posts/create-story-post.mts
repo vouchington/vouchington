@@ -6,7 +6,7 @@ import assert from 'http-assert'
 import { createPostSlug } from './slugs.mts'
 import { getPostByAny } from './get.mts'
 import type { Post } from './types.mts'
-import type { PostsTableRow } from './posts-table-row.mts'
+import type { InsertProjection, PostsTableRow } from './posts-table-row.mts'
 import { createPostRevision, computePostChanges } from '@services/post-revisions'
 import { setPostClearanceStatus } from '@services/post-clearance'
 
@@ -74,7 +74,7 @@ export async function insertStoryPostRecord(
   `,
     options,
   )
-  const rawPost = postRows[0]
+  const rawPost = postRows[0] satisfies InsertProjection<(typeof postRows)[number], 'story'>
   assert(rawPost, 409, 'System user @story-teller is not active')
 
   await setPostClearanceStatus(rawPost.id as string, 'approved', input.createdById, options)
