@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { createNoIndexMetadata } from '@/lib/seo/metadata'
-import { requireAdmin } from '@/lib/auth/require-admin'
+import { redirect } from 'next/navigation'
+import { getCurrentUser } from '@/lib/auth/get-current-user'
+import { isModerationStaff } from '@/lib/auth/account-type'
 import { getPendingTopicClaims } from '@/lib/api/server/topic-claims'
 import { TopicClaimReview } from '@/components/admin/topic-claim-review'
 import { Breadcrumbs } from '@/components/ui/breadcrumb'
@@ -9,15 +11,26 @@ import { AdminPageHeader } from '@/components/admin/admin-page-header'
 import { getTranslations } from '@/lib/i18n/get-translations'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = createNoIndexMetadata('Topic Claims | Admin')
+
+async function requireTopicClaimReviewer() {
+  const user = await getCurrentUser()
+  if (!user || !isModerationStaff(user)) redirect('/')
+  return user
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  await requireTopicClaimReviewer()
+  const t = await getTranslations()
+  return createNoIndexMetadata(t('extracted.topicClaims.page.topicClaims_105cfd52'))
+}
 
 export default async function AdminTopicClaimsPage() {
-  const [t] = await Promise.all([getTranslations(), requireAdmin()])
-  const data = await getPendingTopicClaims()
+  const user = await requireTopicClaimReviewer()
+  const [t, data] = await Promise.all([getTranslations(), getPendingTopicClaims()])
 
   const breadcrumbItems = buildBreadcrumbsForPath('/admin/topic-claims', {
     isAuthenticated: true,
-    userRoles: ['administrator'],
+    userRoles: user.roles,
     tail: [{ name: 'Topic Claims', path: '/admin/topic-claims' }],
   })
 

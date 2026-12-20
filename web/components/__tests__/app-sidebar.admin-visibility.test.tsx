@@ -26,6 +26,24 @@ describe('AppSidebar Admin section visibility', () => {
     expect(screen.queryByText('Design')).toBeNull()
   })
 
+  it.each(['administrator', 'moderator'])('links a %s to topic claims', role => {
+    setMockPathname('/topics')
+    renderSidebar({ id: 'u1', roles: [role] } as User)
+    expect(screen.getByRole('link', { name: 'Topic Claims' })).toHaveAttribute(
+      'href',
+      '/admin/topic-claims',
+    )
+    expect(Boolean(screen.queryByRole('link', { name: 'Topic Aliases' }))).toBe(
+      role === 'administrator',
+    )
+  })
+
+  it('hides topic claims from config viewers without moderation access', () => {
+    setMockPathname('/topics')
+    renderSidebar({ id: 'u1', roles: ['developer'] } as User)
+    expect(screen.queryByText('Topic Claims')).toBeNull()
+  })
+
   it('shows Moderation intent for administrators on moderation routes', () => {
     setMockPathname('/reports')
     renderSidebar({ id: 'u1', roles: ['administrator'] } as User)

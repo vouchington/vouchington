@@ -85,6 +85,18 @@ export const PRODUCT_OTHER_INTENTS: readonly NavIntent[] = [
         ],
       },
       {
+        label: 'extracted.intents.admin.moderation_126d4415',
+        dataPw: 'sidebar-group-topic-review',
+        roles: ['administrator', 'moderator'] as const,
+        items: [
+          {
+            label: 'extracted.intents.productOther.topicClaims_105cfd52',
+            href: '/admin/topic-claims',
+            dataPw: 'sidebar-nav-topic-claims',
+          },
+        ],
+      },
+      {
         label: 'extracted.intents.productOther.admin_c1c224b0',
         dataPw: 'sidebar-group-admin',
         roles: ['administrator'] as const,
@@ -98,11 +110,6 @@ export const PRODUCT_OTHER_INTENTS: readonly NavIntent[] = [
             label: 'extracted.intents.productOther.topicAliases_79589f83',
             href: '/topics/aliases',
             dataPw: 'sidebar-nav-topic-aliases',
-          },
-          {
-            label: 'extracted.intents.productOther.topicClaims_105cfd52',
-            href: '/admin/topic-claims',
-            dataPw: 'sidebar-nav-topic-claims',
           },
           {
             label: 'extracted.intents.productOther.rssFeedCategories_1c481b92',
