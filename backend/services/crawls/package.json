@@ -49,6 +49,7 @@
     "@services/urls-domains-robots": "workspace:^",
     "@services/urls-hostnames": "workspace:^",
     "@services/web-risk": "workspace:^",
+    "@ts-shared/utils": "workspace:^",
     "@voucha/config": "workspace:^",
     "@voucha/types": "workspace:^",
     "@vouchington/http-transport": "^0.2.1",

@@ -1,4 +1,4 @@
-import { crawlPlayback } from '@services/crawls/embed-playback'
+import { crawlPlayback } from '@ts-shared/utils/video-player'
 import { read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import type { CrawlerHtmlStructuredObject } from '@voucha/types/entities/crawl'

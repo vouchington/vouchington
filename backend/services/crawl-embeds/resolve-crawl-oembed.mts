@@ -1,4 +1,4 @@
-import { crawlPlayback } from '@services/crawls/embed-playback'
+import { crawlPlayback } from '@ts-shared/utils/video-player'
 import { write } from '@data-stores/psql'
 import { EmbedPolicyError, OEmbedHttpError, type EmbedResolutionPlan } from '@vouchington/embeds'
 import { resolveCrawlerOEmbed } from './embed-resolver.mts'

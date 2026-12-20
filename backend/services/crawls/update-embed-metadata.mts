@@ -1,4 +1,4 @@
-import { crawlPlayback } from './embed-playback.mts'
+import { crawlPlayback } from '@ts-shared/utils/video-player'
 import type { UpdateCrawlOptions } from './types.mts'
 
 /** The `[column, value]` pairs of the embed fields an update sets; `undefined` values are skipped by the caller. */
