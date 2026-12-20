@@ -41,6 +41,16 @@ export const CACHE_GROUPS = [
     ],
   },
   {
+    name: 'provenance',
+    prefixes: [
+      'provenance_clients',
+      'post_provenance',
+      'topic_provenance',
+      'community_provenance',
+      'rss_feed_provenance',
+    ],
+  },
+  {
     name: 'elections',
     prefixes: ['entity_relation_elections', 'agent_moderation_elections'],
   },
