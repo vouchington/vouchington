@@ -25,7 +25,7 @@ import {
   enqueueVoteWeightDirtyMarkers,
 } from '@queues/vote-aggregation/enqueues/vote-weight'
 import { enqueueReconcileTopicAliasCategoryMappings } from '@queues/rss-feed-maintenance/enqueues/topic-aliases'
-import type { BloomFilterEntityType } from '@queues/bloom-filters/types'
+import { BLOOM_FILTER_BACKFILLS } from '@queues/bloom-filters/types'
 import { enqueueCommunityBanSweep } from '@queues/community-ban-reconciliation/enqueues'
 import { COMMUNITY_BAN_SWEEP_JOB } from '@queues/background/enqueues/community-ban-reconciliation-jobs'
 
@@ -35,10 +35,6 @@ function createVoteWeightTrigger(): () => Promise<unknown> {
       deduplicationId: 'backfill:relation-election-updates',
       replayElectionsOnly: true,
     })
-}
-
-function createBloomFilterTrigger(entityType: BloomFilterEntityType): () => Promise<unknown> {
-  return createPriorityBackfillTrigger({ entityType }, enqueueBackfillBloomFilter)
 }
 
 export const EXISTING_RECURRING_DISPATCHER_BACKFILLS: BackfillEntry[] = [
@@ -61,46 +57,14 @@ export const EXISTING_RECURRING_DISPATCHER_BACKFILLS: BackfillEntry[] = [
       enqueueReconcileTopicAliasCategoryMappings,
     ),
   },
-  {
-    id: 'bloom-filters-posts',
+  ...BLOOM_FILTER_BACKFILLS.map(({ entityType, label }) => ({
+    id: `bloom-filters-${entityType.replaceAll('_', '-')}`,
     queue_name: 'bloom-filters',
     job_name: 'processBackfillBloomFilter',
-    description: 'Backfill post entity-cache bloom filters',
-    source_table: 'posts',
-    trigger: createBloomFilterTrigger('posts'),
-  },
-  {
-    id: 'bloom-filters-topics',
-    queue_name: 'bloom-filters',
-    job_name: 'processBackfillBloomFilter',
-    description: 'Backfill topic entity-cache bloom filters',
-    source_table: 'topics',
-    trigger: createBloomFilterTrigger('topics'),
-  },
-  {
-    id: 'bloom-filters-users',
-    queue_name: 'bloom-filters',
-    job_name: 'processBackfillBloomFilter',
-    description: 'Backfill user entity-cache bloom filters',
-    source_table: 'users',
-    trigger: createBloomFilterTrigger('users'),
-  },
-  {
-    id: 'bloom-filters-communities',
-    queue_name: 'bloom-filters',
-    job_name: 'processBackfillBloomFilter',
-    description: 'Backfill community entity-cache bloom filters',
-    source_table: 'communities',
-    trigger: createBloomFilterTrigger('communities'),
-  },
-  {
-    id: 'bloom-filters-rss-feed-items',
-    queue_name: 'bloom-filters',
-    job_name: 'processBackfillBloomFilter',
-    description: 'Backfill RSS feed item entity-cache bloom filters',
-    source_table: 'rss_feed_items',
-    trigger: createBloomFilterTrigger('rss_feed_items'),
-  },
+    description: `Backfill ${label} entity-cache bloom filters`,
+    source_table: entityType,
+    trigger: createPriorityBackfillTrigger({ entityType }, enqueueBackfillBloomFilter),
+  })),
   {
     id: 'relation-election-updates',
     queue_name: BACKGROUND_QUEUE_NAME,

@@ -4,6 +4,8 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import * as bloomFilterEnqueues from '@queues/bloom-filters/enqueues'
+import { BACKFILL_REGISTRY } from '@services/queue-monitoring/backfills-registry'
+import { entityCacheBloomFilters } from '@services/entity-cache/bloom-filter-instances'
 import * as flushModule from '@services/valkey-admin/flush'
 import * as queuesFlushModule from './queues-flush.mts'
 
@@ -120,17 +122,33 @@ describe('POST /api/v1/valkey/flush', () => {
     expect(enqueueRebuildEmbeddingBloomFilterMock).toHaveBeenCalledOnce()
   })
 
-  it('enqueues url-blocklist, entity-cache, and api-keys rebuilds', async () => {
+  it('enqueues every registered entity-cache Bloom filter backfill exactly once', async () => {
+    using enqueue = vi.spyOn(bloomFilterEnqueues, 'enqueueBulkBackfillBloomFilters')
+    const request = createRequest()
+    await request.authenticateAs(adminUser)
+    await request
+      .post('/api/v1/valkey/bloom-filters/rebuild')
+      .send({ filter: 'entity-cache' })
+      .expect(200)
+
+    const registered = BACKFILL_REGISTRY.filter(
+      entry => entry.job_name === 'processBackfillBloomFilter',
+    )
+      .map(entry => entry.source_table)
+      .toSorted()
+    expect(registered).toEqual(Object.keys(entityCacheBloomFilters).toSorted())
+    expect(
+      enqueue.mock.calls.flatMap(([items]) => items.map(item => item.entityType)).toSorted(),
+    ).toEqual(registered)
+  })
+
+  it('enqueues url-blocklist and api-keys rebuilds', async () => {
     const request = createRequest()
     await request.authenticateAs(adminUser)
 
     await request
       .post('/api/v1/valkey/bloom-filters/rebuild')
       .send({ filter: 'url-blocklist' })
-      .expect(200)
-    await request
-      .post('/api/v1/valkey/bloom-filters/rebuild')
-      .send({ filter: 'entity-cache' })
       .expect(200)
     await request
       .post('/api/v1/valkey/bloom-filters/rebuild')
