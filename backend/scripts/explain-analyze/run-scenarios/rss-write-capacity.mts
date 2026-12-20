@@ -48,6 +48,7 @@ async function runIdentityWrite(fixture: RssWriteCapacityFixture, query: Transac
       feedItem: { guid, link: `https://seed-host-0.example.com/${guid}`, title: guid },
       content_sha256: contentHash(guid),
       url_id: fixture.urlId,
+      playback: null,
     }
   })
   const half = items.length / 2

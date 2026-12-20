@@ -41,7 +41,7 @@ describe('RSS item retained identity registration', () => {
     const updates = identities.map(({ guid }) => {
       const feedItem = { guid, link, title: 'Revised title' }
       const { content_sha256 } = createRssFeedItemEmbeddingContent(feedItem)
-      return { feedItem, content_sha256, url_id: url.id }
+      return { feedItem, content_sha256, url_id: url.id, playback: null }
     })
     await withCommittedPostgresTransactionForTest(async query => {
       const upserted = await upsertRssFeedItemContent(query, identities, updates)
