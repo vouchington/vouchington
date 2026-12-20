@@ -11,14 +11,16 @@ const slugify = (slugifyModule.default ?? slugifyModule) as unknown as (
   options?: Record<string, unknown> | string,
 ) => string
 
-export const createSlugFromTitle = (title: string, maxLength = 50) => {
-  let slug = slugify(title, {
+export const normalizeSlugFromTitle = (title: string) =>
+  slugify(title, {
     lower: true,
     strict: true,
     locale: 'en',
     trim: true,
   })
 
+export const createSlugFromTitle = (title: string, maxLength = 50) => {
+  let slug = normalizeSlugFromTitle(title)
   if (slug.length > maxLength) {
     const lastIndex = slug.slice(0, maxLength).lastIndexOf('-')
     slug = slug.slice(0, lastIndex > 0 ? lastIndex : maxLength)
