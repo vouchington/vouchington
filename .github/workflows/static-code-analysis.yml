@@ -21,16 +21,10 @@ jobs:
         timeout-minutes: 3
         with:
           persist-credentials: false
-      - name: Record runner received bytes
-        timeout-minutes: 1
-        run: awk '{ total += $1 } END { printf "rx_bytes=%.0f\n", total }' /sys/class/net/e*/statistics/rx_bytes
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 2
         with:
           deadline-seconds: '60'
-      - name: Record runner received bytes
-        timeout-minutes: 1
-        run: awk '{ total += $1 } END { printf "rx_bytes=%.0f\n", total }' /sys/class/net/e*/statistics/rx_bytes
       - name: Build backend email templates
         # Backend resolves the @email-templates/core package through its generated dist export.
         working-directory: email-templates
