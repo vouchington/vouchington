@@ -11,7 +11,13 @@ export const CACHE_GROUPS = [
   },
   {
     name: 'posts',
-    prefixes: ['posts', 'anonymous_post_snapshots', 'post_metrics', 'post_elections'],
+    prefixes: [
+      'posts',
+      'anonymous_post_snapshots',
+      'post_metrics',
+      'post_elections',
+      'experience_series_membership',
+    ],
   },
   { name: 'communities', prefixes: ['communities'] },
   {
