@@ -9,6 +9,5 @@ export const rssFeedMaintenance = createWorker<
   unknown,
   NamedQueueJob<RssFeedMaintenanceJobPayloads>
 >(QUEUE_NAME, processRssFeedMaintenanceJob, {
-  dedicatedCommandClient: true,
   concurrency: getWorkerConcurrency('rssFeedMaintenance', { baseline: 10 }),
 })

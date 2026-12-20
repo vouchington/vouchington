@@ -65,7 +65,6 @@ export const psql = createWorker<unknown, unknown, PsqlJob>(
     processDefault: processPsqlJob,
   }),
   {
-    dedicatedCommandClient: true,
     concurrency: getWorkerConcurrency('psql', { baseline: 1, ignoreScale: true }),
   },
 )
