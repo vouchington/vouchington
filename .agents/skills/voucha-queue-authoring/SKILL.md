@@ -25,12 +25,11 @@ backfills, transition matrix). This skill holds Voucha's package, registry, and 
 
 - Task jobs use the queue's default priority; dispatchers, cleanup, recovery, and backfills use
   the dispatcher tier so they run behind the tasks they create.
-- Register a domain in the [background queue registry](../../../backend/queues/background/config.mts)
-  rather than adding a queue. Pause, retry, and stats are per domain, and pausing is a
-  domain-control database field, not `Queue.pause()`.
+- The shared queue is `background`: register a domain in its
+  [registry](../../../backend/queues/background/config.mts). Pause, retry, and stats are per
+  domain, and pausing is a domain-control database field, not `Queue.pause()`.
 - Classify external 429 and `Retry-After` through `@modules/queue-errors`.
 - Ordering-key caps are read from DynamicConfig.
-- Latency-critical person-watched work (login emails, upload finalization) gets its own queue.
 
 ## Fan-out and schedules
 
