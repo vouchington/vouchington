@@ -19,12 +19,9 @@ type UpdateIdentityRequest = {
 app.route('/api/v1/my/identity').get(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'GET:/api/v1/my/identity')
 
-  const identity = await getUserPrivateByAnyCached(currentUser.id)
-  ctx.assert(identity, 404, 'User not found')
-
   ctx.json(
     apiResponse('GET:/api/v1/my/identity', {
-      identity,
+      identity: currentUser,
     }),
   )
 })

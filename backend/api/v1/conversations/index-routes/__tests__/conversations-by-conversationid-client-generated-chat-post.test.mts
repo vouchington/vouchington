@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import { describe, expect, it } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
@@ -16,6 +17,7 @@ describe('client-generated chat authentication storage failure', () => {
       '/* getPrivateUserByAny */',
       async () => {
         await request.post(url).set('x-request-id', crypto.randomUUID()).send({}).expect(422)
+        await invalidate.users(user.id)
         return request.post(url).set('x-request-id', requestId).send({}).expect(500)
       },
       { requestId },

@@ -1,4 +1,5 @@
-import { cacheValkeyClient, valkeyEvents } from 'valkyries'
+import { primaryCacheValkeyClient } from '@data-stores/valkey/clients'
+import { valkeyEvents } from 'valkyries'
 import { onTestFinished, vi } from 'vitest'
 import { caches } from '../services/entity-cache/caches.mts'
 let active = false
@@ -45,19 +46,19 @@ export async function withPrivateIdentityCacheFill<T>(
     valkeyEvents.on('cache:hit', completed)
     valkeyEvents.on('cache:set-skipped', skipped)
     valkeyEvents.on('cache:miss', missed)
-    const invoke = cacheValkeyClient.invokeScript
+    const invoke = primaryCacheValkeyClient.invokeScript
     const spy = vi
-      .spyOn(cacheValkeyClient, 'invokeScript')
+      .spyOn(primaryCacheValkeyClient, 'invokeScript')
       .mockImplementation((script, options) => {
         if (!options?.keys?.some(key => String(key) === physicalKey))
-          return invoke.call(cacheValkeyClient, script, options)
+          return invoke.call(primaryCacheValkeyClient, script, options)
         const isFill = fillPending
         fillPending = false
         const command = Promise.resolve().then(() => {
           if (closing) throw new Error('Owned identity cache scope is closing')
           return Promise.resolve(isFill ? admission?.beforeWrite() : undefined).then(() => {
             if (closing) throw new Error('Owned identity cache scope is closing')
-            return invoke.call(cacheValkeyClient, script, options)
+            return invoke.call(primaryCacheValkeyClient, script, options)
           })
         })
         started.push(command)

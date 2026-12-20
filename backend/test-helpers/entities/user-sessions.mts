@@ -1,3 +1,4 @@
+import { invalidateSessionValidity } from '@data-stores/valkey/session-validity'
 import { upsertUserAgentString } from '@data-stores/psql/upsert-user-agent-string'
 import { beginTransaction, read, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -156,6 +157,7 @@ export async function getActiveTestUserSessions(userId: string): Promise<
 
 export async function deleteTestUserSession(sessionId: string): Promise<void> {
   await write(sql`/* deleteTestUserSession */ DELETE FROM user_sessions WHERE id = ${sessionId}`)
+  await invalidateSessionValidity([sessionId])
 }
 
 export async function expireTestUserSession(sessionId: string): Promise<void> {
@@ -166,6 +168,7 @@ export async function expireTestUserSession(sessionId: string): Promise<void> {
             ELSE LEAST(device_token_issued_at, CURRENT_TIMESTAMP - INTERVAL '2 seconds') END
       WHERE id = ${sessionId}`,
   )
+  await invalidateSessionValidity([sessionId])
 }
 
 export async function countTestUserAgentStrings(userAgent: string): Promise<number> {
@@ -187,4 +190,5 @@ export async function invalidateTestUserSession(
     SET revoked_at = CASE WHEN ${reason} = 'revoked' THEN clock_timestamp() ELSE revoked_at END,
         expires_at = CASE WHEN ${reason} = 'expired' THEN clock_timestamp() ELSE expires_at END
     WHERE id = ${sessionId}`)
+  await invalidateSessionValidity([sessionId])
 }
