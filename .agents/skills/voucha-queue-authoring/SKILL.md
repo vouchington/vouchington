@@ -32,7 +32,7 @@ backfills, transition matrix). This skill holds Voucha's package, registry, and 
 - Ordering-key caps are read from DynamicConfig.
 - Latency-critical person-watched work (login emails, upload finalization) gets its own queue.
 - Work that a dispatcher recovers from PostgreSQL rows takes a task lane and a dispatcher lane on
-  `background` (account lifecycle, OAuth exchange and topic merge do). This overrides `glide-mq`'s
+  `background` (OAuth exchange and topic merge do). This overrides `glide-mq`'s
   rule that transaction-triggered work gets its own queue; drop this line when
   jongleberry/ratchet-stack#347 settles that rule.
 
