@@ -1,5 +1,4 @@
 import { background } from '@queues/background/queues'
-import { communityBanReconciliationQueue } from '@queues/community-ban-reconciliation/queues'
 import { backgroundCpu } from '@queues/background-cpu/queues'
 import { crawlEmbedsQueue } from '@queues/crawl-embeds/queues'
 import { rssFeedMaintenance } from '@queues/rss-feed-maintenance/queues'
@@ -18,7 +17,6 @@ import type { Queue } from 'glide-mq'
 
 const allQueues = [
   background,
-  communityBanReconciliationQueue,
   backgroundCpu,
   crawlEmbedsQueue,
   rssFeedMaintenance,

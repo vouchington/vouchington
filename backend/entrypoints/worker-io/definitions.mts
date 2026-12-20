@@ -2,19 +2,13 @@ import type { ScheduleDefinition } from '@vouchington/worker-runtime'
 
 export const SCHEDULE_DEFINITIONS: ScheduleDefinition[] = [
   {
-    queueName: 'community-ban-reconciliation',
-    load: () =>
-      import('@queues/community-ban-reconciliation/enqueues/schedules').then(
-        module => module.upsertSchedules,
-      ),
-  },
-  {
     queueName: 'background',
     load: async () => {
       const [background, ...domains] = await Promise.all([
         import('@queues/background/enqueues/schedules').then(
           module => module.upsertBackgroundSchedules,
         ),
+        import('@queues/community-ban-reconciliation/enqueues/schedules'),
         import('@queues/ses-inbound/enqueues/schedules'),
         import('@queues/openai-moderation/enqueues/schedules'),
         import('@queues/story-post-related-url-projections/enqueues/schedules'),

@@ -2,7 +2,7 @@
   "name": "@workers/community-ban-reconciliation",
   "version": "1.0.0",
   "private": true,
-  "description": "Dedicated queue for durable community ban reconciliation",
+  "description": "Community ban reconciliation on background",
   "license": "UNLICENSED",
   "author": "",
   "type": "module",
@@ -18,7 +18,7 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/valkey-glide-mq": "workspace:^",
-    "@queues/community-ban-reconciliation": "workspace:^",
+    "@queues/background": "workspace:^",
     "@services/communities": "workspace:^"
   }
 }

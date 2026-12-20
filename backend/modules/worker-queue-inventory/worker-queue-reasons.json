@@ -4,7 +4,6 @@
   "crawl_browser": "Worker class: headless-browser crawling runs only on worker-cpu.",
   "image-uploads": "A person waits on upload finalization, and image processing runs only on worker-cpu.",
   "ai_agents": "Worker limiter at the model provider's request rate, which pauses the whole worker.",
-  "community-ban-reconciliation": "Outbox relay with a queue-wide concurrency of one. A sweep also recovers its events from rows, so review whether a lane on background capped at one would do.",
   "emails": "A person waits on transactional mail such as a login code.",
   "eval-retention": "One retention sweep at a time across worker replicas, kept apart from interactive eval jobs.",
   "hacker-news": "Worker limiter of one request per two seconds for the Hacker News API, which pauses the whole worker.",

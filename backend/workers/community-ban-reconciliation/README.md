@@ -1,9 +1,14 @@
 # Community ban reconciliation
 
 The ban and admission transactions write independent events to `community_ban_reconciliations`.
-A ban can notify the dedicated queue after commit for prompt processing. A minute-by-minute
+A ban can notify `background` after commit for prompt processing. A minute-by-minute
 schedule also drains the outbox, with one event processed per job delivery. Both the schedule
 and the operator backfill can resume after a deploy, queue loss, or exhausted job attempts.
+
+The targeted task and retained sweep share the `community-ban-reconciliation` lane capped at
+one across replicas. The sweep applies the oldest event itself, so a separate dispatcher lane
+would allow two events to run at once. FIFO takes precedence over task and dispatch priorities
+within this lane. Ranked jobs can wait up to five seconds for promotion.
 
 | Transition                   | Durable state                                         | Recovery                                                     |
 | ---------------------------- | ----------------------------------------------------- | ------------------------------------------------------------ |

@@ -71,7 +71,7 @@ in [worker performance](../../../development/worker-performance.md).
 
 ### Decisions
 
-- **Community ban reconciliation has a dedicated I/O queue.** Bans and admissions write
+- **Community ban reconciliation shares one singleton lane on `background`.** Bans and admissions write
   reconciliation events in the same transaction as the domain change. The [worker](../../../../backend/workers/community-ban-reconciliation/README.md)
   consumes one event per job delivery, and a recurring sweep recovers missed deliveries.
 - **Landing-page analytics are a cache, not a record.** A read that misses Valkey enqueues one

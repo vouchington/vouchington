@@ -15,11 +15,6 @@ function expectLazyImport(
 describe('worker-io WORKER_DEFINITIONS load functions', () => {
   it('each worker definition points at the expected lazy import export', () => {
     const expectedDefinitions = [
-      [
-        'community-ban-reconciliation',
-        'community-ban-reconciliation',
-        'createCommunityBanReconciliationWorker',
-      ],
       ['background', 'background', 'createBackgroundWorker'],
       ['eval-retention', 'eval-retention', 'createEvalRetentionWorker'],
       ['hacker-news', 'hacker-news', 'hackerNews'],

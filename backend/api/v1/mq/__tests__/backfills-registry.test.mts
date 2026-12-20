@@ -51,7 +51,7 @@ describe('BACKFILL_REGISTRY', () => {
     const queue = findQueueByName(entry.queue_name)!
     const job = await readEnqueuedJob(queue, await entry.trigger())
     onTestFinished(() => job.remove())
-    expect(job).toMatchObject({ name: 'reconcileCommunityBan', data: {} })
+    expect(job).toMatchObject({ name: 'community-ban-reconciliation.sweepCommunityBans', data: {} })
   })
 
   it('starts all four embedding reconciliation roots from its operator entry', async () => {

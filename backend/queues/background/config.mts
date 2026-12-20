@@ -29,6 +29,7 @@ export const BACKGROUND_DOMAINS = [
   'entity-listeners',
   'account-lifecycle',
   'article-sync',
+  'community-ban-reconciliation',
   'oauth-authorization-exchange',
   'notifications',
   'activitypub',

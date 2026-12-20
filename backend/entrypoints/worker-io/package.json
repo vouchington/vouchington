@@ -55,7 +55,6 @@
     "@vouchington/worker-runtime": "^0.3.2",
     "@workers/background": "workspace:^",
     "@workers/bloom-filters": "workspace:^",
-    "@workers/community-ban-reconciliation": "workspace:^",
     "@workers/crawl-embeds": "workspace:^",
     "@workers/emails": "workspace:^",
     "@workers/eval-retention": "workspace:^",

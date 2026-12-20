@@ -38,6 +38,7 @@
     "@workers/admin-imports": "workspace:^",
     "@workers/article-sync": "workspace:^",
     "@workers/bluesky-follow-propagation": "workspace:^",
+    "@workers/community-ban-reconciliation": "workspace:^",
     "@workers/email-digests": "workspace:^",
     "@workers/entity-listeners": "workspace:^",
     "@workers/follower-distributions": "workspace:^",

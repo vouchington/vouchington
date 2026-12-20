@@ -48,9 +48,7 @@ describe('worker definitions build every worker through the factory', () => {
         await definition.load()
       }
 
-      expect(setGlobalConcurrency.mock.calls).toEqual(
-        queueName === 'eval-retention' || queueName === 'community-ban-reconciliation' ? [[1]] : [],
-      )
+      expect(setGlobalConcurrency.mock.calls).toEqual(queueName === 'eval-retention' ? [[1]] : [])
       const call = workerMock.mock.calls.find(([name]) => name === queueName)
       expect(call).toBeDefined()
       expect(call?.[2]).toMatchObject({

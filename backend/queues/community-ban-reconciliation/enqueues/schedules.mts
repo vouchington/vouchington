@@ -1,27 +1,21 @@
-import {
-  defineScheduledJobManifest,
-  upsertScheduledJobManifest,
-} from '@modules/scheduled-job-manifest'
+import { defineScheduledJobManifest } from '@modules/scheduled-job-manifest'
 import { toSchedulerTemplateOptions } from '@vouchington/worker-runtime/schedule-manifest'
+import { BACKGROUND_QUEUE_NAME } from '@queues/background/config'
+import { COMMUNITY_BAN_SWEEP_JOB } from '@queues/background/enqueues/community-ban-reconciliation-jobs'
 import {
-  QUEUE_NAME,
-  RECONCILE_COMMUNITY_BAN_JOB,
-  RECONCILE_COMMUNITY_BAN_OPTIONS,
+  COMMUNITY_BAN_SCHEDULE as schedule,
+  COMMUNITY_BAN_SCHEDULER_ID as schedulerId,
 } from '../config.mts'
-import { enqueueCommunityBanReconciliation } from '../enqueues.mts'
-import { communityBanReconciliationQueue } from '../queues.mts'
+import { enqueueCommunityBanSweep } from '../enqueues.mts'
 
-const schedule = '* * * * *'
-const schedulerId = 'community-ban-reconciliation'
-
-export const scheduledJobManifest = defineScheduledJobManifest(QUEUE_NAME, [
+export const scheduledJobManifest = defineScheduledJobManifest(BACKGROUND_QUEUE_NAME, [
   {
     schedulerId,
     repeat: { pattern: schedule },
     template: {
-      name: RECONCILE_COMMUNITY_BAN_JOB,
+      name: COMMUNITY_BAN_SWEEP_JOB.name,
       data: {},
-      opts: toSchedulerTemplateOptions(RECONCILE_COMMUNITY_BAN_OPTIONS),
+      opts: toSchedulerTemplateOptions(COMMUNITY_BAN_SWEEP_JOB.options),
     },
     operatorSurfaces: [
       {
@@ -29,12 +23,8 @@ export const scheduledJobManifest = defineScheduledJobManifest(QUEUE_NAME, [
         id: schedulerId,
         schedule,
         description: 'Reconcile memberships from committed community ban and admission events',
-        trigger: () => enqueueCommunityBanReconciliation({}),
+        trigger: () => enqueueCommunityBanSweep({}),
       },
     ],
   },
 ])
-
-export async function upsertSchedules(): Promise<void> {
-  await upsertScheduledJobManifest(communityBanReconciliationQueue, scheduledJobManifest)
-}
