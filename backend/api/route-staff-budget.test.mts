@@ -1,4 +1,6 @@
+import type { ModeratorWorkloadMetrics } from '@services/moderation-analytics/types'
 import { createTestPreservationHold } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
+import { caches } from '@services/entity-cache/caches'
 import {
   insertTestModeratorAction,
   deleteTestModeratorActions,
@@ -22,6 +24,24 @@ import administrator from './statement-administrator.json' with { type: 'json' }
 
 function expectReportPage(body: unknown, id: string) {
   expect(body).toMatchObject({ results: [{ id }] })
+}
+
+function expectModeratorWorkload({ moderators, users }: ModeratorWorkloadMetrics) {
+  expect(moderators.length).toBeGreaterThan(0)
+  for (const { actor_user_id } of moderators) {
+    expect(users[actor_user_id]).toMatchObject({ id: actor_user_id })
+  }
+  return moderators.map(moderator => moderator.actor_user_id)
+}
+
+type ModlogFixture = { id: string; actorId: string }
+
+function expectModlog(body: unknown, { id, actorId }: ModlogFixture) {
+  expect(body).toMatchObject({
+    results: [{ id }],
+    moderator_actions: { [id]: { actor_user_id: actorId } },
+    users: { [actorId]: { id: actorId } },
+  })
 }
 
 vi.hoisted(() => vi.resetModules())
@@ -84,10 +104,8 @@ describe.each([
       await createTestPreservationHold(account.id, actorId, 'Budget fixture')
       url = `/api/v1/users/${account.id}/preservation-hold`
     }
-    const workload =
-      template === '/api/v1/admin/moderation-analytics'
-        ? ['moderator_workload', 'moderators', '0', 'actor_user_id']
-        : undefined
+    const workload = template === '/api/v1/admin/moderation-analytics'
+    let modlog: ModlogFixture | undefined
     if (template === '/api/v1/admin/modlog') {
       const moderator = await createTestUser()
       const action = await insertTestModeratorAction({
@@ -95,10 +113,11 @@ describe.each([
         actionType: 'approve',
       })
       onTestFinished(() => deleteTestModeratorActions([action.id]))
+      modlog = { id: action.id, actorId: moderator.id }
       url = `${template}?actor_user_id=${moderator.id}`
     }
     if (workload) {
-      // Any ranked actor triggers the profile lookup, even if other tests fill the top ten.
+      // Keep the global leaderboard populated even when no other tests have run.
       const action = await insertTestModeratorAction({ actorId, actionType: 'approve' })
       onTestFinished(() => deleteTestModeratorActions([action.id]))
     }
@@ -111,19 +130,18 @@ describe.each([
         if (id && template === '/api/v1/reports') {
           expectReportPage(response.body, report.id)
         }
-        if (id)
-          expectSeededPage(
-            template,
-            response.body,
-            { categoryRelationId, matchingImageId },
-            workload,
-          )
+        if (id && modlog) expectModlog(response.body, modlog)
+        if (id) expectSeededPage(template, response.body, { categoryRelationId, matchingImageId })
+        return workload ? expectModeratorWorkload(response.body.moderator_workload) : []
       } finally {
         close?.()
       }
     }
     await get()
-    await get()
+    const rankedActorIds = await get()
+    // Other actors can fill the leaderboard and displace the owned approval.
+    if (workload) await caches.users_public.delete(...rankedActorIds)
+    if (modlog) await caches.users_public.delete(modlog.actorId)
     const result = await measureRequest(get)
     expect(result.route).toBe(route)
     assertStatementBudget(result, budget)
