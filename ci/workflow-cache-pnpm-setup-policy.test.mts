@@ -2,14 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { action, base, setup, workflow } from './test-helpers/workflow-cache-pnpm-fixtures.mts'
 import { workflowCachePnpmViolations } from './workflow-cache-pnpm-policy.mts'
 
-describe('setup-backend deadlines', () => {
-  it('checks the default and forwarded deadline', () => {
+describe('setup-backend inputs', () => {
+  it('checks the default deadline and forwards the deadline and filters', () => {
     const sources = new Map(base)
     const backend = `${action}setup-backend/action.yml`
     const caller = `${workflow}backend.yml`
     sources.set(
       backend,
       `inputs:
+  install-filters:
+    default: '{./backend/**}...'
   deadline-seconds:
     default: '150'
   install-attempt-timeout-seconds:
@@ -19,6 +21,7 @@ runs:
   steps:
     - uses: ${setup}
       with:
+        install-filters: \${{ inputs.install-filters }}
         install-attempt-timeout-seconds: \${{ inputs.install-attempt-timeout-seconds }}
         deadline-seconds: \${{ inputs.deadline-seconds }}`,
     )
@@ -32,7 +35,10 @@ runs:
     expect(workflowCachePnpmViolations(sources)).toContain(violation)
     sources.set(caller, `${job}\n        with:\n          deadline-seconds: 120`)
     expect(workflowCachePnpmViolations(sources)).toContain(violation)
-    sources.set(caller, `${job}\n        with:\n          deadline-seconds: 45`)
+    sources.set(
+      caller,
+      `${job}\n        with:\n          deadline-seconds: 45\n          install-filters: web...`,
+    )
     expect(workflowCachePnpmViolations(sources)).toEqual([])
     const valid = sources.get(caller)!
     sources.set(caller, `${valid}\n          install-attempt-timeout-seconds: 16`)
@@ -41,6 +47,10 @@ runs:
     )
     sources.set(caller, valid)
     const composite = sources.get(backend)!
+    sources.set(backend, composite.replace('${{ inputs.install-filters }}', 'web...'))
+    expect(workflowCachePnpmViolations(sources)).toContain(
+      `${backend}: setup must forward install-filters`,
+    )
     sources.set(backend, composite.replace('${{ inputs.install-attempt-timeout-seconds }}', '15'))
     expect(workflowCachePnpmViolations(sources)).toContain(
       `${backend}: setup must forward install-attempt-timeout-seconds`,

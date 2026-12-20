@@ -38,7 +38,6 @@ jobs:
         timeout-minutes: 2
         with:
           install-filters: '@ts-shared/*...'
-          install-scripts: 'false'
           deadline-seconds: '45'
       - name: Run ts-shared tests
         env:

@@ -37,7 +37,10 @@ jobs:
       - uses: vouchington/vouchington-tooling/.github/actions/setup-node-pnpm@d555104f5635332e7628b129044a7f8a06dc77db # v7.1.0
         timeout-minutes: 2
         with:
-          install-filters: '@lambdas/*...'
+          # Vitest starts the shared AWS emulator from backend/test-helpers.
+          install-filters: |-
+            @lambdas/*...
+            @voucha/test-helpers...
           deadline-seconds: '90'
       - name: Clear stale lambdas JUnit report
         timeout-minutes: 1

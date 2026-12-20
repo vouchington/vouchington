@@ -50,7 +50,6 @@ jobs:
         timeout-minutes: 5
         with:
           install-filters: '@voucha/ci...'
-          install-scripts: 'false'
           deadline-seconds: '270'
       - name: Resolve web shard total
         timeout-minutes: 2
@@ -107,7 +106,6 @@ jobs:
         timeout-minutes: 2
         with:
           install-filters: 'web...'
-          install-scripts: 'false'
           deadline-seconds: '90'
       - name: Run web tests
         env:

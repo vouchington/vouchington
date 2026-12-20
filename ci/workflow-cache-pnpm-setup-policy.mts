@@ -16,11 +16,14 @@ export function setupStepViolations(
       if (
         input !== 'deadline-seconds' &&
         input !== idleKey &&
+        input !== 'install-filters' &&
         input !== (setupNodePnpm(step) ? 'install-scripts' : 'warm-emulator')
       )
         violations.push(`${owner}: unexpected setup input ${input}`)
     const rawDeadline = step.with?.['deadline-seconds']
     if (owner === `${ACTION}setup-backend/action.yml` && setupNodePnpm(step)) {
+      if (step.with?.['install-filters'] !== '${{ inputs.install-filters }}')
+        violations.push(`${owner}: setup must forward install-filters`)
       // The caller owns the timeout. Require the composite to forward its input unchanged.
       if (rawDeadline !== '${{ inputs.deadline-seconds }}')
         violations.push(`${owner}: setup must forward deadline-seconds`)

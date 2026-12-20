@@ -138,7 +138,6 @@ jobs:
         timeout-minutes: 2
         with:
           install-filters: 'web...'
-          install-scripts: 'false'
           deadline-seconds: '60'
       - name: Record runner received bytes
         timeout-minutes: 1
@@ -232,7 +231,6 @@ jobs:
         timeout-minutes: 2
         with:
           install-filters: 'web...'
-          install-scripts: 'false'
           deadline-seconds: '60'
       - name: Record runner received bytes
         timeout-minutes: 1
