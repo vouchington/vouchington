@@ -57,11 +57,6 @@
       "max": 32
     },
     {
-      "file": "backend/services/data-retention/cleanup-vote-ballots.mts",
-      "symbol": "cleanupOrdinarySupersededVoteBallotTable",
-      "max": 35
-    },
-    {
       "file": "backend/services/elections-votes/vote-handler.mts",
       "symbol": "applyVoteMutation",
       "max": 37

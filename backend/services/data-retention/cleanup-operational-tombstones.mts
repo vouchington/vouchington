@@ -85,11 +85,10 @@ export async function cleanupOperationalTombstonePage(
   const {
     rows: [cursor],
   } = await query<OperationalTombstoneCursor>(
-    `/* lockOperationalTombstoneCursor */
-     -- lock-reason: prevents: skipping rows under a stale cutoff; writer: overlapping tombstone continuation.
+    `/* readOperationalTombstoneCursor */
      SELECT cursor_at::text AS cursor_at, cursor_record_id, sweep_cutoff_at
      FROM operational_tombstone_retention_cursors
-     WHERE cleanup_name = $1 FOR UPDATE`,
+     WHERE cleanup_name = $1`,
     [family],
   )
   const cutoff = cursor.sweep_cutoff_at ?? getPlanCutoffDate(plan, options.now)
@@ -101,7 +100,7 @@ export async function cleanupOperationalTombstonePage(
   const continuation = last ? { at: last.position_at, id: last.id } : null
   if (hostnameBlocks && page[0]) {
     if (await hasIncompleteHostnameCleanupRoot(query, page[0].id)) {
-      await checkpointTombstoneCursor(query, family, continuation, cutoff)
+      await checkpointTombstoneCursor(query, family, cursor, continuation, cutoff)
       return { deleted: 0, hasMore: continuation !== null, continuation, stalled: false }
     }
     const references = await detachHostnameBlockReferences(query, page[0].id, batchSize)
@@ -121,7 +120,7 @@ export async function cleanupOperationalTombstonePage(
         cutoff,
       )
     : 0
-  await checkpointTombstoneCursor(query, family, continuation, cutoff)
+  await checkpointTombstoneCursor(query, family, cursor, continuation, cutoff)
   return {
     deleted,
     hasMore: continuation !== null,
@@ -170,6 +169,7 @@ async function deleteOperationalTombstonePage(
 async function checkpointTombstoneCursor(
   query: TransactionQuery,
   family: Family,
+  cursor: OperationalTombstoneCursor,
   continuation: OperationalTombstoneCleanupResult['continuation'],
   cutoff: Date,
 ): Promise<void> {
@@ -177,7 +177,18 @@ async function checkpointTombstoneCursor(
     `/* checkpointOperationalTombstoneCursor */
      UPDATE operational_tombstone_retention_cursors
      SET cursor_at = $2::timestamptz, cursor_record_id = $3::uuid, sweep_cutoff_at = $4::timestamptz
-     WHERE cleanup_name = $1`,
-    [family, continuation?.at ?? null, continuation?.id ?? null, continuation ? cutoff : null],
+     WHERE cleanup_name = $1
+       AND cursor_at IS NOT DISTINCT FROM $5::timestamptz
+       AND cursor_record_id IS NOT DISTINCT FROM $6::uuid
+       AND sweep_cutoff_at IS NOT DISTINCT FROM $7::timestamptz`,
+    [
+      family,
+      continuation?.at ?? null,
+      continuation?.id ?? null,
+      continuation ? cutoff : null,
+      cursor.cursor_at,
+      cursor.cursor_record_id,
+      cursor.sweep_cutoff_at,
+    ],
   )
 }

@@ -2,14 +2,10 @@ import type { TransactionQuery } from '@data-stores/psql'
 
 export type VoteBallotCleanupCursor = {
   cursor_vote_id: string | null
-  sweep_cutoff_id: string
-}
-
-type StoredCursor = Omit<VoteBallotCleanupCursor, 'sweep_cutoff_id'> & {
   sweep_cutoff_id: string | null
 }
 
-export async function lockVoteBallotCleanupCursor(
+export async function readVoteBallotCleanupCursor(
   query: TransactionQuery,
   voteTable: string,
   cutoffId: string,
@@ -19,34 +15,30 @@ export async function lockVoteBallotCleanupCursor(
      VALUES ($1::vote_ballot_cleanup_families, $2::uuid) ON CONFLICT DO NOTHING`,
     [voteTable, cutoffId],
   )
-  const { rows } = await query<StoredCursor>(
-    `/* lockVoteBallotCleanupCursor */
-     -- lock-reason: prevents: advancing a stale sweep cutoff; writer: daily sweep and vote continuation.
+  const { rows } = await query<VoteBallotCleanupCursor>(
+    `/* readVoteBallotCleanupCursor */
      SELECT cursor_vote_id, sweep_cutoff_id
-     FROM vote_ballot_cleanup_cursors WHERE family = $1::vote_ballot_cleanup_families FOR UPDATE`,
+     FROM vote_ballot_cleanup_cursors WHERE family = $1::vote_ballot_cleanup_families`,
     [voteTable],
   )
-  const cursor = rows[0]!
-  if (cursor.sweep_cutoff_id !== null) return { ...cursor, sweep_cutoff_id: cursor.sweep_cutoff_id }
-  await query(
-    `/* startVoteBallotCleanupSweep */ UPDATE vote_ballot_cleanup_cursors
-     SET sweep_cutoff_id = $2::uuid WHERE family = $1::vote_ballot_cleanup_families`,
-    [voteTable, cutoffId],
-  )
-  return { ...cursor, sweep_cutoff_id: cutoffId }
+  return rows[0]!
 }
 
 export async function checkpointVoteBallotCleanupCursor(
   query: TransactionQuery,
   voteTable: string,
+  cursor: VoteBallotCleanupCursor,
+  cutoffId: string,
   cursorVoteId: string | null,
   hasMore = true,
 ): Promise<void> {
   await query(
     `/* checkpointVoteBallotCleanupCursor */ UPDATE vote_ballot_cleanup_cursors
      SET cursor_vote_id = $2,
-       sweep_cutoff_id = CASE WHEN $3::boolean THEN sweep_cutoff_id ELSE NULL END
-     WHERE family = $1::vote_ballot_cleanup_families`,
-    [voteTable, cursorVoteId, hasMore],
+       sweep_cutoff_id = CASE WHEN $3::boolean THEN $4::uuid ELSE NULL END
+     WHERE family = $1::vote_ballot_cleanup_families
+       AND cursor_vote_id IS NOT DISTINCT FROM $5::uuid
+       AND sweep_cutoff_id IS NOT DISTINCT FROM $6::uuid`,
+    [voteTable, cursorVoteId, hasMore, cutoffId, cursor.cursor_vote_id, cursor.sweep_cutoff_id],
   )
 }

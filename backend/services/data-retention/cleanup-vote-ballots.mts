@@ -8,7 +8,7 @@ import {
 import { voteTables } from './vote-ballot-tables.mts'
 import {
   checkpointVoteBallotCleanupCursor,
-  lockVoteBallotCleanupCursor,
+  readVoteBallotCleanupCursor,
 } from './cleanup-vote-ballot-cursor.mts'
 import { cleanupDeferredPostVoteBallots } from './cleanup-deferred-post-votes.mts'
 const BALLOT_RETENTION_DAYS = 90
@@ -74,10 +74,7 @@ async function cleanupOrdinarySupersededVoteBallotTable(
   voteIds?: readonly string[],
   borrowedQuery?: TransactionQuery,
 ): Promise<VoteBallotCleanupPage> {
-  if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 5_000)
-    throw new RangeError('Ballot cleanup batch size must be between 1 and 5000')
-  if (voteIds && voteIds.length > batchSize)
-    throw new RangeError('Scoped ballots must fit one page')
+  const { candidateLimit, olderLimit } = ballotPageLimits(batchSize, voteIds)
   const config = voteTables.find(candidate => candidate.table === voteTable)
   if (!config) throw new RangeError(`Unknown ballot table: ${voteTable}`)
   // Election and relation schemas generate the ballot table and its matching entity column together.
@@ -86,10 +83,8 @@ async function cleanupOrdinarySupersededVoteBallotTable(
   const replayCutoffId = getMinUuidv7ForDate(new Date(now.getTime() - REPLAY_RETENTION_MS))
   await using ownedQuery = borrowedQuery ? undefined : await beginTransaction()
   const query = borrowedQuery ?? ownedQuery!
-  const cursor = voteIds ? null : await lockVoteBallotCleanupCursor(query, table, cutoffId)
+  const cursor = voteIds ? null : await readVoteBallotCleanupCursor(query, table, cutoffId)
   const sweepCutoffId = cursor?.sweep_cutoff_id ?? cutoffId
-  const candidateLimit = voteIds ? batchSize : Math.max(1, Math.floor(batchSize / 2))
-  const olderLimit = voteIds ? batchSize : Math.max(1, batchSize - candidateLimit)
   const candidates = await listVoteBallotSupersederCandidates(
     query,
     table,
@@ -104,10 +99,15 @@ async function cleanupOrdinarySupersededVoteBallotTable(
   const superseder = candidatePage[supersederIndex]
   if (!superseder) {
     const hasMore = candidates.length > candidateLimit
-    if (!voteIds && candidatePage.length > 0)
-      await checkpointVoteBallotCleanupCursor(query, table, candidatePage.at(-1)!.id, hasMore)
-    else if (!voteIds && !hasMore)
-      await checkpointVoteBallotCleanupCursor(query, table, cursor?.cursor_vote_id ?? null, false)
+    if (cursor)
+      await checkpointVoteBallotCleanupCursor(
+        query,
+        table,
+        cursor,
+        sweepCutoffId,
+        candidatePage.at(-1)?.id ?? cursor.cursor_vote_id,
+        hasMore,
+      )
     if (ownedQuery) await ownedQuery.commit()
     return { voteTable, scanned: candidatePage.length, deleted: 0, hasMore }
   }
@@ -168,12 +168,14 @@ async function cleanupOrdinarySupersededVoteBallotTable(
   )
   const olderHasMore = olderCandidates.length > olderLimit
   const hasMore = olderHasMore || candidates.length > supersederIndex + 1
-  if (!voteIds)
+  if (cursor)
     await checkpointVoteBallotCleanupCursor(
       query,
       table,
+      cursor,
+      sweepCutoffId,
       olderHasMore
-        ? (candidatePage[supersederIndex - 1]?.id ?? cursor?.cursor_vote_id ?? null)
+        ? (candidatePage[supersederIndex - 1]?.id ?? cursor.cursor_vote_id)
         : superseder.id,
       hasMore,
     )
@@ -184,4 +186,14 @@ async function cleanupOrdinarySupersededVoteBallotTable(
     deleted: deletedRows[0]?.deleted ?? 0,
     hasMore,
   }
+}
+
+function ballotPageLimits(batchSize: number, voteIds?: readonly string[]) {
+  if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 5_000)
+    throw new RangeError('Ballot cleanup batch size must be between 1 and 5000')
+  if (voteIds && voteIds.length > batchSize)
+    throw new RangeError('Scoped ballots must fit one page')
+  if (voteIds) return { candidateLimit: batchSize, olderLimit: batchSize }
+  const candidateLimit = Math.max(1, Math.floor(batchSize / 2))
+  return { candidateLimit, olderLimit: Math.max(1, batchSize - candidateLimit) }
 }

@@ -61,6 +61,7 @@ export async function listCandidate(
 
 export async function checkpoint(
   query: TransactionQuery,
+  cursor: Cursor,
   position: { position_at: string; id: string } | Cursor | null,
   cutoff: Date | null,
 ): Promise<void> {
@@ -70,7 +71,17 @@ export async function checkpoint(
     `/* checkpointDeletedConversationRetentionCursor */
      UPDATE operational_tombstone_retention_cursors
      SET cursor_at = $1::timestamptz, cursor_record_id = $2::uuid, sweep_cutoff_at = $3::timestamptz
-     WHERE cleanup_name = 'deleted_conversations'`,
-    [at ?? null, id ?? null, cutoff],
+     WHERE cleanup_name = 'deleted_conversations'
+       AND cursor_at IS NOT DISTINCT FROM $4::timestamptz
+       AND cursor_record_id IS NOT DISTINCT FROM $5::uuid
+       AND sweep_cutoff_at IS NOT DISTINCT FROM $6::timestamptz`,
+    [
+      at ?? null,
+      id ?? null,
+      cutoff,
+      cursor.cursor_at,
+      cursor.cursor_record_id,
+      cursor.sweep_cutoff_at,
+    ],
   )
 }
