@@ -297,12 +297,21 @@
     executorFactoryNames: *postgresExecutorFactories
     executorTypeNames: [TransactionQuery, QueryExecutor, PoolClient, QueryOptions]
     schemaCatalogPath: backend/data-stores/psql/schema-snapshot/no-mistakes-catalog.json
-    include: ['backend/**/*.{ts,mts,js}']
+    # Trigger files must match both include and sqlInclude.
+    include:
+      - backend/**/*.{ts,mts,js}
+      - backend/data-stores/psql/migrations/**/*.sql
     exclude: ['**/*.test.*', '**/__tests__/**', '**/test-helpers/**', 'backend/scripts/**']
+    sqlInclude:
+      - backend/data-stores/psql/migrations/**/*.sql
     checks:
       # Established checks stay advisory by default; share-lock-then-write fails CI directly.
       share-lock-then-write: fail
       redundant-prelock: advise
+      redundant-subquery-lock: advise
+      prelock-to-read-prior-value: advise
+      guard-exists-lock: advise
+      row-lock-in-trigger-function: advise
 
 - name: reject unsafe PostgreSQL query shapes
   rule: postgres-sql-shape-policy
