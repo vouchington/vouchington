@@ -1,5 +1,5 @@
 import { v7 as uuidv7 } from 'uuid'
-import type { RepairFlagCursor } from '@queues/hacker-news-flags/types'
+import type { RepairFlagCursor } from '@queues/background/enqueues/hacker-news-flags-jobs'
 import { pagePostHackerNewsFlagRepair } from '@services/posts/hacker-news-flag-pages'
 import { pageRssHackerNewsFlagRepair } from '@services/rss-feed-items/hacker-news-flag-pages'
 import type { recomputeHackerNewsFlags } from './recompute.mts'

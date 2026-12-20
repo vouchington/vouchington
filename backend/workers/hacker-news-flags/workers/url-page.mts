@@ -1,5 +1,5 @@
 import { v7 as uuidv7 } from 'uuid'
-import type { UrlFlagCursor } from '@queues/hacker-news-flags/types'
+import type { UrlFlagCursor } from '@queues/background/enqueues/hacker-news-flags-jobs'
 import { pagePostHackerNewsFlags } from '@services/posts/hacker-news-flag-pages'
 import { pageRssHackerNewsFlags } from '@services/rss-feed-items/hacker-news-flag-pages'
 import { nextHackerNewsCanonicalAlias } from '@services/urls/hacker-news-flag-pages'

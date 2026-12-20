@@ -18,6 +18,7 @@
   "scripts": {},
   "dependencies": {
     "@data-stores/valkey-glide-mq": "workspace:^",
+    "@queues/background": "workspace:^",
     "@queues/hacker-news-flags": "workspace:^",
     "@services/posts": "workspace:^",
     "@services/rss-feed-items": "workspace:^",

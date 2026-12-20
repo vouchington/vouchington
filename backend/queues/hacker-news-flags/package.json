@@ -20,6 +20,8 @@
     "@data-stores/valkey": "workspace:^",
     "@data-stores/valkey-glide-mq": "workspace:^",
     "@modules/scheduled-job-manifest": "workspace:^",
+    "@queues/background": "workspace:^",
+    "@vouchington/worker-runtime": "^0.3.2",
     "valkyries": "^0.16.0"
   }
 }

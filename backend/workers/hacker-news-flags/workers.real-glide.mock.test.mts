@@ -24,30 +24,26 @@ import {
 } from '@voucha/test-helpers/hacker-news-flag-repair'
 import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
-import {
-  hackerNewsFlagsConfig,
-  FLAG_JOB,
-  REPAIR_JOB,
-  getHackerNewsFlagsOrdering,
-} from '@queues/hacker-news-flags/config'
-import { hackerNewsFlagsQueue } from '@queues/hacker-news-flags/queues'
+import { hackerNewsFlagsConfig } from '@queues/hacker-news-flags/config'
+import { FLAG_JOB, REPAIR_JOB } from '@queues/background/enqueues/hacker-news-flags-jobs'
+import { background } from '@queues/background/queues'
 import { hackerNewsQueueConfig } from '@queues/hacker-news/config'
 import { hackerNewsVisibilityConfig } from '@services/urls/hacker-news-visibility-config'
 import { replaceHackerNewsReferences } from '@services/urls/hacker-news-references-write'
 import { setCanonicalUrl } from '@services/urls/set-canonical'
-import { createHackerNewsFlagsWorker } from './workers.mts'
+import { startFlagsWorker } from './__tests__/worker.mts'
 let hackerNewsFlags: Worker
 
 vi.mock<typeof import('glide-mq')>(import('glide-mq'), async original => original())
 
 describe('Hacker News flag queue', () => {
   beforeAll(async () => {
-    hackerNewsFlags = await createHackerNewsFlagsWorker({ promotionInterval: 1 })
+    hackerNewsFlags = startFlagsWorker()
   })
 
   afterAll(async () => {
     await hackerNewsFlags.close(true)
-    await hackerNewsFlagsQueue.close()
+    await background.close()
   })
   it('fans out first and last references with both owner switches off', async () => {
     await Promise.all([
@@ -174,10 +170,10 @@ describe('Hacker News flag queue', () => {
     const afterId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
     const id = `hn-repair-test__${randomUUID()}`
     const done = completion(job => job.id === id)
-    await hackerNewsFlagsQueue.add(
-      REPAIR_JOB,
+    await background.add(
+      REPAIR_JOB.name,
       { kind: 'repair', phase: 'rss', afterId, upperId: item.id },
-      { jobId: id, ordering: getHackerNewsFlagsOrdering('repair'), removeOnComplete: true },
+      { ...REPAIR_JOB.options, jobId: id },
     )
     await done
     expect(await getRssHackerNewsFlagStateForTest(item.id)).toEqual({
@@ -188,7 +184,7 @@ describe('Hacker News flag queue', () => {
 })
 function completedUrl(urlId: string): Promise<void> {
   return completion(
-    job => job.name === FLAG_JOB && job.data.kind === 'url' && job.id.includes(urlId),
+    job => job.name === FLAG_JOB.name && job.data.kind === 'url' && job.id.includes(urlId),
   )
 }
 function completion(matches: (job: Job) => boolean): Promise<void> {

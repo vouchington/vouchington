@@ -30,6 +30,7 @@ export const BACKGROUND_DOMAINS = [
   'account-lifecycle',
   'article-sync',
   'community-ban-reconciliation',
+  'hacker-news-flags',
   'oauth-authorization-exchange',
   'notifications',
   'activitypub',
@@ -87,7 +88,12 @@ export function getBackgroundOrderingConcurrency(key: string): number {
 }
 
 export const backgroundQueueMaxValues = {
-  ...orderingFields.maxValues,
+  ...Object.fromEntries(
+    Object.keys(BACKGROUND_ORDERING_CAPS).map(key => [
+      orderingConfigField(key),
+      getBackgroundOrderingLimits(key).maxValue,
+    ]),
+  ),
   pause_recheck_ms: 600_000,
   pause_cache_ms: 60_000,
   domain_stats_scan_cap: 10_000,

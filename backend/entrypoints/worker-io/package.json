@@ -58,7 +58,6 @@
     "@workers/emails": "workspace:^",
     "@workers/find-your-friends": "workspace:^",
     "@workers/hacker-news": "workspace:^",
-    "@workers/hacker-news-flags": "workspace:^",
     "@workers/memberships": "workspace:^",
     "@workers/psql": "workspace:^",
     "@workers/rss-feed-maintenance": "workspace:^",
