@@ -1,5 +1,6 @@
 'use client'
 
+import { peerTubePlayerUrl } from '@ts-shared/utils/peertube'
 import { useState } from 'react'
 import { ProxiedImage as Image } from '@/components/shared/proxied-image'
 import { Play } from 'lucide-react'
@@ -47,6 +48,10 @@ function authorizedPlayerUrl(
       authority !== parsed.hostname
     ) {
       return undefined
+    }
+    if (platform === 'peertube') {
+      const id = parsed.pathname.split('/').at(-1)
+      return id && peerTubePlayerUrl(parsed.origin, id) === url ? url : undefined
     }
     if (
       (platform === 'youtube' &&
@@ -107,7 +112,7 @@ export function VideoEmbed({ platform, playerUrl, thumbnailUrl, title, itemUrl }
   if (expanded) {
     return (
       <div className='aspect-video overflow-hidden rounded-md border'>
-        {/* oxlint-disable react/iframe-missing-sandbox -- allow-same-origin is safe here: src is always an API-authorized cross-origin URL rechecked against youtube-nocookie.com/player.vimeo.com, and CSP frame-src pins both origins */}
+        {/* oxlint-disable react/iframe-missing-sandbox -- allow-same-origin is safe here: src is always an API-authorized cross-origin URL rechecked against approved providers, and CSP frame-src pins their origins */}
         <iframe
           src={embedUrl}
           title={videoTitle}

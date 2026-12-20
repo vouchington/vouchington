@@ -133,3 +133,35 @@ describe('VideoEmbed', () => {
     expect(getByRole('link', { name: /watch on youtube/i })).toBeInTheDocument()
   })
 })
+
+describe('PeerTube', () => {
+  const player = 'https://video.blender.org/videos/embed/wrEpKc4wSktR52Sa58tjw9'
+  it('creates only the approved player on click', () => {
+    const { getByRole, getByTitle, container } = render(
+      <VideoEmbed
+        platform='peertube'
+        title='Clip'
+        playerUrl={`${player}?p2p=0`}
+      />,
+    )
+    expect(container.querySelector('iframe')).toBeNull()
+    fireEvent.click(getByRole('button'))
+    expect(getByTitle('Clip')).toHaveAttribute('src', `${player}?p2p=0`)
+  })
+  it.each([
+    player,
+    `${player}?p2p=1`,
+    `${player}?p2p=0&p2p=1`,
+    `${player.replace('video.blender.org', 'other.example')}?p2p=0`,
+  ])('keeps the link for %s', playerUrl => {
+    const { queryByRole, getByRole } = render(
+      <VideoEmbed
+        platform='peertube'
+        playerUrl={playerUrl}
+        itemUrl='https://example.com/'
+      />,
+    )
+    expect(queryByRole('button')).toBeNull()
+    expect(getByRole('link')).toHaveAttribute('href', 'https://example.com/')
+  })
+})
