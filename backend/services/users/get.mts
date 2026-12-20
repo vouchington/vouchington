@@ -71,17 +71,19 @@ export const getPublicUserByAny = async (
   return rows[0] || null
 }
 
-export const getPrivateUserByAny = async (
+type PrivateUserRow = PrivateUser & { entitlement_ends_at_ms: number | null }
+
+export const getPrivateUserRowByAny = async (
   string: string,
   options: QueryOptions = {},
-): Promise<PrivateUser | null> => {
+): Promise<PrivateUserRow | null> => {
   const query = options.readOnly === false ? write : read
   // A scalar key keeps the private view from hashing every user for an ID lookup.
   if (isUUID(string)) {
-    const { rows } = await query<PrivateUser>(
+    const { rows } = await query<PrivateUserRow>(
       sql`/* getPrivateUserByAny */
-        SELECT view_users_private.* FROM view_users_private
-        WHERE view_users_private.id = (
+        SELECT view_users_private_cache.* FROM view_users_private_cache
+        WHERE view_users_private_cache.id = (
           SELECT users.id FROM users WHERE users.id = ${string} AND deleted_at IS NULL
         )
         LIMIT 1`,
@@ -91,7 +93,7 @@ export const getPrivateUserByAny = async (
   }
   const [filters, values] = getUserByAnyArguments(string, { private: true, ...options })
   if (!filters || !values) return null
-  const { rows } = await query<PrivateUser>(
+  const { rows } = await query<PrivateUserRow>(
     `/* getPrivateUserByAny */
     WITH user_data AS (
       SELECT *
@@ -100,14 +102,24 @@ export const getPrivateUserByAny = async (
       LIMIT 1
     )
 
-    SELECT view_users_private.* FROM view_users_private
-    JOIN user_data ON user_data.id = view_users_private.id
+    SELECT view_users_private_cache.* FROM view_users_private_cache
+    JOIN user_data ON user_data.id = view_users_private_cache.id
     LIMIT 1
   `,
     values,
     options,
   )
   return rows[0] || null
+}
+
+export const getPrivateUserByAny = async (
+  string: string,
+  options: QueryOptions = {},
+): Promise<PrivateUser | null> => {
+  const row = await getPrivateUserRowByAny(string, options)
+  if (!row) return null
+  const { entitlement_ends_at_ms: _deadline, ...user } = row
+  return user
 }
 
 // Route handlers must use these wrappers when the input comes from a :idOrSlug

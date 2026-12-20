@@ -62,6 +62,7 @@
 {"file":"backend/services/entity-fetch/metrics-private-counts.mts","key":"0faa413060b142d507e8c88d8942b591#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/rss-feed-items/category-projection-result.mts","key":"0fd992acae82cda3a36420f1237a24e6#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/ineligible-stripe-purchase-reversal/claim-ledger.mts","key":"1042d60c2624f39ee5129df7f1a2f2c9#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/users/get.mts","key":"10733905346dbb15d79325daceeb6139#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/images/placements.mts","key":"10a066d4ae73854e0bc8886ad12d23e9#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/users/record-deleted-relation-impacts.mts","key":"10b5fdea0f19dbc9e2972230f1cfe31c#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/refund-reconciliation/administrator-policy.mts","key":"10c5b40da1b65ad91b86ebcf3ae2a161#1","reason":"executor SQL could not be resolved","count":1}
@@ -311,6 +312,7 @@
 {"file":"backend/services/urls-hostnames/social.mts","key":"4abd527581d4227eb008f5c1eabad0d6#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/data-retention/cleanup-post-moderation-ledger-page.mts","key":"4ac193a460cb1a3a8d59607ec0662020#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-reports/judgements.mts","key":"4b04c6b0994a3441ce67ea1d14285e3a#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/jwt-session/device-authority-rotation.mts","key":"4b305cc2ab7e2ac1d6b1a249f6b3c132#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topics/upsert-attributes.mts","key":"4ba111191c26a5930e0f9c5bf9d24b1c#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"4bf672019fad62bbb3e9da201341ac41#1","file":"backend/services/copyright-notices/retention-receipt-preservation.mts","category":"for-update"}
 {"file":"backend/services/individuals-households/individuals/rewards-program-point-valuations.mts","key":"4c7112f4ae4124ab0ac1cc6cc02bd7f3#1","reason":"executor SQL could not be resolved","count":1}
@@ -970,7 +972,6 @@
 {"file":"backend/services/memberships/apple/process-verification.mts","key":"d854f61981dda47a574fbdf4f11754c2#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/holds.mts","key":"d8765fbadc4f655384a3cbafd2d88ed2#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/email-correspondence-admission.mts","key":"d8c6b5e25f01fda3190cdd92dbdf89d4#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/users/get.mts","key":"d8edfc4f1848766dc06262fa8e67714f#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/restriction-lifts.mts","key":"d904cba06521fe1d72bd8a56053c94d0#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/topics/get-batch.mts","key":"d90dc3970a3823a649939e8194608f78#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"d9ee1a927d824d4413a219ce06e7b093#1","file":"backend/services/topics/unlink-topic-alias-category-phase.mts","category":"for-update"}

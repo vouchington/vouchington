@@ -1356,6 +1356,9 @@ importers:
       '@services/embeddings':
         specifier: workspace:^
         version: link:../services/embeddings
+      '@services/oauth-accounts':
+        specifier: workspace:^
+        version: link:../services/oauth-accounts
       '@services/openai-agents':
         specifier: workspace:^
         version: link:../services/openai-agents
@@ -4801,6 +4804,9 @@ importers:
       '@queues/entity-listeners':
         specifier: workspace:^
         version: link:../../queues/entity-listeners
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../entity-cache
       '@services/jwt-session':
         specifier: workspace:^
         version: link:../jwt-session
@@ -4862,6 +4868,9 @@ importers:
       '@services/bluesky-accounts':
         specifier: workspace:^
         version: link:../bluesky-accounts
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../entity-cache
       '@services/users':
         specifier: workspace:^
         version: link:../users
@@ -8522,6 +8531,9 @@ importers:
       '@queues/vote-aggregation':
         specifier: workspace:^
         version: link:../../queues/vote-aggregation
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../entity-cache
       '@services/moderator-actions':
         specifier: workspace:^
         version: link:../moderator-actions
@@ -9461,6 +9473,9 @@ importers:
       '@services/email-address-validator':
         specifier: workspace:^
         version: link:../email-address-validator
+      '@services/entity-cache':
+        specifier: workspace:^
+        version: link:../entity-cache
       '@voucha/config':
         specifier: workspace:^
         version: link:../../config

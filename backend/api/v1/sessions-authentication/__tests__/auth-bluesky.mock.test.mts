@@ -115,7 +115,7 @@ describe('bluesky_account on GET /api/v1/my/identity', () => {
     })
   })
 
-  it('is null before linking, then reflects did/handle after connecting', async () => {
+  it('reflects the linked account before the user update is queued', async () => {
     const request = createRequest()
     const user = await createTestUser()
     await request.authenticateAs(user)
@@ -156,8 +156,8 @@ describe('bluesky_account on GET /api/v1/my/identity', () => {
           completion.then(() => false),
         ]),
       ).toBe(true)
-      const stillCached = await request.get('/api/v1/my/identity').expect(200)
-      expect(stillCached.body.identity.bluesky_account).toBeNull()
+      const beforeEnqueue = await readIdentity()
+      expect(beforeEnqueue.body.identity.bluesky_account).toEqual({ did, handle })
     } finally {
       releaseAdmission.resolve()
     }

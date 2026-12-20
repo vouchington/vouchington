@@ -1,8 +1,14 @@
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { Batch } from '@valkey/valkey-glide'
+import { Batch, TimeUnit } from '@valkey/valkey-glide'
 import { sessionValkeyClient } from '@data-stores/valkey/clients'
-import { getJwtRevokedKey, getJwtUserRevokedBeforeKey } from './constants.mts'
+import onError from '@modules/on-error'
+import { getValidSessionKey } from '@data-stores/valkey/session-validity'
+import {
+  cacheValidSessionScript,
+  getJwtRevokedKey,
+  getJwtUserRevokedBeforeKey,
+} from './constants.mts'
 
 export { revokeSession } from './user-session-revocation.mts'
 
@@ -18,32 +24,53 @@ export async function isSessionRevoked(
 ): Promise<boolean> {
   const sessionRevokedKey = getJwtRevokedKey(sid)
   if (options?.userId && options.issuedAt !== undefined) {
-    const batch = new Batch(false)
-      .get(sessionRevokedKey)
-      .get(getJwtUserRevokedBeforeKey(options.userId))
-    const batchResult = await sessionValkeyClient.exec(batch, true)
-    // A non-atomic batch (pipeline) only returns null on a WATCH-conflicted atomic
-    // transaction, which this batch is not — but the type is shared with that case, and a
-    // revocation check must fail closed rather than treat a missing result as "not revoked".
-    if (batchResult === null || batchResult.length < 2) {
-      throw new Error('isSessionRevoked: valkey batch exec returned no result')
+    const { userId, deviceId, mfaVerifiedAt, issuedAt } = options
+    const key = getValidSessionKey(sid)
+    // Only full paired credentials can populate or reuse a positive result.
+    const binding =
+      deviceId && mfaVerifiedAt !== undefined
+        ? JSON.stringify([userId, deviceId, mfaVerifiedAt])
+        : null
+    const batch = new Batch(false).get(sessionRevokedKey).get(getJwtUserRevokedBeforeKey(userId))
+    if (binding) batch.get(key)
+    let result
+    try {
+      result = await sessionValkeyClient.exec(batch, true)
+    } catch (err) {
+      // A failed registry write can leave logout recorded only in Valkey.
+      // PostgreSQL can still prove revocation, but cannot clear an unread marker.
+      if (await isDurablyRevoked(sid, userId, deviceId, mfaVerifiedAt)) return true
+      throw err
     }
-    const [sessionRevoked, userRevokedBefore] = batchResult
-    if (sessionRevoked !== null) return true
-    if (userRevokedBefore === null)
-      return isDurablyRevoked(sid, options.userId, options.deviceId, options.mfaVerifiedAt)
-
-    const revokedBeforeSeconds = Number(userRevokedBefore)
-    if (Number.isFinite(revokedBeforeSeconds) && options.issuedAt <= revokedBeforeSeconds)
+    if (!result || result.length !== (binding ? 3 : 2))
+      throw new Error('isSessionRevoked: valkey batch exec returned no result')
+    const [revoked, cutoff, cached] = result
+    if (revoked !== null) return true
+    if (cutoff !== null && (!Number.isFinite(Number(cutoff)) || issuedAt <= Number(cutoff)))
       return true
-    return isDurablyRevoked(sid, options.userId, options.deviceId, options.mfaVerifiedAt)
+    if (binding && cached === binding) return false
+    if (!binding || cached !== null) return isDurablyRevoked(sid, userId, deviceId, mfaVerifiedAt)
+
+    const reservation = crypto.randomUUID()
+    const acquired = await sessionValkeyClient
+      .set(key, reservation, {
+        conditionalSet: 'onlyIfDoesNotExist',
+        expiry: { type: TimeUnit.Seconds, count: 5 },
+      })
+      .catch(onError)
+    return isDurablyRevoked(
+      sid,
+      userId,
+      deviceId,
+      mfaVerifiedAt,
+      acquired ? { key, binding, reservation } : undefined,
+    )
   }
 
-  const result = await sessionValkeyClient.get(sessionRevokedKey)
-  if (result !== null) return true
-  return options?.userId
-    ? isDurablyRevoked(sid, options.userId, options.deviceId, options.mfaVerifiedAt)
-    : false
+  // Without a user there is no durable predicate to fall back to.
+  if (!options?.userId) return (await sessionValkeyClient.get(sessionRevokedKey)) !== null
+  if ((await sessionValkeyClient.get(sessionRevokedKey)) !== null) return true
+  return isDurablyRevoked(sid, options.userId, options.deviceId, options.mfaVerifiedAt)
 }
 
 async function isDurablyRevoked(
@@ -51,9 +78,10 @@ async function isDurablyRevoked(
   userId: string,
   deviceId?: string,
   mfaVerifiedAt?: number | null,
+  fill?: { key: string; binding: string; reservation: string },
 ): Promise<boolean> {
   const statement = sql`/* isDurablyRevoked */
-    SELECT s.id FROM user_sessions s JOIN users u ON u.id = s.user_id
+    SELECT s.expires_at FROM user_sessions s JOIN users u ON u.id = s.user_id
     WHERE s.id = ${sid} AND s.user_id = ${userId}
       AND s.revoked_at IS NULL AND s.expires_at > CURRENT_TIMESTAMP
       AND s.device_token_digest IS NOT NULL AND u.deleted_at IS NULL`
@@ -62,6 +90,17 @@ async function isDurablyRevoked(
     statement.append(
       sql` AND s.mfa_verified_at IS NOT DISTINCT FROM ${mfaVerifiedAt === null ? null : new Date(mfaVerifiedAt * 1000)}::timestamptz`,
     )
-  const { rows } = await write(statement)
-  return rows.length === 0
+  const { rows } = await write<{ expires_at: Date }>(statement)
+  const session = rows[0]
+  if (!session) return true
+  if (fill) {
+    const until = Math.min(session.expires_at.getTime(), Date.now() + 30_000)
+    await sessionValkeyClient
+      .invokeScript(cacheValidSessionScript, {
+        keys: [fill.key],
+        args: [fill.reservation, fill.binding, String(until)],
+      })
+      .catch(onError)
+  }
+  return false
 }

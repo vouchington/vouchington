@@ -30,7 +30,7 @@ import { getDelegatedDeleteCommunityMemberRole } from './delegated-delete-role.m
 const ONE_DAY_MS = 24 * 60 * 60 * 1000
 
 /**
- * `currentUser.membership_plan` comes from `view_current_paid_memberships` on the primary-read
+ * `currentUser.membership_plan` comes from `view_current_paid_memberships` on the cached
  * private user loaded for this request, so gating needs no second membership lookup.
  */
 export async function getAuthorizedPostContributionMembershipPlan(currentUser: PrivateUser) {

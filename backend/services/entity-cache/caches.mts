@@ -1,3 +1,4 @@
+import { primaryCacheValkeyClient } from '@data-stores/valkey/clients'
 import { createHash } from 'node:crypto'
 import { getDomainBlacklistSourceTypeVersion } from '@voucha/types/entities/domain-blacklist-source'
 import { ValkeyCache } from '@data-stores/valkey/cache'
@@ -64,6 +65,7 @@ export const caches = {
   }),
   users_private: new EntityBloomCache('users', {
     prefix: 'users_private',
+    client: primaryCacheValkeyClient,
     ttlSeconds: CACHE_TTLS_SECONDS.users_private,
   }),
   users_public: new EntityBloomCache('users', {

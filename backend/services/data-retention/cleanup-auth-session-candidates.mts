@@ -1,4 +1,5 @@
-import type { TransactionQuery } from '@data-stores/psql'
+import { registerPostCommitAction, type TransactionQuery } from '@data-stores/psql'
+import { invalidateSessionValidity } from '@data-stores/valkey/session-validity'
 
 export type CleanupName =
   | 'email_address_login_tokens'
@@ -140,5 +141,7 @@ export async function deleteProtectedAuthSessionPage(
            DELETE FROM user_sessions WHERE id = ANY($1::uuid[])`,
           [ids],
         )
+  if (name === 'user_sessions')
+    registerPostCommitAction(query, () => invalidateSessionValidity(ids))
   return { page, deleted: result.rowCount ?? 0 }
 }

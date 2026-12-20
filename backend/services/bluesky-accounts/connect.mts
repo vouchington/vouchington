@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import { lockBlueskyInitiatingSession } from './initiating-session.mts'
 import { read, beginTransaction, write, type QueryOptions } from '@data-stores/psql'
 import type { TransactionQuery } from '@data-stores/psql/types'
@@ -35,6 +36,7 @@ export async function connectBlueskyAccountToUser(
     transactionQuery,
   )
   await transactionQuery.commit()
+  await invalidate.users(userId)
   await enqueueOnUserUpdatedBestEffort(userId)
 }
 

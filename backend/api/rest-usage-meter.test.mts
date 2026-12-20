@@ -1,7 +1,7 @@
 import type { Context } from '@jongleberry/api-server'
 import * as onErrorModule from '@modules/on-error'
 import { createTestMembership, createTestUser } from '@voucha/test-helpers'
-import { rejectPostgresReadForTest } from '@voucha/test-helpers/injected-failures'
+import { rejectPostgresWriteForTest } from '@voucha/test-helpers/injected-failures'
 import { describe, expect, it, vi } from 'vitest'
 import { meterRestUsage } from './rest-usage-meter.mts'
 import * as usageMeterHelpers from './usage-meter-helpers.mts'
@@ -54,11 +54,12 @@ describe('meterRestUsage session plan', () => {
   })
 
   it('fails open to the free plan and reports a failed read', async () => {
-    const failure = new Error('read replica unavailable')
-    const restoreRead = rejectPostgresReadForTest('getPrivateUserByAny', failure)
+    const failure = new Error('primary unavailable')
+    const user = await createTestUser()
+    const restoreRead = rejectPostgresWriteForTest('getPrivateUserByAny', failure)
     const reportError = vi.spyOn(onErrorModule, 'default').mockReturnValue(undefined)
     try {
-      await expect(settledPlan(request(undefined), crypto.randomUUID())).resolves.toBe('free')
+      await expect(settledPlan(request(undefined), user.id)).resolves.toBe('free')
       expect(reportError).toHaveBeenCalledExactlyOnceWith(failure)
     } finally {
       restoreRead()
@@ -67,10 +68,11 @@ describe('meterRestUsage session plan', () => {
   })
 
   it('reports a non-Error failure as an Error', async () => {
-    const restoreRead = rejectPostgresReadForTest('getPrivateUserByAny', 'connection reset')
+    const user = await createTestUser()
+    const restoreRead = rejectPostgresWriteForTest('getPrivateUserByAny', 'connection reset')
     const reportError = vi.spyOn(onErrorModule, 'default').mockReturnValue(undefined)
     try {
-      await expect(settledPlan(request(undefined), crypto.randomUUID())).resolves.toBe('free')
+      await expect(settledPlan(request(undefined), user.id)).resolves.toBe('free')
       expect(reportError).toHaveBeenCalledExactlyOnceWith(new Error('connection reset'))
     } finally {
       restoreRead()

@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import { beginTransaction, read } from '@data-stores/psql'
 import assert from 'http-assert'
 import sql from 'sql-template-strings'
@@ -18,8 +19,9 @@ export async function updateUsername(userId: string, username: string): Promise<
   const input = sql`UPDATE users SET username = ${validated}`
   input.append(sql` WHERE id = ${userId} AND deleted_at IS NULL`)
   input.append(sql` RETURNING WITH (OLD AS prior) prior.username AS previous_username`)
-  await commitUserUpdateOperation(userId, 'identity', input, validated)
+  const previousUsername = await commitUserUpdateOperation(userId, 'identity', input, validated)
   clearRequestCurrentUser(userId)
+  await invalidate.users(userId, previousUsername, validated)
   void enqueueOnUserUpdated(userId)
   ensureDefaultLandingPage(userId, validated).catch(onError)
 }
@@ -47,6 +49,7 @@ export async function updateProfileImageId(
   assert(rowCount === 1, 404, 'User not found')
   await transaction.commit()
   clearRequestCurrentUser(userId)
+  await invalidate.users(userId)
   void enqueueReconcileMediaDeliveryRegistry()
   void enqueueOnUserUpdated(userId)
 }

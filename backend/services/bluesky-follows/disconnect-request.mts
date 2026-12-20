@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import { getBlueskyFollowsWorkLimit } from './work-limits.mts'
 import { read, write, registerPostCommitAction, type TransactionQuery } from '@data-stores/psql'
 import createHttpError from 'http-errors'
@@ -38,11 +39,12 @@ export async function requestBlueskyDisconnect(
     blueskyDid: row.bluesky_did,
     linkAuthorizationId: row.link_authorization_id,
   }
-  if (options.query)
-    registerPostCommitAction(options.query, async () => {
-      await enqueueOnUserUpdatedBestEffort(userId)
-    })
-  else await enqueueOnUserUpdatedBestEffort(userId)
+  const afterDisconnect = async () => {
+    await invalidate.users(userId)
+    await enqueueOnUserUpdatedBestEffort(userId)
+  }
+  if (options.query) registerPostCommitAction(options.query, afterDisconnect)
+  else await afterDisconnect()
   return request
 }
 

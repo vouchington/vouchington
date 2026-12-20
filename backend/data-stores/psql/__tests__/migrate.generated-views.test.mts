@@ -14,7 +14,12 @@ describe('generated managed views', () => {
     const outerStatements: string[] = []
     const transactions: string[][] = []
     const logger = { error: vi.fn<() => void>(), log: vi.fn<() => void>() }
-    const userViews = ['view_embedded_users', 'view_users_public', 'view_users_private']
+    const userViews = [
+      'view_embedded_users',
+      'view_users_public',
+      'view_users_private',
+      'view_users_private_cache',
+    ]
 
     try {
       await runViews({
@@ -41,7 +46,7 @@ describe('generated managed views', () => {
           expect.arrayContaining([expect.stringContaining(`"${view}"`)]),
         )
       }
-      for (const view of ['view_users_public', 'view_users_private']) {
+      for (const view of ['view_users_public', 'view_users_private', 'view_users_private_cache']) {
         const definition = userViewTransaction?.find(statement =>
           statement.includes(`CREATE OR REPLACE VIEW ${view}`),
         )
@@ -59,6 +64,7 @@ describe('generated managed views', () => {
       'view_embedded_users',
       'view_users_public',
       'view_users_private',
+      'view_users_private_cache',
     ])
   })
 

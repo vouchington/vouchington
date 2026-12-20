@@ -2,7 +2,12 @@
 // This module is re-exported from @services/entity-fetch, which many service
 // modules import from. Using barrel imports here creates circular dependencies
 // (e.g. elections-votes/post/index.mts → vote-stats.mts → @services/entity-fetch → this file).
-import { assertUserIdOrSlug, getPrivateUserByAny, getPublicUserByAny } from '@services/users/get'
+import {
+  assertUserIdOrSlug,
+  getPrivateUserByAny,
+  getPrivateUserRowByAny,
+  getPublicUserByAny,
+} from '@services/users/get'
 import { getPublicUsersByAnyBatch } from '@services/users/get-public-batch'
 import { getTopicByAnyWithRedirect } from '@services/topics/get'
 import { getTopicMetricsByAny } from '@services/topics/metrics'
@@ -30,9 +35,27 @@ import { caches } from '@services/entity-cache/caches'
 // deleteUser clears these entries after its commit, so a hit needs no live deletion recheck.
 // A miss fills from the primary: a lagging replica would otherwise re-cache the deleted user
 // right after the invalidation and serve it until the TTL.
-export const getUserPrivateByAnyCached = caches.users_private.cacheGetByAny(identifier =>
-  getPrivateUserByAny(identifier, { readOnly: false }),
-)
+const getCachedPrivateRow = caches.users_private.cacheGetByAny(async identifier => {
+  // Start the trust window before the query so a late fill cannot extend it.
+  const trustUntil = Date.now() + caches.users_private.ttl * 1000
+  const row = await getPrivateUserRowByAny(identifier, { readOnly: false })
+  if (!row) return null
+  const { entitlement_ends_at_ms: deadline, ...user } = row
+  return { ...user, trustUntil: Math.min(trustUntil, deadline ?? trustUntil) }
+})
+
+export async function getUserPrivateByAnyCached(identifier: string) {
+  const row = await getCachedPrivateRow(identifier)
+  // A ready Bloom filter can omit a newly committed account. Only the primary
+  // can confirm deletion before a request discards its authentication cookies.
+  if (!row) return getPrivateUserByAny(identifier, { readOnly: false })
+  const { trustUntil, ...user } = row
+  // A family entitlement can lapse without a provider write. Recheck on the primary
+  // even if Valkey cannot remove the expired projection.
+  if (Date.now() < trustUntil) return user
+  return getPrivateUserByAny(identifier, { readOnly: false })
+}
+
 export const getUserPublicByAnyCached = caches.users_public.cacheGetByAny(identifier =>
   getPublicUserByAny(identifier, { readOnly: false }),
 )

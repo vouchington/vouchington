@@ -1,6 +1,11 @@
+import { invalidateSessionValidity } from '@data-stores/valkey/session-validity'
 import { assertOriginalMfaVerifiedAt } from './assurance.mts'
 import { randomUUID } from 'node:crypto'
-import { runWithTransaction, type TransactionQuery } from '@data-stores/psql'
+import {
+  registerPostCommitAction,
+  runWithTransaction,
+  type TransactionQuery,
+} from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { decryptSecret, encryptSecret } from '@modules/token-secrets'
 import {
@@ -66,21 +71,11 @@ export async function mintAuthenticatedDeviceAuthority(options: {
       if (
         !device ||
         device.did !== options.did ||
-        device.client !== row.device_token_binding?.client ||
-        device.mfa_at !== row.device_token_binding?.mfa_at ||
-        device.ua_hash !==
-          (row.device_token_binding?.client === 'web'
-            ? row.device_token_binding.ua_hash
-            : undefined) ||
-        device.ja4_hash !==
-          (row.device_token_binding?.client === 'web'
-            ? row.device_token_binding.ja4_hash
-            : undefined) ||
-        (device.client === 'native' && device.dc !== 'attested') ||
+        !row.device_token_binding ||
+        !matchesStoredBinding(device, row.device_token_binding) ||
         hashDeviceToken(token) !== row.device_token_digest ||
         device.refresh_uid !== options.uid ||
         device.refresh_sid !== options.sid ||
-        !row.device_token_binding ||
         !row.device_token_issued_at ||
         device.iat !== Math.floor(row.device_token_issued_at.getTime() / 1000) ||
         device.exp !== Math.floor(row.expires_at.getTime() / 1000)
@@ -125,6 +120,7 @@ export async function mintAuthenticatedDeviceAuthority(options: {
       mfa_verified_at = ${originalMfaAt === undefined ? null : new Date(originalMfaAt * 1000)},
       expires_at = ${expiresAt}
     WHERE id = ${options.sid} AND user_id = ${options.uid} AND revoked_at IS NULL`)
+    registerPostCommitAction(query, () => invalidateSessionValidity([options.sid]))
     return {
       token,
       payload: { ...payload, iat: options.issuedAt, exp: Math.floor(expiresAt.getTime() / 1000) },
@@ -132,4 +128,15 @@ export async function mintAuthenticatedDeviceAuthority(options: {
       created: row.device_token_digest === null,
     }
   })
+}
+
+function matchesStoredBinding(device: DeviceTokenPayload, binding: SessionClientBinding): boolean {
+  const web = binding.client === 'web' ? binding : undefined
+  return (
+    device.client === binding.client &&
+    device.mfa_at === binding.mfa_at &&
+    device.ua_hash === web?.ua_hash &&
+    device.ja4_hash === web?.ja4_hash &&
+    (device.client !== 'native' || device.dc === 'attested')
+  )
 }

@@ -1,3 +1,4 @@
+import { invalidate } from '../../services/entity-cache/invalidate.mts'
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { randomUUID } from 'node:crypto'
@@ -187,5 +188,6 @@ export async function createTestMembership(options: CreateTestMembershipOptions)
     query,
   })
   await transaction.commit()
+  await invalidate.users(options.user_id)
   return { ...membership, status }
 }

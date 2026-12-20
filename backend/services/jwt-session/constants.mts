@@ -48,3 +48,7 @@ export const admitLogoutCleanupScript = registerScript(
 export const commitLogoutRevocationScript = registerScript(
   loadScript('commit-logout-revocation.lua', import.meta.url),
 )
+
+export const cacheValidSessionScript = registerScript(
+  loadScript('cache-valid-session.lua', import.meta.url),
+)

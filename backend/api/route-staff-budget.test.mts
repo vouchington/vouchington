@@ -2,6 +2,10 @@ import type { ModeratorWorkloadMetrics } from '@services/moderation-analytics/ty
 import { createTestPreservationHold } from '@voucha/test-helpers/entities/user-legal-preservation-holds'
 import { caches } from '@services/entity-cache/caches'
 import {
+  allowStatementActorCacheFill,
+  expectWarmStatementActor,
+} from '@voucha/test-helpers/api/statement-actor'
+import {
   insertTestModeratorAction,
   deleteTestModeratorActions,
 } from '@voucha/test-helpers/entities/moderator-actions'
@@ -96,6 +100,8 @@ describe.each([
       paths['/api/v1/report-integrity/penalties/review-due'] = await penaltyReviewPath(penaltyId)
       await agent.authenticateAsMfa(user)
     } else await agent.authenticateAs(user)
+    await allowStatementActorCacheFill(actorId)
+    await agent.get('/api/v1/auth/me').expect(200)
   })
   beforeAll(async () => {
     await seedStaffReports(actorId, report.ids)
@@ -164,6 +170,7 @@ describe.each([
     }
     await get()
     const rankedActorIds = await get()
+    await expectWarmStatementActor(actorId)
     // Other actors can fill the leaderboard and displace the owned approval.
     if (workload) await caches.users_public.delete(...rankedActorIds)
     if (modlog) await caches.users_public.delete(modlog.actorId)

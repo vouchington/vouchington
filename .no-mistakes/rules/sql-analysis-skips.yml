@@ -596,6 +596,9 @@
       - table: view_users_private
         requireColumns:
           - id
+      - table: view_users_private_cache
+        requireColumns:
+          - id
       - table: view_users_public
         requireColumns:
           - id

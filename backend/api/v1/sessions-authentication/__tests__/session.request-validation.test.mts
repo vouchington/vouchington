@@ -6,7 +6,6 @@ import { createRequest, nextTestRequestIp } from '@voucha/test-helpers/api/serve
 
 import { createDeviceAndSessionTokens, isSessionRevoked } from '@services/jwt-session'
 import { sessionValkeyClient } from '@data-stores/valkey/clients'
-import { getJwtRevokedKey } from '@services/jwt-session/constants'
 import { sentryCaptureExceptionMock } from '../../../../test-helpers/vitest.setup.sentry-mock.mts'
 import { routeRateLimitConfig } from '@services/route-rate-limits/config'
 import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
@@ -79,14 +78,7 @@ describe('/api/v1/session - request contract validation', () => {
         sid,
       })
       const failure = new Error('session revocation marker unavailable')
-      const originalSet = sessionValkeyClient.set
-      const set = vi
-        .spyOn(sessionValkeyClient, 'set')
-        .mockImplementation((...args) =>
-          args[0] === getJwtRevokedKey(sid)
-            ? Promise.reject(failure)
-            : originalSet.call(sessionValkeyClient, ...args),
-        )
+      const publish = vi.spyOn(sessionValkeyClient, 'exec').mockRejectedValueOnce(failure)
       try {
         const response = await createRequest()
           .delete('/api/v1/session')
@@ -103,7 +95,7 @@ describe('/api/v1/session - request contract validation', () => {
         expect(sentryCaptureExceptionMock).toHaveBeenCalledWith(failure, expect.any(Object))
         await expect(isSessionRevoked(sid, { userId })).resolves.toBe(true)
       } finally {
-        set.mockRestore()
+        publish.mockRestore()
       }
     })
 

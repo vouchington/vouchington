@@ -1,3 +1,4 @@
+import { invalidate } from '../../services/entity-cache/invalidate.mts'
 import { read, type TransactionQuery, beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 
@@ -144,6 +145,7 @@ export async function suspendTestUser(userId: string, reason?: string): Promise<
     INSERT INTO user_suspensions (user_id, reason)
     VALUES (${userId}, ${reason ?? null})
   `)
+  await invalidate.users(userId)
 }
 
 export async function suspendTestUserGetId(userId: string, reason?: string): Promise<string> {
@@ -152,6 +154,7 @@ export async function suspendTestUserGetId(userId: string, reason?: string): Pro
     VALUES (${userId}, ${reason ?? null})
     RETURNING id
   `)
+  await invalidate.users(userId)
   return rows[0]!.id
 }
 
@@ -184,6 +187,7 @@ export async function unsuspendTestUser(userId: string): Promise<void> {
     WHERE user_id = ${userId}
       AND lifted_at IS NULL
   `)
+  await invalidate.users(userId)
 }
 
 export { clearMfaForUser, setUserMarkdown } from './users-test-account-state.mts'
