@@ -61,17 +61,18 @@ To check performance and layout under load, seed the worktree database (never ma
 seed, in this order:
 
 ```bash
+source .env               # required: explain:seed does not load it and would target main's database
 pnpm run db:seed          # first: the volume seed needs its rows
 pnpm run explain:seed     # about 100k posts, 20k users, 40k topics, 20k communities
 ```
 
-Two steps have no command yet (#8840):
+Two steps follow the seed:
 
 - `explain:seed` runs `CHECKPOINT` between stages, which fails for a local role without `pg_checkpoint` and
-  stops the seed. Grant the role, or catch that error locally and do not commit the change.
-- Entity pages such as `/community/<slug>` return 404 until the entity-cache Bloom filters are rebuilt. Write a
-  throwaway script that calls `backfillBloomFilter(entityType)` from `@services/entity-cache/backfill-bloom-filter`
-  for each key of `entityCacheBloomFilters`, and delete it afterwards.
+  stops the seed (#8840). Grant the role, or catch that error locally and do not commit the change.
+- Entity pages such as `/community/<slug>` return 404 until the entity-cache Bloom filters are rebuilt. As an
+  enrolled `administrator`, with the workers running, open `/admin/queues` and trigger the five `bloom-filters-*`
+  backfills (posts, topics, users, communities, RSS feed items).
 
 Measure, per page and per persona, at 390 px and 1440 px: time to first byte, HTML bytes, DOM node count, page
 height, horizontal overflow, console errors, and API time apart from page time. Local timings come from a
