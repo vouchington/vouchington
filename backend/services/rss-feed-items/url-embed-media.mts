@@ -1,3 +1,4 @@
+import { approvedMp4 } from '@ts-shared/utils/native-video'
 import type { matchEmbedProvider } from '@vouchington/embeds/providers'
 import type { RawEmbedRow } from './raw-embed-row.mts'
 
@@ -57,4 +58,12 @@ export function resolveMediaState(
     videoPlatform = null
   }
   return { mediaType, videoId, videoPlatform }
+}
+
+export function nativeVideoFields(row: RawEmbedRow, mediaType: ResolvedMediaType) {
+  const mp4 =
+    mediaType === 'video' && row.enclosure_type?.toLowerCase() === 'video/mp4'
+      ? approvedMp4(row.enclosure_url)
+      : undefined
+  return mp4 ? { mp4_url: mp4 } : {}
 }
