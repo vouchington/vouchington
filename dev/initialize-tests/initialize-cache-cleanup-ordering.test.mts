@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { chmod, cp, mkdir, stat, symlink, writeFile } from 'node:fs/promises'
+import { appendFile, chmod, cp, mkdir, stat, symlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
@@ -20,6 +20,10 @@ async function makeInitializeFixtureRepo() {
   await cp(initializePath, join(root, 'dev', 'initialize'))
   await writeFile(join(root, 'host-storage-stub.mjs'), '')
   await cp(join(devRoot, 'lib'), join(root, 'dev', 'lib'), { recursive: true })
+  await cp(
+    join(devRoot, '../.github/actions/build-backend-images/s3-test-buckets.env'),
+    join(root, 'voucha.env'),
+  )
   await execFileAsync('git', ['init'], { cwd: root })
 
   return root
@@ -86,7 +90,9 @@ printf 'ran\\n' > "$PWD/pnpm-ran"
   const result = await runProcess('/bin/bash', [join(root, 'dev', 'initialize'), 'web'], {
     cwd: root,
     env: {
-      ...process.env,
+      ...Object.fromEntries(
+        Object.entries(process.env).filter(([key]) => !key.startsWith('S3_BUCKET_')),
+      ),
       HOME: root,
       PATH: path,
       SKIP_NVM_INSTALL: '1',
@@ -119,6 +125,31 @@ async function expectCacheSentinelsToExist(
 }
 
 describe('initialize main web cache cleanup ordering', () => {
+  it('reports every missing bucket before installing dependencies or writing env files', async () => {
+    const root = await makeInitializeFixtureRepo()
+    const bin = await makePathBin(['awk', 'basename', 'df', 'dirname', 'git', 'node'])
+    await writeFile(join(root, 'voucha.env'), 'S3_BUCKET_IMAGES=images\nS3_BUCKET_IMAGE_UPLOADS=\n')
+
+    const result = await runFixtureInitializeWeb({ path: bin, root })
+
+    expect(result.code).toBe(1)
+    expect(result.stderr).toContain('~/voucha.env')
+    expect(result.stderr).not.toContain('S3_BUCKET_IMAGES')
+    for (const suffix of [
+      'IMAGE_UPLOADS',
+      'SITEMAPS',
+      'RENDERS',
+      'ASSETS',
+      'CRAWLS',
+      'USER_EXPORTS',
+      'QUARANTINE',
+    ]) {
+      expect(result.stderr).toContain(`S3_BUCKET_${suffix}`)
+    }
+    expect(await fileExists(join(root, 'pnpm-ran'))).toBe(false)
+    expect(await fileExists(join(root, '.env'))).toBe(false)
+  })
+
   it('preserves Wrangler and Next.js caches until Docker checks pass', async () => {
     const scenarios = [
       { expected: 'Docker is not installed' },
@@ -179,7 +210,7 @@ exit 0
     const dockerMutationMarker = join(root, 'docker-mutated')
     const pnpmMarker = join(root, 'pnpm-ran')
     const bin = await makePathBin(['awk', 'basename', 'df', 'dirname', 'git', 'node', 'tr'])
-    await writeFile(join(root, 'voucha.env'), 'export PGHOST=dbhost\n')
+    await appendFile(join(root, 'voucha.env'), '\nexport PGHOST=dbhost\n')
     await writeFile(
       join(bin, 'docker'),
       `#!/bin/bash
