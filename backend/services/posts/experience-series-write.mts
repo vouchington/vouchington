@@ -71,9 +71,9 @@ export async function resolveExperienceSeries(
   `,
     options,
   )
-  registerPostCommitAction(options.query, () =>
-    caches.experience_series_membership.delete(anchorId),
-  )
+  registerPostCommitAction(options.query, async () => {
+    await caches.experience_series_membership.delete(anchorId)
+  })
   return membership.experience_series_id
 }
 

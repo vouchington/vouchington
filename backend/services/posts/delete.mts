@@ -73,7 +73,9 @@ export const deletePost = async (
     ])
     if ((rowCount ?? 0) > 0) {
       if (post.post_type === 'experience') {
-        registerPostCommitAction(query, () => caches.experience_series_membership.delete(post.id))
+        registerPostCommitAction(query, async () => {
+          await caches.experience_series_membership.delete(post.id)
+        })
       }
       await runSequentially([
         () => rearmNextPostBanEvasionEmbedding(query, post.id),
