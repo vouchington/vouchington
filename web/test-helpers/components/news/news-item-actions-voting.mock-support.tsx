@@ -5,7 +5,7 @@ import type { ComponentProps } from 'react'
 import { vi } from 'vitest'
 import { makeRssFeedItem, makeRssFeedItemTopic } from '@/test-helpers/api-responses'
 import { mockLucideReact } from '@/test-helpers/lucide-icons'
-import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
+import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
 import {
   createNextDynamicMock,
   createNextLinkMock,

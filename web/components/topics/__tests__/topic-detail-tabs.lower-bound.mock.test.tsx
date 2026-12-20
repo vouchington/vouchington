@@ -1,4 +1,4 @@
-import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
+import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { loadWebApiFixture } from '@/test-helpers/api-responses/fixture-loader'

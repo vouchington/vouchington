@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeAll, beforeEach, vi } from 'vitest'
 import { act, fireEvent, render } from '@testing-library/react'
 import { createTranslator, type MessageKey } from '@ts-shared/ui-messages'
-import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
+import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
 import { RssFeedItemModalShell } from '../../rss-feed-item-modal-shell'
 import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 

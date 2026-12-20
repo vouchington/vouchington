@@ -1,7 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createNavMock, navMockModule } from 'vouchington-tooling/next-navigation-mock'
+import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import { ModlogFilters } from './modlog-filters'
 
 const fetchUser = vi.hoisted(() => vi.fn<VitestLooseMock>())

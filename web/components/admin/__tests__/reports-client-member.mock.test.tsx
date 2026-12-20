@@ -2,7 +2,7 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { isValidElement, type ReactNode } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createNavMock, navMockModule } from 'vouchington-tooling/next-navigation-mock'
+import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import type { MemberModerationReport } from '@/lib/api/client/reports'
 
 const mockNav = createNavMock()

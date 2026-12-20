@@ -2,7 +2,7 @@ import '@/test-helpers/i18n/mock-json-messages'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { ApiError } from '@vouchington/api-client'
-import { navMockModule } from 'vouchington-tooling/next-navigation-mock'
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import AdminModlogPage from './page'
 const notFoundMock = vi.hoisted(() =>
   vi.fn<() => never>(() => {

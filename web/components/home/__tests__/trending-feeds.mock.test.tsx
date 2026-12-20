@@ -2,7 +2,7 @@ import { createTranslator } from '@ts-shared/ui-messages'
 import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
+import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
 import { TrendingFeeds } from '../trending-feeds'
 
 vi.mock(import('next/navigation'), () => navMockModule)

@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { navMockModule } from 'vouchington-tooling/next-navigation-mock'
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import { AnnualPenaltyReviews } from './annual-penalty-reviews'
 import { IntegrityPenaltiesClient } from './integrity-penalties-client'
 import { IntegrityPenaltyRow } from './integrity-penalty-row'

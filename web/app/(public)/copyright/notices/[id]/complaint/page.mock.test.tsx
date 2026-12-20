@@ -1,7 +1,7 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { navMockModule, createNavMock } from 'vouchington-tooling/next-navigation-mock'
+import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
 import { makeCopyrightEuParticipantNotice } from '@/test-helpers/api-responses/copyright-eu'
 import { getCopyrightParticipantNoticeServer } from '@/lib/api/server/copyright-notices'
 import { requireCurrentUser } from '@/lib/auth/require-current-user'

@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createNavMock, navMockModule } from 'vouchington-tooling/next-navigation-mock'
+import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 
 vi.mock<typeof import('next/navigation')>(import('next/navigation'), () => navMockModule)
 

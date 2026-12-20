@@ -1,6 +1,6 @@
 import { configure } from '@testing-library/react'
 import { vi } from 'vitest'
-import { navMockModule } from 'vouchington-tooling/next-navigation-mock'
+import { navMockModule } from '@/test-helpers/next-navigation-mock'
 import CommunityModerationAnalyticsPage from '@/app/(communities)/communities/[slug]/settings/moderation/analytics/page'
 import type { ModerationAnalytics, ModerationTransparency } from '@/types/moderation-analytics'
 
