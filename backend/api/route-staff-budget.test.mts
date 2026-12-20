@@ -1,3 +1,4 @@
+import { expectSeededPage } from '@voucha/test-helpers/api/statement-pages'
 import { beforeAll, describe, it, expect, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestUser } from '@voucha/test-helpers'
@@ -55,7 +56,8 @@ describe.each([
       try {
         const request = agent.get(url)
         if (id) request.set('x-test-profile', id)
-        await request.expect(200)
+        const response = await request.expect(200)
+        if (id) expectSeededPage(template, response.body)
       } finally {
         close?.()
       }
