@@ -702,14 +702,15 @@ BEGIN
   IF TG_OP = 'DELETE' AND fn_copyright_case_purge_permitted(logical_table_name) THEN RETURN OLD; END IF;
   IF TG_OP = 'DELETE' AND logical_table_name = 'copyright_notice_lifecycle_changes'
     AND current_setting('app.copyright_caseless_lifecycle_retirement', true) = 'on'
-    AND OLD.copyright_notice_id IS NULL
-    AND EXISTS (
+  THEN
+    -- PostgreSQL resolves record fields before evaluating the conditions of an IF.
+    IF OLD.copyright_notice_id IS NULL AND EXISTS (
       SELECT 1 FROM fn_copyright_caseless_lifecycle_retirement_eligible(
         OLD.id,
         OLD.copyright_notice_delivery_work_item_id
       )
-    )
-  THEN RETURN OLD; END IF;
+    ) THEN RETURN OLD; END IF;
+  END IF;
   IF TG_OP = 'UPDATE' AND current_setting('app.copyright_retention_erasure', true) = 'on' THEN
     IF fn_copyright_retention_erasure_permitted(logical_table_name, to_jsonb(OLD), to_jsonb(NEW)) THEN RETURN NEW; END IF;
   END IF;
