@@ -5,7 +5,13 @@ import {
   eraseTestSuspendingAdministrator,
   readTestClaimantMisuseSummary,
 } from '@voucha/test-helpers/services/copyright-notices/claimant-abuse-fixtures'
-import { readTestClaimantSuspensionReversal } from '@voucha/test-helpers/services/copyright-notices/automatic-withholding-reads'
+import { beginTransaction } from '@data-stores/psql'
+import { waitForBlockedTestWriters } from '@voucha/test-helpers/postgres-lock-wait'
+import { lockCopyrightNoticeForLegalWrite } from './last-legal-activity.mts'
+import {
+  readWritablePendingRestriction,
+  readTestClaimantSuspensionReversal,
+} from '@voucha/test-helpers/services/copyright-notices/automatic-withholding-reads'
 import { enableAutomaticProvisionalWithholdingForTest } from '@voucha/test-helpers/services/copyright-notices/automatic-withholding'
 import { createTestCopyrightStaff } from '@voucha/test-helpers/services/copyright-notices/guest-capability'
 import { getCopyrightNoticePrivateAggregate } from '@voucha/test-helpers/services/copyright-notices/private-aggregate'
@@ -58,6 +64,27 @@ async function suspendClaimant(claimantId: string) {
 }
 
 describe('lifting a suspended claimant automatic restrictions', () => {
+  it('leaves the pending restriction writable by an appeal while reversal waits', async () => {
+    const { claimant, noticeId, restriction } = await automaticallyRestrictedNotice()
+    await suspendClaimant(claimant.id)
+
+    await using appeal = await beginTransaction()
+    await lockCopyrightNoticeForLegalWrite(appeal, noticeId)
+    const reversal = liftSuspendedClaimantAutomaticRestrictions(noticeId)
+    try {
+      await waitForBlockedTestWriters(appeal, 'lockCopyrightCaseForWrite', 1)
+      await expect(readWritablePendingRestriction(appeal, restriction.id)).resolves.toBe(
+        restriction.id,
+      )
+    } finally {
+      await appeal.commit()
+      await reversal
+    }
+    await expect(readRestriction(noticeId)).resolves.toMatchObject({
+      human_review_action: 'reverse',
+    })
+  })
+
   it('reverses a pending automatic restriction through the reversal path and records why', async () => {
     const { claimant, noticeId, restriction } = await automaticallyRestrictedNotice()
     const admin = await suspendClaimant(claimant.id)

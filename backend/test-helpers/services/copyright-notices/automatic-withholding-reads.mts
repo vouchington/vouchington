@@ -1,5 +1,5 @@
 import sql from 'sql-template-strings'
-import { write } from '@data-stores/psql'
+import { write, type TransactionQuery } from '@data-stores/psql'
 import { countCopyrightActiveRestrictionsForNotice } from '../../data-stores/psql/copyright-notice-reads.mts'
 import { getCopyrightNoticePrivateAggregate } from './private-aggregate.mts'
 
@@ -41,4 +41,17 @@ export async function readTestClaimantSuspensionReversal(
     ) AS restore_intents
   `)
   return { recorded: rows[0]!.recorded, restoreIntents: rows[0]!.restore_intents }
+}
+
+/** A plain read would still see the old version of an uncommitted reversal. */
+export async function readWritablePendingRestriction(
+  query: TransactionQuery,
+  restrictionId: string,
+) {
+  const { rows } = await query<{ id: string }>(sql`/* readWritablePendingRestriction */
+    SELECT id FROM copyright_restrictions
+    WHERE id = ${restrictionId} AND human_review_action IS NULL
+    FOR NO KEY UPDATE SKIP LOCKED
+  `)
+  return rows[0]?.id
 }
