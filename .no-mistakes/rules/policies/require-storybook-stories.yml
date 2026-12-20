@@ -51,6 +51,9 @@
       'components/users/user-community-relation-route.tsx#UserCommunityRelationRoute': >-
         Async server component that fetches the user's communities; its rendered body is covered by
         the CommunityCard story and the RelationManagementAction stories.
+      'components/users/user-post-relation-route.tsx#UserPostRelationRoute': >-
+        Async server component that fetches posts and owner actions. The UserPostRelationList
+        stories cover saved posts, removal controls and the empty state.
       'components/users/user-rss-feed-route.tsx#UserViewedRssFeedRoute': >-
         Async server component that fetches the viewed feeds; its rendered body is covered by the
         RssFeedListItem and PaginatedUserRssFeedList stories.
