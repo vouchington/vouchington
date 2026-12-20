@@ -21,6 +21,9 @@ const scopesGlobal = globalThis as typeof globalThis & {
 scopesGlobal[SCOPES_KEY] ??= new AsyncLocalStorage<RequestScope>()
 const requestScopes = scopesGlobal[SCOPES_KEY]
 
+// HTTP crosses async contexts. Correlate the client with the server's finish snapshot.
+const observers = new Map<string, (route: string, statements: number) => void>()
+
 const BASELINE = parseRepeatBaseline(
   JSON.parse(
     readFileSync(new URL('./request-query-profile-baseline.json', import.meta.url), 'utf8'),
@@ -52,6 +55,8 @@ export function profileRequestQueries<Result>(
   const finalize = () => {
     if (finalized) return
     finalized = true
+    const id = req.headers['x-test-profile']
+    if (typeof id === 'string') observers.get(id)?.(route, profile.summarize().totalQueries)
     reportRequestQueryProfile(route, profile)
   }
   res.once('finish', finalize)
@@ -109,5 +114,20 @@ export async function profileMcpToolCall<Result>(
     return await profile.run(run)
   } finally {
     reportRequestQueryProfile(`${scope.route} tools/call ${toolName}`, profile)
+  }
+}
+
+export async function measureRequest(send: (id: string) => Promise<unknown>) {
+  const id = crypto.randomUUID()
+  let result: { route: string; statements: number } | undefined
+  observers.set(id, (route, statements) => {
+    result = { route, statements }
+  })
+  try {
+    await send(id)
+    if (!result) throw new Error('Missing request query profile')
+    return result
+  } finally {
+    observers.delete(id)
   }
 }
