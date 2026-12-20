@@ -1304,6 +1304,8 @@
     },
     {
       "files": ["**/backend/api/**/*.{mts,ts}"],
+      // Tests verify freshly inserted fixtures directly, independently of route caches.
+      "excludeFiles": ["**/*.test.*", "**/__tests__/**"],
       "rules": {
         // Route reads use @services/entity-fetch/get. Overrides replace the entire
         // options object, so keep the backend Valkey restrictions here too.
