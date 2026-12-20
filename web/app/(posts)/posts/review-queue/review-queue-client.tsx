@@ -7,10 +7,17 @@ import { markPostForReview, updateAdminReviewQueuePost } from '@/lib/api/client'
 import { ExposureCooldownGate } from '@/components/moderation/exposure-cooldown-gate'
 import { useExposureCooldown } from '@/components/moderation/use-exposure-cooldown'
 import type { AdminReviewQueuePost, AdminReviewQueueResponse } from '@/types/admin-review-queue'
+import { AdminPagination } from '@/components/admin/admin-pagination'
 import { ReviewQueueHeader } from './review-queue-header'
 import { ReviewQueueTable } from './review-queue-table'
 
-export function AdminReviewQueueClient({ initialData }: { initialData: AdminReviewQueueResponse }) {
+export function AdminReviewQueueClient({
+  initialData,
+  isContinuation = false,
+}: {
+  initialData: AdminReviewQueueResponse
+  isContinuation?: boolean
+}) {
   const { refresh } = useRouter()
   const [isPending, startTransition] = useTransition()
   const cooldown = useExposureCooldown()
@@ -22,7 +29,8 @@ export function AdminReviewQueueClient({ initialData }: { initialData: AdminRevi
     setPosts(initialData.results)
   }
 
-  const reviewCount = posts.length
+  const { has_next_page, end_cursor } = initialData.page_info
+  const reviewCount = isContinuation || (has_next_page && posts.length === 0) ? null : posts.length
   const flaggedCount = posts.filter(
     post =>
       post.moderation_summary.evidence_summary.flagged_category_count > 0 ||
@@ -70,6 +78,7 @@ export function AdminReviewQueueClient({ initialData }: { initialData: AdminRevi
       <div>
         <ReviewQueueHeader
           reviewCount={reviewCount}
+          hasNextPage={has_next_page}
           flaggedCount={flaggedCount}
           isPending={isPending}
           onRefresh={() => {
@@ -81,10 +90,18 @@ export function AdminReviewQueueClient({ initialData }: { initialData: AdminRevi
         />
         <ReviewQueueTable
           posts={posts}
+          pageOnly={isContinuation || has_next_page}
           actionPostId={actionPostId}
           onUpdate={updatePost}
           onReveal={postId => cooldown.recordReveal({ postId, surface: 'review_queue' })}
           revealDisabled={cooldown.revealBlocked}
+        />
+        <AdminPagination
+          nextHref={
+            has_next_page && end_cursor
+              ? `/posts/review-queue?after=${encodeURIComponent(end_cursor)}`
+              : null
+          }
         />
       </div>
     </ExposureCooldownGate>

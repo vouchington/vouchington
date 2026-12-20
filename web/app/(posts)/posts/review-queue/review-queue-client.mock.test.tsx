@@ -2,8 +2,17 @@ import type { ReactNode } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { markPostForReview, updateAdminReviewQueuePost } from '@/lib/api/client'
+import ReviewQueueLayout from './layout'
 import { AdminReviewQueueClient } from './review-queue-client'
-import type { AdminReviewQueueResponse } from '@/types/admin-review-queue'
+import { makeResponse } from '@/test-helpers/admin/review-queue'
+import ReviewQueuePage from './page'
+
+const mockQueue = vi.hoisted(() => vi.fn<VitestLooseMock>())
+vi.mock(import('@/lib/api/server'), () => ({ getAdminReviewQueue: mockQueue }))
+vi.mock(import('@/components/ui/breadcrumb'), () => ({ Breadcrumbs: () => null }))
+
+const mockUser = vi.hoisted(() => vi.fn<VitestLooseMock>())
+vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: mockUser }))
 
 const mockToastSuccess = vi.hoisted(() => vi.fn<VitestLooseMock>())
 const mockToastError = vi.hoisted(() => vi.fn<VitestLooseMock>())
@@ -42,6 +51,9 @@ vi.mock(
   import('next/navigation'),
   () =>
     ({
+      redirect: () => {
+        throw new Error('NEXT_REDIRECT')
+      },
       useRouter: () => ({ refresh: mockRefresh }),
     }) as unknown as typeof import('next/navigation'),
 )
@@ -76,6 +88,34 @@ describe('AdminReviewQueueClient', () => {
     const exposure = { count: 0, threshold: 10, in_cooldown: false, cooldown_ends_at: null }
     mockGetExposureState.mockResolvedValue({ exposure })
     mockRecordMediaReveal.mockResolvedValue({ exposure })
+  })
+
+  it('redirects a regular user away from the review queue', async () => {
+    mockUser.mockResolvedValue({ roles: [] })
+    await expect(ReviewQueueLayout({ children: 'queue' })).rejects.toThrow('NEXT_REDIRECT')
+  })
+
+  it.each(['administrator', 'moderator'])('admits %s to the review queue', async role => {
+    mockUser.mockResolvedValue({ roles: [role] })
+    await expect(ReviewQueueLayout({ children: 'queue' })).resolves.toBe('queue')
+  })
+
+  it('follows the queue cursor without reporting either page size as the total', async () => {
+    const data = makeResponse()
+    const last = makeResponse()
+    last.results = data.results.splice(2)
+    data.page_info = { ...data.page_info, has_next_page: true, end_cursor: 'a+b=' }
+    mockQueue.mockResolvedValueOnce(data).mockResolvedValueOnce(last)
+    const view = render(await ReviewQueuePage({ searchParams: Promise.resolve({}) }))
+    expect(screen.queryByText('Flagged topic')).toBeNull()
+    expect(screen.getByText('2+ queued posts')).toBeInTheDocument()
+    const next = screen.getByRole<HTMLAnchorElement>('link', { name: 'Next' })
+    const after = new URL(next.href).searchParams.get('after')!
+    view.rerender(await ReviewQueuePage({ searchParams: Promise.resolve({ after }) }))
+    expect(mockQueue).toHaveBeenLastCalledWith({ limit: 30, after: 'a+b=' })
+    expect(screen.getByText('Flagged topic')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Next' })).toBeNull()
+    expect(screen.queryByText(/queued posts/)).toBeNull()
   })
 
   it('renders queued posts and provider-neutral moderation summaries', () => {
@@ -150,6 +190,26 @@ describe('AdminReviewQueueClient', () => {
     expect(mockToastSuccess).toHaveBeenCalledWith('Post rejected')
   })
 
+  it.each([true, false])('scopes a cleared page to the page (has next %s)', async hasNext => {
+    const data = makeResponse()
+    data.results = data.results.slice(0, 1)
+    data.page_info = { ...data.page_info, has_next_page: hasNext, end_cursor: 'cursor' }
+    mockUpdateAdminReviewQueuePost.mockResolvedValue({
+      post: { id: 'post-1', clearance_status: 'approved', clearance_updated_at: null },
+    })
+    render(
+      <AdminReviewQueueClient
+        initialData={data}
+        isContinuation={!hasNext}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Approve Flagged post/i }))
+    await waitFor(() => expect(screen.queryByText('Flagged post')).toBeNull())
+    expect(screen.queryByText('No posts need review.')).toBeNull()
+    expect(screen.getByText('No posts left on this page.')).toBeInTheDocument()
+    expect(Boolean(screen.queryByRole('link', { name: 'Next' }))).toBe(hasNext)
+  })
+
   it('renders empty state', () => {
     render(
       <AdminReviewQueueClient
@@ -206,95 +266,3 @@ describe('AdminReviewQueueClient', () => {
     })
   })
 })
-
-function makeResponse(): AdminReviewQueueResponse {
-  return {
-    results: [
-      {
-        id: 'post-1',
-        title: 'Flagged post',
-        post_label: 'Flagged post',
-        declared_language: 'ar',
-        lingua_rs_detected_language: null,
-        slug: 'flagged-post',
-        markdown_preview: 'Needs a human look.',
-        post_type: 'discussion',
-        created_by_id: 'user-1',
-        created_at: new Date().toISOString(),
-        root_post_id: null,
-        root_post_type: null,
-        root_slug: null,
-        clearance_status: 'rejected',
-        clearance_updated_at: new Date().toISOString(),
-        moderation_summary: {
-          disposition: 'reject',
-          reason_codes: ['provider_flagged'],
-          evidence_summary: { flagged_category_count: 1, signal_count: 1 },
-        },
-        media_reveal: {
-          requires_reveal: true,
-          images: [
-            {
-              image_id: 'image-1',
-              placement_id: 'placement-1',
-              placement_revision: 0,
-              order_index: 0,
-              caption: 'Flagged image',
-            },
-          ],
-        },
-      },
-      {
-        id: 'comment-1',
-        title: 'Flagged comment',
-        post_label: 'Flagged comment',
-        declared_language: null,
-        lingua_rs_detected_language: null,
-        slug: null,
-        markdown_preview: 'Needs review in context.',
-        post_type: 'comment',
-        created_by_id: 'user-1',
-        created_at: new Date().toISOString(),
-        root_post_id: 'root-1',
-        root_post_type: 'discussion',
-        root_slug: null,
-        clearance_status: 'in_review',
-        clearance_updated_at: new Date().toISOString(),
-        moderation_summary: {
-          disposition: 'review',
-          reason_codes: ['suspicious_signal'],
-          evidence_summary: { flagged_category_count: 0, signal_count: 1 },
-        },
-        media_reveal: { requires_reveal: false, images: [] },
-      },
-      {
-        id: 'topic-recommendation-1',
-        title: 'Flagged topic',
-        post_label: 'Flagged topic',
-        declared_language: null,
-        lingua_rs_detected_language: null,
-        slug: null,
-        markdown_preview: 'Topic recommendation needs review.',
-        post_type: 'topic_recommendation',
-        created_by_id: 'user-1',
-        created_at: new Date().toISOString(),
-        root_post_id: null,
-        root_post_type: null,
-        root_slug: null,
-        clearance_status: 'in_review',
-        clearance_updated_at: new Date().toISOString(),
-        moderation_summary: {
-          disposition: 'review',
-          reason_codes: ['future_signal'],
-          evidence_summary: { flagged_category_count: 0, signal_count: 0 },
-        },
-        media_reveal: { requires_reveal: false, images: [] },
-      },
-    ],
-    page_info: {
-      has_next_page: false,
-      start_cursor: 'post-1',
-      end_cursor: 'post-1',
-    },
-  }
-}

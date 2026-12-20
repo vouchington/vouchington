@@ -2,9 +2,9 @@
 
 [← User Flows](./README.md)
 
-Authorization: tiered — Author (time-boxed content-edit window, `POST_CONTENT_EDIT_WINDOW_EXPIRED`) → Signed-in users → CM/CO (lock, unpublish, pin, community mod queue) → SA (site review queue, any post).
+Authorization: tiered — Author (time-boxed content-edit window, `POST_CONTENT_EDIT_WINDOW_EXPIRED`) → Signed-in users → CM/CO (lock, unpublish, pin, community mod queue) → SM/SA (site review queue) → SA (any post).
 
-All 4 personas diverge meaningfully. No draft state — all created posts publish immediately.
+These personas diverge meaningfully. No draft state — all created posts publish immediately.
 
 Spec paths relative to `playwright/tests/`.
 
@@ -35,6 +35,6 @@ Spec paths relative to `playwright/tests/`.
 | Community mod queue (approve / reject)            | CM/CO, RU(neg)          | `communities/community-mod-queue.spec.mts`                                                              | 🟡 CO path covered; CM action paths untested                                                 |
 | Community pin / unpin post                        | CM/CO                   | `communities/community-features.spec.mts`                                                               | ✅                                                                                           |
 | Community unpublish post                          | CM/CO, RU(neg)          | `communities/community-unpublish.spec.mts`                                                              | 🟡 CM path untested                                                                          |
-| Site review queue approve / reject                | SA                      | `admin/review-queue.spec.mts`, `posts/review-queue-controls.spec.mts`                                   | ✅                                                                                           |
+| Site review queue approve / reject                | SM, SA                  | `admin/review-queue.spec.mts`, `posts/review-queue-controls.spec.mts`                                   | ✅                                                                                           |
 | Manage tags / review ratings                      | Author, SA              | `posts/post-detail.spec.mts`                                                                            | 🟡 buttons visible; full tag-manage flow not exercised                                       |
-| SM: no elevated post powers beyond RU             | SM                      | `posts/site-moderator-post-boundaries.spec.mts`                                                         | ✅                                                                                           |
+| SM: regular post controls outside review queue    | SM                      | `posts/site-moderator-post-boundaries.spec.mts`                                                         | ✅                                                                                           |

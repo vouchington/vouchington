@@ -33,11 +33,6 @@ export const ADMIN_INTENTS: readonly NavIntent[] = [
             dataPw: 'sidebar-link-review-disputes',
           },
           {
-            label: 'extracted.intents.admin.reviewQueue_83c3c922',
-            href: '/posts/review-queue',
-            dataPw: 'sidebar-link-review-queue',
-          },
-          {
             label: 'extracted.intents.admin.modLog_7d4b507b',
             href: '/admin/modlog',
             dataPw: 'sidebar-link-mod-log',
@@ -73,6 +68,18 @@ export const ADMIN_INTENTS: readonly NavIntent[] = [
             label: 'extracted.intents.admin.emailIntake_6b1eaab7',
             href: '/copyright/email-review',
             dataPw: 'sidebar-link-copyright-email-review',
+          },
+        ],
+      },
+      {
+        label: 'extracted.intents.productPosts.posts_a80811cf',
+        dataPw: 'sidebar-group-post-review',
+        roles: ['administrator', 'moderator'] as const,
+        items: [
+          {
+            label: 'extracted.intents.admin.reviewQueue_83c3c922',
+            href: '/posts/review-queue',
+            dataPw: 'sidebar-link-review-queue',
           },
         ],
       },

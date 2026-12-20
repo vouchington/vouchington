@@ -1,0 +1,93 @@
+import type { AdminReviewQueueResponse } from '@/types/admin-review-queue'
+
+export function makeResponse(): AdminReviewQueueResponse {
+  return {
+    results: [
+      {
+        id: 'post-1',
+        title: 'Flagged post',
+        post_label: 'Flagged post',
+        declared_language: 'ar',
+        lingua_rs_detected_language: null,
+        slug: 'flagged-post',
+        markdown_preview: 'Needs a human look.',
+        post_type: 'discussion',
+        created_by_id: 'user-1',
+        created_at: new Date().toISOString(),
+        root_post_id: null,
+        root_post_type: null,
+        root_slug: null,
+        clearance_status: 'rejected',
+        clearance_updated_at: new Date().toISOString(),
+        moderation_summary: {
+          disposition: 'reject',
+          reason_codes: ['provider_flagged'],
+          evidence_summary: { flagged_category_count: 1, signal_count: 1 },
+        },
+        media_reveal: {
+          requires_reveal: true,
+          images: [
+            {
+              image_id: 'image-1',
+              placement_id: 'placement-1',
+              placement_revision: 0,
+              order_index: 0,
+              caption: 'Flagged image',
+            },
+          ],
+        },
+      },
+      {
+        id: 'comment-1',
+        title: 'Flagged comment',
+        post_label: 'Flagged comment',
+        declared_language: null,
+        lingua_rs_detected_language: null,
+        slug: null,
+        markdown_preview: 'Needs review in context.',
+        post_type: 'comment',
+        created_by_id: 'user-1',
+        created_at: new Date().toISOString(),
+        root_post_id: 'root-1',
+        root_post_type: 'discussion',
+        root_slug: null,
+        clearance_status: 'in_review',
+        clearance_updated_at: new Date().toISOString(),
+        moderation_summary: {
+          disposition: 'review',
+          reason_codes: ['suspicious_signal'],
+          evidence_summary: { flagged_category_count: 0, signal_count: 1 },
+        },
+        media_reveal: { requires_reveal: false, images: [] },
+      },
+      {
+        id: 'topic-recommendation-1',
+        title: 'Flagged topic',
+        post_label: 'Flagged topic',
+        declared_language: null,
+        lingua_rs_detected_language: null,
+        slug: null,
+        markdown_preview: 'Topic recommendation needs review.',
+        post_type: 'topic_recommendation',
+        created_by_id: 'user-1',
+        created_at: new Date().toISOString(),
+        root_post_id: null,
+        root_post_type: null,
+        root_slug: null,
+        clearance_status: 'in_review',
+        clearance_updated_at: new Date().toISOString(),
+        moderation_summary: {
+          disposition: 'review',
+          reason_codes: ['future_signal'],
+          evidence_summary: { flagged_category_count: 0, signal_count: 0 },
+        },
+        media_reveal: { requires_reveal: false, images: [] },
+      },
+    ],
+    page_info: {
+      has_next_page: false,
+      start_cursor: 'post-1',
+      end_cursor: 'post-1',
+    },
+  }
+}
