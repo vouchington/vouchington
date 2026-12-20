@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getCanonicalPostPath } from '@/lib/post-helpers'
 import type { ExperienceSeriesMember } from '@voucha/types/entities/experience'
+import { PostContentText } from './post-content-text'
 
 export function ExperienceSeriesLinks({
   label,
@@ -24,22 +25,28 @@ export function ExperienceSeriesLinks({
         {members.map(member => (
           <li key={member.id}>
             {member.id === currentPostId ? (
-              <span
+              <PostContentText
+                as='span'
                 aria-current='true'
-                lang=''
-                dir='auto'
-              >
-                {member.title || untitled}
-              </span>
+                content={{
+                  text: member.title,
+                  declared_language: member.declared_language,
+                  lingua_rs_detected_language: member.lingua_rs_detected_language,
+                }}
+                fallback={untitled}
+              />
             ) : (
-              <Link
+              <PostContentText
+                as={Link}
                 className='underline underline-offset-2'
                 href={getCanonicalPostPath({ ...member, post_type: 'experience' })}
-                lang=''
-                dir='auto'
-              >
-                {member.title || untitled}
-              </Link>
+                content={{
+                  text: member.title,
+                  declared_language: member.declared_language,
+                  lingua_rs_detected_language: member.lingua_rs_detected_language,
+                }}
+                fallback={untitled}
+              />
             )}
           </li>
         ))}

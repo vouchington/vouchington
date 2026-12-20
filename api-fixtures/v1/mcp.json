@@ -6624,9 +6624,15 @@
                                 "items": {
                                   "additionalProperties": false,
                                   "properties": {
+                                    "declared_language": {
+                                      "type": ["string", "null"]
+                                    },
                                     "id": {
                                       "type": "string",
                                       "format": "uuid"
+                                    },
+                                    "lingua_rs_detected_language": {
+                                      "type": ["string", "null"]
                                     },
                                     "slug": {
                                       "type": ["string", "null"]
@@ -6635,7 +6641,13 @@
                                       "type": "string"
                                     }
                                   },
-                                  "required": ["id", "slug", "title"],
+                                  "required": [
+                                    "declared_language",
+                                    "id",
+                                    "lingua_rs_detected_language",
+                                    "slug",
+                                    "title"
+                                  ],
                                   "type": "object"
                                 },
                                 "type": "array"
@@ -19242,7 +19254,7 @@
                       "additionalProperties": false,
                       "properties": {
                         "actions_over_time": {
-                          "$ref": "#/$defs/S6"
+                          "$ref": "#/$defs/S7"
                         },
                         "auto_removes": {
                           "type": "number"
@@ -19325,7 +19337,7 @@
                                 "type": "number"
                               },
                               "weekly_counts": {
-                                "$ref": "#/$defs/S6"
+                                "$ref": "#/$defs/S7"
                               }
                             },
                             "required": ["actor_user_id", "counts", "total", "weekly_counts"],
@@ -19368,10 +19380,10 @@
                       "additionalProperties": false,
                       "properties": {
                         "clearance_actions_over_time": {
-                          "$ref": "#/$defs/S6"
+                          "$ref": "#/$defs/S7"
                         },
                         "moderator_actions_over_time": {
-                          "$ref": "#/$defs/S6"
+                          "$ref": "#/$defs/S7"
                         },
                         "pending_reports": {
                           "type": "number"
@@ -19429,7 +19441,7 @@
                           "type": "array"
                         },
                         "reasons_over_time": {
-                          "$ref": "#/$defs/S6"
+                          "$ref": "#/$defs/S7"
                         }
                       },
                       "required": ["reasons", "reasons_over_time"],
@@ -19980,16 +19992,16 @@
                             "type": "boolean"
                           },
                           "experience_series_preview": {
-                            "$ref": "#/$defs/S8"
+                            "$ref": "#/$defs/S6"
                           },
                           "experience_series_neighbors": {
                             "additionalProperties": false,
                             "properties": {
                               "previous": {
-                                "$ref": "#/$defs/S8"
+                                "$ref": "#/$defs/S6"
                               },
                               "next": {
-                                "$ref": "#/$defs/S8"
+                                "$ref": "#/$defs/S6"
                               }
                             },
                             "required": ["previous", "next"],
@@ -20467,7 +20479,7 @@
                             "type": "boolean"
                           },
                           "claim": {
-                            "$ref": "#/$defs/S7"
+                            "$ref": "#/$defs/S8"
                           },
                           "escalated_at": {
                             "$ref": "#/$defs/S3"
@@ -20899,7 +20911,7 @@
                             "$ref": "#/$defs/S3"
                           },
                           "claim": {
-                            "$ref": "#/$defs/S7"
+                            "$ref": "#/$defs/S8"
                           }
                         },
                         "required": [
@@ -21528,6 +21540,39 @@
                   "type": "object"
                 },
                 "S6": {
+                  "type": "array",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "declared_language": {
+                        "type": ["string", "null"]
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "lingua_rs_detected_language": {
+                        "type": ["string", "null"]
+                      },
+                      "slug": {
+                        "$ref": "#/$defs/S3"
+                      },
+                      "title": {
+                        "$ref": "#/$defs/S3"
+                      }
+                    },
+                    "required": [
+                      "declared_language",
+                      "id",
+                      "lingua_rs_detected_language",
+                      "slug",
+                      "title"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 5
+                },
+                "S7": {
                   "items": {
                     "additionalProperties": false,
                     "properties": {
@@ -21546,7 +21591,7 @@
                   },
                   "type": "array"
                 },
-                "S7": {
+                "S8": {
                   "anyOf": [
                     {
                       "additionalProperties": false,
@@ -21588,27 +21633,6 @@
                       "type": "null"
                     }
                   ]
-                },
-                "S8": {
-                  "type": "array",
-                  "items": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "format": "uuid"
-                      },
-                      "slug": {
-                        "$ref": "#/$defs/S3"
-                      },
-                      "title": {
-                        "$ref": "#/$defs/S3"
-                      }
-                    },
-                    "required": ["id", "slug", "title"],
-                    "type": "object"
-                  },
-                  "maxItems": 5
                 },
                 "S9": {
                   "anyOf": [

@@ -5,6 +5,8 @@ import { clientApi } from './instance'
 export interface SeriesRelationship {
   id: string
   title: string | null
+  declared_language: string | null
+  lingua_rs_detected_language: string | null
   followed_at: string | null
   subscribed_at: string | null
 }

@@ -53,6 +53,7 @@ describe('experience series community feeds', () => {
         post_type: 'experience',
         title,
         markdown: `${title}. I received an update about my application.`,
+        declared_language: 'fr',
         experience_template_key: null,
         is_anonymous: true,
         follow_up_to_post_id: target?.anchor,
@@ -95,6 +96,10 @@ describe('experience series community feeds', () => {
 
     const { body } = await followerRequest.get('/api/v1/feeds/posts/any?sort=new').expect(200)
     expect(body.posts[publicId].created_by_id).toBeNull()
+    expect(body.posts[publicId].experience_series_preview).toEqual([
+      expect.objectContaining({ id: publicId, declared_language: 'fr' }),
+      expect.objectContaining({ id: anchor, declared_language: 'fr' }),
+    ])
     expect(body.posts).not.toHaveProperty(privateId)
     expect(body.bookmarks ?? {}).not.toHaveProperty(author.id)
     await followerRequest.delete(seriesPath).expect(204)
@@ -106,14 +111,21 @@ describe('experience series community feeds', () => {
     await authorRequest.delete(`/api/v1/posts/${anchor}`).expect(204)
     const visible = await followerRequest.get(management).expect(200)
     expect(visible.body.results).toEqual([
-      expect.objectContaining({ title: 'Public community update' }),
+      expect.objectContaining({ title: 'Public community update', declared_language: 'fr' }),
     ])
     await authorRequest.delete(`/api/v1/posts/${publicId}`).expect(204)
     const hidden = await followerRequest.get(management).expect(200)
     const id = hidden.body.results[0].id as string
     expect(id).not.toBe(anchor)
     expect(hidden.body.results).toEqual([
-      { id, title: null, followed_at: expect.any(String), subscribed_at: expect.any(String) },
+      {
+        id,
+        title: null,
+        declared_language: null,
+        lingua_rs_detected_language: null,
+        followed_at: expect.any(String),
+        subscribed_at: expect.any(String),
+      },
     ])
     expect((await authorRequest.get(management).expect(200)).body.results).toEqual([])
     await authorRequest.delete(`${management}/${id}/subscribe`).expect(204)

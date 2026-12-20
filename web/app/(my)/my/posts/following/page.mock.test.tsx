@@ -9,6 +9,8 @@ vi.mock(import('@/lib/api/server/experience-series'), () => ({
       {
         id: 'a1234567',
         title: null,
+        declared_language: null,
+        lingua_rs_detected_language: null,
         followed_at: '2026-10-01T00:00:00Z',
         subscribed_at: '2026-10-02T00:00:00Z',
       },
@@ -79,9 +81,14 @@ describe('MyPostsFollowingPage', () => {
   })
 
   it('appends the next series page and hides Load more at the end', async () => {
-    const relationship = { followed_at: '2026-10-02T01:02:03Z', subscribed_at: null }
+    const relationship = {
+      declared_language: null,
+      lingua_rs_detected_language: null,
+      followed_at: '2026-10-02T01:02:03Z',
+      subscribed_at: null,
+    }
     loadPage.mockResolvedValueOnce({
-      results: [{ ...relationship, id: 'second', title: 'Older series' }],
+      results: [{ ...relationship, id: 'second', title: 'Older series', declared_language: 'ar' }],
       page_info: { has_next_page: false, start_cursor: 'older', end_cursor: 'older' },
     })
     render(
@@ -96,12 +103,24 @@ describe('MyPostsFollowingPage', () => {
     expect(await screen.findByRole('article', { name: '2. Older series' })).toBeVisible()
     expect(loadPage).toHaveBeenCalledWith('next-page')
     expect(screen.getByRole('article', { name: '1. Latest series' })).toBeVisible()
+    const declared = screen.getByText('Older series')
+    expect(declared).toHaveAttribute('lang', 'ar')
+    expect(declared).toHaveAttribute('dir', 'rtl')
+    const unknown = screen.getByText('Latest series')
+    expect(unknown).toHaveAttribute('lang', '')
+    expect(unknown).toHaveAttribute('dir', 'auto')
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
   })
 
   it('distinguishes unavailable subscriptions made in the same minute', async () => {
     remove.mockResolvedValue(undefined)
-    const row = { title: null, followed_at: null, subscribed_at: '2026-10-02T01:02:03Z' }
+    const row = {
+      title: null,
+      declared_language: null,
+      lingua_rs_detected_language: null,
+      followed_at: null,
+      subscribed_at: '2026-10-02T01:02:03Z',
+    }
     render(
       <SeriesRelationships
         initialData={{
@@ -114,6 +133,9 @@ describe('MyPostsFollowingPage', () => {
       />,
     )
     const second = screen.getByRole('article', { name: '2. No readable experiences' })
+    const fallback = within(second).getByText('No readable experiences')
+    expect(fallback).not.toHaveAttribute('lang')
+    expect(fallback).not.toHaveAttribute('dir')
     expect(second).toHaveTextContent('01:02:04 UTC')
     fireEvent.click(within(second).getByRole('button', { name: 'Unsubscribe' }))
     await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(1))

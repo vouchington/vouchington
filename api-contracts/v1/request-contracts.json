@@ -29709,9 +29709,15 @@
     "ExperienceSeriesMember": {
       "additionalProperties": false,
       "properties": {
+        "declared_language": {
+          "type": ["string", "null"]
+        },
         "id": {
           "type": "string",
           "format": "uuid"
+        },
+        "lingua_rs_detected_language": {
+          "type": ["string", "null"]
         },
         "slug": {
           "type": ["string", "null"]
@@ -29720,7 +29726,7 @@
           "type": "string"
         }
       },
-      "required": ["id", "slug", "title"],
+      "required": ["declared_language", "id", "lingua_rs_detected_language", "slug", "title"],
       "type": "object"
     },
     "Post": {

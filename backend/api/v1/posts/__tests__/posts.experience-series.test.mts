@@ -249,8 +249,9 @@ describe('experience series', () => {
     await Promise.all([approveTestPost(first.body.post.id), approveTestPost(second.body.post.id)])
     const detail = await createRequest().get(`/api/v1/posts/${second.body.post.id}`).expect(200)
     expect(detail.body.post.created_by_id).toBeNull()
+    const previous = { id: first.body.post.id, title: experience.title, slug: expect.any(String) }
     expect(detail.body.post.experience_series_neighbors.previous).toEqual([
-      { id: first.body.post.id, title: experience.title, slug: expect.any(String) },
+      { ...previous, declared_language: null, lingua_rs_detected_language: null },
     ])
   })
 })

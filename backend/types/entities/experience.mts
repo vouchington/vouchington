@@ -1,6 +1,12 @@
 import type { CurrencyCode, Money, MoneyRange } from '@ts-shared/money'
 
-export type ExperienceSeriesMember = { id: string; title: string; slug: string | null }
+export type ExperienceSeriesMember = {
+  id: string
+  title: string
+  slug: string | null
+  declared_language: string | null
+  lingua_rs_detected_language: string | null
+}
 
 export type ExperienceSeriesPostFields = {
   experience_series_preview?: ExperienceSeriesMember[]
