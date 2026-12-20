@@ -49,6 +49,19 @@ describe('analytics batches', () => {
     })
   })
 
+  it('keeps the next batch independent after an offline send', async () => {
+    send.mockRejectedValueOnce(new TypeError('Offline'))
+    trackRssFeedView('offline')
+    document.dispatchEvent(new KeyboardEvent('keydown'))
+    await expect(send.mock.results[0]?.value).rejects.toThrow('Offline')
+    trackRssFeedView('online')
+    document.dispatchEvent(new KeyboardEvent('keydown'))
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(send.mock.calls[1]?.[1]?.body).toBe(
+      JSON.stringify({ events: [{ type: 'page_view', page_kind: 'rss_feed', page_id: 'online' }] }),
+    )
+  })
+
   it('flushes when hidden and ignores visible transitions', () => {
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
     trackRssFeedItemView('article')

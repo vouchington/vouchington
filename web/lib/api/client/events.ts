@@ -9,10 +9,6 @@ let pending = ''
 let count = 0
 let bodyBytes = EMPTY_BODY_BYTES
 
-function ignoreDeliveryFailure(): void {
-  // Analytics must never interrupt the reader or retry during navigation.
-}
-
 function flush(): void {
   if (!count) return
   const body = `{"events":[${pending}]}`
@@ -21,13 +17,20 @@ function flush(): void {
   bodyBytes = EMPTY_BODY_BYTES
   if (hasNavigatorGlobalPrivacyControl()) return
 
-  // Delivery is best effort, including during navigation and while offline.
-  void fetch('/api/v1/events', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body,
-    keepalive: true,
-  }).catch(ignoreDeliveryFailure)
+  void sendBatch(body)
+}
+
+async function sendBatch(body: string): Promise<void> {
+  try {
+    await fetch('/api/v1/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+      keepalive: true,
+    })
+  } catch {
+    // Delivery is best effort. Retrying could duplicate a batch during navigation.
+  }
 }
 
 function onVisibilityChange(): void {
