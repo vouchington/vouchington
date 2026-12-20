@@ -1,3 +1,4 @@
+import { hackerNewsFlagsConfig } from '@queues/hacker-news-flags/config'
 import type { ScheduleDefinition } from '@vouchington/worker-runtime'
 
 export const SCHEDULE_DEFINITIONS: ScheduleDefinition[] = [
@@ -15,6 +16,7 @@ export const SCHEDULE_DEFINITIONS: ScheduleDefinition[] = [
         import('@queues/vote-aggregation/enqueues/schedules'),
         import('@queues/entity-listeners/enqueues/schedules'),
         import('@queues/account-lifecycle/enqueues/schedules'),
+        import('@queues/hacker-news-flags/enqueues/schedules'),
         import('@queues/oauth-authorization-exchange/enqueues/schedules'),
         import('@queues/notifications/enqueues/schedules'),
         import('@queues/activitypub/enqueues/schedules'),
@@ -28,6 +30,7 @@ export const SCHEDULE_DEFINITIONS: ScheduleDefinition[] = [
         import('@queues/background/enqueues/evals-schedules'),
       ])
       return async () => {
+        await hackerNewsFlagsConfig.waitForInitialization()
         await background(domains.map(domain => domain.scheduledJobManifest))
       }
     },
@@ -66,11 +69,6 @@ export const SCHEDULE_DEFINITIONS: ScheduleDefinition[] = [
     queueName: 'hacker-news',
     load: () =>
       import('@queues/hacker-news/enqueues/schedules').then(module => module.upsertSchedules),
-  },
-  {
-    queueName: 'hacker-news-flags',
-    load: () =>
-      import('@queues/hacker-news-flags/enqueues/schedules').then(module => module.upsertSchedules),
   },
   {
     queueName: 'memberships',

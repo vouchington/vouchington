@@ -11,6 +11,10 @@ truth. Two requirements enforce this.
    jobs for every entity missing a derived result. Backfills are triggerable from the admin queue
    page.
 
+The [`hacker-news-flags` domain](../../../backend/queues/hacker-news-flags/README.md) on `background` recomputes post and RSS flags from current
+PostgreSQL references. Scheduled repair covers lost URL refreshes. Readmission rescans due
+lookup rows and enqueues refreshes on `hacker-news`. It skips URLs without a prior lookup.
+
 ## Rules for new jobs
 
 - Side-effecting external sends (email, push, SMS, third-party webhooks) are excluded from replay,

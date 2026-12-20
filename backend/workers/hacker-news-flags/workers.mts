@@ -2,60 +2,45 @@ import {
   readmitHackerNewsLookupPage,
   prepareHackerNewsLookupReadmissionWindow,
 } from '@services/urls/hacker-news-lookup-readmission'
-import { createWorker, processRetainedSweep } from '@data-stores/valkey-glide-mq'
+import { processRetainedSweep } from '@data-stores/valkey-glide-mq'
+import { backgroundHandler } from '@queues/background/enqueues/define-handler'
 import {
   FLAG_JOB,
   REPAIR_JOB,
   READMISSION_JOB,
-  QUEUE_NAME,
-  hackerNewsFlagsConfig,
-  getHackerNewsFlagsLimit,
-} from '@queues/hacker-news-flags/config'
-import type { HackerNewsFlagData, LookupReadmissionCursor } from '@queues/hacker-news-flags/types'
-import { refreshUrlHackerNewsFlags } from './workers/url-page.mts'
-import { repairHackerNewsFlags } from './workers/repair-page.mts'
-import { recomputeHackerNewsFlags } from './workers/recompute.mts'
+  type HackerNewsFlagData,
+  type LookupReadmissionCursor,
+} from '@queues/background/enqueues/hacker-news-flags-jobs'
+import { hackerNewsFlagsConfig, getHackerNewsFlagsLimit } from '@queues/hacker-news-flags/config'
+import { refreshUrlHackerNewsFlags } from './processors/url-page.mts'
+import { repairHackerNewsFlags } from './processors/repair-page.mts'
+import { recomputeHackerNewsFlags } from './processors/recompute.mts'
 import type { Job } from 'glide-mq'
 
-/** Lane caps are loaded before worker startup and shared by every process. */
-export async function createHackerNewsFlagsWorker(
-  options: {
-    promotionInterval?: number
-    readmissionOptions?: Parameters<typeof readmitHackerNewsLookupPage>[1]
-  } = {},
+export const hackerNewsFlagsHandlers = [
+  backgroundHandler(FLAG_JOB, job => processFlags(job)),
+  backgroundHandler(REPAIR_JOB, job => processFlags(job)),
+  backgroundHandler(READMISSION_JOB, job => processFlags(job)),
+]
+export async function processFlags(
+  job: Job<HackerNewsFlagData>,
+  readmissionOptions?: Parameters<typeof readmitHackerNewsLookupPage>[1],
 ) {
-  const { readmissionOptions, ...workerOptions } = options
   await hackerNewsFlagsConfig.waitForInitialization()
-  const concurrency =
-    getHackerNewsFlagsLimit('url_concurrency') +
-    getHackerNewsFlagsLimit('repair_concurrency') +
-    getHackerNewsFlagsLimit('readmission_concurrency')
-  return createWorker<HackerNewsFlagData>(
-    QUEUE_NAME,
-    async (job: Job<HackerNewsFlagData>) => {
-      await hackerNewsFlagsConfig.waitForInitialization()
-      const size = getHackerNewsFlagsLimit('batch_size')
-      return processRetainedSweep<HackerNewsFlagData, { hasMore: boolean }>(job, async save => {
-        const next =
-          job.name === FLAG_JOB && job.data.kind === 'url' && typeof job.data.urlId === 'string'
-            ? await refreshUrlHackerNewsFlags(job.data, size, recomputeHackerNewsFlags)
-            : job.name === REPAIR_JOB && job.data.kind === 'repair'
-              ? await repairHackerNewsFlags(job.data, size, recomputeHackerNewsFlags)
-              : job.name === READMISSION_JOB && job.data.kind === 'readmission'
-                ? await readmit(job.data, save, readmissionOptions)
-                : invalidJob()
-        // Persist page progress only after domain work commits; the initial readmission window is saved before I/O.
-        if (next) await save(next)
-        return { hasMore: next !== null }
-      })
-    },
-    {
-      dedicatedCommandClient: true,
-      concurrency,
-      globalConcurrency: concurrency,
-      ...workerOptions,
-    },
-  )
+  const size = getHackerNewsFlagsLimit('batch_size')
+  return processRetainedSweep<HackerNewsFlagData, { hasMore: boolean }>(job, async save => {
+    const next =
+      job.name === FLAG_JOB.name && job.data.kind === 'url' && typeof job.data.urlId === 'string'
+        ? await refreshUrlHackerNewsFlags(job.data, size, recomputeHackerNewsFlags)
+        : job.name === REPAIR_JOB.name && job.data.kind === 'repair'
+          ? await repairHackerNewsFlags(job.data, size, recomputeHackerNewsFlags)
+          : job.name === READMISSION_JOB.name && job.data.kind === 'readmission'
+            ? await readmit(job.data, save, readmissionOptions)
+            : invalidJob()
+    // Persist page progress only after domain work commits; the initial readmission window is saved before I/O.
+    if (next) await save(next)
+    return { hasMore: next !== null }
+  })
 }
 function invalidJob(): never {
   throw new Error('Invalid Hacker News flags job')

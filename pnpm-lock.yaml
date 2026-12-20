@@ -1895,9 +1895,6 @@ importers:
       '@workers/hacker-news':
         specifier: workspace:^
         version: link:../../workers/hacker-news
-      '@workers/hacker-news-flags':
-        specifier: workspace:^
-        version: link:../../workers/hacker-news-flags
       '@workers/memberships':
         specifier: workspace:^
         version: link:../../workers/memberships
@@ -3259,6 +3256,12 @@ importers:
       '@modules/scheduled-job-manifest':
         specifier: workspace:^
         version: link:../../modules/scheduled-job-manifest
+      '@queues/background':
+        specifier: workspace:^
+        version: link:../background
+      '@vouchington/worker-runtime':
+        specifier: ^0.3.2
+        version: 0.3.2(@aws-sdk/client-sqs@3.1189.0)(glide-mq@0.20.0(@opentelemetry/api@1.9.1)(express@5.3.0(supports-color@10.2.2)))(vitest@5.1.2)
       valkyries:
         specifier: ^0.16.0
         version: 0.16.0
@@ -13938,6 +13941,9 @@ importers:
       '@workers/follower-distributions':
         specifier: workspace:^
         version: link:../follower-distributions
+      '@workers/hacker-news-flags':
+        specifier: workspace:^
+        version: link:../hacker-news-flags
       '@workers/moderation-signals':
         specifier: workspace:^
         version: link:../moderation-signals
@@ -14873,6 +14879,9 @@ importers:
       '@data-stores/valkey-glide-mq':
         specifier: workspace:^
         version: link:../../data-stores/valkey-glide-mq
+      '@queues/background':
+        specifier: workspace:^
+        version: link:../../queues/background
       '@queues/hacker-news-flags':
         specifier: workspace:^
         version: link:../../queues/hacker-news-flags

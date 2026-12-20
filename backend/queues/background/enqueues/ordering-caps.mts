@@ -22,6 +22,9 @@ export const BACKGROUND_ORDERING_CAPS = {
   'account-lifecycle': 2,
   'article-sync': 1,
   'community-ban-reconciliation': 1,
+  'hacker-news-flags:url': 1,
+  'hacker-news-flags:repair': 1,
+  'hacker-news-flags:readmission': 1,
   'oauth-authorization-exchange': 4,
   'oauth-authorization-exchange:dispatcher': 1,
   notifications: 5,
@@ -81,8 +84,9 @@ export function getBackgroundOrderingLimits(key: string): {
   return {
     configKey,
     defaultValue,
-    maxValue:
-      configKey === 'notifications:bulk' || configKey === 'email-digests:moderation-summary'
+    maxValue: configKey.startsWith('hacker-news-flags:')
+      ? 8
+      : configKey === 'notifications:bulk' || configKey === 'email-digests:moderation-summary'
         ? 1
         : orderingMaxValue(defaultValue),
   }

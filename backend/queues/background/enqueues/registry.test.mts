@@ -45,6 +45,19 @@ describe('background registry', () => {
     ).toBe('notifications')
   })
 
+  it.each([
+    ['refreshHackerNewsFlags', 'url', 10],
+    ['repairHackerNewsFlags', 'repair', 100],
+    ['readmitHackerNewsLookups', 'readmission', 100],
+  ] as const)('keeps %s on an independently tunable lane', (name, lane, priority) => {
+    const key = `hacker-news-flags:${lane}`
+    expect(getBackgroundJob(`hacker-news-flags.${name}`)?.options).toMatchObject({
+      priority,
+      ordering: { key, concurrency: 1 },
+    })
+    expect(getBackgroundOrderingLimits(key).maxValue).toBe(8)
+  })
+
   it('bounds topic rating recompute in its own tunable lane', () => {
     expect(
       getBackgroundJob('vote-aggregation.processUpdateTopicRatingStats')?.options.ordering,
@@ -85,7 +98,7 @@ describe('background registry', () => {
         BACKGROUND_JOBS.filter(job => job.domain === domain).map(job => job.name),
       )
     }
-    expect(getBackgroundWorkerBaseline()).toBe(117)
+    expect(getBackgroundWorkerBaseline()).toBe(120)
     expect(isBackgroundDomain('ses-inbound')).toBe(true)
     expect(isBackgroundDomain('emails')).toBe(false)
   })

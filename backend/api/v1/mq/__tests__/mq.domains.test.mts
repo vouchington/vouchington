@@ -74,6 +74,7 @@ describe('background queue domain routes', () => {
         'evals',
         'fediverse-instances',
         'follower-distributions',
+        'hacker-news-flags',
         'hostname-blocking',
         'image-deletion',
         'imports',

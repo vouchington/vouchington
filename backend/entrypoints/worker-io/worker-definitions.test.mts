@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { BACKGROUND_HANDLERS } from '@workers/background/processors/handlers'
 import { WORKER_DEFINITIONS } from './worker-definitions.mts'
 
 function expectLazyImport(
@@ -17,7 +18,6 @@ describe('worker-io WORKER_DEFINITIONS load functions', () => {
     const expectedDefinitions = [
       ['background', 'background', 'createBackgroundWorker'],
       ['hacker-news', 'hacker-news', 'hackerNews'],
-      ['hacker-news-flags', 'hacker-news-flags', 'createHackerNewsFlagsWorker'],
       ['find-your-friends', 'find-your-friends', 'findYourFriends'],
       ['rss-feed-maintenance', 'rss-feed-maintenance', 'rssFeedMaintenance'],
       ['crawl_embeds', 'crawl-embeds', 'crawlEmbeds'],
@@ -42,6 +42,15 @@ describe('worker-io WORKER_DEFINITIONS load functions', () => {
     const worker = await definition.load()
     try {
       expect(worker).toBeDefined()
+      expect(
+        BACKGROUND_HANDLERS.flatMap(({ job }) =>
+          job.domain === 'hacker-news-flags' ? [job.name] : [],
+        ).toSorted(),
+      ).toEqual([
+        'hacker-news-flags.readmitHackerNewsLookups',
+        'hacker-news-flags.refreshHackerNewsFlags',
+        'hacker-news-flags.repairHackerNewsFlags',
+      ])
     } finally {
       await worker.close()
     }
@@ -50,6 +59,7 @@ describe('worker-io WORKER_DEFINITIONS load functions', () => {
   it('serves every moved domain only through the background definition', () => {
     const queueNames = WORKER_DEFINITIONS.map(definition => definition.queueName)
     for (const moved of [
+      'hacker-news-flags',
       'post-publication',
       'story-post-related-url-projections',
       'rss-feeds',

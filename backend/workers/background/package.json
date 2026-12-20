@@ -43,6 +43,7 @@
     "@workers/email-digests": "workspace:^",
     "@workers/entity-listeners": "workspace:^",
     "@workers/follower-distributions": "workspace:^",
+    "@workers/hacker-news-flags": "workspace:^",
     "@workers/moderation-signals": "workspace:^",
     "@workers/notifications": "workspace:^",
     "@workers/oauth-authorization-exchange": "workspace:^",

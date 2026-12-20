@@ -8,10 +8,15 @@ import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic
 import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { hackerNewsQueue } from '@queues/hacker-news/queues'
 import { hackerNewsQueueConfig } from '@queues/hacker-news/config'
-import { hackerNewsFlagsQueue } from '@queues/hacker-news-flags/queues'
-import { READMISSION_JOB, getHackerNewsFlagsOrdering } from '@queues/hacker-news-flags/config'
+import { background } from '@queues/background/queues'
+import {
+  READMISSION_JOB,
+  type HackerNewsFlagData,
+} from '@queues/background/enqueues/hacker-news-flags-jobs'
 import { hackerNewsWorkConfig } from '@services/urls/hacker-news-work-limits'
-import { createHackerNewsFlagsWorker } from '../workers.mts'
+import { startBackgroundSweepWorker } from '@voucha/test-helpers/real-glide-background-sweep'
+import { backgroundHandler } from '@queues/background/enqueues/define-handler'
+import { hackerNewsFlagsHandlers, processFlags } from '../workers.mts'
 import type { Job } from 'glide-mq'
 
 vi.hoisted(() => {
@@ -24,7 +29,7 @@ vi.hoisted(() => {
 
 describe('Hacker News refresh readmission worker', () => {
   afterAll(async () => {
-    await Promise.all([hackerNewsFlagsQueue.close(), hackerNewsQueue.close()])
+    await Promise.all([background.close(), hackerNewsQueue.close()])
     vi.unstubAllEnvs()
   })
   it('completes paused readmission and persists a bounded resume cursor on the next scheduled-shaped job', async () => {
@@ -35,7 +40,7 @@ describe('Hacker News refresh readmission worker', () => {
     onTestFinished(
       overrideDynamicConfigFieldsForTest(hackerNewsWorkConfig, { lookup_batch_size: 1 }),
     )
-    const worker = await createHackerNewsFlagsWorker({ promotionInterval: 1 })
+    const worker = startBackgroundSweepWorker(hackerNewsFlagsHandlers)
     onTestFinished(async () => {
       await worker.close(true)
     })
@@ -54,13 +59,12 @@ describe('Hacker News refresh readmission worker', () => {
       worker!.on('completed', completed)
       worker!.on('failed', failed)
       try {
-        await hackerNewsFlagsQueue.add(
-          READMISSION_JOB,
+        await background.add(
+          READMISSION_JOB.name,
           { kind: 'readmission', urlIds: [urlId] },
           {
+            ...READMISSION_JOB.options,
             jobId: id,
-            ordering: getHackerNewsFlagsOrdering('readmission'),
-            removeOnComplete: true,
           },
         )
         return await waitForRealGlideEvent(pending.promise, 'Hacker News readmission completion')
@@ -112,7 +116,7 @@ describe('Hacker News refresh readmission worker', () => {
     let snapshot: LookupReadmissionWindow | undefined
     let restoreRetryConfig: (() => void) | undefined
     const fault = createReadmissionFirstPageFailureForTest(async (attempt, cutoff) => {
-      const persisted = await hackerNewsFlagsQueue.getJob(id)
+      const persisted = (await background.getJob(id)) as Job<HackerNewsFlagData> | null
       expect(persisted?.data.kind).toBe('readmission')
       if (!persisted || persisted.data.kind !== 'readmission')
         throw new Error('Expected retained readmission job')
@@ -129,10 +133,9 @@ describe('Hacker News refresh readmission worker', () => {
       expect(persisted.data.window).toEqual(snapshot)
       expect(cutoff).toBe(snapshot?.cutoff)
     })
-    const worker = await createHackerNewsFlagsWorker({
-      promotionInterval: 1,
-      readmissionOptions: { query: fault.query },
-    })
+    const worker = startBackgroundSweepWorker([
+      backgroundHandler(READMISSION_JOB, job => processFlags(job, { query: fault.query })),
+    ])
     onTestFinished(async () => {
       await worker.close(true)
       await (await hackerNewsQueue.getJob(`hacker-news__${urlId}`))?.remove()
@@ -150,15 +153,14 @@ describe('Hacker News refresh readmission worker', () => {
     worker.on('completed', completed)
     worker.on('failed', failed)
     try {
-      await hackerNewsFlagsQueue.add(
-        READMISSION_JOB,
+      await background.add(
+        READMISSION_JOB.name,
         { kind: 'readmission', urlIds: [urlId] },
         {
+          ...READMISSION_JOB.options,
           jobId: id,
           attempts: 2,
           backoff: { type: 'fixed', delay: 1 },
-          ordering: getHackerNewsFlagsOrdering('readmission'),
-          removeOnComplete: true,
         },
       )
       const job = await waitForRealGlideEvent(
