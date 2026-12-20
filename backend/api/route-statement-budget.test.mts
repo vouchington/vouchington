@@ -1,11 +1,11 @@
 import anonymous from './statement-anonymous.json' with { type: 'json' }
-import { topicPaths } from './statement-topics.mts'
-import { contentPaths } from './statement-content.mts'
-import { userPaths } from './statement-users.mts'
+import { topicPaths } from '@voucha/test-helpers/api/statement-topics'
+import { contentPaths } from '@voucha/test-helpers/api/statement-content'
+import { userPaths } from '@voucha/test-helpers/api/statement-users'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { measureRequest } from '@voucha/test-helpers/api/request-query-profile'
-import { PUBLIC_ROUTES, listRegisteredRoutes } from './registered-routes.mts'
+import { PUBLIC_ROUTES, listRegisteredRoutes } from '@voucha/test-helpers/api/registered-routes'
 
 vi.hoisted(() => vi.resetModules())
 

@@ -1,4 +1,4 @@
-import app from './app.mts'
+import app from '../../api/app.mts'
 
 export const PUBLIC_ROUTES: Readonly<Record<string, readonly string[]>> = {
   'public reads of content, directories and reference data an anonymous visitor may browse': [

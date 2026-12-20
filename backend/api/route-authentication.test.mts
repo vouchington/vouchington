@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import { PUBLIC_ROUTES, listRegisteredRoutes } from './registered-routes.mts'
+import { PUBLIC_ROUTES, listRegisteredRoutes } from '@voucha/test-helpers/api/registered-routes'
 
 // With isolate: false, earlier files can register test-only routes on the app. Clear the module
 // cache after the shared setup installs its mocks and before the server helper loads the API.
