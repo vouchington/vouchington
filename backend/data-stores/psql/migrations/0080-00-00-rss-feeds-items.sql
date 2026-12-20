@@ -205,7 +205,9 @@ BEGIN
   LOOP
     -- This lock is compatible with the FK's KEY SHARE lock. A separate
     -- statement after acquiring it sees feed changes committed while waiting.
-    -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending replacement in #8889.
+    -- lock-reason: prevents: stale URL rank when feed moves race enablement changes.
+    -- Writers: concurrent fn_update_url_feed_rank invocations update urls.
+    -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Concurrent feed moves and enablement changes can leave a URL ranked as feedless despite a live enabled feed.
     PERFORM 1 FROM urls WHERE id = affected_url_id FOR NO KEY UPDATE;
     IF NOT FOUND THEN CONTINUE; END IF; -- URL deletion cascade.
 
@@ -725,7 +727,9 @@ DECLARE
   is_rejected BOOLEAN;
 BEGIN
   IF TG_OP != 'INSERT' AND OLD.topic_id IS NULL THEN
-    -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Pending replacement in #8889.
+    -- lock-reason: prevents: losing a concurrent increment or rejection when removing the last unmapped item.
+    -- Writers: fn_project_refresh_rss_feed_item_unmapped_category_count and rejectRssFeedItemCategory write category counts.
+    -- no-mistakes-disable-next-line postgres-lock-written-rows-only: Last-item removal must not delete a concurrent category increment or rejection.
     SELECT item_count, rejected_at IS NOT NULL INTO current_item_count, is_rejected
     FROM rss_feed_item_unmapped_category_counts
     WHERE category_identity_id = OLD.category_identity_id
