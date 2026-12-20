@@ -101,8 +101,8 @@
   "GET /api/v1/fediverse/search": { "statements": 0 },
   "GET /api/v1/hacker-news-config": { "statements": 0 },
   "GET /api/v1/hostnames": {
-    "statements": 2,
-    "reason": "Uncached reads via getTopUrlsByHostnameIds, getTopicProvenanceFacts"
+    "statements": 1,
+    "reason": "Uncached reads via getTopUrlsByHostnameIds"
   },
   "GET /api/v1/hostnames/:id": { "statements": 1, "reason": "Uncached reads via searchUrls" },
   "GET /api/v1/hostnames/compare": { "statements": 0 },
@@ -186,8 +186,8 @@
     "reason": "Uncached reads via getStoryById, getStoryMemberPagesBatch, getRssFeedItemEmbedsByItems, getPostIdsByUrlIds, getHackerNewsTotalsByUrlIds"
   },
   "GET /api/v1/topics": {
-    "statements": 3,
-    "reason": "Uncached reads via getTopicsByAnyBatch, getTopicProvenanceFacts, getAdminUserIdsByIds"
+    "statements": 2,
+    "reason": "Uncached reads via getTopicProvenanceFacts, getAdminUserIdsByIds"
   },
   "GET /api/v1/topics/:id/prioritized-referral-links": { "statements": 0 },
   "GET /api/v1/topics/:idOrSlug": {
@@ -232,7 +232,10 @@
     "reason": "Uncached reads via getTopicProvenanceFacts, getEntityRelationsBatch, getTopicExperienceInsights"
   },
   "GET /api/v1/topics/publisher-types": { "statements": 0 },
-  "GET /api/v1/trending-topics": { "statements": 0 },
+  "GET /api/v1/trending-topics": {
+    "statements": 1,
+    "reason": "Uncached reads via getTopicProvenanceFacts"
+  },
   "GET /api/v1/users": { "statements": 1, "reason": "Uncached reads via getPublicUserByAny" },
   "GET /api/v1/users/:idOrSlug": {
     "statements": 10,

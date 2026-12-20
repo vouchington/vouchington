@@ -1,4 +1,9 @@
 import {
+  createTrendingTopicData,
+  createTrendingTopicCursorBefore,
+} from '../entities/trending-topics.mts'
+import { refreshMaterializedViewForTest } from '../refresh-materialized-view-for-test.mts'
+import {
   createRandomString,
   createReferralProgramFixture,
   createTestUser,
@@ -11,6 +16,15 @@ import { insertTestRetailer } from '@voucha/test-helpers/entities/retailers'
 import { insertTestSpendingCategory } from '@voucha/test-helpers/entities/spending-categories'
 
 export async function topicPaths(): Promise<Record<string, string>> {
+  // The global ranking changes as other suites publish fixtures. Start immediately
+  // before our own score and ID so the same topic is hydrated on all three calls.
+  const { topicId } = await createTrendingTopicData({
+    postTagCount: 1,
+    rssItemTagCount: 1,
+    netVote: 1,
+  })
+  await refreshMaterializedViewForTest('mv_trending_topics')
+  const after = encodeURIComponent(createTrendingTopicCursorBefore(topicId, 6))
   const admin = await createTestUser({ administrator: true })
   const createdById = admin.id
   const suffix = createRandomString(10).toLowerCase()
@@ -62,13 +76,14 @@ export async function topicPaths(): Promise<Record<string, string>> {
     .expect(200)
 
   return {
-    '/api/v1/hostnames': '/api/v1/hostnames',
+    '/api/v1/trending-topics': `/api/v1/trending-topics?limit=1&min_score=6&after=${after}`,
+    '/api/v1/hostnames': `/api/v1/hostnames?hostname=budget-${suffix}.example.com`,
     '/api/v1/hostnames/:id': `/api/v1/hostnames/${hostname}`,
     '/api/v1/hostnames/compare': `/api/v1/hostnames/compare?ids=${hostname}`,
     '/api/v1/referral-link-validations': '/api/v1/referral-link-validations',
     '/api/v1/referral-link-validations/:idOrSlug': `/api/v1/referral-link-validations/${validationId}`,
     '/api/v1/referral-link-validations/:validationId/rules': `/api/v1/referral-link-validations/${validationId}/rules`,
-    '/api/v1/topics': topics,
+    '/api/v1/topics': `${topics}?q=${retailerSlug}`,
     '/api/v1/topics/publisher-types': `${topics}/publisher-types`,
     '/api/v1/topics/compare': `${topics}/compare?slugs=${retailerSlug},${referralSlug}`,
     '/api/v1/topics/:id/prioritized-referral-links': `${topics}/${referralProgramId}/prioritized-referral-links`,
