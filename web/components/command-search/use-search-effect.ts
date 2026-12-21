@@ -8,7 +8,7 @@
  *   other tab → single per-entity endpoint
  */
 
-import { useEffect } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 import {
   EMPTY_RESULTS,
   searchByTab,
@@ -28,6 +28,14 @@ export function useSearchEffect(
   setLoading: (loading: boolean) => void,
 ): void {
   const t = useTranslations()
+  // The server's message (for example the hashtag limit) reaches the user through onError.
+  const reportSearchError = useEffectEvent((err: unknown) =>
+    onError(err, {
+      fallback: t('extracted.components.commandSearch.searchFailedPleaseTryAgain_46a6a88b'),
+      tags: { component: 'command-search' },
+    }),
+  )
+
   useEffect(() => {
     if (!query.trim()) {
       queueMicrotask(() => {
@@ -40,13 +48,6 @@ export function useSearchEffect(
     queueMicrotask(() => setLoading(true))
     const abortController = new AbortController()
     const signal = abortController.signal
-
-    // The server's message (for example the hashtag limit) reaches the user through onError.
-    const reportSearchError = (err: unknown) =>
-      onError(err, {
-        fallback: t('extracted.components.commandSearch.searchFailedPleaseTryAgain_46a6a88b'),
-        tags: { component: 'command-search' },
-      })
 
     const timer = setTimeout(async () => {
       if (activeTab === 'all') {
@@ -98,5 +99,5 @@ export function useSearchEffect(
       clearTimeout(timer)
       abortController.abort()
     }
-  }, [query, activeTab, fediverseEnabled, setResults, setLoading, t])
+  }, [query, activeTab, fediverseEnabled, setResults, setLoading])
 }

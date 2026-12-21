@@ -1,5 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { mergeMessages } from '@/lib/i18n/use-translations'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
+import { LocaleProvider } from '@/lib/i18n/ui-locale-context'
 import { mockLucideReact } from '@/test-helpers/lucide-icons'
 import type { ReactNode } from 'react'
 
@@ -191,6 +194,27 @@ describe('AddToListMenuItem', () => {
     expect(
       screen.getByText('Choose which of your lists include this feed item.'),
     ).toBeInTheDocument()
+  })
+
+  it('keeps a checked list when translations change without fetching again', async () => {
+    mockSearchMyLists.mockResolvedValue(oneList)
+    mergeMessages('es', await loadJsonMessages('es'))
+    const menu = (
+      <AddToListMenuItem
+        itemType='post'
+        entityId='post-1'
+      />
+    )
+    const { rerender } = render(<LocaleProvider locale='en'>{menu}</LocaleProvider>)
+    fireEvent.click(screen.getByTestId('dropdown-menu-item'))
+    fireEvent.click(await screen.findByRole('checkbox'))
+    await waitFor(() => expect(screen.getByRole('checkbox')).toBeChecked())
+
+    rerender(<LocaleProvider locale='es'>{menu}</LocaleProvider>)
+    expect(screen.queryByText('Choose which of your lists include this post.')).toBeNull()
+    expect(screen.getByRole('checkbox')).toBeChecked()
+    expect(mockGetListsContaining).toHaveBeenCalledTimes(1)
+    expect(mockSearchMyLists).toHaveBeenCalledTimes(1)
   })
 
   it('shows list names with checkboxes after loading', async () => {

@@ -2,7 +2,7 @@
 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type SubmitEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
 import { formatUtcDateTime } from '@ts-shared/utils/format'
@@ -30,6 +30,10 @@ export function ReportProofRequest({
   const [requested, setRequested] = useState(requestedUntil ?? null)
   const [busy, setBusy] = useState(false)
   const [invalidDeadline, setInvalidDeadline] = useState(false)
+  const reportLoadError = useEffectEvent((err: unknown) => {
+    onError(err, { fallback: t('shared.proof.loadFailed') })
+  })
+
   useEffect(() => {
     if (requestedUntil) return
     const controller = new AbortController()
@@ -45,11 +49,11 @@ export function ReportProofRequest({
       .catch((err: unknown) => {
         if (!controller.signal.aborted) {
           setSettingsError(true)
-          onError(err, { fallback: t('shared.proof.loadFailed') })
+          reportLoadError(err)
         }
       })
     return () => controller.abort()
-  }, [requestedUntil, settingsRevision, t])
+  }, [requestedUntil, settingsRevision])
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const date =
