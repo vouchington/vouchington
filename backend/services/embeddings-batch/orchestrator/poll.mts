@@ -3,6 +3,13 @@ import { findVertexBatch, retrieveVertexBatch } from '../provider.mts'
 import { lifecycleColumnForVertexState } from '../derive-status.mts'
 import { cleanupBatchMembership } from './cleanup.mts'
 
+export const transitionColumns = [
+  'submitted_at',
+  'in_progress_at',
+  'failed_at',
+  'cancelled_at',
+] as const
+
 export const processBatch = async (batchId: string): Promise<void> => {
   const { rows: batchRows } = await read<{
     id: string
@@ -61,7 +68,11 @@ export const processBatch = async (batchId: string): Promise<void> => {
   }
   const status = batch.state || 'JOB_STATE_PENDING'
   // Treat unrecognised statuses as failed to prevent indefinite polling
-  const column = lifecycleColumnForVertexState(status) ?? 'failed_at'
+  const lifecycle = lifecycleColumnForVertexState(status) ?? 'failed_at'
+  // Successful jobs stay in progress until ingestion commits.
+  const clock = lifecycle === 'completed_at' ? 'in_progress_at' : lifecycle
+  const column = transitionColumns.find(name => name === clock)
+  if (!column) throw new Error(`Unknown transition clock: ${clock}`)
   const serializedBatch = JSON.stringify(
     Object.fromEntries(
       Object.entries(batch).filter(
@@ -70,62 +81,19 @@ export const processBatch = async (batchId: string): Promise<void> => {
     ),
   )
   const transitionParams = [batchId, serializedBatch, batch.name]
-  const transition =
-    column === 'submitted_at'
-      ? await query(
-          `/* processBatch */
+  const transition = await query(
+    `/* processBatch */
     UPDATE gemini_embedding_batches
     SET data = data || $2::jsonb,
         job_name = COALESCE(job_name, $3),
-        submitted_at = COALESCE(submitted_at, CURRENT_TIMESTAMP)
+        ${column} = COALESCE(${column}, CURRENT_TIMESTAMP)
     WHERE id = $1
       AND completed_at IS NULL
       AND failed_at IS NULL
       AND cancelled_at IS NULL
   `,
-          transitionParams,
-        )
-      : column === 'failed_at'
-        ? await query(
-            `/* processBatch */
-    UPDATE gemini_embedding_batches
-    SET data = data || $2::jsonb,
-        job_name = COALESCE(job_name, $3),
-        failed_at = COALESCE(failed_at, CURRENT_TIMESTAMP)
-    WHERE id = $1
-      AND completed_at IS NULL
-      AND failed_at IS NULL
-      AND cancelled_at IS NULL
-  `,
-            transitionParams,
-          )
-        : column === 'cancelled_at'
-          ? await query(
-              `/* processBatch */
-    UPDATE gemini_embedding_batches
-    SET data = data || $2::jsonb,
-        job_name = COALESCE(job_name, $3),
-        cancelled_at = COALESCE(cancelled_at, CURRENT_TIMESTAMP)
-    WHERE id = $1
-      AND completed_at IS NULL
-      AND failed_at IS NULL
-      AND cancelled_at IS NULL
-  `,
-              transitionParams,
-            )
-          : await query(
-              `/* processBatch */
-    UPDATE gemini_embedding_batches
-    SET data = data || $2::jsonb,
-        job_name = COALESCE(job_name, $3),
-        in_progress_at = COALESCE(in_progress_at, CURRENT_TIMESTAMP)
-    WHERE id = $1
-      AND completed_at IS NULL
-      AND failed_at IS NULL
-      AND cancelled_at IS NULL
-  `,
-              transitionParams,
-            )
+    transitionParams,
+  )
 
   if ((transition.rowCount ?? 0) > 0 && (column === 'failed_at' || column === 'cancelled_at')) {
     await query(
