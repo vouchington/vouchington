@@ -2,15 +2,46 @@ import { fork } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { Queue, Worker, type Job } from 'glide-mq'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { workerQueueConnection } from '@data-stores/valkey-core/glide-mq-client'
 import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
 import { workerQueueCommandClient as client } from '../glide-mq-shared-client.mts'
-import { wakeIdleOrderingGroup } from '../idle-ordering-group.mts'
+import { wakeIdleOrderingGroup, watchIdleOrderingGroup } from '../idle-ordering-group.mts'
 
 describe('idle ordering group recovery', () => {
+  it('rechecks a newly idle lane after 30 seconds and cancels the next check on stop', async () => {
+    const prefix = randomUUID()
+    const base = `${prefix}:{background}`
+    const key = 'vote-aggregation'
+    const group = `${base}:group:${key}`
+    const parked = `${base}:groupq:${key}`
+    const scheduled = `${base}:ratelimited`
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const stop = watchIdleOrderingGroup('background', key, prefix)
+    try {
+      // Let the startup check finish before stranding the head.
+      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1), { interval: 0 })
+      await client.hset(group, { nextSeq: '1', active: '0' })
+      await client.zadd(parked, { head: 1 })
+      vi.advanceTimersByTime(29_999)
+      expect(vi.getTimerCount()).toBe(1)
+      expect(await client.zscore(scheduled, key)).toBeNull()
+      vi.advanceTimersByTime(1)
+      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1), { interval: 0 })
+      expect(await client.zscore(scheduled, key)).toBe(0)
+    } finally {
+      await stop()
+      try {
+        expect(vi.getTimerCount()).toBe(0)
+      } finally {
+        vi.useRealTimers()
+        await client.unlink([group, parked, scheduled])
+      }
+    }
+  })
+
   // no-mistakes-timeout-reason: a killed process must lose its native lock before redispatch
-  it('wakes an eligible vote head stranded after a killed worker is reclaimed', async () => {
+  it('recovers a stranded vote head on watcher startup after a killed worker is reclaimed', async () => {
     const name = 'background'
     const prefix = randomUUID()
     const base = `${prefix}:{${name}}`
@@ -96,7 +127,8 @@ describe('idle ordering group recovery', () => {
       expect(await wakeIdleOrderingGroup(name, key, prefix)).toBe(0)
       expect(await client.zscore(`${base}:ratelimited`, key)).toBe(resumeAt)
       await client.zrem(`${base}:ratelimited`, [key])
-      expect(await wakeIdleOrderingGroup(name, key, prefix)).toBe(1)
+      const stop = watchIdleOrderingGroup(name, key, prefix)
+      await stop()
       await completed('head')
       expect(await head?.getState()).toBe('completed')
       await completed('later')
