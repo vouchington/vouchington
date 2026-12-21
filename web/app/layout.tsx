@@ -163,14 +163,6 @@ export default async function RootLayout({
           gtmId={gtmId}
           nonce={nonce}
         />
-        <UiMessagesHydrator
-          locale={uiLocale}
-          catalog={uiMessages}
-        >
-          <UiLocaleProvider uiLocale={uiLocale}>
-            <CookieConsentBanner />
-          </UiLocaleProvider>
-        </UiMessagesHydrator>
         <ServiceWorkerRegistrar currentUserId={user?.id} />
         <ScrollToTop />
         <RootAppShell
@@ -184,6 +176,14 @@ export default async function RootLayout({
           uiLocale={uiLocale}
           uiMessages={uiMessages}
         />
+        <UiMessagesHydrator
+          locale={uiLocale}
+          catalog={uiMessages}
+        >
+          <UiLocaleProvider uiLocale={uiLocale}>
+            <CookieConsentBanner />
+          </UiLocaleProvider>
+        </UiMessagesHydrator>
       </body>
     </html>
   )

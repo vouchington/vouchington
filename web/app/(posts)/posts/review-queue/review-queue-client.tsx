@@ -30,7 +30,12 @@ export function AdminReviewQueueClient({
   }
 
   const { has_next_page, end_cursor } = initialData.page_info
-  const reviewCount = isContinuation || (has_next_page && posts.length === 0) ? null : posts.length
+  const reviewCount =
+    isContinuation || (has_next_page && posts.length === 0)
+      ? null
+      : has_next_page
+        ? initialData.results.length
+        : posts.length
   const flaggedCount = posts.filter(
     post =>
       post.moderation_summary.evidence_summary.flagged_category_count > 0 ||
@@ -64,6 +69,8 @@ export function AdminReviewQueueClient({
             ? current.filter(item => item.id !== post.id)
             : current.map(item => (item.id === post.id ? { ...item, ...response.post } : item)),
         )
+        // Refresh the capped first page so the heading becomes exact when the queue shrinks.
+        if (status === 'approved' && has_next_page && !isContinuation) startTransition(refresh)
         toast.success(status === 'approved' ? 'Post approved' : 'Post rejected')
       }
     } catch (err) {

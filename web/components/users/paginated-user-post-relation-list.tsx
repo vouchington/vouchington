@@ -26,8 +26,7 @@ export function PaginatedUserPostRelationList({
   relationAction,
 }: PaginatedUserPostRelationListProps) {
   const pagination = usePaginatedList(data, endpoint, {})
-  const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
-    pagination
+  const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, resetKey } = pagination
   const { remove: removePost, removedIds } = useQueryScopedRemovals(
     getPaginatedQueryKey(endpoint, {}),
   )
@@ -54,7 +53,6 @@ export function PaginatedUserPostRelationList({
       onLoadMore={loadMore}
       loadingMore={loadingMore}
       fetchError={fetchError}
-      clearError={clearError}
       resetKey={resetKey}
       itemCount={posts.length}
       emptyState={list}

@@ -1,3 +1,5 @@
+import { toast } from 'sonner'
+import { ApiError } from '@vouchington/api-client'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ScoreVote } from '../score-vote'
@@ -54,6 +56,17 @@ function renderSentiment(overrides: Record<string, unknown> = {}) {
 }
 
 describe('ScoreVote semantic control', () => {
+  it('reports a failed vote and restores the previous choice', async () => {
+    using error = vi.spyOn(toast, 'error').mockReturnValue('vote-error')
+    renderSentiment({
+      presentation: 'group',
+      submitVote: vi.fn<() => Promise<void>>().mockRejectedValue(new ApiError('Vote failed', 500)),
+    })
+    fireEvent.click(getVoteChoice('vote', 'dislike'))
+    await waitFor(() => expect(error).toHaveBeenCalledWith('Vote failed'))
+    expect(getVoteChoice('vote', 'like')).toHaveAttribute('aria-checked', 'true')
+  })
+
   it('renders a labelled compact popover with Neutral after an existing ballot', () => {
     renderSentiment()
     fireEvent.click(getVoteRoot('vote').querySelector('[data-pw="semantic-vote-trigger"]')!)
