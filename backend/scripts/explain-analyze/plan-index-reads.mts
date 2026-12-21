@@ -25,7 +25,6 @@ export interface BoundedIndexRead {
   /** These statements must probe the index in every mode. Siblings must omit the relation. */
   lookupQueries?: readonly [string, ...string[]]
   captureIndex?: number
-  viewerAliasWalk?: true
   deleteByUuidPage?: string
   lockedPage?: { name: string; index: string; keys: readonly string[] }
   cutoffPage?: 'first' | 'continuation' | 'locked' | 'exclusive' | 'delete' | 'window' | 'forward'

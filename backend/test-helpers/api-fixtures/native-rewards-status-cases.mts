@@ -66,6 +66,7 @@ export const nativeRewardsStatusApiFixtureCases: ApiFixtureCase[] = [
       topics: { [rewardsProgramStatusTopic.id]: rewardsProgramStatusTopic },
       topic_elections: {},
       election_votes: {},
+      counts_are_minimum: true,
       topics_metrics: {
         [rewardsProgramStatusTopic.id]: topicMetricsFor(rewardsProgramStatusTopic.id),
       },

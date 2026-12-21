@@ -219,10 +219,10 @@ describe('scan row budgets', () => {
 
   it('budgets bitmap index entries even when the heap returns one row', async () => {
     const { registerScenarioContract, assertRequiredPlanShape } = await loadGates()
-    registerScenarioContract('topic-viewer-counts-dense', {
+    registerScenarioContract('post-search-new', {
       expectations: [{ kind: 'maxBitmapIndexRows', max: 1_000 }],
     })
-    const plan = result('topic-viewer-counts-dense', {
+    const plan = result('post-search-new', {
       'Node Type': 'Bitmap Heap Scan',
       'Relation Name': 'relation__post__category__topic__default',
       'Actual Rows': 1,

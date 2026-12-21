@@ -37068,22 +37068,6 @@
               "type": "string"
             }
           ]
-        },
-        "viewer_count": {
-          "additionalProperties": false,
-          "properties": {
-            "experiences": {
-              "type": "number"
-            },
-            "discussions": {
-              "type": "number"
-            },
-            "reviews": {
-              "type": "number"
-            }
-          },
-          "required": ["experiences", "discussions", "reviews"],
-          "type": "object"
         }
       },
       "required": [

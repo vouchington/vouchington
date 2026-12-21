@@ -57,6 +57,7 @@ function makeTopic(overrides: Partial<Topic> = {}): Topic {
 
 function makeTopicResponse(topicOverrides: Partial<Topic> = {}): TopicResponseBody {
   return {
+    counts_are_minimum: false,
     topic: makeTopic(topicOverrides),
     html: '',
     topic_categories: [],

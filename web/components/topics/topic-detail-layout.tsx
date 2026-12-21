@@ -14,6 +14,7 @@ export interface TopicDetailLayoutProps {
   electionVote?: ElectionVote | null
   topicType: string
   isFollowing?: boolean
+  countsAreMinimum?: boolean
   isAuthenticated?: boolean
   isAdmin?: boolean
   canViewCrawlHistory?: boolean
@@ -33,6 +34,7 @@ export function TopicDetailLayout({
   electionVote,
   topicType,
   isFollowing,
+  countsAreMinimum = false,
   isAuthenticated,
   isAdmin,
   canViewCrawlHistory,
@@ -72,6 +74,7 @@ export function TopicDetailLayout({
         topicTypeName={topic.topic_type}
         allowReviews={topic.should_allow_reviews}
         referralProgramId={topic.referral_program_id}
+        countsAreMinimum={countsAreMinimum}
         isAuthenticated={isAuthenticated}
         isAdmin={isAdmin}
         canViewCrawlHistory={canViewCrawlHistory}

@@ -39,6 +39,7 @@ export const nativePointValuationApiFixtureCases: ApiFixtureCase[] = [
       topics: { [rewardsProgramTopic.id]: rewardsProgramTopic },
       topic_elections: {},
       election_votes: {},
+      counts_are_minimum: true,
       topics_metrics: { [rewardsProgramTopic.id]: topicMetricsFor(rewardsProgramTopic.id) },
       markdown_to_html: {},
       bookmarks: {},

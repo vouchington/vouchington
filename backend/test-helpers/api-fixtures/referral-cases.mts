@@ -30,6 +30,7 @@ const referralProgramTopicSearchBody = {
   topics: { [referralProgramTopic.id]: referralProgramTopic },
   topic_elections: {},
   election_votes: {},
+  counts_are_minimum: true,
   topics_metrics: { [referralProgramTopic.id]: topicMetricsFor(referralProgramTopic.id) },
   markdown_to_html: {
     [referralProgramTopic.id]: '<p>A referral program used by native client parity tests.</p>',

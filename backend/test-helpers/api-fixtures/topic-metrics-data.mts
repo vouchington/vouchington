@@ -19,13 +19,3 @@ export const topicMetrics = {
 }
 
 export const topicMetricsFor = (id: string) => ({ ...topicMetrics, id })
-
-export const topicMetricsWithViewerCount = {
-  ...topicMetrics,
-  viewer_count_capped: { discussions: false, reviews: false, experiences: false },
-  viewer_count: {
-    discussions: 1,
-    reviews: 0,
-    experiences: 0,
-  },
-}

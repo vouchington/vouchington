@@ -2,8 +2,6 @@ import topicFollowContinuation from '../../../../api-fixtures/v1/responses/nativ
 import topicFollowExact from '../../../../api-fixtures/v1/responses/native.topics.follow-context.exact-page.json'
 import topicFollowLowerBound from '../../../../api-fixtures/v1/responses/native.topics.follow-context.lower-bound-page.json'
 import topicsLinkCountDefault from '../../../../api-fixtures/v1/responses/web.topics.link-count.default.json'
-import topicsViewerLowerBound from '../../../../api-fixtures/v1/responses/web.topics.show.viewer-lower-bound.json'
-import topicsViewerReviewDataLowerBound from '../../../../api-fixtures/v1/responses/web.topics.show.viewer-review-data-lower-bound.json'
 import topicsShowDefault from '../../../../api-fixtures/v1/responses/web.topics.show.default.json'
 import type { TopicsSearchResponseBody } from '@/lib/api/client/topics'
 import type { TopicFollowContextResponseBody, TopicResponseBody } from '@/types/api-responses'
@@ -44,16 +42,6 @@ export const TOPIC_DECLARATIONS = [
         'follow-context-lower-bound',
         'fixture-topic-follower-cursor',
       ),
-  ),
-  defineWebApiFixture<TopicResponseBody>()(
-    'web.topics.show.viewer-lower-bound',
-    topicsViewerLowerBound,
-    context => context.server.topics.getTopic('test-topic'),
-  ),
-  defineWebApiFixture<TopicResponseBody>()(
-    'web.topics.show.viewer-review-data-lower-bound',
-    topicsViewerReviewDataLowerBound,
-    context => context.server.topics.getTopic('test-topic'),
   ),
   defineWebApiFixture<TopicsSearchResponseBody>()(
     'web.topics.link-count.default',

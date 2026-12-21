@@ -35,6 +35,7 @@ export function makeTopicsSearchResponse({
     })),
     page_info: pageInfo,
     topics: Object.fromEntries(topics.map(topic => [topic.id, topic])),
+    counts_are_minimum: false,
     topics_metrics: topicsMetrics ?? {},
     election_votes: {},
   }
@@ -65,6 +66,7 @@ export function makeRecommendedTopicsResponse({
     })),
     page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
     topics: Object.fromEntries(topics.map(topic => [topic.id, topic])),
+    counts_are_minimum: false,
     topics_metrics: {},
   }
 }

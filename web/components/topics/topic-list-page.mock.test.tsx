@@ -148,6 +148,7 @@ describe('TopicListPage', () => {
     mockGetTopics.mockResolvedValue({
       results: [],
       topics: {},
+      counts_are_minimum: false,
       topics_metrics: {},
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
     })
@@ -185,6 +186,7 @@ describe('TopicListPage', () => {
     const loadPage = vi.fn<TopicListLoader>().mockResolvedValue({
       results: [],
       topics: {},
+      counts_are_minimum: false,
       topics_metrics: {},
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
     })
@@ -217,6 +219,7 @@ describe('TopicListPage', () => {
       data: {
         results: [],
         topics: {},
+        counts_are_minimum: false,
         topics_metrics: {},
         page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
       },

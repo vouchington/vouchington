@@ -3844,7 +3844,7 @@
 {"id":"copy.extracted.topics.topicCard.vouchForName_26bd5b51","value":"Appuyer {name}"},
 {"id":"copy.extracted.topics.topicCard.vouchForThisTopic_c6af0bfd","value":"Appuyer ce sujet"},
 {"id":"copy.extracted.topics.topicCardFediverseRow.unclassified_1372a381","value":"Non classé"},
-{"id":"copy.extracted.topics.topicCardMetrics.followerCount","value":{"one":"{count} abonné","other":"{count} abonnés"}},
+{"id":"copy.extracted.topics.topicCardMetrics.followerCount","value":{"one":"{formattedCount} abonné","other":"{formattedCount} abonnés"}},
 {"id":"copy.extracted.topics.topicCommunitiesAsideContent.communitiesAboutThisTopic_cc0f36b8","value":"Communautés sur ce sujet"},
 {"id":"copy.extracted.topics.topicCommunitiesAsideContent.seeAll_d7a8c446","value":"Voir tout"},
 {"id":"copy.extracted.topics.topicDescriptionAside.aboutTopicname_568ddb3c","value":"À propos de {topicName}"},

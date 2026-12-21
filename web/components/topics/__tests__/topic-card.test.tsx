@@ -83,6 +83,18 @@ describe('TopicCard', () => {
     expect(screen.getByText('4.4')).toBeInTheDocument()
   })
 
+  it('formats signed-in reviews as a minimum and keeps plural selection numeric', () => {
+    render(
+      <TopicCard
+        topic={mockTopic}
+        metrics={mockMetrics}
+        countsAreMinimum
+      />,
+    )
+    expect(screen.getByText('20+ reviews')).toBeInTheDocument()
+    expect(screen.getByText('150+ followers')).toBeInTheDocument()
+  })
+
   it('renders review count', () => {
     render(
       <TopicCard

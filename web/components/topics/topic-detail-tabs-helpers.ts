@@ -1,5 +1,6 @@
 import type { TopicMetrics } from '@/types/topics'
-import { formatNumber, type NumberFormatLocale } from '@ts-shared/utils/format'
+import { formatPublicCount } from '@/lib/utils/format-public-count'
+import type { NumberFormatLocale } from '@ts-shared/utils/format'
 
 export interface TopicDetailTab {
   name: string
@@ -8,7 +9,8 @@ export interface TopicDetailTab {
 }
 
 interface PostTabOptions {
-  countKey: keyof NonNullable<TopicMetrics['viewer_count']> & keyof TopicMetrics['count']
+  countsAreMinimum?: boolean
+  countKey: 'reviews' | 'experiences'
   label: string
   name: string
   path: string
@@ -21,23 +23,19 @@ export function buildPostTab(
   options: PostTabOptions,
 ): TopicDetailTab | undefined {
   const publicCount = metrics?.count?.[options.countKey] ?? 0
-  const viewerCount = metrics?.viewer_count?.[options.countKey] ?? 0
-
-  const lowerBound =
-    metrics?.count_capped?.[options.countKey] === true ||
-    metrics?.viewer_count_capped?.[options.countKey] === true
-  if (publicCount === 0 && viewerCount === 0 && !lowerBound && !options.isActive) {
+  const lowerBound = metrics?.count_capped?.[options.countKey] === true
+  if (publicCount === 0 && !lowerBound && !options.isActive) {
     return
   }
 
   return {
     name: options.name,
     label:
-      publicCount > 0 || viewerCount > 0 || lowerBound
+      publicCount > 0 || lowerBound
         ? formatTabLabel(
             options.label,
             publicCount,
-            viewerCount > publicCount || lowerBound,
+            options.countsAreMinimum || lowerBound,
             options.uiLocale,
           )
         : options.label,
@@ -51,11 +49,11 @@ export function formatTabLabel(
   hasMore: boolean = false,
   uiLocale?: NumberFormatLocale,
 ) {
-  return `${label} (${formatNumber(count, uiLocale)}${hasMore ? '+' : ''})`
+  return `${label} (${formatPublicCount(count, hasMore, uiLocale)})`
 }
 
 export function hasCappedPostCounts(metrics: Partial<TopicMetrics> | undefined): boolean {
   return (['discussions', 'reviews', 'experiences'] as const).some(
-    key => metrics?.count_capped?.[key] || metrics?.viewer_count_capped?.[key],
+    key => metrics?.count_capped?.[key],
   )
 }

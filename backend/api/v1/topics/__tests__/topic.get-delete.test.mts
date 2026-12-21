@@ -104,7 +104,7 @@ describe('topic', () => {
         await request.get('/api/v1/topics/00000000-0000-0000-0000-000000000000').expect(404)
       })
 
-      it('returns public counts and auth-only viewer_count for restricted topic posts', async () => {
+      it('marks the same public counts as minima only for signed-in viewers', async () => {
         const creator = await createTestUser()
         const viewer = await createTestUser()
         const topic = await createTestTopic({
@@ -135,26 +135,15 @@ describe('topic', () => {
         const anonRequest = createRequest()
         const anonResponse = await anonRequest.get(`/api/v1/topics/${topic.id}`).expect(200)
         expect(anonResponse.body.topic_metrics.count.discussions).toBe(1)
-        expect(anonResponse.body.topic_metrics).not.toHaveProperty('viewer_count')
-        expect(anonResponse.body.topic_metrics).not.toHaveProperty('viewer_count_capped')
+        expect(anonResponse.body.counts_are_minimum).toBe(false)
 
         const authRequest = createRequest()
         await authRequest.authenticateAs(viewer!)
         const authResponse = await authRequest.get(`/api/v1/topics/${topic.id}`).expect(200)
 
         expect(authResponse.body.topic_metrics.count.discussions).toBe(1)
-        expect(authResponse.body.topic_metrics.viewer_count).toEqual({
-          discussions: 2,
-          reviews: 0,
-          experiences: 0,
-        })
-        expect(authResponse.body.topic_metrics.viewer_count).not.toHaveProperty('news')
-        expect(authResponse.body.topic_metrics.viewer_count_capped).toEqual({
-          discussions: false,
-          reviews: false,
-          experiences: false,
-        })
-        expect(authResponse.body.topic_metrics.viewer_count).not.toHaveProperty('count_capped')
+        expect(authResponse.body.counts_are_minimum).toBe(true)
+        expect(authResponse.body.topic_metrics).toEqual(anonResponse.body.topic_metrics)
       })
 
       it('returns the authenticated user topic vote in the consolidated payload', async () => {

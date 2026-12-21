@@ -113,6 +113,7 @@ export default async function CompareSlugPairPage({ params }: PageProps) {
         />
         <Breadcrumbs items={breadcrumbItems} />
         <ComparePage
+          countsAreMinimum={data.counts_are_minimum}
           topicA={topicA}
           topicB={topicB}
           topicAPath={topicAPath}

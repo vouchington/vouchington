@@ -163,6 +163,7 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
         <TopicDetailLayout
           topic={topic}
           metrics={topicData.topic_metrics}
+          countsAreMinimum={topicData.counts_are_minimum}
           election={topicData.topic_election}
           electionVote={topicData.election_vote}
           topicType={getTopicTypeSlug(topicType)}

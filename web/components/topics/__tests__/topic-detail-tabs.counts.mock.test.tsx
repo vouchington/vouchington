@@ -9,7 +9,7 @@ vi.mock(import('next/navigation'), () => ({
   usePathname: () => mockPathname,
 }))
 
-describe('TopicDetailTabs counts and viewer_count display', () => {
+describe('TopicDetailTabs public counts', () => {
   beforeEach(() => {
     mockPathname = '/card/topic-1/discussions'
   })
@@ -38,7 +38,7 @@ describe('TopicDetailTabs counts and viewer_count display', () => {
     expect(screen.queryByRole('menuitem', { name: /Latest/ })).toBeNull()
   })
 
-  it('renders + when viewer counts exceed public counts', () => {
+  it('renders + on positive minimums without revealing zero tabs', () => {
     render(
       <TopicDetailTabs
         topicType='card'
@@ -49,22 +49,18 @@ describe('TopicDetailTabs counts and viewer_count display', () => {
             reviews: 0,
             experiences: 1,
             news: 2,
-            latest: 0,
-          },
-          viewer_count: {
-            discussions: 7,
-            reviews: 2,
-            experiences: 1,
+            latest: 12,
           },
         })}
+        countsAreMinimum
       />,
     )
 
     expect(screen.getByRole('menuitem', { name: 'Posts (6+)' })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Reviews (0+)' })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'Experiences (1)' })).toBeInTheDocument()
-    expect(screen.getByRole('menuitem', { name: 'News (2)' })).toBeInTheDocument()
-    expect(screen.queryByRole('menuitem', { name: 'News (2+)' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: /Reviews/ })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: 'Experiences (1+)' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'News (2+)' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Latest (12+)' })).toBeInTheDocument()
   })
 
   it('shows Latest tab when latest count > 0', () => {

@@ -3850,7 +3850,7 @@
 {"descriptor":null,"id":"copy.extracted.topics.topicCard.vouchForName_26bd5b51"},
 {"descriptor":null,"id":"copy.extracted.topics.topicCard.vouchForThisTopic_c6af0bfd"},
 {"descriptor":null,"id":"copy.extracted.topics.topicCardFediverseRow.unclassified_1372a381"},
-{"descriptor":{"kind":"plural","numberParameters":["count"],"valueParameter":"count"},"id":"copy.extracted.topics.topicCardMetrics.followerCount"},
+{"descriptor":{"kind":"plural","numberParameters":[],"valueParameter":"count"},"id":"copy.extracted.topics.topicCardMetrics.followerCount"},
 {"descriptor":null,"id":"copy.extracted.topics.topicCommunitiesAsideContent.communitiesAboutThisTopic_cc0f36b8"},
 {"descriptor":null,"id":"copy.extracted.topics.topicCommunitiesAsideContent.seeAll_d7a8c446"},
 {"descriptor":null,"id":"copy.extracted.topics.topicDescriptionAside.aboutTopicname_568ddb3c"},

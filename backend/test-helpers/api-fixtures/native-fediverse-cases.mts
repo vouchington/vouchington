@@ -42,6 +42,7 @@ export const nativeFediverseApiFixtureCases: ApiFixtureCase[] = [
       ],
       page_info: { has_next_page: true, start_cursor: 'first', end_cursor: 'next' },
       topics: { [topicId]: instanceTopic, [unclassifiedTopicId]: unclassifiedTopic },
+      counts_are_minimum: true,
       topics_metrics: {},
       fediverse_instances: {
         [topicId]: publicInstanceAttributes,
@@ -78,6 +79,7 @@ export const nativeFediverseApiFixtureCases: ApiFixtureCase[] = [
       ],
       page_info: { has_next_page: false, start_cursor: 'next', end_cursor: 'last' },
       topics: { [unknownRegistrationsTopicId]: unknownRegistrationsTopic },
+      counts_are_minimum: true,
       topics_metrics: {},
       fediverse_instances: {
         [unknownRegistrationsTopicId]: publicUnknownRegistrationsAttributes,
@@ -103,6 +105,7 @@ export const nativeFediverseApiFixtureCases: ApiFixtureCase[] = [
       results: [],
       page_info: { has_next_page: false, start_cursor: null, end_cursor: null },
       topics: {},
+      counts_are_minimum: true,
       topics_metrics: {},
       fediverse_instances: {},
       topic_elections: {},

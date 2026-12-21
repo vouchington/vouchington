@@ -15,7 +15,6 @@ import {
   getPostMetricsByAny,
   getPostMetricsByAnyBatch,
   getTopicIds,
-  getTopicViewerCounts,
   getTrendingTopics,
   getUnreadNotificationsSummary,
   listNotifications,
@@ -138,33 +137,6 @@ export async function runFeedAndMetricScenarios() {
   await runAndCapture('url-hostname-search-by-topic', () =>
     searchUrlHostnames({ topic_ids: [seedTopicId], limit: 25 }),
   )
-  registerScenarioContract('topic-viewer-counts', {
-    expectations: [
-      { kind: 'maxBitmapIndexRows', max: 1_000 },
-      { kind: 'maxProcessedRows', relation: 'relation__post__category__topic', max: 100 },
-      { kind: 'maxProcessedRows', relation: 'relation__post__category__topic_alias', max: 500 },
-      { kind: 'maxProcessedRows', relation: 'posts', max: 100 },
-      { kind: 'maxProcessedRows', relation: 'post_review_topic_ratings', max: 20 },
-      { kind: 'maxProcessedRows', relation: 'post_experience_topics', max: 20 },
-      { kind: 'custom', name: 'topicViewerBoundedInputs' },
-    ],
-    crossPartition: {
-      relation__post__category__topic:
-        'Topic viewer counts follow candidate topic relations across posts.',
-    },
-  })
-  await runAndCapture('topic-viewer-counts', async () => {
-    const counts = await getTopicViewerCounts(seedUser, seedTopicId)
-    if (
-      counts.discussions !== 1 ||
-      counts.reviews !== 1 ||
-      counts['experiences'] !== 1 ||
-      counts.count_capped.discussions ||
-      counts.count_capped.reviews ||
-      counts.count_capped['experiences']
-    )
-      throw new Error('The anchor topic must count each eligible post once')
-  })
   await runAndCapture('topic-search-text', () =>
     getTopicIds({ text_search_query: 'seed', limit: 25 }),
   )

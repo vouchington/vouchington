@@ -91,6 +91,7 @@ export function TopicList({
       <div className='space-y-4'>
         {visibleTopics.map(topic => (
           <TopicCard
+            countsAreMinimum={data.counts_are_minimum}
             key={topic.id}
             topic={topic}
             metrics={allMetrics[topic.id]}

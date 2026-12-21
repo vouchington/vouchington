@@ -70,6 +70,7 @@ export const nativeSpendingCategoryApiFixtureCases: ApiFixtureCase[] = [
       topics: { [categoryId]: spendingCategory },
       topic_elections: {},
       election_votes: {},
+      counts_are_minimum: true,
       topics_metrics: { [categoryId]: topicMetricsFor(categoryId) },
       markdown_to_html: {},
       bookmarks: {},

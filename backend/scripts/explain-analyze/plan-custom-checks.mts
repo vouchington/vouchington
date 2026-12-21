@@ -20,7 +20,6 @@ import {
   assertTopicMergeCompatibilityCursorSeek,
   assertTopicMergePriorityCursorSeek,
 } from './plan-custom/topic-merge-preflight-cursor.mts'
-import { assertTopicViewerInputsAreBounded } from './plan-custom/topic-viewer-bounded-inputs.mts'
 import { assertPostCreationBypassPointRead } from './plan-custom/post-creation-bypass.mts'
 import { assertRemoteFollowerPagePlanShapeIfApplicable } from './plan-custom/remote-followers.mts'
 import { assertReviewRatingWriteBufferBound } from './plan-custom/review-rating-writes.mts'
@@ -68,7 +67,6 @@ const customChecks: Readonly<Record<string, (result: ExplainResult) => void>> = 
   topicMergeParentCursorSeek: assertTopicMergeParentCursorSeek,
   topicMergeCompatibilityCursorSeek: assertTopicMergeCompatibilityCursorSeek,
   topicMergePriorityCursorSeek: assertTopicMergePriorityCursorSeek,
-  topicViewerBoundedInputs: assertTopicViewerInputsAreBounded,
   remoteFollowers: assertRemoteFollowerPagePlanShapeIfApplicable,
   reviewRatingWriteBufferBound: assertReviewRatingWriteBufferBound,
   reviewSuccession: assertReviewSuccessionCandidatePlanIfApplicable,

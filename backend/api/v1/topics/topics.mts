@@ -71,6 +71,7 @@ app
           start_cursor: null,
         },
         topics: {},
+        counts_are_minimum: Boolean(currentUser),
         topics_metrics: {},
         topic_elections: {},
         markdown_to_html: {},
@@ -112,6 +113,7 @@ app
       results: visibleResultsPromise,
       page_info: result.page_info,
       topics: topicsIndexedPromise,
+      counts_are_minimum: Boolean(currentUser),
       topics_metrics: topicMetricsIndexedPromise,
       topic_elections: getTopicElectionByIdCachedBatch(topicIds).then(indexById),
       markdown_to_html: topicsPromise.then(async topics => {

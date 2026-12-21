@@ -68,6 +68,7 @@ app.route('/api/v1/topics/compare').get(async (ctx: Context) => {
 
   const output: Record<string, unknown> = {
     topics: indexById(labeledTopics),
+    counts_are_minimum: Boolean(currentUser),
     topic_metrics,
     topic_elections,
     topic_categories: { [topicA!.id]: categorySlugsA, [topicB!.id]: categorySlugsB },

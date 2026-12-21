@@ -192,6 +192,7 @@ describe('CuratedAsideEntityAutocomplete', () => {
       topics: {
         'topic-1': makeTopic(),
       },
+      counts_are_minimum: false,
       topics_metrics: {},
       page_info: {
         end_cursor: null,
