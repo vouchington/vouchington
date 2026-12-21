@@ -86,7 +86,7 @@ export function buildReferralLinksFeedQuery(
           user_id IN (SELECT object_id FROM owners) AS followed,
           row_number() OVER (ORDER BY recent_link.id DESC) AS position
         FROM user_referral_program_links recent_link
-        WHERE EXISTS (SELECT 1 FROM owners)`)
+        WHERE recent_link.is_program_enabled AND EXISTS (SELECT 1 FROM owners)`)
   if (cursorId) query.append(sql` AND recent_link.id < ${cursorId}`)
   query
     .append(sql`
@@ -125,7 +125,7 @@ export function buildReferralLinksFeedQuery(
           SELECT count(*) > ${pageSizeWithLookahead} AS long_history
           FROM (
             SELECT 1 FROM user_referral_program_links probe
-            WHERE probe.user_id = owners.object_id AND probe.id < (SELECT id FROM boundary)
+            WHERE probe.is_program_enabled AND probe.user_id = owners.object_id AND probe.id < (SELECT id FROM boundary)
             LIMIT ${pageSizeWithLookahead + 1}
           ) sample
         ) history
@@ -133,7 +133,7 @@ export function buildReferralLinksFeedQuery(
           SELECT id, user_id, referral_program_topic_id, label, url_id, parent_link_id,
             deleted_at, deactivated_at, activated_at
           FROM user_referral_program_links urpl
-          WHERE urpl.user_id = owners.object_id
+          WHERE urpl.is_program_enabled AND urpl.user_id = owners.object_id
             AND urpl.id < (SELECT id FROM boundary)
             AND (NOT history.long_history OR EXISTS (`)
     .append(visibleLink())
@@ -145,7 +145,7 @@ export function buildReferralLinksFeedQuery(
         -- A single index-only check avoids probing every follow on an empty tail.
         WHERE EXISTS (
           SELECT 1 FROM user_referral_program_links remaining
-          WHERE remaining.user_id = ANY(ARRAY(SELECT object_id FROM owners))
+          WHERE remaining.is_program_enabled AND remaining.user_id = ANY(ARRAY(SELECT object_id FROM owners))
             AND remaining.id < (SELECT id FROM boundary)
         )
         ORDER BY older.id DESC

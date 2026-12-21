@@ -16,11 +16,13 @@ export function topicMergeForeignKeyFailures(schemaSnapshot: SchemaSnapshot): st
   const topicFailures: string[] = []
   const targets = new Set<string>(['topics', ...TOPIC_MERGE_SUBTYPE_TABLES])
   const foreignKeys = Object.entries(schemaSnapshot.tables).flatMap(([table, definition]) =>
-    Object.values(definition.foreignKeys).flatMap(foreignKey =>
-      targets.has(foreignKey.referencedTable)
-        ? foreignKey.columns.map(column => `${table}.${column}`)
-        : [],
-    ),
+    Object.values(definition.foreignKeys).flatMap(foreignKey => {
+      if (!targets.has(foreignKey.referencedTable)) return []
+      // A composite FK may carry program status alongside the topic ID.
+      const target = foreignKey.referencedTable === 'topics' ? 'id' : 'topic_id'
+      const index = foreignKey.referencedColumns.indexOf(target)
+      return index < 0 ? [] : [`${table}.${foreignKey.columns[index]}`]
+    }),
   )
   const grouped = Object.keys(TOPIC_MERGE_REFERENCE_GROUPS).toSorted()
   const actual = foreignKeys.toSorted()

@@ -9,6 +9,7 @@ import {
   referralFeedPageId,
   REFERRAL_FEED_PAGE_START,
   DENSE_START,
+  OLDER_START,
 } from '../seed-data/referral-feed-pages.mts'
 
 /** Keep dense, sparse and unrelated histories in disjoint ID ranges. */
@@ -86,9 +87,51 @@ export async function runReferralFeedPageScenarios(): Promise<void> {
       maxProcessedRows: 1024 + 2 * 156 + 4,
     })
   } finally {
-    await write(`/* analyzeAfterReferralFeedPages */ ANALYZE user_referral_program_links,
-      referral_program_topics, topics, urls, url_hostnames`)
+    await analyzeReferralFeedPages()
   }
+
+  try {
+    await using transaction = await beginTransaction()
+    // Seek into the same disabled run, then repeat with a full page and lookahead below it.
+    await seedReferralFeedPages(transaction, 'rejected')
+    for (const outcome of ['empty', 'matches'] as const) {
+      if (outcome === 'matches') await seedReferralFeedPages(transaction, 'older')
+      const matches =
+        outcome === 'matches' ? Array.from({ length: 25 }, (_, i) => OLDER_START + i) : []
+      for (const rejected of [2000, 10000]) {
+        await captureReferralFeedPage(transaction, {
+          id: `referral-feed-rejected-${rejected}-${outcome}`,
+          limit: 25,
+          after: referralFeedPageId(OLDER_START - rejected - 1),
+          matches,
+          tail: matches.at(-1) ?? null,
+          maxProcessedRows: 52,
+        })
+      }
+    }
+  } finally {
+    await analyzeReferralFeedPages()
+  }
+  try {
+    await using transaction = await beginTransaction()
+    await seedReferralFeedPages(transaction, 'viewer')
+    await captureReferralFeedPage(transaction, {
+      id: 'referral-feed-viewer-muted',
+      limit: 25,
+      after: referralFeedPageId(OLDER_START - 10000 - 1),
+      matches: [],
+      tail: null,
+      // Viewer mutes still require inspecting each link and probing its latest version.
+      maxProcessedRows: 20_156,
+    })
+  } finally {
+    await analyzeReferralFeedPages()
+  }
+}
+
+async function analyzeReferralFeedPages(): Promise<void> {
+  await write(`/* analyzeAfterReferralFeedPages */ ANALYZE user_referral_program_links,
+      referral_program_topics, topics, urls, url_hostnames`)
 }
 
 type ReferralFeedPageScenario = {
@@ -128,6 +171,7 @@ async function captureReferralFeedPage(
         page.results.map(row => row.id),
         scenario.matches.map(referralFeedPageId),
       )
+      if (scenario.matches.length === 0) assert.equal(page.page_info.start_cursor, null)
       assert.equal(page.page_info.has_next_page, scenario.tail !== null)
       assert.equal(
         page.page_info.end_cursor,

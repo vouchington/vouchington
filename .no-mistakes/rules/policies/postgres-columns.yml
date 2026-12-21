@@ -12,6 +12,8 @@
         forEachRow: true
         allowColumnList: false
     allow:
+      - object: table:user_referral_program_links
+        reason: 'A program status cascade only maintains feed indexes. The API-visible link updated_at must still reflect the last link edit.'
       - object: table:posts
         reason: 'posts.updated_at records content edits; its trigger intentionally fires only for content-column updates.'
 
@@ -28,6 +30,9 @@
         events: [update]
         forEachRow: true
         allowColumnList: true
+    allow:
+      - object: table:user_referral_program_links
+        reason: 'WHEN excludes program status cascades. The edit and cascade test checks the clock until jongleberry/no-mistakes#8353 can verify conditional triggers.'
 
 - name: reject text primary and foreign keys
   rule: postgres-key-column-types

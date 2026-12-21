@@ -15,7 +15,11 @@ CREATE TABLE IF NOT EXISTS user_referral_program_links (
   created_at TIMESTAMPTZ GENERATED ALWAYS AS (uuid_extract_timestamp(id)) VIRTUAL,
 
   user_id UUID NOT NULL REFERENCES users ON DELETE CASCADE,
-  referral_program_topic_id UUID NOT NULL REFERENCES referral_program_topics ON DELETE CASCADE,
+  referral_program_topic_id UUID NOT NULL,
+  is_program_enabled BOOLEAN NOT NULL,
+  CONSTRAINT fk_user_referral_program_links__topic_id_enabled
+    FOREIGN KEY (referral_program_topic_id, is_program_enabled)
+    REFERENCES referral_program_topics (topic_id, is_program_enabled) ON UPDATE CASCADE ON DELETE CASCADE,
   url_id UUID NOT NULL REFERENCES urls ON DELETE CASCADE,
 
   label TEXT CHECK (char_length(label) <= 255),
@@ -52,9 +56,39 @@ CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__created_by_id
 CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__deleted_by_id
   ON user_referral_program_links (deleted_by_id) WHERE deleted_by_id IS NOT NULL;
 
+COMMENT ON COLUMN user_referral_program_links.is_program_enabled IS 'Program status for the partial feed indexes, synchronized by the program foreign key.';
+
+-- A partial index cannot read the program table. Initialize the link on insert or
+-- reassignment; the composite FK propagates subsequent status changes atomically.
+CREATE OR REPLACE FUNCTION fn_ensure_referral_link_program_enabled() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.referral_program_topic_id = NEW.referral_program_topic_id THEN
+    RETURN NEW;
+  END IF;
+  -- Leave a missing program to the FK so deletion races retain the same 23503.
+  NEW.is_program_enabled := COALESCE((
+    SELECT is_program_enabled FROM referral_program_topics
+    WHERE topic_id = NEW.referral_program_topic_id
+  ), FALSE);
+  RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER trigger_set_referral_link_program_enabled
+BEFORE INSERT OR UPDATE OF referral_program_topic_id ON user_referral_program_links
+FOR EACH ROW EXECUTE FUNCTION fn_ensure_referral_link_program_enabled();
+
+CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__enabled_id
+ON user_referral_program_links (id) WHERE is_program_enabled;
+
+CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__enabled_user_id_id
+ON user_referral_program_links (user_id, id DESC) WHERE is_program_enabled;
+
+-- A program status cascade is not an edit to the link.
 CREATE OR REPLACE TRIGGER trigger_user_referral_program_links_updated_at
 BEFORE UPDATE ON user_referral_program_links
-FOR EACH ROW
+FOR EACH ROW WHEN (OLD.is_program_enabled = NEW.is_program_enabled OR OLD.referral_program_topic_id <> NEW.referral_program_topic_id)
 EXECUTE FUNCTION fn_update_updated_at();
 
 -- for searching a referral program's links
@@ -243,7 +277,9 @@ CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__created_via_oauth_cl
   WHERE created_via_oauth_client_id IS NOT NULL;
 
 -- Current indexes for fresh schema bootstrap.
--- idx_user_referral_program_links__topic__id (below) covers the NOT NULL referral_program_topic_id FK.
+-- Cover status cascades, including inactive and deleted links.
+CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__topic__enabled
+ON user_referral_program_links (referral_program_topic_id, is_program_enabled);
 CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__url_id__foreign_key
   ON user_referral_program_links (url_id)
   WHERE url_id IS NOT NULL;

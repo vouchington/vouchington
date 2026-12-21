@@ -1027,6 +1027,14 @@
     "measured": 195,
     "reason": "Vote history supplies candidates that need live topic checks before ranking. Historical votes can greatly outnumber recommended topics."
   },
+  "referral-feed-viewer-muted|0|getReferralLinksFeed:force_custom_plan|force_custom_plan": {
+    "measured": 236408,
+    "reason": "The viewer mutes the hostname of all 10,000 enabled links. Proving the page empty checks 1,024 recent links and 8,976 older owner links including latest-link probes. Viewer-specific exclusions remain open in #9178."
+  },
+  "referral-feed-viewer-muted|0|getReferralLinksFeed:force_generic_plan|force_generic_plan": {
+    "measured": 236408,
+    "reason": "The viewer mutes the hostname of all 10,000 enabled links. Proving the page empty checks 1,024 recent links and 8,976 older owner links including latest-link probes. Viewer-specific exclusions remain open in #9178."
+  },
   "retention-expired-oauth-authorizations|0|deleteExpiredOAuthAuthorizationBatch:force_custom_plan|force_custom_plan": {
     "measured": 254,
     "reason": "The worker deletes the first 50 expired authorizations in expiry and ID order and consumes the affected count. The statement returns no rows, so the gate charges the full batch to one row."

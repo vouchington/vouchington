@@ -99,7 +99,7 @@ export async function createUserReferralLink(
     const pgError = err as { code?: string; constraint?: string }
     if (
       pgError.code === '23503' &&
-      pgError.constraint === 'user_referral_program_links_referral_program_topic_id_fkey'
+      pgError.constraint === 'fk_user_referral_program_links__topic_id_enabled'
     ) {
       assert(false, 404, 'Topic not found')
     }

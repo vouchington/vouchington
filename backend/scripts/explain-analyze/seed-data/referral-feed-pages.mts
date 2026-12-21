@@ -5,6 +5,7 @@ const BASE = Date.UTC(1971, 5, 1)
 const COUNT = 1001
 const LONG_HISTORY_COUNT = 10_000
 export const DENSE_START = COUNT + LONG_HISTORY_COUNT
+export const OLDER_START = DENSE_START + 2 * LONG_HISTORY_COUNT
 const hostnameId = seedUuidAtTimestamp(BASE, 400_000)
 const urlId = seedUuidAtTimestamp(BASE, 400_001)
 const topicId = (index: number) => seedUuidAtTimestamp(BASE, 300_000 + index)
@@ -15,7 +16,7 @@ export const REFERRAL_FEED_PAGE_START = seedUuidAtTimestamp(BASE + COUNT + 1, 0)
 /** In descending ID order, three sparse matches precede an unrelated gap and two prolific owners. */
 export async function seedReferralFeedPages(
   transaction: TransactionQuery,
-  history: 'sparse' | 'dense' | 'unrelated' = 'sparse',
+  history: 'sparse' | 'dense' | 'unrelated' | 'rejected' | 'viewer' | 'older' = 'sparse',
 ): Promise<void> {
   await transaction(
     `/* seedReferralFeedPageHostname */ INSERT INTO url_hostnames (id, hostname)
@@ -29,12 +30,31 @@ export async function seedReferralFeedPages(
     ON CONFLICT (id) DO NOTHING`,
     [urlId, hostnameId],
   )
-  const start = { sparse: 0, dense: DENSE_START, unrelated: COUNT }[history]
-  const length = history === 'sparse' ? COUNT : LONG_HISTORY_COUNT
+  if (history === 'viewer') {
+    await transaction(
+      `/* seedReferralFeedViewerMute */ INSERT INTO relation__user__mute__url_hostname
+       (subject_id, object_id, created_by_id) VALUES ($1, $2, $1)`,
+      [seedUuid(1, '01'), hostnameId],
+    )
+  }
+  const start = {
+    sparse: 0,
+    dense: DENSE_START,
+    unrelated: COUNT,
+    viewer: DENSE_START + LONG_HISTORY_COUNT,
+    rejected: DENSE_START + LONG_HISTORY_COUNT,
+    older: OLDER_START,
+  }[history]
+  const length = history === 'older' ? 26 : history === 'sparse' ? COUNT : LONG_HISTORY_COUNT
   const rows = Array.from({ length }, (_, offset) => {
     const index = start + offset
     const sparseOwner = [0, 40, 1000].includes(index) ? 2 : 19999
-    const owner = history === 'dense' ? 2 + (offset % 2) : sparseOwner
+    const owner =
+      history === 'dense'
+        ? 2 + (offset % 2)
+        : history === 'rejected' || history === 'older' || history === 'viewer'
+          ? 2
+          : sparseOwner
     return {
       id: referralFeedPageId(index),
       topic_id: topicId(index),
@@ -53,10 +73,10 @@ export async function seedReferralFeedPages(
   await transaction(
     `/* seedReferralFeedPagePrograms */ INSERT INTO referral_program_topics
     (topic_id, enabled_at)
-    SELECT id, CASE WHEN $2 AND n % 3 = 1 THEN NULL ELSE CURRENT_TIMESTAMP END
+    SELECT id, CASE WHEN $3 OR ($2 AND n % 3 = 1) THEN NULL ELSE CURRENT_TIMESTAMP END
     FROM unnest($1::uuid[]) WITH ORDINALITY AS input(id,n)
     ON CONFLICT (topic_id) DO NOTHING`,
-    [rows.map(row => row.topic_id), history === 'dense'],
+    [rows.map(row => row.topic_id), history === 'dense', history === 'rejected'],
   )
   await transaction(
     `/* seedReferralFeedPageLinks */ INSERT INTO user_referral_program_links

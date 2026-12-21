@@ -480,6 +480,8 @@ CREATE TABLE IF NOT EXISTS referral_program_topics (
 
   enabled_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   disabled_at TIMESTAMPTZ,
+  is_program_enabled BOOLEAN GENERATED ALWAYS AS (enabled_at IS NOT NULL AND disabled_at IS NULL) STORED,
+  CONSTRAINT uq_referral_program_topics__topic_id_enabled UNIQUE (topic_id, is_program_enabled),
   CHECK (NOT (enabled_at IS NOT NULL AND disabled_at IS NOT NULL)),
 
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -498,6 +500,7 @@ WHERE company_topic_id IS NOT NULL;
 COMMENT ON TABLE referral_program_topics IS 'Extension table for topics of type referral_program. Links program to company.';
 COMMENT ON COLUMN referral_program_topics.topic_id IS 'The topic that is a referral program (PK, 1:1 with topics).';
 COMMENT ON COLUMN referral_program_topics.company_topic_id IS 'The company topic that operates this referral program.';
+COMMENT ON COLUMN referral_program_topics.is_program_enabled IS 'Current program status cascaded to the referral feed indexes through the composite link foreign key.';
 COMMENT ON COLUMN referral_program_topics.enabled_at IS 'When the program was enabled. NULL if currently disabled.';
 COMMENT ON COLUMN referral_program_topics.disabled_at IS 'When the program was disabled. NULL if currently enabled.';
 
