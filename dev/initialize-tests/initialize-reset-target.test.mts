@@ -74,7 +74,7 @@ describe('initialize reset target safety', () => {
 })
 
 describe('worktree queue cleanup during stale schema reset', () => {
-  async function reset(overrides = '') {
+  async function reset(overrides = '', rerun = '') {
     return runResetTarget(
       'feature-queues',
       `
@@ -90,10 +90,15 @@ describe('worktree queue cleanup during stale schema reset', () => {
       if [ "$1" = context ]; then printf 'unix:///var/run/docker.sock'; return; fi
       printf '%s:%s:%s:%s:%s\\n' "$1" "$2" "$3" "$6" "$9" >> "$record"
       [[ "$7" == *'"MATCH", "glide:{*}:*"'* ]] || return 1
+      if [[ "$9" == clear && "\${fail_clear:-}" == true ]]; then return 1; fi
       printf '7'
     }
+    run_reset() {
+      reset_database_if_schema_mismatch voucha-feature-queues voucha-valkey-feature-queues >> "$record"
+    }
     ${overrides}
-    reset_database_if_schema_mismatch voucha-feature-queues voucha-valkey-feature-queues >> "$record" || echo failed >> "$record"
+    run_reset || echo failed >> "$record"
+    ${rerun}
     `,
     )
   }
@@ -107,6 +112,35 @@ describe('worktree queue cleanup during stale schema reset', () => {
       /Reset database .*\nexec:voucha-valkey-feature-queues:valkey-cli:EVAL:clear\n/,
     )
     expect(output).toContain('Cleared 7 queue keys in voucha-valkey-feature-queues')
+  })
+
+  it('retries a failed clear before migrations on the recreated database only once', async () => {
+    const output = await reset(
+      'fail_clear=true',
+      `
+    fail_clear=false
+    database_has_migrations_table() { printf f; }
+    run_reset && echo migrate >> "$record"
+    run_reset
+    `,
+    )
+    expect(output).toMatch(
+      /Reset database .*\n.*EVAL:clear\nfailed\n.*EVAL:clear\n.*Cleared 7 queue keys.*\nmigrate\s*$/,
+    )
+  })
+
+  it('blocks migrations if the pending clear would target a different Valkey', async () => {
+    const output = await reset(
+      'fail_clear=true',
+      `
+    fail_clear=false
+    database_has_migrations_table() { printf f; }
+    VALKEY_CONTAINER=voucha-valkey-another
+    run_reset || echo blocked >> "$record"
+    `,
+    )
+    expect(output).toContain('EVAL:clear\nfailed\nblocked')
+    expect(output).not.toContain('exec:voucha-valkey-another')
   })
 
   it('stops before dropping the database if the client probe fails', async () => {
