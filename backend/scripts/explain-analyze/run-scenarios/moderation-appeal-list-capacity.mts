@@ -36,7 +36,7 @@ async function captureAppealPages(
   appellantUserId?: string,
 ) {
   const name = 'listModerationAppeals'
-  const args = { appellantUserId, limit: PAGE_SIZE, query: transaction }
+  const args = { status: 'pending' as const, appellantUserId, limit: PAGE_SIZE, query: transaction }
   // The compact 2,401-row fixture puts all 201 of the user's pending rows on ~40 heap pages, so
   // forced custom plans can bitmap-scan and sort those 201 indexed pending rows on page 1 instead
   // of 101 random heap fetches; continuation and forced generic plans stay at PAGE_SIZE + 1 (101).

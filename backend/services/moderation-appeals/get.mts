@@ -85,7 +85,13 @@ export type ListModerationAppealsOptions = {
 export async function listModerationAppeals(
   options: ListModerationAppealsOptions & QueryOptions = {},
 ): Promise<{ appeals: ModerationAppealSummary[]; hasNextPage: boolean }> {
-  const { status = 'pending', limit = 25, beforeId, appellantUserId, now = new Date() } = options
+  const {
+    status = options.appellantUserId ? undefined : 'pending',
+    limit = 25,
+    beforeId,
+    appellantUserId,
+    now = new Date(),
+  } = options
   const fetchLimit = limit + 1
 
   const query = sql`/* listModerationAppeals */
@@ -96,14 +102,13 @@ export async function listModerationAppeals(
     `)
     .append(APPEAL_SUMMARY_JOINS).append(sql`
     WHERE `)
-  query.append(moderationAppealStatusPredicate(status))
-  query.append(sql`
-  `)
+  if (status) query.append(moderationAppealStatusPredicate(status))
   if (appellantUserId) {
-    query.append(sql` AND ma.appellant_user_id = ${appellantUserId}`)
+    if (status) query.append(sql` AND `)
+    query.append(sql`ma.appellant_user_id = ${appellantUserId}`)
     if (status !== 'pending') {
       query.append(sql`
-        AND ma.resolved_at >= CURRENT_TIMESTAMP - make_interval(months => ${MODERATION_APPEAL_HISTORY_RETENTION_MONTHS})
+        AND (ma.resolved_at IS NULL OR ma.resolved_at >= CURRENT_TIMESTAMP - make_interval(months => ${MODERATION_APPEAL_HISTORY_RETENTION_MONTHS}))
       `)
     }
   }

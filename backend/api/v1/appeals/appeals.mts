@@ -93,7 +93,7 @@ app.route('/api/v1/appeals').get(async (ctx: Context) => {
   // Non-staff see only their own appeals; `mine=true` also scopes staff callers.
   const appellantUserId = !isStaff || mine ? currentUser.id : undefined
   const { appeals, page_info } = await listModerationAppealPage({
-    status,
+    status: ctx.query.status === undefined ? undefined : status,
     limit,
     appellantUserId,
     after,

@@ -41,7 +41,11 @@ describe('member appeal list retention', () => {
     expect(resolved.appeals.map(appeal => appeal.id)).toEqual([appeals[1]!.id])
     expect(isModerationAppealVisibleToAppellant({ resolved_at: expiredAt }, now)).toBe(false)
     expect(isModerationAppealVisibleToAppellant({ resolved_at: currentAt }, now)).toBe(true)
-    const pending = await listModerationAppeals({ appellantUserId: caller.id })
+    const history = await listModerationAppeals({ appellantUserId: caller.id })
+    expect(history.appeals.map(appeal => appeal.id).toSorted()).toEqual(
+      [appeals[1]!.id, appeals[2]!.id].toSorted(),
+    )
+    const pending = await listModerationAppeals({ appellantUserId: caller.id, status: 'pending' })
     expect(pending.appeals.map(appeal => appeal.id)).toEqual([appeals[2]!.id])
   })
 })
