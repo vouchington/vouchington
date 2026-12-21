@@ -34,6 +34,18 @@ vi.mock(import('../markdown-content-enhancer'), () => ({
 }))
 
 describe('MarkdownContent', () => {
+  it('puts tables and code blocks in the tab order outside posts', () => {
+    const html = '<table><tbody><tr><td>Cell</td></tr></tbody></table><pre><code>Code</code></pre>'
+    const { container } = render(
+      <MarkdownContent
+        lang={null}
+        html={html}
+      />,
+    )
+    expect(container.querySelector('table')).toHaveAttribute('tabindex', '0')
+    expect(container.querySelector('pre')).toHaveAttribute('tabindex', '0')
+  })
+
   it('renders HTML content via parsed React nodes when html prop is provided', () => {
     render(
       <MarkdownContent

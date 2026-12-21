@@ -1,10 +1,12 @@
 import { navigateTo } from '../../helpers/hydration.mts'
-import { expect, test, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
+import { expect, test, protectPlaywrightHookTimeouts, type Page } from '../../helpers/test.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
 import {
   createTestUser,
   insertTestPost,
   insertTestTopic,
+  setUserMarkdown,
+  updateTopicMarkdown,
 } from '../../../backend/test-helpers/index.mts'
 
 let hostSlug = ''
@@ -28,11 +30,14 @@ test.beforeAll(async () => {
   mentionUsername = mentionedUser.username
   topicSlug = `md-topic-${random}`
   topicName = `Markdown Topic ${random}`
-  await insertTestTopic({
+  const topicId = await insertTestTopic({
     name: topicName,
     slug: topicSlug,
     createdById: author.id,
   })
+  const wideTable = `| Label | Value |\n| --- | --- |\n| Row | ${'W'.repeat(180)} |`
+  await setUserMarkdown(mentionedUser.id, wideTable)
+  await updateTopicMarkdown(topicId, wideTable)
   rootSlug = `md-root-${random}`
   const rootPostId = await insertTestPost({
     title: `Markdown Root ${random}`,
@@ -44,7 +49,7 @@ test.beforeAll(async () => {
     title: '',
     slug: `md-comment-${random}`,
     createdById: author.id,
-    markdown: 'Comment body',
+    markdown: `Comment body\n\n${wideTable}`,
     postType: 'comment',
     rootId: rootPostId,
     parentId: rootPostId,
@@ -71,7 +76,35 @@ test.beforeAll(async () => {
   })
 })
 
+async function openMarkdownSurface(page: Page, path: string, width: number) {
+  // Sweep each seeded layout directly to check overflow independently of navigation.
+  await navigateTo(page, path)
+  if (path.startsWith('/topic/') && width === 390) {
+    await page.getByTestId('aside-toggle-button').click()
+  }
+}
+
 test.describe('Markdown HTML Rendering', () => {
+  test('wide Markdown tables scroll within comments, bios and topic descriptions', async ({
+    page,
+  }) => {
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      const topicPath = `/topic/${topicSlug}/posts`
+      for (const path of [`/discussion/${rootSlug}`, `/user/${mentionUsername}`, topicPath]) {
+        await openMarkdownSurface(page, path, width)
+        const table = page.getByRole('table').filter({ hasText: 'Label' })
+        await expect(table).toBeVisible()
+        await expect(table).toHaveAttribute('tabindex', '0')
+        await expect(table).toHaveCSS('overflow-x', 'auto')
+        expect(await table.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(
+          true,
+        )
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      }
+    }
+  })
+
   test('validates mention links, leaves invalid text unlinked, and clicking @mention opens user profile', async ({
     page,
   }) => {

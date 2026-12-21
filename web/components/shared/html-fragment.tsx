@@ -18,7 +18,11 @@ function renderHtmlNode(node: HtmlChildNode, key: number): ReactNode {
   if ('value' in node) return createElement(Fragment, { key }, node.value)
   if (!('tagName' in node)) return null
 
-  const props = { key, ...htmlAttributesToReactProps(node.attrs) }
+  const props = {
+    key,
+    ...htmlAttributesToReactProps(node.attrs),
+    ...(node.tagName === 'table' || node.tagName === 'pre' ? { tabIndex: 0 } : {}),
+  }
   if (HTML_FRAGMENT_VOID_TAGS.has(node.tagName)) {
     return createElement(node.tagName, props)
   }

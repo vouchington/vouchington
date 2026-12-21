@@ -33,7 +33,7 @@ export function TopicDescriptionAside({
       {html && (
         <MarkdownContent
           html={html}
-          className='text-xs text-muted-foreground'
+          className='text-xs text-muted-foreground [contain:inline-size]'
           features={MARKDOWN_CONTENT_FEATURES_UTM}
           lang={contentLanguage ?? undefined}
         />
