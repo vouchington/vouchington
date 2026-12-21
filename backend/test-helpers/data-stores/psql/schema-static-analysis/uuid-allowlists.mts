@@ -18,6 +18,10 @@ import { TOPIC_MERGE_UUID_COLUMNS_WITHOUT_KEYS } from '../../../topic-merge-sche
 import { OPERATIONAL_RETENTION_UUID_COLUMNS_WITHOUT_KEYS } from './operational-retention-uuid-allowlists.mts'
 import { MODERATION_LIFECYCLE_UUID_COLUMNS_WITHOUT_KEYS } from './moderation-lifecycle-uuid-allowlists.mts'
 export const ALLOWED_UUID_COLUMNS_WITHOUT_KEYS = new Map<string, string>([
+  [
+    'podcast_playback_positions.playback_session_id',
+    'A mounted player generates this UUID in memory to scope report sequences. It has no owning database row.',
+  ],
   ['eval_runs.job_id', 'The submission ID outlives the consumed job and never authorizes access.'],
   [
     'eval_jobs.byo_key_id',

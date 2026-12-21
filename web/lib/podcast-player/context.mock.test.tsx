@@ -105,19 +105,7 @@ describe('PodcastPlayerProvider (authenticated)', () => {
   })
 
   it('reports position on pause', async () => {
-    let context: ReturnType<typeof usePodcastPlayer> | null = null
-    const { container } = render(
-      <AuthedWrapper>
-        <CaptureContext onContext={value => (context = value)} />
-      </AuthedWrapper>,
-    )
-
-    const ep = makeEpisode('ep-pause')
-    await act(async () => {
-      context!.playEpisode(ep)
-    })
-
-    const audio = container.querySelector('audio')!
+    const { audio } = await startEpisode('ep-pause')
     await act(async () => {
       fireEvent.play(audio)
     })
@@ -128,24 +116,16 @@ describe('PodcastPlayerProvider (authenticated)', () => {
 
     expect(mockReportPlaybackPosition).toHaveBeenCalledWith(
       'ep-pause',
-      expect.objectContaining({ completed: false }),
+      expect.objectContaining({
+        completed: false,
+        playback_session_id: expect.any(String),
+        sequence: expect.any(Number),
+      }),
     )
   })
 
   it('reports completed position on audio ended', async () => {
-    let context: ReturnType<typeof usePodcastPlayer> | null = null
-    const { container } = render(
-      <AuthedWrapper>
-        <CaptureContext onContext={value => (context = value)} />
-      </AuthedWrapper>,
-    )
-
-    const ep = makeEpisode('ep-ended')
-    await act(async () => {
-      context!.playEpisode(ep)
-    })
-
-    const audio = container.querySelector('audio')!
+    const { audio } = await startEpisode('ep-ended')
     await act(async () => {
       fireEvent(audio, new Event('ended'))
     })
@@ -153,7 +133,11 @@ describe('PodcastPlayerProvider (authenticated)', () => {
 
     expect(mockReportPlaybackPosition).toHaveBeenCalledWith(
       'ep-ended',
-      expect.objectContaining({ completed: true }),
+      expect.objectContaining({
+        completed: true,
+        playback_session_id: expect.any(String),
+        sequence: expect.any(Number),
+      }),
     )
   })
 
@@ -181,6 +165,8 @@ describe('PodcastPlayerProvider (authenticated)', () => {
     await play('second')
 
     expect(mockReportPlaybackPosition).toHaveBeenCalledWith('first', {
+      playback_session_id: expect.any(String),
+      sequence: expect.any(Number),
       position_seconds: 73,
       completed: false,
     })
@@ -208,7 +194,14 @@ describe('PodcastPlayerProvider (authenticated)', () => {
         window.dispatchEvent(new Event(event))
       }
       expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(2)
+      const [first] = mockReportPlaybackPosition.mock.calls
+      expect(first![1].sequence).toBe(1)
+      expect(first![1].playback_session_id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+      )
       expect(mockReportPlaybackPosition).toHaveBeenLastCalledWith('playing', {
+        playback_session_id: first![1].playback_session_id,
+        sequence: 3,
         position_seconds: 30,
         completed: false,
       })
@@ -229,7 +222,11 @@ describe('PodcastPlayerProvider (authenticated)', () => {
     await waitFor(() => expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(2))
     expect(mockReportPlaybackPosition).toHaveBeenLastCalledWith(
       'ep-ended-after-progress',
-      expect.objectContaining({ completed: true }),
+      expect.objectContaining({
+        completed: true,
+        playback_session_id: expect.any(String),
+        sequence: expect.any(Number),
+      }),
     )
   })
 
@@ -287,7 +284,11 @@ describe('PodcastPlayerProvider (authenticated)', () => {
     expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(3)
     expect(mockReportPlaybackPosition).toHaveBeenCalledWith(
       'ep-hide',
-      expect.objectContaining({ completed: false }),
+      expect.objectContaining({
+        completed: false,
+        playback_session_id: expect.any(String),
+        sequence: expect.any(Number),
+      }),
     )
   })
 })

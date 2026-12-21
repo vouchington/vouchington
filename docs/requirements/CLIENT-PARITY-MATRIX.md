@@ -1216,3 +1216,12 @@ GET `/api/v1/evals` includes `grader_kind` for each suite. Global topic suites s
 
 GET `/api/v1/embedding-calibration` and POST to its `samples`, `labels` and `applied-thresholds` resources are restricted to administrators with admin evals enabled.
 Web supports sampling, labelling and applying a suggestion. Swift and .NET claims are pending.
+
+## Podcast playback position
+
+Web sends a required `playback_session_id` (a random UUID held in memory for one player
+mount) and `sequence` (a non-negative integer incremented before queueing each report)
+on `PUT /api/v1/podcast-episodes/:id/playback-position`. Within the last saved session,
+older and equal sequences return 204 without changing progress or completion. Saves from
+different players apply in arrival order. Swift (`pending: true`) and .NET (`pending: true`)
+still need to send both fields.

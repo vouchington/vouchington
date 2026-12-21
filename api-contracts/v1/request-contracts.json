@@ -38010,11 +38010,20 @@
         "completed": {
           "type": "boolean"
         },
+        "playback_session_id": {
+          "format": "uuid",
+          "type": "string"
+        },
         "position_seconds": {
           "type": "number"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
         }
       },
-      "required": ["position_seconds"],
+      "required": ["playback_session_id", "position_seconds", "sequence"],
       "type": "object"
     },
     "UpsertReferralProgramCrawlerRequest": {
