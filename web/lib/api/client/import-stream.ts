@@ -2,7 +2,8 @@
 
 import { ApiError, getRetryAfterMs, parseErrorResponseBody } from '@vouchington/api-client'
 import { authRecoveryFetch } from './auth-recovery-fetch'
-import { readFinalStatus, waitForStatusRetry, watchProgress } from './watch-progress'
+import { readFinalStatus, waitForStatusRetry } from './progress-reads'
+import { watchProgress } from './watch-progress'
 import type { RssFeedImportStatus } from './import-export'
 
 const IMPORT_MAX_TRANSIENT_ERRORS = 3

@@ -1,7 +1,8 @@
 'use client'
 
 import { ApiError, getRetryAfterMs } from '@vouchington/api-client'
-import { waitForStatusRetry, watchProgress } from './watch-progress'
+import { waitForStatusRetry } from './progress-reads'
+import { watchProgress } from './watch-progress'
 import { getImageUploadState, type UploadStateResponse } from './image-upload-api'
 import { ImageBlockedError, ImageProcessingTimeoutError } from './image-upload-errors'
 import { POLL_INTERVAL_MS, POLL_MAX_ERRORS, POLL_TIMEOUT_MS } from './image-upload-polling'
