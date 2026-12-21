@@ -10,14 +10,15 @@ export type OAuthAuthorizationServerRetentionResult = {
   hasMore: boolean
 }
 
+const EXPIRING_ARTIFACTS = ['oauth_authorization_requests', 'oauth_authorization_codes'] as const
+
 const OAUTH_RETENTION_DELETE_ORDER = [
-  'oauth_authorization_requests',
-  'oauth_authorization_codes',
+  ...EXPIRING_ARTIFACTS,
   'oauth_access_tokens',
   'oauth_refresh_token_families',
 ] as const
 
-type ExpiringOAuthTable = (typeof OAUTH_RETENTION_DELETE_ORDER)[number] | 'oauth_refresh_tokens'
+type ExpiringOAuthTable = (typeof EXPIRING_ARTIFACTS)[number]
 type RetentionWindow = { lowerBoundDate?: Date; now: Date }
 
 export async function deleteExpiredOAuthAuthorizationServerArtifacts(
@@ -119,11 +120,11 @@ async function deleteExpiredFamilyPhaseRows(
 
 async function deleteExpiredRows(
   query: TransactionQuery,
-  table: ExpiringOAuthTable,
+  table: ExpiringOAuthTable | 'oauth_access_tokens',
   window: RetentionWindow,
   limit: number,
 ): Promise<number> {
-  if (table === 'oauth_access_tokens' || table === 'oauth_refresh_tokens')
+  if (table === 'oauth_access_tokens')
     return deleteExpiredOAuthRetentionTokens(
       query,
       table,
@@ -131,37 +132,15 @@ async function deleteExpiredRows(
       limit,
       await lockExpiredOAuthRetentionFamilies(query, window, limit),
     )
-  const params = [window.now, window.lowerBoundDate ?? null, limit]
-  const result =
-    table === 'oauth_authorization_requests'
-      ? await query(
-          `/* deleteExpiredOAuthAuthorizationServerArtifacts:oauth_authorization_requests */
-     DELETE FROM oauth_authorization_requests AS target WHERE target.id IN (
-       SELECT artifact.id FROM oauth_authorization_requests AS artifact
+  const result = await query(
+    `/* deleteExpiredOAuthAuthorizationServerArtifacts:${table} */
+     DELETE FROM ${table} AS target WHERE target.id IN (
+       SELECT artifact.id FROM ${table} AS artifact
        WHERE artifact.expires_at <= $1 AND ($2::timestamptz IS NULL OR artifact.expires_at >= $2)
        ORDER BY artifact.expires_at, artifact.id LIMIT $3
      ) AND target.expires_at <= $1 AND ($2::timestamptz IS NULL OR target.expires_at >= $2)`,
-          params,
-        )
-      : table === 'oauth_authorization_codes'
-        ? await query(
-            `/* deleteExpiredOAuthAuthorizationServerArtifacts:oauth_authorization_codes */
-     DELETE FROM oauth_authorization_codes AS target WHERE target.id IN (
-       SELECT artifact.id FROM oauth_authorization_codes AS artifact
-       WHERE artifact.expires_at <= $1 AND ($2::timestamptz IS NULL OR artifact.expires_at >= $2)
-       ORDER BY artifact.expires_at, artifact.id LIMIT $3
-     ) AND target.expires_at <= $1 AND ($2::timestamptz IS NULL OR target.expires_at >= $2)`,
-            params,
-          )
-        : await query(
-            `/* deleteExpiredOAuthAuthorizationServerArtifacts:oauth_refresh_token_families */
-     DELETE FROM oauth_refresh_token_families AS target WHERE target.id IN (
-       SELECT artifact.id FROM oauth_refresh_token_families AS artifact
-       WHERE artifact.expires_at <= $1 AND ($2::timestamptz IS NULL OR artifact.expires_at >= $2)
-       ORDER BY artifact.expires_at, artifact.id LIMIT $3
-     ) AND target.expires_at <= $1 AND ($2::timestamptz IS NULL OR target.expires_at >= $2)`,
-            params,
-          )
+    [window.now, window.lowerBoundDate ?? null, limit],
+  )
   return result.rowCount ?? 0
 }
 
