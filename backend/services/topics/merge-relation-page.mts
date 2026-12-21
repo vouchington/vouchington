@@ -119,7 +119,6 @@ export async function processTopicMergeRelationPage(
   return processTopicMergeRelationFinalizationPage(
     query,
     table,
-    work,
     operationId,
     parents,
     sourceId,

@@ -1,3 +1,5 @@
+import { entityRelationMetadatum } from '@voucha/types/entities/entity-relations-metadata'
+import { topicMergeRelationScratchNames } from '@voucha/types/entities/topic-merge-relation-scratch'
 import { randomUUID } from 'node:crypto'
 import type { TransactionQuery } from '@data-stores/psql'
 import { beginTransaction } from '@voucha/test-helpers'
@@ -14,6 +16,18 @@ const elected = (Object.keys(relationReferences) as TopicMergeRelationTable[]).f
 )
 
 describe('elected relation merge queries', () => {
+  it('pairs every elected relation with its generated scratch tables', () => {
+    const expected = elected.map(table => {
+      const metadata = entityRelationMetadatum.find(item => item.table_name === table)!
+      const { mappings, owners } = topicMergeRelationScratchNames(metadata)
+      const columns: readonly string[] = relationReferences[table]
+      const endpoint =
+        columns.length === 2 ? 'both' : columns.includes('subject_id') ? 'subject' : 'object'
+      return { work: mappings, owners, endpoint }
+    })
+    expect(elected.map(table => topicMergeRelationWorkTables(table))).toEqual(expected)
+  })
+
   // Execute against absent keys so Postgres checks every statement without creating a merge.
   // Checking the identifiers also catches a valid query copied from a different family.
   it.each(elected)('routes merge SQL to the source and mapping tables for %s', async table => {
