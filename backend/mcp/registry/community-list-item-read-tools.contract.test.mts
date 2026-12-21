@@ -228,15 +228,15 @@ describe('read_community.list_items and read_community.list_item_counts — real
       .get(`/api/v1/communities/${slug}/list-items/counts`)
       .expect(200)
 
-    expect(await counts(slug)).toEqual({
-      success: true,
+    const expectedCounts = {
       topic: 2,
       rss_feed: 2,
       post: 2,
       url_hostname: 2,
       url: 2,
-    })
-    expect(await counts(slug)).toMatchObject(rest.body)
+    }
+    expect(await counts(slug)).toEqual({ success: true, ...expectedCounts })
+    expect(rest.body).toEqual({ counts_are_minimum: false, ...expectedCounts })
   })
 
   it('does not find a private or unknown community, even for its owner', async () => {
