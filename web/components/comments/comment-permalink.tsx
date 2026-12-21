@@ -25,7 +25,8 @@ interface CommentPermalinkProps {
   rootPostType: string
   rootPost: Post
   ancestors: PostsResponseBody
-  descendants: PostsResponseBody
+  descendants: PostsResponseBody | null
+  streamedReplies?: React.ReactNode
   isAdmin: boolean
   hideDownCount: boolean
   t: Awaited<ReturnType<typeof getTranslations>>
@@ -38,14 +39,15 @@ export function CommentPermalink({
   rootPost,
   ancestors,
   descendants,
+  streamedReplies,
   isAdmin,
   hideDownCount,
   t,
 }: CommentPermalinkProps) {
-  const targetPost = ancestors.posts?.[targetCommentId] ?? descendants.posts?.[targetCommentId]
+  const targetPost = ancestors.posts?.[targetCommentId] ?? descendants?.posts?.[targetCommentId]
   const targetHtml =
     ancestors.markdown_to_html?.[targetCommentId] ??
-    descendants.markdown_to_html?.[targetCommentId] ??
+    descendants?.markdown_to_html?.[targetCommentId] ??
     ''
   const rootPostPathId = rootPost.slug || rootPost.id
   const rootPostTitleText = rootPost.title || rootPost.markdown.slice(0, 80)
@@ -113,16 +115,20 @@ export function CommentPermalink({
       )}
 
       {/* Descendants */}
-      <PostComments
-        data={descendants}
-        descendantsSourceId={targetCommentId}
-        rootPostId={rootPostId}
-        rootPostSlug={rootPost.slug}
-        rootPostType={rootPostType}
-        rootLockedAt={rootPost.locked_at ?? null}
-        isAdmin={isAdmin}
-        hideDownCount={hideDownCount}
-      />
+      {descendants ? (
+        <PostComments
+          data={descendants}
+          descendantsSourceId={targetCommentId}
+          rootPostId={rootPostId}
+          rootPostSlug={rootPost.slug}
+          rootPostType={rootPostType}
+          rootLockedAt={rootPost.locked_at ?? null}
+          isAdmin={isAdmin}
+          hideDownCount={hideDownCount}
+        />
+      ) : (
+        streamedReplies
+      )}
     </div>
   )
 }

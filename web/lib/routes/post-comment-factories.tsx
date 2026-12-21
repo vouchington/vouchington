@@ -5,6 +5,7 @@
  * runtime check that was needed in the old catch-all dynamic segment.
  */
 
+import { renderPostComments } from './post-comments-section'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
@@ -101,9 +102,8 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
       markdown_to_html: {},
     }
 
-    const [ancestors, descendants, currentUser, t] = await Promise.all([
+    const [ancestors, currentUser, t] = await Promise.all([
       getPostAncestors(commentId, { limit: 5 }).catch(() => null),
-      getPostDescendants(commentId).catch(() => emptyDescendants),
       getCurrentUser(),
       getTranslations(),
     ])
@@ -113,9 +113,12 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
     if (!rootPost) notFound()
     if (rootPost.post_type !== postType) notFound()
 
-    const targetPost = ancestors.posts[commentId] ?? descendants.posts[commentId]
+    const descendants = currentUser
+      ? null
+      : await getPostDescendants(commentId).catch(() => emptyDescendants)
+    const targetPost = ancestors.posts[commentId] ?? descendants?.posts[commentId]
     const targetHtml =
-      ancestors.markdown_to_html?.[commentId] ?? descendants.markdown_to_html?.[commentId] ?? ''
+      ancestors.markdown_to_html?.[commentId] ?? descendants?.markdown_to_html?.[commentId] ?? ''
     const rootPostPath = getPostPath(slug, rootPost)
     const canonicalPath = `${rootPostPath}/comment/${commentId}`
     const rootCommunity = rootPost.community_id
@@ -156,7 +159,7 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
             updatedAt: targetPost?.updated_at ?? rootPost.updated_at,
             authorName,
             authorUrl: author ? userHref(author) : undefined,
-            comments: buildCommentsForSchema(descendants),
+            comments: descendants ? buildCommentsForSchema(descendants) : undefined,
             inLanguage: contentLanguageOf(targetPost),
             interactionStats: buildInteractionStats(
               ancestors.post_elections?.[targetPost?.id ?? rootPost.id],
@@ -176,6 +179,11 @@ export function createCommentPermalinkPage(postType: PostType, slug: string) {
           rootPost={rootPost}
           ancestors={ancestors}
           descendants={descendants}
+          streamedReplies={
+            currentUser
+              ? await renderPostComments(commentId, null, rootPost, slug, currentUser, t)
+              : null
+          }
           isAdmin={currentUser?.roles.includes('administrator') ?? false}
           hideDownCount={!canCurrentUserSeeDownvotes(currentUser)}
           t={t}

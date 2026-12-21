@@ -2,16 +2,12 @@ import * as Sentry from '@sentry/nextjs'
 
 import { getCommunity, getCommunityPinnedPosts } from '@/lib/api/server'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
-import { getCurrentUser } from '@/lib/auth/get-current-user'
 
 export async function loadPostCommunityPinState(
-  postCommunity: { slug: string } | null,
+  postCommunity: { slug: string },
   postId: string,
+  isAdmin: boolean,
 ) {
-  const currentUser = await getCurrentUser()
-  if (!postCommunity || !currentUser) {
-    return { currentUser, isCommunityMod: false, isPostPinned: false }
-  }
   const [communityData, pinnedPostsData] = await Promise.all([
     returnNullForMissingEntity(getCommunity(postCommunity.slug), {
       nullStatusCodes: [403, 404],
@@ -31,11 +27,9 @@ export async function loadPostCommunityPinState(
   const communityViewerRole =
     communityData?.membership?.removed_at == null ? communityData?.membership?.role : null
   const isCommunityMod =
-    (communityViewerRole === 'owner' ||
-      communityViewerRole === 'moderator' ||
-      currentUser.roles.includes('administrator')) &&
+    (communityViewerRole === 'owner' || communityViewerRole === 'moderator' || isAdmin) &&
     communityData != null &&
     communityData.community.archived_at == null
   const isPostPinned = pinnedPostsData?.pinned_posts.some(p => p.post_id === postId) ?? false
-  return { currentUser, isCommunityMod, isPostPinned }
+  return { isCommunityMod, isPostPinned }
 }

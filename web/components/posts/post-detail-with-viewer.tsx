@@ -1,3 +1,4 @@
+import type { PinState } from './post-moderation-state'
 import { isModerationStaff } from '@/lib/auth/account-type'
 import type { Translator } from '@ts-shared/ui-messages'
 import type { PostResponseBody } from '@/types/api-responses'
@@ -17,6 +18,7 @@ export interface PostDetailProps {
   community?: PostCommunity | null
   isCommunityMod?: boolean
   isPostPinned?: boolean
+  pinState?: Promise<PinState>
   linkEmbed?: PostResponseBody['link_embed']
   hideProofControls?: boolean
 }
@@ -46,6 +48,7 @@ export function PostDetailWithViewer({
   community,
   isCommunityMod,
   isPostPinned,
+  pinState,
   linkEmbed,
   hideProofControls,
   currentUser,
@@ -91,6 +94,7 @@ export function PostDetailWithViewer({
       community={community}
       isCommunityMod={isCommunityMod}
       isPostPinned={isPostPinned}
+      pinState={pinState}
       linkEmbed={linkEmbed}
       hideProofControls={hideProofControls}
     />

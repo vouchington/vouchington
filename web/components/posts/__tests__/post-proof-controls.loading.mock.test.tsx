@@ -7,13 +7,10 @@ import { PostProofControls } from '../post-proof-controls'
 // menu below it is pushed out of the viewport (vouchington#7825), so it keeps its layout while
 // loading and reloading.
 
-// One function for every render, as the real hook returns, so the status effect runs only on reload.
-const { translate } = vi.hoisted(() => ({ translate: (key: string) => key }))
-
 vi.mock(import('next/navigation'), () => navMockModule)
 vi.mock(import('@/lib/i18n/ui-locale-context'), () => ({ useUiLocale: () => 'en-US' }))
 vi.mock(import('@/lib/i18n/use-translations'), () => ({
-  useTranslations: () => translate,
+  useTranslations: () => (key: string) => key,
 }))
 vi.mock(import('@/lib/on-error'), () => ({
   default: vi.fn<VitestLooseMock>(),
@@ -78,6 +75,7 @@ describe('PostProofControls layout while loading', () => {
 
     resolveStatus(status())
     expect(await screen.findByText('shared.proof.none')).toBeInTheDocument()
+    expect(getPostProof).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('heading', { name: 'shared.proof.heading' })).toBe(heading)
     expect(screen.getByLabelText('shared.proof.holdCaseReference')).toBe(caseReference)
   })

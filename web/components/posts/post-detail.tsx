@@ -14,6 +14,7 @@ export async function PostDetail({
   community,
   isCommunityMod,
   isPostPinned,
+  pinState,
   linkEmbed,
   hideProofControls,
 }: PostDetailProps) {
@@ -31,6 +32,7 @@ export async function PostDetail({
       community={community}
       isCommunityMod={isCommunityMod}
       isPostPinned={isPostPinned}
+      pinState={pinState}
       linkEmbed={linkEmbed}
       hideProofControls={hideProofControls}
       currentUser={currentUser}
