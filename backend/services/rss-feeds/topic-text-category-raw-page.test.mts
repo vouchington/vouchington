@@ -1,19 +1,22 @@
-import { beginTransaction } from '@data-stores/psql'
-import { createTestTopic } from '@voucha/test-helpers'
-import { withCapturedTestQueries } from '@voucha/test-helpers/query-capture'
+import { beginTransaction, createTestTopic, withCapturedTestQueries } from '@voucha/test-helpers'
 import { randomUUID } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
   readTopicTextCategoryRawPage,
-  TOPIC_TEXT_CATEGORY_SOURCES,
+  type TopicTextCategoryRelation,
 } from './topic-text-category-raw-page.mts'
+
+const sources = {
+  rss_feed_item_categories: { table: 'rss_feed_items', key: 'rss_feed_item_id' },
+  rss_feed_categories: { table: 'rss_feeds', key: 'rss_feed_id' },
+} satisfies Record<TopicTextCategoryRelation, { table: string; key: string }>
 
 const nil = '00000000-0000-0000-0000-000000000000'
 
 describe('readTopicTextCategoryRawPage', () => {
-  it.each(TOPIC_TEXT_CATEGORY_SOURCES)(
-    'pages $relation by its content key within the frozen bound',
-    async ({ relation, table, key }) => {
+  for (const relation of Object.keys(sources) as TopicTextCategoryRelation[]) {
+    const { table, key } = sources[relation]
+    it(`pages ${relation} by its content key within the frozen bound`, async () => {
       const topic = await createTestTopic()
       await using query = await beginTransaction()
       const { result, queries } = await withCapturedTestQueries(() =>
@@ -42,6 +45,6 @@ describe('readTopicTextCategoryRawPage', () => {
       expect(resumed).toHaveLength(1)
       expect(resumed[0]!.text).toBe(queries[2]!.text)
       expect(resumed[0]!.values).toEqual([topic.slug, afterId, cursor.scanUpperId, 4])
-    },
-  )
+    })
+  }
 })

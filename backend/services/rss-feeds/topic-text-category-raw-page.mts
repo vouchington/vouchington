@@ -2,10 +2,12 @@ import type { TransactionQuery } from '@data-stores/psql/types'
 
 const NIL_UUID = '00000000-0000-0000-0000-000000000000'
 
-export const TOPIC_TEXT_CATEGORY_SOURCES = [
+const TOPIC_TEXT_CATEGORY_SOURCES = [
   { relation: 'rss_feed_item_categories', table: 'rss_feed_items', key: 'rss_feed_item_id' },
   { relation: 'rss_feed_categories', table: 'rss_feeds', key: 'rss_feed_id' },
 ] as const
+
+export type TopicTextCategoryRelation = (typeof TOPIC_TEXT_CATEGORY_SOURCES)[number]['relation']
 
 export type TopicTextCategoryCursor = {
   phase: 0 | 1 | 2
@@ -26,7 +28,7 @@ export type TopicTextCategoryPage = {
 export async function readTopicTextCategoryRawPage(
   query: TransactionQuery,
   topicId: string,
-  relation: (typeof TOPIC_TEXT_CATEGORY_SOURCES)[number]['relation'],
+  relation: TopicTextCategoryRelation,
   cursor: TopicTextCategoryCursor | null,
   pageSize: number,
 ): Promise<TopicTextCategoryPage> {
