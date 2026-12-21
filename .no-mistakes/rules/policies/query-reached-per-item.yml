@@ -244,7 +244,7 @@
       - {
           file: backend/services/oauth-authorization-server/retention.mts,
           callee: 'deleteExpiredRows',
-          line: 60,
+          line: 61,
         }
       # Retry one pending quarantine page sequentially (default 25 images, maximum 1000). Each image needs its own S3 transfer, deletion and audit decision.
       - {
