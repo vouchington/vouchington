@@ -3,7 +3,10 @@
 import { createRoot } from 'react-dom/client'
 import { createElement } from 'react'
 import { createTranslator } from '@ts-shared/ui-messages'
-import { deserializeCatalog } from '@ts-shared/ui-messages/catalog-bootstrap'
+import {
+  deserializeCatalog,
+  type SerializableCatalog,
+} from '@ts-shared/ui-messages/catalog-bootstrap'
 import { BotChallengeDialog } from './bot-challenge-dialog'
 
 let challengeQueue: Promise<void> = Promise.resolve()
@@ -58,8 +61,9 @@ function renderBotChallenge(action: string, signal?: AbortSignal): Promise<strin
 }
 
 function botChallengeMessages(): { description: string; title: string } {
-  // eslint-disable-next-line no-underscore-dangle -- Layout sets this global before client scripts run.
-  const bootstrap = window.__UI_MESSAGES__
+  const bootstrap = Reflect.get(window, '__UI_MESSAGES__') as
+    | { catalog: SerializableCatalog; locale: string }
+    | undefined
   if (!bootstrap) throw new TypeError('Missing UI messages for bot challenge')
   const t = createTranslator(bootstrap.locale, deserializeCatalog(bootstrap.catalog))
   return {

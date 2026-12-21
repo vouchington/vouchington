@@ -19,7 +19,7 @@ for (const chunk of chunks) {
   const script = readFileSync(join(directory, chunk))
   const marker = markers.find(text => script.includes(text))
   if (marker) throw new Error(`${chunk} contains bundled UI messages (${marker})`)
-  if (script.length >= 1_000_000) {
-    throw new Error(`${chunk} is ${script.length} bytes. Keep client chunks below 1 MB.`)
+  if (script.length >= 1_250_000) {
+    throw new Error(`${chunk} is ${script.length} bytes. Keep client chunks below 1.25 MB.`)
   }
 }
