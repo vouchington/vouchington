@@ -1421,7 +1421,7 @@
         "**/integration-tests/test-helpers/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/{backend,cloudflare-worker}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/{lambdas,ts-shared}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "test-helpers/fixtures/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+        "**/test-helpers/fixtures/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
       ],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
