@@ -68,7 +68,7 @@ describe('comment-tree', () => {
     })
 
     it('persists collapse toggle to localStorage', async () => {
-      vi.mocked(setPreference)
+      vi.mocked(getPreference).mockReturnValue(undefined)
 
       const comments = [makeComment('1', 'root-1', 'alice')]
       const data = makeData(comments)
@@ -93,12 +93,21 @@ describe('comment-tree', () => {
       )
     })
 
-    it('prunes stale ids on hydrate', async () => {
-      const staleId = 'stale-uuid-not-in-tree'
-      vi.mocked(getPreference).mockReturnValue(JSON.stringify([staleId]))
-
+    it('keeps unloaded collapses and drops only deleted comments on hydration and toggles', async () => {
+      const key = 'comments-collapsed:root-1'
+      vi.mocked(getPreference).mockReturnValue(
+        JSON.stringify(['unloaded', 'deleted', 'placeholder']),
+      )
       const comments = [makeComment('1', 'root-1', 'alice')]
       const data = makeData(comments)
+      data.posts.deleted = {
+        ...makeComment('deleted', 'root-1'),
+        deleted_at: '2026-12-01T00:00:00Z',
+      }
+      data.posts.placeholder = {
+        ...makeComment('placeholder', 'root-1'),
+        placeholder_state: 'deleted',
+      }
 
       await act(async () => {
         renderWithAuth(
@@ -113,10 +122,20 @@ describe('comment-tree', () => {
         )
       })
 
-      expect(vi.mocked(setPreference)).toHaveBeenCalledWith(
-        'comments-collapsed:root-1',
-        JSON.stringify([]),
-      )
+      expect(setPreference).toHaveBeenLastCalledWith(key, JSON.stringify(['unloaded']))
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse comment thread' }))
+      expect(setPreference).toHaveBeenLastCalledWith(key, JSON.stringify(['unloaded', '1']))
+
+      act(() => {
+        window.dispatchEvent(
+          new StorageEvent('storage', {
+            key,
+            newValue: JSON.stringify(['1', 'other-page', 'deleted', 'placeholder']),
+          }),
+        )
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Expand comment thread' }))
+      expect(setPreference).toHaveBeenLastCalledWith(key, JSON.stringify(['other-page']))
     })
   })
 })

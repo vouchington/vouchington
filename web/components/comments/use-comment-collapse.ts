@@ -68,7 +68,7 @@ export function useCommentCollapse({
         const next = new Set(prev)
         if (collapsing) next.add(id)
         else next.delete(id)
-        setPreference(storageKey, JSON.stringify([...next]))
+        setPreference(storageKey, JSON.stringify(retainedIds([...next], mergedPostsMap)))
         return next
       })
       return
@@ -140,16 +140,24 @@ function useHydrateLocalCollapse(
 ) {
   useLayoutEffect(() => {
     if (!enabled) return
-    const pruned = (parseStoredIds(getPreference(storageKey)) ?? []).filter(
-      id => id in mergedPostsMap,
-    )
-    setIds(new Set(pruned))
-    setPreference(storageKey, JSON.stringify(pruned))
+    const stored = parseStoredIds(getPreference(storageKey)) ?? []
+    const retained = retainedIds(stored, mergedPostsMap)
+    setIds(new Set(retained))
+    if (retained.length !== stored.length) setPreference(storageKey, JSON.stringify(retained))
     return subscribePreference(storageKey, value => {
       const ids = parseStoredIds(value)
-      if (ids) setIds(new Set(ids.filter(id => Object.hasOwn(mergedPostsMap, id))))
+      if (ids) setIds(new Set(retainedIds(ids, mergedPostsMap)))
     })
   }, [enabled, mergedPostsMap, postIdsKey, setIds, storageKey])
+}
+
+// Other tabs may have loaded more replies. Only explicit deletions justify
+// removing a collapse from the shared list.
+function retainedIds(ids: string[], posts: Record<string, Post>) {
+  return ids.filter(id => {
+    const post = posts[id]
+    return !post?.deleted_at && post?.placeholder_state !== 'deleted'
+  })
 }
 
 function parseStoredIds(stored: string | null | undefined): string[] | undefined {
