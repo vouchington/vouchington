@@ -588,6 +588,7 @@
 {"id":"copy.extracted.admin.membershipRefundForm.refundRevokeAccess_4c8a2f19","value":"Remboursement et révocation de l'accès"},
 {"id":"copy.extracted.admin.membershipRefundForm.requestedByCustomer_50db9996","value":"Demandé par le client"},
 {"id":"copy.extracted.admin.membershipRefundForm.retryAccessRevocation_046f1af8","value":"Réessayer la révocation de l'accès"},
+{"id":"copy.extracted.admin.membershipRefundForm.savedRefundUnreadable","value":"Impossible de lire un remboursement enregistré. Son état est inconnu. Vérifiez le paiement dans Stripe avant de lancer un autre remboursement."},
 {"id":"copy.extracted.admin.membershipRefundPanel.issueAStripeRefundAgainstA_625df244","value":"Émettre un remboursement Stripe contre un débit récent."},
 {"id":"copy.extracted.admin.membershipRefundPanel.loadingCharges_8c970572","value":"Chargement des débits…"},
 {"id":"copy.extracted.admin.membershipRefundPanel.membershipRefunds_9b8009ac","value":"Remboursements d'adhésion"},

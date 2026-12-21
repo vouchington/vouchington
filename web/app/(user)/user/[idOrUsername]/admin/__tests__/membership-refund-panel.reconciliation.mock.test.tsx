@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { navMockModule, createNavMock } from '@/test-helpers/next-navigation-mock'
@@ -98,9 +99,93 @@ describe('MembershipRefundPanel reconciliation', () => {
     sessionStorage.setItem(storageKey, value === '{' ? value : saved.replaceAll('user-1', 'user-2'))
     renderRefundForm()
     await act(() => vi.advanceTimersByTimeAsync(1000))
-    expect(screen.getByRole('alert')).toBeVisible()
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'A saved refund could not be read. Its status is unknown. Check the payment in Stripe before starting another refund.',
+    )
     expect(screen.queryByRole('button')).toBeNull()
     expect(mockCreateMembershipRefund).toHaveBeenCalledOnce()
+  })
+
+  describe.each(['empty', 'failed', 'present'])('when the list is %s', status => {
+    it.each(['interrupted', 'network', 'timeout', 'server'])(
+      'locks and replays the first submission after a %s interruption',
+      async failure => {
+        if (failure === 'interrupted')
+          mockCreateMembershipRefund.mockReturnValueOnce(new Promise(() => {}))
+        else
+          mockCreateMembershipRefund.mockRejectedValueOnce(
+            failure === 'server'
+              ? new ApiError('Unavailable', 503)
+              : failure === 'timeout'
+                ? new ApiError('Timeout', 408)
+                : new TypeError('Network error'),
+          )
+        const first = renderRefundForm()
+        fireEvent.change(screen.getByPlaceholderText(/For example/), { target: { value: '5.25' } })
+        await submitRefund()
+        const original = mockCreateMembershipRefund.mock.calls[0]![0]
+        expect(original.amount).toEqual({ amount: 525, currency: 'usd' })
+        expect(original.idempotency_key).toEqual(expect.any(String))
+        expect(screen.getByDisplayValue('5.25')).toBeDisabled()
+        fireEvent.submit(first.container.querySelector('form')!)
+        expect(mockCreateMembershipRefund).toHaveBeenCalledOnce()
+        first.unmount()
+        mockFetchCharges.mockResolvedValue({ charges: status === 'present' ? [charge] : [] })
+        if (status === 'failed') {
+          vi.spyOn(console, 'error').mockImplementation(() => {})
+          mockFetchCharges.mockRejectedValueOnce(new Error('Unavailable'))
+        }
+        mockCreateMembershipRefund.mockResolvedValueOnce({
+          outcome: 'completed',
+          cancellation_status: 'not_requested',
+        })
+        await act(async () => {
+          render(
+            <MembershipRefundPanel
+              actorUserId='admin-1'
+              userId='user-1'
+            />,
+          )
+        })
+        expect(screen.getByText('ch_reconciliation')).toBeVisible()
+        expect(screen.getByText('$5.25')).toBeVisible()
+        expect(screen.getByDisplayValue('5.25')).toBeDisabled()
+        await act(() => vi.advanceTimersByTimeAsync(failure === 'interrupted' ? 0 : 300_000))
+        expect(mockCreateMembershipRefund.mock.calls).toEqual([[original], [original]])
+        expect(mockToastSuccess).toHaveBeenCalledWith('Goodwill refund issued')
+        expect(sessionStorage.getItem(storageKey)).toBeNull()
+      },
+    )
+  })
+
+  it('ignores a late first response after the restored operation completes', async () => {
+    const pending = Promise.withResolvers<never>()
+    mockCreateMembershipRefund
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValueOnce({ outcome: 'completed', cancellation_status: 'not_requested' })
+    const first = renderRefundForm()
+    await submitRefund()
+    first.unmount()
+    renderRefundForm([])
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(mockToastSuccess).toHaveBeenCalledOnce()
+    await act(async () => {
+      pending.reject(new Error('Late timeout'))
+    })
+    expect(sessionStorage.getItem(storageKey)).toBeNull()
+    expect(mockToastError).not.toHaveBeenCalled()
+  })
+
+  it('keeps an operation conflict and a later authorization failure pending', async () => {
+    mockCreateMembershipRefund
+      .mockRejectedValueOnce(new ApiError('Conflict', 409, { code: 'MEMBERSHIP_REFUND_CONFLICT' }))
+      .mockRejectedValueOnce(new ApiError('Forbidden', 403))
+    renderRefundForm()
+    await submitRefund()
+    await act(() => vi.advanceTimersByTimeAsync(300_000))
+    expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('button', { name: 'Reconciling Refund' })).toBeDisabled()
+    expect(sessionStorage.getItem(storageKey)).not.toBeNull()
   })
 
   it.each(['empty', 'failed', 'present'])(

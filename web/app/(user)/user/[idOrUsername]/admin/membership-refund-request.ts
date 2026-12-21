@@ -1,3 +1,4 @@
+import { ApiError } from '@vouchington/api-client'
 import type { CreateMembershipRefundBody } from '@/lib/api/client/memberships'
 import type { RefundableCharge } from '@/types/api-responses'
 import type { MembershipRefundFormState } from './membership-refund-form.types.ts'
@@ -31,4 +32,17 @@ export function createRefundRequest(
     amount,
     note: form.note.trim() || null,
   }
+}
+
+export function isDefiniteRefundRejection(error: unknown, firstSubmission: boolean): boolean {
+  if (!(error instanceof ApiError)) return false
+  // A generic 409 can mean this key already belongs to an operation.
+  if (error.status === 409) {
+    return (
+      error.code === 'MEMBERSHIP_REFUND_LIMIT_REACHED' ||
+      error.code === 'MEMBERSHIP_REFUND_CHARGE_UNAVAILABLE'
+    )
+  }
+  // Auth and validation can reject a replay before looking up the original operation.
+  return firstSubmission && [400, 401, 403, 404, 422].includes(error.status)
 }

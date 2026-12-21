@@ -33,9 +33,7 @@ export type MembershipRefundAttemptScope = {
 
 export function prepareMembershipRefundAttempt(
   scope: MembershipRefundAttemptScope,
-  current: MembershipRefundAttempt | null,
   request: RefundRequest,
-  reconciliationRetryAt: number | null,
 ): MembershipRefundAttempt {
   const requestFingerprint = JSON.stringify([scope.actorUserId, request])
   const attempt = {
@@ -43,11 +41,8 @@ export function prepareMembershipRefundAttempt(
     request,
     requestFingerprint,
     automaticRetries: 0,
-    idempotencyKey:
-      current?.requestFingerprint === requestFingerprint
-        ? current.idempotencyKey
-        : crypto.randomUUID(),
-    reconciliationRetryAt,
+    idempotencyKey: crypto.randomUUID(),
+    reconciliationRetryAt: null,
   }
   persistMembershipRefundAttempt(scope, attempt)
   return attempt
@@ -141,7 +136,9 @@ function parseMembershipRefundAttempt(
     const value: unknown = JSON.parse(storedValue)
     // Existing v2 refunds must replay with the saved request and idempotency key.
     if (isObject(value) && !Object.hasOwn(value, 'automaticRetries')) value.automaticRetries = 0
-    return isMembershipRefundAttempt(value, scope) ? value : null
+    if (!isMembershipRefundAttempt(value, scope)) return null
+    // A tab closed before the first reply has no deadline. Retry immediately under the same cap.
+    return { ...value, reconciliationRetryAt: value.reconciliationRetryAt ?? 0 }
   } catch {
     return null
   }
@@ -168,7 +165,7 @@ function isMembershipRefundAttempt(
     value.reconciliationRetryAt === null ||
     (typeof value.reconciliationRetryAt === 'number' &&
       Number.isInteger(value.reconciliationRetryAt) &&
-      value.reconciliationRetryAt > 0)
+      value.reconciliationRetryAt >= 0)
   )
 }
 

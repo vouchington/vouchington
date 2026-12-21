@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useState,
+  useRef,
   useTransition,
   type SubmitEvent,
   type RefObject,
@@ -20,7 +21,7 @@ import {
   submitMembershipRefundAttempt,
   type MembershipRefundAttempt,
 } from './membership-refund-attempt.ts'
-import { createRefundRequest } from './membership-refund-request.ts'
+import { createRefundRequest, isDefiniteRefundRejection } from './membership-refund-request.ts'
 import type { MembershipRefundFormState } from './membership-refund-form.types.ts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
@@ -51,6 +52,13 @@ export function useMembershipRefundSubmission(options: {
   const t = useTranslations()
   const uiLocale = useUiLocale()
   const { refresh } = useRouter()
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isPending, startTransition] = useTransition()
   const finishTerminalRefundAttempt = useCallback(() => {
@@ -64,17 +72,21 @@ export function useMembershipRefundSubmission(options: {
 
   const submitAttempt = useCallback(
     async (attempt: MembershipRefundAttempt) => {
+      const keepPending = (retryAfterSeconds: number) => {
+        const pending = persistPendingRefundAttempt(
+          { actorUserId, targetUserId: userId },
+          attempt,
+          retryAfterSeconds,
+        )
+        attemptRef.current = pending
+        setPendingAttempt(pending)
+      }
       setIsSubmitting(true)
       try {
         const response = await submitMembershipRefundAttempt(attempt)
+        if (!mounted.current) return
         if (response.outcome === 'reconciling' || response.cancellation_status === 'pending') {
-          const pendingAttempt = persistPendingRefundAttempt(
-            { actorUserId, targetUserId: userId },
-            attempt,
-            response.outcome === 'reconciling' ? response.retry_after_seconds : 300,
-          )
-          attemptRef.current = pendingAttempt
-          setPendingAttempt(pendingAttempt)
+          keepPending(response.outcome === 'reconciling' ? response.retry_after_seconds : 300)
           if (reconciliationRetryAt === null) {
             toast.warning(
               t(
@@ -101,14 +113,13 @@ export function useMembershipRefundSubmission(options: {
           }
         }
       } catch (err) {
-        if (attempt.reconciliationRetryAt !== null) {
-          const pendingAttempt = persistPendingRefundAttempt(
-            { actorUserId, targetUserId: userId },
-            attempt,
-            300,
-          )
-          attemptRef.current = pendingAttempt
-          setPendingAttempt(pendingAttempt)
+        if (!mounted.current) return
+        if (isDefiniteRefundRejection(err, attempt.reconciliationRetryAt === null)) {
+          clearMembershipRefundAttempt({ actorUserId, targetUserId: userId })
+          attemptRef.current = null
+          setPendingAttempt(null)
+        } else {
+          keepPending(300)
         }
         toast.error(
           err instanceof ApiError && err.code === 'MEMBERSHIP_REFUND_LIMIT_REACHED'
@@ -177,15 +188,11 @@ export function useMembershipRefundSubmission(options: {
         await submitAttempt(attempt)
       return
     }
-    if (!selectedCharge) return
+    if (!selectedCharge || attemptRef.current || isPending || isSubmitting) return
     const request = createRefundRequest(userId, selectedCharge, formState, uiLocale)
-    const attempt = prepareMembershipRefundAttempt(
-      { actorUserId, targetUserId: userId },
-      attemptRef.current,
-      request,
-      null,
-    )
+    const attempt = prepareMembershipRefundAttempt({ actorUserId, targetUserId: userId }, request)
     attemptRef.current = attempt
+    setPendingAttempt(attempt)
     await submitAttempt(attempt)
   }
   return { handleSubmit, isBusy: isPending || isSubmitting }

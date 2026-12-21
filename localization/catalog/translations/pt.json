@@ -588,6 +588,7 @@
 {"id":"copy.extracted.admin.membershipRefundForm.refundRevokeAccess_4c8a2f19","value":"Reembolso e revogar acesso"},
 {"id":"copy.extracted.admin.membershipRefundForm.requestedByCustomer_50db9996","value":"Solicitado pelo cliente"},
 {"id":"copy.extracted.admin.membershipRefundForm.retryAccessRevocation_046f1af8","value":"Tentar novamente revogar o acesso"},
+{"id":"copy.extracted.admin.membershipRefundForm.savedRefundUnreadable","value":"Não foi possível ler um reembolso salvo. O status é desconhecido. Verifique o pagamento no Stripe antes de iniciar outro reembolso."},
 {"id":"copy.extracted.admin.membershipRefundPanel.issueAStripeRefundAgainstA_625df244","value":"Emitir um reembolso Stripe contra uma cobrança recente."},
 {"id":"copy.extracted.admin.membershipRefundPanel.loadingCharges_8c970572","value":"Carregando cobranças…"},
 {"id":"copy.extracted.admin.membershipRefundPanel.membershipRefunds_9b8009ac","value":"Reembolsos de associação"},

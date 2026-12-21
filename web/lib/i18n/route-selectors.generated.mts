@@ -389,7 +389,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/url/[urlValue]/crawls/[crawlId]", selectorId: "web.route.22eb6a3db94cddc0.568eed6174c5f098", hasMembership: true },
   { pattern: "/urls", selectorId: "web.route.4c1fcd9f8b90ab34.08ab7802b200120e", hasMembership: true },
   { pattern: "/user/[idOrUsername]", selectorId: "web.route.ad97ddb50886f73a.303dbb6125edbfd5", hasMembership: true },
-  { pattern: "/user/[idOrUsername]/admin", selectorId: "web.route.4e2a263347cebdfe.6a3884458d897c9b", hasMembership: true },
+  { pattern: "/user/[idOrUsername]/admin", selectorId: "web.route.4e2a263347cebdfe.184b162b9bafcf44", hasMembership: true },
   { pattern: "/user/[idOrUsername]/comments", selectorId: "web.route.5f7c27794eb63671.86734f4551a13f36", hasMembership: true },
   { pattern: "/user/[idOrUsername]/communities/member", selectorId: "web.route.d23ac6f13150ca97.849c4ba21a241ff6", hasMembership: true },
   { pattern: "/user/[idOrUsername]/discussions", selectorId: "web.route.d485d3eca7089af0.18f3e6a00206da55", hasMembership: true },

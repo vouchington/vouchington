@@ -594,6 +594,7 @@
 {"id":"copy.extracted.admin.membershipRefundForm.refundRevokeAccess_4c8a2f19","value":"Refund & Revoke Access"},
 {"id":"copy.extracted.admin.membershipRefundForm.requestedByCustomer_50db9996","value":"Requested by customer"},
 {"id":"copy.extracted.admin.membershipRefundForm.retryAccessRevocation_046f1af8","value":"Retry Access Revocation"},
+{"id":"copy.extracted.admin.membershipRefundForm.savedRefundUnreadable","value":"A saved refund could not be read. Its status is unknown. Check the payment in Stripe before starting another refund."},
 {"id":"copy.extracted.admin.membershipRefundPanel.issueAStripeRefundAgainstA_625df244","value":"Issue a Stripe refund against a recent charge."},
 {"id":"copy.extracted.admin.membershipRefundPanel.loadingCharges_8c970572","value":"Loading charges…"},
 {"id":"copy.extracted.admin.membershipRefundPanel.membershipRefunds_9b8009ac","value":"Membership Refunds"},

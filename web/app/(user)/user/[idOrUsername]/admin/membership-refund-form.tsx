@@ -29,19 +29,7 @@ export function MembershipRefundForm(props: MembershipRefundFormProps) {
   const t = useTranslations()
   const restored = useMembershipRefundAttempt({ actorUserId, targetUserId: userId }, charges)
   if (restored === 'unreadable') {
-    return (
-      <p role='alert'>{t('extracted.admin.membershipRefundForm.failedToIssueRefund_9a1c4e77')}</p>
-    )
-  }
-  if (!charges.length && !restored?.reconciliationRetryAt) {
-    return (
-      <p
-        data-pw='membership-refund-empty'
-        className='text-sm text-muted-foreground'
-      >
-        {t('extracted.admin.membershipRefundPanel.noRefundableChargesThisMemberMay_92daf09a')}
-      </p>
-    )
+    return <p role='alert'>{t('extracted.admin.membershipRefundForm.savedRefundUnreadable')}</p>
   }
   return (
     <MembershipRefundFormStateful
@@ -88,8 +76,18 @@ function MembershipRefundFormStateful({
     },
     onReload,
   })
-  const savedPayment = pendingAttempt?.reconciliationRetryAt ? pendingAttempt.request : null
-  const intentLocked = isBusy || reconciliationRetryAt !== null
+  const savedPayment = pendingAttempt?.request
+  if (!charges.length && !savedPayment) {
+    return (
+      <p
+        data-pw='membership-refund-empty'
+        className='text-sm text-muted-foreground'
+      >
+        {t('extracted.admin.membershipRefundPanel.noRefundableChargesThisMemberMay_92daf09a')}
+      </p>
+    )
+  }
+  const intentLocked = isBusy || !!pendingAttempt
   return (
     <form
       className='flex max-w-2xl flex-col gap-4'
