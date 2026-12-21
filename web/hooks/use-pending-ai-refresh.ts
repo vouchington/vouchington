@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+const REFRESH_PERIOD_MS = 5000
 const MAX_PENDING_REFRESH_MS = 60_000
 
 /** Refresh a visible queue while a saved AI result is still pending. */
@@ -52,14 +53,20 @@ export function usePendingAiRefresh(
       return () => {
         cancelled = true
       }
-    const flight = { inFlight: false }
-    // timer-allow: Refresh visible pending AI results until each 60-second deadline, including one final read.
-    const interval = window.setInterval(() => {
+    const startedAt = Date.now()
+    let timer: number
+    function scheduleNext() {
+      if (cancelled) return
+      // Skip ticks missed during a slow read without shifting the five-second cadence.
+      const elapsed = Date.now() - startedAt
+      // timer-allow: Refresh visible pending AI results through each 60-second deadline, including one final read.
+      timer = window.setTimeout(attempt, REFRESH_PERIOD_MS - (elapsed % REFRESH_PERIOD_MS))
+    }
+    function attempt() {
       const now = Date.now()
       const newlyExpired = pendingKeys.filter(
         key => now >= deadlines.current.get(key)! && !expired.current.has(key),
       )
-      if (flight.inFlight) return
       const needsFinalRefresh = newlyExpired.some(key => !finalRefreshRequested.current.has(key))
       if (needsFinalRefresh) {
         for (const key of newlyExpired) finalRefreshRequested.current.add(key)
@@ -69,22 +76,19 @@ export function usePendingAiRefresh(
         latestTimeout.current?.(newlyExpired)
       }
       if (!needsFinalRefresh && pendingKeys.every(key => now >= deadlines.current.get(key)!)) {
-        window.clearInterval(interval)
         return
       }
-      flight.inFlight = true
       void Promise.resolve()
         .then(() => (cancelled ? undefined : latestRefresh.current()))
         .catch((err: unknown) => {
           console.error('Could not refresh pending AI result', err)
         })
-        .finally(() => {
-          flight.inFlight = false
-        })
-    }, 5000)
+        .finally(scheduleNext)
+    }
+    scheduleNext()
     return () => {
       cancelled = true
-      window.clearInterval(interval)
+      window.clearTimeout(timer)
     }
   }, [pendingKeys])
   return pendingKeys.some(key => expiredVisible.has(key))
