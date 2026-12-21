@@ -40,7 +40,17 @@ describe('idle ordering group recovery', () => {
       expect(await exit).toEqual([null, 'SIGKILL'])
 
       const reclaimed = Promise.withResolvers<void>()
-      const completed = Promise.withResolvers<void>()
+      const completions = new Map(
+        ['first', 'head', 'later', 'after-head', 'after-later'].map(
+          jobName => [jobName, Promise.withResolvers<void>()] as const,
+        ),
+      )
+      const completed = (jobName: string) =>
+        waitForRealGlideEvent(completions.get(jobName)!.promise, jobName)
+      const barrier = async (jobName: string) => {
+        await queue.add(jobName, {}, { priority: 2048 })
+        await completed(jobName)
+      }
       const seen: string[] = []
       worker = new Worker(
         name,
@@ -54,23 +64,25 @@ describe('idle ordering group recovery', () => {
         { ...options, concurrency: 2 },
       )
       worker.on('completed', job => {
-        if (job.name === 'first') completed.resolve()
+        completions.get(job.name)?.resolve()
       })
       await waitForRealGlideEvent(reclaimed.promise, 'reclaim killed worker')
       // Model a debounce burst with hash fields only. Park seq 131 before the
       // replacements close the gap. The last completion consumes just 128 skips.
       await client.hset(`${base}:ordering`, { [key]: '130' })
       const head = await add('head')
-      await expect.poll(() => head?.getState()).toBe('group-waiting')
+      await barrier('after-head')
+      expect(await head?.getState()).toBe('group-waiting')
       await client.hset(
         group,
         Object.fromEntries(Array.from({ length: 129 }, (_, i) => [`skip:${i + 2}`, '1'])),
       )
       expect(await wakeIdleOrderingGroup(name, key, prefix)).toBe(0)
       release.resolve()
-      await waitForRealGlideEvent(completed.promise, 'last slot release')
+      await completed('first')
       const later = await add('later')
-      await expect.poll(() => later?.getState()).toBe('group-waiting')
+      await barrier('after-later')
+      expect(await later?.getState()).toBe('group-waiting')
       expect(await client.hget(group, 'active')).toBe('0')
       expect(await client.hget(group, 'nextSeq')).toBe('131')
       expect(await head?.getState()).toBe('group-waiting')
@@ -80,9 +92,11 @@ describe('idle ordering group recovery', () => {
       expect(await client.zscore(`${base}:ratelimited`, key)).toBe(resumeAt)
       await client.zrem(`${base}:ratelimited`, [key])
       expect(await wakeIdleOrderingGroup(name, key, prefix)).toBe(1)
-      await expect.poll(() => head?.getState()).toBe('completed')
-      await expect.poll(() => later?.getState()).toBe('completed')
-      expect(seen.toSorted()).toEqual(['first', 'head', 'later'])
+      await completed('head')
+      expect(await head?.getState()).toBe('completed')
+      await completed('later')
+      expect(await later?.getState()).toBe('completed')
+      expect(seen.toSorted()).toEqual(['after-head', 'after-later', 'first', 'head', 'later'])
     } finally {
       release.resolve()
       if (!child.killed) child.kill('SIGKILL')
