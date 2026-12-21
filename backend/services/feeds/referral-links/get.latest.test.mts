@@ -17,6 +17,8 @@ import {
 } from '@voucha/test-helpers/entities/referral-programs'
 import { encodeCursor } from '@modules/pagination'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
+import { getUserReferralLink } from '@services/user-referral-program-links/get'
+import { updateUserReferralLink } from '@services/user-referral-program-links/update'
 import { getReferralLinksFeed } from './get.mts'
 
 describe('referral feed latest eligible link', () => {
@@ -35,13 +37,19 @@ describe('referral feed latest eligible link', () => {
     const feed = () => getReferralLinksFeed(viewer, 'follow_users', { limit: 1 })
     const first = await addLink(new Date('2025-01-01'))
     expect((await feed()).results.map(row => row.id)).toEqual([first])
+    const original = await getUserReferralLink(first)
+    expect(original?.updated_at).toBeInstanceOf(Date)
     await disableReferralProgramByTopicId(referralProgramId)
     const latest = await addLink(new Date('2025-01-02'))
     const empty = await feed()
     expect(empty.results).toEqual([])
     expect(empty.page_info).toEqual({ has_next_page: false, start_cursor: null, end_cursor: null })
     await enableReferralProgramByTopicId(referralProgramId)
+    expect((await getUserReferralLink(first))?.updated_at).toEqual(original?.updated_at)
     expect((await feed()).results.map(row => row.id)).toEqual([latest])
+    const edited = await updateUserReferralLink(author, first, { label: 'Edited' })
+    expect(edited?.updated_at).toBeInstanceOf(Date)
+    expect(edited?.updated_at).not.toEqual(original?.updated_at)
   })
 
   it('orders representatives by activation before breaking ties by id', async () => {

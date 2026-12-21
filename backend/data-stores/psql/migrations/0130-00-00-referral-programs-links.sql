@@ -56,9 +56,11 @@ CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__created_by_id
 CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__deleted_by_id
   ON user_referral_program_links (deleted_by_id) WHERE deleted_by_id IS NOT NULL;
 
+COMMENT ON COLUMN user_referral_program_links.is_program_enabled IS 'Program status for the partial feed indexes, synchronized by the program foreign key.';
+
 -- A partial index cannot read the program table. Initialize the link on insert or
 -- reassignment; the composite FK propagates subsequent status changes atomically.
-CREATE OR REPLACE FUNCTION fn_set_referral_link_program_enabled() RETURNS trigger
+CREATE OR REPLACE FUNCTION fn_ensure_referral_link_program_enabled() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP = 'UPDATE' AND OLD.referral_program_topic_id = NEW.referral_program_topic_id THEN
@@ -72,7 +74,7 @@ $$;
 
 CREATE OR REPLACE TRIGGER trigger_set_referral_link_program_enabled
 BEFORE INSERT OR UPDATE OF referral_program_topic_id ON user_referral_program_links
-FOR EACH ROW EXECUTE FUNCTION fn_set_referral_link_program_enabled();
+FOR EACH ROW EXECUTE FUNCTION fn_ensure_referral_link_program_enabled();
 
 CREATE INDEX IF NOT EXISTS idx_user_referral_program_links__enabled_id
 ON user_referral_program_links (id) WHERE is_program_enabled;
