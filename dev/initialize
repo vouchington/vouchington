@@ -1109,7 +1109,44 @@ database_has_migrations_table() {
     "
 }
 
+# Never follow a queue URL or a remote Docker context for destructive maintenance.
+worktree_queue_reset_target() {
+    dev_db_target_is_local &&
+        [[ "$DEV_DB_TARGET_DB_NAME" != voucha && "$DEV_DB_TARGET_DB_NAME" == "${1:-}" ]] &&
+        [[ "${VALKEY_CONTAINER:-}" == voucha-valkey-?* && "$VALKEY_CONTAINER" == "${2:-}" ]] &&
+        [[ -n "${VALKEY_PORT:-}" && "${VALKEY_WORKER_QUEUE_URL:-}" == "redis://localhost:$VALKEY_PORT" ]] &&
+        [[ "${DOCKER_HOST:-unix://}" == unix://* ]] &&
+        [[ "$(docker context inspect --format '{{.Endpoints.docker.Host}}')" == unix://* ]]
+}
+
+# The probe and the clear both require the CLI to be the only connected client.
+# Keep key names inside Valkey so whitespace in job IDs cannot split a deletion.
+worktree_queue_maintenance() {
+    local result
+    result=$(docker exec "$VALKEY_CONTAINER" valkey-cli -e --raw EVAL '
+        local clients = redis.call("INFO", "clients")
+        if string.match(clients, "connected_clients:(%d+)") ~= "1" then
+            return redis.error_reply("Stop worktree clients with ./dev/stop-services --keep-valkey before resetting queues")
+        end
+        if ARGV[1] == "probe" then return 0 end
+        local cursor, cleared = "0", 0
+        repeat
+            local page = redis.call("SCAN", cursor, "MATCH", "glide:{*}:*", "COUNT", 500)
+            cursor = page[1]
+            for _, key in ipairs(page[2]) do
+                cleared = cleared + redis.call("UNLINK", key)
+            end
+        until cursor == "0"
+        return cleared
+    ' 0 "$1") || return 1
+    [[ "$result" =~ ^[0-9]+$ ]] || { echo "$result" >&2; return 1; }
+    if [ "$1" = clear ]; then
+        echo -e "${GREEN}✓ Cleared $result queue keys in $VALKEY_CONTAINER${NC}"
+    fi
+}
+
 reset_database_if_schema_mismatch() {
+    local clear_queues=false
     local database_url migrations_table_exists stale_schema_reason
 
     if [ "${IS_MAIN:-false}" = true ]; then
@@ -1141,9 +1178,17 @@ reset_database_if_schema_mismatch() {
 
         echo -e "${YELLOW}Detected stale $DEV_DB_TARGET_DB_NAME schema: $stale_schema_reason; resetting database before migrations${NC}"
 
-        PGCONNECT_TIMEOUT="${PGCONNECT_TIMEOUT:-10}" dropdb "$DEV_DB_TARGET_DB_NAME" --no-password
-        PGCONNECT_TIMEOUT="${PGCONNECT_TIMEOUT:-10}" createdb "$DEV_DB_TARGET_DB_NAME" --no-password
+        if worktree_queue_reset_target "$@"; then
+            worktree_queue_maintenance probe || exit 1
+            clear_queues=true
+        fi
+
+        PGCONNECT_TIMEOUT="${PGCONNECT_TIMEOUT:-10}" dropdb "$DEV_DB_TARGET_DB_NAME" --no-password || exit 1
+        PGCONNECT_TIMEOUT="${PGCONNECT_TIMEOUT:-10}" createdb "$DEV_DB_TARGET_DB_NAME" --no-password || exit 1
         echo -e "${GREEN}✓ Reset database $DEV_DB_TARGET_DB_NAME${NC}"
+        if $clear_queues; then
+            worktree_queue_maintenance clear
+        fi
     )
 }
 
@@ -1856,7 +1901,7 @@ main() {
         ensure_explain_privilege "$owned_db_name"
 
         echo -e "${BLUE}Running database migrations...${NC}"
-        reset_database_if_schema_mismatch
+        reset_database_if_schema_mismatch "$owned_db_name" "$owned_valkey_container"
         set -a
         # shellcheck source=/dev/null
         source .env
