@@ -75,6 +75,7 @@
       - {
           file: backend/services/entity-relation-actions/create.mts,
           callee: 'refreshEntityRelationVoteStatsFromPrimaryWithFallback',
+          line: 114,
         }
       # Closed set: one export cursor per user bookmark relation of the static entityRelationMetadatum list (stream-bookmarks.mts:18); each cursor streams its own table.
       - {
