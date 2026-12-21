@@ -24,6 +24,7 @@ export function TopicAsides() {
       />
       <TopicDescriptionAside
         t={t}
+        uiLocale='en'
         topicName={topics[1]!.name}
         html='<p>A production aside showing the topic summary rendered from sanitized markdown.</p>'
         contentUpdate={storyContentUpdate}

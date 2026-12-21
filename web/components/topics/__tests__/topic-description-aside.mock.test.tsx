@@ -4,7 +4,12 @@ import { createTranslator } from '@ts-shared/ui-messages'
 import { TopicDescriptionAside } from '@/components/topics/topic-description-aside'
 import type { TopicContentUpdate } from '@/types/topics'
 import type { useTranslations } from '@/lib/i18n/use-translations'
-import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
+import {
+  enMessages,
+  esMessages,
+  frMessages,
+  ptMessages,
+} from '@ts-shared/test-helpers/locale-catalogs.mts'
 
 vi.mock(
   import('@/components/shared/markdown-content'),
@@ -58,6 +63,7 @@ describe('TopicDescriptionAside', () => {
     render(
       <TopicDescriptionAside
         t={t}
+        uiLocale='en'
         html='<p>About content</p>'
         topicName='Trade'
       />,
@@ -73,6 +79,7 @@ describe('TopicDescriptionAside', () => {
     render(
       <TopicDescriptionAside
         t={t}
+        uiLocale='en'
         html='<p>About content</p>'
         topicName='Trade'
         contentUpdate={makeContentUpdate()}
@@ -90,6 +97,7 @@ describe('TopicDescriptionAside', () => {
     render(
       <TopicDescriptionAside
         t={t}
+        uiLocale='en'
         html='<p>A propos</p>'
         topicName='Trade'
         contentLanguage='fr'
@@ -103,6 +111,7 @@ describe('TopicDescriptionAside', () => {
     render(
       <TopicDescriptionAside
         t={t}
+        uiLocale='en'
         html=''
         topicName='Trade'
         contentUpdate={makeContentUpdate({
@@ -124,6 +133,7 @@ describe('TopicDescriptionAside', () => {
     render(
       <TopicDescriptionAside
         t={t}
+        uiLocale='en'
         html=''
         topicName='Trade'
         contentUpdate={makeContentUpdate()}
@@ -135,10 +145,33 @@ describe('TopicDescriptionAside', () => {
     expect(screen.getByText(/Updated on May 5, 2026 by/)).toBeInTheDocument()
   })
 
+  it.each([
+    ['en', enMessages, 'Updated on Jan 15, 2026 by'],
+    ['es', esMessages, 'Actualizado el 15 ene 2026 por'],
+    ['fr', frMessages, 'Mis à jour le 15 janv. 2026 par'],
+    ['pt', ptMessages, 'Atualizado em 15 de jan. de 2026 por'],
+  ] as const)(
+    'formats the update date in the %s UI locale on the UTC day',
+    (locale, messages, text) => {
+      render(
+        <TopicDescriptionAside
+          t={createTranslator(locale, messages)}
+          uiLocale={locale}
+          html=''
+          topicName='Trade'
+          contentUpdate={makeContentUpdate({ updated_at: '2026-01-15T23:30:00.000Z' })}
+        />,
+      )
+
+      expect(screen.getByText(text, { exact: false })).toBeInTheDocument()
+    },
+  )
+
   it('returns null when there is neither html nor a content update', () => {
     const { container } = render(
       <TopicDescriptionAside
         t={t}
+        uiLocale='en'
         html=''
         topicName='Trade'
         contentUpdate={null}

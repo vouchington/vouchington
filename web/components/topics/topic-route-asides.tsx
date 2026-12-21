@@ -21,6 +21,7 @@ const TopicActionsAside = dynamic<Parameters<typeof TopicActionsAsideComponent>[
 
 interface TopicRouteAsidesProps {
   t: Awaited<ReturnType<typeof getTranslations>>
+  uiLocale: string
   topicData: TopicResponseBody
   topicDisplayName: string
   isAuthenticated: boolean
@@ -31,6 +32,7 @@ interface TopicRouteAsidesProps {
 
 export function TopicRouteAsides({
   t,
+  uiLocale,
   topicData,
   topicDisplayName,
   isAuthenticated,
@@ -44,6 +46,7 @@ export function TopicRouteAsides({
     <>
       <TopicDescriptionAside
         t={t}
+        uiLocale={uiLocale}
         html={topicData.html}
         topicName={topicDisplayName}
         contentUpdate={topicData.topic_content_update}
