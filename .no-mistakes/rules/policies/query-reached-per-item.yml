@@ -118,10 +118,12 @@
         }
       # Each static bookmark relation has its own table and Bloom candidate IDs. Skip empty sets and query each remaining subset once.
       - { file: backend/services/bookmarks/get.mts, callee: 'queryBookmarksForRelation', line: 81 }
-      # Chunk loop: advances EMBEDDED_FIRST_COMMUNITY_POSTS_CHUNK_SIZE post ids per iteration (ban-evasion-embedding-enqueues.mts:25), one enqueue per chunk.
+      # Each sequential chunk checks at most 10,000 post IDs and marks eligible posts
+      # only after their bulk enqueue succeeds. The recovery page runs outside this loop.
       - {
           file: backend/services/posts/ban-evasion-embedding-enqueues.mts,
           callee: 'enqueueBanEvasionDetectionForEmbeddedFirstCommunityPostChunk',
+          line: 31,
         }
       # changedCommunitySurfaces returns at most the profile and banner images.
       # Each changed surface needs its own admission check and placement write.
