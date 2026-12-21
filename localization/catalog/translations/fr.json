@@ -584,6 +584,7 @@
 {"id":"copy.extracted.admin.membershipRefundForm.refundIssuedAndAccessRevoked_7d3e9a41","value":"Remboursement émis et accès révoqué"},
 {"id":"copy.extracted.admin.membershipRefundForm.refundIssuedButAccessCouldNot_0b772f31","value":"Remboursement émis, mais l’accès n’a pas pu être révoqué."},
 {"id":"copy.extracted.admin.membershipRefundForm.refundRecheck","value":"Vérifier à nouveau"},
+{"id":"copy.extracted.admin.membershipRefundForm.refundReconciliationIsContinuingAutomatically_c4dc814d","value":"Le rapprochement du remboursement se poursuit automatiquement."},
 {"id":"copy.extracted.admin.membershipRefundForm.refundRevokeAccess_4c8a2f19","value":"Remboursement et révocation de l'accès"},
 {"id":"copy.extracted.admin.membershipRefundForm.requestedByCustomer_50db9996","value":"Demandé par le client"},
 {"id":"copy.extracted.admin.membershipRefundForm.retryAccessRevocation_046f1af8","value":"Réessayer la révocation de l'accès"},

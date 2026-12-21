@@ -1,20 +1,26 @@
 'use client'
 
 import { useCountdown } from '@/hooks/use-countdown'
+import {
+  MAX_AUTOMATIC_REFUND_RETRIES,
+  type MembershipRefundAttempt,
+} from './membership-refund-attempt.ts'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
 export function MembershipRefundSubmitButton({
   cancel,
-  reconciliationRetryAt,
+  pendingAttempt,
   disabled,
 }: {
   cancel: boolean
-  reconciliationRetryAt: number | null
+  pendingAttempt: MembershipRefundAttempt | null
   disabled: boolean
 }) {
   const t = useTranslations()
-  const remaining = useCountdown(reconciliationRetryAt)
+  const reconciliationRetryAt = pendingAttempt?.reconciliationRetryAt ?? null
+  const manual = pendingAttempt?.automaticRetries === MAX_AUTOMATIC_REFUND_RETRIES
+  const remaining = useCountdown(manual ? reconciliationRetryAt : null)
   const waiting = reconciliationRetryAt !== null && remaining !== 0
   return (
     <Button

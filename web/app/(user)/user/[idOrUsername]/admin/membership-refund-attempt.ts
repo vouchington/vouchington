@@ -15,10 +15,13 @@ import { majorUnitsInputValue } from '@/lib/money'
 
 const STORAGE_KEY_PREFIX = 'voucha:membership-refund-attempt:v2:'
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+export const MAX_AUTOMATIC_REFUND_RETRIES = 3
+
 export type MembershipRefundAttempt = {
   actorUserId: string
   request: RefundRequest
   requestFingerprint: string
+  automaticRetries: number
   idempotencyKey: string
   reconciliationRetryAt: number | null
 }
@@ -39,6 +42,7 @@ export function prepareMembershipRefundAttempt(
     actorUserId: scope.actorUserId,
     request,
     requestFingerprint,
+    automaticRetries: 0,
     idempotencyKey:
       current?.requestFingerprint === requestFingerprint
         ? current.idempotencyKey
@@ -71,7 +75,7 @@ export function persistPendingRefundAttempt(
   return pendingAttempt
 }
 
-function persistMembershipRefundAttempt(
+export function persistMembershipRefundAttempt(
   scope: MembershipRefundAttemptScope,
   attempt: MembershipRefundAttempt,
 ): void {
@@ -145,6 +149,13 @@ function isMembershipRefundAttempt(
   scope: MembershipRefundAttemptScope,
 ): value is MembershipRefundAttempt {
   if (!isObject(value) || value.actorUserId !== scope.actorUserId) return false
+  if (
+    typeof value.automaticRetries !== 'number' ||
+    !Number.isInteger(value.automaticRetries) ||
+    value.automaticRetries < 0 ||
+    value.automaticRetries > MAX_AUTOMATIC_REFUND_RETRIES
+  )
+    return false
   if (!isRefundRequest(value.request, scope.targetUserId)) return false
   if (value.requestFingerprint !== JSON.stringify([scope.actorUserId, value.request])) return false
   if (typeof value.idempotencyKey !== 'string' || !UUID_PATTERN.test(value.idempotencyKey)) {

@@ -1,11 +1,20 @@
 'use client'
 
 import { ApiError } from '@vouchington/api-client'
-import { useCallback, useState, useTransition, type SubmitEvent, type RefObject } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useState,
+  useTransition,
+  type SubmitEvent,
+  type RefObject,
+} from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
   clearMembershipRefundAttempt,
+  MAX_AUTOMATIC_REFUND_RETRIES,
+  persistMembershipRefundAttempt,
   persistPendingRefundAttempt,
   prepareMembershipRefundAttempt,
   submitMembershipRefundAttempt,
@@ -58,33 +67,24 @@ export function useMembershipRefundSubmission(options: {
       setIsSubmitting(true)
       try {
         const response = await submitMembershipRefundAttempt(attempt)
-        if (response.outcome === 'reconciling') {
+        if (response.outcome === 'reconciling' || response.cancellation_status === 'pending') {
           const pendingAttempt = persistPendingRefundAttempt(
             { actorUserId, targetUserId: userId },
             attempt,
-            response.retry_after_seconds,
+            response.outcome === 'reconciling' ? response.retry_after_seconds : 300,
           )
           attemptRef.current = pendingAttempt
           setPendingAttempt(pendingAttempt)
           if (reconciliationRetryAt === null) {
-            toast.warning(t('extracted.admin.membershipRefundForm.reconcilingRefund_4a9345c2'))
+            toast.warning(
+              t(
+                'extracted.admin.membershipRefundForm.refundReconciliationIsContinuingAutomatically_c4dc814d',
+              ),
+            )
           }
           return
         }
         switch (response.cancellation_status) {
-          case 'pending': {
-            const pendingAttempt = persistPendingRefundAttempt(
-              { actorUserId, targetUserId: userId },
-              attempt,
-              300,
-            )
-            attemptRef.current = pendingAttempt
-            setPendingAttempt(pendingAttempt)
-            if (reconciliationRetryAt === null) {
-              toast.warning(t('extracted.admin.membershipRefundForm.reconcilingRefund_4a9345c2'))
-            }
-            return
-          }
           case 'completed':
             toast.success(
               t('extracted.admin.membershipRefundForm.refundIssuedAndAccessRevoked_7d3e9a41'),
@@ -132,12 +132,50 @@ export function useMembershipRefundSubmission(options: {
     ],
   )
 
+  useEffect(() => {
+    const attempt = attemptRef.current
+    if (
+      isSubmitting ||
+      reconciliationRetryAt === null ||
+      !attempt ||
+      attempt.automaticRetries >= MAX_AUTOMATIC_REFUND_RETRIES
+    )
+      return undefined
+
+    let timer: number | undefined
+    const schedule = () => {
+      window.clearTimeout(timer)
+      if (document.hidden) return
+      // timer-allow: Reconcile a pending refund at the server retry time.
+      timer = window.setTimeout(
+        () => {
+          if (document.hidden || attemptRef.current !== attempt) return
+          const retry = { ...attempt, automaticRetries: attempt.automaticRetries + 1 }
+          attemptRef.current = retry
+          persistMembershipRefundAttempt({ actorUserId, targetUserId: userId }, retry)
+          void submitAttempt(retry)
+        },
+        Math.max(0, reconciliationRetryAt - Date.now()),
+      )
+    }
+    schedule()
+    document.addEventListener('visibilitychange', schedule)
+    return () => {
+      document.removeEventListener('visibilitychange', schedule)
+      window.clearTimeout(timer)
+    }
+  }, [actorUserId, attemptRef, isSubmitting, reconciliationRetryAt, submitAttempt, userId])
+
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (isSubmitting || isPending) return
     if (reconciliationRetryAt !== null) {
       const attempt = attemptRef.current
-      if (attempt && Date.now() >= reconciliationRetryAt) await submitAttempt(attempt)
+      if (
+        !isSubmitting &&
+        attempt?.automaticRetries === MAX_AUTOMATIC_REFUND_RETRIES &&
+        Date.now() >= reconciliationRetryAt
+      )
+        await submitAttempt(attempt)
       return
     }
     const request = createRefundRequest(userId, selectedCharge, formState, uiLocale)

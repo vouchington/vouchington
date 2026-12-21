@@ -192,7 +192,7 @@ function MembershipRefundFormStateful({
       </div>
       <MembershipRefundSubmitButton
         cancel={formState.cancel}
-        reconciliationRetryAt={reconciliationRetryAt}
+        pendingAttempt={pendingAttempt}
         disabled={isBusy || !selectedCharge}
       />
     </form>
