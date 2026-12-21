@@ -17,23 +17,37 @@ describe('idle ordering group recovery', () => {
     const parked = `${base}:groupq:${key}`
     const scheduled = `${base}:ratelimited`
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    // Scheduling the next check signals that the Valkey script has settled.
+    let armed = Promise.withResolvers<void>()
+    const fakeTimeout = globalThis.setTimeout
+    const timer = vi.spyOn(globalThis, 'setTimeout').mockImplementation(
+      new Proxy(fakeTimeout, {
+        apply(target, receiver, args) {
+          const handle = Reflect.apply(target, receiver, args)
+          if (args[1] === 30_000) armed.resolve()
+          return handle
+        },
+      }),
+    )
     const stop = watchIdleOrderingGroup('background', key, prefix)
     try {
       // Let the startup check finish before stranding the head.
-      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1), { interval: 0 })
+      await waitForRealGlideEvent(armed.promise, 'startup check')
       await client.hset(group, { nextSeq: '1', active: '0' })
       await client.zadd(parked, { head: 1 })
       vi.advanceTimersByTime(29_999)
       expect(vi.getTimerCount()).toBe(1)
       expect(await client.zscore(scheduled, key)).toBeNull()
+      armed = Promise.withResolvers<void>()
       vi.advanceTimersByTime(1)
-      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1), { interval: 0 })
+      await waitForRealGlideEvent(armed.promise, 'periodic check')
       expect(await client.zscore(scheduled, key)).toBe(0)
     } finally {
       await stop()
       try {
         expect(vi.getTimerCount()).toBe(0)
       } finally {
+        timer.mockRestore()
         vi.useRealTimers()
         await client.unlink([group, parked, scheduled])
       }
