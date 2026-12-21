@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { installEmailDomainDnsMock } from '@voucha/test-helpers/email-domain-dns'
 
+import { withPostgresQueryFailureForTest } from '@voucha/test-helpers/postgres-query-failure'
 import { createRequest } from '@voucha/test-helpers/api/server'
 import { createTestAccountChangeProof } from '@voucha/test-helpers/account-change'
 import {
@@ -12,6 +13,7 @@ import {
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import { createEmailVerificationToken } from '@services/my/email-address-verification'
+import { getUserPrivateByAnyCached } from '@services/entity-fetch'
 import { updateUserFields } from '@services/users/update-fields'
 import { encodeCursor } from '@modules/pagination'
 import { v7 as uuidv7 } from 'uuid'
@@ -50,13 +52,42 @@ describe('PATCH /api/v1/my/identity', () => {
     const request = createRequest()
     await request.authenticateAs(user)
 
+    const oldUsername = user.username!
+    await getUserPrivateByAnyCached(oldUsername)
     const newUsername = safeUsername('my-identity-user')
+    await getUserPrivateByAnyCached(newUsername)
     const response = await request
       .patch('/api/v1/my/identity')
       .send({ username: newUsername })
       .expect(200)
 
     expect(response.body.identity.username).toBe(newUsername)
+    const next = await request.get('/api/v1/my/identity').expect(200)
+    expect(next.body.identity.username).toBe(newUsername)
+    expect(await getUserPrivateByAnyCached(oldUsername)).toBeFalsy()
+    expect(await getUserPrivateByAnyCached(newUsername)).toMatchObject({ id: user.id })
+  })
+
+  it('refreshes the committed username even when default page creation fails', async () => {
+    const actor = await createTestUser()
+    const request = createRequest()
+    await request.authenticateAs(actor)
+    await request.get('/api/v1/my/identity').expect(200)
+    const username = safeUsername('my-identity-retry')
+    const requestId = uuidv7()
+    const { result } = await withPostgresQueryFailureForTest(
+      '/* createMyLandingPage */',
+      async () =>
+        request
+          .patch('/api/v1/my/identity')
+          .set('x-request-id', requestId)
+          .send({ username })
+          .expect(200),
+      { requestId },
+    )
+    expect(result.body.identity.username).toBe(username)
+    const next = await request.get('/api/v1/my/identity').expect(200)
+    expect(next.body.identity.username).toBe(username)
   })
 
   it('rejects duplicate username', async () => {

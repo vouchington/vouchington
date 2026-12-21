@@ -7,7 +7,11 @@ function deriveSlugFromUsername(username: string): string {
   return username.toLowerCase().replace(/_/g, '-')
 }
 
-export async function ensureDefaultLandingPage(userId: string, username: string): Promise<void> {
+export async function ensureDefaultLandingPage(
+  userId: string,
+  username: string,
+  options: { invalidateAfterRename?: boolean } = {},
+): Promise<void> {
   const existing = await listLandingPagesForUser(userId)
   if (existing.length > 0) return
 
@@ -16,7 +20,7 @@ export async function ensureDefaultLandingPage(userId: string, username: string)
   const slug = deriveSlugFromUsername(username)
 
   try {
-    await createMyLandingPage(userId, { title, slug })
+    await createMyLandingPage(userId, { title, slug }, options)
   } catch (err: unknown) {
     if (err && typeof err === 'object' && 'status' in err && err.status === 409) return
     throw err

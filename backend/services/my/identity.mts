@@ -21,9 +21,15 @@ export async function updateUsername(userId: string, username: string): Promise<
   input.append(sql` RETURNING WITH (OLD AS prior) prior.username AS previous_username`)
   const previousUsername = await commitUserUpdateOperation(userId, 'identity', input, validated)
   clearRequestCurrentUser(userId)
-  await invalidate.users(userId, previousUsername, validated)
+  // Cover both committed writes before the response reloads the user, even if setup fails.
+  try {
+    await ensureDefaultLandingPage(userId, validated, { invalidateAfterRename: true })
+  } catch (err) {
+    onError(err as Error)
+  } finally {
+    await invalidate.users(userId, previousUsername, validated)
+  }
   void enqueueOnUserUpdated(userId)
-  ensureDefaultLandingPage(userId, validated).catch(onError)
 }
 
 export async function updateProfileImageId(
