@@ -4,11 +4,7 @@ import { beginTransaction } from '@data-stores/psql'
 import { EMBEDDING_TABLES as embeddingTables } from '@services/embeddings/config'
 import { addEmbeddingHashesToBloomFilter } from '@services/embeddings/bloom-filter/bloom-filter'
 import { from as copyFrom } from 'pg-copy-streams'
-import {
-  updateBatchPostEmbeddings,
-  updateBatchFeedItems,
-  updateBatchTopics,
-} from './batch-update-writes.mts'
+import { updateBatchEmbeddings } from './batch-update-writes.mts'
 
 // Crawl chunks use a composite key and their own batch writer.
 const EMBEDDING_TABLES = embeddingTables.filter(table => table !== 'crawl_chunks')
@@ -69,18 +65,7 @@ export async function applyBatchUpdates(
           AND EXCLUDED.input_token_count IS NOT NULL`,
   )
 
-  let rows: { id: string }[]
-  switch (tableName) {
-    case 'topics':
-      rows = await updateBatchTopics(entityIds, { query })
-      break
-    case 'posts':
-      rows = await updateBatchPostEmbeddings(entityIds, { query })
-      break
-    case 'rss_feed_items':
-      rows = await updateBatchFeedItems(entityIds, { query })
-      break
-  }
+  const rows = await updateBatchEmbeddings(tableName, entityIds, { query })
   const updatedIds = rows.map(row => row.id)
 
   await query.commit()
