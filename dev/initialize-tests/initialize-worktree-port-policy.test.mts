@@ -28,6 +28,15 @@ SANITIZED_DIR=$(sanitize_worktree_dir "$WORKTREE_DIR")
 DB_NAME="voucha"
 VALKEY_CONTAINER="voucha-valkey"
 docker() { return 1; }
+# Parallel policy cases share fixture ports. Listener conflicts are covered in initialize-busy-ports.
+replace_busy_ports() { :; }
+allocate_random_ports() {
+  case "$1" in
+    4) printf '3200 3201 3202 3203' ;;
+    5) printf '3200 3201 3202 3203 3204' ;;
+    *) return 1 ;;
+  esac
+}
 `
 
 describe('initialize worktree port policy', () => {
