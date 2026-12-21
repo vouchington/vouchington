@@ -29,19 +29,25 @@ describe('useResendCooldown', () => {
     expect(result.current.secondsLeft).toBe(0)
   })
 
-  it('counts down the server interval to zero', async () => {
+  it('counts down the server interval to zero', () => {
     const { result } = renderHook(() => useResendCooldown())
     act(() => result.current.startFromResponse({ resend_after_seconds: 3 }))
     expect(result.current.secondsLeft).toBe(3)
-    await act(() => vi.advanceTimersByTimeAsync(1000))
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
     expect(result.current.secondsLeft).toBe(2)
-    await act(() => vi.advanceTimersByTimeAsync(1000))
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
     expect(result.current.secondsLeft).toBe(1)
-    await act(() => vi.advanceTimersByTimeAsync(1000))
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
     expect(result.current.secondsLeft).toBe(0)
   })
 
-  it('resumes at the next remaining second after time spent hidden', async () => {
+  it('resumes at the next remaining second after time spent hidden', () => {
     const { result } = renderHook(() => useResendCooldown())
     act(() => result.current.startFromResponse({ resend_after_seconds: 3 }))
     const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
@@ -55,7 +61,9 @@ describe('useResendCooldown', () => {
       document.dispatchEvent(new Event('visibilitychange'))
     })
     expect(result.current.secondsLeft).toBe(1)
-    await act(() => vi.advanceTimersByTimeAsync(500))
+    act(() => {
+      vi.advanceTimersByTime(500)
+    })
     expect(result.current.secondsLeft).toBe(0)
     expect(vi.getTimerCount()).toBe(0)
     hidden.mockRestore()

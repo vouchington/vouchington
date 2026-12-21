@@ -8,7 +8,6 @@
  *   other tab → single per-entity endpoint
  */
 
-import { waitForDelay } from '@/lib/wait-for-delay'
 import { useEffect } from 'react'
 import {
   EMPTY_RESULTS,
@@ -49,8 +48,7 @@ export function useSearchEffect(
         tags: { component: 'command-search' },
       })
 
-    void waitForDelay(300, signal).then(async () => {
-      if (signal.aborted) return
+    const timer = setTimeout(async () => {
       if (activeTab === 'all') {
         try {
           const nextResults = await fetchCombinedSearch(query, signal)
@@ -94,9 +92,10 @@ export function useSearchEffect(
           }
         }
       }
-    })
+    }, 300)
 
     return () => {
+      clearTimeout(timer)
       abortController.abort()
     }
   }, [query, activeTab, fediverseEnabled, setResults, setLoading, t])

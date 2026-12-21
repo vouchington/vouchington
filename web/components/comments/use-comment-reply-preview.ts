@@ -1,6 +1,5 @@
 'use client'
 
-import { waitForDelay } from '@/lib/wait-for-delay'
 import { useEffect, useState } from 'react'
 import { previewMarkdown } from '@/lib/api/client/markdown'
 import type { useTranslations } from '@/lib/i18n/use-translations'
@@ -15,8 +14,7 @@ export function useCommentReplyPreview(
   useEffect(() => {
     if (!showPreview) return undefined
     const controller = new AbortController()
-    void waitForDelay(200, controller.signal).then(() => {
-      if (controller.signal.aborted) return
+    const timer = setTimeout(() => {
       setPreviewLoading(true)
       previewMarkdown(markdown, { signal: controller.signal })
         .then(({ html }) => setPreviewHtml(html))
@@ -28,8 +26,9 @@ export function useCommentReplyPreview(
           }
         })
         .finally(() => setPreviewLoading(false))
-    })
+    }, 200)
     return () => {
+      clearTimeout(timer)
       controller.abort()
       queueMicrotask(() => setPreviewLoading(false))
     }

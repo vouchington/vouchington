@@ -11,9 +11,19 @@ ignores:
   - web/**/*.stories.*
   - web/test-helpers/**
   - web/storybook/**
+  # ast-grep cannot distinguish these local timers from polling or follow helper calls.
+  # See https://github.com/jongleberry/no-mistakes/issues/8213
+  # Hashtag input debounce, cleared on change and unmount.
+  - web/components/shared/hashtag-search-input.tsx
+  # Command search input debounce, cleared on change and unmount.
+  - web/components/command-search/use-search-effect.ts
+  # Reply preview input debounce, cleared on change and unmount.
+  - web/components/comments/use-comment-reply-preview.ts
+  # The visible clock schedules local display updates and makes no requests.
+  - web/hooks/visible-clock.ts
   # Sole standing poll (#8805). At least 30s apart, cancelled on hide.
   - web/components/notifications/unread-poll.ts
-  # Per-result deadline of 60s, including the final refresh.
+  # After each 60s result deadline, request one final refresh with no duration limit.
   - web/hooks/use-pending-ai-refresh.ts
   # RERUN_POLL_ATTEMPTS caps reconciliation at 20 attempts.
   - web/lib/api/client/appeals.ts
@@ -28,7 +38,6 @@ ignores:
   # The opener in lib/auth/oauth-broker.ts closes the popup at authorization.expires_at.
   - web/app/auth/callback/broker/page.tsx
 # Relative sibling resolution needs https://github.com/jongleberry/no-mistakes/issues/8352
-# Following calls through helpers needs https://github.com/jongleberry/no-mistakes/issues/8213
 utils:
   client-import:
     kind: import_statement
@@ -230,3 +239,21 @@ examples:
       function tick() { setTimeout(tick.bind(null), 500) }
     file: web/hooks/use-feed.ts
     isValid: false
+  - code: |
+      import { fetchTopics } from '@/lib/api/client/topics'
+      setTimeout(() => fetchTopics(input), 300)
+    file: web/components/shared/hashtag-search-input.tsx
+    isValid: true
+  - code: |
+      import { fetchCombinedSearch } from '@/lib/api/client/search'
+      setTimeout(() => fetchCombinedSearch(input), 300)
+    file: web/components/command-search/use-search-effect.ts
+    isValid: true
+  - code: |
+      import { previewMarkdown } from '@/lib/api/client/markdown'
+      setTimeout(() => previewMarkdown(input), 300)
+    file: web/components/comments/use-comment-reply-preview.ts
+    isValid: true
+  - code: 'function tick() { setTimeout(tick, delay) }'
+    file: web/hooks/visible-clock.ts
+    isValid: true

@@ -228,7 +228,7 @@ describe.each(boundaryInstants)('TimeAgo at $boundary', ({ instant }) => {
     expect(screen.getByRole('time')).toHaveTextContent('1 minute ago')
   })
 
-  it('updates the label as the visible clock advances', async () => {
+  it('ticks the label after 30s interval fires', () => {
     const isoDate = new Date(now - 60_000).toISOString()
 
     render(<TimeAgo date={isoDate} />)
@@ -238,8 +238,8 @@ describe.each(boundaryInstants)('TimeAgo at $boundary', ({ instant }) => {
     expect(screen.getByRole('time')).toHaveTextContent('1 minute ago')
 
     // Advance 30 minutes so the label changes to "31 minutes ago"
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(30 * 60 * 1000)
+    act(() => {
+      vi.advanceTimersByTime(30 * 60 * 1000)
     })
     expect(screen.getByRole('time')).toHaveTextContent('31 minutes ago')
   })
