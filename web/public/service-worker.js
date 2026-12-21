@@ -39,6 +39,17 @@ function offlineResponse() {
   )
 }
 
+self.getPushUrl = function (data) {
+  if (data.target_intent === 'notifications_inbox') return '/my/notifications'
+  if (data.target_entity?.__entity_type === 'household') return '/my/household'
+  if (
+    data.target_entity?.__entity_type === 'community' &&
+    typeof data.target_entity.slug === 'string'
+  )
+    return `/communities/${encodeURIComponent(data.target_entity.slug)}`
+  return typeof data.url === 'string' ? data.url : '/'
+}
+
 function getSafeServiceWorkerUrl(rawUrl) {
   try {
     const url = new URL(rawUrl, self.location.origin)

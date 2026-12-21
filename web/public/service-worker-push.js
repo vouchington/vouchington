@@ -97,7 +97,7 @@ async function showBoundPushNotification(data) {
     return
   const title = typeof data.title === 'string' ? data.title : 'Voucha'
   const body = typeof data.body === 'string' ? data.body : ''
-  const url = getPushUrl(data)
+  const url = self.getPushUrl(data)
   await self.registration.showNotification(title, {
     body,
     data: {
@@ -107,16 +107,6 @@ async function showBoundPushNotification(data) {
     },
   })
   await self.broadcastUnreadCount(data)
-}
-function getPushUrl(data) {
-  if (data.target_intent === 'notifications_inbox') return '/my/notifications'
-  if (data.target_entity?.__entity_type === 'household') return '/my/household'
-  if (
-    data.target_entity?.__entity_type === 'community' &&
-    typeof data.target_entity.slug === 'string'
-  )
-    return `/communities/${encodeURIComponent(data.target_entity.slug)}`
-  return typeof data.url === 'string' ? data.url : '/'
 }
 
 function isBinding(value) {
