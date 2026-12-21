@@ -24,20 +24,17 @@ import type {
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { getCurrency } from '@ts-shared/money'
 
-export function MembershipRefundForm({
-  actorUserId,
-  userId,
-  charges,
-  onReload,
-}: MembershipRefundFormProps) {
+export function MembershipRefundForm(props: MembershipRefundFormProps) {
+  const { actorUserId, userId, charges } = props
+  const t = useTranslations()
   const restored = useMembershipRefundAttempt({ actorUserId, targetUserId: userId }, charges)
+  if (restored === 'unreadable') {
+    return <p role='alert'>{t('extracted.admin.membershipRefundForm.savedRefundUnreadable')}</p>
+  }
   return (
     <MembershipRefundFormStateful
       key={`${actorUserId}:${userId}:${restored?.attempt.requestFingerprint ?? 'new'}:${restored?.reconciliationRetryAt ?? 'ready'}`}
-      actorUserId={actorUserId}
-      userId={userId}
-      charges={charges}
-      onReload={onReload}
+      {...props}
       restored={restored}
     />
   )
@@ -50,13 +47,10 @@ function MembershipRefundFormStateful({
   onReload,
   restored,
 }: MembershipRefundFormProps & {
-  restored: ReturnType<typeof useMembershipRefundAttempt>
+  restored: Exclude<ReturnType<typeof useMembershipRefundAttempt>, 'unreadable'>
 }) {
   const t = useTranslations()
-  const reasonId = useId()
-  const noteId = useId()
-  const amountId = useId()
-  const revokeId = useId()
+  const id = useId()
   const refundAttemptRef = useRef(restored?.attempt ?? null)
   const [selectedChargeKey, setSelectedChargeKey] = useState(restored?.selectedChargeKey ?? null)
   const [pendingAttempt, setPendingAttempt] = useState(restored?.attempt ?? null)
@@ -65,7 +59,7 @@ function MembershipRefundFormStateful({
     restored?.formState ?? { reason: 'goodwill', cancel: false, amountStr: '', note: '' },
   )
   const selectedCharge =
-    charges.find(charge => chargeKey(charge) === selectedChargeKey) ?? charges[0]!
+    charges.find(charge => chargeKey(charge) === selectedChargeKey) ?? charges.at(0)
   const updateForm = (patch: Partial<MembershipRefundFormState>) =>
     setFormState(state => ({ ...state, ...patch }))
   const { handleSubmit, isBusy } = useMembershipRefundSubmission({
@@ -82,34 +76,38 @@ function MembershipRefundFormStateful({
     },
     onReload,
   })
-  const savedPayment = reconciliationRetryAt !== null ? pendingAttempt?.request : null
-  const intentLocked = isBusy || reconciliationRetryAt !== null
+  const savedPayment = pendingAttempt?.request
+  if (!charges.length && !savedPayment) {
+    return (
+      <p
+        data-pw='membership-refund-empty'
+        className='text-sm text-muted-foreground'
+      >
+        {t('extracted.admin.membershipRefundPanel.noRefundableChargesThisMemberMay_92daf09a')}
+      </p>
+    )
+  }
+  const intentLocked = isBusy || !!pendingAttempt
   return (
     <form
       className='flex max-w-2xl flex-col gap-4'
       onSubmit={handleSubmit}
       data-pw='membership-refund-form'
     >
+      <MembershipRefundChargeList
+        charges={charges}
+        selectedCharge={selectedCharge}
+        savedPayment={savedPayment}
+        onSelect={charge => {
+          const nextChargeKey = chargeKey(charge)
+          if (selectedCharge && nextChargeKey === chargeKey(selectedCharge)) return
+          setSelectedChargeKey(nextChargeKey)
+          updateForm({ amountStr: '' })
+        }}
+        disabled={intentLocked}
+      />
       <div className='flex flex-col gap-2'>
-        <Label>{t('extracted.admin.membershipRefundForm.chargeToRefund_00c4f85b')}</Label>
-        {savedPayment ? (
-          <span>{chargeKey(savedPayment)}</span>
-        ) : (
-          <MembershipRefundChargeList
-            charges={charges}
-            selectedCharge={selectedCharge}
-            onSelect={charge => {
-              const nextChargeKey = chargeKey(charge)
-              if (nextChargeKey === chargeKey(selectedCharge)) return
-              setSelectedChargeKey(nextChargeKey)
-              updateForm({ amountStr: '' })
-            }}
-            disabled={intentLocked}
-          />
-        )}
-      </div>
-      <div className='flex flex-col gap-2'>
-        <Label htmlFor={reasonId}>
+        <Label htmlFor={`${id}-reason`}>
           {t('extracted.admin.membershipRefundForm.reason_f81ab834')}
         </Label>
         <Select
@@ -118,7 +116,7 @@ function MembershipRefundFormStateful({
           disabled={intentLocked}
         >
           <SelectTrigger
-            id={reasonId}
+            id={`${id}-reason`}
             data-pw='membership-refund-reason-select'
           >
             <SelectValue />
@@ -143,11 +141,11 @@ function MembershipRefundFormStateful({
         </Select>
       </div>
       <div className='flex flex-col gap-2'>
-        <Label htmlFor={amountId}>
+        <Label htmlFor={`${id}-amount`}>
           {t('extracted.admin.membershipRefundForm.amountCentsLeaveBlankForFull_209317b3')}
         </Label>
         <Input
-          id={amountId}
+          id={`${id}-amount`}
           type='text'
           inputMode='decimal'
           value={formState.amountStr}
@@ -165,24 +163,24 @@ function MembershipRefundFormStateful({
       </div>
       <div className='flex items-center gap-2 text-sm'>
         <Checkbox
-          id={revokeId}
+          id={`${id}-revoke`}
           checked={formState.cancel}
           onCheckedChange={checked => updateForm({ cancel: checked === true })}
           disabled={intentLocked}
           data-pw='membership-refund-revoke-checkbox'
         />
-        <Label htmlFor={revokeId}>
+        <Label htmlFor={`${id}-revoke`}>
           {t(
             'extracted.admin.membershipRefundForm.alsoCancelSubscriptionRevokeAccessImmediately_dc843975',
           )}
         </Label>
       </div>
       <div className='flex flex-col gap-2'>
-        <Label htmlFor={noteId}>
+        <Label htmlFor={`${id}-note`}>
           {t('extracted.admin.membershipRefundForm.noteOptional_f9b73e1a')}
         </Label>
         <Textarea
-          id={noteId}
+          id={`${id}-note`}
           value={formState.note}
           onChange={e => updateForm({ note: e.target.value })}
           disabled={intentLocked}
@@ -193,7 +191,7 @@ function MembershipRefundFormStateful({
       <MembershipRefundSubmitButton
         cancel={formState.cancel}
         pendingAttempt={pendingAttempt}
-        disabled={isBusy || !selectedCharge}
+        disabled={isBusy || (!savedPayment && !selectedCharge)}
       />
     </form>
   )

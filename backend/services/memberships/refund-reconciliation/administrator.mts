@@ -1,4 +1,4 @@
-import createHttpError from 'http-errors'
+import createHttpError, { isHttpError } from 'http-errors'
 import { STRIPE_PROVIDER_ENVIRONMENT } from '@voucha/config'
 import { write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
@@ -91,8 +91,17 @@ async function reconcileAdministratorRefundOperation(
   operationId: string,
 ): Promise<{ id: string; result: RefundReconciliationResult }> {
   const lease = await leaseDueRefundReconciliation(operationId)
-  if (lease)
-    await reconcileMembershipRefundOperation({ id: lease.id, leaseToken: lease.leaseToken })
+  if (lease) {
+    try {
+      await reconcileMembershipRefundOperation({ id: lease.id, leaseToken: lease.leaseToken })
+    } catch (err) {
+      // The claim has committed. The dispatcher can still issue this refund later.
+      if (!isHttpError(err) || err['code'] !== 'MEMBERSHIP_REFUND_LIMIT_REACHED') throw err
+      throw createHttpError(409, 'Refund pending at the local Stripe refund issuance limit', {
+        code: 'MEMBERSHIP_REFUND_PENDING_LIMIT_REACHED',
+      })
+    }
+  }
   const result = await getAdministratorRefundReconciliationResult(operationId)
   return { id: operationId, result }
 }
