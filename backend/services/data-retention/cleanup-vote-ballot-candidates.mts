@@ -51,6 +51,18 @@ const CANDIDATE_SCANS = TABLES.flatMap(entry => [
   },
 ])
 
+export const POST_VOTE_RETENTION_TALLY_SQL = `, tallied AS (
+  INSERT INTO post_vote_retained_daily_counts (day, count)
+  SELECT (uuid_extract_timestamp(id) AT TIME ZONE 'UTC')::date, COUNT(*)
+  FROM deleted
+  WHERE score IS NOT NULL
+  GROUP BY 1
+  ORDER BY 1
+  ON CONFLICT (day) DO UPDATE
+    SET count = post_vote_retained_daily_counts.count + EXCLUDED.count
+  RETURNING day
+)`
+
 export type VoteBallotSupersederCandidate = {
   id: string
   entity_id: string
@@ -126,51 +138,4 @@ export async function listOlderVoteBallots(
     olderArguments,
   )
   return olderCandidates
-}
-
-// Both deletes close the preceding CTE and tally post votes in the same statement.
-const ballotDeletes = TABLES.map(entry => ({
-  table: entry.table,
-  entityColumn: entry.entityColumn,
-  returning: entry.table === 'post_votes' ? 'old.id, old.score' : 'old.id',
-  cteEnd:
-    entry.table === 'post_votes'
-      ? "), tallied AS (\n  INSERT INTO post_vote_retained_daily_counts (day, count)\n  SELECT (uuid_extract_timestamp(id) AT TIME ZONE 'UTC')::date, COUNT(*)\n  FROM deleted\n  WHERE score IS NOT NULL\n  GROUP BY 1\n  ORDER BY 1\n  ON CONFLICT (day) DO UPDATE\n    SET count = post_vote_retained_daily_counts.count + EXCLUDED.count\n  RETURNING day\n)"
-      : ')',
-}))
-
-// Deferred cleanup closes its released CTE itself, so it only needs the subsequent tally.
-const tallyClauses = [...ballotDeletes.map(entry => ({ table: entry.table, clause: entry.cteEnd }))]
-export const POST_VOTE_RETENTION_TALLY_SQL = tallyClauses
-  .find(entry => entry.table === 'post_votes')!
-  .clause.slice(1)
-
-export async function deleteSupersededVoteBallots(
-  query: TransactionQuery,
-  voteTable: VoteBallotTable,
-  superseder: VoteBallotSupersederCandidate,
-  page: readonly { id: string; protected_source: boolean }[],
-) {
-  const config = ballotDeletes.find(candidate => candidate.table === voteTable)
-  if (!config) throw new RangeError(`Unknown ballot table: ${voteTable}`)
-  const { table, entityColumn, returning, cteEnd } = config
-  const { rows: deletedRows } = await query<{ deleted: number }>(
-    `/* deleteSupersededVoteBallots */
-     WITH deleted AS (
-       DELETE FROM ${table} old
-       WHERE old.${entityColumn} = $1::uuid AND old.user_id = $2::uuid
-         AND old.id = ANY($3::uuid[])
-         AND EXISTS (SELECT 1 FROM ${table} newer WHERE newer.id = $4::uuid
-           AND newer.${entityColumn} = old.${entityColumn} AND newer.user_id = old.user_id)
-       RETURNING ${returning}
-     ${cteEnd}
-     SELECT COUNT(*)::int AS deleted FROM deleted`,
-    [
-      superseder.entity_id,
-      superseder.user_id,
-      page.flatMap(row => (row.protected_source ? [] : [row.id])),
-      superseder.id,
-    ],
-  )
-  return deletedRows[0]?.deleted ?? 0
 }
