@@ -10,7 +10,7 @@ export async function withModmailNames(threads: ModmailThread[], communityName: 
   const users = await getPublicUsersByAnyBatch([...ids])
   const names = new Map<string, string | null>()
   for (const user of users) {
-    if (user) names.set(user.id, user.username)
+    if (user) names.set(user.id, user.username ?? null)
   }
   return threads.map(thread => ({
     ...thread,

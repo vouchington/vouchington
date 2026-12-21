@@ -245,9 +245,17 @@ describe('ModmailInbox', () => {
     })
   })
 
-  it('renders anonymous thread when subject_user_id is null', async () => {
+  it('distinguishes anonymous and deleted members and shows the assignee name', async () => {
     const initialData = {
-      results: [makeThread({ subject_user_id: null })],
+      results: [
+        makeThread({ subject_user_id: null, subject_username: null }),
+        makeThread({
+          id: 'deleted',
+          subject_username: null,
+          assigned_moderator_user_id: 'mod-id',
+          assigned_moderator_username: 'sam',
+        }),
+      ],
       page_info: { has_next_page: false, start_cursor: 'start-1', end_cursor: null },
     }
     render(
@@ -258,6 +266,8 @@ describe('ModmailInbox', () => {
     )
     await waitFor(() => {
       expect(screen.getByText('Anonymous request')).toBeInTheDocument()
+      expect(screen.getByText('User: Deleted user')).toBeInTheDocument()
+      expect(screen.getByText(/sam/)).toBeInTheDocument()
     })
   })
 })
