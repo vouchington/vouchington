@@ -1,5 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { mergeMessages } from '@/lib/i18n/use-translations'
+import { loadJsonMessages } from '@/lib/i18n/load-json-messages'
+import { LocaleProvider } from '@/lib/i18n/ui-locale-context'
 import { basePost } from '@/test-helpers/components/posts/post-detail-rendering-fixture'
 import type { Post } from '@/types/posts'
 import { PostCardBadges } from '../post-card/post-card-badges'
@@ -44,7 +47,20 @@ const detail = (post: Post) =>
     />,
   )
 
-describe('provenance on post cards', () => {
+describe('post card badges', () => {
+  it('shows the post type in Spanish on the card', async () => {
+    mergeMessages('es', await loadJsonMessages('es'))
+    render(
+      <LocaleProvider locale='es'>
+        <PostCardBadges post={basePost} />
+      </LocaleProvider>,
+    )
+    expect(screen.getByText('Discusión')).toHaveAttribute(
+      'data-pw',
+      'post-card-type-badge-discussion',
+    )
+  })
+
   it('shows the public label next to the post type', () => {
     render(<PostCardBadges post={withProvenance({ provenance: { via: 'mcp', app: null } })} />)
     expect(screen.getByText('via MCP')).toHaveAttribute('data-pw', 'post-provenance-badge')

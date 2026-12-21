@@ -2,7 +2,8 @@ import { createTranslator } from '@ts-shared/ui-messages'
 import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { UserPostRelationRoute, UserRssFeedRelationRoute } from '../user-relation-route-pages'
+import { UserPostRelationRoute } from '../user-post-relation-route'
+import { UserRssFeedRelationRoute } from '../user-relation-route-pages'
 
 // This suite uses the English fixture catalog and preserves the real translator.
 vi.mock(import('@/lib/i18n/get-translations'), () => ({

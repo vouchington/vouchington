@@ -1,20 +1,9 @@
 import { isModerationStaff } from '@/lib/auth/account-type'
 import type { Translator } from '@ts-shared/ui-messages'
 import type { PostResponseBody } from '@/types/api-responses'
-import type { Post, PostCommunity, PostElection, PostType } from '@/types/posts'
+import type { Post, PostCommunity, PostElection } from '@/types/posts'
 import { PostDetailView } from './post-detail-view'
-
-const postTypeKeys: Record<PostType, string> = {
-  article: 'shared.postType.article',
-  blog_post: 'shared.postType.blogPost',
-  comment: 'shared.postType.comment',
-  discussion: 'shared.postType.discussion',
-  experience: 'shared.postType.experience',
-  link: 'shared.postType.link',
-  review: 'shared.postType.review',
-  story: 'shared.postType.story',
-  topic_recommendation: 'shared.postType.topicRecommendation',
-}
+import { postTypeKeys } from './post-type-keys'
 
 export interface PostDetailProps {
   post: Post
