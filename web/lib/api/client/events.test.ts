@@ -31,6 +31,7 @@ describe('analytics batches', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       keepalive: true,
+      signal: expect.any(AbortSignal),
       body: JSON.stringify({
         events: [
           { type: 'page_view', page_kind: 'rss_feed', page_id: 'feed' },
@@ -59,6 +60,37 @@ describe('analytics batches', () => {
     expect(send).toHaveBeenCalledTimes(2)
     expect(send.mock.calls[1]?.[1]?.body).toBe(
       JSON.stringify({ events: [{ type: 'page_view', page_kind: 'rss_feed', page_id: 'online' }] }),
+    )
+  })
+
+  it('bounds the backlog and resumes in order when a stalled fetch times out', async () => {
+    const controller = new AbortController()
+    const timeoutError = new DOMException('Request timed out', 'TimeoutError')
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(controller.signal)
+    send.mockImplementationOnce(
+      (_url, options) =>
+        new Promise<Response>((_resolve, reject) => {
+          const signal = options!.signal!
+          signal.addEventListener('abort', () => reject(timeoutError), { once: true })
+        }),
+    )
+    const visit = (id: string) => {
+      trackRssFeedView(id)
+      document.dispatchEvent(new KeyboardEvent('keydown'))
+    }
+    visit('stalled')
+    for (let i = 0; i < 10; i++) visit(String(i))
+    expect(timeout).toHaveBeenCalledExactlyOnceWith(10_000)
+    expect(send).toHaveBeenCalledTimes(1)
+
+    controller.abort(timeoutError)
+    await expect(send.mock.results[0]?.value).rejects.toMatchObject({ name: 'TimeoutError' })
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(9))
+    visit('resumed')
+    expect(send.mock.calls.slice(1).map(([, options]) => options?.body)).toEqual(
+      ['0', '1', '2', '3', '4', '5', '6', '7', 'resumed'].map(page_id =>
+        JSON.stringify({ events: [{ type: 'page_view', page_kind: 'rss_feed', page_id }] }),
+      ),
     )
   })
 

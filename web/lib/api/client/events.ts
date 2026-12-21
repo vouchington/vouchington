@@ -3,6 +3,7 @@ import { hasNavigatorGlobalPrivacyControl } from '@/lib/privacy/global-privacy-c
 
 // Leave room for other requests sharing the browser's 64 KiB keepalive budget.
 const MAX_BODY_BYTES = 32 * 1024
+const MAX_WAITING_BATCHES = 8
 const EMPTY_BODY_BYTES = '{"events":[]}'.length
 const encoder = new TextEncoder()
 let ready: readonly { body: string; bytes: number }[] = []
@@ -49,6 +50,7 @@ async function sendBatch(body: string, bytes: number): Promise<void> {
       headers: { 'Content-Type': 'application/json' },
       body,
       keepalive: true,
+      signal: AbortSignal.timeout(10_000),
     })
   } catch {
     // Delivery is best effort. Retrying could duplicate a batch during navigation.
@@ -70,6 +72,9 @@ export function queueEvent(event: AnalyticsEvent): void {
   const bytes = encoder.encode(serialized).byteLength
   if (EMPTY_BODY_BYTES + bytes > MAX_BODY_BYTES) return
   if (count >= ANALYTICS_BATCH_LIMIT || bodyBytes + bytes + 1 > MAX_BODY_BYTES) flush()
+
+  // Reserve one slot for the partial batch. Drop new events while all slots are full.
+  if (ready.length >= MAX_WAITING_BATCHES) return
 
   if (!count) {
     // Bubble after the page's click handler so its event joins the same batch.
