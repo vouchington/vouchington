@@ -55,6 +55,9 @@ exit 1
   )
   await chmod(join(dir, 'git'), 0o755)
 
+  // Report no live connections without resolving fixture hosts or contacting PostgreSQL.
+  await writeFile(join(dir, 'psql'), '#!/usr/bin/env bash\necho 0\n', { mode: 0o755 })
+
   await writeFile(
     join(dir, 'dropdb'),
     `#!/usr/bin/env bash
