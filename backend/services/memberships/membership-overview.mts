@@ -1,4 +1,4 @@
-import { createAsyncGeneratorFromCursor } from '@data-stores/psql'
+import { createAsyncGeneratorFromCursor, withPrimaryReads } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { getMembershipByUserId } from './get.mts'
 import {
@@ -28,7 +28,10 @@ type SourceSummaryRow = {
   is_effective: boolean
 }
 
-async function readMembershipOverviewSources(userId: string): Promise<SourceSummaryRow[]> {
+async function readMembershipOverviewSources(
+  userId: string,
+  readOnly: boolean,
+): Promise<SourceSummaryRow[]> {
   const { batchSize } = getMembershipWorkLimits()
   const rows: SourceSummaryRow[] = []
   for await (const row of createAsyncGeneratorFromCursor<SourceSummaryRow>(
@@ -58,17 +61,23 @@ async function readMembershipOverviewSources(userId: string): Promise<SourceSumm
         ON evidence.id = observation.membership_provider_evidence_record_id
       WHERE source.user_id = ${userId}
       ORDER BY state.effective_at DESC, source.id DESC`,
-    { batchSize, readOnly: true },
+    { batchSize, readOnly },
   )) {
     rows.push(row)
   }
   return rows
 }
 
-export async function getMembershipOverview(userId: string) {
+export function getMembershipOverview(userId: string, options?: { afterCheckout: boolean }) {
+  // The sources cursor selects its pool independently of the primary read scope.
+  if (options?.afterCheckout) return withPrimaryReads(() => readMembershipOverview(userId, false))
+  return readMembershipOverview(userId, true)
+}
+
+async function readMembershipOverview(userId: string, readOnly: boolean) {
   const [membership, sourceRows, pending] = await Promise.all([
     getMembershipByUserId(userId),
-    readMembershipOverviewSources(userId),
+    readMembershipOverviewSources(userId, readOnly),
     getMembershipPendingState(userId),
   ])
   const sources = sourceRows.map(row => ({

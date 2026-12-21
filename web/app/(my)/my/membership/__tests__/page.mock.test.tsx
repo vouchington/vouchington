@@ -174,10 +174,8 @@ describe('MembershipPage', () => {
     expect(window.location.hash).toBe('#plan')
   })
 
-  it('renders MembershipStatus directly on checkout=success when membership is already active', async () => {
-    mockGetMembership.mockResolvedValueOnce(emptyOverview(makeMembership({ status: 'active' })))
-
-    post.mockResolvedValueOnce({ pending: false })
+  it('renders the confirmed plan without a second read from the replica', async () => {
+    post.mockResolvedValueOnce({ pending: false, overview: emptyOverview(makeMembership()) })
     render(
       await MembershipPage({
         searchParams: Promise.resolve({ checkout: 'success', session_id: 'cs_test_123' }),
@@ -185,6 +183,7 @@ describe('MembershipPage', () => {
     )
 
     expect(screen.getByTestId('membership-status')).toHaveTextContent('plus:active')
+    expect(mockGetMembership).not.toHaveBeenCalled()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 

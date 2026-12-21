@@ -1,3 +1,4 @@
+import { installStripeCheckout } from './stripe-checkout.mts'
 import { installPersonalEvalProvider } from '../../backend/test-helpers/personal-eval-provider.mts'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -22,5 +23,6 @@ installFakeVertexIfUnconfigured()
 process.env.COPYRIGHT_INTAKE_ENABLED = 'true'
 
 await installPersonalEvalProvider()
+await installStripeCheckout()
 
 await import('../../backend/entrypoints/api/serve.mts')

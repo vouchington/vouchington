@@ -27,7 +27,7 @@ export default async function MembershipPage({ searchParams }: CheckoutPageProps
 
   let membershipData: Awaited<ReturnType<typeof getMembership>>
   try {
-    membershipData = await getMembership()
+    membershipData = confirmation?.overview ?? (await getMembership())
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) {
       redirect('/login')
