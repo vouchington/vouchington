@@ -8,8 +8,6 @@ import {
 } from '@modules/request-client-info/native-experience-wire'
 import { setPrivateNoStoreCacheHeaders } from './cache-headers.mts'
 
-const TOPIC_METRICS = ['count', 'viewer_count', 'viewer_count_capped'] as const
-
 export function experienceFeedWire<T extends Record<string, unknown>>(ctx: Context, output: T): T {
   if (!isNativeClientTransportRequest(ctx.req) || output.posts === undefined) return output
   setPrivateNoStoreCacheHeaders(ctx)
@@ -96,14 +94,10 @@ export function experienceCommunityRequest(ctx: Context, value: unknown): unknow
 
 function nativeTopicMetrics(value: unknown): unknown {
   if (!isRecord(value)) return value
-  const metrics = { ...value }
-  for (const field of TOPIC_METRICS) {
-    const counts = value[field]
-    if (!isRecord(counts) || !Object.hasOwn(counts, 'experiences')) continue
-    const { experiences, ...rest } = counts
-    metrics[field] = { ...rest, 'data-points': experiences }
-  }
-  return metrics
+  const counts = value.count
+  if (!isRecord(counts) || !Object.hasOwn(counts, 'experiences')) return value
+  const { experiences, ...rest } = counts
+  return { ...value, count: { ...rest, 'data-points': experiences } }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

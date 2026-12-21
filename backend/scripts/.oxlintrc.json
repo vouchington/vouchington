@@ -142,13 +142,6 @@
       }
     },
     {
-      "files": ["explain-analyze/plan-custom/topic-viewer-bounded-inputs.test.mts"],
-      "rules": {
-        // Plan traversal. The recursive visitor collects each nested plan node for assertions.
-        "no-mistakes/no-object-mutation": ["error", { "allow": ["all"] }]
-      }
-    },
-    {
       "files": ["explain-analyze/plan-gates.bound.test.mts"],
       "rules": {
         // Gate boundary fixtures. Vary loop counts and access paths on the plan under test.

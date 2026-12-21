@@ -1,7 +1,8 @@
+import { formatPublicCount } from '@/lib/utils/format-public-count'
 import Link from 'next/link'
 import type { Topic, TopicMetrics, TopicElection } from '@/types/topics'
 import type { TopicExperienceInsights } from '@/types/topic-experience-insights'
-import { formatNumber, type NumberFormatLocale } from '@ts-shared/utils/format'
+import type { NumberFormatLocale } from '@ts-shared/utils/format'
 import type { Translator } from '@ts-shared/ui-messages'
 import { CompareStatRow } from './compare-stat-row'
 import { CompareDataInsights } from './compare-data-insights'
@@ -14,6 +15,7 @@ interface ComparePageProps {
   topicB: Topic
   topicAPath: string
   topicBPath: string
+  countsAreMinimum?: boolean
   metricsA?: TopicMetrics
   metricsB?: TopicMetrics
   electionA?: TopicElection | null
@@ -29,6 +31,7 @@ export function ComparePage({
   topicB,
   topicAPath,
   topicBPath,
+  countsAreMinimum = false,
   metricsA,
   metricsB,
   electionA,
@@ -38,6 +41,8 @@ export function ComparePage({
   uiLocale,
   t,
 }: ComparePageProps) {
+  const topicCount = (metrics: TopicMetrics | undefined, key: keyof TopicMetrics['count']) =>
+    formatPublicCount(metrics?.count?.[key] ?? 0, countsAreMinimum, uiLocale)
   const ratingsA = computeRatingStats(metricsA)
   const ratingsB = computeRatingStats(metricsB)
 
@@ -100,8 +105,8 @@ export function ComparePage({
             />
             <CompareStatRow
               label={t('extracted.compare.comparePage.totalRatings_e3ae0f07')}
-              valueA={formatNumber(ratingsA.ratingCount, uiLocale)}
-              valueB={formatNumber(ratingsB.ratingCount, uiLocale)}
+              valueA={formatPublicCount(ratingsA.ratingCount, countsAreMinimum, uiLocale)}
+              valueB={formatPublicCount(ratingsB.ratingCount, countsAreMinimum, uiLocale)}
               topicAName={topicA.name}
               topicBName={topicB.name}
               t={t}
@@ -117,24 +122,24 @@ export function ComparePage({
         <div className='rounded-md border bg-card'>
           <CompareStatRow
             label={t('extracted.compare.comparePage.reviews_84cb7871')}
-            valueA={formatNumber(metricsA?.count?.reviews ?? 0, uiLocale)}
-            valueB={formatNumber(metricsB?.count?.reviews ?? 0, uiLocale)}
+            valueA={topicCount(metricsA, 'reviews')}
+            valueB={topicCount(metricsB, 'reviews')}
             topicAName={topicA.name}
             topicBName={topicB.name}
             t={t}
           />
           <CompareStatRow
             label={t('extracted.compare.comparePage.discussions_60157cfc')}
-            valueA={formatNumber(metricsA?.count?.discussions ?? 0, uiLocale)}
-            valueB={formatNumber(metricsB?.count?.discussions ?? 0, uiLocale)}
+            valueA={topicCount(metricsA, 'discussions')}
+            valueB={topicCount(metricsB, 'discussions')}
             topicAName={topicA.name}
             topicBName={topicB.name}
             t={t}
           />
           <CompareStatRow
             label={t('extracted.compare.comparePage.experiences_1da65e3a')}
-            valueA={formatNumber(metricsA?.count?.['experiences'] ?? 0, uiLocale)}
-            valueB={formatNumber(metricsB?.count?.['experiences'] ?? 0, uiLocale)}
+            valueA={topicCount(metricsA, 'experiences')}
+            valueB={topicCount(metricsB, 'experiences')}
             topicAName={topicA.name}
             topicBName={topicB.name}
             t={t}
@@ -146,6 +151,7 @@ export function ComparePage({
         <CompareDataInsights
           topicA={topicA}
           topicB={topicB}
+          countsAreMinimum={countsAreMinimum}
           insightsA={insightsA}
           insightsB={insightsB}
           uiLocale={uiLocale}
@@ -159,11 +165,15 @@ export function ComparePage({
         </h2>
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
           <TopicLinks
+            countsAreMinimum={countsAreMinimum}
+            uiLocale={uiLocale}
             topic={topicA}
             metrics={metricsA}
             t={t}
           />
           <TopicLinks
+            countsAreMinimum={countsAreMinimum}
+            uiLocale={uiLocale}
             topic={topicB}
             metrics={metricsB}
             t={t}

@@ -63,6 +63,7 @@ export function normalizeFediverseInstancesResponse(value: unknown): FediverseIn
   )
 
   return {
+    counts_are_minimum: source.counts_are_minimum === true,
     results: (Array.isArray(source.results) ? source.results : []) as TopicsResponseBody['results'],
     page_info: record(source.page_info) as FediverseInstancesResponse['page_info'],
     topics: record(source.topics) as FediverseInstancesResponse['topics'],

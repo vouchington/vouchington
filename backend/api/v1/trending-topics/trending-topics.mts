@@ -75,6 +75,7 @@ app.route('/api/v1/trending-topics').get(async ctx => {
     results: result.results,
     page_info: result.page_info,
     topics: list.topics.then(indexById),
+    counts_are_minimum: Boolean(currentUser),
     topics_metrics: list.metrics.then(indexById),
   }
 

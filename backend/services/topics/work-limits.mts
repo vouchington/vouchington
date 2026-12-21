@@ -12,7 +12,6 @@ const defaultFields = {
   semantic_topic_candidate_limit: SEMANTIC_TOPIC_CANDIDATE_LIMIT,
   tools_semantic_topic_candidate_limit: TOOLS_SEMANTIC_TOPIC_CANDIDATE_LIMIT,
   top_hashtag_inspected_row_cap: 1000,
-  viewer_count_input_cap: 1000,
 }
 
 /** Hard ceilings for the current runtime configuration contract. */
@@ -22,7 +21,6 @@ export const topicsWorkMaxValues = {
   semantic_topic_candidate_limit: SEMANTIC_TOPIC_CANDIDATE_MAX,
   tools_semantic_topic_candidate_limit: TOOLS_SEMANTIC_TOPIC_CANDIDATE_MAX,
   top_hashtag_inspected_row_cap: 1000,
-  viewer_count_input_cap: 1000,
 }
 
 export const topicsWorkConfig = new DynamicConfig({
@@ -33,7 +31,6 @@ export const topicsWorkConfig = new DynamicConfig({
     semantic_topic_candidate_limit: 'number',
     tools_semantic_topic_candidate_limit: 'number',
     top_hashtag_inspected_row_cap: 'number',
-    viewer_count_input_cap: 'number',
   },
   defaultFields,
 })

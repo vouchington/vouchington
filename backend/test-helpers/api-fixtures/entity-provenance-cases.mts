@@ -61,6 +61,7 @@ const topicSearch = (staff: boolean) => {
     ...entityPage('topic', rows),
     topic_elections: {},
     election_votes: {},
+    counts_are_minimum: true,
     topics_metrics: byId(rows.map(row => topicMetricsFor(row.id))),
     markdown_to_html: {},
     bookmarks: {},

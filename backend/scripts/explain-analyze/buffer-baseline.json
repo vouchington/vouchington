@@ -1531,22 +1531,6 @@
     "measured": 163,
     "reason": "Similarity search computes a neighbor window before paging. Cursor and eligibility checks discard neighbors after the vector work."
   },
-  "topic-viewer-counts-dense|0|getTopicViewerCounts:force_custom_plan|force_custom_plan": {
-    "measured": 40165,
-    "reason": "One viewer-specific aggregate checks visibility across 1,000 review and 1,000 experience inputs in the dense fixture. Lowering the input limit changes counts and cap flags. Avoiding those probes would require maintaining viewer-specific eligibility as post and relationship state changes."
-  },
-  "topic-viewer-counts-dense|0|getTopicViewerCounts:force_generic_plan|force_generic_plan": {
-    "measured": 40165,
-    "reason": "One viewer-specific aggregate checks visibility across 1,000 review and 1,000 experience inputs in the dense fixture. Lowering the input limit changes counts and cap flags. Avoiding those probes would require maintaining viewer-specific eligibility as post and relationship state changes."
-  },
-  "topic-viewer-counts-many-aliases|0|getTopicViewerCounts:force_custom_plan|force_custom_plan": {
-    "measured": 15020,
-    "reason": "The viewer summary checks alias inputs for visible posts and reports when the input cap is reached. Stopping early would change both the discussion count and its cap flag."
-  },
-  "topic-viewer-counts-many-aliases|0|getTopicViewerCounts:force_generic_plan|force_generic_plan": {
-    "measured": 15020,
-    "reason": "The viewer summary checks alias inputs for visible posts and reports when the input cap is reached. Stopping early would change both the discussion count and its cap flag."
-  },
   "user-profile-metrics|3|getUserPostTypeFacetsDiscussion:force_custom_plan|force_custom_plan": {
     "measured": 3114,
     "reason": "Each profile count probes up to one more than the cap to distinguish an exact total from a capped one. Reducing the probe would change the reported value or cap flag."

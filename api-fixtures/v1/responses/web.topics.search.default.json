@@ -1,5 +1,6 @@
 {
   "bookmarks": {},
+  "counts_are_minimum": true,
   "election_votes": {
     "topic-1": {
       "__entity_type": "election_vote",

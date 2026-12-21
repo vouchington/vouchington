@@ -50,9 +50,17 @@ describe('GET /api/v1/topics/compare', () => {
     expect(response.body.experience_insights).toHaveProperty(topicIdB)
   })
 
-  it('sets Cache-Control for anonymous requests', async () => {
+  it('marks comparison counts as minimums for signed-in viewers', async () => {
+    const req = createRequest()
+    await req.authenticateAs(await createTestUser())
+    const response = await req.get(`/api/v1/topics/compare?slugs=${slugA},${slugB}`).expect(200)
+    expect(response.body.counts_are_minimum).toBe(true)
+  })
+
+  it('serves public counts with the minimum flag off on anonymous comparisons', async () => {
     const req = createRequest()
     const response = await req.get(`/api/v1/topics/compare?slugs=${slugA},${slugB}`).expect(200)
+    expect(response.body.counts_are_minimum).toBe(false)
     expect(response.headers['cache-control']).toBe('public')
   })
 

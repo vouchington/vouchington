@@ -18,8 +18,6 @@ export const PUBLICATION_TOPICS_SCENARIO_IDS: readonly string[] = [
   'topic-rating-stats-large',
   'topic-relation-previews-anonymous',
   'topic-relation-previews-signed-in',
-  'topic-viewer-counts-dense',
-  'topic-viewer-counts-many-aliases',
   'hacker-news-post-card-sidecars-at-cap',
   'hacker-news-rss-card-sidecars-at-cap',
 ]

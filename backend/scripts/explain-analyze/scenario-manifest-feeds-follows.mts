@@ -83,7 +83,6 @@ export const FEEDS_FOLLOWS_SCENARIO_IDS: readonly string[] = [
   'tools-topic-search-semantic',
   'tools-topic-search-by-post-embedding',
   'tools-topic-search-by-rss-feed-item-embedding',
-  'topic-viewer-counts',
   'topic-votes-by-user',
   ...TOP_URL_RANKING_SCENARIO_IDS,
   'trending-topics',

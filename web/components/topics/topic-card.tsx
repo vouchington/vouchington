@@ -48,6 +48,7 @@ export interface TopicCardProps {
     | 'provenance'
     | 'staff_provenance'
   >
+  countsAreMinimum?: boolean
   metrics?: Pick<TopicMetrics, 'ratings' | 'bookmarks'>
   election?: Pick<TopicElection, 'id' | 'votes_count_up' | 'votes_count_down'>
   isFollowing?: boolean
@@ -61,6 +62,7 @@ export interface TopicCardProps {
 
 export function TopicCard({
   topic,
+  countsAreMinimum,
   metrics,
   election,
   isFollowing,
@@ -125,6 +127,7 @@ export function TopicCard({
             />
 
             <TopicCardMetrics
+              countsAreMinimum={countsAreMinimum}
               topic={topic}
               metrics={metrics}
             />

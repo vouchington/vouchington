@@ -10,6 +10,18 @@ describe('GET /api/v1/recommended-topics request validation', () => {
     user = await createTestUser()
   })
 
+  it('marks recommended topic counts as minimums for signed-in viewers', async () => {
+    const request = createRequest()
+    await request.authenticateAs(user)
+    const response = await request.get('/api/v1/recommended-topics').expect(200)
+    expect(response.body.counts_are_minimum).toBe(true)
+  })
+
+  it('returns no minimum flag when a signed-out request is rejected', async () => {
+    const response = await createRequest().get('/api/v1/recommended-topics').expect(401)
+    expect(response.body).not.toHaveProperty('counts_are_minimum')
+  })
+
   it('answers authentication before a malformed cursor', async () => {
     const response = await createRequest()
       .get('/api/v1/recommended-topics?after=not-a-cursor')

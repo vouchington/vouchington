@@ -65,3 +65,7 @@ export type {
   WebPushSubscriptionRecord,
 } from '@voucha/types/entities/notification'
 export type { PageInfo, ListResponse, PaginatedResult } from '@voucha/types/pagination'
+
+export interface PublicCounts {
+  counts_are_minimum: boolean
+}

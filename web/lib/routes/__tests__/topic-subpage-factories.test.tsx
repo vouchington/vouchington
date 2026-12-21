@@ -7,7 +7,6 @@ import {
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { render, screen } from '@testing-library/react'
-import { ApiError } from '@vouchington/api-client'
 
 import { createTopicLayout } from '../topic-layout-factory'
 
@@ -82,56 +81,17 @@ describe('topic factory functions', () => {
       )
     })
 
-    it('opens Experiences when the report probe returns a list search error', async () => {
-      const metrics = { count: { experiences: 1 }, viewer_count: { experiences: 1 } }
+    it('opens Experiences without probing viewer-visible reports', async () => {
+      const metrics = { count: { experiences: 1 } }
       vi.mocked(getTopic).mockResolvedValue({ ...baseTopicData, topic_metrics: metrics } as never)
       mockGetDefaultTopicSubpage.mockReturnValueOnce('experiences')
-      vi.mocked(getPosts).mockRejectedValueOnce(new ApiError('Unprocessable Entity', 422))
 
       await expect(RootPage({ params: Promise.resolve({ id: 'topic-1' }) })).rejects.toThrow(
         'redirect',
       )
+      expect(getPosts).not.toHaveBeenCalled()
       expect(mockRedirect).toHaveBeenCalledWith('/topic/test-topic/experiences')
     })
-
-    it.each([
-      { endCursor: null, destination: 'posts' },
-      { endCursor: 'next-reports', destination: 'experiences' },
-    ])(
-      'chooses $destination when the first visible report page is empty',
-      async ({ endCursor, destination }) => {
-        const metrics = {
-          count: { experiences: 1, discussions: 1 },
-          viewer_count: { experiences: 1, discussions: 1 },
-        }
-        vi.mocked(getTopic).mockResolvedValue({ ...baseTopicData, topic_metrics: metrics } as never)
-        mockGetDefaultTopicSubpage.mockReturnValue('posts').mockReturnValueOnce('experiences')
-        vi.mocked(getPosts).mockResolvedValueOnce({
-          results: [],
-          page_info: {
-            has_next_page: endCursor !== null,
-            end_cursor: endCursor,
-            start_cursor: null,
-          },
-          posts: {},
-          posts_metrics: {},
-          markdown_to_html: {},
-        })
-
-        await expect(RootPage({ params: Promise.resolve({ id: 'topic-1' }) })).rejects.toThrow(
-          'redirect',
-        )
-        expect(getPosts).toHaveBeenCalledWith({
-          searchParams: {
-            experience_topic: 'topic-1',
-            post_types: 'experience',
-            sort: 'new',
-            limit: 25,
-          },
-        })
-        expect(mockRedirect).toHaveBeenCalledWith(`/topic/test-topic/${destination}`)
-      },
-    )
   })
 
   describe('createTopicPostsPage', () => {

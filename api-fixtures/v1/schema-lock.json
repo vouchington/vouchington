@@ -1011,11 +1011,7 @@
       "hash": "5772ff96e271be256fce9ab3452a5abcdbc70231813e4769cc40f87ffccdae8f"
     },
     "GET:/api/v1/topics/:idOrSlug": {
-      "fixtureIds": [
-        "web.topics.show.default",
-        "web.topics.show.viewer-lower-bound",
-        "web.topics.show.viewer-review-data-lower-bound"
-      ],
+      "fixtureIds": ["web.topics.show.default"],
       "hash": "ded5b0aa7009e21f2a95014ffd6d1169b75ea30e2a0552d31082d36f838bf830"
     },
     "GET:/api/v1/topics/:idOrSlug/aliases": {
@@ -1848,11 +1844,11 @@
     },
     "entity-provenance.topics": {
       "fixtureIds": ["entity-provenance.topics"],
-      "hash": "eaa2781184fe8a328f0dc0215cb3dee30aeefabdf59ad366a0d90e55204a4a60"
+      "hash": "bf977f2fe0db0e6e5db8843137bb4370d9aa652534994c454bd3969f89c8340f"
     },
     "entity-provenance.topics.staff": {
       "fixtureIds": ["entity-provenance.topics.staff"],
-      "hash": "38f1afa1fa03dc1a7d473d0139490b3fe57cc3468fedcb7f9a0e520a68ca536e"
+      "hash": "838a7f1989e1083d297a4c220b145664ae93cd8c3a39557c72616c7d1fa6e873"
     },
     "native.admin-ai-costs.default": {
       "fixtureIds": ["native.admin-ai-costs.default"],
@@ -2020,7 +2016,7 @@
     },
     "native.card-topics.search.default": {
       "fixtureIds": ["native.card-topics.search.default"],
-      "hash": "b996ee818cf46e176caedb42b24e8376dc51fd4feeb73c1978bbd454aa1e622d"
+      "hash": "0075fedc122b972f91288995261272dfa0c66af9d71ad6eaa67288c37b283509"
     },
     "native.cards.create.default": {
       "fixtureIds": ["native.cards.create.default"],
@@ -2276,15 +2272,15 @@
     },
     "native.fediverse.instances.default": {
       "fixtureIds": ["native.fediverse.instances.default"],
-      "hash": "8eed38e3584d49a55692a41ed7e1575714c736f6da972737bddfc97635b8228a"
+      "hash": "ca473b9546f315d9cf78483c3c2accb5fc004491e13ec583ca180207190f36bf"
     },
     "native.fediverse.instances.empty": {
       "fixtureIds": ["native.fediverse.instances.empty"],
-      "hash": "b7929339913c7e093ff508b89f2a3fb55d62512eb3bb92f1534701894899a985"
+      "hash": "aa09287aae2db0edbffe3a0f0cfecaa816e3b9228efb0db3fb56a21f82b2dfa3"
     },
     "native.fediverse.instances.page-2": {
       "fixtureIds": ["native.fediverse.instances.page-2"],
-      "hash": "6dccdc77535fec94f8e3c7eeab247cdf92660d490d71c358ccacfc0d88c9d738"
+      "hash": "7b9ab210707cda761b5130fd34fa2f5375e5fca2fb2701c128389d43c819697a"
     },
     "native.friend-recommendations.default": {
       "fixtureIds": ["native.friend-recommendations.default"],
@@ -3056,11 +3052,11 @@
     },
     "native.rewards-program-status-topics.search.default": {
       "fixtureIds": ["native.rewards-program-status-topics.search.default"],
-      "hash": "0cf25f92110db852acf5e9427b467d9670deb484d9484a25e05f3b5f409528c9"
+      "hash": "5d83dc07d386b38a92e999ad3d93af362bdabd9ae977a6ce5e603cd76a0a43c5"
     },
     "native.rewards-program-topics.search.default": {
       "fixtureIds": ["native.rewards-program-topics.search.default"],
-      "hash": "2baf81a8f8204224acd3e5c24d11294e765f24a4ddce6dd815039a94d83aa480"
+      "hash": "4acbec42f838fb8101b4a67a6f09a3d8ac4b5c2fec2f4d74acebf37fd7ea56e3"
     },
     "native.rewards-statuses.create.default": {
       "fixtureIds": ["native.rewards-statuses.create.default"],
@@ -3188,7 +3184,7 @@
     },
     "native.spending-category-topics.search.default": {
       "fixtureIds": ["native.spending-category-topics.search.default"],
-      "hash": "ac3e05d84290826fceebe9e079fb2d65442ea8389a69d74d956e1500057bcbdf"
+      "hash": "71261d0141bf4274b78fc4c7e9a3359d0d5ac943e75c11eeab662a283fc1b547"
     },
     "native.stories.get.after": {
       "fixtureIds": ["native.stories.get.after"],
@@ -3920,7 +3916,7 @@
     },
     "web.topics.link-count.default": {
       "fixtureIds": ["web.topics.link-count.default"],
-      "hash": "e390784e570487b0c2d9141c970e4e6a25e975be0095323bb8674c3681510e1b"
+      "hash": "75d502ebcb2335809192d3638272bf79de611fbb17d12716c88236b3e201dfef"
     },
     "web.topics.mutation.default": {
       "fixtureIds": ["web.topics.mutation.default"],
@@ -3932,23 +3928,15 @@
     },
     "web.topics.search.default": {
       "fixtureIds": ["web.topics.search.default"],
-      "hash": "1daa1e4ae662bd6d72d8a0c994eca04ba60025a94b6e6d217683998f7c7b2546"
+      "hash": "760b7045a74833692c2fc763b235429cfc051bbdf5e308c7d5feeb196b411903"
     },
     "web.topics.search.referral-programs.default": {
       "fixtureIds": ["web.topics.search.referral-programs.default"],
-      "hash": "e390784e570487b0c2d9141c970e4e6a25e975be0095323bb8674c3681510e1b"
+      "hash": "75d502ebcb2335809192d3638272bf79de611fbb17d12716c88236b3e201dfef"
     },
     "web.topics.show.default": {
       "fixtureIds": ["web.topics.show.default"],
-      "hash": "e302aa176fb2762d7781e711069cf943b6ad2f9e86e21b76130fc6f1bb26ed19"
-    },
-    "web.topics.show.viewer-lower-bound": {
-      "fixtureIds": ["web.topics.show.viewer-lower-bound"],
-      "hash": "c6b0757c7f2554196c12cbbb38f4553807f5f466d1842385f7ed3b84df38a0ad"
-    },
-    "web.topics.show.viewer-review-data-lower-bound": {
-      "fixtureIds": ["web.topics.show.viewer-review-data-lower-bound"],
-      "hash": "c6b0757c7f2554196c12cbbb38f4553807f5f466d1842385f7ed3b84df38a0ad"
+      "hash": "fefa8d3a84e7b4e31b641eff874645fc48523897b1d2b7c5419fb6f7f40566b3"
     }
   },
   "source": {

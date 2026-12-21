@@ -3844,7 +3844,7 @@
 {"id":"copy.extracted.topics.topicCard.vouchForName_26bd5b51","value":"Avalar a {name}"},
 {"id":"copy.extracted.topics.topicCard.vouchForThisTopic_c6af0bfd","value":"Avalar este tema"},
 {"id":"copy.extracted.topics.topicCardFediverseRow.unclassified_1372a381","value":"Sin clasificar"},
-{"id":"copy.extracted.topics.topicCardMetrics.followerCount","value":{"one":"{count} seguidor","other":"{count} seguidores"}},
+{"id":"copy.extracted.topics.topicCardMetrics.followerCount","value":{"one":"{formattedCount} seguidor","other":"{formattedCount} seguidores"}},
 {"id":"copy.extracted.topics.topicCommunitiesAsideContent.communitiesAboutThisTopic_cc0f36b8","value":"Comunidades sobre este tema"},
 {"id":"copy.extracted.topics.topicCommunitiesAsideContent.seeAll_d7a8c446","value":"Ver todo"},
 {"id":"copy.extracted.topics.topicDescriptionAside.aboutTopicname_568ddb3c","value":"Acerca de {topicName}"},

@@ -23,7 +23,6 @@ import {
   getTopicByAny,
   getTopicHierarchyPages,
   getTopicMetricsByAny,
-  getTopicViewerCounts,
   updateTopic,
   type CreateTopicUpdates,
 } from '@services/topics'
@@ -78,20 +77,8 @@ app
       topic_election: getTopicElectionByIdCachedBatch([topic.id]).then(
         elections => elections[0] ?? null,
       ),
-      topic_metrics: Promise.all([
-        topicMetricsPromise,
-        currentUser ? getTopicViewerCounts(currentUser, topic.id) : Promise.resolve(undefined),
-      ]).then(([topicMetrics, viewerCount]) => {
-        if (!topicMetrics) return undefined
-        if (!viewerCount) return topicMetrics
-
-        const { count_capped, ...viewer_count } = viewerCount
-        return {
-          ...topicMetrics,
-          viewer_count,
-          viewer_count_capped: count_capped,
-        }
-      }),
+      counts_are_minimum: Boolean(currentUser),
+      topic_metrics: topicMetricsPromise.then(metrics => metrics ?? undefined),
       topic_categories: getEntityRelations('topic', topic.id, 'category', 'topic', {
         viewer: entityRelationViewerFor(currentUser),
         positiveNetVoteScore: true,

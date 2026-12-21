@@ -3,12 +3,11 @@ import { electionVotes, topicElection } from './election-data.mts'
 import { entityProvenanceApiFixtureCases } from './entity-provenance-cases.mts'
 import { rssFeedItemsFeedBody } from './rss-feed-items-data.mts'
 import type { ApiFixtureCase } from './types.mts'
-import { topicMetrics, topicMetricsWithViewerCount } from './topic-metrics-data.mts'
+import { topicMetrics } from './topic-metrics-data.mts'
 import { webCommunityApiFixtureCases } from './web-community-cases.mts'
 import { webCommunityModerationApiFixtureCases } from './web-community-moderation-cases.mts'
 import { growthMetricsBody } from './web-growth-metrics-data.mts'
 import { webMembershipRefundApiFixtureCases } from './web-membership-refund-cases.mts'
-import { webTopicViewerCountApiFixtureCases } from './web-topic-viewer-count-cases.mts'
 import { webRssFeedCategoryApiFixtureCases } from './web-rss-feed-category-cases.mts'
 
 const publicTopicWithLogoPlacement = {
@@ -28,7 +27,6 @@ const publicTopicWithLogoPlacement = {
 }
 
 export const webApiFixtureCases: ApiFixtureCase[] = [
-  ...webTopicViewerCountApiFixtureCases,
   ...webMembershipRefundApiFixtureCases,
   ...webRssFeedCategoryApiFixtureCases,
   ...entityProvenanceApiFixtureCases,
@@ -110,6 +108,7 @@ export const webApiFixtureCases: ApiFixtureCase[] = [
       topics: { [topic.id]: publicTopicWithLogoPlacement },
       topic_elections: { [topic.id]: topicElection },
       election_votes: { [topic.id]: electionVotes[topic.id] },
+      counts_are_minimum: true,
       topics_metrics: { [topic.id]: topicMetrics },
       markdown_to_html: {},
       bookmarks: {},
@@ -130,7 +129,8 @@ export const webApiFixtureCases: ApiFixtureCase[] = [
     body: {
       topic: publicTopicWithLogoPlacement,
       html: '',
-      topic_metrics: topicMetricsWithViewerCount,
+      counts_are_minimum: true,
+      topic_metrics: topicMetrics,
       topic_election: topicElection,
       topic_categories: [],
       topic_parents: [],

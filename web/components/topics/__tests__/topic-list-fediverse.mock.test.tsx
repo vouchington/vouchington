@@ -95,6 +95,7 @@ function makePage(
       start_cursor: null,
     },
     topics: { [id]: topic },
+    counts_are_minimum: false,
     topics_metrics: {},
     fediverse_instances: {
       [id]: {

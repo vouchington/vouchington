@@ -139,7 +139,7 @@ export interface ContributionStatusResponseBody {
   can_upgrade: boolean
 }
 
-export interface TrendingTopicsResponse {
+export interface TrendingTopicsResponse extends Api.PublicCounts {
   results: Array<{
     id: string
     trending_score: number

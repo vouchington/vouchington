@@ -34,6 +34,7 @@ describe('topics', () => {
         await request.authenticateAs(user)
         const response = await request.get(`/api/v1/topics?slugs=${slug}&limit=1`).expect(200)
 
+        expect(response.body.counts_are_minimum).toBe(true)
         // Verify streaming pattern: always objects, never arrays
         expect(typeof response.body.topics).toBe('object')
         expect(Array.isArray(response.body.topics)).toBe(false)

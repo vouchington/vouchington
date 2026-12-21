@@ -65,8 +65,6 @@ describe('native experience REST response adapters', () => {
     const output = {
       topic_metrics: Promise.resolve({
         count: { discussions: 1, experiences: 2 },
-        viewer_count: { experiences: 3 },
-        viewer_count_capped: { experiences: true },
       }),
       topics_metrics: Promise.resolve({
         topic1: { count: { experiences: 4, reviews: 1 } },
@@ -81,8 +79,6 @@ describe('native experience REST response adapters', () => {
     expect(vi.mocked(ctx.set)).toHaveBeenCalledWith('Cache-Control', 'private, no-store')
     await expect(adapted.topic_metrics).resolves.toEqual({
       count: { discussions: 1, 'data-points': 2 },
-      viewer_count: { 'data-points': 3 },
-      viewer_count_capped: { 'data-points': true },
     })
     await expect(adapted.topics_metrics).resolves.toEqual({
       topic1: { count: { 'data-points': 4, reviews: 1 } },
@@ -93,14 +89,12 @@ describe('native experience REST response adapters', () => {
     expect(adapted.unrelated).toEqual(output.unrelated)
 
     const partialMetrics = experienceTopicWire(ctx, {
-      topic_metrics: { count: null, viewer_count: { discussions: 1 }, viewer_count_capped: [] },
+      topic_metrics: { count: null },
       topics_metrics: 'no mapped metrics',
       experience_insights: null,
     })
     await expect(partialMetrics.topic_metrics).resolves.toEqual({
       count: null,
-      viewer_count: { discussions: 1 },
-      viewer_count_capped: [],
     })
     await expect(partialMetrics.topics_metrics).resolves.toBe('no mapped metrics')
     expect(partialMetrics).toHaveProperty('data_point_insights', null)

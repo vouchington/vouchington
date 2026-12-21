@@ -1,6 +1,7 @@
 import type { Topic } from '@/types/topics'
 import type { TopicExperienceInsights } from '@/types/topic-experience-insights'
-import { formatNumber, type NumberFormatLocale } from '@ts-shared/utils/format'
+import { formatPublicCount } from '@/lib/utils/format-public-count'
+import type { NumberFormatLocale } from '@ts-shared/utils/format'
 import type { Translator } from '@ts-shared/ui-messages'
 import { CompareStatRow } from './compare-stat-row'
 import { formatMoney } from '@/lib/money'
@@ -9,6 +10,7 @@ import type { Money } from '@ts-shared/money'
 interface CompareDataInsightsProps {
   topicA: Topic
   topicB: Topic
+  countsAreMinimum: boolean
   insightsA?: TopicExperienceInsights
   insightsB?: TopicExperienceInsights
   uiLocale: NumberFormatLocale
@@ -18,6 +20,7 @@ interface CompareDataInsightsProps {
 export function CompareDataInsights({
   topicA,
   topicB,
+  countsAreMinimum,
   insightsA,
   insightsB,
   uiLocale,
@@ -31,8 +34,8 @@ export function CompareDataInsights({
       <div className='rounded-md border bg-card'>
         <CompareStatRow
           label={t('extracted.compare.compareDataInsights.totalExperiences_481371f6')}
-          valueA={formatNumber(insightsA?.total_count ?? 0, uiLocale)}
-          valueB={formatNumber(insightsB?.total_count ?? 0, uiLocale)}
+          valueA={formatPublicCount(insightsA?.total_count ?? 0, countsAreMinimum, uiLocale)}
+          valueB={formatPublicCount(insightsB?.total_count ?? 0, countsAreMinimum, uiLocale)}
           topicAName={topicA.name}
           topicBName={topicB.name}
           t={t}

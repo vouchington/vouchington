@@ -26,6 +26,7 @@ describe('trending-topics', () => {
         await refreshMaterializedViewForTest('mv_trending_topics')
         const request = createRequest()
         const response = await request.get('/api/v1/trending-topics').expect(200)
+        expect(response.body.counts_are_minimum).toBe(false)
 
         expect(response.body).toHaveProperty('topics')
         expect(response.body).toHaveProperty('topics_metrics')
@@ -52,6 +53,7 @@ describe('trending-topics', () => {
           .get('/api/v1/trending-topics')
           .query({ limit: 1, min_score: 6, after: createTrendingTopicCursorBefore(topicId, 6) })
           .expect(200)
+        expect(response.body.counts_are_minimum).toBe(true)
 
         // Streaming pattern: topics and topics_metrics are objects, not arrays
         expect(typeof response.body.topics).toBe('object')

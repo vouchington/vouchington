@@ -1,5 +1,6 @@
 {
   "bookmarks": {},
+  "counts_are_minimum": true,
   "election_votes": {},
   "markdown_to_html": {
     "referral-program-1": "<p>A referral program used by native client parity tests.</p>"

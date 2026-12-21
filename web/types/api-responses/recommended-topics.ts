@@ -9,7 +9,8 @@ type RecommendedTopicResult = PaginatedResult<'topic'> & {
   reason: string
 }
 
-export type RecommendedTopicsResponseBody = PaginatedResponse<RecommendedTopicResult> & {
-  topics: Record<string, Topic>
-  topics_metrics: Record<string, TopicMetrics>
-}
+export type RecommendedTopicsResponseBody = PaginatedResponse<RecommendedTopicResult> &
+  Api.PublicCounts & {
+    topics: Record<string, Topic>
+    topics_metrics: Record<string, TopicMetrics>
+  }

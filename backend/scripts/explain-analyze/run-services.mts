@@ -22,7 +22,6 @@ export { getElectionVotesByUser } from '@services/elections-votes/shared/vote-ge
 export { POST_ELECTION_CONFIG } from '@services/elections-votes/post/config'
 export { TOPIC_ELECTION_CONFIG } from '@services/elections-votes/topic/config'
 export { getTopicMetricsByAnyBatch } from '@services/topics/metrics-batch'
-export { getTopicViewerCounts } from '@services/topics/metrics'
 export { getPostMetricsByAny } from '@services/posts/metrics'
 export { getPostMetricsByAnyBatch } from '@services/posts/metrics-batch'
 export { searchUrlHostnames } from '@services/urls-hostnames/search'

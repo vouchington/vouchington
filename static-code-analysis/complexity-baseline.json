@@ -217,11 +217,6 @@
       "max": 33
     },
     {
-      "file": "web/components/topics/topic-detail-tabs.tsx",
-      "symbol": "TopicDetailTabs",
-      "max": 39
-    },
-    {
       "file": "web/proxy.ts",
       "symbol": "proxy",
       "max": 48
@@ -267,10 +262,6 @@
     {
       "file": "backend/scripts/explain-analyze/plan-custom/semantic-nearest.mts",
       "max": 58
-    },
-    {
-      "file": "backend/scripts/explain-analyze/plan-custom/topic-viewer-prefix-source.mts",
-      "max": 51
     },
     {
       "file": "backend/scripts/explain-analyze/plan-gates.mts",

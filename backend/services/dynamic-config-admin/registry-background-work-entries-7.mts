@@ -80,8 +80,6 @@ export const backgroundWorkRegistryEntries7 = {
       tools_semantic_topic_candidate_limit:
         'Maximum nearest-neighbor topic candidates scanned by topic tools semantic and embedding-anchor searches.',
       top_hashtag_inspected_row_cap: 'Maximum ranked hashtag rows inspected per search page.',
-      viewer_count_input_cap:
-        'Maximum aliases and relation rows inspected per topic viewer discussion count.',
     },
   }),
   'topic-merge-work-config': defineBoundedWorkNamespace({

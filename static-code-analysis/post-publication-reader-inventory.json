@@ -83,10 +83,6 @@
       "classification": "mixed-discovery-sql"
     },
     {
-      "path": "backend/services/topics/metrics.mts",
-      "classification": "viewer-discovery-sql"
-    },
-    {
       "path": "backend/services/topics/ratings.mts",
       "classification": "public-view"
     },
@@ -151,13 +147,6 @@
       "classification": "raw-hydrator",
       "reason": "The bounded delivery-index walk reads direct and share sort keys for inspection and opaque continuation only. Every returned delivery probes its target through appendEligiblePostsSelect, which composes canonical viewer and root-post discovery eligibility before the result page is selected.",
       "owner_path": "backend/services/feeds/posts/get-ids/eligible-posts-cte.mts",
-      "owner_classification": "viewer-discovery-sql"
-    },
-    {
-      "path": "backend/services/topics/metrics-viewer-discussions.mts",
-      "classification": "raw-hydrator",
-      "reason": "The discussion count fragment receives canonical viewer discovery eligibility from getTopicViewerCounts and composes it inside each keyed candidate-post and root-post probe before an identity reaches the distinct capped aggregate. It returns a count and no post content.",
-      "owner_path": "backend/services/topics/metrics.mts",
       "owner_classification": "viewer-discovery-sql"
     },
     {

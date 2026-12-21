@@ -7,7 +7,6 @@ import {
   planNodeUsesIndex,
   processedRows,
 } from '@vouchington/explain-plan'
-import { assertViewerAliasIndexRead } from './plan-custom/topic-viewer-bounded-inputs.mts'
 import { assertCutoffPage } from './plan-cutoff-page.mts'
 import { constrainsKeys } from './plan-index-condition.mts'
 import { baseRelationName } from './plan-nodes.mts'
@@ -31,8 +30,6 @@ export function assertBoundedIndexRead(
   const reads = indexReadsToCheck(result, nodes, expectation)
   if (reads === null) return
   if (expectation.sessionPage) return assertSessionPage(result, nodes, reads, expectation)
-  if (expectation.viewerAliasWalk)
-    return assertViewerAliasIndexRead(result, nodes, reads, relation, index)
   if (expectation.cutoffPage)
     return assertCutoffPage(result.name, nodes, reads, index, keys, expectation.cutoffPage)
   if (deleteByUuidPage) return assertUuidPageDelete(result, nodes, reads, expectation)

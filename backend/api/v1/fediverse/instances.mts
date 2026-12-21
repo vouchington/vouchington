@@ -142,6 +142,7 @@ app
       ),
       page_info: result.page_info,
       topics: topicsIndexedPromise,
+      counts_are_minimum: Boolean(currentUser),
       topics_metrics: list.metrics.then(indexById),
       fediverse_instances: fediverseInstancesPromise,
       topic_elections: electionsPromise.then(groups => indexById(groups.topic)),

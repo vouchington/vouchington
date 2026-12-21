@@ -1,3 +1,5 @@
+import { formatPublicCount } from '@/lib/utils/format-public-count'
+import type { NumberFormatLocale } from '@ts-shared/utils/format'
 import Link from 'next/link'
 import { topicHref } from '@/lib/links/entity-href'
 import type { Topic, TopicMetrics } from '@/types/topics'
@@ -5,11 +7,19 @@ import type { Translator } from '@ts-shared/ui-messages'
 
 interface TopicLinksProps {
   topic: Topic
+  countsAreMinimum?: boolean
+  uiLocale?: NumberFormatLocale
   metrics?: TopicMetrics
   t: Translator
 }
 
-export function TopicLinks({ topic, metrics, t }: TopicLinksProps) {
+export function TopicLinks({
+  topic,
+  metrics,
+  countsAreMinimum = false,
+  uiLocale,
+  t,
+}: TopicLinksProps) {
   const links = [
     {
       label: t('extracted.compare.topicLinks.reviews_84cb7871'),
@@ -40,7 +50,7 @@ export function TopicLinks({ topic, metrics, t }: TopicLinksProps) {
                 prefetch={false}
                 className='text-sm text-primary hover:underline'
               >
-                {link.label} ({link.count})
+                {link.label} ({formatPublicCount(link.count, countsAreMinimum, uiLocale)})
               </Link>
             </li>
           ))}

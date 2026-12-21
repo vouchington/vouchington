@@ -80,6 +80,7 @@ vi.mock(import('@/lib/api/client/topics'), () => ({
     topics: {},
     results: [],
     page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+    counts_are_minimum: false,
     topics_metrics: {},
   }),
 }))
@@ -176,6 +177,7 @@ describe('TopicAutocomplete', () => {
         },
       ],
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+      counts_are_minimum: false,
       topics_metrics: {},
     })
 

@@ -44,17 +44,16 @@ export type PostsResponseBody = PaginatedResponse<PostSearchResult> & {
   post_experience_facts?: Record<string, PostExperienceFacts>
 }
 
-/**
- * Topics search/list response body
- */
+/** The minimum marker applies to the whole page, outside the cached topic metrics. */
 
-export type TopicsResponseBody = PaginatedResponse<TopicSearchResult> & {
-  topics: Record<string, Topic>
-  topics_metrics: Record<string, TopicMetrics>
-  topic_elections?: Record<string, TopicElection>
+export type TopicsResponseBody = PaginatedResponse<TopicSearchResult> &
+  Api.PublicCounts & {
+    topics: Record<string, Topic>
+    topics_metrics: Record<string, TopicMetrics>
+    topic_elections?: Record<string, TopicElection>
 
-  markdown_to_html?: Record<string, string>
-}
+    markdown_to_html?: Record<string, string>
+  }
 
 export interface TopicsSearchResponseBody extends TopicsResponseBody {
   election_votes?: Record<string, ElectionVote>
@@ -91,7 +90,7 @@ export interface PostResponseBody {
  * Single topic response
  */
 
-export interface TopicResponseBody {
+export interface TopicResponseBody extends Api.PublicCounts {
   topic: Topic
   topic_redirect?: {
     source_topic_id: string
@@ -120,7 +119,7 @@ export interface TopicResponseBody {
  * Topic compare response
  */
 
-export interface TopicCompareResponseBody {
+export interface TopicCompareResponseBody extends Api.PublicCounts {
   topics: Record<string, Topic>
   topic_metrics: Record<string, TopicMetrics>
   topic_elections: Record<string, TopicElection>

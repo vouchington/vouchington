@@ -62,6 +62,7 @@ describe('TagAutocomplete', () => {
         },
       ],
       page_info: { has_next_page: false, end_cursor: null, start_cursor: null },
+      counts_are_minimum: false,
       topics_metrics: {},
     })
 

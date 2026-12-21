@@ -1279,8 +1279,8 @@
     "isolation": { "owned": "Fixture id path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug": {
-    "cold": 15,
-    "warm": 10,
+    "cold": 14,
+    "warm": 9,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/topics/:idOrSlug/additional-hostnames": {

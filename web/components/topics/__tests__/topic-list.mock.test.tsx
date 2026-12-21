@@ -93,6 +93,7 @@ const makePage = (
     },
   ],
   topics: { [topicId]: makeTopic(topicId, name) },
+  counts_are_minimum: false,
   topics_metrics: {},
   topic_elections: {},
   page_info: { has_next_page: hasNextPage, end_cursor: endCursor, start_cursor: null },
@@ -122,6 +123,7 @@ describe('TopicList', () => {
       'topic-1': makeTopic('topic-1', 'Chase Sapphire Reserve'),
       'topic-2': makeTopic('topic-2', 'World of Hyatt'),
     },
+    counts_are_minimum: false,
     topics_metrics: {},
     topic_elections: {},
     page_info: {

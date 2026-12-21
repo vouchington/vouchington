@@ -1,18 +1,14 @@
 import { it, expect, describe, beforeAll } from 'vitest'
 
-import { getTopicMetricsByAny, getTopicViewerCounts } from '../metrics.mts'
+import { getTopicMetricsByAny } from '../metrics.mts'
 
 import {
   createTestUser,
-  followUser,
   createTestPost,
   createTestTopic,
   createTopHashtagAliasForTest,
   createTopHashtagPostSourceForTest,
-  insertScoredPostTopicCategoryRelation,
   mergeTopicForTest,
-  setScoredPostTopicCategoryRelationScore,
-  archivePostForTopHashtagTest,
 } from '@voucha/test-helpers'
 
 import type { PrivateUser } from '@services/users/types'
@@ -24,148 +20,6 @@ describe('metrics', () => {
     user = await createTestUser()
   })
 
-  describe('getTopicViewerCounts', () => {
-    it('counts public broadcast=everyone posts for any logged-in user', async () => {
-      const topic = await createTestTopic({
-        user: user,
-        name: `Viewer Counts ${Math.random().toString(36).slice(2, 8)}`,
-        topic_type: 'topic',
-      })
-
-      const post = await createTestPost({
-        user: user,
-        title: `Public Discussion ${Date.now()}`,
-        post_type: 'discussion',
-        broadcast: 'everyone',
-        privacy: 'public',
-      })
-      await insertScoredPostTopicCategoryRelation(post.id, topic.id, user.id)
-
-      const viewer = await createTestUser()
-      const counts = await getTopicViewerCounts(viewer, topic.id)
-
-      expect(counts.discussions).toBe(1)
-      expect(counts.reviews).toBe(0)
-      expect(counts['experiences']).toBe(0)
-
-      await setScoredPostTopicCategoryRelationScore(post.id, topic.id, 0)
-      await expect(getTopicViewerCounts(viewer, topic.id)).resolves.toMatchObject({
-        discussions: 0,
-      })
-    })
-
-    it('counts broadcast=users posts for logged-in users', async () => {
-      const topic = await createTestTopic({
-        user: user,
-        name: `Users Broadcast ${Math.random().toString(36).slice(2, 8)}`,
-        topic_type: 'topic',
-      })
-
-      const post = await createTestPost({
-        user: user,
-        title: `Users Only ${Date.now()}`,
-        post_type: 'discussion',
-        broadcast: 'users',
-        privacy: 'private',
-      })
-      await insertScoredPostTopicCategoryRelation(post.id, topic.id, user.id)
-
-      const viewer = await createTestUser()
-      const counts = await getTopicViewerCounts(viewer, topic.id)
-
-      expect(counts.discussions).toBe(1)
-    })
-
-    it('excludes broadcast=followers posts when viewer does not follow author', async () => {
-      const author = await createTestUser()
-      const topic = await createTestTopic({
-        user: user,
-        name: `Followers Only ${Math.random().toString(36).slice(2, 8)}`,
-        topic_type: 'topic',
-      })
-
-      const post = await createTestPost({
-        user: author,
-        title: `Followers ${Date.now()}`,
-        post_type: 'discussion',
-        broadcast: 'followers',
-        privacy: 'private',
-      })
-      await insertScoredPostTopicCategoryRelation(post.id, topic.id, author.id)
-
-      const nonFollower = await createTestUser()
-      const counts = await getTopicViewerCounts(nonFollower, topic.id)
-
-      expect(counts.discussions).toBe(0)
-    })
-
-    it('includes broadcast=followers posts when viewer follows author', async () => {
-      const author = await createTestUser()
-      const topic = await createTestTopic({
-        user: user,
-        name: `Follower Visible ${Math.random().toString(36).slice(2, 8)}`,
-        topic_type: 'topic',
-      })
-
-      const post = await createTestPost({
-        user: author,
-        title: `Follower Post ${Date.now()}`,
-        post_type: 'discussion',
-        broadcast: 'followers',
-        privacy: 'private',
-      })
-      await insertScoredPostTopicCategoryRelation(post.id, topic.id, author.id)
-
-      const follower = await createTestUser()
-      await followUser(follower, author)
-
-      const counts = await getTopicViewerCounts(follower, topic.id)
-
-      expect(counts.discussions).toBe(1)
-    })
-
-    it('creator always sees own posts regardless of broadcast', async () => {
-      const author = await createTestUser()
-      const topic = await createTestTopic({
-        user: user,
-        name: `Creator Visible ${Math.random().toString(36).slice(2, 8)}`,
-        topic_type: 'topic',
-      })
-
-      const post = await createTestPost({
-        user: author,
-        title: `Private ${Date.now()}`,
-        post_type: 'discussion',
-        broadcast: 'followers',
-        privacy: 'private',
-      })
-      await insertScoredPostTopicCategoryRelation(post.id, topic.id, author.id)
-
-      const counts = await getTopicViewerCounts(author, topic.id)
-
-      expect(counts.discussions).toBe(1)
-    })
-
-    it('excludes archived posts from viewer counts', async () => {
-      const topic = await createTestTopic({
-        user,
-        name: `Archived Viewer Count ${Math.random().toString(36).slice(2, 8)}`,
-        topic_type: 'topic',
-      })
-      const post = await createTestPost({
-        user,
-        post_type: 'discussion',
-        broadcast: 'everyone',
-        privacy: 'public',
-      })
-      await insertScoredPostTopicCategoryRelation(post.id, topic.id, user.id)
-      await archivePostForTopHashtagTest(post.id, user.id)
-
-      await expect(getTopicViewerCounts(user, topic.id)).resolves.toMatchObject({
-        discussions: 0,
-      })
-    })
-  })
   describe('getTopicMetricsByAny', () => {
     it('fetches metrics by id', async () => {
       const topic = await createTestTopic({

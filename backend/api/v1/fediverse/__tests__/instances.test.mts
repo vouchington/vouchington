@@ -26,6 +26,7 @@ describe('GET /api/v1/fediverse/instances', () => {
     const response = await createRequest()
       .get(`/api/v1/fediverse/instances?q=${random}&sort=relevance&rss_feed=true&omitLimit=true`)
       .expect(200)
+    expect(response.body.counts_are_minimum).toBe(false)
     expect(response.body.results.map((result: { id: string }) => result.id)).toContain(matching.id)
     expect(
       Object.values(response.body.topics).every(
@@ -46,6 +47,7 @@ describe('GET /api/v1/fediverse/instances', () => {
     const request = createRequest()
     await request.authenticateAs(admin)
     const response = await request.get('/api/v1/fediverse/instances?sort=new&limit=100').expect(200)
+    expect(response.body.counts_are_minimum).toBe(true)
     expect(response.body.topics_metrics).toBeDefined()
     expect(response.body.markdown_to_html).toBeDefined()
     const hostnameId = response.body.topics[topic.id].hostname.id

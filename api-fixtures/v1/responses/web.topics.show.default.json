@@ -1,4 +1,5 @@
 {
+  "counts_are_minimum": true,
   "election_vote": null,
   "html": "",
   "topic": {
@@ -85,17 +86,7 @@
         "5": 0
       }
     },
-    "ratings__updated_at": "2026-01-01T00:00:00Z",
-    "viewer_count": {
-      "discussions": 1,
-      "experiences": 0,
-      "reviews": 0
-    },
-    "viewer_count_capped": {
-      "discussions": false,
-      "experiences": false,
-      "reviews": false
-    }
+    "ratings__updated_at": "2026-01-01T00:00:00Z"
   },
   "topic_parents": [],
   "topic_parents_page_info": {
