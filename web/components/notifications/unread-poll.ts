@@ -1,11 +1,14 @@
+import type { UnreadCount } from '@/types/api-responses'
+import { isUnreadCount } from '@/lib/unread-count'
 import { openBroadcastChannel } from '@/lib/broadcast-channel'
 import { readOrInitializePushBinding } from '@/lib/push-service-worker'
+import { unreadEventName } from './unread-event'
 
 interface UnreadPoll {
   userId: string
   refresh: (signal: AbortSignal) => Promise<void>
   intervalSeconds: () => number
-  receive: (count: number, capped: boolean) => void
+  receive: (observation: UnreadCount) => void
 }
 
 async function hasPushBinding() {
@@ -18,7 +21,7 @@ async function hasPushBinding() {
 // The signed-in navbar polls in one visible leader tab. Without Web Locks or
 // BroadcastChannel, each visible tab polls independently.
 export function startUnreadPoll({ userId, refresh, intervalSeconds, receive }: UnreadPoll) {
-  const name = `voucha:unread:${userId}`
+  const name = unreadEventName(userId)
   const channel = openBroadcastChannel(name)
   let visible: AbortController | undefined
   let leader: AbortSignal | undefined
@@ -87,20 +90,18 @@ export function startUnreadPoll({ userId, refresh, intervalSeconds, receive }: U
       })
   }
 
-  function publish(value: { count: number; capped: boolean } | 'refresh') {
+  function publish(value: { count: number; capped: boolean; observedAtUs: number } | 'refresh') {
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- BroadcastChannel is same-origin and accepts only the message.
     channel?.postMessage(value)
   }
 
   function receiveCount(data: Record<string, unknown>) {
-    const { count, capped } = data
-    if (
-      typeof count === 'number' &&
-      Number.isSafeInteger(count) &&
-      count >= 0 &&
-      typeof capped === 'boolean'
-    )
-      receive(count, capped)
+    const observation = {
+      unread_count: data.count,
+      unread_count_capped: data.capped,
+      unread_count_observed_at_us: data.observedAtUs,
+    }
+    if (isUnreadCount(observation)) receive(observation)
   }
 
   function onBroadcast({ data }: MessageEvent<'refresh' | Record<string, unknown>>) {

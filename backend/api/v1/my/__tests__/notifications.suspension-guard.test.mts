@@ -76,7 +76,14 @@ describe('notification suspension guards', () => {
     await request.authenticateAs(user)
 
     const response = await request.post('/api/v1/my/notifications/read-all').expect(200)
-    expect(response.body).toEqual({ success: true, marked_read: 1, has_more: false })
+    expect(response.body).toEqual({
+      success: true,
+      marked_read: 1,
+      has_more: false,
+      unread_count: 0,
+      unread_count_capped: false,
+      unread_count_observed_at_us: expect.any(Number),
+    })
 
     expect((await getNotificationById(notificationId))?.read_at).toBeInstanceOf(Date)
   })

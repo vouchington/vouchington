@@ -100,8 +100,12 @@ app.route('/api/v1/my/notifications/read-all').post(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'POST:/api/v1/my/notifications/read-all')
   assertNotSuspended(currentUser)
 
-  const { marked_read, has_more } = await markAllNotificationsRead(currentUser.id)
-  ctx.json({ success: true, marked_read, has_more })
+  const {
+    through_id: _through,
+    last_page_id: _last,
+    ...receipt
+  } = await markAllNotificationsRead(currentUser.id)
+  ctx.json({ success: true, ...receipt })
 })
 
 app
@@ -113,7 +117,7 @@ app
 
     const updated = await markNotificationRead(currentUser.id, ctx.params.id!)
     ctx.assert(updated, 404, 'Notification not found')
-    ctx.setStatus(204)
+    ctx.json(updated)
   })
   .delete(async (ctx: Context) => {
     const currentUser = await requireAuth(ctx, 'DELETE:/api/v1/my/notifications/:id')

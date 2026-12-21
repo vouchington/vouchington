@@ -49,6 +49,7 @@ describe('notification push delivery concurrency', () => {
       for (const [, payload] of calls) {
         expect(JSON.parse(String(payload))).toMatchObject({
           unread_count: UNREAD_SUMMARY_MAX_PAGE_SIZE,
+          unread_count_observed_at_us: expect.any(Number),
           unread_count_capped: true,
         })
       }

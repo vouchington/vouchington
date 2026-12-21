@@ -31,7 +31,8 @@ export function useInboxButton(userId: string) {
 
   async function handleMarkAllRead() {
     try {
-      await markAllMyNotificationsRead()
+      const receipt = await markAllMyNotificationsRead()
+      store.applyCount(receipt)
       store.invalidateInflightRequests()
       await store.refreshInboxStore()
     } catch (err) {
@@ -40,10 +41,9 @@ export function useInboxButton(userId: string) {
   }
 
   async function handleClickNotification(notification: Notification) {
-    let readRecorded = false
     try {
-      await markMyNotificationRead(notification.id)
-      readRecorded = true
+      const receipt = await markMyNotificationRead(notification.id)
+      store.removeFromInbox(notification.id, receipt)
     } catch (err) {
       // A suspended account can still open the notification. The server refuses the read.
       if (!hasErrorCode(err, 'ACCOUNT_SUSPENDED')) {
@@ -52,7 +52,6 @@ export function useInboxButton(userId: string) {
       }
     }
 
-    if (readRecorded) store.removeFromInbox(notification.id)
     const safeTarget = resolveNotificationTarget(
       notification,
       store.getInboxSnapshot().summary.communities,
@@ -67,7 +66,7 @@ export function useInboxButton(userId: string) {
   async function handleDeleteNotification(notificationId: string) {
     try {
       await deleteMyNotification(notificationId)
-      store.removeFromInbox(notificationId)
+      store.removeDeleted(notificationId)
     } catch (err) {
       onError(err, { fallback: 'Failed to delete notification.' })
     }

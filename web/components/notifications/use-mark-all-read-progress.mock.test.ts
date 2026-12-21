@@ -28,6 +28,7 @@ const page: NotificationsResponseBody = {
 const summary = (unread_count: number): NotificationsUnreadSummaryResponseBody => ({
   unread_count,
   poll_interval_seconds: 60,
+  unread_count_observed_at_us: 1,
   unread_count_capped: false,
   results: [],
   notifications: {},
@@ -47,7 +48,7 @@ describe('useMarkAllReadProgress', () => {
       .mockResolvedValueOnce(summary(1))
       .mockResolvedValueOnce(summary(0))
 
-    const { result } = renderHook(() => useMarkAllReadProgress(resetToFirstPage))
+    const { result } = renderHook(() => useMarkAllReadProgress('user-1', resetToFirstPage))
     act(() => result.current.setReadAllPending(true))
     await act(async () => {
       await result.current.refreshReadState()
@@ -75,7 +76,7 @@ describe('useMarkAllReadProgress', () => {
 
   it('toasts the fallback when revalidating the read state fails', async () => {
     vi.mocked(getPaginatedPage).mockRejectedValueOnce(new TypeError('Failed to fetch'))
-    const { result } = renderHook(() => useMarkAllReadProgress(vi.fn<VitestLooseMock>()))
+    const { result } = renderHook(() => useMarkAllReadProgress('user-1', vi.fn<VitestLooseMock>()))
     await act(async () => {
       await result.current.refreshReadState()
     })

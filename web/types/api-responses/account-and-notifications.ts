@@ -1,3 +1,4 @@
+import type { UnreadCount } from './unread-count'
 import type * as Api from './shared'
 import type { UrlEmbed } from './posts-topics-and-feeds'
 import type { HackerNewsReferenceCounts } from '../hacker-news'
@@ -9,6 +10,8 @@ import type {
 import type { CommunityRelationItem } from './communities'
 import type { UserMetrics } from '../user-metrics'
 import type { PublicUrl } from './urls-onboarding-and-trends'
+
+export type { UnreadCount, MarkAllNotificationsReadResponseBody } from './unread-count'
 
 type ElectionVote = Api.ElectionVote
 type HostnameElection = Api.HostnameElection
@@ -162,19 +165,11 @@ export interface NotificationsResponseBody extends Api.NotificationHydration {
   page_info: PageInfo
 }
 
-export interface NotificationsUnreadSummaryResponseBody extends Api.NotificationHydration {
+export interface NotificationsUnreadSummaryResponseBody
+  extends Api.NotificationHydration, UnreadCount {
   poll_interval_seconds: number
-  /** Exact up to the configured cap; capped reports a larger backlog as the cap. */
-  unread_count: number
-  unread_count_capped: boolean
   results: NotificationResult[]
   notifications: Record<string, Notification>
-}
-
-export interface MarkAllNotificationsReadResponseBody {
-  success: true
-  marked_read: number
-  has_more: boolean
 }
 
 export interface NotificationRedirectTargetResponseBody {

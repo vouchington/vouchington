@@ -3,16 +3,43 @@ import sql from 'sql-template-strings'
 import { getNotificationsWorkLimit } from './work-limits.mts'
 import { enqueueMarkAllNotificationsReadContinuation } from '@queues/notifications/enqueues/mark-all-read'
 
-export async function markNotificationRead(userId: string, notificationId: string) {
-  const { rowCount } = await write(sql`/* markNotificationRead */
-    UPDATE notifications
-    SET read_at = COALESCE(read_at, CURRENT_TIMESTAMP)
-    WHERE user_id = ${userId}
-      AND id = ${notificationId}
-      AND deleted_at IS NULL
-  `)
+// Data-changing CTEs share the pre-update snapshot. Exclude the rows returned
+// by marked to count the remaining unread rows in that same statement.
+function remainingUnread(userId: string) {
+  const cap = getNotificationsWorkLimit('unread_count_cap')
+  return sql`
+    SELECT (EXTRACT(EPOCH FROM statement_timestamp()) * 1000000)::float8 AS unread_count_observed_at_us,
+      LEAST(total, ${cap}) AS unread_count, total > ${cap} AS unread_count_capped
+    FROM (
+      SELECT COUNT(*)::int AS total FROM (
+        SELECT 1 FROM notifications
+        WHERE user_id = ${userId} AND deleted_at IS NULL AND read_at IS NULL
+          AND id NOT IN (SELECT id FROM marked)
+        LIMIT ${cap + 1}
+      ) bounded_unread
+    ) remaining`
+}
 
-  return (rowCount ?? 0) > 0
+type UnreadCount = {
+  unread_count_observed_at_us: number
+  unread_count: number
+  unread_count_capped: boolean
+}
+
+export async function markNotificationRead(userId: string, notificationId: string) {
+  const { rows } = await write<UnreadCount>(
+    sql`/* markNotificationRead */
+    WITH marked AS (
+      UPDATE notifications
+      SET read_at = COALESCE(read_at, CURRENT_TIMESTAMP)
+      WHERE user_id = ${userId} AND id = ${notificationId} AND deleted_at IS NULL
+      RETURNING id
+    )
+  `
+      .append(remainingUnread(userId))
+      .append(sql` WHERE EXISTS (SELECT 1 FROM marked)`),
+  )
+  return rows[0]
 }
 
 /**
@@ -49,14 +76,16 @@ export async function getNotificationRedirectTarget(
   return (rows[0]?.target_path as string | undefined) ?? null
 }
 
-export type MarkAllNotificationsReadPage =
-  | { marked_read: number; has_more: true; through_id: string; last_page_id: string }
-  | {
-      marked_read: number
-      has_more: false
-      through_id: string | null
-      last_page_id: string | null
-    }
+export type MarkAllNotificationsReadPage = UnreadCount &
+  (
+    | { marked_read: number; has_more: true; through_id: string; last_page_id: string }
+    | {
+        marked_read: number
+        has_more: false
+        through_id: string | null
+        last_page_id: string | null
+      }
+  )
 
 /** One atomic page. The first call fixes an upper ID for background continuation. */
 export async function markAllNotificationsRead(
@@ -64,7 +93,8 @@ export async function markAllNotificationsRead(
   throughId: string | null = null,
 ): Promise<MarkAllNotificationsReadPage> {
   const pageSize = getNotificationsWorkLimit('mark_all_read_page_size')
-  const { rows } = await write(sql`/* markAllNotificationsRead */
+  const { rows } = await write(
+    sql`/* markAllNotificationsRead */
     WITH boundary AS MATERIALIZED (
       SELECT id
       FROM notifications
@@ -95,12 +125,15 @@ export async function markAllNotificationsRead(
         AND n.deleted_at IS NULL AND n.read_at IS NULL
       RETURNING n.id
     )
-    SELECT
+    SELECT counts.*,
       (SELECT count(*)::integer FROM marked) AS marked_read,
       (SELECT count(*) FROM candidates) > ${pageSize} AS has_more,
       COALESCE(${throughId}::uuid, (SELECT id FROM boundary)) AS through_id,
       (SELECT id FROM page ORDER BY id DESC LIMIT 1) AS last_page_id
-  `)
+    FROM (`
+      .append(remainingUnread(userId))
+      .append(sql`) counts`),
+  )
 
   const result = rows[0] as MarkAllNotificationsReadPage
   if (result.has_more) {

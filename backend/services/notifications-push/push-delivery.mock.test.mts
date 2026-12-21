@@ -72,6 +72,7 @@ describe('deliverClaimedNotificationPushIntent', () => {
       parseWebPushPayload(vi.mocked(webpush.sendNotification).mock.calls[0]![1]),
     ).toMatchObject({
       unread_count: 1,
+      unread_count_observed_at_us: expect.any(Number),
       unread_count_capped: false,
     })
     expect(webpush.sendNotification).toHaveBeenCalledWith(

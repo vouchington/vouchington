@@ -30,6 +30,7 @@ function forgetNotification(id: string): void {
     ),
     unread_count: results.length,
     unread_count_capped: false,
+    unread_count_observed_at_us: inboxView.unread_count_observed_at_us + 1,
   }
 }
 
@@ -47,10 +48,11 @@ ClientRequest.prototype.post = function storybookInboxPost<T>(
       ...inboxView,
       unread_count: 0,
       unread_count_capped: false,
+      unread_count_observed_at_us: inboxView.unread_count_observed_at_us + 1,
       results: [],
       notifications: {},
     }
-    return Promise.resolve(undefined as T)
+    return Promise.resolve({ ...inboxView, success: true, marked_read: 1, has_more: false } as T)
   }
   return previousPost.call(this, endpoint, body, options) as Promise<T>
 }
@@ -63,7 +65,7 @@ ClientRequest.prototype.patch = function storybookInboxPatch<T>(
   if (inboxView && isNotification(endpoint)) {
     const id = endpoint.split('/').pop()
     if (id) forgetNotification(id)
-    return Promise.resolve(undefined as T)
+    return Promise.resolve(inboxView as T)
   }
   return previousPatch.call(this, endpoint, body, options) as Promise<T>
 }

@@ -22,6 +22,7 @@ import { mergeNotificationPages } from './merged-notifications'
 import { NotificationsHeader } from './notifications-header'
 import { NotificationsListPanel } from './notifications-list-panel'
 import { useNotificationPushActions } from './use-notification-push-actions'
+import { reportUnreadCount } from './unread-event'
 import { useMarkAllReadProgress } from './use-mark-all-read-progress'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 
@@ -29,9 +30,11 @@ import type { NotificationPushSubscription } from './notification-push-subscript
 export type { NotificationPushSubscription } from './notification-push-subscription'
 
 export function NotificationsPage({
+  userId,
   initialNotifications,
   initialSubscriptions,
 }: {
+  userId: string
   initialNotifications: NotificationsResponseBody
   initialSubscriptions: WebPushSubscriptionsResponseBody | NotificationPushSubscription[]
 }) {
@@ -52,7 +55,7 @@ export function NotificationsPage({
   const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set())
   const [readAtById, setReadAtById] = useState<Record<string, string>>({})
   const { readAllPending, refreshingReadState, refreshReadState, setReadAllPending } =
-    useMarkAllReadProgress(resetToFirstPage)
+    useMarkAllReadProgress(userId, resetToFirstPage)
 
   const notifications = mergeNotificationPages(pages, deletedIds, readAtById)
 
@@ -64,7 +67,9 @@ export function NotificationsPage({
       ...prev,
       [notification.id]: readAt ?? new Date().toISOString(),
     }))
-    markMyNotificationReadKeepalive(notification.id).catch(Sentry.captureException)
+    markMyNotificationReadKeepalive(notification.id)
+      .then(count => reportUnreadCount(userId, count))
+      .catch(Sentry.captureException)
     const target = resolveNotificationTarget(notification, notifications.communities)
     if (target) navigateToTarget(target)
   }
@@ -81,6 +86,7 @@ export function NotificationsPage({
   async function handleMarkAllRead() {
     try {
       const result = await markAllMyNotificationsRead()
+      reportUnreadCount(userId, result)
       if (result.has_more) {
         setReadAllPending(true)
         await refreshReadState()

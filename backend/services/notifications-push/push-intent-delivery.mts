@@ -108,6 +108,7 @@ async function getEligibleNotification(
       n.copyright_notice_delivery_work_item_id, n.target_path,
       fn_notification_target_entity(n.entity_type, n.community_id, n.household_id) AS target_entity,
       n.target_intent, recipient.ui_locale,
+      (EXTRACT(EPOCH FROM statement_timestamp()) * 1000000)::float8 AS unread_count_observed_at_us,
       (SELECT COUNT(*)::int FROM (
         SELECT 1 FROM notifications
         WHERE user_id = ${intent.user_id} AND deleted_at IS NULL AND read_at IS NULL

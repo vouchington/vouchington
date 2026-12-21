@@ -39,6 +39,7 @@ vi.mock(import('../notification-row'), () => ({
 import { InboxButton } from '../inbox-button'
 
 const emptySummary = {
+  unread_count_observed_at_us: 1,
   unread_count: 0,
   unread_count_capped: false,
   results: [],
@@ -48,6 +49,7 @@ const emptySummary = {
 
 const notificationId = 'notif-1'
 const summaryWithNotification = {
+  unread_count_observed_at_us: 1,
   unread_count: 1,
   unread_count_capped: false,
   results: [{ id: notificationId }],
@@ -113,7 +115,13 @@ describe('InboxButton (stub)', () => {
       act(() => {
         serviceWorker.dispatchEvent(
           new MessageEvent('message', {
-            data: { type: 'voucha:unread', userId: 'row-viewer', count: 99, capped: false },
+            data: {
+              type: 'voucha:unread',
+              userId: 'row-viewer',
+              count: 99,
+              capped: false,
+              observedAtUs: 2,
+            },
           }),
         )
       })

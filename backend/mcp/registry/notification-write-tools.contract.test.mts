@@ -80,7 +80,7 @@ describe('notification tools contract — real DB', () => {
     const viaTool = await createNotificationFor(caller.id)
     const request = createRequest()
     await request.authenticateAs(caller)
-    await request.patch(`/api/v1/my/notifications/${viaRest}`).expect(204)
+    await request.patch(`/api/v1/my/notifications/${viaRest}`).expect(200)
 
     await callStructuredMcpTool(
       caller,
@@ -133,7 +133,14 @@ describe('notification tools contract — real DB', () => {
     await request.authenticateAs(caller)
 
     const restFirst = await request.post('/api/v1/my/notifications/read-all').expect(200)
-    expect(restFirst.body).toEqual({ success: true, marked_read: 2, has_more: true })
+    expect(restFirst.body).toEqual({
+      unread_count: 3,
+      unread_count_capped: false,
+      unread_count_observed_at_us: expect.any(Number),
+      success: true,
+      marked_read: 2,
+      has_more: true,
+    })
     expect(
       (await Promise.all(mine.map(id => readAt(caller.id, id)))).filter(x => x === null),
     ).toHaveLength(3)
@@ -147,7 +154,14 @@ describe('notification tools contract — real DB', () => {
     expect(mcpNext).toEqual({ success: true, marked_read: 2, has_more: true })
 
     const restLast = await request.post('/api/v1/my/notifications/read-all').expect(200)
-    expect(restLast.body).toEqual({ success: true, marked_read: 1, has_more: false })
+    expect(restLast.body).toEqual({
+      unread_count: 0,
+      unread_count_capped: false,
+      unread_count_observed_at_us: expect.any(Number),
+      success: true,
+      marked_read: 1,
+      has_more: false,
+    })
     expect(
       await callStructuredMcpTool(caller, 'mark_notifications_read', optionArgs('all', {}), SCOPES),
     ).toEqual({ success: true, marked_read: 0, has_more: false })
@@ -167,6 +181,9 @@ describe('notification tools contract — real DB', () => {
 
     expect((await request.post('/api/v1/my/notifications/read-all').expect(200)).body).toEqual({
       success: true,
+      unread_count: 3,
+      unread_count_capped: false,
+      unread_count_observed_at_us: expect.any(Number),
       marked_read: 2,
       has_more: true,
     })

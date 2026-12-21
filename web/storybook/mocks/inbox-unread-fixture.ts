@@ -3,6 +3,7 @@ import type { NotificationsUnreadSummaryResponseBody } from '@/types/api-respons
 export function inboxUnreadFixture(): NotificationsUnreadSummaryResponseBody {
   return {
     poll_interval_seconds: 60,
+    unread_count_observed_at_us: 1,
     unread_count: 1,
     unread_count_capped: false,
     results: [{ __entity_type: 'notification', id: 'notif-follow', read_at: null }],
