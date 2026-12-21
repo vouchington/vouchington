@@ -39,21 +39,51 @@ export function getDeletedUserBallotFamily(table: string): BallotFamily {
   return family
 }
 
-// Finalization can be waiting for a late ballot after the votes phase has passed.
-const initialVoteDrainFinished = `(SELECT completed_at IS NOT NULL OR current_phase = 'finalize'
-  FROM user_deletion_requests WHERE user_id = owner.id) IS DISTINCT FROM false`
+// Keep SQL identifiers local and finite for static analysis. The sweep schema drives the parity test.
+const ballotIdentifiers = [
+  { table: 'post_votes', entityColumn: 'post_id' },
+  { table: 'topic_votes', entityColumn: 'topic_id' },
+  { table: 'hostname_votes', entityColumn: 'hostname_id' },
+  { table: 'rss_feed_item_votes', entityColumn: 'rss_feed_item_id' },
+  { table: 'agent_moderation_votes', entityColumn: 'agent_moderation_id' },
+  { table: 'user_vouch_votes', entityColumn: 'target_user_id' },
+  { table: 'relation__user__category__topic__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__post__category__topic__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__post__category__topic_alias__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__post__related__post__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__post__related__url__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__related__topic__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__category__topic__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__publisher_type__topic__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__faq__post__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__related__post__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__related__url__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__faq__url__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__guide__url__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__landing_page__url__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__topic__terms_of_service__url__votes', entityColumn: 'entity_relation_id' },
+  { table: 'relation__rss_feed_item__category__topic__votes', entityColumn: 'entity_relation_id' },
+  {
+    table: 'relation__rss_feed_item__category__topic_alias__votes',
+    entityColumn: 'entity_relation_id',
+  },
+] as const satisfies readonly BallotFamily[]
 
+// Finalization can be waiting for a late ballot after the votes phase has passed.
 export async function inspectDeletedUserBallotOwners(
   query: QueryExecutor,
-  family: BallotFamily,
+  { table }: BallotFamily,
   lowerId: string | null,
   upperId: string,
   limit: number,
 ) {
+  const family = ballotIdentifiers.find(candidate => candidate.table === table)
+  if (!family) throw new Error('Unknown deleted-user ballot family')
   const { rows } = await query<{ id: string; has_ballot: boolean }>(
     `/* inspectDeletedUserBallotOwners */
     SELECT owner.id,
-      CASE WHEN ${initialVoteDrainFinished} THEN COALESCE((
+      CASE WHEN (SELECT completed_at IS NOT NULL OR current_phase = 'finalize'
+        FROM user_deletion_requests WHERE user_id = owner.id) IS DISTINCT FROM false THEN COALESCE((
         SELECT TRUE FROM ${family.table} WHERE user_id = owner.id
         ORDER BY ${family.entityColumn}, id DESC LIMIT 1
       ), false) ELSE false END AS has_ballot
@@ -107,10 +137,12 @@ export async function selectDeletedUserBallotKeys(
 
 export async function deleteDeletedUserBallotKeys(
   query: QueryExecutor,
-  family: BallotFamily,
+  { table }: BallotFamily,
   userId: string,
   keys: readonly BallotKey[],
 ): Promise<number> {
+  const family = ballotIdentifiers.find(candidate => candidate.table === table)
+  if (!family) throw new Error('Unknown deleted-user ballot family')
   if (!keys.length) return 0
   const { rowCount } = await query(
     `/* deleteDeletedUserBallotKeys */
