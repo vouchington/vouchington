@@ -209,7 +209,6 @@
 {"key":"34fc4c5541043faf92c83c2648d3ebe5#1","file":"backend/services/rss-feeds/update.mts","category":"for-update"}
 {"file":"backend/services/images/get.mts","key":"34feda61fb751b1c0aacc54313caa84f#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"3508b2292c2e42d7da8f3281c7be6e83#1","file":"backend/services/copyright-notices/dsa-statement-submission-claims.mts","category":"for-update"}
-{"file":"backend/services/user-deletions/deleted-user-ballot-page.mts","key":"352e85242074da75d35e82716b9afe37#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/ineligible-stripe-purchase-reversal/refund-scan-cycle-ledger.mts","key":"3555cdb53defbd0bd22c7cde31c6ef6e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/rss-feeds/reconcile-topic-alias-category-mappings.mts","key":"35a77e1d31eb9edd632d7df8c24e0e51#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/submissions.mts","key":"35c513ccf943dbb045fd2d5c2f0d760b#1","reason":"executor SQL could not be resolved","count":1}
@@ -600,7 +599,6 @@
 {"file":"backend/services/report-integrity/apply-penalty.mts","key":"90a248640cc01d15e3b54dbca7e60636#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"90a447a526acfeae40870c469c4f50cf#1","file":"backend/services/rss-feed-items/hacker-news-flags.mts","category":"for-no-key-update"}
 {"key":"90bc15da3970fe1c2a0c007fefafe48d#1","file":"backend/services/data-retention/cleanup-auth-session-candidates.mts","category":"for-update"}
-{"file":"backend/services/user-deletions/deleted-user-ballot-page.mts","key":"90e842fbd6f88cd8a8c30f667f70b7fb#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/rss-feeds/topic-text-category-backfill.mts","key":"90f46a40d893cc03f7c21227e69d579e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/human-review.mts","key":"916c16dbfda2072c4a9d94d5712ecaef#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"918c2070b93a3513f60c9058e0ca4d9a#1","file":"backend/services/data-retention/cleanup-unlinked-friend-edges.mts","category":"for-update"}
