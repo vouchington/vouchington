@@ -4,70 +4,37 @@ import {
   insertTestCommunity,
   insertTestCuratedAsideItem,
 } from '../../../backend/test-helpers/index.mts'
-import { test, expect, type Page } from '../../helpers/test.mts'
+import { test, expect } from '../../helpers/test.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
 import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { insertTestRssFeed } from '../../helpers/insert-test-rss-feed.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
 
-async function seedCuratedAsideFixtures() {
+async function seedCommunityPair() {
   const suffix = randomSuffix()
-  const topicPositionBase = -30_000 + (Number.parseInt(suffix.slice(0, 6), 16) % 1000) * 2
-
   const admin = await createTestUser({
     username: `pw-curated-asides-admin-${suffix}`,
     administrator: true,
   })
-
-  const topic = await insertTestTopic(`PW Curated Topic ${suffix}`, `pw-curated-topic-${suffix}`)
-  const secondTopic = await insertTestTopic(
-    `PW Curated Topic Second ${suffix}`,
-    `pw-curated-topic-second-${suffix}`,
-  )
-  await insertTestTopic(`PW Curated Topic Add ${suffix}`, `pw-curated-topic-add-${suffix}`)
-  const sourceTopic = await insertTestTopic(
-    `PW Curated Source Topic ${suffix}`,
-    `pw-curated-source-topic-${suffix}`,
-  )
-  const source = await insertTestRssFeed(sourceTopic.id, `pw-curated-source-${suffix}`)
-  const community = await insertTestCommunity({
-    createdById: admin.id,
-    name: `PW Curated Community ${suffix}`,
-    slug: `pw-curated-community-${suffix}`,
-  })
-
-  await insertTestCuratedAsideItem({
-    asideType: 'topic',
-    entityId: topic.id,
-    position: topicPositionBase,
-    createdById: admin.id,
-  })
-  await insertTestCuratedAsideItem({
-    asideType: 'topic',
-    entityId: secondTopic.id,
-    position: topicPositionBase + 1,
-    createdById: admin.id,
-  })
-  await insertTestCuratedAsideItem({
-    asideType: 'source',
-    entityId: source.id,
-    position: 0,
-    createdById: admin.id,
-  })
-  await insertTestCuratedAsideItem({
-    asideType: 'community',
-    entityId: community.id,
-    position: 0,
-    createdById: admin.id,
-  })
-
-  return {
-    addTopicName: `PW Curated Topic Add ${suffix}`,
-    communityName: `PW Curated Community ${suffix}`,
-    secondTopicName: `PW Curated Topic Second ${suffix}`,
-    sourceName: `Test Feed pw-curated-source-${suffix}`,
-    topicName: `PW Curated Topic ${suffix}`,
+  const base = -30_000 + (Number.parseInt(suffix.slice(0, 6), 16) % 1000) * 2
+  const names = [
+    `PW Curated Community First ${suffix}`,
+    `PW Curated Community Second ${suffix}`,
+  ] as const
+  for (const [index, name] of names.entries()) {
+    const community = await insertTestCommunity({
+      createdById: admin.id,
+      name,
+      slug: `pw-curated-community-${index}-${suffix}`,
+    })
+    await insertTestCuratedAsideItem({
+      asideType: 'community',
+      entityId: community.id,
+      position: base + index,
+      createdById: admin.id,
+    })
   }
+  return names
 }
 
 test.describe('Curated Asides admin page', () => {
@@ -80,15 +47,9 @@ test.describe('Curated Asides admin page', () => {
   })
 
   test.describe('as admin', () => {
-    let fixtures: Awaited<ReturnType<typeof seedCuratedAsideFixtures>>
-
-    test.beforeEach(async ({ page }) => {
-      fixtures = await seedCuratedAsideFixtures()
+    test('shows URL-backed tab navigation and inline autocomplete form', async ({ page }) => {
       await navigateTo(page, '/curated-asides/topics')
       await expect(page.getByTestId('curated-asides-page')).toBeVisible()
-    })
-
-    test('shows URL-backed tab navigation and inline autocomplete form', async ({ page }) => {
       await expect(page).toHaveURL(/\/curated-asides\/topics$/)
       await expect(page.getByRole('tab', { name: 'Topics' })).toBeVisible()
       await expect(page.getByRole('tab', { name: 'Sources' })).toBeVisible()
@@ -100,10 +61,20 @@ test.describe('Curated Asides admin page', () => {
     })
 
     test('renders entity labels without position or UUID columns', async ({ page }) => {
-      const row = page.getByTestId('curated-item-row').filter({ hasText: fixtures.topicName })
+      const suffix = randomSuffix()
+      const admin = await createTestUser({ administrator: true })
+      const topicName = `PW Curated Topic ${suffix}`
+      const topic = await insertTestTopic(topicName, `pw-curated-topic-${suffix}`)
+      await insertTestCuratedAsideItem({
+        asideType: 'topic',
+        entityId: topic.id,
+        createdById: admin.id,
+      })
+      await navigateTo(page, '/curated-asides/topics')
+      const row = page.getByTestId('curated-item-row').filter({ hasText: topicName })
       await expect(page.getByTestId('curated-items-table')).toBeVisible()
       await expect(row).toBeVisible()
-      await expect(row.getByTestId('curated-item-label')).toHaveText(fixtures.topicName)
+      await expect(row.getByTestId('curated-item-label')).toHaveText(topicName)
       await expect(row.getByTestId('curated-item-drag-handle')).toBeVisible()
       await expect(row.getByTestId('curated-item-delete')).toBeVisible()
       await expect(page.getByText('Position')).toHaveCount(0)
@@ -111,69 +82,76 @@ test.describe('Curated Asides admin page', () => {
     })
 
     test('loads and renders tabs from URL state', async ({ page }) => {
+      const suffix = randomSuffix()
+      const admin = await createTestUser({ administrator: true })
+      const topic = await insertTestTopic(
+        `PW Source ${suffix}`,
+        `pw-curated-source-topic-${suffix}`,
+      )
+      const source = await insertTestRssFeed(topic.id, `pw-curated-source-${suffix}`)
+      await insertTestCuratedAsideItem({
+        asideType: 'source',
+        entityId: source.id,
+        createdById: admin.id,
+      })
+      await navigateTo(page, '/curated-asides/topics')
       await page.getByRole('tab', { name: 'Sources' }).click()
       await expect(page).toHaveURL(/\/curated-asides\/sources$/)
       await expect(
-        page.getByTestId('curated-item-row').filter({ hasText: fixtures.sourceName }),
-      ).toBeVisible()
-
-      await page.getByRole('tab', { name: 'Communities' }).click()
-      await expect(page).toHaveURL(/\/curated-asides\/communities$/)
-      await expect(
-        page.getByTestId('curated-item-row').filter({ hasText: fixtures.communityName }),
+        page
+          .getByTestId('curated-item-row')
+          .filter({ hasText: `Test Feed pw-curated-source-${suffix}` }),
       ).toBeVisible()
     })
 
     test('adds a curated topic from the inline autocomplete', async ({ page }) => {
+      const suffix = randomSuffix()
+      const addTopicName = `PW Curated Topic Add ${suffix}`
+      await insertTestTopic(addTopicName, `pw-curated-topic-add-${suffix}`)
+      await navigateTo(page, '/curated-asides/topics')
       const topicSearch = page.waitForResponse(response => {
         return response.url().includes('/api/v1/topics') && response.status() === 200
       })
-      await page.getByTestId('curated-aside-entity-autocomplete').fill(fixtures.addTopicName)
+      await page.getByTestId('curated-aside-entity-autocomplete').fill(addTopicName)
       await topicSearch
 
       const option = page
         .getByTestId('curated-aside-entity-option')
-        .filter({ hasText: fixtures.addTopicName })
+        .filter({ hasText: addTopicName })
       await expect(option).toBeVisible()
       await option.click()
 
       await expect(
-        page.getByTestId('curated-item-row').filter({ hasText: fixtures.addTopicName }),
+        page.getByTestId('curated-item-row').filter({ hasText: addTopicName }),
       ).toBeVisible()
     })
 
     test('reorders curated items with up and down buttons', async ({ page }) => {
-      const secondRow = page
-        .getByTestId('curated-item-row')
-        .filter({ hasText: fixtures.secondTopicName })
+      // Only this test writes communities. The autocomplete test writes topics in parallel.
+      const [first, second] = await seedCommunityPair()
+      await navigateTo(page, '/curated-asides/topics')
+      await page.getByRole('tab', { name: 'Communities' }).click()
+      await expect(page).toHaveURL(/\/curated-asides\/communities$/)
+      const labels = page.getByTestId('curated-item-label')
+      const pair = labels.filter({ hasText: first }).or(labels.filter({ hasText: second }))
+      const secondRow = page.getByTestId('curated-item-row').filter({ hasText: second })
+      await expect(pair).toHaveText([first, second])
+
+      const waitForOrder = () =>
+        page.waitForResponse(
+          response =>
+            response.request().method() === 'PUT' &&
+            response.url().endsWith('/api/v1/curated-aside-items/order'),
+        )
+      const up = waitForOrder()
       await secondRow.getByTestId('curated-item-move-up').click()
+      expect((await up).status()).toBe(204)
+      await expect(pair).toHaveText([second, first])
 
-      await expect
-        .poll(() => getFixtureOrder(page, fixtures), {
-          message: 'second fixture row should move before the first fixture row',
-        })
-        .toStrictEqual(['second', 'first'])
-
+      const down = waitForOrder()
       await secondRow.getByTestId('curated-item-move-down').click()
-      await expect
-        .poll(() => getFixtureOrder(page, fixtures), {
-          message: 'second fixture row should move after the first fixture row',
-        })
-        .toStrictEqual(['first', 'second'])
+      expect((await down).status()).toBe(204)
+      await expect(pair).toHaveText([first, second])
     })
   })
 })
-
-async function getFixtureOrder(
-  page: Page,
-  fixtures: Awaited<ReturnType<typeof seedCuratedAsideFixtures>>,
-): Promise<Array<'first' | 'second'>> {
-  const rowTexts = await page.getByTestId('curated-item-row').allTextContents()
-  return rowTexts
-    .map(text => {
-      if (text.includes(fixtures.topicName)) return 'first' as const
-      if (text.includes(fixtures.secondTopicName)) return 'second' as const
-      return null
-    })
-    .filter((value): value is 'first' | 'second' => value !== null)
-}
