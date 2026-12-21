@@ -34,6 +34,16 @@ vi.mock(import('@/lib/on-error/on-error'), () => ({ default: h.mockOnError }))
 import { AppealsClient } from './appeals-client'
 import { makeAppeal, makeAppealsData } from '@/test-helpers/appeals-client-fixtures'
 
+const previousDraft = {
+  ai_drafted_at: '2026-01-01T00:00:00.000Z',
+  latest_lifecycle_change_id: 'change-1',
+}
+const queuedRerun = {
+  queued: true,
+  rerun_by_id: 'staff-1',
+  run_id: 'appeal_resolution_request-1',
+}
+
 function renderStaffClient(data = makeAppealsData(), uiLocale = 'en') {
   return render(
     <UiLocaleProvider uiLocale={uiLocale}>
@@ -123,15 +133,8 @@ describe('AppealsClient — rendering and staff actions', () => {
   })
 
   it('replaces the row only with the authoritative appeal returned after Re-run AI is queued', async () => {
-    const appeal = makeAppeal({
-      ai_drafted_at: '2026-01-01T00:00:00.000Z',
-      latest_lifecycle_change_id: 'change-1',
-    })
-    h.mockEnqueueAppealAIDraftRerun.mockResolvedValueOnce({
-      queued: true,
-      rerun_by_id: 'staff-1',
-      run_id: 'appeal_resolution_request-1',
-    })
+    const appeal = makeAppeal(previousDraft)
+    h.mockEnqueueAppealAIDraftRerun.mockResolvedValueOnce(queuedRerun)
     h.mockReconcileAppealAIDraft.mockResolvedValueOnce({
       appeal: makeAppeal({
         ai_drafted_at: '2026-01-01T00:01:00.000Z',
@@ -148,22 +151,20 @@ describe('AppealsClient — rendering and staff actions', () => {
     expect(await screen.findByText('Authoritative AI draft')).toBeInTheDocument()
   })
 
-  it('keeps other appeal rows actionable while a rerun is reconciling', async () => {
+  it('allows switching appeals and resumes the queued draft when reopened', async () => {
     const firstAppeal = makeAppeal({ id: 'appeal-1' })
     const secondAppeal = makeAppeal({ id: 'appeal-2' })
     const firstReconciliation = Promise.withResolvers<{ appeal: ReturnType<typeof makeAppeal> }>()
-    h.mockEnqueueAppealAIDraftRerun.mockResolvedValue({
-      queued: true,
-      rerun_by_id: 'staff-1',
-      run_id: 'appeal_resolution_request-1',
-    })
+    h.mockEnqueueAppealAIDraftRerun.mockResolvedValue(queuedRerun)
     h.mockReconcileAppealAIDraft.mockReturnValueOnce(firstReconciliation.promise)
     await openStaffClient([firstAppeal, secondAppeal])
+    const editor = screen.getByPlaceholderText('Edit the public response...')
+    fireEvent.change(editor, { target: { value: 'Stale edit' } })
     await act(async () => {
       fireEvent.click(screen.getByTitle('Re-run AI'))
     })
     expect(screen.getByTitle('Re-run AI')).toBeDisabled()
-    expect(screen.getByPlaceholderText('Edit the public response...')).toBeDisabled()
+    expect(editor).toBeDisabled()
     const [firstOpenButton, secondOpenButton] = screen.getAllByRole('button', {
       name: 'Review',
       hidden: true,
@@ -181,18 +182,22 @@ describe('AppealsClient — rendering and staff actions', () => {
       firstReconciliation.resolve({ appeal: firstAppeal })
       await firstReconciliation.promise
     })
+    const updated = makeAppeal({ public_response: 'Completed draft' })
+    h.mockGetModerationAppeal.mockResolvedValueOnce(updated)
+    h.mockReconcileAppealAIDraft.mockResolvedValueOnce({ appeal: updated })
+    await act(async () => {
+      fireEvent.click(firstOpenButton!)
+    })
+    expect(screen.getByDisplayValue('Completed draft')).toBeEnabled()
+    h.mockApproveAppeal.mockResolvedValueOnce({ appeal: updated })
+    await clickApprove()
+    expect(h.mockUpdateAppealDraft).not.toHaveBeenCalled()
+    expect(h.mockEnqueueAppealAIDraftRerun).toHaveBeenCalledOnce()
   })
 
   it('replaces a local draft with the authoritative rerun response before approving', async () => {
-    const appeal = makeAppeal({
-      ai_drafted_at: '2026-01-01T00:00:00.000Z',
-      latest_lifecycle_change_id: 'change-1',
-    })
-    h.mockEnqueueAppealAIDraftRerun.mockResolvedValueOnce({
-      queued: true,
-      rerun_by_id: 'staff-1',
-      run_id: 'appeal_resolution_request-1',
-    })
+    const appeal = makeAppeal(previousDraft)
+    h.mockEnqueueAppealAIDraftRerun.mockResolvedValueOnce(queuedRerun)
     h.mockReconcileAppealAIDraft.mockResolvedValueOnce({
       appeal: makeAppeal({
         ai_drafted_at: '2026-01-01T00:01:00.000Z',
@@ -216,15 +221,8 @@ describe('AppealsClient — rendering and staff actions', () => {
   })
 
   it('reuses a queued rerun after a read failure but replaces it after polling times out', async () => {
-    const appeal = makeAppeal({
-      ai_drafted_at: '2026-01-01T00:00:00.000Z',
-      latest_lifecycle_change_id: 'change-1',
-    })
-    h.mockEnqueueAppealAIDraftRerun.mockResolvedValueOnce({
-      queued: true,
-      rerun_by_id: 'staff-1',
-      run_id: 'appeal_resolution_request-1',
-    })
+    const appeal = makeAppeal(previousDraft)
+    h.mockEnqueueAppealAIDraftRerun.mockResolvedValueOnce(queuedRerun)
     h.mockReconcileAppealAIDraft
       .mockRejectedValueOnce(new Error('read failed'))
       .mockRejectedValueOnce(new h.AppealDraftReconciliationTimeoutError('timed out'))

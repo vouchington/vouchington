@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, type Dispatch } from 'react'
+import { useEffect, useEffectEvent, useRef, type Dispatch } from 'react'
 import onError from '@/lib/on-error/on-error'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import {
@@ -27,12 +27,6 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
   const rerunEnqueuesRef = useRef(new Map<string, ReturnType<typeof enqueueAppealAIDraftRerun>>())
 
   const detail = useRef<AbortController | null>(null)
-  useEffect(() => {
-    const controller = new AbortController()
-    detail.current = controller
-    return () => controller.abort()
-  }, [state.openId])
-
   async function run(
     id: string,
     tag: string,
@@ -125,6 +119,17 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
       }
     })
   }
+
+  // A closed detail cancels reads, but the queued rerun still replaces the local edit.
+  const resumeRerun = useEffectEvent((id: string) => {
+    if (rerunEnqueuesRef.current.has(id)) void handleRerunAI(id)
+  })
+  useEffect(() => {
+    const controller = new AbortController()
+    detail.current = controller
+    if (state.openId) resumeRerun(state.openId)
+    return () => controller.abort()
+  }, [state.openId])
 
   async function handleSaveAndApprove(id: string) {
     const text = state.draftEdits[id]
