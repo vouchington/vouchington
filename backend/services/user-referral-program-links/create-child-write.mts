@@ -1,5 +1,11 @@
-import type { QueryOptions } from '@data-stores/psql'
-import { insertReferralLinks } from './insert.mts'
+import { rethrowInsertError } from './insert.mts'
+import {
+  beginTransaction,
+  withTransactionOptions,
+  write,
+  type QueryOptions,
+} from '@data-stores/psql'
+import type { TransactionQuery } from '@data-stores/psql/types'
 import type { ContentProvenance } from '@voucha/types/entities/content-provenance'
 import type { UserReferralLink } from './types.mts'
 import { userReferralLinkColumns } from './columns.mts'
@@ -30,9 +36,9 @@ export async function insertChildReferralLinkRows(
     unique.set(key, { ...input, label: input.label ?? previous?.label ?? null })
   }
   const rowsToInsert = [...unique.values()]
-  return insertReferralLinks<UserReferralLink>(
-    rowsToInsert.map(input => input.referralProgramId),
-    sql`/* createChildReferralLinks */
+  const run = (query: TransactionQuery) =>
+    write<UserReferralLink>(
+      sql`/* createChildReferralLinks */
       INSERT INTO user_referral_program_links (
         user_id, referral_program_topic_id, url_id, parent_link_id, label, activated_at,
         created_via, created_via_oauth_client_id
@@ -53,6 +59,27 @@ export async function insertChildReferralLinkRows(
         activated_at = CURRENT_TIMESTAMP, deactivated_at = NULL
       WHERE user_referral_program_links.parent_link_id IS NOT NULL
       RETURNING `.append(userReferralLinkColumns()),
-    options,
-  )
+      { query },
+    )
+  const programIds = rowsToInsert.map(input => input.referralProgramId)
+  if (options.query || options.client) {
+    return withTransactionOptions(options, async query => {
+      await query(sql`/* saveReferralLinkInsert */ SAVEPOINT referral_link_insert`)
+      try {
+        const result = await run(query)
+        await query(sql`/* releaseReferralLinkInsert */ RELEASE SAVEPOINT referral_link_insert`)
+        return result.rows
+      } catch (err) {
+        return rethrowInsertError(err, programIds, query)
+      }
+    })
+  }
+  try {
+    await using query = await beginTransaction()
+    const result = await run(query)
+    await query.commit()
+    return result.rows
+  } catch (err) {
+    return rethrowInsertError(err, programIds)
+  }
 }

@@ -1,4 +1,5 @@
-import { insertReferralLinks } from './insert.mts'
+import { rethrowInsertError } from './insert.mts'
+import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
@@ -62,9 +63,11 @@ export async function createUserReferralLink(
     assert(label.length <= 255, 422, 'label must be 255 characters or less')
   }
 
-  const rows = await insertReferralLinks<UserReferralLink>(
-    [data.referral_program_id],
-    sql`/* createUserReferralLink */
+  let rows: UserReferralLink[]
+  try {
+    await using query = await beginTransaction()
+    ;({ rows } = await write<UserReferralLink>(
+      sql`/* createUserReferralLink */
       INSERT INTO user_referral_program_links (
         user_id,
         referral_program_topic_id,
@@ -90,7 +93,12 @@ export async function createUserReferralLink(
         activated_at = CURRENT_TIMESTAMP,
         deactivated_at = NULL
       RETURNING `.append(userReferralLinkColumns()),
-  )
+      { query },
+    ))
+    await query.commit()
+  } catch (err) {
+    return rethrowInsertError(err, [data.referral_program_id])
+  }
 
   await clearPrioritizedLinksCache([data.referral_program_id])
   return rows[0]

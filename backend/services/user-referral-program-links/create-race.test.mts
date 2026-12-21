@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CONFLICT, NOT_FOUND } from '@modules/on-error/error-codes'
-import { createOfficialReferralLink } from '@services/official-referral-program-links/create'
+import { createOfficialReferralLink } from '@services/official-referral-program-links'
 import { upsertSystemUser } from '@services/users/system-users'
 import {
   beginTransaction,
