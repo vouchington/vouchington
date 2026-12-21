@@ -8,6 +8,7 @@ export function watchVisibleClock(update: (now: number) => number | null) {
     while (!signal.aborted && !document.hidden) {
       const delay = update(Date.now())
       if (delay === null) return
+      // oxlint-disable-next-line no-await-in-loop -- Each tick computes the delay to the next display change.
       await waitForDelay(delay, signal)
     }
   }
