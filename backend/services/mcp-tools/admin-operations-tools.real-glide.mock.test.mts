@@ -2,6 +2,7 @@ import { workerQueuePrefix } from '@data-stores/valkey-core/glide-mq-client'
 import { describe, expect, it, vi } from 'vitest'
 import { createTestUserDirect } from '@voucha/test-helpers'
 import { readStaffActionHistory } from '@voucha/test-helpers/staff-action-history'
+import { ai_agents } from '@queues/ai-agents/queues'
 import { getQueueDomainControl } from '@services/queue-domain-controls'
 import {
   getDynamicConfigNamespace,
@@ -55,9 +56,9 @@ describe('registered operational writes on disposable CI boundaries', () => {
     const admin = await createTestUserDirect({ administrator: true })
     // The tools accept only a registered domain, and other tests run workers for every registered
     // one. A pause is one row in a table all test processes share, and a worker that reads it
-    // defers that domain's jobs past the test limit, so this test never pauses. `resume_queue` is
-    // the same tool with the flag reversed; pausing and its history are tested on a made-up
-    // domain in `queue-monitoring/domain-pause.test.mts`.
+    // defers that domain's jobs past the test limit, so this test never pauses. A successful
+    // `pause_queue` is tested on a whole queue below; pausing a domain and its history are tested
+    // on a made-up domain in `queue-monitoring/domain-pause.test.mts`.
     const domain = 'article-sync'
     // `list_queues` is the `queues` option of the merged `read_queue_catalog` tool.
     const listed = await invoke(admin, 'read_queue_catalog', {
@@ -79,6 +80,26 @@ describe('registered operational writes on disposable CI boundaries', () => {
       (await invoke(admin, 'retry_failed_queue_jobs', { name: 'background', domain })).isError,
     ).not.toBe(true)
     await expectOperation(admin.id, 'queue_retry_failed')
+  })
+  it('pauses and resumes a dedicated queue and records both operations', async () => {
+    expect(workerQueuePrefix).toBe(prefix)
+    const admin = await createTestUserDirect({ administrator: true })
+    // Whole-queue pause state lives in this file's own Valkey namespace, so no other test sees it.
+    const queue = ai_agents
+    await expect(queue.isPaused()).resolves.toBe(false)
+    try {
+      expect((await invoke(admin, 'pause_queue', { name: queue.name })).isError).not.toBe(true)
+      await expect(queue.isPaused()).resolves.toBe(true)
+      await expectOperation(admin.id, 'queue_pause')
+      expect(await readStaffActionHistory(admin.id)).toHaveLength(2)
+
+      expect((await invoke(admin, 'resume_queue', { name: queue.name })).isError).not.toBe(true)
+      await expect(queue.isPaused()).resolves.toBe(false)
+      await expectOperation(admin.id, 'queue_resume')
+      expect(await readStaffActionHistory(admin.id)).toHaveLength(4)
+    } finally {
+      await queue.resume()
+    }
   })
   it('rejects a reason without a domain and a whole-queue pause of the background queue', async () => {
     expect(workerQueuePrefix).toBe(prefix)
