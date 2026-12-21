@@ -1240,6 +1240,14 @@
   "overrides": [
     {
       "files": [
+        "**/backend/services/attribution/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/growth-metrics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/reporting-daily-rollups/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": [
         "**/backend/services/entity-links/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/entity-listener-reconciliation/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/entity-relation-actions/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
