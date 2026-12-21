@@ -17,10 +17,7 @@ vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: user }))
 vi.mock(import('@/lib/api/server/rss-feed-items'), () => ({
   getUserRssFeedItemsCollection: history,
 }))
-vi.mock(
-  import('@/lib/api/client/instance'),
-  () => ({ clientApi: { get } }) as unknown as typeof import('@/lib/api/client/instance'),
-)
+vi.mock(import('@/lib/api/client/rss-feed-items'), () => ({ fetchViewedNews: get }))
 vi.mock(import('next/headers'), () => ({ headers: requestHeaders }))
 vi.mock(import('next/navigation'), () => ({
   usePathname: () => '/news',
@@ -79,10 +76,7 @@ describe('Recently viewed news', () => {
     expect(get).not.toHaveBeenCalled()
     const { container, rerender } = render(initial)
     await screen.findByText('Article 0')
-    expect(get).toHaveBeenCalledExactlyOnceWith('/api/v1/users/me/rss-feed-items/viewed', {
-      searchParams: { limit: 5, media_type: 'article' },
-      signal: expect.any(AbortSignal),
-    })
+    expect(get).toHaveBeenCalledExactlyOnceWith(5, expect.any(AbortSignal))
     expect(screen.queryByText('View all')).toBeNull()
     route.mockReturnValue('q=tea')
     get.mockResolvedValue({ results: [] })
