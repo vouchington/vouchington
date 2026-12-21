@@ -1,9 +1,9 @@
-import { Worker, type WorkerOptions } from 'glide-mq'
+import { Worker, type Job, type WorkerOptions } from 'glide-mq'
 
 process.once('message', ({ name, options }: { name: string; options: WorkerOptions }) => {
   const worker = new Worker(
     name,
-    async job => {
+    async (job: Job) => {
       process.send?.(job.id)
       await new Promise<never>(() => {})
     },

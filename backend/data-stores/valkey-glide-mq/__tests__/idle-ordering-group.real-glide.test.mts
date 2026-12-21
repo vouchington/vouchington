@@ -1,7 +1,7 @@
 import { fork } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { Queue, Worker } from 'glide-mq'
+import { Queue, Worker, type Job } from 'glide-mq'
 import { describe, expect, it } from 'vitest'
 import { workerQueueConnection } from '@data-stores/valkey-core/glide-mq-client'
 import { waitForRealGlideEvent } from '@voucha/test-helpers/real-glide-terminal-deadline'
@@ -44,7 +44,7 @@ describe('idle ordering group recovery', () => {
       const seen: string[] = []
       worker = new Worker(
         name,
-        async job => {
+        async (job: Job) => {
           seen.push(job.name)
           if (job.name === 'first') {
             reclaimed.resolve()
