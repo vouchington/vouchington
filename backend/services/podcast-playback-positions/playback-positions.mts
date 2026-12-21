@@ -26,7 +26,7 @@ export async function upsertPlaybackPosition(
 ): Promise<void> {
   await write(
     sql`/* upsertPlaybackPosition */
-      INSERT INTO podcast_playback_positions (user_id, rss_feed_item_id, observed_at_ms, position_seconds, completed_at)
+      INSERT INTO podcast_playback_positions (user_id, rss_feed_item_id, observed_at_milliseconds, position_seconds, completed_at)
       VALUES (
         ${currentUserId},
         ${rssFeedItemId},
@@ -36,9 +36,9 @@ export async function upsertPlaybackPosition(
       )
       ON CONFLICT (user_id, rss_feed_item_id) DO UPDATE SET
         position_seconds = EXCLUDED.position_seconds,
-        observed_at_ms = EXCLUDED.observed_at_ms,
+        observed_at_milliseconds = EXCLUDED.observed_at_milliseconds,
         completed_at = EXCLUDED.completed_at
-      WHERE EXCLUDED.observed_at_ms > podcast_playback_positions.observed_at_ms
+      WHERE EXCLUDED.observed_at_milliseconds > podcast_playback_positions.observed_at_milliseconds
     `,
   )
 }
