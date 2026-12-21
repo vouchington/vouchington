@@ -27,6 +27,7 @@ ignores:
   - web/app/[(]my[)]/my/data/data-request-download-link-retry.ts
   # The opener in lib/auth/oauth-broker.ts closes the popup at authorization.expires_at.
   - web/app/auth/callback/broker/page.tsx
+# Relative sibling resolution needs https://github.com/jongleberry/no-mistakes/issues/8352
 # Following calls through helpers needs https://github.com/jongleberry/no-mistakes/issues/8213
 utils:
   client-import:
@@ -53,7 +54,9 @@ utils:
                     - has: { field: name, pattern: $HELPER }
   client-member:
     all:
-      - pattern: $API.$METHOD
+      - any:
+          - pattern: $API.$METHOD
+          - pattern: $API[$METHOD]
       - inside:
           kind: program
           stopBy: end
@@ -64,6 +67,11 @@ utils:
               kind: namespace_import
               has: { pattern: $API }
   network:
+    any:
+      - matches: network-target
+      - kind: parenthesized_expression
+        has: { matches: network-target }
+  network-target:
     any:
       - regex: '^((window|globalThis)\s*\.\s*)?fetch$|^router\s*\.\s*refresh$'
       - regex: '^(window|globalThis)\s*\[\s*["'']fetch["'']\s*\]$|^router\s*\[\s*["'']refresh["'']\s*\]$'
@@ -89,7 +97,7 @@ rule:
   kind: call_expression
   has:
     field: function
-    regex: '(^|\.\s*|\[\s*["''])setTimeout(["'']\s*\])?$'
+    regex: '(^\s*(?:\(\s*)*(?:0\s*,\s*)?|\.\s*|\[\s*["''])setTimeout(["'']\s*\])?(\s*\))*$'
   all:
     - has:
         field: arguments
@@ -104,6 +112,10 @@ rule:
                 kind: call_expression
                 has: { field: function, matches: network }
             - matches: self-reference
+            - pattern: $BOUND.bind($$$ARGS)
+              has:
+                field: function
+                has: { field: object, matches: self-reference }
             - has:
                 stopBy: end
                 kind: call_expression
@@ -199,3 +211,22 @@ examples:
   - code: 'setTimeout(focus, getDelay(), () => fetch(url))'
     file: web/components/feed.tsx
     isValid: true
+  - code: 'function tick() { setTimeout(focus.bind(input), 500) }'
+    file: web/hooks/use-feed.ts
+    isValid: true
+  - code: |
+      import * as api from '@/lib/api/client/topics'; setTimeout(() => api['fetchTopics'](), 500)
+    file: web/hooks/use-feed.ts
+    isValid: false
+  - code: |
+      setTimeout(() => (fetch)(url), 500)
+    file: web/hooks/use-feed.ts
+    isValid: false
+  - code: |
+      setTimeout(() => (window["fetch"])(url), 500)
+    file: web/hooks/use-feed.ts
+    isValid: false
+  - code: |
+      function tick() { setTimeout(tick.bind(null), 500) }
+    file: web/hooks/use-feed.ts
+    isValid: false

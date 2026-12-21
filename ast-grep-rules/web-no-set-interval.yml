@@ -15,7 +15,7 @@ rule:
   kind: call_expression
   has:
     field: function
-    regex: '(^|\.\s*|\[\s*["''])setInterval(["'']\s*\])?$'
+    regex: '(^\s*(?:\(\s*)*(?:0\s*,\s*)?|\.\s*|\[\s*["''])setInterval(["'']\s*\])?(\s*\))*$'
 examples:
   - code: 'setInterval(loadFeed, 30000)'
     file: web/hooks/use-feed.ts
@@ -34,3 +34,11 @@ examples:
   - code: 'setInterval(tick, 1000)'
     file: web/hooks/use-clock.test.ts
     isValid: true
+  - code: |
+      (setInterval)(tick, 1000)
+    file: web/hooks/use-feed.ts
+    isValid: false
+  - code: |
+      (0, setInterval)(tick, 1000)
+    file: web/hooks/use-feed.ts
+    isValid: false
