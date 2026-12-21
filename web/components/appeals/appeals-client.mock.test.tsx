@@ -144,7 +144,7 @@ describe('AppealsClient — rendering and staff actions', () => {
       fireEvent.click(screen.getByTitle('Re-run AI'))
     })
     expect(h.mockEnqueueAppealAIDraftRerun).toHaveBeenCalledWith('appeal-1')
-    expect(h.mockReconcileAppealAIDraft).toHaveBeenCalledWith(appeal)
+    expect(h.mockReconcileAppealAIDraft).toHaveBeenCalledWith(appeal, expect.any(AbortSignal))
     expect(await screen.findByText('Authoritative AI draft')).toBeInTheDocument()
   })
 
@@ -152,15 +152,12 @@ describe('AppealsClient — rendering and staff actions', () => {
     const firstAppeal = makeAppeal({ id: 'appeal-1' })
     const secondAppeal = makeAppeal({ id: 'appeal-2' })
     const firstReconciliation = Promise.withResolvers<{ appeal: ReturnType<typeof makeAppeal> }>()
-    const secondReconciliation = Promise.withResolvers<{ appeal: ReturnType<typeof makeAppeal> }>()
     h.mockEnqueueAppealAIDraftRerun.mockResolvedValue({
       queued: true,
       rerun_by_id: 'staff-1',
       run_id: 'appeal_resolution_request-1',
     })
-    h.mockReconcileAppealAIDraft.mockImplementation(appeal =>
-      appeal.id === firstAppeal.id ? firstReconciliation.promise : secondReconciliation.promise,
-    )
+    h.mockReconcileAppealAIDraft.mockReturnValueOnce(firstReconciliation.promise)
     await openStaffClient([firstAppeal, secondAppeal])
     await act(async () => {
       fireEvent.click(screen.getByTitle('Re-run AI'))
@@ -173,11 +170,16 @@ describe('AppealsClient — rendering and staff actions', () => {
     })
     expect(firstOpenButton).toBeDisabled()
     expect(secondOpenButton).toBeEnabled()
+    h.mockGetModerationAppeal.mockResolvedValueOnce(secondAppeal)
+    const signal = h.mockReconcileAppealAIDraft.mock.calls[0]![1]
+    await act(async () => {
+      fireEvent.click(secondOpenButton!)
+    })
+    expect(signal.aborted).toBe(true)
     expect(h.mockEnqueueAppealAIDraftRerun).toHaveBeenCalledOnce()
     await act(async () => {
       firstReconciliation.resolve({ appeal: firstAppeal })
-      secondReconciliation.resolve({ appeal: secondAppeal })
-      await Promise.all([firstReconciliation.promise, secondReconciliation.promise])
+      await firstReconciliation.promise
     })
   })
 

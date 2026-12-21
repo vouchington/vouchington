@@ -53,7 +53,7 @@ export function usePendingAiRefresh(
         cancelled = true
       }
     const flight = { inFlight: false }
-    // timer-allow: Refresh pending AI results until their deadlines.
+    // timer-allow: Refresh visible pending AI results until each 60-second deadline, including one final read.
     const interval = window.setInterval(() => {
       const now = Date.now()
       const newlyExpired = pendingKeys.filter(
@@ -74,7 +74,7 @@ export function usePendingAiRefresh(
       }
       flight.inFlight = true
       void Promise.resolve()
-        .then(() => latestRefresh.current())
+        .then(() => (cancelled ? undefined : latestRefresh.current()))
         .catch((err: unknown) => {
           console.error('Could not refresh pending AI result', err)
         })

@@ -25,12 +25,21 @@ import {
   MockEventSource,
 } from '../../../../test-helpers/lib/api/client/images'
 
+const opened = vi.fn<(source: MockEventSource) => void>()
 const mockGet = vi.mocked(clientApi.get)
 
 describe('images', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    vi.stubGlobal('EventSource', MockEventSource)
+    vi.stubGlobal(
+      'EventSource',
+      class extends MockEventSource {
+        constructor(url: string) {
+          super(url)
+          opened(this)
+        }
+      },
+    )
   })
 
   afterEach(() => {
@@ -58,12 +67,11 @@ describe('images', () => {
     })
 
     it('waits through processing states then resolves on upload completion', async () => {
-      mockGet.mockResolvedValueOnce({ upload_state: makeState() }).mockResolvedValueOnce({
-        upload_state: makeState({ upload_status: 'complete', ready: false }),
-      })
+      mockGet.mockResolvedValueOnce({ upload_state: makeState() })
       const promise = pollImageUntilUploaded('img-1', { timeoutMs: 5000 })
-      await flushMicrotasks()
-      await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(opened.mock.calls[0]![0].url).toBe('/api/v1/images/img-1/state/stream')
+      opened.mock.calls[0]![0].emit('state', makeState({ upload_status: 'complete' }))
       const result = await promise
       expect(result.upload_status).toBe('complete')
     })
@@ -86,19 +94,13 @@ describe('images', () => {
       expect(mockGet).toHaveBeenCalledTimes(2)
     })
 
-    it('does not count Retry-After backoff against the upload timeout', async () => {
-      mockGet
-        .mockRejectedValueOnce(new ApiError('rate limited', 429, { retry_after: 4 }))
-        .mockResolvedValueOnce({
-          upload_state: makeState({ upload_status: 'complete', ready: false }),
-        })
-
-      const promise = pollImageUntilUploaded('img-1', { timeoutMs: 1000 })
-      await flushMicrotasks()
-      await vi.advanceTimersByTimeAsync(4000)
-
-      const result = await promise
-      expect(result.upload_status).toBe('complete')
+    it('keeps Retry-After within the processing deadline', async () => {
+      mockGet.mockRejectedValueOnce(new ApiError('rate limited', 429, { retry_after: 4 }))
+      const result = pollImageUntilUploaded('img-1', { timeoutMs: 1000 })
+      result.catch(() => {})
+      await vi.advanceTimersByTimeAsync(1000)
+      await expect(result).rejects.toBeInstanceOf(ImageProcessingTimeoutError)
+      expect(mockGet).toHaveBeenCalledTimes(1)
     })
 
     it('recovers after retryable upload-state errors without Retry-After', async () => {
@@ -158,7 +160,7 @@ describe('images', () => {
       await expect(promise).rejects.toMatchObject({ name: 'AbortError' })
     })
 
-    it('aborts while waiting between upload-state polls', async () => {
+    it('aborts while waiting on the upload stream', async () => {
       const controller = new AbortController()
       mockGet.mockResolvedValueOnce({ upload_state: makeState() })
 
@@ -171,6 +173,21 @@ describe('images', () => {
       controller.abort()
 
       await expect(promise).rejects.toMatchObject({ name: 'AbortError' })
+    })
+
+    it('cancels a recovery retry when a newer event completes the upload', async () => {
+      mockGet
+        .mockResolvedValueOnce({ upload_state: makeState() })
+        .mockRejectedValueOnce(new ApiError('busy', 503))
+      const wait = pollImageUntilUploaded('img-1')
+      await vi.advanceTimersByTimeAsync(0)
+      opened.mock.calls[0]![0].emitConnectionError()
+      await vi.advanceTimersByTimeAsync(0)
+      opened.mock.calls[0]![0].emit('state', makeState({ upload_status: 'complete' }))
+      await wait
+      expect(opened.mock.calls[0]![0].closed).toBe(true)
+      await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+      expect(mockGet).toHaveBeenCalledTimes(2)
     })
 
     it('times out when an upload-state request stalls', async () => {

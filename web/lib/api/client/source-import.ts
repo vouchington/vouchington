@@ -25,7 +25,7 @@ export function getSourceImportErrorMessages(t: Translator): Record<string, stri
   )
 }
 
-/** Poll the accepted import before resolving its completed feed and optional navigation slug. */
+/** Follow the accepted import before resolving its completed feed and optional navigation slug. */
 export async function waitForSourceImport(
   submission: CreateSourceResponseBody,
   signal?: AbortSignal,

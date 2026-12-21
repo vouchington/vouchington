@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, type Dispatch } from 'react'
+import { useEffect, useRef, type Dispatch } from 'react'
 import onError from '@/lib/on-error/on-error'
 import { useLoadingIds } from '@/hooks/use-loading-ids'
 import {
@@ -25,6 +25,13 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
   const t = useTranslations()
   const { loadingIds, runWithLoadingId } = useLoadingIds()
   const rerunEnqueuesRef = useRef(new Map<string, ReturnType<typeof enqueueAppealAIDraftRerun>>())
+
+  const detail = useRef<AbortController | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    detail.current = controller
+    return () => controller.abort()
+  }, [state.openId])
 
   async function run(
     id: string,
@@ -79,6 +86,8 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
     )
 
   async function handleRerunAI(id: string) {
+    const signal = detail.current?.signal
+    if (!signal || signal.aborted || id !== state.openId) return
     await runWithLoadingId(id, async () => {
       try {
         const appeal = state.appealOverrides[id]
@@ -96,7 +105,9 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
         }
         let result: Awaited<ReturnType<typeof reconcileAppealAIDraft>>
         try {
-          result = await reconcileAppealAIDraft(appeal)
+          signal.throwIfAborted()
+          result = await reconcileAppealAIDraft(appeal, signal)
+          signal.throwIfAborted()
         } catch (err) {
           if (err instanceof AppealDraftReconciliationTimeoutError) {
             rerunEnqueuesRef.current.delete(id)
@@ -106,6 +117,7 @@ export function useAppealActions(state: State, dispatch: Dispatch<Action>) {
         rerunEnqueuesRef.current.delete(id)
         dispatch({ type: 'reconcile_rerun_appeal', appeal: result.appeal })
       } catch (err) {
+        if (signal.aborted) return
         onError(err, {
           fallback: t('extracted.appeals.appealsClient.failedToReRunAi_8c594308'),
           tags: { form: 'appeal-rerun' },

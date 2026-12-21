@@ -68,10 +68,14 @@ export class AppealDraftReconciliationTimeoutError extends Error {
   override name = 'AppealDraftReconciliationTimeoutError'
 }
 
-function getAuthoritativeModerationAppealClient(appealId: string): Promise<ModerationAppeal> {
+function getAuthoritativeModerationAppealClient(
+  appealId: string,
+  signal?: AbortSignal,
+): Promise<ModerationAppeal> {
   return clientApi
     .get<{ appeal: ModerationAppeal }>(`/api/v1/appeals/${appealId}`, {
       searchParams: { consistency: 'primary' },
+      signal,
     })
     .then(response => response.appeal)
 }
@@ -95,24 +99,36 @@ export function enqueueAppealAIDraftRerun(
 
 export async function reconcileAppealAIDraft(
   appeal: ModerationAppeal,
+  signal?: AbortSignal,
 ): Promise<{ appeal: ModerationAppeal }> {
-  return { appeal: await pollForUpdatedAppealDraft(appeal) }
+  return { appeal: await pollForUpdatedAppealDraft(appeal, signal) }
 }
 
 async function pollForUpdatedAppealDraft(
   appeal: ModerationAppeal,
+  signal?: AbortSignal,
   attempt = 0,
 ): Promise<ModerationAppeal> {
-  const refreshed = await getAuthoritativeModerationAppealClient(appeal.id)
+  signal?.throwIfAborted()
+  const refreshed = await getAuthoritativeModerationAppealClient(appeal.id, signal)
+  signal?.throwIfAborted()
   if (isAppealDraftReconciliationComplete(refreshed)) return refreshed
   if (attempt + 1 === RERUN_POLL_ATTEMPTS) {
     throw new AppealDraftReconciliationTimeoutError(
       'The AI draft is still processing. Refresh to check again.',
     )
   }
-  await new Promise<void>(resolve => {
-    // timer-allow: Wait for the requested appeal rerun to finish.
-    setTimeout(resolve, RERUN_POLL_DELAY_MS)
+  await new Promise<void>((resolve, reject) => {
+    // timer-allow: Check the visible appeal rerun at most 20 times.
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', abort)
+      resolve()
+    }, RERUN_POLL_DELAY_MS)
+    function abort() {
+      clearTimeout(timer)
+      reject(new DOMException('Aborted', 'AbortError'))
+    }
+    signal?.addEventListener('abort', abort, { once: true })
   })
-  return pollForUpdatedAppealDraft(appeal, attempt + 1)
+  return pollForUpdatedAppealDraft(appeal, signal, attempt + 1)
 }

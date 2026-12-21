@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MockEventSource } from '@/test-helpers/lib/api/client/images'
 import { ApiError } from '@vouchington/api-client'
 import { streamImportProgress, type ImportProgress } from '../import-stream'
 
@@ -53,7 +54,7 @@ describe('streamImportProgress', () => {
     ])
   })
 
-  it('renews before replaying an import status poll after access expiry', async () => {
+  it('renews before replaying an import status read after access expiry', async () => {
     vi.stubGlobal('navigator', {
       locks: {
         request: async (_name: string, _options: unknown, callback: () => Promise<boolean>) =>
@@ -91,191 +92,82 @@ describe('streamImportProgress', () => {
     } satisfies Partial<ApiError>)
   })
 
-  it('retries a first-poll 404 while the import reaches the read replica', async () => {
+  function startStream(initial: Response, recovery?: Response) {
     vi.useFakeTimers()
-    const firstPoll = Promise.withResolvers<void>()
-    const mockFetch = vi
-      .fn<typeof fetch>()
-      .mockImplementationOnce(async () => {
-        firstPoll.resolve()
-        return new Response('Not Found', { status: 404 })
-      })
-      .mockResolvedValueOnce(importResponse())
-    vi.stubGlobal('fetch', mockFetch)
-
-    const received = vi.fn<(progress: ImportProgress) => void>()
-    const promise = streamImportProgress('import-1', received)
-    const handled = promise.catch((err: unknown) => err)
-    await firstPoll.promise
-    await vi.advanceTimersByTimeAsync(2000)
-    await expect(handled).resolves.toBeUndefined()
-
-    expect(mockFetch).toHaveBeenCalledTimes(2)
-    expect(received.mock.calls.map(([value]) => value)).toEqual([
-      { batchId: 'import-1', completed: 2, failed: 0, skipped: 0, total: 2, done: true },
-    ])
-  })
-
-  it('rejects a second-poll 404 after retrying the first 404', async () => {
-    vi.useFakeTimers()
-    const firstPoll = Promise.withResolvers<void>()
-    const mockFetch = vi
-      .fn<typeof fetch>()
-      .mockImplementationOnce(async () => {
-        firstPoll.resolve()
-        return new Response('Not Found', { status: 404 })
-      })
-      .mockResolvedValueOnce(new Response('Not Found', { status: 404 }))
-    vi.stubGlobal('fetch', mockFetch)
-
-    const promise = streamImportProgress('import-1', () => {})
-    const handled = promise.catch((err: unknown) => err)
-    await firstPoll.promise
-    await vi.advanceTimersByTimeAsync(2000)
-
-    await expect(handled).resolves.toMatchObject({ name: 'ApiError', status: 404 })
-    expect(mockFetch).toHaveBeenCalledTimes(2)
-  })
-
-  it('uses the import id in the fetch URL', async () => {
-    const mockFetch = vi.fn<VitestLooseMock>().mockResolvedValue(importResponse())
-    vi.stubGlobal('fetch', mockFetch)
-
-    await streamImportProgress('test-import-id-123', () => {})
-
-    expect(mockFetch).toHaveBeenCalledWith(
-      expect.stringContaining('/api/v1/my/import/rss-feeds/test-import-id-123'),
-      expect.any(Object),
-    )
-  })
-
-  it('continues polling until a later status response completes', async () => {
-    vi.useFakeTimers()
-    const mockFetch = vi
-      .fn<VitestLooseMock>()
-      .mockResolvedValueOnce(importResponse({ completed: 1, total: 2, done: false }))
-      .mockResolvedValueOnce(importResponse({ completed: 2, total: 2, done: true }))
-    vi.stubGlobal('fetch', mockFetch)
-
-    const received = vi.fn<(progress: ImportProgress) => void>()
-    const firstProgress = Promise.withResolvers<void>()
-    const promise = streamImportProgress('import-1', progress => {
-      received(progress)
-      firstProgress.resolve()
-    })
-
-    await firstProgress.promise
-    expect(received.mock.calls.map(([value]) => value)).toEqual([
-      { batchId: 'import-1', completed: 1, failed: 0, skipped: 0, total: 2, done: false },
-    ])
-
-    await vi.advanceTimersByTimeAsync(2000)
-    await promise
-
-    expect(mockFetch).toHaveBeenCalledTimes(2)
-    expect(received.mock.calls.map(([value]) => value)).toEqual([
-      { batchId: 'import-1', completed: 1, failed: 0, skipped: 0, total: 2, done: false },
-      { batchId: 'import-1', completed: 2, failed: 0, skipped: 0, total: 2, done: true },
-    ])
-  })
-
-  it('rejects with AbortError when aborted during interval polling', async () => {
-    vi.useFakeTimers()
+    const opened = vi.fn<(source: MockEventSource) => void>()
     vi.stubGlobal(
-      'fetch',
-      vi
-        .fn<VitestLooseMock>()
-        .mockResolvedValue(importResponse({ completed: 0, total: 1, done: false })),
-    )
-    const controller = new AbortController()
-    const polled = Promise.withResolvers<void>()
-
-    const promise = streamImportProgress(
-      'import-1',
-      () => {
-        polled.resolve()
+      'EventSource',
+      class extends MockEventSource {
+        constructor(url: string) {
+          super(url)
+          opened(this)
+        }
       },
-      controller.signal,
     )
-    const promiseRejection = promise.catch((err: unknown) => err)
-    await polled.promise
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(initial)
+    if (recovery) fetch.mockResolvedValueOnce(recovery)
+    vi.stubGlobal('fetch', fetch)
+    const progress = vi.fn<(progress: ImportProgress) => void>()
+    const controller = new AbortController()
+    return { sources: opened.mock.calls, fetch, progress, controller }
+  }
+
+  const pending = {
+    batchId: 'import-1',
+    completed: 0,
+    failed: 0,
+    skipped: 0,
+    total: 2,
+    done: false,
+  }
+  it('streams through initial replica lag and closes without another status read', async () => {
+    const { sources, fetch, progress } = startStream(new Response(null, { status: 404 }))
+    const result = streamImportProgress('import-1', progress)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sources[0]?.[0].url).toBe('/api/v1/imports/import-1/stream')
+    sources[0]![0].emit('progress', pending)
+    const terminal = { ...pending, completed: 1, skipped: 1, done: true }
+    sources[0]![0].emit('progress', terminal)
+    await result
+    expect(progress.mock.calls).toEqual([[pending], [terminal]])
     expect(fetch).toHaveBeenCalledTimes(1)
-
+    expect(sources[0]![0].closed).toBe(true)
+  })
+  it('reads final row details for source creation', async () => {
+    const rows = [{ entity_id: 'feed' }]
+    const { sources, progress } = startStream(
+      importResponse(pending),
+      Response.json({ ...(await importResponse().json()), rows }),
+    )
+    const completed = vi.fn<(value: unknown) => void>()
+    const result = streamImportProgress('import-1', progress, undefined, completed)
+    await vi.advanceTimersByTimeAsync(0)
+    sources[0]![0].emit('progress', { ...pending, completed: 2, done: true })
+    await result
+    expect(completed).toHaveBeenCalledWith(expect.objectContaining({ rows }))
+    expect(progress).toHaveBeenCalledTimes(2)
+  })
+  it('recovers missed completion on disconnect', async () => {
+    const { sources, progress } = startStream(importResponse(pending), importResponse())
+    const result = streamImportProgress('import-1', progress)
+    await vi.advanceTimersByTimeAsync(0)
+    sources[0]![0].emitConnectionError(true)
+    await result
+    expect(progress).toHaveBeenLastCalledWith(expect.objectContaining({ done: true }))
+    expect(sources[0]![0].closed).toBe(true)
+  })
+  it('reopens once after a closed stream and cancels the replacement', async () => {
+    const { sources, progress, controller } = startStream(
+      importResponse(pending),
+      importResponse(pending),
+    )
+    const result = streamImportProgress('import-1', progress, controller.signal)
+    result.catch(() => {})
+    await vi.advanceTimersByTimeAsync(0)
+    sources[0]![0].emitConnectionError(true)
+    await vi.advanceTimersByTimeAsync(0)
     controller.abort()
-
-    await expect(promiseRejection).resolves.toMatchObject({ name: 'AbortError' })
-  })
-
-  it('rides out transient poll failures and completes', async () => {
-    vi.useFakeTimers()
-    const mockFetch = vi
-      .fn<VitestLooseMock>()
-      .mockResolvedValueOnce(importResponse({ completed: 0, total: 1, done: false }))
-      .mockResolvedValueOnce(new Response('bad gateway', { status: 502 }))
-      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValueOnce(importResponse({ completed: 1, total: 1, done: true }))
-    vi.stubGlobal('fetch', mockFetch)
-
-    const polled = Promise.withResolvers<void>()
-    const promise = streamImportProgress('import-1', () => {
-      polled.resolve()
-    })
-    await polled.promise
-    expect(mockFetch).toHaveBeenCalledTimes(1)
-    await vi.advanceTimersByTimeAsync(6000)
-    await promise
-
-    expect(mockFetch).toHaveBeenCalledTimes(4)
-  })
-
-  it('rejects when an interval poll fails repeatedly', async () => {
-    vi.useFakeTimers()
-    const mockFetch = vi
-      .fn<VitestLooseMock>()
-      .mockResolvedValueOnce(importResponse({ completed: 0, total: 1, done: false }))
-      .mockResolvedValueOnce(new Response('server error', { status: 503 }))
-      .mockResolvedValueOnce(new Response('server error', { status: 503 }))
-      .mockResolvedValueOnce(new Response('server error', { status: 503 }))
-    vi.stubGlobal('fetch', mockFetch)
-
-    const polled = Promise.withResolvers<void>()
-    const promise = streamImportProgress('import-1', () => {
-      polled.resolve()
-    })
-    let caughtError: unknown
-    const handledPromise = promise.catch((err: unknown) => {
-      caughtError = err
-    })
-    await polled.promise
-    expect(mockFetch).toHaveBeenCalledTimes(1)
-
-    await vi.advanceTimersByTimeAsync(6000)
-    await handledPromise
-
-    expect(mockFetch).toHaveBeenCalledTimes(4)
-    expect(caughtError).toMatchObject({
-      name: 'ApiError',
-      status: 503,
-    } satisfies Partial<ApiError>)
-  })
-
-  it('rejects immediately on a non-transient poll failure', async () => {
-    vi.useFakeTimers()
-    const mockFetch = vi
-      .fn<VitestLooseMock>()
-      .mockResolvedValueOnce(importResponse({ completed: 0, total: 1, done: false }))
-      .mockResolvedValueOnce(new Response('gone', { status: 404 }))
-    vi.stubGlobal('fetch', mockFetch)
-
-    const polled = Promise.withResolvers<void>()
-    const promise = streamImportProgress('import-1', () => {
-      polled.resolve()
-    })
-    const handled = promise.catch((err: unknown) => err)
-    await polled.promise
-    expect(mockFetch).toHaveBeenCalledTimes(1)
-    await vi.advanceTimersByTimeAsync(2000)
-
-    await expect(handled).resolves.toMatchObject({ status: 404 })
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' })
+    expect(sources[1]![0].closed).toBe(true)
   })
 })

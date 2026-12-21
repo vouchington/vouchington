@@ -23,11 +23,7 @@ vi.mock(
   import('./instance'),
   () =>
     ({
-      clientApi: {
-        get: mockGet,
-        post: mockPost,
-        patch: mockPatch,
-      },
+      clientApi: { get: mockGet, post: mockPost, patch: mockPatch },
     }) as unknown as typeof import('./instance'),
 )
 
@@ -217,6 +213,19 @@ describe('appeals client api helpers', () => {
 
       await expect(result).resolves.toEqual({ appeal: refreshed })
       expect(mockGet).toHaveBeenCalledTimes(2)
+    })
+
+    it('cancels the next appeal read when the detail closes', async () => {
+      vi.useFakeTimers()
+      const before = makeAppeal({ ai_draft_run_id: null })
+      mockGet.mockResolvedValueOnce({ appeal: before })
+      const controller = new AbortController()
+      const wait = reconcileAppealAIDraft(before, controller.signal).catch((err: unknown) => err)
+      await vi.advanceTimersByTimeAsync(0)
+      controller.abort()
+      await expect(wait).resolves.toMatchObject({ name: 'AbortError' })
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(mockGet).toHaveBeenCalledTimes(1)
     })
 
     it('keeps the existing bounded deadline while a newer request supersedes this rerun', async () => {
