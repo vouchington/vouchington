@@ -116,7 +116,7 @@ export const caches = {
     ttlSeconds: SEARCH_CACHE_TTL_SECONDS,
   }),
   communities: new EntityBloomCache('communities', {
-    prefix: 'communities:v1',
+    prefix: 'communities:v2',
     ttlSeconds: CACHE_TTLS_SECONDS.communities,
   }),
   experience_series_membership: new ValkeyCache({
