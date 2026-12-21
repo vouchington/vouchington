@@ -1,5 +1,6 @@
 import type { TransactionQuery } from '@data-stores/psql'
 import {
+  electedRelations,
   topicMergeRelationWorkTables,
   type TopicMergeRelationTable,
   type TopicMergeRelationWorkItem,
@@ -53,21 +54,22 @@ export async function settleRelationVotes(
   limit: number,
   finalTransfer: boolean,
 ): Promise<ChildPage> {
-  const { owners } = topicMergeRelationWorkTables(table)
+  const relation = electedRelations.find(item => item.table === table)
+  if (!relation) throw new TypeError('Invalid elected relation')
   const { rows } = await query<{ id: string }>(
     `/* settleRelationVotes */
     WITH page AS MATERIALIZED (
-      SELECT id, user_id FROM ${table}__votes
+      SELECT id, user_id FROM ${relation.table}__votes
       WHERE entity_relation_id = $2::uuid AND subject_id = $3::uuid
         AND id > COALESCE($4::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
       ORDER BY id LIMIT $5::integer
     ), classified AS MATERIALIZED (
       SELECT page.id, ($7::uuid IS NOT NULL AND ($8::boolean OR owner.priority = $6::smallint)) AS keep
-      FROM page LEFT JOIN ${owners} owner ON owner.operation_id = $1::uuid AND owner.user_id = page.user_id
-    ), removed AS (DELETE FROM ${table}__votes votes USING classified
+      FROM page LEFT JOIN ${relation.owners} owner ON owner.operation_id = $1::uuid AND owner.user_id = page.user_id
+    ), removed AS (DELETE FROM ${relation.table}__votes votes USING classified
       WHERE votes.entity_relation_id = $2::uuid AND votes.subject_id = $3::uuid
         AND votes.id = classified.id AND NOT COALESCE(classified.keep, false) RETURNING votes.id),
-    moved AS (UPDATE ${table}__votes votes SET subject_id = $9::uuid, entity_relation_id = $7::uuid
+    moved AS (UPDATE ${relation.table}__votes votes SET subject_id = $9::uuid, entity_relation_id = $7::uuid
       FROM classified WHERE votes.entity_relation_id = $2::uuid AND votes.subject_id = $3::uuid
         AND votes.id = classified.id AND classified.keep
         AND (votes.entity_relation_id <> $7::uuid OR votes.subject_id <> $9::uuid) RETURNING votes.id)
@@ -96,11 +98,12 @@ export async function applyRelationMetrics(
   cursor: string | null,
   limit: number,
 ): Promise<ChildPage> {
-  const { owners } = topicMergeRelationWorkTables(table)
+  const relation = electedRelations.find(item => item.table === table)
+  if (!relation) throw new TypeError('Invalid elected relation')
   const { rows } = await query<{ id: string }>(
     `/* applyRelationMetrics */
     WITH page AS MATERIALIZED (
-      SELECT user_id, score FROM ${owners} WHERE operation_id = $1::uuid
+      SELECT user_id, score FROM ${relation.owners} WHERE operation_id = $1::uuid
         AND user_id > COALESCE($2::uuid, '00000000-0000-0000-0000-000000000000'::uuid)
       ORDER BY user_id LIMIT $3::integer
     ), totals AS (
@@ -111,14 +114,14 @@ export async function applyRelationMetrics(
         0::integer AS count_none,
         count(*) FILTER (WHERE page.score < 0)::integer AS count_down
       FROM page JOIN users ON users.id = page.user_id AND users.deleted_at IS NULL
-    ), applied AS (UPDATE ${table} relation SET votes_score_up = relation.votes_score_up + totals.score_up,
+    ), applied AS (UPDATE ${relation.table} relation SET votes_score_up = relation.votes_score_up + totals.score_up,
       votes_score_none = relation.votes_score_none + totals.score_none,
       votes_score_down = relation.votes_score_down + totals.score_down,
       votes_count_up = relation.votes_count_up + totals.count_up,
       votes_count_none = relation.votes_count_none + totals.count_none,
       votes_count_down = relation.votes_count_down + totals.count_down
       FROM totals WHERE relation.subject_id = $4::uuid AND relation.id = $5::uuid RETURNING relation.id),
-    removed AS (DELETE FROM ${owners} owner USING page
+    removed AS (DELETE FROM ${relation.owners} owner USING page
       WHERE owner.operation_id = $1::uuid AND owner.user_id = page.user_id RETURNING owner.user_id)
     SELECT user_id AS id FROM page ORDER BY user_id`,
     [operationId, cursor, limit, parent.next_subject_id, parent.next_relation_id],

@@ -1,5 +1,6 @@
+import { electedRelations } from './merge-relation-page-types.mts'
 import type { TransactionQuery } from '@data-stores/psql'
-import { relationElectionTables, relationReferences } from './merge-relations.mts'
+import { relationReferences } from './merge-relations.mts'
 
 export type ElectedTopicRelation = {
   id: string
@@ -27,8 +28,8 @@ export async function inspectElectedTopicRelationGroups(
   destinationTopicId: string,
   pairs: readonly RelationPair[],
 ): Promise<ElectedTopicRelationGroup[]> {
-  if (!relationElectionTables.has(table))
-    throw new TypeError(`Not an elected topic relation: ${table}`)
+  const elected = electedRelations.find(item => item.table === table)
+  if (!elected) throw new TypeError(`Not an elected topic relation: ${table}`)
   if (!pairs.length) return []
   const columns: readonly string[] = relationReferences[table]
   const groups = pairs.map(({ subject_id: oldSubjectId, object_id: oldObjectId }) => {
@@ -68,7 +69,7 @@ export async function inspectElectedTopicRelationGroups(
     ) SELECT requested.group_index, companion.id, companion.subject_id,
       companion.object_id, companion.deleted_at FROM requested
     CROSS JOIN LATERAL (
-      SELECT id, subject_id, object_id, deleted_at FROM ${table}
+      SELECT id, subject_id, object_id, deleted_at FROM ${elected.table}
       WHERE subject_id = requested.subject_id AND object_id = requested.object_id
       ORDER BY id LIMIT 1
     ) companion`,
