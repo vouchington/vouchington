@@ -1240,6 +1240,15 @@
   "overrides": [
     {
       "files": [
+        "**/backend/services/post-classifier/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/post-mentions/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/post-revisions/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/post-writes/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": [
         "**/backend/services/conversations-messages/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/modmail/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
       ],
