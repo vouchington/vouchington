@@ -124,7 +124,6 @@ async function pollForUpdatedAppealDraft(
     )
   }
   await new Promise<void>((resolve, reject) => {
-    // timer-allow: Check the visible appeal rerun at most 20 times.
     const timer = setTimeout(() => {
       signal?.removeEventListener('abort', abort)
       resolve()

@@ -22,7 +22,6 @@ export async function watchProgress<T>(options: ProgressOptions<T>): Promise<T> 
   let timer: ReturnType<typeof setTimeout> | undefined
   function resetDeadline() {
     clearTimeout(timer)
-    // timer-allow: Stop at the upload deadline or after 60 seconds without an import frame.
     timer = setTimeout(() => deadline.abort(), options.timeoutMs)
   }
   resetDeadline()

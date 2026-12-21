@@ -22,7 +22,7 @@ describe('useNow', () => {
     expect(html).toContain('server')
   })
 
-  it('shares the same timer for multiple instances', () => {
+  it('shares the same timer for multiple instances', async () => {
     const mockTime = 1_000_000_000_000
     vi.setSystemTime(mockTime)
 
@@ -33,8 +33,8 @@ describe('useNow', () => {
     expect(hook1.result.current).toBe(mockTime)
     expect(hook2.result.current).toBe(mockTime)
 
-    act(() => {
-      vi.advanceTimersByTime(20_000)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(20_000)
     })
 
     expect(hook1.result.current).toBe(mockTime + 20_000)

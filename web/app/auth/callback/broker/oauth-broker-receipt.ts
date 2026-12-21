@@ -12,7 +12,6 @@ export function waitForOAuthBrokerReceipt(
   let cancel: () => void = () => {}
   const result = new Promise<boolean>(resolve => {
     let settled = false
-    // timer-allow: Expire the receipt handshake.
     const timeout = window.setTimeout(() => finish(false), RECEIPT_TIMEOUT_MS)
     window.addEventListener('message', handleMessage)
 

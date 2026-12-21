@@ -25,7 +25,6 @@ export function createClosedStatusProbeRetry() {
       if (source.readyState !== EventSource.CLOSED) return true
       if (attempts >= MAX_CLOSED_PROBE_RETRIES) return false
       attempts++
-      // timer-allow: Recover export status after a stream interruption.
       timer = setTimeout(() => {
         timer = undefined
         probe()

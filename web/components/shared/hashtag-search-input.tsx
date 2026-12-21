@@ -1,5 +1,6 @@
 'use client'
 
+import { waitForDelay } from '@/lib/wait-for-delay'
 import { useEffect, useId, useMemo, useState, type ComponentProps } from 'react'
 import { fetchTopics } from '@/lib/api/client/topics'
 import { getTopicDisplayTitle } from '@/lib/topics/display-name'
@@ -59,8 +60,8 @@ export function HashtagSearchInput({
       return undefined
     }
     const controller = new AbortController()
-    // timer-allow: Debounce hashtag suggestions while typing.
-    const timeoutId = window.setTimeout(() => {
+    void waitForDelay(300, controller.signal).then(() => {
+      if (controller.signal.aborted) return
       fetchTopics({ q: activeToken.query, sort: 'relevance', limit: 8, signal: controller.signal })
         .then(data => {
           const orderedTopics = data.results.flatMap(result =>
@@ -73,9 +74,8 @@ export function HashtagSearchInput({
             setSuggestions({ query: activeToken.query, topics: [], activeIndex: 0 })
           }
         })
-    }, 300)
+    })
     return () => {
-      window.clearTimeout(timeoutId)
       controller.abort()
     }
   }, [activeToken])

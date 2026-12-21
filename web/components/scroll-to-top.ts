@@ -91,7 +91,6 @@ function restorePreservedScrollWhenReachable(scrollY: number) {
 function focusPrimaryRouteTarget() {
   if (typeof window === 'undefined') return
   if (window.matchMedia && !window.matchMedia(DESKTOP_FOCUS_MEDIA_QUERY).matches) return
-  // timer-allow: Defer focus until navigation settles.
   window.setTimeout(() => {
     const target = document.querySelector<HTMLElement>(PRIMARY_ROUTE_FOCUS_SELECTOR)
     target?.focus({ preventScroll: true })

@@ -19,7 +19,6 @@ export function ServiceWorkerRegistrar({ currentUserId }: { currentUserId?: stri
 
     function scheduleRetry() {
       if (cancelled || retryTimer !== undefined) return
-      // timer-allow: Retry failed service worker registration.
       retryTimer = window.setTimeout(() => {
         retryTimer = undefined
         void startAttempt()

@@ -1,18 +1,27 @@
+import { waitForDelay } from '@/lib/wait-for-delay'
+
 // The callback returns the delay to the next display change, or null at expiry.
 export function watchVisibleClock(update: (now: number) => number | null) {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  function tick() {
-    clearTimeout(timer)
-    if (document.hidden) return
-    const delay = update(Date.now())
-    if (delay === null) return
-    // timer-allow: Refresh local time displays at the next visible change.
-    timer = setTimeout(tick, delay)
+  let visible: AbortController | undefined
+
+  async function run(signal: AbortSignal) {
+    while (!signal.aborted && !document.hidden) {
+      const delay = update(Date.now())
+      if (delay === null) return
+      await waitForDelay(delay, signal)
+    }
   }
-  document.addEventListener('visibilitychange', tick)
-  tick()
+
+  function visibilityChanged() {
+    visible?.abort()
+    if (document.hidden) return
+    visible = new AbortController()
+    void run(visible.signal)
+  }
+  document.addEventListener('visibilitychange', visibilityChanged)
+  visibilityChanged()
   return () => {
-    clearTimeout(timer)
-    document.removeEventListener('visibilitychange', tick)
+    visible?.abort()
+    document.removeEventListener('visibilitychange', visibilityChanged)
   }
 }

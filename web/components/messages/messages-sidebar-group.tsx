@@ -13,7 +13,6 @@ const FIRST_PAGE_RETRY_DELAY_MS = 5000
 const FIRST_PAGE_MAX_ATTEMPTS = 3
 
 function scheduleFirstPageRetry(callback: () => void, attempt: number) {
-  // timer-allow: Back off failed first-page message loads.
   return setTimeout(callback, FIRST_PAGE_RETRY_DELAY_MS * attempt)
 }
 

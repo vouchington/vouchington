@@ -91,7 +91,6 @@ export function EntityAutocomplete<T>({
       setResults([])
       return
     }
-    // timer-allow: Debounce entity suggestions while typing.
     debounceRef.current = setTimeout(async () => {
       abortControllerRef.current = new AbortController()
       const signal = abortControllerRef.current.signal

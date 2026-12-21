@@ -31,7 +31,6 @@ export function startUnreadPoll({ userId, refresh, intervalSeconds, receive }: U
     window.clearTimeout(timer)
     if (!leader || busy) return
     const seconds = Math.max(30, intervalSeconds() || 60)
-    // timer-allow: Unread notifications are the sole browser poll (#8805).
     timer = window.setTimeout(tick, Math.min(seconds * (pushEnabled ? 5000 : 1000), 2147483647))
   }
 

@@ -59,7 +59,6 @@ export function usePendingAiRefresh(
       if (cancelled) return
       // Skip ticks missed during a slow read without shifting the five-second cadence.
       const elapsed = Date.now() - startedAt
-      // timer-allow: Refresh visible pending AI results through each 60-second deadline, including one final read.
       timer = window.setTimeout(attempt, REFRESH_PERIOD_MS - (elapsed % REFRESH_PERIOD_MS))
     }
     function attempt() {
