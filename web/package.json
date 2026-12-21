@@ -108,6 +108,6 @@
     "storybook": "^11.0.5",
     "tailwindcss": "^4",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.3"
   }
 }
