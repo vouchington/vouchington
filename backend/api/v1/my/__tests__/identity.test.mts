@@ -12,6 +12,7 @@ import {
 } from '@voucha/test-helpers'
 import type { PrivateUser } from '@services/users/types'
 import { createEmailVerificationToken } from '@services/my/email-address-verification'
+import { getUserPrivateByAnyCached } from '@services/entity-fetch'
 import { updateUserFields } from '@services/users/update-fields'
 import { encodeCursor } from '@modules/pagination'
 import { v7 as uuidv7 } from 'uuid'
@@ -50,13 +51,20 @@ describe('PATCH /api/v1/my/identity', () => {
     const request = createRequest()
     await request.authenticateAs(user)
 
+    const oldUsername = user.username!
+    await getUserPrivateByAnyCached(oldUsername)
     const newUsername = safeUsername('my-identity-user')
+    await getUserPrivateByAnyCached(newUsername)
     const response = await request
       .patch('/api/v1/my/identity')
       .send({ username: newUsername })
       .expect(200)
 
     expect(response.body.identity.username).toBe(newUsername)
+    const next = await request.get('/api/v1/my/identity').expect(200)
+    expect(next.body.identity.username).toBe(newUsername)
+    expect(await getUserPrivateByAnyCached(oldUsername)).toBeFalsy()
+    expect(await getUserPrivateByAnyCached(newUsername)).toMatchObject({ id: user.id })
   })
 
   it('rejects duplicate username', async () => {

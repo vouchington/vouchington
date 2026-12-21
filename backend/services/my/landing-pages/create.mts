@@ -19,7 +19,7 @@ import type { LandingPage } from './types.mts'
 export async function createMyLandingPage(
   userId: string,
   input: { title: string; subtitle?: string | null; slug: string },
-  options: { query?: TransactionQuery } = {},
+  options: { query?: TransactionQuery; invalidateAfterRename?: boolean } = {},
 ): Promise<LandingPage> {
   const title = validateTitle(input.title)
   const subtitle = validateSubtitle(input.subtitle)
@@ -70,7 +70,8 @@ export async function createMyLandingPage(
       }
       throw err
     }
-    registerPostCommitAction(query, () => invalidate.users(userId))
+    if (!options.invalidateAfterRename)
+      registerPostCommitAction(query, () => invalidate.users(userId))
     return landingPage
   })
 }
