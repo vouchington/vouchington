@@ -24,6 +24,7 @@ export async function reportPlaybackPosition(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       keepalive: true,
+      signal: AbortSignal.timeout(10_000),
     },
   )
   if (!response.ok) throw new Error(`Playback position save failed (${response.status})`)

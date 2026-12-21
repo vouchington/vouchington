@@ -32,7 +32,12 @@ describe('podcast-playback client api helpers', () => {
       await reportPlaybackPosition('uuid/with/slashes', body)
       expect(mockFetch).toHaveBeenCalledWith(
         '/api/v1/podcast-episodes/uuid%2Fwith%2Fslashes/playback-position',
-        expect.objectContaining({ method: 'PUT', keepalive: true, body: JSON.stringify(body) }),
+        expect.objectContaining({
+          method: 'PUT',
+          keepalive: true,
+          signal: expect.any(AbortSignal),
+          body: JSON.stringify(body),
+        }),
       )
     })
 

@@ -157,29 +157,75 @@ describe('PodcastPlayerProvider (authenticated)', () => {
     )
   })
 
-  it('waits for in-flight progress reports before reporting completion', async () => {
+  async function startEpisode(id: string) {
     let context: ReturnType<typeof usePodcastPlayer> | null = null
-    let resolveProgressReport: (() => void) | undefined
-    mockReportPlaybackPosition.mockImplementationOnce(
-      () =>
-        new Promise<void>(resolve => {
-          resolveProgressReport = resolve
-        }),
-    )
-    mockReportPlaybackPosition.mockResolvedValue(undefined)
     const { container } = render(
       <AuthedWrapper>
         <CaptureContext onContext={value => (context = value)} />
       </AuthedWrapper>,
     )
-    const ep = makeEpisode('ep-ended-after-progress')
-    await act(async () => context!.playEpisode(ep))
-    const audio = container.querySelector('audio')!
+    const play = (episodeId: string) =>
+      act(async () => context!.playEpisode(makeEpisode(episodeId)))
+    await play(id)
+    return { play, audio: container.querySelector('audio')! }
+  }
+
+  it('saves the playing episode before pausing it on an episode switch', async () => {
+    const { audio, play } = await startEpisode('first')
+    Object.defineProperty(audio, 'paused', { value: false, configurable: true })
+    audio.currentTime = 73
+    const pause = vi.spyOn(audio, 'pause').mockImplementation(() => {
+      audio.currentTime = 0
+    })
+
+    await play('second')
+
+    expect(mockReportPlaybackPosition).toHaveBeenCalledWith('first', {
+      position_seconds: 73,
+      completed: false,
+    })
+    expect(mockReportPlaybackPosition).toHaveBeenCalledBefore(pause)
+  })
+
+  it.each(['visibilitychange', 'pagehide'])(
+    'starts the %s save immediately and supersedes queued progress',
+    async event => {
+      const progress = Promise.withResolvers<void>()
+      mockReportPlaybackPosition.mockReturnValueOnce(progress.promise)
+      const { audio } = await startEpisode('playing')
+      audio.currentTime = 10
+      fireEvent.seeked(audio)
+      audio.currentTime = 20
+      fireEvent.seeked(audio)
+      expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(1)
+
+      audio.currentTime = 30
+      if (event === 'visibilitychange') {
+        const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+        document.dispatchEvent(new Event(event))
+        hidden.mockRestore()
+      } else {
+        window.dispatchEvent(new Event(event))
+      }
+      expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(2)
+      expect(mockReportPlaybackPosition).toHaveBeenLastCalledWith('playing', {
+        position_seconds: 30,
+        completed: false,
+      })
+      await act(async () => progress.resolve())
+      expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(2)
+    },
+  )
+
+  it('waits for in-flight progress reports before reporting completion', async () => {
+    const progress = Promise.withResolvers<void>()
+    mockReportPlaybackPosition.mockReturnValueOnce(progress.promise)
+    const { audio } = await startEpisode('ep-ended-after-progress')
     await act(async () => fireEvent.pause(audio))
     expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(1)
     await act(async () => fireEvent(audio, new Event('ended')))
     expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(1)
-    await act(async () => resolveProgressReport?.())
+    await act(async () => progress.resolve())
     await waitFor(() => expect(mockReportPlaybackPosition).toHaveBeenCalledTimes(2))
     expect(mockReportPlaybackPosition).toHaveBeenLastCalledWith(
       'ep-ended-after-progress',
