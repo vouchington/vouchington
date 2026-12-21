@@ -109,20 +109,13 @@ export default function CuratedAsidesPage({ activeAsideType }: CuratedAsidesPage
   async function handleReorder(tabValue: CuratedAsideType, fromIndex: number, toIndex: number) {
     if (reorderingTabs.current.has(tabValue)) return
     const current = items[tabValue] ?? []
-    if (
-      fromIndex < 0 ||
-      fromIndex >= current.length ||
-      toIndex < 0 ||
-      toIndex >= current.length ||
-      fromIndex === toIndex
-    ) {
-      return
-    }
+    const moved = current[fromIndex]
+    if (!moved || !current[toIndex] || fromIndex === toIndex) return
     reorderingTabs.current.add(tabValue)
     setReordering(prev => ({ ...prev, [tabValue]: true }))
     const reordered = [...current]
-    const [moved] = reordered.splice(fromIndex, 1)
-    reordered.splice(toIndex, 0, moved!)
+    reordered.splice(fromIndex, 1)
+    reordered.splice(toIndex, 0, moved)
     const updated = reordered.map((item, i) => ({ ...item, position: i }))
     setItems(prev => ({ ...prev, [tabValue]: updated }))
     try {
