@@ -445,10 +445,6 @@
       "max": 50
     },
     {
-      "file": "web/components/comments/use-comment-tree-state.ts",
-      "max": 49
-    },
-    {
       "file": "web/components/copyright/copyright-email-approval-model.ts",
       "max": 54
     },
