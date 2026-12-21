@@ -1,4 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
+import { ApiError } from '@vouchington/api-client'
 import type { ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -103,6 +104,20 @@ describe('FeedNewsListPage', () => {
     expect(
       screen.getByText(JSON.stringify({ limit: 25, media_type: 'article' })),
     ).toBeInTheDocument()
+  })
+
+  it('keeps the article modal available when a personal news search fails', async () => {
+    mockGetRssFeedItemsFeed.mockRejectedValue(
+      new ApiError('Invalid search', 422, { message: 'Invalid search' }),
+    )
+    render(
+      await FeedNewsListPage({
+        config: feedRouteConfigData.news,
+        searchParams: { q: '???', rss_item: 'article' },
+      }),
+    )
+    expect(screen.getByText('Invalid search')).toBeInTheDocument()
+    expect(screen.getByText('rss item modal')).toBeInTheDocument()
   })
 
   it('passes search query to source news', async () => {

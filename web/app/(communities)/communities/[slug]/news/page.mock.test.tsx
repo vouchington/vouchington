@@ -181,12 +181,13 @@ describe('CommunityNewsPage', () => {
 
     const result = await CommunityNewsAllPage({
       params: Promise.resolve({ slug: 'rewards' }),
-      searchParams: Promise.resolve({ q: 'bad syntax' }),
+      searchParams: Promise.resolve({ q: 'bad syntax', rss_item: 'article' }),
     })
     render(result)
 
     expect(screen.getByText('Invalid search syntax')).toBeInTheDocument()
     expect(screen.queryByTestId('news-list')).toBeNull()
+    expect(screen.getByTestId('rss-modal')).toBeInTheDocument()
   })
 
   it('does not pass a community discussion target to signed-in non-members', async () => {

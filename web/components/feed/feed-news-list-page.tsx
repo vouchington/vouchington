@@ -67,6 +67,12 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
 
   const emptyState = getMediaFeedEmptyState(config.feedType, config.category)
 
+  const modal = (
+    <RssFeedItemModal
+      pathname={config.path}
+      searchParams={searchParams}
+    />
+  )
   return (
     <HackerNewsConfigProvider initialConfig={hnConfig}>
       <div className='space-y-4'>
@@ -85,16 +91,16 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
             nextPageParams={queryParams}
             emptyState={emptyState}
           >
-            <RssFeedItemModal
-              pathname={config.path}
-              searchParams={searchParams}
-            />
+            {modal}
           </NewsItemClusterList>
         ) : (
-          <ListSearchError
-            t={t}
-            message={searchError ?? 'Search failed'}
-          />
+          <>
+            <ListSearchError
+              t={t}
+              message={searchError ?? 'Search failed'}
+            />
+            {modal}
+          </>
         )}
       </div>
     </HackerNewsConfigProvider>

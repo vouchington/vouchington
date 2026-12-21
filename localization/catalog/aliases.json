@@ -8164,6 +8164,8 @@
 {"alias":"extracted.news.newsItemClusterRelatedItems.relatedArticles","consumer":"web","copyId":"copy.native.common.relatedArticles"},
 {"alias":"extracted.news.newsItemClusterRelatedItems.relatedArticlesMore","consumer":"web","copyId":"copy.native.common.relatedArticlesMore"},
 {"alias":"extracted.news.newsItemClusterRelatedItems.retry","consumer":"web","copyId":"copy.extracted.app.error.tryAgain_d8b8392e"},
+{"alias":"extracted.news.recentlyViewed.heading","consumer":"web","copyId":"copy.news.recentlyViewed.heading"},
+{"alias":"extracted.news.recentlyViewed.viewAll","consumer":"web","copyId":"copy.news.recentlyViewed.viewAll"},
 {"alias":"extracted.news.youtubeRssMetadataRow.ratingFrom_3f6dba29","consumer":"web","copyId":"copy.extracted.news.youtubeRssMetadataRow.ratingFrom_3f6dba29"},
 {"alias":"extracted.news.youtubeRssMetadataRow.rating_112895d7","consumer":"web","copyId":"copy.extracted.news.youtubeRssMetadataRow.rating_112895d7"},
 {"alias":"extracted.newsPreferences.page.controlWhichTypesOfPublishersAppear_15573e13","consumer":"web","copyId":"copy.extracted.newsPreferences.page.controlWhichTypesOfPublishersAppear_15573e13"},

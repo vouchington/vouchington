@@ -27,25 +27,31 @@ export async function TopicNewsPage({
   })
   const hasSearchError = isListSearchErrorResult(dataResult)
 
+  const modal = (
+    <RssFeedItemModal
+      pathname={pathname}
+      searchParams={searchParams}
+    />
+  )
   return (
     <div className='space-y-4'>
       <RecentlyViewedAside />
       <NewsFilters />
       {hasSearchError ? (
-        <ListSearchError
-          t={t}
-          message={dataResult.error}
-        />
+        <>
+          <ListSearchError
+            t={t}
+            message={dataResult.error}
+          />
+          {modal}
+        </>
       ) : (
         <NewsItemList
           data={projectMediaListing(dataResult)}
           nextPageEndpoint='/api/v1/rss-feed-items'
           nextPageParams={queryParams}
         >
-          <RssFeedItemModal
-            pathname={pathname}
-            searchParams={searchParams}
-          />
+          {modal}
         </NewsItemList>
       )}
     </div>

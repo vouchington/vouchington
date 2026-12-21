@@ -7,6 +7,7 @@ import { AsideAccordion } from '@/components/asides/aside-accordion'
 import { RssFeedItemTitle } from '@/components/rss-feed-items/rss-feed-item-title'
 import { fetchViewedNews } from '@/lib/api/client/rss-feed-items'
 import { hasNavigatorGlobalPrivacyControl } from '@/lib/privacy/global-privacy-control'
+import { useTranslations } from '@/lib/i18n/use-translations'
 import { RSS_ITEM_PARAM } from '@/lib/rss-item-modal'
 import { NEWS_HISTORY_LIMIT, projectNewsHistory, type NewsHistoryItems } from './news-history'
 
@@ -78,11 +79,12 @@ export function NewsHistorySlot() {
 
 export function NewsHistoryList({ items, signedIn }: HistoryList) {
   const pathname = usePathname()
+  const t = useTranslations()
   const params = useSearchParams()
   if (!items.length) return null
   return (
     <AsideAccordion
-      title='Recently viewed'
+      title={t('extracted.news.recentlyViewed.heading')}
       data-pw='recently-viewed-news'
     >
       <ul className='space-y-1.5'>
@@ -114,7 +116,7 @@ export function NewsHistoryList({ items, signedIn }: HistoryList) {
           prefetch={false}
           className='mt-3 inline-flex min-h-6 items-center text-xs text-muted-foreground hover:underline'
         >
-          View all
+          {t('extracted.news.recentlyViewed.viewAll')}
         </Link>
       )}
     </AsideAccordion>

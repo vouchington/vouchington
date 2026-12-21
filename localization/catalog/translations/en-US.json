@@ -6558,6 +6558,8 @@
 {"id":"copy.native.taxonomy.moderation.unpublished","value":"Unpublished"},
 {"id":"copy.native.taxonomy.posts.story","value":"Story"},
 {"id":"copy.native.taxonomy.topics.rssFeed","value":"RSS feed"},
+{"id":"copy.news.recentlyViewed.heading","value":"Recently viewed"},
+{"id":"copy.news.recentlyViewed.viewAll","value":"View all"},
 {"id":"copy.notifications.kind.community_activity_digest.body","value":"{communities}: {joins} joined, {departures} departed (net {net}); {total} total members; {discussions} discussions, {reviews} reviews, {experiences} experiences, {comments} comments; {active} active members ({rate}%); {moderation} items awaiting moderation."},
 {"id":"copy.notifications.kind.community_activity_digest.bodyWithTop","value":"{communities}: {joins} joined, {departures} departed (net {net}); {total} total members; {discussions} discussions, {reviews} reviews, {experiences} experiences, {comments} comments; {active} active members ({rate}%); {moderation} items awaiting moderation; top discussion: {top}."},
 {"id":"copy.notifications.kind.community_activity_digest.communities.one","value":"{count} community"},

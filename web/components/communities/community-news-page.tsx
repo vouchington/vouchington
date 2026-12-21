@@ -82,6 +82,13 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
       }
     : undefined
 
+  const modal = (
+    <RssFeedItemModal
+      pathname={pathname}
+      searchParams={resolvedSearchParams}
+      communityDiscussionTarget={communityDiscussionTarget}
+    />
+  )
   return (
     <div className='space-y-4'>
       <RecentlyViewedAside />
@@ -105,17 +112,16 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
           emptyState={communityNewsEmptyState}
           communityDiscussionTarget={communityDiscussionTarget}
         >
-          <RssFeedItemModal
-            pathname={pathname}
-            searchParams={resolvedSearchParams}
-            communityDiscussionTarget={communityDiscussionTarget}
-          />
+          {modal}
         </NewsItemClusterList>
       ) : (
-        <ListSearchError
-          t={t}
-          message={searchError ?? 'Search failed'}
-        />
+        <>
+          <ListSearchError
+            t={t}
+            message={searchError ?? 'Search failed'}
+          />
+          {modal}
+        </>
       )}
     </div>
   )

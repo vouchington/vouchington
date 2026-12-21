@@ -121,6 +121,12 @@ export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
   })
 
   const news = config.routeKey === 'news'
+  const modal = (
+    <RssFeedItemModal
+      pathname={config.path}
+      searchParams={params}
+    />
+  )
   const listing = (
     <MediaItemListingView
       aside={news ? (currentUser ? NewsListingAside : SessionListingAside) : MediaItemListingAside}
@@ -146,16 +152,16 @@ export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
               ...queryParams,
             }}
           >
-            <RssFeedItemModal
-              pathname={config.path}
-              searchParams={params}
-            />
+            {modal}
           </NewsItemClusterList>
         ) : (
-          <ListSearchError
-            t={t}
-            message={searchError ?? 'Search failed'}
-          />
+          <>
+            <ListSearchError
+              t={t}
+              message={searchError ?? 'Search failed'}
+            />
+            {modal}
+          </>
         )
       }
     />

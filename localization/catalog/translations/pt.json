@@ -6552,6 +6552,8 @@
 {"id":"copy.native.taxonomy.moderation.unpublished","value":"Retirado"},
 {"id":"copy.native.taxonomy.posts.story","value":"Notícia"},
 {"id":"copy.native.taxonomy.topics.rssFeed","value":"Feed RSS"},
+{"id":"copy.news.recentlyViewed.heading","value":"Vistos recentemente"},
+{"id":"copy.news.recentlyViewed.viewAll","value":"Ver tudo"},
 {"id":"copy.notifications.kind.community_activity_digest.body","value":"{communities}: {joins} entradas, {departures} saídas (líquido {net}); {total} membros no total; {discussions} discussões, {reviews} avaliações, {experiences} experiências, {comments} comentários; {active} membros ativos ({rate}%); {moderation} itens a aguardar moderação."},
 {"id":"copy.notifications.kind.community_activity_digest.bodyWithTop","value":"{communities}: {joins} entradas, {departures} saídas (líquido {net}); {total} membros no total; {discussions} discussões, {reviews} avaliações, {experiences} experiências, {comments} comentários; {active} membros ativos ({rate}%); {moderation} itens a aguardar moderação; discussão principal: {top}."},
 {"id":"copy.notifications.kind.community_activity_digest.communities.one","value":"{count} comunidade"},
