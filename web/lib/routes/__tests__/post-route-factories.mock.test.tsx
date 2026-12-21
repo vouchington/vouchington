@@ -7,6 +7,7 @@ import '@/test-helpers/i18n/mock-json-messages'
 import '@/test-helpers/lib/routes/post-route-seo.mock-support'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock(import('@/components/tags/manage-post-tags'), () => ({ ManagePostTags: () => <div /> }))
 vi.mock(import('next/navigation'), () => ({
   notFound: () => {
     throw new Error('notFound')
@@ -26,13 +27,11 @@ vi.mock(import('@/lib/post-helpers'), () => ({
   ),
   getPostSchemaKind: vi.fn<VitestLooseMock>(() => 'review'),
   getPostTitle: vi.fn<VitestLooseMock>((post: { title?: string }) => post.title ?? 'Untitled'),
-  getVoteScoreNet: vi.fn<VitestLooseMock>(() => 5),
 }))
 vi.mock(import('@/lib/links/entity-href'), () => ({
   communityHref: vi.fn<VitestLooseMock>(
     (community: { slug: string }) => `/communities/${community.slug}`,
   ),
-  createUserPathname: vi.fn<VitestLooseMock>(() => '/user/test'),
   topicHref: vi.fn<VitestLooseMock>(
     (topic: { topic_type: string; slug?: string; id: string }) =>
       `/${topic.topic_type}/${topic.slug ?? topic.id}`,

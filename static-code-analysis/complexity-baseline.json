@@ -460,10 +460,6 @@
       "max": 58
     },
     {
-      "file": "web/lib/routes/post-comment-factories.tsx",
-      "max": 50
-    },
-    {
       "file": "web/proxy.ts",
       "max": 51
     },
