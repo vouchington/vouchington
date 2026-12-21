@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { markMyNotificationReadKeepalive } from '../my-notifications'
+import {
+  getMyUnreadNotificationsSummaryClient,
+  markMyNotificationReadKeepalive,
+} from '../my-notifications'
 
 describe('markMyNotificationReadKeepalive', () => {
   afterEach(() => {
@@ -30,5 +33,36 @@ describe('markMyNotificationReadKeepalive', () => {
     await expect(markMyNotificationReadKeepalive('n1')).rejects.toThrow(
       'Notification read receipt failed (403)',
     )
+  })
+})
+
+describe('getMyUnreadNotificationsSummaryClient', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('keeps the poll cancellation signal through the authenticated GET', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ unread_count: 17 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const controller = new AbortController()
+    const summary = await getMyUnreadNotificationsSummaryClient(controller.signal)
+    expect(summary.unread_count).toBe(17)
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/my/notifications/unread',
+      expect.objectContaining({ method: 'GET', signal: controller.signal }),
+    )
+    controller.abort()
+    expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(true)
+  })
+
+  it('sets a ten-second deadline for a manual refresh', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockResolvedValue(Response.json({ unread_count: 0 })),
+    )
+    await getMyUnreadNotificationsSummaryClient()
+    expect(timeout).toHaveBeenCalledWith(10000)
   })
 })
