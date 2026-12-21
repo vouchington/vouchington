@@ -153,18 +153,37 @@ describe('GET + PUT /api/v1/podcast-episodes/:id/playback-position', () => {
     })
 
     it.each([
-      ['missing', {}, 422],
-      ['fractional', { observed_at_ms: 1.5 }, 422],
-      ['negative', { observed_at_ms: -1 }, 422],
-      ['far in the future', { observed_at_ms: Date.now() + 86_400_000 }, 400],
-    ] as const)('rejects a %s observation time', async (_name, fields, status) => {
+      ['missing', {}],
+      ['fractional', { observed_at_ms: 1.5 }],
+      ['negative', { observed_at_ms: -1 }],
+    ] as const)('rejects a %s observation time', async (_name, fields) => {
       const { id } = await createTestRssFeedItemWithUrl(rssFeedId)
       const request = createRequest()
       await request.authenticateAs(user)
       await request
         .put(`/api/v1/podcast-episodes/${id}/playback-position`)
         .send({ position_seconds: 10, ...fields })
-        .expect(status)
+        .expect(422)
+    })
+
+    it('saves consecutive fast-clock reports and lets a later normal report replace them', async () => {
+      const { id } = await createTestRssFeedItemWithUrl(rssFeedId)
+      const request = createRequest()
+      await request.authenticateAs(user)
+      const path = `/api/v1/podcast-episodes/${id}/playback-position`
+      const tomorrow = Date.now() + 86_400_000
+      for (const position of [10, 20]) {
+        await request
+          .put(path)
+          .send({ observed_at_ms: tomorrow + position * 1000, position_seconds: position })
+          .expect(204)
+        const saved = await request.get(path).expect(200)
+        expect(saved.body.playback_position.position_seconds).toBe(position)
+      }
+
+      await request.put(path).send({ observed_at_ms: Date.now(), position_seconds: 5 }).expect(204)
+      const replay = await request.get(path).expect(200)
+      expect(replay.body.playback_position.position_seconds).toBe(5)
     })
 
     it.each([1, 0])('ignores progress trailing completion by %i ms', async lag => {

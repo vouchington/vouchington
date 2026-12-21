@@ -8,8 +8,6 @@ import {
 } from '../../response-helpers.mts'
 import { upsertPlaybackPosition, getPlaybackPosition } from '@services/podcast-playback-positions'
 
-const MAX_CLOCK_SKEW_MS = 60_000
-
 interface UpsertPlaybackPositionBody {
   observed_at_ms: number
   position_seconds: number
@@ -54,17 +52,11 @@ app.route('/api/v1/podcast-episodes/:id/playback-position').put(async (ctx: Cont
     'position_seconds must be a finite, non-negative number under 1,000,000',
   )
 
-  ctx.assert(
-    body.observed_at_ms <= Date.now() + MAX_CLOCK_SKEW_MS,
-    400,
-    'observed_at_ms must be at most one minute in the future',
-  )
-
   const completed = body.completed === true
 
   try {
     await upsertPlaybackPosition(currentUser.id, rssFeedItemId, {
-      observedAtMs: body.observed_at_ms,
+      observedAtMs: Math.min(body.observed_at_ms, Date.now()),
       positionSeconds: body.position_seconds,
       completed,
     })
