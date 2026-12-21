@@ -3,11 +3,7 @@
 import { createRoot } from 'react-dom/client'
 import { createElement } from 'react'
 import { createTranslator } from '@ts-shared/ui-messages'
-import {
-  deserializeCatalog,
-  type SerializableCatalog,
-} from '@ts-shared/ui-messages/catalog-bootstrap'
-import { defaultTranslator } from '@ts-shared/ui-messages/default-translator'
+import { deserializeCatalog } from '@ts-shared/ui-messages/catalog-bootstrap'
 import { BotChallengeDialog } from './bot-challenge-dialog'
 
 let challengeQueue: Promise<void> = Promise.resolve()
@@ -21,6 +17,7 @@ export function requestBotChallengeToken(action: string, signal?: AbortSignal): 
 
 function renderBotChallenge(action: string, signal?: AbortSignal): Promise<string> {
   signal?.throwIfAborted()
+  const messages = botChallengeMessages()
   const previouslyFocused = document.activeElement
   const mount = document.createElement('div')
   document.body.append(mount)
@@ -46,7 +43,6 @@ function renderBotChallenge(action: string, signal?: AbortSignal): Promise<strin
     const onCancel = () =>
       settle(() => reject(new DOMException('The request was canceled', 'AbortError')))
     signal?.addEventListener('abort', onAbort, { once: true })
-    const messages = botChallengeMessages()
 
     root.render(
       createElement(BotChallengeDialog, {
@@ -62,12 +58,10 @@ function renderBotChallenge(action: string, signal?: AbortSignal): Promise<strin
 }
 
 function botChallengeMessages(): { description: string; title: string } {
-  const bootstrap = Reflect.get(window, '__UI_MESSAGES__') as
-    | { catalog: SerializableCatalog; locale: string }
-    | undefined
-  const t = bootstrap
-    ? createTranslator(bootstrap.locale, deserializeCatalog(bootstrap.catalog))
-    : defaultTranslator
+  // eslint-disable-next-line no-underscore-dangle -- Layout sets this global before client scripts run.
+  const bootstrap = window.__UI_MESSAGES__
+  if (!bootstrap) throw new TypeError('Missing UI messages for bot challenge')
+  const t = createTranslator(bootstrap.locale, deserializeCatalog(bootstrap.catalog))
   return {
     description: t('shared.botChallenge.completeToContinue'),
     title: t('shared.botChallenge.securityVerification'),
