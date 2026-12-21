@@ -6,7 +6,6 @@ export function watchVisibleClock(update: (now: number) => number | null) {
     if (document.hidden) return
     const delay = update(Date.now())
     if (delay === null) return
-    // timer-allow: Refresh local time displays at the next visible change.
     timer = setTimeout(tick, delay)
   }
   document.addEventListener('visibilitychange', tick)

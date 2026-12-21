@@ -48,7 +48,6 @@ export function useSearchEffect(
         tags: { component: 'command-search' },
       })
 
-    // timer-allow: Debounce command searches while typing.
     const timer = setTimeout(async () => {
       if (activeTab === 'all') {
         try {

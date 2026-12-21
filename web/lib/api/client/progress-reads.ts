@@ -25,7 +25,6 @@ export async function readFinalStatus<T>(
 ): Promise<T> {
   const final = new AbortController()
   const finalSignal = signal ? AbortSignal.any([signal, final.signal]) : final.signal
-  // timer-allow: Bound all final status attempts together to five seconds.
   const finalTimer = setTimeout(() => final.abort(), FINAL_READ_TIMEOUT_MS)
   try {
     const latest = await readUntilAborted(read, finalSignal)
@@ -43,7 +42,6 @@ export async function readFinalStatus<T>(
 export function waitForStatusRetry(ms: number, signal: AbortSignal): Promise<void> {
   signal.throwIfAborted()
   return new Promise((resolve, reject) => {
-    // timer-allow: Retry failed reads at most twice within the upload or import deadline.
     const timer = setTimeout(() => {
       signal.removeEventListener('abort', abort)
       resolve()

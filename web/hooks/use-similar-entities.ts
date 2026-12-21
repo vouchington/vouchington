@@ -58,7 +58,6 @@ export function useSimilarEntities<T>({
     if (!canFetch) return undefined
     const controller = new AbortController()
 
-    // timer-allow: Debounce similarity checks while editing.
     const timeoutId = setTimeout(() => {
       setResult({ query: trimmed, data: null, isLoading: true })
       runFetcher(trimmed, controller.signal)

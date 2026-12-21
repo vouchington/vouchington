@@ -1,10 +1,7 @@
 id: web-no-client-polling
 language: Tsx
 severity: error
-message: >-
-  Avoid browser API polling. Prefer server rendering or events. For a necessary
-  timer, document its purpose immediately above the statement with
-  // timer-allow: <reason>.
+message: Use events for freshness. Only bounded waits for user actions may poll.
 files:
   - web/**/*.ts
   - web/**/*.tsx
@@ -14,33 +11,219 @@ ignores:
   - web/**/*.stories.*
   - web/test-helpers/**
   - web/storybook/**
-# A callback can schedule its successor through a hook, helper or promise.
-# Review the scheduling site even when no network call is visible here.
+  # ast-grep cannot distinguish these local timers from polling or follow helper calls.
+  # See https://github.com/jongleberry/no-mistakes/issues/8213
+  # Hashtag input debounce, cleared on change and unmount.
+  - web/components/shared/hashtag-search-input.tsx
+  # Command search input debounce, cleared on change and unmount.
+  - web/components/command-search/use-search-effect.ts
+  # Reply preview input debounce, cleared on change and unmount.
+  - web/components/comments/use-comment-reply-preview.ts
+  # The visible clock schedules local display updates and makes no requests.
+  - web/hooks/visible-clock.ts
+  # Six delays in LANDING_PAGE_ANALYTICS_POLL_DELAYS_MS.
+  - web/components/my/use-landing-page-analytics-polling.ts
+  # RETRY_LIMIT caps download link retries at three.
+  - web/app/[(]my[)]/my/data/data-request-download-link-retry.ts
+# Relative sibling resolution needs https://github.com/jongleberry/no-mistakes/issues/8352
+utils:
+  client-import:
+    kind: import_statement
+    has:
+      field: source
+      regex: '(/lib/api/|^[''"](?:\.\.?/)+api/)client(/|["''])'
+  client-helper:
+    all:
+      - kind: identifier
+      - pattern: $HELPER
+      - inside:
+          kind: program
+          stopBy: end
+          has:
+            matches: client-import
+            has:
+              stopBy: end
+              kind: import_specifier
+              any:
+                - has: { field: alias, pattern: $HELPER }
+                - all:
+                    - not: { has: { field: alias, kind: identifier } }
+                    - has: { field: name, pattern: $HELPER }
+  client-member:
+    all:
+      - any:
+          - pattern: $API.$METHOD
+          - pattern: $API[$METHOD]
+      - inside:
+          kind: program
+          stopBy: end
+          has:
+            matches: client-import
+            has:
+              stopBy: end
+              kind: namespace_import
+              has: { pattern: $API }
+  network:
+    any:
+      - matches: network-target
+      - kind: parenthesized_expression
+        has: { matches: network-target }
+  network-target:
+    any:
+      - regex: '^((window|globalThis)\s*\.\s*)?fetch$|^router\s*\.\s*refresh$'
+      - regex: '^(window|globalThis)\s*\[\s*["'']fetch["'']\s*\]$|^router\s*\[\s*["'']refresh["'']\s*\]$'
+      - matches: client-helper
+      - matches: client-member
+  self-reference:
+    all:
+      - kind: identifier
+      - pattern: $TICK
+      - inside:
+          stopBy: end
+          any:
+            - kind: function_declaration
+              has: { field: name, pattern: $TICK }
+            - kind: function_expression
+              has: { field: name, pattern: $TICK }
+            - kind: variable_declarator
+              has: { field: name, pattern: $TICK }
+              all:
+                - has:
+                    { field: value, any: [{ kind: arrow_function }, { kind: function_expression }] }
 rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: '(^\s*(?:\(\s*)*(?:0\s*,\s*)?|\.\s*|\[\s*["''])setTimeout(["'']\s*\])?(\s*\))*$'
   all:
-    - kind: call_expression
     - has:
-        field: function
-        regex: '(^|\.\s*|\[\s*["''])(setInterval|setTimeout)(["'']\s*\])?$'
-    - not:
-        inside:
-          stopBy:
-            kind: statement_block
-          follows:
-            kind: comment
-            regex: '^// timer-allow: \S.{8,}$'
+        field: arguments
+        has:
+          nthChild:
+            position: 1
+            ofRule: { not: { kind: comment } }
+          any:
+            - matches: network
+            - has:
+                stopBy: end
+                kind: call_expression
+                has: { field: function, matches: network }
+            - matches: self-reference
+            - pattern: $BOUND.bind($$$ARGS)
+              has:
+                field: function
+                has: { field: object, matches: self-reference }
+            - has:
+                stopBy: end
+                kind: call_expression
+                has: { field: function, matches: self-reference }
 examples:
-  - code: 'setInterval(loadFeed, 30000)'
+  - code: 'setTimeout(() => fetch("/feed"), 1000)'
+    file: web/components/feed.tsx
+    isValid: false
+  - code: "globalThis['setTimeout'](async function () { await window.fetch(url) }, 1000)"
+    file: web/lib/feed.mts
+    isValid: false
+  - code: 'window.setTimeout(() => router.refresh(), 1000)'
+    file: web/components/feed.tsx
+    isValid: false
+  - code: |
+      import { other, loadFeed } from '@/lib/api/client'
+      setTimeout(() => loadFeed(), 500)
+    file: web/hooks/use-feed.ts
+    isValid: false
+  - code: |
+      import { fetchTopics as load } from '@/lib/api/client/topics'
+      setTimeout(async () => { await load() }, 500)
+    file: web/hooks/use-feed.ts
+    isValid: false
+  - code: |
+      import * as api from '../lib/api/client'
+      setTimeout(() => api.loadFeed(), 500)
     file: web/hooks/use-feed.ts
     isValid: false
   - code: 'function poll() { fetch("/api/feed").finally(() => window.setTimeout(poll, 5000)) }'
     file: web/components/feed.tsx
     isValid: false
-  - code: |
-      // timer-allow: Update only the local countdown.
-      const timer = window.setInterval(tick, 1000)
+  - code: 'const tick = () => setTimeout(() => tick(), 500)'
     file: web/hooks/use-clock.ts
+    isValid: false
+  - code: 'setTimeout(function tick() { setTimeout(tick, 500) }, 500)'
+    file: web/hooks/use-clock.ts
+    isValid: false
+  - code: |
+      import { loadFeed } from './local'
+      import { loadOther } from '@/lib/api/client'
+      setTimeout(() => loadFeed(), 300)
+    file: web/hooks/use-feed.ts
     isValid: true
-  - code: 'router.refresh()'
+  - code: 'fetch(url); setTimeout(() => input.focus(), 0); router.refresh()'
     file: web/components/feed.tsx
+    isValid: true
+  - code: 'setTimeout(() => setCopied(false), 1000)'
+    file: web/components/feed.tsx
+    isValid: true
+  - code: 'setTimeout(() => router.refresh(), 2000)'
+    file: web/components/my/use-landing-page-analytics-polling.ts
+    isValid: true
+  - code: 'function tick() { setTimeout(() => { update(); tick() }, 500) }'
+    file: web/hooks/use-feed.ts
+    isValid: false
+  - code: 'setTimeout(() => setQuery(text), 300)'
+    file: web/hooks/use-search.ts
+    isValid: true
+  - code: 'setTimeout(() => fetch(url), 500)'
+    file: web/app/(my)/my/data/data-request-download-link-retry.ts
+    isValid: true
+  - code: 'setTimeout(() => fetch(url), 500)'
+    file: web/components/feed.stories.tsx
+    isValid: true
+  - code: 'setTimeout(() => fetch(url), 500)'
+    file: web/test-helpers/feed.ts
+    isValid: true
+  - code: 'setTimeout(() => fetch(url), 500)'
+    file: web/storybook/feed.ts
+    isValid: true
+  - code: 'setTimeout(/* delay the read */ () => fetch(url), 500)'
+    file: web/hooks/use-feed.ts
+    isValid: false
+  - code: 'setTimeout(focus, getDelay(), () => fetch(url))'
+    file: web/components/feed.tsx
+    isValid: true
+  - code: 'function tick() { setTimeout(focus.bind(input), 500) }'
+    file: web/hooks/use-feed.ts
+    isValid: true
+  - code: |
+      import * as api from '@/lib/api/client/topics'; setTimeout(() => api['fetchTopics'](), 500)
+    file: web/hooks/use-feed.ts
+    isValid: false
+  - code: |
+      setTimeout(() => (fetch)(url), 500)
+    file: web/hooks/use-feed.ts
+    isValid: false
+  - code: |
+      setTimeout(() => (window["fetch"])(url), 500)
+    file: web/hooks/use-feed.ts
+    isValid: false
+  - code: |
+      function tick() { setTimeout(tick.bind(null), 500) }
+    file: web/hooks/use-feed.ts
+    isValid: false
+  - code: |
+      import { fetchTopics } from '@/lib/api/client/topics'
+      setTimeout(() => fetchTopics(input), 300)
+    file: web/components/shared/hashtag-search-input.tsx
+    isValid: true
+  - code: |
+      import { fetchCombinedSearch } from '@/lib/api/client/search'
+      setTimeout(() => fetchCombinedSearch(input), 300)
+    file: web/components/command-search/use-search-effect.ts
+    isValid: true
+  - code: |
+      import { previewMarkdown } from '@/lib/api/client/markdown'
+      setTimeout(() => previewMarkdown(input), 300)
+    file: web/components/comments/use-comment-reply-preview.ts
+    isValid: true
+  - code: 'function tick() { setTimeout(tick, delay) }'
+    file: web/hooks/visible-clock.ts
     isValid: true

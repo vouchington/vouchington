@@ -59,7 +59,6 @@ export function HashtagSearchInput({
       return undefined
     }
     const controller = new AbortController()
-    // timer-allow: Debounce hashtag suggestions while typing.
     const timeoutId = window.setTimeout(() => {
       fetchTopics({ q: activeToken.query, sort: 'relevance', limit: 8, signal: controller.signal })
         .then(data => {

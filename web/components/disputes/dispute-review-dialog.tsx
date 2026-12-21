@@ -79,7 +79,6 @@ export function DisputeReviewDialog({
   useEffect(() => {
     if (open) return undefined
 
-    // timer-allow: Reset local dialog state after the exit transition.
     const resetTimeout = setTimeout(() => dispatch({ type: 'reset' }), 300)
     return () => clearTimeout(resetTimeout)
   }, [open])

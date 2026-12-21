@@ -72,7 +72,6 @@ export function useNotificationPushActions(
 
     function scheduleRetry() {
       if (cancelled || retry.timer !== undefined) return
-      // timer-allow: Retry push subscription synchronization after failure.
       retry.timer = window.setTimeout(() => {
         retry.timer = undefined
         void bootstrap()

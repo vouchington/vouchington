@@ -45,7 +45,6 @@ export function useSnapshotStream({
         SNAPSHOT_STREAM_REATTACH_MAX_MS,
       )
       reattachFailures += 1
-      // timer-allow: Back off before reconnecting a closed admin stream.
       reattachTimer = setTimeout(() => {
         reattachTimer = undefined
         closed.close()

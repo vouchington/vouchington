@@ -18,7 +18,6 @@ export function useLandingPageAnalyticsPolling(): { gaveUp: boolean } {
 
   useEffect(() => {
     if (gaveUp) return undefined
-    // timer-allow: Refresh pending analytics for at most six attempts.
     const timer = setTimeout(() => {
       router.refresh()
       setAttempt(current => current + 1)

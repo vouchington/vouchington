@@ -114,7 +114,6 @@ export function waitForOAuthBrokerPopup(
     function checkClosed() {
       if (popup.closed) finish(() => reject(new OAuthCancelledError('OAuth')))
     }
-    // timer-allow: Expire the pending OAuth popup handoff.
     const expirationTimer = window.setTimeout(
       () => finish(() => reject(new OAuthCancelledError('OAuth', 'Authorization expired'))),
       Math.max(0, Date.parse(expiresAt) - Date.now()),

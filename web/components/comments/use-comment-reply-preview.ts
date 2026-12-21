@@ -14,7 +14,6 @@ export function useCommentReplyPreview(
   useEffect(() => {
     if (!showPreview) return undefined
     const controller = new AbortController()
-    // timer-allow: Debounce reply previews while editing.
     const timer = setTimeout(() => {
       setPreviewLoading(true)
       previewMarkdown(markdown, { signal: controller.signal })
