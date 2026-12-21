@@ -54,13 +54,17 @@ describe('streamImportProgress', () => {
     ])
   })
 
-  it('renews before replaying an import status read after access expiry', async () => {
+  function allowSessionRenewal() {
     vi.stubGlobal('navigator', {
       locks: {
         request: async (_name: string, _options: unknown, callback: () => Promise<boolean>) =>
           callback(),
       },
     })
+  }
+
+  it('renews before replaying an import status read after access expiry', async () => {
+    allowSessionRenewal()
     const mockFetch = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(Response.json({ code: 'AUTH_REQUIRED' }, { status: 401 }))
@@ -133,20 +137,82 @@ describe('streamImportProgress', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(sources[0]![0].closed).toBe(true)
   })
-  it('reads final row details for source creation', async () => {
-    const rows = [{ entity_id: 'feed' }]
-    const { sources, progress } = startStream(
-      importResponse(pending),
-      Response.json({ ...(await importResponse().json()), rows }),
-    )
+  async function streamToCompletion() {
+    const { sources, fetch, progress, controller } = startStream(importResponse(pending))
     const completed = vi.fn<(value: unknown) => void>()
-    const result = streamImportProgress('import-1', progress, undefined, completed)
+    const rejected = vi.fn<(err: unknown) => void>()
+    const result = streamImportProgress('import-1', progress, controller.signal, completed).catch(
+      rejected,
+    )
     await vi.advanceTimersByTimeAsync(0)
-    sources[0]![0].emit('progress', { ...pending, completed: 2, done: true })
+    const finish = () => sources[0]![0].emit('progress', { ...pending, completed: 2, done: true })
+    return { fetch, progress, controller, completed, rejected, result, finish }
+  }
+
+  it('recovers transient row-detail failures without reporting completion twice', async () => {
+    const rows = [{ entity_id: 'feed' }]
+    const { fetch, progress, completed, result, finish } = await streamToCompletion()
+    fetch
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockRejectedValueOnce(new TypeError('offline'))
+      .mockResolvedValueOnce(Response.json({ ...(await importResponse().json()), rows }))
+    finish()
+    await vi.advanceTimersByTimeAsync(5000)
     await result
-    expect(completed).toHaveBeenCalledWith(expect.objectContaining({ rows }))
+    expect(completed).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ rows }))
     expect(progress).toHaveBeenCalledTimes(2)
   })
+
+  it('surfaces the third row-detail failure', async () => {
+    const { fetch, rejected, finish } = await streamToCompletion()
+    fetch
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(null, { status: 429 }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    finish()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(rejected).toHaveBeenCalledWith(expect.objectContaining({ status: 503 }))
+    expect(fetch).toHaveBeenCalledTimes(4)
+  })
+
+  it('bounds all row-detail attempts to five seconds even if a retry stalls', async () => {
+    const { fetch, rejected, completed, finish } = await streamToCompletion()
+    const stalled = Promise.withResolvers<Response>()
+    fetch
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockReturnValueOnce(stalled.promise)
+    finish()
+    await vi.advanceTimersByTimeAsync(4999)
+    expect(rejected).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(rejected).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Import progress timed out' }),
+    )
+    stalled.resolve(importResponse())
+    await vi.advanceTimersByTimeAsync(0)
+    expect(completed).not.toHaveBeenCalled()
+  })
+
+  it('ends the row-detail wait immediately on abort during session renewal', async () => {
+    allowSessionRenewal()
+    const { fetch, controller, rejected, completed, finish } = await streamToCompletion()
+    const renewal = Promise.withResolvers<Response>()
+    fetch
+      .mockResolvedValueOnce(Response.json({ code: 'AUTH_REQUIRED' }, { status: 401 }))
+      .mockReturnValueOnce(renewal.promise)
+    finish()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(fetch.mock.calls[2]?.[0]).toBe('/api/v1/session')
+    controller.abort()
+    await vi.advanceTimersByTimeAsync(0)
+    const rejectedBeforeRenewal = rejected.mock.calls[0]?.[0]
+    renewal.resolve(Response.json({ session: { uid: 'owner' } }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(rejectedBeforeRenewal).toMatchObject({ name: 'AbortError' })
+    expect(completed).not.toHaveBeenCalled()
+    expect(fetch).toHaveBeenCalledTimes(3)
+  })
+
   it('checks status once after a minute of silence and reuses the completed rows', async () => {
     const { sources, fetch, progress } = startStream(importResponse(pending), importResponse())
     const completed = vi.fn<(value: unknown) => void>()

@@ -1,7 +1,7 @@
 'use client'
 
 import { ApiError, getRetryAfterMs } from '@vouchington/api-client'
-import { watchProgress } from './watch-progress'
+import { waitForStatusRetry, watchProgress } from './watch-progress'
 import { getImageUploadState, type UploadStateResponse } from './image-upload-api'
 import { ImageBlockedError, ImageProcessingTimeoutError } from './image-upload-errors'
 import { POLL_INTERVAL_MS, POLL_MAX_ERRORS, POLL_TIMEOUT_MS } from './image-upload-polling'
@@ -21,7 +21,7 @@ export async function pollImageUntilUploaded(
         attempt >= POLL_MAX_ERRORS
       )
         throw err
-      await delay(getRetryAfterMs(err) ?? POLL_INTERVAL_MS, signal)
+      await waitForStatusRetry(getRetryAfterMs(err) ?? POLL_INTERVAL_MS, signal)
       return read(signal, attempt + 1)
     }
   }
@@ -39,24 +39,5 @@ export async function pollImageUntilUploaded(
         throw new ApiError(state.upload_error ?? 'Image processing failed', 422)
       return state.upload_status === 'complete' || state.ready
     },
-  })
-}
-
-function delay(ms: number, signal: AbortSignal | undefined): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new DOMException('Aborted', 'AbortError'))
-      return
-    }
-    // timer-allow: Retry failed reads at most twice within the upload deadline.
-    const timeout = setTimeout(resolve, ms)
-    signal?.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timeout)
-        reject(new DOMException('Aborted', 'AbortError'))
-      },
-      { once: true },
-    )
   })
 }
