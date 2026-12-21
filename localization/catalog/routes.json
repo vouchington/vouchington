@@ -81575,6 +81575,8 @@
 {"alias":"extracted.admin.membershipRefundForm.reason_f81ab834","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
 {"alias":"extracted.admin.membershipRefundForm.reconcilingRefund_4a9345c2","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
 {"alias":"extracted.admin.membershipRefundForm.refundIssuedAndAccessRevoked_7d3e9a41","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
+{"alias":"extracted.admin.membershipRefundForm.refundNotSent","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
+{"alias":"extracted.admin.membershipRefundForm.refundPendingLimit","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
 {"alias":"extracted.admin.membershipRefundForm.refundRecheck","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
 {"alias":"extracted.admin.membershipRefundForm.refundReconciliationIsContinuingAutomatically_c4dc814d","consumer":"web","pattern":"/user/[idOrUsername]/admin"},
 {"alias":"extracted.admin.membershipRefundForm.refundRevokeAccess_4c8a2f19","consumer":"web","pattern":"/user/[idOrUsername]/admin"},

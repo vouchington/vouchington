@@ -34,7 +34,7 @@ export type MembershipRefundAttemptScope = {
 export function prepareMembershipRefundAttempt(
   scope: MembershipRefundAttemptScope,
   request: RefundRequest,
-): MembershipRefundAttempt {
+): MembershipRefundAttempt | null {
   const requestFingerprint = JSON.stringify([scope.actorUserId, request])
   const attempt = {
     actorUserId: scope.actorUserId,
@@ -44,8 +44,7 @@ export function prepareMembershipRefundAttempt(
     idempotencyKey: crypto.randomUUID(),
     reconciliationRetryAt: null,
   }
-  persistMembershipRefundAttempt(scope, attempt)
-  return attempt
+  return persistMembershipRefundAttempt(scope, attempt) ? attempt : null
 }
 
 export function submitMembershipRefundAttempt(
@@ -73,11 +72,13 @@ export function persistPendingRefundAttempt(
 export function persistMembershipRefundAttempt(
   scope: MembershipRefundAttemptScope,
   attempt: MembershipRefundAttempt,
-): void {
+): boolean {
   try {
     sessionStorage.setItem(storageKey(scope), JSON.stringify(attempt))
+    return true
   } catch {
-    /* Best-effort browser persistence. */
+    // Only retries may continue in memory. Their original key was already saved.
+    return false
   }
 }
 

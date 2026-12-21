@@ -1,3 +1,4 @@
+import type { useTranslations } from '@/lib/i18n/use-translations'
 import { ApiError } from '@vouchington/api-client'
 import type { CreateMembershipRefundBody } from '@/lib/api/client/memberships'
 import type { RefundableCharge } from '@/types/api-responses'
@@ -45,4 +46,15 @@ export function isDefiniteRefundRejection(error: unknown, firstSubmission: boole
   }
   // Auth and validation can reject a replay before looking up the original operation.
   return firstSubmission && [400, 401, 403, 404, 422].includes(error.status)
+}
+
+export function refundErrorMessage(error: unknown, t: ReturnType<typeof useTranslations>): string {
+  if (error instanceof ApiError) {
+    if (error.code === 'MEMBERSHIP_REFUND_LIMIT_REACHED') return t('shared.membershipRefundLimit')
+    if (error.code === 'MEMBERSHIP_REFUND_PENDING_LIMIT_REACHED')
+      return t('extracted.admin.membershipRefundForm.refundPendingLimit')
+  }
+  return error instanceof Error
+    ? error.message
+    : t('extracted.admin.membershipRefundForm.failedToIssueRefund_9a1c4e77')
 }

@@ -90,6 +90,57 @@ describe('MembershipRefundPanel reconciliation', () => {
     vi.useRealTimers()
   })
 
+  it.each(['empty', 'failed'])(
+    'shows the empty state with no saved attempt and a %s list',
+    async status => {
+      if (status === 'failed') {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        mockFetchCharges.mockRejectedValueOnce(new Error('Unavailable'))
+      } else mockFetchCharges.mockResolvedValueOnce({ charges: [] })
+      await act(async () => {
+        render(
+          <MembershipRefundPanel
+            actorUserId='admin-1'
+            userId='user-1'
+          />,
+        )
+      })
+      expect(screen.getByText(/No refundable charges/)).toBeVisible()
+      expect(screen.queryByRole('button')).toBeNull()
+      expect(mockCreateMembershipRefund).not.toHaveBeenCalled()
+    },
+  )
+
+  it('keeps a committed refund locked through a limit error and failed retry saves', async () => {
+    const limit = new ApiError('Limit', 409, { code: 'MEMBERSHIP_REFUND_PENDING_LIMIT_REACHED' })
+    mockCreateMembershipRefund
+      .mockRejectedValueOnce(limit)
+      .mockRejectedValueOnce(limit)
+      .mockResolvedValueOnce({ outcome: 'completed', cancellation_status: 'not_requested' })
+    renderRefundForm()
+    await submitRefund()
+    const original = mockCreateMembershipRefund.mock.calls[0]![0]
+    expect(mockToastError).toHaveBeenCalledWith(
+      'This refund is still pending because the charge has reached the refund limit.',
+    )
+    expect(screen.getByRole('button', { name: 'Reconciling Refund' })).toBeDisabled()
+    expect(JSON.parse(sessionStorage.getItem(storageKey)!).idempotencyKey).toBe(
+      original.idempotency_key,
+    )
+    const save = vi
+      .spyOn(Object.getPrototypeOf(sessionStorage) as Storage, 'setItem')
+      .mockImplementation(() => {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      })
+    await act(() => vi.advanceTimersByTimeAsync(300_000))
+    expect(save).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Reconciling Refund' })).toBeDisabled()
+    expect(screen.getByRole('checkbox')).toBeDisabled()
+    await act(() => vi.advanceTimersByTimeAsync(300_000))
+    expect(mockCreateMembershipRefund.mock.calls).toEqual([[original], [original], [original]])
+    expect(mockToastSuccess).toHaveBeenCalledOnce()
+  })
+
   it.each(['{', 'wrong target'])('blocks refunds for unreadable saved data (%s)', async value => {
     mockCreateMembershipRefund.mockResolvedValue({ outcome: 'reconciling', retry_after_seconds: 1 })
     const first = renderRefundForm()

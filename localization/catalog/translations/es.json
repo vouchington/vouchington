@@ -583,6 +583,8 @@
 {"id":"copy.extracted.admin.membershipRefundForm.reconcilingRefund_4a9345c2","value":"Conciliando reembolso"},
 {"id":"copy.extracted.admin.membershipRefundForm.refundIssuedAndAccessRevoked_7d3e9a41","value":"Reembolso emitido y acceso revocado"},
 {"id":"copy.extracted.admin.membershipRefundForm.refundIssuedButAccessCouldNot_0b772f31","value":"Reembolso emitido, pero no se pudo revocar el acceso."},
+{"id":"copy.extracted.admin.membershipRefundForm.refundNotSent","value":"No se envió el reembolso porque este navegador no puede guardarlo."},
+{"id":"copy.extracted.admin.membershipRefundForm.refundPendingLimit","value":"El reembolso sigue pendiente porque se alcanzó el límite de reembolsos para este cargo."},
 {"id":"copy.extracted.admin.membershipRefundForm.refundRecheck","value":"Comprobar de nuevo"},
 {"id":"copy.extracted.admin.membershipRefundForm.refundReconciliationIsContinuingAutomatically_c4dc814d","value":"La conciliación del reembolso continúa automáticamente."},
 {"id":"copy.extracted.admin.membershipRefundForm.refundRevokeAccess_4c8a2f19","value":"Reembolso y revocar acceso"},

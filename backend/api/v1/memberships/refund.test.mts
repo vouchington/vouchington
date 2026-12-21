@@ -6,6 +6,15 @@ import { createRequest } from '@voucha/test-helpers/api/server'
 import * as stripeInvoices from '@modules/stripe/invoices'
 import * as stripeRefunds from '@modules/stripe/refunds'
 import { getTestMembershipRefunds } from '@voucha/test-helpers/entities/membership-refund-event-state'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { membershipWorkConfig } from '../../../services/memberships/work-limits.mts'
+import * as claims from '../../../services/memberships/refund-reconciliation/administrator-request.mts'
+import * as reconciliation from '../../../services/memberships/refund-reconciliation/reconcile.mts'
+import {
+  leaseDueRefundReconciliation,
+  recordRefundReconciliationAttempt,
+  scheduleRefundReconciliationRetry,
+} from '../../../services/memberships/refund-reconciliation/ledger.mts'
 import type { PrivateUser } from '@services/users/types'
 
 describe('POST /api/v1/memberships/refunds', () => {
@@ -79,6 +88,59 @@ describe('POST /api/v1/memberships/refunds', () => {
     expect(createRefund).toHaveBeenCalledOnce()
     expect(listInvoices).toHaveBeenCalledOnce()
     expect(await getTestMembershipRefunds(fixture.target.id)).toEqual([])
+  })
+
+  it('distinguishes a lost last slot after commit on submission and replay from a rejected claim', async () => {
+    const fixture = await seedRefundableMembership()
+    vi.spyOn(stripeInvoices, 'listStripeSubscriptionInvoices').mockResolvedValue(
+      fakeInvoiceList(fixture),
+    )
+    const createRefund = vi
+      .spyOn(stripeRefunds, 'createStripeRefund')
+      .mockResolvedValue(fakeStripeRefund(fixture, 'succeeded'))
+    const request = createRequest()
+    await request.authenticateAs(admin)
+    const body = refundRequest(fixture)
+    const restore = overrideDynamicConfigFieldsForTest(membershipWorkConfig, {
+      local_stripe_refund_issuances_per_charge: 1,
+    })
+    const reconcile = vi.spyOn(reconciliation, 'reconcileMembershipRefundOperation')
+    const claim = claims.claimAdministratorRefundRequest
+    // Run the competing operation in its own context, outside the API request.
+    const claimed = Promise.withResolvers<Parameters<typeof claim>[0]>()
+    const takeLastSlot = claimed.promise.then(async input => {
+      const competitor = await claim({ ...input, idempotencyKey: randomUUID() })
+      const lease = await leaseDueRefundReconciliation(competitor.id)
+      if (!lease) throw new Error('Expected competing refund lease')
+      return recordRefundReconciliationAttempt(lease, randomUUID())
+    })
+    vi.spyOn(claims, 'claimAdministratorRefundRequest').mockImplementationOnce(async input => {
+      const committed = await claim(input)
+      claimed.resolve(input)
+      await takeLastSlot
+      return committed
+    })
+    try {
+      const first = await request.post('/api/v1/memberships/refunds').send(body).expect(409)
+      expect(first.body.code).toBe('MEMBERSHIP_REFUND_PENDING_LIMIT_REACHED')
+      const dispatch = reconcile.mock.calls[0]![0]
+      await scheduleRefundReconciliationRetry(
+        dispatch,
+        new Date(Date.now() - 1),
+        'retry after limit',
+      )
+      const replay = await request.post('/api/v1/memberships/refunds').send(body).expect(409)
+      expect(replay.body.code).toBe('MEMBERSHIP_REFUND_PENDING_LIMIT_REACHED')
+      expect(reconcile.mock.calls[1]![0].id).toBe(dispatch.id)
+      const rejected = await request
+        .post('/api/v1/memberships/refunds')
+        .send({ ...body, idempotency_key: randomUUID() })
+        .expect(409)
+      expect(rejected.body.code).toBe('MEMBERSHIP_REFUND_LIMIT_REACHED')
+      expect(createRefund).not.toHaveBeenCalled()
+    } finally {
+      restore()
+    }
   })
 
   it('returns 409 when an idempotency key is replayed with a changed request', async () => {

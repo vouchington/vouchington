@@ -1,6 +1,5 @@
 'use client'
 
-import { ApiError } from '@vouchington/api-client'
 import {
   useCallback,
   useEffect,
@@ -21,7 +20,11 @@ import {
   submitMembershipRefundAttempt,
   type MembershipRefundAttempt,
 } from './membership-refund-attempt.ts'
-import { createRefundRequest, isDefiniteRefundRejection } from './membership-refund-request.ts'
+import {
+  createRefundRequest,
+  isDefiniteRefundRejection,
+  refundErrorMessage,
+} from './membership-refund-request.ts'
 import type { MembershipRefundFormState } from './membership-refund-form.types.ts'
 import { useTranslations } from '@/lib/i18n/use-translations'
 import { useUiLocale } from '@/lib/i18n/ui-locale-context'
@@ -121,13 +124,7 @@ export function useMembershipRefundSubmission(options: {
         } else {
           keepPending(300)
         }
-        toast.error(
-          err instanceof ApiError && err.code === 'MEMBERSHIP_REFUND_LIMIT_REACHED'
-            ? t('shared.membershipRefundLimit')
-            : err instanceof Error
-              ? err.message
-              : t('extracted.admin.membershipRefundForm.failedToIssueRefund_9a1c4e77'),
-        )
+        toast.error(refundErrorMessage(err, t))
       } finally {
         setIsSubmitting(false)
       }
@@ -191,6 +188,10 @@ export function useMembershipRefundSubmission(options: {
     if (!selectedCharge || attemptRef.current || isPending || isSubmitting) return
     const request = createRefundRequest(userId, selectedCharge, formState, uiLocale)
     const attempt = prepareMembershipRefundAttempt({ actorUserId, targetUserId: userId }, request)
+    if (!attempt) {
+      toast.error(t('extracted.admin.membershipRefundForm.refundNotSent'))
+      return
+    }
     attemptRef.current = attempt
     setPendingAttempt(attempt)
     await submitAttempt(attempt)
