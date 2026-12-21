@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useSettingsEdits } from './use-settings-edits'
 import { updateMyUser } from '@/lib/api/client/users'
 import type { User } from '@/types/user'
 import onError, { onSuccess } from '@/lib/on-error'
@@ -35,7 +35,7 @@ type PrivacyFormInitialUser = Pick<
 export function PrivacyForm({ initialUser }: { initialUser: PrivacyFormInitialUser }) {
   return (
     <PrivacyFields
-      key={JSON.stringify(initialUser)}
+      key={initialUser.id}
       initialUser={initialUser}
     />
   )
@@ -45,8 +45,7 @@ function PrivacyFields({ initialUser }: { initialUser: PrivacyFormInitialUser })
   const t = useTranslations()
   const userId = initialUser.id
 
-  const [pending, setPending] = useState<Set<string>>(new Set())
-  const [settings, setSettings] = useState({
+  const { settings, pending, save } = useSettingsEdits(initialUser, {
     cards_visibility: initialUser.cards_visibility ?? 'everyone',
     rewards_program_statuses_visibility:
       initialUser.rewards_program_statuses_visibility ?? 'everyone',
@@ -66,74 +65,15 @@ function PrivacyFields({ initialUser }: { initialUser: PrivacyFormInitialUser })
 
   type SettingsKey = keyof typeof settings
 
-  async function handleMarketingChange(enabled: boolean) {
-    if (pending.has('should_receive_third_party_marketing')) return
-    const prev = settings.should_receive_third_party_marketing
-
-    setSettings(s => ({ ...s, should_receive_third_party_marketing: enabled }))
-    setPending(s => new Set(s).add('should_receive_third_party_marketing'))
+  async function updatePrivacySetting(field: SettingsKey, value: string | boolean) {
+    if (value === settings[field] || pending.has(field)) return
     try {
-      await updateMyUser(userId, { should_receive_third_party_marketing: enabled })
+      await save(field, value, () => updateMyUser(userId, { [field]: value }))
       onSuccess(t('extracted.my.privacyForm.privacySettingUpdated_3c09f089'))
     } catch (err) {
-      setSettings(s => ({ ...s, should_receive_third_party_marketing: prev }))
-      onError(err, {
-        fallback: t('extracted.my.privacyForm.failedToUpdatePrivacySetting_d08bc692'),
-        tags: { form: 'my-privacy', field: 'should_receive_third_party_marketing' },
-      })
-    } finally {
-      setPending(s => {
-        const next = new Set(s)
-        next.delete('should_receive_third_party_marketing')
-        return next
-      })
-    }
-  }
-
-  async function updatePrivacySetting(field: SettingsKey, value: string) {
-    const prev = settings[field]
-    if (value === prev || pending.has(field)) return
-
-    setSettings(s => ({ ...s, [field]: value }))
-    setPending(s => new Set(s).add(field))
-    try {
-      await updateMyUser(userId, { [field]: value })
-      onSuccess(t('extracted.my.privacyForm.privacySettingUpdated_3c09f089'))
-    } catch (err) {
-      setSettings(s => ({ ...s, [field]: prev }))
       onError(err, {
         fallback: t('extracted.my.privacyForm.failedToUpdatePrivacySetting_d08bc692'),
         tags: { form: 'my-privacy', field },
-      })
-    } finally {
-      setPending(s => {
-        const next = new Set(s)
-        next.delete(field)
-        return next
-      })
-    }
-  }
-
-  async function handleRestrictProcessingChange(enabled: boolean) {
-    if (pending.has('processing_restricted_at')) return
-    const prev = settings.processing_restricted_at
-
-    setSettings(s => ({ ...s, processing_restricted_at: enabled }))
-    setPending(s => new Set(s).add('processing_restricted_at'))
-    try {
-      await updateMyUser(userId, { processing_restricted_at: enabled })
-      onSuccess(t('extracted.my.privacyForm.privacySettingUpdated_3c09f089'))
-    } catch (err) {
-      setSettings(s => ({ ...s, processing_restricted_at: prev }))
-      onError(err, {
-        fallback: t('extracted.my.privacyForm.failedToUpdatePrivacySetting_d08bc692'),
-        tags: { form: 'my-privacy', field: 'processing_restricted_at' },
-      })
-    } finally {
-      setPending(s => {
-        const next = new Set(s)
-        next.delete('processing_restricted_at')
-        return next
       })
     }
   }
@@ -164,8 +104,12 @@ function PrivacyFields({ initialUser }: { initialUser: PrivacyFormInitialUser })
         pending={pending}
         processingRestricted={settings.processing_restricted_at}
         thirdPartyMarketing={settings.should_receive_third_party_marketing}
-        onMarketingChange={handleMarketingChange}
-        onRestrictProcessingChange={handleRestrictProcessingChange}
+        onMarketingChange={enabled =>
+          updatePrivacySetting('should_receive_third_party_marketing', enabled)
+        }
+        onRestrictProcessingChange={enabled =>
+          updatePrivacySetting('processing_restricted_at', enabled)
+        }
       />
     </div>
   )
