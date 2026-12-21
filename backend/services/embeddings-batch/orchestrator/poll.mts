@@ -3,12 +3,9 @@ import { findVertexBatch, retrieveVertexBatch } from '../provider.mts'
 import { lifecycleColumnForVertexState } from '../derive-status.mts'
 import { cleanupBatchMembership } from './cleanup.mts'
 
-export const transitionColumns = [
-  'submitted_at',
-  'in_progress_at',
-  'failed_at',
-  'cancelled_at',
-] as const
+const transitionColumns = ['submitted_at', 'in_progress_at', 'failed_at', 'cancelled_at'] as const
+
+export type PollTransitionColumn = (typeof transitionColumns)[number]
 
 export const processBatch = async (batchId: string): Promise<void> => {
   const { rows: batchRows } = await read<{
