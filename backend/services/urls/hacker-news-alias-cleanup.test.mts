@@ -8,7 +8,8 @@ import * as limits from './hacker-news-reference-limits.mts'
 describe('removeSourceHackerNewsReferences', () => {
   it('locks totals first and deletes stories then comments with their own per-URL bounds', async () => {
     const sourceIds = [randomUUID(), randomUUID()]
-    using maxValues = vi.spyOn(limits, 'hackerNewsReferenceMaxValues', 'get').mockReturnValue({
+    using maxValues = vi.spyOn(limits, 'hackerNewsReferenceMaxValues', 'get')
+    maxValues.mockReturnValue({
       ...limits.hackerNewsReferenceMaxValues,
       stories_per_url: 3,
       comments_per_url: 7,
