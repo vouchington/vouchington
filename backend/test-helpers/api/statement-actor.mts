@@ -1,16 +1,71 @@
+import { testCacheReads } from '../../data-stores/valkey/cache.mts'
 import { caches } from '../../services/entity-cache/caches.mts'
-import { expect } from 'vitest'
+import { createTestUser as createUser } from '@voucha/test-helpers'
+import { measureRequest, assertStatementBudget } from './request-query-profile.mts'
+import { expect, type TestContext } from 'vitest'
+import type { createRequest } from './server.mts'
 
-const cache = caches.users_private
-
-export async function allowStatementActorCacheFill(actorId: string) {
-  // Fixture writes block refills for 60 seconds. Clear only this actor's ID marker
-  // after setup so the warm-up still has to populate the real cache.
-  await cache.getClient().del([`cache:${cache.prefix}:invalidation:{${actorId}}`])
+export function assertSerialBudget({ task }: TestContext) {
+  if (task.concurrent)
+    throw new Error(
+      'Statement budgets require serial tests because the cache bypass is process-wide',
+    )
 }
 
-export async function expectWarmStatementActor(actorId: string) {
-  expect(await cache.get(actorId)).toMatchObject({
-    id: actorId,
-  })
+const keys = new Set<string>()
+export async function createTestUser(...args: Parameters<typeof createUser>) {
+  const user = await createUser(...args)
+  keys.add(user.id)
+  if (user.username) keys.add(user.username.toLowerCase())
+  return user
+}
+// Drain the fixture keys together, including users created by individual cases.
+async function clearFixtureMarkers() {
+  if (keys.size) {
+    const markers = [
+      caches.users_public,
+      caches.users_private,
+      caches.user_metrics,
+      caches.user_metrics_owner,
+      caches.markdown_admin,
+    ].flatMap(cache => [...keys].map(key => `cache:${cache.prefix}:invalidation:{${key}}`))
+    await caches.users_private.getClient().del(markers)
+    keys.clear()
+  }
+}
+export async function prepareStatementActor(agent: ReturnType<typeof createRequest>) {
+  await clearFixtureMarkers()
+  await agent.get('/api/v1/auth/me').expect(200)
+}
+
+export async function checkBudget(
+  actorId: string | undefined,
+  route: string,
+  budget: { cold: number; warm: number },
+  send: (id: string) => Promise<unknown>,
+) {
+  await clearFixtureMarkers()
+  if (!testCacheReads) throw new Error('Test only')
+  let cold
+  testCacheReads.setBypass(true)
+  try {
+    cold = await measureRequest(send)
+  } finally {
+    testCacheReads.setBypass(false)
+  }
+
+  expect(cold.route).toBe(route)
+  if (!actorId) expect(cold.authentication).toBe(0)
+  assertStatementBudget(cold, budget.cold)
+  if (actorId && !(await caches.users_private.get(actorId)))
+    throw new Error(`${route} measured cold: actor missing from private cache`)
+  const warm = await measureRequest(send)
+  expect(warm.route).toBe(route)
+  if (!actorId) expect(warm.authentication).toBe(0)
+  if (warm.statements > budget.warm && cold.statements > budget.warm)
+    throw new Error(
+      `${route} measured cold: expected ${budget.warm} warm statements, counted ${warm.statements} (${warm.annotations.join(', ')})`,
+    )
+  assertStatementBudget(warm, budget.warm)
+  expect(warm.statements).toBeLessThanOrEqual(cold.statements)
 }

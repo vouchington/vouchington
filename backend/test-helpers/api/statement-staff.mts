@@ -94,6 +94,8 @@ export async function staffPaths(user: PrivateUser): Promise<Record<string, stri
   const windowQuery = `from=${seedMoment(-6).toISOString()}&to=${seedMoment(6).toISOString()}`
   const base = `/api/v1/evals/${evalSetId}`
   return {
+    // The in-process growth cache is keyed by range. Keep the staff default independent.
+    '/api/v1/growth-metrics': '/api/v1/growth-metrics?range=7d',
     '/api/v1/crawlers': `/api/v1/crawlers?hostname_id=${crawlerHost}`,
     '/api/v1/admin/membership-stripe-purchase-collision-reviews': `/api/v1/admin/membership-stripe-purchase-collision-reviews?limit=1&after=${encodeURIComponent(reviewsAfter)}`,
     '/api/v1/hostnames/blocked': `/api/v1/hostnames/blocked?limit=1&after=${encodeURIComponent(after)}`,

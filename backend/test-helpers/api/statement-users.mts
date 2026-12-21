@@ -1,3 +1,5 @@
+import { getOrCreateActorKeyPair } from '../../services/ap-actor-keys/index.mts'
+import { createTestUser } from './statement-actor.mts'
 import { seedProfileLists } from './statement-account.mts'
 import { seedCommunityModeration } from './statement-community.mts'
 import { insertTestUserModNote } from '@voucha/test-helpers/entities/user-mod-notes'
@@ -6,7 +8,6 @@ import { getWebfingerAcct } from '../../modules/activitypub-uris/index.mts'
 import { createMyLandingPage } from '../../services/my/index.mts'
 import { updateUserFields } from '../../services/users/index.mts'
 import {
-  createTestUser,
   createTestConversation,
   createTestDirectMessage,
   createTestConversationMessage,
@@ -32,6 +33,8 @@ export async function userPaths(
     topic_follows_visibility: 'everyone',
     rss_feed_follows_visibility: 'everyone',
   })
+  // The first actor GET persists a key pair. Measure the steady-state read.
+  await getOrCreateActorKeyPair(user.id)
   const page = await createMyLandingPage(user.id, { title: 'Public links', slug: 'public-links' })
   const community = await insertTestCommunity({ createdById: user.id, visibility: 'public' })
   await insertTestCommunityMember({ communityId: community.id, userId: user.id, role: 'owner' })

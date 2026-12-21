@@ -1,9 +1,9 @@
+import { createTestUser } from './statement-actor.mts'
 import { createHash } from 'node:crypto'
 import { insertTestPostImage } from '@voucha/test-helpers/entities/images-post-placements'
 import {
   createTestRssFeedItemWithUrl,
   createTestTopic,
-  createTestUser,
   insertTestImage,
   insertTestCrawl,
   insertTestCrawlChunksBulk,

@@ -1,9 +1,9 @@
+import { createTestUser } from './statement-actor.mts'
 import { setApplicationQuestions, setPinnedPosts } from '../../services/communities/index.mts'
 import type { PrivateUser } from '../../services/users/types.mts'
 import {
   createTestRssFeedItemWithUrl,
   createTestTopic,
-  createTestUser,
   followRssFeed,
   followTopic,
   followUser,

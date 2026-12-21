@@ -1,3 +1,4 @@
+import { createTestUser } from './statement-actor.mts'
 import { encodeCursor } from '@modules/pagination'
 import { topicDiscoveryPaths } from './statement-discovery.mts'
 import { seedAccountCollections } from './statement-account.mts'
@@ -27,7 +28,6 @@ import {
   insertUnmappedRssFeedItemCategory,
   createTestRssFeedItemWithUrl,
   createTestTopic,
-  createTestUser,
   insertTestCrawl,
   insertTestPost,
   insertPostElectionVote,

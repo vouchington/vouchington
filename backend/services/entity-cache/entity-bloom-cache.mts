@@ -1,16 +1,10 @@
-import { ValkeyCache } from '@data-stores/valkey/cache'
+import { type EntityCacheEntry, ValkeyCache } from '@data-stores/valkey/cache'
 import { entityCacheBloomFilterEnabled } from './bloom-filter-instances.mts'
 import {
   checkEntityBloomKeys,
   type EntityBloomRepairTarget,
   type EntityBloomFilterType,
 } from './bloom-filter-repair.mts'
-
-type EntityCacheEntry = {
-  value: string | Buffer | Record<string, unknown> | null
-  ttlSecondsRemaining: number | null
-  bloomMiss: boolean
-}
 
 // The entity cache uses completeness markers; the primitive cache's inline Bloom lookup does not.
 // Apply the application's ready-guarded lookups after the ordinary cache read.

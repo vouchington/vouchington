@@ -1,16 +1,13 @@
 import {
-  allowStatementActorCacheFill,
-  expectWarmStatementActor,
+  assertSerialBudget,
+  checkBudget,
+  createTestUser,
+  prepareStatementActor,
 } from '@voucha/test-helpers/api/statement-actor'
 import { seedGlobalTransparency } from '@voucha/test-helpers/api/statement-global'
 import { expectSeededPage } from '@voucha/test-helpers/api/statement-pages'
-import { beforeAll, describe, it, expect, vi } from 'vitest'
-import { createTestUser } from '@voucha/test-helpers'
+import { beforeEach, beforeAll, describe, it, expect, vi } from 'vitest'
 import { createRequest } from '@voucha/test-helpers/api/server'
-import {
-  assertStatementBudget,
-  measureRequest,
-} from '@voucha/test-helpers/api/request-query-profile'
 import { casePaths } from '@voucha/test-helpers/api/statement-cases'
 import { memberPaths } from '@voucha/test-helpers/api/statement-member'
 import { requestPaths } from '@voucha/test-helpers/api/statement-requests'
@@ -35,17 +32,19 @@ describe('member GET statement budgets', () => {
   beforeAll(async () => {
     const [personal, moderation] = await Promise.all([memberPaths(user), casePaths(user)])
     paths = { ...paths, ...personal, ...moderation.paths }
-    await agent.authenticateAs(user)
-    await allowStatementActorCacheFill(user.id)
-    await agent.get('/api/v1/auth/me').expect(200)
   })
+  beforeAll(async () => {
+    await agent.authenticateAs(user)
+    await prepareStatementActor(agent)
+  })
+  beforeEach(assertSerialBudget)
   it('accounts for every registered GET', () => {
     expect(Object.keys(member).toSorted()).toEqual(
       listRegisteredRoutes().filter(route => route.startsWith('GET ')),
     )
   })
   const cases = Object.entries(member).flatMap(([route, budget]) => {
-    if (typeof budget === 'number') return [{ route, budget }]
+    if (typeof budget !== 'string') return [{ route, budget }]
     if (!budget.trim()) throw new Error(`Missing exemption for ${route}`)
     return []
   })
@@ -54,10 +53,7 @@ describe('member GET statement budgets', () => {
     const checkBucket =
       template === '/api/v1/moderation-transparency' ? await seedGlobalTransparency() : undefined
     const url = paths[template] ?? template
-    await agent.get(url).expect(200)
-    await agent.get(url).expect(200)
-    await expectWarmStatementActor(user.id)
-    const result = await measureRequest(async id =>
+    await checkBudget(user.id, route, budget, async id =>
       agent
         .get(url)
         .set('x-test-profile', id)
@@ -67,7 +63,5 @@ describe('member GET statement budgets', () => {
         })
         .expect(response => expectSeededPage(template, response.body, { categoryRelationId })),
     )
-    expect(result.route).toBe(route)
-    assertStatementBudget(result, budget)
   })
 })
