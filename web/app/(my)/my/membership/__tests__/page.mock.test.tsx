@@ -1,4 +1,4 @@
-import { post } from '@/test-helpers/lib/api/checkout-requests'
+import { post, captureException } from '@/test-helpers/lib/api/checkout-requests'
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -127,30 +127,50 @@ describe('MembershipPage', () => {
     },
   )
 
-  it('propagates a confirmation outage before reading the stored plan', async () => {
-    const failure = new ApiError('Checkout unavailable', 503)
-    post.mockRejectedValueOnce(failure)
+  it('redirects an expired checkout session to login', async () => {
+    post.mockRejectedValueOnce(new ApiError('Unauthorized', 401))
     await expect(
       MembershipPage({
-        searchParams: Promise.resolve({ checkout: 'success', session_id: 'cs_test_outage' }),
+        searchParams: Promise.resolve({ checkout: 'success', session_id: 'cs_test_expired' }),
       }),
-    ).rejects.toBe(failure)
+    ).rejects.toThrow('NEXT_REDIRECT:/login')
     expect(mockGetMembership).not.toHaveBeenCalled()
+    expect(captureException).not.toHaveBeenCalled()
   })
 
-  it.each([400, 404, 422])(
-    'shows the stored membership for an invalid return session (%i)',
+  it.each([400, 403, 404, 409, 422, 429, 503])(
+    'shows the stored active membership when confirmation fails with %i',
     async status => {
-      post.mockRejectedValueOnce(new ApiError('Invalid session', status))
+      const failure = new ApiError('Checkout unavailable', status)
+      post.mockRejectedValueOnce(failure)
       mockGetMembership.mockResolvedValueOnce(emptyOverview(makeMembership()))
       render(
         await MembershipPage({
           searchParams: Promise.resolve({ checkout: 'success', session_id: 'cs_test_missing' }),
         }),
       )
+      expect(captureException).toHaveBeenCalledWith(failure, { tags: { flow: 'membership' } })
       expect(screen.getByTestId('membership-status')).toHaveTextContent('plus:active')
     },
   )
+
+  it.each([
+    new ApiError('Unavailable', 503),
+    new ApiError('Rate limited', 429),
+    new Error('Timeout'),
+  ])('shows pending and cleans the URL while waiting for the webhook after %s', async failure => {
+    post.mockRejectedValueOnce(failure)
+    window.history.replaceState(null, '', '/my/membership?checkout=success&session_id=cs_test_wait')
+    render(
+      await MembershipPage({
+        searchParams: Promise.resolve({ checkout: 'success', session_id: 'cs_test_wait' }),
+      }),
+    )
+    expect(mockGetMembership).toHaveBeenCalledOnce()
+    expect(screen.getByRole('status')).toHaveTextContent('Payment In Progress')
+    expect(window.location.search).toBe('')
+    expect(captureException).toHaveBeenCalledWith(failure, { tags: { flow: 'membership' } })
+  })
 
   it('shows pending and cleans the return URL without navigation', async () => {
     post.mockResolvedValueOnce({ pending: true })

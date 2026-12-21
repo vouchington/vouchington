@@ -1,5 +1,6 @@
-import { post } from '@/test-helpers/lib/api/checkout-requests'
-import { describe, expect, it, vi } from 'vitest'
+import { post, captureException } from '@/test-helpers/lib/api/checkout-requests'
+import { ApiError } from '@vouchington/api-client'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 
 const { getMyIdentityVerificationMock, getResolvedUiLocaleMock } = vi.hoisted(() => ({
@@ -38,6 +39,36 @@ vi.mock(import('./identity-verification-content'), () => ({
 import IdentityVerificationPage from './page'
 
 describe('IdentityVerificationPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    getResolvedUiLocaleMock.mockResolvedValue('en')
+  })
+
+  it.each([
+    [503, 'identity_pending'],
+    [429, 'identity_pending'],
+    [503, 'payment_pending'],
+    [429, 'payment_pending'],
+  ] as const)('shows stored status after confirmation returns %i (%s)', async (status, stored) => {
+    const failure = new ApiError('Checkout unavailable', status)
+    post.mockRejectedValueOnce(failure)
+    getMyIdentityVerificationMock.mockResolvedValueOnce({ verification_status: stored })
+    window.history.replaceState(
+      null,
+      '',
+      '/my/identity-verification?checkout=success&session_id=cs_test_wait',
+    )
+    render(
+      await IdentityVerificationPage({
+        searchParams: Promise.resolve({ checkout: 'success', session_id: 'cs_test_wait' }),
+      }),
+    )
+    expect(captureException).toHaveBeenCalledWith(failure, { tags: { flow: 'identity' } })
+    expect(getMyIdentityVerificationMock).toHaveBeenCalledOnce()
+    expect(screen.getByTestId('identity-verification-page-data')).toHaveTextContent(stored)
+    expect(window.location.search).toBe('')
+  })
+
   it('renders the shared settings header and passes verification state to the content', async () => {
     getMyIdentityVerificationMock.mockResolvedValue({
       verification_status: 'unverified',
@@ -46,7 +77,6 @@ describe('IdentityVerificationPage', () => {
       verified_badge_visible: true,
       public_verified_name_display: 'hidden',
     })
-    getResolvedUiLocaleMock.mockResolvedValue('en')
 
     render(await IdentityVerificationPage({ searchParams: Promise.resolve({}) }))
 
@@ -65,7 +95,6 @@ describe('IdentityVerificationPage', () => {
   it('confirms payment before reading the identity attempt', async () => {
     post.mockResolvedValueOnce({ pending: false })
     getMyIdentityVerificationMock.mockResolvedValueOnce({ verification_status: 'identity_pending' })
-    getResolvedUiLocaleMock.mockResolvedValueOnce('en')
     render(
       await IdentityVerificationPage({
         searchParams: Promise.resolve({ checkout: 'success', session_id: 'cs_test_123' }),

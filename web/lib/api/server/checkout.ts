@@ -1,3 +1,5 @@
+import * as Sentry from '@sentry/nextjs'
+import { redirect } from 'next/navigation'
 import { ApiError } from '@vouchington/api-client'
 import type { MembershipResponseBody } from '@/types/api-responses'
 import { serverApi } from './instance'
@@ -21,8 +23,8 @@ export async function confirmCheckout(
       },
     )
   } catch (err) {
-    if (err instanceof ApiError && (err.status === 400 || err.status === 404 || err.status === 422))
-      return { pending: false, overview: undefined }
-    throw err
+    if (err instanceof ApiError && err.status === 401) redirect('/login')
+    Sentry.captureException(err, { tags: { flow } })
+    return { pending: true, overview: undefined }
   }
 }

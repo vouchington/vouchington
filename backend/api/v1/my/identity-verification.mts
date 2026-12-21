@@ -80,7 +80,6 @@ app.route('/api/v1/my/identity-verification/display-preferences').patch(async (c
   ctx.json(buildIdentityVerificationResponse(updated))
 })
 
-// POST /api/v1/my/identity-verification/session-url
 app.route('/api/v1/my/identity-verification/session-url').post(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'POST:/api/v1/my/identity-verification/session-url')
   assertNotSuspended(currentUser)

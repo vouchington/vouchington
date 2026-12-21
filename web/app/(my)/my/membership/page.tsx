@@ -20,20 +20,15 @@ export const metadata: Metadata = createNoIndexMetadata('Membership')
 
 export default async function MembershipPage({ searchParams }: CheckoutPageProps) {
   await requireCurrentUser()
-  const [t, confirmation] = await Promise.all([
+  const confirmation = await confirmCheckout('membership', searchParams)
+  const [t, membershipData] = await Promise.all([
     getTranslations(),
-    confirmCheckout('membership', searchParams),
+    confirmation?.overview ??
+      getMembership().catch((err: unknown) => {
+        if (err instanceof ApiError && err.status === 401) redirect('/login')
+        throw err
+      }),
   ])
-
-  let membershipData: Awaited<ReturnType<typeof getMembership>>
-  try {
-    membershipData = confirmation?.overview ?? (await getMembership())
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 401) {
-      redirect('/login')
-    }
-    throw err
-  }
 
   const { membership, management } = membershipData
   const isActivatingAfterCheckout = confirmation?.pending && !isEntitledMembership(membership)
