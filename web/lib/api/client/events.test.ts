@@ -83,9 +83,15 @@ describe('analytics batches', () => {
     expect(timeout).toHaveBeenCalledExactlyOnceWith(10_000)
     expect(send).toHaveBeenCalledTimes(1)
 
+    const waiting = Array.from({ length: 8 }, () => Promise.withResolvers<Response>())
+    for (const batch of waiting) send.mockReturnValueOnce(batch.promise)
     controller.abort(timeoutError)
-    await expect(send.mock.results[0]?.value).rejects.toMatchObject({ name: 'TimeoutError' })
-    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(9))
+    await expect(send.mock.results[0]?.value).rejects.toBe(timeoutError)
+    for (const [index, batch] of waiting.entries()) {
+      expect(send).toHaveBeenCalledTimes(index + 2)
+      batch.resolve(new Response())
+      await batch.promise
+    }
     visit('resumed')
     expect(send.mock.calls.slice(1).map(([, options]) => options?.body)).toEqual(
       ['0', '1', '2', '3', '4', '5', '6', '7', 'resumed'].map(page_id =>
