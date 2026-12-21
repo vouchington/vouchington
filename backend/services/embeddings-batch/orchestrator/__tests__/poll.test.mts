@@ -7,8 +7,9 @@ import {
   getTestBatchSummary,
   insertTestEmbeddingsBatch,
 } from '@voucha/test-helpers/entities/gemini-embeddings-batches'
+import type { lifecycleColumnForVertexState } from '../../derive-status.mts'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
-import { processBatch as actualProcessBatch, type PollTransitionColumn } from '../poll.mts'
+import { processBatch as actualProcessBatch } from '../poll.mts'
 
 let fixture: ReturnType<typeof createVertexHttpFixture>
 const processBatch = (id: string) => fixture.run(() => actualProcessBatch(id))
@@ -41,6 +42,10 @@ describe('processBatch', () => {
     return id
   }
 
+  type PollTransitionColumn = Exclude<
+    ReturnType<typeof lifecycleColumnForVertexState>,
+    'completed_at' | null
+  >
   const statesByColumn = {
     submitted_at: 'JOB_STATE_QUEUED',
     in_progress_at: 'JOB_STATE_RUNNING',
