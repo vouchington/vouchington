@@ -124,7 +124,7 @@ export function ModmailInbox({ communitySlug, initialData }: Props) {
                   <p className='text-sm font-medium'>
                     {thread.subject_user_id
                       ? t('extracted.communities.modmailInbox.userSubjectuserid_8254fa04', {
-                          subjectUserId: thread.subject_user_id,
+                          subjectUserId: thread.subject_username ?? t('shared.user.deletedUser'),
                         })
                       : t('extracted.communities.modmailInbox.anonymousRequest_66f732e1')}
                   </p>
@@ -135,7 +135,8 @@ export function ModmailInbox({ communitySlug, initialData }: Props) {
                       ? ` ${t(
                           'extracted.communities.modmailInbox.assignedToAssignedmodid_8de12935',
                           {
-                            assignedModId: thread.assigned_moderator_user_id,
+                            assignedModId:
+                              thread.assigned_moderator_username ?? t('shared.user.deletedUser'),
                           },
                         )}`
                       : ''}

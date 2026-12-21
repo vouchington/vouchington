@@ -7,6 +7,9 @@ export interface CommunityModmailThread {
   channel_type: string
   title: string
   community_id: string
+  community_name: string
+  subject_username: string | null
+  assigned_moderator_username: string | null
   subject_user_id: string | null
   assigned_moderator_user_id: string | null
   assigned_at: string | null

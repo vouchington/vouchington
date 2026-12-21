@@ -1,11 +1,26 @@
 'use client'
 
+import Link from 'next/link'
+import { createUserPathname } from '@/lib/links/entity-href'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { TimeAgo } from '@/components/shared/time-ago'
 import { resolveModmailThread, type ModmailThread } from '@/lib/api/client/modmail'
 import onError from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
+
+function ProfileLabel({ username, label }: { username: string | null; label: string }) {
+  return username ? (
+    <Link
+      href={createUserPathname(username)}
+      className='hover:underline'
+    >
+      {label}
+    </Link>
+  ) : (
+    label
+  )
+}
 
 export function ModmailThreadHeader({
   communitySlug,
@@ -34,18 +49,28 @@ export function ModmailThreadHeader({
   return (
     <div className='flex items-center justify-between gap-4 rounded-lg border bg-card p-4'>
       <div className='space-y-1 text-sm text-muted-foreground'>
-        {thread.subject_user_id && (
-          <p>
-            {t('extracted.threadid.modmailThreadClient.memberSubjectuserid_d67b2b8c', {
-              subjectUserId: thread.subject_user_id,
-            })}
-          </p>
-        )}
+        <p className='font-medium'>
+          {!isMod ? (
+            thread.community_name
+          ) : thread.subject_user_id ? (
+            <ProfileLabel
+              username={thread.subject_username}
+              label={t('extracted.threadid.modmailThreadClient.memberSubjectuserid_d67b2b8c', {
+                subjectUserId: thread.subject_username ?? t('shared.user.deletedUser'),
+              })}
+            />
+          ) : (
+            t('extracted.communities.modmailInbox.anonymousRequest_66f732e1')
+          )}
+        </p>
         {thread.assigned_moderator_user_id && (
           <p>
-            {t('extracted.threadid.modmailThreadClient.assignedToAssignedmodid_3baaa2ab', {
-              assignedModId: thread.assigned_moderator_user_id,
-            })}
+            <ProfileLabel
+              username={thread.assigned_moderator_username}
+              label={t('extracted.threadid.modmailThreadClient.assignedToAssignedmodid_3baaa2ab', {
+                assignedModId: thread.assigned_moderator_username ?? t('shared.user.deletedUser'),
+              })}
+            />
           </p>
         )}
         <p>

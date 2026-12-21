@@ -42,13 +42,14 @@ describe('ModmailThreadClient — actions and error handling', () => {
     })
   })
 
-  it('displays subject_user_id and assigned_moderator_user_id when set', () => {
+  it('links the member and assigned moderator by username', () => {
     render(
       <ModmailThreadClient
         communitySlug='test-community'
         thread={makeThread({
           subject_user_id: 'subject-user',
           assigned_moderator_user_id: 'mod-user',
+          assigned_moderator_username: 'sam',
         })}
         initialMessages={[]}
         initialHasMore={false}
@@ -56,8 +57,8 @@ describe('ModmailThreadClient — actions and error handling', () => {
         isMod
       />,
     )
-    expect(screen.getByText('Member: subject-user')).toBeInTheDocument()
-    expect(screen.getByText('Assigned to: mod-user')).toBeInTheDocument()
+    expect(screen.getByText('Member: alex')).toHaveAttribute('href', '/user/alex')
+    expect(screen.getByText('Assigned to: sam')).toHaveAttribute('href', '/user/sam')
   })
 
   it('renders message with null created_by_id as System', () => {
@@ -78,6 +79,8 @@ describe('ModmailThreadClient — actions and error handling', () => {
         isMod={false}
       />,
     )
+    expect(screen.getByText('Community name')).toBeInTheDocument()
+    expect(screen.queryByText('Member: alex')).toBeNull()
     expect(screen.getByText('Member')).toBeInTheDocument()
   })
 

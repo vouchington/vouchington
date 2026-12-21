@@ -89,6 +89,9 @@ function makeThread(overrides: Partial<ModmailThread> = {}): ModmailThread {
     id: 'thread-1',
     channel_type: 'modmail',
     title: 'Thread subject',
+    community_name: 'Community name',
+    subject_username: 'alex',
+    assigned_moderator_username: null,
     subject_user_id: 'user-1',
     resolved_at: null,
     created_at: '2026-01-01T00:00:00Z',
@@ -132,7 +135,7 @@ describe('ModmailInbox', () => {
     )
     await waitFor(() => {
       expect(screen.getByTestId !== undefined).toBe(true)
-      expect(screen.getByText(/user-1/i)).toBeInTheDocument()
+      expect(screen.getByText(/alex/i)).toBeInTheDocument()
     })
   })
 

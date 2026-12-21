@@ -65,6 +65,9 @@ function makeThread(id: string): ModmailThread {
     channel_type: 'modmail',
     title: `Thread ${id}`,
     community_id: 'community-1',
+    community_name: 'Community name',
+    subject_username: `name-${id}`,
+    assigned_moderator_username: null,
     subject_user_id: `user-${id}`,
     assigned_moderator_user_id: null,
     assigned_at: null,
@@ -138,8 +141,8 @@ describe('ModmailInbox pagination', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
 
-    await waitFor(() => expect(screen.getAllByText('User: user-two')).toHaveLength(1))
-    expect(screen.getAllByText('User: user-one')).toHaveLength(1)
+    await waitFor(() => expect(screen.getAllByText('User: name-two')).toHaveLength(1))
+    expect(screen.getAllByText('User: name-one')).toHaveLength(1)
   })
 
   it('rejects a continuation response from a stale community context', async () => {
@@ -162,8 +165,8 @@ describe('ModmailInbox pagination', () => {
     )
     pending.resolve(makePage([makeThread('stale')], false, null))
 
-    await waitFor(() => expect(screen.getByText('User: user-fresh')).toBeInTheDocument())
-    expect(screen.queryByText('User: user-stale')).toBeNull()
+    await waitFor(() => expect(screen.getByText('User: name-fresh')).toBeInTheDocument())
+    expect(screen.queryByText('User: name-stale')).toBeNull()
   })
 
   it('preserves rows and shows a working retry after continuation failure', async () => {
@@ -180,11 +183,11 @@ describe('ModmailInbox pagination', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
     const retry = await screen.findByRole('button', { name: 'Retry' })
-    expect(screen.getByText('User: user-one')).toBeInTheDocument()
+    expect(screen.getByText('User: name-one')).toBeInTheDocument()
     expect(mockOnError).toHaveBeenCalledWith(error, expect.any(Object))
 
     fireEvent.click(retry)
-    await waitFor(() => expect(screen.getByText('User: user-two')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('User: name-two')).toBeInTheDocument())
     expect(mockGetModmailInboxClient).toHaveBeenCalledTimes(2)
   })
 
@@ -199,7 +202,7 @@ describe('ModmailInbox pagination', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
-    await waitFor(() => expect(screen.getByText('User: user-one')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('User: name-one')).toBeInTheDocument())
     expect(mockGetModmailInboxClient).toHaveBeenCalledWith('community-one')
   })
 })
