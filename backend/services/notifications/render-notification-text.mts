@@ -99,7 +99,6 @@ export function renderNotificationText(
     case 'community_activity_digest':
       return { title: tk(`${kind}.title`), body: digestBody(t, notification, hydration) }
     case 'post_removed':
-      return { title: tk(`${kind}.title`), body: notification.community_id ? community : '' }
     case 'post_proof_requested':
     case 'referral_click':
     case 'report_reviewed':
@@ -123,7 +122,7 @@ export function renderNotificationText(
     case 'copyright_redress_decision_notice':
       return {
         title: tk(`${kind}.title`),
-        body: simpleBody(t, notification, hydration, owned),
+        body: simpleBody(t, notification, hydration, owned, community),
       }
   }
 }
