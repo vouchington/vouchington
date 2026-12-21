@@ -1,27 +1,27 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { readPool, writePool } from '@data-stores/psql'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { createTestMembership, createTestUser } from '@voucha/test-helpers'
+import { observePostgresReadRoutingForTest } from '@voucha/test-helpers/postgres-read-routing'
 import { getMembershipOverview } from './membership-overview.mts'
 
 describe('getMembershipOverview', () => {
-  afterEach(() => vi.restoreAllMocks())
-
   it('reads the entire checkout overview on the primary and restores replica reads on ordinary visits', async () => {
     const user = await createTestUser()
     await createTestMembership({ user_id: user.id, plan: 'plus' })
-    const replica = vi.spyOn(readPool, 'connect')
-    const primary = vi.spyOn(writePool, 'connect')
+    const routing = await observePostgresReadRoutingForTest()
+    onTestFinished(() => routing.close())
 
-    const confirmed = await getMembershipOverview(user.id, { afterCheckout: true })
+    const confirmed = await routing.run(() =>
+      getMembershipOverview(user.id, { afterCheckout: true }),
+    )
     expect(confirmed.membership?.plan).toBe('plus')
     expect(confirmed.sources).toHaveLength(1)
-    expect(primary).toHaveBeenCalled()
-    expect(replica).not.toHaveBeenCalled()
+    const primaryReads = routing.primaryAcquisitions()
+    expect(primaryReads).toBeGreaterThan(0)
+    expect(routing.replicaAcquisitions()).toBe(0)
 
-    primary.mockClear()
-    const ordinary = await getMembershipOverview(user.id)
+    const ordinary = await routing.run(() => getMembershipOverview(user.id))
     expect(ordinary.membership?.plan).toBe('plus')
-    expect(replica).toHaveBeenCalled()
-    expect(primary).not.toHaveBeenCalled()
+    expect(routing.replicaAcquisitions()).toBeGreaterThan(0)
+    expect(routing.primaryAcquisitions()).toBe(primaryReads)
   })
 })
