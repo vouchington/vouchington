@@ -1,7 +1,7 @@
 import type supertest from 'supertest'
 import { getAnonymousCacheGeneration } from '../../services/entity-cache/anonymous-cache-generation.mts'
 import { createServer } from 'node:http'
-import { listenOnLoopbackEphemeralPort } from 'vouchington-tooling/runner-port-policy'
+import { listenOnLoopbackEphemeralPort } from '../ephemeral-listener.mts'
 import app, { createApiRequestGuardedListener } from '../../api/app.mts'
 import { captureScopedTestQueries, type CapturedTestQuery } from '../query-capture.mts'
 import { createRequest } from './server.mts'
