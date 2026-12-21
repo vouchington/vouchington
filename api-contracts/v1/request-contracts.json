@@ -37365,6 +37365,22 @@
       },
       "type": "object"
     },
+    "ConfirmCheckoutRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "flow": {
+          "enum": ["membership", "identity"],
+          "type": "string"
+        },
+        "session_id": {
+          "maxLength": 255,
+          "pattern": "^cs_[a-zA-Z0-9_-]+$",
+          "type": "string"
+        }
+      },
+      "required": ["flow", "session_id"],
+      "type": "object"
+    },
     "UpdateDisplayPreferencesRequest": {
       "additionalProperties": false,
       "properties": {
@@ -52253,6 +52269,11 @@
     "POST:/api/v1/my/cards": {
       "body": {
         "$ref": "#/components/schemas/CreateCardRequest"
+      }
+    },
+    "POST:/api/v1/my/checkout-confirmation": {
+      "body": {
+        "$ref": "#/components/schemas/ConfirmCheckoutRequest"
       }
     },
     "POST:/api/v1/my/consents": {

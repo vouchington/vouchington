@@ -16,8 +16,9 @@ export async function createStripeMembershipSource(
   subscription: Stripe.Subscription,
   query: QueryExecutor,
   observedAt: Date,
+  checkoutReturn = false,
 ) {
-  const receivedAt = await getStripeEventReceivedAt(eventId, query)
+  const receivedAt = checkoutReturn ? observedAt : await getStripeEventReceivedAt(eventId, query)
   const membershipObservedAt =
     subscription.status === 'canceled' || subscription.status === 'incomplete_expired'
       ? receivedAt
@@ -37,7 +38,7 @@ export async function createStripeMembershipSource(
       observedAt: membershipObservedAt,
       terminalEffectiveAt: values.terminalEffectiveAt,
       cancelAtPeriodEnd: values.cancelAtPeriodEnd,
-      stripeEventId: eventId,
+      stripeEventId: checkoutReturn ? null : eventId,
     },
     {
       query,
@@ -46,6 +47,16 @@ export async function createStripeMembershipSource(
         const facts = await recordStripeMembershipProviderFactsInTransaction(
           {
             stripeEventId: eventId,
+            ...(checkoutReturn
+              ? {
+                  checkoutReturn: {
+                    customerId,
+                    subscriptionId,
+                    observedAt,
+                    livemode: subscription.livemode,
+                  },
+                }
+              : {}),
             membershipId: membership.id,
             observedAt,
             onAcceptedObservation: async (_query, _lifecycleAt, _evidenceId, snapshot) => {

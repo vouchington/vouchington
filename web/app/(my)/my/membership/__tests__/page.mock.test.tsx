@@ -32,10 +32,12 @@ vi.mock(import('next/navigation'), async importOriginal => ({
   usePathname: () => '/my/membership',
 }))
 
-vi.mock(import('../membership-activation-status'), () => ({
-  MembershipActivationStatus: () => (
-    <div data-testid='membership-activation-status'>Activating membership</div>
-  ),
+const post = vi.hoisted(() => vi.fn<VitestLooseMock>())
+vi.mock(import('@/lib/api/server/instance'), async importOriginal => ({
+  ...(await importOriginal()),
+  serverApi: {
+    post,
+  } as unknown as typeof import('@/lib/api/server/instance').serverApi,
 }))
 
 vi.mock(import('@/components/memberships/membership-status'), () => ({
@@ -132,38 +134,54 @@ describe('MembershipPage', () => {
     },
   )
 
-  it.each<readonly [string, { checkout?: string | string[] }]>([
-    ['string query param', { checkout: 'success' }],
-    ['array query param', { checkout: ['other', 'success'] }],
-  ])(
-    'renders the activating state on checkout=success when membership is null (%s)',
-    async (_label, query) => {
-      mockGetMembership.mockResolvedValueOnce(emptyOverview(null))
-
-      render(await MembershipPage({ searchParams: Promise.resolve(query) }))
-
-      expect(screen.getByTestId('membership-activation-status')).toBeInTheDocument()
-      expect(screen.queryByText("You don't have an active membership.")).not.toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: 'View Plans' })).not.toBeInTheDocument()
+  it.each([400, 404, 422])(
+    'shows the stored membership for an invalid return session (%i)',
+    async status => {
+      post.mockRejectedValueOnce(new ApiError('Invalid session', status))
+      mockGetMembership.mockResolvedValueOnce(emptyOverview(makeMembership()))
+      render(
+        await MembershipPage({
+          searchParams: Promise.resolve({ checkout: 'success', session_id: 'cs_test_missing' }),
+        }),
+      )
+      expect(screen.getByTestId('membership-status')).toHaveTextContent('plus:active')
     },
   )
 
-  it('renders the activating state on checkout=success when membership is paused and not yet entitled', async () => {
-    mockGetMembership.mockResolvedValueOnce(emptyOverview(makeMembership({ status: 'paused' })))
-
-    render(await MembershipPage({ searchParams: Promise.resolve({ checkout: 'success' }) }))
-
-    expect(screen.getByTestId('membership-activation-status')).toBeInTheDocument()
-    expect(screen.queryByTestId('membership-status')).not.toBeInTheDocument()
+  it('shows pending and cleans the return URL without navigation', async () => {
+    post.mockResolvedValueOnce({ pending: true })
+    window.history.replaceState(
+      null,
+      '',
+      '/my/membership?checkout=success&session_id=cs_test_123&keep=1#plan',
+    )
+    render(
+      await MembershipPage({
+        searchParams: Promise.resolve({ checkout: 'success', session_id: 'cs_test_123' }),
+      }),
+    )
+    expect(post).toHaveBeenCalledWith('/api/v1/my/checkout-confirmation', {
+      flow: 'membership',
+      session_id: 'cs_test_123',
+    })
+    expect(post).toHaveBeenCalledBefore(mockGetMembership)
+    expect(screen.getByRole('status')).toHaveTextContent('Payment In Progress')
+    expect(window.location.search).toBe('?keep=1')
+    expect(window.location.hash).toBe('#plan')
   })
 
   it('renders MembershipStatus directly on checkout=success when membership is already active', async () => {
     mockGetMembership.mockResolvedValueOnce(emptyOverview(makeMembership({ status: 'active' })))
 
-    render(await MembershipPage({ searchParams: Promise.resolve({ checkout: 'success' }) }))
+    post.mockResolvedValueOnce({ pending: false })
+    render(
+      await MembershipPage({
+        searchParams: Promise.resolve({ checkout: 'success', session_id: 'cs_test_123' }),
+      }),
+    )
 
     expect(screen.getByTestId('membership-status')).toHaveTextContent('plus:active')
-    expect(screen.queryByTestId('membership-activation-status')).not.toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('renders the no-membership card when visiting without checkout=success and no membership', async () => {
@@ -173,7 +191,7 @@ describe('MembershipPage', () => {
 
     expect(screen.getByText("You don't have an active membership.")).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'View Plans' })).toHaveAttribute('href', '/plans')
-    expect(screen.queryByTestId('membership-activation-status')).not.toBeInTheDocument()
+    expect(post).not.toHaveBeenCalled()
   })
 
   it('renders MembershipStatus when visiting without checkout=success and an active membership exists', async () => {

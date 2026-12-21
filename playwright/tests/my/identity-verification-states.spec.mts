@@ -9,7 +9,6 @@ async function triggerVerificationRedirect(
   page: Page,
   options: {
     endpointSuffix: 'checkout-sessions' | 'session-url'
-    method: 'POST' | 'GET'
     button: Locator
     assertSettingsHeader?: boolean
   },
@@ -33,7 +32,7 @@ async function triggerVerificationRedirect(
   const responsePromise = page.waitForResponse(
     response =>
       response.url().endsWith(`/api/v1/my/identity-verification/${options.endpointSuffix}`) &&
-      response.request().method() === options.method,
+      response.request().method() === 'POST',
   )
   await options.button.click()
   const response = await responsePromise
@@ -46,7 +45,6 @@ test.describe('Identity verification states', () => {
 
     const result = await triggerVerificationRedirect(page, {
       endpointSuffix: 'checkout-sessions',
-      method: 'POST',
       button: page.getByTestId('start-verification-button'),
       assertSettingsHeader: true,
     })
@@ -62,7 +60,6 @@ test.describe('Identity verification states', () => {
 
     const result = await triggerVerificationRedirect(page, {
       endpointSuffix: 'session-url',
-      method: 'GET',
       button: page.getByTestId('continue-verification-button'),
     })
 
@@ -77,7 +74,6 @@ test.describe('Identity verification states', () => {
 
     const result = await triggerVerificationRedirect(page, {
       endpointSuffix: 'checkout-sessions',
-      method: 'POST',
       button: page.getByTestId('retry-verification-button'),
     })
 

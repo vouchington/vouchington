@@ -89,10 +89,11 @@ export const ROUTE_REGISTRY: Record<string, RouteRateLimitEntry> = {
   'POST:/api/v1/memberships/microsoft-store/service-tickets': { category: 'sensitive' },
   'POST:/api/v1/memberships/billing-portal-sessions': { category: 'sensitive' },
 
+  'POST:/api/v1/my/checkout-confirmation': { category: 'sensitive' },
   // Identity verification — status read is read-only (fetched on render); billing/Stripe ops stay sensitive
   'GET:/api/v1/my/identity-verification': { category: 'read' },
-  'GET:/api/v1/my/identity-verification/session-url': { category: 'sensitive' },
   'POST:/api/v1/my/identity-verification/checkout-sessions': { category: 'sensitive' },
+  'POST:/api/v1/my/identity-verification/session-url': { category: 'sensitive' },
   'PATCH:/api/v1/my/identity-verification/display-preferences': { category: 'sensitive' },
 
   // Account/identity management — sensitive: destructive/auth operations

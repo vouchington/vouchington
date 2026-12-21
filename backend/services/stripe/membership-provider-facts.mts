@@ -14,6 +14,7 @@ import {
   getMembershipFactForStripeEvent,
   MissingStripeMembershipFactContextError,
   type MembershipFact,
+  type CheckoutReturn,
 } from './membership-provider-facts/context.mts'
 
 type StripeProviderFacts = { evidenceId: string; observationId: string | null }
@@ -46,6 +47,7 @@ export async function recordStripeMembershipProviderFacts(options: {
 export async function recordStripeMembershipProviderFactsInTransaction(
   options: {
     stripeEventId: string
+    checkoutReturn?: CheckoutReturn
     membershipId: string
     observedAt?: Date
     onLockedSource?: (query: QueryExecutor) => Promise<void>

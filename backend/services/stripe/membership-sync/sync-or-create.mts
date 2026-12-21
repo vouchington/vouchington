@@ -1,6 +1,6 @@
 import type { QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { getStripeSubscription } from '@modules/stripe/subscriptions'
+import type Stripe from 'stripe'
 import {
   getMembershipByStripeSubscriptionId,
   getMembershipByUserId,
@@ -23,13 +23,15 @@ import { getStripeSubscriptionMembershipValues } from './subscription-values.mts
 
 export async function syncOrCreateStripeMembershipInTransaction(
   options: {
+    activationOnly?: boolean
+    checkoutReturn?: boolean
     eventId: string
     userId: string
     subscriptionId: string
     customerId: string
     sourceIdentity: StripeMembershipSourceIdentity
     values: Awaited<ReturnType<typeof getStripeSubscriptionMembershipValues>>
-    subscription: Awaited<ReturnType<typeof getStripeSubscription>>
+    subscription: Stripe.Subscription
     observedAt: Date
   },
   query: QueryExecutor,
@@ -51,6 +53,7 @@ export async function syncOrCreateStripeMembershipInTransaction(
     : await getRetainedDirectMembershipSourceByStripeIdentity(sourceIdentity, { query })
   const lockedFactMembershipId = lockedMembership?.id ?? lockedRetained?.membershipId
   if (lockedFactMembershipId) {
+    if (options.activationOnly) return
     let route: StripeMembershipSourceRoute | undefined
     await recordStripeMembershipProviderFactsInTransaction(
       {
@@ -132,6 +135,7 @@ export async function syncOrCreateStripeMembershipInTransaction(
     subscription,
     query,
     observedAt,
+    options.checkoutReturn,
   )
 }
 

@@ -22,6 +22,7 @@
     "./*/__tests__/*": null
   },
   "dependencies": {
+    "@modules/stripe": "workspace:^",
     "@services/identity-verification": "workspace:^",
     "@services/memberships": "workspace:^",
     "@services/stripe": "workspace:^",
@@ -29,7 +30,6 @@
     "stripe": "^23.3.0"
   },
   "devDependencies": {
-    "@modules/stripe": "workspace:^",
     "@types/node": "^26.6.12"
   }
 }

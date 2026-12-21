@@ -1,3 +1,4 @@
+import type Stripe from 'stripe'
 import {
   DuplicateStripeMembershipEventError,
   getMembershipByStripeSubscriptionId,
@@ -29,6 +30,7 @@ export async function ensureMembershipFromStripeSubscription(
   subscriptionId: string,
   customerId: string,
   applicationContext: StripeMembershipApplicationContext = DEFAULT_STRIPE_MEMBERSHIP_APPLICATION_CONTEXT,
+  activationOnly = false,
 ): Promise<void> {
   const subscriptionPromise = getStripeSubscription(subscriptionId).then(subscription => ({
     subscription,
@@ -80,6 +82,7 @@ export async function ensureMembershipFromStripeSubscription(
   const factMembershipId = existingMembership?.id ?? retainedSource?.membershipId
   try {
     if (factMembershipId) {
+      if (activationOnly) return
       try {
         let route: StripeMembershipSourceRoute | undefined
         await recordStripeMembershipProviderFacts({
@@ -112,6 +115,7 @@ export async function ensureMembershipFromStripeSubscription(
     await using transaction = await beginTransaction()
     await syncOrCreateStripeMembershipInTransaction(
       {
+        activationOnly,
         eventId,
         userId,
         subscriptionId,
@@ -137,6 +141,59 @@ export async function ensureMembershipFromStripeSubscription(
       return
     throw err
   }
+}
+
+export async function confirmMembershipCheckout(
+  currentUserId: string,
+  session: Stripe.Checkout.Session,
+): Promise<boolean> {
+  const { customer, subscription } = session
+  const purchaseIntentId = session.metadata?.membership_purchase_intent_id
+  if (
+    session.mode !== 'subscription' ||
+    !customer ||
+    typeof customer === 'string' ||
+    customer.deleted ||
+    customer.metadata.userId !== currentUserId ||
+    !purchaseIntentId ||
+    !subscription ||
+    typeof subscription === 'string' ||
+    subscription.metadata.membership_purchase_intent_id !== purchaseIntentId ||
+    subscription.livemode !== session.livemode ||
+    getStripeObjectId(subscription.customer) !== customer.id
+  )
+    return false
+  const priceId = subscription.items.data[0]?.price.id
+  if (!priceId) return false
+  const observedAt = new Date()
+  const owner = await getStripePurchaseIntentOwner({
+    purchaseIntentId,
+    checkoutId: session.id,
+    environment: session.livemode ? 'production' : 'test',
+    providerProductId: priceId,
+  })
+  if (owner !== currentUserId) return false
+  if (session.payment_status !== 'paid' || subscription.status !== 'active') return true
+  const sourceIdentity = getStripeMembershipSourceIdentity(subscription.id, session.livemode)
+  const values = await getStripeSubscriptionMembershipValues(subscription, sourceIdentity)
+  await using transaction = await beginTransaction()
+  await syncOrCreateStripeMembershipInTransaction(
+    {
+      activationOnly: true,
+      checkoutReturn: true,
+      eventId: session.id,
+      userId: currentUserId,
+      subscriptionId: subscription.id,
+      customerId: customer.id,
+      sourceIdentity,
+      values,
+      subscription,
+      observedAt,
+    },
+    transaction,
+  )
+  await transaction.commit()
+  return true
 }
 
 export { syncMembershipFromStripeSubscription } from './membership-sync/sync-existing.mts'

@@ -1,3 +1,4 @@
+import { assertNotSuspended } from '@services/users/suspension'
 import app from '../../app.mts'
 import type { Context } from '@jongleberry/api-server'
 import { parseJsonBody, requireAuth, validateRequestContract } from '../../response-helpers.mts'
@@ -5,6 +6,7 @@ import { getUserPrivateByAnyCached } from '@services/entity-fetch'
 import type { PrivateUser } from '@services/users/types'
 import type { PublicVerifiedNameDisplay } from '@voucha/types/entities/user'
 import {
+  createPendingIdentitySession,
   startIdentityVerification,
   updateDisplayPreferences,
 } from '@services/identity-verification'
@@ -32,10 +34,7 @@ function buildIdentityVerificationResponse(user: PrivateUser) {
 app.route('/api/v1/my/identity-verification').get(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'GET:/api/v1/my/identity-verification')
 
-  const user = await getUserPrivateByAnyCached(currentUser.id)
-  ctx.assert(user, 404, 'User not found')
-
-  ctx.json(buildIdentityVerificationResponse(user))
+  ctx.json(buildIdentityVerificationResponse(currentUser))
 })
 
 // POST /api/v1/my/identity-verification/checkout-sessions
@@ -47,7 +46,7 @@ app.route('/api/v1/my/identity-verification/checkout-sessions').post(async (ctx:
 
   const baseUrl = process.env.PUBLIC_URL
   ctx.assert(baseUrl, 500, 'PUBLIC_URL environment variable is not configured')
-  const successUrl = `${baseUrl}/my/identity-verification?status=success`
+  const successUrl = `${baseUrl}/my/identity-verification?checkout=success&session_id={CHECKOUT_SESSION_ID}`
   const cancelUrl = `${baseUrl}/my/identity-verification?status=canceled`
 
   const { url } = await startIdentityVerification(
@@ -81,22 +80,21 @@ app.route('/api/v1/my/identity-verification/display-preferences').patch(async (c
   ctx.json(buildIdentityVerificationResponse(updated))
 })
 
-// GET /api/v1/my/identity-verification/session-url
-app.route('/api/v1/my/identity-verification/session-url').get(async (ctx: Context) => {
-  const currentUser = await requireAuth(ctx, 'GET:/api/v1/my/identity-verification/session-url')
+// POST /api/v1/my/identity-verification/session-url
+app.route('/api/v1/my/identity-verification/session-url').post(async (ctx: Context) => {
+  const currentUser = await requireAuth(ctx, 'POST:/api/v1/my/identity-verification/session-url')
+  assertNotSuspended(currentUser)
 
-  const user = await getUserPrivateByAnyCached(currentUser.id)
-  ctx.assert(user, 404, 'User not found')
   ctx.assert(
-    user.verification_status === 'identity_pending',
+    currentUser.verification_status === 'identity_pending',
     409,
     'Verification session URL is only available while identity verification is in progress.',
   )
 
-  const sessionId = user.pending_verification_session_id
-  ctx.assert(sessionId, 404, 'No pending verification session')
-
-  const url = await retrieveIdentityVerificationSessionUrl(sessionId)
+  const sessionId = currentUser.pending_verification_session_id
+  const url = sessionId
+    ? await retrieveIdentityVerificationSessionUrl(sessionId)
+    : await createPendingIdentitySession(currentUser.id)
   ctx.assert(url, 404, 'Verification session URL unavailable')
 
   ctx.json({ url })

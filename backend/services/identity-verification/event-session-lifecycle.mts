@@ -1,126 +1,88 @@
 import { beginTransaction } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import { invalidate } from '@services/entity-cache/invalidate'
-import { stripeIdentityProvider } from './stripe-identity.mts'
-import {
-  abandonIdentityVerificationProviderSession,
-  beginIdentityVerificationProviderSession,
-  consumeIdentityVerificationAttempt,
-  releaseIdentityVerificationAttempt,
-} from './attempts.mts'
 export {
   onCheckoutAbortedForIdentity,
   onVerificationSessionCanceled,
 } from './event-session-terminal.mts'
 
-type SessionLifecycleDependencies = {
-  createVerificationSession: typeof stripeIdentityProvider.createVerificationSession
+type IdentityCheckout = {
+  id: string
+  mode: string
+  payment_status: string
+  customer: string | null | { deleted?: boolean; metadata?: Record<string, string> }
+  metadata: Record<string, string> | null
 }
 
-/**
- * Called when checkout.session.completed with metadata.intent === 'identity-verification'
- * and payment_status === 'paid' or 'no_payment_required'.
- * Creates a Stripe Identity VerificationSession (with checkoutSessionId as idempotency key)
- * and sets verification_status = 'identity_pending'.
- * Idempotent: no-ops if the user is no longer in payment_pending for this checkout session.
- * Creates the Stripe session before claiming identity_pending so a crash leaves the user in
- * payment_pending — the event can be safely replayed.
- */
+export async function confirmIdentityCheckout(
+  currentUserId: string,
+  session: IdentityCheckout,
+): Promise<boolean> {
+  const { customer, metadata } = session
+  const attemptId = metadata?.identity_verification_attempt_id
+  if (
+    session.mode !== 'payment' ||
+    !customer ||
+    typeof customer === 'string' ||
+    customer.deleted ||
+    customer.metadata?.userId !== currentUserId ||
+    metadata?.intent !== 'identity-verification' ||
+    metadata.user_id !== currentUserId ||
+    !attemptId
+  )
+    return false
+
+  await using transaction = await beginTransaction()
+  const { rowCount } = await transaction(sql`/* confirmIdentityCheckout */
+    SELECT 1 FROM identity_verification_attempts
+    WHERE checkout_session_id = ${session.id} AND id::text = ${attemptId}
+      AND user_id = ${currentUserId} AND released_at IS NULL
+  `)
+  await transaction.commit()
+  if (!rowCount) return false
+  await activateIdentityPayment(currentUserId, session.id, session.payment_status)
+  return true
+}
+
 export async function onCheckoutCompletedForIdentity(
   _eventId: string,
   eventData: Record<string, unknown>,
-  dependencies?: Partial<SessionLifecycleDependencies>,
 ): Promise<void> {
-  const createVerificationSession =
-    dependencies?.createVerificationSession ?? stripeIdentityProvider.createVerificationSession
-  if (eventData.payment_status !== 'paid' && eventData.payment_status !== 'no_payment_required')
-    return
-
   const metadata = eventData.metadata as Record<string, string> | undefined
-  if (metadata?.intent !== 'identity-verification') return
-  const userId = metadata?.user_id
-  if (!userId) return
-
-  const checkoutSessionId = eventData.id as string | undefined
-  if (!checkoutSessionId) return
-
-  const publicUrl = process.env.PUBLIC_URL
-  if (!publicUrl) throw new Error('PUBLIC_URL environment variable is not configured')
-
-  // Pre-guard: skip if the user is no longer in payment_pending for this checkout session.
-  // Handles replay idempotency and races with checkout.session.expired.
-  await using preTransaction = await beginTransaction()
-  const { rows: preRows } = await preTransaction(
-    sql`/* onCheckoutCompletedForIdentity:pre-guard */
-      SELECT id FROM users
-      WHERE id = ${userId}
-        AND deleted_at IS NULL
-        AND verification_status = 'payment_pending'
-        AND pending_verification_session_id = ${checkoutSessionId}
-      LIMIT 1
-    `,
+  if (
+    metadata?.intent !== 'identity-verification' ||
+    !metadata.user_id ||
+    typeof eventData.id !== 'string'
   )
-  await preTransaction.commit()
-  if (!preRows.length) return
-
-  const returnUrl = `${publicUrl}/my/identity-verification`
-
-  // Use checkoutSessionId as the idempotency key so concurrent deliveries of the same
-  // checkout.session.completed event both receive the same VerificationSession from Stripe.
-  // Only the first DB UPDATE (below) will succeed; the other delivery sees 0 rows and returns
-  // without creating a duplicate or orphaned session.
-  // If this throws, the user remains in payment_pending and the event can be replayed.
-  await beginIdentityVerificationProviderSession(checkoutSessionId)
-  await using guardTransaction = await beginTransaction()
-  const { rows: currentRows } = await guardTransaction(
-    sql`/* onCheckoutCompletedForIdentity:post-reservation-guard */
-      SELECT id FROM users
-      WHERE id = ${userId}
-        AND deleted_at IS NULL
-        AND verification_status = 'payment_pending'
-        AND pending_verification_session_id = ${checkoutSessionId}
-      LIMIT 1
-    `,
-  )
-  await guardTransaction.commit()
-  if (!currentRows.length) {
-    await abandonIdentityVerificationProviderSession(checkoutSessionId)
-    await releaseIdentityVerificationAttempt(checkoutSessionId)
     return
-  }
-  // The provider may accept this idempotent request before a network error reaches us.
-  // Keep the durable creation fence on failure so replay reconciles with the same key.
-  const session = await createVerificationSession({
-    userId,
-    returnUrl,
-    checkoutSessionId,
-    idempotencyKey: checkoutSessionId,
-  })
+  await activateIdentityPayment(metadata.user_id, eventData.id, eventData.payment_status)
+}
 
-  // Provider-session creation is the irreversible boundary. Consume the reservation
-  // before exposing the session, while an abandoned Checkout remains releasable.
-  await consumeIdentityVerificationAttempt(checkoutSessionId, session.sessionId)
-
-  // Single atomic UPDATE: claim identity_pending and persist the session in one shot.
-  // The WHERE guard prevents double-application if a concurrent event already handled this.
-  await using claimTransaction = await beginTransaction()
-  const { rowCount } = await claimTransaction(
-    sql`/* onCheckoutCompletedForIdentity:claim-and-persist */
-      UPDATE users
-      SET verification_status = 'identity_pending',
-          pending_checkout_session_id = ${checkoutSessionId},
-          pending_verification_session_id = ${session.sessionId}
-      WHERE id = ${userId}
-        AND deleted_at IS NULL
-        AND verification_status = 'payment_pending'
-        AND pending_verification_session_id = ${checkoutSessionId}
-    `,
-  )
-  await claimTransaction.commit()
-
-  if (!rowCount) return
-
-  await invalidate.users(userId)
+// Both deliveries claim the payment. The separate document session is created only
+// when the user chooses Continue, so returning from Checkout needs one Stripe read.
+async function activateIdentityPayment(
+  userId: string,
+  checkoutSessionId: string,
+  paymentStatus: unknown,
+) {
+  if (paymentStatus !== 'paid' && paymentStatus !== 'no_payment_required') return
+  await using transaction = await beginTransaction()
+  const { rowCount } = await transaction(sql`/* activateIdentityPayment */
+    UPDATE users
+    SET verification_status = 'identity_pending',
+        pending_checkout_session_id = ${checkoutSessionId},
+        pending_verification_session_id = NULL
+    WHERE id = ${userId} AND deleted_at IS NULL
+      AND verification_status = 'payment_pending'
+      AND pending_verification_session_id = ${checkoutSessionId}
+      AND EXISTS (
+        SELECT 1 FROM identity_verification_attempts
+        WHERE user_id = ${userId} AND checkout_session_id = ${checkoutSessionId}
+          AND released_at IS NULL
+      )
+  `)
+  await transaction.commit()
+  if (rowCount) await invalidate.users(userId)
 }
 
 /**

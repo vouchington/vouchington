@@ -41,6 +41,12 @@ describe('POST /api/v1/my/identity-verification/checkout-sessions', () => {
       .set('Content-Type', 'application/json')
       .send({})
       .expect(200)
+    expect(createCheckoutSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        successUrl:
+          'http://localhost:3000/my/identity-verification?checkout=success&session_id={CHECKOUT_SESSION_ID}',
+      }),
+    )
     expect(response.body.url).toBe('https://checkout.stripe.com/pay/cs_test')
   })
 
@@ -58,7 +64,7 @@ describe('POST /api/v1/my/identity-verification/checkout-sessions', () => {
   })
 })
 
-describe('GET /api/v1/my/identity-verification/session-url', () => {
+describe('POST /api/v1/my/identity-verification/session-url', () => {
   let user: PrivateUser
 
   beforeAll(async () => {
@@ -73,7 +79,7 @@ describe('GET /api/v1/my/identity-verification/session-url', () => {
   it('returns 409 when user is not in identity_pending state', async () => {
     const request = createRequest()
     await request.authenticateAs(user)
-    await request.get('/api/v1/my/identity-verification/session-url').expect(409)
+    await request.post('/api/v1/my/identity-verification/session-url').send({}).expect(409)
   })
 
   it('returns session URL for user in identity_pending state', async () => {
@@ -85,7 +91,10 @@ describe('GET /api/v1/my/identity-verification/session-url', () => {
     const refreshed = (await getPrivateUserByAny(pendingUser.id))!
     const request = createRequest()
     await request.authenticateAs(refreshed)
-    const response = await request.get('/api/v1/my/identity-verification/session-url').expect(200)
+    const response = await request
+      .post('/api/v1/my/identity-verification/session-url')
+      .send({})
+      .expect(200)
     expect(response.body.url).toBe('https://verify.stripe.com/vs_test')
   })
 })
