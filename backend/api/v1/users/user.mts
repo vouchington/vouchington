@@ -14,7 +14,6 @@ import {
   getUserPublicByIdOrSlugCached,
   getOwnerProfileMetricsCached,
   getUserMetricsByAnyCached,
-  getUserProfileMetricsByAny,
 } from '@services/entity-fetch'
 import { listProfileLinks } from '@services/my/profile-links'
 import { createVoteClearHandler, createVoteHandler } from '../../election-vote-handler.mts'
@@ -73,16 +72,11 @@ app
     }
 
     const isAdminViewer = isAdminUser(currentUser ?? null)
-    // Anonymous viewers share one cached entry and a non-admin owner has their own. Other
-    // signed-in viewers and admins compute live: their counts depend on who they follow and which
-    // communities they belong to (see metrics-viewer-audience.test.mts).
     const [user_metrics, profile_links, user_bio_html, user_vouch_election, is_search_indexable] =
       await Promise.all([
-        !currentUser
-          ? getUserMetricsByAnyCached(resolvedUser.id)
-          : currentUser.id === resolvedUser.id && !isAdminViewer
-            ? getOwnerProfileMetricsCached(currentUser)
-            : getUserProfileMetricsByAny(resolvedUser.id, { currentUser }),
+        currentUser?.id === resolvedUser.id && !isAdminViewer
+          ? getOwnerProfileMetricsCached(currentUser)
+          : getUserMetricsByAnyCached(resolvedUser.id, currentUser ?? undefined),
         listProfileLinks(resolvedUser.id),
         includeBio && resolvedUser.markdown ? renderMarkdown(resolvedUser.markdown) : null,
         isAdminViewer ? getUserVouchElectionById(resolvedUser.id) : Promise.resolve(null),

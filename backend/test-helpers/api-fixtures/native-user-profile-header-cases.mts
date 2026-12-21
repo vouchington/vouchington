@@ -52,6 +52,7 @@ export const nativeUserProfileHeaderApiFixtureCases: ApiFixtureCase[] = [
       is_search_indexable: true,
       user_bio_html: '<p>Hello</p>',
       user_metrics: {
+        counts_are_minimum: true,
         __entity_type: 'user_metrics',
         id: 'user-abc',
         count: {
@@ -155,6 +156,7 @@ export const nativeUserProfileHeaderApiFixtureCases: ApiFixtureCase[] = [
       is_search_indexable: true,
       user_bio_html: '<p>Private collections</p>',
       user_metrics: {
+        counts_are_minimum: false,
         __entity_type: 'user_metrics',
         id: 'user-restricted',
         count: {

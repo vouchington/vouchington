@@ -37,7 +37,7 @@ describe('profile post facet counts', () => {
 
     const routing = await observePostgresReadRoutingForTest()
     try {
-      const readCounts = () => getUserPostTypeFacets(author.id, author)
+      const readCounts = () => getUserPostTypeFacets(author.id)
       const counts = await (route === 'primary'
         ? routing.runOnPrimary(readCounts)
         : routing.run(readCounts))
@@ -54,9 +54,8 @@ describe('profile post facet counts', () => {
     }
   })
 
-  it('counts the posts this viewer can see', async () => {
+  it('excludes signed-in posts', async () => {
     const author = await createTestUser()
-    const stranger = await createTestUser()
     await publicPost(author, 'review', 'public-review')
     await insertTestPost({
       createdById: author.id,
@@ -69,17 +68,12 @@ describe('profile post facet counts', () => {
     })
 
     const anonymous = await getUserPostTypeFacets(author.id)
-    const asAuthor = await getUserPostTypeFacets(author.id, author)
-    const asStranger = await getUserPostTypeFacets(author.id, stranger)
 
     expect(anonymous).toEqual(exactCounts(1, 0, 0))
-    expect(asAuthor).toEqual(exactCounts(2, 0, 0))
-    expect(asStranger).toEqual(exactCounts(2, 0, 0))
   })
 
   it('counts each post type on its own, including a review beside several comments', async () => {
     const author = await createTestUser()
-    const stranger = await createTestUser()
     const reviewId = await publicPost(author, 'review', 'counted-review')
     await publicPost(author, 'discussion', 'counted-discussion')
     await publicPost(author, 'comment', 'counted-comment-1', reviewId)
@@ -88,8 +82,6 @@ describe('profile post facet counts', () => {
 
     const expected = exactCounts(1, 1, 3)
     expect(await getUserPostTypeFacets(author.id)).toEqual(expected)
-    expect(await getUserPostTypeFacets(author.id, author)).toEqual(expected)
-    expect(await getUserPostTypeFacets(author.id, stranger)).toEqual(expected)
   })
 
   it('reports the cap and a capped flag once a type has more posts than the cap', async () => {

@@ -39,7 +39,12 @@ export function buildUserProfileDropdownItems(
       metrics?.count_capped.comments ||
       false
     if (allCount > 0 || routeSuffix === '/posts') {
-      const allCountDisplay = formatCappedCount(allCount, allCapped, uiLocale)
+      const allCountDisplay = formatCappedCount(
+        allCount,
+        allCapped,
+        uiLocale,
+        metrics?.counts_are_minimum,
+      )
       tabs.push({
         value: 'posts-all',
         label: t('extracted.users.userDetailTabDefinitions.allCount_a58a7734', {
@@ -86,6 +91,7 @@ export function buildUserProfileDropdownItems(
       tabs,
       followingCount,
       metrics?.count_capped.users_following ?? false,
+      metrics?.counts_are_minimum ?? false,
       'users-following',
       t,
       'extracted.users.userDetailTabBuilders.followingCount_cea8f8cd',
@@ -98,6 +104,7 @@ export function buildUserProfileDropdownItems(
       tabs,
       followersCount,
       metrics?.count_capped.users_followers ?? false,
+      metrics?.counts_are_minimum ?? false,
       'users-followers',
       t,
       'extracted.users.userDetailTabBuilders.followedByCount_0849e5b9',
@@ -118,6 +125,7 @@ export function buildUserProfileDropdownItems(
               allCount,
               metrics?.count_capped.rss_feeds_following ?? false,
               uiLocale,
+              metrics?.counts_are_minimum,
             ),
           }),
           href: `${userPath}/rss-feeds/following`,

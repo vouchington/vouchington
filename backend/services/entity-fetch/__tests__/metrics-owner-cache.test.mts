@@ -92,14 +92,9 @@ describe('owner profile metrics cache', () => {
       // Raw inserts start no publication jobs, whose metrics refresh would also evict the entry.
       const post = await insertRawTestPost({ user: owner, post_type: 'discussion' })
       expect((await ownerMetrics(owner)).count.discussions).toBe(1)
-      // The owner counts their own anonymous posts either way, so a second raw insert, which no
-      // writer sees, is what shows the anonymize evicted the entry.
-      await insertRawTestPost({ user: owner, post_type: 'discussion' })
-      expect((await ownerMetrics(owner)).count.discussions).toBe(1)
-
       await updatePost(owner, post, { is_anonymous: true })
 
-      expect((await ownerMetrics(owner)).count.discussions).toBe(2)
+      expect((await ownerMetrics(owner)).count.discussions).toBe(0)
     })
   })
 

@@ -25,7 +25,12 @@ export function appendContentTab(
   const routeSuffix = `/${key}`
   if (count === 0 && activeRouteSuffix !== routeSuffix) return
 
-  const countDisplay = formatCappedCount(count, metrics?.count_capped[key] ?? false, uiLocale)
+  const countDisplay = formatCappedCount(
+    count,
+    metrics?.count_capped[key] ?? false,
+    uiLocale,
+    metrics?.counts_are_minimum,
+  )
   tabs.push({
     value: key,
     label: t(labelKey, { count: countDisplay }),
@@ -38,6 +43,7 @@ export function appendCountTab(
   tabs: UserDetailTab[],
   count: number,
   capped: boolean,
+  minimum: boolean,
   value: string,
   t: ReturnType<typeof useTranslations>,
   labelKey: MessageKey,
@@ -50,7 +56,7 @@ export function appendCountTab(
 
   tabs.push({
     value,
-    label: t(labelKey, { count: formatCappedCount(count, capped, uiLocale) }),
+    label: t(labelKey, { count: formatCappedCount(count, capped, uiLocale, minimum) }),
     href: `${userPath}${routeSuffix}`,
     routeSuffix,
   })

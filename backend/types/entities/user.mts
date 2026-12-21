@@ -161,9 +161,7 @@ export type UserPrivateMetricsCapped = { [Key in keyof UserPrivateMetricsCount]:
 export type UserMetrics = {
   __entity_type: 'user_metrics'
   id: string
-  /**
-   * Profile totals. `reviews`, `discussions`, and `comments` are the posts this viewer can see.
-   */
+  counts_are_minimum: boolean
   count: {
     reviews: number
     discussions: number

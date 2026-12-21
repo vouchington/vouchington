@@ -42,7 +42,7 @@ interface UserProfileHeaderProps {
     | 'verified_display_name'
     | 'lingua_rs_detected_language'
   > & { roles?: readonly string[] }
-  metrics?: Pick<UserMetrics, 'count' | 'count_capped'>
+  metrics?: Pick<UserMetrics, 'count' | 'count_capped' | 'counts_are_minimum'>
   profileLinks?: Array<Pick<ProfileLink, 'id' | 'link_type' | 'url' | 'handle' | 'name'>>
   aboutHtml?: string | null
   isAdmin?: boolean
@@ -68,7 +68,12 @@ export function UserProfileHeader({
   ) => {
     const count = metrics?.count[key] ?? 0
     if (!count) return null
-    const formattedCount = formatCappedCount(count, metrics?.count_capped[key] ?? false, uiLocale)
+    const formattedCount = formatCappedCount(
+      count,
+      metrics?.count_capped[key] ?? false,
+      uiLocale,
+      metrics?.counts_are_minimum,
+    )
     return t('shared.countLabel.formatted', { count, formattedCount, unit })
   }
   const summaryItems = [

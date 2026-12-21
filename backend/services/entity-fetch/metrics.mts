@@ -6,7 +6,7 @@ import createError from 'http-errors'
 import { getUserBookmarkCounts } from '@services/bookmarks/counts'
 import { getUserPostTypeFacets } from '@services/posts/search/get-facets'
 import { countUserMemberCommunities } from '@services/communities/members/member-communities'
-import { currentUserCanAccessUser } from '@services/users/authorization'
+import { currentUserCanAccessUser, isAdminUser } from '@services/users/authorization'
 import type { CappedCount } from '@services/users/profile-count-cap'
 import { getPrivateCounts } from './metrics-private-counts.mts'
 import { getMetricsCollectionVisibility } from './metrics-collection-visibility.mts'
@@ -20,28 +20,63 @@ type GetUserMetricsOptions = QueryOptions & {
 
 type UserMetricsRow = {
   id: string
+  follows: boolean
+  followers: boolean
+  topicFollows: boolean
+  rssFeedFollows: boolean
 }
 
-function getUserMetricsByAny(
-  idOrUsername: string,
-  options: QueryOptions = {},
+async function getSharedMetrics(idOrUsername: string, options: QueryOptions = {}) {
+  const row = await getUserMetricsRowByAny(idOrUsername, options)
+  if (!row) return null
+  const [bookmarkCounts, postTypeFacets, communitiesMemberCount] = await Promise.all([
+    getUserBookmarkCounts(row.id),
+    getUserPostTypeFacets(row.id),
+    countUserMemberCommunities(row.id, options),
+  ])
+  return {
+    id: row.id,
+    bookmarkCounts,
+    postTypeFacets,
+    communitiesMemberCount,
+    anonymousVisibility: row,
+  }
+}
+
+const readSharedMetrics = caches.user_metrics.cacheGetByAny(getSharedMetrics)
+
+export async function getUserMetricsByAnyCached(
+  id: string,
+  currentUser?: PrivateUser,
 ): Promise<UserMetrics | null> {
-  return getUserMetricsRowByAny(idOrUsername, options).then(row =>
-    row ? buildUserMetrics(row, undefined, options) : null,
+  const [shared, visibility] = await Promise.all([
+    readSharedMetrics(id),
+    currentUser && !currentUserCanAccessUser(currentUser, id)
+      ? getMetricsCollectionVisibility(currentUser, id)
+      : undefined,
+  ])
+  if (!shared) return null
+  return buildUserMetrics(
+    shared,
+    currentUser,
+    visibility,
+    isAdminUser(currentUser ?? null) ? {} : undefined,
   )
 }
 
-export function getUserProfileMetricsByAny(
+export async function getUserProfileMetricsByAny(
   idOrUsername: string,
   options: GetUserMetricsOptions = {},
 ): Promise<UserMetrics | null> {
   const { currentUser, ...queryOptions } = options
-  return getUserMetricsRowByAny(idOrUsername, queryOptions).then(row =>
-    row ? buildUserMetrics(row, currentUser, queryOptions) : null,
-  )
+  const shared = await getSharedMetrics(idOrUsername, queryOptions)
+  if (!shared) return null
+  const visibility =
+    currentUser && !currentUserCanAccessUser(currentUser, shared.id)
+      ? await getMetricsCollectionVisibility(currentUser, shared.id)
+      : undefined
+  return buildUserMetrics(shared, currentUser, visibility, queryOptions)
 }
-
-export const getUserMetricsByAnyCached = caches.user_metrics.cacheGetByAny(getUserMetricsByAny)
 
 // Split from @services/entity-cache/refresh.mts's `refresh.user_metrics`: entity-cache must not
 // import @services/users/metrics (that direction would create a users<->entity-cache cycle since
@@ -49,28 +84,25 @@ export const getUserMetricsByAnyCached = caches.user_metrics.cacheGetByAny(getUs
 export const refreshUserMetricsCache = wrapRefresh(async (...keys: unknown[]): Promise<void> => {
   const cacheKeys = await getUserCacheKeys(...keys)
   if (cacheKeys.length > 0) {
-    // The anonymous entry is recomputed here; the owner's view is only evicted, since this job
-    // has no owner to compute it for.
+    // Only an owner's request fills the private cache.
     await Promise.all([
-      caches.user_metrics.refreshById(cacheKeys, getUserMetricsByAny),
+      caches.user_metrics.refreshById(cacheKeys, getSharedMetrics),
       caches.user_metrics_owner.invalidateCacheGetByAny(...cacheKeys),
     ])
   }
 })
 
 async function buildUserMetrics(
-  row: UserMetricsRow,
+  shared: NonNullable<Awaited<ReturnType<typeof getSharedMetrics>>>,
   currentUser: PrivateUser | undefined,
-  queryOptions: QueryOptions,
+  visibility: Awaited<ReturnType<typeof getMetricsCollectionVisibility>> | undefined,
+  queryOptions: QueryOptions | undefined,
 ): Promise<UserMetrics> {
-  const [bookmarkCounts, postTypeFacets, communitiesMemberCount, collectionVisibility] =
-    await Promise.all([
-      getUserBookmarkCounts(row.id),
-      getUserPostTypeFacets(row.id, currentUser),
-      countUserMemberCommunities(row.id, currentUser ?? null, queryOptions),
-      getMetricsCollectionVisibility(currentUser, row.id),
-    ])
-
+  const { id, bookmarkCounts, postTypeFacets, communitiesMemberCount } = shared
+  const privileged = currentUserCanAccessUser(currentUser ?? null, id)
+  const collectionVisibility = privileged
+    ? { follows: true, followers: true, topicFollows: true, rssFeedFollows: true }
+    : (visibility ?? shared.anonymousVisibility)
   const hidden: CappedCount = { count: 0, capped: false }
   const bookmarks = bookmarkCounts.bookmarks
   const cappedCounts: Record<keyof UserMetrics['count'], CappedCount> = {
@@ -92,13 +124,13 @@ async function buildUserMetrics(
   const counts = mapCappedCounts(cappedCounts, capped => capped.count)
   const countsCapped = mapCappedCounts(cappedCounts, capped => capped.capped)
 
-  const privateCounts = currentUserCanAccessUser(currentUser ?? null, row.id)
-    ? await getPrivateCounts(row.id, queryOptions)
-    : undefined
+  const privateCounts =
+    privileged && queryOptions ? await getPrivateCounts(id, queryOptions) : undefined
 
   return {
     __entity_type: 'user_metrics',
-    id: row.id,
+    id,
+    counts_are_minimum: Boolean(currentUser),
     count: counts,
     count_capped: countsCapped,
     ...privateCounts,
@@ -125,30 +157,19 @@ async function getUserMetricsRowByAny(
     throw createError(422, `Invalid user identifier: ${idOrUsername}`)
   }
 
-  const { rows } = isId
-    ? await read(
-        `/* getUserMetricsRowByAny */
-        SELECT id
-        FROM users
-        WHERE id = $1
-        LIMIT 1
-        `,
-        [idOrUsername],
-        options,
-      )
-    : await read(
-        `/* getUserMetricsRowByAny */
-        SELECT id
-        FROM users
-        WHERE LOWER(username) = LOWER($1)
-          AND deleted_at IS NULL
-        LIMIT 1
-        `,
-        [idOrUsername],
-        options,
-      )
-
-  return (rows[0] as UserMetricsRow | undefined) ?? null
+  const query = `/* getUserMetricsRowByAny */
+    SELECT id, follows_visibility = 'everyone' AS follows,
+      followers_visibility = 'everyone' AS followers,
+      topic_follows_visibility = 'everyone' AS "topicFollows",
+      rss_feed_follows_visibility = 'everyone' AS "rssFeedFollows"
+    FROM users WHERE `
+  const predicate = isId ? 'id = $1' : 'LOWER(username) = LOWER($1) AND deleted_at IS NULL'
+  const { rows } = await read<UserMetricsRow>(
+    `${query}${predicate} LIMIT 1`,
+    [idOrUsername],
+    options,
+  )
+  return rows[0] ?? null
 }
 
 function wrapRefresh(

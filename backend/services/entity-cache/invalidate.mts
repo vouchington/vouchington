@@ -95,6 +95,7 @@ export const invalidate = {
   /** Evicts only the owner's view, by user id, for writes that change an owner-only input. */
   owner_user_metrics: wrap(async (...userIds: string[]): Promise<void> => {
     await deleteFromCachesInChunks([
+      { cache: caches.user_metrics, keys: [...new Set(userIds)] },
       { cache: caches.user_metrics_owner, keys: [...new Set(userIds)] },
     ])
   }),

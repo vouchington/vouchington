@@ -121,7 +121,7 @@ async function runProfilePostTypeCountsScenario(): Promise<void> {
         },
       })
       await runAndCapture('profile-post-type-counts', async () => {
-        const counts = await getUserPostTypeFacets(author.id, author)
+        const counts = await getUserPostTypeFacets(author.id)
         // The author has more posts of each type than the cap, so each count stops at the cap.
         assert(PROFILE_POST_COUNT_PER_TYPE > PROFILE_COUNT_CAP_DEFAULT)
         const capped = { count: PROFILE_COUNT_CAP_DEFAULT, capped: true }

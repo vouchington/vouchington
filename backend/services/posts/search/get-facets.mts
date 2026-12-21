@@ -71,45 +71,33 @@ function profileCountOptions(
 }
 
 /** Review count. The type literal is fixed in this statement so its partial index can be proved. */
-async function readReviewProfileCount(
-  userId: string,
-  currentUser: PrivateUser | undefined,
-  cap: number,
-): Promise<CappedCount> {
+async function readReviewProfileCount(userId: string, cap: number): Promise<CappedCount> {
   const query = sql`/* getUserPostTypeFacetsReview */
     -- cross-partition: a profile total counts this author's reviews across id ranges
     SELECT COUNT(*)::int AS review_count FROM (`
-  query.append(buildPostSearchQuery(currentUser, profileCountOptions(userId, 'review', cap)))
+  query.append(buildPostSearchQuery(undefined, profileCountOptions(userId, 'review', cap)))
   query.append(sql`) AS review_posts`)
   const { rows } = await read(query)
   return toCappedCount(countFrom(rows, 'review_count'), cap)
 }
 
 /** Discussion count. The type literal is fixed in this statement so its partial index can be proved. */
-async function readDiscussionProfileCount(
-  userId: string,
-  currentUser: PrivateUser | undefined,
-  cap: number,
-): Promise<CappedCount> {
+async function readDiscussionProfileCount(userId: string, cap: number): Promise<CappedCount> {
   const query = sql`/* getUserPostTypeFacetsDiscussion */
     -- cross-partition: a profile total counts this author's discussions across id ranges
     SELECT COUNT(*)::int AS discussion_count FROM (`
-  query.append(buildPostSearchQuery(currentUser, profileCountOptions(userId, 'discussion', cap)))
+  query.append(buildPostSearchQuery(undefined, profileCountOptions(userId, 'discussion', cap)))
   query.append(sql`) AS discussion_posts`)
   const { rows } = await read(query)
   return toCappedCount(countFrom(rows, 'discussion_count'), cap)
 }
 
 /** Comment count. The type literal is fixed in this statement so its partial index can be proved. */
-async function readCommentProfileCount(
-  userId: string,
-  currentUser: PrivateUser | undefined,
-  cap: number,
-): Promise<CappedCount> {
+async function readCommentProfileCount(userId: string, cap: number): Promise<CappedCount> {
   const query = sql`/* getUserPostTypeFacetsComment */
     -- cross-partition: a profile total counts this author's comments across id ranges
     SELECT COUNT(*)::int AS comment_count FROM (`
-  query.append(buildPostSearchQuery(currentUser, profileCountOptions(userId, 'comment', cap)))
+  query.append(buildPostSearchQuery(undefined, profileCountOptions(userId, 'comment', cap)))
   query.append(sql`) AS comment_posts`)
   const { rows } = await read(query)
   return toCappedCount(countFrom(rows, 'comment_count'), cap)
@@ -120,16 +108,13 @@ function countFrom(rows: readonly Record<string, unknown>[], column: string): nu
   return typeof value === 'number' || typeof value === 'string' ? Number(value) : 0
 }
 
-export async function getUserPostTypeFacets(
-  userId: string,
-  currentUser?: PrivateUser,
-): Promise<UserPostTypeFacets> {
+export async function getUserPostTypeFacets(userId: string): Promise<UserPostTypeFacets> {
   // The three types fix the fanout at three pooled reads, regardless of the author's post count.
   const cap = getProfileCountCap()
   const [review, discussion, comment] = await Promise.all([
-    readReviewProfileCount(userId, currentUser, cap),
-    readDiscussionProfileCount(userId, currentUser, cap),
-    readCommentProfileCount(userId, currentUser, cap),
+    readReviewProfileCount(userId, cap),
+    readDiscussionProfileCount(userId, cap),
+    readCommentProfileCount(userId, cap),
   ])
   return { review, discussion, comment }
 }
