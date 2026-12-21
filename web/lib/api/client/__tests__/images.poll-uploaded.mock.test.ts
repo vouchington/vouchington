@@ -207,6 +207,17 @@ describe('images', () => {
       await expect(promise).rejects.toBeInstanceOf(ImageProcessingTimeoutError)
     })
 
+    it('rejects and closes the stream when moderation blocks a processing image', async () => {
+      mockGet.mockResolvedValueOnce({ upload_state: makeState() })
+      const wait = pollImageUntilUploaded('img-1')
+      wait.catch(() => {})
+      await vi.advanceTimersByTimeAsync(0)
+      const source = opened.mock.calls[0]![0]
+      source.emit('state', makeState({ blocked: true, upload_status: 'complete' }))
+      await expect(wait).rejects.toBeInstanceOf(ImageBlockedError)
+      expect(source.closed).toBe(true)
+    })
+
     it('throws ImageBlockedError when moderation has already blocked the image', async () => {
       mockGet.mockResolvedValueOnce({
         upload_state: makeState({ id: 'img-2', blocked: true, upload_status: 'complete' }),
