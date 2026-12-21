@@ -21,6 +21,10 @@ function reviewed(reason: string, keys: readonly string[]): ReviewedIds {
 // Opaque ids with no owning row to reference: client tokens, traversal cursors, protocol ids.
 export const ALLOWED_TOKEN_CURSOR_PROTOCOL_ID = new Map<string, string>([
   ...REVIEWED_RETENTION_CURSOR_IDS,
+  [
+    'podcast_playback_positions.playback_session_id',
+    'A mounted player generates this UUID in memory to scope report sequences. It has no owning database row.',
+  ],
   ...reviewed(
     'Persisted retention keyset bound; the referenced row can be deleted before the next page and must not be a foreign key.',
     [
