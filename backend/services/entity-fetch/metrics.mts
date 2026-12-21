@@ -52,6 +52,7 @@ async function getSharedMetrics(idOrUsername: string, options: QueryOptions = {}
   }
 }
 
+// See docs/overview/architecture/reference-tier-3-backend-valkey-cache.md for the two cache shapes.
 const readSharedMetrics = caches.user_metrics.cacheGetByAny(getSharedMetrics)
 
 export async function getUserMetricsByAnyCached(

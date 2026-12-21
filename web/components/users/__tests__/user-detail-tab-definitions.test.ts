@@ -177,6 +177,7 @@ describe('buildUserProfileDropdownItems', () => {
       'sources',
       'alice',
       makeUserMetrics({
+        counts_are_minimum: true,
         count: {
           rss_feeds_following: 7,
         },
@@ -189,6 +190,7 @@ describe('buildUserProfileDropdownItems', () => {
     expect(tabs).toEqual([
       expect.objectContaining({
         value: 'sources-all',
+        label: 'extracted.users.userDetailTabDefinitions.allCount_a58a7734:7',
         active: false,
         href: '/user/alice/rss-feeds/following',
       }),
