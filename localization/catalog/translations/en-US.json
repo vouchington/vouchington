@@ -6815,6 +6815,8 @@
 {"id":"copy.settings.language.useSiteDefault","value":"Use site default"},
 {"id":"copy.settings.membership.activation.checkAgain","value":"Check Again"},
 {"id":"copy.settings.membership.activation.delayedDescription","value":"Your payment was received, and your membership is still activating. Check again in a moment, or refresh this page."},
+{"id":"copy.settings.membership.activation.delayedTitle","value":"Activation is taking longer than expected"},
+{"id":"copy.settings.membership.activation.description","value":"Activating your membership. This page updates automatically."},
 {"id":"copy.settings.membership.activation.errorDescription","value":"We could not check your membership status right now. Try again in a moment."},
 {"id":"copy.settings.membership.activation.errorTitle","value":"Could not check membership status"},
 {"id":"copy.settings.membership.activation.title","value":"Payment received"},

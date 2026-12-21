@@ -38343,6 +38343,8 @@
 {"alias":"extracted.my.settingsRoutes.yourData_0fdcada4","consumer":"web","pattern":"/my/membership"},
 {"alias":"settings.membership.activation.checkAgain","consumer":"web","pattern":"/my/membership"},
 {"alias":"settings.membership.activation.delayedDescription","consumer":"web","pattern":"/my/membership"},
+{"alias":"settings.membership.activation.delayedTitle","consumer":"web","pattern":"/my/membership"},
+{"alias":"settings.membership.activation.description","consumer":"web","pattern":"/my/membership"},
 {"alias":"settings.membership.activation.errorDescription","consumer":"web","pattern":"/my/membership"},
 {"alias":"settings.membership.activation.errorTitle","consumer":"web","pattern":"/my/membership"},
 {"alias":"settings.membership.activation.title","consumer":"web","pattern":"/my/membership"},

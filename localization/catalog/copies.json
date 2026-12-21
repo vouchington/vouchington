@@ -6815,6 +6815,8 @@
 {"descriptor":null,"id":"copy.settings.language.useSiteDefault"},
 {"descriptor":null,"id":"copy.settings.membership.activation.checkAgain"},
 {"descriptor":null,"id":"copy.settings.membership.activation.delayedDescription"},
+{"descriptor":null,"id":"copy.settings.membership.activation.delayedTitle"},
+{"descriptor":null,"id":"copy.settings.membership.activation.description"},
 {"descriptor":null,"id":"copy.settings.membership.activation.errorDescription"},
 {"descriptor":null,"id":"copy.settings.membership.activation.errorTitle"},
 {"descriptor":null,"id":"copy.settings.membership.activation.title"},

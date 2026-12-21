@@ -10036,6 +10036,8 @@
 {"alias":"settings.language.useSiteDefault","consumer":"web","copyId":"copy.settings.language.useSiteDefault"},
 {"alias":"settings.membership.activation.checkAgain","consumer":"web","copyId":"copy.settings.membership.activation.checkAgain"},
 {"alias":"settings.membership.activation.delayedDescription","consumer":"web","copyId":"copy.settings.membership.activation.delayedDescription"},
+{"alias":"settings.membership.activation.delayedTitle","consumer":"web","copyId":"copy.settings.membership.activation.delayedTitle"},
+{"alias":"settings.membership.activation.description","consumer":"web","copyId":"copy.settings.membership.activation.description"},
 {"alias":"settings.membership.activation.errorDescription","consumer":"web","copyId":"copy.settings.membership.activation.errorDescription"},
 {"alias":"settings.membership.activation.errorTitle","consumer":"web","copyId":"copy.settings.membership.activation.errorTitle"},
 {"alias":"settings.membership.activation.title","consumer":"web","copyId":"copy.settings.membership.activation.title"},

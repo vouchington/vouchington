@@ -25,6 +25,9 @@ vi.mock(import('next/navigation'), async importOriginal => ({
 
 import { MembershipActivationStatus } from '../membership-activation-status'
 
+const POLL_INTERVAL_MS = 2_000
+const MAX_ATTEMPTS = 10
+
 function makeOverview(membership: EffectiveMembership | null = null): MembershipResponseBody {
   return {
     membership,
@@ -69,9 +72,10 @@ function renderActivation() {
   )
 }
 
-async function checkAgain() {
+async function advancePollInterval() {
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Check Again' }))
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+    await vi.advanceTimersByTimeAsync(0)
   })
 }
 
@@ -89,39 +93,117 @@ describe('MembershipActivationStatus', () => {
     vi.useRealTimers()
   })
 
-  it('checks only on request until activation and cleans the checkout URL', async () => {
+  it('renders activating copy initially and waits before the first poll', () => {
+    mockFetchMembership.mockResolvedValue(makeOverview(null))
+
+    renderActivation()
+
+    expect(screen.getByRole('heading', { name: 'Payment received' })).toBeVisible()
+    expect(
+      screen.getByText('Activating your membership. This page updates automatically.'),
+    ).toBeVisible()
+    expect(screen.queryByText("You don't have an active membership.")).not.toBeInTheDocument()
+    expect(mockFetchMembership).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(1)
+  })
+
+  it('renders MembershipStatus and cleans the URL when a poll returns an active membership', async () => {
     mockFetchMembership
       .mockResolvedValueOnce(makeOverview(null))
       .mockResolvedValueOnce(makeOverview(makeActiveMembership()))
 
     renderActivation()
-    expect(screen.getByRole('heading', { name: 'Payment received' })).toBeVisible()
-    expect(screen.getByText(/your membership is still activating/)).toBeVisible()
-    await act(() => vi.advanceTimersByTimeAsync(60_000))
-    expect(mockFetchMembership).not.toHaveBeenCalled()
 
-    await checkAgain()
-    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    await advancePollInterval()
     expect(mockFetchMembership).toHaveBeenCalledTimes(1)
-    expect(mockReplace).not.toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: 'Payment received' })).toBeVisible()
 
-    await checkAgain()
+    await advancePollInterval()
     expect(mockFetchMembership).toHaveBeenCalledTimes(2)
     expect(screen.getByRole('heading', { name: 'plus Plan' })).toBeVisible()
+    expect(screen.getByText('active')).toBeVisible()
     expect(mockReplace).toHaveBeenCalledWith('/my/membership')
+    expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('redirects to /login on 401', async () => {
+  it('stops polling after the bounded number of attempts and shows the delayed fallback', async () => {
+    mockFetchMembership.mockResolvedValue(makeOverview(null))
+
+    renderActivation()
+
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      await advancePollInterval()
+    }
+
+    expect(mockFetchMembership).toHaveBeenCalledTimes(MAX_ATTEMPTS)
+    expect(
+      screen.getByRole('heading', { name: 'Activation is taking longer than expected' }),
+    ).toBeVisible()
+    expect(
+      screen.getByText(
+        'Your payment was received, and your membership is still activating. Check again in a moment, or refresh this page.',
+      ),
+    ).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Check Again' })).toBeVisible()
+    expect(screen.queryByText("You don't have an active membership.")).not.toBeInTheDocument()
+    expect(vi.getTimerCount()).toBe(0)
+
+    await advancePollInterval()
+    expect(mockFetchMembership).toHaveBeenCalledTimes(MAX_ATTEMPTS)
+  })
+
+  it('continues past transient poll errors and activates once membership is ready', async () => {
+    mockFetchMembership
+      .mockRejectedValueOnce(new ApiError('Backend unavailable', 503))
+      .mockRejectedValueOnce(new Error('network error'))
+      .mockResolvedValueOnce(makeOverview(makeActiveMembership()))
+
+    renderActivation()
+
+    await advancePollInterval()
+    expect(screen.getByRole('heading', { name: 'Payment received' })).toBeVisible()
+
+    await advancePollInterval()
+    expect(screen.getByRole('heading', { name: 'Payment received' })).toBeVisible()
+
+    await advancePollInterval()
+    expect(screen.getByRole('heading', { name: 'plus Plan' })).toBeVisible()
+    expect(mockReplace).toHaveBeenCalledWith('/my/membership')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('triggers an immediate poll when Check Again is clicked after the delayed fallback', async () => {
+    mockFetchMembership.mockResolvedValue(makeOverview(null))
+
+    renderActivation()
+
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      await advancePollInterval()
+    }
+
+    mockFetchMembership.mockResolvedValueOnce(makeOverview(makeActiveMembership()))
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Check Again' }))
+    })
+
+    expect(mockFetchMembership).toHaveBeenCalledTimes(MAX_ATTEMPTS + 1)
+    expect(screen.getByRole('heading', { name: 'plus Plan' })).toBeVisible()
+    expect(mockReplace).toHaveBeenCalledWith('/my/membership')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('redirects to /login and stops polling on 401', async () => {
     mockFetchMembership.mockRejectedValueOnce(new ApiError('Unauthorized', 401))
 
     renderActivation()
-    await checkAgain()
+    await advancePollInterval()
 
     expect(mockReplace).toHaveBeenCalledWith('/login')
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('disables duplicate checks and aborts on unmount', async () => {
+  it('aborts an in-flight poll and clears scheduled timers on unmount', async () => {
     let capturedSignal: AbortSignal | undefined
     mockFetchMembership.mockImplementationOnce(({ signal }: { signal?: AbortSignal } = {}) => {
       capturedSignal = signal
@@ -130,8 +212,7 @@ describe('MembershipActivationStatus', () => {
 
     const { unmount } = renderActivation()
 
-    await checkAgain()
-    expect(screen.getByRole('button', { name: 'Check Again' })).toBeDisabled()
+    await advancePollInterval()
     expect(capturedSignal?.aborted).toBe(false)
 
     unmount()
@@ -139,21 +220,79 @@ describe('MembershipActivationStatus', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it.each([
-    [new ApiError('Membership service unavailable', 500), 'Membership service unavailable'],
-    [
-      new Error('network error'),
-      'We could not check your membership status right now. Try again in a moment.',
-    ],
-  ])('shows a failed check and allows a manual retry for %s', async (error, message) => {
-    mockFetchMembership
-      .mockRejectedValueOnce(error)
-      .mockResolvedValueOnce(makeOverview(makeActiveMembership()))
+  it('surfaces the server error and stops polling when every attempt rejects with a 500 ApiError', async () => {
+    mockFetchMembership.mockRejectedValue(new ApiError('Membership service unavailable', 500))
+
     renderActivation()
-    await checkAgain()
-    expect(screen.getByRole('alert')).toHaveTextContent(message)
-    await checkAgain()
-    expect(mockFetchMembership).toHaveBeenCalledTimes(2)
+
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      await advancePollInterval()
+    }
+
+    expect(mockFetchMembership).toHaveBeenCalledTimes(MAX_ATTEMPTS)
+    const alert = screen.getByRole('alert')
+    expect(alert).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Could not check membership status' })).toBeVisible()
+    expect(screen.getByText('Membership service unavailable')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Check Again' })).toBeVisible()
+    expect(
+      screen.queryByRole('heading', { name: 'Activation is taking longer than expected' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText("You don't have an active membership.")).not.toBeInTheDocument()
+    expect(vi.getTimerCount()).toBe(0)
+
+    await advancePollInterval()
+    expect(mockFetchMembership).toHaveBeenCalledTimes(MAX_ATTEMPTS)
+  })
+
+  it('renders generic error copy on persistent network failures and recovers when Check Again succeeds', async () => {
+    mockFetchMembership.mockRejectedValue(new Error('network error'))
+
+    renderActivation()
+
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      await advancePollInterval()
+    }
+
+    expect(mockFetchMembership).toHaveBeenCalledTimes(MAX_ATTEMPTS)
+    expect(screen.getByRole('heading', { name: 'Could not check membership status' })).toBeVisible()
+    expect(
+      screen.getByText(
+        'We could not check your membership status right now. Try again in a moment.',
+      ),
+    ).toBeVisible()
+    expect(vi.getTimerCount()).toBe(0)
+
+    mockFetchMembership.mockResolvedValueOnce(makeOverview(makeActiveMembership()))
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Check Again' }))
+    })
+
+    expect(mockFetchMembership).toHaveBeenCalledTimes(MAX_ATTEMPTS + 1)
+    expect(screen.getByRole('heading', { name: 'plus Plan' })).toBeVisible()
     expect(mockReplace).toHaveBeenCalledWith('/my/membership')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('shows the delayed fallback instead of error when an early failure is followed by non-entitled responses', async () => {
+    mockFetchMembership
+      .mockRejectedValueOnce(new ApiError('Backend unavailable', 503))
+      .mockResolvedValue(makeOverview(null))
+
+    renderActivation()
+
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      await advancePollInterval()
+    }
+
+    expect(mockFetchMembership).toHaveBeenCalledTimes(MAX_ATTEMPTS)
+    expect(
+      screen.getByRole('heading', { name: 'Activation is taking longer than expected' }),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('heading', { name: 'Could not check membership status' }),
+    ).not.toBeInTheDocument()
+    expect(vi.getTimerCount()).toBe(0)
   })
 })
