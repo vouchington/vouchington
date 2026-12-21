@@ -80,6 +80,19 @@
   },
   "overrides": [
     {
+      "files": [
+        "./*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "config/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "setup/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "tests/{agents,auth,caching,comments,cookie-consent,copyright}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "tests/{forms,layout,lists,memberships,mobile,moderation}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "tests/{navigation,oauth,plans,podcasts,rate-limiting,reporting}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "tests/{seo,sources,storybook,ux,voting}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["**/*.{ts,mts,tsx}"],
       "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}"],
       "rules": { "no-mistakes/no-object-assign-error": "error" }

@@ -1240,124 +1240,189 @@
   "overrides": [
     {
       "files": [
-        "**/backend/services/post-classifier/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/post-mentions/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/post-revisions/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/post-writes/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+        "**/.github/workflows/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/api/{__tests__,activitypub,bluesky,oauth}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/api/{response-types,v1}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/data-stores/analytics/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/data-stores/valkey-pubsub/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/data-stores/{psql,valkey-rate-limiter,valkey}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/entrypoints/worker-cpu/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/entrypoints/{api,worker-io}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/mcp/registry/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/mcp/{act-on-post,admin,brand,follower-distribution}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/modules/api-utils/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/modules/rss-feed-cover-art/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/modules/rss-unreliable-status-codes/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/modules/utils/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/modules/worker-queue-inventory/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/modules/{activitypub-uris,api-egress-proxy}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/modules/{bluesky-oauth,csv,eval-goldens}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/modules/{feed-query-builders,gmail-smtp}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/modules/{http-signatures,markdown-extraction}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/modules/{membership-helpers,model-providers,on-error}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/modules/{pagination,queue-errors,request-client-info}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/modules/{scheduled-job-manifest,search-utils,stripe}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/modules/{token-secrets,topic-labels,vertex}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/account-lifecycle/payload/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/bluesky-follow-propagation/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/content-analysis/{enqueues,payload}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/gemini-embeddings-batch/{enqueues,payload}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/oauth-authorization-exchange/enqueues/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/psql/enqueues/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/user-rss-feed-imports/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/vote-aggregation/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/{account-lifecycle,ai-agents,background}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/{activitypub,admin-imports,article-sync}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/{background-cpu,bloom-filters}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/{community-ban-reconciliation,crawl-browser}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/{crawl-dispatch,crawl-embeds}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/{crawl-referral-links,email-digests,emails}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/{entity-listeners,find-your-friends}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/{follower-distributions,gemini-embeddings}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/{hacker-news-flags,hacker-news,heartbeat}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/{image-uploads,memberships,moderation-signals}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/{notifications,openai-moderation}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/{post-mentions,post-publication}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/{rss-feed-maintenance,rss-feeds,ses-inbound}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/{sitemaps,story-post-related-url-projections}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/queues/{unfurl-referral-links,urls-domains-blacklist}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/boilerplate-removals/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/bookmarks/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/communities/{__tests__,applications,ban-evasion,bans}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/communities/{invites,list-items,members,publications}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/communities/{restrictions,search}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/community-member-vacations/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/contribution-gating/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/crawler-html/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/crawler-referral-links/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/crawlers/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/elections-votes/{agent-moderation,entity-relation,hostname}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/elections-votes/{post,rss-feed-item,topic}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/embeddings/batch/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/embeddings/batch/orchestrator/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/embeddings/{bloom-filter,search,single}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/entity-cache/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/fediverse-search/adapters/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/feeds/posts/get-ids/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/feeds/rss-feed-items/get-ids/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/feeds/{posts,rss-feed-items}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/feeds/{referral-links,sql-builders}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/friend-recommendations/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/individuals-households/households/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/individuals-households/individuals/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/jwt-session/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/language-detection/entities/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/oauth-*/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/official-referral-program-links/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/referral-program-link-validations/rules/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/rss-feed-items/tools/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/sitemaps/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/stories/clustering/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/stripe/membership-sync/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/stripe/{__tests__,membership-provider-facts}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/topics/{search,tools}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/urls-domains-blacklist-sync/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/urls-hostnames/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{account-data-requests,elections-votes}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{activitypub-delivery,admin-imports,agents}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{analytics,ap-actor-keys,ap-inbox-activities}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{ap-post-likes,api-egress-proxy}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{app-attestation,aside-preferences}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{attribution,availability,batch-lookup}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{bloom-filter-config,bloom-filter-maintenance}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{browser-crawl,captcha,classifier-run-revival}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{classifiers,community-agent-prompt-audit}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{conversations-messages,copyright-notices}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{countries,crawl-chunks,crawl-embeds}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{crawler-utils,crawls,curated-aside-items}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{currencies,data-retention}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{domain-blacklist-check,dynamic-config-audit}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{email-address-validator,embeddings}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{email-classification,embeddings-batch}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{entity-fetch,feeds,individuals-households}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{entity-links,entity-listener-reconciliation}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{entity-relation-actions,entity-relations}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{eval-runner,experiences,feature-flags}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{follower-distributions,growth-metrics}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{honeypot,hostname-blocking}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{identity-verification,integrity-labels}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{landing-page-analytics,lists,markdown}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{language-detection,urls-domains-robots}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{mcp-tools,mcp-work-config,memberships}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{messaging,mfa,moderation-ai-config}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{moderation-cases,moderation-claims}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{moderation-exposure,moderation-threads}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{moderation-training,moderation}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{moderator-actions,modmail,my}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{notifications-push,notifications}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{openai-agents,openai-background-responses}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{openai-moderation,pagination,passkeys}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{platform-stats,podcast-playback-positions}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{post-classifier,post-clearance}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{post-content-limits,post-mentions}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{post-publication,post-revisions,post-writes}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{posts,prioritized-referral-links,psql-admin}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{read-states,recaptcha,recently-viewed}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{recommended-rss-feeds,recommended-topics}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{remote-actors,report-integrity}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{reporting-daily-rollups,request-client-info}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{review-disputes,rss-xml}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{runtime-request-validation,search-params}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{search,ses-bounce-events,spam-detection}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{stripe-event-processing,tag-limits}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{topic-claims,topic-recommendations}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{topic-revisions,totp,trending-topics}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{urls-domains-blacklist,urls,user-consents}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{user-deletions,user-financial-profiles}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{user-mod-notes,user-product-limits}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{user-rate-limits,user-referral-program-links}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/{user-warnings,web-search}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/test-helpers/agents/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/test-helpers/agents/{autotagger,story-clustering}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/test-helpers/api/{activitypub,v1}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/test-helpers/data-stores/graceful-shutdown/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/test-helpers/data-stores/psql/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/test-helpers/data-stores/psql/{post-classifier,schema-static-analysis,views}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/test-helpers/{captcha,modules,services,workers}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/activitypub/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/ai-agents/workers/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/bluesky-follow-propagation/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/content-analysis/processors/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/crawl-dispatch/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/memberships/processors/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/psql/processors/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/rss-feed-maintenance/processors/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/story-post-related-url-projections/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/topic-merge/processors/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/user-rss-feed-imports/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/{account-lifecycle,background,bloom-filters}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/{admin-imports,ai-agents,background-cpu}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/{community-ban-reconciliation,crawl-embeds}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/{crawl-referral-links,crawler,emails}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/{email-digests,memberships,post-publication}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/{follower-distributions,gemini-embeddings}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/{hacker-news-flags,hacker-news,heartbeat}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/{image-uploads,moderation-signals}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/{notifications,oauth-authorization-exchange}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/{openai-moderation,post-mentions}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/{psql,ses-inbound-sqs,ses-inbound}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/{ses-bounce-sqs,sitemaps}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/{stripe-events-sqs,vote-aggregation}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/workers/{unfurl-referral-links,urls-domains-blacklist}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/{config,dependency-cruiser-rules,md,rss}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/{service-registrations,types,worker-runtime}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/cloudflare-worker/scripts/wrangler/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/cloudflare-worker/test-helpers/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/cloudflare-worker/{src,types}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/dev/initialize*.test.mts",
+        "**/dev/test-helpers/initialize*.mts",
+        "**/dev/{agent-issue-labels,check-db-backed-test-setup,hooks}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/dev/{initialize-tests,lib,localization}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/integration-tests/test-helpers/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/{backend,cloudflare-worker}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/{lambdas,ts-shared}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/fixtures/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
       ],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": [
-        "**/backend/services/conversations-messages/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/modmail/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
-      ],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": [
-        "**/backend/services/aside-preferences/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/curated-aside-items/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/recently-viewed/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/recommended-topics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/trending-topics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
-      ],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": [
-        "**/backend/services/activitypub-delivery/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/ap-post-likes/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/remote-actors/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
-      ],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": [
-        "**/backend/services/attribution/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/growth-metrics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/reporting-daily-rollups/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
-      ],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": [
-        "**/backend/services/entity-links/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/entity-listener-reconciliation/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/entity-relation-actions/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
-      ],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": [
-        "**/backend/services/browser-crawl/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/crawl-chunks/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/crawl-embeds/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/crawler-utils/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/recommended-rss-feeds/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/rss-xml/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
-      ],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": [
-        "**/backend/services/app-attestation/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/captcha/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/honeypot/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/recaptcha/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/spam-detection/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/user-rate-limits/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
-      ],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/user-deletions/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": [
-        "**/backend/services/mfa/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/passkeys/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
-      ],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": [
-        "**/backend/services/analytics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/landing-page-analytics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
-      ],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/follower-distributions/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/lists/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/hostname-blocking/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/messaging/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/topic-claims/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/identity-verification/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/report-integrity/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/ap-inbox-activities/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
@@ -1399,74 +1464,6 @@
       }
     },
     {
-      "files": ["**/backend/services/notifications-push/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": [
-        "**/backend/services/moderation/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/moderation-ai-config/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/moderation-cases/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/moderation-claims/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/moderation-exposure/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/moderation-threads/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/moderation-training/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/moderator-actions/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/openai-moderation/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/user-mod-notes/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/user-warnings/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
-      ],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": [
-        "**/backend/services/official-referral-program-links/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/prioritized-referral-links/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/backend/services/user-referral-program-links/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
-      ],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/search-params/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/post-clearance/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/admin-imports/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/my/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/post-publication/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/review-disputes/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/topic-recommendations/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/urls/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/oauth-*/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/classifiers/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
       "files": [
         "**/backend/test-helpers/{retained-binding-cleanup-lifetime,story-projection-lifetime}.test.mts"
       ],
@@ -1482,43 +1479,11 @@
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
-      "files": [
-        "**/dev/initialize-tests/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "**/dev/test-helpers/initialize*.mts",
-        "**/dev/initialize*.test.mts"
-      ],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/integration-tests/test-helpers/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/api/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/mcp/registry/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/embeddings-batch/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/entrypoints/api/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
       "files": ["**/backend/entrypoints/api/serve*.mts"],
       "rules": {
         // The mounted GlideMQ dashboard reads its prefix-free URL from the live Node request stream.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["req"] }]
       }
-    },
-    {
-      "files": ["**/backend/services/data-retention/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
       "files": [
@@ -1535,10 +1500,6 @@
         // Both history passes append to the run's error list so a later prerequisite failure cannot hide earlier failures.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["deferredFailures"] }]
       }
-    },
-    {
-      "files": ["**/backend/services/eval-runner/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
       "files": ["**/backend/services/eval-runner/{dispatch,provider}.mts"],
@@ -1562,25 +1523,11 @@
       }
     },
     {
-      "files": ["**/backend/workers/notifications/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/workers/background/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
       "files": ["**/backend/workers/background/workers/create-worker*.mts"],
       "rules": {
         // Worker lifecycle. Wrap close on the registered worker so shutdown always closes its pause watcher, even if the worker fails to close.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["worker"] }]
       }
-    },
-    {
-      "files": ["**/backend/api/v1/**/*.{mts,ts,js,mjs,cjs,cts,tsx,jsx}"],
-      // Suspension suites have a dedicated no-object-mutation override.
-      "excludeFiles": ["**/backend/api/v1/**/*.{suspended*,suspension-*}.test.mts"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
       "files": ["**/backend/api/v1/sessions-authentication/auth-bluesky-*-helpers.mts"],
@@ -1639,10 +1586,6 @@
       }
     },
     {
-      "files": ["**/backend/services/posts/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
       "files": ["**/backend/services/posts/search/__tests__/dominant-fixture-*.test.mts"],
       "rules": {
         // Frozen fixture snapshots. Attempt writes to prove callbacks cannot change which posts teardown deletes.
@@ -1658,14 +1601,6 @@
         // Bloom filter isolation. Swap the shared posts filter for a private Valkey filter during create and update tests, then restore it in finally.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["entityCacheBloomFilters"] }]
       }
-    },
-    {
-      "files": ["**/backend/services/crawls/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/mcp-tools/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
       "files": ["**/backend/services/mcp-tools/copyright-audit-*.mts"],
@@ -1686,10 +1621,6 @@
       }
     },
     {
-      "files": ["**/backend/services/entity-relations/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
       "files": ["**/backend/services/entity-relations/publication-mutation-*.test.mts"],
       "rules": {
         // Publisher type test registration. The lock test temporarily adds its unique slug to the shared validation list and removes it in finally.
@@ -1697,19 +1628,11 @@
       }
     },
     {
-      "files": ["**/backend/test-helpers/services/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
       "files": ["**/backend/test-helpers/services/oauth/authorization-completion*.mts"],
       "rules": {
         // OAuth fixture ownership. The test and its helpers register IDs on one cleanup object so teardown deletes only their own accounts and authorizations.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["cleanup"] }]
       }
-    },
-    {
-      "files": ["**/backend/services/copyright-notices/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
       "files": ["**/backend/services/copyright-notices/surface-target-lifecycle*.test.mts"],
@@ -1761,10 +1684,6 @@
       }
     },
     {
-      "files": ["**/backend/data-stores/psql/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
       "files": ["**/backend/data-stores/psql/query-capture*.test.mts"],
       "rules": {
         // Snapshot isolation test. Change the caller input before completion to prove diagnostics retain the original values.
@@ -1799,18 +1718,6 @@
         // Migration transaction trace. Group SQL by transaction to verify view creation and synchronization share a commit.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["transactions", "statements"] }]
       }
-    },
-    {
-      "files": ["**/cloudflare-worker/src/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/urls-domains-blacklist/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/ts-shared/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
       "files": ["**/ts-shared/ui-messages/*-tree.mts"],
@@ -1860,10 +1767,6 @@
       "rules": { "no-mistakes/no-object-assign-error": "error" }
     },
     {
-      "files": ["**/backend/api/v1/**/*.{suspended*,suspension-*}.test.mts"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
       "files": ["**/backend/**/*.mts"],
       "excludeFiles": ["**/backend/**/*.test.mts", "**/backend/**/__tests__/**"],
       "rules": {
@@ -1875,14 +1778,6 @@
           }
         ]
       }
-    },
-    {
-      "files": ["**/backend/services/notifications/**/*.{mts,ts,js,mjs,cjs,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/backend/services/memberships/**/*.{mts,ts,js,mjs,cjs,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
       "files": ["**/backend/services/memberships/apple/{history,subscription-status}.test.mts"],
@@ -1966,14 +1861,6 @@
         // Refund pagination history. Record the cursors before and after resumption to verify the persisted checkpoint.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["cursors", "resumedCursors"] }]
       }
-    },
-    {
-      "files": ["**/backend/modules/on-error/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["**/lambdas/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
       "files": ["**/lambdas/*-server.mts"],

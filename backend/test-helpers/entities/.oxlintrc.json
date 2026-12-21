@@ -78,6 +78,15 @@
   },
   "overrides": [
     {
+      "files": [
+        "memberships/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "topics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "trending-topics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "url-hostnames/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["bluesky-link-authorizations.test.mts"],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },

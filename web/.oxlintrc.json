@@ -55,6 +55,80 @@
   "overrides": [
     {
       "files": [
+        ".storybook/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/(user)/user/[[]idOrUsername[]]/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/(user)/user/[[]idOrUsername[]]/users/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/(user)/user/[[]idOrUsername[]]/{comments,communities,discussions,posts}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/(user)/user/[[]idOrUsername[]]/{referral-links,reviews,rss-feeds,topics}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/(user)/users/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/admin/topic-claims/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/admin/{ai-costs,dashboard,dynamic-config,evals}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/admin/{moderation-analytics,modlog,oauth-clients}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/admin/{queues,valkey}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/auth/callback/{__tests__,apple,github,linkedin,microsoft,x}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/topic-recommendations/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/{(communities),(crawlers),(curated-asides),(fediverse)}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/{(growth),(landing),(lists),(memberships),(messages),(my)}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/{(podcasts),(posts),(public),(report-integrity),(reports)}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/{(rss-feed-categories),(topics),(urls),(videos),__tests__}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/{(user),auth}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/{channels,compare,email,feed,healthz,news-sources,news}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/{notification-redirect,oauth,offline}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "app/{runtime-sentry-config.js,session-renewal}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/admin/curated-asides/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/admin/growth/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/admin/official-referral-links/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/admin/{__tests__,moderation-analytics,oauth-clients}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/admin/{referral-link-validations,similarity,topics}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/communities/__tests__/community-list-autocomplete-tests/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/copyright/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/notifications/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/users/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/{admin,auth,communities}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/{app-sidebar,appeals,brand,command-search,comments}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/{compare,content-limits,disputes,domains,evals,feed}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/{hacker-news,home,hostnames,icons,landing-pages}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/{layout,lists,memberships,messages,moderation,my}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/{navbar,news,podcasts,posts,provenance}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/{referral-links,rss-feed-items,seo,social,sources}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/{tags,topic-claims,topic-recommendations,topics,ui}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "components/{urls,votes,web-search}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "lib/i18n/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "lib/seo/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "lib/seo/__tests__/structured-data-tests/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "lib/{__tests__,a11y,api,asides,auth,communities,copyright}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "lib/{embeds,gtm,identity,links,memberships,navigation,on-error}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "lib/{permissions,posts,preferences,privacy,routes,topics,url}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "lib/{users,utils,view-models,votes}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "scripts/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "storybook/{__tests__,admin,app-sidebar,appeals,aside-drawer}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "storybook/{asides,auth,command-search,comments,communities}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "storybook/{compare,disputes,domains,entities,feed,home}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "storybook/{landing-pages,lists,memberships,messages,mocks}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "storybook/{moderation,my,navbar,news,notifications,oauth,posts}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "storybook/{provenance,referral-links,rss-feed-items,shared}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "storybook/{sources,tags,topic-claims,topic-recommendations}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "storybook/{topics,urls,users,votes,web-search}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/app/admin/queues/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/app/{communities,crawlers,curated-asides}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/app/{identity-verification,messages}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/app/{report-integrity,reports,user}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/components/users/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/components/{comments,communities,copyright,memberships}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/components/{messages,my,notifications,rss-feed-items}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/components/{shared,sources,tags,topic-recommendations}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/lib/api/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/lib/api/client/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/lib/{navigation,routes}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/{admin,api-responses,fixtures,i18n,navigation}/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "test-helpers/{app,components,lib}/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "types/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": [
         "components/admin/topics/create-topic-identity-fields.test.tsx",
         "components/notifications/use-notification-push-actions.mock.test.ts",
         "lib/auth/logout.mock.test.ts",
@@ -79,13 +153,6 @@
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
-      "files": [
-        "components/posts/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
-        "lib/api/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
-      ],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
       "files": ["components/posts/discussion-fields.tsx"],
       "rules": {
         // Consume the pending category focus request once so later list changes do not steal focus.
@@ -98,10 +165,6 @@
         // Router push navigates to the submitted post or the saved post after a partial failure.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["router", "route"] }]
       }
-    },
-    {
-      "files": ["components/my/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
       "files": ["components/my/notification-settings-timezone-initialization.ts"],
@@ -125,23 +188,11 @@
       }
     },
     {
-      "files": ["components/topics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
       "files": ["components/topics/topic-experience-timeline.tsx"],
       "rules": {
         // Timeline layout. Update the reused lane in place to avoid copying every lane for each overlapping point.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["laneEnds"] }]
       }
-    },
-    {
-      "files": ["components/news/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["components/comments/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
       "files": ["components/comments/use-comment-collapse*.ts"],
@@ -151,19 +202,11 @@
       }
     },
     {
-      "files": ["storybook/mocks/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
       "files": ["storybook/mocks/*-fixture.ts", "storybook/mocks/client-api-*.ts"],
       "rules": {
         // Storybook API interception. Fixtures install and restore request methods on the shared client prototype so component requests reach story handlers.
         "no-mistakes/no-object-mutation": ["error", { "allow": ["ClientRequest.prototype"] }]
       }
-    },
-    {
-      "files": ["components/ui/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
       "files": ["components/ui/command.tsx"],

@@ -97,6 +97,21 @@
   },
   "overrides": [
     {
+      "files": [
+        "_shared/__tests__/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "appeal-resolution/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "classifiers/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "copyright-appeal-recommendation/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "copyright-email-intake/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "copyright-form-screening/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "copyright-submission-guidance/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "dispute-resolution/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "report-judgement/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "story-post/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
       "files": ["**/*.{ts,mts,tsx}"],
       "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}"],
       "rules": { "no-mistakes/no-object-assign-error": "error" }

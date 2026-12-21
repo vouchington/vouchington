@@ -100,11 +100,17 @@
   },
   "overrides": [
     {
-      "files": ["data-retention/**/*.{mts,ts,js,mjs,cjs,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
-    },
-    {
-      "files": ["explain-analyze/**/*.{mts,ts,js,mjs,cjs,cts,tsx,jsx}"],
+      "files": [
+        "build/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "data-retention/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "explain-analyze/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "login-as/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "seed-source/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "seeds/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "stripe-listen/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "tests/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "validate-seed-rss-feeds/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
       "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
@@ -402,10 +408,6 @@
       "files": ["**/*.{ts,mts,tsx}"],
       "excludeFiles": ["**/*.{test,spec}.{ts,mts,tsx}"],
       "rules": { "no-mistakes/no-object-assign-error": "error" }
-    },
-    {
-      "files": ["stripe-listen/**/*.{mts,ts,js,mjs,cjs,cts,tsx,jsx}"],
-      "rules": { "no-mistakes/no-object-mutation": "error" }
     },
     {
       // Policy: Test fixtures and helpers intentionally model unchecked external and malformed data.
