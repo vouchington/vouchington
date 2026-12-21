@@ -13,6 +13,7 @@ export const EXISTENCE_FILTER_SCENARIO_IDS = [
   'referral-feed-after',
   'referral-feed-limit100',
   'referral-feed-terminal',
+  'referral-feed-dense',
   'moderation-clusters-pending-asc-first',
   'moderation-clusters-pending-desc-first',
   'moderation-clusters-reviewed-asc-first',

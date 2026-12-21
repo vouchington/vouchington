@@ -10,7 +10,7 @@ import {
   REFERRAL_FEED_PAGE_START,
 } from '../seed-data/referral-feed-pages.mts'
 
-/** Only three links belong to followed users in the 1,001-row range. */
+/** Exercise sparse cursor ranges before adding two long followed histories. */
 export async function runReferralFeedPageScenarios(): Promise<void> {
   try {
     await using transaction = await beginTransaction()
@@ -50,6 +50,16 @@ export async function runReferralFeedPageScenarios(): Promise<void> {
       matches: [],
       tail: null,
     })
+    const count = 10_000
+    await seedReferralFeedPages(transaction, count)
+    // Skip the first of each triple. The 25th eligible link is at offset 37.
+    await captureReferralFeedPage(transaction, {
+      id: 'referral-feed-dense',
+      limit: 25,
+      after: referralFeedPageId(-count - 1),
+      matches: Array.from({ length: 25 }, (_, i) => -count + 1 + i + Math.floor(i / 2)),
+      tail: -count + 37,
+    })
   } finally {
     await write(`/* analyzeAfterReferralFeedPages */ ANALYZE user_referral_program_links,
       referral_program_topics, topics, urls, url_hostnames`)
@@ -72,8 +82,13 @@ async function captureReferralFeedPage(
     ...(scenario.matches.length === 0 ? { allowEmptyResult: true } : {}),
     expectations: [
       { kind: 'custom', name: 'referralFeedOwnerWalk' },
-      // Three followed links and their latest-link probes, even across the 998 unrelated rows.
-      { kind: 'maxProcessedRows', relation: 'user_referral_program_links', max: 10 },
+      // Dense reads inspect 39 links including disabled programs. Sparse reads cross
+      // up to 998 unrelated links but only probe the three followed links.
+      {
+        kind: 'maxProcessedRows',
+        relation: 'user_referral_program_links',
+        max: scenario.id === 'referral-feed-dense' ? 156 : 1010,
+      },
     ],
   })
   await runAndCapture(

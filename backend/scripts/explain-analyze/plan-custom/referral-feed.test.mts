@@ -22,11 +22,12 @@ function result(
             'Node Type': 'Index Scan',
             'Relation Name': 'user_referral_program_links',
             Alias: 'urpl',
-            'Index Name': 'idx_user_referral_program_links__user_id__foreign_key',
-            'Scan Direction': 'Forward',
+            'Index Name': 'user_referral_program_links_pkey',
+            'Scan Direction': 'Backward',
             'Actual Rows': 1,
             'Actual Loops': 1,
-            'Index Cond': '((user_id = ANY ($2)) AND (id < $1))',
+            Filter: '(ANY (user_id = (hashed SubPlan 2).col1)) IS TRUE',
+            'Index Cond': '(id < $1)',
             ...changes,
           },
         ],
@@ -36,11 +37,15 @@ function result(
 }
 
 describe('referral feed owner lookup', () => {
-  it('accepts a single owner-set lookup under the sort', () => {
+  it('accepts a streaming cursor walk', () => {
+    expect(() => assertReferralFeedOwnerWalk(result())).not.toThrow()
+  })
+
+  it('rejects sorting link histories before the limit', () => {
     const sorted = result()
-    const root = sorted.plan as { Plan: Record<string, unknown> }
-    root.Plan = { 'Node Type': 'Sort', Plans: [root.Plan] }
-    expect(() => assertReferralFeedOwnerWalk(sorted)).not.toThrow()
+    const root = sorted.plan as { Plan: { Plans: unknown[] } }
+    root.Plan.Plans = [{ 'Node Type': 'Sort', Plans: root.Plan.Plans }]
+    expect(() => assertReferralFeedOwnerWalk(sorted)).toThrow('without sorting')
   })
 
   it('rejects one index lookup per follow', () => {
@@ -49,25 +54,21 @@ describe('referral feed owner lookup', () => {
     )
   })
 
-  it('accepts a terminal cursor that reaches the end of the primary key', () => {
-    expect(() =>
-      assertReferralFeedOwnerWalk(
-        result({ 'Index Cond': '(id < $1)', 'Actual Rows': 0 }, 'referral-feed-terminal'),
-      ),
-    ).not.toThrow()
-  })
-
-  it('rejects a global ID walk even if it returns few rows', () => {
-    expect(() => assertReferralFeedOwnerWalk(result({ 'Index Cond': '(id < $1)' }))).toThrow(
-      'followed owner',
+  it('rejects an unordered owner lookup', () => {
+    expect(() => assertReferralFeedOwnerWalk(result({ 'Scan Direction': 'Forward' }))).toThrow(
+      'backwards',
     )
   })
 
-  it('requires a cursor in the owner index only for subsequent pages', () => {
-    const ownerOnly = { 'Index Cond': '(user_id = ANY ($2))' }
-    expect(() => assertReferralFeedOwnerWalk(result(ownerOnly))).toThrow('Index Cond')
+  it('requires follow membership on the scan', () => {
+    expect(() => assertReferralFeedOwnerWalk(result({ Filter: '' }))).toThrow('hashed subplan')
+  })
+
+  it('requires a cursor only for subsequent pages', () => {
+    const first = { 'Index Cond': '' }
+    expect(() => assertReferralFeedOwnerWalk(result(first))).toThrow('Index Cond')
     expect(() =>
-      assertReferralFeedOwnerWalk(result(ownerOnly, 'hostname-exclusion-referral-links')),
+      assertReferralFeedOwnerWalk(result(first, 'hostname-exclusion-referral-links')),
     ).not.toThrow()
   })
 })

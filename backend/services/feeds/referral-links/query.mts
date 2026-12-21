@@ -3,7 +3,7 @@ import { childVisibilitySql } from '@services/user-referral-program-links'
 import { buildCommunityListProxyMutedTopicsCTE, buildExcludedCTE } from '../sql-builders/index.mts'
 import type { ReferralLinksFeedType } from './types.mts'
 
-/** Seek by the bounded follow set and cursor, then check visibility in descending ID order. */
+/** Walk descending IDs until the page and its eligible lookahead are full. */
 export function buildReferralLinksFeedQuery(
   userId: string,
   feedType: ReferralLinksFeedType,
@@ -48,44 +48,36 @@ export function buildReferralLinksFeedQuery(
         SELECT object_id FROM relation__user__mute__url_hostname
         WHERE subject_id = ${userId} AND deleted_at IS NULL
       ))
-    )
-    SELECT urpl.id, urpl.user_id, urpl.referral_program_topic_id AS referral_program_id,
-      urpl.label, eligible.*
-    FROM (
-      SELECT id, user_id, referral_program_topic_id, label, url_id, parent_link_id
-      FROM user_referral_program_links urpl
-      WHERE urpl.deleted_at IS NULL
-        AND urpl.deactivated_at IS NULL
-        AND urpl.activated_at IS NOT NULL
-        AND urpl.user_id = ANY(ARRAY(
-          SELECT followed_user.object_id
-          FROM relation__user__follow__user followed_user
-          WHERE followed_user.subject_id = ${userId}
-            AND followed_user.deleted_at IS NULL
-            AND followed_user.object_id <> ${userId}
-            AND NOT EXISTS (SELECT 1 FROM excluded_users WHERE excluded_users.user_id = followed_user.object_id)
+    ),
+    owners AS (
+      SELECT followed_user.object_id
+      FROM relation__user__follow__user followed_user
+      WHERE followed_user.subject_id = ${userId}
+        AND followed_user.deleted_at IS NULL
+        AND followed_user.object_id <> ${userId}
+        AND NOT EXISTS (SELECT 1 FROM excluded_users WHERE excluded_users.user_id = followed_user.object_id)
       `,
     )
 
   if (feedType === 'mutual_follows') {
     query.append(sql`
-            AND EXISTS (
-              SELECT 1 FROM relation__user__follow__user reverse_follow
-              WHERE reverse_follow.subject_id = followed_user.object_id
-                AND reverse_follow.object_id = ${userId}
-                AND reverse_follow.deleted_at IS NULL
-            )
+        AND EXISTS (
+          SELECT 1 FROM relation__user__follow__user reverse_follow
+          WHERE reverse_follow.subject_id = followed_user.object_id
+            AND reverse_follow.object_id = ${userId}
+            AND reverse_follow.deleted_at IS NULL
+        )
     `)
   }
 
-  query.append(sql`
-        ))`)
-  if (cursorId) query.append(sql` AND urpl.id < ${cursorId}`)
-
+  // Keep membership as a hashed filter on the ID walk. A semi-join can instead
+  // gather every followed link and sort the entire history before the limit.
   query
     .append(sql`
-      ORDER BY urpl.id DESC
-    ) urpl
+    )
+    SELECT urpl.id, urpl.user_id, urpl.referral_program_topic_id AS referral_program_id,
+      urpl.label, eligible.*
+    FROM user_referral_program_links urpl
     CROSS JOIN LATERAL (
       SELECT t.name AS referral_program_name, t.slug AS referral_program_slug,
         u.url, vup.username, vup.account_type,
@@ -129,10 +121,18 @@ export function buildReferralLinksFeedQuery(
         )
       LIMIT 1
     ) eligible
+    WHERE urpl.deleted_at IS NULL
+      AND urpl.deactivated_at IS NULL
+      AND urpl.activated_at IS NOT NULL
+      AND EXISTS (SELECT 1 FROM owners)
+      AND (urpl.user_id IN (SELECT object_id FROM owners)) IS TRUE`,
+    )
+  if (cursorId) query.append(sql` AND urpl.id < ${cursorId}`)
+
+  query.append(sql`
     ORDER BY urpl.id DESC
     LIMIT ${pageSizeWithLookahead}
-  `,
-    )
+  `)
 
   return sql`WITH `.append(query)
 }

@@ -10,8 +10,11 @@ export const referralFeedPageId = (index: number) =>
   seedUuidAtTimestamp(BASE + COUNT - index, 200_000 + index)
 export const REFERRAL_FEED_PAGE_START = seedUuidAtTimestamp(BASE + COUNT + 1, 0)
 
-/** Separate three visible links with long runs of unrelated links. */
-export async function seedReferralFeedPages(transaction: TransactionQuery): Promise<void> {
+/** Dense histories use negative offsets above the sparse cursor. Every third program is disabled. */
+export async function seedReferralFeedPages(
+  transaction: TransactionQuery,
+  denseCount = 0,
+): Promise<void> {
   await transaction(
     `/* seedReferralFeedPageHostname */ INSERT INTO url_hostnames (id, hostname)
     VALUES ($1, 'referral-feed-window.explain.test') ON CONFLICT (id) DO NOTHING`,
@@ -24,11 +27,16 @@ export async function seedReferralFeedPages(transaction: TransactionQuery): Prom
     ON CONFLICT (id) DO NOTHING`,
     [urlId, hostnameId],
   )
-  const rows = Array.from({ length: COUNT }, (_, index) => ({
-    id: referralFeedPageId(index),
-    topic_id: topicId(index),
-    user_id: seedUuid(index === 0 || index === 40 || index === 1000 ? 2 : 19999, '01'),
-  }))
+  const rows = Array.from({ length: denseCount || COUNT }, (_, offset) => {
+    const index = denseCount ? offset - denseCount : offset
+    const sparseOwner = [0, 40, 1000].includes(index) ? 2 : 19999
+    const owner = denseCount ? 2 + (offset % 2) : sparseOwner
+    return {
+      id: referralFeedPageId(index),
+      topic_id: topicId(index),
+      user_id: seedUuid(owner, '01'),
+    }
+  })
   await transaction(
     `/* seedReferralFeedPageTopics */ INSERT INTO topics
     (id, topic_type, name, slug, created_via, gemini_embedding_2_content_sha256)
@@ -40,9 +48,11 @@ export async function seedReferralFeedPages(transaction: TransactionQuery): Prom
   )
   await transaction(
     `/* seedReferralFeedPagePrograms */ INSERT INTO referral_program_topics
-    (topic_id, enabled_at) SELECT id, CURRENT_TIMESTAMP FROM unnest($1::uuid[]) AS input(id)
+    (topic_id, enabled_at)
+    SELECT id, CASE WHEN $2 AND n % 3 = 1 THEN NULL ELSE CURRENT_TIMESTAMP END
+    FROM unnest($1::uuid[]) WITH ORDINALITY AS input(id,n)
     ON CONFLICT (topic_id) DO NOTHING`,
-    [rows.map(row => row.topic_id)],
+    [rows.map(row => row.topic_id), denseCount > 0],
   )
   await transaction(
     `/* seedReferralFeedPageLinks */ INSERT INTO user_referral_program_links
