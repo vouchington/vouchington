@@ -263,15 +263,20 @@
         }
       # Chunk loops over categorySqlBatches (categories.mts:66,149), one SELECT per batch.
       - { file: backend/services/rss-feed-items/categories.mts, callee: 'readCategoryDataChunk' }
-      # Chunk loop over urlChunks (upsert-prepare.mts:46), one addUrls call per chunk.
-      - { file: backend/services/rss-feed-items/upsert-prepare.mts, callee: 'addUrls' }
-      # Chunk loop of RSS_FEED_ITEM_SQL_BATCH_SIZE items (upsert-write-locks.mts:48), one statement per chunk.
+      # Submit unique links sequentially in sql_batch_size chunks to limit URL write pressure.
+      - { file: backend/services/rss-feed-items/upsert-prepare.mts, callee: 'addUrls', line: 50 }
+      # Write identities in ascending GUID order across sql_batch_size chunks to keep conflict waits ordered.
       - {
           file: backend/services/rss-feed-items/upsert-write-locks.mts,
           callee: 'upsertRssFeedItemIdentities',
+          line: 30,
         }
-      # Chunk loop of RSS_FEED_ITEM_SQL_BATCH_SIZE items (upsert.mts:120), one statement per chunk.
-      - { file: backend/services/rss-feed-items/upsert.mts, callee: 'upsertRssFeedItemContent' }
+      # Write content in sequential sql_batch_size chunks to preserve the transaction's key order.
+      - {
+          file: backend/services/rss-feed-items/upsert.mts,
+          callee: 'upsertRssFeedItemContent',
+          line: 120,
+        }
       # Process normalized categories in batches capped by category_sql_batch_size.
       # Run batches sequentially to avoid competing for locks on the same feed.
       - {
