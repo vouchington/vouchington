@@ -1,6 +1,7 @@
 // no-mistakes-disable-file playwright-unique-test-ids -- the score-vote default and caller-provided data-pw identify the same vote across mutually exclusive signed-out, clear-only, group, binary, and compact branches
 'use client'
 
+import onError from '@/lib/on-error'
 import Link from 'next/link'
 import { isPlatformAccount } from '@/lib/auth/account-type'
 import { Button } from '@/components/ui/button'
@@ -49,7 +50,12 @@ export function ScoreVote({ 'data-pw': dataPw = 'score-vote', ...props }: ScoreV
       ),
     clearVote: () => props.clearVote(props.electionId),
     disabled: props.disabled,
-    onError: props.onError,
+    onError:
+      props.onError ??
+      (err =>
+        onError(err, {
+          fallback: t('extracted.shared.saveButton.failedToUpdatePleaseTryAgain_358a97b9'),
+        })),
   })
   const choices = visiblePolicyChoices(policy, vote.currentVote)
   if (isPlatformAccount(auth?.currentUser) && !props.allowOfficialAccounts) {

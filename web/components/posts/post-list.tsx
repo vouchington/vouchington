@@ -52,8 +52,7 @@ export function PostList({
   // nextPageEndpoint defaults to '' when absent; the !!nextPageEndpoint guard below and
   // the hook's own !endpoint guard together ensure pagination is a no-op in that case.
   const { pagination, list, remember } = usePostListReturn(data, nextPageEndpoint, nextPageParams)
-  const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, clearError, resetKey } =
-    pagination
+  const { pages, hasNextPage, endCursor, loadMore, loadingMore, fetchError, resetKey } = pagination
 
   const allResults = mergePageResultsById(pages)
   const allPosts = mergeRecords(pages, page => page.posts)
@@ -87,7 +86,6 @@ export function PostList({
       onLoadMore={loadMore}
       loadingMore={loadingMore}
       fetchError={fetchError}
-      clearError={clearError}
       resetKey={resetKey}
       itemCount={visibleRows.length}
       emptyState={

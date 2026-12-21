@@ -1,5 +1,6 @@
+import { getPaginatedPage as requestPage } from '@/lib/api/client/paginated'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 
 import {
   makePage,
@@ -13,6 +14,32 @@ describe('PostList', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
+  })
+
+  it('offers Retry after a server error and continues from the same cursor', async () => {
+    const request = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({}, { status: 500 }))
+      .mockResolvedValueOnce(Response.json({}, { status: 500 }))
+    vi.mocked(getPaginatedPage)
+      .mockImplementationOnce(requestPage)
+      .mockImplementationOnce(requestPage)
+      .mockResolvedValueOnce(makePage('post-2', 'Later Post', false, null))
+    renderWithListStyle(
+      <PostList
+        data={makePage('post-1', 'First Post', true, 'cursor1')}
+        nextPageEndpoint='/api/v1/posts'
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load more')
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load more')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled())
+    request.mockRestore()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('Later Post')).toBeVisible()
+    expect(getPaginatedPage).toHaveBeenLastCalledWith('/api/v1/posts', { after: 'cursor1' })
   })
 
   it('continues an empty page when a cursor points to more posts', async () => {

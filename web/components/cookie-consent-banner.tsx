@@ -44,7 +44,7 @@ export function CookieConsentBanner() {
   return (
     <section
       data-pw='cookie-consent-banner'
-      className='fixed bottom-0 left-0 right-0 z-50 flex flex-col items-stretch justify-center gap-3 bg-background/95 px-4 py-4 shadow-lg backdrop-blur-sm sm:flex-row sm:items-center sm:gap-4'
+      className='sticky bottom-0 z-50 flex flex-col items-stretch justify-center gap-3 bg-background/95 px-4 py-4 shadow-lg backdrop-blur-sm sm:flex-row sm:items-center sm:gap-4'
       aria-label={t('extracted.components.cookieConsentBanner.cookieConsent_8d5e02d1')}
     >
       <p className='text-sm text-muted-foreground'>

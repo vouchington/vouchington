@@ -147,6 +147,19 @@ describe('AdminReviewQueueClient', () => {
     expect(container.querySelector('[data-pw="moderation-sla-badge"]')).not.toBeNull()
   })
 
+  it('keeps the first-page cap while refreshing after approval', async () => {
+    const data = makeResponse()
+    data.page_info = { ...data.page_info, has_next_page: true, end_cursor: 'cursor' }
+    mockUpdateAdminReviewQueuePost.mockResolvedValue({
+      post: { id: 'post-1', clearance_status: 'approved', clearance_updated_at: null },
+    })
+    render(<AdminReviewQueueClient initialData={data} />)
+    fireEvent.click(screen.getByRole('button', { name: /Approve Flagged post/i }))
+    await waitFor(() => expect(screen.queryByText('Flagged post')).toBeNull())
+    expect(screen.getByText('3+ queued posts')).toBeInTheDocument()
+    expect(mockRefresh).toHaveBeenCalled()
+  })
+
   it('approves a post and removes it from the queue', async () => {
     mockUpdateAdminReviewQueuePost.mockResolvedValue({
       post: { id: 'post-1', clearance_status: 'approved', clearance_updated_at: null },

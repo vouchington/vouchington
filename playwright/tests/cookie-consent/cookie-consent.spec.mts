@@ -1,3 +1,4 @@
+import { loginAsAdmin } from '../../helpers/auth.mts'
 import { navigateTo } from '../../helpers/hydration.mts'
 
 import { test, expect } from '../../helpers/test.mts'
@@ -11,6 +12,20 @@ test.describe('Cookie Consent Banner', () => {
     await page.addInitScript(() => {
       localStorage.removeItem('cookie-consent')
     })
+  })
+
+  test('the last form control is clickable above the open banner', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await loginAsAdmin(page)
+    await navigateTo(page, '/topic-recommendations/create')
+    const banner = page.getByTestId('cookie-consent-banner')
+    await expect(banner).toBeVisible()
+    const submit = page.getByTestId('topic-recommendation-form-submit')
+    await expect(submit).toBeEnabled()
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await submit.click()
+    await expect(page.getByTestId('topic-recommendation-form-topic-title')).toBeFocused()
+    await expect(banner).toBeVisible()
   })
 
   test('banner appears on first visit with no consent stored, GTM not loaded', async ({ page }) => {
