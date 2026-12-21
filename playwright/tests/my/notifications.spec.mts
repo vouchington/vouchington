@@ -69,6 +69,20 @@ const PUSH_SUBSCRIPTION_STUB = `
 test.describe('My Notifications', () => {
   test.use({ storageState: AUTH_STATE })
 
+  test.describe('Spanish inbox', () => {
+    test.use({ locale: 'es', viewport: { width: 390, height: 844 } })
+
+    test('keeps the translated header actions within the phone screen', async ({ page }) => {
+      await navigateTo(page, '/my/notifications')
+      await expect(page.getByTestId('notifications-header-mark-all-as-read')).toBeInViewport({
+        ratio: 1,
+      })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        390,
+      )
+    })
+  })
+
   test('shows inbox button and notifications settings page', async ({ page }) => {
     await navigateTo(page, '/')
     await expect(page.getByTestId('inbox-open-button')).toBeVisible()

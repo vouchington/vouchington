@@ -60,7 +60,7 @@ const englishTitles = {
   '/plans': 'Plans | Voucha', // Pricing metadata uses a literal plan directory title.
   '/communities': 'Communities | Voucha', // Directory metadata uses the English section name.
   '/my/privacy': 'Privacy Settings', // Settings metadata hardcodes the English page name.
-  '/my/notifications': 'Notifications', // The inbox uses static no-index metadata.
+  '/my/notification-settings': 'Notification Settings', // Both metadata and heading are English literals.
   '/messages': 'Messages', // The messages shell supplies an English no-index title.
   '/topic': ' Posts | Voucha', // Topic metadata appends the English tab name.
 } as const
@@ -105,7 +105,6 @@ const headings = {
   '/plans': 'extracted.plans.page.plans_dfe8b2f0',
   '/communities': 'extracted.intents.productSocial.communities_c864f329',
   '/my/privacy': 'extracted.intents.productSettings.privacy_54a57c31',
-  '/my/notifications': 'extracted.intents.productCommunication.notifications_78801183',
   '/messages': 'extracted.messages.page.messages_04d7b483',
 } as const
 
@@ -128,6 +127,16 @@ for (const path of Object.keys(headings) as (keyof typeof headings)[]) {
     await assertSection(page, path)
   })
 }
+
+test('/my/notification-settings', async ({ page }) => {
+  await loginAsUser(page, data.userId)
+  const path = '/my/notification-settings'
+  await assertPage(page, path, englishTitles[path], async () => {
+    await expect(page.getByTestId('settings-nav-preferences-tab')).toHaveText(
+      es('extracted.my.settingsRoutes.preferences_66962f72'),
+    )
+  })
+})
 
 test('/posts', async ({ page }) => {
   const title = es('extracted.lib.routeConfigs.allPosts_0fae3f21')
