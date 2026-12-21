@@ -19,43 +19,16 @@ vi.mock(import('@/lib/api/client'), () => ({
   getPaginatedPage: vi.fn<VitestLooseMock>(),
 }))
 
-vi.mock(import('@/components/shared/infinite-scroll'), () => ({
-  InfiniteScroll: ({
-    children,
-    hasNextPage,
-    loadingMore = false,
-    fetchError = null,
-    clearError = () => undefined,
-    onLoadMore,
-    ...props
-  }: InfiniteScrollProps) => {
-    receiveInfiniteScrollProps({
-      hasNextPage,
-      loadingMore,
-      fetchError,
-      clearError,
-      onLoadMore,
-      ...props,
-    })
-    return (
-      <div>
-        {children}
-        {hasNextPage ? (
-          <button
-            type='button'
-            disabled={loadingMore}
-            onClick={() => {
-              if (fetchError) clearError()
-              void onLoadMore()
-            }}
-          >
-            {fetchError ? 'Retry' : loadingMore ? 'Loading' : 'Load more'}
-          </button>
-        ) : null}
-      </div>
-    )
-  },
-}))
+vi.mock(import('@/components/shared/infinite-scroll'), async importOriginal => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    InfiniteScroll: (props: InfiniteScrollProps) => {
+      receiveInfiniteScrollProps(props)
+      return <actual.InfiniteScroll {...props} />
+    },
+  }
+})
 
 vi.mock(import('../user-post-relation-list'), () => ({
   UserPostRelationList: ({
@@ -158,9 +131,10 @@ describe('PaginatedUserPostRelationList', () => {
   )
 
   it('preserves the first page after failure and retries the same continuation', async () => {
+    const retry = createDeferred<PostsListResponseBody>()
     vi.mocked(getPaginatedPage)
       .mockRejectedValueOnce(new Error('network failed'))
-      .mockResolvedValueOnce(makePage(['post-2']))
+      .mockReturnValueOnce(retry.promise)
 
     render(
       <PaginatedUserPostRelationList
@@ -176,11 +150,12 @@ describe('PaginatedUserPostRelationList', () => {
     })
 
     expect(screen.getByText('post-1')).toBeInTheDocument()
-    await act(async () => {
-      screen.getByRole('button', { name: 'Retry' }).click()
-    })
-
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load more')
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeDisabled()
+    retry.resolve(makePage(['post-2']))
     expect(await screen.findByText('post-2')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
     expect(getPaginatedPage).toHaveBeenNthCalledWith(1, '/api/v1/users/alice/posts/saved', {
       after: 'cursor-1',
     })
@@ -245,7 +220,7 @@ describe('PaginatedUserPostRelationList', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
 
-    expect(await screen.findByRole('button', { name: 'Loading' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Loading…' })).toBeDisabled()
     expect(screen.getAllByRole('button')).toHaveLength(1)
 
     nextPage.resolve(makePage(['post-2']))

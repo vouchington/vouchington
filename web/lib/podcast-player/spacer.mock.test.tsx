@@ -117,6 +117,9 @@ describe('PodcastPlayerSpacer', () => {
     })
 
     expect(spacer).toHaveStyle({ height: '224px' })
+    expect(document.body.style.getPropertyValue('--podcast-player-height')).toBe('224px')
+    await act(async () => context!.clearEpisode())
+    expect(document.body.style.getPropertyValue('--podcast-player-height')).toBe('')
   })
 
   it('exposes setQueue on the context', async () => {

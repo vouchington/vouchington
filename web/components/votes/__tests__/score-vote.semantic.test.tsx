@@ -57,7 +57,7 @@ function renderSentiment(overrides: Record<string, unknown> = {}) {
 
 describe('ScoreVote semantic control', () => {
   it('reports a failed vote and restores the previous choice', async () => {
-    const error = vi.spyOn(toast, 'error').mockReturnValue('vote-error')
+    using error = vi.spyOn(toast, 'error').mockReturnValue('vote-error')
     renderSentiment({
       presentation: 'group',
       submitVote: vi.fn<() => Promise<void>>().mockRejectedValue(new ApiError('Vote failed', 500)),
