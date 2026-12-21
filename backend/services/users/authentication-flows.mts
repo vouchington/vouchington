@@ -66,6 +66,7 @@ export async function loginWithEmailAddressToken(options: {
   ip?: string
   deviceId: string
   sessionId: string
+  mergeAnonymousHistory?: boolean
   deviceClass?: DeviceClass
   deviceContext?: DeviceContext
   authOrigin?: 'web' | 'native'
@@ -101,6 +102,7 @@ export async function loginWithEmailAddressToken(options: {
         userId: loaded.id,
         deviceId: options.deviceId,
         sessionId: options.sessionId,
+        mergeAnonymousHistory: options.mergeAnonymousHistory,
         deviceClass: options.deviceClass,
         authOrigin: options.authOrigin,
       })

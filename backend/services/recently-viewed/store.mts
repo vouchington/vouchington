@@ -31,14 +31,22 @@ function getOwnerKey(entityType: RecentlyViewedEntityType, owner: RecentlyViewed
     : getSessionKey(entityType, owner.sessionId)
 }
 
-export async function mergeRecentlyViewed(userId: string, sessionId: string): Promise<void> {
+function getTransferKey(sessionId: string): string {
+  return `${NAMESPACE}:transfer:${sessionId}`
+}
+
+export async function mergeRecentlyViewed(
+  userId: string,
+  sessionId: string,
+  cutoff = performance.timeOrigin + performance.now(),
+): Promise<void> {
   const keys = recentlyViewedEntityTypes.flatMap(type => [
     getSessionKey(type, sessionId),
     getUserKey(type, userId),
   ])
   await cacheValkeyClient.invokeScript(mergeRecentlyViewedScript, {
-    keys,
-    args: [String(TTL_SECONDS), String(RECENTLY_VIEWED_ZSET_LIMIT)],
+    keys: [getTransferKey(sessionId), ...keys],
+    args: [String(TTL_SECONDS), String(RECENTLY_VIEWED_ZSET_LIMIT), userId, String(cutoff)],
   })
 }
 
@@ -52,6 +60,7 @@ export async function upsertRecentlyViewed(
   entityId: string | readonly string[],
   sessionId: string | null,
   userId: string | null,
+  requestStartedAt = performance.timeOrigin + performance.now(),
 ): Promise<void> {
   const keys: string[] = []
 
@@ -67,9 +76,16 @@ export async function upsertRecentlyViewed(
 
   const ids = typeof entityId === 'string' ? [entityId] : entityId
   if (!ids.length) return
+  if (sessionId && !userId) keys.push(getTransferKey(sessionId))
   await cacheValkeyClient.invokeScript(upsertRecentlyViewedScript, {
     keys,
-    args: [String(TTL_SECONDS), String(RECENTLY_VIEWED_ZSET_LIMIT), ...ids],
+    args: [
+      String(TTL_SECONDS),
+      String(RECENTLY_VIEWED_ZSET_LIMIT),
+      sessionId && !userId ? String(requestStartedAt) : '',
+      getUserKey(entityType, ''),
+      ...ids,
+    ],
   })
 }
 

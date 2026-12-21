@@ -13,8 +13,13 @@ export async function completeSignIn(
 ): Promise<void> {
   const userId = login.sessionToken.payload.uid
   if (previous && !previous.uid && userId && !hasGlobalPrivacyControlHeaders(ctx.req.headers)) {
+    const cutoff = performance.timeOrigin + performance.now()
     try {
-      await mergeRecentlyViewed(userId, previous.sid)
+      await mergeRecentlyViewed(userId, previous.sid, cutoff).catch((err: unknown) => {
+        // The transfer marker makes a lost response safe to retry at the original cutoff.
+        onError(err instanceof Error ? err : new Error(String(err)))
+        return mergeRecentlyViewed(userId, previous.sid, cutoff)
+      })
     } catch (err) {
       // A cache outage must not invalidate an already committed sign-in.
       onError(err instanceof Error ? err : new Error(String(err)))

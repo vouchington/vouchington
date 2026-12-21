@@ -1,3 +1,4 @@
+import { hasGlobalPrivacyControlHeaders } from '@modules/utils'
 import { completeSignIn } from './complete-sign-in.mts'
 import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import app from '../../app.mts'
@@ -130,6 +131,7 @@ async function loginWithEmailToken(ctx: Context, routeKey: string, native: boole
     ip: ctx.ip,
     deviceId: sessionData.did,
     sessionId: sessionData.sid,
+    mergeAnonymousHistory: !sessionData.uid && !hasGlobalPrivacyControlHeaders(ctx.req.headers),
     deviceClass,
     deviceContext: getDeviceContext(ctx),
     authOrigin: native ? 'native' : 'web',

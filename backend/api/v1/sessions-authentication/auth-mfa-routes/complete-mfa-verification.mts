@@ -30,10 +30,16 @@ export async function completeMfaVerification(
   loginAttemptId: string,
   factor: VerifiedMfaFactor,
 ): Promise<MfaVerificationResponseBody> {
-  const sessionData = await ctx.getSessionTokenData()
   const consumedAttempt = await getAndDeleteLoginAttempt(loginAttemptId)
   ctx.assert(consumedAttempt, 401, 'Login attempt expired or invalid')
 
+  // Native email login supplies dt/st in the first request body only.
+  const sessionData =
+    consumedAttempt.firstFactor.type === 'email'
+      ? consumedAttempt.mergeAnonymousHistory
+        ? { sid: consumedAttempt.sessionId, uid: null }
+        : null
+      : await ctx.getSessionTokenData()
   await clearMfaLoginAttempts(loginAttemptId, consumedAttempt)
   const login = await completeMfaLoginWithContext(
     consumedAttempt,
@@ -49,7 +55,7 @@ export async function completeMfaVerification(
   await completeSignIn(
     ctx,
     login,
-    sessionData.sid === consumedAttempt.sessionId ? sessionData : null,
+    sessionData?.sid === consumedAttempt.sessionId ? sessionData : null,
   )
   return {
     user: { id: login.userId },

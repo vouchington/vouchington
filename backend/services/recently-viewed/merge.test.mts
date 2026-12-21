@@ -51,6 +51,7 @@ describe('mergeRecentlyViewed', () => {
       expect(await countRecentlyViewed('topic', otherUser)).toBe(0)
     } finally {
       await cacheValkeyClient.unlink([
+        `recently-viewed:transfer:${sessionId}`,
         sessionKey,
         userKey,
         `recently-viewed:user:post:${userId}`,
@@ -59,22 +60,50 @@ describe('mergeRecentlyViewed', () => {
     }
   })
 
+  it('routes in-flight views only to the first sign-in and rejects later stale requests', async () => {
+    const sessionId = crypto.randomUUID()
+    const first = crypto.randomUUID()
+    const second = crypto.randomUUID()
+    const id = crypto.randomUUID()
+    const marker = `recently-viewed:transfer:${sessionId}`
+    const before = performance.timeOrigin + performance.now() - 1000
+    try {
+      await mergeRecentlyViewed(first, sessionId, before + 1)
+      await mergeRecentlyViewed(second, sessionId)
+      await mergeRecentlyViewed(first, sessionId)
+      await upsertRecentlyViewed('topic', id, sessionId, null, before)
+      await upsertRecentlyViewed('topic', crypto.randomUUID(), sessionId, null, before + 2)
+      expect(await searchRecentlyViewed('topic', null, first)).toEqual([id])
+      expect(await countRecentlyViewed('topic', second)).toBe(0)
+      expect(await countRecentlyViewed('topic', { sessionId })).toBe(0)
+      expect(await cacheValkeyClient.ttl(marker)).toBeGreaterThan(0)
+    } finally {
+      await cacheValkeyClient.unlink([
+        marker,
+        `recently-viewed:user:topic:${first}`,
+        `recently-viewed:user:topic:${second}`,
+        `recently-viewed:session:topic:${sessionId}`,
+      ])
+    }
+  })
+
   it('trims the oldest entries of the combined set', async () => {
     const source = `recently-viewed:session:topic:${crypto.randomUUID()}`
     const destination = `recently-viewed:user:topic:${crypto.randomUUID()}`
+    const marker = `recently-viewed:transfer:${crypto.randomUUID()}`
     const script = registerScript(loadScript('merge.lua', import.meta.url))
     try {
       await cacheValkeyClient.zadd(source, { oldest: 1, newest: 3 })
       await cacheValkeyClient.zadd(destination, { middle: 2 })
       await cacheValkeyClient.invokeScript(script, {
-        keys: [source, destination],
-        args: ['60', '2'],
+        keys: [marker, source, destination],
+        args: ['60', '2', crypto.randomUUID(), String(Date.now())],
       })
       expect(await cacheValkeyClient.zcard(destination)).toBe(2)
       expect(await cacheValkeyClient.zscore(destination, 'oldest')).toBeNull()
       expect(await cacheValkeyClient.zscore(destination, 'newest')).toBe(3)
     } finally {
-      await cacheValkeyClient.unlink([source, destination])
+      await cacheValkeyClient.unlink([marker, source, destination])
     }
   })
 })
