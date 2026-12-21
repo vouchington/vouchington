@@ -305,6 +305,7 @@
         "storybook/mocks/use-login-turnstile.ts",
         "storybook/mocks/upgrade-membership-aside.tsx",
         // Invoked as Node CLI entrypoints by the local and image smoke shell programs.
+        "scripts/check-client-chunks.ts",
         "test-helpers/compile-localization-smoke-catalog.mts",
         "test-helpers/localization-smoke-backend.mts",
         // Reached only via the `web-storybook-browser` Vitest project's `setupFiles` string

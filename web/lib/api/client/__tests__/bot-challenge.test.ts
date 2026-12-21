@@ -4,11 +4,21 @@ import { requestBotChallengeToken } from '../bot-challenge'
 
 describe('browser bot challenge', () => {
   afterEach(() => {
+    vi.unstubAllGlobals()
     delete window.turnstile
     document.body.replaceChildren()
     document.head
       .querySelectorAll('script[src*="challenges.cloudflare.com/turnstile"]')
       .forEach(script => script.remove())
+  })
+
+  it('rejects before mounting when the route messages are missing', async () => {
+    vi.stubGlobal('__UI_MESSAGES__', undefined)
+    const children = document.body.childElementCount
+    await expect(requestBotChallengeToken('bot-challenge.mutation')).rejects.toThrow(
+      'Missing UI messages for bot challenge',
+    )
+    expect(document.body.childElementCount).toBe(children)
   })
 
   it('renders the canonical operation, resolves its token, and removes the widget', async () => {

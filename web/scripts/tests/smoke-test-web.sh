@@ -30,6 +30,8 @@ if [ ! -d "$WEB_DIR/.next" ]; then
   exit 1
 fi
 
+node "$WEB_DIR/scripts/check-client-chunks.ts"
+
 SMOKE_TMP_DIR=$(mktemp -d)
 cleanup() {
   if [ -n "${WEB_PID:-}" ]; then kill "$WEB_PID" 2>/dev/null || true; fi

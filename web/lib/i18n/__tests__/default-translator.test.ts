@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultTranslator } from './default-translator.mts'
+import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
 
 describe('defaultTranslator', () => {
   it('resolves English messages for non-request-scoped callers', () => {

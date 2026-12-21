@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MessageKey } from '@ts-shared/ui-messages'
-import { defaultTranslator } from '@ts-shared/ui-messages/default-translator'
+import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
 import { publicProvenanceLabel } from '../provenance-label'
 
 type Provenance = Parameters<typeof publicProvenanceLabel>[1]

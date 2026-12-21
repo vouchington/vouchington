@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultTranslator } from '@ts-shared/ui-messages/default-translator'
+import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
 import { ApiError } from '@vouchington/api-client'
 import { isTagLimitError, parseErrorDigest } from './error-helpers'
 

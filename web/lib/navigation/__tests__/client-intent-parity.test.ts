@@ -1,7 +1,7 @@
 import contract from '../../../../docs/requirements/navigation/client-intent-parity.json'
 import fixtureContract from '../../../../api-fixtures/v1/client-intents.json'
 import { NAV_INTENTS } from '@/lib/navigation/intents'
-import { defaultTranslator } from '@ts-shared/ui-messages/default-translator'
+import { defaultTranslator } from '@/test-helpers/i18n/default-translator'
 import { describe, expect, it } from 'vitest'
 
 describe('client intent parity contract', () => {
