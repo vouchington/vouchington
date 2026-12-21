@@ -50,6 +50,7 @@ describe('referral feed pagination', () => {
       'unfollowed',
       'visible',
       'deactivated',
+      'deleted',
       'visible',
       'visible',
     ])
@@ -57,13 +58,13 @@ describe('referral feed pagination', () => {
       limit: 2,
       after: fixture.after,
     })
-    expect(first.results.map(row => row.id)).toEqual([fixture.ids[1], fixture.ids[3]])
-    expect(first.page_info.end_cursor).toBe(encodeCursor({ id: fixture.ids[3]! }))
+    expect(first.results.map(row => row.id)).toEqual([fixture.ids[1], fixture.ids[4]])
+    expect(first.page_info.end_cursor).toBe(encodeCursor({ id: fixture.ids[4]! }))
     const last = await getReferralLinksFeed(fixture.viewer, 'follow_users', {
       limit: 2,
       after: first.page_info.end_cursor!,
     })
-    expect(last.results.map(row => row.id)).toEqual([fixture.ids[4]])
+    expect(last.results.map(row => row.id)).toEqual([fixture.ids[5]])
     expect(last.page_info.has_next_page).toBe(false)
   })
 

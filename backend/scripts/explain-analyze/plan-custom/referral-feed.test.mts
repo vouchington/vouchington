@@ -29,7 +29,7 @@ function result(
             'Index Cond': '(id < $1)',
             ...changes,
           },
-          ...['urpl', 'remaining'].map(alias => ({
+          ...['urpl', 'remaining', 'probe'].map(alias => ({
             'Relation Name': 'user_referral_program_links',
             Alias: alias,
             'Index Cond': '(user_id = $2 AND id < $3)',

@@ -17,7 +17,7 @@ export function assertReferralFeedOwnerWalk(result: ExplainResult): void {
     }
     if (
       node['Relation Name'] === 'user_referral_program_links' &&
-      (node['Alias'] === 'remaining' || node['Alias'] === 'urpl')
+      (node['Alias'] === 'remaining' || node['Alias'] === 'urpl' || node['Alias'] === 'probe')
     )
       older.push(node)
     const type = node['Node Type']
@@ -39,7 +39,7 @@ export function assertReferralFeedOwnerWalk(result: ExplainResult): void {
   if (Number(driver['Actual Rows']) > 1024)
     throw new Error(`${result.name} exceeded the global scan limit`)
   if (
-    older.length !== 2 ||
+    older.length !== 3 ||
     older.some(node => {
       const seek = stringFromUnknown(node['Index Cond'] ?? '')
       return !/\buser_id\s*=/u.test(seek) || !/\bid\s*</u.test(seek)

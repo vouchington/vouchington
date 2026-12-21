@@ -1,7 +1,7 @@
 import sql, { type SQLStatement } from 'sql-template-strings'
 import { getPaginationLimit } from '@services/pagination'
-import { childVisibilitySql } from '@services/user-referral-program-links'
 import { buildCommunityListProxyMutedTopicsCTE, buildExcludedCTE } from '../sql-builders/index.mts'
+import { visibleLink } from './visible-link.mts'
 import type { ReferralLinksFeedType } from './types.mts'
 
 /** Walk descending IDs until the page and its eligible lookahead are full. */
@@ -115,28 +115,46 @@ export function buildReferralLinksFeedQuery(
     FROM recent_page WHERE id IS NOT NULL
     UNION ALL
     (
-      SELECT older.*
-      FROM owners
-      CROSS JOIN LATERAL (
-        SELECT visible.*
-        FROM user_referral_program_links urpl
+      SELECT visible.*
+      FROM (
+        SELECT older.*
+        FROM owners
+        -- Short histories fit in full. Defer their expensive joins until after
+        -- the merge. Long histories must reject hidden links before the limit.
         CROSS JOIN LATERAL (
-        `)
+          SELECT count(*) > ${pageSizeWithLookahead} AS long_history
+          FROM (
+            SELECT 1 FROM user_referral_program_links probe
+            WHERE probe.user_id = owners.object_id AND probe.id < (SELECT id FROM boundary)
+            LIMIT ${pageSizeWithLookahead + 1}
+          ) sample
+        ) history
+        CROSS JOIN LATERAL (
+          SELECT id, user_id, referral_program_topic_id, label, url_id, parent_link_id,
+            deleted_at, deactivated_at, activated_at
+          FROM user_referral_program_links urpl
+          WHERE urpl.user_id = owners.object_id
+            AND urpl.id < (SELECT id FROM boundary)
+            AND (NOT history.long_history OR EXISTS (`)
+    .append(visibleLink())
+    .append(sql`
+            ))
+          ORDER BY urpl.id DESC
+          LIMIT ${pageSizeWithLookahead}
+        ) older
+        -- A single index-only check avoids probing every follow on an empty tail.
+        WHERE EXISTS (
+          SELECT 1 FROM user_referral_program_links remaining
+          WHERE remaining.user_id = ANY(ARRAY(SELECT object_id FROM owners))
+            AND remaining.id < (SELECT id FROM boundary)
+        )
+        ORDER BY older.id DESC
+      ) urpl
+      CROSS JOIN LATERAL (`)
     .append(visibleLink()).append(sql`
         LIMIT 1
-        ) visible
-        WHERE urpl.user_id = owners.object_id
-          AND urpl.id < (SELECT id FROM boundary)
-        ORDER BY urpl.id DESC
-        LIMIT ${pageSizeWithLookahead}
-      ) older
-      -- A single index-only check avoids probing every follow on an empty tail.
-      WHERE EXISTS (
-        SELECT 1 FROM user_referral_program_links remaining
-        WHERE remaining.user_id = ANY(ARRAY(SELECT object_id FROM owners))
-          AND remaining.id < (SELECT id FROM boundary)
-      )
-      ORDER BY older.id DESC
+      ) visible
+      ORDER BY urpl.id DESC
       LIMIT ${pageSizeWithLookahead}
     )
     ORDER BY id DESC
@@ -144,54 +162,4 @@ export function buildReferralLinksFeedQuery(
   `)
 
   return sql`WITH `.append(query)
-}
-
-function visibleLink(): SQLStatement {
-  return sql`
-      SELECT urpl.id, urpl.user_id, urpl.referral_program_topic_id AS referral_program_id,
-        urpl.label, t.name AS referral_program_name, t.slug AS referral_program_slug,
-        u.url, vup.username, vup.account_type,
-        vup.display_account->>'name' AS display_name, vup.profile_image_id
-      FROM urls u
-      JOIN url_hostnames candidate_hostname ON candidate_hostname.id = u.hostname_id
-      JOIN topics t ON t.id = urpl.referral_program_topic_id
-      JOIN referral_program_topics trp ON trp.topic_id = urpl.referral_program_topic_id
-        AND trp.enabled_at IS NOT NULL
-        AND trp.disabled_at IS NULL
-      JOIN view_users_public vup ON vup.id = urpl.user_id
-      WHERE u.id = urpl.url_id
-        AND t.deleted_at IS NULL
-        AND t.merged_into_topic_id IS NULL
-        AND NOT EXISTS (
-          SELECT 1 FROM excluded_hostnames parent_hostname
-          WHERE parent_hostname.id = candidate_hostname.id
-             OR candidate_hostname.reversed_hostname LIKE parent_hostname.reversed_hostname || '.%'
-        )
-        AND NOT candidate_hostname.is_blocked
-        AND NOT EXISTS (SELECT 1 FROM excluded_topics WHERE excluded_topics.topic_id = urpl.referral_program_topic_id)
-        AND `
-    .append(childVisibilitySql('urpl.parent_link_id', 'urpl.user_id'))
-    .append(
-      sql`
-        AND urpl.id = (
-          SELECT urpl2.id
-          FROM user_referral_program_links urpl2
-          WHERE urpl2.user_id = urpl.user_id
-            AND urpl2.referral_program_topic_id = urpl.referral_program_topic_id
-            AND urpl2.deleted_at IS NULL
-            AND urpl2.deactivated_at IS NULL
-            AND urpl2.activated_at IS NOT NULL
-            AND `,
-    )
-    .append(childVisibilitySql('urpl2.parent_link_id', 'urpl2.user_id'))
-    .append(
-      sql`
-          ORDER BY urpl2.activated_at DESC, urpl2.id DESC
-          LIMIT 1
-        )
-        AND urpl.deleted_at IS NULL
-        AND urpl.deactivated_at IS NULL
-        AND urpl.activated_at IS NOT NULL
-    `,
-    )
 }
