@@ -1,4 +1,4 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import { insertReferralLinks } from './insert.mts'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
@@ -62,11 +62,9 @@ export async function createUserReferralLink(
     assert(label.length <= 255, 422, 'label must be 255 characters or less')
   }
 
-  let rows: UserReferralLink[]
-  try {
-    await using query = await beginTransaction()
-    ;({ rows } = await write<UserReferralLink>(
-      sql`/* createUserReferralLink */
+  const rows = await insertReferralLinks<UserReferralLink>(
+    [data.referral_program_id],
+    sql`/* createUserReferralLink */
       INSERT INTO user_referral_program_links (
         user_id,
         referral_program_topic_id,
@@ -92,19 +90,7 @@ export async function createUserReferralLink(
         activated_at = CURRENT_TIMESTAMP,
         deactivated_at = NULL
       RETURNING `.append(userReferralLinkColumns()),
-      { query },
-    ))
-    await query.commit()
-  } catch (err) {
-    const pgError = err as { code?: string; constraint?: string }
-    if (
-      pgError.code === '23503' &&
-      pgError.constraint === 'fk_user_referral_program_links__topic_id_enabled'
-    ) {
-      assert(false, 404, 'Topic not found')
-    }
-    throw err
-  }
+  )
 
   await clearPrioritizedLinksCache([data.referral_program_id])
   return rows[0]

@@ -1,4 +1,4 @@
-import { beginTransaction, write } from '@data-stores/psql'
+import { insertReferralLinks } from '@services/user-referral-program-links/insert'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
 import type { PrivateUser } from '@services/users/types'
@@ -52,8 +52,8 @@ export async function createOfficialReferralLink(
   const vouchaUser = await getPrivateUserByAny('voucha')
   assert(vouchaUser, 500, 'Voucha system user not found')
 
-  await using query = await beginTransaction()
-  const { rows } = await write<Omit<OfficialReferralLink, 'url'>>(
+  const rows = await insertReferralLinks<Omit<OfficialReferralLink, 'url'>>(
+    [data.referral_program_id],
     sql`/* createOfficialReferralLink */
     INSERT INTO user_referral_program_links (
       user_id,
@@ -78,9 +78,7 @@ export async function createOfficialReferralLink(
     ON CONFLICT (user_id, referral_program_topic_id, url_id) WHERE deleted_at IS NULL
     DO NOTHING
     RETURNING `.append(officialReferralLinkColumns()),
-    { query },
   )
-  await query.commit()
 
   assert(rows.length > 0, 409, 'An active official link for this URL already exists')
 
