@@ -127,6 +127,17 @@ describe('MembershipPage', () => {
     },
   )
 
+  it('propagates a confirmation outage before reading the stored plan', async () => {
+    const failure = new ApiError('Checkout unavailable', 503)
+    post.mockRejectedValueOnce(failure)
+    await expect(
+      MembershipPage({
+        searchParams: Promise.resolve({ checkout: 'success', session_id: 'cs_test_outage' }),
+      }),
+    ).rejects.toBe(failure)
+    expect(mockGetMembership).not.toHaveBeenCalled()
+  })
+
   it.each([400, 404, 422])(
     'shows the stored membership for an invalid return session (%i)',
     async status => {
