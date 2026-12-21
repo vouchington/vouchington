@@ -22,9 +22,10 @@ export async function softDeleteUserFollowRelations(
       AND deleted_at IS NULL
     RETURNING subject_id, object_id, outbound_activitypub_follow_activity_id
   `)
-  // Both sides' owner views count this follow: following for the subject, followers for each object.
+  // Both profiles count this follow: following for the subject, followers for each object.
   await evictOwnerMetricsAfterWrite(
     options.query,
+    'relation__user__follow__user',
     rows.flatMap(row => [row.subject_id, row.object_id]),
   )
   return getDeletedFollowPairs(rows)

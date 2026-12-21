@@ -17,10 +17,6 @@ import { caches } from '@services/entity-cache/caches'
 import { getUserCacheKeys } from '@services/entity-cache/keys'
 import onError from '@modules/on-error'
 
-type GetUserMetricsOptions = QueryOptions & {
-  currentUser?: PrivateUser
-}
-
 type UserMetricsRow = CollectionSettings & { id: string; deleted_at: Date | null }
 
 async function getSharedMetrics(idOrUsername: string, options: QueryOptions = {}) {
@@ -66,26 +62,7 @@ export async function getUserMetricsByAnyCached(
       : undefined,
   ])
   if (!shared) return null
-  return buildUserMetrics(
-    shared,
-    currentUser,
-    visibility,
-    isAdminUser(currentUser ?? null) ? {} : undefined,
-  )
-}
-
-export async function getUserProfileMetricsByAny(
-  idOrUsername: string,
-  options: GetUserMetricsOptions = {},
-): Promise<UserMetrics | null> {
-  const { currentUser, ...queryOptions } = options
-  const shared = await getSharedMetrics(idOrUsername, queryOptions)
-  if (!shared) return null
-  const visibility =
-    currentUser && !currentUserCanAccessUser(currentUser, shared.id)
-      ? await getMetricsCollectionVisibility(currentUser, shared.id)
-      : undefined
-  return buildUserMetrics(shared, currentUser, visibility, queryOptions)
+  return buildUserMetrics(shared, currentUser, visibility)
 }
 
 // Split from @services/entity-cache/refresh.mts's `refresh.user_metrics`: entity-cache must not
@@ -106,7 +83,6 @@ async function buildUserMetrics(
   shared: NonNullable<Awaited<ReturnType<typeof getSharedMetrics>>>,
   currentUser: PrivateUser | undefined,
   visibility: Awaited<ReturnType<typeof getMetricsCollectionVisibility>> | undefined,
-  queryOptions: QueryOptions | undefined,
 ): Promise<UserMetrics> {
   const { id } = shared
   const privileged = currentUserCanAccessUser(currentUser ?? null, id)
@@ -125,8 +101,9 @@ async function buildUserMetrics(
   if (!collectionVisibility.topicFollows) hide('topics_following')
   if (!collectionVisibility.rssFeedFollows) hide('rss_feeds_following')
 
-  const privateCounts =
-    privileged && queryOptions ? await getPrivateCounts(id, queryOptions) : undefined
+  const privateCounts = isAdminUser(currentUser ?? null)
+    ? await getPrivateCounts(id, {})
+    : undefined
 
   return {
     __entity_type: 'user_metrics',

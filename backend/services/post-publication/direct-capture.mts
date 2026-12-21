@@ -52,7 +52,7 @@ export function enqueueBulkCapturedPublicationChangesAfterCommit(
   registerPostCommitAction(query, async () => {
     await Promise.all([
       enqueueBulkPostPublicationEffects(payloads),
-      authorIds.length > 0 ? invalidate.owner_user_metrics(...authorIds) : undefined,
+      authorIds.length > 0 ? invalidate.profile_metrics_by_id(...authorIds) : undefined,
     ])
   })
   return changeIds

@@ -54,14 +54,15 @@ parallel. Administrators load authorized private totals live.
 
 The owner entry is filled only by the owner's own read, from the primary.
 Recently viewed totals are replaced on each request with a fresh read from Valkey.
-It is evicted after commit on the owner's post writes (the `identity_author` publication key,
-which also covers every suspension path), on every user relation write for each user side of the
-row (follows, saves, hides, mutes, blocks), on topic-merge moves of a user's topic bookmarks, on
-the account-deletion purge of a deleted user's relations (for each user on the object side), by
-`invalidate.user_metrics` (community membership), by `invalidate.usersWithMetrics` (account
-deletion), and by the debounced metrics refresh job. Every eviction leaves valkyries' 60-second
-invalidation marker, so the owner's reads in the minute after a write compute live and are not
-stored. A change to someone else's root that the owner commented on (deleted, archived,
+Relation writes evict the owner entry for each user side after commit. Only user, topic
+and RSS feed follows and unfollows also evict the shared entry by ID. A user follow affects
+both profiles. The same rule applies to bulk unfollows, topic merge conflicts and relation
+purges during account deletion. Saves, hides, mutes and blocks leave shared entries intact.
+
+Post writes (including suspension through the `identity_author` publication key), membership
+changes and account deletion evict both entries. The debounced metrics job refreshes shared
+counts and evicts private totals. Each eviction leaves a 60-second marker during which the
+affected entry is computed live without storing the result. A change to someone else's root that the owner commented on (deleted, archived,
 unapproved, made followers-only, or its author suspended) reaches the shared comment count only
 when the one-hour TTL ends. Likewise, when someone else deletes a post, topic or user the owner saved,
 hid, followed, subscribed to, blocked or muted, the owner's `private_count` drops it only when the

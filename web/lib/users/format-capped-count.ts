@@ -1,7 +1,7 @@
 import { formatPublicCount } from '@/lib/utils/format-public-count'
 import { formatCompactNumber, type NumberFormatLocale } from '@ts-shared/utils/format'
 
-/** Exact count, or the compact cap with a plus sign (such as "1K+") when the real total is larger. */
+/** Append a plus to positive minimum counts and compact capped counts (such as "1K+"). */
 export function formatCappedCount(
   count: number,
   capped: boolean,

@@ -92,8 +92,14 @@ export const invalidate = {
       { cache: caches.user_metrics_owner, keys: userKeys },
     ])
   }),
-  /** Evicts only the owner's view, by user id, for writes that change an owner-only input. */
+  /** Evict private totals by ID without putting a marker on the shared counts. */
   owner_user_metrics: wrap(async (...userIds: string[]): Promise<void> => {
+    await deleteFromCachesInChunks([
+      { cache: caches.user_metrics_owner, keys: [...new Set(userIds)] },
+    ])
+  }),
+  /** Both profile entries by ID, without looking up usernames on the write path. */
+  profile_metrics_by_id: wrap(async (...userIds: string[]): Promise<void> => {
     await deleteFromCachesInChunks([
       { cache: caches.user_metrics, keys: [...new Set(userIds)] },
       { cache: caches.user_metrics_owner, keys: [...new Set(userIds)] },

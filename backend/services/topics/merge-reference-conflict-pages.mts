@@ -103,6 +103,6 @@ export async function processTopicMergeBookmarkReferencePage(
     ])
   // A user who had both topics bookmarked now has one, so their own profile counts change.
   if (table.startsWith('relation__user__'))
-    await evictOwnerMetricsAfterWrite(query, [row.subject_id])
+    await evictOwnerMetricsAfterWrite(query, table, [row.subject_id])
   return 1
 }

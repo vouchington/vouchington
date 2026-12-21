@@ -56,7 +56,7 @@ describe('owner profile metrics cache', () => {
     await insertRawTestPost({ user: owner, post_type: 'discussion' })
     expect((await ownerMetrics(owner)).count.discussions).toBe(0)
 
-    await invalidate.owner_user_metrics(owner.id)
+    await invalidate.profile_metrics_by_id(owner.id)
     expect((await ownerMetrics(owner)).count.discussions).toBe(1)
   })
 
@@ -99,11 +99,40 @@ describe('owner profile metrics cache', () => {
   })
 
   describe('relations', () => {
+    it.each(['save', 'hide'] as const)('keeps shared counts on a post %s', async predicate => {
+      const owner = await createTestUser()
+      const post = await insertRawTestPost()
+      await ownerMetrics(owner)
+      expect(await isCached(owner.id)).toBe(true)
+      await upsertEntityRelation(owner, userRelation('post', predicate), owner, [post])
+      expect(await isCached(owner.id)).toBe(false)
+      expect(await caches.user_metrics.get(owner.id)).not.toBeNull()
+    })
+
+    it.each(['mute', 'block'] as const)(
+      'keeps both shared entries on a user %s',
+      async predicate => {
+        const owner = await createTestUser()
+        const target = await createTestUser()
+        await Promise.all([ownerMetrics(owner), ownerMetrics(target)])
+        for (const user of [owner, target]) expect(await isCached(user.id)).toBe(true)
+        await upsertEntityRelation(owner, userRelation('user', predicate), owner, [target])
+        for (const user of [owner, target]) {
+          expect(await isCached(user.id)).toBe(false)
+          expect(await caches.user_metrics.get(user.id)).not.toBeNull()
+        }
+      },
+    )
+
     it('counts a follow for both users on the next read', async () => {
       const [owner, followee] = await Promise.all([createTestUser(), createTestUser()])
       await Promise.all([ownerMetrics(owner), ownerMetrics(followee)])
 
+      for (const user of [owner, followee])
+        expect(await caches.user_metrics.get(user.id)).not.toBeNull()
       await upsertEntityRelation(owner, userRelation('user', 'follow'), owner, [followee])
+      for (const user of [owner, followee])
+        expect(await caches.user_metrics.get(user.id)).toBeNull()
 
       expect((await ownerMetrics(owner)).count.users_following).toBe(1)
       expect((await ownerMetrics(followee)).count.users_followers).toBe(1)
@@ -115,7 +144,11 @@ describe('owner profile metrics cache', () => {
       expect((await ownerMetrics(owner)).count.users_following).toBe(1)
       expect((await ownerMetrics(followee)).count.users_followers).toBe(1)
 
+      for (const user of [owner, followee])
+        expect(await caches.user_metrics.get(user.id)).not.toBeNull()
       await softDeleteEntityRelation(owner, userRelation('user', 'follow'), owner, [followee])
+      for (const user of [owner, followee])
+        expect(await caches.user_metrics.get(user.id)).toBeNull()
 
       expect((await ownerMetrics(owner)).count.users_following).toBe(0)
       expect((await ownerMetrics(followee)).count.users_followers).toBe(0)
