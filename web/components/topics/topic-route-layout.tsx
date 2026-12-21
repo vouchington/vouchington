@@ -19,6 +19,7 @@ import TopicFollowContext from './topic-follow-context'
 import { PageWithAside } from '@/components/page-with-aside'
 import { TopicRouteAsides } from './topic-route-asides'
 import { getTranslations } from '@/lib/i18n/get-translations'
+import { getResolvedUiLocale } from '@/lib/i18n/get-resolved-ui-locale'
 import { getFediverseInstance } from '@/lib/api/server/fediverse'
 import { canCurrentUserViewCrawlHistory } from '@/lib/permissions/can-view-crawl-history'
 
@@ -28,10 +29,11 @@ interface TopicRouteLayoutProps {
   children: React.ReactNode
 }
 async function loadTopicRoute(id: string, topicType: TopicTypes) {
-  const [topicData, currentUser, t] = await Promise.all([
+  const [topicData, currentUser, t, uiLocale] = await Promise.all([
     getTopic(id),
     getCurrentUser(),
     getTranslations(),
+    getResolvedUiLocale(),
   ])
   if (!topicData) {
     notFound()
@@ -53,7 +55,7 @@ async function loadTopicRoute(id: string, topicType: TopicTypes) {
   if (topic.topic_type !== topicType) {
     notFound()
   }
-  return { topicData, currentUser, t }
+  return { topicData, currentUser, t, uiLocale }
 }
 
 async function loadTopicResources(
@@ -79,7 +81,7 @@ async function loadTopicResources(
 }
 
 export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLayoutProps) {
-  const { topicData, currentUser, t } = await loadTopicRoute(id, topicType)
+  const { topicData, currentUser, t, uiLocale } = await loadTopicRoute(id, topicType)
   const { topic } = topicData
   const isAdmin = currentUser?.roles.includes('administrator') ?? false
   // Topic detail omits the entire map when the viewer has no bookmarks.
@@ -131,6 +133,7 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
       aside={
         <TopicRouteAsides
           t={t}
+          uiLocale={uiLocale}
           topicData={topicData}
           topicDisplayName={topicDisplayName}
           isAuthenticated={!!currentUser}

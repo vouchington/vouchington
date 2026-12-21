@@ -54,6 +54,7 @@ export const AboutCardDescriptionOnly: Story = {
       <AsideStack>
         <TopicDescriptionAside
           t={t}
+          uiLocale='en'
           topicName='Sapphire Reserve'
           html='<p>A production aside showing the topic summary rendered from sanitized markdown.</p>'
         />
@@ -68,6 +69,7 @@ export const AboutCardDescriptionWithUpdate: Story = {
       <AsideStack>
         <TopicDescriptionAside
           t={t}
+          uiLocale='en'
           topicName='Sapphire Reserve'
           html='<p>A production aside showing the topic summary rendered from sanitized markdown.</p>'
           contentUpdate={storyContentUpdate}
@@ -83,6 +85,7 @@ export const AboutCardUpdateOnly: Story = {
       <AsideStack>
         <TopicDescriptionAside
           t={t}
+          uiLocale='en'
           topicName='Sapphire Reserve'
           html=''
           contentUpdate={storyContentUpdate}

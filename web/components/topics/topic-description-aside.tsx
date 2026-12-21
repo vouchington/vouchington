@@ -5,16 +5,11 @@ import { UserLink } from '@/components/users/user-link'
 import type { TopicContentUpdate } from '@/types/topics'
 import type { getTranslations } from '@/lib/i18n/get-translations'
 import { getUserLabel } from '@/lib/users/user-helpers'
-
-const contentUpdateDateFormatter = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
+import { formatUtcDate } from '@ts-shared/utils/format'
 
 interface TopicDescriptionAsideProps {
   t: Awaited<ReturnType<typeof getTranslations>>
+  uiLocale: string
   html: string
   topicName: string
   contentUpdate?: TopicContentUpdate | null
@@ -23,6 +18,7 @@ interface TopicDescriptionAsideProps {
 
 export function TopicDescriptionAside({
   t,
+  uiLocale,
   html,
   topicName,
   contentUpdate,
@@ -43,12 +39,9 @@ export function TopicDescriptionAside({
         />
       )}
       {contentUpdate && (
-        <p
-          className='text-xs text-muted-foreground'
-          suppressHydrationWarning
-        >
+        <p className='text-xs text-muted-foreground'>
           {t('extracted.topics.topicDescriptionAside.updatedOnDateBy_49f1f3ef', {
-            date: contentUpdateDateFormatter.format(new Date(contentUpdate.updated_at)),
+            date: formatUtcDate(contentUpdate.updated_at, uiLocale),
           })}{' '}
           <UserLink
             data-pw='topic-description-aside-user-link'
