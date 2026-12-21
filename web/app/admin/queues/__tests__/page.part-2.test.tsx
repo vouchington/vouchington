@@ -7,14 +7,13 @@ import {
   mockFetchScheduledJobs,
   mockTriggerBackfill,
   mockTriggerScheduledJob,
-  toastMock,
 } from '@/test-helpers/app/admin/queues/page.mock-support'
 
 import QueuesPage from '../page'
 
 import type { ScheduledJob } from '@/lib/api/client/mq'
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -206,34 +205,48 @@ describe('QueuesPage', () => {
     expect(await screen.findByText('0 waiting')).toBeVisible()
   })
 
-  it('ignores a late job reply after another Refresh', async () => {
+  it('refreshes only finished sections while jobs are pending', async () => {
     await act(async () => render(await QueuesPage()))
     const jobs = defer<{ jobs: ScheduledJob[] }>()
     mockFetchScheduledJobs.mockReturnValueOnce(jobs.promise)
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
-    mockFetchScheduledJobs.mockResolvedValueOnce({
-      jobs: [{ ...createScheduledJob(), description: 'Current job' }],
+    const refresh = screen.getByRole('button', { name: 'Refresh' })
+    await act(async () => {
+      fireEvent.click(refresh)
+      fireEvent.click(refresh)
     })
+    expect(mockFetchScheduledJobs).toHaveBeenCalledTimes(2)
+    expect(mockFetchBackfills).toHaveBeenCalledTimes(2)
+    expect(mockFetchQueues).toHaveBeenCalledTimes(3)
+
+    mockFetchBackfills.mockResolvedValueOnce({ backfills: [createBackfill()] })
     fireEvent.click(screen.getByRole('button', { name: 'Refreshing...' }))
-    expect(await screen.findByText('Current job')).toBeVisible()
-    await act(async () => jobs.resolve({ jobs: [] }))
+    expect(await screen.findByText('Backfill OpenAI post moderation')).toBeVisible()
+    expect(mockFetchScheduledJobs).toHaveBeenCalledTimes(2)
+    expect(mockFetchBackfills).toHaveBeenCalledTimes(3)
+    expect(mockFetchQueues).toHaveBeenCalledTimes(4)
+    await act(async () =>
+      jobs.resolve({ jobs: [{ ...createScheduledJob(), description: 'Current job' }] }),
+    )
     expect(screen.getByText('Current job')).toBeVisible()
-    expect(mockFetchScheduledJobs).toHaveBeenCalledTimes(3)
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled()
   })
 
-  it('ignores a pending catalog reply when a job is triggered', async () => {
+  it('applies a pending job refresh after triggering a job', async () => {
     await act(async () => render(await QueuesPage()))
     const jobs = defer<{ jobs: ScheduledJob[] }>()
     mockFetchScheduledJobs.mockReturnValueOnce(jobs.promise)
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     fireEvent.click(screen.getAllByRole('button', { name: 'Trigger' })[0]!)
     fireEvent.click(screen.getAllByRole('button', { name: 'Trigger' }).at(-1)!)
-    await act(async () => jobs.resolve({ jobs: [] }))
-    expect(screen.getByText('Send scheduled email')).toBeVisible()
+    expect(mockTriggerScheduledJob).toHaveBeenCalledOnce()
+    await act(async () =>
+      jobs.resolve({ jobs: [{ ...createScheduledJob(), description: 'Updated job' }] }),
+    )
+    expect(screen.getByText('Updated job')).toBeVisible()
     expect(mockFetchScheduledJobs).toHaveBeenCalledTimes(2)
   })
 
-  it('keeps backfills after a pre-trigger Refresh replies late', async () => {
+  it('applies a pending backfill refresh after triggering a backfill', async () => {
     mockFetchBackfills.mockResolvedValueOnce({ backfills: [createBackfill()] })
     await act(async () => render(await QueuesPage()))
     const pending = defer<{ backfills: [] }>()
@@ -241,49 +254,9 @@ describe('QueuesPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     fireEvent.click(screen.getAllByRole('button', { name: 'Run Backfill' })[0]!)
     fireEvent.click(screen.getAllByRole('button', { name: 'Run Backfill' }).at(-1)!)
+    expect(mockTriggerBackfill).toHaveBeenCalledOnce()
     await act(async () => pending.resolve({ backfills: [] }))
-    expect(screen.getByText('Backfill OpenAI post moderation')).toBeVisible()
+    expect(screen.queryByText('Backfill OpenAI post moderation')).toBeNull()
     expect(mockFetchBackfills).toHaveBeenCalledTimes(2)
-  })
-
-  it('shows success toast when triggering a backfill succeeds', async () => {
-    mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
-
-    await act(async () => render(await QueuesPage()))
-
-    expect(await screen.findByText('Backfills')).toBeInTheDocument()
-
-    // First click opens the dialog; second click confirms.
-    const runButtons = screen.getAllByRole('button', { name: 'Run Backfill' })
-    fireEvent.click(runButtons[0]!)
-    const confirmButtons = screen.getAllByRole('button', { name: 'Run Backfill' })
-    fireEvent.click(confirmButtons.at(-1)!)
-
-    await waitFor(() => {
-      expect(mockTriggerBackfill).toHaveBeenCalledWith('backfill-1')
-      expect(toastMock.success).toHaveBeenCalledWith(
-        'Backfill "Backfill OpenAI post moderation" enqueued',
-      )
-    })
-  })
-
-  it('reports backfill trigger failures via onError fallback', async () => {
-    mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
-    mockTriggerBackfill.mockRejectedValueOnce(new Error('Trigger failed'))
-
-    await act(async () => render(await QueuesPage()))
-
-    expect(await screen.findByText('Backfills')).toBeInTheDocument()
-
-    const runButtons = screen.getAllByRole('button', { name: 'Run Backfill' })
-    fireEvent.click(runButtons[0]!)
-    const confirmButtons = screen.getAllByRole('button', { name: 'Run Backfill' })
-    fireEvent.click(confirmButtons.at(-1)!)
-
-    await waitFor(() => {
-      expect(toastMock.error).toHaveBeenCalledWith(
-        'Failed to trigger backfill: Backfill OpenAI post moderation',
-      )
-    })
   })
 })

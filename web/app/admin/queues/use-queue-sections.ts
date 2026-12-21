@@ -7,24 +7,29 @@ import { type SectionResult, readSection, type QueueCounts } from './queues-mode
 function useSection<T>(fetchData: () => Promise<T>) {
   const [result, setResult] = useState<SectionResult<T>>()
   const [loading, setLoading] = useState(false)
-  const revision = useRef(0)
+  const pending = useRef(false)
+  const liveRevision = useRef(0)
 
-  function invalidate() {
-    revision.current++
-    setLoading(false)
+  function applyLive(data: T) {
+    liveRevision.current++
+    setResult({ data, loadedAt: new Date().toISOString() })
   }
 
   async function refresh() {
-    const current = ++revision.current
+    if (pending.current) return
+    pending.current = true
     setLoading(true)
-    const next = await readSection(fetchData())
-    if (current === revision.current) {
-      setResult(next)
+    const revision = liveRevision.current
+    try {
+      const next = await readSection(fetchData())
+      if (revision === liveRevision.current) setResult(next)
+    } finally {
+      pending.current = false
       setLoading(false)
     }
   }
 
-  return { result, loading, refresh, invalidate, setResult }
+  return { result, loading, refresh, applyLive }
 }
 
 export type Counts = { queues: QueueCounts[] }

@@ -38,10 +38,7 @@ export function CountsSection({ initial }: { initial: Promise<SectionResult<Coun
     <QueueActivity
       queues={result.data?.queues ?? null}
       loadedAt={result.data ? result.loadedAt : ''}
-      onCounts={queues => {
-        counts.invalidate()
-        counts.setResult({ data: { queues }, loadedAt: new Date().toISOString() })
-      }}
+      onCounts={queues => counts.applyLive({ queues })}
     />
   )
 }

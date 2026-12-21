@@ -22,14 +22,12 @@ type Backfills = { backfills: Backfill[] }
 
 export function JobsSection({ initial }: { initial: Promise<SectionResult<Jobs>> }) {
   const t = useTranslations()
-  const { jobs, counts } = useSections()
+  const { jobs } = useSections()
   const result = jobs.result ?? use(initial)
   const [pendingJob, setPendingJob] = useState<ScheduledJob | null>(null)
   const [actionLoading, setActionLoading] = useState<Record<string, boolean>>({})
   async function handleTrigger(job: ScheduledJob) {
     setActionLoading(previous => ({ ...previous, [job.id]: true }))
-    jobs.invalidate()
-    counts.invalidate()
     try {
       await triggerScheduledJob(job.id)
       onSuccess(
@@ -81,14 +79,12 @@ export function JobsSection({ initial }: { initial: Promise<SectionResult<Jobs>>
 
 export function BackfillsSection({ initial }: { initial: Promise<SectionResult<Backfills>> }) {
   const t = useTranslations()
-  const { backfills, counts } = useSections()
+  const { backfills } = useSections()
   const result = backfills.result ?? use(initial)
   const [pendingBackfill, setPendingBackfill] = useState<Backfill | null>(null)
   const [actionLoading, setActionLoading] = useState<Record<string, boolean>>({})
   async function handleTriggerBackfill(backfill: Backfill) {
     setActionLoading(previous => ({ ...previous, [backfill.id]: true }))
-    backfills.invalidate()
-    counts.invalidate()
     try {
       await triggerBackfill(backfill.id)
       onSuccess(

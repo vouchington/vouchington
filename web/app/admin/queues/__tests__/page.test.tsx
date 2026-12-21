@@ -160,4 +160,44 @@ describe('QueuesPage', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
     expect(screen.queryByText('Backfills')).not.toBeInTheDocument()
   })
+  it('shows success toast when triggering a backfill succeeds', async () => {
+    mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
+
+    await act(async () => render(await QueuesPage()))
+
+    expect(await screen.findByText('Backfills')).toBeInTheDocument()
+
+    // First click opens the dialog; second click confirms.
+    const runButtons = screen.getAllByRole('button', { name: 'Run Backfill' })
+    fireEvent.click(runButtons[0]!)
+    const confirmButtons = screen.getAllByRole('button', { name: 'Run Backfill' })
+    fireEvent.click(confirmButtons.at(-1)!)
+
+    await waitFor(() => {
+      expect(mockTriggerBackfill).toHaveBeenCalledWith('backfill-1')
+      expect(toastMock.success).toHaveBeenCalledWith(
+        'Backfill "Backfill OpenAI post moderation" enqueued',
+      )
+    })
+  })
+
+  it('reports backfill trigger failures via onError fallback', async () => {
+    mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
+    mockTriggerBackfill.mockRejectedValueOnce(new Error('Trigger failed'))
+
+    await act(async () => render(await QueuesPage()))
+
+    expect(await screen.findByText('Backfills')).toBeInTheDocument()
+
+    const runButtons = screen.getAllByRole('button', { name: 'Run Backfill' })
+    fireEvent.click(runButtons[0]!)
+    const confirmButtons = screen.getAllByRole('button', { name: 'Run Backfill' })
+    fireEvent.click(confirmButtons.at(-1)!)
+
+    await waitFor(() => {
+      expect(toastMock.error).toHaveBeenCalledWith(
+        'Failed to trigger backfill: Backfill OpenAI post moderation',
+      )
+    })
+  })
 })
