@@ -1240,6 +1240,16 @@
   "overrides": [
     {
       "files": [
+        "**/backend/services/aside-preferences/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/curated-aside-items/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/recently-viewed/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/recommended-topics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/trending-topics/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": [
         "**/backend/services/activitypub-delivery/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/ap-post-likes/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/remote-actors/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
