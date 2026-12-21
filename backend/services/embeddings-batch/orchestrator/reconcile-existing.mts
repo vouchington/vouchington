@@ -2,7 +2,11 @@ import { getEmbeddingReconciliationPageSize } from '@services/embeddings/batch/c
 import { beginTransaction } from '@data-stores/psql'
 import { decodeScopedUuidCursor, encodeScopedUuidCursor } from '@modules/pagination'
 import { EMBEDDING_COLUMNS } from '@services/embeddings/config'
-import { updateReconciliationRows, type ReconciliationTable } from './reconcile-existing-writes.mts'
+import {
+  reconciliationTargets,
+  updateReconciliationRows,
+  type ReconciliationTable,
+} from './reconcile-existing-writes.mts'
 
 export type EmbeddingReconciliationPage = {
   updatedIds: string[]
@@ -20,8 +24,8 @@ export async function copyExistingEmbeddings(
   tableName: ReconciliationTable,
   options: EmbeddingReconciliationOptions = {},
 ): Promise<EmbeddingReconciliationPage> {
-  if (tableName !== 'posts' && tableName !== 'topics' && tableName !== 'rss_feed_items') {
-    throw new Error(`Invalid table name: ${String(tableName)}`)
+  if (!reconciliationTargets.some(target => target.table === tableName)) {
+    throw new Error(`Invalid table name: ${tableName}`)
   }
   const configuredPageSize = getEmbeddingReconciliationPageSize()
   const requestedLimit = options.limit ?? configuredPageSize
