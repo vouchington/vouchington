@@ -1126,7 +1126,7 @@ worktree_queue_maintenance() {
     result=$(docker exec "$VALKEY_CONTAINER" valkey-cli -e --raw EVAL '
         local clients = redis.call("INFO", "clients")
         if string.match(clients, "connected_clients:(%d+)") ~= "1" then
-            return redis.error_reply("Stop worktree clients with ./dev/stop-services --keep-valkey before resetting queues")
+            return redis.error_reply("Another ./dev/initialize may be connected. Wait for it to finish or stop worktree clients with ./dev/stop-services --keep-valkey before resetting queues")
         end
         if ARGV[1] == "probe" then return 0 end
         local cursor, cleared = "0", 0
@@ -1145,7 +1145,13 @@ worktree_queue_maintenance() {
     fi
 }
 
+complete_worktree_queue_reset() {
+    worktree_queue_maintenance clear || exit 1
+    rm -f "$1" || exit 1
+}
+
 reset_database_if_schema_mismatch() {
+    local pending_clear=".local/queue-clear-pending-${1:-}"
     local clear_queues=false
     local database_url migrations_table_exists stale_schema_reason
 
@@ -1167,6 +1173,13 @@ reset_database_if_schema_mismatch() {
         migrations_table_exists=$(database_has_migrations_table "$database_url")
 
         if [ "$migrations_table_exists" != "t" ]; then
+            if [[ -f "$pending_clear" && "$DEV_DB_TARGET_DB_NAME" == "${1:-}" ]] && dev_db_target_is_local; then
+                if ! worktree_queue_reset_target "$@"; then
+                    echo "Queue cleanup pending. Restore the worktree Valkey target before migrating." >&2
+                    exit 1
+                fi
+                complete_worktree_queue_reset "$pending_clear"
+            fi
             exit 0
         fi
 
@@ -1180,6 +1193,9 @@ reset_database_if_schema_mismatch() {
 
         if worktree_queue_reset_target "$@"; then
             worktree_queue_maintenance probe || exit 1
+            # The drop removes the migrations table that triggered this reset.
+            mkdir -p .local || exit 1
+            touch "$pending_clear" || exit 1
             clear_queues=true
         fi
 
@@ -1187,7 +1203,7 @@ reset_database_if_schema_mismatch() {
         PGCONNECT_TIMEOUT="${PGCONNECT_TIMEOUT:-10}" createdb "$DEV_DB_TARGET_DB_NAME" --no-password || exit 1
         echo -e "${GREEN}✓ Reset database $DEV_DB_TARGET_DB_NAME${NC}"
         if $clear_queues; then
-            worktree_queue_maintenance clear
+            complete_worktree_queue_reset "$pending_clear"
         fi
     )
 }
