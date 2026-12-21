@@ -1,12 +1,25 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   getMyUnreadNotificationsSummaryClient,
+  markMyNotificationRead,
   markMyNotificationReadKeepalive,
 } from '../my-notifications'
 
-describe('markMyNotificationReadKeepalive', () => {
+describe('notification read receipts', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it('returns the server count and observation when marking one notification read', async () => {
+    const receipt = { unread_count: 3, unread_count_capped: false, unread_count_observed_at_us: 42 }
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json(receipt))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(markMyNotificationRead('n1')).resolves.toEqual(receipt)
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/my/notifications/n1',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ is_read: true }) }),
+    )
   })
 
   it('sends a keepalive read receipt that can finish after navigation', async () => {
