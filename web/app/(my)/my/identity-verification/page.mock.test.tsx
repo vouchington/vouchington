@@ -49,25 +49,41 @@ describe('IdentityVerificationPage', () => {
     [429, 'identity_pending'],
     [503, 'payment_pending'],
     [429, 'payment_pending'],
-  ] as const)('shows stored status after confirmation returns %i (%s)', async (status, stored) => {
-    const failure = new ApiError('Checkout unavailable', status)
-    post.mockRejectedValueOnce(failure)
-    getMyIdentityVerificationMock.mockResolvedValueOnce({ verification_status: stored })
-    window.history.replaceState(
-      null,
-      '',
-      '/my/identity-verification?checkout=success&session_id=cs_test_wait',
-    )
-    render(
-      await IdentityVerificationPage({
-        searchParams: Promise.resolve({ checkout: 'success', session_id: 'cs_test_wait' }),
-      }),
-    )
-    expect(captureException).toHaveBeenCalledWith(failure, { tags: { flow: 'identity' } })
-    expect(getMyIdentityVerificationMock).toHaveBeenCalledOnce()
-    expect(screen.getByTestId('identity-verification-page-data')).toHaveTextContent(stored)
-    expect(window.location.search).toBe('')
-  })
+  ] as const)(
+    'keeps checkout retryable with stored status after %i (%s)',
+    async (status, stored) => {
+      const failure = new ApiError('Checkout unavailable', status)
+      post.mockRejectedValueOnce(failure)
+      getMyIdentityVerificationMock.mockResolvedValueOnce({ verification_status: stored })
+      window.history.replaceState(
+        null,
+        '',
+        '/my/identity-verification?checkout=success&session_id=cs_test_wait',
+      )
+      const loadPage = () =>
+        IdentityVerificationPage({
+          searchParams: Promise.resolve(
+            Object.fromEntries(new URLSearchParams(window.location.search)),
+          ),
+        })
+      const view = render(await loadPage())
+      expect(captureException).toHaveBeenCalledWith(failure, { tags: { flow: 'identity' } })
+      expect(getMyIdentityVerificationMock).toHaveBeenCalledOnce()
+      expect(screen.getByTestId('identity-verification-page-data')).toHaveTextContent(stored)
+      expect(window.location.search).toBe('?checkout=success&session_id=cs_test_wait')
+      view.unmount()
+      post.mockResolvedValueOnce({ pending: false })
+      getMyIdentityVerificationMock.mockResolvedValueOnce({
+        verification_status: 'identity_pending',
+      })
+      render(await loadPage())
+      expect(post).toHaveBeenCalledTimes(2)
+      expect(screen.getByTestId('identity-verification-page-data')).toHaveTextContent(
+        'identity_pending',
+      )
+      expect(window.location.search).toBe('')
+    },
+  )
 
   it('renders the shared settings header and passes verification state to the content', async () => {
     getMyIdentityVerificationMock.mockResolvedValue({

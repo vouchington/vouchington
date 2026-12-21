@@ -24,7 +24,7 @@ export default async function IdentityVerificationPage({ searchParams }: Checkou
 
   return (
     <div className='space-y-6'>
-      {confirmation && <CheckoutReturn />}
+      {confirmation && !confirmation.failed && <CheckoutReturn />}
       <SettingsPageHeader
         title={t('extracted.identityVerification.page.identityVerification_11c4c9be')}
         description={t(

@@ -158,16 +158,24 @@ describe('MembershipPage', () => {
     new ApiError('Unavailable', 503),
     new ApiError('Rate limited', 429),
     new Error('Timeout'),
-  ])('shows pending and cleans the URL while waiting for the webhook after %s', async failure => {
+  ])('keeps pending checkout retryable after %s', async failure => {
     post.mockRejectedValueOnce(failure)
     window.history.replaceState(null, '', '/my/membership?checkout=success&session_id=cs_test_wait')
-    render(
-      await MembershipPage({
-        searchParams: Promise.resolve({ checkout: 'success', session_id: 'cs_test_wait' }),
-      }),
-    )
+    const loadPage = () =>
+      MembershipPage({
+        searchParams: Promise.resolve(
+          Object.fromEntries(new URLSearchParams(window.location.search)),
+        ),
+      })
+    const view = render(await loadPage())
     expect(mockGetMembership).toHaveBeenCalledOnce()
     expect(screen.getByRole('status')).toHaveTextContent('Payment In Progress')
+    expect(window.location.search).toBe('?checkout=success&session_id=cs_test_wait')
+    view.unmount()
+    post.mockResolvedValueOnce({ pending: false, overview: emptyOverview(makeMembership()) })
+    render(await loadPage())
+    expect(post).toHaveBeenCalledTimes(2)
+    expect(screen.getByTestId('membership-status')).toHaveTextContent('plus:active')
     expect(window.location.search).toBe('')
     expect(captureException).toHaveBeenCalledWith(failure, { tags: { flow: 'membership' } })
   })

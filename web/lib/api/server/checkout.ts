@@ -15,16 +15,17 @@ export async function confirmCheckout(
   const { checkout, session_id } = await searchParams
   if (checkout !== 'success' || typeof session_id !== 'string' || !session_id) return null
   try {
-    return await serverApi.post<{ pending: boolean; overview?: MembershipResponseBody }>(
+    const result = await serverApi.post<{ pending: boolean; overview?: MembershipResponseBody }>(
       '/api/v1/my/checkout-confirmation',
       {
         flow,
         session_id,
       },
     )
+    return { ...result, failed: false }
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect('/login')
     Sentry.captureException(err, { tags: { flow } })
-    return { pending: true, overview: undefined }
+    return { failed: true, pending: true, overview: undefined }
   }
 }

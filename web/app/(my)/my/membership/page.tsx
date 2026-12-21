@@ -35,7 +35,7 @@ export default async function MembershipPage({ searchParams }: CheckoutPageProps
 
   return (
     <div className='space-y-6'>
-      {confirmation && <CheckoutReturn />}
+      {confirmation && !confirmation.failed && <CheckoutReturn />}
       <SettingsPageHeader
         title={t('extracted.membership.page.membership_9feceb93')}
         description={t('extracted.membership.page.manageYourMembershipPlanAndBilling_2b3c4d5e')}
