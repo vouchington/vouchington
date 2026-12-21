@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useState, useTransition, type SubmitEvent } from 'react'
+import { useEffect, useEffectEvent, useId, useState, useTransition, type SubmitEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { LockKeyhole, LockKeyholeOpen } from 'lucide-react'
 import { toast } from 'sonner'
@@ -41,29 +41,28 @@ export function UserPreservationHoldCard({
   const [isBusy, setIsBusy] = useState(false)
   const [isRefreshing, startRefresh] = useTransition()
 
+  const loadFailureMessage = useEffectEvent(() =>
+    t('extracted.admin.userPreservationHoldCard.failedToLoadPreservationHolds_946c1dfa'),
+  )
+
   useEffect(() => {
     let cancelled = false
     listUserPreservationHolds(userId)
       .then(data => {
-        if (!cancelled) {
-          setLoadedAccount({ userId, deletedAt: data.account_deleted_at })
-          setState({ status: 'loaded', holds: data.holds })
-          if (data.account_deleted_at && !isAccountDeleted) startRefresh(() => router.refresh())
-        }
+        if (cancelled) return
+        setLoadedAccount({ userId, deletedAt: data.account_deleted_at })
+        setState({ status: 'loaded', holds: data.holds })
+        if (data.account_deleted_at && !isAccountDeleted) startRefresh(() => router.refresh())
       })
       .catch((err: unknown) => {
         if (cancelled) return
         setState({ status: 'error' })
-        toast.error(
-          err instanceof Error
-            ? err.message
-            : t('extracted.admin.userPreservationHoldCard.failedToLoadPreservationHolds_946c1dfa'),
-        )
+        toast.error(err instanceof Error ? err.message : loadFailureMessage())
       })
     return () => {
       cancelled = true
     }
-  }, [userId, t, isAccountDeleted, router])
+  }, [userId, isAccountDeleted, router])
 
   const holds = state.status === 'loaded' ? state.holds : []
   const accountIsDeleted =

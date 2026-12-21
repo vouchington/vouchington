@@ -1,0 +1,59 @@
+id: web-no-translation-request-effect
+language: Tsx
+severity: error
+message: 'Loading translations can repeat a request and overwrite local edits. Read translated error messages inside useEffectEvent and depend on the request inputs.'
+files:
+  - 'web/**/*.tsx'
+  - 'web/**/*.ts'
+ignores:
+  - 'web/storybook/**'
+rule:
+  all:
+    - pattern: useEffect($BODY, $DEPS)
+    - has:
+        kind: arguments
+        has:
+          kind: arrow_function
+          matches: requestBody
+    - inside:
+        kind: statement_block
+        has:
+          pattern: const $T = useTranslations($$$)
+        stopBy: end
+    - has:
+        kind: arguments
+        has:
+          kind: array
+          has:
+            pattern: $T
+utils:
+  requestBody:
+    has:
+      stopBy: end
+      any:
+        - pattern: $REQUEST($$$).then($$$)
+        - pattern: await $REQUEST($$$)
+constraints:
+  REQUEST:
+    regex: '^((get|list)[A-Z]\w*|fetch\w*|search[A-Z]\w*|Promise\.all)$'
+examples:
+  - code: |
+      function Lists() { const t = useTranslations(); useEffect(() => { getLists().then(setLists).catch(() => toast(t('error'))) }, [id, t]) }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      function Lists() { const tr = useTranslations(); useEffect(() => { Promise.all([getLists()]).then(setLists) }, [tr]) }
+    isValid: false
+    file: 'web/components/a.tsx'
+  - code: |
+      function Lists() { const t = useTranslations(); useEffect(() => { getLists().then(setLists).catch(reportError) }, [id]) }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      function Title() { const t = useTranslations(); useEffect(() => { document.title = t('title') }, [t]) }
+    isValid: true
+    file: 'web/components/a.tsx'
+  - code: |
+      function Lists(t) { useEffect(() => { getLists(t).then(setLists) }, [t]) }
+    isValid: true
+    file: 'web/components/a.tsx'

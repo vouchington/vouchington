@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { InfiniteScroll } from '@/components/shared/infinite-scroll'
 import { getMyMessagesClient } from '@/lib/api/client/messages'
@@ -25,6 +25,12 @@ export function MessagesSidebarGroup() {
   const isLoaded = messagesSidebar?.isLoaded
   const replaceFirstPage = messagesSidebar?.replaceFirstPage
 
+  const reportLoadError = useEffectEvent((err: unknown) => {
+    onError(err, {
+      fallback: t('extracted.messages.messagesSidebarGroup.failedToLoadMessages_eeaaa7b4'),
+    })
+  })
+
   useEffect(() => {
     if (isLoaded || !replaceFirstPage) return undefined
     let cancelled = false
@@ -40,11 +46,7 @@ export function MessagesSidebarGroup() {
             if (attempt < FIRST_PAGE_MAX_ATTEMPTS) {
               retryTimer = scheduleFirstPageRetry(() => fetchFirstPage(attempt + 1), attempt)
             } else {
-              onError(err, {
-                fallback: t(
-                  'extracted.messages.messagesSidebarGroup.failedToLoadMessages_eeaaa7b4',
-                ),
-              })
+              reportLoadError(err)
             }
           }
         })
@@ -56,7 +58,7 @@ export function MessagesSidebarGroup() {
       cancelled = true
       if (retryTimer) clearTimeout(retryTimer)
     }
-  }, [isLoaded, replaceFirstPage, t])
+  }, [isLoaded, replaceFirstPage])
 
   if (!messagesSidebar) return null
 
