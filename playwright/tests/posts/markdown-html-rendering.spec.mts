@@ -100,7 +100,12 @@ test.describe('Markdown HTML Rendering', () => {
         expect(await table.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(
           true,
         )
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+        // The stable scrollbar gutter takes space out of the layout viewport.
+        const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+        }))
+        expect(scrollWidth, path).toBe(clientWidth)
       }
     }
   })
