@@ -14,7 +14,8 @@ async function hasPushBinding() {
   )
 }
 
-// The signed-in navbar owns this subscription. Only the visible lock holder runs the timer.
+// The signed-in navbar polls in one visible leader tab. Without Web Locks or
+// BroadcastChannel, each visible tab polls independently.
 export function startUnreadPoll({ userId, refresh, intervalSeconds, receive }: UnreadPoll) {
   const name = `voucha:unread:${userId}`
   const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(name) : null

@@ -1,3 +1,4 @@
+import { reportClientError } from '@/lib/api/client/report-error'
 import onError from '@/lib/on-error'
 import type { NotificationsUnreadSummaryResponseBody } from '@/types/api-responses'
 import { getMyUnreadNotificationsSummaryClient } from '@/lib/api/client/my'
@@ -20,6 +21,7 @@ interface InboxSnapshot {
 
 export function createInboxStore(userId: string) {
   let requestId = 0
+  let receivedCountSinceRefresh = false
   let poll: ReturnType<typeof startUnreadPoll> | undefined
   let snapshot: InboxSnapshot = { loading: false, summary: EMPTY_SUMMARY }
   const listeners = new Set<() => void>()
@@ -34,7 +36,7 @@ export function createInboxStore(userId: string) {
           if (!snapshot.loading) await refreshInboxStore(signal)
         },
         receive(count, capped) {
-          invalidateInflightRequests()
+          receivedCountSinceRefresh = true
           setInboxSnapshot({
             summary: { ...snapshot.summary, unread_count: count, unread_count_capped: capped },
           })
@@ -79,16 +81,33 @@ export function createInboxStore(userId: string) {
   }
 
   async function refreshInboxStore(signal?: AbortSignal) {
+    receivedCountSinceRefresh = false
     const nextRequestId = requestId + 1
     requestId = nextRequestId
     if (!signal) setInboxSnapshot({ loading: true })
     try {
       const summary = await getMyUnreadNotificationsSummaryClient(signal)
       if (nextRequestId !== requestId || signal?.aborted) return
+      // A newer push or tab message supersedes only the count, never the preview rows.
+      if (receivedCountSinceRefresh) {
+        const { unread_count, unread_count_capped } = snapshot.summary
+        setInboxSnapshot({ summary: { ...summary, unread_count, unread_count_capped } })
+        return
+      }
       setInboxSnapshot({ summary })
       publishCount(summary)
     } catch (err) {
-      if (!signal && nextRequestId === requestId)
+      if (signal) {
+        if (
+          signal.aborted ||
+          (typeof err === 'object' &&
+            err !== null &&
+            'name' in err &&
+            (err.name === 'AbortError' || err.name === 'TimeoutError'))
+        )
+          return
+        reportClientError(err)
+      } else if (nextRequestId === requestId)
         onError(err, { fallback: 'Failed to load notifications.' })
     } finally {
       if (nextRequestId === requestId) setInboxSnapshot({ loading: false })
