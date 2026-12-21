@@ -66,8 +66,11 @@ BEGIN
   IF TG_OP = 'UPDATE' AND OLD.referral_program_topic_id = NEW.referral_program_topic_id THEN
     RETURN NEW;
   END IF;
-  SELECT is_program_enabled INTO NEW.is_program_enabled
-  FROM referral_program_topics WHERE topic_id = NEW.referral_program_topic_id;
+  -- Leave a missing program to the FK so deletion races retain the same 23503.
+  NEW.is_program_enabled := COALESCE((
+    SELECT is_program_enabled FROM referral_program_topics
+    WHERE topic_id = NEW.referral_program_topic_id
+  ), FALSE);
   RETURN NEW;
 END;
 $$;
