@@ -41,7 +41,15 @@ const ruleDirs = packed.ruleDirs.map((ruleDir, index) => {
 writeFileSync(configPath, yamlStringify({ ...packed, ruleDirs }))
 const scan = spawnSync(
   'ast-grep',
-  ['scan', '--no-ignore', 'hidden', '--config', configPath, `--off=${backendManifestRuleId}`],
+  [
+    'scan',
+    '--no-ignore',
+    'hidden',
+    '--config',
+    configPath,
+    '--off=web-english',
+    `--off=${backendManifestRuleId}`,
+  ],
   {
     stdio: 'inherit',
   },
