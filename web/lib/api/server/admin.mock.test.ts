@@ -62,15 +62,18 @@ describe('admin server api helpers', () => {
 
   describe('getCrawler', () => {
     it('calls serverApi.get with the crawler id', async () => {
-      await getCrawler('crawler-1')
+      await getCrawler('019f0000-0000-7000-8000-000000000001')
 
-      expect(mockGet).toHaveBeenCalledWith('/api/v1/crawlers/crawler-1', undefined)
+      expect(mockGet).toHaveBeenCalledWith(
+        '/api/v1/crawlers/019f0000-0000-7000-8000-000000000001',
+        undefined,
+      )
     })
 
     it('returns null when the crawler is not found', async () => {
       mockGet.mockRejectedValue(new ApiError('Not found', 404))
 
-      const result = await getCrawler('missing')
+      const result = await getCrawler('019f0000-0000-7000-8000-000000000001')
 
       expect(result).toBeNull()
     })

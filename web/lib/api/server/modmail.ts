@@ -1,6 +1,6 @@
+import { readUuidEntity } from './read-uuid-entity'
 import { cache } from 'react'
 import { serverApi } from './instance'
-import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type {
   ModmailInboxResponseBody,
   ModmailMessagesResponseBody,
@@ -25,7 +25,7 @@ export const getModmailThreadServer = cache(
     threadId: string,
     options?: { headers?: Record<string, string> },
   ): Promise<{ thread: ModmailThread } | null> => {
-    return returnNullForMissingEntity(
+    return readUuidEntity(threadId, () =>
       serverApi.get(
         `/api/v1/communities/${encodeURIComponent(communitySlug)}/modmail/${threadId}`,
         options,
@@ -40,7 +40,7 @@ export const getModmailThreadMessagesServer = cache(
     threadId: string,
     options?: { headers?: Record<string, string> },
   ): Promise<ModmailMessagesResponseBody | null> => {
-    return returnNullForMissingEntity(
+    return readUuidEntity(threadId, () =>
       serverApi.get<ModmailMessagesResponseBody>(
         `/api/v1/communities/${encodeURIComponent(communitySlug)}/modmail/${threadId}/messages`,
         options,

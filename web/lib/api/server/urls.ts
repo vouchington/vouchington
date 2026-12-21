@@ -1,3 +1,4 @@
+import { readUuidEntity } from './read-uuid-entity'
 import { cache } from 'react'
 import { serverApi } from './instance'
 import { returnNullForMissingEntity } from '@vouchington/api-client'
@@ -65,7 +66,7 @@ export const getUrlCrawl = cache(
     crawlId: string,
     options?: { headers?: Record<string, string> },
   ): Promise<CrawlDetailResponseBody | null> => {
-    return returnNullForMissingEntity(
+    return readUuidEntity(crawlId, () =>
       serverApi.get<CrawlDetailResponseBody>(
         `/api/v1/urls/${encodeURIComponent(id)}/crawls/${encodeURIComponent(crawlId)}`,
         options,

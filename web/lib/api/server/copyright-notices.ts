@@ -1,6 +1,6 @@
+import { readUuidEntity } from './read-uuid-entity'
 import { cache } from 'react'
 import { serverApi } from './instance'
-import { returnNullForMissingEntity } from '@vouchington/api-client'
 import type {
   CopyrightEmailIntakeQueuePage,
   CopyrightNoticeDetail,
@@ -26,7 +26,7 @@ export const getCopyrightNotices = cache(
 
 export const getCopyrightNoticeServer = cache(
   async (id: string): Promise<CopyrightNoticeDetail | null> => {
-    const response = await returnNullForMissingEntity(
+    const response = await readUuidEntity(id, () =>
       serverApi.get<{ copyright_notice: CopyrightNoticeDetail }>(`/api/v1/copyright-notices/${id}`),
     )
     return response?.copyright_notice ?? null
@@ -35,10 +35,12 @@ export const getCopyrightNoticeServer = cache(
 
 export const getCopyrightParticipantNoticeServer = cache(
   async (id: string): Promise<CopyrightParticipantNoticeDetail | null> => {
-    const response = await returnNullForMissingEntity(
-      serverApi.get<{ copyright_notice: CopyrightParticipantNoticeDetail }>(
-        `/api/v1/copyright-notices/${id}/participant`,
-      ),
+    const response = await readUuidEntity(
+      id,
+      () =>
+        serverApi.get<{ copyright_notice: CopyrightParticipantNoticeDetail }>(
+          `/api/v1/copyright-notices/${id}/participant`,
+        ),
       { nullStatusCodes: [403, 404] },
     )
     return response?.copyright_notice ?? null

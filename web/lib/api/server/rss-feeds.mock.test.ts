@@ -92,22 +92,26 @@ describe('rss-feeds server api helpers', () => {
   describe('getServerRssFeedCrawl', () => {
     it('calls serverApi.get with encoded feed id and crawl id', async () => {
       mockGet.mockResolvedValue({ crawl: {} })
-      await getServerRssFeedCrawl('feed-42', 'crawl-1')
+      await getServerRssFeedCrawl('feed-42', '019f0000-0000-7000-8000-000000000001')
 
-      expect(mockGet).toHaveBeenCalledWith('/api/v1/rss-feeds/feed-42/crawls/crawl-1')
+      expect(mockGet).toHaveBeenCalledWith(
+        '/api/v1/rss-feeds/feed-42/crawls/019f0000-0000-7000-8000-000000000001',
+      )
     })
 
-    it('encodes special characters in feed id and crawl id', async () => {
+    it('encodes special characters in feed id', async () => {
       mockGet.mockResolvedValue({ crawl: {} })
-      await getServerRssFeedCrawl('feed/slashes', 'crawl/id')
+      await getServerRssFeedCrawl('feed/slashes', '019f0000-0000-7000-8000-000000000001')
 
-      expect(mockGet).toHaveBeenCalledWith('/api/v1/rss-feeds/feed%2Fslashes/crawls/crawl%2Fid')
+      expect(mockGet).toHaveBeenCalledWith(
+        '/api/v1/rss-feeds/feed%2Fslashes/crawls/019f0000-0000-7000-8000-000000000001',
+      )
     })
 
     it('returns null when the crawl is not found', async () => {
       mockGet.mockRejectedValue(new ApiError('Not found', 404))
 
-      const result = await getServerRssFeedCrawl('feed-42', 'missing')
+      const result = await getServerRssFeedCrawl('feed-42', '019f0000-0000-7000-8000-000000000001')
 
       expect(result).toBeNull()
     })

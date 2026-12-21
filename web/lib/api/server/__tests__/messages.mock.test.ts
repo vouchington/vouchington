@@ -77,9 +77,12 @@ describe('messages server api helpers', () => {
       }
       mockGet.mockResolvedValueOnce(response)
 
-      const result = await getMyMessageThread('conv-abc')
+      const result = await getMyMessageThread('019f0000-0000-7000-8000-000000000001')
 
-      expect(mockGet).toHaveBeenCalledWith('/api/v1/my/messages/conv-abc/messages', undefined)
+      expect(mockGet).toHaveBeenCalledWith(
+        '/api/v1/my/messages/019f0000-0000-7000-8000-000000000001/messages',
+        undefined,
+      )
       expect(result).toBe(response)
     })
 
@@ -87,7 +90,7 @@ describe('messages server api helpers', () => {
       mockReturnNullForMissingEntity.mockResolvedValueOnce(null)
       mockGet.mockResolvedValueOnce({ results: [], page_info: {} })
 
-      const result = await getMyMessageThread('missing-conv')
+      const result = await getMyMessageThread('019f0000-0000-7000-8000-000000000001')
 
       expect(result).toBeNull()
     })
@@ -95,27 +98,35 @@ describe('messages server api helpers', () => {
     it('passes through options (headers) to serverApi.get', async () => {
       mockGet.mockResolvedValueOnce({ results: [], page_info: {} })
 
-      await getMyMessageThread('conv-abc', { headers: { cookie: 'session=xyz' } })
-
-      expect(mockGet).toHaveBeenCalledWith('/api/v1/my/messages/conv-abc/messages', {
+      await getMyMessageThread('019f0000-0000-7000-8000-000000000001', {
         headers: { cookie: 'session=xyz' },
       })
+
+      expect(mockGet).toHaveBeenCalledWith(
+        '/api/v1/my/messages/019f0000-0000-7000-8000-000000000001/messages',
+        {
+          headers: { cookie: 'session=xyz' },
+        },
+      )
     })
   })
 
   describe('getConversation', () => {
     it('GETs /api/v1/my/messages/:id and unwraps the conversation field', async () => {
       const conversation = {
-        id: 'conv-abc',
+        id: '019f0000-0000-7000-8000-000000000001',
         channel_type: 'direct_message',
         participant_add_policy: 'owner_only',
         created_by_id: 'u-1',
       }
       mockGet.mockResolvedValueOnce({ conversation })
 
-      const result = await getConversation('conv-abc')
+      const result = await getConversation('019f0000-0000-7000-8000-000000000001')
 
-      expect(mockGet).toHaveBeenCalledWith('/api/v1/my/messages/conv-abc', undefined)
+      expect(mockGet).toHaveBeenCalledWith(
+        '/api/v1/my/messages/019f0000-0000-7000-8000-000000000001',
+        undefined,
+      )
       expect(result).toBe(conversation)
     })
 
@@ -123,7 +134,7 @@ describe('messages server api helpers', () => {
       mockReturnNullForMissingEntity.mockResolvedValueOnce(null)
       mockGet.mockResolvedValueOnce({})
 
-      const result = await getConversation('missing-conv')
+      const result = await getConversation('019f0000-0000-7000-8000-000000000001')
 
       expect(result).toBeNull()
     })
@@ -135,7 +146,7 @@ describe('messages server api helpers', () => {
         results: [
           {
             id: 'p-1',
-            conversation_id: 'conv-abc',
+            conversation_id: '019f0000-0000-7000-8000-000000000001',
             user_id: 'u-1',
             role: 'member',
             created_at: '2026-01-01T00:00:00Z',
@@ -144,27 +155,35 @@ describe('messages server api helpers', () => {
       }
       mockGet.mockResolvedValueOnce(response)
 
-      const result = await getConversationParticipants('conv-abc')
+      const result = await getConversationParticipants('019f0000-0000-7000-8000-000000000001')
 
-      expect(mockGet).toHaveBeenCalledWith('/api/v1/my/messages/conv-abc/participants', undefined)
+      expect(mockGet).toHaveBeenCalledWith(
+        '/api/v1/my/messages/019f0000-0000-7000-8000-000000000001/participants',
+        undefined,
+      )
       expect(result).toBe(response)
     })
 
     it('passes through options (headers) to serverApi.get', async () => {
       mockGet.mockResolvedValueOnce({ results: [] })
 
-      await getConversationParticipants('conv-abc', { headers: { cookie: 'session=abc' } })
-
-      expect(mockGet).toHaveBeenCalledWith('/api/v1/my/messages/conv-abc/participants', {
+      await getConversationParticipants('019f0000-0000-7000-8000-000000000001', {
         headers: { cookie: 'session=abc' },
       })
+
+      expect(mockGet).toHaveBeenCalledWith(
+        '/api/v1/my/messages/019f0000-0000-7000-8000-000000000001/participants',
+        {
+          headers: { cookie: 'session=abc' },
+        },
+      )
     })
 
     it('returns null when missing entity (uses returnNullForMissingEntity)', async () => {
       mockReturnNullForMissingEntity.mockResolvedValueOnce(null)
       mockGet.mockResolvedValueOnce({ results: [] })
 
-      const result = await getConversationParticipants('missing-conv')
+      const result = await getConversationParticipants('019f0000-0000-7000-8000-000000000001')
 
       expect(result).toBeNull()
     })
