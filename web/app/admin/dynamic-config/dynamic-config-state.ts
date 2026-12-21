@@ -17,6 +17,7 @@ export function useDynamicConfigState() {
   const [namespaces, setNamespaces] = useState<DynamicConfigNamespaceSummary[]>([])
   const [activeNamespace, setActiveNamespace] = useState<string | null>(null)
   const [details, setDetails] = useState<DynamicConfigNamespace | null>(null)
+  const [loadedAt, setLoadedAt] = useState<string | null>(null)
   const [history, setHistory] = useState<DynamicConfigHistoryEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [savingFields, setSavingFields] = useState<Record<string, boolean>>({})
@@ -29,7 +30,7 @@ export function useDynamicConfigState() {
     const requestId = ++namespaceRequestIdRef.current
     // Intent (which namespace is selected) is written synchronously so the latest caller always
     // wins, even if an older call's fetch resolves later. Only data resolution below is guarded
-    // by requestId — guarding these two writes too would let a stale poll revert the selection.
+    // by requestId — guarding these two writes too would let a stale refresh revert the selection.
     activeNamespaceRef.current = namespace
     setActiveNamespace(namespace)
     const [detailsData, historyData] = await Promise.all([
@@ -39,6 +40,7 @@ export function useDynamicConfigState() {
     if (namespaceRequestIdRef.current === requestId) {
       setDetails(detailsData.namespace)
       setHistory(historyData.history)
+      setLoadedAt(new Date().toISOString())
     }
   }, [])
 
@@ -68,11 +70,6 @@ export function useDynamicConfigState() {
 
   useEffect(() => {
     queueMicrotask(loadData)
-    // timer-allow: Keep the operator view current across concurrent config edits.
-    const interval = setInterval(() => {
-      void loadData()
-    }, 10_000)
-    return () => clearInterval(interval)
   }, [loadData])
 
   const selectNamespace = async (namespace: string) => {
@@ -102,6 +99,7 @@ export function useDynamicConfigState() {
       if (activeNamespaceRef.current === namespace) {
         setDetails(data.namespace)
         setHistory(historyData.history)
+        setLoadedAt(new Date().toISOString())
       }
       onSuccess(data.changed ? 'Dynamic config updated' : 'No change to save')
     } catch (err) {
@@ -121,6 +119,7 @@ export function useDynamicConfigState() {
     details,
     history,
     loadData,
+    loadedAt,
     loading,
     namespaces,
     savingFields,

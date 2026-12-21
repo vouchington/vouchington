@@ -1,5 +1,6 @@
 'use client'
 
+import { SnapshotStatus } from '../snapshot-status'
 import { useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { AdminPageHeader } from '@/components/admin/admin-page-header'
@@ -46,6 +47,10 @@ export default function DynamicConfigPage() {
             {t('extracted.dynamicConfig.page.refresh_0e916101')}
           </Button>
         </AdminPageHeader>
+        <SnapshotStatus
+          loadedAt={state.loadedAt}
+          disconnected={false}
+        />
       </div>
       <div className='grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)]'>
         <aside className='min-w-0 space-y-3'>

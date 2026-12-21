@@ -1,3 +1,4 @@
+import { ADMIN_AUTH_STATE } from '../../helpers/auth-state.mts'
 import { randomSuffix } from 'vouchington-tooling/playwright'
 import { navigateTo } from '../../helpers/hydration.mts'
 import { insertTestTopic } from '../../helpers/insert-test-topic.mts'
@@ -18,9 +19,15 @@ async function overBudgetRequests(page: Page, path: string) {
   })
   await navigateTo(page, path)
   await expect(page.getByRole('main')).toBeVisible()
+  if (path === '/admin/queues') {
+    await expect(page.getByTestId('queues-heading')).toBeVisible()
+    await expect(page.getByRole('checkbox', { name: 'Live updates' })).not.toBeChecked()
+  }
   await page.clock.runFor(95_000)
   return [...counts].filter(
-    ([endpoint, count]) => count > (endpoint === '/api/v1/hacker-news-config' ? 0 : 2),
+    ([endpoint, count]) =>
+      count >
+      (endpoint === '/api/v1/hacker-news-config' || endpoint === '/api/v1/mq/stream' ? 0 : 2),
   )
 }
 
@@ -41,5 +48,13 @@ test.describe('Idle browser API budget', () => {
     expect(
       await overBudgetRequests(page, '/discussion/019c64e6-f720-7001-a001-000000000001'),
     ).toStrictEqual([])
+  })
+})
+
+test.describe('Idle admin API budget', () => {
+  test.use({ storageState: ADMIN_AUTH_STATE })
+
+  test('queues', async ({ page }) => {
+    expect(await overBudgetRequests(page, '/admin/queues')).toStrictEqual([])
   })
 })

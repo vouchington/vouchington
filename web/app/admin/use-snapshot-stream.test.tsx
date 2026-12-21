@@ -42,12 +42,9 @@ class MockEventSource {
 }
 
 function setup() {
-  const loadFallback = vi.fn<(shouldApply: () => boolean) => void>()
-  const onSnapshot = vi.fn<(event: MessageEvent, stopFallback: () => void) => void>()
-  const hook = renderHook(() =>
-    useSnapshotStream({ url: '/stream', fallbackIntervalMs: 10_000, onSnapshot, loadFallback }),
-  )
-  return { loadFallback, onSnapshot, ...hook }
+  const onSnapshot = vi.fn<(event: MessageEvent) => void>()
+  const hook = renderHook(() => useSnapshotStream({ url: '/stream', onSnapshot }))
+  return { onSnapshot, ...hook }
 }
 
 describe('useSnapshotStream', () => {
@@ -63,7 +60,7 @@ describe('useSnapshotStream', () => {
   })
 
   it('leaves a source that is still reconnecting to native EventSource', () => {
-    const { loadFallback } = setup()
+    const { result } = setup()
     const first = MockEventSource.instances[0]!
 
     act(() => first.fail(0))
@@ -71,17 +68,17 @@ describe('useSnapshotStream', () => {
 
     expect(MockEventSource.instances).toHaveLength(1)
     expect(first.closed).toBe(false)
-    expect(loadFallback).toHaveBeenCalled()
+    expect(result.current).toBe(true)
   })
 
-  it('replaces a permanently closed source and polls over REST meanwhile', () => {
-    const { loadFallback } = setup()
+  it('replaces a permanently closed source after backoff', () => {
+    const { result } = setup()
     const first = MockEventSource.instances[0]!
 
     act(() => first.fail(MockEventSource.CLOSED))
-    expect(loadFallback).toHaveBeenCalledTimes(1)
+    expect(result.current).toBe(true)
     act(() => first.fail(MockEventSource.CLOSED))
-    expect(loadFallback).toHaveBeenCalledTimes(1)
+    expect(result.current).toBe(true)
     vi.advanceTimersByTime(SNAPSHOT_STREAM_REATTACH_BASE_MS - 1)
     expect(MockEventSource.instances).toHaveLength(1)
 
@@ -121,21 +118,14 @@ describe('useSnapshotStream', () => {
     expect(MockEventSource.instances).toHaveLength(count + 1)
   })
 
-  it('stops REST polling when a snapshot supersedes it and forwards the event', () => {
-    const { loadFallback, onSnapshot } = setup()
-    onSnapshot.mockImplementation((_event, stopFallback) => stopFallback())
+  it('clears the disconnected state when a snapshot arrives', () => {
+    const { result, onSnapshot } = setup()
     const source = MockEventSource.instances[0]!
-
     act(() => source.fail(0))
-    expect(loadFallback).toHaveBeenCalledTimes(1)
-    const staleShouldApply = loadFallback.mock.calls[0]![0]
+    expect(result.current).toBe(true)
     act(() => source.emit('{"ok":true}'))
-    loadFallback.mockClear()
-    vi.advanceTimersByTime(30_000)
-
     expect(onSnapshot).toHaveBeenCalledTimes(1)
-    expect(staleShouldApply()).toBe(false)
-    expect(loadFallback).not.toHaveBeenCalled()
+    expect(result.current).toBe(false)
   })
 
   it('cancels the pending reattach and closes the source on unmount', () => {

@@ -190,60 +190,55 @@ describe('usePostgreSQLAdminState', () => {
     expect(result.current.status).toMatchObject({ applied: [], pending: [], total: 0 })
   })
 
-  it('falls back to periodic REST refreshes when the stream cannot open', async () => {
-    mockedFetch
-      .mockResolvedValueOnce(EMPTY_STATUS)
-      .mockResolvedValueOnce({ applied: ['001-init.sql'], pending: [], total: 1 } as never)
-
+  it('keeps a newer stream error when a pending refresh completes', async () => {
     const { result } = renderHook(() => usePostgreSQLAdminState())
-    const es = MockEventSource.instances[0]!
+    const es = await emitDefaultSnapshot()
+    const pending = defer<typeof EMPTY_STATUS>()
+    mockedFetch.mockReturnValueOnce(pending.promise)
+    const refresh = result.current.loadData(true)
+    await act(async () => {
+      es.emit('snapshot', { error: 'Status unavailable' })
+      pending.resolve(EMPTY_STATUS)
+      await refresh
+    })
+    expect(result.current.error).toBe('Status unavailable')
+    expect(result.current.status).toEqual(EMPTY_STATUS)
+    await emitDefaultSnapshot()
+    expect(result.current.error).toBeNull()
+  })
+
+  it('keeps the last snapshot without REST polling during disconnects', async () => {
+    const { result } = renderHook(() => usePostgreSQLAdminState())
+    const es = await emitDefaultSnapshot()
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    const loadedAt = result.current.loadedAt
+    expect(loadedAt).toBeTruthy()
     vi.useFakeTimers()
-
-    await act(async () => {
-      es.simulateError()
-      await Promise.resolve()
-    })
-
-    expect(es.closed).toBe(false)
-    expect(result.current.status?.applied).toEqual(['001-init.sql'])
-
-    mockedFetch.mockResolvedValueOnce({
-      applied: ['001-init.sql', '002-next.sql'],
-      pending: [],
-      total: 2,
-    } as never)
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(30_000)
-    })
-
-    expect(result.current.status?.applied).toEqual(['001-init.sql', '002-next.sql'])
-
-    await act(async () => {
-      es.emit('snapshot', { applied: ['003-stream.sql'], pending: [], total: 1 })
-    })
     mockedFetch.mockClear()
+    act(() => es.simulateError())
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(30_000)
+      await vi.advanceTimersByTimeAsync(95_000)
     })
+    expect(result.current.disconnected).toBe(true)
+    expect(result.current.loadedAt).toBe(loadedAt)
     expect(mockedFetch).not.toHaveBeenCalled()
   })
 
-  it('ignores a stale REST fallback completion after SSE recovers', async () => {
+  it('ignores a stale manual refresh after a new snapshot', async () => {
     const { result } = renderHook(() => usePostgreSQLAdminState())
     const es = await emitDefaultSnapshot()
     await waitFor(() => expect(result.current.loading).toBe(false))
 
-    const staleFallback = defer<{ applied: string[]; pending: string[]; total: number }>()
-    mockedFetch.mockReturnValueOnce(staleFallback.promise)
+    const staleRefresh = defer<{ applied: string[]; pending: string[]; total: number }>()
+    mockedFetch.mockReturnValueOnce(staleRefresh.promise)
 
-    act(() => es.simulateError())
+    void result.current.loadData(true)
     await waitFor(() => expect(mockedFetch).toHaveBeenCalledTimes(2))
 
     await act(async () => {
       es.emit('snapshot', { applied: ['stream.sql'], pending: [], total: 1 })
-      staleFallback.resolve({ applied: ['stale-rest.sql'], pending: [], total: 1 })
-      await staleFallback.promise
+      staleRefresh.resolve({ applied: ['stale-rest.sql'], pending: [], total: 1 })
+      await staleRefresh.promise
     })
 
     expect(result.current.status?.applied).toEqual(['stream.sql'])
@@ -270,7 +265,7 @@ describe('usePostgreSQLAdminState', () => {
     expect(result.current.status?.applied).toHaveLength(1)
   })
 
-  it('serializes overlapping REST fallback refreshes', async () => {
+  it('serializes overlapping manual refreshes', async () => {
     const { result } = renderHook(() => usePostgreSQLAdminState())
     await emitDefaultSnapshot()
     await waitFor(() => expect(result.current.loading).toBe(false))

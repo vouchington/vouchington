@@ -76,8 +76,8 @@ describe('useDynamicConfigState background refresh', () => {
     vi.clearAllMocks()
   })
 
-  it('reloads the active namespace from the polling interval', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  it('keeps the loaded snapshot while idle', async () => {
+    vi.useFakeTimers()
     try {
       const { result } = renderHook(() => useDynamicConfigState())
       await act(async () => {
@@ -91,9 +91,10 @@ describe('useDynamicConfigState background refresh', () => {
         await vi.advanceTimersByTimeAsync(0)
       })
 
-      expect(mockedFetchNamespaces).toHaveBeenCalledOnce()
-      expect(mockedFetchNamespace).toHaveBeenCalledWith('feature-flags')
-      expect(mockedFetchHistory).toHaveBeenCalledWith('feature-flags')
+      expect(result.current.loadedAt).toBeTruthy()
+      expect(mockedFetchNamespaces).not.toHaveBeenCalled()
+      expect(mockedFetchNamespace).not.toHaveBeenCalled()
+      expect(mockedFetchHistory).not.toHaveBeenCalled()
     } finally {
       vi.useRealTimers()
     }

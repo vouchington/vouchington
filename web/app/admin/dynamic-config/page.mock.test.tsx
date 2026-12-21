@@ -15,6 +15,7 @@ vi.mock(import('./dynamic-config-state'), () => ({
     history: [],
     loadData: stateMocks.loadData,
     loading: false,
+    loadedAt: null,
     namespaces: [
       {
         namespace: 'feature-flags',

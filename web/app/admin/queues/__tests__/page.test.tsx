@@ -31,28 +31,30 @@ describe('QueuesPage', () => {
     vi.useRealTimers()
   })
 
-  it('renders the extracted loading state before scheduled jobs load', () => {
-    mockFetchScheduledJobs.mockReturnValue(
-      new Promise(() => {
-        // Keep the request pending to exercise the loading state.
-      }),
-    )
-
-    render(<QueuesPage />)
-
-    expect(screen.getByText('Loading scheduled jobs...')).toBeInTheDocument()
+  it('keeps counts, backfills and Refresh available when scheduled jobs fail', async () => {
+    mockFetchScheduledJobs.mockRejectedValueOnce(new Error('Queue API unavailable'))
+    mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
+    render(await QueuesPage())
+    expect(screen.getByRole('alert')).toHaveTextContent('Queue API unavailable')
+    expect(screen.getByText('0 waiting')).toBeVisible()
+    expect(screen.getByText('Backfill OpenAI post moderation')).toBeVisible()
+    expect(screen.queryByText('Send scheduled email')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(await screen.findByText('Send scheduled email')).toBeVisible()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('renders the extracted full-page error state when the first load fails', async () => {
-    mockFetchScheduledJobs.mockRejectedValueOnce(new Error('Queue API unavailable'))
-
-    render(<QueuesPage />)
-
-    expect(await screen.findByText('Queue API unavailable')).toBeInTheDocument()
-    expect(
-      screen.getByRole('heading', { name: 'Error Loading Scheduled Jobs' }),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Scheduled Jobs' })).not.toBeInTheDocument()
+  it('keeps the controls available when the initial counts fail and recovers on refresh', async () => {
+    mockFetchQueues.mockRejectedValueOnce(new Error('Stats unavailable'))
+    mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
+    render(await QueuesPage())
+    expect(await screen.findByText('Queue counts unavailable')).toBeVisible()
+    expect(screen.getAllByRole('button', { name: 'Trigger' })[0]).toBeEnabled()
+    expect(screen.getAllByRole('button', { name: 'Run Backfill' })[0]).toBeEnabled()
+    expect(screen.getByRole('heading', { name: 'AI Agents' })).toBeVisible()
+    expect(await screen.findByText('Background domains')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(await screen.findByText('0 waiting')).toBeVisible()
   })
 
   it('renders the shared inline error alert when refresh fails after jobs loaded', async () => {
@@ -66,7 +68,7 @@ describe('QueuesPage', () => {
           }),
       )
 
-    render(<QueuesPage />)
+    render(await QueuesPage())
 
     expect(await screen.findByText('Scheduled Jobs')).toBeInTheDocument()
 
@@ -85,13 +87,11 @@ describe('QueuesPage', () => {
     rejectRefresh(new Error('Refresh failed'))
 
     expect(await screen.findByText('Refresh failed')).toBeInTheDocument()
-    expect(
-      screen.queryByRole('heading', { name: 'Error Loading Scheduled Jobs' }),
-    ).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Error Loading Scheduled Jobs')
   })
 
   it('shows success toast when triggering a job succeeds', async () => {
-    render(<QueuesPage />)
+    render(await QueuesPage())
 
     expect(await screen.findByText('Scheduled Jobs')).toBeInTheDocument()
 
@@ -110,7 +110,7 @@ describe('QueuesPage', () => {
   it('reports trigger failures via onError fallback', async () => {
     mockTriggerScheduledJob.mockRejectedValueOnce(new Error('Trigger failed'))
 
-    render(<QueuesPage />)
+    render(await QueuesPage())
 
     expect(await screen.findByText('Scheduled Jobs')).toBeInTheDocument()
 
@@ -128,25 +128,27 @@ describe('QueuesPage', () => {
   it('shows the backfills table when backfills are returned', async () => {
     mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
 
-    render(<QueuesPage />)
+    render(await QueuesPage())
 
     expect(await screen.findByText('Backfills')).toBeInTheDocument()
     expect(screen.getByText('Backfill OpenAI post moderation')).toBeInTheDocument()
   })
 
   it('hides the backfills section when fetchBackfills returns empty', async () => {
-    render(<QueuesPage />)
+    render(await QueuesPage())
 
     expect(await screen.findByText('Scheduled Jobs')).toBeInTheDocument()
     expect(screen.queryByText('Backfills')).not.toBeInTheDocument()
   })
 
-  it('still loads scheduled jobs when fetchBackfills fails (fetchBackfills catch path)', async () => {
+  it('distinguishes unavailable backfills from an empty list and recovers on Refresh', async () => {
     mockFetchBackfills.mockRejectedValueOnce(new Error('Backfills unavailable'))
-
-    render(<QueuesPage />)
-
-    expect(await screen.findByText('Scheduled Jobs')).toBeInTheDocument()
+    render(await QueuesPage())
+    expect(screen.getByRole('alert')).toHaveTextContent('Backfills unavailable')
+    expect(screen.getByRole('heading', { name: 'Backfills' })).toBeVisible()
+    expect(screen.getByText('Send scheduled email')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
     expect(screen.queryByText('Backfills')).not.toBeInTheDocument()
   })
 })

@@ -1,5 +1,7 @@
 'use client'
 
+import { SnapshotStatus } from '../snapshot-status'
+
 import { BloomFilterRebuildCard } from './bloom-filter-rebuild-card'
 import { CacheManagementCard } from './cache-management-card'
 import { FlushConcernsCard } from './flush-concerns-card'
@@ -24,6 +26,10 @@ export default function ValkeyPage() {
       <ValkeyHeader
         loadData={state.loadData}
         loading={state.loading}
+      />
+      <SnapshotStatus
+        loadedAt={state.loadedAt}
+        disconnected={state.disconnected}
       />
       {state.error && <ValkeyInlineError error={state.error} />}
       <BloomFilterRebuildCard
