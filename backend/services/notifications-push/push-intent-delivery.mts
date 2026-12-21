@@ -1,3 +1,4 @@
+import { getNotificationsWorkLimit } from '@services/notifications/work-limits'
 import { write } from '@data-stores/psql'
 import {
   buildNotificationPostRecipientEligibilityFilter,
@@ -26,7 +27,10 @@ import {
 let isConfigured = false
 
 type NotificationPushRow = PushPayloadNotification
-type NotificationPushSource = Omit<PushPayloadNotification, 'title' | 'body'> &
+type NotificationPushSource = Omit<
+  PushPayloadNotification,
+  'title' | 'body' | 'unread_count_capped'
+> &
   Parameters<typeof renderNotificationText>[1] &
   Parameters<typeof hydrateNotifications>[1][number] & { ui_locale: string | null }
 
@@ -96,6 +100,7 @@ export async function deliverClaimedNotificationPushIntent(
 async function getEligibleNotification(
   intent: NotificationPushIntent,
 ): Promise<NotificationPushRow | undefined> {
+  const cap = getNotificationsWorkLimit('unread_count_cap')
   const query = sql`/* getEligibleNotificationPushIntent */
     SELECT n.id, n.user_id, n.entity_type, n.kind, n.params, n.post_id, n.top_post_id,
       n.rss_feed_item_id, n.actor_user_id, n.sent_by_id, n.community_id, n.community_application_id,
@@ -103,9 +108,11 @@ async function getEligibleNotification(
       n.copyright_notice_delivery_work_item_id, n.target_path,
       fn_notification_target_entity(n.entity_type, n.community_id, n.household_id) AS target_entity,
       n.target_intent, recipient.ui_locale,
-      (SELECT COUNT(*)::int FROM notifications unread
-        WHERE unread.user_id = n.user_id AND unread.deleted_at IS NULL
-          AND unread.read_at IS NULL) AS unread_count,
+      (SELECT COUNT(*)::int FROM (
+        SELECT 1 FROM notifications
+        WHERE user_id = ${intent.user_id} AND deleted_at IS NULL AND read_at IS NULL
+        LIMIT ${cap + 1}
+      ) AS bounded_unread) AS unread_count,
       (SELECT c.slug FROM communities c WHERE c.id = n.community_id AND c.deleted_at IS NULL
         AND (c.visibility = 'public' OR EXISTS (SELECT 1 FROM community_members cm
           WHERE cm.community_id = c.id AND cm.user_id = n.user_id AND cm.removed_at IS NULL
@@ -162,5 +169,11 @@ async function getEligibleNotification(
     row,
     hydration,
   )
-  return { ...row, title, body }
+  return {
+    ...row,
+    title,
+    body,
+    unread_count: Math.min(row.unread_count, cap),
+    unread_count_capped: row.unread_count > cap,
+  }
 }

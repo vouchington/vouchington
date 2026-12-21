@@ -4,7 +4,7 @@ interface UnreadPoll {
   userId: string
   refresh: (signal: AbortSignal) => Promise<void>
   intervalSeconds: () => number
-  receive: (count: number) => void
+  receive: (count: number, capped: boolean) => void
 }
 
 async function hasPushBinding() {
@@ -86,14 +86,25 @@ export function startUnreadPoll({ userId, refresh, intervalSeconds, receive }: U
       })
   }
 
-  function publish(value: number | 'refresh') {
+  function publish(value: { count: number; capped: boolean } | 'refresh') {
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- BroadcastChannel is same-origin and accepts only the message.
     channel?.postMessage(value)
   }
 
-  function onBroadcast({ data }: MessageEvent<unknown>) {
+  function receiveCount(data: Record<string, unknown>) {
+    const { count, capped } = data
+    if (
+      typeof count === 'number' &&
+      Number.isSafeInteger(count) &&
+      count >= 0 &&
+      typeof capped === 'boolean'
+    )
+      receive(count, capped)
+  }
+
+  function onBroadcast({ data }: MessageEvent<'refresh' | Record<string, unknown>>) {
     if (data === 'refresh') void tick()
-    else if (typeof data === 'number' && Number.isSafeInteger(data) && data >= 0) receive(data)
+    else if (data) receiveCount(data)
   }
 
   function onWorkerMessage({ data }: MessageEvent<Record<string, unknown>>) {
@@ -102,15 +113,7 @@ export function startUnreadPoll({ userId, refresh, intervalSeconds, receive }: U
       pushEnabled = data.enabled
       schedule()
     }
-    if (
-      data?.type === 'voucha:unread' &&
-      data.userId === userId &&
-      typeof data.count === 'number' &&
-      Number.isSafeInteger(data.count) &&
-      data.count >= 0
-    ) {
-      receive(data.count)
-    }
+    if (data?.type === 'voucha:unread' && data.userId === userId) receiveCount(data)
   }
 
   channel?.addEventListener('message', onBroadcast)

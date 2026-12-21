@@ -19,7 +19,7 @@ const UNREAD = UNREAD_SUMMARY_MAX_PAGE_SIZE + 1
 const DEFAULT_PAGE = 10
 
 describe('unread notification count cap — REST and MCP', () => {
-  it('keeps the inbox exact when MCP caps a larger backlog', async () => {
+  it('counts exactly up to the cap and flags a larger backlog the same way on both', async () => {
     const owner = await createTestUser()
     const actors = await Promise.all(Array.from({ length: UNREAD + 2 }, () => createTestUser()))
     const ids: string[] = []
@@ -61,7 +61,7 @@ describe('unread notification count cap — REST and MCP', () => {
       })
       try {
         const { rest, mcp } = await read()
-        expect(rest).toMatchObject({ unread_count: UNREAD, unread_count_capped: false })
+        expect(rest).toMatchObject(expected)
         expect(mcp).toMatchObject(expected)
         // The page lists the newest unread notifications whatever the cap.
         expect(rest.results).toHaveLength(DEFAULT_PAGE)

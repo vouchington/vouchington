@@ -44,7 +44,7 @@ export type NotificationsResponseBody = NotificationHydration & {
 
 export type NotificationsUnreadSummaryResponseBody = NotificationHydration & {
   poll_interval_seconds: number
-  /** Exact for the viewer’s inbox. MCP reports larger backlogs at its configured cap. */
+  /** Exact up to the configured cap; capped reports a larger backlog as the cap. */
   unread_count: number
   unread_count_capped: boolean
   results: NotificationResult[]

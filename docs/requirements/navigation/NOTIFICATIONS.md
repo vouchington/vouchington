@@ -3,7 +3,8 @@
 ## Inbox
 
 - Logged-in users have a top-right inbox button in the top bar
-- The badge and accessible name show the viewer's exact unread count.
+- The badge shows the unread count up to the configured cap. Above it, the badge shows a plus
+  (for example, `99+`) and the accessible name says “99 or more unread”.
 - Unread notifications are the only browser poll. One visible signed-in tab holds a Web Lock and
   shares counts over BroadcastChannel. Without Web Locks each visible tab polls independently.
   Returning to a visible tab refreshes once. Each request has a ten-second timeout.

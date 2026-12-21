@@ -22,11 +22,16 @@ export function InboxButton({ userId }: { userId: string }) {
   const t = useTranslations()
   const { push } = useRouter()
   const inbox = useInboxButton(userId)
-  const unreadBadge = inbox.summary.unread_count > 0 ? String(inbox.summary.unread_count) : null
+  const { unread_count: count, unread_count_capped: capped } = inbox.summary
+  const unreadBadge = count > 0 ? `${count}${capped ? '+' : ''}` : null
   const openInboxLabel =
     unreadBadge === null
       ? t('extracted.notifications.inboxButton.openInbox_0f7bb6eb')
-      : t('extracted.notifications.inboxButton.openWithUnreadBadge', { badge: unreadBadge })
+      : capped
+        ? t('extracted.notifications.inboxButton.openWithCappedUnreadBadge', {
+            badge: String(count),
+          })
+        : t('extracted.notifications.inboxButton.openWithUnreadBadge', { badge: unreadBadge })
 
   return (
     <TooltipProvider delayDuration={0}>

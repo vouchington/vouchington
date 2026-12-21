@@ -5,6 +5,7 @@ export type PushPayloadNotification = {
   id: string
   user_id: string
   unread_count: number
+  unread_count_capped: boolean
   entity_type: Parameters<typeof getNotificationTargetPath>[1]
   title: string
   body: string
@@ -38,6 +39,7 @@ export function buildNotificationPushPayload(
     notification_id: notification.id,
     user_id: notification.user_id,
     unread_count: notification.unread_count,
+    unread_count_capped: notification.unread_count_capped,
     target_intent: targetIntent,
     ...(targetEntity ? { target_entity: targetEntity } : {}),
     url,

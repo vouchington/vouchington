@@ -10,7 +10,8 @@ describe('buildNotificationPushPayload', () => {
       {
         id: crypto.randomUUID(),
         user_id: userId,
-        unread_count: 123,
+        unread_count: 99,
+        unread_count_capped: true,
         entity_type: 'follow',
         title: 'A notification',
         body: 'Body',
@@ -24,7 +25,8 @@ describe('buildNotificationPushPayload', () => {
 
     expect(JSON.parse(payload)).toMatchObject({
       user_id: userId,
-      unread_count: 123,
+      unread_count: 99,
+      unread_count_capped: true,
       web_push_endpoint: endpoint,
       web_push_subscription_id: subscriptionId,
     })
@@ -36,7 +38,8 @@ describe('buildNotificationPushPayload', () => {
       {
         id: crypto.randomUUID(),
         user_id: userId,
-        unread_count: 123,
+        unread_count: 99,
+        unread_count_capped: true,
         entity_type: 'follow',
         title: 'A notification',
         body: 'Body',
@@ -61,7 +64,8 @@ describe('buildNotificationPushPayload', () => {
       {
         id: crypto.randomUUID(),
         user_id: userId,
-        unread_count: 123,
+        unread_count: 99,
+        unread_count_capped: true,
         entity_type: 'household_invitation',
         title: 'Invitation',
         body: 'Body',

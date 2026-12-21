@@ -3,6 +3,11 @@ import * as webpush from 'web-push'
 import type { SendResult } from 'web-push'
 import { createTestUserDirect } from '@voucha/test-helpers'
 import { getIntentState, getLeaseExpiry } from '@voucha/test-helpers/notification-push-fixtures'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import {
+  notificationsWorkConfig,
+  UNREAD_SUMMARY_MAX_PAGE_SIZE,
+} from '@services/notifications/work-limits'
 import { createFollowNotification } from '@services/notifications/create-follow-notification'
 import { upsertWebPushSubscription } from '@services/notifications/push-subscriptions'
 import { claimNotificationPushIntent, deliverClaimedNotificationPushIntent } from './index.mts'
@@ -22,6 +27,34 @@ describe('notification push delivery concurrency', () => {
     process.env.WEB_PUSH_PUBLIC_KEY = 'test-public-key'
     process.env.WEB_PUSH_PRIVATE_KEY = 'test-private-key'
     process.env.WEB_PUSH_SUBJECT = 'mailto:tests+push-concurrency@voucha.ai'
+  })
+
+  it('shares the same capped unread count across concurrent deliveries', async () => {
+    const { intent, recipientId } = await createDelivery(2)
+    const followers = await Promise.all(
+      Array.from({ length: UNREAD_SUMMARY_MAX_PAGE_SIZE }, () => createTestUserDirect()),
+    )
+    await Promise.all(
+      followers.map(actor => createFollowNotification(recipientId, actor.id, actor.username)),
+    )
+    vi.mocked(webpush.sendNotification).mockResolvedValue(successfulSendResult())
+    await notificationsWorkConfig.waitForInitialization()
+    const restore = overrideDynamicConfigFieldsForTest(notificationsWorkConfig, {
+      unread_count_cap: UNREAD_SUMMARY_MAX_PAGE_SIZE,
+    })
+    try {
+      await deliverClaimedNotificationPushIntent(intent)
+      const calls = vi.mocked(webpush.sendNotification).mock.calls
+      expect(calls).toHaveLength(2)
+      for (const [, payload] of calls) {
+        expect(JSON.parse(String(payload))).toMatchObject({
+          unread_count: UNREAD_SUMMARY_MAX_PAGE_SIZE,
+          unread_count_capped: true,
+        })
+      }
+    } finally {
+      restore()
+    }
   })
 
   it('caps production delivery concurrency at five', async () => {

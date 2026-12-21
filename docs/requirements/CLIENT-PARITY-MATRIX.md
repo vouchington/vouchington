@@ -368,11 +368,11 @@ resumes them. Their current clients do not automatically retry that case.
 
 ## Notification unread count
 
-`GET /api/v1/my/notifications/unread` returns the viewer's exact `unread_count` with
-`unread_count_capped` false. Web shows the full count and uses `poll_interval_seconds` to refresh
-the visible inbox badge. Swift and .NET adoption of the interval is pending (`pending: true`).
-MCP `read_my_notifications` (option `unread`) still limits the count to
-`notifications-work-config.unread_count_cap` and marks larger backlogs with `unread_count_capped`.
+`GET /api/v1/my/notifications/unread`, MCP `read_my_notifications` (option `unread`) and web push
+limit `unread_count` to `notifications-work-config.unread_count_cap`. Larger backlogs set
+`unread_count_capped`. Web shows `N+` and announces “N or more unread” for capped counts.
+Web uses `poll_interval_seconds` to refresh the visible badge. Swift and .NET adoption of the cap
+flag and interval is pending (`pending: true`).
 
 ## Notification text by kind
 

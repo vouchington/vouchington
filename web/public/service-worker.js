@@ -74,9 +74,20 @@ self.addEventListener('notificationclick', event => {
   )
 })
 
-self.broadcastUnreadCount = async function ({ user_id: userId, unread_count: count }) {
-  if (typeof userId !== 'string' || !userId || !Number.isSafeInteger(count) || count < 0) return
-  await self.notifyTabs({ type: 'voucha:unread', userId, count })
+self.broadcastUnreadCount = async function ({
+  user_id: userId,
+  unread_count: count,
+  unread_count_capped: capped,
+}) {
+  if (
+    typeof capped !== 'boolean' ||
+    typeof userId !== 'string' ||
+    !userId ||
+    !Number.isSafeInteger(count) ||
+    count < 0
+  )
+    return
+  await self.notifyTabs({ type: 'voucha:unread', userId, count, capped })
 }
 
 self.notifyTabs = async function (message) {

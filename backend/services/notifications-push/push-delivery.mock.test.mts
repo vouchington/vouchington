@@ -68,6 +68,12 @@ describe('deliverClaimedNotificationPushIntent', () => {
     })
 
     expect(webpush.sendNotification).toHaveBeenCalledTimes(1)
+    expect(
+      parseWebPushPayload(vi.mocked(webpush.sendNotification).mock.calls[0]![1]),
+    ).toMatchObject({
+      unread_count: 1,
+      unread_count_capped: false,
+    })
     expect(webpush.sendNotification).toHaveBeenCalledWith(
       {
         endpoint: 'https://push.example.com/active-subscription',

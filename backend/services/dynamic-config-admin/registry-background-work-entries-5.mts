@@ -120,7 +120,7 @@ export const backgroundWorkRegistryEntries5 = {
       unread_poll_interval_seconds:
         'Seconds between unread inbox checks in a visible browser tab without push.',
       unread_count_cap:
-        'Largest exact MCP unread notification count; a larger backlog is reported as this value with unread_count_capped set. At least the unread summary page size, so a capped count always has rows past the page.',
+        'Largest exact unread notification count; a larger backlog is reported as this value with unread_count_capped set. At least the unread summary page size, so a capped count always has rows past the page.',
     },
   }),
   'bookmarks-work-config': defineBoundedWorkNamespace({

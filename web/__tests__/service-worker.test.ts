@@ -80,13 +80,13 @@ describe('service-worker push handler', () => {
       title: 'Do not display',
       user_id: 'viewer',
       unread_count: 7,
+      unread_count_capped: false,
       web_push_endpoint: binding.endpoint,
       web_push_subscription_id: '018f95dd-2abd-7c66-9cdd-563a7fa44d8e',
     })
     self.fire('push', mismatched)
     await Promise.all(mismatched._promises)
     expect(self.clients.matchAll).not.toHaveBeenCalled()
-
     expect(self.registration.showNotification).not.toHaveBeenCalled()
   })
 
@@ -101,11 +101,12 @@ describe('service-worker push handler', () => {
       url: '/page',
       ...binding,
       user_id: 'viewer',
-      unread_count: 123,
+      unread_count: 99,
+      unread_count_capped: true,
     })
     self.fire('push', event)
     await Promise.all(event._promises)
-    const message = { type: 'voucha:unread', userId: 'viewer', count: 123 }
+    const message = { type: 'voucha:unread', userId: 'viewer', count: 99, capped: true }
     for (const post of tabs) expect(post).toHaveBeenCalledWith(message, [])
     expect(self.registration.showNotification).toHaveBeenCalledWith('Hello', {
       body: 'World',

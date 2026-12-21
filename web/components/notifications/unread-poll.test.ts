@@ -3,7 +3,7 @@ import { startUnreadPoll } from './unread-poll'
 
 const worker = new EventTarget()
 const userId = 'poll-viewer'
-const receive = vi.fn<(count: number) => void>()
+const receive = vi.fn<(count: number, capped: boolean) => void>()
 const refresh = vi.fn<(signal: AbortSignal) => Promise<void>>()
 const options = { userId, receive, refresh }
 function start(intervalSeconds = 60) {
@@ -57,9 +57,9 @@ describe('unread poll', () => {
     start()
     const send = (data: object) => worker.dispatchEvent(new MessageEvent('message', { data }))
     send({ type: 'voucha:push-enabled', enabled: true })
-    send({ type: 'voucha:unread', userId: 'other', count: 1 })
-    send({ type: 'voucha:unread', userId, count: 123 })
-    expect(receive).toHaveBeenCalledExactlyOnceWith(123)
+    send({ type: 'voucha:unread', userId: 'other', count: 1, capped: false })
+    send({ type: 'voucha:unread', userId, count: 99, capped: true })
+    expect(receive).toHaveBeenCalledExactlyOnceWith(99, true)
     await vi.advanceTimersByTimeAsync(299999)
     expect(refresh).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(1)
@@ -88,8 +88,8 @@ describe('unread poll', () => {
       },
     )
     start()
-    channel.dispatchEvent(new MessageEvent('message', { data: 15 }))
-    expect(receive).toHaveBeenCalledWith(15)
+    channel.dispatchEvent(new MessageEvent('message', { data: { count: 15, capped: false } }))
+    expect(receive).toHaveBeenCalledWith(15, false)
     await vi.advanceTimersByTimeAsync(120000)
     expect(refresh).not.toHaveBeenCalled()
     lock.resolve()

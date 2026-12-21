@@ -78,7 +78,7 @@ app.route('/api/v1/my/notifications').get(async (ctx: Context) => {
 app.route('/api/v1/my/notifications/unread').get(async (ctx: Context) => {
   const currentUser = await requireAuth(ctx, 'GET:/api/v1/my/notifications/unread')
 
-  ctx.json(await getUnreadNotificationsSummary(currentUser.id, undefined, { exactCount: true }))
+  ctx.json(await getUnreadNotificationsSummary(currentUser.id))
 })
 
 app.route('/api/v1/my/notifications/:id/redirect-target').get(async (ctx: Context) => {
