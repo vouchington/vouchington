@@ -1,0 +1,113 @@
+import { createRecoverableEventSource } from '@/lib/auth/recoverable-event-source'
+import { readUntilAborted, readFinalStatus } from './progress-reads'
+
+interface ProgressOptions<T> {
+  url: string
+  eventName: string
+  signal?: AbortSignal
+  read: (signal: AbortSignal) => Promise<T | undefined>
+  finalRead?: (signal: AbortSignal) => Promise<T>
+  accept: (value: T) => boolean
+  timeoutMs: number
+  timeoutError: Error
+  resetOnEvent?: boolean
+}
+
+export async function watchProgress<T>(options: ProgressOptions<T>): Promise<T> {
+  const { signal, read, accept, timeoutError } = options
+  signal?.throwIfAborted()
+  const deadline = new AbortController()
+  const waitSignal = signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal
+  let subscribed = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  function resetDeadline() {
+    clearTimeout(timer)
+    // timer-allow: Stop at the upload deadline or after 60 seconds without an import frame.
+    timer = setTimeout(() => deadline.abort(), options.timeoutMs)
+  }
+  resetDeadline()
+  try {
+    const initial = await readUntilAborted(read, waitSignal)
+    waitSignal.throwIfAborted()
+    if (initial && accept(initial)) return initial
+    waitSignal.throwIfAborted()
+    subscribed = true
+    return await followStream(options, waitSignal, resetDeadline)
+  } catch (err) {
+    signal?.throwIfAborted()
+    if (!deadline.signal.aborted) throw err
+    // Only a subscribed wait can miss a frame. Don't bypass an initial Retry-After.
+    if (!subscribed) throw timeoutError
+  } finally {
+    clearTimeout(timer)
+  }
+
+  const latest = await readFinalStatus(options.finalRead ?? read, signal, timeoutError)
+  if (latest && accept(latest)) return latest
+  throw timeoutError
+}
+
+/** A reconnect can deliver newer progress before the recovery read returns. */
+function followStream<T>(
+  options: ProgressOptions<T>,
+  signal: AbortSignal,
+  resetDeadline: () => void,
+): Promise<T> {
+  const { read, accept } = options
+  return new Promise<T>((resolve, reject) => {
+    let active = true
+    let recovery: AbortController | undefined
+    const stream = createRecoverableEventSource({
+      url: options.url,
+      eventName: options.eventName,
+      isCurrent: () => active,
+      onEvent(event) {
+        if (!active) return
+        recovery?.abort()
+        if (options.resetOnEvent) resetDeadline()
+        try {
+          receive(JSON.parse(String(event.data)) as T)
+        } catch (err) {
+          fail(err)
+        }
+      },
+      onError(source) {
+        if (!active || !stream.isCurrentSource(source)) return
+        recovery?.abort()
+        const request = new AbortController()
+        recovery = request
+        void read(request.signal)
+          .then(value => {
+            if (!active || request.signal.aborted) return
+            if (value) receive(value)
+            if (!active || source.readyState !== EventSource.CLOSED) return
+            stream.recoverClosed(source)
+            if (stream.isCurrentSource(source)) fail(new Error('Progress stream disconnected'))
+          })
+          .catch((err: unknown) => {
+            if (active && !request.signal.aborted) fail(err)
+          })
+      },
+    })
+    function close() {
+      active = false
+      recovery?.abort()
+      signal.removeEventListener('abort', abort)
+      stream.close()
+    }
+    function receive(value: T) {
+      if (accept(value)) {
+        close()
+        resolve(value)
+      }
+    }
+    function fail(err: unknown) {
+      close()
+      reject(err instanceof Error ? err : new Error('Progress stream failed'))
+    }
+    function abort() {
+      fail(signal.reason)
+    }
+    signal.addEventListener('abort', abort, { once: true })
+  })
+}

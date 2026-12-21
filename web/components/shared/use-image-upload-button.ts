@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ImageBlockedError,
   ImageProcessingTimeoutError,
@@ -33,6 +33,13 @@ export function useImageUploadButton({
   const [uploading, setUploading] = useState(false)
   const [uploadingCount, setUploadingCount] = useState(0)
   const [processingCount, setProcessingCount] = useState(0)
+
+  const uploads = useRef<AbortController | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    uploads.current = controller
+    return () => controller.abort()
+  }, [])
 
   async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
     if (!e.target.files || e.target.files.length === 0) return
@@ -68,6 +75,7 @@ export function useImageUploadButton({
 
     try {
       const uploadResults = await uploadFiles(validFiles)
+      if (uploads.current?.signal.aborted) return
       await showMultipleUploadResults(validFiles, uploadResults)
     } finally {
       resetUploadState()
@@ -86,13 +94,15 @@ export function useImageUploadButton({
     onUploadStart?.()
     try {
       const imageId = await uploadImageFile(file, {
+        signal: uploads.current?.signal,
         onPhase: phase => {
           if (phase === 'processing') setProcessingCount(1)
         },
       })
+      if (uploads.current?.signal.aborted) return
       await onUploaded(imageId, file)
     } catch (err) {
-      showSingleUploadError(err)
+      if (!uploads.current?.signal.aborted) showSingleUploadError(err)
     } finally {
       resetUploadState()
     }
@@ -102,6 +112,7 @@ export function useImageUploadButton({
     return Promise.allSettled(
       validFiles.map(file =>
         uploadImageFile(file, {
+          signal: uploads.current?.signal,
           onPhase: phase => {
             if (phase === 'processing') setProcessingCount(count => count + 1)
           },

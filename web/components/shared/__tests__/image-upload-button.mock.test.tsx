@@ -59,6 +59,14 @@ describe('ImageUploadButton', () => {
       expect(container.querySelector('[data-pw="image-upload-button"]')).not.toBeNull()
     })
 
+    it('cancels processing when the button unmounts', () => {
+      mockUploadImageFile.mockReturnValueOnce(new Promise(() => {}))
+      const { unmount } = render(<ImageUploadButton onUploaded={vi.fn<() => void>()} />)
+      fireEvent.change(getFileInput(), { target: { files: [makeFile('photo.jpg')] } })
+      unmount()
+      expect(mockUploadImageFile.mock.calls[0]![1]?.signal?.aborted).toBe(true)
+    })
+
     it('uploads a single file and calls onUploaded', async () => {
       mockUploadImageFile.mockResolvedValue('img-1')
       const onUploaded = vi.fn<VitestLooseMock>()

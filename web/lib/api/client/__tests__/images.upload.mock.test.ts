@@ -12,7 +12,7 @@ vi.mock(
 )
 
 import { clientApi } from '../instance'
-import { ImageBlockedError, POLL_INTERVAL_MS, uploadImageFile } from '../images'
+import { ImageBlockedError, uploadImageFile } from '../images'
 import {
   flushMicrotasks,
   makeState,
@@ -20,12 +20,21 @@ import {
 } from '../../../../test-helpers/lib/api/client/images'
 
 const mockPost = vi.mocked(clientApi.post)
+const opened = vi.fn<(source: MockEventSource) => void>()
 const mockGet = vi.mocked(clientApi.get)
 
 describe('images', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    vi.stubGlobal('EventSource', MockEventSource)
+    vi.stubGlobal(
+      'EventSource',
+      class extends MockEventSource {
+        constructor(url: string) {
+          super(url)
+          opened(this)
+        }
+      },
+    )
   })
 
   afterEach(() => {
@@ -60,7 +69,7 @@ describe('images', () => {
       expect(id).toBe('new-id')
     })
 
-    it('polls until upload complete when completion returns processing', async () => {
+    it('streams until upload complete when completion returns processing', async () => {
       mockPost
         .mockResolvedValueOnce({
           upload: {
@@ -71,12 +80,7 @@ describe('images', () => {
           },
         })
         .mockResolvedValueOnce({ image: { id: 'new-id', upload_status: 'processing' } })
-      mockGet
-        .mockResolvedValueOnce({ upload_state: makeState({ id: 'new-id' }) })
-        .mockResolvedValueOnce({
-          upload_state: makeState({ id: 'new-id', ready: false, upload_status: 'complete' }),
-        })
-
+      mockGet.mockResolvedValueOnce({ upload_state: makeState({ id: 'new-id' }) })
       const fetchMock = vi
         .fn<() => unknown>()
         .mockResolvedValue(new Response(null, { status: 200 }))
@@ -85,7 +89,8 @@ describe('images', () => {
       const file = new File(['x'], 'a.png', { type: 'image/png' })
       const uploadPromise = uploadImageFile(file)
       await flushMicrotasks()
-      await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+      await vi.advanceTimersByTimeAsync(0)
+      opened.mock.calls[0]![0].emit('state', makeState({ id: 'new-id', upload_status: 'complete' }))
 
       const id = await uploadPromise
       expect(id).toBe('new-id')

@@ -1,8 +1,14 @@
 'use client'
 
-import { ApiError, parseErrorResponseBody } from '@vouchington/api-client'
+import { ApiError, getRetryAfterMs, parseErrorResponseBody } from '@vouchington/api-client'
 import { authRecoveryFetch } from './auth-recovery-fetch'
+import { readFinalStatus, waitForStatusRetry } from './progress-reads'
+import { watchProgress } from './watch-progress'
 import type { RssFeedImportStatus } from './import-export'
+
+const IMPORT_MAX_TRANSIENT_ERRORS = 3
+const IMPORT_RETRY_DELAY_MS = 1000
+const IMPORT_IDLE_TIMEOUT_MS = 60_000
 
 export interface ImportProgress {
   batchId: string
@@ -13,28 +19,18 @@ export interface ImportProgress {
   done: boolean
 }
 
-/** Consecutive transient poll failures tolerated while a task is replaced (Spot, deploy). */
-const IMPORT_POLL_MAX_TRANSIENT_ERRORS = 3
-
-function isTransientPollError(err: unknown, retryNotFound: boolean): boolean {
-  if (err instanceof ApiError) {
-    return err.status >= 500 || err.status === 429 || (retryNotFound && err.status === 404)
-  }
-  return err instanceof TypeError
-}
-
 export async function streamImportProgress(
   importId: string,
   onProgress: (progress: ImportProgress) => void,
   signal?: AbortSignal,
   onCompleted?: (status: RssFeedImportStatus) => void,
 ): Promise<void> {
-  const fetchProgress = async () => {
+  async function readStatus(requestSignal: AbortSignal) {
     const response = await authRecoveryFetch(
       `/api/v1/my/import/rss-feeds/${encodeURIComponent(importId)}`,
       {
         credentials: 'include',
-        signal,
+        signal: requestSignal,
         headers: { Accept: 'application/json' },
       },
     )
@@ -47,63 +43,73 @@ export async function streamImportProgress(
       )
     }
 
-    const body = (await response.json()) as RssFeedImportStatus
-    const progress = {
-      batchId: body.import.id,
-      completed: body.import.completed_rows,
-      failed: body.import.failed_rows - body.import.skipped_rows,
-      skipped: body.import.skipped_rows,
-      total: body.import.total_rows,
-      done: body.import.pending_rows === 0 || body.import.completed_at !== null,
-    }
-    onProgress(progress)
-    if (progress.done) onCompleted?.(body)
-    return progress.done
+    return (await response.json()) as RssFeedImportStatus
   }
 
+  const timeoutError = new Error('Import progress timed out')
   let transientErrors = 0
-  const poll = async (retryNotFound = false): Promise<boolean> => {
+  function recordFailure(err: unknown, requestSignal: AbortSignal) {
+    requestSignal.throwIfAborted()
+    // A just-created import may not yet be visible on the replica.
+    const transient =
+      err instanceof TypeError ||
+      (err instanceof ApiError && (err.status === 404 || err.status === 429 || err.status >= 500))
+    if (!transient) throw err
+    transientErrors += 1
+    if (transientErrors >= IMPORT_MAX_TRANSIENT_ERRORS) throw err
+  }
+
+  async function readRows(requestSignal: AbortSignal): Promise<RssFeedImportStatus> {
     try {
-      const done = await fetchProgress()
-      transientErrors = 0
-      return done
+      return await readStatus(requestSignal)
     } catch (err) {
-      if (!isTransientPollError(err, retryNotFound)) throw err
-      transientErrors += 1
-      if (transientErrors >= IMPORT_POLL_MAX_TRANSIENT_ERRORS) throw err
-      return false
+      recordFailure(err, requestSignal)
+      const retryAfter = err instanceof ApiError ? getRetryAfterMs(err) : null
+      await waitForStatusRetry(retryAfter ?? IMPORT_RETRY_DELAY_MS, requestSignal)
+      return readRows(requestSignal)
     }
   }
 
-  // The initial read may reach a replica before the import creation is visible.
-  if (signal?.aborted || (await poll(true))) return
-
-  await new Promise<void>((resolve, reject) => {
-    let inFlight = false
-    let interval: ReturnType<typeof setInterval>
-    const onAbort = () => {
-      clearInterval(interval)
-      reject(new DOMException('Aborted', 'AbortError'))
-    }
-    // timer-allow: Track an active import until completion or cancellation.
-    interval = setInterval(() => {
-      if (inFlight) return
-      inFlight = true
-      poll()
-        .then(done => {
-          inFlight = false
-          if (!done) return
-          clearInterval(interval)
-          signal?.removeEventListener('abort', onAbort)
-          resolve()
-        })
-        .catch((err: unknown) => {
-          clearInterval(interval)
-          signal?.removeEventListener('abort', onAbort)
-          reject(err instanceof Error ? err : new Error('Import stream failed'))
-        })
-    }, 2000)
-    signal?.addEventListener('abort', onAbort, { once: true })
-    if (signal?.aborted) onAbort()
+  let completed: RssFeedImportStatus | undefined
+  if (signal?.aborted) return
+  await watchProgress<ImportProgress>({
+    url: `/api/v1/imports/${encodeURIComponent(importId)}/stream`,
+    eventName: 'progress',
+    timeoutMs: IMPORT_IDLE_TIMEOUT_MS,
+    timeoutError,
+    resetOnEvent: true,
+    signal,
+    async read(requestSignal) {
+      try {
+        const body = await readStatus(requestSignal)
+        requestSignal.throwIfAborted()
+        const summary = body.import
+        const done = summary.pending_rows === 0 || summary.completed_at !== null
+        if (done) completed = body
+        return {
+          batchId: summary.id,
+          completed: summary.completed_rows,
+          failed: summary.failed_rows - summary.skipped_rows,
+          skipped: summary.skipped_rows,
+          total: summary.total_rows,
+          done,
+        }
+      } catch (err) {
+        recordFailure(err, requestSignal)
+        return undefined
+      }
+    },
+    accept(progress) {
+      transientErrors = 0
+      onProgress(progress)
+      return progress.done
+    },
   })
+  // Only source creation needs the row IDs and errors omitted from progress frames.
+  if (onCompleted) {
+    signal?.throwIfAborted()
+    const status = completed ?? (await readFinalStatus(readRows, signal, timeoutError))
+    signal?.throwIfAborted()
+    onCompleted(status)
+  }
 }
