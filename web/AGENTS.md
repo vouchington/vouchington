@@ -4,6 +4,7 @@
 - Product contracts: [requirements index](../docs/requirements/README.md). Never commit screenshots.
 - Browser config uses the runtime public bootstrap (`IMAGE_ORIGIN` pattern).
 - The Cloudflare Worker alone owns HTTP caching; Next.js never emits `Cache-Control`.
+- Telemetry observes the UI as it is. It never adds an API request, database query, or UI state of its own.
 - Push custom analytics events only after the shared cookie-consent gate passes; `pushEvent` does
   not check consent.
 - Never display raw `topic.name` for RSS-feed topics: stored names contain identity URLs. UI uses
@@ -13,6 +14,13 @@
 
 ## Rendering and routing
 
+- [Client freshness](../docs/requirements/navigation/CLIENT-FRESHNESS.md) — Request data on user
+  action, navigation, server push, or the tab becoming visible, never because time passed.
+  Unread notifications are the only standing poll. Countdowns and “time ago” labels make no requests.
+- Apply a user’s setting immediately and notify other tabs through a local event.
+- Prefer an existing stream for one async result the user requested. Poll only while the wait is
+  on screen, with an attempt cap or deadline. Stop on result or view exit. When a provider
+  redirects back (Stripe Checkout), confirm on return.
 - Database lists server-render page one and support cursor continuation.
 - `CommentTree` is the reference for projecting records before Flight; `PostList` owns browser
   pagination.
