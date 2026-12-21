@@ -43,6 +43,47 @@ describe('QueuesPage', () => {
     vi.useRealTimers()
   })
 
+  it('renders both catalogs while initial counts are pending', async () => {
+    const counts = defer<{ queues: []; total: number }>()
+    mockFetchQueues.mockReturnValueOnce(counts.promise)
+    mockFetchBackfills.mockResolvedValueOnce({ backfills: [createBackfill()] })
+    await act(async () => {
+      void QueuesPage().then(page => render(page))
+    })
+    expect(screen.getByText('Send scheduled email')).toBeVisible()
+    expect(screen.getByText('Backfill OpenAI post moderation')).toBeVisible()
+    expect(screen.queryByText('0 waiting')).toBeNull()
+    await act(async () => counts.resolve({ queues: [], total: 0 }))
+    expect(screen.getByText('0 waiting')).toBeVisible()
+    // AI Agents also reads queues once for its pause controls.
+    expect(mockFetchQueues).toHaveBeenCalledTimes(2)
+    for (const read of [mockFetchBackfills, mockFetchScheduledJobs]) {
+      expect(read).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('updates both catalogs while Refresh counts are pending', async () => {
+    await act(async () => render(await QueuesPage()))
+    await screen.findByText('0 waiting')
+    const counts = defer<{ queues: []; total: number }>()
+    mockFetchQueues.mockReturnValueOnce(counts.promise)
+    mockFetchScheduledJobs.mockResolvedValueOnce({
+      jobs: [{ ...createScheduledJob(), description: 'New job' }],
+    })
+    mockFetchBackfills.mockResolvedValueOnce({ backfills: [createBackfill()] })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    })
+    expect(screen.getByText('New job')).toBeVisible()
+    expect(screen.getByText('Backfill OpenAI post moderation')).toBeVisible()
+    await act(async () => counts.resolve({ queues: [], total: 0 }))
+    // AI Agents also reads queues once for its pause controls.
+    expect(mockFetchQueues).toHaveBeenCalledTimes(3)
+    for (const read of [mockFetchBackfills, mockFetchScheduledJobs]) {
+      expect(read).toHaveBeenCalledTimes(2)
+    }
+  })
+
   it('keeps the initial snapshot idle and streams only while enabled and visible', async () => {
     const sources: Source[] = []
     class Source extends EventTarget {
@@ -56,10 +97,11 @@ describe('QueuesPage', () => {
     }
     vi.stubGlobal('EventSource', Source)
     vi.useFakeTimers()
-    const { unmount } = render(await QueuesPage())
+    const { unmount } = await act(async () => render(await QueuesPage()))
     await act(() => vi.advanceTimersByTimeAsync(95_000))
     expect(mockFetchScheduledJobs).toHaveBeenCalledTimes(1)
     expect(mockFetchBackfills).toHaveBeenCalledTimes(1)
+    expect(mockFetchQueues).toHaveBeenCalledTimes(2)
     expect(sources).toHaveLength(0)
     const toggle = screen.getByRole('checkbox', { name: 'Live updates' })
     fireEvent.click(toggle)
@@ -102,7 +144,7 @@ describe('QueuesPage', () => {
     }
     vi.stubGlobal('EventSource', Source)
     const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
-    render(await QueuesPage())
+    await act(async () => render(await QueuesPage()))
     const toggle = screen.getByRole('checkbox', { name: 'Live updates' })
     fireEvent.click(toggle)
     for (const [i, delay] of [5000, 10000, 20000, 40000, 60000].entries()) {
@@ -141,7 +183,7 @@ describe('QueuesPage', () => {
         close = vi.fn<() => void>()
       },
     )
-    render(await QueuesPage())
+    await act(async () => render(await QueuesPage()))
     const toggle = screen.getByRole('checkbox', { name: 'Live updates' })
     fireEvent.click(toggle)
     const jobs = defer<{ jobs: ScheduledJob[] }>()
@@ -164,41 +206,50 @@ describe('QueuesPage', () => {
     expect(await screen.findByText('0 waiting')).toBeVisible()
   })
 
-  it('serializes overlapping scheduled job refreshes', async () => {
-    vi.useFakeTimers()
-    render(await QueuesPage())
-
-    await act(async () => {
-      await Promise.resolve()
-    })
-
-    expect(screen.getByText('Scheduled Jobs')).toBeInTheDocument()
-    expect(mockFetchScheduledJobs).toHaveBeenCalledTimes(1)
-    vi.clearAllMocks()
-
-    const scheduledJobs = defer<{ jobs: ScheduledJob[] }>()
-    mockFetchScheduledJobs.mockReturnValueOnce(scheduledJobs.promise)
-    mockFetchBackfills.mockResolvedValue({ backfills: [] })
-
+  it('ignores a late job reply after another Refresh', async () => {
+    await act(async () => render(await QueuesPage()))
+    const jobs = defer<{ jobs: ScheduledJob[] }>()
+    mockFetchScheduledJobs.mockReturnValueOnce(jobs.promise)
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(30_000)
+    mockFetchScheduledJobs.mockResolvedValueOnce({
+      jobs: [{ ...createScheduledJob(), description: 'Current job' }],
     })
+    fireEvent.click(screen.getByRole('button', { name: 'Refreshing...' }))
+    expect(await screen.findByText('Current job')).toBeVisible()
+    await act(async () => jobs.resolve({ jobs: [] }))
+    expect(screen.getByText('Current job')).toBeVisible()
+    expect(mockFetchScheduledJobs).toHaveBeenCalledTimes(3)
+  })
 
-    expect(mockFetchScheduledJobs).toHaveBeenCalledTimes(1)
+  it('ignores a pending catalog reply when a job is triggered', async () => {
+    await act(async () => render(await QueuesPage()))
+    const jobs = defer<{ jobs: ScheduledJob[] }>()
+    mockFetchScheduledJobs.mockReturnValueOnce(jobs.promise)
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Trigger' })[0]!)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Trigger' }).at(-1)!)
+    await act(async () => jobs.resolve({ jobs: [] }))
+    expect(screen.getByText('Send scheduled email')).toBeVisible()
+    expect(mockFetchScheduledJobs).toHaveBeenCalledTimes(2)
+  })
 
-    await act(async () => {
-      scheduledJobs.resolve({ jobs: [{ ...createScheduledJob(), description: 'Serialized job' }] })
-      await scheduledJobs.promise
-    })
-
-    expect(screen.getByText('Serialized job')).toBeInTheDocument()
+  it('keeps backfills after a pre-trigger Refresh replies late', async () => {
+    mockFetchBackfills.mockResolvedValueOnce({ backfills: [createBackfill()] })
+    await act(async () => render(await QueuesPage()))
+    const pending = defer<{ backfills: [] }>()
+    mockFetchBackfills.mockReturnValueOnce(pending.promise)
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Run Backfill' })[0]!)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Run Backfill' }).at(-1)!)
+    await act(async () => pending.resolve({ backfills: [] }))
+    expect(screen.getByText('Backfill OpenAI post moderation')).toBeVisible()
+    expect(mockFetchBackfills).toHaveBeenCalledTimes(2)
   })
 
   it('shows success toast when triggering a backfill succeeds', async () => {
     mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
 
-    render(await QueuesPage())
+    await act(async () => render(await QueuesPage()))
 
     expect(await screen.findByText('Backfills')).toBeInTheDocument()
 
@@ -220,7 +271,7 @@ describe('QueuesPage', () => {
     mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
     mockTriggerBackfill.mockRejectedValueOnce(new Error('Trigger failed'))
 
-    render(await QueuesPage())
+    await act(async () => render(await QueuesPage()))
 
     expect(await screen.findByText('Backfills')).toBeInTheDocument()
 

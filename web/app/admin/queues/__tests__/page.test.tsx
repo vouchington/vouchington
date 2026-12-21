@@ -12,7 +12,7 @@ import {
 
 import QueuesPage from '../page'
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -34,7 +34,7 @@ describe('QueuesPage', () => {
   it('keeps counts, backfills and Refresh available when scheduled jobs fail', async () => {
     mockFetchScheduledJobs.mockRejectedValueOnce(new Error('Queue API unavailable'))
     mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
-    render(await QueuesPage())
+    await act(async () => render(await QueuesPage()))
     expect(screen.getByRole('alert')).toHaveTextContent('Queue API unavailable')
     expect(screen.getByText('0 waiting')).toBeVisible()
     expect(screen.getByText('Backfill OpenAI post moderation')).toBeVisible()
@@ -47,7 +47,7 @@ describe('QueuesPage', () => {
   it('keeps the controls available when the initial counts fail and recovers on refresh', async () => {
     mockFetchQueues.mockRejectedValueOnce(new Error('Stats unavailable'))
     mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
-    render(await QueuesPage())
+    await act(async () => render(await QueuesPage()))
     expect(await screen.findByText('Queue counts unavailable')).toBeVisible()
     expect(screen.getAllByRole('button', { name: 'Trigger' })[0]).toBeEnabled()
     expect(screen.getAllByRole('button', { name: 'Run Backfill' })[0]).toBeEnabled()
@@ -68,7 +68,7 @@ describe('QueuesPage', () => {
           }),
       )
 
-    render(await QueuesPage())
+    await act(async () => render(await QueuesPage()))
 
     expect(await screen.findByText('Scheduled Jobs')).toBeInTheDocument()
 
@@ -76,6 +76,13 @@ describe('QueuesPage', () => {
       expect(mockFetchScheduledJobs).toHaveBeenCalledTimes(1)
     })
 
+    mockFetchBackfills.mockResolvedValueOnce({ backfills: [createBackfill()] })
+    mockFetchQueues.mockResolvedValueOnce({
+      queues: [
+        { name: 'mail', waiting: 5, active: 0, failed: 0, delayed: 0, completed: 0, paused: false },
+      ],
+      total: 1,
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
 
     await waitFor(() => {
@@ -88,10 +95,12 @@ describe('QueuesPage', () => {
 
     expect(await screen.findByText('Refresh failed')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Error Loading Scheduled Jobs')
+    expect(screen.getByText('5 waiting')).toBeVisible()
+    expect(screen.getByText('Backfill OpenAI post moderation')).toBeVisible()
   })
 
   it('shows success toast when triggering a job succeeds', async () => {
-    render(await QueuesPage())
+    await act(async () => render(await QueuesPage()))
 
     expect(await screen.findByText('Scheduled Jobs')).toBeInTheDocument()
 
@@ -110,7 +119,7 @@ describe('QueuesPage', () => {
   it('reports trigger failures via onError fallback', async () => {
     mockTriggerScheduledJob.mockRejectedValueOnce(new Error('Trigger failed'))
 
-    render(await QueuesPage())
+    await act(async () => render(await QueuesPage()))
 
     expect(await screen.findByText('Scheduled Jobs')).toBeInTheDocument()
 
@@ -128,14 +137,14 @@ describe('QueuesPage', () => {
   it('shows the backfills table when backfills are returned', async () => {
     mockFetchBackfills.mockResolvedValue({ backfills: [createBackfill()] })
 
-    render(await QueuesPage())
+    await act(async () => render(await QueuesPage()))
 
     expect(await screen.findByText('Backfills')).toBeInTheDocument()
     expect(screen.getByText('Backfill OpenAI post moderation')).toBeInTheDocument()
   })
 
   it('hides the backfills section when fetchBackfills returns empty', async () => {
-    render(await QueuesPage())
+    await act(async () => render(await QueuesPage()))
 
     expect(await screen.findByText('Scheduled Jobs')).toBeInTheDocument()
     expect(screen.queryByText('Backfills')).not.toBeInTheDocument()
@@ -143,7 +152,7 @@ describe('QueuesPage', () => {
 
   it('distinguishes unavailable backfills from an empty list and recovers on Refresh', async () => {
     mockFetchBackfills.mockRejectedValueOnce(new Error('Backfills unavailable'))
-    render(await QueuesPage())
+    await act(async () => render(await QueuesPage()))
     expect(screen.getByRole('alert')).toHaveTextContent('Backfills unavailable')
     expect(screen.getByRole('heading', { name: 'Backfills' })).toBeVisible()
     expect(screen.getByText('Send scheduled email')).toBeVisible()

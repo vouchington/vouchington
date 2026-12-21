@@ -30,8 +30,6 @@ export function ScheduledJobsHeader({
       >
         <Button
           data-pw='scheduled-jobs-header-refresh'
-          disabled={loading}
-          loading={loading}
           onClick={onRefresh}
           size='touch'
           variant='outline'
