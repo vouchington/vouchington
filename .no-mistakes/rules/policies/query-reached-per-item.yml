@@ -183,10 +183,11 @@
           callee: 'dispatchHostnamePage',
           line: 27,
         }
-      # Per soft-deleted user of one LIMIT batchSize page, stopping when the remainingRows budget is spent (cleanup-batches.mts:64-80); each user commits independently so one blocked user cannot stall the page.
+      # Each user commits independently. Even an empty attempt consumes one row of the shared batchSize budget.
       - {
           file: backend/services/data-retention/cleanup-batches.mts,
           callee: 'cleanupSoftDeletedUser',
+          line: 78,
         }
       # Closed set: one cursor transaction per row of the closed ROOT_TABLES array (cleanup-retained-identities.mts:49); page size is validated to 1..1000.
       - {
@@ -203,10 +204,11 @@
           file: backend/services/data-retention/cleanup-orphaned-oauth-accounts.mts,
           callee: 'deleteOrphanedOAuthAccountBatch',
         }
-      # Capped page loop: `for (batch < maxBatches)` (cleanup-soft-deleted-users.mts:16), one batch per iteration.
+      # A publication page can commit without deleting a user. Follow hasMore for at most maxBatches pages.
       - {
           file: backend/services/data-retention/cleanup-soft-deleted-users.mts,
           callee: 'cleanupSoftDeletedUserBatch',
+          line: 18,
         }
       # Each call refreshes up to primary_refresh_batch_size distinct IDs for one relation table.
       # Process chunks serially to bound writer pool usage and record publication changes in the same transaction.
