@@ -159,6 +159,7 @@ export function appendEligiblePostsSelect(
   if (postTypes?.length) {
     query.append(sql`
       AND posts.post_type = ANY(${postTypes})
+      AND posts.post_type != 'topic_recommendation'
     `)
   } else {
     query.append(sql`

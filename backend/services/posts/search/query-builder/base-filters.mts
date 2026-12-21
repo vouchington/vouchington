@@ -30,6 +30,10 @@ export function buildBaseFilters(
     ...(profileCountPostType ? [sql`posts.community_id IS NULL`] : []),
     // A profile count's only post_type predicate is its literal, so the partial index can be proved.
     ...(!profileCountPostType && !post_types?.length ? [sql`posts.post_type != 'comment'`] : []),
+    // Only a recommendation-only list serves the suggestions page and staff review.
+    ...(!profileCountPostType && post_types?.length !== 1
+      ? [sql`posts.post_type != 'topic_recommendation'`]
+      : []),
     buildDiscoveryEligibility(
       currentUser,
       isAdmin,

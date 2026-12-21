@@ -116,7 +116,7 @@ describe('read_posts.search discovery visibility — real DB', () => {
         const restIds = await restSearch(caller, args)
         expect(mcpIds.toSorted()).toEqual(restIds.toSorted())
         expect(mcpIds).toContain(fixtures.readable[0]!.id)
-        expect(mcpIds).toContain(recommendation.id)
+        expect(mcpIds).not.toContain(recommendation.id)
       }
       expect(idsByCaller.get(stranger.id)).not.toContain(followerOnly.id)
       expect(idsByCaller.get(stranger.id)).not.toContain(mutualOnly.id)

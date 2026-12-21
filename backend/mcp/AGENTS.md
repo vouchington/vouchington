@@ -5,7 +5,7 @@
   `Tool<ToolArgs, ToolResult, [ExtraArg]>`, never `Omit<Tool, 'function'>` reconstruction.
 - Import tools by direct path, never the barrel, and register them in `ALL_TOOLS` in [`registry/index.mts`](registry/index.mts).
 - Search/discovery tools use the same viewer eligibility as their REST post-discovery twin,
-  including topic recommendations when the viewer is eligible. Keep output masking and private-field
+  including topic recommendations only in recommendation-only lists. Keep output masking and private-field
   rules consistent across both surfaces.
 - Search tools reuse the `search-system.mts` helpers.
 - Paged search options (`read_posts(search)`, `discover_topics(search)`) build their REST query

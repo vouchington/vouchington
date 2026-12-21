@@ -81,7 +81,7 @@ describe('index.generated', () => {
       ).toBe(topicTitle)
     })
 
-    it('lists an authored pending recommendation in generic post search', async () => {
+    it('keeps an authored suggestion out of generic posts and in staff review', async () => {
       const requestAsUser = createRequest()
       await requestAsUser.authenticateAs(user)
 
@@ -100,9 +100,21 @@ describe('index.generated', () => {
       const found = postsResponse.body.results.find(
         (result: { id: string }) => result.id === createResponse.body.post.id,
       )
-      expect(found).toBeDefined()
-      expect(postsResponse.body.posts[createResponse.body.post.id]?.post_type).toBe(
-        'topic_recommendation',
+      expect(found).toBeUndefined()
+      expect(postsResponse.body.posts[createResponse.body.post.id]).toBeUndefined()
+
+      const staff = createRequest()
+      await staff.authenticateAs(admin)
+      const pending = await staff
+        .get('/api/v1/posts')
+        .query({
+          post_types: 'topic_recommendation',
+          topic_recommendation_status: 'pending',
+          q: random,
+        })
+        .expect(200)
+      expect(pending.body.results).toContainEqual(
+        expect.objectContaining({ id: createResponse.body.post.id }),
       )
 
       await requestAsUser.get(`/api/v1/posts/${createResponse.body.post.id}`).expect(200)
