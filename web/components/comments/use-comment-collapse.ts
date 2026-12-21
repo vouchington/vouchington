@@ -1,5 +1,6 @@
 'use client'
 
+import { subscribePreference } from '@/lib/preferences/cross-tab'
 import { useLayoutEffect, useRef, useState } from 'react'
 import * as Sentry from '@sentry/nextjs'
 import { bookmarkEntity, unbookmarkEntity } from '@/lib/api/client/bookmarks'
@@ -139,18 +140,24 @@ function useHydrateLocalCollapse(
 ) {
   useLayoutEffect(() => {
     if (!enabled) return
-    const pruned = parseStoredIds(getPreference(storageKey)).filter(id => id in mergedPostsMap)
+    const pruned = (parseStoredIds(getPreference(storageKey)) ?? []).filter(
+      id => id in mergedPostsMap,
+    )
     setIds(new Set(pruned))
     setPreference(storageKey, JSON.stringify(pruned))
+    return subscribePreference(storageKey, value => {
+      const ids = parseStoredIds(value)
+      if (ids) setIds(new Set(ids.filter(id => Object.hasOwn(mergedPostsMap, id))))
+    })
   }, [enabled, mergedPostsMap, postIdsKey, setIds, storageKey])
 }
 
-function parseStoredIds(stored: string | null | undefined): string[] {
-  if (!stored) return []
+function parseStoredIds(stored: string | null | undefined): string[] | undefined {
+  if (!stored) return undefined
   try {
     const ids: unknown = JSON.parse(stored)
-    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : []
+    return Array.isArray(ids) && ids.every(id => typeof id === 'string') ? ids : undefined
   } catch {
-    return []
+    return undefined
   }
 }

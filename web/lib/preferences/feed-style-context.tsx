@@ -1,5 +1,6 @@
 'use client'
 
+import { usePreferenceEvents } from '@/lib/preferences/cross-tab'
 import { useState, useCallback, useMemo, useSyncExternalStore } from 'react'
 import { FEED_STYLE_COOKIE, DEFAULT_FEED_STYLE, isValidFeedStyle, type FeedStyle } from './shared'
 import { getPreference, setPreference } from './storage'
@@ -22,6 +23,8 @@ export function FeedStyleProvider({ children }: { children: React.ReactNode }) {
   )
   const [selectedFeedStyle, setSelectedFeedStyle] = useState<FeedStyle | null>(null)
   const feedStyleValue = selectedFeedStyle ?? storedFeedStyle
+
+  usePreferenceEvents(FEED_STYLE_COOKIE, isValidFeedStyle, setSelectedFeedStyle)
 
   // useCallback with [] keeps setFeedStyle stable so it can appear in the useMemo dep array.
   const setFeedStyle = useCallback((newFeedStyle: FeedStyle) => {

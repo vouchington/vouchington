@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { subscribePreference } from '@/lib/preferences/cross-tab'
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getPreference, setPreference } from '@/lib/preferences/storage'
@@ -26,6 +27,14 @@ export function DismissibleAside({ dismissKey, children }: DismissibleAsideProps
     null,
   )
   const dismissed = localDismissed?.key === dismissKey ? localDismissed.dismissed : false
+
+  useEffect(
+    () =>
+      subscribePreference(dismissKey, value => {
+        if (value === 'dismissed') setLocalDismissed({ key: dismissKey, dismissed: true })
+      }),
+    [dismissKey],
+  )
 
   function handleDismiss() {
     setPreference(dismissKey, 'dismissed')

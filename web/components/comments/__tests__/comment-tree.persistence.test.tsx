@@ -54,6 +54,17 @@ describe('comment-tree', () => {
       const markdowns = screen.queryAllByTestId('markdown')
       expect(markdowns.find(el => el.textContent === '<p>Parent</p>')).toBeUndefined()
       expect(markdowns.find(el => el.textContent === '<p>Child</p>')).toBeUndefined()
+      function receive(newValue: string) {
+        act(() => {
+          window.dispatchEvent(
+            new StorageEvent('storage', { key: 'comments-collapsed:root-1', newValue }),
+          )
+        })
+      }
+      receive('[false]')
+      expect(screen.queryByText('<p>Parent</p>')).toBeNull()
+      receive('[]')
+      expect(screen.getByText('<p>Parent</p>')).toBeVisible()
     })
 
     it('persists collapse toggle to localStorage', async () => {

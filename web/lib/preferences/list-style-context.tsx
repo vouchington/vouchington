@@ -1,5 +1,6 @@
 'use client'
 
+import { usePreferenceEvents } from '@/lib/preferences/cross-tab'
 import { useState, useCallback, useMemo, useSyncExternalStore } from 'react'
 import { LIST_STYLE_COOKIE, DEFAULT_LIST_STYLE, isValidListStyle, type ListStyle } from './shared'
 import { getPreference, setPreference } from './storage'
@@ -22,6 +23,8 @@ export function ListStyleProvider({ children }: { children: React.ReactNode }) {
   )
   const [selectedListStyle, setSelectedListStyle] = useState<ListStyle | null>(null)
   const listStyleValue = selectedListStyle ?? storedListStyle
+
+  usePreferenceEvents(LIST_STYLE_COOKIE, isValidListStyle, setSelectedListStyle)
 
   // useCallback with [] keeps setListStyle stable so it can appear in the useMemo dep array.
   const setListStyle = useCallback((newListStyle: ListStyle) => {

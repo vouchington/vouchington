@@ -1,3 +1,4 @@
+import { openBroadcastChannel } from '@/lib/broadcast-channel'
 import { readOrInitializePushBinding } from '@/lib/push-service-worker'
 
 interface UnreadPoll {
@@ -18,7 +19,7 @@ async function hasPushBinding() {
 // BroadcastChannel, each visible tab polls independently.
 export function startUnreadPoll({ userId, refresh, intervalSeconds, receive }: UnreadPoll) {
   const name = `voucha:unread:${userId}`
-  const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(name) : null
+  const channel = openBroadcastChannel(name)
   let visible: AbortController | undefined
   let leader: AbortSignal | undefined
   let timer: number | undefined

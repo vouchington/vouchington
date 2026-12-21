@@ -32,6 +32,26 @@ describe('ThemeProvider', () => {
     mockRemoveEventListener.mockClear()
   })
 
+  it('applies a valid theme event after a local choice without writing back', () => {
+    let captured!: ReturnType<typeof useTheme>
+    render(
+      <ThemeProvider>
+        <ThemeConsumer onRender={v => (captured = v)} />
+      </ThemeProvider>,
+    )
+    act(() => captured.setTheme('dark'))
+    function receive(newValue: string) {
+      act(() => {
+        window.dispatchEvent(new StorageEvent('storage', { key: 'theme', newValue }))
+      })
+    }
+    receive('light')
+    expect(captured.theme).toBe('light')
+    receive('invalid')
+    expect(captured.theme).toBe('light')
+    expect(localStorage.getItem('theme')).toBe('dark')
+  })
+
   it('initializes with default theme when localStorage is empty', () => {
     let captured: ReturnType<typeof useTheme> | null = null
     render(

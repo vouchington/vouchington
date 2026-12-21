@@ -1,5 +1,6 @@
 'use client'
 
+import { broadcastChange } from '@/lib/preferences/cross-tab'
 import { useState } from 'react'
 import onError, { onSuccess } from '@/lib/on-error'
 import { useTranslations } from '@/lib/i18n/use-translations'
@@ -41,6 +42,7 @@ export function ActiveSessionsManager({ initialData }: Props) {
       removeSession(session.id)
       onSuccess(t('settings.activeSessions.toastSessionSignedOut'))
       if (session.is_current) {
+        broadcastChange('auth')
         replace('/login')
       }
     } catch (err) {
@@ -57,6 +59,7 @@ export function ActiveSessionsManager({ initialData }: Props) {
     setSigningOutAll(true)
     try {
       await revokeAuthSessions()
+      broadcastChange('auth')
       onSuccess(t('settings.activeSessions.toastAllSessionsSignedOut'))
       replace('/login')
     } catch (err) {

@@ -18,6 +18,26 @@ describe('ListStyleProvider', () => {
     localStorage.clear()
   })
 
+  it('applies a valid list-style event after a local choice without writing back', () => {
+    let captured!: ReturnType<typeof useListStyle>
+    render(
+      <ListStyleProvider>
+        <ListStyleConsumer onRender={v => (captured = v)} />
+      </ListStyleProvider>,
+    )
+    act(() => captured.setListStyle('card'))
+    function receive(newValue: string) {
+      act(() => {
+        window.dispatchEvent(new StorageEvent('storage', { key: 'list-style', newValue }))
+      })
+    }
+    receive('compact')
+    expect(captured.listStyle).toBe('compact')
+    receive('invalid')
+    expect(captured.listStyle).toBe('compact')
+    expect(localStorage.getItem('list-style')).toBe('card')
+  })
+
   it('initializes with default list style when localStorage is empty', () => {
     let captured: ReturnType<typeof useListStyle> | null = null
     render(

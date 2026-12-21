@@ -21,6 +21,26 @@ describe('FeedStyleProvider', () => {
     document.body.innerHTML = ''
   })
 
+  it('applies a valid feed-style event after a local choice without writing back', () => {
+    let captured!: ReturnType<typeof useFeedStyle>
+    render(
+      <FeedStyleProvider>
+        <FeedStyleConsumer onRender={v => (captured = v)} />
+      </FeedStyleProvider>,
+    )
+    act(() => captured.setFeedStyle('summary'))
+    function receive(newValue: string) {
+      act(() => {
+        window.dispatchEvent(new StorageEvent('storage', { key: 'feed-style', newValue }))
+      })
+    }
+    receive('compact')
+    expect(captured.feedStyle).toBe('compact')
+    receive('invalid')
+    expect(captured.feedStyle).toBe('compact')
+    expect(localStorage.getItem('feed-style')).toBe('summary')
+  })
+
   it('initializes with default feed style when localStorage is empty', () => {
     let captured: ReturnType<typeof useFeedStyle> | null = null
     render(

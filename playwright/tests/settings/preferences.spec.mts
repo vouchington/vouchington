@@ -28,6 +28,22 @@ test.describe('Preferences Page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Display')
   })
 
+  test('theme changes reach another open tab without navigation', async ({ page, context }) => {
+    const other = await context.newPage()
+    await navigateTo(other, '/my/preferences')
+    const theme = other.getByTestId('preferences-theme-trigger')
+    await expect(theme).toContainText('System')
+    const navigations: string[] = []
+    other.on('framenavigated', frame => {
+      if (frame === other.mainFrame()) navigations.push(frame.url())
+    })
+    await page.getByTestId('preferences-theme-trigger').press(' ')
+    await page.getByTestId('preferences-theme-option-light').click()
+    await expect(theme).toContainText('Light')
+    await expect(other.locator('html')).not.toHaveClass(/dark/)
+    expect(navigations).toStrictEqual([])
+  })
+
   test('renders theme and list style selects', async ({ page }) => {
     await expect(page.getByTestId('preferences-theme-trigger')).toBeVisible()
     await expect(page.getByTestId('preferences-list-style-trigger')).toBeVisible()

@@ -1,5 +1,6 @@
 'use client'
 
+import { broadcastChange } from '@/lib/preferences/cross-tab'
 import { useRef, useState } from 'react'
 import { useResendCooldown } from '@/hooks/use-resend-cooldown'
 import { continueOAuthLogin } from '@/lib/api/client'
@@ -43,12 +44,12 @@ export function LoginForm({
   const { providers, brokerCapabilities } = useConfiguredOAuthProviders(runtimePublicProviders)
   const { replace, refresh } = useRouter()
   const safeRedirectTo = sanitizeLoginNext(redirectTo)
-  const handleLoginSuccess =
-    onLoginSuccess ??
-    (() => {
-      replace(safeRedirectTo)
-      refresh()
-    })
+  function handleLoginSuccess() {
+    broadcastChange('auth')
+    if (onLoginSuccess) return onLoginSuccess()
+    replace(safeRedirectTo)
+    refresh()
+  }
   const prefilledEmailAddress = initialEmailAddress.trim()
   const prefilledOtp = initialOtp.trim().toUpperCase().slice(0, LOGIN_CODE_LENGTH)
   const startsOnCodeStep = prefilledEmailAddress.length > 0 && LOGIN_CODE_PATTERN.test(prefilledOtp)

@@ -17,6 +17,7 @@ import { PodcastPlayerProvider } from '@/lib/podcast-player/context'
 import { PodcastPlayerSpacer } from '@/lib/podcast-player/spacer'
 import { FeedStyleProvider } from '@/lib/preferences/feed-style-context'
 import { ListStyleProvider } from '@/lib/preferences/list-style-context'
+import { SettingsSync } from '@/lib/preferences/settings-sync'
 import { ThemeProvider } from '@/lib/preferences/theme-context'
 import { RuntimePublicConfigProvider } from '@/lib/runtime-public-config-provider'
 import { UiLocaleProvider } from '@/lib/i18n/ui-locale-provider'
@@ -77,6 +78,7 @@ export function RootAppShell({
                     <UiLocaleProvider uiLocale={uiLocale}>
                       <FeatureFlagsProvider globalFlags={globalFeatureFlags}>
                         <AuthProvider initialUser={clientAuthUser}>
+                          <SettingsSync />
                           <EmailVerificationRecoveryProvider>
                             <VoteStoreProvider>
                               {isStandaloneLandingPage ? (
