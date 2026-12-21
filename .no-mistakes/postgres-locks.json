@@ -787,7 +787,6 @@
 {"key":"b1cab26a4409ef3650c5865065d69be6#1","file":"backend/services/data-retention/cleanup-unlinked-friend-edges.mts","category":"skip-locked"}
 {"file":"backend/services/comments/descendant-ids.mts","key":"b1f4564959e7851eefe220c92dacc0cd#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/holds.mts","key":"b1faac4fa85fc3a254aa9c45274ceb19#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/oauth-accounts/authorization-exchange-completion.mts","key":"b208b28a2ca9e95dd903ea148ea4f7dd#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/memberships/ineligible-stripe-purchase-reversal/refund-scan-ledger.mts","key":"b23ebe36068c14d0fd5f26e721fa8448#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/oauth-authorization-server/client-verification.mts","key":"b28f1a1c8a5659bbb1f6506ce0902e1f#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-reports/community-get-helpers.mts","key":"b29304d8b3c2aa276b05891df56c3889#1","reason":"executor SQL could not be resolved","count":1}

@@ -2,6 +2,19 @@ import type { TransactionQuery } from '@data-stores/psql'
 import createHttpError from 'http-errors'
 import type { OAuthProvider } from './providers.mts'
 
+const brokerProviders = [
+  'facebook',
+  'google',
+  'x',
+  'github',
+  'linkedin',
+  'microsoft',
+] as const satisfies readonly OAuthProvider[]
+const brokerAccounts = brokerProviders.map(provider => ({
+  provider,
+  idColumn: `${provider}_account_id`,
+}))
+
 export async function completeOAuthAuthorizationExchange(
   provider: OAuthProvider,
   authorizationId: string,
@@ -9,27 +22,11 @@ export async function completeOAuthAuthorizationExchange(
   providerAccountId: string,
   query: TransactionQuery,
 ): Promise<void> {
-  if (
-    provider !== 'facebook' &&
-    provider !== 'google' &&
-    provider !== 'x' &&
-    provider !== 'github' &&
-    provider !== 'linkedin' &&
-    provider !== 'microsoft'
-  ) {
-    throw new Error(`OAuth authorization broker does not support ${provider}`)
-  }
-  const providerIdColumn = {
-    facebook: 'facebook_account_id',
-    google: 'google_account_id',
-    x: 'x_account_id',
-    github: 'github_account_id',
-    linkedin: 'linkedin_account_id',
-    microsoft: 'microsoft_account_id',
-  }[provider]
+  const account = brokerAccounts.find(entry => entry.provider === provider)
+  if (!account) throw new Error(`OAuth authorization broker does not support ${provider}`)
   const { rowCount } = await query(
     `/* completeOAuthAuthorizationExchange */ UPDATE oauth_authorizations
-     SET          ${providerIdColumn} = $2,
+     SET          ${account.idColumn} = $2,
          callback_code_ciphertext = NULL,
          exchange_claim_id = NULL,
          completion_ready_at = CURRENT_TIMESTAMP
