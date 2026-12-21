@@ -1,3 +1,4 @@
+import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { getRssFeedItems } from '@/lib/api/server'
 import { NewsItemList } from '@/components/feed/news-item-list'
@@ -28,6 +29,7 @@ export async function TopicNewsPage({
 
   return (
     <div className='space-y-4'>
+      <RecentlyViewedAside />
       <NewsFilters />
       {hasSearchError ? (
         <ListSearchError

@@ -1,3 +1,4 @@
+import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { notFound } from 'next/navigation'
 import { LinkSelectDropdown } from '@/components/shared/link-select-dropdown'
@@ -83,6 +84,7 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
 
   return (
     <div className='space-y-4'>
+      <RecentlyViewedAside />
       <div className='flex flex-wrap items-center gap-2'>
         <LinkSelectDropdown
           label={filter.label}

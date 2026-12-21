@@ -1,3 +1,4 @@
+import { NewsHistoryProvider, NewsHistorySlot } from '@/components/news/news-history-slot'
 export const dynamic = 'force-dynamic'
 
 import { notFound } from 'next/navigation'
@@ -124,25 +125,34 @@ export default async function CommunityLayout({ params, children }: LayoutProps)
   )
 
   return (
-    <PageWithAside aside={asideContent}>
-      <div className='space-y-4'>
-        <Breadcrumbs items={breadcrumbItems} />
-        <CommunityHeader
-          community={community}
-          metrics={community_metrics ?? undefined}
-          membership={membership}
-          hasPendingApplication={hasPendingApplication}
-        />
-        <CommunityNav
-          slug={community.slug}
-          visibility={community.visibility}
-          newsEnabled={newsEnabled}
-          membership={membership}
-          currentUserRole={currentUserRole}
-          hasPendingApplication={hasPendingApplication}
-        />
-        {children}
-      </div>
-    </PageWithAside>
+    <NewsHistoryProvider>
+      <PageWithAside
+        aside={
+          <>
+            <NewsHistorySlot />
+            {asideContent}
+          </>
+        }
+      >
+        <div className='space-y-4'>
+          <Breadcrumbs items={breadcrumbItems} />
+          <CommunityHeader
+            community={community}
+            metrics={community_metrics ?? undefined}
+            membership={membership}
+            hasPendingApplication={hasPendingApplication}
+          />
+          <CommunityNav
+            slug={community.slug}
+            visibility={community.visibility}
+            newsEnabled={newsEnabled}
+            membership={membership}
+            currentUserRole={currentUserRole}
+            hasPendingApplication={hasPendingApplication}
+          />
+          {children}
+        </div>
+      </PageWithAside>
+    </NewsHistoryProvider>
   )
 }

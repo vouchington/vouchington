@@ -1,3 +1,4 @@
+import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
 import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-config-provider'
 import { getHackerNewsConfig } from '@/lib/api/server/hacker-news-config'
 /**
@@ -69,6 +70,7 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
   return (
     <HackerNewsConfigProvider initialConfig={hnConfig}>
       <div className='space-y-4'>
+        {config.category === 'news' && <RecentlyViewedAside />}
         <FeedTopSection
           category={config.category}
           activeFilterPath={config.path}

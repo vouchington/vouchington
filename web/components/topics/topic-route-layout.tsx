@@ -1,3 +1,4 @@
+import { NewsHistoryProvider, NewsHistorySlot } from '@/components/news/news-history-slot'
 import { EntityViewTracker } from '@/components/shared/entity-view-tracker'
 import { headers } from 'next/headers'
 import { notFound, permanentRedirect } from 'next/navigation'
@@ -129,56 +130,61 @@ export async function TopicRouteLayout({ id, topicType, children }: TopicRouteLa
         ],
   })
   return (
-    <PageWithAside
-      aside={
-        <TopicRouteAsides
-          t={t}
-          uiLocale={uiLocale}
-          topicData={topicData}
-          topicDisplayName={topicDisplayName}
-          isAuthenticated={!!currentUser}
-          isMuted={isMuted}
-          firstRssFeed={firstRssFeed}
-          rssFeeds={rssFeeds}
-        />
-      }
-    >
-      <Breadcrumbs items={breadcrumbItems} />
-      {rssNav && (
-        <SetNavIntent
-          intent={rssNav.intent}
-          pathname={intentOverridePath}
-        />
-      )}
-      <EntityViewTracker
-        kind='topic'
-        id={topic.id}
-      />
-      {sourceRssFeedId && <RssFeedViewTracker rssFeedId={sourceRssFeedId} />}
-      <TopicDetailLayout
-        topic={topic}
-        metrics={topicData.topic_metrics}
-        election={topicData.topic_election}
-        electionVote={topicData.election_vote}
-        topicType={getTopicTypeSlug(topicType)}
-        isFollowing={isFollowing}
-        isAuthenticated={!!currentUser}
-        isAdmin={isAdmin}
-        canViewCrawlHistory={
-          topicType === 'rss_feed' && canCurrentUserViewCrawlHistory(currentUser, membership)
+    <NewsHistoryProvider>
+      <PageWithAside
+        aside={
+          <>
+            <NewsHistorySlot />
+            <TopicRouteAsides
+              t={t}
+              uiLocale={uiLocale}
+              topicData={topicData}
+              topicDisplayName={topicDisplayName}
+              isAuthenticated={!!currentUser}
+              isMuted={isMuted}
+              firstRssFeed={firstRssFeed}
+              rssFeeds={rssFeeds}
+            />
+          </>
         }
-        rssFeedId={firstRssFeed?.id}
-        isFollowingRssFeed={isFollowingRssFeed}
-        displayName={topicDisplayName}
-        sourceFeed={
-          topicType === 'rss_feed' && ownRssFeed?.topic?.id === topic.id ? ownRssFeed : null
-        }
-        fediverseInstance={fediverseInstanceData?.fediverse_instance}
-        hostnameElection={fediverseInstanceData?.hostname_election}
       >
-        {currentUser && <TopicFollowContext id={topic.id} />}
-        {children}
-      </TopicDetailLayout>
-    </PageWithAside>
+        <Breadcrumbs items={breadcrumbItems} />
+        {rssNav && (
+          <SetNavIntent
+            intent={rssNav.intent}
+            pathname={intentOverridePath}
+          />
+        )}
+        <EntityViewTracker
+          kind='topic'
+          id={topic.id}
+        />
+        {sourceRssFeedId && <RssFeedViewTracker rssFeedId={sourceRssFeedId} />}
+        <TopicDetailLayout
+          topic={topic}
+          metrics={topicData.topic_metrics}
+          election={topicData.topic_election}
+          electionVote={topicData.election_vote}
+          topicType={getTopicTypeSlug(topicType)}
+          isFollowing={isFollowing}
+          isAuthenticated={!!currentUser}
+          isAdmin={isAdmin}
+          canViewCrawlHistory={
+            topicType === 'rss_feed' && canCurrentUserViewCrawlHistory(currentUser, membership)
+          }
+          rssFeedId={firstRssFeed?.id}
+          isFollowingRssFeed={isFollowingRssFeed}
+          displayName={topicDisplayName}
+          sourceFeed={
+            topicType === 'rss_feed' && ownRssFeed?.topic?.id === topic.id ? ownRssFeed : null
+          }
+          fediverseInstance={fediverseInstanceData?.fediverse_instance}
+          hostnameElection={fediverseInstanceData?.hostname_election}
+        >
+          {currentUser && <TopicFollowContext id={topic.id} />}
+          {children}
+        </TopicDetailLayout>
+      </PageWithAside>
+    </NewsHistoryProvider>
   )
 }
