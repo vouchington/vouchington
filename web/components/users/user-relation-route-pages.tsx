@@ -15,7 +15,6 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { RssFeedListItem } from '@/components/sources/rss-feed-list-item'
 import { getTranslations } from '@/lib/i18n/get-translations'
 export { UserCommunityRelationRoute } from './user-community-relation-route'
-export { UserPostRelationRoute } from './user-post-relation-route'
 export { UserUserRelationRoute } from './user-user-relation-route'
 export {
   UserHiddenRssFeedItemsRoute,

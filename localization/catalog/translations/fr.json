@@ -6939,7 +6939,7 @@
 {"id":"copy.shared.hackerNews.seenOnCount","value":"Vu sur Hacker News · {count}"},
 {"id":"copy.shared.hackerNews.seenOnHeading","value":"Vu sur Hacker News"},
 {"id":"copy.shared.hackerNews.storySummary","value":"{points} points · {comments} commentaires"},
-{"id":"copy.shared.login.follow","value":"Connectez-vous pour suivre ce compte. Vous reviendrez ensuite sur cette page."},
+{"id":"copy.shared.login.follow","value":"Connectez-vous pour suivre. Vous reviendrez ensuite sur cette page."},
 {"id":"copy.shared.login.subtitle","value":"Pour commencer, utilisez votre adresse e-mail ou un service de connexion. C’est gratuit."},
 {"id":"copy.shared.login.vote","value":"Connectez-vous pour voter. Vous reviendrez ensuite sur cette page."},
 {"id":"copy.shared.login.write","value":"Connectez-vous pour écrire. Vous reviendrez ensuite sur cette page."},

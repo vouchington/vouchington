@@ -6,9 +6,9 @@ import { Badge } from '@/components/ui/badge'
 import { ProvenanceBadges } from '@/components/provenance/provenance-badges'
 import { TopicLabel } from '@/components/topics/topic-label'
 import { communityHref, reviewHref, topicTabForPostType } from '@/lib/links/entity-href'
-import { humanizePostType } from '@ts-shared/utils/format'
 import type { Post, PostCommunity } from '@/types/posts'
 import { useTranslations } from '@/lib/i18n/use-translations'
+import { postTypeKeys } from '../post-type-keys'
 
 export function PostCardBadges({
   post,
@@ -44,7 +44,7 @@ export function PostCardBadges({
         // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
         data-pw={`post-card-type-badge-${post.post_type}`}
       >
-        {humanizePostType(post.post_type)}
+        {t(postTypeKeys[post.post_type])}
       </Badge>
       {post.proof_verified && <Badge variant='outline'>{t('shared.proof.verified')}</Badge>}
       <ProvenanceBadges
