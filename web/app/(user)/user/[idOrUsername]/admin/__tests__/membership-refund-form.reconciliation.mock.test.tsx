@@ -68,6 +68,12 @@ function renderRefundForm(charges: RefundableCharge[] = [charge]) {
   )
 }
 
+async function checkAgain() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Check Again' }))
+  })
+}
+
 describe('MembershipRefundForm reconciliation', () => {
   beforeEach(() => {
     vi.useFakeTimers()
@@ -118,9 +124,7 @@ describe('MembershipRefundForm reconciliation', () => {
       await Promise.resolve()
     })
 
-    expect(mockToastWarning).toHaveBeenCalledWith(
-      'Refund reconciliation is continuing automatically.',
-    )
+    expect(mockToastWarning).toHaveBeenCalledWith('Reconciling Refund')
     expect(screen.getByRole('button', { name: 'Reconciling Refund' })).toBeDisabled()
     expect(screen.getByPlaceholderText(/For example, 5\.00/)).toBeDisabled()
     expect(screen.getByRole('checkbox')).toBeDisabled()
@@ -136,7 +140,31 @@ describe('MembershipRefundForm reconciliation', () => {
     expect(stored.reconciliationRetryAt).toBe(Date.parse('2026-09-10T12:05:00.000Z'))
   })
 
-  it('automatically replays the persisted request at its original deadline after reload', async () => {
+  it('requires a click for each replay and respects a new server deadline', async () => {
+    mockCreateMembershipRefund
+      .mockResolvedValueOnce({ outcome: 'reconciling', retry_after_seconds: 1 })
+      .mockResolvedValueOnce({ outcome: 'reconciling', retry_after_seconds: 30 })
+    const { container } = renderRefundForm()
+    const form = container.querySelector('form')!
+    await act(async () => {
+      fireEvent.submit(form)
+    })
+    await act(() => vi.advanceTimersByTimeAsync(1000))
+    expect(mockCreateMembershipRefund).toHaveBeenCalledOnce()
+    await checkAgain()
+
+    await act(() => vi.advanceTimersByTimeAsync(29_999))
+    expect(screen.getByRole('button', { name: 'Reconciling Refund' })).toBeDisabled()
+    fireEvent.submit(form)
+    expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2)
+
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('button', { name: 'Check Again' })).toBeEnabled()
+    expect(screen.getByRole('checkbox')).toBeDisabled()
+  })
+
+  it('allows manual replay only after the original deadline across reloads', async () => {
     mockCreateMembershipRefund
       .mockResolvedValueOnce({ outcome: 'reconciling', retry_after_seconds: 300 })
       .mockResolvedValueOnce({
@@ -162,6 +190,7 @@ describe('MembershipRefundForm reconciliation', () => {
     expect(mockCreateMembershipRefund).toHaveBeenCalledOnce()
 
     await act(() => vi.advanceTimersByTimeAsync(1))
+    await checkAgain()
     expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2)
     expect(mockCreateMembershipRefund.mock.calls[1]![0]).toEqual(originalRequest)
     expect(mockToastSuccess).toHaveBeenCalledWith('Goodwill refund issued')
@@ -194,12 +223,14 @@ describe('MembershipRefundForm reconciliation', () => {
     expect(screen.getByRole('button', { name: 'Reconciling Refund' })).toBeDisabled()
     expect(screen.getByPlaceholderText(/For example, 5\.00/)).toBeDisabled()
     await act(() => vi.advanceTimersByTimeAsync(stored.reconciliationRetryAt - Date.now()))
+    expect(mockCreateMembershipRefund).toHaveBeenCalledOnce()
+    await checkAgain()
 
     expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2)
     expect(mockCreateMembershipRefund.mock.calls[1]![0]).toEqual(originalRequest)
   })
 
-  it('tombstones the persisted request when terminal auto-retry cleanup cannot remove it', async () => {
+  it('tombstones the persisted request when terminal retry cleanup cannot remove it', async () => {
     mockCreateMembershipRefund
       .mockResolvedValueOnce({ outcome: 'reconciling', retry_after_seconds: 1 })
       .mockResolvedValueOnce({
@@ -219,6 +250,7 @@ describe('MembershipRefundForm reconciliation', () => {
       throw new DOMException('Storage unavailable', 'QuotaExceededError')
     })
     await act(() => vi.advanceTimersByTimeAsync(1000))
+    await checkAgain()
 
     expect(mockToastSuccess).toHaveBeenCalledWith('Refund issued and access revoked')
     expect(removeItem).toHaveBeenCalledOnce()
@@ -231,7 +263,7 @@ describe('MembershipRefundForm reconciliation', () => {
     expect(screen.getByRole('button', { name: 'Issue Refund' })).toBeEnabled()
   })
 
-  it('keeps one automatic retry scheduled after a transient replay failure', async () => {
+  it('requires a new click after a transient replay failure', async () => {
     mockCreateMembershipRefund
       .mockResolvedValueOnce({ outcome: 'reconciling', retry_after_seconds: 1 })
       .mockRejectedValueOnce(new Error('Network unavailable'))
@@ -247,6 +279,7 @@ describe('MembershipRefundForm reconciliation', () => {
     })
 
     await act(() => vi.advanceTimersByTimeAsync(1000))
+    await checkAgain()
     expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2)
     expect(mockToastError).toHaveBeenCalledWith('Network unavailable')
     expect(screen.getByRole('button', { name: 'Reconciling Refund' })).toBeDisabled()
@@ -254,6 +287,8 @@ describe('MembershipRefundForm reconciliation', () => {
     await act(() => vi.advanceTimersByTimeAsync(299_999))
     expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2)
     await act(() => vi.advanceTimersByTimeAsync(1))
+    expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(2)
+    await checkAgain()
     expect(mockCreateMembershipRefund).toHaveBeenCalledTimes(3)
     expect(mockToastSuccess).toHaveBeenCalledWith('Goodwill refund issued')
   })

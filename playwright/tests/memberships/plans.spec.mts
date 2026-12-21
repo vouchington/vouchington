@@ -172,9 +172,7 @@ test.describe('Plans Page', () => {
     await page.getByRole('link', { name: 'Complete checkout' }).click()
     await expect(page).toHaveURL(CHECKOUT_RETURN_PATH)
     await expect(page.getByRole('heading', { name: 'Payment received' })).toBeVisible()
-    await expect(
-      page.getByText('Activating your membership. This page updates automatically.'),
-    ).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Check Again' })).toBeVisible()
     await expect(page.getByTestId('membership-plan-name')).toHaveCount(0)
 
     // Stands in for the invoice.paid worker run that activates the membership.
@@ -186,6 +184,7 @@ test.describe('Plans Page', () => {
     })
     await updateTestMembershipExpiresAt(membership.id, new Date(Date.now() + THIRTY_DAYS_MS))
 
+    await page.getByRole('button', { name: 'Check Again' }).click()
     await expect(page.getByTestId('membership-plan-name')).toContainText(/plus Plan/i)
     await expect(page.getByTestId('membership-status-badge')).toContainText('active')
     await expect(page).toHaveURL('/my/membership')

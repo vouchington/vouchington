@@ -60,11 +60,7 @@ describe('MembershipRefundForm', () => {
     })
     fireEvent.submit(container.querySelector('form')!)
 
-    await waitFor(() =>
-      expect(mockToastWarning).toHaveBeenCalledWith(
-        'Refund reconciliation is continuing automatically.',
-      ),
-    )
+    await waitFor(() => expect(mockToastWarning).toHaveBeenCalledWith('Reconciling Refund'))
     expect(mockCreateMembershipRefund).toHaveBeenCalledOnce()
     expect(screen.getByRole('button', { name: 'Reconciling Refund' })).toBeDisabled()
     expect(screen.getByPlaceholderText(/For example, 5\.00/)).toBeDisabled()

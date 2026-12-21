@@ -44,7 +44,7 @@ describe('useExposureCooldown clock skew', () => {
     vi.useRealTimers()
   })
 
-  it('reconfirms after a minimum delay when the server still reports cooldown', async () => {
+  it('requires another acknowledgment when the server still reports cooldown', async () => {
     mockGetExposureState
       .mockResolvedValueOnce({ exposure: serverCooldown })
       .mockResolvedValueOnce({ exposure: serverCooldown })
@@ -56,65 +56,20 @@ describe('useExposureCooldown clock skew', () => {
       await Promise.resolve()
     })
 
-    expect(mockGetExposureState).toHaveBeenCalledTimes(2)
-    expect(result.current.revealBlocked).toBe(true)
-
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(999)
+      result.current.dismissBreakPrompt()
     })
+    expect(result.current.revealBlocked).toBe(true)
+    expect(result.current.showBreakPrompt).toBe(true)
+
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
     expect(mockGetExposureState).toHaveBeenCalledTimes(2)
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1)
+      result.current.dismissBreakPrompt()
     })
     expect(mockGetExposureState).toHaveBeenCalledTimes(3)
     expect(result.current.exposureState).toEqual(neutralExposure)
     expect(result.current.revealBlocked).toBe(false)
-  })
-
-  it('cancels re-confirmation when the hook unmounts', async () => {
-    mockGetExposureState.mockResolvedValue({ exposure: serverCooldown })
-
-    const { unmount } = renderHook(() => useExposureCooldown())
-    await act(async () => {
-      await Promise.resolve()
-      await Promise.resolve()
-    })
-    expect(mockGetExposureState).toHaveBeenCalledTimes(2)
-
-    unmount()
-    await vi.advanceTimersByTimeAsync(1000)
-
-    expect(mockGetExposureState).toHaveBeenCalledTimes(2)
-  })
-
-  it('waits a full minimum delay after a slow confirmation settles', async () => {
-    const confirmation = Promise.withResolvers<{ exposure: typeof serverCooldown }>()
-    mockGetExposureState
-      .mockResolvedValueOnce({ exposure: serverCooldown })
-      .mockReturnValueOnce(confirmation.promise)
-      .mockResolvedValueOnce({ exposure: neutralExposure })
-
-    renderHook(() => useExposureCooldown())
-    await act(async () => {
-      await Promise.resolve()
-      await Promise.resolve()
-    })
-    expect(mockGetExposureState).toHaveBeenCalledTimes(2)
-
-    await vi.advanceTimersByTimeAsync(999)
-    await act(async () => {
-      confirmation.resolve({ exposure: serverCooldown })
-      await confirmation.promise
-    })
-
-    await vi.advanceTimersByTimeAsync(1)
-    expect(mockGetExposureState).toHaveBeenCalledTimes(2)
-
-    await vi.advanceTimersByTimeAsync(999)
-    expect(mockGetExposureState).toHaveBeenCalledTimes(2)
-
-    await vi.advanceTimersByTimeAsync(1)
-    expect(mockGetExposureState).toHaveBeenCalledTimes(3)
   })
 })

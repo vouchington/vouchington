@@ -1,14 +1,7 @@
 'use client'
 
 import { ApiError } from '@vouchington/api-client'
-import {
-  useCallback,
-  useEffect,
-  useState,
-  useTransition,
-  type SubmitEvent,
-  type RefObject,
-} from 'react'
+import { useCallback, useState, useTransition, type SubmitEvent, type RefObject } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
@@ -74,11 +67,7 @@ export function useMembershipRefundSubmission(options: {
           attemptRef.current = pendingAttempt
           setReconciliationRetryAt(pendingAttempt.reconciliationRetryAt)
           if (reconciliationRetryAt === null) {
-            toast.warning(
-              t(
-                'extracted.admin.membershipRefundForm.refundReconciliationIsContinuingAutomatically_c4dc814d',
-              ),
-            )
+            toast.warning(t('extracted.admin.membershipRefundForm.reconcilingRefund_4a9345c2'))
           }
           return
         }
@@ -92,11 +81,7 @@ export function useMembershipRefundSubmission(options: {
             attemptRef.current = pendingAttempt
             setReconciliationRetryAt(pendingAttempt.reconciliationRetryAt)
             if (reconciliationRetryAt === null) {
-              toast.warning(
-                t(
-                  'extracted.admin.membershipRefundForm.refundReconciliationIsContinuingAutomatically_c4dc814d',
-                ),
-              )
+              toast.warning(t('extracted.admin.membershipRefundForm.reconcilingRefund_4a9345c2'))
             }
             return
           }
@@ -147,23 +132,14 @@ export function useMembershipRefundSubmission(options: {
     ],
   )
 
-  useEffect(() => {
-    const attempt = attemptRef.current
-    if (reconciliationRetryAt === null || !attempt) return undefined
-    // timer-allow: Reconcile a pending refund at the server retry time.
-    const timer = window.setTimeout(
-      () => {
-        setReconciliationRetryAt(null)
-        void submitAttempt(attempt)
-      },
-      Math.max(0, reconciliationRetryAt - Date.now()),
-    )
-    return () => window.clearTimeout(timer)
-  }, [attemptRef, reconciliationRetryAt, setReconciliationRetryAt, submitAttempt])
-
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (reconciliationRetryAt !== null) return
+    if (isSubmitting || isPending) return
+    if (reconciliationRetryAt !== null) {
+      const attempt = attemptRef.current
+      if (attempt && Date.now() >= reconciliationRetryAt) await submitAttempt(attempt)
+      return
+    }
     const request = createRefundRequest(userId, selectedCharge, formState, uiLocale)
     const attempt = prepareMembershipRefundAttempt(
       { actorUserId, targetUserId: userId },

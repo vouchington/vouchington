@@ -188,8 +188,8 @@ function MembershipRefundFormStateful({
       </div>
       <MembershipRefundSubmitButton
         cancel={formState.cancel}
-        reconciliationPending={reconciliationRetryAt !== null}
-        disabled={intentLocked || !selectedCharge}
+        reconciliationRetryAt={reconciliationRetryAt}
+        disabled={isBusy || !selectedCharge}
       />
     </form>
   )

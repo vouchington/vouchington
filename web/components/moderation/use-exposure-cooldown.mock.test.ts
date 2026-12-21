@@ -127,7 +127,7 @@ describe('useExposureCooldown', () => {
     expect(result.current.exposureState?.in_cooldown).toBe(true)
   })
 
-  it('automatically refetches once at expiry and resumes after server confirmation', async () => {
+  it('requires dismissal after expiry and resumes only after server confirmation', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
     mockGetExposureState.mockResolvedValueOnce({
@@ -143,8 +143,12 @@ describe('useExposureCooldown', () => {
       await Promise.resolve()
     })
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(60_000)
-      await Promise.resolve()
+      await vi.advanceTimersByTimeAsync(90_000)
+    })
+    expect(mockGetExposureState).toHaveBeenCalledTimes(1)
+    expect(result.current.revealBlocked).toBe(true)
+    await act(async () => {
+      result.current.dismissBreakPrompt()
     })
     expect(mockGetExposureState).toHaveBeenCalledTimes(2)
     expect(result.current.showBreakPrompt).toBe(false)
@@ -152,7 +156,7 @@ describe('useExposureCooldown', () => {
     expect(result.current.revealBlocked).toBe(false)
   })
 
-  it('stays gated after scheduled failure and resumes after an explicit retry', async () => {
+  it('stays gated after dismissal fails and resumes after an explicit retry', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'))
     const expiryError = new Error('expiry check failed')
@@ -171,8 +175,12 @@ describe('useExposureCooldown', () => {
       await Promise.resolve()
     })
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(60_000)
-      await Promise.resolve()
+      await vi.advanceTimersByTimeAsync(90_000)
+    })
+    expect(mockGetExposureState).toHaveBeenCalledTimes(1)
+    expect(result.current.revealBlocked).toBe(true)
+    await act(async () => {
+      result.current.dismissBreakPrompt()
     })
 
     expect(mockOnError).toHaveBeenCalledWith(expiryError, {
