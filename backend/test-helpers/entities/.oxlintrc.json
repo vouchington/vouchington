@@ -26,7 +26,10 @@
     // Repeats the root backend pagination override (nested configs lose it).
     "no-mistakes/pagination-no-exact-limit-has-next": [
       "error",
-      { "names": ["hasMore", "hasNextPage", "has_next_page", "hasNext"] }
+      {
+        "names": ["hasMore", "hasNextPage", "has_next_page", "hasNext"],
+        "bounds": ["limit", "getEffectiveLimit()"]
+      }
     ],
     "no-mistakes/postgres-no-nonliteral-sql-registry-key": [
       "error",
