@@ -8,9 +8,11 @@ export interface TopicDetailTab {
   path: string
 }
 
+const postCountKeys = ['discussions', 'reviews', 'experiences'] as const
+
 interface PostTabOptions {
   countsAreMinimum?: boolean
-  countKey: 'reviews' | 'experiences'
+  countKey: 'reviews' | 'experiences' | 'posts'
   label: string
   name: string
   path: string
@@ -22,8 +24,9 @@ export function buildPostTab(
   metrics: Partial<TopicMetrics> | undefined,
   options: PostTabOptions,
 ): TopicDetailTab | undefined {
-  const publicCount = metrics?.count?.[options.countKey] ?? 0
-  const lowerBound = metrics?.count_capped?.[options.countKey] === true
+  const keys = options.countKey === 'posts' ? postCountKeys : [options.countKey]
+  const publicCount = keys.reduce((sum, key) => sum + (metrics?.count?.[key] ?? 0), 0)
+  const lowerBound = keys.some(key => metrics?.count_capped?.[key])
   if (publicCount === 0 && !lowerBound && !options.isActive) {
     return
   }
@@ -50,10 +53,4 @@ export function formatTabLabel(
   uiLocale?: NumberFormatLocale,
 ) {
   return `${label} (${formatPublicCount(count, hasMore, uiLocale)})`
-}
-
-export function hasCappedPostCounts(metrics: Partial<TopicMetrics> | undefined): boolean {
-  return (['discussions', 'reviews', 'experiences'] as const).some(
-    key => metrics?.count_capped?.[key],
-  )
 }
