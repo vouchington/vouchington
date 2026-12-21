@@ -1,3 +1,5 @@
+import { createTranslator } from '@ts-shared/ui-messages'
+import { enMessages } from '@ts-shared/test-helpers/locale-catalogs.mts'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { getTopicsCompare } from '@/lib/api/server/topics-compare'
@@ -7,6 +9,9 @@ import CompareSlugPairPage from './page'
 
 vi.mock(import('@/lib/api/server/topics-compare'), () => ({
   getTopicsCompare: vi.fn<typeof getTopicsCompare>(),
+}))
+vi.mock(import('@/lib/i18n/get-translations'), () => ({
+  getTranslations: async () => createTranslator('en', enMessages),
 }))
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: async () => null }))
 vi.mock(import('@/components/page-with-aside'), () => ({

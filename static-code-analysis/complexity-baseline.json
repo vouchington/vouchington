@@ -217,11 +217,6 @@
       "max": 33
     },
     {
-      "file": "web/components/topics/topic-detail-tabs.tsx",
-      "symbol": "TopicDetailTabs",
-      "max": 39
-    },
-    {
       "file": "web/proxy.ts",
       "symbol": "proxy",
       "max": 48
