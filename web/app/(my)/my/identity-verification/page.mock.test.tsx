@@ -1,13 +1,6 @@
+import { post } from '@/test-helpers/lib/api/checkout-requests'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-
-const post = vi.hoisted(() => vi.fn<VitestLooseMock>())
-vi.mock(import('@/lib/api/server/instance'), async importOriginal => ({
-  ...(await importOriginal()),
-  serverApi: {
-    post,
-  } as unknown as typeof import('@/lib/api/server/instance').serverApi,
-}))
 
 const { getMyIdentityVerificationMock, getResolvedUiLocaleMock } = vi.hoisted(() => ({
   getMyIdentityVerificationMock: vi.fn<VitestLooseMock>(),

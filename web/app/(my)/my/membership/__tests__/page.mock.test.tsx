@@ -1,3 +1,4 @@
+import { post } from '@/test-helpers/lib/api/checkout-requests'
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -30,14 +31,6 @@ vi.mock(import('next/navigation'), async importOriginal => ({
   ...(await importOriginal()),
   redirect: mockRedirect as unknown as typeof import('next/navigation').redirect,
   usePathname: () => '/my/membership',
-}))
-
-const post = vi.hoisted(() => vi.fn<VitestLooseMock>())
-vi.mock(import('@/lib/api/server/instance'), async importOriginal => ({
-  ...(await importOriginal()),
-  serverApi: {
-    post,
-  } as unknown as typeof import('@/lib/api/server/instance').serverApi,
 }))
 
 vi.mock(import('@/components/memberships/membership-status'), () => ({

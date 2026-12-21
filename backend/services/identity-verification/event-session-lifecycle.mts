@@ -10,7 +10,7 @@ type IdentityCheckout = {
   id: string
   mode: string
   payment_status: string
-  customer: string | null | { deleted?: boolean; metadata?: Record<string, string> }
+  customer: string | null | { deleted: true } | { metadata: Record<string, string> }
   metadata: Record<string, string> | null
 }
 
@@ -24,8 +24,8 @@ export async function confirmIdentityCheckout(
     session.mode !== 'payment' ||
     !customer ||
     typeof customer === 'string' ||
-    customer.deleted ||
-    customer.metadata?.userId !== currentUserId ||
+    !('metadata' in customer) ||
+    customer.metadata.userId !== currentUserId ||
     metadata?.intent !== 'identity-verification' ||
     metadata.user_id !== currentUserId ||
     !attemptId
