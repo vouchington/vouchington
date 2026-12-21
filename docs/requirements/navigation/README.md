@@ -15,6 +15,7 @@ Navigation policy, UI rules, and accessibility.
 | [Signed-out Actions](./SIGNED_OUT_ACTIONS.md)     | Which buttons anonymous users see and what happens on click |
 | [UI Components](./COMPONENTS.md)                  | Canonical list-item rule and form keyboard behavior         |
 | [Mobile](./MOBILE.md)                             | Mobile responsiveness requirements                          |
+| [Client freshness](./CLIENT-FRESHNESS.md)         | When the browser requests fresh data                        |
 | [Dynamic Rendering](./DYNAMIC-RENDERING.md)       | SSR vs streaming pattern for logged-out/logged-in users     |
 | [Accessibility](./ACCESSIBILITY.md)               | Accessibility requirements                                  |
 | [Notifications](./NOTIFICATIONS.md)               | Browser push notifications and in-app notification UI       |
