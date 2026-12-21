@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock(import('@/lib/preferences/cross-tab'), () => ({
+  broadcastChange: vi.fn<VitestLooseMock>(),
+}))
+
 vi.mock(
   import('../instance'),
   () =>
     ({
       clientApi: {
+        patch: vi.fn<VitestLooseMock>(),
         get: vi.fn<VitestLooseMock>(),
         delete: vi.fn<VitestLooseMock>(),
         post: vi.fn<VitestLooseMock>(),
@@ -13,6 +18,7 @@ vi.mock(
     }) as unknown as typeof import('../instance'),
 )
 
+import { broadcastChange } from '@/lib/preferences/cross-tab'
 import { clientApi } from '../instance'
 import { ApiError } from '@vouchington/api-client'
 import { loadWebApiFixture } from '@/test-helpers/api-responses/fixture-loader'
@@ -26,6 +32,7 @@ import {
   searchUsers,
   suspendUser,
   unsuspendUser,
+  updateMyUser,
 } from '../users'
 
 const mockGet = vi.mocked(clientApi.get)
@@ -37,6 +44,17 @@ describe('users client api helpers', () => {
   afterEach(() => {
     vi.clearAllMocks()
     vi.unstubAllGlobals()
+  })
+
+  it('broadcasts only a successful settings save without sharing the profile', async () => {
+    const response = loadWebApiFixture('native.users.profile.default')
+    const patch = vi.mocked(clientApi.patch)
+    const unavailable = new ApiError('Unavailable', 503)
+    patch.mockRejectedValueOnce(unavailable).mockResolvedValueOnce(response)
+    await expect(updateMyUser('alice', { ui_locale: 'en' })).rejects.toBe(unavailable)
+    expect(broadcastChange).not.toHaveBeenCalled()
+    await expect(updateMyUser('alice', { ui_locale: 'en' })).resolves.toBe(response)
+    expect(broadcastChange).toHaveBeenCalledExactlyOnceWith('settings')
   })
 
   it('reads a user profile through its encoded detail path', async () => {
