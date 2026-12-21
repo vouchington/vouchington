@@ -47,7 +47,7 @@ export async function recordMembershipChangeIfNeeded(options: {
   pausedAt?: Date | null
   cancelAtPeriodEnd?: boolean
   membershipProviderEvidenceId?: string | null
-  stripeEventId: string
+  stripeEventId: string | null
   query?: QueryExecutor
 }): Promise<void> {
   const recorded = await recordMembershipChange({ ...options, ignoreDuplicateStripeEvent: true })

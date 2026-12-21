@@ -52,7 +52,7 @@ describe('membership purchase intents and verifications', () => {
       })
       expect(createCheckout).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
-          successUrl: `${SITEMAP_CONFIG.BASE_URL}/my/membership?checkout=success`,
+          successUrl: `${SITEMAP_CONFIG.BASE_URL}/my/membership?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
         }),
       )
       await expect(

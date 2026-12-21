@@ -13,44 +13,41 @@ import { Card } from '@/components/ui/card'
 import { SettingsPageHeader } from '@/components/my/settings-page-header'
 import { getTranslations } from '@/lib/i18n/get-translations'
 import { isEntitledMembership } from './is-entitled-membership'
-import { MembershipActivationStatus } from './membership-activation-status'
+import { confirmCheckout, type CheckoutPageProps } from '@/lib/api/server/checkout'
+import { CheckoutReturn } from '../checkout-return'
 
 export const metadata: Metadata = createNoIndexMetadata('Membership')
 
-interface MembershipPageProps {
-  searchParams: Promise<{ checkout?: string | string[] }>
-}
-
-function isCheckoutSuccess(checkout: string | string[] | undefined): boolean {
-  return checkout === 'success' || (Array.isArray(checkout) && checkout.includes('success'))
-}
-
-export default async function MembershipPage({ searchParams }: MembershipPageProps) {
+export default async function MembershipPage({ searchParams }: CheckoutPageProps) {
   await requireCurrentUser()
-  const [t, resolvedSearchParams] = await Promise.all([getTranslations(), searchParams])
-
-  let membershipData: Awaited<ReturnType<typeof getMembership>>
-  try {
-    membershipData = await getMembership()
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 401) {
-      redirect('/login')
-    }
-    throw err
-  }
+  const confirmation = await confirmCheckout('membership', searchParams)
+  const [t, membershipData] = await Promise.all([
+    getTranslations(),
+    confirmation?.overview ??
+      getMembership().catch((err: unknown) => {
+        if (err instanceof ApiError && err.status === 401) redirect('/login')
+        throw err
+      }),
+  ])
 
   const { membership, management } = membershipData
-  const isActivatingAfterCheckout =
-    isCheckoutSuccess(resolvedSearchParams.checkout) && !isEntitledMembership(membership)
+  const isActivatingAfterCheckout = confirmation?.pending && !isEntitledMembership(membership)
 
   return (
     <div className='space-y-6'>
+      {confirmation && !confirmation.failed && <CheckoutReturn />}
       <SettingsPageHeader
         title={t('extracted.membership.page.membership_9feceb93')}
         description={t('extracted.membership.page.manageYourMembershipPlanAndBilling_2b3c4d5e')}
       />
       {isActivatingAfterCheckout ? (
-        <MembershipActivationStatus />
+        <Card className='p-4'>
+          <output>
+            {t(
+              'extracted.identityVerification.identityVerificationContent.paymentInProgress_3e4889ac',
+            )}
+          </output>
+        </Card>
       ) : membership ? (
         <MembershipStatus
           membership={membership}

@@ -1190,6 +1190,9 @@ importers:
       '@services/stories':
         specifier: workspace:^
         version: link:../services/stories
+      '@services/stripe-event-processing':
+        specifier: workspace:^
+        version: link:../services/stripe-event-processing
       '@services/tag-limits':
         specifier: workspace:^
         version: link:../services/tag-limits
@@ -11945,6 +11948,9 @@ importers:
 
   backend/services/stripe-event-processing:
     dependencies:
+      '@modules/stripe':
+        specifier: workspace:^
+        version: link:../../modules/stripe
       '@services/identity-verification':
         specifier: workspace:^
         version: link:../identity-verification
@@ -11961,9 +11967,6 @@ importers:
         specifier: ^23.3.0
         version: 23.3.0(@types/node@26.6.12)
     devDependencies:
-      '@modules/stripe':
-        specifier: workspace:^
-        version: link:../../modules/stripe
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12

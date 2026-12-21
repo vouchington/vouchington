@@ -55,6 +55,7 @@ export async function expireStripeMembershipPurchaseIntentForCheckout(options: {
 
 export async function getStripePurchaseIntentOwner(options: {
   purchaseIntentId: string
+  checkoutId?: string
   environment: 'test' | 'production'
   providerProductId: string
 }): Promise<string | null> {
@@ -67,6 +68,7 @@ export async function getStripePurchaseIntentOwner(options: {
       ON context.id = intent.membership_provider_context_id
     WHERE intent.id = ${options.purchaseIntentId}
       AND intent.user_id IS NOT NULL
+      AND (${options.checkoutId ?? null}::text IS NULL OR intent.provider_checkout_id = ${options.checkoutId ?? null})
       AND context.provider = 'stripe'
       AND context.environment = ${options.environment}
       AND mapping.provider_product_id = ${options.providerProductId}
@@ -136,7 +138,7 @@ export async function createMembershipPurchaseIntent(options: {
       ...(options.email ? { email: options.email } : {}),
       priceId: row.provider_product_id,
       purchaseIntentId: row.id,
-      successUrl: `${SITEMAP_CONFIG.BASE_URL}/my/membership?checkout=success`,
+      successUrl: `${SITEMAP_CONFIG.BASE_URL}/my/membership?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
       cancelUrl: `${SITEMAP_CONFIG.BASE_URL}/plans`,
       customerIdempotencyKey: `membership-intent:${row.id}:customer`,
       checkoutIdempotencyKey: `membership-intent:${row.id}:checkout`,

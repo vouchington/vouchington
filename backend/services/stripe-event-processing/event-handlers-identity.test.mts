@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   getIdentityVerificationAttemptStates,
   getUserVerificationState,
@@ -32,19 +32,11 @@ describe('handleStripeEvent identity events', () => {
   it.each(['paid', 'no_payment_required'])(
     'starts identity verification for a %s identity-verification checkout',
     async paymentStatus => {
-      vi.stubEnv('PUBLIC_URL', 'https://test.example.com')
-      onTestFinished(() => {
-        vi.unstubAllEnvs()
-      })
       const { user, attemptId, checkoutSessionId } = await createPaymentPendingUser()
-      const providerSessionId = `vs_${randomUUID()}`
-      const createVerificationSession = vi
-        .spyOn(stripeIdentityProvider, 'createVerificationSession')
-        .mockResolvedValue({
-          sessionId: providerSessionId,
-          url: `https://verify.stripe.com/${providerSessionId}`,
-        })
-
+      const createVerificationSession = vi.spyOn(
+        stripeIdentityProvider,
+        'createVerificationSession',
+      )
       const result = await handleStripeEvent(
         productionEvent('checkout.session.completed', {
           id: checkoutSessionId,
@@ -56,18 +48,14 @@ describe('handleStripeEvent identity events', () => {
       )
 
       expect(result).toBe('processed')
-      expect(createVerificationSession).toHaveBeenCalledExactlyOnceWith({
-        userId: user.id,
-        returnUrl: 'https://test.example.com/my/identity-verification',
-        checkoutSessionId,
-        idempotencyKey: checkoutSessionId,
-      })
+      expect(createVerificationSession).not.toHaveBeenCalled()
       expect(await getUserVerificationState(user.id)).toMatchObject({
         verification_status: 'identity_pending',
-        pending_verification_session_id: providerSessionId,
+        pending_checkout_session_id: checkoutSessionId,
+        pending_verification_session_id: null,
       })
       expect(await getIdentityVerificationAttemptStates(user.id)).toMatchObject([
-        { id: attemptId, provider_session_id: providerSessionId },
+        { id: attemptId, provider_session_id: null },
       ])
     },
   )

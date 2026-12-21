@@ -891,12 +891,9 @@
     "isolation": { "owned": "Authenticated fixture user ID" }
   },
   "GET /api/v1/my/identity-verification": {
-    "exempt": "Repeated private user read tracked in #8946",
-    "isolation": { "global": "No request is made for this exempt route" }
-  },
-  "GET /api/v1/my/identity-verification/session-url": {
-    "exempt": "Requires a live verification session",
-    "isolation": { "global": "No request is made for this exempt route" }
+    "cold": 1,
+    "warm": 0,
+    "isolation": { "owned": "Authenticated fixture user ID" }
   },
   "GET /api/v1/my/import/rss-feeds/:importId": {
     "cold": 2,

@@ -31,11 +31,19 @@ class StripeMembershipEventNotIngestedError extends Error {
   override name = 'StripeMembershipEventNotIngestedError'
 }
 
+export type CheckoutReturn = {
+  customerId: string
+  subscriptionId: string
+  observedAt: Date
+  livemode: boolean
+}
+
 export async function getMembershipFactForStripeEvent(
-  options: { stripeEventId: string; membershipId: string },
+  options: { stripeEventId: string; membershipId: string; checkoutReturn?: CheckoutReturn },
   query: QueryExecutor,
 ): Promise<MembershipFact | null> {
-  await assertStripeMembershipEventIngested(options.stripeEventId, query)
+  if (!options.checkoutReturn)
+    await assertStripeMembershipEventIngested(options.stripeEventId, query)
   return getMembershipFact(options, query)
 }
 
@@ -53,10 +61,18 @@ async function assertStripeMembershipEventIngested(
 }
 
 async function getMembershipFact(
-  options: { stripeEventId: string; membershipId: string },
+  options: { stripeEventId: string; membershipId: string; checkoutReturn?: CheckoutReturn },
   query: QueryExecutor,
 ): Promise<MembershipFact | null> {
-  const { rows } = await query(sql`/* getStripeMembershipProviderFact */
+  // A retrieved Checkout Session supplies its own evidence without inventing a webhook.
+  const checkout = options.checkoutReturn
+  const eventJoin = checkout
+    ? sql`CROSS JOIN (SELECT ${checkout.observedAt}::timestamptz AS received_at,
+        ${checkout.livemode}::boolean AS is_live_mode, ${checkout.subscriptionId}::text AS subscription_id,
+        ${checkout.customerId}::text AS customer_id) event`
+    : sql`INNER JOIN stripe_events event ON event.stripe_event_id = ${options.stripeEventId}`
+  const { rows } = await query(
+    sql`/* getStripeMembershipProviderFact */
     SELECT membership.user_id, source.id AS membership_source_id, source.membership_provider_lineage_id,
       context.application_id, context.environment, lineage.provider_lineage_id, lineage.provider_account_id, state.membership_product_id,
       state.effective_at, state.expires_at, state.cancelled_at, state.expired_at, state.past_due_at, state.paused_at,
@@ -67,10 +83,11 @@ async function getMembershipFact(
     INNER JOIN membership_source_states state ON state.membership_source_id = source.id
     INNER JOIN membership_provider_lineages lineage ON lineage.id = source.membership_provider_lineage_id
     INNER JOIN membership_provider_contexts context ON context.id = lineage.membership_provider_context_id
-    INNER JOIN stripe_events event ON event.stripe_event_id = ${options.stripeEventId}
+    `.append(eventJoin).append(sql`
     WHERE membership.id = ${options.membershipId}
       AND source.source_kind = 'direct'
       AND context.provider = 'stripe'
-  `)
+  `),
+  )
   return (rows[0] as MembershipFact | undefined) ?? null
 }

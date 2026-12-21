@@ -23,7 +23,7 @@ import {
 import type { StripeSubscriptionMembershipValues } from './subscription-values.mts'
 
 async function reconcileStripeMembershipSource(
-  eventId: string,
+  eventId: string | null,
   membership: Membership | null,
   sourceIdentity: StripeMembershipSourceIdentity,
   values: StripeSubscriptionMembershipValues,
@@ -77,7 +77,7 @@ async function reconcileStripeMembershipSource(
 }
 
 export async function reconcileLockedStripeMembershipSource(
-  eventId: string,
+  eventId: string | null,
   sourceIdentity: StripeMembershipSourceIdentity,
   values: StripeSubscriptionMembershipValues,
   query: QueryExecutor,
@@ -101,7 +101,7 @@ export async function reconcileLockedStripeMembershipSource(
 }
 
 async function restoreRetainedDirectSource(
-  eventId: string,
+  eventId: string | null,
   sourceIdentity: StripeMembershipSourceIdentity,
   values: StripeSubscriptionMembershipValues,
   preloadedRetained?: Awaited<ReturnType<typeof getRetainedDirectMembershipSourceByStripeIdentity>>,
@@ -141,7 +141,7 @@ async function restoreRetainedDirectSource(
 }
 
 async function syncExistingMembership(
-  eventId: string,
+  eventId: string | null,
   membership: Membership,
   values: StripeSubscriptionMembershipValues,
   effectiveAt: Date,

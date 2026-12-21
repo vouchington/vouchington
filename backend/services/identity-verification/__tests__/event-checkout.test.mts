@@ -1,3 +1,4 @@
+import { createPendingIdentitySession } from '../create-pending-session.mts'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
   getIdentityVerificationAttemptStates,
@@ -11,7 +12,7 @@ import { v7 } from 'uuid'
 import { onCheckoutCompletedForIdentity } from '../event-session-lifecycle.mts'
 
 type CreateVerificationSession = Required<
-  NonNullable<Parameters<typeof onCheckoutCompletedForIdentity>[2]>
+  NonNullable<Parameters<typeof createPendingIdentitySession>[1]>
 >['createVerificationSession']
 
 const PUBLIC_URL = 'https://test.example.com'
@@ -57,7 +58,9 @@ describe('onCheckoutCompletedForIdentity', () => {
       await onCheckoutCompletedForIdentity(
         'evt_1',
         completed(checkoutSessionId, user.id, paymentStatus),
-        { createVerificationSession },
+      )
+      expect(await createPendingIdentitySession(user.id, { createVerificationSession })).toBe(
+        `https://verify.stripe.com/${providerSessionId}`,
       )
 
       expect(createVerificationSession).toHaveBeenCalledExactlyOnceWith({
@@ -80,7 +83,7 @@ describe('onCheckoutCompletedForIdentity', () => {
           released_at: null,
         },
       ])
-      expect(invalidations.forUser(user.id)).toEqual([[user.id]])
+      expect(invalidations.forUser(user.id)).toEqual([[user.id], [user.id]])
     },
   )
 
@@ -94,9 +97,8 @@ describe('onCheckoutCompletedForIdentity', () => {
     const { user, attemptId, checkoutSessionId } = await createPaymentPendingUser()
     const { createVerificationSession } = makeCheckout()
 
-    await onCheckoutCompletedForIdentity('evt_1', makeEvent(checkoutSessionId, user.id), {
-      createVerificationSession,
-    })
+    await onCheckoutCompletedForIdentity('evt_1', makeEvent(checkoutSessionId, user.id))
+    await createPendingIdentitySession(user.id, { createVerificationSession })
 
     expect(createVerificationSession).not.toHaveBeenCalled()
     expect((await getUserVerificationState(user.id))?.verification_status).toBe('payment_pending')
@@ -108,19 +110,21 @@ describe('onCheckoutCompletedForIdentity', () => {
   it('throws when PUBLIC_URL is not configured', async () => {
     stubPublicUrl('')
     const { user, checkoutSessionId } = await createPaymentPendingUser()
+    await onCheckoutCompletedForIdentity('evt_1', completed(checkoutSessionId, user.id))
     const { createVerificationSession } = makeCheckout()
 
     await expect(
-      onCheckoutCompletedForIdentity('evt_1', completed(checkoutSessionId, user.id), {
+      createPendingIdentitySession(user.id, {
         createVerificationSession,
       }),
     ).rejects.toThrow('PUBLIC_URL')
     expect(createVerificationSession).not.toHaveBeenCalled()
   })
 
-  it('does not call Stripe when the user is no longer payment_pending for this checkout', async () => {
+  it('does not call Stripe when the user is no longer identity_pending for this checkout', async () => {
     stubPublicUrl()
     const { user, attemptId, checkoutSessionId } = await createPaymentPendingUser()
+    await onCheckoutCompletedForIdentity('evt_1', completed(checkoutSessionId, user.id))
     await setUserVerificationFields(user.id, {
       verificationStatus: 'unverified',
       pendingVerificationSessionId: null,
@@ -128,7 +132,7 @@ describe('onCheckoutCompletedForIdentity', () => {
     const { createVerificationSession } = makeCheckout()
     const invalidations = observeUserCacheInvalidations()
 
-    await onCheckoutCompletedForIdentity('evt_1', completed(checkoutSessionId, user.id), {
+    await createPendingIdentitySession(user.id, {
       createVerificationSession,
     })
 
@@ -142,10 +146,11 @@ describe('onCheckoutCompletedForIdentity', () => {
   it('does not create a provider session after the post-reservation state guard loses a race', async () => {
     stubPublicUrl()
     const { user, attemptId, checkoutSessionId } = await createPaymentPendingUser()
+    await onCheckoutCompletedForIdentity('evt_1', completed(checkoutSessionId, user.id))
     const { createVerificationSession } = makeCheckout()
     onTestFinished(
       runBeforePostgresStatementForTest(
-        'onCheckoutCompletedForIdentity:post-reservation-guard',
+        'createPendingIdentitySession:post-reservation-guard',
         async () => {
           await setUserVerificationFields(user.id, {
             verificationStatus: 'unverified',
@@ -156,7 +161,7 @@ describe('onCheckoutCompletedForIdentity', () => {
     )
     const invalidations = observeUserCacheInvalidations()
 
-    await onCheckoutCompletedForIdentity('evt_1', completed(checkoutSessionId, user.id), {
+    await createPendingIdentitySession(user.id, {
       createVerificationSession,
     })
 
@@ -172,45 +177,78 @@ describe('onCheckoutCompletedForIdentity', () => {
     expect(invalidations.forUser(user.id)).toEqual([])
   })
 
-  it('does not invalidate when a concurrent event already claimed the user', async () => {
+  it('returns one pending session to concurrent Continue requests and later retries', async () => {
     stubPublicUrl()
     const { user, checkoutSessionId } = await createPaymentPendingUser()
-    const { createVerificationSession } = makeCheckout()
-    onTestFinished(
-      runBeforePostgresStatementForTest(
-        'onCheckoutCompletedForIdentity:claim-and-persist',
-        async () => {
+    await onCheckoutCompletedForIdentity('evt_1', completed(checkoutSessionId, user.id))
+    const { providerSessionId, createVerificationSession } = makeCheckout()
+    const getVerificationSessionUrl = vi.fn<(id: string) => Promise<string | null>>(
+      async (id: string) => `https://verify.stripe.com/${id}`,
+    )
+    const resume = () =>
+      createPendingIdentitySession(user.id, {
+        createVerificationSession,
+        getVerificationSessionUrl,
+      })
+    const url = `https://verify.stripe.com/${providerSessionId}`
+    expect(await Promise.all([resume(), resume()])).toEqual([url, url])
+    expect(await resume()).toBe(url)
+    expect(createVerificationSession).toHaveBeenCalledOnce()
+    expect(getVerificationSessionUrl).toHaveBeenCalledWith(providerSessionId)
+    expect(await getIdentityVerificationAttemptStates(user.id)).toMatchObject([
+      { provider_session_id: providerSessionId, consumed_at: expect.any(Date) },
+    ])
+    expect((await getUserVerificationState(user.id))?.pending_verification_session_id).toBe(
+      providerSessionId,
+    )
+  })
+
+  it.each(['post-reservation-guard', 'claim-and-persist'])(
+    'returns the concurrent winner at %s without invalidating twice',
+    async stage => {
+      stubPublicUrl()
+      const { user, checkoutSessionId } = await createPaymentPendingUser()
+      await onCheckoutCompletedForIdentity('evt_1', completed(checkoutSessionId, user.id))
+      const { createVerificationSession } = makeCheckout()
+      onTestFinished(
+        runBeforePostgresStatementForTest(`createPendingIdentitySession:${stage}`, async () => {
           await setUserVerificationFields(user.id, {
             verificationStatus: 'identity_pending',
             pendingVerificationSessionId: 'vs_winner',
             pendingCheckoutSessionId: checkoutSessionId,
           })
-        },
-      ),
-    )
-    const invalidations = observeUserCacheInvalidations()
+        }),
+      )
+      const invalidations = observeUserCacheInvalidations()
 
-    await onCheckoutCompletedForIdentity('evt_1', completed(checkoutSessionId, user.id), {
-      createVerificationSession,
-    })
-
-    expect(createVerificationSession).toHaveBeenCalledOnce()
-    expect((await getUserVerificationState(user.id))?.pending_verification_session_id).toBe(
-      'vs_winner',
-    )
-    expect(invalidations.forUser(user.id)).toEqual([])
-  })
+      const getVerificationSessionUrl = vi.fn<(id: string) => Promise<string | null>>(
+        async (id: string) => `https://verify.stripe.com/${id}`,
+      )
+      expect(
+        await createPendingIdentitySession(user.id, {
+          createVerificationSession,
+          getVerificationSessionUrl,
+        }),
+      ).toBe('https://verify.stripe.com/vs_winner')
+      expect(createVerificationSession).toHaveBeenCalledTimes(stage === 'claim-and-persist' ? 1 : 0)
+      expect((await getUserVerificationState(user.id))?.pending_verification_session_id).toBe(
+        'vs_winner',
+      )
+      expect(invalidations.forUser(user.id)).toEqual([])
+    },
+  )
 
   it('keeps the provider-creation fence after an ambiguous Stripe error so replay reconciles with the same idempotency key', async () => {
     stubPublicUrl()
     const { user, attemptId, checkoutSessionId } = await createPaymentPendingUser()
+    await onCheckoutCompletedForIdentity('evt_1', completed(checkoutSessionId, user.id))
     const failing = vi.fn<CreateVerificationSession>(async () => {
       throw new Error('Stripe down')
     })
     const invalidations = observeUserCacheInvalidations()
 
     await expect(
-      onCheckoutCompletedForIdentity('evt_1', completed(checkoutSessionId, user.id), {
+      createPendingIdentitySession(user.id, {
         createVerificationSession: failing,
       }),
     ).rejects.toThrow('Stripe down')
@@ -223,11 +261,11 @@ describe('onCheckoutCompletedForIdentity', () => {
         provider_session_id: null,
       },
     ])
-    expect((await getUserVerificationState(user.id))?.verification_status).toBe('payment_pending')
+    expect((await getUserVerificationState(user.id))?.verification_status).toBe('identity_pending')
     expect(invalidations.forUser(user.id)).toEqual([])
 
     const { providerSessionId, createVerificationSession } = makeCheckout()
-    await onCheckoutCompletedForIdentity('evt_2', completed(checkoutSessionId, user.id), {
+    await createPendingIdentitySession(user.id, {
       createVerificationSession,
     })
 

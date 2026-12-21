@@ -19,7 +19,7 @@ export function updateMyIdentityVerificationDisplayPreferences(body: {
 }
 
 export function getMyIdentityVerificationSessionUrl(): Promise<{ url: string }> {
-  return clientApi.get<{ url: string }>('/api/v1/my/identity-verification/session-url')
+  return clientApi.post<{ url: string }>('/api/v1/my/identity-verification/session-url', {})
 }
 
 export function grantIdentityVerificationAttempt(

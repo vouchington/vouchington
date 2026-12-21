@@ -1,3 +1,4 @@
+import type { CheckoutReturn } from '../membership-provider-facts/context.mts'
 import type { QueryExecutor } from '@data-stores/psql'
 import { createMembership, DuplicateStripeMembershipEventError } from '@services/memberships'
 import type { StripeMembershipSourceIdentity } from '@services/memberships/create-types'
@@ -16,8 +17,9 @@ export async function createStripeMembershipSource(
   subscription: Stripe.Subscription,
   query: QueryExecutor,
   observedAt: Date,
+  checkoutReturn?: CheckoutReturn,
 ) {
-  const receivedAt = await getStripeEventReceivedAt(eventId, query)
+  const receivedAt = checkoutReturn ? observedAt : await getStripeEventReceivedAt(eventId, query)
   const membershipObservedAt =
     subscription.status === 'canceled' || subscription.status === 'incomplete_expired'
       ? receivedAt
@@ -37,7 +39,7 @@ export async function createStripeMembershipSource(
       observedAt: membershipObservedAt,
       terminalEffectiveAt: values.terminalEffectiveAt,
       cancelAtPeriodEnd: values.cancelAtPeriodEnd,
-      stripeEventId: eventId,
+      stripeEventId: checkoutReturn ? null : eventId,
     },
     {
       query,
@@ -46,6 +48,7 @@ export async function createStripeMembershipSource(
         const facts = await recordStripeMembershipProviderFactsInTransaction(
           {
             stripeEventId: eventId,
+            checkoutReturn,
             membershipId: membership.id,
             observedAt,
             onAcceptedObservation: async (_query, _lifecycleAt, _evidenceId, snapshot) => {

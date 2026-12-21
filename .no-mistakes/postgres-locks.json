@@ -502,7 +502,6 @@
 {"key":"77dd99fef025364e5dc59646798c4067#1","file":"backend/services/account-data-requests/recovery.mts","category":"skip-locked"}
 {"file":"backend/services/data-retention/cleanup-classifier-identity-versions.mts","key":"77e05b403d7209e7399453baede824d2#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/communities/applications/get.mts","key":"77e361a9ddad1e136c2ac18c48ebd9ef#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/stripe/membership-sync.mts","key":"788084f08a5dd5f3ccbe7e29185a21d9#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"78ef698171dde959d3f73e239035a747#1","file":"backend/services/oauth-authorization-server/authorization-code-tokens.mts","category":"for-update"}
 {"file":"backend/services/comments/descendant-probe.mts","key":"792c4a7071f17bb0f6fbc323f0948f28#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/comments/descendant-probe.mts","key":"792c4a7071f17bb0f6fbc323f0948f28#2","reason":"executor SQL could not be resolved","count":1}
@@ -697,6 +696,7 @@
 {"file":"backend/services/copyright-notices/guest-filings.mts","key":"a0af2668f44f1a6ce42bf94be7156d91#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"a0b2786509c443e83610d5fdc7877526#1","file":"backend/services/data-retention/cleanup-hacker-news.mts","category":"for-update"}
 {"file":"backend/services/entity-relations/write-relations.mts","key":"a0e08bba4d366e0a1f3eeb1cd76247a2#1","reason":"executor SQL could not be resolved","count":1}
+{"file":"backend/services/stripe/membership-sync.mts","key":"a0ffd0c69e8ebd7888e70a78441be125#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/individuals-households/individuals/rewards-program-statuses.mts","key":"a10418e4c059c319ed4bd71c2a85065e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/follower-distributions/process.mts","key":"a1859d59b3952ed5e88ab065199fe81e#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/follower-distributions/process.mts","key":"a1859d59b3952ed5e88ab065199fe81e#2","reason":"executor SQL could not be resolved","count":1}

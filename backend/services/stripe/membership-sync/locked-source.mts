@@ -23,3 +23,9 @@ export async function getLockedStripeMembershipSource(
     : await getRetainedDirectMembershipSourceByStripeIdentity(sourceIdentity, { query })
   return { membership, retained }
 }
+
+export async function getExistingFactMembershipId(sourceIdentity: StripeMembershipSourceIdentity) {
+  const membership = await getMembershipByStripeSubscriptionId(sourceIdentity)
+  if (membership) return membership.id
+  return (await getRetainedDirectMembershipSourceByStripeIdentity(sourceIdentity))?.membershipId
+}

@@ -9,9 +9,13 @@ import { createNoIndexMetadata } from '@/lib/seo/metadata'
 import { IdentityVerificationContent } from './identity-verification-content'
 import { formatVerificationFee } from './verification-fee'
 
+import { confirmCheckout, type CheckoutPageProps } from '@/lib/api/server/checkout'
+import { CheckoutReturn } from '../checkout-return'
+
 export const metadata: Metadata = createNoIndexMetadata('Identity Verification')
 
-export default async function IdentityVerificationPage() {
+export default async function IdentityVerificationPage({ searchParams }: CheckoutPageProps) {
+  const confirmation = await confirmCheckout('identity', searchParams)
   const [t, data, uiLocale] = await Promise.all([
     getTranslations(),
     getMyIdentityVerification(),
@@ -20,6 +24,7 @@ export default async function IdentityVerificationPage() {
 
   return (
     <div className='space-y-6'>
+      {confirmation && !confirmation.failed && <CheckoutReturn />}
       <SettingsPageHeader
         title={t('extracted.identityVerification.page.identityVerification_11c4c9be')}
         description={t(

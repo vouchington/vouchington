@@ -63,3 +63,19 @@ export function createOneTimeCheckoutSession({
     idempotencyOptions(idempotencyKey),
   )
 }
+
+/* no-mistakes: integration=stripe */
+export async function retrieveCheckoutSession(
+  sessionId: string,
+): Promise<Stripe.Checkout.Session | null> {
+  try {
+    return await getStripeClient().checkout.sessions.retrieve(
+      sessionId,
+      { expand: ['customer', 'subscription'] },
+      { maxNetworkRetries: 0 },
+    )
+  } catch (err) {
+    if (err instanceof Error && 'code' in err && err.code === 'resource_missing') return null
+    throw err
+  }
+}

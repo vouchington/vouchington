@@ -1,7 +1,7 @@
 import { getSkuByStripePriceIdForLifecycle } from '@services/memberships'
 import type { StripeMembershipSourceIdentity } from '@services/memberships/create-types'
 import type { Membership, MembershipStatus } from '@services/memberships/types'
-import { getStripeSubscription } from '@modules/stripe/subscriptions'
+import type Stripe from 'stripe'
 import { getStripeObjectTimestamp, getStripeSubscriptionPeriod } from '@vouchington/stripe'
 import { mapStripeSubscriptionStatus } from '../event-utils.mts'
 import { getStripeTerminalTimestamp } from './clocks.mts'
@@ -18,7 +18,7 @@ export type StripeSubscriptionMembershipValues = {
 }
 
 export async function getStripeSubscriptionMembershipValues(
-  subscription: Awaited<ReturnType<typeof getStripeSubscription>>,
+  subscription: Stripe.Subscription,
   sourceIdentity: StripeMembershipSourceIdentity,
 ): Promise<StripeSubscriptionMembershipValues> {
   const priceId = subscription.items.data[0]?.price?.id

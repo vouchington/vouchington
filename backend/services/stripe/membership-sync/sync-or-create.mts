@@ -1,6 +1,7 @@
+import type { CheckoutReturn } from '../membership-provider-facts/context.mts'
 import type { QueryExecutor } from '@data-stores/psql'
 import sql from 'sql-template-strings'
-import { getStripeSubscription } from '@modules/stripe/subscriptions'
+import type Stripe from 'stripe'
 import {
   getMembershipByStripeSubscriptionId,
   getMembershipByUserId,
@@ -23,13 +24,15 @@ import { getStripeSubscriptionMembershipValues } from './subscription-values.mts
 
 export async function syncOrCreateStripeMembershipInTransaction(
   options: {
+    activationOnly?: boolean
+    checkoutReturn?: CheckoutReturn
     eventId: string
     userId: string
     subscriptionId: string
     customerId: string
     sourceIdentity: StripeMembershipSourceIdentity
     values: Awaited<ReturnType<typeof getStripeSubscriptionMembershipValues>>
-    subscription: Awaited<ReturnType<typeof getStripeSubscription>>
+    subscription: Stripe.Subscription
     observedAt: Date
   },
   query: QueryExecutor,
@@ -51,10 +54,18 @@ export async function syncOrCreateStripeMembershipInTransaction(
     : await getRetainedDirectMembershipSourceByStripeIdentity(sourceIdentity, { query })
   const lockedFactMembershipId = lockedMembership?.id ?? lockedRetained?.membershipId
   if (lockedFactMembershipId) {
+    if (
+      options.activationOnly &&
+      (subscription.status !== 'active' ||
+        (lockedMembership?.status ?? lockedRetained?.status) === 'active' ||
+        (lockedMembership?.user_id ?? lockedRetained?.userId) !== userId)
+    )
+      return
     let route: StripeMembershipSourceRoute | undefined
     await recordStripeMembershipProviderFactsInTransaction(
       {
         stripeEventId: eventId,
+        checkoutReturn: options.checkoutReturn,
         membershipId: lockedFactMembershipId,
         observedAt,
         onLockedSource: async lockedQuery => {
@@ -63,7 +74,7 @@ export async function syncOrCreateStripeMembershipInTransaction(
         onAcceptedObservation: async (acceptedQuery, lifecycleAt, evidenceId, snapshot) => {
           if (!route) throw new Error('Stripe membership route was not locked')
           await reconcileLockedStripeMembershipSource(
-            eventId,
+            options.checkoutReturn ? null : eventId,
             sourceIdentity,
             values,
             acceptedQuery,
@@ -132,6 +143,7 @@ export async function syncOrCreateStripeMembershipInTransaction(
     subscription,
     query,
     observedAt,
+    options.checkoutReturn,
   )
 }
 
