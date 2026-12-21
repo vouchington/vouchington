@@ -29,7 +29,7 @@ import type { RefundableCharge } from '@/types/api-responses'
 export function useMembershipRefundSubmission(options: {
   actorUserId: string
   userId: string
-  selectedCharge: RefundableCharge
+  selectedCharge: RefundableCharge | undefined
   formState: MembershipRefundFormState
   reconciliationRetryAt: number | null
   attemptRef: RefObject<MembershipRefundAttempt | null>
@@ -177,6 +177,7 @@ export function useMembershipRefundSubmission(options: {
         await submitAttempt(attempt)
       return
     }
+    if (!selectedCharge) return
     const request = createRefundRequest(userId, selectedCharge, formState, uiLocale)
     const attempt = prepareMembershipRefundAttempt(
       { actorUserId, targetUserId: userId },

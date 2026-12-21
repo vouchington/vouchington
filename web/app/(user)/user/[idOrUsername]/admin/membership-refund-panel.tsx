@@ -10,21 +10,16 @@ import { useTranslations } from '@/lib/i18n/use-translations'
 
 type ChargesState =
   | { status: 'loading'; userId: string; request: object | null }
-  | { status: 'empty'; userId: string; request: object }
   | { status: 'loaded'; userId: string; request: object; charges: RefundableCharge[] }
 
 type ChargesAction =
   | { type: 'loading'; userId: string; request: object }
   | { type: 'loaded'; userId: string; request: object; charges: RefundableCharge[] }
-  | { type: 'empty'; userId: string; request: object }
 
 function chargesReducer(state: ChargesState, action: ChargesAction): ChargesState {
   if (action.type === 'loading') return { status: 'loading', ...action }
   if (state.userId !== action.userId || state.request !== action.request) return state
-  if (action.type === 'empty') return { status: 'empty', ...action }
-  return action.charges.length === 0
-    ? { status: 'empty', ...action }
-    : { status: 'loaded', ...action, charges: action.charges }
+  return { status: 'loaded', ...action }
 }
 
 interface MembershipRefundPanelProps {
@@ -48,7 +43,7 @@ export function MembershipRefundPanel({ actorUserId, userId }: MembershipRefundP
       dispatch({ type: 'loaded', userId, request, charges })
     } catch (err) {
       console.error('Failed to load refundable charges:', err)
-      dispatch({ type: 'empty', userId, request })
+      dispatch({ type: 'loaded', userId, request, charges: [] })
     }
   }, [userId])
 
@@ -72,13 +67,6 @@ export function MembershipRefundPanel({ actorUserId, userId }: MembershipRefundP
         {currentState.status === 'loading' ? (
           <p className='text-sm text-muted-foreground'>
             {t('extracted.admin.membershipRefundPanel.loadingCharges_8c970572')}
-          </p>
-        ) : currentState.status === 'empty' ? (
-          <p
-            data-pw='membership-refund-empty'
-            className='text-sm text-muted-foreground'
-          >
-            {t('extracted.admin.membershipRefundPanel.noRefundableChargesThisMemberMay_92daf09a')}
           </p>
         ) : (
           <MembershipRefundForm

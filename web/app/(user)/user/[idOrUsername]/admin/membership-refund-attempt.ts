@@ -108,8 +108,9 @@ export function useMembershipRefundAttempt(
     () => readStoredValue(scope),
     getServerSnapshot,
   )
-  const attempt = parseMembershipRefundAttempt(storedValue, scope)
-  if (!attempt) return null
+  if (storedValue === null || storedValue === 'null') return null
+  const attempt = storedValue && parseMembershipRefundAttempt(storedValue, scope)
+  if (!attempt) return 'unreadable' as const
   const charge = charges.find(candidate => matchesRefundRequest(candidate, attempt.request))
   return {
     attempt,
@@ -124,20 +125,20 @@ export function useMembershipRefundAttempt(
   }
 }
 
-function readStoredValue(scope: MembershipRefundAttemptScope): string | null {
+function readStoredValue(scope: MembershipRefundAttemptScope): string | null | false {
   try {
     return sessionStorage.getItem(storageKey(scope))
   } catch {
-    return null
+    return false
   }
 }
 
 function parseMembershipRefundAttempt(
-  storedValue: string | null,
+  storedValue: string,
   scope: MembershipRefundAttemptScope,
 ): MembershipRefundAttempt | null {
   try {
-    const value: unknown = JSON.parse(storedValue ?? 'null')
+    const value: unknown = JSON.parse(storedValue)
     // Existing v2 refunds must replay with the saved request and idempotency key.
     if (isObject(value) && !Object.hasOwn(value, 'automaticRetries')) value.automaticRetries = 0
     return isMembershipRefundAttempt(value, scope) ? value : null

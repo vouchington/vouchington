@@ -87,19 +87,6 @@ describe('MembershipRefundPanel', () => {
     expect(screen.getByText(/Loading charges/)).toBeInTheDocument()
   })
 
-  it('shows empty state when no refundable charges exist', async () => {
-    mockFetchRefundableCharges.mockResolvedValue({ charges: [] })
-    render(
-      <MembershipRefundPanel
-        actorUserId='admin-1'
-        userId='user-1'
-      />,
-    )
-    await waitFor(() => {
-      expect(screen.getByText(/No refundable charges/)).toBeInTheDocument()
-    })
-  })
-
   it('renders the refund form when charges are available', async () => {
     mockFetchRefundableCharges.mockResolvedValue({ charges: [fakeCharge] })
     const { container } = render(
@@ -117,16 +104,18 @@ describe('MembershipRefundPanel', () => {
     })
   })
 
-  it('falls back to empty state when the charges fetch fails', async () => {
-    mockFetchRefundableCharges.mockRejectedValue(new Error('Network error'))
-    render(
+  it.each(['empty', 'failed'])('mounts the form when the list is %s', async status => {
+    if (status === 'failed')
+      mockFetchRefundableCharges.mockRejectedValue(new Error('Network error'))
+    else mockFetchRefundableCharges.mockResolvedValue({ charges: [] })
+    const { container } = render(
       <MembershipRefundPanel
         actorUserId='admin-1'
         userId='user-1'
       />,
     )
     await waitFor(() => {
-      expect(screen.getByText(/No refundable charges/)).toBeInTheDocument()
+      expect(container.querySelector('[data-charge-count="0"]')).not.toBeNull()
     })
   })
 
