@@ -1,3 +1,4 @@
+import { upsertRecentlyViewed } from '../../../backend/services/recently-viewed/store.mts'
 import { navigateTo, reloadPage } from '../../helpers/hydration.mts'
 import { createHash } from 'node:crypto'
 import { test, expect, protectPlaywrightHookTimeouts } from '../../helpers/test.mts'
@@ -65,6 +66,19 @@ test.describe('News page RSS feed bookmark batching', () => {
       deleteItemSource: true,
       errorContext: 'rss-feed-bookmark-batching cleanup failed',
     })
+  })
+
+  test('reopens a viewed article from the news aside', async ({ page }) => {
+    const user = await withCleanUser(page)
+    await upsertRecentlyViewed('rss_feed_item', rssItemId, null, user.id)
+    await navigateTo(page, '/news')
+    const aside = page.getByTestId('recently-viewed-news')
+    await expect(aside.getByRole('link', { name: 'View all' })).toHaveAttribute(
+      'href',
+      '/my/news-items/viewed',
+    )
+    await aside.getByRole('link', { name: articleTitle }).click()
+    await expect(page.getByTestId('rss-feed-item-modal')).toContainText(articleTitle)
   })
 
   test('batches feed bookmarks on /news and persists saving and unsaving an article', async ({

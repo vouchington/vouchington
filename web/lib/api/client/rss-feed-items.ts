@@ -5,6 +5,7 @@
  */
 
 import { clientApi } from './instance'
+import type { RssFeedItemsListResponseBody } from '@/types/api-responses'
 import type { RssFeedItemsFeedResponseBody } from '@/types/rss-feed-items'
 
 interface FetchRssFeedItemsOptions {
@@ -31,5 +32,12 @@ export async function fetchRssFeedItems(
       semantic_search_query: options.semantic_search_query,
     },
     signal: options.signal,
+  })
+}
+
+export function fetchViewedNews(limit: number, signal: AbortSignal) {
+  return clientApi.get<RssFeedItemsListResponseBody>('/api/v1/users/me/rss-feed-items/viewed', {
+    searchParams: { limit, media_type: 'article' },
+    signal,
   })
 }

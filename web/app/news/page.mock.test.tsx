@@ -91,7 +91,8 @@ vi.mock(
   import('@/components/rss-feed-items/rss-feed-item-modal'),
   () =>
     ({
-      RssFeedItemModal: () => null,
+      RssFeedItemModal: ({ searchParams }: { searchParams: Record<string, string> }) =>
+        searchParams.rss_item ? <dialog open>{searchParams.rss_item}</dialog> : null,
     }) as unknown as typeof import('@/components/rss-feed-items/rss-feed-item-modal'),
 )
 
@@ -190,14 +191,16 @@ describe('NewsPage', () => {
     )
   })
 
-  it('renders the feed search error when the query is rejected', async () => {
+  it('opens the selected history article alongside an invalid news search', async () => {
     mockGetRssFeedItems.mockRejectedValue(
       new ApiError('bad query', 422, { message: 'Query is invalid' }),
     )
 
-    const ui = await NewsPage({ searchParams: Promise.resolve({ q: '???' }) })
+    const article = '019745aa-9f55-7123-8888-123456789010'
+    const ui = await NewsPage({ searchParams: Promise.resolve({ q: '???', rss_item: article }) })
     render(ui)
 
     expect(screen.getByText('Query is invalid')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toHaveTextContent(article)
   })
 })

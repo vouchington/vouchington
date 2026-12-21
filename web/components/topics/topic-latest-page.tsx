@@ -1,3 +1,4 @@
+import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { getRssFeedItems } from '@/lib/api/server'
 import { NewsItemList } from '@/components/feed/news-item-list'
@@ -18,15 +19,18 @@ export async function TopicLatestPage({
   })
 
   return (
-    <NewsItemList
-      data={projectMediaListing(data)}
-      nextPageEndpoint='/api/v1/rss-feed-items'
-      nextPageParams={queryParams}
-    >
-      <RssFeedItemModal
-        pathname={pathname}
-        searchParams={searchParams}
-      />
-    </NewsItemList>
+    <>
+      <RecentlyViewedAside />
+      <NewsItemList
+        data={projectMediaListing(data)}
+        nextPageEndpoint='/api/v1/rss-feed-items'
+        nextPageParams={queryParams}
+      >
+        <RssFeedItemModal
+          pathname={pathname}
+          searchParams={searchParams}
+        />
+      </NewsItemList>
+    </>
   )
 }

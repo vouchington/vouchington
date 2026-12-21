@@ -106,11 +106,14 @@ describe('TopicNewsPage', () => {
     const ui = await TopicNewsPage({
       id: 'topic-1',
       pathname: '/topic/topic-1/news',
-      searchParams: { q: '#missing' },
+      searchParams: { q: '#missing', rss_item: 'article' },
     })
     render(ui)
 
     expect(screen.getByText('Topic #missing was not found')).toBeInTheDocument()
     expect(screen.queryByText('news list')).toBeNull()
+    expect(
+      screen.getByText('modal:/topic/topic-1/news:{"q":"#missing","rss_item":"article"}'),
+    ).toBeInTheDocument()
   })
 })

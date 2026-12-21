@@ -1,3 +1,4 @@
+import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
 import { HackerNewsConfigProvider } from '@/components/hacker-news/hacker-news-config-provider'
 import { getHackerNewsConfig } from '@/lib/api/server/hacker-news-config'
 /**
@@ -66,9 +67,16 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
 
   const emptyState = getMediaFeedEmptyState(config.feedType, config.category)
 
+  const modal = (
+    <RssFeedItemModal
+      pathname={config.path}
+      searchParams={searchParams}
+    />
+  )
   return (
     <HackerNewsConfigProvider initialConfig={hnConfig}>
       <div className='space-y-4'>
+        {config.category === 'news' && <RecentlyViewedAside />}
         <FeedTopSection
           category={config.category}
           activeFilterPath={config.path}
@@ -83,16 +91,16 @@ export async function FeedNewsListPage({ config, searchParams, action }: FeedNew
             nextPageParams={queryParams}
             emptyState={emptyState}
           >
-            <RssFeedItemModal
-              pathname={config.path}
-              searchParams={searchParams}
-            />
+            {modal}
           </NewsItemClusterList>
         ) : (
-          <ListSearchError
-            t={t}
-            message={searchError ?? 'Search failed'}
-          />
+          <>
+            <ListSearchError
+              t={t}
+              message={searchError ?? 'Search failed'}
+            />
+            {modal}
+          </>
         )}
       </div>
     </HackerNewsConfigProvider>

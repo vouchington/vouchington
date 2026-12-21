@@ -1,3 +1,4 @@
+import { RecentlyViewedAside } from '@/components/news/recently-viewed-aside'
 import { projectMediaListing } from '@/lib/view-models/media-listing'
 import { notFound } from 'next/navigation'
 import { LinkSelectDropdown } from '@/components/shared/link-select-dropdown'
@@ -81,8 +82,16 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
       }
     : undefined
 
+  const modal = (
+    <RssFeedItemModal
+      pathname={pathname}
+      searchParams={resolvedSearchParams}
+      communityDiscussionTarget={communityDiscussionTarget}
+    />
+  )
   return (
     <div className='space-y-4'>
+      <RecentlyViewedAside />
       <div className='flex flex-wrap items-center gap-2'>
         <LinkSelectDropdown
           label={filter.label}
@@ -103,17 +112,16 @@ export async function CommunityNewsPage({ filter, params, searchParams }: Commun
           emptyState={communityNewsEmptyState}
           communityDiscussionTarget={communityDiscussionTarget}
         >
-          <RssFeedItemModal
-            pathname={pathname}
-            searchParams={resolvedSearchParams}
-            communityDiscussionTarget={communityDiscussionTarget}
-          />
+          {modal}
         </NewsItemClusterList>
       ) : (
-        <ListSearchError
-          t={t}
-          message={searchError ?? 'Search failed'}
-        />
+        <>
+          <ListSearchError
+            t={t}
+            message={searchError ?? 'Search failed'}
+          />
+          {modal}
+        </>
       )}
     </div>
   )

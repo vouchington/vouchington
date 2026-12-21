@@ -1,3 +1,4 @@
+import { newsItems } from '@/storybook/entities/fixtures/feeds'
 import { ClientRequest } from '@vouchington/api-client'
 import type { EmailPreferences } from '@/lib/api/client/email-preferences'
 import type {
@@ -144,6 +145,9 @@ ClientRequest.prototype.get = function storybookClientRequestGet<T>(
     signal?: AbortSignal
   },
 ): Promise<T> {
+  if (endpoint === '/api/v1/users/me/rss-feed-items/viewed') {
+    return Promise.resolve({ results: newsItems.slice(0, 1), page_info: emptyPage } as T)
+  }
   if (
     endpoint === '/api/v1/my/email-preferences' &&
     options?.searchParams === undefined &&
