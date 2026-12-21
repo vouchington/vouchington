@@ -20,19 +20,19 @@ function getFirstSearchParam(value: string | string[] | undefined): string {
   return value ?? ''
 }
 
-function getIntentMessage(intent: string): string {
+function getIntentMessageKey(intent: string) {
   switch (intent) {
     case 'follow': {
-      return "Sign in to follow. We'll send you right back."
+      return 'shared.login.follow'
     }
     case 'vote': {
-      return "Sign in to cast your vote. We'll send you right back."
+      return 'shared.login.vote'
     }
     case 'write': {
-      return "Sign in to start writing. We'll send you right back."
+      return 'shared.login.write'
     }
     default: {
-      return "Use your email or a provider to get started. It's free."
+      return 'shared.login.subtitle'
     }
   }
 }
@@ -63,7 +63,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           >
             {t('extracted.login.page.signInOrCreateAccount_c29dcc85')}
           </h1>
-          <p className='mt-2 text-sm text-muted-foreground'>{getIntentMessage(intent)}</p>
+          <p className='mt-2 text-sm text-muted-foreground'>{t(getIntentMessageKey(intent))}</p>
         </div>
 
         <LoginUrlCleanup

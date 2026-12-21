@@ -37,7 +37,7 @@ export interface MediaItemListingPageConfig {
   searchParams: Promise<Record<string, string | string[] | undefined>>
   mediaType: 'article' | 'audio' | 'video'
   path: MediaItemListingPath
-  title: string
+  titleKey: string
   description: string
   routeKey: MediaItemListingRouteKey
   includeTopics?: boolean
@@ -117,7 +117,7 @@ export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
   const breadcrumbItems = buildBreadcrumbsForPath(config.path, {
     isAuthenticated: !!currentUser,
     userRoles: currentUser?.roles ?? [],
-    tail: [{ name: config.title, path: config.path }],
+    tail: [{ nameKey: config.titleKey, path: config.path }],
   })
 
   const news = config.routeKey === 'news'
@@ -131,14 +131,14 @@ export async function MediaItemListingPage(config: MediaItemListingPageConfig) {
     <MediaItemListingView
       aside={news ? (currentUser ? NewsListingAside : SessionListingAside) : MediaItemListingAside}
       collectionSchema={createCollectionPageSchema({
-        title: config.title,
+        title: t(config.titleKey),
         description: config.description,
         path: config.path,
       })}
       breadcrumbSchema={
         breadcrumbItems.length > 0 ? createBreadcrumbSchema(breadcrumbItems, t) : null
       }
-      itemListSchema={createItemListSchema(mediaItemListEntries(data), config.title)}
+      itemListSchema={createItemListSchema(mediaItemListEntries(data), t(config.titleKey))}
       breadcrumbItems={breadcrumbItems}
       routeKey={config.routeKey}
       headerActions={headerActions}

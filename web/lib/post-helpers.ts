@@ -44,32 +44,6 @@ export function getPostTitle(post: Post): string {
   return 'Untitled Discussion'
 }
 
-export function getPostCollectionLabel(slug: string): string {
-  switch (slug) {
-    case 'review': {
-      return 'Reviews'
-    }
-    case 'experience': {
-      return 'Experiences'
-    }
-    case 'article': {
-      return 'Articles'
-    }
-    case 'blog-post': {
-      return 'Blog Posts'
-    }
-    case 'story': {
-      return 'Stories'
-    }
-    case 'link': {
-      return 'Links'
-    }
-    default: {
-      return 'Discussions'
-    }
-  }
-}
-
 export function getPostCollectionPath(slug: string): string {
   switch (slug) {
     case 'review': {

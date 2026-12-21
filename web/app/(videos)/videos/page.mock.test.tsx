@@ -11,6 +11,7 @@ vi.mock(import('@/lib/feature-flags/server'), () => ({
   getEffectiveServerFeatureFlag: vi.fn<VitestLooseMock>().mockResolvedValue(false),
 }))
 
+import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
 import VideosPage from './page'
 
 describe('VideosPage', () => {
@@ -21,6 +22,12 @@ describe('VideosPage', () => {
   it('renders the page header', async () => {
     const ui = await VideosPage({ searchParams: Promise.resolve({}) })
     render(ui)
+    expect(createBreadcrumbSchema).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        { nameKey: 'extracted.shared.browsePageHeader.videos_c9a96394', path: '/videos' },
+      ]),
+      expect.any(Function),
+    )
     expect(screen.getByText('Videos')).toBeInTheDocument()
   })
 

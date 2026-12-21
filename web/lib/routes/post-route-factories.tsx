@@ -1,3 +1,4 @@
+import { getPostCollectionLabel } from './post-collection-label'
 import { EntityViewTracker } from '@/components/shared/entity-view-tracker'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
@@ -28,7 +29,6 @@ import { buildPlacementImagePath } from '@/lib/utils/image-url'
 import { getSchemaOrgType } from '@/lib/seo/schema-org-types'
 import { communityHref, topicHref, userHref } from '@/lib/links/entity-href'
 import {
-  getPostCollectionLabel,
   getPostCollectionPath,
   getPostPath,
   getPostSchemaKind,
@@ -89,7 +89,7 @@ export function createPostDetailPage(postType: PostType, slug: string) {
                 },
               ]
             : []),
-        { name: getPostCollectionLabel(slug), path: getPostCollectionPath(slug) },
+        { name: getPostCollectionLabel(slug, t), path: getPostCollectionPath(slug) },
         { name: getPostTitle(post), path: getPostPath(slug, post) },
       ],
     })

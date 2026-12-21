@@ -20,6 +20,7 @@ const post = posts[0]!
 const labels = {
   underReview: 'Under review',
   badges: {
+    postType: 'Discussion',
     private: 'Private',
     locked: 'Locked',
     followers: 'Followers',

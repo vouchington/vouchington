@@ -20,7 +20,7 @@ export default async function NewsPage({
     searchParams,
     mediaType: 'article',
     path: '/news',
-    title: 'News',
+    titleKey: 'extracted.shared.browsePageHeader.news_69752f23',
     description: 'Latest news from across the web on the topics you follow.',
     routeKey: 'news',
     includeTopics: true,

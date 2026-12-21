@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   getCanonicalPostPath,
-  getPostCollectionLabel,
   getPostCollectionPath,
   getPostPath,
   getPostSchemaKind,
@@ -127,36 +126,6 @@ describe('getPostTitle', () => {
   it('returns Untitled Discussion for unknown type', () => {
     const post = makePost({ post_type: 'unknown_type' as any })
     expect(getPostTitle(post)).toBe('Untitled Discussion')
-  })
-})
-
-describe('getPostCollectionLabel', () => {
-  it('returns Reviews for review slug', () => {
-    expect(getPostCollectionLabel('review')).toBe('Reviews')
-  })
-
-  it('returns Experiences for experience slug', () => {
-    expect(getPostCollectionLabel('experience')).toBe('Experiences')
-  })
-
-  it('returns Articles for article slug', () => {
-    expect(getPostCollectionLabel('article')).toBe('Articles')
-  })
-
-  it('returns Blog Posts for blog-post slug', () => {
-    expect(getPostCollectionLabel('blog-post')).toBe('Blog Posts')
-  })
-
-  it('returns Stories for story slug', () => {
-    expect(getPostCollectionLabel('story')).toBe('Stories')
-  })
-
-  it('returns Discussions for discussion slug', () => {
-    expect(getPostCollectionLabel('discussion')).toBe('Discussions')
-  })
-
-  it('returns Links for link slug', () => {
-    expect(getPostCollectionLabel('link')).toBe('Links')
   })
 })
 

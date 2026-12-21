@@ -3,11 +3,11 @@ import { Badge } from '@/components/ui/badge'
 import { ProvenanceBadges } from '@/components/provenance/provenance-badges'
 import { TopicLabel } from '@/components/topics/topic-label'
 import { communityHref, topicTabForPostType } from '@/lib/links/entity-href'
-import { humanizePostType } from '@ts-shared/utils/format'
 import { Lock, UserCheck, Users } from 'lucide-react'
 import type { Post, PostCommunity, PostType } from '@/types/posts'
 
 export interface PostDetailBadgeLabels {
+  postType: string
   private: string
   locked: string
   followers: string
@@ -54,7 +54,7 @@ export function PostDetailBadges({
         // oxlint-disable-next-line no-mistakes/playwright-literals -- dynamic identifier from row data
         data-pw={`post-detail-type-badge-${postType}`}
       >
-        {humanizePostType(postType)}
+        {labels.postType}
       </Badge>
       <ProvenanceBadges
         testIdPrefix='post'

@@ -1,3 +1,4 @@
+import { createBreadcrumbSchema } from '@/lib/seo/structured-data-breadcrumbs'
 import '@/test-helpers/i18n/mock-json-messages'
 import { createElement, type ComponentType, type ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
@@ -137,6 +138,12 @@ describe('NewsPage', () => {
   it('renders the page heading', async () => {
     const ui = await NewsPage({ searchParams: Promise.resolve({}) })
     render(ui)
+    expect(createBreadcrumbSchema).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        { nameKey: 'extracted.shared.browsePageHeader.news_69752f23', path: '/news' },
+      ]),
+      expect.any(Function),
+    )
     expect(screen.getByText('News')).toBeInTheDocument()
   })
 
