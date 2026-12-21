@@ -1,4 +1,4 @@
-import { advertiseDbscRegistration } from '../dbsc-registration-helpers.mts'
+import { completeSignIn } from '../complete-sign-in.mts'
 import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import type { Context } from '@jongleberry/api-server'
 import { setAuthenticationCookies } from '@modules/api-utils'
@@ -30,6 +30,7 @@ export async function completeMfaVerification(
   loginAttemptId: string,
   factor: VerifiedMfaFactor,
 ): Promise<MfaVerificationResponseBody> {
+  const sessionData = await ctx.getSessionTokenData()
   const consumedAttempt = await getAndDeleteLoginAttempt(loginAttemptId)
   ctx.assert(consumedAttempt, 401, 'Login attempt expired or invalid')
 
@@ -45,7 +46,11 @@ export async function completeMfaVerification(
     st: login.sessionToken.token,
     deviceClass: login.deviceClass,
   })
-  await advertiseDbscRegistration(ctx, login.deviceToken)
+  await completeSignIn(
+    ctx,
+    login,
+    sessionData.sid === consumedAttempt.sessionId ? sessionData : null,
+  )
   return {
     user: { id: login.userId },
     ...(isNativeClientTransportRequest(ctx.req) && {

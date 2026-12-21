@@ -1,6 +1,6 @@
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
-import { searchRecentlyViewed } from '@services/recently-viewed'
+import { searchRecentlyViewed, type RecentlyViewedOwner } from '@services/recently-viewed'
 import type { RelationTableName } from './profile-collection-tables.mts'
 
 type RelationRow = {
@@ -129,8 +129,13 @@ export async function getRssFeedItemRelationRows(
   }))
 }
 
-export function getRecentlyViewedRssFeedIds(userId: string, limit: number): Promise<string[]> {
-  return searchRecentlyViewed('rss_feed', null, userId, limit)
+export function getRecentlyViewedRssFeedIds(
+  owner: RecentlyViewedOwner,
+  limit: number,
+): Promise<string[]> {
+  return typeof owner === 'string'
+    ? searchRecentlyViewed('rss_feed', null, owner, limit)
+    : searchRecentlyViewed('rss_feed', owner.sessionId, null, limit)
 }
 
 export function compactResults<T>(items: Array<T | null | undefined>): T[] {

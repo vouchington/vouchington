@@ -16,7 +16,7 @@ import {
 import {
   applyCacheHeaders,
   assertSetValue,
-  resolveTargetUser,
+  resolveCollectionOwner,
 } from './collection-route-helpers.mts'
 
 app.route('/api/v1/users/:idOrSlug/topics/:listType').get(async (ctx: Context) => {
@@ -24,7 +24,7 @@ app.route('/api/v1/users/:idOrSlug/topics/:listType').get(async (ctx: Context) =
   await getOptionalAuthAndRateLimit(ctx, 'GET:/api/v1/users/:idOrSlug/topics/:listType')
   const listType = assertSetValue(ctx.params.listType, TOPIC_LIST_TYPES, 'Invalid topic list type')
   const routeConfig = getCollectionRouteConfig('topics', listType)
-  const resolved = await resolveTargetUser(ctx, {
+  const resolved = await resolveCollectionOwner(ctx, listType, {
     privateCollection: routeConfig.access === 'owner',
     visibilityField: routeConfig.visibilityField,
   })
@@ -36,7 +36,7 @@ app.route('/api/v1/users/:idOrSlug/topics/:listType').get(async (ctx: Context) =
     { path: true },
   )
   if (!resolved.currentUser) pagination.limit = clampAnonLimit(pagination.limit)
-  const topics = await getUserTopicsCollectionPage(resolved.target.id, serviceListType, pagination)
+  const topics = await getUserTopicsCollectionPage(resolved.owner, serviceListType, pagination)
   applyCacheHeaders(ctx, !resolved.privateCollection, resolved.currentUser)
   ctx.json({
     ...topics,

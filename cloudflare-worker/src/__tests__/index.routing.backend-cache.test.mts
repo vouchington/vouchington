@@ -125,6 +125,9 @@ describe('worker fetch handler — routing and caching', () => {
     '/api/v1/auth/sessions',
     '/api/v1/session',
     '/api/v1/recommended-topics',
+    '/api/v1/users/me/topics/viewed',
+    '/api/v1/users/me/rss-feeds/viewed',
+    '/api/v1/users/me/rss-feed-items/viewed?limit=10',
   ])('bypasses CachedOrigin for private backend route %s', async pathname => {
     const fetchSpy = vi.fn<VitestLooseMock>(() =>
       Promise.resolve(

@@ -1,3 +1,4 @@
+import { searchRecentlyViewed, upsertRecentlyViewed } from '@services/recently-viewed'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { installEmailDomainDnsMock } from '@voucha/test-helpers/email-domain-dns'
 import { nextTestRequestIp, request } from '@voucha/test-helpers/api/server'
@@ -97,6 +98,27 @@ describe('Email Address Authentication Routes', () => {
       expect(withToken.body.sid).toBe(withToken.body.st.payload.sid)
       expect(withToken.body.st.payload.sid).not.toBe(anonymousSessionId)
     })
+
+    it.each([false, true])(
+      'carries anonymous views through session rotation with GPC=%s',
+      async gpc => {
+        const user = await createTestUser()
+        const emailAddress = user.email_address!
+        const { token } = await createEmailAddressLoginToken(emailAddress)
+        const topic = v7()
+        await upsertRecentlyViewed('topic', topic, anonymousSessionId, null)
+        await createRequest()
+          .post('/api/v1/auth/email-address/login')
+          .set('Sec-GPC', gpc ? '1' : '0')
+          .send({ emailAddress, token, dt: deviceToken, st: sessionToken })
+          .expect(200)
+
+        expect(await searchRecentlyViewed('topic', null, user.id)).toEqual(gpc ? [] : [topic])
+        expect(await searchRecentlyViewed('topic', anonymousSessionId, null)).toEqual(
+          gpc ? [topic] : [],
+        )
+      },
+    )
 
     it('rejects otp as a login field', async () => {
       const response = await createRequest()

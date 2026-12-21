@@ -15,6 +15,9 @@ const PRIVATE_BACKEND_CACHE_BYPASS_PREFIXES = [
   '/api/v1/copyright-legal-hold-assessments',
   '/api/v1/copyright-media-delivery',
   '/api/v1/recommended-topics',
+  '/api/v1/users/me/topics/viewed',
+  '/api/v1/users/me/rss-feeds/viewed',
+  '/api/v1/users/me/rss-feed-items/viewed',
 ]
 export const canUseCache = (request: Request, cacheMode: 'cache' | 'bypass'): boolean =>
   cacheMode === 'cache' && request.method === 'GET'

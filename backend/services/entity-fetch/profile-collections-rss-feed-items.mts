@@ -1,3 +1,4 @@
+import { viewedScope } from './viewed-scope.mts'
 import type { QueryOptions } from '@data-stores/psql/types'
 import {
   buildPageInfo,
@@ -5,7 +6,11 @@ import {
   decodeScopedTimestampUuidCursor,
 } from '@modules/pagination'
 import type { PageInfo } from '@voucha/types/pagination'
-import { RECENTLY_VIEWED_ZSET_LIMIT, searchRecentlyViewedPage } from '@services/recently-viewed'
+import {
+  RECENTLY_VIEWED_ZSET_LIMIT,
+  searchRecentlyViewedPage,
+  type RecentlyViewedOwner,
+} from '@services/recently-viewed'
 import {
   filterRssFeedItemIdsByMediaType,
   getRssFeedItemsByIdBatch,
@@ -58,26 +63,21 @@ async function getUserRssFeedItemRelationCollection(
 }
 
 async function getUserViewedRssFeedItemsCollection(
-  userId: string,
+  owner: RecentlyViewedOwner,
   pagination: { limit: number; after?: string },
   filterOptions: { mediaType?: 'article' | 'audio' | 'video' },
   options: QueryOptions = {},
 ): Promise<{ results: ViewRssFeedItem[]; page_info: PageInfo }> {
   const mediaType = filterOptions.mediaType
   const scope = mediaType
-    ? `user:${userId}:rss-feed-items:viewed:${mediaType}`
-    : `user:${userId}:rss-feed-items:viewed`
+    ? `${viewedScope(owner)}:rss-feed-items:viewed:${mediaType}`
+    : `${viewedScope(owner)}:rss-feed-items:viewed`
   const after = pagination.after
     ? decodeScopedScoreCursor(pagination.after, scope, 'Invalid viewed-rss-feed-item cursor')
     : undefined
 
   if (!mediaType) {
-    const rows = await searchRecentlyViewedPage(
-      'rss_feed_item',
-      userId,
-      pagination.limit + 1,
-      after,
-    )
+    const rows = await searchRecentlyViewedPage('rss_feed_item', owner, pagination.limit + 1, after)
     const pageRows = rows.slice(0, pagination.limit)
     const page_info = buildPageInfo(pageRows, {
       hasNextPage: rows.length > pagination.limit,
@@ -101,7 +101,7 @@ async function getUserViewedRssFeedItemsCollection(
   // last returned match, not the raw window.
   const rows = await searchRecentlyViewedPage(
     'rss_feed_item',
-    userId,
+    owner,
     RECENTLY_VIEWED_ZSET_LIMIT,
     after,
   )
@@ -130,7 +130,7 @@ async function getUserViewedRssFeedItemsCollection(
 }
 
 export async function getUserRssFeedItemsCollection(
-  userId: string,
+  owner: RecentlyViewedOwner,
   listType: RssFeedItemListType,
   paginationOptions: {
     limit?: number
@@ -142,7 +142,8 @@ export async function getUserRssFeedItemsCollection(
   const { limit = DEFAULT_LIMIT, after, mediaType } = paginationOptions
   const pagination = { limit, after }
   if (listType === 'viewed') {
-    return getUserViewedRssFeedItemsCollection(userId, pagination, { mediaType }, options)
+    return getUserViewedRssFeedItemsCollection(owner, pagination, { mediaType }, options)
   }
-  return getUserRssFeedItemRelationCollection(userId, listType, pagination, { mediaType }, options)
+  if (typeof owner !== 'string') throw new Error('Relation collections require a user')
+  return getUserRssFeedItemRelationCollection(owner, listType, pagination, { mediaType }, options)
 }

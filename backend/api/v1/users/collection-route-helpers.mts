@@ -1,3 +1,4 @@
+import { hasGlobalPrivacyControlHeaders } from '@modules/utils'
 import { getUserPublicByIdOrSlugCached } from '@services/entity-fetch'
 import type { Context } from '@jongleberry/api-server'
 import {
@@ -121,4 +122,26 @@ export function parseMediaType(value: unknown): 'article' | 'audio' | 'video' | 
     throw createHttpError(400, 'Invalid media_type: must be article, audio, or video')
   }
   return value as 'article' | 'audio' | 'video'
+}
+
+// Only the self alias can select anonymous history. Never accept a session id
+// from a path, query parameter or pagination cursor.
+export async function resolveCollectionOwner(
+  ctx: Context,
+  listType: string,
+  options: Parameters<typeof resolveTargetUser>[1],
+) {
+  if (listType === 'viewed') {
+    setPrivateNoStoreCacheHeaders(ctx)
+    ctx.assert(!hasGlobalPrivacyControlHeaders(ctx.req.headers), 403, 'Forbidden')
+    if (ctx.params.idOrSlug === 'me') {
+      const currentUser = await ctx.getCurrentUser()
+      if (currentUser) return { currentUser, owner: currentUser.id, privateCollection: true }
+      const { sid, uid } = await ctx.getSessionTokenData()
+      ctx.assert(!uid, 401, 'Unauthorized')
+      return { currentUser, owner: { sessionId: sid }, privateCollection: true }
+    }
+  }
+  const { currentUser, target, privateCollection } = await resolveTargetUser(ctx, options)
+  return { currentUser, owner: target.id, privateCollection }
 }

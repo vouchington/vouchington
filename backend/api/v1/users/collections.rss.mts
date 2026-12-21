@@ -1,3 +1,4 @@
+import { clampAnonLimit } from '@services/pagination'
 import app from '../../app.mts'
 import { apiQuery } from '../../api-query-contract.mts'
 import type { Context } from '@jongleberry/api-server'
@@ -23,7 +24,7 @@ import {
   assertSetValue,
   parseFeedType,
   parseMediaType,
-  resolveTargetUser,
+  resolveCollectionOwner,
 } from './collection-route-helpers.mts'
 
 const rssFeedsRouteQueryContract = defineQueryContract({
@@ -49,7 +50,7 @@ app.route('/api/v1/users/:idOrSlug/rss-feeds/:listType').get(async (ctx: Context
   /* c8 ignore next 2 -- covered by focused RSS feed collection tests outside pre-push's dependency sample. */
   const routeConfig = getCollectionRouteConfig('rss-feeds', listType)
   const isPrivate = routeConfig.access === 'owner'
-  const resolved = await resolveTargetUser(ctx, {
+  const resolved = await resolveCollectionOwner(ctx, listType, {
     privateCollection: isPrivate,
     visibilityField: routeConfig.visibilityField,
   })
@@ -62,8 +63,8 @@ app.route('/api/v1/users/:idOrSlug/rss-feeds/:listType').get(async (ctx: Context
     { path: true, extraQueryContracts: [rssFeedsRouteQueryContract.queryContract] },
   )
 
-  const collection = await getUserRssFeedsCollection(resolved.target.id, listType, {
-    limit,
+  const collection = await getUserRssFeedsCollection(resolved.owner, listType, {
+    limit: !resolved.currentUser && listType === 'viewed' ? clampAnonLimit(limit) : limit,
     after,
     feedType,
   }).then(async found => ({
@@ -91,7 +92,7 @@ app.route('/api/v1/users/:idOrSlug/rss-feed-items/:listType').get(async (ctx: Co
     RSS_FEED_ITEM_LIST_TYPES,
     'Invalid RSS feed item list type',
   )
-  const resolved = await resolveTargetUser(ctx, { privateCollection: true })
+  const resolved = await resolveCollectionOwner(ctx, listType, { privateCollection: true })
 
   const mediaType = parseMediaType(ctx.query.media_type)
   const { limit, after } = parseAndValidatePaginatedRequest(
@@ -100,8 +101,8 @@ app.route('/api/v1/users/:idOrSlug/rss-feed-items/:listType').get(async (ctx: Co
     relationCollectionPaginationParser,
     { path: true, extraQueryContracts: [rssFeedItemsRouteQueryContract.queryContract] },
   )
-  const collection = await getUserRssFeedItemsCollection(resolved.target.id, listType, {
-    limit,
+  const collection = await getUserRssFeedItemsCollection(resolved.owner, listType, {
+    limit: !resolved.currentUser && listType === 'viewed' ? clampAnonLimit(limit) : limit,
     after,
     mediaType,
   })

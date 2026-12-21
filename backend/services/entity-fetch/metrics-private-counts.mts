@@ -1,6 +1,6 @@
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
-import { countRecentlyViewed } from '@services/recently-viewed'
+import { countRecentlyViewed, type RecentlyViewedOwner } from '@services/recently-viewed'
 import {
   USER_PROFILE_COLLECTIONS,
   type UserProfileCollection,
@@ -59,18 +59,17 @@ export async function getPrivateCounts(
  * so the owner's cached metrics never hold them; callers merge them in with `withRecentlyViewedCounts`.
  */
 export async function getRecentlyViewedPrivateCounts(
-  userId: string,
+  owner: RecentlyViewedOwner,
 ): Promise<Record<'topics_viewed' | 'rss_feed_items_viewed' | 'rss_feeds_viewed', CappedCount>> {
-  const cap = getProfileCountCap()
   const [topicsViewed, rssFeedItemsViewed, rssFeedsViewed] = await Promise.all([
-    countRecentlyViewed('topic', userId),
-    countRecentlyViewed('rss_feed_item', userId),
-    countRecentlyViewed('rss_feed', userId),
+    countRecentlyViewed('topic', owner),
+    countRecentlyViewed('rss_feed_item', owner),
+    countRecentlyViewed('rss_feed', owner),
   ])
   return {
-    topics_viewed: toCappedCount(topicsViewed, cap),
-    rss_feed_items_viewed: toCappedCount(rssFeedItemsViewed, cap),
-    rss_feeds_viewed: toCappedCount(rssFeedsViewed, cap),
+    topics_viewed: { count: topicsViewed, capped: false },
+    rss_feed_items_viewed: { count: rssFeedItemsViewed, capped: false },
+    rss_feeds_viewed: { count: rssFeedsViewed, capped: false },
   }
 }
 

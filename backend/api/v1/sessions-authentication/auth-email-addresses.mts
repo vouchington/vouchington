@@ -1,4 +1,4 @@
-import { advertiseDbscRegistration } from './dbsc-registration-helpers.mts'
+import { completeSignIn } from './complete-sign-in.mts'
 import { isNativeClientTransportRequest } from '@modules/request-client-info'
 import app from '../../app.mts'
 import {
@@ -145,7 +145,7 @@ async function loginWithEmailToken(ctx: Context, routeKey: string, native: boole
     st: result.sessionToken.token,
     deviceClass: result.deviceToken.payload.dc,
   })
-  await advertiseDbscRegistration(ctx, result.deviceToken)
+  await completeSignIn(ctx, result, sessionData)
 
   ctx.json({
     user: result.user,

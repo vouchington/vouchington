@@ -1,3 +1,4 @@
+import { viewedScope } from './viewed-scope.mts'
 import type { QueryOptions } from '@data-stores/psql/types'
 import {
   buildPageInfo,
@@ -5,7 +6,11 @@ import {
   decodeUuidCursor,
   isTimestampCursor,
 } from '@modules/pagination'
-import { RECENTLY_VIEWED_ZSET_LIMIT, searchRecentlyViewedPage } from '@services/recently-viewed'
+import {
+  RECENTLY_VIEWED_ZSET_LIMIT,
+  searchRecentlyViewedPage,
+  type RecentlyViewedOwner,
+} from '@services/recently-viewed'
 import { filterRssFeedIdsByFeedType, getRssFeedsByIdBatch } from '@services/rss-feeds/get-batch'
 import type { ViewRssFeed } from '@services/rss-feeds/types'
 import {
@@ -22,14 +27,14 @@ import type { PageInfo } from '@voucha/types/pagination'
 type RssFeedType = 'article' | 'podcast' | 'video' | 'mixed'
 
 async function getUserViewedRssFeedsCollection(
-  userId: string,
+  owner: RecentlyViewedOwner,
   pagination: { limit: number; after?: string; feedType?: RssFeedType },
   options: QueryOptions = {},
 ): Promise<{ results: ViewRssFeed[]; page_info: PageInfo }> {
   const { limit, after, feedType } = pagination
 
   if (!feedType) {
-    const ids = await getRecentlyViewedRssFeedIds(userId, limit)
+    const ids = await getRecentlyViewedRssFeedIds(owner, limit)
     const rssFeeds = await getRssFeedsByIdBatch(ids, options)
     const feedsMap = new Map(
       rssFeeds.filter((feed): feed is ViewRssFeed => feed != null).map(feed => [feed.id, feed]),
@@ -45,13 +50,13 @@ async function getUserViewedRssFeedsCollection(
   // window (the ZSET itself is capped at RECENTLY_VIEWED_ZSET_LIMIT), filter in
   // Postgres, then paginate matches so leftover same-type feeds are reachable.
   // Cursors come from the last returned match, not the raw window.
-  const scope = `user:${userId}:rss-feeds:viewed:${feedType}`
+  const scope = `${viewedScope(owner)}:rss-feeds:viewed:${feedType}`
   const afterCursor = after
     ? decodeScopedScoreCursor(after, scope, 'Invalid viewed-rss-feed cursor')
     : undefined
   const rows = await searchRecentlyViewedPage(
     'rss_feed',
-    userId,
+    owner,
     RECENTLY_VIEWED_ZSET_LIMIT,
     afterCursor,
   )
@@ -80,7 +85,7 @@ async function getUserViewedRssFeedsCollection(
 }
 
 export async function getUserRssFeedsCollection(
-  userId: string,
+  owner: RecentlyViewedOwner,
   listType: RssFeedListType = 'following',
   paginationOptions: {
     limit?: number
@@ -92,8 +97,9 @@ export async function getUserRssFeedsCollection(
   const { limit = 25, after, feedType } = paginationOptions
 
   if (listType === 'viewed') {
-    return getUserViewedRssFeedsCollection(userId, { limit, after, feedType }, options)
+    return getUserViewedRssFeedsCollection(owner, { limit, after, feedType }, options)
   }
+  if (typeof owner !== 'string') throw new Error('Relation collections require a user')
 
   let afterCursor: { timestamp: number; id: string } | undefined
   if (after) {
@@ -107,7 +113,7 @@ export async function getUserRssFeedsCollection(
 
   const relRows = await getRssFeedRelationRows(
     RSS_FEED_LIST_TABLES[listType],
-    userId,
+    owner,
     limit + 1,
     options,
     { feedType, after: afterCursor },

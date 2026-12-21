@@ -1,4 +1,4 @@
-import { advertiseDbscRegistration } from './dbsc-registration-helpers.mts'
+import { completeSignIn } from './complete-sign-in.mts'
 import { assertAccountChangeProofFormat } from '@services/mfa/re-auth'
 import { prepareProviderAccount } from '@services/oauth/upsert-provider-account'
 import { withReauthenticatedAccountChange } from '@services/mfa/account-change'
@@ -132,7 +132,7 @@ app.route('/api/v1/auth/oauth/:provider/continue').post(async ctx => {
     st: result.sessionToken.token,
     deviceClass: result.deviceToken.payload.dc,
   })
-  await advertiseDbscRegistration(ctx, result.deviceToken)
+  await completeSignIn(ctx, result, sessionData)
   ctx.json({
     user: {
       id: result.user.id,
