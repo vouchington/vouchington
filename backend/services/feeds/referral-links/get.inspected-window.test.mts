@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { overrideDynamicConfigFieldsForTest } from '@voucha/test-helpers/dynamic-config'
+import { paginationConfig } from '@services/pagination'
 import { createTestUser } from '@voucha/test-helpers'
 import { encodeCursor } from '@modules/pagination'
 import { createReferralFeedWindowFixture } from '@voucha/test-helpers/referral-feed-windows'
@@ -40,6 +42,29 @@ describe('referral feed pagination', () => {
     expect(next.results.map(row => row.id)).toEqual(fixture.ids.slice(3))
     expect(next.page_info.has_next_page).toBe(false)
     expect(next.page_info.end_cursor).toBeNull()
+  })
+
+  it('merges eligible links across the scan boundary without skipping the lookahead', async () => {
+    overrideDynamicConfigFieldsForTest(paginationConfig, { referral_feed_scan_limit: 2 })
+    const fixture = await createReferralFeedWindowFixture([
+      'unfollowed',
+      'visible',
+      'deactivated',
+      'visible',
+      'visible',
+    ])
+    const first = await getReferralLinksFeed(fixture.viewer, 'follow_users', {
+      limit: 2,
+      after: fixture.after,
+    })
+    expect(first.results.map(row => row.id)).toEqual([fixture.ids[1], fixture.ids[3]])
+    expect(first.page_info.end_cursor).toBe(encodeCursor({ id: fixture.ids[3]! }))
+    const last = await getReferralLinksFeed(fixture.viewer, 'follow_users', {
+      limit: 2,
+      after: first.page_info.end_cursor!,
+    })
+    expect(last.results.map(row => row.id)).toEqual([fixture.ids[4]])
+    expect(last.page_info.has_next_page).toBe(false)
   })
 
   it('finds older matches behind inactive and unrelated links in one page', async () => {

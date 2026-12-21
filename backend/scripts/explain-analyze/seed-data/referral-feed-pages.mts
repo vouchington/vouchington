@@ -3,6 +3,8 @@ import { seedUuid, seedUuidAtTimestamp } from './common.mts'
 
 const BASE = Date.UTC(1971, 5, 1)
 const COUNT = 1001
+const LONG_HISTORY_COUNT = 10_000
+export const DENSE_START = COUNT + LONG_HISTORY_COUNT
 const hostnameId = seedUuidAtTimestamp(BASE, 400_000)
 const urlId = seedUuidAtTimestamp(BASE, 400_001)
 const topicId = (index: number) => seedUuidAtTimestamp(BASE, 300_000 + index)
@@ -10,10 +12,10 @@ export const referralFeedPageId = (index: number) =>
   seedUuidAtTimestamp(BASE + COUNT - index, 200_000 + index)
 export const REFERRAL_FEED_PAGE_START = seedUuidAtTimestamp(BASE + COUNT + 1, 0)
 
-/** Dense histories use negative offsets above the sparse cursor. Every third program is disabled. */
+/** In descending ID order, three sparse matches precede an unrelated gap and two prolific owners. */
 export async function seedReferralFeedPages(
   transaction: TransactionQuery,
-  denseCount = 0,
+  history: 'sparse' | 'dense' | 'unrelated' = 'sparse',
 ): Promise<void> {
   await transaction(
     `/* seedReferralFeedPageHostname */ INSERT INTO url_hostnames (id, hostname)
@@ -27,10 +29,12 @@ export async function seedReferralFeedPages(
     ON CONFLICT (id) DO NOTHING`,
     [urlId, hostnameId],
   )
-  const rows = Array.from({ length: denseCount || COUNT }, (_, offset) => {
-    const index = denseCount ? offset - denseCount : offset
+  const start = { sparse: 0, dense: DENSE_START, unrelated: COUNT }[history]
+  const length = history === 'sparse' ? COUNT : LONG_HISTORY_COUNT
+  const rows = Array.from({ length }, (_, offset) => {
+    const index = start + offset
     const sparseOwner = [0, 40, 1000].includes(index) ? 2 : 19999
-    const owner = denseCount ? 2 + (offset % 2) : sparseOwner
+    const owner = history === 'dense' ? 2 + (offset % 2) : sparseOwner
     return {
       id: referralFeedPageId(index),
       topic_id: topicId(index),
@@ -52,7 +56,7 @@ export async function seedReferralFeedPages(
     SELECT id, CASE WHEN $2 AND n % 3 = 1 THEN NULL ELSE CURRENT_TIMESTAMP END
     FROM unnest($1::uuid[]) WITH ORDINALITY AS input(id,n)
     ON CONFLICT (topic_id) DO NOTHING`,
-    [rows.map(row => row.topic_id), denseCount > 0],
+    [rows.map(row => row.topic_id), history === 'dense'],
   )
   await transaction(
     `/* seedReferralFeedPageLinks */ INSERT INTO user_referral_program_links

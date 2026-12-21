@@ -14,6 +14,7 @@ const paginationDefaults = {
   small_max_limit: 25,
   trending_max_limit: 50,
   descendants_max_limit: 200,
+  referral_feed_scan_limit: 1024,
 }
 export const paginationMaxima = {
   default_limit: 100,
@@ -28,6 +29,7 @@ export const paginationMaxima = {
   small_max_limit: 25,
   trending_max_limit: 50,
   descendants_max_limit: 200,
+  referral_feed_scan_limit: 1024,
 }
 export const paginationConfig = new DynamicConfig({
   key: 'pagination-config',

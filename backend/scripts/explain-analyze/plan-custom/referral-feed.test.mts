@@ -21,15 +21,19 @@ function result(
           {
             'Node Type': 'Index Scan',
             'Relation Name': 'user_referral_program_links',
-            Alias: 'urpl',
+            Alias: 'recent_link',
             'Index Name': 'user_referral_program_links_pkey',
             'Scan Direction': 'Backward',
             'Actual Rows': 1,
             'Actual Loops': 1,
-            Filter: '(ANY (user_id = (hashed SubPlan 2).col1)) IS TRUE',
             'Index Cond': '(id < $1)',
             ...changes,
           },
+          ...['urpl', 'remaining'].map(alias => ({
+            'Relation Name': 'user_referral_program_links',
+            Alias: alias,
+            'Index Cond': '(user_id = $2 AND id < $3)',
+          })),
         ],
       },
     },
@@ -60,8 +64,17 @@ describe('referral feed owner lookup', () => {
     )
   })
 
-  it('requires follow membership on the scan', () => {
-    expect(() => assertReferralFeedOwnerWalk(result({ Filter: '' }))).toThrow('hashed subplan')
+  it('rejects walking beyond the global limit', () => {
+    expect(() => assertReferralFeedOwnerWalk(result({ 'Actual Rows': 1025 }))).toThrow(
+      'global scan limit',
+    )
+  })
+
+  it('rejects global scans for the older range', () => {
+    const plan = result()
+    const root = plan.plan as { Plan: { Plans: Record<string, unknown>[] } }
+    root.Plan.Plans[1]!['Index Cond'] = '(id < $3)'
+    expect(() => assertReferralFeedOwnerWalk(plan)).toThrow('by owner and ID')
   })
 
   it('requires a cursor only for subsequent pages', () => {

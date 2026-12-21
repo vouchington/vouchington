@@ -1,16 +1,25 @@
 import type { ExplainResult, PlanNode } from '@vouchington/explain-plan'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 
-/** Follow membership must filter a single streaming ID walk. */
+/** Bound the global walk and require owner and ID seeks on the older range. */
 export function assertReferralFeedOwnerWalk(result: ExplainResult): void {
   const drivers: PlanNode[] = []
+  const older: PlanNode[] = []
   function visit(value: unknown, limited = false): void {
     if (value === null || typeof value !== 'object' || Array.isArray(value)) return
     const node = value as PlanNode
-    if (node['Relation Name'] === 'user_referral_program_links' && node['Alias'] === 'urpl') {
+    if (
+      node['Relation Name'] === 'user_referral_program_links' &&
+      node['Alias'] === 'recent_link'
+    ) {
       if (!limited) throw new Error(`${result.name} must stream links without sorting`)
       drivers.push(node)
     }
+    if (
+      node['Relation Name'] === 'user_referral_program_links' &&
+      (node['Alias'] === 'remaining' || node['Alias'] === 'urpl')
+    )
+      older.push(node)
     const type = node['Node Type']
     const underLimit =
       type === 'Limit' || (limited && type !== 'Sort' && type !== 'Incremental Sort')
@@ -27,8 +36,16 @@ export function assertReferralFeedOwnerWalk(result: ExplainResult): void {
     driver['Scan Direction'] !== 'Backward'
   )
     throw new Error(`${result.name} must walk the referral link primary key backwards`)
-  if (!stringFromUnknown(driver['Filter'] ?? '').includes('hashed SubPlan'))
-    throw new Error(`${result.name} must filter owners with a hashed subplan`)
+  if (Number(driver['Actual Rows']) > 1024)
+    throw new Error(`${result.name} exceeded the global scan limit`)
+  if (
+    older.length !== 2 ||
+    older.some(node => {
+      const seek = stringFromUnknown(node['Index Cond'] ?? '')
+      return !/\buser_id\s*=/u.test(seek) || !/\bid\s*</u.test(seek)
+    })
+  )
+    throw new Error(`${result.name} must seek older links by owner and ID`)
   if (result.scenario_id !== 'hostname-exclusion-referral-links' && !/\bid\s*</u.test(condition))
     throw new Error(`${result.name} must put the page cursor in the link Index Cond`)
 }

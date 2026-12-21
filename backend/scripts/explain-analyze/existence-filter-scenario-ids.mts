@@ -14,6 +14,8 @@ export const EXISTENCE_FILTER_SCENARIO_IDS = [
   'referral-feed-limit100',
   'referral-feed-terminal',
   'referral-feed-dense',
+  'referral-feed-unrelated',
+  'referral-feed-mixed',
   'moderation-clusters-pending-asc-first',
   'moderation-clusters-pending-desc-first',
   'moderation-clusters-reviewed-asc-first',

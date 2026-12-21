@@ -8,13 +8,15 @@ import {
   seedReferralFeedPages,
   referralFeedPageId,
   REFERRAL_FEED_PAGE_START,
+  DENSE_START,
 } from '../seed-data/referral-feed-pages.mts'
 
-/** Exercise sparse cursor ranges before adding two long followed histories. */
+/** Keep dense, sparse and unrelated histories in disjoint ID ranges. */
 export async function runReferralFeedPageScenarios(): Promise<void> {
   try {
     await using transaction = await beginTransaction()
     await seedReferralFeedPages(transaction)
+    await seedReferralFeedPages(transaction, 'unrelated')
     await captureReferralFeedPage(transaction, {
       id: 'referral-feed-first',
       limit: 2,
@@ -46,19 +48,42 @@ export async function runReferralFeedPageScenarios(): Promise<void> {
     await captureReferralFeedPage(transaction, {
       id: 'referral-feed-terminal',
       limit: 1,
-      after: referralFeedPageId(1000),
+      after: referralFeedPageId(DENSE_START - 1),
       matches: [],
       tail: null,
     })
-    const count = 10_000
-    await seedReferralFeedPages(transaction, count)
-    // Skip the first of each triple. The 25th eligible link is at offset 37.
+    await captureReferralFeedPage(transaction, {
+      id: 'referral-feed-unrelated',
+      limit: 25,
+      after: referralFeedPageId(1000),
+      matches: [],
+      tail: null,
+      // The last inspected row can trigger one latest-link probe.
+      maxProcessedRows: 1024 + 1,
+    })
+
+    await seedReferralFeedPages(transaction, 'dense')
+    // Every third program is disabled, starting with the newest.
+    const denseMatches = Array.from(
+      { length: 25 },
+      (_, i) => DENSE_START + 1 + i + Math.floor(i / 2),
+    )
     await captureReferralFeedPage(transaction, {
       id: 'referral-feed-dense',
       limit: 25,
-      after: referralFeedPageId(-count - 1),
-      matches: Array.from({ length: 25 }, (_, i) => -count + 1 + i + Math.floor(i / 2)),
-      tail: -count + 37,
+      after: referralFeedPageId(DENSE_START - 1),
+      matches: denseMatches,
+      tail: DENSE_START + 37,
+      maxProcessedRows: 156,
+    })
+    // One recent match, then a gap longer than the global scan and two owner walks.
+    await captureReferralFeedPage(transaction, {
+      id: 'referral-feed-mixed',
+      limit: 25,
+      after: referralFeedPageId(999),
+      matches: [1000, ...denseMatches.slice(0, 24)],
+      tail: DENSE_START + 35,
+      maxProcessedRows: 1024 + 2 * 156 + 4,
     })
   } finally {
     await write(`/* analyzeAfterReferralFeedPages */ ANALYZE user_referral_program_links,
@@ -72,6 +97,7 @@ type ReferralFeedPageScenario = {
   after: string
   matches: readonly number[]
   tail: number | null
+  maxProcessedRows?: number
 }
 
 async function captureReferralFeedPage(
@@ -82,12 +108,11 @@ async function captureReferralFeedPage(
     ...(scenario.matches.length === 0 ? { allowEmptyResult: true } : {}),
     expectations: [
       { kind: 'custom', name: 'referralFeedOwnerWalk' },
-      // Dense reads inspect 39 links including disabled programs. Sparse reads cross
-      // up to 998 unrelated links but only probe the three followed links.
+      // Include latest-link probes for up to three sparse matches.
       {
         kind: 'maxProcessedRows',
         relation: 'user_referral_program_links',
-        max: scenario.id === 'referral-feed-dense' ? 156 : 1010,
+        max: scenario.maxProcessedRows ?? 1024 + 10,
       },
     ],
   })

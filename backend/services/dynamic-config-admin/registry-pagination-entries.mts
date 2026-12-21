@@ -14,6 +14,8 @@ const descriptions = {
   bulk_default_limit: 'Default page size for routes with a hundred-row static default.',
   small_max_limit: 'Effective maximum for routes advertising a 25-row ceiling.',
   trending_max_limit: 'Effective maximum for routes advertising a 50-row ceiling.',
+  referral_feed_scan_limit:
+    'Maximum global links to inspect before switching to followed owner indexes.',
   descendants_max_limit: 'Effective maximum for comment descendants within their 200-row ceiling.',
 }
 
