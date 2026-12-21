@@ -5,7 +5,7 @@ import {
 } from '@data-stores/psql'
 import { VOTE_TABLE_IDENTIFIERS } from '@data-stores/psql/config-driven/utils/election-sql-identifiers'
 import { getMinUuidv7ForDate } from '@modules/utils'
-import { voteTables } from './vote-ballot-tables.mts'
+import { voteTables } from './cleanup-vote-ballot-candidates.mts'
 
 const DAY_MS = 24 * 60 * 60 * 1_000
 

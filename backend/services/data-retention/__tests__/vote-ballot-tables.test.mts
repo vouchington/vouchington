@@ -4,21 +4,36 @@ import {
   ELECTED_RELATION_TABLES,
   ENTITY_VOTE_TABLES,
   VOTE_BALLOT_ENTITY_COLUMNS,
+  VOTE_SCHEMA_CONFIGS,
 } from '@data-stores/psql/config-driven/utils/election-schema-config'
-import { entityRelationMetadatum } from '@voucha/types/entities/entity-relations-metadata'
-import { voteTables } from '../vote-ballot-tables.mts'
+import {
+  entityRelationMetadatum,
+  getEntityRelationVoteTableName,
+} from '@voucha/types/entities/entity-relations-metadata'
+import { voteTables } from '../cleanup-vote-ballot-candidates.mts'
 
 describe('vote-ballot-tables literal union completeness', () => {
   it('matches every concrete vote table and entity column in voteTables', () => {
-    const expectedTables = [
-      ...ENTITY_VOTE_TABLES,
-      ...ELECTED_RELATION_TABLES.map(table => `${table}__votes`),
-    ].toSorted()
-    expect(voteTables.map(entry => entry.table).toSorted()).toEqual(expectedTables)
+    expect(voteTables.map(entry => entry.table).toSorted()).toEqual(
+      [
+        ...ENTITY_VOTE_TABLES,
+        ...ELECTED_RELATION_TABLES.map(table => `${table}__votes`),
+      ].toSorted(),
+    )
     const allowedColumns = new Set<string>(VOTE_BALLOT_ENTITY_COLUMNS)
-    for (const entry of voteTables) {
-      expect(allowedColumns.has(entry.entityColumn)).toBe(true)
-    }
+    for (const entry of voteTables) expect(allowedColumns.has(entry.entityColumn)).toBe(true)
+    expect(voteTables).toEqual([
+      ...VOTE_SCHEMA_CONFIGS.map(config => ({
+        table: config.voteTable,
+        entityColumn: config.entityIdColumn,
+      })),
+      ...entityRelationMetadatum
+        .filter(metadata => metadata.election)
+        .map(metadata => ({
+          table: getEntityRelationVoteTableName(metadata),
+          entityColumn: 'entity_relation_id',
+        })),
+    ])
   })
 
   it('matches every elected relation table and subject family in entityRelationMetadatum', () => {

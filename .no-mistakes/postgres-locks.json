@@ -433,7 +433,6 @@
 {"key":"68c54b73c99be28257893138303d00f2#1","file":"backend/services/data-retention/cleanup-unlinked-friend-edges.mts","category":"skip-locked"}
 {"file":"backend/services/moderation-reports/cursor-sort-keys.mts","key":"697ccef17bf095c46ee7d2ef4e99c4dc#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/moderation-exposure/record.mts","key":"69c2b6107ff25b3334781d9b03caf038#1","reason":"executor SQL could not be resolved","count":1}
-{"file":"backend/services/data-retention/cleanup-vote-ballots.mts","key":"69d8dd985f6139190a3e09f1a5340094#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/entity-cache/hostname-invalidation-drain.mts","key":"6a0351da9743ca4c5ac503ed557273ce#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"6a15a5961cc7787dfd27ba090c2e575d#1","file":"backend/services/copyright-notices/retention-receipt-reviews.mts","category":"skip-locked"}
 {"file":"backend/services/copyright-notices/email-correspondence-admission.mts","key":"6a63a2963cbb003dd15c15d16b007c69#1","reason":"executor SQL could not be resolved","count":1}
@@ -562,7 +561,6 @@
 {"file":"backend/services/user-deletions/advance-attempt.mts","key":"87a9817e02d805ff197cf2a16e5e94c6#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/users/delete.mts","key":"87f7d40460e39a2f75d7c53f24f47657#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"886adf6107313123161f37147f7c8043#1","file":"backend/services/data-retention/cleanup-operational-tombstone-candidates.mts","category":"for-update"}
-{"file":"backend/services/data-retention/cleanup-vote-ballot-candidates.mts","key":"888aa5fdd067b2d5207643fd5ee67f82#1","reason":"executor SQL could not be resolved","count":1}
 {"file":"backend/services/copyright-notices/delivery-intent-recovery.mts","key":"892048a762c3c8b88b1781d5633bfc12#1","reason":"executor SQL could not be resolved","count":1}
 {"key":"8964e45167b3e69ca7222ad91cf8a838#1","file":"backend/services/copyright-notices/repeat-infringer-outcomes.mts","category":"for-update"}
 {"key":"897beefc56c581472b1158b10e42734f#1","file":"backend/services/data-retention/cleanup-auth-session-candidates.mts","category":"skip-locked"}
