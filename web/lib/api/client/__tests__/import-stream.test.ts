@@ -184,6 +184,22 @@ describe('streamImportProgress', () => {
     await expect(result).rejects.toMatchObject({ status: 503 })
   })
 
+  it('ends the final wait even if the status request ignores cancellation', async () => {
+    const { fetch, progress } = startStream(importResponse(pending))
+    const stalled = Promise.withResolvers<Response>()
+    fetch.mockReturnValueOnce(stalled.promise)
+    const rejected = vi.fn<(err: unknown) => void>()
+    const result = streamImportProgress('import-1', progress).catch(rejected)
+    await vi.advanceTimersByTimeAsync(65000)
+    expect(rejected).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'Import progress timed out' }),
+    )
+    stalled.resolve(importResponse())
+    await result
+    await vi.advanceTimersByTimeAsync(0)
+    expect(progress).toHaveBeenCalledTimes(1)
+  })
+
   it('recovers missed completion on disconnect', async () => {
     const { sources, progress } = startStream(importResponse(pending), importResponse())
     const result = streamImportProgress('import-1', progress)

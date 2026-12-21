@@ -14,6 +14,24 @@ interface ProgressOptions<T> {
   resetOnEvent?: boolean
 }
 
+// A read can be awaiting shared session renewal, which outlives this view's request.
+async function readUntilAborted<T>(
+  read: (signal: AbortSignal) => Promise<T>,
+  signal: AbortSignal,
+): Promise<T> {
+  signal.throwIfAborted()
+  const cancelled = Promise.withResolvers<never>()
+  function abort() {
+    cancelled.reject(new DOMException('Aborted', 'AbortError'))
+  }
+  signal.addEventListener('abort', abort, { once: true })
+  try {
+    return await Promise.race([read(signal), cancelled.promise])
+  } finally {
+    signal.removeEventListener('abort', abort)
+  }
+}
+
 export async function watchProgress<T>(options: ProgressOptions<T>): Promise<T> {
   const { signal, read, accept, timeoutError } = options
   signal?.throwIfAborted()
@@ -28,7 +46,7 @@ export async function watchProgress<T>(options: ProgressOptions<T>): Promise<T> 
   }
   resetDeadline()
   try {
-    const initial = await read(waitSignal)
+    const initial = await readUntilAborted(read, waitSignal)
     waitSignal.throwIfAborted()
     if (initial && accept(initial)) return initial
     waitSignal.throwIfAborted()
@@ -48,7 +66,7 @@ export async function watchProgress<T>(options: ProgressOptions<T>): Promise<T> 
   // timer-allow: Give the single final status read at most five seconds.
   const finalTimer = setTimeout(() => final.abort(), FINAL_READ_TIMEOUT_MS)
   try {
-    const latest = await (options.finalRead ?? read)(finalSignal)
+    const latest = await readUntilAborted(options.finalRead ?? read, finalSignal)
     finalSignal.throwIfAborted()
     if (latest && accept(latest)) return latest
   } catch (err) {
