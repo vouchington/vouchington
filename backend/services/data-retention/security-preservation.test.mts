@@ -1,3 +1,6 @@
+import { randomInt } from 'node:crypto'
+import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
+import { insertTestNativeMintAudit } from '@voucha/test-helpers/entities/oauth-retention-evidence'
 import { describe, expect, it } from 'vitest'
 import { getMinUuidv7ForDate } from '@modules/utils'
 import { beginTransaction, createTestUser } from '@voucha/test-helpers'
@@ -7,7 +10,7 @@ import { createTestPendingOAuthAuthorization } from '@voucha/test-helpers/servic
 import {
   insertTestOldDeniedOAuthEvent,
   insertTestRationaleAgePair,
-  positionTestOAuthEventRetentionCursor,
+  positionTestOAuthRetentionCursor,
   releaseTestOpenPreservationHold,
   testOAuthEventExists,
   testRationaleRetentionEligible,
@@ -25,6 +28,46 @@ describe('security evidence preservation', () => {
     ).toEqual(new Date('2024-03-01T12:34:56.000Z'))
   })
 
+  it.each([
+    ['oauth_events', 'oauth_authorization_server_events'],
+    ['oauth_native_mints', 'oauth_native_session_token_mints'],
+  ] as const)(
+    'locks the account for the scanned %s record before deletion',
+    async (source, table) => {
+      const user = await createTestUser()
+      const occurredAt = new Date(Date.UTC(2018, 0, 1) + randomInt(365 * 86_400_000))
+      const now = new Date('2021-01-01T00:00:00Z')
+      await using query = await beginTransaction()
+      const id =
+        source === 'oauth_events'
+          ? await insertTestOldDeniedOAuthEvent(query, {
+              userId: user.id,
+              requestId: (await createTestPendingOAuthAuthorization(user)).requestId,
+              occurredAt,
+            })
+          : await insertTestNativeMintAudit(user.id, occurredAt, query)
+      await positionTestOAuthRetentionCursor(query, source, getMinUuidv7ForDate(occurredAt))
+      const queries = await captureScopedTestQueries(() =>
+        cleanupSecuritySourcePageInTransaction(query, source, 1, now),
+      )
+      expect(
+        queries.filter(
+          ({ text }) =>
+            text.includes('listOAuthRetentionPageAccounts') ||
+            text.includes('lockUsersForShare') ||
+            text.includes('deleteSecurityRetentionPage'),
+        ),
+      ).toMatchObject([
+        { text: expect.stringContaining(`SELECT DISTINCT user_id FROM ${table}`), values: [[id]] },
+        { text: expect.stringContaining('FOR SHARE'), values: [[user.id]] },
+        {
+          text: expect.stringContaining(`DELETE FROM ${table}`),
+          values: source === 'oauth_events' ? [[id], new Date('2020-01-01T00:00:00Z')] : [[id]],
+        },
+      ])
+    },
+  )
+
   it('retains an old OAuth event under hold and deletes it after release', async () => {
     const user = await createTestUser()
     const pending = await createTestPendingOAuthAuthorization(user)
@@ -36,7 +79,7 @@ describe('security evidence preservation', () => {
       requestId: pending.requestId,
       occurredAt,
     })
-    await positionTestOAuthEventRetentionCursor(query, getMinUuidv7ForDate(occurredAt))
+    await positionTestOAuthRetentionCursor(query, 'oauth_events', getMinUuidv7ForDate(occurredAt))
     await placeTestAccountPreservationHold(query, user.id, user.id)
     await cleanupSecuritySourcePageInTransaction(query, 'oauth_events', 32, now)
     expect(await testOAuthEventExists(query, eventId)).toBe(true)
