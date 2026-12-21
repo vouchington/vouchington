@@ -1,10 +1,10 @@
 import type { ExplainResult } from '@vouchington/explain-plan'
 import { describe, expect, it } from 'vitest'
-import { assertReferralFeedInspectedWalk } from './referral-feed.mts'
+import { assertReferralFeedOwnerWalk } from './referral-feed.mts'
 
 function result(
   changes: Record<string, unknown> = {},
-  scenario = 'referral-feed-inspected-empty',
+  scenario = 'referral-feed-after',
 ): ExplainResult {
   return {
     name: 'getReferralLinksFeed',
@@ -22,11 +22,11 @@ function result(
             'Node Type': 'Index Scan',
             'Relation Name': 'user_referral_program_links',
             Alias: 'urpl',
-            'Index Name': 'user_referral_program_links_pkey',
-            'Scan Direction': 'Backward',
-            'Actual Rows': 10,
+            'Index Name': 'idx_user_referral_program_links__user_id__foreign_key',
+            'Scan Direction': 'Forward',
+            'Actual Rows': 1,
             'Actual Loops': 1,
-            'Index Cond': '(id < $1)',
+            'Index Cond': '((user_id = ANY ($2)) AND (id < $1))',
             ...changes,
           },
         ],
@@ -35,55 +35,39 @@ function result(
   }
 }
 
-describe('referral inspected-walk plan contract', () => {
-  it('accepts the strict limit, empty tail, and a keyed latest-link side probe', () => {
-    expect(() => assertReferralFeedInspectedWalk(result())).not.toThrow()
-    expect(() => assertReferralFeedInspectedWalk(result({ 'Actual Rows': 0 }))).not.toThrow()
-    expect(() =>
-      assertReferralFeedInspectedWalk(
-        result({
-          Plans: [
-            {
-              'Node Type': 'Sort',
-              Plans: [
-                {
-                  'Node Type': 'Index Scan',
-                  'Relation Name': 'user_referral_program_links',
-                  Alias: 'urpl2',
-                  'Actual Rows': 1,
-                  'Actual Loops': 1,
-                },
-              ],
-            },
-          ],
-        }),
-      ),
-    ).not.toThrow()
-    expect(() =>
-      assertReferralFeedInspectedWalk(
-        result({ 'Actual Rows': 1000 }, 'referral-feed-inspected-limit100'),
-      ),
-    ).not.toThrow()
-  })
-
-  it.each([
-    { 'Actual Rows': 11 },
-    { 'Actual Rows': 5, 'Rows Removed by Filter': 6 },
-    { 'Actual Rows': 5, 'Rows Removed by Index Recheck': 6 },
-    { 'Actual Loops': 2 },
-    { 'Index Name': 'wrong_index' },
-    { 'Scan Direction': 'Forward' },
-  ])('rejects excess work or an unordered driver: %j', change => {
-    expect(() => assertReferralFeedInspectedWalk(result(change))).toThrow('raw referral IDs')
-  })
-
-  it('rejects a sort above the driver and a continuation outside the index condition', () => {
+describe('referral feed owner lookup', () => {
+  it('accepts a single owner-set lookup under the sort', () => {
     const sorted = result()
     const root = sorted.plan as { Plan: Record<string, unknown> }
     root.Plan = { 'Node Type': 'Sort', Plans: [root.Plan] }
-    expect(() => assertReferralFeedInspectedWalk(sorted)).toThrow('without sorting')
-    expect(() => assertReferralFeedInspectedWalk(result({ 'Index Cond': undefined }))).toThrow(
-      'Index Cond',
+    expect(() => assertReferralFeedOwnerWalk(sorted)).not.toThrow()
+  })
+
+  it('rejects one index lookup per follow', () => {
+    expect(() => assertReferralFeedOwnerWalk(result({ 'Actual Loops': 500 }))).toThrow(
+      'one index scan',
     )
+  })
+
+  it('accepts a terminal cursor that reaches the end of the primary key', () => {
+    expect(() =>
+      assertReferralFeedOwnerWalk(
+        result({ 'Index Cond': '(id < $1)', 'Actual Rows': 0 }, 'referral-feed-terminal'),
+      ),
+    ).not.toThrow()
+  })
+
+  it('rejects a global ID walk even if it returns few rows', () => {
+    expect(() => assertReferralFeedOwnerWalk(result({ 'Index Cond': '(id < $1)' }))).toThrow(
+      'followed owner',
+    )
+  })
+
+  it('requires a cursor in the owner index only for subsequent pages', () => {
+    const ownerOnly = { 'Index Cond': '(user_id = ANY ($2))' }
+    expect(() => assertReferralFeedOwnerWalk(result(ownerOnly))).toThrow('Index Cond')
+    expect(() =>
+      assertReferralFeedOwnerWalk(result(ownerOnly, 'hostname-exclusion-referral-links')),
+    ).not.toThrow()
   })
 })

@@ -41,7 +41,7 @@ import { assertStoryMemberPagePlan } from './plan-custom/story-member-pages.mts'
 import { assertStoryProjectionClaimCandidates } from './plan-custom/story-projection-claim.mts'
 import { assertCorePlanCheck } from './plan-custom/core-special.mts'
 import { assertUsernamePrefixWalk } from './plan-custom/username-prefix.mts'
-import { assertReferralFeedInspectedWalk } from './plan-custom/referral-feed.mts'
+import { assertReferralFeedOwnerWalk } from './plan-custom/referral-feed.mts'
 
 const customChecks: Readonly<Record<string, (result: ExplainResult) => void>> = {
   dispatchUrlHostnameHealthy: result => assertDispatchWorkPlan('hostname-healthy', result),
@@ -60,7 +60,7 @@ const customChecks: Readonly<Record<string, (result: ExplainResult) => void>> = 
   claimantMisuseCursorSeek: assertClaimantMisuseCursorSeek,
   embeddingFirstPost: assertEmbeddingReconciliationPlanIfApplicable,
   paginationSpecial: assertPaginationPlanShape,
-  referralFeedInspectedWalk: assertReferralFeedInspectedWalk,
+  referralFeedOwnerWalk: assertReferralFeedOwnerWalk,
   postCreationBypassPointRead: assertPostCreationBypassPointRead,
   postTopicMembership: assertPostTopicMembershipIsReused,
   topicAliasPrefixCandidates: assertTopicAliasPrefixCandidates,

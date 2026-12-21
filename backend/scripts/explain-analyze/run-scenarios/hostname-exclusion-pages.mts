@@ -47,7 +47,7 @@ export async function runHostnameExclusionPageScenarios(): Promise<void> {
         { kind: 'usesIndexes', indexes: ['url_hostnames_pkey'] },
         { kind: 'maxProcessedRows', relation: 'url_hostnames', max: maxProcessedRows },
         ...(includeReferralProgramTopics
-          ? [{ kind: 'custom' as const, name: 'referralFeedInspectedWalk' }]
+          ? [{ kind: 'custom' as const, name: 'referralFeedOwnerWalk' }]
           : []),
       ],
       seededRows: {

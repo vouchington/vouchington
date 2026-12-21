@@ -1,6 +1,5 @@
 import '@/test-helpers/i18n/mock-json-messages'
 import { render, screen } from '@testing-library/react'
-import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FeedReferralLinksListPage } from '../feed-referral-links-list-page'
 import { feedRouteConfigData } from '@/lib/feed-route-config-data'
@@ -19,18 +18,8 @@ vi.mock(import('../feed-top-section'), () => ({
   FeedTopSection: () => <div>feed top section</div>,
 }))
 
-vi.mock(import('../referral-link-feed-list'), () => ({
-  ReferralLinkFeedList: ({
-    data,
-    emptyState,
-  }: {
-    data: ReferralLinkFeedResponse
-    emptyState?: ReactNode
-  }) => (data.results.length > 0 ? <div>feed list</div> : <div>{emptyState}</div>),
-}))
-
-vi.mock(import('@/components/shared/empty-state'), () => ({
-  EmptyState: () => <div>empty state</div>,
+vi.mock(import('../referral-link-feed-card'), () => ({
+  ReferralLinkFeedCard: () => <div>feed list</div>,
 }))
 
 vi.mock(import('@/components/shared/list-search-error'), () => ({
@@ -57,7 +46,17 @@ describe('FeedReferralLinksListPage', () => {
     render(ui)
 
     expect(screen.getByText('feed top section')).toBeInTheDocument()
-    expect(screen.getByText('empty state')).toBeInTheDocument()
+    expect(screen.getByText('No referral links yet')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /find friends/i })).toHaveAttribute(
+      'href',
+      '/my/friend-recommendations',
+    )
+    expect(screen.getByRole('link', { name: /share your links/i })).toHaveAttribute(
+      'href',
+      '/my/referral-links',
+    )
+    expect(screen.queryByRole('button', { name: /load more/i })).not.toBeInTheDocument()
+    expect(mockGetReferralLinksFeed).toHaveBeenCalledTimes(1)
   })
 
   it('renders feed list when results are present', async () => {

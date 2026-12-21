@@ -10,41 +10,41 @@ import {
   REFERRAL_FEED_PAGE_START,
 } from '../seed-data/referral-feed-pages.mts'
 
-/** Empty application pages still execute bounded raw-ID reads and carry their inspected tail. */
+/** Only three links belong to followed users in the 1,001-row range. */
 export async function runReferralFeedPageScenarios(): Promise<void> {
   try {
     await using transaction = await beginTransaction()
     await seedReferralFeedPages(transaction)
     await captureReferralFeedPage(transaction, {
-      id: 'referral-feed-inspected-short',
+      id: 'referral-feed-first',
       limit: 2,
       after: REFERRAL_FEED_PAGE_START,
-      matches: [0],
-      tail: 19,
+      matches: [0, 40],
+      tail: 40,
     })
     await captureReferralFeedPage(transaction, {
-      id: 'referral-feed-inspected-empty',
+      id: 'referral-feed-gap',
       limit: 1,
       after: referralFeedPageId(0),
-      matches: [],
-      tail: 10,
-    })
-    await captureReferralFeedPage(transaction, {
-      id: 'referral-feed-inspected-after',
-      limit: 1,
-      after: referralFeedPageId(39),
       matches: [40],
       tail: 40,
     })
     await captureReferralFeedPage(transaction, {
-      id: 'referral-feed-inspected-limit100',
-      limit: 100,
-      after: REFERRAL_FEED_PAGE_START,
-      matches: [0, 40],
-      tail: 999,
+      id: 'referral-feed-after',
+      limit: 1,
+      after: referralFeedPageId(40),
+      matches: [1000],
+      tail: null,
     })
     await captureReferralFeedPage(transaction, {
-      id: 'referral-feed-inspected-terminal',
+      id: 'referral-feed-limit100',
+      limit: 100,
+      after: REFERRAL_FEED_PAGE_START,
+      matches: [0, 40, 1000],
+      tail: null,
+    })
+    await captureReferralFeedPage(transaction, {
+      id: 'referral-feed-terminal',
       limit: 1,
       after: referralFeedPageId(1000),
       matches: [],
@@ -69,8 +69,12 @@ async function captureReferralFeedPage(
   scenario: ReferralFeedPageScenario,
 ): Promise<void> {
   registerScenarioContract(scenario.id, {
-    ...(scenario.tail === null ? { allowEmptyResult: true } : {}),
-    expectations: [{ kind: 'custom', name: 'referralFeedInspectedWalk' }],
+    ...(scenario.matches.length === 0 ? { allowEmptyResult: true } : {}),
+    expectations: [
+      { kind: 'custom', name: 'referralFeedOwnerWalk' },
+      // Three followed links and their latest-link probes, even across the 998 unrelated rows.
+      { kind: 'maxProcessedRows', relation: 'user_referral_program_links', max: 10 },
+    ],
   })
   await runAndCapture(
     scenario.id,
