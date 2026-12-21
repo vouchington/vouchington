@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CONFLICT, NOT_FOUND } from '@modules/on-error/error-codes'
-import { createOfficialReferralLink } from '@services/official-referral-program-links'
+import { createOfficialReferralLink } from '../create.mts'
 import { upsertSystemUser } from '@services/users/system-users'
 import {
   beginTransaction,
@@ -11,8 +10,8 @@ import {
 import { disableReferralProgramByTopicId } from '@voucha/test-helpers/entities/referral-programs'
 import { runCleanupBehindTestWrite } from '@voucha/test-helpers/postgres-client-lock-observer'
 import { deleteReferralProgramTopicDuringInsertForTest } from '@voucha/test-helpers/postgres-fk-target-race'
-import { createUserReferralLink } from './create.mts'
-import { createChildReferralLinks } from './create-child.mts'
+import { createUserReferralLink } from '@services/user-referral-program-links/create'
+import { createChildReferralLinks } from '@services/user-referral-program-links/create-child'
 
 async function setup(path: string) {
   const user = await createTestUserDirect({ administrator: path === 'createOfficialReferralLink' })
@@ -69,7 +68,7 @@ describe.each(['createUserReferralLink', 'createOfficialReferralLink', 'createCh
         ),
       ).rejects.toMatchObject({
         status: 409,
-        code: CONFLICT,
+        code: 'CONFLICT',
         message: 'Referral program status changed. Please retry.',
       })
     })
@@ -82,7 +81,7 @@ describe.each(['createUserReferralLink', 'createOfficialReferralLink', 'createCh
         insert,
       )
       expect(outcome).toMatchObject({
-        error: { status: 404, code: NOT_FOUND, message: 'Topic not found' },
+        error: { status: 404, code: 'NOT_FOUND', message: 'Topic not found' },
       })
     })
   },
