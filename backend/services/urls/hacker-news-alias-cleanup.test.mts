@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { beginTransaction } from '@data-stores/psql'
+import { withPostgresTransactionForTest } from '@voucha/test-helpers/postgres-transaction'
 import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
 import { describe, expect, it, vi } from 'vitest'
 import { removeSourceHackerNewsReferences } from './hacker-news-alias-cleanup.mts'
@@ -14,9 +14,8 @@ describe('removeSourceHackerNewsReferences', () => {
       stories_per_url: 3,
       comments_per_url: 7,
     })
-    await using query = await beginTransaction()
-    const statements = await captureScopedTestQueries(() =>
-      removeSourceHackerNewsReferences(sourceIds, query),
+    const statements = await withPostgresTransactionForTest(query =>
+      captureScopedTestQueries(() => removeSourceHackerNewsReferences(sourceIds, query)),
     )
     expect(statements).toHaveLength(3)
     expect(statements[0]?.text).toContain('DELETE FROM url_hacker_news_totals')

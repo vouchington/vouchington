@@ -155,7 +155,6 @@
     "backend/services/topics/unlink-topic-alias-recovery.mts:34#1",
     "backend/services/urls-hostnames/top-urls.mts:10#1",
     "backend/services/urls/hacker-news-alias-cleanup.mts:54#1",
-    "backend/services/urls/hacker-news-alias-cleanup.mts:67#2",
     "backend/services/urls/hacker-news-lookup-state.mts:29#1",
     "backend/services/urls/hacker-news-references-read.mts:126#1",
     "backend/services/urls/hacker-news-references-write.mts:122#1",
