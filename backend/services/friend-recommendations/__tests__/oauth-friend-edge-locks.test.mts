@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { FRIEND_SYNC_PROVIDERS } from '@voucha/config/friend-sync'
-import { captureScopedTestQueries } from '../query-capture.mts'
-import { createRandomTestProviderUserId, insertTestOAuthAccount } from './oauth-accounts.mts'
-import { holdTestOAuthAccountRow } from './oauth-friend-edge-locks.mts'
+import { captureScopedTestQueries } from '@voucha/test-helpers/query-capture'
+import {
+  createRandomTestProviderUserId,
+  insertTestOAuthAccount,
+} from '@voucha/test-helpers/entities/oauth-accounts'
+import { holdTestOAuthAccountRow } from '@voucha/test-helpers/entities/oauth-friend-edge-locks'
 
 describe('holdTestOAuthAccountRow', () => {
   it.each(FRIEND_SYNC_PROVIDERS)('locks the requested %s account in both modes', async provider => {
