@@ -18,6 +18,7 @@
     "node"
   ],
   "rules": {
+    "no-mistakes/no-object-mutation": "error",
     // Repeats the root backend pagination override (nested configs lose it).
     "no-mistakes/pagination-no-exact-limit-has-next": [
       "error",
