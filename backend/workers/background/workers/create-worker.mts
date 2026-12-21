@@ -3,6 +3,8 @@ import {
   PAGED_DISPATCHER_MAX_STALLED_COUNT,
   withPagedDispatcherStallBudget,
 } from '@data-stores/valkey-glide-mq/worker-stall-budget'
+import { watchIdleOrderingGroup } from '@data-stores/valkey-glide-mq/idle-ordering-group'
+import { VOTE_AGGREGATION_DOMAIN } from '@queues/background/enqueues/vote-aggregation-jobs'
 import { createWorker } from '@data-stores/valkey-glide-mq'
 import { observeActivityPubInboxReservations } from '@data-stores/valkey-glide-mq/activitypub-inbox-reservations'
 import onError from '@modules/on-error'
@@ -44,13 +46,18 @@ export function createBackgroundWorker(options: BackgroundWorkerOptions) {
         options.concurrency ?? getWorkerConcurrency('background', { baseline, max: baseline * 4 }),
     },
   )
+  const stopRecovery = watchIdleOrderingGroup(
+    BACKGROUND_QUEUE_NAME,
+    VOTE_AGGREGATION_DOMAIN.domain,
+    options.prefix,
+  )
   closePauseWatcherWithWorker(worker)
   const closeWorker = worker.close
   worker.close = async function closeWorkerAndInboxEvents(force?: boolean): Promise<void> {
     try {
       await closeWorker.call(worker, force)
     } finally {
-      await inboxEvents.close()
+      await Promise.all([stopRecovery(), inboxEvents.close()])
     }
   }
   return worker

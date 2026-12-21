@@ -1,5 +1,7 @@
 # Background worker
 
+Idle vote groups use native promotion (#9143).
+
 ## Eval delivery and reconciliation
 
 The `evals` domain on the shared I/O queue runs separately from production classification on

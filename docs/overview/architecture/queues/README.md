@@ -167,6 +167,16 @@ own durable external-work receipts. See the
 [caching strategy](../reference-caching-strategy-client-side-personalization.md#cache-invalidation)
 for why legal removal uses broad eviction while ordinary freshness follows the Worker TTL.
 
+## Vote aggregation recovery
+
+GlideMQ 0.20.0 advances at most 128 debounce skips per pass. A later arrival can
+advance the cursor to a parked job without promoting it ([#9143](https://github.com/vouchington/vouchington/issues/9143)).
+Native stalled-job recovery only sees claimed jobs. At startup and every 30 seconds
+the worker checks the vote-aggregation group. With no active slots and a parked
+head at the cursor or a skip to consume, it registers a due group with GlideMQ’s
+scheduler. An existing rate limit wins. GlideMQ owns promotion and activation.
+Recheck this workaround when upgrading GlideMQ.
+
 ## Related architecture
 
 - [Crawling](../reference-crawling-components.md) explains how URL and referral crawling share CPU
