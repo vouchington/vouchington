@@ -75,13 +75,15 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
     if (optimistic) setCurrentSettings(current => ({ ...current, [field]: value }))
 
     try {
-      const response = await updateMyEmailPreferences({
-        [field]: value,
-      } as unknown as EmailPreferenceUpdate)
+      const patch = { [field]: value } as unknown as EmailPreferenceUpdate
+      const response = await updateMyEmailPreferences(patch)
       broadcastChange('settings')
       if (generations.current[field] !== generation) return false
 
-      const serverValue = toNotificationSettings(response.email_preferences)[field]
+      const refreshed = savedSettings.current[field]
+      const serverValue = settingsValueEquals(previousValue, refreshed)
+        ? toNotificationSettings(response.email_preferences)[field]
+        : refreshed
       savedSettings.current = { ...savedSettings.current, [field]: serverValue }
       setCurrentSettings(current => ({ ...current, [field]: serverValue }))
       onSuccess('Notification setting updated')
@@ -89,7 +91,7 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
     } catch (err) {
       if (generations.current[field] !== generation) return false
 
-      setCurrentSettings(current => ({ ...current, [field]: previousValue }))
+      setCurrentSettings(current => ({ ...current, [field]: savedSettings.current[field] }))
       onError(err, {
         fallback: 'Failed to update notification setting',
         tags: { form: 'my-notification-settings', field },
@@ -150,19 +152,18 @@ export function useNotificationSettings(initialSettings: NotificationSettingsSta
     }
   }
 
-  // A router refresh supplies the saved fields. Preserve pending edits and
-  // prevent an older initial load from replacing a newer server value.
+  // Remember refreshed values behind pending edits without invalidating their saves.
   const applyRefresh = useEffectEvent(() => {
     const [saved, rendered] = notificationFieldsToApply(
       initialSettings,
-      dirtyDraftFields.current,
-      field =>
-        !pendingFields.current.has(field) &&
-        !settingsValueEquals(savedSettings.current[field], initialSettings[field]),
+      new Set([...dirtyDraftFields.current, ...pendingFields.current]),
+      field => !settingsValueEquals(savedSettings.current[field], initialSettings[field]),
     )
     const changed = Object.keys(saved) as NotificationSettingsField[]
     if (!changed.length) return
-    for (const field of changed) generations.current[field] += 1
+    for (const field of changed) {
+      if (!pendingFields.current.has(field)) generations.current[field] += 1
+    }
     savedSettings.current = { ...savedSettings.current, ...saved }
     setCurrentSettings(current => ({ ...current, ...rendered }))
   })

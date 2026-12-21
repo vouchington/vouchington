@@ -50,16 +50,19 @@ vi.mock(
   () =>
     ({
       ActivityVisibilitySection: ({
+        pending,
         onChange,
         settings,
       }: {
         onChange: (field: string, value: string) => void
+        pending: Set<string>
         settings: { follows_visibility: string }
       }) => (
         <div>
           <span>Follows visibility: {settings.follows_visibility}</span>
           <button
             type='button'
+            disabled={pending.has('follows_visibility')}
             onClick={() => onChange('follows_visibility', 'nobody')}
           >
             Change follows visibility
@@ -108,6 +111,35 @@ describe('PrivacyForm', () => {
       user: { account_type: null, id: 'user-1', roles: [] },
     })
   })
+
+  it.each([
+    ['everyone', true, 'nobody'],
+    ['everyone', false, 'everyone'],
+    ['followers', true, 'followers'],
+    ['followers', false, 'followers'],
+  ] as const)(
+    'keeps the pending edit across a %s refresh and settles success=%s to %s',
+    async (refreshed, success, expected) => {
+      const patch = Promise.withResolvers<Awaited<ReturnType<typeof updateMyUser>>>()
+      vi.mocked(updateMyUser).mockReturnValueOnce(patch.promise)
+      const { rerender } = render(<PrivacyForm initialUser={defaultUser} />)
+      const button = () => screen.getByRole('button', { name: 'Change follows visibility' })
+      fireEvent.click(button())
+      rerender(
+        <PrivacyForm
+          initialUser={{ ...defaultUser, follows_visibility: refreshed, likes_visibility: 'users' }}
+        />,
+      )
+      expect(button()).toBeDisabled()
+      expect(screen.getByText('Follows visibility: nobody')).toBeInTheDocument()
+      await act(async () => {
+        if (success) patch.resolve({ user: { account_type: null, id: defaultUser.id, roles: [] } })
+        else patch.reject(new Error('offline'))
+      })
+      expect(button()).toBeEnabled()
+      expect(screen.getByText(`Follows visibility: ${expected}`)).toBeInTheDocument()
+    },
+  )
 
   it('keeps privacy updates usable and offers retry after the optional key read fails', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(defaultUser)

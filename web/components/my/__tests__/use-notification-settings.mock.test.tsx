@@ -44,6 +44,37 @@ describe('useNotificationSettings', () => {
     vi.clearAllMocks()
   })
 
+  it.each([
+    ['weekly', true, 'daily'],
+    ['weekly', false, 'weekly'],
+    ['none', true, 'none'],
+    ['none', false, 'none'],
+  ] as const)(
+    'keeps the pending edit across a %s refresh and settles success=%s to %s',
+    async (refreshed, success, expected) => {
+      const initial = { ...preferences, moderation_email_timezone: 'UTC' }
+      vi.mocked(getMyEmailPreferences).mockResolvedValue({ email_preferences: initial })
+      const patch = Promise.withResolvers<{ email_preferences: EmailPreferences }>()
+      vi.mocked(updateMyEmailPreferences).mockReturnValueOnce(patch.promise)
+      const { result, rerender } = renderHook(useNotificationSettings, { initialProps: initial })
+      await waitFor(() => expect(getMyEmailPreferences).toHaveBeenCalledOnce())
+      act(() => {
+        void result.current.updateNotificationSetting('news_digest_frequency', 'daily')
+      })
+      rerender({ ...initial, news_digest_frequency: refreshed })
+      expect(result.current.pending.has('news_digest_frequency')).toBe(true)
+      expect(result.current.settings.news_digest_frequency).toBe('daily')
+      await act(async () => {
+        if (success)
+          patch.resolve({ email_preferences: { ...initial, news_digest_frequency: 'daily' } })
+        else patch.reject(new Error('offline'))
+      })
+      expect(result.current.pending.has('news_digest_frequency')).toBe(false)
+      expect(result.current.settings.news_digest_frequency).toBe(expected)
+      expect(getMyEmailPreferences).toHaveBeenCalledOnce()
+    },
+  )
+
   it('applies refreshed email settings without refetching or replacing a draft', async () => {
     const initial = { ...preferences, moderation_email_timezone: 'America/Los_Angeles' }
     vi.mocked(getMyEmailPreferences).mockResolvedValue({ email_preferences: initial })
