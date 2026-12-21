@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { LandingPageAnalytics } from '@/types/landing-pages'
 import { LandingPageAnalyticsDashboard } from '../landing-page-analytics-dashboard'
-import { LANDING_PAGE_ANALYTICS_POLL_DELAYS_MS } from '../use-landing-page-analytics-polling'
 
 const refresh = vi.fn<() => void>()
 
@@ -32,7 +31,7 @@ function analyticsWith(overrides: Partial<LandingPageAnalytics>): LandingPageAna
   }
 }
 
-describe('LandingPageAnalyticsDashboard polling', () => {
+describe('LandingPageAnalyticsDashboard refresh', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     refresh.mockClear()
@@ -56,42 +55,24 @@ describe('LandingPageAnalyticsDashboard polling', () => {
     expect(screen.queryByRole('status')).toBeNull()
   })
 
-  it('refreshes with growing delays while pending and stops after the last delay', () => {
-    render(
-      <LandingPageAnalyticsDashboard
-        analytics={analyticsWith({ status: 'pending', computed_at: null })}
-        items={[]}
-      />,
-    )
-    expect(screen.getByRole('status')).toHaveTextContent('Computing')
-
-    for (const [index, delay] of LANDING_PAGE_ANALYTICS_POLL_DELAYS_MS.entries()) {
-      act(() => {
-        vi.advanceTimersByTime(delay - 1)
-      })
-      expect(refresh).toHaveBeenCalledTimes(index)
-      act(() => {
-        vi.advanceTimersByTime(1)
-      })
-      expect(refresh).toHaveBeenCalledTimes(index + 1)
-    }
-
-    act(() => {
-      vi.advanceTimersByTime(300_000)
-    })
-    expect(refresh).toHaveBeenCalledTimes(LANDING_PAGE_ANALYTICS_POLL_DELAYS_MS.length)
-    expect(screen.getByRole('status')).toHaveTextContent('Reload')
-  })
-
-  it('stops polling when the refreshed props are ready', () => {
+  it('refreshes only on request while pending and removes the action once ready', () => {
     const { rerender } = render(
       <LandingPageAnalyticsDashboard
         analytics={analyticsWith({ status: 'pending', computed_at: null })}
         items={[]}
       />,
     )
+    expect(screen.getByRole('status')).toHaveTextContent('Computing')
     act(() => {
-      vi.advanceTimersByTime(LANDING_PAGE_ANALYTICS_POLL_DELAYS_MS[0]!)
+      vi.advanceTimersByTime(300_000)
+    })
+    expect(refresh).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(refresh).toHaveBeenCalledTimes(1)
+
+    act(() => {
+      vi.advanceTimersByTime(300_000)
     })
     expect(refresh).toHaveBeenCalledTimes(1)
 
@@ -101,11 +82,7 @@ describe('LandingPageAnalyticsDashboard polling', () => {
         items={[]}
       />,
     )
-    act(() => {
-      vi.advanceTimersByTime(300_000)
-    })
-
-    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: 'Refresh' })).toBeNull()
     expect(screen.queryByRole('status')).toBeNull()
   })
 })

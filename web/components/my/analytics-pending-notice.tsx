@@ -1,16 +1,24 @@
 'use client'
 
-import { useLandingPageAnalyticsPolling } from './use-landing-page-analytics-polling'
+import { useRouter } from 'next/navigation'
+import { useTransition } from 'react'
+import { Button } from '@/components/ui/button'
 
-/** Rendered only while the analytics are pending; it owns the bounded refresh polling. */
 export function AnalyticsPendingNotice() {
-  const { gaveUp } = useLandingPageAnalyticsPolling()
+  const router = useRouter()
+  const [refreshing, startTransition] = useTransition()
 
   return (
-    <output className='rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground'>
-      {gaveUp
-        ? 'Analytics are still being computed. Reload this page in a minute.'
-        : 'Computing your analytics. This page updates when they are ready.'}
-    </output>
+    <div className='flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground'>
+      <output>Computing your analytics. Refresh to check for results.</output>
+      <Button
+        type='button'
+        variant='outline'
+        disabled={refreshing}
+        onClick={() => startTransition(() => router.refresh())}
+      >
+        Refresh
+      </Button>
+    </div>
   )
 }
