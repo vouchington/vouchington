@@ -1,9 +1,9 @@
 // oxlint-disable-next-line vitest/no-import-node-test -- This is the standalone Playwright API process.
 import { mock } from 'node:test'
-import { STRIPE_REPLAY_SECRET_KEY } from '../../backend/test-helpers/stripe-replay.mts'
 
-// Set the fixture key before the API loads its configuration.
-process.env.STRIPE_SECRET_KEY = STRIPE_REPLAY_SECRET_KEY
+// The SDK requires a nonempty placeholder. A Stripe test-key prefix would switch
+// the entire API away from the catalog seeded by Playwright global setup.
+process.env.STRIPE_SECRET_KEY = 'playwright-checkout-fixture'
 
 export async function installStripeCheckout() {
   const { getStripeClient } = await import('../../backend/modules/stripe/client.mts')
