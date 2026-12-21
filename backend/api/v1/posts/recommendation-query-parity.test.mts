@@ -68,7 +68,7 @@ describe('recommendation q REST and MCP parity', () => {
     expect(await paired(queries[1]!, { topic: tag() })).toEqual([])
     const mixed = { post_types: ['topic_recommendation', 'discussion'] }
     expect(await paired(queries[0]!, mixed)).toEqual([])
-    expect(await paired(queries[1]!, mixed)).toEqual([recommendations[1]!.id])
+    expect(await paired(queries[1]!, mixed)).toEqual([])
     const literal = Array.from({ length: 6 }, () => `#q${crypto.randomUUID().slice(0, 8)}`).join(
       ' ',
     )

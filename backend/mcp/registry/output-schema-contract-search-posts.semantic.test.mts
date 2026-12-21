@@ -87,20 +87,19 @@ describe('read_posts.search semantic visibility — real DB', () => {
     const authorIds = await searchAndMatchRest(author)
     const viewerIds = await searchAndMatchRest(viewer)
 
-    expect(authorIds).toEqual(
-      expect.arrayContaining([ids.open, ids.ownFlagged, ids.recommendation]),
-    )
+    expect(authorIds).not.toContain(ids.recommendation)
+    expect(authorIds).toEqual(expect.arrayContaining([ids.open, ids.ownFlagged]))
     expect(authorIds).not.toContain(ids.otherFlagged)
-    expect(viewerIds).toEqual(
-      expect.arrayContaining([ids.open, ids.otherFlagged, ids.recommendation]),
-    )
+    expect(viewerIds).not.toContain(ids.recommendation)
+    expect(viewerIds).toEqual(expect.arrayContaining([ids.open, ids.otherFlagged]))
     expect(viewerIds).not.toContain(ids.ownFlagged)
   })
 
   it('keeps both authors’ flagged posts from an unrelated viewer', async () => {
     const strangerIds = await searchAndMatchRest(stranger)
 
-    expect(strangerIds).toEqual(expect.arrayContaining([ids.open, ids.recommendation]))
+    expect(strangerIds).not.toContain(ids.recommendation)
+    expect(strangerIds).toEqual(expect.arrayContaining([ids.open]))
     expect(strangerIds).not.toContain(ids.ownFlagged)
     expect(strangerIds).not.toContain(ids.otherFlagged)
   })

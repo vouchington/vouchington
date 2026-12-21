@@ -6,7 +6,8 @@
   reconciliation run after commit. Other creation listeners remain post-commit effects.
 - Search hides flagged posts except from owners/admins. Validate review content before
   insert/update with the documented admin bypass.
-- Topic recommendations follow normal post-discovery visibility in REST and MCP. Workflow-specific
+- REST and MCP list topic recommendations only when they are the sole requested post type.
+  General post lists, feeds and search exclude them. Workflow-specific
   fields stay with the recommendation domain and do not bypass shared post eligibility. Embeddings
   include rationale and proposed topic payload.
 - Lists use `buildPrivacyFilter()`; direct reads use `canViewPost()` and return 404 when unauthorized.
