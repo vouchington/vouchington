@@ -1,330 +1,1498 @@
 {
-  "GET /.well-known/nodeinfo": { "cold": 0, "warm": 0 },
-  "GET /.well-known/oauth-authorization-server": { "cold": 0, "warm": 0 },
-  "GET /.well-known/oauth-protected-resource/api/v1/admin/mcp": { "cold": 0, "warm": 0 },
-  "GET /.well-known/oauth-protected-resource/api/v1/brand/mcp": { "cold": 0, "warm": 0 },
+  "GET /.well-known/nodeinfo": {
+    "cold": 0,
+    "warm": 0,
+    "isolation": { "global": "Server discovery metadata has no fixture owner" }
+  },
+  "GET /.well-known/oauth-authorization-server": {
+    "cold": 0,
+    "warm": 0,
+    "isolation": { "global": "Server discovery metadata has no fixture owner" }
+  },
+  "GET /.well-known/oauth-protected-resource/api/v1/admin/mcp": {
+    "cold": 0,
+    "warm": 0,
+    "isolation": { "global": "Server discovery metadata has no fixture owner" }
+  },
+  "GET /.well-known/oauth-protected-resource/api/v1/brand/mcp": {
+    "cold": 0,
+    "warm": 0,
+    "isolation": { "global": "Server discovery metadata has no fixture owner" }
+  },
   "GET /.well-known/oauth-protected-resource/api/v1/community-moderation/mcp": {
     "cold": 0,
-    "warm": 0
+    "warm": 0,
+    "isolation": { "global": "Server discovery metadata has no fixture owner" }
   },
-  "GET /.well-known/oauth-protected-resource/api/v1/legal/mcp": { "cold": 0, "warm": 0 },
-  "GET /.well-known/oauth-protected-resource/api/v1/mcp": { "cold": 0, "warm": 0 },
-  "GET /.well-known/webfinger": { "cold": 2, "warm": 1 },
-  "GET /ap/users/:userId": { "cold": 3, "warm": 2 },
-  "GET /api/v1/admin/ai-costs": "Outside the member role permissions",
-  "GET /api/v1/admin/article-syncs/:jobId/stream": "Long-lived SSE subscription",
-  "GET /api/v1/admin/classifiers": "Outside the member role permissions",
-  "GET /api/v1/admin/classifiers/:classifierId/candidates": "Staff classifier configuration",
-  "GET /api/v1/admin/classifiers/:classifierId/candidates/:candidateId/thresholds": "Staff classifier configuration",
-  "GET /api/v1/admin/classifiers/:classifierId/human-vote-comparison": "Staff classifier configuration",
-  "GET /api/v1/admin/landing-pages/:pageId": "Outside the member role permissions",
-  "GET /api/v1/admin/mcp": "MCP rejects GET with 405",
-  "GET /api/v1/admin/membership-stripe-purchase-collision-reviews": "Outside the member role permissions",
-  "GET /api/v1/admin/membership-stripe-purchase-collision-reviews/:id": "Requires a Stripe purchase collision",
-  "GET /api/v1/admin/moderation-analytics": "Outside the member role permissions",
-  "GET /api/v1/admin/modlog": "Outside the member role permissions",
-  "GET /api/v1/admin/oauth-clients": "Outside the member role permissions",
-  "GET /api/v1/admin/postgresql/stream": "Long-lived SSE subscription",
-  "GET /api/v1/admin/topic-claims": "Outside the member role permissions",
-  "GET /api/v1/admin/users/:userId/landing-pages": "Outside the member role permissions",
-  "GET /api/v1/admin/users/:username/landing-pages/:slug/analytics": "Outside the member role permissions",
-  "GET /api/v1/admin/valkey/stream": "Long-lived SSE subscription",
-  "GET /api/v1/admin/warnings": "Outside the member role permissions",
-  "GET /api/v1/agent-moderations/:id/votes": "Requires a completed agent moderation",
-  "GET /api/v1/appeals": { "cold": 2, "warm": 1 },
-  "GET /api/v1/appeals/:id": { "cold": 2, "warm": 1 },
-  "GET /api/v1/appeals/:id/resolution-drafts/:runId": "Outside the member role permissions",
-  "GET /api/v1/article-syncs/:jobId": "Requires a running article synchronization job",
-  "GET /api/v1/auth/bluesky/callback": "Requires an active OAuth exchange",
-  "GET /api/v1/auth/me": { "cold": 1, "warm": 0 },
-  "GET /api/v1/auth/mfa/status": { "cold": 2, "warm": 1 },
-  "GET /api/v1/auth/oauth/:provider/broker-callback": "Requires an active OAuth exchange",
-  "GET /api/v1/auth/oauth/providers": { "cold": 0, "warm": 0 },
-  "GET /api/v1/auth/passkeys": { "cold": 2, "warm": 1 },
-  "GET /api/v1/auth/re-auth/methods": { "cold": 3, "warm": 2 },
-  "GET /api/v1/auth/sessions": { "cold": 2, "warm": 1 },
-  "GET /api/v1/auth/totp": { "cold": 2, "warm": 1 },
-  "GET /api/v1/availability": { "cold": 2, "warm": 1 },
-  "GET /api/v1/bookmarks/:entityType/:entityId": { "cold": 2, "warm": 1 },
-  "GET /api/v1/brand/mcp": "MCP rejects GET with 405",
-  "GET /api/v1/captcha-config": { "cold": 0, "warm": 0 },
-  "GET /api/v1/communities": { "cold": 6, "warm": 4 },
-  "GET /api/v1/communities/:idOrSlug": { "cold": 5, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/agent-prompts": { "cold": 6, "warm": 4 },
-  "GET /api/v1/communities/:idOrSlug/agent-prompts/:promptId": { "cold": 4, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/agent-prompts/history": { "cold": 4, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/ai-agents": { "cold": 4, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/application-questions": { "cold": 4, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/applications": { "cold": 5, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/applications/:id": { "cold": 4, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/automod/recent-actions": { "cold": 5, "warm": 3 },
-  "GET /api/v1/communities/:idOrSlug/bans": { "cold": 5, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/bans/:banId": { "cold": 4, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/bans/users/:userId": { "cold": 5, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/classifier-slot": { "cold": 6, "warm": 4 },
-  "GET /api/v1/communities/:idOrSlug/invites": { "cold": 4, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/list-items/counts": { "cold": 4, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/list-items/domains": { "cold": 5, "warm": 3 },
-  "GET /api/v1/communities/:idOrSlug/list-items/posts": { "cold": 7, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/list-items/rss-feeds": { "cold": 6, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/list-items/topics": { "cold": 7, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/list-items/urls": { "cold": 5, "warm": 3 },
-  "GET /api/v1/communities/:idOrSlug/members": { "cold": 5, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/moderation-analytics": { "cold": 10, "warm": 7 },
-  "GET /api/v1/communities/:idOrSlug/moderation-queue": { "cold": 9, "warm": 7 },
-  "GET /api/v1/communities/:idOrSlug/moderation-transparency": { "cold": 5, "warm": 3 },
-  "GET /api/v1/communities/:idOrSlug/moderator-stats": { "cold": 5, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/moderator-vacation": { "cold": 4, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/modlog": { "cold": 5, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/modmail": { "cold": 4, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/modmail/:conversationId": { "cold": 4, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/modmail/:conversationId/messages": { "cold": 5, "warm": 3 },
-  "GET /api/v1/communities/:idOrSlug/news": { "cold": 12, "warm": 6 },
-  "GET /api/v1/communities/:idOrSlug/personal-evals": { "cold": 7, "warm": 5 },
-  "GET /api/v1/communities/:idOrSlug/pinned-posts": { "cold": 4, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/posts": { "cold": 10, "warm": 5 },
-  "GET /api/v1/communities/:idOrSlug/posts/:postId/moderation-results": "The community post has no completed moderation result",
-  "GET /api/v1/communities/:idOrSlug/posts/pending": { "cold": 8, "warm": 3 },
-  "GET /api/v1/communities/:idOrSlug/reports/pending": { "cold": 11, "warm": 9 },
-  "GET /api/v1/communities/:idOrSlug/restrictions": { "cold": 4, "warm": 2 },
-  "GET /api/v1/communities/:idOrSlug/saved-replies": { "cold": 4, "warm": 2 },
-  "GET /api/v1/community-moderation/mcp": "MCP rejects GET with 405",
-  "GET /api/v1/content-limits": { "cold": 0, "warm": 0 },
-  "GET /api/v1/copyright-email-intakes/:id": "Outside the member role permissions",
-  "GET /api/v1/copyright-email-intakes/:id/raw": "Requires raw email in object storage",
-  "GET /api/v1/copyright-email-intakes/review-queue": "Outside the member role permissions",
-  "GET /api/v1/copyright-eu-reports": "Outside the member role permissions",
-  "GET /api/v1/copyright-jurisdiction-availability": { "cold": 2, "warm": 1 },
-  "GET /api/v1/copyright-notices": { "cold": 4, "warm": 3 },
-  "GET /api/v1/copyright-notices/:id": "The fixture has no public case decision",
-  "GET /api/v1/copyright-notices/:id/eu-dispute-settlements": { "cold": 8, "warm": 7 },
-  "GET /api/v1/copyright-notices/:id/eu-dispute-settlements/staff": "Outside the member role permissions",
-  "GET /api/v1/copyright-notices/:id/guest-capabilities": "Outside the member role permissions",
-  "GET /api/v1/copyright-notices/:id/participant": { "cold": 18, "warm": 17 },
-  "GET /api/v1/copyright-notices/:id/repeat-infringer-accounts": "Outside the member role permissions",
-  "GET /api/v1/copyright-notices/:id/targets/:targetId/image-similarity-candidates": "Outside the member role permissions",
-  "GET /api/v1/copyright-notices/:id/territorial-claimants": "Outside the member role permissions",
-  "GET /api/v1/copyright-notices/:id/territorial-complaints": "Outside the member role permissions",
-  "GET /api/v1/copyright-notices/:id/territorial-posters": "Outside the member role permissions",
-  "GET /api/v1/copyright-notices/association-targets": "Outside the member role permissions",
-  "GET /api/v1/copyright-notices/claimants/:claimantUserId/misuse-summary": "Outside the member role permissions",
-  "GET /api/v1/copyright-notices/review-queue": "Outside the member role permissions",
-  "GET /api/v1/copyright-trusted-flaggers": "Outside the member role permissions",
-  "GET /api/v1/copyright-trusted-flaggers/:id": "Outside the member role permissions",
-  "GET /api/v1/countries": { "cold": 2, "warm": 1 },
-  "GET /api/v1/crawlers": "Outside the member role permissions",
-  "GET /api/v1/crawlers/:id": "Requires a registered crawler identity",
-  "GET /api/v1/curated-aside-items": { "cold": 2, "warm": 1 },
-  "GET /api/v1/currencies": { "cold": 2, "warm": 1 },
-  "GET /api/v1/disputes": { "cold": 3, "warm": 2 },
-  "GET /api/v1/disputes/:id": { "cold": 3, "warm": 2 },
-  "GET /api/v1/dynamic-config/namespaces": { "cold": 1, "warm": 0 },
-  "GET /api/v1/dynamic-config/namespaces/:namespace": "Outside the member role permissions",
-  "GET /api/v1/dynamic-config/namespaces/:namespace/history": "Outside the member role permissions",
-  "GET /api/v1/embedding-calibration": "Outside the member role permissions",
+  "GET /.well-known/oauth-protected-resource/api/v1/legal/mcp": {
+    "cold": 0,
+    "warm": 0,
+    "isolation": { "global": "Server discovery metadata has no fixture owner" }
+  },
+  "GET /.well-known/oauth-protected-resource/api/v1/mcp": {
+    "cold": 0,
+    "warm": 0,
+    "isolation": { "global": "Server discovery metadata has no fixture owner" }
+  },
+  "GET /.well-known/webfinger": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture account name" }
+  },
+  "GET /ap/users/:userId": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Fixture federated user ID" }
+  },
+  "GET /api/v1/admin/ai-costs": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/article-syncs/:jobId/stream": {
+    "exempt": "Long-lived SSE subscription",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/classifiers": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/classifiers/:classifierId/candidates": {
+    "exempt": "Staff classifier configuration",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/classifiers/:classifierId/candidates/:candidateId/thresholds": {
+    "exempt": "Staff classifier configuration",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/classifiers/:classifierId/human-vote-comparison": {
+    "exempt": "Staff classifier configuration",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/landing-pages/:pageId": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/mcp": {
+    "exempt": "MCP rejects GET with 405",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/membership-stripe-purchase-collision-reviews": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/membership-stripe-purchase-collision-reviews/:id": {
+    "exempt": "Requires a Stripe purchase collision",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/moderation-analytics": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/modlog": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/oauth-clients": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/postgresql/stream": {
+    "exempt": "Long-lived SSE subscription",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/topic-claims": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/users/:userId/landing-pages": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/users/:username/landing-pages/:slug/analytics": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/valkey/stream": {
+    "exempt": "Long-lived SSE subscription",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/admin/warnings": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/agent-moderations/:id/votes": {
+    "exempt": "Requires a completed agent moderation",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/appeals": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Filtered by the authenticated fixture appellant ID" }
+  },
+  "GET /api/v1/appeals/:id": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/appeals/:id/resolution-drafts/:runId": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/article-syncs/:jobId": {
+    "exempt": "Requires a running article synchronization job",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/auth/bluesky/callback": {
+    "exempt": "Requires an active OAuth exchange",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/auth/me": {
+    "cold": 1,
+    "warm": 0,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/auth/mfa/status": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/auth/oauth/:provider/broker-callback": {
+    "exempt": "Requires an active OAuth exchange",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/auth/oauth/providers": {
+    "cold": 0,
+    "warm": 0,
+    "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
+  },
+  "GET /api/v1/auth/passkeys": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/auth/re-auth/methods": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/auth/sessions": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/auth/totp": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/availability": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture topic slug" }
+  },
+  "GET /api/v1/bookmarks/:entityType/:entityId": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture entityId path parameter" }
+  },
+  "GET /api/v1/brand/mcp": {
+    "exempt": "MCP rejects GET with 405",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/captcha-config": {
+    "cold": 0,
+    "warm": 0,
+    "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
+  },
+  "GET /api/v1/communities": {
+    "cold": 6,
+    "warm": 4,
+    "isolation": { "global": "Search by unique fixture community name" }
+  },
+  "GET /api/v1/communities/:idOrSlug": {
+    "cold": 5,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/agent-prompts": {
+    "cold": 6,
+    "warm": 4,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/agent-prompts/:promptId": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/agent-prompts/history": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/ai-agents": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/application-questions": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/applications": {
+    "cold": 5,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/applications/:id": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/automod/recent-actions": {
+    "cold": 5,
+    "warm": 3,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/bans": {
+    "cold": 5,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/bans/:banId": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/bans/users/:userId": {
+    "cold": 5,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/classifier-slot": {
+    "cold": 6,
+    "warm": 4,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/invites": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/list-items/counts": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/list-items/domains": {
+    "cold": 5,
+    "warm": 3,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/list-items/posts": {
+    "cold": 7,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/list-items/rss-feeds": {
+    "cold": 6,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/list-items/topics": {
+    "cold": 7,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/list-items/urls": {
+    "cold": 5,
+    "warm": 3,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/members": {
+    "cold": 5,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/moderation-analytics": {
+    "cold": 10,
+    "warm": 7,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/moderation-queue": {
+    "cold": 9,
+    "warm": 7,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/moderation-transparency": {
+    "cold": 5,
+    "warm": 3,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/moderator-stats": {
+    "cold": 5,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/moderator-vacation": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/modlog": {
+    "cold": 5,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/modmail": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/modmail/:conversationId": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/modmail/:conversationId/messages": {
+    "cold": 5,
+    "warm": 3,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/news": {
+    "cold": 12,
+    "warm": 6,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/personal-evals": {
+    "cold": 7,
+    "warm": 5,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/pinned-posts": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/posts": {
+    "cold": 10,
+    "warm": 5,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/posts/:postId/moderation-results": {
+    "exempt": "The community post has no completed moderation result",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/communities/:idOrSlug/posts/pending": {
+    "cold": 8,
+    "warm": 3,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/reports/pending": {
+    "cold": 11,
+    "warm": 9,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/restrictions": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/communities/:idOrSlug/saved-replies": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/community-moderation/mcp": {
+    "exempt": "MCP rejects GET with 405",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/content-limits": {
+    "cold": 0,
+    "warm": 0,
+    "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
+  },
+  "GET /api/v1/copyright-email-intakes/:id": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-email-intakes/:id/raw": {
+    "exempt": "Requires raw email in object storage",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-email-intakes/review-queue": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-eu-reports": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-jurisdiction-availability": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
+  },
+  "GET /api/v1/copyright-notices": {
+    "cold": 4,
+    "warm": 3,
+    "isolation": { "global": "Shared collection with no ownership filter, page contents may vary" }
+  },
+  "GET /api/v1/copyright-notices/:id": {
+    "exempt": "The fixture has no public case decision",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-notices/:id/eu-dispute-settlements": {
+    "cold": 8,
+    "warm": 7,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/copyright-notices/:id/eu-dispute-settlements/staff": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-notices/:id/guest-capabilities": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-notices/:id/participant": {
+    "cold": 18,
+    "warm": 17,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/copyright-notices/:id/repeat-infringer-accounts": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-notices/:id/targets/:targetId/image-similarity-candidates": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-notices/:id/territorial-claimants": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-notices/:id/territorial-complaints": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-notices/:id/territorial-posters": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-notices/association-targets": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-notices/claimants/:claimantUserId/misuse-summary": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-notices/review-queue": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-trusted-flaggers": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/copyright-trusted-flaggers/:id": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/countries": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
+  },
+  "GET /api/v1/crawlers": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/crawlers/:id": {
+    "exempt": "Requires a registered crawler identity",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/curated-aside-items": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "global": "Shared topic placements, no specific order or cardinality required" }
+  },
+  "GET /api/v1/currencies": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
+  },
+  "GET /api/v1/disputes": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": {
+      "global": "Shared dispute list without the mine filter, no exact page membership or cardinality required"
+    }
+  },
+  "GET /api/v1/disputes/:id": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/dynamic-config/namespaces": {
+    "cold": 1,
+    "warm": 0,
+    "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
+  },
+  "GET /api/v1/dynamic-config/namespaces/:namespace": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/dynamic-config/namespaces/:namespace/history": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/embedding-calibration": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
   "GET /api/v1/entity-relations/:entityType/:entityId/:predicate/:objectType": {
     "cold": 4,
-    "warm": 2
+    "warm": 2,
+    "isolation": { "owned": "Fixture entityId path parameter" }
   },
-  "GET /api/v1/entity-relations/:id/votes": "Requires a relation with a vote election",
-  "GET /api/v1/evals": "Outside the member role permissions",
-  "GET /api/v1/evals/:setId/cases": "Staff evaluation set and run",
-  "GET /api/v1/evals/:setId/runs": "Staff evaluation set and run",
-  "GET /api/v1/evals/:setId/runs/:runId": "Staff evaluation set and run",
-  "GET /api/v1/evals/:setId/runs/:runId/:promptId/thresholds": "Staff evaluation set and run",
-  "GET /api/v1/feature-flags": { "cold": 0, "warm": 0 },
-  "GET /api/v1/fediverse/instances": { "cold": 10, "warm": 4 },
-  "GET /api/v1/fediverse/instances/:id": { "cold": 5, "warm": 1 },
-  "GET /api/v1/fediverse/search": { "cold": 1, "warm": 0 },
-  "GET /api/v1/feeds/posts/:feed_type": { "cold": 9, "warm": 4 },
-  "GET /api/v1/feeds/referral_links/:feed_type": { "cold": 2, "warm": 1 },
-  "GET /api/v1/feeds/rss_feed_items/:feed_type": { "cold": 10, "warm": 5 },
-  "GET /api/v1/growth-metrics": "Outside the member role permissions",
-  "GET /api/v1/hacker-news-config": { "cold": 1, "warm": 0 },
-  "GET /api/v1/hostname-block-operations/:operationId": "Requires a pending hostname block operation",
-  "GET /api/v1/hostnames": { "cold": 5, "warm": 3 },
-  "GET /api/v1/hostnames/:id": { "cold": 5, "warm": 2 },
-  "GET /api/v1/hostnames/:id/votes": { "cold": 3, "warm": 1 },
-  "GET /api/v1/hostnames/blocked": "Outside the member role permissions",
-  "GET /api/v1/hostnames/compare": { "cold": 3, "warm": 0 },
-  "GET /api/v1/hostnames/social": { "cold": 4, "warm": 2 },
-  "GET /api/v1/households": { "cold": 2, "warm": 1 },
-  "GET /api/v1/households/:id": { "cold": 2, "warm": 1 },
-  "GET /api/v1/households/:id/invitations": { "cold": 3, "warm": 2 },
-  "GET /api/v1/households/:id/memberships": { "cold": 2, "warm": 1 },
-  "GET /api/v1/images/:id/state/stream": "Long-lived SSE subscription",
-  "GET /api/v1/images/:id/upload-state": { "cold": 2, "warm": 1 },
-  "GET /api/v1/imports/:batchId": { "cold": 4, "warm": 3 },
-  "GET /api/v1/imports/:batchId/stream": "Long-lived SSE subscription",
-  "GET /api/v1/legal/mcp": "MCP rejects GET with 405",
-  "GET /api/v1/lists": { "cold": 3, "warm": 2 },
-  "GET /api/v1/lists/:id": { "cold": 3, "warm": 2 },
-  "GET /api/v1/lists/:id/items": { "cold": 3, "warm": 2 },
-  "GET /api/v1/lists/contains": { "cold": 2, "warm": 1 },
-  "GET /api/v1/localization": { "cold": 0, "warm": 0 },
-  "GET /api/v1/mcp": "MCP rejects GET with 405",
-  "GET /api/v1/me/individual": { "cold": 2, "warm": 1 },
-  "GET /api/v1/membership-verifications/:verificationId": "Requires a purchase verification in progress",
-  "GET /api/v1/memberships/history/:userId": "Outside the member role permissions",
-  "GET /api/v1/memberships/me": { "cold": 6, "warm": 5 },
-  "GET /api/v1/memberships/plans": { "cold": 2, "warm": 1 },
-  "GET /api/v1/memberships/refundable-charges": "Outside the member role permissions",
-  "GET /api/v1/moderation-transparency": { "cold": 3, "warm": 2 },
-  "GET /api/v1/moderation/exposure": { "cold": 2, "warm": 1 },
-  "GET /api/v1/mq/backfills": "Outside the member role permissions",
-  "GET /api/v1/mq/queues": "Outside the member role permissions",
-  "GET /api/v1/mq/queues/:name/domains": "Outside the member role permissions",
-  "GET /api/v1/mq/scheduled-jobs": "Outside the member role permissions",
-  "GET /api/v1/mq/stats": "Outside the member role permissions",
-  "GET /api/v1/mq/stream": "Long-lived SSE subscription",
-  "GET /api/v1/my/api-keys": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/aside-preferences": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/bans": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/cards": { "cold": 3, "warm": 2 },
-  "GET /api/v1/my/communities": { "cold": 2, "warm": 0 },
-  "GET /api/v1/my/consents": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/contribution-status": { "cold": 3, "warm": 2 },
-  "GET /api/v1/my/conversations": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/conversations/:conversationId/messages": { "cold": 3, "warm": 2 },
-  "GET /api/v1/my/email-addresses": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/email-preferences": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/eval-provider-keys": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/experience-series": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/experience-subjects": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/export/rss-feeds": { "cold": 3, "warm": 2 },
-  "GET /api/v1/my/export/topics": { "cold": 3, "warm": 2 },
-  "GET /api/v1/my/financial-profile": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/friend-recommendations": { "cold": 3, "warm": 1 },
-  "GET /api/v1/my/household-invitations": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/identity": { "cold": 1, "warm": 0 },
-  "GET /api/v1/my/identity-verification": "Repeated private user read tracked in #8946",
-  "GET /api/v1/my/identity-verification/session-url": "Requires a live verification session",
-  "GET /api/v1/my/import/rss-feeds/:importId": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/landing-pages": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/landing-pages/:pageId": { "cold": 3, "warm": 2 },
-  "GET /api/v1/my/landing-pages/:pageId/analytics": { "cold": 5, "warm": 4 },
-  "GET /api/v1/my/landing-pages/candidates": { "cold": 4, "warm": 3 },
-  "GET /api/v1/my/messages": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/messages/:conversationId": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/messages/:conversationId/messages": { "cold": 3, "warm": 2 },
-  "GET /api/v1/my/messages/:conversationId/participants": { "cold": 3, "warm": 2 },
-  "GET /api/v1/my/notifications": { "cold": 4, "warm": 3 },
-  "GET /api/v1/my/notifications/:id/redirect-target": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/notifications/push-subscriptions": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/notifications/unread": { "cold": 4, "warm": 3 },
-  "GET /api/v1/my/nudge-signals": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/oauth-apps": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/oauth-grants": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/profile": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/profile/links": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/referral-clicks": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/removed-posts": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/rewards-program-point-valuations": { "cold": 3, "warm": 2 },
-  "GET /api/v1/my/rewards-program-statuses": { "cold": 3, "warm": 2 },
-  "GET /api/v1/my/spending-categories": { "cold": 4, "warm": 3 },
-  "GET /api/v1/my/topic-claims": { "cold": 2, "warm": 1 },
-  "GET /api/v1/my/warnings": { "cold": 2, "warm": 1 },
-  "GET /api/v1/oauth/authorization-requests/:id": "Requires an active OAuth exchange",
-  "GET /api/v1/oauth/native-clients/:app": { "cold": 0, "warm": 0 },
-  "GET /api/v1/platform-stats": { "cold": 2, "warm": 0 },
-  "GET /api/v1/podcast-episodes/:id/chapters": { "cold": 2, "warm": 1 },
-  "GET /api/v1/podcast-episodes/:id/playback-position": { "cold": 2, "warm": 1 },
-  "GET /api/v1/posts": { "cold": 10, "warm": 4 },
-  "GET /api/v1/posts/:id/votes": { "cold": 4, "warm": 2 },
-  "GET /api/v1/posts/:idOrSlug": { "cold": 13, "warm": 7 },
-  "GET /api/v1/posts/:idOrSlug/ancestors": { "cold": 10, "warm": 5 },
-  "GET /api/v1/posts/:idOrSlug/descendants": { "cold": 15, "warm": 8 },
-  "GET /api/v1/posts/:idOrSlug/follow-context": { "cold": 4, "warm": 2 },
-  "GET /api/v1/posts/:idOrSlug/images": { "cold": 4, "warm": 2 },
-  "GET /api/v1/posts/:postId/dispute-annotation": { "cold": 1, "warm": 1 },
-  "GET /api/v1/posts/:postId/disputes": "Outside the member role permissions",
-  "GET /api/v1/posts/:postId/proof": "Requires a submitted proof attachment",
-  "GET /api/v1/posts/:postId/proof/file": "Requires a submitted proof attachment",
-  "GET /api/v1/posts/review-queue": "Outside the member role permissions",
-  "GET /api/v1/psql/migrations": "Outside the member role permissions",
-  "GET /api/v1/psql/partitions": "Outside the member role permissions",
-  "GET /api/v1/recommended-topics": { "cold": 6, "warm": 2 },
-  "GET /api/v1/referral-link-validations": { "cold": 1, "warm": 1 },
-  "GET /api/v1/referral-link-validations/:idOrSlug": { "cold": 1, "warm": 1 },
-  "GET /api/v1/referral-link-validations/:validationId/rules": { "cold": 1, "warm": 1 },
-  "GET /api/v1/referral-links": { "cold": 2, "warm": 1 },
-  "GET /api/v1/referral-programs/:id/official-referral-links": "Outside the member role permissions",
-  "GET /api/v1/report-integrity/flags": "Outside the member role permissions",
-  "GET /api/v1/report-integrity/flags/:id": "Outside the member role permissions",
-  "GET /api/v1/report-integrity/penalties": "Outside the member role permissions",
-  "GET /api/v1/report-integrity/penalties/:id": "Outside the member role permissions",
-  "GET /api/v1/report-integrity/penalties/review-due": "Outside the member role permissions",
-  "GET /api/v1/reports": { "cold": 7, "warm": 6 },
-  "GET /api/v1/reports/:id": "Outside the member role permissions",
-  "GET /api/v1/reports/:id/judgements/:runId": "Outside the member role permissions",
-  "GET /api/v1/reports/proof-deadline-settings": "Outside the member role permissions",
-  "GET /api/v1/rss-feed-categories": "Outside the member role permissions",
-  "GET /api/v1/rss-feed-items": { "cold": 13, "warm": 8 },
-  "GET /api/v1/rss-feed-items/:id": { "cold": 8, "warm": 3 },
-  "GET /api/v1/rss-feed-items/:id/follow-context": { "cold": 3, "warm": 1 },
-  "GET /api/v1/rss-feed-items/:id/votes": { "cold": 3, "warm": 1 },
-  "GET /api/v1/rss-feeds": { "cold": 7, "warm": 2 },
-  "GET /api/v1/rss-feeds/:id": { "cold": 5, "warm": 2 },
-  "GET /api/v1/rss-feeds/:id/crawls": { "cold": 4, "warm": 2 },
-  "GET /api/v1/rss-feeds/:id/crawls/:crawlId": { "cold": 4, "warm": 2 },
-  "GET /api/v1/rss-feeds/recommended": { "cold": 4, "warm": 1 },
-  "GET /api/v1/scopes": { "cold": 1, "warm": 0 },
-  "GET /api/v1/search": { "cold": 9, "warm": 6 },
-  "GET /api/v1/stories/:id": { "cold": 12, "warm": 7 },
-  "GET /api/v1/topics": { "cold": 9, "warm": 3 },
-  "GET /api/v1/topics/:id/prioritized-referral-links": { "cold": 4, "warm": 2 },
-  "GET /api/v1/topics/:id/votes": { "cold": 3, "warm": 1 },
-  "GET /api/v1/topics/:idOrSlug": { "cold": 15, "warm": 10 },
-  "GET /api/v1/topics/:idOrSlug/additional-hostnames": "Outside the member role permissions",
-  "GET /api/v1/topics/:idOrSlug/aliases": "Outside the member role permissions",
-  "GET /api/v1/topics/:idOrSlug/card": { "cold": 2, "warm": 1 },
-  "GET /api/v1/topics/:idOrSlug/claims": { "cold": 3, "warm": 2 },
-  "GET /api/v1/topics/:idOrSlug/claims/:claimId": "Requires a topic ownership claim",
-  "GET /api/v1/topics/:idOrSlug/experience-summary": { "cold": 3, "warm": 1 },
-  "GET /api/v1/topics/:idOrSlug/follow-context": { "cold": 4, "warm": 2 },
-  "GET /api/v1/topics/:idOrSlug/referral-program/validation-info": { "cold": 2, "warm": 1 },
-  "GET /api/v1/topics/:idOrSlug/relation-previews": { "cold": 4, "warm": 1 },
-  "GET /api/v1/topics/:idOrSlug/retailer": { "cold": 2, "warm": 1 },
-  "GET /api/v1/topics/:idOrSlug/retailer/countries": { "cold": 3, "warm": 2 },
-  "GET /api/v1/topics/:idOrSlug/rewards-program": { "cold": 2, "warm": 1 },
-  "GET /api/v1/topics/:idOrSlug/rewards-program-status": { "cold": 2, "warm": 2 },
-  "GET /api/v1/topics/:idOrSlug/spending-category": { "cold": 2, "warm": 1 },
-  "GET /api/v1/topics/:referralProgramId/referral-program/validations": "Outside the member role permissions",
-  "GET /api/v1/topics/:referralProgramId/referral-program/validations/:validationIdOrSlug": "Outside the member role permissions",
-  "GET /api/v1/topics/:sourceIdOrSlug/merges/:operationId": "Requires a topic merge operation",
-  "GET /api/v1/topics/aliases": "Outside the member role permissions",
-  "GET /api/v1/topics/compare": { "cold": 9, "warm": 4 },
-  "GET /api/v1/topics/duplicates": { "cold": 4, "warm": 3 },
-  "GET /api/v1/topics/publisher-types": { "cold": 1, "warm": 0 },
-  "GET /api/v1/topics/top-hashtags": { "cold": 4, "warm": 1 },
-  "GET /api/v1/topics/user-tags": { "cold": 2, "warm": 1 },
-  "GET /api/v1/trending-topics": { "cold": 6, "warm": 2 },
-  "GET /api/v1/url-summaries": { "cold": 3, "warm": 0 },
-  "GET /api/v1/urls": { "cold": 2, "warm": 1 },
-  "GET /api/v1/urls/:id": { "cold": 7, "warm": 4 },
-  "GET /api/v1/urls/:id/crawls": { "cold": 5, "warm": 2 },
-  "GET /api/v1/urls/:id/crawls/:crawlId": { "cold": 5, "warm": 2 },
-  "GET /api/v1/users": { "cold": 1, "warm": 0 },
-  "GET /api/v1/users/:id/vouch-context": { "cold": 4, "warm": 2 },
-  "GET /api/v1/users/:idOrSlug": { "cold": 11, "warm": 2 },
-  "GET /api/v1/users/:idOrSlug/communities/:listType": { "cold": 4, "warm": 1 },
-  "GET /api/v1/users/:idOrSlug/data-request": "Requires a prepared account data export",
-  "GET /api/v1/users/:idOrSlug/data-request/stream": "Long-lived SSE subscription",
-  "GET /api/v1/users/:idOrSlug/domains/:listType": { "cold": 3, "warm": 2 },
-  "GET /api/v1/users/:idOrSlug/posts/:listType": { "cold": 5, "warm": 3 },
-  "GET /api/v1/users/:idOrSlug/rss-feed-items/:listType": { "cold": 6, "warm": 3 },
-  "GET /api/v1/users/:idOrSlug/rss-feeds/:listType": { "cold": 7, "warm": 4 },
-  "GET /api/v1/users/:idOrSlug/topics/:listType": { "cold": 4, "warm": 2 },
-  "GET /api/v1/users/:idOrSlug/urls/:listType": { "cold": 3, "warm": 2 },
-  "GET /api/v1/users/:idOrSlug/users/:listType": { "cold": 4, "warm": 3 },
-  "GET /api/v1/users/:userId/mod-notes": { "cold": 3, "warm": 2 },
-  "GET /api/v1/users/:userId/moderation-context": { "cold": 5, "warm": 4 },
-  "GET /api/v1/users/:userId/preservation-hold": "Outside the member role permissions",
-  "GET /api/v1/users/:username/landing-page": { "cold": 4, "warm": 4 },
-  "GET /api/v1/users/:username/landing-pages/:slug": { "cold": 4, "warm": 4 },
-  "GET /api/v1/valkey/cache-groups": "Outside the member role permissions",
-  "GET /api/v1/web-search": { "cold": 2, "warm": 1 },
-  "GET /authorize": "Requires an active OAuth exchange",
-  "GET /client-metadata.json": { "cold": 0, "warm": 0 },
-  "GET /nodeinfo/2.0": { "cold": 1, "warm": 1 }
+  "GET /api/v1/entity-relations/:id/votes": {
+    "exempt": "Requires a relation with a vote election",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/evals": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/evals/:setId/cases": {
+    "exempt": "Staff evaluation set and run",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/evals/:setId/runs": {
+    "exempt": "Staff evaluation set and run",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/evals/:setId/runs/:runId": {
+    "exempt": "Staff evaluation set and run",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/evals/:setId/runs/:runId/:promptId/thresholds": {
+    "exempt": "Staff evaluation set and run",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/feature-flags": {
+    "cold": 0,
+    "warm": 0,
+    "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
+  },
+  "GET /api/v1/fediverse/instances": {
+    "cold": 10,
+    "warm": 4,
+    "isolation": { "global": "Search token derived from the fixture author UUID" }
+  },
+  "GET /api/v1/fediverse/instances/:id": {
+    "cold": 5,
+    "warm": 1,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/fediverse/search": {
+    "cold": 1,
+    "warm": 0,
+    "isolation": { "global": "Single-character query below external search threshold" }
+  },
+  "GET /api/v1/feeds/posts/:feed_type": {
+    "cold": 9,
+    "warm": 4,
+    "isolation": { "owned": "Follow edges for the fixture user ID" }
+  },
+  "GET /api/v1/feeds/referral_links/:feed_type": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Follow edges for the fixture user ID" }
+  },
+  "GET /api/v1/feeds/rss_feed_items/:feed_type": {
+    "cold": 10,
+    "warm": 5,
+    "isolation": { "owned": "Follow edges for the fixture user ID" }
+  },
+  "GET /api/v1/growth-metrics": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/hacker-news-config": {
+    "cold": 1,
+    "warm": 0,
+    "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
+  },
+  "GET /api/v1/hostname-block-operations/:operationId": {
+    "exempt": "Requires a pending hostname block operation",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/hostnames": {
+    "cold": 5,
+    "warm": 3,
+    "isolation": { "global": "Search by unique fixture hostname" }
+  },
+  "GET /api/v1/hostnames/:id": {
+    "cold": 5,
+    "warm": 2,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/hostnames/:id/votes": {
+    "cold": 3,
+    "warm": 1,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/hostnames/blocked": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/hostnames/compare": {
+    "cold": 3,
+    "warm": 0,
+    "isolation": { "owned": "Fixture hostname ID" }
+  },
+  "GET /api/v1/hostnames/social": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture user ID scopes the social graph" }
+  },
+  "GET /api/v1/households": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/households/:id": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/households/:id/invitations": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/households/:id/memberships": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/images/:id/state/stream": {
+    "exempt": "Long-lived SSE subscription",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/images/:id/upload-state": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/imports/:batchId": {
+    "cold": 4,
+    "warm": 3,
+    "isolation": { "owned": "Fixture batchId path parameter" }
+  },
+  "GET /api/v1/imports/:batchId/stream": {
+    "exempt": "Long-lived SSE subscription",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/legal/mcp": {
+    "exempt": "MCP rejects GET with 405",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/lists": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/lists/:id": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/lists/:id/items": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/lists/contains": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture RSS item ID" }
+  },
+  "GET /api/v1/localization": {
+    "cold": 0,
+    "warm": 0,
+    "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
+  },
+  "GET /api/v1/mcp": {
+    "exempt": "MCP rejects GET with 405",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/me/individual": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/membership-verifications/:verificationId": {
+    "exempt": "Requires a purchase verification in progress",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/memberships/history/:userId": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/memberships/me": {
+    "cold": 6,
+    "warm": 5,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/memberships/plans": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
+  },
+  "GET /api/v1/memberships/refundable-charges": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/moderation-transparency": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "global": "Reserved rollup window with an owned appeals bucket" }
+  },
+  "GET /api/v1/moderation/exposure": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/mq/backfills": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/mq/queues": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/mq/queues/:name/domains": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/mq/scheduled-jobs": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/mq/stats": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/mq/stream": {
+    "exempt": "Long-lived SSE subscription",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/my/api-keys": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/aside-preferences": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/bans": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/cards": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/communities": {
+    "cold": 2,
+    "warm": 0,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/consents": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/contribution-status": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/conversations": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/conversations/:conversationId/messages": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/email-addresses": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/email-preferences": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/eval-provider-keys": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/experience-series": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/experience-subjects": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/export/rss-feeds": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/export/topics": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/financial-profile": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/friend-recommendations": {
+    "cold": 3,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/household-invitations": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/identity": {
+    "cold": 1,
+    "warm": 0,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/identity-verification": {
+    "exempt": "Repeated private user read tracked in #8946",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/my/identity-verification/session-url": {
+    "exempt": "Requires a live verification session",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/my/import/rss-feeds/:importId": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/landing-pages": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/landing-pages/:pageId": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/landing-pages/:pageId/analytics": {
+    "cold": 5,
+    "warm": 4,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/landing-pages/candidates": {
+    "cold": 4,
+    "warm": 3,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/messages": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/messages/:conversationId": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/messages/:conversationId/messages": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/messages/:conversationId/participants": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/notifications": {
+    "cold": 4,
+    "warm": 3,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/notifications/:id/redirect-target": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/notifications/push-subscriptions": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/notifications/unread": {
+    "cold": 4,
+    "warm": 3,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/nudge-signals": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/oauth-apps": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/oauth-grants": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/profile": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/profile/links": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/referral-clicks": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/removed-posts": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/rewards-program-point-valuations": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/rewards-program-statuses": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/spending-categories": {
+    "cold": 4,
+    "warm": 3,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/topic-claims": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/my/warnings": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Authenticated fixture user ID" }
+  },
+  "GET /api/v1/oauth/authorization-requests/:id": {
+    "exempt": "Requires an active OAuth exchange",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/oauth/native-clients/:app": {
+    "cold": 0,
+    "warm": 0,
+    "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
+  },
+  "GET /api/v1/platform-stats": {
+    "cold": 2,
+    "warm": 0,
+    "isolation": { "global": "Site-wide aggregate, values vary with shared data" }
+  },
+  "GET /api/v1/podcast-episodes/:id/chapters": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/podcast-episodes/:id/playback-position": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/posts": { "cold": 10, "warm": 4, "isolation": { "owned": "Fixture creator ID" } },
+  "GET /api/v1/posts/:id/votes": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/posts/:idOrSlug": {
+    "cold": 13,
+    "warm": 7,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/posts/:idOrSlug/ancestors": {
+    "cold": 10,
+    "warm": 5,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/posts/:idOrSlug/descendants": {
+    "cold": 15,
+    "warm": 8,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/posts/:idOrSlug/follow-context": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/posts/:idOrSlug/images": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/posts/:postId/dispute-annotation": {
+    "cold": 1,
+    "warm": 1,
+    "isolation": { "owned": "Fixture postId path parameter" }
+  },
+  "GET /api/v1/posts/:postId/disputes": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/posts/:postId/proof": {
+    "exempt": "Requires a submitted proof attachment",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/posts/:postId/proof/file": {
+    "exempt": "Requires a submitted proof attachment",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/posts/review-queue": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/psql/migrations": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/psql/partitions": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/recommended-topics": {
+    "cold": 6,
+    "warm": 2,
+    "isolation": {
+      "global": "Shared candidate pool ranked for the fixture user, no rank or size assertion"
+    }
+  },
+  "GET /api/v1/referral-link-validations": {
+    "cold": 1,
+    "warm": 1,
+    "isolation": { "global": "Shared collection with no ownership filter, page contents may vary" }
+  },
+  "GET /api/v1/referral-link-validations/:idOrSlug": {
+    "cold": 1,
+    "warm": 1,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/referral-link-validations/:validationId/rules": {
+    "cold": 1,
+    "warm": 1,
+    "isolation": { "owned": "Fixture validationId path parameter" }
+  },
+  "GET /api/v1/referral-links": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture user ID filter" }
+  },
+  "GET /api/v1/referral-programs/:id/official-referral-links": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/report-integrity/flags": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/report-integrity/flags/:id": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/report-integrity/penalties": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/report-integrity/penalties/:id": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/report-integrity/penalties/review-due": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/reports": {
+    "cold": 7,
+    "warm": 6,
+    "isolation": { "owned": "Filtered by the authenticated fixture reporter ID" }
+  },
+  "GET /api/v1/reports/:id": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/reports/:id/judgements/:runId": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/reports/proof-deadline-settings": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/rss-feed-categories": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/rss-feed-items": {
+    "cold": 13,
+    "warm": 8,
+    "isolation": { "owned": "Fixture feed ID" }
+  },
+  "GET /api/v1/rss-feed-items/:id": {
+    "cold": 8,
+    "warm": 3,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/rss-feed-items/:id/follow-context": {
+    "cold": 3,
+    "warm": 1,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/rss-feed-items/:id/votes": {
+    "cold": 3,
+    "warm": 1,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/rss-feeds": { "cold": 7, "warm": 2, "isolation": { "owned": "Fixture topic ID" } },
+  "GET /api/v1/rss-feeds/:id": {
+    "cold": 5,
+    "warm": 2,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/rss-feeds/:id/crawls": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/rss-feeds/:id/crawls/:crawlId": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/rss-feeds/recommended": {
+    "cold": 4,
+    "warm": 1,
+    "isolation": { "owned": "Fixture user ID scopes the social graph" }
+  },
+  "GET /api/v1/scopes": {
+    "cold": 1,
+    "warm": 0,
+    "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
+  },
+  "GET /api/v1/search": {
+    "cold": 9,
+    "warm": 6,
+    "isolation": { "global": "Unique fixture search term across all verticals" }
+  },
+  "GET /api/v1/stories/:id": {
+    "cold": 12,
+    "warm": 7,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/topics": {
+    "cold": 9,
+    "warm": 3,
+    "isolation": { "global": "Search by fixture retailer slug" }
+  },
+  "GET /api/v1/topics/:id/prioritized-referral-links": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/topics/:id/votes": {
+    "cold": 3,
+    "warm": 1,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/topics/:idOrSlug": {
+    "cold": 15,
+    "warm": 10,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/topics/:idOrSlug/additional-hostnames": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/topics/:idOrSlug/aliases": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/topics/:idOrSlug/card": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/topics/:idOrSlug/claims": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/topics/:idOrSlug/claims/:claimId": {
+    "exempt": "Requires a topic ownership claim",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/topics/:idOrSlug/experience-summary": {
+    "cold": 3,
+    "warm": 1,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/topics/:idOrSlug/follow-context": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/topics/:idOrSlug/referral-program/validation-info": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/topics/:idOrSlug/relation-previews": {
+    "cold": 4,
+    "warm": 1,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/topics/:idOrSlug/retailer": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/topics/:idOrSlug/retailer/countries": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/topics/:idOrSlug/rewards-program": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/topics/:idOrSlug/rewards-program-status": {
+    "cold": 2,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/topics/:idOrSlug/spending-category": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/topics/:referralProgramId/referral-program/validations": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/topics/:referralProgramId/referral-program/validations/:validationIdOrSlug": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/topics/:sourceIdOrSlug/merges/:operationId": {
+    "exempt": "Requires a topic merge operation",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/topics/aliases": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/topics/compare": {
+    "cold": 9,
+    "warm": 4,
+    "isolation": { "owned": "Fixture topic slugs" }
+  },
+  "GET /api/v1/topics/duplicates": {
+    "cold": 4,
+    "warm": 3,
+    "isolation": { "owned": "Slug derived from the fixture recommendation ID" }
+  },
+  "GET /api/v1/topics/publisher-types": {
+    "cold": 1,
+    "warm": 0,
+    "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
+  },
+  "GET /api/v1/topics/top-hashtags": {
+    "cold": 4,
+    "warm": 1,
+    "isolation": { "global": "Unique fixture tag and cursor into three-contributor rows" }
+  },
+  "GET /api/v1/topics/user-tags": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "global": "Shared configuration or reference data with no fixture owner" }
+  },
+  "GET /api/v1/trending-topics": {
+    "cold": 6,
+    "warm": 2,
+    "isolation": { "global": "One-row cursor just before the seeded score and topic ID" }
+  },
+  "GET /api/v1/url-summaries": { "cold": 3, "warm": 0, "isolation": { "owned": "Fixture URL ID" } },
+  "GET /api/v1/urls": { "cold": 2, "warm": 1, "isolation": { "owned": "Fixture hostname ID" } },
+  "GET /api/v1/urls/:id": {
+    "cold": 7,
+    "warm": 4,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/urls/:id/crawls": {
+    "cold": 5,
+    "warm": 2,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/urls/:id/crawls/:crawlId": {
+    "cold": 5,
+    "warm": 2,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/users": {
+    "cold": 1,
+    "warm": 0,
+    "isolation": { "owned": "Fixture username filter" }
+  },
+  "GET /api/v1/users/:id/vouch-context": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture id path parameter" }
+  },
+  "GET /api/v1/users/:idOrSlug": {
+    "cold": 11,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/users/:idOrSlug/communities/:listType": {
+    "cold": 4,
+    "warm": 1,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/users/:idOrSlug/data-request": {
+    "exempt": "Requires a prepared account data export",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/users/:idOrSlug/data-request/stream": {
+    "exempt": "Long-lived SSE subscription",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/users/:idOrSlug/domains/:listType": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/users/:idOrSlug/posts/:listType": {
+    "cold": 5,
+    "warm": 3,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/users/:idOrSlug/rss-feed-items/:listType": {
+    "cold": 6,
+    "warm": 3,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/users/:idOrSlug/rss-feeds/:listType": {
+    "cold": 7,
+    "warm": 4,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/users/:idOrSlug/topics/:listType": {
+    "cold": 4,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/users/:idOrSlug/urls/:listType": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/users/:idOrSlug/users/:listType": {
+    "cold": 4,
+    "warm": 3,
+    "isolation": { "owned": "Fixture idOrSlug path parameter" }
+  },
+  "GET /api/v1/users/:userId/mod-notes": {
+    "cold": 3,
+    "warm": 2,
+    "isolation": { "owned": "Fixture userId path parameter" }
+  },
+  "GET /api/v1/users/:userId/moderation-context": {
+    "cold": 5,
+    "warm": 4,
+    "isolation": { "owned": "Fixture userId path parameter" }
+  },
+  "GET /api/v1/users/:userId/preservation-hold": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/users/:username/landing-page": {
+    "cold": 4,
+    "warm": 4,
+    "isolation": { "owned": "Fixture username path parameter" }
+  },
+  "GET /api/v1/users/:username/landing-pages/:slug": {
+    "cold": 4,
+    "warm": 4,
+    "isolation": { "owned": "Fixture username path parameter" }
+  },
+  "GET /api/v1/valkey/cache-groups": {
+    "exempt": "Outside the member role permissions",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /api/v1/web-search": {
+    "cold": 2,
+    "warm": 1,
+    "isolation": { "global": "Search token derived from the fixture author UUID" }
+  },
+  "GET /authorize": {
+    "exempt": "Requires an active OAuth exchange",
+    "isolation": { "global": "No request is made for this exempt route" }
+  },
+  "GET /client-metadata.json": {
+    "cold": 0,
+    "warm": 0,
+    "isolation": { "global": "Server discovery metadata has no fixture owner" }
+  },
+  "GET /nodeinfo/2.0": {
+    "cold": 1,
+    "warm": 1,
+    "isolation": { "global": "Server discovery metadata has no fixture owner" }
+  }
 }

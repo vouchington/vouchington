@@ -137,6 +137,10 @@ export const backendDataProjects: TestProjectConfiguration[] = [
     test: {
       ...backendDataStoreTestDefaults,
       name: 'backend-platform-stats-cache',
+      // Vitest reports the seed. Shuffle tests in place, keeping the existing file assignment.
+      ...(process.env.GITHUB_EVENT_NAME === 'pull_request'
+        ? { sequence: { shuffle: { tests: true } } }
+        : {}),
       env: { ...backendDataStoreTestDefaults.env, PG_TEST_STATEMENT_TIMEOUT_MS: '2000' },
       isolate: true,
       runner: './test-helpers/vitest.runner.platform-stats-cache.mts',

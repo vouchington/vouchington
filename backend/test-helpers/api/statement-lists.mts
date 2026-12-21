@@ -24,7 +24,8 @@ export async function seedLists(user: PrivateUser, communityId: string) {
   await createTestRssFeedItemWithUrl(feedId)
   await followTopic(user, topic)
   await followRssFeed(user, feedId)
-  await followUser(user, await createTestUser())
+  const followed = await createTestUser()
+  await followUser(user, followed)
 
   const post = {
     communityId,
@@ -51,4 +52,5 @@ export async function seedLists(user: PrivateUser, communityId: string) {
   ] as const) {
     await insertTestCommunityListItem({ communityId, itemType, entityId, addedById: user.id })
   }
+  return followed.id
 }

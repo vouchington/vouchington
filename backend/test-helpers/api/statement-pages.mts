@@ -1,3 +1,4 @@
+import { expectStatementProfiles, type StatementProfiles } from './statement-actor.mts'
 import { expect } from 'vitest'
 
 // Check the primary collection on the profiled response. Sidecars can be populated
@@ -169,12 +170,18 @@ const collections: Record<string, string> = {
   '/api/v1/web-search': 'results',
 }
 
+type PageFixtures = {
+  categoryRelationId: string
+  matchingImageId?: string
+  profiles: StatementProfiles
+}
+
 export function expectSeededPage(
   template: string,
   body: unknown,
-  { categoryRelationId, matchingImageId }: { categoryRelationId: string; matchingImageId?: string },
-  keyedPath?: string[],
+  { categoryRelationId, matchingImageId, profiles }: PageFixtures,
 ) {
+  expectStatementProfiles(template, body, profiles)
   if (template === '/api/v1/topics/:idOrSlug/relation-previews') {
     expect(body).toHaveProperty('category.results.0.id', categoryRelationId)
   }
@@ -188,6 +195,5 @@ export function expectSeededPage(
   if (template === '/api/v1/my/landing-pages/candidates')
     expect(body).toHaveProperty('candidates.profile_links.0')
   const field = collections[template]
-  const path = keyedPath ?? (field ? [field, '0'] : undefined)
-  if (path) expect(body).toHaveProperty(path)
+  if (field) expect(body).toHaveProperty([field, '0'])
 }

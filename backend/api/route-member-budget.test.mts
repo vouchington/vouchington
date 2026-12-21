@@ -1,3 +1,8 @@
+import { seedStatementNeighbors } from '@voucha/test-helpers/api/statement-neighbors'
+import {
+  validatedStatementRoutes,
+  statementCases,
+} from '@voucha/test-helpers/api/statement-inventory'
 import {
   assertSerialBudget,
   checkBudget,
@@ -21,12 +26,11 @@ describe('member GET statement budgets', () => {
   // Signed-in routes submit only business statements against the inventory.
   // The request profiler reports the observed authentication prefix separately.
   let user: Awaited<ReturnType<typeof createTestUser>>
-  let categoryRelationId: string
+  let fixtures: Awaited<ReturnType<typeof requestPaths>>
   let paths: Record<string, string>
   beforeAll(async () => {
     user = await createTestUser()
-    const fixtures = await requestPaths(user)
-    categoryRelationId = fixtures.categoryRelationId
+    fixtures = await requestPaths(user)
     paths = fixtures.paths
   })
   beforeAll(async () => {
@@ -37,17 +41,14 @@ describe('member GET statement budgets', () => {
     await agent.authenticateAs(user)
     await prepareStatementActor(agent)
   })
+  beforeAll(seedStatementNeighbors)
   beforeEach(assertSerialBudget)
   it('accounts for every registered GET', () => {
-    expect(Object.keys(member).toSorted()).toEqual(
+    expect(validatedStatementRoutes(member)).toEqual(
       listRegisteredRoutes().filter(route => route.startsWith('GET ')),
     )
   })
-  const cases = Object.entries(member).flatMap(([route, budget]) => {
-    if (typeof budget !== 'string') return [{ route, budget }]
-    if (!budget.trim()) throw new Error(`Missing exemption for ${route}`)
-    return []
-  })
+  const cases = statementCases(member)
   it.each(cases)('$route', async ({ route, budget }) => {
     const template = route.slice(4)
     const checkBucket =
@@ -61,7 +62,7 @@ describe('member GET statement budgets', () => {
         .expect(response => {
           checkBucket?.(response.body)
         })
-        .expect(response => expectSeededPage(template, response.body, { categoryRelationId })),
+        .expect(response => expectSeededPage(template, response.body, fixtures)),
     )
   })
 })

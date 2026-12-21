@@ -1,0 +1,69 @@
+id: backend-budget-response
+language: Tsx
+severity: error
+message: >-
+  Assert owned rows only. Explain the inventory's isolation on the preceding line with "// budget-owned: reason" or "// budget-exempt: reason".
+files:
+  - 'backend/api/route-*-budget.test.mts'
+rule:
+  kind: call_expression
+  any:
+    - pattern: expect($BODY).toHaveLength($$$)
+    - pattern: expect($BODY, $MESSAGE).toHaveLength($$$)
+    - pattern: expect($BODY.length).toBe($$$)
+    - pattern: expect($BODY.length, $MESSAGE).toBe($$$)
+    - all:
+        - any:
+            - pattern: expect($BODY).toMatchObject($EXPECTED)
+            - pattern: expect($BODY, $MESSAGE).toMatchObject($EXPECTED)
+        - has:
+            field: arguments
+            has:
+              stopBy: end
+              kind: array
+  not:
+    inside:
+      kind: expression_statement
+      follows:
+        kind: comment
+        regex: '^//\s*budget-(owned|exempt):\s*\S'
+constraints:
+  BODY:
+    regex: '(^|\.)body(\b|$)|^(results|moderators|buckets|rows|items)\b'
+examples:
+  - file: backend/api/route-staff-budget.test.mts
+    code: |
+      expect(response.body.results).toHaveLength(3)
+    isValid: false
+  - file: backend/api/route-member-budget.test.mts
+    code: |
+      expect(body.results.length, route).toBe(2)
+    isValid: false
+  - file: backend/api/route-staff-budget.test.mts
+    code: |
+      expect(body).toMatchObject({ results: [{ id }] })
+    isValid: false
+  - file: backend/api/route-staff-budget.test.mts
+    code: |
+      expect(response.body.results).toMatchObject([{ id }])
+    isValid: false
+  - file: backend/api/route-staff-budget.test.mts
+    code: |
+      // budget-exempt:
+      expect(moderators).toHaveLength(10)
+    isValid: false
+  - file: backend/api/route-member-budget.test.mts
+    code: |
+      // budget-owned: The query filters by the seeded actor ID.
+      expect(body).toMatchObject({ results: [{ id }] })
+    isValid: true
+  - file: backend/api/route-staff-budget.test.mts
+    code: |
+      // budget-exempt: The cursor bounds this page to consecutive fixture UUIDs.
+      expect(response.body.results).toHaveLength(3)
+    isValid: true
+  - file: backend/api/route-staff-budget.test.mts
+    code: |
+      expect(body.results).toContainEqual(expect.objectContaining({ id }))
+      expect(Object.keys(inventory)).toHaveLength(12)
+    isValid: true
