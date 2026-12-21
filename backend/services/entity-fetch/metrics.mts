@@ -9,7 +9,10 @@ import { countUserMemberCommunities } from '@services/communities/members/member
 import { currentUserCanAccessUser, isAdminUser } from '@services/users/authorization'
 import type { CappedCount } from '@services/users/profile-count-cap'
 import { getPrivateCounts } from './metrics-private-counts.mts'
-import { getMetricsCollectionVisibility } from './metrics-collection-visibility.mts'
+import {
+  getMetricsCollectionVisibility,
+  type CollectionSettings,
+} from './metrics-collection-visibility.mts'
 import { caches } from '@services/entity-cache/caches'
 import { getUserCacheKeys } from '@services/entity-cache/keys'
 import onError from '@modules/on-error'
@@ -18,13 +21,7 @@ type GetUserMetricsOptions = QueryOptions & {
   currentUser?: PrivateUser
 }
 
-type UserMetricsRow = {
-  id: string
-  follows: boolean
-  followers: boolean
-  topicFollows: boolean
-  rssFeedFollows: boolean
-}
+type UserMetricsRow = CollectionSettings & { id: string }
 
 async function getSharedMetrics(idOrUsername: string, options: QueryOptions = {}) {
   const row = await getUserMetricsRowByAny(idOrUsername, options)
@@ -39,7 +36,7 @@ async function getSharedMetrics(idOrUsername: string, options: QueryOptions = {}
     bookmarkCounts,
     postTypeFacets,
     communitiesMemberCount,
-    anonymousVisibility: row,
+    anonymousVisibility: await getMetricsCollectionVisibility(undefined, row.id, row),
   }
 }
 
@@ -157,18 +154,21 @@ async function getUserMetricsRowByAny(
     throw createError(422, `Invalid user identifier: ${idOrUsername}`)
   }
 
-  const query = `/* getUserMetricsRowByAny */
-    SELECT id, follows_visibility = 'everyone' AS follows,
-      followers_visibility = 'everyone' AS followers,
-      topic_follows_visibility = 'everyone' AS "topicFollows",
-      rss_feed_follows_visibility = 'everyone' AS "rssFeedFollows"
-    FROM users WHERE `
-  const predicate = isId ? 'id = $1' : 'LOWER(username) = LOWER($1) AND deleted_at IS NULL'
-  const { rows } = await read<UserMetricsRow>(
-    `${query}${predicate} LIMIT 1`,
-    [idOrUsername],
-    options,
-  )
+  const { rows } = isId
+    ? await read<UserMetricsRow>(
+        `/* getUserMetricsRowByAny */
+        SELECT id, follows_visibility, followers_visibility, topic_follows_visibility, rss_feed_follows_visibility
+        FROM users WHERE id = $1 LIMIT 1`,
+        [idOrUsername],
+        options,
+      )
+    : await read<UserMetricsRow>(
+        `/* getUserMetricsRowByAny */
+        SELECT id, follows_visibility, followers_visibility, topic_follows_visibility, rss_feed_follows_visibility
+        FROM users WHERE LOWER(username) = LOWER($1) AND deleted_at IS NULL LIMIT 1`,
+        [idOrUsername],
+        options,
+      )
   return rows[0] ?? null
 }
 
