@@ -166,6 +166,7 @@ export async function getUnreadNotificationsSummary(
   const rawCount = (rows[0]?.unread_count as number | undefined) ?? 0
 
   return {
+    poll_interval_seconds: getNotificationsWorkLimit('unread_poll_interval_seconds'),
     unread_count: Math.min(rawCount, cap),
     unread_count_capped: rawCount > cap,
     results: rows.map(row => ({

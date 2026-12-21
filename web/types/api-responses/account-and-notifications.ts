@@ -163,6 +163,7 @@ export interface NotificationsResponseBody extends Api.NotificationHydration {
 }
 
 export interface NotificationsUnreadSummaryResponseBody extends Api.NotificationHydration {
+  poll_interval_seconds: number
   /** Exact up to the configured cap; capped reports a larger backlog as the cap. */
   unread_count: number
   unread_count_capped: boolean

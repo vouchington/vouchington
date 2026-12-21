@@ -12,6 +12,8 @@ self.addEventListener('message', event => {
       try {
         const state = await handlePushMessage(event.data)
         port.postMessage({ type: 'voucha:web-push', version: 1, ok: true, state })
+        if (event.data.action === 'bind' || event.data.action === 'clear')
+          await self.notifyTabs({ type: 'voucha:push-enabled', enabled: state.status === 'bound' })
       } catch (err) {
         port.postMessage({
           type: 'voucha:web-push',
@@ -65,23 +67,13 @@ async function handlePushMessage(message) {
     await writePushState(state)
     return state
   }
-  if (message.action === 'begin-reconciliation') {
+  if (message.action === 'begin-reconciliation' || message.action === 'clear') {
     const binding = current?.binding
     const revision = crypto.randomUUID()
-    const state = binding
-      ? { status: 'reconciling', binding, revision }
-      : { status: 'reconciling', revision }
+    const status = message.action === 'clear' ? 'disabled' : 'reconciling'
+    const state = binding ? { status, binding, revision } : { status, revision }
     await writePushState(state)
-    return state
-  }
-  if (message.action === 'clear') {
-    const binding = current?.binding
-    const revision = crypto.randomUUID()
-    const state = binding
-      ? { status: 'disabled', binding, revision }
-      : { status: 'disabled', revision }
-    await writePushState(state)
-    await closeBoundNotificationsBestEffort(binding)
+    if (status === 'disabled') await closeBoundNotificationsBestEffort(binding)
     return state
   }
   throw new Error('Unsupported push binding action.')
@@ -105,7 +97,7 @@ async function showBoundPushNotification(data) {
     return
   const title = typeof data.title === 'string' ? data.title : 'Voucha'
   const body = typeof data.body === 'string' ? data.body : ''
-  const url = getPushUrl(data)
+  const url = self.getPushUrl(data)
   await self.registration.showNotification(title, {
     body,
     data: {
@@ -114,17 +106,7 @@ async function showBoundPushNotification(data) {
       web_push_subscription_id: state.binding.subscription_id,
     },
   })
-}
-
-function getPushUrl(data) {
-  if (data.target_intent === 'notifications_inbox') return '/my/notifications'
-  if (data.target_entity?.__entity_type === 'household') return '/my/household'
-  if (
-    data.target_entity?.__entity_type === 'community' &&
-    typeof data.target_entity.slug === 'string'
-  )
-    return `/communities/${encodeURIComponent(data.target_entity.slug)}`
-  return typeof data.url === 'string' ? data.url : '/'
+  await self.broadcastUnreadCount(data)
 }
 
 function isBinding(value) {

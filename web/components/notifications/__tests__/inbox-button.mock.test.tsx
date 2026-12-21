@@ -1,7 +1,7 @@
 import '@/test-helpers/components/notifications/inbox-button-ui.mock-support'
 import { EMPTY_NOTIFICATION_HYDRATION } from '@/components/notifications/empty-notification-hydration'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 
 vi.mock(
   import('next/navigation'),
@@ -79,27 +79,55 @@ describe('InboxButton (stub)', () => {
   })
 
   it('renders the inbox button without notifications', () => {
-    render(<InboxButton />)
+    render(<InboxButton userId='row-viewer' />)
     expect(screen.getByRole('button', { name: 'Open inbox' })).toBeInTheDocument()
     expect(screen.queryByTestId('notification-row')).not.toBeInTheDocument()
   })
 
-  it('marks a capped count below 10 as a lower bound', async () => {
+  it('shows a plus and describes a capped count as a lower bound', async () => {
     mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue({
       ...emptySummary,
-      unread_count: 3,
+      unread_count: 99,
       unread_count_capped: true,
     })
-    render(<InboxButton />)
+    render(<InboxButton userId='row-viewer' />)
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Open inbox, 3+ unread' })).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', { name: 'Open inbox, 99 or more unread' }),
+      ).toHaveTextContent('99+')
     })
+  })
+
+  it('clears the plus when a push reports exactly the previous bound', async () => {
+    const serviceWorker = new EventTarget()
+    vi.stubGlobal('navigator', { serviceWorker })
+    try {
+      mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue({
+        ...emptySummary,
+        unread_count: 99,
+        unread_count_capped: true,
+      })
+      render(<InboxButton userId='row-viewer' />)
+      expect(await screen.findByText('99+')).toBeInTheDocument()
+      act(() => {
+        serviceWorker.dispatchEvent(
+          new MessageEvent('message', {
+            data: { type: 'voucha:unread', userId: 'row-viewer', count: 99, capped: false },
+          }),
+        )
+      })
+      expect(screen.getByRole('button', { name: 'Open inbox, 99 unread' })).toHaveTextContent(
+        /^99$/,
+      )
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('renders NotificationRow stubs when notifications are present', async () => {
     mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue(summaryWithNotification)
-    render(<InboxButton />)
+    render(<InboxButton userId='row-viewer' />)
 
     await waitFor(() => {
       expect(screen.getByTestId('notification-row')).toBeInTheDocument()

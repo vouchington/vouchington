@@ -43,6 +43,7 @@ export type NotificationsResponseBody = NotificationHydration & {
 }
 
 export type NotificationsUnreadSummaryResponseBody = NotificationHydration & {
+  poll_interval_seconds: number
   /** Exact up to the configured cap; capped reports a larger backlog as the cap. */
   unread_count: number
   unread_count_capped: boolean

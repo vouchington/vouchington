@@ -39,6 +39,17 @@ function offlineResponse() {
   )
 }
 
+self.getPushUrl = function (data) {
+  if (data.target_intent === 'notifications_inbox') return '/my/notifications'
+  if (data.target_entity?.__entity_type === 'household') return '/my/household'
+  if (
+    data.target_entity?.__entity_type === 'community' &&
+    typeof data.target_entity.slug === 'string'
+  )
+    return `/communities/${encodeURIComponent(data.target_entity.slug)}`
+  return typeof data.url === 'string' ? data.url : '/'
+}
+
 function getSafeServiceWorkerUrl(rawUrl) {
   try {
     const url = new URL(rawUrl, self.location.origin)
@@ -62,3 +73,29 @@ self.addEventListener('notificationclick', event => {
     }),
   )
 })
+
+self.broadcastUnreadCount = async function ({
+  user_id: userId,
+  unread_count: count,
+  unread_count_capped: capped,
+}) {
+  if (
+    typeof capped !== 'boolean' ||
+    typeof userId !== 'string' ||
+    !userId ||
+    !Number.isSafeInteger(count) ||
+    count < 0
+  )
+    return
+  await self.notifyTabs({ type: 'voucha:unread', userId, count, capped })
+}
+
+self.notifyTabs = async function (message) {
+  try {
+    const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    for (const tab of tabs) tab.postMessage(message, [])
+  } catch (err) {
+    // The binding is durable even when tab delivery fails.
+    console.error(err)
+  }
+}

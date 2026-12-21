@@ -24,11 +24,13 @@ async function overBudgetRequests(page: Page, path: string) {
     await expect(page.getByRole('checkbox', { name: 'Live updates' })).not.toBeChecked()
   }
   await page.clock.runFor(95_000)
-  return [...counts].filter(
-    ([endpoint, count]) =>
-      count >
-      (endpoint === '/api/v1/hacker-news-config' || endpoint === '/api/v1/mq/stream' ? 0 : 2),
-  )
+  return [...counts].filter(([endpoint, count]) => {
+    // One initial read plus at most three polls at the 30-second floor in 95 seconds.
+    if (endpoint === '/api/v1/my/notifications/unread') return count > 4
+    if (endpoint === '/api/v1/hacker-news-config' || endpoint === '/api/v1/mq/stream')
+      return count > 0
+    return count > 2
+  })
 }
 
 test.describe('Idle browser API budget', () => {

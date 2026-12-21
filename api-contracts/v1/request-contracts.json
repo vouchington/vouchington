@@ -26515,6 +26515,9 @@
         "notifications": {
           "$ref": "#/components/schemas/Record_string_Notification"
         },
+        "poll_interval_seconds": {
+          "type": "number"
+        },
         "results": {
           "items": {
             "additionalProperties": false,
@@ -26568,6 +26571,7 @@
         "communities",
         "copyright_notices",
         "notifications",
+        "poll_interval_seconds",
         "posts",
         "public_texts",
         "results",

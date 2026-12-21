@@ -18,7 +18,7 @@ export const Closed: Story = {
   },
   render: () => (
     <StoryFrame width='max-w-xs'>
-      <InboxButton />
+      <InboxButton userId='user-1' />
     </StoryFrame>
   ),
   play: async ({ canvasElement }) => {

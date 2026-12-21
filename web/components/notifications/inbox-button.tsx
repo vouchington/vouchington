@@ -18,26 +18,20 @@ import { NotificationRow } from './notification-row'
 import { useInboxButton } from './use-inbox-button'
 import { useTranslations } from '@/lib/i18n/use-translations'
 
-function unreadInboxBadge(unreadCount: number, capped: boolean): string | null {
-  if (unreadCount <= 0) return null
-  if (unreadCount > 9) return '9+'
-  // A capped count is a lower bound: the backlog holds more than it says.
-  if (capped) return `${unreadCount}+`
-  return String(unreadCount)
-}
-
-export function InboxButton() {
+export function InboxButton({ userId }: { userId: string }) {
   const t = useTranslations()
   const { push } = useRouter()
-  const inbox = useInboxButton()
-  const unreadBadge = unreadInboxBadge(
-    inbox.summary.unread_count,
-    inbox.summary.unread_count_capped,
-  )
+  const inbox = useInboxButton(userId)
+  const { unread_count: count, unread_count_capped: capped } = inbox.summary
+  const unreadBadge = count > 0 ? `${count}${capped ? '+' : ''}` : null
   const openInboxLabel =
     unreadBadge === null
       ? t('extracted.notifications.inboxButton.openInbox_0f7bb6eb')
-      : t('extracted.notifications.inboxButton.openWithUnreadBadge', { badge: unreadBadge })
+      : capped
+        ? t('extracted.notifications.inboxButton.openWithCappedUnreadBadge', {
+            badge: String(count),
+          })
+        : t('extracted.notifications.inboxButton.openWithUnreadBadge', { badge: unreadBadge })
 
   return (
     <TooltipProvider delayDuration={0}>

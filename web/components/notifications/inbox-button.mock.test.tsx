@@ -98,7 +98,7 @@ describe('inbox-button', () => {
 
   describe('InboxButton', () => {
     it('renders bell button with accessible label', () => {
-      render(<InboxButton />)
+      render(<InboxButton userId='user-1' />)
       expect(screen.getByRole('button', { name: 'Open inbox' })).toBeInTheDocument()
     })
 
@@ -107,7 +107,7 @@ describe('inbox-button', () => {
         ...emptySummary,
         unread_count: 2,
       })
-      render(<InboxButton />)
+      render(<InboxButton userId='user-1' />)
 
       await waitFor(() => {
         expect(screen.getByText('2')).toBeInTheDocument()
@@ -119,39 +119,39 @@ describe('inbox-button', () => {
         ...emptySummary,
         unread_count: 2,
       })
-      render(<InboxButton />)
+      render(<InboxButton userId='user-1' />)
 
       await waitFor(() => {
         expect(screen.getByRole('button', { name: 'Open inbox, 2 unread' })).toBeInTheDocument()
       })
     })
 
-    it('includes the capped 9+ badge in the inbox button accessible name', async () => {
+    it('includes the exact badge in the inbox button accessible name', async () => {
       mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue({
         ...emptySummary,
         unread_count: 15,
       })
-      render(<InboxButton />)
+      render(<InboxButton userId='user-1' />)
 
       await waitFor(() => {
-        expect(screen.getByRole('button', { name: 'Open inbox, 9+ unread' })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Open inbox, 15 unread' })).toBeInTheDocument()
       })
     })
 
-    it('shows 9+ when unread count exceeds 9', async () => {
+    it('shows 15 when unread count exceeds 9', async () => {
       mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue({
         ...emptySummary,
         unread_count: 15,
       })
-      render(<InboxButton />)
+      render(<InboxButton userId='user-1' />)
 
       await waitFor(() => {
-        expect(screen.getByText('9+')).toBeInTheDocument()
+        expect(screen.getByText('15')).toBeInTheDocument()
       })
     })
 
     it('does not show badge when unread count is 0', () => {
-      render(<InboxButton />)
+      render(<InboxButton userId='user-1' />)
       expect(screen.queryByText('0')).not.toBeInTheDocument()
     })
 
@@ -161,7 +161,7 @@ describe('inbox-button', () => {
         results: [{ id: 'missing-id' }],
         notifications: {},
       })
-      render(<InboxButton />)
+      render(<InboxButton userId='user-1' />)
       await waitFor(() => {
         expect(mockGetMyUnreadNotificationsSummaryClient).toHaveBeenCalled()
       })
@@ -170,7 +170,7 @@ describe('inbox-button', () => {
 
     it('calls handleClickNotification when notification row is clicked (L90)', async () => {
       mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue(summaryWithNotification)
-      render(<InboxButton />)
+      render(<InboxButton userId='user-1' />)
       await waitFor(() => {
         expect(screen.getByText('Someone clicked your referral link')).toBeInTheDocument()
       })
@@ -187,7 +187,7 @@ describe('inbox-button', () => {
         new ApiError('Account suspended', 403, { code: 'ACCOUNT_SUSPENDED' }),
       )
       vi.mocked(toast.error).mockClear()
-      render(<InboxButton />)
+      render(<InboxButton userId='user-1' />)
       await waitFor(() => {
         expect(screen.getByText('1')).toBeInTheDocument()
       })
@@ -206,7 +206,7 @@ describe('inbox-button', () => {
       mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue(summaryWithNotification)
       mockMarkMyNotificationRead.mockRejectedValue(new Error('offline'))
       vi.mocked(toast.error).mockClear()
-      render(<InboxButton />)
+      render(<InboxButton userId='user-1' />)
       await waitFor(() => {
         expect(screen.getByText('Someone clicked your referral link')).toBeInTheDocument()
       })
@@ -222,7 +222,7 @@ describe('inbox-button', () => {
 
     it('calls handleDeleteNotification when delete button is clicked (L114)', async () => {
       mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue(summaryWithNotification)
-      render(<InboxButton />)
+      render(<InboxButton userId='user-1' />)
       await waitFor(() => {
         expect(screen.getByRole('button', { name: 'Delete notification' })).toBeInTheDocument()
       })
@@ -238,7 +238,7 @@ describe('inbox-button', () => {
       mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue(summaryWithNotification)
       mockDeleteMyNotification.mockRejectedValue(new TypeError('Failed to fetch'))
       vi.mocked(toast.error).mockClear()
-      render(<InboxButton />)
+      render(<InboxButton userId='user-1' />)
       fireEvent.click(screen.getByRole('button', { name: 'Open inbox' }))
       await waitFor(() => {
         expect(screen.getByRole('button', { name: 'Delete notification' })).toBeInTheDocument()
@@ -253,7 +253,7 @@ describe('inbox-button', () => {
       mockGetMyUnreadNotificationsSummaryClient.mockResolvedValue(summaryWithNotification)
       mockMarkAllMyNotificationsRead.mockRejectedValue(new TypeError('Failed to fetch'))
       vi.mocked(toast.error).mockClear()
-      render(<InboxButton />)
+      render(<InboxButton userId='user-1' />)
       await waitFor(() => {
         expect(screen.getByText('Mark all as read')).toBeInTheDocument()
       })
@@ -267,7 +267,7 @@ describe('inbox-button', () => {
       mockGetMyUnreadNotificationsSummaryClient.mockResolvedValueOnce(summaryWithNotification)
       mockMarkAllMyNotificationsRead.mockResolvedValue(undefined)
       vi.mocked(toast.error).mockClear()
-      render(<InboxButton />)
+      render(<InboxButton userId='user-1' />)
       await waitFor(() => {
         expect(screen.getByText('Mark all as read')).toBeInTheDocument()
       })
@@ -279,7 +279,7 @@ describe('inbox-button', () => {
     })
 
     it('navigates to /my/notifications when View all button is clicked (L131-132)', async () => {
-      render(<InboxButton />)
+      render(<InboxButton userId='user-1' />)
       await waitFor(() => {
         expect(mockGetMyUnreadNotificationsSummaryClient).toHaveBeenCalled()
       })

@@ -16,6 +16,7 @@ const defaultFields = {
   mark_all_read_page_size: 100,
   mod_internal_participant_read_limit: 50,
   unread_count_cap: 99,
+  unread_poll_interval_seconds: 60,
 }
 
 /** Hard ceilings for the current runtime configuration contract. */
@@ -30,6 +31,7 @@ export const notificationsWorkMaxValues = {
   mark_all_read_page_size: 1000,
   mod_internal_participant_read_limit: 500,
   unread_count_cap: 1000,
+  unread_poll_interval_seconds: 3600,
 }
 
 /**
@@ -38,6 +40,7 @@ export const notificationsWorkMaxValues = {
  */
 export const notificationsWorkMinValues = {
   unread_count_cap: UNREAD_SUMMARY_MAX_PAGE_SIZE,
+  unread_poll_interval_seconds: 30,
 }
 
 export const notificationsWorkConfig = new DynamicConfig({
@@ -53,6 +56,7 @@ export const notificationsWorkConfig = new DynamicConfig({
     mark_all_read_page_size: 'number',
     mod_internal_participant_read_limit: 'number',
     unread_count_cap: 'number',
+    unread_poll_interval_seconds: 'number',
   },
   defaultFields,
 })
@@ -62,6 +66,8 @@ export function getNotificationsWorkLimit(field: keyof typeof defaultFields): nu
     defaultValue: defaultFields[field],
     maxValue: notificationsWorkMaxValues[field],
   })
+  if (field === 'unread_poll_interval_seconds')
+    return Math.max(notificationsWorkMinValues.unread_poll_interval_seconds, value)
   return field === 'unread_count_cap'
     ? Math.max(notificationsWorkMinValues.unread_count_cap, value)
     : value

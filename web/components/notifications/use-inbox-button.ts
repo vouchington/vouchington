@@ -1,57 +1,39 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import onError from '@/lib/on-error'
-import type { Notification, NotificationsUnreadSummaryResponseBody } from '@/types/api-responses'
+import type { Notification } from '@/types/api-responses'
 import {
   deleteMyNotification,
-  getMyUnreadNotificationsSummaryClient,
   markAllMyNotificationsRead,
   markMyNotificationRead,
 } from '@/lib/api/client/my'
 import { hasErrorCode } from '@vouchington/api-client'
 import { resolveNotificationTarget } from './utils'
-import { EMPTY_NOTIFICATION_HYDRATION } from './empty-notification-hydration'
+import { createInboxStore } from './inbox-store'
 
-const EMPTY_SUMMARY: NotificationsUnreadSummaryResponseBody = {
-  unread_count: 0,
-  unread_count_capped: false,
-  results: [],
-  notifications: {},
-  ...EMPTY_NOTIFICATION_HYDRATION,
-}
-
-interface InboxSnapshot {
-  loading: boolean
-  summary: NotificationsUnreadSummaryResponseBody
-}
-
-let requestId = 0
-let initialized = false
-let snapshot: InboxSnapshot = { loading: false, summary: EMPTY_SUMMARY }
-const listeners = new Set<() => void>()
-
-export function useInboxButton() {
+export function useInboxButton(userId: string) {
+  const store = useMemo(() => createInboxStore(userId), [userId])
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const { loading, summary } = useSyncExternalStore(
-    subscribeInboxStore,
-    getInboxSnapshot,
-    getInboxSnapshot,
+    store.subscribeInboxStore,
+    store.getInboxSnapshot,
+    store.getInboxSnapshot,
   )
 
   async function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen)
-    if (nextOpen) await refreshInboxStore()
+    if (nextOpen) await store.refreshInboxStore()
   }
 
   async function handleMarkAllRead() {
     try {
       await markAllMyNotificationsRead()
-      invalidateInflightRequests()
-      await refreshInboxStore()
+      store.invalidateInflightRequests()
+      await store.refreshInboxStore()
     } catch (err) {
       onError(err, { fallback: 'Failed to mark notifications as read.' })
     }
@@ -70,8 +52,11 @@ export function useInboxButton() {
       }
     }
 
-    if (readRecorded) removeFromInbox(notification.id)
-    const safeTarget = resolveNotificationTarget(notification, snapshot.summary.communities)
+    if (readRecorded) store.removeFromInbox(notification.id)
+    const safeTarget = resolveNotificationTarget(
+      notification,
+      store.getInboxSnapshot().summary.communities,
+    )
     if (!safeTarget) {
       toast.error('Invalid notification target.')
       return
@@ -82,7 +67,7 @@ export function useInboxButton() {
   async function handleDeleteNotification(notificationId: string) {
     try {
       await deleteMyNotification(notificationId)
-      removeFromInbox(notificationId)
+      store.removeFromInbox(notificationId)
     } catch (err) {
       onError(err, { fallback: 'Failed to delete notification.' })
     }
@@ -98,84 +83,4 @@ export function useInboxButton() {
     setOpen,
     summary,
   }
-}
-
-function subscribeInboxStore(listener: () => void) {
-  listeners.add(listener)
-  if (!initialized) {
-    initialized = true
-    void refreshInboxStore({ showError: false })
-  }
-  return () => {
-    listeners.delete(listener)
-    if (listeners.size === 0) initialized = false
-  }
-}
-
-function getInboxSnapshot() {
-  return snapshot
-}
-
-function setInboxSnapshot(next: Partial<InboxSnapshot>) {
-  snapshot = { ...snapshot, ...next }
-  for (const listener of listeners) listener()
-}
-
-function invalidateInflightRequests() {
-  requestId += 1
-  // The invalidated request skips its own cleanup, so clear its loading state here.
-  if (snapshot.loading) setInboxSnapshot({ loading: false })
-}
-
-// No refetch here: the unread summary reads a replica that may not have the mark-read yet, and a
-// delete is queued, so either could bring the row back. Reopening the inbox refetches the count.
-function removeFromInbox(notificationId: string) {
-  invalidateInflightRequests()
-  setInboxSnapshot({ summary: removeNotification(snapshot.summary, notificationId) })
-}
-
-async function refreshInboxStore({ showError = true }: { showError?: boolean } = {}) {
-  const nextRequestId = requestId + 1
-  requestId = nextRequestId
-  setInboxSnapshot({ loading: true })
-  try {
-    const summary = await getMyUnreadNotificationsSummaryClient()
-    if (nextRequestId !== requestId) return false
-    setInboxSnapshot({ summary })
-    return true
-  } catch (err) {
-    if (showError && nextRequestId === requestId)
-      onError(err, { fallback: 'Failed to load notifications.' })
-    return false
-  } finally {
-    if (nextRequestId === requestId) setInboxSnapshot({ loading: false })
-  }
-}
-
-function removeNotification(
-  summary: NotificationsUnreadSummaryResponseBody,
-  notificationId: string,
-): NotificationsUnreadSummaryResponseBody {
-  const results = summary.results.filter(result => result.id !== notificationId)
-  return {
-    ...summary,
-    ...countAfterRemoval(summary, results.length),
-    results,
-    notifications: Object.fromEntries(
-      Object.entries(summary.notifications).filter(([id]) => id !== notificationId),
-    ),
-  }
-}
-
-/**
- * A capped count of N means more than N unread, so after one removal more than N - 1 remain. The
- * listed page need not cover the backlog, so a capped count stays capped: it never drops below the
- * rows still listed or to zero. Reopening the inbox refetches the server's count.
- */
-function countAfterRemoval(
-  { unread_count: count, unread_count_capped: capped }: NotificationsUnreadSummaryResponseBody,
-  listed: number,
-): Pick<NotificationsUnreadSummaryResponseBody, 'unread_count' | 'unread_count_capped'> {
-  if (!capped) return { unread_count: Math.max(count - 1, 0), unread_count_capped: false }
-  return { unread_count: Math.max(count - 1, listed, 1), unread_count_capped: true }
 }
