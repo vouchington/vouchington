@@ -217,6 +217,32 @@ describe('get', () => {
       expect(ownerList.results.map(item => item.entity_id)).toEqual([privatePost.id])
     })
 
+    it('checks the stored root when counting replies', async () => {
+      const list = await insertTestCommunity({ createdById: owner.id })
+      for (const privacy of ['public', 'private'] as const) {
+        const root = await createTestPost({
+          user: owner,
+          privacy,
+          broadcast: privacy === 'public' ? 'everyone' : 'followers',
+        })
+        const reply = await insertTestPost({
+          createdById: owner.id,
+          postType: 'comment',
+          title: 'List reply',
+          slug: `list-reply-${createRandomString(8)}`,
+          markdown: 'A reply to a curated post.',
+          parentId: root.id,
+          rootId: root.id,
+        })
+        await insertTestCommunityListItem({
+          communityId: list.id,
+          itemType: 'post',
+          entityId: reply,
+        })
+      }
+      expect((await getCommunityListItemCounts(list.id)).post).toBe(1)
+    })
+
     it('keeps archived-community post rows and counts readable', async () => {
       const archivedCommunity = await insertTestCommunity({ createdById: owner.id })
       const postId = await insertTestPost({

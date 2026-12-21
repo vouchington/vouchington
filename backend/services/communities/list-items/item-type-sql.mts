@@ -74,18 +74,26 @@ export function listItemCountBody(
   const id = typeof communityId === 'string' ? sql`${communityId}` : communityId
   switch (itemType) {
     case 'post':
-      return sql` list_item
+      return (
+        sql` list_item
           JOIN posts candidate_post ON candidate_post.id = `
-        .append(`list_item.${entityColumn}`)
-        .append(
-          sql`
-          JOIN posts root_post
-            ON root_post.id = COALESCE(candidate_post.root_post_id, candidate_post.id)
-          WHERE list_item.community_id = `.append(id).append(sql`
-            AND list_item.removed_at IS NULL
-            AND `),
-        )
-        .append(postEligibility(null))
+          .append(`list_item.${entityColumn}`)
+          .append(sql` WHERE list_item.community_id = `)
+          .append(id)
+          // A top-level post is its own root. Only replies need another partitioned post lookup.
+          .append(sql` AND list_item.removed_at IS NULL
+          AND CASE WHEN candidate_post.root_post_id IS NULL THEN `)
+          .append(
+            buildPublicPostEligibilityFilter('candidate_post', 'candidate_post', {
+              includeArchivedCommunities: true,
+            }),
+          )
+          .append(sql` ELSE EXISTS (
+          SELECT 1 FROM posts root_post
+          WHERE root_post.id = candidate_post.root_post_id AND `)
+          .append(postEligibility(null))
+          .append(sql`) END`)
+      )
     case 'url_hostname':
       return sql` list_item
         JOIN url_hostnames candidate_hostname ON candidate_hostname.id = list_item.url_hostname_id
