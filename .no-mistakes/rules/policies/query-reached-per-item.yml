@@ -130,8 +130,8 @@
       # Each create or update keeps its own transaction and per-file error result.
       - { file: backend/services/articles/sync-process.mts, callee: 'createPost', line: 76 }
       - { file: backend/services/articles/sync-process.mts, callee: 'updatePost', line: 65 }
-      # Each file in a sync_batch_size chunk (max 100) reconciles topics once on the unchanged,
-      # updated or created path before recording its result.
+      # Each file in a sync_batch_size chunk (max 100) with topics reconciles them at most once, on
+      # the unchanged, updated or created path, before recording its result.
       - { file: backend/services/articles/sync-process.mts, callee: 'tagPostWithTopics', line: 61 }
       - { file: backend/services/articles/sync-process.mts, callee: 'tagPostWithTopics', line: 70 }
       - { file: backend/services/articles/sync-process.mts, callee: 'tagPostWithTopics', line: 90 }
