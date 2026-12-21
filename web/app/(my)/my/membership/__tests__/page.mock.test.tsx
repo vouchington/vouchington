@@ -149,16 +149,21 @@ describe('MembershipPage', () => {
           searchParams: Promise.resolve({ checkout: 'success', session_id: 'cs_test_missing' }),
         }),
       )
-      expect(captureException).toHaveBeenCalledWith(failure, { tags: { flow: 'membership' } })
+      expect(captureException.mock.calls).toEqual(
+        status === 503 ? [[failure, { tags: { flow: 'membership' } }]] : [],
+      )
       expect(screen.getByTestId('membership-status')).toHaveTextContent('plus:active')
     },
   )
 
   it.each([
-    new ApiError('Unavailable', 503),
-    new ApiError('Rate limited', 429),
-    new Error('Timeout'),
-  ])('keeps pending checkout retryable after %s', async failure => {
+    [new ApiError('Unavailable', 503), true],
+    [new ApiError('Rate limited', 429), false],
+    [new ApiError('Invalid', 422), false],
+    [new ApiError('Request timeout', 408), true],
+    [new TypeError('fetch failed'), true],
+    [new Error('Timeout'), true],
+  ] as const)('keeps pending checkout retryable after %s', async (failure, reported) => {
     post.mockRejectedValueOnce(failure)
     window.history.replaceState(null, '', '/my/membership?checkout=success&session_id=cs_test_wait')
     const loadPage = () =>
@@ -177,7 +182,9 @@ describe('MembershipPage', () => {
     expect(post).toHaveBeenCalledTimes(2)
     expect(screen.getByTestId('membership-status')).toHaveTextContent('plus:active')
     expect(window.location.search).toBe('')
-    expect(captureException).toHaveBeenCalledWith(failure, { tags: { flow: 'membership' } })
+    expect(captureException.mock.calls).toEqual(
+      reported ? [[failure, { tags: { flow: 'membership' } }]] : [],
+    )
   })
 
   it('shows pending and cleans the return URL without navigation', async () => {

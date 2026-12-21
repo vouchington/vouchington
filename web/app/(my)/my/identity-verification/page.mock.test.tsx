@@ -49,6 +49,7 @@ describe('IdentityVerificationPage', () => {
     [429, 'identity_pending'],
     [503, 'payment_pending'],
     [429, 'payment_pending'],
+    [422, 'payment_pending'],
   ] as const)(
     'keeps checkout retryable with stored status after %i (%s)',
     async (status, stored) => {
@@ -67,7 +68,9 @@ describe('IdentityVerificationPage', () => {
           ),
         })
       const view = render(await loadPage())
-      expect(captureException).toHaveBeenCalledWith(failure, { tags: { flow: 'identity' } })
+      expect(captureException.mock.calls).toEqual(
+        status === 503 ? [[failure, { tags: { flow: 'identity' } }]] : [],
+      )
       expect(getMyIdentityVerificationMock).toHaveBeenCalledOnce()
       expect(screen.getByTestId('identity-verification-page-data')).toHaveTextContent(stored)
       expect(window.location.search).toBe('?checkout=success&session_id=cs_test_wait')

@@ -320,6 +320,17 @@ with `end_cursor` regardless of the number of visible results. The web feed foll
 the referral-links feature row above covers management UI and makes no native feed-pagination
 claim.
 
+## Stripe Checkout returns
+
+Web calls `POST /api/v1/my/checkout-confirmation` on a successful Stripe return with
+`session_id` and a `flow` of `membership` or `identity`. It shows the confirmed membership
+or reads the stored verification status. A failed request keeps the return parameters
+so a reload can retry. Continue uses `POST /api/v1/my/identity-verification/session-url`
+to create or resume the pending document session.
+
+Swift and .NET adoption of both routes is **pending**. Native parity requires each client
+to demonstrate both payment returns, pending and retry behavior, and session resumption.
+
 ## Membership verification outcomes
 
 The billing feature's verification-outcomes row in `client-feature-parity.json` tracks native adoption.

@@ -25,7 +25,8 @@ export async function confirmCheckout(
     return { ...result, failed: false }
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect('/login')
-    Sentry.captureException(err, { tags: { flow } })
+    if (!(err instanceof ApiError) || err.status >= 500 || err.status === 408 || err.status === 0)
+      Sentry.captureException(err, { tags: { flow } })
     return { failed: true, pending: true, overview: undefined }
   }
 }
