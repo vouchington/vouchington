@@ -1,27 +1,51 @@
 import type { ExplainResult, PlanNode } from '@vouchington/explain-plan'
 import { stringFromUnknown } from '@ts-shared/utils/string-from-unknown'
 
-/** The owner set and cursor should be index conditions on one link scan. */
+/** Bound the global walk and require owner and ID seeks on the older range. */
 export function assertReferralFeedOwnerWalk(result: ExplainResult): void {
   const drivers: PlanNode[] = []
-  function visit(value: unknown): void {
+  const older: PlanNode[] = []
+  function visit(value: unknown, limited = false): void {
     if (value === null || typeof value !== 'object' || Array.isArray(value)) return
     const node = value as PlanNode
-    if (node['Relation Name'] === 'user_referral_program_links' && node['Alias'] === 'urpl')
+    if (
+      node['Relation Name'] === 'user_referral_program_links' &&
+      node['Alias'] === 'recent_link'
+    ) {
+      if (!limited) throw new Error(`${result.name} must stream links without sorting`)
       drivers.push(node)
-    if (Array.isArray(node['Plans'])) for (const child of node['Plans']) visit(child)
+    }
+    if (
+      node['Relation Name'] === 'user_referral_program_links' &&
+      (node['Alias'] === 'remaining' || node['Alias'] === 'urpl' || node['Alias'] === 'probe')
+    )
+      older.push(node)
+    const type = node['Node Type']
+    const underLimit =
+      type === 'Limit' || (limited && type !== 'Sort' && type !== 'Incremental Sort')
+    if (Array.isArray(node['Plans'])) for (const child of node['Plans']) visit(child, underLimit)
     visit(node['Plan'])
   }
   visit(result.plan)
   const driver = drivers[0]
   const condition = stringFromUnknown(driver?.['Index Cond'] ?? '')
   if (drivers.length !== 1 || !driver || Number(driver['Actual Loops']) !== 1)
-    throw new Error(`${result.name} must read followed owners in one index scan`)
-  // At the end of history PostgreSQL can prove the ID range empty from the primary key.
-  const emptyRange =
-    result.scenario_id === 'referral-feed-terminal' && Number(driver['Actual Rows']) === 0
-  if (!emptyRange && !/\buser_id\s*=\s*ANY\b/u.test(condition))
-    throw new Error(`${result.name} must seek by followed owner in the referral link index`)
+    throw new Error(`${result.name} must read referral links in one index scan`)
+  if (
+    driver['Index Name'] !== 'user_referral_program_links_pkey' ||
+    driver['Scan Direction'] !== 'Backward'
+  )
+    throw new Error(`${result.name} must walk the referral link primary key backwards`)
+  if (Number(driver['Actual Rows']) > 1024)
+    throw new Error(`${result.name} exceeded the global scan limit`)
+  if (
+    older.length !== 3 ||
+    older.some(node => {
+      const seek = stringFromUnknown(node['Index Cond'] ?? '')
+      return !/\buser_id\s*=/u.test(seek) || !/\bid\s*</u.test(seek)
+    })
+  )
+    throw new Error(`${result.name} must seek older links by owner and ID`)
   if (result.scenario_id !== 'hostname-exclusion-referral-links' && !/\bid\s*</u.test(condition))
-    throw new Error(`${result.name} must put the page cursor in the owner Index Cond`)
+    throw new Error(`${result.name} must put the page cursor in the link Index Cond`)
 }
