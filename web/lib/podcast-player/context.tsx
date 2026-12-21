@@ -128,25 +128,20 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
     const audio = audioRef.current
     if (!audio || !currentEpisode) return undefined
 
-    function handleLoadedMetadata() {
+    const handleLoadedMetadata = () => {
       if (resumePositionRef.current !== null && resumePositionRef.current > 0) {
-        const duration = Number.isFinite(audio!.duration) ? audio!.duration : Infinity
-        audio!.currentTime = Math.min(resumePositionRef.current, Math.max(0, duration - 1))
+        const duration = Number.isFinite(audio.duration) ? audio.duration : Infinity
+        audio.currentTime = Math.min(resumePositionRef.current, Math.max(0, duration - 1))
         resumePositionRef.current = null
       }
     }
-    function savePosition() {
-      if (audio && currentEpisode) reportFromEffect(currentEpisode, audio.currentTime, audio.ended)
-    }
-    function saveOnDismissal() {
-      if (audio && currentEpisode)
-        reportFromEffect(currentEpisode, audio.currentTime, audio.ended, 'immediate')
-    }
+    const savePosition = () => reportFromEffect(currentEpisode, audio.currentTime, audio.ended)
+    const saveOnDismissal = () =>
+      reportFromEffect(currentEpisode, audio.currentTime, audio.ended, 'immediate')
     function handleVisibilityChange() {
       if (document.hidden) saveOnDismissal()
     }
-    function handleEnded() {
-      if (!audio || !currentEpisode) return
+    const handleEnded = () => {
       reportFromEffect(currentEpisode, audio.currentTime, true)
       const queue = queueRef.current
       const idx = queue.findIndex(e => e.episodeId === currentEpisode.episodeId)
