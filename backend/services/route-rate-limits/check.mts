@@ -30,8 +30,9 @@ const routeRateLimiters: Record<RouteRateLimitCategory, RateLimiter> = {
  * Check per-route rate limit for a request.
  *
  * Identity resolution:
- * - Authenticated user: trust tier thresholds × route multiplier
- * - Anonymous: DynamicConfig anon thresholds × route multiplier
+ * - Beacon and OAuth callback: anonymous thresholds for everyone, without multipliers
+ * - Other authenticated requests: trust tier thresholds × route multiplier
+ * - Other anonymous requests: DynamicConfig anon thresholds × route multiplier
  * - API key: IP + apikey keys, no user/session tracking
  *
  * Fails open on Valkey errors, except for routes whose registry entry sets `failClosed`.

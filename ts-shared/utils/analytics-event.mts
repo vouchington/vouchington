@@ -3,7 +3,7 @@ export const ANALYTICS_BATCH_LIMIT = 100
 export type AnalyticsEvent =
   | {
       type: 'page_view'
-      page_kind: 'rss_feed' | 'rss_feed_item'
+      page_kind: 'rss_feed' | 'rss_feed_item' | 'topic' | 'post' | 'user'
       page_id: string
     }
   | {

@@ -11,6 +11,9 @@
   `assertNotSuspended` and enforce domain caps, target-user existence, block/mute, and other
   applicable guards. Messaging follows `services/messaging/authorization.mts`, with
   rejection-path integration coverage for every guard.
+- `POST /api/v1/events` skips `assertNotSuspended` so ingestion can use session claims alone
+  without querying Postgres. A suspended user with a live session can still add to their own
+  private recently viewed list.
 - Body-bearing mutations are JSON-only except the signed unsubscribe routes' declared
   form-urlencoded metadata.
 - Preserve wrapped response contracts; election summaries are top-level sidecars, never nested

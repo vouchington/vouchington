@@ -1,3 +1,4 @@
+import { EntityViewTracker } from '@/components/shared/entity-view-tracker'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 
@@ -105,6 +106,10 @@ export function createPostDetailPage(postType: PostType, slug: string) {
         showFooter={false}
       >
         <div className='space-y-4'>
+          <EntityViewTracker
+            kind='post'
+            id={post.id}
+          />
           <AnonymousStructuredDataScript
             data={createPostSchema({
               kind: schemaKind,

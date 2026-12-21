@@ -25,9 +25,12 @@ test.describe('Recently Viewed Sources', () => {
     await page.keyboard.press('Tab')
     const response = await viewsResponse
     expect(response.request().postDataJSON()).toMatchObject({
-      events: [{ type: 'page_view', page_kind: 'rss_feed', page_id: feed.id }],
+      events: expect.arrayContaining([
+        { type: 'page_view', page_kind: 'topic', page_id: topicId },
+        { type: 'page_view', page_kind: 'rss_feed', page_id: feed.id },
+      ]),
     })
-    expect(await response.json()).toStrictEqual({ accepted: 1, rejected: 0 })
+    expect(await response.json()).toStrictEqual({ accepted: 2, rejected: 0 })
 
     await page.getByRole('link', { name: 'Recently Viewed News Sources', exact: true }).click()
     await expect(page).toHaveURL('/my/news-sources/viewed')
