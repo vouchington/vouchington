@@ -1,3 +1,4 @@
+import type { CommunityListItemCounts } from './list-items/get.mts'
 import { read, withPrimaryReads } from '@data-stores/psql'
 import type { QueryOptions, TransactionQuery } from '@data-stores/psql/types'
 import { isUUID } from '@modules/utils'
@@ -11,10 +12,11 @@ import {
 } from './get-mapping.mts'
 import { selectCommunityWithOwner } from './select-community.mts'
 import { needsLiveRead } from './get-by-any-batch.mts'
-import { getCommunityByAnyCached } from './get-cached.mts'
+import { getCachedCommunityWithCounts } from './get-cached.mts'
 
 export type LoadedCommunity = {
   community: CommunityWithOwner
+  publicListCounts?: CommunityListItemCounts
   membership: CommunityMember | null
   hasPendingApplication: boolean
   hasActiveBan: boolean
@@ -100,10 +102,11 @@ async function queryCachedCommunityWithViewer(
   viewerId: string | null,
   flags: ViewerFlags,
 ): Promise<LoadedCommunity | null> {
-  const community = await getCommunityByAnyCached(idOrSlug)
-  if (!community) return null
+  const entry = await getCachedCommunityWithCounts(idOrSlug)
+  if (!entry) return null
+  const { community } = entry
   if (!viewerId)
-    return { community, membership: null, hasPendingApplication: false, hasActiveBan: false }
+    return { ...entry, membership: null, hasPendingApplication: false, hasActiveBan: false }
   const includeActiveBan = flags.includeActiveBan && community.visibility !== 'public'
   const extra = viewerExtra(viewerId, { ...flags, includeActiveBan })
   const statement = (
@@ -116,7 +119,7 @@ async function queryCachedCommunityWithViewer(
     .append(extra.join)
   const loadViewerState = () => read<ViewerStateRow>(statement)
   const { rows } = await (includeActiveBan ? withPrimaryReads(loadViewerState) : loadViewerState())
-  return { community, ...mapViewerState(rows[0] as ViewerStateRow) }
+  return { ...entry, ...mapViewerState(rows[0] as ViewerStateRow) }
 }
 
 /** Community and viewer membership on the community row lock, after membership is already locked. */

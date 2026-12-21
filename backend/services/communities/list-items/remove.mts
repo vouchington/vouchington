@@ -1,3 +1,4 @@
+import { invalidate } from '@services/entity-cache/invalidate'
 import { write } from '@data-stores/psql'
 import assert from 'http-assert'
 import { getCommunityListItemStorageConfig } from './catalog.mts'
@@ -67,4 +68,5 @@ export async function removeCommunityListItem(
   })()
 
   assert(rows.length > 0, 404, 'List item not found')
+  await invalidate.communities(community.id, community.slug)
 }

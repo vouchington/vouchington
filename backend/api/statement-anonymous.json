@@ -90,9 +90,8 @@
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/list-items/counts": {
-    "cold": 2,
-    "warm": 1,
-    "reason": "Uncached reads via getCommunityListItemCounts",
+    "cold": 1,
+    "warm": 0,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/list-items/domains": {

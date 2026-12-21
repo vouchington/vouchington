@@ -1,6 +1,10 @@
 import type { QueryOptions } from '@data-stores/psql/types'
 import { caches } from '@services/entity-cache/caches'
-import { getCommunitiesByAnyBatch, needsLiveRead } from './get-by-any-batch.mts'
+import {
+  getCommunitiesByAnyBatch,
+  needsLiveRead,
+  type CachedCommunity,
+} from './get-by-any-batch.mts'
 import type { CommunityWithOwner } from './get-mapping.mts'
 
 const getCommunitiesFromCache = caches.communities.cacheGetByAnyBatch(getCommunitiesByAnyBatch)
@@ -16,9 +20,9 @@ const DATE_FIELDS = [
 ] as const
 
 // The cache stores JSON, so timestamps come back as strings; callers receive the Date types.
-function reviveDates(community: CommunityWithOwner | null | undefined): CommunityWithOwner | null {
-  if (!community) return null
-  const revived = { ...community }
+function reviveDates(entry: CachedCommunity | null | undefined): CommunityWithOwner | null {
+  if (!entry) return null
+  const { publicListCounts: _counts, ...revived } = entry
   for (const field of DATE_FIELDS) {
     const value: Date | string | null = revived[field]
     if (typeof value === 'string') revived[field] = new Date(value) as never
@@ -31,6 +35,12 @@ export async function getCommunityByAnyCachedBatch(
   identifiers: string[],
 ): Promise<Array<CommunityWithOwner | null>> {
   return (await getCommunitiesFromCache(identifiers)).map(reviveDates)
+}
+
+export async function getCachedCommunityWithCounts(identifier: string) {
+  const [entry] = await getCommunitiesFromCache([identifier])
+  const community = reviveDates(entry)
+  return entry && community ? { community, publicListCounts: entry.publicListCounts } : null
 }
 
 export async function getCommunityByAnyCached(identifier: string) {
@@ -47,6 +57,6 @@ export function getCommunitiesByAnyMaybeCached(
   options?: QueryOptions,
 ): Promise<Array<CommunityWithOwner | null>> {
   return needsLiveRead(options)
-    ? getCommunitiesByAnyBatch(identifiers, options)
+    ? getCommunitiesByAnyBatch(identifiers, options).then(rows => rows.map(reviveDates))
     : getCommunityByAnyCachedBatch(identifiers)
 }

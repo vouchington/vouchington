@@ -54,6 +54,7 @@ export interface CommunityListUrlsResponseBody {
 }
 
 export interface CommunityListItemCountsResponseBody {
+  counts_are_minimum: boolean
   topic: number
   rss_feed: number
   post: number

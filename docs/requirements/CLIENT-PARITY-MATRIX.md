@@ -70,6 +70,12 @@ Creating or editing a post with a title over 255 Unicode code points returns HTT
 with `POST_TITLE_TOO_LONG`. Web shows the localized title limit before submission and on
 this response. Swift and .NET handling of the code and copy is pending (`pending: true`).
 
+## Community list counts
+
+Swift (`pending: true`) and .NET (`pending: true`) should use `counts_are_minimum` on
+`GET /api/v1/communities/:idOrSlug/list-items/counts` to show a plus for positive signed-in
+counts. Use the public totals for tabs even when the viewer can see more or fewer rows.
+
 ## Community classifier slots
 
 Moderators can GET, PUT and DELETE `/api/v1/communities/:idOrSlug/classifier-slot`. PUT spends a

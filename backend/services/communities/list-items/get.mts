@@ -7,7 +7,7 @@ import assert from 'http-assert'
 import { communityListItemStorageCatalog, getCommunityListItemStorageConfig } from './catalog.mts'
 import type { CommunityListItem, CommunityListItemType } from './types.mts'
 import type { BasicUser } from '@services/users/types'
-import sql from 'sql-template-strings'
+import sql, { type SQLStatement } from 'sql-template-strings'
 import { listItemCountBody, listItemJoins, listItemPageEligible } from './item-type-sql.mts'
 
 type CommunityListItemPageRow = {
@@ -102,24 +102,26 @@ export type CommunityListItemCounts = {
   url: number
 }
 
-export async function getCommunityListItemCounts(
-  communityId: string,
-  options?: QueryOptions & { currentUser?: BasicUser | null },
-): Promise<CommunityListItemCounts> {
+export function publicListCountsSql(communityId: string | SQLStatement) {
   const itemTypes = Object.keys(communityListItemStorageCatalog) as CommunityListItemType[]
-  const query = sql`/* getCommunityListItemCounts */ SELECT `
+  const query = sql`json_build_object(`
   for (const [index, itemType] of itemTypes.entries()) {
     if (index > 0) query.append(sql`, `)
     const { table, entityColumn } = communityListItemStorageCatalog[itemType]
-    query.append(sql`(SELECT COUNT(*)::int FROM `).append(table)
-    query.append(listItemCountBody(itemType, communityId, entityColumn, options?.currentUser))
-    query.append(`) AS ${itemType}`)
+    query.append(sql`${itemType}::text, (SELECT COUNT(*)::int FROM `).append(table)
+    query.append(listItemCountBody(itemType, communityId, entityColumn))
+    query.append(')')
   }
+  return query.append(')')
+}
 
-  const { rows } = await read(query, options)
-
-  const row = rows[0]!
-  return Object.fromEntries(
-    itemTypes.map(itemType => [itemType, row[itemType] as number]),
-  ) as CommunityListItemCounts
+export async function getCommunityListItemCounts(
+  communityId: string,
+  options?: QueryOptions,
+): Promise<CommunityListItemCounts> {
+  const query = sql`/* getCommunityListItemCounts */ SELECT `
+    .append(publicListCountsSql(communityId))
+    .append(' AS counts')
+  const { rows } = await read<{ counts: CommunityListItemCounts }>(query, options)
+  return rows[0]!.counts
 }

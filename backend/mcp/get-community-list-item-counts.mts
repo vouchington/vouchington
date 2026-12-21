@@ -1,9 +1,8 @@
 import type { MergedToolSource } from './create-merged-tool.mts'
 import { communityReferenceSchema } from './entity-reference-schema.mts'
-import { getCommunityListItemCounts } from '@services/communities'
 import type { BasicUser } from '@services/users/types'
 import { COMMUNITY_LIST_ITEM_TYPES } from './mcp-community-list-item-output.mts'
-import { COMMUNITY_NOT_FOUND, loadPublicCommunity } from './mcp-community-output.mts'
+import { COMMUNITY_NOT_FOUND, loadPublicCommunityWithCounts } from './mcp-community-output.mts'
 import { outcomeSchema } from '@vouchington/mcp-server/schema'
 import { pickProperties } from './read-tool-output-schema.mts'
 
@@ -37,11 +36,11 @@ const tool: MergedToolSource<ToolArgs, ToolResult> = {
   function:
     (_currentUser: BasicUser) =>
     async (args: ToolArgs): Promise<ToolResult> => {
-      const community = await loadPublicCommunity(args.community_id)
-      if (!community) return COMMUNITY_NOT_FOUND
+      const community = await loadPublicCommunityWithCounts(args.community_id)
+      if (!community?.publicListCounts) return COMMUNITY_NOT_FOUND
       return {
         success: true,
-        ...(await getCommunityListItemCounts(community.id, { currentUser: null })),
+        ...community.publicListCounts,
       }
     },
 }

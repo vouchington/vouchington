@@ -1,4 +1,5 @@
-import { read, write, type QueryOptions } from '@data-stores/psql'
+import { invalidate } from '@services/entity-cache/invalidate'
+import { read, write, registerPostCommitAction, type QueryOptions } from '@data-stores/psql'
 import assert from 'http-assert'
 import createHttpError from 'http-errors'
 import { getCommunityListFeedLimit } from '@services/lists/import-config'
@@ -87,6 +88,9 @@ export async function addCommunityListItem(
     }
   })()
 
+  const evict = () => invalidate.communities(community.id, community.slug)
+  if (options?.query) registerPostCommitAction(options.query, evict)
+  else await evict()
   const row = rows[0]!
   return {
     __entity_type: 'community_list_item',
