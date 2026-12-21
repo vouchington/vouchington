@@ -164,7 +164,7 @@ function CommentAuthorName(props: CommentNodeHeaderProps) {
         data-pw='comment-node-header-author-name'
         user={post.created_by}
         tab={userTabForPostType('comment')}
-        className='relative z-10 inline-flex min-h-6 min-w-6 shrink-0 items-center font-medium text-foreground hover:underline'
+        className='relative z-10 inline-flex min-h-6 min-w-6 items-center wrap-anywhere font-medium text-foreground hover:underline'
         onClick={stopCommentHeaderLinkClickPropagation}
       >
         {props.username}
