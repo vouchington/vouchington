@@ -22,7 +22,10 @@
     // Repeats the root backend pagination override (nested configs lose it).
     "no-mistakes/pagination-no-exact-limit-has-next": [
       "error",
-      { "names": ["hasMore", "hasNextPage", "has_next_page", "hasNext"] }
+      {
+        "names": ["hasMore", "hasNextPage", "has_next_page", "hasNext"],
+        "bounds": ["limit", "getEffectiveLimit()"]
+      }
     ],
     // Repeats the root backend override (nested configs lose it).
     "no-mistakes/no-consecutive-unbatched-reads": [
