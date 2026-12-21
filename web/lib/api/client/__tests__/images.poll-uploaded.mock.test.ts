@@ -190,22 +190,51 @@ describe('images', () => {
       expect(mockGet).toHaveBeenCalledTimes(2)
     })
 
-    it('times out when an upload-state request stalls', async () => {
-      mockGet.mockImplementationOnce((_path: string, options?: { signal?: AbortSignal }) => {
-        return new Promise((_resolve, reject) => {
-          options?.signal?.addEventListener(
-            'abort',
-            () => reject(new DOMException('Aborted', 'AbortError')),
-            { once: true },
-          )
-        })
-      })
-
-      const promise = pollImageUntilUploaded('img-1', { timeoutMs: 1000 })
-      promise.catch(() => {})
-      await vi.advanceTimersByTimeAsync(1000)
-      await expect(promise).rejects.toBeInstanceOf(ImageProcessingTimeoutError)
+    it('recovers a dropped completion event with one final read at the deadline', async () => {
+      mockGet
+        .mockResolvedValueOnce({ upload_state: makeState() })
+        .mockResolvedValueOnce({ upload_state: makeState({ upload_status: 'complete' }) })
+      const wait = pollImageUntilUploaded('img-1', { timeoutMs: 1000 })
+      wait.catch(() => {})
+      await vi.advanceTimersByTimeAsync(999)
+      expect(mockGet).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(1)
+      await expect(wait).resolves.toMatchObject({ upload_status: 'complete' })
+      expect(mockGet).toHaveBeenCalledTimes(2)
+      expect(opened.mock.calls[0]![0].closed).toBe(true)
     })
+
+    it('still times out when the final read shows processing', async () => {
+      mockGet
+        .mockResolvedValueOnce({ upload_state: makeState() })
+        .mockResolvedValueOnce({ upload_state: makeState() })
+      const wait = pollImageUntilUploaded('img-1', { timeoutMs: 1000 })
+      wait.catch(() => {})
+      await vi.advanceTimersByTimeAsync(1000)
+      await expect(wait).rejects.toBeInstanceOf(ImageProcessingTimeoutError)
+      expect(mockGet).toHaveBeenCalledTimes(2)
+    })
+
+    it.each(['initial', 'final'])(
+      'times out when the %s upload-state request stalls',
+      async phase => {
+        if (phase === 'final') mockGet.mockResolvedValueOnce({ upload_state: makeState() })
+        mockGet.mockImplementationOnce((_path: string, options?: { signal?: AbortSignal }) => {
+          return new Promise((_resolve, reject) => {
+            options?.signal?.addEventListener(
+              'abort',
+              () => reject(new DOMException('Aborted', 'AbortError')),
+              { once: true },
+            )
+          })
+        })
+
+        const promise = pollImageUntilUploaded('img-1', { timeoutMs: 1000 })
+        promise.catch(() => {})
+        await vi.advanceTimersByTimeAsync(phase === 'final' ? 6000 : 1000)
+        await expect(promise).rejects.toBeInstanceOf(ImageProcessingTimeoutError)
+      },
+    )
 
     it('rejects and closes the stream when moderation blocks a processing image', async () => {
       mockGet.mockResolvedValueOnce({ upload_state: makeState() })

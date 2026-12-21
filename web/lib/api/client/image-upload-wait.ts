@@ -10,9 +10,7 @@ export async function pollImageUntilUploaded(
   imageId: string,
   options: { signal?: AbortSignal; timeoutMs?: number } = {},
 ) {
-  throwIfAborted(options.signal)
-  const timeout = createTimeoutSignal(options.signal, options.timeoutMs ?? POLL_TIMEOUT_MS)
-  async function read(signal = timeout.signal, attempt = 1): Promise<UploadStateResponse> {
+  async function read(signal: AbortSignal, attempt = 1): Promise<UploadStateResponse> {
     signal.throwIfAborted()
     try {
       return await getImageUploadState(imageId, signal)
@@ -27,46 +25,21 @@ export async function pollImageUntilUploaded(
       return read(signal, attempt + 1)
     }
   }
-  try {
-    return await watchProgress<UploadStateResponse>({
-      url: `/api/v1/images/${encodeURIComponent(imageId)}/state/stream`,
-      eventName: 'state',
-      signal: timeout.signal,
-      read,
-      accept(state) {
-        if (state.blocked) throw new ImageBlockedError(imageId)
-        if (state.upload_status === 'failed')
-          throw new ApiError(state.upload_error ?? 'Image processing failed', 422)
-        return state.upload_status === 'complete' || state.ready
-      },
-    })
-  } catch (err) {
-    throwIfAborted(options.signal)
-    if (timeout.signal.aborted) throw new ImageProcessingTimeoutError(imageId)
-    throw err
-  } finally {
-    timeout.cleanup()
-  }
-}
-
-function createTimeoutSignal(signal: AbortSignal | undefined, timeoutMs: number) {
-  const controller = new AbortController()
-  // timer-allow: Bound upload reads, retries and streaming to 60 seconds by default.
-  const timeout = setTimeout(() => controller.abort(), timeoutMs)
-  const onAbort = () => {
-    clearTimeout(timeout)
-    controller.abort()
-  }
-
-  signal?.addEventListener('abort', onAbort, { once: true })
-
-  return {
-    signal: controller.signal,
-    cleanup() {
-      clearTimeout(timeout)
-      signal?.removeEventListener('abort', onAbort)
+  return watchProgress<UploadStateResponse>({
+    url: `/api/v1/images/${encodeURIComponent(imageId)}/state/stream`,
+    eventName: 'state',
+    signal: options.signal,
+    timeoutMs: options.timeoutMs ?? POLL_TIMEOUT_MS,
+    timeoutError: new ImageProcessingTimeoutError(imageId),
+    read,
+    finalRead: signal => getImageUploadState(imageId, signal),
+    accept(state) {
+      if (state.blocked) throw new ImageBlockedError(imageId)
+      if (state.upload_status === 'failed')
+        throw new ApiError(state.upload_error ?? 'Image processing failed', 422)
+      return state.upload_status === 'complete' || state.ready
     },
-  }
+  })
 }
 
 function delay(ms: number, signal: AbortSignal | undefined): Promise<void> {
@@ -86,8 +59,4 @@ function delay(ms: number, signal: AbortSignal | undefined): Promise<void> {
       { once: true },
     )
   })
-}
-
-function throwIfAborted(signal: AbortSignal | undefined) {
-  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
 }

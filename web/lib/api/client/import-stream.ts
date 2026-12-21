@@ -5,6 +5,9 @@ import { authRecoveryFetch } from './auth-recovery-fetch'
 import { watchProgress } from './watch-progress'
 import type { RssFeedImportStatus } from './import-export'
 
+const IMPORT_MAX_TRANSIENT_ERRORS = 3
+const IMPORT_IDLE_TIMEOUT_MS = 60_000
+
 export interface ImportProgress {
   batchId: string
   completed: number
@@ -41,15 +44,20 @@ export async function streamImportProgress(
     return (await response.json()) as RssFeedImportStatus
   }
 
+  let transientErrors = 0
   let completed: RssFeedImportStatus | undefined
   if (signal?.aborted) return
   await watchProgress<ImportProgress>({
     url: `/api/v1/imports/${encodeURIComponent(importId)}/stream`,
     eventName: 'progress',
+    timeoutMs: IMPORT_IDLE_TIMEOUT_MS,
+    timeoutError: new Error('Import progress timed out'),
+    resetOnEvent: true,
     signal,
     async read(requestSignal) {
       try {
         const body = await readStatus(requestSignal)
+        requestSignal.throwIfAborted()
         const summary = body.import
         const done = summary.pending_rows === 0 || summary.completed_at !== null
         if (done) completed = body
@@ -63,16 +71,18 @@ export async function streamImportProgress(
         }
       } catch (err) {
         // A just-created import may not yet be visible on the replica.
-        if (
-          err instanceof ApiError &&
-          (err.status === 404 || err.status === 429 || err.status >= 500)
-        )
-          return
-        if (err instanceof TypeError) return
-        throw err
+        requestSignal.throwIfAborted()
+        const transient =
+          err instanceof TypeError ||
+          (err instanceof ApiError &&
+            (err.status === 404 || err.status === 429 || err.status >= 500))
+        if (!transient) throw err
+        transientErrors += 1
+        if (transientErrors >= IMPORT_MAX_TRANSIENT_ERRORS) throw err
       }
     },
     accept(progress) {
+      transientErrors = 0
       onProgress(progress)
       return progress.done
     },

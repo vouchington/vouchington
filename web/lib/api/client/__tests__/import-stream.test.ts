@@ -147,6 +147,43 @@ describe('streamImportProgress', () => {
     expect(completed).toHaveBeenCalledWith(expect.objectContaining({ rows }))
     expect(progress).toHaveBeenCalledTimes(2)
   })
+  it('checks status once after a minute of silence and reuses the completed rows', async () => {
+    const { sources, fetch, progress } = startStream(importResponse(pending), importResponse())
+    const completed = vi.fn<(value: unknown) => void>()
+    const result = streamImportProgress('import-1', progress, undefined, completed)
+    await vi.advanceTimersByTimeAsync(50000)
+    sources[0]![0].emit('progress', { ...pending, completed: 1 })
+    await vi.advanceTimersByTimeAsync(59999)
+    expect(fetch).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(fetch).toHaveBeenCalledTimes(2)
+    await result
+    expect(progress).toHaveBeenLastCalledWith(expect.objectContaining({ done: true }))
+    expect(completed).toHaveBeenCalledOnce()
+    expect(sources[0]![0].closed).toBe(true)
+  })
+
+  it('rejects after three consecutive transient recovery failures, resetting on success', async () => {
+    const { sources, fetch, progress } = startStream(importResponse(pending))
+    fetch
+      .mockRejectedValueOnce(new TypeError('offline'))
+      .mockResolvedValueOnce(importResponse(pending))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(new Response(null, { status: 429 }))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    const result = streamImportProgress('import-1', progress)
+    result.catch(() => {})
+    await vi.advanceTimersByTimeAsync(0)
+    const source = sources[0]![0]
+    for (let attempt = 0; attempt < 5; attempt++) {
+      expect(source.closed).toBe(false)
+      source.emitConnectionError()
+      await vi.advanceTimersByTimeAsync(0)
+    }
+    expect(source.closed).toBe(true)
+    await expect(result).rejects.toMatchObject({ status: 503 })
+  })
+
   it('recovers missed completion on disconnect', async () => {
     const { sources, progress } = startStream(importResponse(pending), importResponse())
     const result = streamImportProgress('import-1', progress)
