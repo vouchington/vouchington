@@ -1,5 +1,7 @@
 import { execFile } from 'node:child_process'
+import { once } from 'node:events'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:net'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { describe, expect, it } from 'vitest'
@@ -9,6 +11,27 @@ import { stubBusyPorts, initializeBashArgs, makeWorktreeDir } from '../test-help
 const execFileAsync = promisify(execFile)
 
 describe('initialize busy ports', () => {
+  it('detects a saved port occupied by a real loopback listener', async () => {
+    await using listener = createServer()
+    listener.listen(0, '127.0.0.1')
+    await once(listener, 'listening')
+    const address = listener.address()
+    if (!address || typeof address === 'string') throw new Error('Expected a TCP listener')
+
+    const script = `
+      IS_MAIN=true
+      unset VALKEY_CONTAINER
+      VALKEY_PORT=${address.port}
+      replace_busy_ports VALKEY_PORT
+    `
+    await expect(execFileAsync('bash', initializeBashArgs(script))).rejects.toMatchObject({
+      code: 1,
+      stderr: expect.stringContaining(
+        `Main Valkey port ${address.port} is in use by another listener`,
+      ),
+    })
+  })
+
   it('passes no saved ports on fresh initialization under nounset', async () => {
     const cwd = await makeWorktreeDir('fresh')
     const script = `
