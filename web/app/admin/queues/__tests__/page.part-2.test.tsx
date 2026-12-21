@@ -130,6 +130,40 @@ describe('QueuesPage', () => {
     expect(sources).toHaveLength(8)
   })
 
+  it('keeps live counts received during a slow Refresh after Live is turned off', async () => {
+    const stream = new EventTarget()
+    vi.stubGlobal(
+      'EventSource',
+      class {
+        addEventListener(type: string, listener: EventListener) {
+          stream.addEventListener(type, listener)
+        }
+        close = vi.fn<() => void>()
+      },
+    )
+    render(await QueuesPage())
+    const toggle = screen.getByRole('checkbox', { name: 'Live updates' })
+    fireEvent.click(toggle)
+    const jobs = defer<{ jobs: ScheduledJob[] }>()
+    mockFetchScheduledJobs.mockReturnValueOnce(jobs.promise)
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    act(() => {
+      stream.dispatchEvent(
+        new MessageEvent('stats', {
+          data: JSON.stringify({
+            queues: [{ waiting: 9, active: 1, failed: 0, delayed: 0 }],
+          }),
+        }),
+      )
+    })
+    fireEvent.click(toggle)
+    jobs.resolve({ jobs: [{ ...createScheduledJob(), description: 'Updated catalog' }] })
+    expect(await screen.findByText('Updated catalog')).toBeVisible()
+    expect(screen.getByText('9 waiting')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(await screen.findByText('0 waiting')).toBeVisible()
+  })
+
   it('serializes overlapping scheduled job refreshes', async () => {
     vi.useFakeTimers()
     render(await QueuesPage())

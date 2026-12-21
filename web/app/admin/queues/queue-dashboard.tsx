@@ -33,6 +33,7 @@ export function QueueDashboard({ initial }: { initial: QueueSnapshot }) {
     ...initial,
     loading: false,
   })
+  const countsRevision = useRef(0)
   const loadDataPendingRef = useRef(false)
 
   const loadData = useCallback(async () => {
@@ -40,14 +41,15 @@ export function QueueDashboard({ initial }: { initial: QueueSnapshot }) {
     loadDataPendingRef.current = true
     dispatch({ loading: true })
     try {
-      dispatch(
-        await loadQueueSnapshot(
-          fetchScheduledJobs(),
-          fetchBackfills(),
-          fetchQueues(),
-          t('extracted.queues.page.failedToLoadScheduledJobs_196d47c6'),
-        ),
+      const revision = countsRevision.current
+      const { queues, loadedAt, ...catalog } = await loadQueueSnapshot(
+        fetchScheduledJobs(),
+        fetchBackfills(),
+        fetchQueues(),
+        t('extracted.queues.page.failedToLoadScheduledJobs_196d47c6'),
       )
+      // A live update received during Refresh owns the counts, even if Live is now off.
+      dispatch(revision === countsRevision.current ? { ...catalog, queues, loadedAt } : catalog)
     } finally {
       loadDataPendingRef.current = false
       dispatch({ loading: false })
@@ -118,6 +120,10 @@ export function QueueDashboard({ initial }: { initial: QueueSnapshot }) {
       />
 
       <QueueActivity
+        onCounts={queues => {
+          countsRevision.current++
+          dispatch({ queues, loadedAt: new Date().toISOString() })
+        }}
         queues={state.queues}
         loadedAt={state.loadedAt}
       />

@@ -190,6 +190,23 @@ describe('usePostgreSQLAdminState', () => {
     expect(result.current.status).toMatchObject({ applied: [], pending: [], total: 0 })
   })
 
+  it('keeps a newer stream error when a pending refresh completes', async () => {
+    const { result } = renderHook(() => usePostgreSQLAdminState())
+    const es = await emitDefaultSnapshot()
+    const pending = defer<typeof EMPTY_STATUS>()
+    mockedFetch.mockReturnValueOnce(pending.promise)
+    const refresh = result.current.loadData(true)
+    await act(async () => {
+      es.emit('snapshot', { error: 'Status unavailable' })
+      pending.resolve(EMPTY_STATUS)
+      await refresh
+    })
+    expect(result.current.error).toBe('Status unavailable')
+    expect(result.current.status).toEqual(EMPTY_STATUS)
+    await emitDefaultSnapshot()
+    expect(result.current.error).toBeNull()
+  })
+
   it('keeps the last snapshot without REST polling during disconnects', async () => {
     const { result } = renderHook(() => usePostgreSQLAdminState())
     const es = await emitDefaultSnapshot()

@@ -4,12 +4,9 @@ import { useState, useSyncExternalStore } from 'react'
 import { useSnapshotStream } from '../use-snapshot-stream'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
-import type { QueueStats } from '@/lib/api/client/mq'
+import type { QueueCounts } from './queues-model'
 
-type Counts = Pick<QueueStats, 'waiting' | 'active' | 'failed' | 'delayed'>
-type QueueSnapshot = { queues: Counts[] | null; loadedAt: string }
-
-function parseCounts(data: string): Counts[] | null {
+function parseCounts(data: string): QueueCounts[] | null {
   try {
     const value: unknown = JSON.parse(data)
     if (!value || typeof value !== 'object' || !('queues' in value)) return null
@@ -17,7 +14,7 @@ function parseCounts(data: string): Counts[] | null {
     if (
       !Array.isArray(queues) ||
       !queues.every(
-        (queue): queue is Counts =>
+        (queue): queue is QueueCounts =>
           typeof queue?.waiting === 'number' &&
           typeof queue.active === 'number' &&
           typeof queue.failed === 'number' &&
@@ -36,9 +33,16 @@ function subscribeVisibility(notify: () => void) {
   return () => document.removeEventListener('visibilitychange', notify)
 }
 
-export function QueueActivity({ queues, loadedAt }: QueueSnapshot) {
+export function QueueActivity({
+  queues: counts,
+  loadedAt,
+  onCounts,
+}: {
+  queues: QueueCounts[] | null
+  loadedAt: string
+  onCounts: (queues: QueueCounts[]) => void
+}) {
   const [live, setLive] = useState(false)
-  const [update, setUpdate] = useState<(QueueSnapshot & { base: string }) | null>(null)
 
   const visible = useSyncExternalStore(
     subscribeVisibility,
@@ -53,12 +57,10 @@ export function QueueActivity({ queues, loadedAt }: QueueSnapshot) {
     onSnapshot(event) {
       if (typeof event.data !== 'string') return
       const next = parseCounts(event.data)
-      if (next) setUpdate({ queues: next, loadedAt: new Date().toISOString(), base: loadedAt })
+      if (next) onCounts(next)
     },
   })
 
-  const snapshot = update?.base === loadedAt ? update : { queues, loadedAt }
-  const counts = snapshot.queues
   return (
     <section className='mb-6 space-y-2'>
       <div className='flex items-center gap-2'>
@@ -82,8 +84,7 @@ export function QueueActivity({ queues, loadedAt }: QueueSnapshot) {
             ))}
           </p>
           <p className='text-sm text-muted-foreground'>
-            Queue counts loaded{' '}
-            <time dateTime={snapshot.loadedAt}>{new Date(snapshot.loadedAt).toUTCString()}</time>
+            Queue counts loaded <time dateTime={loadedAt}>{new Date(loadedAt).toUTCString()}</time>
           </p>
         </>
       ) : (

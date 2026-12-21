@@ -98,13 +98,13 @@ export function usePostgreSQLAdminState() {
         return
       }
       if (!isPostgreSQLStreamSnapshot(parsed)) return
+      revision.current++
       if ('error' in parsed) {
         setError(parsed.error)
         setLoading(false)
         return
       }
       setStatus(parsed)
-      revision.current++
       setLoadedAt(new Date().toISOString())
       setError(null)
       setLoading(false)
