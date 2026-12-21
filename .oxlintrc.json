@@ -1239,6 +1239,13 @@
   },
   "overrides": [
     {
+      "files": ["**/*.test.*", "**/*.spec.*"],
+      "rules": {
+        "no-mistakes/test-no-async-to-throw": "error",
+        "no-mistakes/test-no-wall-time-assertions": "error"
+      }
+    },
+    {
       "files": [
         "**/backend/services/conversations-messages/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/modmail/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"

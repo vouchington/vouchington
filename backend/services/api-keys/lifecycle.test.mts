@@ -117,7 +117,6 @@ describe('API key lifetime and rotation', () => {
   it('preserves owner, label, permissions and lifetime with 24-hour overlap', async () => {
     const user = await createTestUser()
     const old = await createApiKey(user.id, 'rss', 'Feed reader', ['rss:read'], 30)
-    const before = Date.now()
     const replacement = await rotateApiKey(user.id, old.apiKey.id)
     expect(replacement.apiKey).toMatchObject({
       user_id: user.id,
@@ -127,8 +126,8 @@ describe('API key lifetime and rotation', () => {
     })
     const row = await getTestApiKeyLifecycle(old.apiKey.id)
     expect(row.replaced_by_api_key_id).toBe(replacement.apiKey.id)
-    expect(row.expires_at!.getTime() - before).toBeGreaterThan(23 * 3600000)
-    expect(row.expires_at!.getTime() - before).toBeLessThanOrEqual(24 * 3600000 + 1000)
+    // The update trigger and overlap deadline use the same PostgreSQL transaction timestamp.
+    expect(row.expires_at).toEqual(new Date(row.updated_at.getTime() + 24 * 3600000))
     expect((await validateApiKey(old.rawKey, 'rss:read')).valid).toBe(true)
     expect((await validateApiKey(replacement.rawKey, 'rss:read')).valid).toBe(true)
     await expect(rotateApiKey(user.id, old.apiKey.id)).rejects.toMatchObject({ status: 409 })
