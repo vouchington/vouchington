@@ -619,6 +619,7 @@
   scope: repository
   options:
     pollCommands:
+      - gh api
       - gh run view
       - gh run list
       - gh pr checks
@@ -683,6 +684,8 @@
       - project: web-storybook-browser
         workflows: *vitestWorkflows
 
+# This rule covers only native on.<event>.paths filters.
+# workflow-script-ownership-policy.mts checks .github/ci-path-filters.yml.
 - name: Workflow path filters cover CI scripts
   rule: github-actions-workflow-script-paths
   scope: repository
