@@ -1240,6 +1240,17 @@
   "overrides": [
     {
       "files": [
+        "**/backend/services/browser-crawl/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/crawl-chunks/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/crawl-embeds/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/crawler-utils/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/recommended-rss-feeds/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
+        "**/backend/services/rss-xml/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}"
+      ],
+      "rules": { "no-mistakes/no-object-mutation": "error" }
+    },
+    {
+      "files": [
         "**/backend/services/app-attestation/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/captcha/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
         "**/backend/services/honeypot/**/*.{js,mjs,cjs,ts,mts,cts,tsx,jsx}",
