@@ -1,4 +1,4 @@
-import { navigateTo } from '../../helpers/hydration.mts'
+import { navigateTo, waitForHydrated } from '../../helpers/hydration.mts'
 import { test, expect, type Page } from '../../helpers/test.mts'
 import { apiRequest } from '../../helpers/api-request.mts'
 import { withCleanUser } from '../../helpers/auth.mts'
@@ -171,6 +171,7 @@ test.describe('Plans Page', () => {
 
     await page.getByRole('link', { name: 'Complete checkout' }).click()
     await expect(page).toHaveURL(CHECKOUT_RETURN_PATH)
+    await waitForHydrated(page)
     await expect(page.getByRole('heading', { name: 'Payment received' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Check Again' })).toBeVisible()
     await expect(page.getByTestId('membership-plan-name')).toHaveCount(0)
@@ -184,7 +185,9 @@ test.describe('Plans Page', () => {
     })
     await updateTestMembershipExpiresAt(membership.id, new Date(Date.now() + THIRTY_DAYS_MS))
 
+    const statusResponse = page.waitForResponse('**/api/v1/memberships/me')
     await page.getByRole('button', { name: 'Check Again' }).click()
+    expect((await statusResponse).ok()).toBe(true)
     await expect(page.getByTestId('membership-plan-name')).toContainText(/plus Plan/i)
     await expect(page.getByTestId('membership-status-badge')).toContainText('active')
     await expect(page).toHaveURL('/my/membership')
