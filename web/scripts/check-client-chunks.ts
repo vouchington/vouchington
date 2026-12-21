@@ -25,4 +25,4 @@ export function checkClientChunks(directory: string): void {
   }
 }
 
-if (import.meta.main) checkClientChunks(join(import.meta.dirname, '../../.next/static/chunks'))
+if (import.meta.main) checkClientChunks(join(import.meta.dirname, '../.next/static/chunks'))

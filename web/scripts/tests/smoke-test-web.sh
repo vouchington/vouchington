@@ -30,7 +30,7 @@ if [ ! -d "$WEB_DIR/.next" ]; then
   exit 1
 fi
 
-node "$SCRIPT_DIR/check-client-chunks.mts"
+node "$WEB_DIR/scripts/check-client-chunks.ts"
 
 SMOKE_TMP_DIR=$(mktemp -d)
 cleanup() {

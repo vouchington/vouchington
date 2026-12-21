@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { checkClientChunks } from './check-client-chunks.mts'
+import { checkClientChunks } from './check-client-chunks'
 
 describe('checkClientChunks', () => {
   let directory: string
