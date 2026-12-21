@@ -189,15 +189,17 @@
           callee: 'cleanupSoftDeletedUser',
           line: 78,
         }
-      # Closed set: one cursor transaction per row of the closed ROOT_TABLES array (cleanup-retained-identities.mts:49); page size is validated to 1..1000.
+      # Each root family in SWEEP_ORDER advances its own cursor by at most 1,000 identities per sweep.
       - {
           file: backend/services/data-retention/cleanup-retained-identities.mts,
           callee: 'cleanupRetainedIdentityFamily',
+          line: 56,
         }
-      # Closed set: one cursor transaction per elected relation table of the static relation metadata (cleanup-retained-relation-identities.mts:61); page size is validated to 1..1000.
+      # Each elected relation table has a separate cursor and processes at most 1,000 keys per sweep.
       - {
           file: backend/services/data-retention/cleanup-retained-relation-identities.mts,
           callee: 'cleanupRelationFamily',
+          line: 76,
         }
       # Capped page loop: `while (batchesRun < maxBatches)` (cleanup-orphaned-oauth-accounts.mts:35), one DELETE batch per iteration.
       - {
