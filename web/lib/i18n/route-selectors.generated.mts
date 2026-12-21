@@ -211,7 +211,7 @@ export const ROUTE_SELECTORS = [
   { pattern: "/my/landing-pages", selectorId: "web.route.21b8154ffc4f2bd9.0be3d54a7f04b3d2", hasMembership: true },
   { pattern: "/my/language", selectorId: "web.route.e87ff79ee4ab6203.ea6636fed02194b2", hasMembership: true },
   { pattern: "/my/lists", selectorId: "web.route.ebd1308e6a5c4e8e.574ba4aa3bb23c8f", hasMembership: true },
-  { pattern: "/my/membership", selectorId: "web.route.1641afdd3ce5ba81.c1da039ca558f46c", hasMembership: true },
+  { pattern: "/my/membership", selectorId: "web.route.1641afdd3ce5ba81.823d4e966c0ad00a", hasMembership: true },
   { pattern: "/my/news-items/hidden", selectorId: "web.route.f54e811cccb8e788.06cd4506c05393e4", hasMembership: true },
   { pattern: "/my/news-items/saved", selectorId: "web.route.954830eada4d521f.06cd4506c05393e4", hasMembership: true },
   { pattern: "/my/news-items/viewed", selectorId: "web.route.93868cf8a8ec9b44.06cd4506c05393e4", hasMembership: true },
