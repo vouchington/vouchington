@@ -164,6 +164,8 @@ BEGIN
     CROSS JOIN LATERAL unnest(constraint_record.conkey) AS key_column(attribute_number)
     JOIN pg_attribute attribute ON attribute.attrelid = source.oid
       AND attribute.attnum = key_column.attribute_number
+      -- Composite keys can also carry non-topic state such as is_program_enabled.
+      AND attribute.atttypid = 'uuid'::regtype
     WHERE constraint_record.contype = 'f' AND constraint_record.conparentid = 0
       AND namespace.nspname = 'public' AND NOT source.relispartition
       AND constraint_record.confrelid = ANY(ARRAY[

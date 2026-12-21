@@ -32,10 +32,10 @@ export function assertReferralFeedOwnerWalk(result: ExplainResult): void {
   if (drivers.length !== 1 || !driver || Number(driver['Actual Loops']) !== 1)
     throw new Error(`${result.name} must read referral links in one index scan`)
   if (
-    driver['Index Name'] !== 'user_referral_program_links_pkey' ||
+    driver['Index Name'] !== 'idx_user_referral_program_links__enabled_id' ||
     driver['Scan Direction'] !== 'Backward'
   )
-    throw new Error(`${result.name} must walk the referral link primary key backwards`)
+    throw new Error(`${result.name} must walk the enabled referral link index backwards`)
   if (Number(driver['Actual Rows']) > 1024)
     throw new Error(`${result.name} exceeded the global scan limit`)
   if (
@@ -46,6 +46,11 @@ export function assertReferralFeedOwnerWalk(result: ExplainResult): void {
     })
   )
     throw new Error(`${result.name} must seek older links by owner and ID`)
+  if (
+    result.scenario_id?.startsWith('referral-feed-rejected-') &&
+    older.some(node => node['Index Name'] !== 'idx_user_referral_program_links__enabled_user_id_id')
+  )
+    throw new Error(`${result.name} must skip disabled programs in owner seeks`)
   if (result.scenario_id !== 'hostname-exclusion-referral-links' && !/\bid\s*</u.test(condition))
     throw new Error(`${result.name} must put the page cursor in the link Index Cond`)
 }

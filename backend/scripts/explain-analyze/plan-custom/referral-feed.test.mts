@@ -22,7 +22,7 @@ function result(
             'Node Type': 'Index Scan',
             'Relation Name': 'user_referral_program_links',
             Alias: 'recent_link',
-            'Index Name': 'user_referral_program_links_pkey',
+            'Index Name': 'idx_user_referral_program_links__enabled_id',
             'Scan Direction': 'Backward',
             'Actual Rows': 1,
             'Actual Loops': 1,
@@ -62,6 +62,12 @@ describe('referral feed owner lookup', () => {
     expect(() => assertReferralFeedOwnerWalk(result({ 'Scan Direction': 'Forward' }))).toThrow(
       'backwards',
     )
+  })
+
+  it('rejects owner seeks that filter disabled programs after scanning', () => {
+    expect(() =>
+      assertReferralFeedOwnerWalk(result({}, 'referral-feed-rejected-10000-empty')),
+    ).toThrow('skip disabled programs')
   })
 
   it('rejects walking beyond the global limit', () => {

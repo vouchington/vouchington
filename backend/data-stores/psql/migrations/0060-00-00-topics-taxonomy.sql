@@ -480,6 +480,8 @@ CREATE TABLE IF NOT EXISTS referral_program_topics (
 
   enabled_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   disabled_at TIMESTAMPTZ,
+  is_program_enabled BOOLEAN GENERATED ALWAYS AS (enabled_at IS NOT NULL AND disabled_at IS NULL) STORED,
+  CONSTRAINT uq_referral_program_topics__topic_id_enabled UNIQUE (topic_id, is_program_enabled),
   CHECK (NOT (enabled_at IS NOT NULL AND disabled_at IS NOT NULL)),
 
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -11,11 +11,39 @@ import {
   createTestUserReferralProgramLinkIdAt,
   softDeleteReferralLink,
 } from '@voucha/test-helpers/entities/referral-links'
+import {
+  disableReferralProgramByTopicId,
+  enableReferralProgramByTopicId,
+} from '@voucha/test-helpers/entities/referral-programs'
 import { encodeCursor } from '@modules/pagination'
 import { getMinUuidv7ForDate } from '@modules/utils/ids'
 import { getReferralLinksFeed } from './get.mts'
 
 describe('referral feed latest eligible link', () => {
+  it('tracks program changes for existing links and links added while disabled', async () => {
+    const viewer = await createTestUser()
+    const author = await createTestUser()
+    await followUser(viewer, author)
+    const referralProgramId = await insertTestReferralProgram({ createdById: author.id })
+    const addLink = async (activatedAt: Date) =>
+      insertTestUserReferralProgramLink({
+        userId: author.id,
+        referralProgramId,
+        urlId: await createTestUrlWithHostname(),
+        activatedAt,
+      })
+    const feed = () => getReferralLinksFeed(viewer, 'follow_users', { limit: 1 })
+    const first = await addLink(new Date('2025-01-01'))
+    expect((await feed()).results.map(row => row.id)).toEqual([first])
+    await disableReferralProgramByTopicId(referralProgramId)
+    const latest = await addLink(new Date('2025-01-02'))
+    const empty = await feed()
+    expect(empty.results).toEqual([])
+    expect(empty.page_info).toEqual({ has_next_page: false, start_cursor: null, end_cursor: null })
+    await enableReferralProgramByTopicId(referralProgramId)
+    expect((await feed()).results.map(row => row.id)).toEqual([latest])
+  })
+
   it('orders representatives by activation before breaking ties by id', async () => {
     const viewer = await createTestUser()
     const author = await createTestUser()
