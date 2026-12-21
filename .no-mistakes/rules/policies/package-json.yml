@@ -78,3 +78,8 @@
       - lambdas/*
     dependencyNamePrefixes:
       - '@ts-shared/'
+
+- name: package exports point to relative targets
+  rule: package-json-export-target-prefix
+  scope: repository
+  include: ['package.json', '**/package.json']
