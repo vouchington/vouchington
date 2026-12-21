@@ -6,7 +6,7 @@ import type { StripeSubscriptionMembershipValues } from './subscription-values.m
 
 export async function createDirectMembershipFromStripe(
   userId: string,
-  eventId: string,
+  eventId: string | null,
   sourceIdentity: StripeMembershipSourceIdentity,
   values: StripeSubscriptionMembershipValues,
   query?: QueryExecutor,

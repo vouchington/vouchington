@@ -1,8 +1,6 @@
 import type Stripe from 'stripe'
 import {
   DuplicateStripeMembershipEventError,
-  getMembershipByStripeSubscriptionId,
-  getRetainedDirectMembershipSourceByStripeIdentity,
   getStripePurchaseIntentOwner,
 } from '@services/memberships'
 import { getStripeCustomer } from '@modules/stripe/customers'
@@ -13,6 +11,7 @@ import {
   type StripeMembershipApplicationContext,
 } from '@services/memberships/create-types'
 import {
+  getExistingFactMembershipId,
   getLockedStripeMembershipSource,
   type StripeMembershipSourceRoute,
 } from './membership-sync/locked-source.mts'
@@ -76,14 +75,9 @@ export async function ensureMembershipFromStripeSubscription(
   )
   const values = await getStripeSubscriptionMembershipValues(subscription, sourceIdentity)
 
-  const existingMembership = await getMembershipByStripeSubscriptionId(sourceIdentity)
-  const retainedSource = existingMembership
-    ? null
-    : await getRetainedDirectMembershipSourceByStripeIdentity(sourceIdentity)
-  const factMembershipId = existingMembership?.id ?? retainedSource?.membershipId
+  const factMembershipId = activationOnly ? null : await getExistingFactMembershipId(sourceIdentity)
   try {
     if (factMembershipId) {
-      if (activationOnly) return
       try {
         let route: StripeMembershipSourceRoute | undefined
         await recordStripeMembershipProviderFacts({
@@ -174,7 +168,12 @@ export async function confirmMembershipCheckout(
   const values = await getStripeSubscriptionMembershipValues(subscription, sourceIdentity)
   await applyStripeMembership({
     activationOnly: true,
-    checkoutReturn: true,
+    checkoutReturn: {
+      customerId: customer.id,
+      subscriptionId: subscription.id,
+      observedAt,
+      livemode: subscription.livemode,
+    },
     eventId: session.id,
     userId: currentUserId,
     subscriptionId: subscription.id,
