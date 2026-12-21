@@ -29,7 +29,7 @@ import { insertTestSpendingCategory } from '@voucha/test-helpers/entities/spendi
 
 export async function topicPaths(userId?: string) {
   // The global ranking changes as other suites publish fixtures. Start immediately
-  // before our own score and ID so the same topic is hydrated on all three calls.
+  // before our own score and ID so the cold and warm requests hydrate the same topic.
   const { topicId } = await createTrendingTopicData({
     postTagCount: 1,
     rssItemTagCount: 1,
