@@ -2,15 +2,15 @@ import { StrictMode } from 'react'
 import { render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeRssFeedItem } from '@/test-helpers/api-responses/rss-feed-items'
+import { createNavMock, navMockModule } from '@/test-helpers/next-navigation-mock'
 import { NewsHistory } from './recently-viewed-aside'
 import { NewsHistoryProvider, NewsHistorySlot } from './news-history-slot'
 
-const { user, history, get, requestHeaders, route } = vi.hoisted(() => ({
+const { user, history, get, requestHeaders } = vi.hoisted(() => ({
   user: vi.fn<VitestLooseMock>(),
   history: vi.fn<VitestLooseMock>(),
   get: vi.fn<VitestLooseMock>(),
   requestHeaders: vi.fn<VitestLooseMock>(),
-  route: vi.fn<() => string>(),
 }))
 
 vi.mock(import('@/lib/auth/get-current-user'), () => ({ getCurrentUser: user }))
@@ -19,11 +19,11 @@ vi.mock(import('@/lib/api/server/rss-feed-items'), () => ({
 }))
 vi.mock(import('@/lib/api/client/rss-feed-items'), () => ({ fetchViewedNews: get }))
 vi.mock(import('next/headers'), () => ({ headers: requestHeaders }))
-vi.mock(import('next/navigation'), () => ({
-  usePathname: () => '/news',
-  useSearchParams: () =>
-    new URLSearchParams(route()) as ReturnType<typeof import('next/navigation').useSearchParams>,
-}))
+vi.mock(
+  import('next/navigation'),
+  () => navMockModule as unknown as typeof import('next/navigation'),
+)
+const route = createNavMock()
 
 const results = Array.from({ length: 6 }, (_, i) =>
   makeRssFeedItem({ id: String(i), data: { title: `Article ${i}` } }),
@@ -32,7 +32,9 @@ const results = Array.from({ length: 6 }, (_, i) =>
 describe('Recently viewed news', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    route.mockReturnValue('q=coffee&rss_item=old')
+    route.reset()
+    route.setPathname('/news')
+    route.setSearchParams('q=coffee&rss_item=old')
     user.mockResolvedValue(null)
     requestHeaders.mockResolvedValue(new Headers())
     get.mockResolvedValue({ results })
@@ -78,7 +80,7 @@ describe('Recently viewed news', () => {
     await screen.findByText('Article 0')
     expect(get).toHaveBeenCalledExactlyOnceWith(5, expect.any(AbortSignal))
     expect(screen.queryByText('View all')).toBeNull()
-    route.mockReturnValue('q=tea')
+    route.setSearchParams('q=tea')
     get.mockResolvedValue({ results: [] })
     rerender(await page())
     await waitFor(() => expect(get).toHaveBeenCalledTimes(2))
