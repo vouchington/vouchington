@@ -44,6 +44,19 @@ describe('MarkdownContentEnhancer', () => {
     mockImage.mockClear()
   })
 
+  it('puts tables and code blocks in the tab order outside posts', () => {
+    const html = '<table><tbody><tr><td>Cell</td></tr></tbody></table><pre><code>Code</code></pre>'
+    const { container } = render(
+      <MarkdownContentEnhancer
+        className='markdown-content'
+        features={{ utm: true }}
+        html={safe(html)}
+      />,
+    )
+    expect(container.querySelector('table')).toHaveAttribute('tabindex', '0')
+    expect(container.querySelector('pre')).toHaveAttribute('tabindex', '0')
+  })
+
   describe('utm', () => {
     it('rewrites external anchors when utm is true', async () => {
       render(
