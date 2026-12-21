@@ -1,3 +1,4 @@
+import { rethrowInsertError } from './insert.mts'
 import { beginTransaction, write } from '@data-stores/psql'
 import sql from 'sql-template-strings'
 import assert from 'http-assert'
@@ -96,14 +97,7 @@ export async function createUserReferralLink(
     ))
     await query.commit()
   } catch (err) {
-    const pgError = err as { code?: string; constraint?: string }
-    if (
-      pgError.code === '23503' &&
-      pgError.constraint === 'fk_user_referral_program_links__topic_id_enabled'
-    ) {
-      assert(false, 404, 'Topic not found')
-    }
-    throw err
+    return rethrowInsertError(err, [data.referral_program_id])
   }
 
   await clearPrioritizedLinksCache([data.referral_program_id])

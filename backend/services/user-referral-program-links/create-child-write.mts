@@ -1,3 +1,4 @@
+import { rethrowInsertError } from './insert.mts'
 import {
   beginTransaction,
   withTransactionOptions,
@@ -60,14 +61,25 @@ export async function insertChildReferralLinkRows(
       RETURNING `.append(userReferralLinkColumns()),
       { query },
     )
-  const written =
-    options.query || options.client
-      ? await withTransactionOptions(options, run)
-      : await (async () => {
-          await using query = await beginTransaction()
-          const result = await run(query)
-          await query.commit()
-          return result
-        })()
-  return written.rows
+  const programIds = rowsToInsert.map(input => input.referralProgramId)
+  if (options.query || options.client) {
+    return withTransactionOptions(options, async query => {
+      await query(sql`/* saveReferralLinkInsert */ SAVEPOINT referral_link_insert`)
+      try {
+        const result = await run(query)
+        await query(sql`/* releaseReferralLinkInsert */ RELEASE SAVEPOINT referral_link_insert`)
+        return result.rows
+      } catch (err) {
+        return rethrowInsertError(err, programIds, query)
+      }
+    })
+  }
+  try {
+    await using query = await beginTransaction()
+    const result = await run(query)
+    await query.commit()
+    return result.rows
+  } catch (err) {
+    return rethrowInsertError(err, programIds)
+  }
 }
