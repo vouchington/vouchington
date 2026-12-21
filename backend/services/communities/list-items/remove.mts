@@ -1,5 +1,5 @@
-import { invalidate } from '@services/entity-cache/invalidate'
-import { write } from '@data-stores/psql'
+import { invalidateCommunityListItemCounts } from './invalidate-counts.mts'
+import { write, type QueryOptions } from '@data-stores/psql'
 import assert from 'http-assert'
 import { getCommunityListItemStorageConfig } from './catalog.mts'
 import { getCommunity } from '../get.mts'
@@ -10,8 +10,9 @@ export async function removeCommunityListItem(
   communityId: string,
   itemId: string,
   itemType: CommunityListItemType,
+  options?: QueryOptions,
 ): Promise<void> {
-  const community = await getCommunity(communityId)
+  const community = await getCommunity(communityId, options)
   assert(community, 404, 'Community not found')
   assert(!community.archived_at, 409, 'Archived communities cannot be updated')
 
@@ -27,6 +28,7 @@ export async function removeCommunityListItem(
           WHERE id = $2 AND community_id = $3 AND removed_at IS NULL
           RETURNING id`,
           values,
+          options,
         )
       case 'community_list_posts':
         return write(
@@ -36,6 +38,7 @@ export async function removeCommunityListItem(
           WHERE id = $2 AND community_id = $3 AND removed_at IS NULL
           RETURNING id`,
           values,
+          options,
         )
       case 'community_list_url_hostnames':
         return write(
@@ -45,6 +48,7 @@ export async function removeCommunityListItem(
           WHERE id = $2 AND community_id = $3 AND removed_at IS NULL
           RETURNING id`,
           values,
+          options,
         )
       case 'community_list_urls':
         return write(
@@ -54,6 +58,7 @@ export async function removeCommunityListItem(
           WHERE id = $2 AND community_id = $3 AND removed_at IS NULL
           RETURNING id`,
           values,
+          options,
         )
       case 'community_list_rss_feeds':
         return write(
@@ -63,10 +68,11 @@ export async function removeCommunityListItem(
           WHERE id = $2 AND community_id = $3 AND removed_at IS NULL
           RETURNING id`,
           values,
+          options,
         )
     }
   })()
 
   assert(rows.length > 0, 404, 'List item not found')
-  await invalidate.communities(community.id, community.slug)
+  await invalidateCommunityListItemCounts(community.id, options)
 }

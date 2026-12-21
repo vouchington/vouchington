@@ -1,3 +1,4 @@
+import { caches } from '@services/entity-cache/caches'
 import { read } from '@data-stores/psql'
 import type { QueryOptions } from '@data-stores/psql/types'
 import { decodeUuidCursor, buildPageInfo, isRankingCursor } from '@modules/pagination'
@@ -7,7 +8,7 @@ import assert from 'http-assert'
 import { communityListItemStorageCatalog, getCommunityListItemStorageConfig } from './catalog.mts'
 import type { CommunityListItem, CommunityListItemType } from './types.mts'
 import type { BasicUser } from '@services/users/types'
-import sql, { type SQLStatement } from 'sql-template-strings'
+import sql from 'sql-template-strings'
 import { listItemCountBody, listItemJoins, listItemPageEligible } from './item-type-sql.mts'
 
 type CommunityListItemPageRow = {
@@ -102,26 +103,29 @@ export type CommunityListItemCounts = {
   url: number
 }
 
-export function publicListCountsSql(communityId: string | SQLStatement) {
-  const itemTypes = Object.keys(communityListItemStorageCatalog) as CommunityListItemType[]
-  const query = sql`json_build_object(`
-  for (const [index, itemType] of itemTypes.entries()) {
-    if (index > 0) query.append(sql`, `)
-    const { table, entityColumn } = communityListItemStorageCatalog[itemType]
-    query.append(sql`${itemType}::text, (SELECT COUNT(*)::int FROM `).append(table)
-    query.append(listItemCountBody(itemType, communityId, entityColumn))
-    query.append(')')
-  }
-  return query.append(')')
-}
-
 export async function getCommunityListItemCounts(
   communityId: string,
   options?: QueryOptions,
 ): Promise<CommunityListItemCounts> {
+  const itemTypes = Object.keys(communityListItemStorageCatalog) as CommunityListItemType[]
   const query = sql`/* getCommunityListItemCounts */ SELECT `
-    .append(publicListCountsSql(communityId))
-    .append(' AS counts')
-  const { rows } = await read<{ counts: CommunityListItemCounts }>(query, options)
-  return rows[0]!.counts
+  for (const [index, itemType] of itemTypes.entries()) {
+    if (index > 0) query.append(sql`, `)
+    const { table, entityColumn } = communityListItemStorageCatalog[itemType]
+    query.append(sql`(SELECT COUNT(*)::int FROM `).append(table)
+    query.append(listItemCountBody(itemType, communityId, entityColumn))
+    query.append(`) AS ${itemType}`)
+  }
+
+  const { rows } = await read(query, options)
+
+  const row = rows[0]!
+  return Object.fromEntries(
+    itemTypes.map(itemType => [itemType, row[itemType] as number]),
+  ) as CommunityListItemCounts
 }
+
+// The aggregate always returns one row, including for empty lists. This cache has no negative entries.
+export const getCommunityListItemCountsCached = caches.community_list_item_counts.cacheGetByAny(
+  getCommunityListItemCounts,
+) as (communityId: string) => Promise<CommunityListItemCounts>

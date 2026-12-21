@@ -68,18 +68,16 @@ export function listItemPageEligible(
 /** One count subquery body: everything after `FROM <table>` up to the closing parenthesis. */
 export function listItemCountBody(
   itemType: CommunityListItemType,
-  communityId: string | SQLStatement,
+  communityId: string,
   entityColumn: string,
 ): SQLStatement {
-  const id = typeof communityId === 'string' ? sql`${communityId}` : communityId
   switch (itemType) {
     case 'post':
       return (
         sql` list_item
           JOIN posts candidate_post ON candidate_post.id = `
           .append(`list_item.${entityColumn}`)
-          .append(sql` WHERE list_item.community_id = `)
-          .append(id)
+          .append(sql` WHERE list_item.community_id = ${communityId}`)
           // A top-level post is its own root. Only replies need another partitioned post lookup.
           .append(sql` AND list_item.removed_at IS NULL
           AND CASE WHEN candidate_post.root_post_id IS NULL THEN `)
@@ -97,15 +95,15 @@ export function listItemCountBody(
     case 'url_hostname':
       return sql` list_item
         JOIN url_hostnames candidate_hostname ON candidate_hostname.id = list_item.url_hostname_id
-        WHERE list_item.community_id = `.append(id).append(sql`
+        WHERE list_item.community_id = ${communityId}
           AND list_item.removed_at IS NULL AND candidate_hostname.publicly_introduced_at IS NOT NULL
-          AND NOT candidate_hostname.is_blocked`)
+          AND NOT candidate_hostname.is_blocked`
     case 'topic':
     case 'rss_feed':
     case 'url':
       return sql` list_item
-        WHERE list_item.community_id = `.append(id).append(sql`
-          AND list_item.removed_at IS NULL`)
+        WHERE list_item.community_id = ${communityId}
+          AND list_item.removed_at IS NULL`
     default:
       return assertNever(itemType, 'Unknown community list item type')
   }

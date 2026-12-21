@@ -301,7 +301,7 @@
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },
   "GET /api/v1/communities/:idOrSlug/list-items/counts": {
-    "cold": 3,
+    "cold": 4,
     "warm": 1,
     "isolation": { "owned": "Fixture idOrSlug path parameter" }
   },

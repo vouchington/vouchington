@@ -74,12 +74,8 @@ export type McpCommunityEntry = {
  * is as missing as a deleted or unknown one, even to its own members, moderators and owner.
  */
 export async function loadPublicCommunity(idOrSlug: string): Promise<CommunityWithOwner | null> {
-  return (await loadPublicCommunityWithCounts(idOrSlug))?.community ?? null
-}
-
-export async function loadPublicCommunityWithCounts(idOrSlug: string) {
   try {
-    return await loadCommunityForViewer(null, idOrSlug)
+    return (await loadCommunityForViewer(null, idOrSlug)).community
   } catch (err: unknown) {
     if (createHttpError.isHttpError(err) && err.status === 404) return null
     throw err
